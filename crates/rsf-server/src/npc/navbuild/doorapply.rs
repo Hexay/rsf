@@ -8,7 +8,10 @@ use rsf_nav::build::tile::mul_point;
 use rsf_nav::edit::DoorObb;
 
 use super::{BLOCKED, Door, DoorGates, MAX_OWNERS, MAX_REFS, Meshes, OPEN_STATE, REASSERTS_PER_TICK, expanded};
+use crate::probe::V;
 use rsf_ai::agent::space::{self, NavSpace};
+
+crate::probe::inventory::submit! { crate::probe::Port("Rust.Ai.Gen2.Nav.RustNavDoorGates.ApplyDoors") }
 
 /// The independent navmesh a group writes to, among every one's `GetBounds()`.
 struct Own<'a> {
@@ -50,6 +53,11 @@ impl DoorGates {
     /// The default navmesh's group, then each independent navmesh's doors, in first-door order.
     #[crate::probe::hit]
     pub(super) fn apply_doors(&mut self, world: &World, m: &mut Meshes<'_>, seeds: Vec<Entity>, neighbours: bool) {
+        let _probe = crate::probe::call(world, "Rust.Ai.Gen2.Nav.RustNavDoorGates.ApplyDoors", |w| crate::probe::Site {
+            ent: None,
+            user: None,
+            v: vec![("seeds", V::Json(seeds.iter().map(|&e| V::ent(w, e).json()).collect())), ("applyNeighbours", neighbours.into())],
+        });
         let mut list: Vec<Entity> = Vec::new();
         for e in seeds {
             if world.get_entity(e).is_ok() && !list.contains(&e) {
@@ -201,6 +209,9 @@ impl DoorGates {
     /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds
     #[crate::probe::hit]
     pub fn reassert_in_bounds(&mut self, world: &World, nav: &mut Meshes<'_>, b: &Bounds) {
+        if self.doors.is_empty() {
+            return;
+        }
         let near = self.reaching(world, &expanded(b, 10.0), 0.0, None);
         self.apply_doors(world, nav, near, false);
     }

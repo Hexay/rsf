@@ -1,0 +1,76 @@
+# NPC zones, NPC doors and door gates on the small map (out/m2-26139947), probes data/vector-probes/npc-zone-doors.toml.
+# NpcZoneComponent.InitShared runs in each scientist's spawn: oilrig_1's zone, oilrig_2's two overlapping zones (a
+# ladder of heights, CenterPoint is what is tested), none.
+32 server.stability false
+32 rsf.spawnat z1 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 835.18 27.3 -434.93
+32 rsf.spawnat z2 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -660.55 25.75 -830.20
+32 rsf.spawnat z3 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -660.55 25.0 -830.20
+32 rsf.spawnat z4 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -660.55 24.85 -830.20
+32 rsf.spawnat z5 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -660.55 24.7 -830.20
+32 rsf.spawnat z6 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -660.55 23.5 -830.20
+32 rsf.spawnat z7 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -660.55 27.5 -830.20
+32 rsf.spawnat z8 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -659.23 21.30 -830.66
+32 rsf.spawnat z9 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -659.23 20.40 -830.66
+32 rsf.spawn z10 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -50 -40
+# TryOpenDoors at a monument's own NPC door: opens, already open, closing again, open after the animation.
+40 rsf.tag d1 Door 105.21 4.91 27.61
+40 rsf.spawnat s1 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 106.4 4.91 27.61
+40 rsf.call s1 TryOpenDoors
+41 rsf.call s1 TryOpenDoors
+42 rsf.call d1 SetOpen false
+42 rsf.call s1 TryOpenDoors
+43 rsf.call d1 SetOpen false
+200 rsf.spawnat s1b assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 106.4 4.91 27.61
+200 rsf.call s1b TryOpenDoors
+# Locked, then unlocked; canOpenDoors off.
+48 rsf.tag d2 Door 80.68 4.93 118.9
+48 rsf.spawnat s2 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 80.68 4.93 120.0
+48 rsf.call d2 SetFlagLocal Locked true
+48 rsf.call s2 TryOpenDoors
+49 rsf.call d2 SetFlagLocal Locked false
+49 rsf.set s2 canOpenDoors false
+49 rsf.call s2 TryOpenDoors
+50 rsf.set s2 canOpenDoors true
+50 rsf.call s2 TryOpenDoors
+# Oilrig_1: an industrial door among vents and other doors; the security doors (green, blue) stay shut.
+56 rsf.spawnat s3 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 835.36 36.32 -437.0
+56 rsf.call s3 TryOpenDoors
+57 rsf.spawnat s4 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 829.67 22.84 -419.2
+57 rsf.call s4 TryOpenDoors
+58 rsf.spawnat s5 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 846.4 27.39 -442.0
+58 rsf.call s5 TryOpenDoors
+# Three lone doors in one cell, two in reach at once; exactly 3 m off (opens) and just past it (not).
+64 rsf.spawnat a1 assets/bundled/prefabs/static/door.hinged.industrial_a_c.prefab -50 20 -40
+64 rsf.spawnat a2 assets/bundled/prefabs/static/door.hinged.industrial_a_b.prefab -48 20 -40
+64 rsf.spawnat a3 assets/bundled/prefabs/static/door.hinged.vent.prefab -40 20 -40
+65 rsf.spawnat s6 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -49 20 -40
+65 rsf.call s6 TryOpenDoors
+66 rsf.spawnat s7 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -36.99 20 -40
+66 rsf.call s7 TryOpenDoors
+67 rsf.spawnat s8 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab -37 20 -40
+67 rsf.call s8 TryOpenDoors
+# A killed door's HashSet slot goes to the next one (b4 before b2 and b3), all in reach.
+72 rsf.spawnat b1 assets/bundled/prefabs/static/door.hinged.industrial_a_c.prefab 40 20 -200
+72 rsf.spawnat b2 assets/bundled/prefabs/static/door.hinged.industrial_a_c.prefab 41 20 -200
+72 rsf.spawnat b3 assets/bundled/prefabs/static/door.hinged.industrial_a_c.prefab 42 20 -200
+73 rsf.call b1 Kill
+76 rsf.spawnat b4 assets/bundled/prefabs/static/door.hinged.industrial_a_c.prefab 43 20 -200
+77 rsf.spawnat s9 assets/rust.ai/agents/npcplayer/humannpc/scientist/gen2/scientist2.prefab 41.5 20 -200
+77 rsf.call s9 TryOpenDoors
+# ReassertInBounds, as IndependantNavmesh.Rebuild calls it: a small box, one door's edge (its write bounds reach in),
+# a whole monument, nothing, the reused grid slot, oilrig_1.
+88 rsf.reassert d1 0 0 0 1 1 1
+89 rsf.reassert d1 7 0 0 1 1 1
+90 rsf.reassert d1 9 0 0 1 1 1
+91 rsf.reassert d1 11 0 0 1 1 1
+92 rsf.reassert d1 0 8 0 1 1 1
+93 rsf.reassert d1 0 0 60 60 40 140
+94 rsf.reassert d1 0 300 0 4 4 4
+95 rsf.reassert b2 0 0 0 4 4 4
+96 rsf.reassert z1 0 0 0 40 40 40
+97 rsf.reassert z1 0 0 0 120 80 120
+98 rsf.reassert a1 5 0 0 2 2 2
+99 rsf.reassert a1 -4 0 0 2 2 2
+100 rsf.call a2 Kill
+101 rsf.reassert a1 2 0 0 2 2 2
+260 rsf.end

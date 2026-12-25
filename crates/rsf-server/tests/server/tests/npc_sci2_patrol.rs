@@ -32,8 +32,8 @@ fn a_point_below_the_scientists_floor_is_outside_its_zone() {
     let mut c = ZoneComponent::default();
     c.init_shared(&all, [163.638, 27.196 + 0.9, 1342.231]);
     assert_eq!(c.zone, Some(1));
-    assert!(!c.is_point_inside_zone(&all, [167.756_33, 26.267_162, 1342.189_3]), "ours' top point, on the stairs");
-    assert!(c.is_point_inside_zone(&all, [161.301_71, 27.166_68, 1338.951_3]), "the point vanilla walks to");
+    assert!(!c.is_point_inside_zone(&all, [167.756_33, 26.267_162, 1_342.189_3]), "ours' top point, on the stairs");
+    assert!(c.is_point_inside_zone(&all, [161.301_71, 27.166_68, 1_338.951_3]), "the point vanilla walks to");
 }
 
 #[test]
@@ -47,8 +47,10 @@ fn a_scientist_opens_an_npc_door_within_twice_the_trigger_size() {
     let mut walk_to = |dist: f32, npc: bool| {
         w.get_mut::<DoorState>(e).unwrap().can_npc_open = npc;
         w.get_mut::<Transform>(walker).unwrap().position = crate::math::Vec3 { x: at.x + dist, ..at };
-        doors::try_open_doors(w, walker);
-        crate::base::flags::get(w, e) & OPEN != 0
+        assert!(!doors::try_open_doors(w, walker, false), "canOpenDoors off");
+        let opened = doors::try_open_doors(w, walker, true);
+        assert_eq!(opened, crate::base::flags::get(w, e) & OPEN != 0);
+        opened
     };
     assert!(!walk_to(2.988, false), "a door no NPC may open");
     assert!(!walk_to(3.038, true), "too far (24510 at frame 179)");

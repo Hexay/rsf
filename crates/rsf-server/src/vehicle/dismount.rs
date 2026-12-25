@@ -190,11 +190,17 @@ fn resolve(world: &mut World, seat: Entity, ours: Option<Vec3>, vanilla: Vec3) -
 /// The recorded point's precision: snapshot positions and a vehicle's pinned pose drift by mm.
 const SAME_POINT: f32 = 0.05;
 
-/// port: BaseMountable.DismountPlayer(BasePlayer,bool) — its `TestNoClipping(res, res, overlapVehicleLayer)` →
-/// `PauseVehicleNoClipDetection(5)`, then `BasePlayer.DismountObject`'s speed and tick-distance
-/// pauses: the client's ticks from before it saw the dismount must not be judged.
+/// port: BaseMountable.DismountPlayer(BasePlayer,bool) — [`pause_vehicle_noclip_at`] the point, then
+/// `BasePlayer.DismountObject`'s speed and tick-distance pauses: the client's ticks from before it
+/// saw the dismount must not be judged.
 #[crate::probe::hit]
 fn pause_antihack(world: &mut World, player: Entity, res: Vec3) {
+    pause_vehicle_noclip_at(world, player, res);
+    pause_dismount_object(world, player);
+}
+
+/// `TestNoClipping(res, res, overlapVehicleLayer: true)` → `PauseVehicleNoClipDetection(5)`.
+pub(crate) fn pause_vehicle_noclip_at(world: &mut World, player: Entity, res: Vec3) {
     use crate::entity::antihack::{AntiHack, AntiHackConfig};
     let clipping = world.get_resource::<crate::physics::Physics>().cloned().is_some_and(|phys| {
         let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -205,7 +211,6 @@ fn pause_antihack(world: &mut World, player: Entity, res: Vec3) {
     if clipping && let Some(mut ah) = world.get_mut::<AntiHack>(player) {
         ah.state.pause_vehicle_noclip(5.0);
     }
-    pause_dismount_object(world, player);
 }
 
 /// `BasePlayer.DismountObject`'s speed and tick-distance pauses.

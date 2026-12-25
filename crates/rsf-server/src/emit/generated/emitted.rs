@@ -12388,6 +12388,19 @@ pub fn emit_NPCAutoTurret__ShouldApplyInterference<C: Cx>(cx: &mut C, this: C::R
     unreachable!()
 }
 
+/// emit: NPCDoorTriggerBox.TryOpenDoorFor — `NPCDoorTriggerBox::TryOpenDoorFor(BaseEntity)` (IL hash 7a6f54616571511335428c94f7cc6660)
+pub fn emit_NPCDoorTriggerBox__TryOpenDoorFor<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) -> bool {
+    if ({ let t1 = cx.NPCDoorTriggerBox__door(this); let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) } || ({ let t4 = cx.NPCDoorTriggerBox__door(this); cx.BaseNetworkable__get_isClient(t4) } || ({ let t6 = cx.NPCDoorTriggerBox__door(this); cx.BaseEntity__IsLocked(t6) } || ({ let t8 = cx.NPCDoorTriggerBox__door(this); cx.BaseEntity__IsOpen(t8) } || { let t9 = cx.NPCDoorTriggerBox__door(this); cx.Door__isSecurityDoor(t9) })))) {
+        return false;
+    }
+    if ((rsf_unity::unity::distance_v({ let t10 = cx.UnityEngine_Component__get_transform(entity); cx.UnityEngine_Transform__get_position(t10) }, { let t11 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t11) }) as f64) > ((cx.ConVar_AI__npc_door_trigger_size() as f64) * (2.0f32 as f64))) {
+        return false;
+    }
+    { let t12 = cx.NPCDoorTriggerBox__door(this); cx.Door__SetOpen(t12, true, false) };
+    return true;
+    unreachable!()
+}
+
 /// emit: NPCMissionProvider.ProviderID — `NPCMissionProvider::ProviderID()` (IL hash ef3c3d7cfed00b2f1e1c7aca841e5d71)
 pub fn emit_NPCMissionProvider__ProviderID<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     return { let t0 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t0) };
@@ -16124,6 +16137,14 @@ pub fn emit_Gen2_LivestockAnimal__get_SaleValueScale<C: Cx>(cx: &mut C, this: C:
     unreachable!()
 }
 
+/// emit: Rust.Ai.Gen2.LivestockAnimalFSM.OnDied — `Rust.Ai.Gen2.LivestockAnimalFSM::OnDied(HitInfo)` (IL hash aa318df8a2d06065216cb56e8bdc6c3e)
+pub fn emit_Gen2_LivestockAnimalFSM__OnDied<C: Cx>(cx: &mut C, this: C::R, mut hitInfo: C::R) -> bool {
+    { let t2 = hitInfo; let t3 = { let t1 = { let t0 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t0) }; cx.UnityEngine_Transform__get_position(t1) }; cx.Gen2_LivestockCensus__RecordDeath(t2, t3) };
+    { let t4 = cx.Gen2_LivestockAnimalFSM__DeathTrans(this); cx.Gen2_Trans_Triggerable_HitInfo__Trigger(t4, hitInfo) };
+    return false;
+    unreachable!()
+}
+
 /// emit: Rust.Ai.Gen2.LivestockAnimalFSM.State_Graze.Consume — `Rust.Ai.Gen2.LivestockAnimalFSM/State_Graze::Consume(Rust.Ai.Gen2.LivestockAnimal,BaseEntity)` (IL hash 397d63499bba46d143ad409603ab4ad0)
 pub fn emit_Gen2_LivestockAnimalFSM_State_Graze__Consume<C: Cx>(cx: &mut C, this: C::R, mut self_: C::R, mut source: C::R) {
     let mut hitchTrough: C::R = C::null();
@@ -16269,6 +16290,62 @@ pub fn emit_Gen2_LivestockNames__HasPack<C: Cx>(cx: &mut C, mut locale: C::R) ->
     unreachable!()
 }
 
+/// emit: Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds — `Rust.Ai.Gen2.Nav.RustNavDoorGates::ReassertInBounds(UnityEngine.Bounds)` (IL hash fb5a8731212ae570e09abecd2719338a)
+pub fn emit_Nav_RustNavDoorGates__ReassertInBounds<C: Cx>(cx: &mut C, mut worldBounds: Bounds) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut pooledList: C::R = C::null();
+    let mut pooledList2: C::R = C::null();
+    let mut worldBounds2: Bounds = Bounds::ZERO;
+    if (cx.ConVar_AI__useUnityNavmesh() || (!cx.Nav_RustNavDoorGates__gatesEnabled() || ({ let t0 = cx.Nav_RustNavDoorGates__allDoors(); cx.Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry__get_Count(t0) } == 0i32))) {
+        return;
+    }
+    rsf_unity::unity::structs::bounds_expand(&mut worldBounds, 10.0f32);
+    pooledList = cx.Facepunch_Pool__Get__PooledList_Door();
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t1 = cx.Nav_RustNavDoorGates__doorGrid(); cx.SparseGrid_Door__GetInBounds(t1, worldBounds, pooledList) };
+            pooledList2 = cx.Facepunch_Pool__Get__PooledList_Door();
+            let mut exit1: u32 = 0;
+            's1: {
+                'c2: {
+                    enumerator = cx.Generic_List_Door__GetEnumerator(pooledList);
+                    'c3: {
+                        let mut c4_bb: u32 = 0;
+                        'c4: loop {
+                            match c4_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_Door__MoveNext(enumerator) {
+                                        { c4_bb = 1; continue 'c4; }
+                                    } else {
+                                        break 'c4;
+                                    }
+                                }
+                                1 => {
+                                    current = cx.Generic_List_Enumerator_Door__get_Current(enumerator);
+                                    if (!cx.UnityEngine_Object__op_Equality(current, C::null()) && (!cx.BaseNetworkable__get_IsDestroyed(current) && (cx.Nav_RustNavDoorGates__DoorReachTouches(current, &mut worldBounds) && (cx.Nav_RustNavDoorGates__TryGetDoorWriteBounds(current, &mut worldBounds2) && rsf_unity::unity::structs::bounds_intersects(worldBounds2, worldBounds))))) {
+                                        cx.Generic_List_Door__Add(pooledList2, current);
+                                    }
+                                    { c4_bb = 0; continue 'c4; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c3;
+                    }
+                    cx.Nav_RustNavDoorGates__ApplyDoors(pooledList2, false);
+                    break 'c2;
+                }
+            }
+            if pooledList2 != C::null() { cx.System_IDisposable__Dispose(pooledList2); }
+            break 'c1;
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    return;
+}
+
 /// emit: Rust.Ai.Gen2.Nav.RustNavigation.CanSave — `Rust.Ai.Gen2.Nav.RustNavigation::CanSave()` (IL hash 9e99d78a1e5294d44b7ac0d09bd34bec)
 pub fn emit_Nav_RustNavigation__CanSave<C: Cx>(cx: &mut C, this: C::R) -> bool {
     if !cx.Nav_RustNavigation__EnsureNewNavmesh() {
@@ -16404,6 +16481,15 @@ pub fn emit_Gen2_NpcShootingComponent__ShouldReload<C: Cx>(cx: &mut C, mut weapo
     unreachable!()
 }
 
+/// emit: Rust.Ai.Gen2.NpcZoneComponent.InitShared — `Rust.Ai.Gen2.NpcZoneComponent::InitShared()` (IL hash e54c9e9dea4bb813578ae8b9601be505)
+pub fn emit_Gen2_NpcZoneComponent__InitShared<C: Cx>(cx: &mut C, this: C::R) {
+    if { let t0 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__get_isServer(t0) } {
+        { let t5 = this; let t6 = { let t2 = cx.EntityComponent_BaseEntity__get_baseEntity(this); let t3 = { let t1 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseEntity__CenterPoint(t1) }; let t4 = false; cx.Gen2_NpcZone__GetForPoint(t2, t3, t4) }; cx.Gen2_NpcZoneComponent__set_zone(t5, t6) };
+        cx.EntityComponentBase__InitShared__nv(this);
+    }
+    return;
+}
+
 /// emit: Rust.Ai.Gen2.RootMotionPlayer.get_PlayServerTickAction — `Rust.Ai.Gen2.RootMotionPlayer::get_PlayServerTickAction()` (IL hash a6c774d60898a4e17ac86d6c7b4b25b8)
 pub fn emit_Gen2_RootMotionPlayer__get_PlayServerTickAction<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     return cx.delegate(this, "Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick");
@@ -16439,6 +16525,72 @@ pub fn emit_Gen2_RustNavMeshAgent__Move<C: Cx>(cx: &mut C, this: C::R, mut delta
 pub fn emit_Gen2_RustNavMeshAgent__SetGait<C: Cx>(cx: &mut C, this: C::R, mut gait: i32) {
     { let t1 = this; let t2 = { let t0 = cx.Gen2_RustNavMeshAgent__PenalisedGait(this, gait); cx.Gen2_RustNavMeshAgent__GetSpeedForGait(this, t0) }; cx.Gen2_RustNavMeshAgent__set_speed(t1, t2) };
     return;
+}
+
+/// emit: Rust.Ai.Gen2.RustNavMeshAgent.TryOpenDoors — `Rust.Ai.Gen2.RustNavMeshAgent::TryOpenDoors()` (IL hash 83c03b9a42d5ed4e3bcc6e9879d9504d)
+pub fn emit_Gen2_RustNavMeshAgent__TryOpenDoors<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut flag: bool = false;
+    let mut pooledList: C::R = C::null();
+    let mut timeWarning: C::R = C::null();
+    if !cx.Gen2_RustNavMeshAgent__canOpenDoors(this) {
+        return false;
+    }
+    timeWarning = { let t0 = cx.str("RustNavMeshAgent.TryOpenDoors"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            flag = false;
+            pooledList = cx.Facepunch_Pool__Get__PooledList_NPCDoorTriggerBox();
+            let mut exit1: u32 = 0;
+            let mut rv1: bool = false;
+            's1: {
+                'c2: {
+                    { let t3 = cx.NPCDoorTriggerBox__AllDoors(); let t4 = { let t2 = { let t1 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t1) }; cx.UnityEngine_Transform__get_position(t2) }; let t5 = pooledList; cx.SparseGrid_NPCDoorTriggerBox__GetNeighboors(t3, t4, t5) };
+                    enumerator = cx.Generic_List_NPCDoorTriggerBox__GetEnumerator(pooledList);
+                    'c3: {
+                        let mut c4_bb: u32 = 0;
+                        'c4: loop {
+                            match c4_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_NPCDoorTriggerBox__MoveNext(enumerator) {
+                                        { c4_bb = 1; continue 'c4; }
+                                    } else {
+                                        break 'c4;
+                                    }
+                                }
+                                1 => {
+                                    current = cx.Generic_List_Enumerator_NPCDoorTriggerBox__get_Current(enumerator);
+                                    flag = (flag | { let t6 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.NPCDoorTriggerBox__TryOpenDoorFor(current, t6) });
+                                    { c4_bb = 0; continue 'c4; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c3;
+                    }
+                    { rv1 = flag; exit1 = 1; break 's1; }
+                }
+            }
+            if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+            match exit1 {
+                1 => {
+                    { rv0 = rv1; exit0 = 1; break 's0; }
+                }
+                _ => {}
+            }
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
 }
 
 /// emit: Rust.Ai.Gen2.RustNavMeshAgent.TrySyncWorldPosWithNavPos — `Rust.Ai.Gen2.RustNavMeshAgent::TrySyncWorldPosWithNavPos()` (IL hash 71260bef1ae02fba4f5f47fdd94b82ef)
@@ -16626,6 +16778,51 @@ pub fn emit_Gen2_State_CircleDynamic__get_UpdateAngleAction<C: Cx>(cx: &mut C, t
 /// emit: Rust.Ai.Gen2.State_CircleDynamic.get_UpdateBurstAction — `Rust.Ai.Gen2.State_CircleDynamic::get_UpdateBurstAction()` (IL hash f26672f51b252827b95cb04c6d69a620)
 pub fn emit_Gen2_State_CircleDynamic__get_UpdateBurstAction<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     return cx.delegate(this, "Rust.Ai.Gen2.State_CircleDynamic.UpdateBurst");
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.State_Dead.OnStateEnter — `Rust.Ai.Gen2.State_Dead::OnStateEnter(Rust.Ai.Gen2.FSMPayload)` (IL hash 8963257b671d0907b2f50f4982c4a577)
+pub fn emit_Gen2_State_Dead__OnStateEnter<C: Cx>(cx: &mut C, this: C::R, mut payload: C::R) -> i32 {
+    let mut castedUnityObject: C::R = C::null();
+    let mut flag: bool = false;
+    let mut initiatorPlayer: C::R = C::null();
+    let mut killed: C::R = C::null();
+    let mut naturalDeathPose: C::R = C::null();
+    let mut num: f32 = 0.0f32;
+    flag = (cx.Gen2_FSMPayload__hitInfo(payload) == C::null());
+    if (flag && (!cx.Gen2_State_Dead__peacefulNaturalDeath(this) && cx.ConVar_AI__logIssues())) {
+        { let t3 = { let t0 = cx.str("Entering {0} without HitInfo payload, this should not happen and may cause issues with stats tracking. Owner: {1}"); let t1 = cx.Gen2_FSMStateBase__get_Name(this); let t2 = cx.Gen2_FSMStateBase__Owner(this); cx.System_String__Format__System_String_System_Object_System_Object(t0, t1, t2) }; let t4 = cx.Gen2_FSMStateBase__Owner(this); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t3, t4) };
+    }
+    if ((cx.Gen2_FSMPayload__hitInfo(payload) != C::null()) && ({ let t6 = { let t5 = cx.Gen2_FSMPayload__hitInfo(payload); cx.HitInfo__get_InitiatorPlayer(t5) }; let t7 = C::null(); cx.UnityEngine_Object__op_Inequality(t6, t7) } && !{ let t9 = { let t8 = cx.Gen2_FSMPayload__hitInfo(payload); cx.HitInfo__get_InitiatorPlayer(t8) }; cx.BaseEntity__get_IsNpc(t9) })) {
+        initiatorPlayer = { let t10 = cx.Gen2_FSMPayload__hitInfo(payload); cx.HitInfo__get_InitiatorPlayer(t10) };
+        if ({ let t11 = cx.Gen2_FSMStateBase__Owner(this); let t12 = &mut castedUnityObject; cx.BaseNetworkableEx__Is__Gen2_BaseNPC2(t11, t12) } && cx.Gen2_BaseNPC2__get_IsAnimal(castedUnityObject)) {
+            let _ = { let t13 = cx.str("KILL_ANIMAL"); cx.BasePlayer__GiveAchievement(initiatorPlayer, t13, false) };
+        }
+        if !{ let t14 = cx.Gen2_State_Dead__deathStatName(this); cx.System_String__IsNullOrEmpty(t14) } {
+            { let t15 = cx.BasePlayer__stats(initiatorPlayer); let t16 = cx.Gen2_State_Dead__deathStatName(this); cx.PlayerStatistics__Add(t15, t16, 1i32, 5i32) };
+            { let t17 = cx.BasePlayer__stats(initiatorPlayer); cx.PlayerStatistics__Save(t17, false) };
+        }
+        if { killed = { let t18 = cx.Gen2_FSMStateBase__Owner(this); let t19 = "BaseCombatEntity"; cx.isinst(t18, t19) }; killed != C::null() } {
+            cx.BasePlayer__LifeStoryKill(initiatorPlayer, killed);
+        }
+    }
+    if !{ let t20 = cx.Gen2_State_Dead__CorpsePrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t20) } {
+        if cx.Gen2_State_Dead__get_HasDeathAnimation(this) {
+            { let t21 = cx.Gen2_State_Dead__get_KillOwnerAction(this); cx.Gen2_State_Dead__PlayDeathAnim(this, payload, flag, t21) };
+        } else {
+            { let t22 = cx.Gen2_FSMStateBase__Owner(this); cx.BaseNetworkable__Kill(t22, 0u8, true) };
+        }
+        return cx.Gen2_FSMStateBase__OnStateEnter__nv(this, payload);
+    }
+    if ({ naturalDeathPose = { let t23 = cx.Gen2_FSMStateBase__Owner(this); let t24 = "Rust.Ai.Gen2.INaturalDeathPose"; cx.isinst(t23, t24) }; naturalDeathPose != C::null() } && ((flag && cx.Gen2_State_Dead__peacefulNaturalDeath(this)) || cx.Gen2_INaturalDeathPose__get_IsHoldingPose(naturalDeathPose))) {
+        cx.Gen2_INaturalDeathPose__EnterNaturalDeathPose(naturalDeathPose);
+        { let t25 = cx.Gen2_FSMStateBase__get_Agent(this); cx.Gen2_RustNavMeshAgent__ResetPath(t25) };
+        num = ((if flag { (rsf_unity::mathf::max(0.0f32, cx.Gen2_State_Dead__peacefulDeathSettleTime(this)) as f64) } else { (0.0f32 as f64) }) as f32);
+        { let t26 = cx.Gen2_FSMStateBase__Owner(this); let t27 = cx.Gen2_State_Dead__get_StartRagdollAction(this); let t28 = (((num as f64) + (cx.ConVar_AI__defaultInterpolationDelay() as f64)) as f32); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(t26, t27, t28) };
+        return cx.Gen2_FSMStateBase__OnStateEnter__nv(this, payload);
+    }
+    { let t29 = cx.Gen2_State_Dead__get_StartRagdollAction(this); cx.Gen2_State_Dead__PlayDeathAnim(this, payload, flag, t29) };
+    return cx.Gen2_FSMStateBase__OnStateEnter__nv(this, payload);
     unreachable!()
 }
 

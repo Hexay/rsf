@@ -110,6 +110,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         super::server_fall::METHOD => super::server_fall::server_fall(world, e),
         super::invoke_lockstep::DELAYED_SERVER_FALL => super::player_triggers::delayed_server_fall(world, e),
         super::invoke_lockstep::REMOVE_CORPSE => crate::combat::corpse::remove_corpse(world, e),
+        super::invoke_lockstep::START_RAGDOLL => crate::animal::brain::start_ragdoll(world, e),
         super::force_triggers::ACTION => super::force_triggers::action(world, e),
         super::invoke_lockstep::DROP_REMOVE_ME => crate::combat::drop_loot::remove_me(world, e),
         super::invoke_lockstep::STOP_BONUS_GAME => crate::gather::tree::stop_bonus_game(world, e),

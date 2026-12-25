@@ -117,7 +117,7 @@ fn world_zones(world: &World) -> Vec<data::Zone> {
     world_zones::build(&info.prefabs, &prefabs.monument_zones, wake_trigger::setup_ai_ran(world))
 }
 
-fn npc_zones(world: &World) -> Vec<rsf_ai::sense::zone::NpcZone> {
+pub(crate) fn npc_zones(world: &World) -> Vec<rsf_ai::sense::zone::NpcZone> {
     let (Some(info), Some(prefabs)) = (world.get_resource::<crate::world::WorldInfo>(), world.get_resource::<crate::truth::Prefabs>()) else { return Vec::new() };
     crate::npc::sci2::zones::build(&info.prefabs, &prefabs.npc_zones)
 }
@@ -156,6 +156,7 @@ pub fn init(world: &mut World) {
     npc.nav = nav.map(Excl::new);
     world.insert_resource(sleep::ZoneSleep::new(&npc.data.zones));
     world.insert_resource(npc);
+    crate::npc::navbuild::runtime::restored(world);
 }
 
 fn uid(world: &World, e: Entity) -> Option<u64> {

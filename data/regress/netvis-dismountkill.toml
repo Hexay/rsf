@@ -21,10 +21,10 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 22
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 4
+max_unequal_probes = 0
 max_state_diffs = 318
 max_payload_diffs = 142
 absent = [
@@ -140,7 +140,6 @@ absent = [
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ pooltable.mountable: RPC_WantsMount: IsVisible(#)",
-    "rpc rpc_wantsmount extra update @ scraptransporthelicopter: -",
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -220,7 +219,6 @@ absent = [
     "rpc rpc_pickupstart extra update @ calf: -",
     "rpc sv_requestfile extra update @ calfmale: -",
     "rpc itemcmd extra console chat.add @ -: -",
-    "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: -",
@@ -238,6 +236,7 @@ absent = [
     "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -258,8 +257,10 @@ causes = [
     "rpc moveitem extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_wantsdismount missing update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount extra update @ scraptransporthelicopter: -",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
 ]
 accepted = [
@@ -275,4 +276,5 @@ accepted = [
     "differ 34 (was 36), causes 33 (was 35); same capture and relabel as clocks-s5; owner fix-snapqueue [fix-spawngroup] — let through: cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "differ 30 to 27; same session as clocks-s5, same message [stack-1223j] — let through: payload≠ 142>141",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 4>2",
+    "same session as clocks-s5, #146/#148 heli update jitter, heli now has vanilla's id 33176 [stack-1224u] — let through: differ 24>22; cause back: rpc rpc_wantsmount extra update @ scraptransporthelicopter: -; cause back: rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: -",
 ]

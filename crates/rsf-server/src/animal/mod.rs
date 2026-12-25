@@ -9,6 +9,7 @@ pub mod bite;
 pub mod brain;
 pub mod chicken;
 pub mod corpse;
+pub mod death_clip;
 pub mod life_stats;
 pub mod pins;
 pub mod puppet;
@@ -41,18 +42,19 @@ pub fn display_name(world: &World, prefab: u32) -> String {
 }
 
 /// port: BaseCombatEntity.OnDied for a `BaseNPC2` — its `FSMComponent.OnDied` keeps it alive for
-/// `State_Dead.OnStateEnter`: the corpse when its type has one, else `Kill`. A brained animal
-/// dies through its FSM (`brain::on_died`: the death clip, then the corpse); otherwise the clip
-/// is skipped and the corpse drops at once. The attacker's stats first (`life_stats`); no
-/// achievements.
+/// `State_Dead.OnStateEnter`: the death clip, then the corpse when its type has one, else `Kill`.
+/// A brained or live livestock animal dies through its FSM, the others in `death_clip`. The
+/// attacker's stats first (`life_stats`); no achievements. `info` `None`: livestock's old age.
 #[crate::probe::hit]
-pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
-    life_stats::on_died(world, e, info);
-    if world.get::<brain::Brain>(e).is_some() {
-        return brain::on_died(world, e, info);
+pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
+    if let Some(info) = info {
+        life_stats::on_died(world, e, info);
+        if world.get::<brain::Brain>(e).is_some() {
+            return brain::on_died(world, e, info);
+        }
     }
-    if !corpse::start_ragdoll(world, e) {
-        crate::entity::kill::kill(world, e);
+    if !brain::livestock::death::on_died(world, e, info) {
+        death_clip::on_died(world, e, info);
     }
 }
 

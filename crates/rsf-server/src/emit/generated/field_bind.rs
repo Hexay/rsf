@@ -557,7 +557,13 @@ impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
     fn set_ComputerStation__spawnedIo(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ComputerStation", "spawnedIo", v) }
 }
 impl T_ConVar_AI for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_AI__defaultInterpolationDelay(&mut self) -> f32 { self.static_get_or("ConVar.AI.defaultInterpolationDelay", f32::from_bits(0x3dcccccd)) }
+    fn ConVar_AI__logIssues(&mut self) -> bool { self.static_get_or("ConVar.AI.logIssues", false) }
+    fn ConVar_AI__npc_door_trigger_size(&mut self) -> f32 { self.static_get_or("ConVar.AI.npc_door_trigger_size", f32::from_bits(0x3fc00000)) }
     fn ConVar_AI__useUnityNavmesh(&mut self) -> bool { self.static_get("ConVar.AI.useUnityNavmesh") }
+    fn set_ConVar_AI__defaultInterpolationDelay(&mut self, v: f32) { self.static_set("ConVar.AI.defaultInterpolationDelay", v) }
+    fn set_ConVar_AI__logIssues(&mut self, v: bool) { self.static_set("ConVar.AI.logIssues", v) }
+    fn set_ConVar_AI__npc_door_trigger_size(&mut self, v: f32) { self.static_set("ConVar.AI.npc_door_trigger_size", v) }
     fn set_ConVar_AI__useUnityNavmesh(&mut self, v: bool) { self.static_set("ConVar.AI.useUnityNavmesh", v) }
 }
 impl T_ConVar_AntiHack for crate::emit::bind::EcsCx<'_> {
@@ -822,6 +828,13 @@ impl T_Gen2_CritterAnimal for crate::emit::bind::EcsCx<'_> {
 impl T_Gen2_FSMComponent for crate::emit::bind::EcsCx<'_> {
     fn Gen2_FSMComponent__get_CurrentState(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.FSMComponent.get_CurrentState", Some(this), |cx| cx.part_get_of(this, "FSMComponent", "<CurrentState>k__BackingField")) }
 }
+impl T_Gen2_FSMPayload for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_FSMPayload__hitInfo(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "FSMPayload", "hitInfo") }
+}
+impl T_Gen2_FSMStateBase for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_FSMStateBase__Owner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "FSMStateBase", "Owner") }
+    fn set_Gen2_FSMStateBase__Owner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "FSMStateBase", "Owner", v) }
+}
 impl T_Gen2_Frog for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Frog__set_NavTarget(&mut self, this: Self::R, value_: Vec3) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Frog.set_NavTarget", Some(this), |cx| cx.part_set_of(this, "Frog", "<NavTarget>k__BackingField", value_)) }
 }
@@ -876,6 +889,10 @@ impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
     fn set_Gen2_LivestockAnimal__saleValueScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "saleValueScale", v) }
     fn set_Gen2_LivestockAnimal__troughFullnessStored(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "troughFullnessStored", v) }
 }
+impl T_Gen2_LivestockAnimalFSM for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_LivestockAnimalFSM__DeathTrans(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimalFSM", "DeathTrans") }
+    fn set_Gen2_LivestockAnimalFSM__DeathTrans(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LivestockAnimalFSM", "DeathTrans", v) }
+}
 impl T_Gen2_LivestockAnimal_TickableNeed for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockAnimal_TickableNeed__NeedValue(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal+TickableNeed", "NeedValue") }
     fn Gen2_LivestockAnimal_TickableNeed__NextTick(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal+TickableNeed", "NextTick") }
@@ -887,9 +904,14 @@ impl T_Gen2_LivestockGenome for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockGenome__ShiftFor(&mut self, gene_: i32, copy_: i32) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockGenome.ShiftFor", None, |cx| crate::emit::emitted::emit_Gen2_LivestockGenome__ShiftFor(cx, gene_, copy_)) }
     fn Gen2_LivestockGenome__WithAllele(&mut self, genome_: i32, gene_: i32, copy_: i32, allele_: i32) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockGenome.WithAllele", None, |cx| crate::emit::emitted::emit_Gen2_LivestockGenome__WithAllele(cx, genome_, gene_, copy_, allele_)) }
 }
+impl T_Gen2_NpcZoneComponent for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_NpcZoneComponent__set_zone(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.NpcZoneComponent.set_zone", Some(this), |cx| cx.part_set_of(this, "NpcZoneComponent", "<zone>k__BackingField", value_)) }
+}
 impl T_Gen2_RustNavMeshAgent for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_RustNavMeshAgent__canOpenDoors(&mut self, this: Self::R) -> bool { self.part_get_of(this, "RustNavMeshAgent", "canOpenDoors") }
     fn Gen2_RustNavMeshAgent__desiredSwimDepth(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RustNavMeshAgent", "desiredSwimDepth") }
     fn Gen2_RustNavMeshAgent__overrideDirectionWS(&mut self, this: Self::R) -> Option<Vec3> { self.part_get_of(this, "RustNavMeshAgent", "overrideDirectionWS") }
+    fn set_Gen2_RustNavMeshAgent__canOpenDoors(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "RustNavMeshAgent", "canOpenDoors", v) }
     fn set_Gen2_RustNavMeshAgent__desiredSwimDepth(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RustNavMeshAgent", "desiredSwimDepth", v) }
     fn set_Gen2_RustNavMeshAgent__overrideDirectionWS(&mut self, this: Self::R, v: Option<Vec3>) { self.part_set_of(this, "RustNavMeshAgent", "overrideDirectionWS", v) }
 }
@@ -903,6 +925,18 @@ impl T_Gen2_SenseComponent_VisibilityStatus for crate::emit::bind::EcsCx<'_> {
 impl T_Gen2_Sheep for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Sheep__HasWool(&mut self, this: Self::R, quadrant_: i32) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Sheep.HasWool", Some(this), |cx| crate::emit::emitted::emit_Gen2_Sheep__HasWool(cx, this, quadrant_)) }
     fn Gen2_Sheep__get_ShornQuadrants(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Sheep.get_ShornQuadrants", Some(this), |cx| cx.part_get_of(this, "Sheep", "<ShornQuadrants>k__BackingField")) }
+}
+impl T_Gen2_State_Dead for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_State_Dead__CorpsePrefab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "State_Dead", "CorpsePrefab") }
+    fn Gen2_State_Dead__deathStatName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "State_Dead", "deathStatName") }
+    fn Gen2_State_Dead__get_KillOwnerAction(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.State_Dead.get_KillOwnerAction", Some(this), |cx| crate::emit::emitted::emit_Gen2_State_Dead__get_KillOwnerAction(cx, this)) }
+    fn Gen2_State_Dead__get_StartRagdollAction(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.State_Dead.get_StartRagdollAction", Some(this), |cx| crate::emit::emitted::emit_Gen2_State_Dead__get_StartRagdollAction(cx, this)) }
+    fn Gen2_State_Dead__peacefulDeathSettleTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "State_Dead", "peacefulDeathSettleTime") }
+    fn Gen2_State_Dead__peacefulNaturalDeath(&mut self, this: Self::R) -> bool { self.part_get_of(this, "State_Dead", "peacefulNaturalDeath") }
+    fn set_Gen2_State_Dead__CorpsePrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "State_Dead", "CorpsePrefab", v) }
+    fn set_Gen2_State_Dead__deathStatName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "State_Dead", "deathStatName", v) }
+    fn set_Gen2_State_Dead__peacefulDeathSettleTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "State_Dead", "peacefulDeathSettleTime", v) }
+    fn set_Gen2_State_Dead__peacefulNaturalDeath(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "State_Dead", "peacefulNaturalDeath", v) }
 }
 impl T_Gen2_Trans_Triggerable for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Trans_Triggerable__set_Triggered(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Trans_Triggerable.set_Triggered", Some(this), |cx| cx.part_set_of(this, "Trans_Triggerable", "<Triggered>k__BackingField", value_)) }
@@ -1410,6 +1444,13 @@ impl T_NPCAutoTurret for crate::emit::bind::EcsCx<'_> {
     fn set_NPCAutoTurret__sleeperhostiledelay(&mut self, v: f32) { self.static_set("NPCAutoTurret.sleeperhostiledelay", v) }
     fn set_NPCAutoTurret__useSleeperHostile(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "NPCAutoTurret", "useSleeperHostile", v) }
 }
+impl T_NPCDoorTriggerBox for crate::emit::bind::EcsCx<'_> {
+    fn NPCDoorTriggerBox__AllDoors(&mut self) -> Self::R { self.static_get("NPCDoorTriggerBox.AllDoors") }
+    fn NPCDoorTriggerBox__TryOpenDoorFor(&mut self, this: Self::R, entity_: Self::R) -> bool { rsf_emit::Core::routed(self, "NPCDoorTriggerBox.TryOpenDoorFor", Some(this), |cx| crate::emit::emitted::emit_NPCDoorTriggerBox__TryOpenDoorFor(cx, this, entity_)) }
+    fn NPCDoorTriggerBox__door(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCDoorTriggerBox", "door") }
+    fn set_NPCDoorTriggerBox__AllDoors(&mut self, v: Self::R) { self.static_set("NPCDoorTriggerBox.AllDoors", v) }
+    fn set_NPCDoorTriggerBox__door(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "NPCDoorTriggerBox", "door", v) }
+}
 impl T_NPCNetworking for crate::emit::bind::EcsCx<'_> {
     fn NPCNetworking__get_DesiredSwimDepth(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "NPCNetworking.get_DesiredSwimDepth", Some(this), |cx| cx.part_get_of(this, "NPCNetworking", "<DesiredSwimDepth>k__BackingField")) }
     fn NPCNetworking__get_LookDirection(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "NPCNetworking.get_LookDirection", Some(this), |cx| cx.part_get_of(this, "NPCNetworking", "<LookDirection>k__BackingField")) }
@@ -1478,6 +1519,14 @@ impl T_NPCTalking_NPCConversationResultAction for crate::emit::bind::EcsCx<'_> {
     fn set_NPCTalking_NPCConversationResultAction__broadcastMessage(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "broadcastMessage", v) }
     fn set_NPCTalking_NPCConversationResultAction__broadcastRange(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "broadcastRange", v) }
     fn set_NPCTalking_NPCConversationResultAction__scrapCost(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "scrapCost", v) }
+}
+impl T_Nav_RustNavDoorGates for crate::emit::bind::EcsCx<'_> {
+    fn Nav_RustNavDoorGates__allDoors(&mut self) -> Self::R { self.static_get("Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors") }
+    fn Nav_RustNavDoorGates__doorGrid(&mut self) -> Self::R { self.static_get("Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid") }
+    fn Nav_RustNavDoorGates__gatesEnabled(&mut self) -> bool { self.static_get("Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled") }
+    fn set_Nav_RustNavDoorGates__allDoors(&mut self, v: Self::R) { self.static_set("Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors", v) }
+    fn set_Nav_RustNavDoorGates__doorGrid(&mut self, v: Self::R) { self.static_set("Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid", v) }
+    fn set_Nav_RustNavDoorGates__gatesEnabled(&mut self, v: bool) { self.static_set("Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled", v) }
 }
 impl T_Nav_RustNavmesh for crate::emit::bind::EcsCx<'_> {
     fn Nav_RustNavmesh__get_IsSaveInFlight(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Nav.RustNavmesh.get_IsSaveInFlight", Some(this), |cx| cx.part_get_of(this, "RustNavmesh", "<IsSaveInFlight>k__BackingField")) }

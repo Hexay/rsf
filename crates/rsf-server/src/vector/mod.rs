@@ -15,7 +15,7 @@ mod climate;
 pub(crate) mod fields;
 pub(crate) mod foreign;
 mod gen2;
-mod hit_arg;
+pub mod hit_arg;
 mod hold;
 mod item_graph;
 mod item_mods;
@@ -40,6 +40,7 @@ use std::path::{Path, PathBuf};
 
 pub use also::{Alias, shared_tags, stale_also};
 pub use fields::collisions as field_collisions;
+pub use gen2::native_lib;
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use save_arg::{lend_connection, put_chain_msg};

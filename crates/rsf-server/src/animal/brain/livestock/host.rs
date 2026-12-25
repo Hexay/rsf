@@ -64,6 +64,8 @@ pub(crate) struct Ls {
     /// later TrustOf reads see them; `credits` (user, seconds, `Time.time`) replay them on the world.
     pub fam: crate::livestock::familiarity::Familiarity,
     pub credits: Vec<(u64, f32, f32)>,
+    /// `HomeTc` as TryAdoptHome set it this tick.
+    pub adopted: Option<u64>,
     /// Mate calls from the sense tick's OnPlayerSensed (TryDefendSensedPlayer), run after the tick.
     pub sensed_calls: Vec<super::defence::MateCall>,
     /// The shadow's `Ai` for sense facts when the world has none (mod.rs `Shadow::ai`).

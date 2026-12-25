@@ -376,7 +376,14 @@ fn clock<H: rsf_ai::fsm::Host>(fsm: &mut Fsm<H>, e: &Entry, entered: f64) -> Opt
     fsm.last_tick = Some(entered);
     fsm.next_refresh = refresh_phase(entered, &e.frames);
     let hist: Vec<_> = e.hist.iter().filter_map(|(s, t)| Some((fsm.find(s)?, *t))).collect();
-    if hist.len() != e.hist.len() || e.frames.is_empty() {
+    if hist.len() != e.hist.len() {
+        return None;
+    }
+    match (hist.is_empty(), fsm.current) {
+        (true, Some(s)) => fsm.spend_cooldowns(&[(s, entered)]),
+        _ => fsm.spend_cooldowns(&hist),
+    }
+    if e.frames.is_empty() {
         return None;
     }
     let frames: Vec<_> = e.pre.iter().chain(&e.frames).copied().collect();

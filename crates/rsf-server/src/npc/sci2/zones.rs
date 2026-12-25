@@ -10,7 +10,7 @@ use rsf_physics::math::lossy::lossy_scale;
 use rsf_proto::generated::protobuf::PrefabData;
 use rsf_unity::unity::transform::{Local, world_position, world_rotation};
 
-use crate::npc::brain::NpcAi;
+use super::Sci2Brain;
 use crate::npc::brain::world_zones::root;
 use crate::truth::npc_zones::{NpcZoneDef, NpcZones};
 
@@ -24,16 +24,34 @@ pub struct Kept {
 impl Kept {
     /// port: Rust.Ai.Gen2.NpcZoneComponent.InitShared
     #[crate::probe::hit]
-    pub(super) fn init_shared(world: &World, ai: &NpcAi, e: Entity) -> Self {
+    pub(super) fn init_shared(world: &World, zones: &Arc<[NpcZone]>, e: Entity) -> Self {
         let c = crate::entity::bounds::center_point(world, e);
         let mut component = ZoneComponent::default();
-        component.init_shared(&ai.data.npc_zones, [c.x, c.y, c.z]);
-        Self { component, zones: ai.data.npc_zones.clone() }
+        component.init_shared(zones, [c.x, c.y, c.z]);
+        Self { component, zones: zones.clone() }
     }
 
     pub(super) fn is_point_inside(&self, p: [f32; 3]) -> bool {
         self.component.is_point_inside_zone(&self.zones, p)
     }
+
+    /// The kept zone's position, as a vector's `zone.transform.position`.
+    pub(crate) fn position(&self) -> Option<[f32; 3]> {
+        self.component.zone.map(|z| self.zones[z].position)
+    }
+}
+
+/// The vector bench: scientist `e`'s `NpcZoneComponent` lent to `f`; `None` = no scientist brain.
+pub(crate) fn with_kept<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Kept) -> R) -> Option<R> {
+    let mut brain = world.get_mut::<Sci2Brain>(e)?;
+    brain.parts.as_mut().map(|p| f(&mut p.get_mut().zone))
+}
+
+/// The vector bench's [`Kept::init_shared`], over its map's zones.
+pub(crate) fn bench_init_shared(world: &mut World, e: Entity) -> Option<()> {
+    let zones = crate::npc::brain::npc_zones(world).into();
+    let kept = Kept::init_shared(world, &zones, e);
+    with_kept(world, e, |k| *k = kept)
 }
 
 fn place(p: &PrefabData, z: &NpcZoneDef) -> NpcZone {

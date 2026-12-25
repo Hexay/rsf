@@ -18,6 +18,7 @@ use crate::truth::monument_zones::MonumentZones;
 
 const DWELLING: u32 = 4_000_000_101;
 const BASE: u32 = 4_000_000_102;
+const SHIP: u32 = 4_000_000_103;
 
 /// The base's prefab: a zone without points on its root, as desert_military_base_d's.
 fn zones() -> MonumentZones {
@@ -46,6 +47,7 @@ fn content() -> Content {
     let mut files = synthetic_truth_files();
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     e.push(json!({"prefabID": DWELLING, "path": "assets/test/dwelling.prefab", "type": "NPCDwelling", "typeChain": ["NPCDwelling", "BaseEntity"], "fields": {}}));
+    e.push(json!({"prefabID": SHIP, "path": "assets/test/ship.prefab", "type": "BaseEntity", "typeChain": ["BaseEntity"], "fields": {}}));
     files[1] = Value::Array(e).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
     truth.prefabs.monument_zones = Arc::new(zones());
@@ -80,4 +82,29 @@ fn a_saved_dwellings_points_join_the_bases_zone_as_it_loads() {
     std::fs::remove_file(&npcs).unwrap();
     let points: Vec<_> = h.sim.world().resource::<NpcAi>().data.zones[0].move_points.iter().map(|p| p.pos).collect();
     assert_eq!(points, [[7.0, 1.0, 5.0]], "neither the point in the wall nor the one in the trigger");
+}
+
+/// A ghost ship's own zone and wake trigger (npcs.json `entityZones`): a scientist aboard with nobody near sleeps.
+#[test]
+fn a_saved_ships_own_zone_sleeps_its_scientists_after_a_restart() {
+    let npcs = std::env::temp_dir().join(format!("rsf-ship-restart-{}.json", std::process::id()));
+    let zero = json!({"x": 0.0, "y": 0.0, "z": 0.0});
+    let one = json!({"x": 1.0, "y": 1.0, "z": 1.0});
+    let zone = json!({"position": zero, "lossyScale": one, "bounds": {"center": zero, "extents": {"x": 20.0, "y": 20.0, "z": 20.0}}, "virtual": false, "shouldSleepAI": true});
+    let wake = json!({"position": zero, "size": {"x": 30.0, "y": 30.0, "z": 30.0}, "isBox": false, "zones": [0]});
+    let text = json!({"prefabs": [], "dwellings": [], "entityZones": [{"prefabID": SHIP, "zones": [zone], "wakes": [wake]}]});
+    std::fs::write(&npcs, text.to_string()).unwrap();
+    let asleep = |w: &mut bevy_ecs::world::World| {
+        let npc = w.spawn_empty().id();
+        crate::npc::entity_zones::register(w, npc, [205.0, 1.0, 200.0])
+    };
+    let mut h = boot(&npcs, content());
+    let w = h.sim.world_mut();
+    assert!(!asleep(w), "no ship yet");
+    crate::entity::spawn::create_entity(w, SHIP, Vec3::new(200.0, 1.0, 200.0), Vec3::ZERO).unwrap();
+    assert!(asleep(w), "a fresh ship's");
+    let save = crate::world::sav::from_bytes(&crate::persist::write::to_bytes(w).0).unwrap();
+    let mut h = boot(&npcs, Content { save: Some(save), ..content() });
+    std::fs::remove_file(&npcs).unwrap();
+    assert!(asleep(h.sim.world_mut()), "the loaded ship's");
 }

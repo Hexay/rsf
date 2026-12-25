@@ -775,6 +775,7 @@ emit_table! {
     "NPCAutoTurret.Ignore" => emit_NPCAutoTurret__Ignore, this, (a0 "player": Ref);
     "NPCAutoTurret.IsEntityHostile" => emit_NPCAutoTurret__IsEntityHostile, this, (a0 "ent": Ref);
     "NPCAutoTurret.ShouldApplyInterference" => emit_NPCAutoTurret__ShouldApplyInterference, this, ();
+    "NPCDoorTriggerBox.TryOpenDoorFor" => emit_NPCDoorTriggerBox__TryOpenDoorFor, this, (a0 "entity": Ref);
     "NPCMissionProvider.ProviderID" => emit_NPCMissionProvider__ProviderID, this, ();
     "NPCMissionProvider.ProviderPosition" => emit_NPCMissionProvider__ProviderPosition, this, ();
     "NPCNetworking.InitShared" => emit_NPCNetworking__InitShared, this, ();
@@ -1023,6 +1024,7 @@ emit_table! {
     "Rust.Ai.Gen2.LivestockAnimal.get_IsHoldingPose" => emit_Gen2_LivestockAnimal__get_IsHoldingPose, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_PersonalSpace" => emit_Gen2_LivestockAnimal__get_PersonalSpace, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_SaleValueScale" => emit_Gen2_LivestockAnimal__get_SaleValueScale, this, ();
+    "Rust.Ai.Gen2.LivestockAnimalFSM.OnDied" => emit_Gen2_LivestockAnimalFSM__OnDied, this, (a0 "hitInfo": Hit);
     "Rust.Ai.Gen2.LivestockAnimalFSM.State_Graze.Consume" => emit_Gen2_LivestockAnimalFSM_State_Graze__Consume, this, (a0 "self": Ref, a1 "source": Ref);
     "Rust.Ai.Gen2.LivestockAnimalFSM.State_Graze.SetConsuming" => emit_Gen2_LivestockAnimalFSM_State_Graze__SetConsuming, this, (a0 "self": Ref, a1 "consuming": Bool);
     "Rust.Ai.Gen2.LivestockAnimalFSM.State_LivestockRoam.get_HealsWhenUndisturbed" => emit_Gen2_LivestockAnimalFSM_State_LivestockRoam__get_HealsWhenUndisturbed, this, ();
@@ -1042,6 +1044,7 @@ emit_table! {
     "Rust.Ai.Gen2.LivestockGenome.WithAllele" => emit_Gen2_LivestockGenome__WithAllele, static, (a0 "genome": I32, a1 "gene": I32, a2 "copy": I32, a3 "allele": I32);
     "Rust.Ai.Gen2.LivestockGenome.WithPair" => emit_Gen2_LivestockGenome__WithPair, static, (a0 "genome": I32, a1 "gene": I32, a2 "first": I32, a3 "second": I32);
     "Rust.Ai.Gen2.LivestockNames.HasPack" => emit_Gen2_LivestockNames__HasPack, static, (a0 "locale": Ref);
+    "Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds" => emit_Nav_RustNavDoorGates__ReassertInBounds, unrunnable, (a0 "worldBounds": Unsupported);
     "Rust.Ai.Gen2.Nav.RustNavigation.CanSave" => emit_Nav_RustNavigation__CanSave, this, ();
     "Rust.Ai.Gen2.Nav.RustNavigation.GetTunnelCellRange" => emit_Nav_RustNavigation__GetTunnelCellRange, unrunnable, (a0 "worldBounds": Unsupported, a1 "minX": I32 out, a2 "maxX": I32 out, a3 "minZ": I32 out, a4 "maxZ": I32 out);
     "Rust.Ai.Gen2.Nav.RustNavigation.JoinSave" => emit_Nav_RustNavigation__JoinSave, this, ();
@@ -1054,10 +1057,12 @@ emit_table! {
     "Rust.Ai.Gen2.Nav.RustNavmesh.get_DefaultNavmeshBounds" => emit_Nav_RustNavmesh__get_DefaultNavmeshBounds, unrunnable, ();
     "Rust.Ai.Gen2.NpcNoiseManager.OnExplosion" => emit_Gen2_NpcNoiseManager__OnExplosion, this, (a0 "creatorEntity": Ref, a1 "explosive": Ref);
     "Rust.Ai.Gen2.NpcShootingComponent.ShouldReload" => emit_Gen2_NpcShootingComponent__ShouldReload, static, (a0 "weapon": Ref, a1 "ammoThresholdModifier": F32);
+    "Rust.Ai.Gen2.NpcZoneComponent.InitShared" => emit_Gen2_NpcZoneComponent__InitShared, this, ();
     "Rust.Ai.Gen2.RootMotionPlayer.get_PlayServerTickAction" => emit_Gen2_RootMotionPlayer__get_PlayServerTickAction, this, ();
     "Rust.Ai.Gen2.RustNavMeshAgent.GetBrakingDistance" => emit_Gen2_RustNavMeshAgent__GetBrakingDistance, static, (a0 "speed": F32, a1 "brakingDeceleration": F32);
     "Rust.Ai.Gen2.RustNavMeshAgent.Move" => emit_Gen2_RustNavMeshAgent__Move, this, (a0 "deltaNS": Ref);
     "Rust.Ai.Gen2.RustNavMeshAgent.SetGait" => emit_Gen2_RustNavMeshAgent__SetGait, this, (a0 "gait": I32);
+    "Rust.Ai.Gen2.RustNavMeshAgent.TryOpenDoors" => emit_Gen2_RustNavMeshAgent__TryOpenDoors, this, ();
     "Rust.Ai.Gen2.RustNavMeshAgent.TrySyncWorldPosWithNavPos" => emit_Gen2_RustNavMeshAgent__TrySyncWorldPosWithNavPos, this, ();
     "Rust.Ai.Gen2.RustNavMeshAgent.get_desiredVelocityWS" => emit_Gen2_RustNavMeshAgent__get_desiredVelocityWS, this, ();
     "Rust.Ai.Gen2.RustNavMeshAgent.get_destinationWS" => emit_Gen2_RustNavMeshAgent__get_destinationWS, this, ();
@@ -1076,6 +1081,7 @@ emit_table! {
     "Rust.Ai.Gen2.State_CircleDynamic.get_EndBurstAction" => emit_Gen2_State_CircleDynamic__get_EndBurstAction, this, ();
     "Rust.Ai.Gen2.State_CircleDynamic.get_UpdateAngleAction" => emit_Gen2_State_CircleDynamic__get_UpdateAngleAction, this, ();
     "Rust.Ai.Gen2.State_CircleDynamic.get_UpdateBurstAction" => emit_Gen2_State_CircleDynamic__get_UpdateBurstAction, this, ();
+    "Rust.Ai.Gen2.State_Dead.OnStateEnter" => emit_Gen2_State_Dead__OnStateEnter, this, (a0 "payload": Ref);
     "Rust.Ai.Gen2.State_Dead.get_KillOwnerAction" => emit_Gen2_State_Dead__get_KillOwnerAction, this, ();
     "Rust.Ai.Gen2.State_Dead.get_StartRagdollAction" => emit_Gen2_State_Dead__get_StartRagdollAction, this, ();
     "Rust.Ai.Gen2.State_Roam.get_HealsWhenUndisturbed" => emit_Gen2_State_Roam__get_HealsWhenUndisturbed, this, ();

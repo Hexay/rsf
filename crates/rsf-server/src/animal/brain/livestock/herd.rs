@@ -1,13 +1,14 @@
 //! The herd as each animal's FSM reads the others: a per-pass snapshot, re-taken for an animal
 //! right after its tick (vanilla's animals tick in turn and see the earlier ones moved).
 
+use bevy_ecs::prelude::World;
 use rsf_ai::animal::env::AnimalEnv;
 use rsf_ai::livestock::footprint::{RestBody, RestEnv};
 use rsf_ai::livestock::herd::Mate;
 use rsf_ai::livestock_fsm as lf;
 use rsf_ai::math::{self, V3};
 
-use super::env_owner::OwnEnv;
+use super::env_owner::{OwnEnv, combat_dead, entity_of};
 use super::host::Ls;
 
 /// What `LivestockFootprint` reads of an animal and its `RestingAgent`.
@@ -21,7 +22,7 @@ pub struct Body {
     pub turn: f32,
 }
 
-pub fn snapshot(ls: &mut Ls) -> (Mate, Body) {
+pub fn snapshot(world: &World, ls: &mut Ls) -> (Mate, Body) {
     let position = AnimalEnv::position(&mut ls.h);
     let q = ls.h.parts.agent.as_ref().map_or(ls.h.pose.1, |a| a.rotation);
     let agent = ls.h.parts.agent.as_ref().map(|a| a.following.then(|| (a.destination(), a.stopping())));
@@ -30,8 +31,8 @@ pub fn snapshot(ls: &mut Ls) -> (Mate, Body) {
     let mate = Mate {
         id: ls.id,
         position,
-        destroyed: false,
-        dead: false,
+        destroyed: entity_of(world, ls.id).is_none(),
+        dead: combat_dead(world, ls.id),
         species: ls.own.species,
         prefab_id: ls.prefab_id,
         age: ls.own.age,
