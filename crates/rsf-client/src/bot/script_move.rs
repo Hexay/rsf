@@ -1,4 +1,4 @@
-//! `move <itemid> <main|belt|loot|itemid> [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of the
+//! `move <itemid> <main|belt|wear|loot|itemid> [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of the
 //! whole stack, with whatever loot is open.
 
 use rsf_proto::generated::protobuf::{Item, ItemContainer};
@@ -10,7 +10,7 @@ use crate::action::Action;
 use crate::error::Result;
 
 /// The first `itemid` in `cs` or in the contents of their items, outer items first.
-fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item> {
+pub(super) fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item> {
     if cs.is_empty() {
         return None;
     }
@@ -30,6 +30,7 @@ pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Resul
         let container = match to {
             "main" => Some(v.main_uid),
             "belt" => Some(v.belt_uid),
+            "wear" => own.get(2).map(|c| c.uid.0),
             "loot" => v.loot_containers.first().copied(),
             id => id.parse().ok().and_then(anywhere).and_then(|i| i.contents.as_ref()).map(|c| c.uid.0),
         };
