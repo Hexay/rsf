@@ -20,9 +20,11 @@ impl std::fmt::Debug for Db {
 }
 
 impl Db {
-    /// SQLite's defaults: vanilla's file has a rollback journal, unlike `clans.289.db`.
+    /// `Database.Open(path)`: its `fastMode` defaults to true.
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
-        Self::init(Connection::open(path)?)
+        let c = Connection::open(path)?;
+        c.execute_batch(crate::clans::db::FAST_MODE)?;
+        Self::init(c)
     }
 
     /// In memory, optionally a copy of a vanilla file (`rsf.blueprints.seed`), which is only read.

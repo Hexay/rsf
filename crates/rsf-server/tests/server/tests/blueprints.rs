@@ -192,6 +192,33 @@ fn what_was_learned_survives_a_restart_in_the_file() {
     std::fs::remove_file(&file).unwrap();
 }
 
+/// The values are a vanilla server's own `player.blueprints.18.db`.
+#[test]
+fn the_file_has_vanillas_journal_table_and_column_types() {
+    use rsf_proto::generated::protobuf::PersistantPlayer;
+    use rsf_proto::{Limits, Message};
+    let file = std::env::temp_dir().join(format!("rsf-blueprints-file-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&file);
+    let info = [0x18, 0xB0, 0x99, 0x97, 0xD6, 0xF8, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x18, 0x9A, 0x91, 0x96, 0xBE, 0x03];
+    let db = crate::blueprints::db::Db::open(&file).unwrap();
+    db.set(76_561_190_000_000_000, &PersistantPlayer::decode(&info, Limits::NONE).unwrap(), 1_798_231_012).unwrap();
+    drop(db);
+    let c = rusqlite::Connection::open(&file).unwrap();
+    let text = |sql: &str| c.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap();
+    assert_eq!(text("PRAGMA journal_mode"), "wal");
+    assert_eq!(
+        text("SELECT group_concat(name || ':' || ifnull(sql, ''), '|') FROM sqlite_master"),
+        "data:CREATE TABLE data ( userid TEXT PRIMARY KEY, info BLOB, updated INTEGER )|sqlite_autoindex_data_1:"
+    );
+    assert_eq!(text("SELECT userid FROM data WHERE typeof(info) = 'blob' AND typeof(updated) = 'integer'"), "76561190000000000");
+    assert_eq!(c.query_row("SELECT info FROM data", [], |r| r.get::<_, Vec<u8>>(0)).unwrap(), info);
+    for (pragma, vanilla) in [("user_version", 0), ("application_id", 0), ("page_size", 4096), ("auto_vacuum", 0), ("schema_version", 1)] {
+        assert_eq!(c.query_row(&format!("PRAGMA {pragma}"), [], |r| r.get::<_, i64>(0)).unwrap(), vanilla, "{pragma}");
+    }
+    drop(c);
+    std::fs::remove_file(&file).unwrap();
+}
+
 #[test]
 fn unlockall_takes_every_craftable_blueprint_in_list_order() {
     let mut l = Lab::new();
