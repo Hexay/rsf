@@ -3,7 +3,7 @@
 use rsf_proto::generated::protobuf::{Item as ProtoItem, ItemInstanceData};
 
 use super::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
-use super::container::{Accept, BACKPACK_SLOT};
+use super::container::{Accept, BACKPACK_SLOT, item_volume};
 use super::{Item, ItemContainer, bp_target};
 use crate::clocks::refrigeration::{IN_REFRIGERATED_CONTAINER, REFRIGERATED};
 use crate::truth::{ItemDefinition, ItemDefinitions};
@@ -184,14 +184,4 @@ impl Containers {
         let usable = def.usable || def.has_flag(def_flags::PRIORITIZE_BELT);
         (usable && !def.has_flag(def_flags::NOT_STRAIGHT_TO_BELT)).then_some(BELT)
     }
-}
-
-/// port: Item.GetItemVolume
-#[crate::probe::hit]
-fn item_volume(defs: &ItemDefinitions, item: &Item) -> i32 {
-    let Some(def) = defs.get(item.itemid) else {
-        return 0;
-    };
-    let filled = def.has_flag(def_flags::BACKPACK) && item.contents.as_ref().is_some_and(|c| !c.items.is_empty());
-    filled.then(|| def.wear.as_ref()?.backpack_filled_volume).flatten().unwrap_or(def.volume)
 }

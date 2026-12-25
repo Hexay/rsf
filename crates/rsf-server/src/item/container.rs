@@ -9,6 +9,16 @@ use crate::truth::items::{contents, def_flags};
 /// `ItemContainer.BackpackSlotIndex`.
 pub const BACKPACK_SLOT: i32 = 7;
 
+/// port: Item.GetItemVolume
+#[crate::probe::hit]
+pub(super) fn item_volume(defs: &ItemDefinitions, item: &Item) -> i32 {
+    let Some(def) = defs.get(item.itemid) else {
+        return 0;
+    };
+    let filled = def.has_flag(def_flags::BACKPACK) && item.contents.as_ref().is_some_and(|c| !c.items.is_empty());
+    filled.then(|| def.wear.as_ref()?.backpack_filled_volume).flatten().unwrap_or(def.volume)
+}
+
 /// The `canAcceptItem` callback PlayerInventory.ServerInit installs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Accept {
@@ -134,8 +144,8 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.CanAcceptItem — the callback and contents type, an item container's
-    /// whitelist and `onlyAllowedItems`, the attachment slots (`availableSlots`). No blockedItems;
-    /// every item's volume is 0 (items.json), never above a container's.
+    /// whitelist and `onlyAllowedItems`, the attachment slots (`availableSlots`), the item's volume
+    /// (only a filled backpack has one). No blockedItems.
     #[crate::probe::hit]
     pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
         self.can_accept_item_with(defs, item, target, None)
@@ -196,7 +206,7 @@ impl ItemContainer {
             // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
             Accept::Workbench => false,
         });
-        callback && self.allowed_contents & def.item_type == def.item_type
+        callback && self.allowed_contents & def.item_type == def.item_type && item_volume(defs, item) <= self.volume
     }
 
     /// port: ItemContainer.Insert — keeps a free requested slot, else the first
