@@ -33,6 +33,7 @@ mod antihack_admin;
 mod auth_steam;
 mod base_bag;
 mod base_box;
+mod deposit_slots;
 mod base_door;
 mod base_door_groups;
 mod base_fixture;

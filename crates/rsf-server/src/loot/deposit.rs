@@ -155,7 +155,7 @@ fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::Item
 /// How much of `part` goes in: into `slot`, onto a stack of it there; auto-placed (`slot` -1) onto the last
 /// stack with room, a remainder trying again (`MoveToContainer`'s `flag` retry), else the first free slot.
 /// `gate`: OnMaxStackable's answers.
-pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
+pub fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
     let bp = crate::item::bp_target(&part);
     loop {
@@ -183,6 +183,9 @@ pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContaine
         -1 => match (0..loot.capacity).find(|&i| loot.slot(i).is_none() && loot.can_accept_item(defs, &part, i)) {
             Some(i) => i,
             None => return placed,
+    if loot.slot_taken(slot) {
+        return placed;
+    }
         },
         s => s,
     };
