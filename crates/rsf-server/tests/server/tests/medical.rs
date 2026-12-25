@@ -7,7 +7,7 @@ use std::time::Duration;
 use super::damage_fixture::{Fight, player};
 use super::harness::B_ID;
 use super::metabolism_fixture::*;
-use crate::combat::wounded::{WOUNDED, become_wounded};
+use crate::combat::wounded::{INCAPACITATED, WOUNDED, become_wounded, wounding_tick};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
 use crate::metabolism::medical::{USE_OTHER, USE_SELF};
@@ -106,4 +106,34 @@ fn a_downed_player_cannot_bandage_itself() {
     let before = health(&f.h, a);
     f.h.send(1, rpc(held, USE_SELF, Vec::new()));
     assert_eq!((health(&f.h, a), amount(&f, uid)), (before, Some(1)));
+}
+
+fn incapacitated(f: &Fight) -> bool {
+    let b = player(&f.h, 2);
+    (2.0..=6.0).contains(&health(&f.h, b)) && f.h.sim.world().get::<Player>(b).unwrap().has(INCAPACITATED)
+}
+
+#[test]
+fn a_looted_crawler_collapses() {
+    let mut f = fight();
+    let b = player(&f.h, 2);
+    become_wounded(f.h.sim.world_mut(), b, None);
+    assert!(!incapacitated(&f));
+    f.h.send(1, rpc(B_ID, crate::persist::sleeper_loot::RPC_LOOT_PLAYER, Vec::new()));
+    assert!(incapacitated(&f), "OnStartBeingLooted: GoToIncapacitated");
+}
+
+#[test]
+fn a_crawler_in_deep_water_collapses_at_its_next_wounding_tick() {
+    let mut f = fight();
+    let b = player(&f.h, 2);
+    let w = f.h.sim.world_mut();
+    become_wounded(w, b, None);
+    wounding_tick(w, b);
+    assert!(!incapacitated(&f), "on land");
+    let w = f.h.sim.world_mut();
+    w.resource_mut::<crate::world::WorldInfo>().height = crate::world::HeightMap::new(1000, 2, vec![0; 4]).unwrap();
+    w.get_mut::<crate::entity::Transform>(b).unwrap().position.y = -5.0;
+    wounding_tick(w, b);
+    assert!(incapacitated(&f));
 }

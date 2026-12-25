@@ -73,7 +73,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
         "npcs": npcs,
     });
-    pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
+    pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, cx.saved, names));
     pins["warm_caches"] = serde_json::json!(crate::warm_caches::warm_caches(plan));
     let (view, missions) = crate::player_state::player_state(plan);
     (pins["player_view_angles"], pins["player_missions"]) = (serde_json::json!(view), serde_json::json!(missions));
