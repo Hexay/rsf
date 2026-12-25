@@ -189,6 +189,7 @@ pub fn do_research(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         let h = rsf_plugins::HookItem { item_id: it.itemid, amount: it.amount, skin: it.skin };
         crate::plugins::interact_hooks::item_research(world, e, rpc.player, h, it.uid);
     }
+    super::bench_save::set_research_finish(world, e, Some(RESEARCH_DURATION));
     ctx::invoke(world, e, timer(Timer::ResearchFinished), RESEARCH_DURATION);
     set_locked(world, e, true);
     ctx::set_local(world, e, ON, true);
@@ -209,10 +210,11 @@ pub fn research_finished(world: &mut World, e: Entity) {
     ctx::update_now(world, e);
     set_locked(world, e, false);
     ctx::set_local(world, e, ON, false);
+    super::bench_save::set_research_finish(world, e, None);
     ctx::update(world, e);
 }
 
-/// The benches' `PostServerLoad`: no saved state leaves an inventory locked.
+/// The benches'`PostServerLoad`: no saved state leaves an inventory locked.
 pub fn post_server_load(world: &mut World, e: Entity) {
     if ctx::is(world, e, "ResearchTable") {
         research_post_server_load(world, e);
@@ -274,6 +276,7 @@ pub fn mixing_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         rpc.reject("mixing recipes not ported");
     } else {
         ctx::set_local(world, e, ON, false);
+        super::bench_save::stop_mixing(world, e);
         ctx::update_now(world, e);
     }
     Ok(())
