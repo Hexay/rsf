@@ -272,6 +272,7 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     super::parachute::player_mounted(world, seat);
     super::ragdoll::on_player_mounted(world, seat);
     crate::deployable::electric::computer::on_player_mounted(world, seat);
+    crate::notify::gesture_rules::on_mounted(world, player, seat);
     crate::plugins::action_hooks::mounted(world, seat, player);
     world.entity_mut(seat).insert(NetworkDirty);
 }

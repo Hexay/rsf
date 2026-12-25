@@ -176,6 +176,9 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     if let Some(e) = new.and_then(|id| held_entity(world, id)) {
         held::set_held(world, e, true);
     }
+    if new.is_some() {
+        super::player_stall::notify_gestures_new_item_equipped(world, player);
+    }
     super::holster::updated_visible_holstered_items(world, player);
     let new_uid = world.get::<PlayerInventory>(player).and_then(|inv| inv.active().map(|i| i.uid)).unwrap_or(0);
     crate::plugins::world_hooks::active_item_changed(world, player, old_uid, new_uid);

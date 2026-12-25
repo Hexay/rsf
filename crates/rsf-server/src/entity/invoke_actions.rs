@@ -50,6 +50,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         || crate::autoturret::run_invoke(world, e, a.key.method)
         || crate::vehicle::decay::run_method(world, e, a.key.method)
         || crate::base::door_wounded::run_method(world, e, a.key.method)
+        || crate::notify::gesture::run_method(world, e, a.key.method)
     {
         return true;
     }

@@ -28,7 +28,7 @@ use crate::truth::{Prefabs, Protections};
 /// `Shield.ShieldBlockTick`, `InvokeRepeating(…, 0f, 0f)`: every frame.
 pub const BLOCK_TICK: &str = "Shield.ShieldBlockTick";
 /// `ModelState.Flag.Blocking`.
-const MODEL_BLOCKING: i32 = 0x10000;
+pub(crate) const MODEL_BLOCKING: i32 = 0x10000;
 
 const MAX_LOCAL_POSITION: Vec3 = Vec3 { x: 0.39, y: 1.62, z: 0.41 };
 const MIN_LOCAL_POSITION: Vec3 = Vec3 { x: -0.66, y: 0.66, z: -0.44 };

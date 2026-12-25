@@ -123,6 +123,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         grid_cell: Some(super::player_grid::cell(point.pos)),
         heavy_landing: false,
         paintball_color: 0,
+        gesture: Default::default(),
     };
     let net = Networkable {
         id,

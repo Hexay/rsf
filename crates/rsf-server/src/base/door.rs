@@ -23,13 +23,14 @@ pub const RPC_TOGGLE_HATCH: u32 = 3_000_490_601;
 
 /// port: BasePlayer.CanInteract(bool) — not transfer-protected; alive, awake, not spectating;
 /// `usableWhileCrawling`: not incapacitated, else not wounded.
-/// TODO(exact): `CurrentGestureIsSurrendering`, the restraint item's `BlockUse`, `HasActiveTelephone`.
+/// TODO(exact): the restraint item's `BlockUse`, `HasActiveTelephone`.
 #[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity, while_crawling: bool) -> bool {
     if crate::entity::flags_port::is_transfer_protected(world, player) {
         return false;
     }
-    let blocked = player_flags::is_restrained(world, player) && restraint_blocks_use(world, player);
+    let blocked = crate::entity::player_stall::current_gesture_is_surrendering(world, player)
+        || player_flags::is_restrained(world, player) && restraint_blocks_use(world, player);
     !blocked
         && !crate::combat::state::is_dead(world, player)
         && !player_flags::is_sleeping(world, player)

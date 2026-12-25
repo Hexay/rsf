@@ -1,10 +1,11 @@
 //! BasePlayer's tick-stall timers and the small state predicates ours doesn't model further
-//! (gestures, creative, AI design; unwired).
+//! (creative, AI design; unwired), with the gesture ones.
 
 use bevy_ecs::prelude::*;
 
 use super::player::{Player, flags, life};
 use super::player_flags::{has_player_flag, pf};
+use crate::truth::gestures::{Action, Animation, GestureConfig};
 
 /// `ConVar.AntiHack.rpcstallthreshold` / `rpcstallfade`.
 const RPC_STALL_THRESHOLD: f32 = 0.8;
@@ -125,19 +126,16 @@ pub fn is_in_creative_mode(world: &World, player: Entity) -> bool {
 
 /// port: BasePlayer.get_InGesture — a current gesture still finishing, or a looping one.
 #[crate::probe::hit]
-pub fn in_gesture(_world: &World, _player: Entity) -> bool {
-    // TODO(exact): needs `currentGesture` / GestureConfig (gestures aren't modelled).
-    false
+pub fn in_gesture(world: &World, player: Entity) -> bool {
+    let Some(p) = world.get::<Player>(player) else { return false };
+    let looping = |g: &GestureConfig| g.animation == Animation::Loop;
+    p.gesture.current.as_deref().is_some_and(|g| p.gesture.finished_at - crate::determinism::start::time(world) > 0.0 || looping(g))
 }
 
 /// port: BasePlayer.get_CurrentGestureIsSurrendering
 #[crate::probe::hit]
 pub fn current_gesture_is_surrendering(world: &World, player: Entity) -> bool {
-    if in_gesture(world, player) {
-        // TODO(exact): needs GestureConfig.actionType == Surrender.
-        return false;
-    }
-    false
+    in_gesture(world, player) && crate::notify::gesture::current(world, player).is_some_and(|g| g.action == Action::Surrender)
 }
 
 /// port: BasePlayer.get_IsRestrainedOrSurrendering
@@ -163,6 +161,6 @@ pub fn has_active_telephone(_world: &World, _player: Entity) -> bool {
 #[crate::probe::hit]
 pub fn notify_gestures_new_item_equipped(world: &mut World, player: Entity) {
     if in_gesture(world, player) {
-        // TODO(exact): needs BasePlayer.Server_CancelGesture.
+        crate::notify::gesture::cancel(world, player);
     }
 }

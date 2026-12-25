@@ -95,6 +95,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::farming::admin::kill_all(world, player);
             None
         }
+        ("global", "sleep") if admin => {
+            crate::combat::commands::sleep(world, player);
+            None
+        }
         ("global", "entid") if admin => {
             super::admin_entity::entid(world, args);
             None

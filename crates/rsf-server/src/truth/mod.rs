@@ -34,6 +34,7 @@ pub mod shield;
 pub mod flamethrower;
 pub mod game_object_ref;
 pub mod gather_items;
+pub mod gestures;
 pub mod modifier_defs;
 pub mod item_container;
 pub mod item_mods;

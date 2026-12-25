@@ -97,7 +97,9 @@ pub fn cl_project(
         log("ProjectileHack", &format!("Count mismatch ({name})"));
         return Ok(());
     }
-    // TODO gestures: `player.InGesture` drops the shot here.
+    if crate::entity::player_stall::in_gesture(world, player) {
+        return Ok(());
+    }
     let source = world.get::<Player>(player).map_or(0, |p| p.userid);
     let attack_fx = ammo
         .attack_effect_override
