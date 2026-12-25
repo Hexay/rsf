@@ -25,13 +25,15 @@ rpc repairbench_deployed RepairBench.RepairItem
 wait 1000
 rpc repairbench_deployed RepairBench.RepairItem
 wait 1000
-move 171931394 main loot
 give -1335497659 1
+wait 1000
 fill repairbench_deployed -1335497659 1
 rpci repairbench_deployed RepairBench.ChangeSkin 0
-wait 1500
+wait 2500
+teleport -255 447
 give 1259919256 1
-place 1259919256 mixingtable.deployed 5
+wait 2000
+place 1259919256 mixingtable.deployed 4 -255 450.5
 wait 1500
 give -1581843485 1000
 give -1938052175 1000
@@ -63,8 +65,10 @@ rpcx mixingtable.deployed MixingTable.SV_FillInventoryForRecipe 2000000001000000
 wait 500
 rpcb mixingtable.deployed MixingTable.SVSwitch 1
 wait 1500
+teleport -265 433
 give 1456143403 1
-place 1456143403 cookingworkbench.deployed 7
+wait 2000
+place 1456143403 cookingworkbench.deployed 4 -265 429.5
 wait 1500
 give 1178325727 12
 rpcx cookingworkbench.deployed MixingTable.SV_FillInventoryForRecipe 0000000001000000
