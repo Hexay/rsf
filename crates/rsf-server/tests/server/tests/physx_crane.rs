@@ -84,6 +84,26 @@ fn a_crane_starts_where_its_mass_rounds_leave_it() {
     assert_eq!(got, vanilla, "{got:08x?}");
 }
 
+/// A sidecar bike holds what vanilla's does (tap cids.txt): its root's wheels, its hinge body's and the hinge between
+/// both. The crane's second block of wheels is solved beside them.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_sidecar_bike_holds_its_two_bodies_constraints() {
+    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let w = sim.world_mut();
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of("assets/content/vehicles/bikes/motorbike_sidecar.prefab").unwrap();
+    let ground = crate::world::terrain_meta_maps::height_map(w).unwrap().height(0.0, 0.0);
+    crate::entity::spawn::create_entity(w, prefab, Vec3::new(0.0, ground, 0.0), Vec3::ZERO).unwrap();
+    for i in 1..10 {
+        sim.step(Duration::from_millis(16) * i, Vec::new());
+    }
+    let held: Vec<_> = sim.world().non_send::<crate::item_physics::physx::Scene>().world.constraints().iter().map(|c| c.bodies).collect();
+    let hinge = held.iter().find(|b| b[1].is_some()).unwrap_or_else(|| panic!("no hinge: {held:?}"));
+    for body in hinge {
+        assert_eq!(held.iter().filter(|b| **b == [*body, None]).count(), 1, "one block of wheels each: {held:?}");
+    }
+}
+
 /// Its convex hulls are only in the collider library, not in truth convexhulls.json.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]

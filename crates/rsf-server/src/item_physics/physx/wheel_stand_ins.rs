@@ -1,37 +1,40 @@
-//! Stand-ins for the wheeled vehicles ours doesn't simulate: horses, sidecar bikes, magnet cranes. Their sticky-tyre
-//! constraints share solver blocks with the simulated cars', and a block short of a member is solved one by one, which
-//! rounds differently. Each is a body without shapes at its entity's pose, carrying the entity's own wheels as a
-//! PxVehicle, so PhysX itself decides whether the constraint has rows; its constraint ids are `wheel_ids`'. Only its
-//! presence reaches the other lanes (rsf-physx given_ids.rs), and nothing of it is read back: the entity never moves by
-//! it. The vehicle's one RigidSim id is its kinematic actor's (`entity_actors`); the stand-in's is a reserved one.
-//! TODO(exact): simulate RidableHorse, Motorbike_Sidecar and MagnetCrane themselves. Until then one that is driven or
-//! moves has no stand-in, as its real speed isn't known: its lane is missing from the block it would share.
+//! Stand-ins for the wheeled vehicles ours doesn't simulate: horses, sidecar bikes. Their sticky-tyre constraints share
+//! solver blocks with the simulated cars', and a block short of a member is solved one by one, which rounds differently.
+//! Each is a body without shapes at its entity's pose (a sidecar's hinge body has its own, joined to it), carrying the
+//! entity's own wheels as a PxVehicle, so PhysX itself decides whether the constraint has rows; its constraint ids are
+//! `wheel_ids`'. Only its presence reaches the other lanes (rsf-physx given_ids.rs), and nothing of it is read back: the
+//! entity never moves by it. The vehicle's one RigidSim id is its kinematic actor's (`entity_actors`); the stand-ins'
+//! are reserved ones. TODO(exact): simulate RidableHorse and Motorbike_Sidecar themselves. Until then one that is driven
+//! or moves has no stand-in, as its real speed isn't known: its lane is missing from the block it would share.
 
 use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
 use rsf_physx::given_ids::Row;
 use rsf_physx::ids::UNFORCED_BASE;
 use rsf_physx::vehicle::Vehicle;
+use rsf_unity::unity::transform::Local;
 use rsf_vehicle::Kind;
 
 use super::car_shapes::{WheelRig, vehicle_wheels, wheel_rigs};
 use super::{Scene, rides};
 use crate::entity::Networkable;
+use crate::truth::layers::Matrix;
 use crate::vehicle::base_vehicle;
 use crate::vehicle::conditionals::body_data::BodyShape;
 use crate::vehicle::conditionals::data::ModuleData;
+use crate::vehicle::conditionals::ride_bodies::{RideBody, RideFrame};
 use crate::vehicle::engine::Engine;
 
 /// CarPhysics.SLEEP_SPEED and SLEEP_DELAY.
 const SLEEP_SPEED: f32 = 0.25;
 const SLEEP_DELAY: f64 = 10.0;
 
-/// Gotcha: the constraints before the body they hold (`leave`).
+/// Gotcha: the constraints before the bodies they hold (`leave`).
 struct StandIn {
-    veh: Vehicle,
+    /// The root's wheels and body, then each child Rigidbody's.
+    parts: Vec<(Vehicle, u32)>,
     joints: Vec<Row>,
-    body: u32,
-    ids: Vec<u32>,
+    ids: Vec<Vec<u32>>,
 }
 
 #[derive(Default)]
@@ -59,11 +62,16 @@ impl Rest {
 
 impl StandIns {
     fn leave(&mut self, px: &mut rsf_physx::World, e: Entity) {
-        if let Some(StandIn { veh, joints, body, .. }) = self.of.remove(&e) {
-            drop((veh, joints));
-            px.remove_dynamic(body);
+        if let Some(StandIn { parts, joints, .. }) = self.of.remove(&e) {
+            drop(joints);
+            free(px, parts);
         }
     }
+}
+
+fn free(px: &mut rsf_physx::World, parts: Vec<(Vehicle, u32)>) {
+    let bodies: Vec<u32> = parts.into_iter().map(|(_, body)| body).collect();
+    bodies.into_iter().for_each(|b| px.remove_dynamic(b));
 }
 
 /// CarPhysics.FixedUpdate's sleep branch: 10 s without a driver or a move, and the wheels go off.
@@ -92,7 +100,8 @@ fn torques(kind: Kind) -> (f32, f32) {
 pub(super) struct Wanted {
     pub(super) e: Entity,
     kind: Kind,
-    ids: Vec<u32>,
+    /// The root's, then each child Rigidbody's.
+    ids: Vec<Vec<u32>>,
     joints: Vec<u32>,
 }
 
@@ -105,7 +114,7 @@ pub(super) fn wanted(world: &mut World) -> Vec<Wanted> {
         .filter(|&e| !s.cars.iter().any(|c| c.e == e))
         .filter_map(|e| {
             let kind = world.get::<Engine>(e)?.0.kind;
-            let ids = s.wheel_ids.root(e)?.to_vec();
+            let ids = std::iter::once(s.wheel_ids.root(e)?.to_vec()).chain(s.wheel_ids.children(e).iter().cloned()).collect();
             matches!(kind, Kind::Horse | Kind::Crane | Kind::Bike).then(|| Wanted { e, kind, ids, joints: s.wheel_ids.joints(e).to_vec() })
         })
         .collect();
@@ -132,49 +141,70 @@ pub fn update(world: &mut World, dt: f32) {
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         let Scene { world: px, stand_ins, cells, .. } = &mut *s;
         let Some(i) = stand_ins.of.get_mut(&w.e) else { continue };
-        px.set_body_pose(i.body, at, true);
-        px.set_velocity(i.body, [0.0; 3], [0.0; 3]);
-        if let Some(own) = cells.kinematic_of(w.e) {
-            px.vehicle_pass(i.body, own);
-        }
         let (motor, brake) = torques(w.kind);
-        i.veh.controls(&vec![(motor, brake, 0.0); i.veh.wheels()]);
-        px.vehicle_step(&mut i.veh, dt, [0.0, -9.81, 0.0], None);
+        for (veh, body) in &mut i.parts {
+            px.set_body_pose(*body, at, true);
+            px.set_velocity(*body, [0.0; 3], [0.0; 3]);
+            // gotcha: the shapes let one vehicle's rays pass at a time
+            if let Some(own) = cells.kinematic_of(w.e) {
+                px.vehicle_pass(*body, own);
+            }
+            veh.controls(&vec![(motor, brake, 0.0); veh.wheels()]);
+            px.vehicle_step(veh, dt, [0.0, -9.81, 0.0], None);
+        }
     }
+}
+
+/// The wheels on the root's Rigidbody, then those under each child Rigidbody that has any.
+fn part_rigs(ride: &RideBody) -> Option<Vec<Vec<WheelRig>>> {
+    let under = |p: &str, b: &String| p.starts_with(&format!("{b}/"));
+    let mut names = vec![Vec::new(); 1 + ride.child_bodies.len()];
+    for c in ride.prefab.colliders.iter().filter(|c| c.shape == BodyShape::Wheel) {
+        let part = ride.child_bodies.iter().position(|b| under(&c.path, b)).map_or(0, |k| k + 1);
+        names[part].extend(c.path.rsplit('/').next());
+    }
+    names.into_iter().filter(|n: &Vec<&str>| !n.is_empty()).map(|n| wheel_rigs(&ride.prefab, &n)).collect()
 }
 
 pub(super) fn add(world: &mut World, w: &Wanted) -> Option<()> {
     let prefab = world.get::<Networkable>(w.e)?.prefab_id;
     let ride = world.get_resource::<ModuleData>()?.rides.get(&prefab)?;
-    let on_root = |p: &str| !ride.child_bodies.iter().any(|b| p.starts_with(&format!("{b}/")));
-    let names: Vec<&str> = ride
-        .prefab
-        .colliders
-        .iter()
-        .filter(|c| c.shape == BodyShape::Wheel && on_root(&c.path))
-        .filter_map(|c| c.path.rsplit('/').next())
-        .collect();
-    let rigs: Vec<WheelRig> = wheel_rigs(&ride.prefab, &names)?;
-    let (frame, body) = (ride.frame, rides::body(&ride.frame));
+    let rigs = part_rigs(ride)?;
+    let frame = ride.frame;
     let chain = crate::vehicle::ballista::pose::entity_chain(world, w.e);
     let at = super::actor_pose::pose_of(world, w.e)?;
     let mut s = world.get_non_send_mut::<Scene>()?;
     let Scene { world: px, stand_ins, collides, .. } = &mut *s;
+    let mut parts = Vec::new();
+    for (rigs, ids) in rigs.iter().zip(&w.ids) {
+        let Some((mut veh, id)) = part(px, &chain, rigs, &frame, at, collides) else {
+            free(px, parts);
+            return None;
+        };
+        veh.set_constraint_ids(ids);
+        parts.push((veh, id));
+    }
+    // a crane's joint holds a body at rest, outside the solver; a sidecar's hinge joins its two bodies, which puts
+    // their wheels' constraints a solver partition further (wheelcollider.md § Constraint ids)
+    let child = parts.get(1).map(|p| p.1);
+    let joints = if w.kind == Kind::Bike { w.joints.iter().filter_map(|&j| px.row(parts[0].1, child, j)).collect() } else { Vec::new() };
+    stand_ins.of.insert(w.e, StandIn { parts, joints, ids: w.ids.clone() });
+    Some(())
+}
+
+/// A shapeless body with `rigs`' wheels. A child's has the root's pose and mass frame: only its rows count.
+fn part(px: &mut rsf_physx::World, chain: &[Local], rigs: &[WheelRig], frame: &RideFrame, at: [f32; 7], collides: &Matrix) -> Option<(Vehicle, u32)> {
     let mask = collides[usize::from(rigs.first()?.layer) & 31];
-    let wheels = vehicle_wheels(&chain, &rigs, frame.centre_of_mass, frame.mass, mask)?;
+    let wheels = vehicle_wheels(chain, rigs, frame.centre_of_mass, frame.mass, mask)?;
     px.reserve_rigid_id();
-    let id = px.add_dynamic(at, &[], &body);
+    let id = px.add_dynamic(at, &[], &rides::body(frame));
     px.rigid_base(UNFORCED_BASE);
     let id = id.ok()?;
-    let Some(mut veh) = px.vehicle(id, &wheels, 0, 0) else {
+    let veh = px.vehicle(id, &wheels, 0, 0);
+    if veh.is_none() {
         px.remove_dynamic(id);
-        return None;
-    };
-    veh.set_constraint_ids(&w.ids);
-    // a crane's joint holds a body at rest, outside the solver (wheelcollider.md § Constraint ids)
-    let joints = if w.kind == Kind::Bike { w.joints.iter().filter_map(|&j| px.row(id, j)).collect() } else { Vec::new() };
-    stand_ins.of.insert(w.e, StandIn { veh, joints, body: id, ids: w.ids.clone() });
-    Some(())
+    }
+    Some((veh?, id))
 }
 
 #[cfg(test)]
