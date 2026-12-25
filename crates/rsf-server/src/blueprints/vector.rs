@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use bevy_ecs::prelude::World;
+use rsf_proto::Message;
 use rsf_proto::generated::protobuf::PersistantPlayer;
 use serde_json::json;
 
@@ -44,12 +45,31 @@ pub fn fresh_file(world: &mut World) -> Result<(), String> {
     Ok(())
 }
 
+/// The row vanilla read during the call. A vector holds direct callees only, so GetPlayerInfo's comes from what
+/// FetchFromDatabase returned to it; the row's own bytes are checked by that fn's vector.
+fn recorded_row(v: &Vector) -> Result<Option<Vec<u8>>, String> {
+    if let Some(bytes) = v.calls.iter().find_map(|c| c.args.get("buffer").filter(|_| c.f == "PersistantPlayer.Deserialize")) {
+        return serde_json::from_value(bytes.clone()).map(Some).map_err(|e| format!("the row's bytes: {e}"));
+    }
+    let Some(info) = v.calls.iter().find(|c| c.f == "UserPersistance.FetchFromDatabase").and_then(|c| c.ret.as_ref()) else {
+        return Ok(None);
+    };
+    if info.is_null() {
+        return Ok(None);
+    }
+    let field = |e| format!("the fetched info: {e}");
+    let p = PersistantPlayer {
+        unlocked_items: serde_json::from_value(info["unlockedItems"].clone()).map_err(field)?,
+        protocol_version: serde_json::from_value(info["protocolVersion"].clone()).map_err(field)?,
+    };
+    p.to_bytes().map(Some).map_err(|e| format!("the fetched info: {e}"))
+}
+
 /// A file with the row vanilla read during the call, if it read one, and the call's user.
 fn recorded_file(world: &World, v: &Vector) -> Result<(Db, u64), String> {
     let userid = Cx::new(world, v).arg("playerID")?.as_u64().ok_or("arg playerID: no id")?;
     let db = Db::memory(None).map_err(|e| format!("blueprint file: {e}"))?;
-    if let Some(call) = v.calls.iter().find(|c| c.f == "PersistantPlayer.Deserialize" && c.args.contains_key("buffer")) {
-        let row: Vec<u8> = serde_json::from_value(call.args["buffer"].clone()).map_err(|e| format!("the row's bytes: {e}"))?;
+    if let Some(row) = recorded_row(v)? {
         db.set_row(userid, &row, 0).map_err(|e| format!("blueprint file: {e}"))?;
     }
     Ok((db, userid))

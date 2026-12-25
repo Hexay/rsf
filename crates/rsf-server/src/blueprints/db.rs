@@ -54,6 +54,7 @@ impl Db {
 
     /// port: UserPersistance.FetchFromDatabase — None for no row, or one that can't be read (logged).
     /// TODO(exact): a Nexus server's player variable.
+    /// inlines: PersistantPlayer.Deserialize
     #[crate::probe::hit(vector = super::vector::fetch_from_database)]
     pub fn fetch(&self, userid: u64) -> Option<PersistantPlayer> {
         self.read(userid).unwrap_or_else(|e| {
