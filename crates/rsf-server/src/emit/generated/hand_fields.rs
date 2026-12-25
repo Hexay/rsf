@@ -193,6 +193,14 @@ macro_rules! T_BaseCombatEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__Heal(&mut self, this: Self::R, amount_: f32) {
+        match self.dispatch(this, &["BaseCombatEntity", "BasePlayer"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCombatEntity.Heal", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__Heal(cx, this, amount_)),
+            1 => rsf_emit::Core::routed(self, "BasePlayer.Heal", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__Heal(cx, this, amount_)),
+            _ => rsf_emit::unbound("BaseCombatEntity.Heal(Single): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__InitializeHealth(&mut self, this: Self::R, newhealth_: f32, newmax_: f32) {
         match self.dispatch(this, &["BaseCombatEntity"]) {
             0 => rsf_emit::Core::routed(self, "BaseCombatEntity.InitializeHealth", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__InitializeHealth(cx, this, newhealth_, newmax_)),

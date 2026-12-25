@@ -19,6 +19,7 @@ impl T_Arr_System_Object for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_String for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_UnityEngine_GameObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_RaycastHit for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_Rect for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
@@ -30,6 +31,7 @@ impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntityEx for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntity_Query_EntityTree for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseLock for crate::emit::bind::EcsCx<'_> {}
+impl T_BaseMagnet for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseMission_MissionObjectiveEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseNetworkable_EntityRealm for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseOven for crate::emit::bind::EcsCx<'_> {}
@@ -48,6 +50,7 @@ impl T_BuriedItems for crate::emit::bind::EcsCx<'_> {}
 impl T_ByteQuadtree for crate::emit::bind::EcsCx<'_> {}
 impl T_ByteQuadtree_Element for crate::emit::bind::EcsCx<'_> {}
 impl T_CH47DropZone for crate::emit::bind::EcsCx<'_> {}
+impl T_CarPhysics_MagnetCrane for crate::emit::bind::EcsCx<'_> {}
 impl T_CardReader for crate::emit::bind::EcsCx<'_> {}
 impl T_CardinalDirectionEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Chandelier for crate::emit::bind::EcsCx<'_> {}
@@ -440,6 +443,7 @@ impl T_ValidBounds for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleModuleEngine for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleSpawnPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleSpawner_IVehicleSpawnUser for crate::emit::bind::EcsCx<'_> {}
+impl T_VehicleTerrainHandler for crate::emit::bind::EcsCx<'_> {}
 impl T_VineMountable_VinePoint for crate::emit::bind::EcsCx<'_> {}
 impl T_Vis for crate::emit::bind::EcsCx<'_> {}
 impl T_WaterResource for crate::emit::bind::EcsCx<'_> {}

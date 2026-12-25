@@ -11272,6 +11272,155 @@ pub fn emit_MagnetCrane__UpdateParams<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: MagnetCrane.VehicleFixedUpdate — `MagnetCrane::VehicleFixedUpdate()` (IL hash ba6f45e4c2cdde143676f5950b355b0d)
+pub fn emit_MagnetCrane__VehicleFixedUpdate<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flag: bool = false;
+    let mut flag2: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut onTriggers: C::R = C::null();
+    let mut realtimeSinceStartup: f32 = 0.0f32;
+    let mut speed: f32 = 0.0f32;
+    let mut t: f32 = 0.0f32;
+    let mut timeWarning: C::R = C::null();
+    timeWarning = { let t0 = cx.str("MagnetCrane.VehicleFixedUpdate"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.GroundVehicle__VehicleFixedUpdate__nv(this);
+            { let t1 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__ResetInertiaTensor(t1) };
+            { let t3 = cx.BaseMountable__rigidBody(this); let t4 = rsf_unity::unity::vec::lerp_v({ let t2 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__get_inertiaTensor(t2) }, cx.MagnetCrane__customInertiaTensor(this), 0.5f32); cx.UnityEngine_Rigidbody__set_inertiaTensor(t3, t4) };
+            realtimeSinceStartup = cx.UnityEngine_Time__get_realtimeSinceStartup();
+            num = rsf_unity::mathf::clamp((((realtimeSinceStartup as f64) - (cx.MagnetCrane__lastFixedUpdateTime(this) as f64)) as f32), 0.0f32, 0.5f32);
+            cx.set_MagnetCrane__lastFixedUpdateTime(this, realtimeSinceStartup);
+            speed = cx.BaseMountable__GetSpeed(this);
+            { let t5 = cx.MagnetCrane__carPhysics(this); let t6 = cx.UnityEngine_Time__get_fixedDeltaTime(); cx.CarPhysics_MagnetCrane__FixedUpdate(t5, t6, speed) };
+            if { let t7 = cx.MagnetCrane__sleepingCollider(this); let t8 = C::null(); cx.UnityEngine_Object__op_Inequality(t7, t8) } {
+                { let t10 = cx.MagnetCrane__sleepingCollider(this); let t11 = { let t9 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__IsSleeping(t9) }; cx.UnityEngine_GameObject__SetActive(t10, t11) };
+            }
+            { let t12 = cx.MagnetCrane__serverTerrainHandler(this); cx.VehicleTerrainHandler__FixedUpdate(t12) };
+            flag = cx.BaseEntity__IsOn(this);
+            if cx.BaseEntity__IsOn(this) {
+                t = rsf_unity::mathf::max(rsf_unity::mathf::abs(cx.MagnetCrane__throttleInput(this)), rsf_unity::mathf::abs(cx.MagnetCrane__steerInput(this)));
+                num2 = rsf_unity::mathf::lerp(cx.MagnetCrane__idleFuelPerSec(this), cx.MagnetCrane__maxFuelPerSec(this), t);
+                if !{ let t13 = cx.MagnetCrane__Magnet(this); cx.BaseMagnet__HasConnectedObject(t13) } {
+                    num2 = rsf_unity::mathf::min(num2, (((cx.MagnetCrane__maxFuelPerSec(this) as f64) * (0.75f32 as f64)) as f32));
+                }
+                let _ = { let t14 = cx.GroundVehicle__engineController(this); cx.VehicleEngineController_GroundVehicle__TickFuel(t14, num2) };
+            }
+            { let t15 = cx.GroundVehicle__engineController(this); cx.VehicleEngineController_GroundVehicle__CheckEngineState(t15) };
+            if (cx.BaseEntity__IsOn(this) != flag) {
+                onTriggers = cx.MagnetCrane__OnTriggers(this);
+                i = 0i32;
+                let mut c2_bb: u32 = 0;
+                'c2: loop {
+                    match c2_bb {
+                        0 => {
+                            if (i < cx.len(onTriggers)) {
+                                { c2_bb = 1; continue 'c2; }
+                            } else {
+                                break 'c2;
+                            }
+                        }
+                        1 => {
+                            { let t16 = cx.Arr_UnityEngine_GameObject__get(onTriggers, i); let t17 = cx.BaseEntity__IsOn(this); cx.UnityEngine_GameObject__SetActive(t16, t17) };
+                            { c2_bb = 2; continue 'c2; }
+                        }
+                        2 => {
+                            i = i.wrapping_add(1i32);
+                            { c2_bb = 0; continue 'c2; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            }
+            if ((rsf_unity::unity::dot_v({ let t18 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_up(t18) }, rsf_unity::unity::builtins::down()) as f64) >= (0.4f32 as f64)) {
+                cx.BaseNetworkable__Kill(this, 1u8, true);
+                { exit0 = 1; break 's0; }
+            }
+            if ((realtimeSinceStartup as f64) > ((cx.MagnetCrane__lastDrivenTime(this) as f64) + (14400.0f32 as f64))) {
+                cx.BaseNetworkable__Kill(this, 1u8, true);
+                { exit0 = 2; break 's0; }
+            }
+            if (rsf_unity::unity::builtins::ne_v(cx.MagnetCrane__spawnOrigin(this), rsf_unity::unity::zero()) && ((cx.MagnetCrane__maxDistanceFromOrigin(this) as f64) != (0.0f32 as f64))) {
+                if ((rsf_unity::unity::vec::distance_2d({ let t19 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t19) }, cx.MagnetCrane__spawnOrigin(this)) as f64) > (cx.MagnetCrane__maxDistanceFromOrigin(this) as f64)) {
+                    if ((rsf_unity::unity::vec::distance_2d({ let t20 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t20) }, cx.MagnetCrane__lastDamagePos(this)) as f64) > (6.0f32 as f64)) {
+                        if { let t21 = cx.BaseVehicle__GetDriver(this); let t22 = C::null(); cx.UnityEngine_Object__op_Inequality(t21, t22) } {
+                            { let t23 = cx.BaseVehicle__GetDriver(this); let t24 = cx.MagnetCrane__ReturnMessage(); let t25 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(t23, 1i32, t24, false, t25) };
+                        }
+                        { let t26 = (((cx.BaseEntity__MaxHealth(this) as f64) * (0.15f32 as f64)) as f32); cx.BaseCombatEntity__Hurt__System_Single_Rust_DamageType_BaseEntity_System_Boolean(this, t26, 0i32, this, false) };
+                        { let t28 = this; let t29 = { let t27 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t27) }; cx.set_MagnetCrane__lastDamagePos(t28, t29) };
+                        cx.set_MagnetCrane__nextSelfHealTime(this, (((realtimeSinceStartup as f64) + (3600.0f32 as f64)) as f32));
+                        { let t32 = { let t30 = cx.MagnetCrane__selfDamageEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t30) }; let t33 = rsf_unity::unity::add_v({ let t31 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t31) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), 2.0f32)); let t34 = rsf_unity::unity::up(); let t35 = C::null(); let t36 = false; let t37 = C::null(); let t38 = 0i32; let t39 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t32, t33, t34, t35, t36, t37, t38, t39) };
+                        { exit0 = 3; break 's0; }
+                    }
+                } else {
+                    if (((cx.BaseCombatEntity__get_healthFraction(this) as f64) < (1.0f32 as f64)) && (((realtimeSinceStartup as f64) > (cx.MagnetCrane__nextSelfHealTime(this) as f64)) && ((cx.BaseCombatEntity__get_SecondsSinceAttacked(this) as f64) > (600.0f32 as f64)))) {
+                        cx.BaseCombatEntity__Heal(this, 1000.0f32);
+                    }
+                }
+            }
+            flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+            let mut exit1: u32 = 0;
+            's1: {
+                'c3: {
+                    if (!cx.BaseVehicle__HasDriver(this) || !cx.BaseEntity__IsOn(this)) {
+                        cx.set_MagnetCrane__handbrakeOn(this, true);
+                        cx.set_MagnetCrane__throttleInput(this, 0.0f32);
+                        cx.set_MagnetCrane__steerInput(this, 0.0f32);
+                        cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 262144i32, false, false);
+                        { let t40 = cx.MagnetCrane__Magnet(this); let t41 = C::null(); cx.BaseMagnet__SetMagnetEnabled(t40, false, t41) };
+                    } else {
+                        cx.set_MagnetCrane__lastDrivenTime(this, realtimeSinceStartup);
+                        if ({ let t46 = cx.MagnetCrane__Magnet(this); cx.BaseMagnet__IsMagnetOn(t46) } && ({ let t51 = cx.MagnetCrane__Magnet(this); cx.BaseMagnet__HasConnectedObject(t51) } && { let t53 = { let t52 = cx.MagnetCrane__Magnet(this); cx.BaseMagnet__GetConnectedOBB(t52, 0.75f32) }; let t54 = 1084293121i32; let t55 = 1i32; cx.GamePhysics__CheckOBB__OBB_System_Int32_UnityEngine_QueryTriggerInteraction(t53, t54, t55) })) {
+                            { let t56 = cx.MagnetCrane__Magnet(this); let t57 = C::null(); cx.BaseMagnet__SetMagnetEnabled(t56, false, t57) };
+                            cx.set_MagnetCrane__nextToggleTime(this, (((realtimeSinceStartup as f64) + (2.0f32 as f64)) as f32));
+                            { let t61 = { let t58 = cx.MagnetCrane__selfDamageEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t58) }; let t62 = { let t60 = { let t59 = cx.MagnetCrane__Magnet(this); cx.UnityEngine_Component__get_transform(t59) }; cx.UnityEngine_Transform__get_position(t60) }; let t63 = rsf_unity::unity::up(); let t64 = C::null(); let t65 = false; let t66 = C::null(); let t67 = 0i32; let t68 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t61, t62, t63, t64, t65, t66, t67, t68) };
+                        }
+                    }
+                    { let t72 = this; let t73 = { let t69 = cx.MagnetCrane__extensionInput(this); let t70 = cx.MagnetCrane__extensionMove(this); let t71 = cx.UnityEngine_Time__get_fixedDeltaTime(); cx.MagnetCrane___VehicleFixedUpdate_g__UpdateMoveInput_36_0(t69, t70, 3.0f32, t71) }; cx.set_MagnetCrane__extensionMove(t72, t73) };
+                    { let t77 = this; let t78 = { let t74 = cx.MagnetCrane__yawInput(this); let t75 = cx.MagnetCrane__yawMove(this); let t76 = cx.UnityEngine_Time__get_fixedDeltaTime(); cx.MagnetCrane___VehicleFixedUpdate_g__UpdateMoveInput_36_0(t74, t75, 3.0f32, t76) }; cx.set_MagnetCrane__yawMove(t77, t78) };
+                    { let t82 = this; let t83 = { let t79 = cx.MagnetCrane__raiseArmInput(this); let t80 = cx.MagnetCrane__raiseArmMove(this); let t81 = cx.UnityEngine_Time__get_fixedDeltaTime(); cx.MagnetCrane___VehicleFixedUpdate_g__UpdateMoveInput_36_0(t79, t80, 3.0f32, t81) }; cx.set_MagnetCrane__raiseArmMove(t82, t83) };
+                    flag2 = ((((cx.MagnetCrane__extensionInput(this) as f64) != (0.0f32 as f64)) || ((cx.MagnetCrane__raiseArmInput(this) as f64) != (0.0f32 as f64))) || ((cx.MagnetCrane__yawInput(this) as f64) != (0.0f32 as f64)));
+                    cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 65536i32, flag2, false);
+                    { let t84 = cx.MagnetCrane__magnetDamage(this); { let t85 = (cx.BaseEntity__IsOn(this) & flag2); cx.set_TriggerHurtEx__damageEnabled(t84, t85) } };
+                    let _ = { let t86 = cx.MagnetCrane__extensionArmState(this); let t87 = (((t86 as f64) + (((cx.MagnetCrane__extensionInput(this) as f64) * (cx.MagnetCrane__arm1Speed(this) as f64)) * (num as f64))) as f32); cx.set_MagnetCrane__extensionArmState(this, t87); t87 };
+                    let _ = { let t88 = cx.MagnetCrane__raiseArmState(this); let t89 = (((t88 as f64) + (((cx.MagnetCrane__raiseArmInput(this) as f64) * (cx.MagnetCrane__arm2Speed(this) as f64)) * (num as f64))) as f32); cx.set_MagnetCrane__raiseArmState(this, t89); t89 };
+                    let _ = { let t90 = cx.MagnetCrane__yawState(this); let t91 = (((t90 as f64) + (((cx.MagnetCrane__yawInput(this) as f64) * (cx.MagnetCrane__turnYawSpeed(this) as f64)) * (num as f64))) as f32); cx.set_MagnetCrane__yawState(this, t91); t91 };
+                    let _ = { let t92 = cx.MagnetCrane__yawState(this); let t93 = (((t92 as f64) % (1.0f32 as f64)) as f32); cx.set_MagnetCrane__yawState(this, t93); t93 };
+                    if ((cx.MagnetCrane__yawState(this) as f64) < (0.0f32 as f64)) {
+                        let _ = { let t94 = cx.MagnetCrane__yawState(this); let t95 = (((t94 as f64) + (1.0f32 as f64)) as f32); cx.set_MagnetCrane__yawState(this, t95); t95 };
+                    }
+                    { let t96 = rsf_unity::mathf::clamp(cx.MagnetCrane__extensionArmState(this), -1.0f32, 1.0f32); cx.set_MagnetCrane__extensionArmState(this, t96) };
+                    { let t97 = rsf_unity::mathf::clamp(cx.MagnetCrane__raiseArmState(this), -1.0f32, 1.0f32); cx.set_MagnetCrane__raiseArmState(this, t97) };
+                    { let t98 = cx.UnityEngine_Time__get_fixedDeltaTime(); cx.MagnetCrane__UpdateAnimator(this, t98) };
+                    { let t99 = cx.MagnetCrane__Magnet(this); let t100 = cx.UnityEngine_Time__get_fixedDeltaTime(); cx.BaseMagnet__MagnetThink(t99, t100) };
+                    { let t101 = (((cx.MagnetCrane__throttleInput(this) as f64) != (0.0f32 as f64)) || ((cx.MagnetCrane__steerInput(this) as f64) != (0.0f32 as f64))); cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 262144i32, t101, false) };
+                    break 'c3;
+                }
+            }
+            cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+            break 'c1;
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    match exit0 {
+        1 => {
+            return;
+        }
+        2 => {
+            return;
+        }
+        3 => {
+            return;
+        }
+        _ => {}
+    }
+    return;
+}
+
 /// emit: Mannequin.OnInventoryFirstCreated — `Mannequin::OnInventoryFirstCreated(ItemContainer)` (IL hash 903b41f56f599b5ce20eaab7bd447148)
 pub fn emit_Mannequin__OnInventoryFirstCreated<C: Cx>(cx: &mut C, this: C::R, mut container: C::R) {
     cx.StorageContainer__OnInventoryFirstCreated__nv(this, container);
