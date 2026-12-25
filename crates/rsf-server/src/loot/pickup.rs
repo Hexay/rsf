@@ -64,7 +64,11 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
     if world.get::<WorldItem>(target).is_some() {
         // port: WorldItem.OnRpcMessage (Pickup) — guard IsVisible(3).
         if test(world, player, target, PICKUP, Guard::IsVisible(3.0)) && can_interact(world, player) {
-            world_item_pickup(world, player, target);
+            if held_long_enough(world, target) {
+                world_item_pickup(world, player, target);
+            } else {
+                tracing::debug!(target: "rsf_server::validate", "Pickup: pickupInWorldDelay not held");
+            }
         } else {
             let at = |e| world.get::<crate::entity::Transform>(e).map(|t| t.position);
             tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3)/CanInteract failed (item at {:?}, player at {:?})", at(target), at(player));
@@ -72,6 +76,32 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
         return true;
     }
     false
+}
+
+/// WorldItem.Pickup's hold time: a `canLootInWorld` item only `pickupInWorldDelay` after its
+/// PickupTimer, give or take `antihack.rpc_timer_forgiveness`.
+fn held_long_enough(world: &World, e: Entity) -> bool {
+    let Some(WorldItem(item, _, start)) = world.get::<WorldItem>(e) else { return false };
+    let delay = world
+        .resource::<ItemDefinitions>()
+        .get(item.itemid)
+        .and_then(|d| d.container.as_ref())
+        .map_or(0.0, |c| if c.can_loot_in_world { c.pickup_in_world_delay } else { 0.0 });
+    let forgiveness = crate::conn::convars::float(world, "antihack.rpc_timer_forgiveness", 1.0);
+    delay <= 0.0 || (start + delay - crate::sim::realtime(world)).abs() <= forgiveness
+}
+
+/// port: WorldItem.PickupTimer (guard IsVisible(3)) — the start of the hold.
+/// TODO(exact): `CanOpenInSafeZone` here, in Pickup and RPC_OpenLoot (no item has `blockStealingInSafeZone`).
+#[crate::probe::hit]
+pub fn rpc_pickup_timer(world: &mut World, rpc: &crate::deployable::ctx::Rpc) -> Result<(), crate::entity::rpc_server::RpcError> {
+    if can_interact(world, rpc.player) {
+        let now = crate::sim::realtime(world);
+        if let Some(mut w) = world.get_mut::<WorldItem>(rpc.target) {
+            w.2 = now;
+        }
+    }
+    Ok(())
 }
 
 /// port: CollectibleEntity.DoPickup — each `itemList` entry as an item (`(int)amount`; no
@@ -172,7 +202,7 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
 /// entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
 #[crate::probe::hit]
 fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
-    let Some(WorldItem(item, _)) = world.get::<WorldItem>(e).cloned() else {
+    let Some(WorldItem(item, ..)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };
     let hooked = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
