@@ -47,8 +47,13 @@ pub fn model(world: &World, e: Entity, idle_fuel_per_sec: f32, max_fuel_per_sec:
     c
 }
 
-/// The state `MagnetCrane.Save` writes: `(yaw, arm1, arm2)` and CarPhysics' tank throttles (left, right).
-pub fn saved_state(world: &World, e: Entity) -> Option<((f32, f32, f32), (f32, f32))> {
+/// `(yaw, arm1, arm2)`
+type Arms = (f32, f32, f32);
+/// CarPhysics' tank throttles, `(left, right)`
+type Treads = (f32, f32);
+
+/// The state `MagnetCrane.Save` writes.
+pub fn saved_state(world: &World, e: Entity) -> Option<(Arms, Treads)> {
     let v = &world.get::<Engine>(e)?.0;
     let treads = v.car.physics.as_ref().map_or((0.0, 0.0), |p| (p.tank_throttle_left, p.tank_throttle_right));
     (v.kind == Kind::Crane).then_some(((v.crane.yaw_state, v.crane.extension_arm_state, v.crane.raise_arm_state), treads))
