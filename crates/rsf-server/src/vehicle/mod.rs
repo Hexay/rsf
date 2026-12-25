@@ -329,6 +329,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::save(world, e, msg);
+    engine::ground_save::save(world, e, info, msg);
     boat_load::save(world, e, msg);
     balloon_equip::save(world, e, msg);
     crane_params::save(world, e, info, msg);

@@ -15,6 +15,7 @@ mod fuel_env;
 pub mod heli_flares;
 mod heli_save;
 mod ground;
+pub mod ground_save;
 mod ground_env;
 pub mod horse;
 pub mod horse_ground;
