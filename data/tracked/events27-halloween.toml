@@ -1,0 +1,16 @@
+entry = "events27-halloween"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-25"
+
+[[seen]]
+when = "2026-12-25"
+kind = "internal"
+metric = "state≠"
+before = 23
+after = 24
+commit = "057c4f5f1"
+wave = "20261225-101345-stack-1224u"
+branches = ["stack-1224u"]
