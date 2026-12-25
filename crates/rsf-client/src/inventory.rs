@@ -22,6 +22,7 @@ pub mod ids {
 /// `PlayerInventory.Type`: main, belt, wear.
 pub const MAIN: usize = 0;
 pub const BELT: usize = 1;
+pub const WEAR: usize = 2;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Inventory {
