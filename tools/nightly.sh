@@ -9,7 +9,7 @@
 #   wire / error                tools/regress-bisect.sh from the last nightly's tip (first 5): FIRST BAD → a revert
 #                               proposal for main; no FIRST BAD (it fails there too) → quarantine, in the same branch
 # Then clippy over rsf-server's physx,steam (tools/clippy-features.sh), which no push runs; a failure is reported every night.
-# Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, payload.tsv, bisect-<e>.txt, report.txt); one line per finding in
+# Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, payload.tsv, fields.tsv, bisect-<e>.txt, report.txt); one line per finding in
 # out/fastgate/events.log (NIGHTLY …) and the report's path last. --dry: no accept, branch or ship.
 set -uo pipefail
 top=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 2
@@ -50,6 +50,15 @@ say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
 say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
+# a report only: whatever it ends with, the night goes on
+known=$(ls "$base"/out/nightly/2*/fields.tsv 2>/dev/null | sort | tail -n 1)
+if "$bin" fields mine --out "$log/fields.tsv" ${known:+--since "$known"} >"$log/fields.txt" 2>&1; then
+  say "$(grep -m1 '^fields: [0-9]' "$log/fields.txt") ($log/fields.tsv)"
+  [ -z "$known" ] || say "fields new since $known: $(grep -c '^NEW ' "$log/fields.txt")"
+  grep '^NEW ' "$log/fields.txt" | head -n "${NIGHTLY_FIELDS_MAX:-20}" | tee -a "$log/report.txt"
+else
+  say "fields: not measured: $(tail -n 1 "$log/fields.txt") ($log/fields.txt)"
+fi
 # the union of every run's port fn hits: tools/ab-needed.sh's and `porttags progress`'s coverage of this tip
 # gotcha: a cached outcome names no run dir (306 of 306, 2026-12-12); its entry's last coverage.json stands in
 awk '$1 !~ /^(PASS|FAIL)$/ { next } $NF ~ /^out\/regress\// { print $NF "/coverage.json" }
