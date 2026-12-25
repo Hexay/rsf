@@ -216,6 +216,7 @@ const CRANE_FUEL_STORAGE: &str = "Server/fuel_storage";
 /// port: MagnetCrane.ServerInit's `centerOfMass = COM.localPosition` and `OnTriggers[i].SetActive(false)`, a detach and a
 /// mass round each; then BaseEntity.OnParentSpawning's SetParent of the embedded fuel storage, a round for its collider.
 /// TODO(exact): a loading save destroys that child and parents the saved one instead; an engine start brings the triggers back.
+#[crate::probe::hit]
 fn crane_server_init(body: &mut Body, prefab: &BodyPrefab, com: rsf_physics::Vec3) -> Result<(), String> {
     use rsf_physics::rigid::shape_pose::owner;
     body.unity_set_center_of_mass(com)?;

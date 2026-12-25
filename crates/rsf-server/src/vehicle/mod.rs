@@ -36,6 +36,7 @@ pub mod conditionals;
 pub mod crane_body;
 pub mod crane_colliders;
 pub mod crane_params;
+pub mod crane_unsimulated;
 pub mod crane_vector;
 pub(crate) mod crude_explosion;
 pub mod death;

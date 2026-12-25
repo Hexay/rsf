@@ -23,6 +23,7 @@ const SLEEPING_COLLIDER: &str = "Server/SleepingCollider";
 const ANIMATOR: &str = "Crane/";
 
 /// port: MagnetCrane.VehicleFixedUpdate's `ResetInertiaTensor` and `inertiaTensor = Lerp(inertiaTensor, custom, 0.5)`.
+#[crate::probe::hit]
 pub fn blend_inertia_tensor(world: &mut World, e: Entity, v: &mut Vehicle, custom: V3) {
     if cars::state(world, e).is_none() {
         return;
@@ -138,6 +139,7 @@ fn animator_node(world: &World, e: Entity) -> Option<Quat> {
 
 /// port: MagnetCrane.VehicleFixedUpdate's `sleepingCollider.SetActive(rigidBody.IsSleeping())`; the next step rebuilds
 /// the actor with its boxes or without (`cars::sync`). TODO(exact): Unity attaches them to the living actor.
+#[crate::probe::hit]
 pub fn sync_sleeping_collider(world: &mut World, e: Entity, v: &mut Vehicle) {
     let (Some(st), Some((id, prefab, _))) = (cars::state(world, e), data(world, e)) else { return };
     let own: Vec<&BodyCollider> = prefab.colliders.iter().filter(|c| c.path == SLEEPING_COLLIDER).collect();

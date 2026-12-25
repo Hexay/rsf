@@ -60,6 +60,24 @@ pub struct Crane {
     pub custom_inertia_tensor: V3,
     /// `magnetDamage.damageEnabled`
     pub magnet_damage_enabled: bool,
+    /// `Velocity`: the last tick's `GetLocalVelocity()`, which `GetSpeed` reads.
+    pub velocity: V3,
+    pub next_collision_damage_time: f32,
+    /// `damageSinceLastTick.Count`. TODO(exact): GroundVehicle.ProcessCollision and OnHurtTriggerOccupant queue nothing for
+    /// a crane, so its hits and their DoCollisionDamage are missing.
+    pub damage_queued: i32,
+    /// `BaseVehicle.prevSleeping`
+    pub prev_sleeping: bool,
+    pub body: UnsimulatedBody,
+}
+
+/// The Rigidbody of a crane without a PhysX actor, as far as its tick reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct UnsimulatedBody {
+    /// `IsSleeping()`; `None`: not known (a live server that doesn't simulate it).
+    pub asleep: Option<bool>,
+    pub kinematic: bool,
+    pub angular_velocity: V3,
 }
 
 impl Default for Crane {
@@ -92,13 +110,18 @@ impl Default for Crane {
             max_fuel_per_sec: 0.0,
             custom_inertia_tensor: [25000.0, 11000.0, 19000.0],
             magnet_damage_enabled: false,
+            velocity: [0.0; 3],
+            next_collision_damage_time: 0.0,
+            damage_queued: 0,
+            prev_sleeping: false,
+            body: UnsimulatedBody::default(),
         }
     }
 }
 
 pub trait CraneTickEnv {
     /// `base.VehicleFixedUpdate()` (GroundVehicle's).
-    fn base_vehicle_fixed_update(&mut self, ent: u64);
+    fn base_vehicle_fixed_update(&mut self, ent: u64, c: &mut Crane);
     /// `rigidBody.ResetInertiaTensor(); inertiaTensor = Vector3.Lerp(inertiaTensor, custom, 0.5)`
     fn blend_inertia_tensor(&mut self, ent: u64, custom: V3);
     /// `Time.realtimeSinceStartup`
@@ -154,7 +177,7 @@ fn update_move_input(input: f32, mv: f32, slow_rate: f32, dt: f32) -> f32 {
 
 /// port: MagnetCrane.VehicleFixedUpdate — `has_driver` is `HasDriver()`.
 pub fn crane_vehicle_fixed_update(env: &mut dyn CraneTickEnv, ent: u64, c: &mut Crane) {
-    env.base_vehicle_fixed_update(ent);
+    env.base_vehicle_fixed_update(ent, c);
     env.blend_inertia_tensor(ent, c.custom_inertia_tensor);
     let now = env.realtime();
     let num = clamp((now as f64 - c.last_fixed_update_time as f64) as f32, 0.0, 0.5);
