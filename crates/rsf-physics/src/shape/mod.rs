@@ -1,6 +1,8 @@
 //! World-space collider geometry and the per-collider narrowphase: ray, sphere sweep, overlap.
 
 mod closest;
+#[cfg(test)]
+mod hull_tests;
 mod pair;
 mod posed_mesh;
 mod sphere_quick;
@@ -14,8 +16,8 @@ use crate::layers::Layer;
 use crate::math::physx;
 use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Quat, Vec3};
-use crate::mesh::{TriMesh, overlap_sphere, raycast_physx_sided, sweep_sphere_scene};
-use crate::narrow::cast::{cast_convex, ray_capsule, ray_obb, ray_sphere};
+use crate::mesh::{TriMesh, overlap_sphere, raycast_convex, raycast_physx_sided, sweep_sphere_scene};
+use crate::narrow::cast::{ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
 use crate::narrow::sphere_box::sweep_sphere_box_scene;
 use crate::narrow::sphere_capsule::sweep_sphere_capsule_scene;
@@ -182,15 +184,12 @@ impl Geom {
                 rotation,
                 scale,
                 convex: true,
-            } => {
-                let hull = Hull {
-                    mesh,
-                    position: *position,
-                    rotation: *rotation,
-                    scale: *scale,
-                };
-                cast_convex(&hull, 0.0, origin, dir, max).map(simple)
-            }
+            } => raycast_convex(mesh, *position, *rotation, *scale, origin, dir, max).map(|h| ShapeHit {
+                t: h.distance,
+                point: h.point,
+                normal: h.normal,
+                feature: u32::MAX,
+            }),
         }
     }
 
@@ -247,7 +246,7 @@ impl Geom {
                     rotation: *rotation,
                     scale: *scale,
                 };
-                cast_convex(&hull, radius, origin, dir, max).map(contact)
+                hull.sweep_sphere(radius, origin, dir, max).map(contact)
             }
             Geom::Mesh {
                 mesh,
