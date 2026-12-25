@@ -20,7 +20,7 @@ pub fn cached(world: &World, player: Entity) -> Option<&PersistantPlayer> {
 pub fn load(world: &mut World, player: Entity) {
     let userid = ctx::userid(world, player);
     if let Some(mut p) = world.get_resource_mut::<Persist>() {
-        let info = p.blueprints.db.as_ref().map(|db| db.fetch(userid)).unwrap_or_default();
+        let info = p.blueprints.db.as_ref().map(|db| db.player_info(userid)).unwrap_or_default();
         p.blueprints.cached.insert(player, info);
     }
 }

@@ -46,15 +46,20 @@ impl Db {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// port: UserPersistance.FetchFromDatabase — no row, or one that can't be read (logged): an
-    /// empty PersistantPlayer.
-    #[crate::probe::hit]
-    pub fn fetch(&self, userid: u64) -> PersistantPlayer {
-        let row = self.read(userid).unwrap_or_else(|e| {
+    /// port: UserPersistance.GetPlayerInfo
+    #[crate::probe::hit(vector = super::vector::get_player_info)]
+    pub fn player_info(&self, userid: u64) -> PersistantPlayer {
+        self.fetch(userid).unwrap_or_default()
+    }
+
+    /// port: UserPersistance.FetchFromDatabase — None for no row, or one that can't be read (logged).
+    /// TODO(exact): a Nexus server's player variable.
+    #[crate::probe::hit(vector = super::vector::fetch_from_database)]
+    pub fn fetch(&self, userid: u64) -> Option<PersistantPlayer> {
+        self.read(userid).unwrap_or_else(|e| {
             tracing::error!("Error loading player blueprints: ({e})");
             None
-        });
-        row.unwrap_or_default()
+        })
     }
 
     fn read(&self, userid: u64) -> Result<Option<PersistantPlayer>, Error> {
@@ -68,8 +73,12 @@ impl Db {
     /// port: UserPersistance.SetPlayerInfo
     #[crate::probe::hit]
     pub fn set(&self, userid: u64, info: &PersistantPlayer, now: i32) -> Result<(), Error> {
+        Ok(self.set_row(userid, &info.to_bytes()?, now)?)
+    }
+
+    pub(super) fn set_row(&self, userid: u64, info: &[u8], updated: i32) -> rusqlite::Result<()> {
         let sql = "INSERT OR REPLACE INTO data ( userid, info, updated ) VALUES ( ?1, ?2, ?3 )";
-        self.c().execute(sql, params![crate::clans::db::sid(userid), info.to_bytes()?, now])?;
+        self.c().execute(sql, params![crate::clans::db::sid(userid), info, updated])?;
         Ok(())
     }
 }
