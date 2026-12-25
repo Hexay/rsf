@@ -1024,6 +1024,7 @@ emit_table! {
     "Rust.Ai.Gen2.LivestockAnimal.get_IsHoldingPose" => emit_Gen2_LivestockAnimal__get_IsHoldingPose, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_PersonalSpace" => emit_Gen2_LivestockAnimal__get_PersonalSpace, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_SaleValueScale" => emit_Gen2_LivestockAnimal__get_SaleValueScale, this, ();
+    "Rust.Ai.Gen2.LivestockAnimalFSM.OnDied" => emit_Gen2_LivestockAnimalFSM__OnDied, this, (a0 "hitInfo": Hit);
     "Rust.Ai.Gen2.LivestockAnimalFSM.State_Graze.Consume" => emit_Gen2_LivestockAnimalFSM_State_Graze__Consume, this, (a0 "self": Ref, a1 "source": Ref);
     "Rust.Ai.Gen2.LivestockAnimalFSM.State_Graze.SetConsuming" => emit_Gen2_LivestockAnimalFSM_State_Graze__SetConsuming, this, (a0 "self": Ref, a1 "consuming": Bool);
     "Rust.Ai.Gen2.LivestockAnimalFSM.State_LivestockRoam.get_HealsWhenUndisturbed" => emit_Gen2_LivestockAnimalFSM_State_LivestockRoam__get_HealsWhenUndisturbed, this, ();
@@ -1080,6 +1081,7 @@ emit_table! {
     "Rust.Ai.Gen2.State_CircleDynamic.get_EndBurstAction" => emit_Gen2_State_CircleDynamic__get_EndBurstAction, this, ();
     "Rust.Ai.Gen2.State_CircleDynamic.get_UpdateAngleAction" => emit_Gen2_State_CircleDynamic__get_UpdateAngleAction, this, ();
     "Rust.Ai.Gen2.State_CircleDynamic.get_UpdateBurstAction" => emit_Gen2_State_CircleDynamic__get_UpdateBurstAction, this, ();
+    "Rust.Ai.Gen2.State_Dead.OnStateEnter" => emit_Gen2_State_Dead__OnStateEnter, this, (a0 "payload": Ref);
     "Rust.Ai.Gen2.State_Dead.get_KillOwnerAction" => emit_Gen2_State_Dead__get_KillOwnerAction, this, ();
     "Rust.Ai.Gen2.State_Dead.get_StartRagdollAction" => emit_Gen2_State_Dead__get_StartRagdollAction, this, ();
     "Rust.Ai.Gen2.State_Roam.get_HealsWhenUndisturbed" => emit_Gen2_State_Roam__get_HealsWhenUndisturbed, this, ();

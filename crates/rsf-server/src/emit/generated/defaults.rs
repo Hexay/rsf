@@ -126,7 +126,7 @@ impl T_GameObjectRef for crate::emit::bind::EcsCx<'_> {}
 impl T_GamePhysics for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_BaseNPC2 for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_CritterAnimalFSM_State_Deactivate for crate::emit::bind::EcsCx<'_> {}
-impl T_Gen2_FSMStateBase for crate::emit::bind::EcsCx<'_> {}
+impl T_Gen2_INaturalDeathPose for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_LivestockCensus for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_LivestockGeneRange for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_LivestockNames for crate::emit::bind::EcsCx<'_> {}
@@ -134,6 +134,7 @@ impl T_Gen2_NpcNoiseManager for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_NpcShootingComponent for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_NpcZone for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_SwimmingNPCFSM_State_Deactivate for crate::emit::bind::EcsCx<'_> {}
+impl T_Gen2_Trans_Triggerable_HitInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_BaseEntity_BoatAI for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_BaseVehicleModule_System_Action for crate::emit::bind::EcsCx<'_> {}
