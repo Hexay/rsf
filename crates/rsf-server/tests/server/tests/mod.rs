@@ -3,6 +3,7 @@
 mod animal_deaths;
 mod animals;
 mod arcade_host;
+mod backpack_closed;
 mod ballista;
 mod ballista_collider;
 mod ballista_fire;

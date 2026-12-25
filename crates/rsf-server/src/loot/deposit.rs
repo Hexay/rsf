@@ -62,6 +62,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     let Some(LootInventory(mut loot)) = world.get::<LootInventory>(src).cloned() else {
         return;
     };
+    let closed = super::nested::closed_backpack(&loot, world.resource::<ItemDefinitions>(), container);
     let Some(target) = super::nested::container_mut(&mut loot, container) else {
         return;
     };
@@ -81,7 +82,8 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::building::errors::show_toast_overlay(world, player, reason, true, &[]);
         return;
     }
-    if !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
+    if closed
+        || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         || (Some(container) == root && !crate::deployable::display::vending_guard::can_accept_item(world, src, player))
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {

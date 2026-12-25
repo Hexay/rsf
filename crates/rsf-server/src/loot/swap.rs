@@ -111,6 +111,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     let defs = world.resource::<ItemDefinitions>();
     let back_ok = world
         .get::<PlayerInventory>(player)
+        .filter(|inv| !inv.containers.0.iter().any(|c| super::nested::closed_backpack(c, defs, from)))
         .and_then(|inv| super::nested::find(&inv.containers, from))
         .is_some_and(|c| c.can_accept_item(defs, &occupant, back_slot));
     if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, from, &occupant, back_slot, Some(player)) {

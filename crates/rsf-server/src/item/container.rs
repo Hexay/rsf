@@ -38,6 +38,9 @@ pub enum Accept {
     Beehive { slot0: i32, rest: i32 },
     /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot.
     Workbench,
+    /// `ItemModBackpack.CanAcceptItem` of a backpack no one wears: nothing. Only while a move runs
+    /// (`loot::nested::closed_backpack`).
+    Closed,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -204,7 +207,7 @@ impl ItemContainer {
                 _ => true,
             },
             // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
-            Accept::Workbench => false,
+            Accept::Workbench | Accept::Closed => false,
         });
         callback && self.allowed_contents & def.item_type == def.item_type && item_volume(defs, item) <= self.volume
     }
