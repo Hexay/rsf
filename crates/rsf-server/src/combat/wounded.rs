@@ -220,7 +220,7 @@ fn go_to_crawling(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.GoToIncapacitated — health 2–6, `ServerFall`, 10–25 s.
 #[crate::probe::hit]
-pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
+pub(crate) fn go_to_incapacitated(world: &mut World, e: Entity) {
     if !has(world, e, WOUNDED) {
         wounded_start_shared(world, e);
     }
