@@ -1,0 +1,16 @@
+entry = "livestock-herd-r4"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-25"
+
+[[seen]]
+when = "2026-12-25"
+kind = "internal"
+metric = "state≠"
+before = 56
+after = 57
+commit = "ce5e3f27d"
+wave = "20261225-153359-stack-1225a"
+branches = ["stack-1225a"]

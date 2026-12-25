@@ -21,12 +21,12 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 278
-max_state_diffs = 203
-max_payload_diffs = 103
+max_state_diffs = 202
+max_payload_diffs = 98
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -139,13 +139,13 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc rpc_lootplayer missing update @ player: -",
 ]
 causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
-    "rpc rpc_lootplayer missing update @ player: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
     "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",

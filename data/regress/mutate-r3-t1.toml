@@ -26,12 +26,12 @@ frame_grid = true
 "window.sav" = "96c9b89fac45e879d0b4ff33de0781cb1250cc9a5a04242517edbf7983ea9c44"
 
 [expect]
-max_differ = 3
+max_differ = 2
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 46
-max_payload_diffs = 72
+max_state_diffs = 41
+max_payload_diffs = 70
 absent = [
     "rpc moveitem missing destroy @ -: MoveItem: no item #",
     "rpc rpc_reqdorestrainedpush missing destroy @ -: -",
@@ -41,9 +41,9 @@ absent = [
     "ConsoleCommand missing console player.cinematic_play @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_lootplayer missing update @ player: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc notifydebugcameraended extra rpc client_domugshot @ player: -",
-    "rpc rpc_lootplayer missing update @ player: player hurt: #.# type # health #.# [player #]",
 ]

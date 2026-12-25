@@ -60,6 +60,7 @@ causes = [
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc reload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc startreload extra destroy frog @ pistol_revolver.entity: -",
     "rpc startreload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
 ]
