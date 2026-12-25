@@ -14,13 +14,14 @@ fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<O
     Ok(find(&own, id).map(of))
 }
 
-/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `bool:<0|1>`, `at:<dx>,<dy>,<dz>` (off our position).
+/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `at:<dx>,<dy>,<dz>` (off our position).
 fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
     let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
     Ok(match kind {
         "uid" => own_item(bot, v, |i| i.uid.0)?.map(|u| u.to_le_bytes().to_vec()),
         "held" => own_item(bot, v, |i| i.held_entity.0)?.map(|u| u.to_le_bytes().to_vec()),
         "i32" => v.parse::<i32>().ok().map(|n| n.to_le_bytes().to_vec()),
+        "u32" => v.parse::<u32>().ok().map(|n| n.to_le_bytes().to_vec()),
         "bool" => Some(vec![u8::from(v == "1")]),
         "at" => {
             let p = bot.view().pos;

@@ -1,0 +1,67 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/probes-everyday.toml`: gestures, what refuses and
+# ends them. Bot 0 (admin) acts, bot 1 watches. Starts are 2.1 s apart: CallsPerSecond(1) counts the last second too.
+joined
+only 0 flat -250 450 14
+wait 1500
+only 1 beside player
+wait 2500
+as 1
+wait 75000
+as 0
+console giveid 1545779598 1
+# wave (3 s): refused while it runs, then ok, cancelled
+self BasePlayer.Server_StartGesture u32:481751075
+wait 2100
+self BasePlayer.Server_StartGesture u32:2045147675
+wait 2100
+self BasePlayer.Server_StartGesture u32:2045147675
+wait 500
+self BasePlayer.Server_CancelGesture
+wait 2100
+# refused: the gesture pack's, a hidden one, a DLC dance, no such id
+self BasePlayer.Server_StartGesture u32:452952148
+wait 2100
+self BasePlayer.Server_StartGesture u32:1901974880
+wait 2100
+self BasePlayer.Server_StartGesture u32:478760625
+wait 2100
+self BasePlayer.Server_StartGesture u32:5
+wait 2100
+# cinematic loop (admin), one that starts over it, both cancelled
+self BasePlayer.Server_StartGesture u32:1074197948
+wait 2100
+self BasePlayer.Server_StartGesture u32:2045147675
+wait 500
+self BasePlayer.Server_CancelGesture
+wait 2100
+# surrender: the inventory locks, a move is refused, cancel unlocks
+self BasePlayer.Server_StartGesture u32:2554489267
+wait 1000
+move 1545779598 main
+wait 1000
+self BasePlayer.Server_CancelGesture
+wait 2100
+# an item taken in hand ends a wave
+self BasePlayer.Server_StartGesture u32:481751075
+wait 700
+wield 1545779598
+wait 2100
+# sleep, a wound and death end a surrender
+self BasePlayer.Server_StartGesture u32:2554489267
+wait 700
+console global.sleep
+wait 1000
+wake
+wait 2100
+self BasePlayer.Server_StartGesture u32:2554489267
+wait 700
+console global.injure
+wait 1400
+self BasePlayer.Server_StartGesture u32:481751075
+wait 700
+console global.recover
+wait 2100
+self BasePlayer.Server_StartGesture u32:2554489267
+wait 700
+console global.kill
+wait 2000
