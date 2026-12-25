@@ -41,6 +41,8 @@ pub enum Action {
     },
     /// RPC ItemCmd "drop" on our player.
     Drop { item: u64, amount: i32 },
+    /// RPC ItemCmd "study" on our player.
+    Study(u64),
     /// console `inventory.endloot`.
     EndLoot,
     Console(String),
@@ -80,12 +82,17 @@ pub fn move_item_args(item: u64, container: u64, slot: i8, amount: u32) -> Vec<u
     args
 }
 
-/// `PlayerInventory.ItemCmd` args for "drop": `ItemID, String cmd, Int32 amount`.
-pub fn drop_args(item: u64, amount: i32) -> Vec<u8> {
-    let cmd = b"drop";
+/// `PlayerInventory.ItemCmd` args: `ItemID, String cmd`.
+fn item_cmd_args(item: u64, cmd: &str) -> Vec<u8> {
     let mut args = item.to_le_bytes().to_vec();
     args.extend((cmd.len() as u32).to_le_bytes());
-    args.extend(cmd);
+    args.extend(cmd.as_bytes());
+    args
+}
+
+/// `item_cmd_args` for "drop": an `Int32 amount` follows.
+pub fn drop_args(item: u64, amount: i32) -> Vec<u8> {
+    let mut args = item_cmd_args(item, "drop");
     args.extend(amount.to_le_bytes());
     args
 }
@@ -194,6 +201,11 @@ impl Client {
                 info!(item, amount, "ItemCmd drop");
                 let own = self.own_id()?;
                 self.rpc(own, ids::ITEM_CMD, drop_args(item, amount))?;
+            }
+            Action::Study(item) => {
+                info!(item, "ItemCmd study");
+                let own = self.own_id()?;
+                self.rpc(own, ids::ITEM_CMD, item_cmd_args(item, "study"))?;
             }
             Action::EndLoot => self.console("inventory.endloot")?,
             Action::Console(line) => self.console(&line)?,

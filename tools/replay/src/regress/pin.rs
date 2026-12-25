@@ -11,7 +11,7 @@ use super::entry::{self, Entry, Replay};
 use super::{flag, outcome, parse_flags, run};
 
 /// Copied when present; the first two are required.
-const FILES: [&str; 9] = [
+const FILES: [&str; 10] = [
     "tap.jsonl",
     "window.sav",
     "rand.jsonl",
@@ -19,6 +19,7 @@ const FILES: [&str; 9] = [
     crate::statediff::VANILLA_END,
     crate::server::CLANS_DB,
     "window.clans.db-wal",
+    crate::server::BLUEPRINTS_DB,
     super::spawn::WINDOW_NAVMESH,
     super::kicks::VANILLA_LOG,
 ];

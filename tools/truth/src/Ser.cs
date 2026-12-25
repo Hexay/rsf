@@ -34,6 +34,9 @@ namespace Rsf.Truth
         /// <summary>A list so far had more than <c>maxList</c> entries.</summary>
         public bool Cut { get; private set; }
 
+        /// <summary>The last field whose read threw, null when none did.</summary>
+        public string Unreadable { get; private set; }
+
         public Ser(int maxDepth = 6, int maxList = 512, params Type[] inline)
         {
             _maxDepth = maxDepth;
@@ -50,7 +53,7 @@ namespace Rsf.Truth
             {
                 object v;
                 try { v = Value(f.GetValue(o), depth + 1); }
-                catch (Exception ex) { v = "<error: " + ex.GetType().Name + ">"; }
+                catch (Exception ex) { v = "<error: " + ex.GetType().Name + ">"; Unreadable = f.Name + " " + v; }
                 if (v == Skip) continue;
                 var key = result.ContainsKey(f.Name) ? f.DeclaringType.Name + "." + f.Name : f.Name;
                 result[key] = v;

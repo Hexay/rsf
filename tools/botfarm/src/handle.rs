@@ -132,8 +132,16 @@ impl Handle {
     /// beside `dest_sav` as `window.clans.db[-wal]`, which the replay seeds ours with. Absent
     /// before the clan system first opened it.
     pub fn copy_clans(&self, dest_sav: &Path) -> Result<(), String> {
-        let src = self.server_dir.join("server").join(IDENTITY).join("clans.289.db");
-        let dest = dest_sav.with_file_name("window.clans.db");
+        self.copy_db("clans.289.db", &dest_sav.with_file_name("window.clans.db"))
+    }
+
+    /// What the players have learned (`player.blueprints.18.db`), likewise as `window.blueprints.db`.
+    pub fn copy_blueprints(&self, dest_sav: &Path) -> Result<(), String> {
+        self.copy_db("player.blueprints.18.db", &dest_sav.with_file_name("window.blueprints.db"))
+    }
+
+    fn copy_db(&self, name: &str, dest: &Path) -> Result<(), String> {
+        let src = self.server_dir.join("server").join(IDENTITY).join(name);
         for suffix in ["", "-wal"] {
             let from = PathBuf::from(format!("{}{suffix}", src.display()));
             if from.is_file() {

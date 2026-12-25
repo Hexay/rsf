@@ -19,6 +19,19 @@ fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item> {
     items().find(|i| i.itemid == itemid).or_else(|| find(&inner, itemid))
 }
 
+/// `study <itemid>`: ItemCmd "study" of the first `itemid`, ours before the open loot's.
+pub async fn study(bot: &mut Bot, itemid: i32) -> Result<()> {
+    let v = bot.view();
+    let item = {
+        let s = &bot.client()?.state;
+        let own: Vec<_> = s.inventory.containers.iter().flatten().collect();
+        let loot: Vec<_> = if v.loot_entity == 0 { Vec::new() } else { s.loot.containers.iter().collect() };
+        find(&own, itemid).or_else(|| find(&loot, itemid)).map(|i| i.uid.0)
+    };
+    let Some(item) = item else { return missing(bot, "study", "the item") };
+    bot.intent("rpc", "PlayerInventory.ItemCmd", json!([itemid, item, "study"]), v.own_id, 900, |c| c.act(Action::Study(item))).await.map(drop)
+}
+
 pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Result<()> {
     let v = bot.view();
     let (item, container) = {
