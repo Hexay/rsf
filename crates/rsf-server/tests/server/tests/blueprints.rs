@@ -1,30 +1,29 @@
-//! Learning blueprints: studying an item, the research table, the tech tree and experiments, and
-//! what the owner's `persistantData` and `craft.add` make of it.
+//! Learned blueprints: the file, `unlockall`, studying one's own item, and what the owner's
+//! `persistantData` and `craft.add` make of it. Learning at a bench: `blueprints_bench`.
 
 use bevy_ecs::prelude::*;
-use rsf_net::Packet;
+use rsf_net::{Packet, Payload, RpcMessage};
 use serde_json::json;
 
 use super::craft_fixture::*;
 use super::harness::*;
-use crate::deployable::ctx::Rpc;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc_inventory::ITEM_CMD;
-use crate::entity::{NetId, NetIndex};
-use crate::item::Item;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::loot::LootInventory;
 use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::sim::Content;
 use crate::testing::synthetic_truth_files;
+use crate::truth::StringPool;
 use crate::truth::blueprints::Blueprints;
 use crate::truth::scriptables::Scriptables;
 
-const BP_BASE: i32 = -996_920_608;
-const SCRAP: i32 = -932_201_673;
-const BOLT: i32 = 1_588_298_435;
-const RESEARCH: u32 = 146_554_961;
-const BENCH: u32 = 2_561_955_800;
+pub(super) const BP_BASE: i32 = -996_920_608;
+pub(super) const SCRAP: i32 = -932_201_673;
+pub(super) const BOLT: i32 = 1_588_298_435;
+pub(super) const RESEARCH: u32 = 146_554_961;
+pub(super) const BENCH: u32 = 2_561_955_800;
 
 fn node(id: i32, item: Option<&str>, group: &str, inputs: &[i32], outputs: &[i32]) -> serde_json::Value {
     json!({"id": id, "itemDef": item.map(|i| format!("item:{i}")), "groupName": group, "inputs": inputs, "outputs": outputs, "costOverride": -1})
@@ -55,9 +54,15 @@ fn content() -> Content {
         BENCH,
         "assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab",
         "Workbench",
-        json!({"startHealth": 500.0, "inventorySlots": 12, "techTrees": ["TechTreeData:T0"]}),
+        json!({"startHealth": 500.0, "inventorySlots": 12, "upgradeSlotCount": 10, "Workbenchlevel": 1, "techTrees": ["TechTreeData:Hard", "TechTreeData:T0"]}),
     );
     files[1] = serde_json::Value::Array(e).to_string();
+    let mut comps: serde_json::Value = serde_json::from_str(&files[2]).unwrap();
+    for id in [RESEARCH, BENCH] {
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "components": [],
+            "bounds": {"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 1.0, "y": 0.5, "z": 0.5}}}));
+    }
+    files[2] = comps.to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
     let bp = |id: i32, rarity: &str| {
         json!({"$itemid": id, "ingredients": [{"itemDef": "item:wood", "amount": 10.0}], "userCraftable": true, "isResearchable": true,
@@ -65,26 +70,41 @@ fn content() -> Content {
     };
     let bps = json!({"blueprints": [bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare")], "defaultBlueprints": []});
     truth.blueprints = Blueprints::from_json(&bps.to_string(), &truth.items).unwrap();
+    // node 7: by way of the pickaxe (30) or of the hatchet (15)
     let tree = json!({"TechTreeData:T0": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": false, "nodes": [
         node(1, None, "Entry", &[], &[2]), node(2, Some("hatchet"), "", &[1], &[3]),
-        node(3, Some("pickaxe"), "", &[2], &[4]), node(4, Some("rifle.bolt"), "", &[3], &[])]}});
+        node(3, Some("pickaxe"), "", &[2], &[4]), node(4, Some("rifle.bolt"), "", &[3], &[]),
+        node(5, Some("pickaxe"), "", &[1], &[7]), node(6, Some("hatchet"), "", &[1], &[7]),
+        node(7, Some("rifle.bolt"), "", &[5, 6], &[])]},
+        "TechTreeData:Hard": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": true, "nodes": []}});
     truth.prefabs.scriptables = Scriptables::from_json(&tree.to_string()).unwrap().into();
+    let bench = truth.prefabs.id_of("assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab").unwrap();
+    let experimental = ["wood", "hatchet", "pickaxe"].map(String::from).to_vec();
+    truth.loot.0.insert(bench, crate::truth::loot::LootTable { experimental, ..Default::default() });
     Content { truth, ..Default::default() }
 }
 
-struct Lab {
-    c: Crafter,
-    player: Entity,
+pub(super) struct Lab {
+    pub(super) c: Crafter,
+    pub(super) player: Entity,
 }
 
 impl Lab {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self::over(None)
     }
 
     /// On the blueprint file `db`.
-    fn over(db: Option<std::path::PathBuf>) -> Self {
-        let mut h = Harness::with_content(|c| c.blueprints.db = Some(db), content());
+    pub(super) fn over(db: Option<std::path::PathBuf>) -> Self {
+        Self::with(|c| c.blueprints.db = Some(db))
+    }
+
+    pub(super) fn with(f: impl FnOnce(&mut crate::config::ServerConfig)) -> Self {
+        let mut h = Harness::with_content(f, content());
+        let mut pool = h.sim.world_mut().resource_mut::<StringPool>();
+        for (name, id) in [("UnlockedBlueprint", 0x7100_0101), ("RPC_OpenLootPanel", 0x7100_0102), ("UpdateLoot", 0x7100_0103)] {
+            pool.insert(name, id);
+        }
         h.join(1, 7);
         let player = h.sim.world().resource::<NetIndex>().0[&NetId(A_ID)];
         let pos = h.sim.world().get::<crate::entity::Transform>(player).unwrap().position;
@@ -93,32 +113,39 @@ impl Lab {
         Lab { c: Crafter { h, pos }, player }
     }
 
-    fn spawn(&mut self, prefab: u32) -> Entity {
+    /// `prefab`, `ahead` metres in front of the player.
+    pub(super) fn spawn(&mut self, prefab: u32, ahead: f32) -> Entity {
+        let at = Vec3::new(self.c.pos.x, self.c.pos.y, self.c.pos.z + ahead);
         let w = self.c.h.sim.world_mut();
-        let e = crate::entity::spawn::spawn_prefab(w, prefab, self.c.pos, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+        let e = crate::entity::spawn::spawn_prefab(w, prefab, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
         crate::lifecycle::server_init(w, e);
         e
     }
 
-    fn call(&mut self, target: Entity, key: &'static str, args: &[u8]) {
-        let run = crate::deployable::farm::handler(key).unwrap();
-        run(self.c.h.sim.world_mut(), &Rpc { player: self.player, target, key, args }).unwrap();
+    /// The client's RPC `key` (`Class.Method`) on `target`, guards and all.
+    pub(super) fn call(&mut self, target: Entity, key: &str, args: Vec<u8>) -> Vec<NetCommand> {
+        let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
+        self.send(target, name_id, args)
     }
 
-    fn put(&mut self, into: Entity, itemid: i32, amount: i32, slot: i32) {
-        let w = self.c.h.sim.world_mut();
-        let mut item: Item = crate::item_create::create(w, itemid, amount).unwrap();
-        item.position = slot;
-        w.get_mut::<LootInventory>(into).unwrap().0.insert(item).unwrap();
+    pub(super) fn send(&mut self, target: Entity, name_id: u32, args: Vec<u8>) -> Vec<NetCommand> {
+        let entity = self.c.h.sim.world().get::<Networkable>(target).unwrap().id.0;
+        self.c.h.send(1, RpcMessage { entity, name_id, args }.encode().unwrap())
     }
 
-    fn slot(&self, e: Entity, slot: i32) -> Option<(i32, i32, i32)> {
+    /// The client's `ItemCmd` "study" on item `uid`.
+    pub(super) fn study(&mut self, uid: u64) -> Vec<NetCommand> {
+        let args = [&uid.to_le_bytes()[..], &5u32.to_le_bytes(), b"study"].concat();
+        self.send(self.player, ITEM_CMD, args)
+    }
+
+    pub(super) fn slot(&self, e: Entity, slot: i32) -> Option<(i32, i32, i32)> {
         let inv = &self.c.h.sim.world().get::<LootInventory>(e).unwrap().0;
         inv.slot(slot).map(|i| &inv.items[i]).map(|i| (i.itemid, i.amount, crate::item::bp_target(i)))
     }
 
     /// The owner's `unlockedItems` in the last own-entity update of `out`.
-    fn sent(out: &[NetCommand]) -> Option<Vec<i32>> {
+    pub(super) fn sent(out: &[NetCommand]) -> Option<Vec<i32>> {
         packets(out, 1).into_iter().rev().find_map(|p| match p {
             Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|b| b.uid.0 == A_ID) => {
                 Some(e.entity.base_player?.persistant_data?.unlocked_items)
@@ -134,7 +161,7 @@ impl Lab {
 }
 
 /// The bodies of the `UnlockedBlueprint` RPCs in `out`.
-fn unlocked_rpcs(l: &Lab, out: &[NetCommand]) -> Vec<Vec<u8>> {
+pub(super) fn unlocked_rpcs(l: &Lab, out: &[NetCommand]) -> Vec<Vec<u8>> {
     let name = crate::deployable::ctx::pooled(l.c.h.sim.world(), "UnlockedBlueprint");
     let of = |p| match p {
         Packet::RpcMessage(r) if r.name_id == name => Some(r.args),
@@ -186,41 +213,10 @@ fn a_studied_blueprint_is_kept_and_craftable() {
     let item = inv.containers.0[0].items.iter_mut().find(|i| i.itemid == BP_BASE).unwrap();
     item.instance_data.get_or_insert_with(Default::default).blueprint_target = PICKAXE;
     let uid = item.uid;
-    let study = |l: &mut Lab| {
-        let mut args = uid.to_le_bytes().to_vec();
-        args.extend(5u32.to_le_bytes());
-        args.extend(b"study");
-        l.c.h.send(1, super::inventory::rpc(ITEM_CMD, args))
-    };
-    let out = study(&mut l);
+    let out = l.study(uid);
     assert_eq!(Lab::sent(&out), Some(vec![PICKAXE]));
     assert_eq!(l.c.amount(BP_BASE), 1, "one of the two is used");
-    study(&mut l);
+    l.study(uid);
     assert_eq!(l.c.amount(BP_BASE), 1, "already unlocked: kept");
     assert!(l.can_craft(PICKAXE));
-}
-
-#[test]
-fn research_costs_scrap_and_leaves_a_blueprint() {
-    let mut l = Lab::new();
-    let t = l.spawn(RESEARCH);
-    l.put(t, PICKAXE, 1, 0);
-    l.put(t, SCRAP, 50, 1);
-    l.call(t, "ResearchTable.DoResearch", &[]);
-    l.c.run(9.0);
-    assert_eq!(l.slot(t, 0), Some((PICKAXE, 1, 0)));
-    l.c.run(1.2);
-    assert_eq!(l.slot(t, 0), Some((BP_BASE, 1, PICKAXE)));
-    assert_eq!(l.slot(t, 1), Some((SCRAP, 20, 0)));
-}
-
-#[test]
-fn research_short_of_scrap_changes_nothing() {
-    let mut l = Lab::new();
-    let t = l.spawn(RESEARCH);
-    l.put(t, PICKAXE, 1, 0);
-    l.put(t, SCRAP, 29, 1);
-    l.call(t, "ResearchTable.DoResearch", &[]);
-    l.c.run(10.2);
-    assert_eq!((l.slot(t, 0), l.slot(t, 1)), (Some((PICKAXE, 1, 0)), Some((SCRAP, 29, 0))));
 }

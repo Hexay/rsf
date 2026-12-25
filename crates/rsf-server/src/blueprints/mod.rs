@@ -1,11 +1,13 @@
 //! What players have learned: vanilla's `UserPersistance` blueprint file (`db`), each player's
 //! `PersistantPlayerInfo` over it and `PlayerBlueprints` (`player`); learning a blueprint item
-//! (`study`) and making one (`research`).
+//! (`study`), making one (`research`, `experiment`) and buying from the workbench (`tech_tree`).
 
 pub mod db;
+pub mod experiment;
 pub mod player;
 pub mod research;
 pub mod study;
+pub mod tech_tree;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -17,9 +19,13 @@ use rsf_proto::generated::protobuf::PersistantPlayer;
 use crate::config::ServerConfig;
 use crate::persist::Persist;
 
-/// Where the blueprint file lives.
-#[derive(Debug, Clone, Default)]
+/// Where the blueprint file lives, and what learning costs.
+#[derive(Debug, Clone)]
 pub struct BlueprintConvars {
+    /// `server.defaultBlueprintResearchCost`.
+    pub default_cost: i32,
+    /// `server.workbenchTaxRate1`..`3`.
+    pub tax_rates: [f32; 3],
     /// `rsf.blueprints <path|none>`; default `player.blueprints.18.db` beside the cfg dir
     /// (`server/<identity>/`), in memory without a cfg dir.
     pub db: Option<Option<PathBuf>>,
@@ -27,13 +33,32 @@ pub struct BlueprintConvars {
     pub seed: Option<PathBuf>,
 }
 
+impl Default for BlueprintConvars {
+    fn default() -> Self {
+        Self { default_cost: 10, tax_rates: [0.0; 3], db: None, seed: None }
+    }
+}
+
 impl BlueprintConvars {
     pub fn owns(key: &str) -> bool {
-        matches!(key, "rsf.blueprints" | "rsf.blueprints.seed")
+        key.starts_with("server.workbenchtaxrate")
+            || matches!(key, "rsf.blueprints" | "rsf.blueprints.seed" | "server.defaultblueprintresearchcost")
+    }
+
+    /// port: ConVar.Server.GetTaxRateForWorkbenchUnlock
+    #[crate::probe::hit]
+    pub fn tax_rate(&self, level: i32) -> f32 {
+        let rate = usize::try_from(level).ok().and_then(|l| self.tax_rates.get(l));
+        rate.map_or(0.0, |r| r.clamp(0.0, 100.0))
     }
 
     pub fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        let rate = |v: &str| v.parse().map_err(|e| format!("{key}: {e}"));
         match key {
+            "server.workbenchtaxrate1" => self.tax_rates[0] = rate(value)?,
+            "server.workbenchtaxrate2" => self.tax_rates[1] = rate(value)?,
+            "server.workbenchtaxrate3" => self.tax_rates[2] = rate(value)?,
+            "server.defaultblueprintresearchcost" => self.default_cost = value.parse().map_err(|e| format!("{key}: {e}"))?,
             "rsf.blueprints" => self.db = Some((!value.eq_ignore_ascii_case("none")).then(|| value.into())),
             "rsf.blueprints.seed" => self.seed = Some(value.into()),
             _ => return Err(format!("unknown blueprint setting {key}")),
@@ -59,9 +84,21 @@ pub struct State {
     benches: BTreeMap<Entity, Bench>,
 }
 
-/// A research table's fields that no save holds.
+fn bench(world: &World, e: Entity) -> Option<&Bench> {
+    world.get_resource::<Persist>()?.blueprints.benches.get(&e)
+}
+
+fn edit_bench(world: &mut World, e: Entity, f: impl FnOnce(&mut Bench)) {
+    if let Some(mut p) = world.get_resource_mut::<Persist>() {
+        f(p.blueprints.benches.entry(e).or_default());
+    }
+}
+
+/// The fields of a research table or workbench that no save holds.
 #[derive(Debug, Clone, Copy, Default)]
 struct Bench {
+    /// `Workbench.pendingBlueprint`.
+    pending: Option<i32>,
     /// `ResearchTable.user`: the last to open it, until anyone closes it.
     user: Option<Entity>,
     /// `StorageContainer.LastLootedByPlayer`.

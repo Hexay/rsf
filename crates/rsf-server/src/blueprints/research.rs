@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
-use super::Bench;
+use super::{bench, edit_bench};
 use crate::base::flags::ON;
 use crate::building::pay::remove_item;
 use crate::deployable::ctx::{self, Rpc};
@@ -15,7 +15,6 @@ use crate::entity::save::SaveInfo;
 use crate::item::Item;
 use crate::loot::LootInventory;
 use crate::loot::panel::{Looting, send_update};
-use crate::persist::Persist;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::Blueprints;
 
@@ -25,21 +24,9 @@ const SUCCESS: &str = "assets/prefabs/deployable/research table/effects/research
 pub const DURATION: f32 = 10.0;
 /// `ItemOwnershipPhrases.ResearchTable.token`.
 const OWNERSHIP: &str = "ownership.research";
-/// `server.defaultBlueprintResearchCost`. TODO(exact): the convar can't be set.
-const DEFAULT_BLUEPRINT_COST: i32 = 10;
 
 fn is_table(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "ResearchTable")
-}
-
-fn bench(world: &World, e: Entity) -> Option<&Bench> {
-    world.get_resource::<Persist>()?.blueprints.benches.get(&e)
-}
-
-fn edit_bench(world: &mut World, e: Entity, f: impl FnOnce(&mut Bench)) {
-    if let Some(mut p) = world.get_resource_mut::<Persist>() {
-        f(p.blueprints.benches.entry(e).or_default());
-    }
 }
 
 /// `ResearchTable.PlayerOpenLoot`: `user`, whether or not the panel then opens.
@@ -72,7 +59,7 @@ fn redirect(world: &World, itemid: i32) -> i32 {
 pub fn scrap_for_research(world: &World, itemid: i32) -> i32 {
     let id = redirect(world, itemid);
     if world.resource::<Blueprints>().learn(id).is_some_and(|l| l.default_blueprint) {
-        return DEFAULT_BLUEPRINT_COST;
+        return world.resource::<crate::config::ServerConfig>().blueprints.default_cost;
     }
     world.resource::<ItemDefinitions>().get(id).map_or(0, |d| d.research_cost)
 }

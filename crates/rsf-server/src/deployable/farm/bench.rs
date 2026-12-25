@@ -1,9 +1,8 @@
-//! Workbenches (upgrade panel, experiments, tech tree), repair benches and mixing tables; research
-//! tables: `blueprints::research`. Not modelled: tech trees, workbench upgrades and recycle bins,
-//! mixing recipes, repair costs and skins, and what a finished experiment produces.
+//! Workbenches (upgrade panel), repair benches and mixing tables; research tables, tech trees and
+//! experiments: `blueprints`. Not modelled: workbench upgrades and recycle bins, mixing recipes,
+//! repair costs and skins.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3 as PVec3;
 
 use super::{Timer, timer};
 use crate::base::flags::ON;
@@ -12,8 +11,6 @@ use crate::entity::rpc_server::RpcError;
 use crate::item::container_flags::IS_LOCKED;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
-
-const EXPERIMENT_START: &str = "assets/prefabs/deployable/tier 1 workbench/effects/experiment-start.prefab";
 
 /// `PlayerLoot.MarkDirty` of everyone looting `e` (an `ItemContainer.MarkDirty` on its inventory).
 pub fn loot_dirty(world: &mut World, e: Entity) {
@@ -43,18 +40,6 @@ fn slot_taken(world: &World, e: Entity, slot: i32) -> bool {
 
 pub(crate) fn is_static(world: &World, e: Entity) -> bool {
     ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().contains("/static/"))
-}
-
-/// `Workbench.Workbenchlevel` by prefab (the IO research table is tier 1).
-fn workbench_level(world: &World, e: Entity) -> i32 {
-    let path = ctx::prefab(world, e).map(|p| p.path.to_ascii_lowercase()).unwrap_or_default();
-    if path.contains("workbench3") {
-        3
-    } else if path.contains("workbench2") {
-        2
-    } else {
-        1
-    }
 }
 
 /// Workbench.ServerInit on the live inventory: its slots raised to `RequiredInventorySlots`,
@@ -90,19 +75,7 @@ pub fn open_upgrade_inventory(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 /// port: Workbench.RPC_SendTechTreeMultiplier — `RPC_TechTreeMultiplier(1)`: no upgrades.
 #[crate::probe::hit]
 pub fn send_tech_tree_multiplier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    ctx::rpc_player(world, rpc.target, rpc.player, "RPC_TechTreeMultiplier", Args::new().f32(1.0));
-    Ok(())
-}
-
-/// port: Workbench.RPC_TechTreeUnlock — reads its arguments; the tech trees are not baked, so
-/// `GetTechTreeForLevel` finds none (TODO).
-#[crate::probe::hit]
-pub fn tech_tree_unlock(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let mut r = rpc.read();
-    r.i32().or_kick(rpc)?;
-    r.i32().or_kick(rpc)?;
-    r.bool().or_kick(rpc)?;
-    rpc.reject("tech trees not ported");
+    ctx::rpc_player(world, rpc.target, rpc.player, "RPC_TechTreeMultiplier", Args::new().f32(crate::blueprints::tech_tree::COST_MULTIPLIER));
     Ok(())
 }
 
@@ -112,45 +85,6 @@ pub fn tech_tree_unlock(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 pub fn open_recycle_bin(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.reject("no recycle bin upgrade");
     Ok(())
-}
-
-/// `Workbench_Experiment_Tier_<n>.subSpawn.Length` (loot.json `experimentalItems`).
-fn experiment_entries(level: i32) -> i32 {
-    match level {
-        2 => 114,
-        3 => 18,
-        _ => 94,
-    }
-}
-
-/// port: Workbench.RPC_BeginExperiment — not working: the `Random.Range` start into the tier's
-/// experiment list, the start effect, `On` (local), the inventory locked, `ExperimentComplete`
-/// in 5 s, SendNetworkUpdate. Assumes the player has something left to unlock (unlocked items
-/// are not tracked) and leaves an item in slot 0 where it is (TODO: hand it back).
-#[crate::probe::hit]
-pub fn begin_experiment(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let e = rpc.target;
-    if ctx::has(world, e, ON) {
-        return Ok(());
-    }
-    let n = experiment_entries(workbench_level(world, e));
-    crate::rand::range_int(world, "Workbench.RPC_BeginExperiment", 0, n);
-    let zero = PVec3::ZERO;
-    crate::combat::effects::run_on(world, EXPERIMENT_START, e, 0, zero, zero, 0, 0);
-    ctx::set_local(world, e, ON, true);
-    set_locked(world, e, true);
-    ctx::invoke(world, e, timer(Timer::ExperimentComplete), 5.0);
-    ctx::update(world, e);
-    Ok(())
-}
-
-/// port: Workbench.ExperimentComplete — without the scrap and blueprint step (TODO): `On` off,
-/// unlocked, SendNetworkUpdate.
-#[crate::probe::hit]
-pub fn experiment_complete(world: &mut World, e: Entity) {
-    ctx::set_local(world, e, ON, false);
-    set_locked(world, e, false);
-    ctx::update(world, e);
 }
 
 /// The benches' `PostServerLoad`: no saved state leaves an inventory locked.

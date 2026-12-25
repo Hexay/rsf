@@ -103,6 +103,17 @@ pub fn unlock(world: &mut World, player: Entity, itemid: i32) {
     add_life_stat(world, player, "blueprint_studied", 1);
 }
 
+/// port: PlayerBlueprints.UnlockList — sent and counted in full, whatever of it was new.
+#[crate::probe::hit]
+pub fn unlock_list(world: &mut World, player: Entity, items: &[i32]) {
+    let mut p = info(world, player);
+    add_missing(&mut p, items);
+    set_info(world, player, p);
+    ctx::update_now(world, player);
+    ctx::rpc_player(world, player, player, UNLOCKED, Args::new());
+    add_life_stat(world, player, "blueprint_studied", i32::try_from(items.len()).unwrap_or(i32::MAX));
+}
+
 /// port: PlayerBlueprints.HasUnlocked — `RequireUnlockedItem` first, then the default blueprints
 /// and what the player learned. TODO(exact): the tutorial's block and force list, the Steam
 /// inventory and DLC licences (`bypassLicenseCheck`): such an item counts as not owned.

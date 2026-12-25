@@ -50,6 +50,14 @@ pub struct LootTable {
     pub destroy_on_empty: bool,
     /// `SpawnType` ROADSIDE or TOWN: PopulateLoot rolls each item's found condition.
     pub found_condition: bool,
+    /// `Workbench.experimentalItems`: each `subSpawn`'s first item, unfiltered.
+    pub experimental: Vec<String>,
+}
+
+fn experimental(loot: &Value) -> Vec<String> {
+    let Some(sub) = loot.pointer("/experimentalItems/subSpawn").and_then(Value::as_array) else { return Vec::new() };
+    let first = |e: &Value| e.pointer("/category/items/0/itemDef").and_then(Value::as_str).map(|r| ref_name(r).to_owned());
+    sub.iter().map(|e| first(e).unwrap_or_default()).collect()
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -169,6 +177,7 @@ impl LootTables {
                     max_refresh: num(&rec, "maxSecondsBetweenRefresh"),
                     initial_loot_spawn: b("initialLootSpawn", true),
                     destroy_on_empty: b("destroyOnEmpty", true),
+                    experimental: experimental(&loot),
                     found_condition: matches!(rec.get("spawnType").and_then(Value::as_str), Some("ROADSIDE" | "TOWN")),
                 },
             );

@@ -157,6 +157,8 @@ pub struct Fields {
     pub item_model: Option<String>,
     /// `Workbench.Workbenchlevel`.
     pub workbench_level: Option<i32>,
+    /// `Workbench.techTrees`: keys of scriptables.json.
+    pub tech_trees: Vec<String>,
     pub repair: super::repair_fields::Repair,
     /// `BaseProjectile` fields (`truth::projectile`).
     pub projectile: Option<super::projectile::WeaponFields>,
@@ -298,6 +300,7 @@ impl Fields {
             finish_effect: s(v, "finishEffect"),
             item_model: is("DroppedItem").then(|| s(v, "itemModel")).flatten(),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
+            tech_trees: v.get("techTrees").and_then(|t| serde_json::from_value(t.clone()).ok()).unwrap_or_default(),
             repair: super::repair_fields::parse(v),
             projectile: super::projectile::weapon(v, chain),
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
