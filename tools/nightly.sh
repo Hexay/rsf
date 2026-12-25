@@ -52,7 +52,7 @@ python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >
 say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
 # a report only: whatever it ends with, the night goes on
 known=$(ls "$base"/out/nightly/2*/fields.tsv 2>/dev/null | sort | tail -n 1)
-if "$bin" fields mine --out "$log/fields.tsv" ${known:+--since "$known"} >"$log/fields.txt" 2>&1; then
+if timeout 1800 "$bin" fields mine --out "$log/fields.tsv" ${known:+--since "$known"} >"$log/fields.txt" 2>&1; then
   say "$(grep -m1 '^fields: [0-9]' "$log/fields.txt") ($log/fields.tsv)"
   [ -z "$known" ] || say "fields new since $known: $(grep -c '^NEW ' "$log/fields.txt")"
   grep '^NEW ' "$log/fields.txt" | head -n "${NIGHTLY_FIELDS_MAX:-20}" | tee -a "$log/report.txt"
