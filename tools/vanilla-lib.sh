@@ -27,15 +27,26 @@ vanilla_check_idle() {
   return 0
 }
 
+# Prints the path of the built loopback-bind.c, one file per source hash.
+vanilla_loopback_shim() {
+  root=$(git rev-parse --show-toplevel) || return 1
+  src=$root/tools/loopback-bind.c
+  so=$root/out/bin/loopback-bind-$(sha256sum "$src" | cut -c1-12).so
+  [ -f "$so" ] || { mkdir -p "$root/out/bin" && cc -shared -fPIC -O2 -Wall -Werror -o "$so.$$" "$src" -ldl && mv "$so.$$" "$so"; } || return 1
+  echo "$so"
+}
+
 # VANILLA_WRAP: a command the server execs under (e.g. `gdb -batch -x F --args`; yama ptrace_scope 1 allows a parent).
 # vanilla_start LOG ARGS... — backgrounds the server; sets VANILLA_PID. stdin is ignored by the
 # Linux server unless a TTY: send console commands over web RCON (+rcon.web 1).
-# Vanilla listens on every interface by default: game, query, rcon and Rust+ are bound to loopback here, before ARGS.
+# Vanilla listens on every interface by default: the convars before ARGS and loopback-bind.c (query port) keep it on loopback.
 vanilla_start() {
   log=$1; shift
   [ -x "$SERVER_DIR/RustDedicated" ] || die "no RustDedicated in $SERVER_DIR"
+  shim=$(vanilla_loopback_shim) && [ -f "$shim" ] || die "tools/loopback-bind.c did not build: the server would be public"
   (
     cd "$SERVER_DIR" || exit 1
+    LD_PRELOAD="$shim${LD_PRELOAD:+:$LD_PRELOAD}" \
     LD_LIBRARY_PATH="$SERVER_DIR/RustDedicated_Data/Plugins:$SERVER_DIR/RustDedicated_Data/Plugins/x86_64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
       exec ${VANILLA_WRAP:-} ./RustDedicated -batchmode -nographics -logfile "$log" \
       +server.ip 127.0.0.1 +rcon.ip 127.0.0.1 +app.listenip 127.0.0.1 "$@"</dev/null >/dev/null 2>&1
