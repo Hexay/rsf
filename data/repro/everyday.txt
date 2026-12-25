@@ -31,9 +31,10 @@ wake
 wait 1000
 # a note, the team, promote
 console giveid 1414245162 1
+wait 800
 say note.update uid:1414245162 "door code 1234"
 console relationshipmanager.trycreateteam
-console relationshipmanager.sendinvite 76561190000000001
+say relationshipmanager.sendinvite net:player
 wait 15000
 # pings: accepted, too close, another kind, up to six, removed by index, expired
 console giveid -1262185308 1
@@ -42,8 +43,10 @@ wait 800
 self BasePlayer.Server_AddPing at:5,0,5 i32:0 bool:0
 self BasePlayer.Server_AddPing at:5.5,0,5 i32:0 bool:0
 self BasePlayer.Server_AddPing at:5.5,0,5 i32:1 bool:0
+wait 2000
 self BasePlayer.Server_AddPing at:10,0,5 i32:2 bool:0
 self BasePlayer.Server_AddPing at:15,0,5 i32:3 bool:0
+wait 2000
 self BasePlayer.Server_AddPing at:20,0,5 i32:4 bool:0
 self BasePlayer.Server_AddPing at:25,0,5 i32:5 bool:0
 self BasePlayer.Server_RemovePing i32:0
@@ -73,3 +76,12 @@ rpc legacy.shelter.wood.door Door.RPC_CloseDoor
 wait 1000
 console global.recover
 wait 1500
+# a favourite bag, chosen while dead
+console giveid -1754948969 1
+wait 800
+place -1754948969 sleepingbag_leather_deployed 3
+wait 1000
+console global.kill
+wait 1500
+say global.respawn_sleepingbag_favourite net:sleepingbag_leather_deployed 1
+wait 1000
