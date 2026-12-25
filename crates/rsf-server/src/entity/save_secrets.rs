@@ -24,6 +24,18 @@ pub fn clear(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.key_lock = None;
     msg.command_block = None;
     msg.vending_machine_stats = None;
+    msg.reclaim_manager = None;
+    msg.industrial_crafter = None;
+    msg.computer_station = None;
+    msg.mounted_weapon = None;
+    if let Some(m) = msg.lootable_corpse.as_mut() {
+        m.private_data = None;
+    }
+    if let Some(wear) = msg.base_player.as_mut().and_then(|p| p.inventory.as_mut()?.inv_wear.as_mut()) {
+        for item in &mut wear.contents {
+            item.contents = None;
+        }
+    }
     if let Some(m) = msg.steering_wheel.as_mut() {
         m.lock_code = pooled_wheel_code(world);
     }
