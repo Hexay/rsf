@@ -30,7 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 285
-max_payload_diffs = 106
+max_payload_diffs = 104
 absent = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
