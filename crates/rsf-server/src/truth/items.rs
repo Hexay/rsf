@@ -116,6 +116,10 @@ fn world_model_id(item: &str, path: Option<&str>, pool: &HashMap<String, u32>) -
 struct RawCondition {
     enabled: bool,
     max: f32,
+    #[serde(default)]
+    repairable: bool,
+    #[serde(rename = "maintainMaxCondition", default)]
+    maintain_max: bool,
     #[serde(rename = "foundCondition")]
     found: Option<RawFound>,
 }
@@ -183,6 +187,8 @@ impl ItemDefinitions {
                 genetics: r.amount_type == "Genetics",
                 max_condition: r.condition.as_ref().filter(|c| c.enabled).map(|c| c.max),
                 condition_max: r.condition.as_ref().map_or(0.0, |c| c.max),
+                repairable: r.condition.as_ref().is_some_and(|c| c.repairable),
+                maintain_max_condition: r.condition.as_ref().is_some_and(|c| c.maintain_max),
                 found_condition: r.condition.as_ref().and_then(|c| c.found).map_or((1.0, 1.0), |f| (f.min, f.max)),
                 held_entity: held,
                 player_only_entity,

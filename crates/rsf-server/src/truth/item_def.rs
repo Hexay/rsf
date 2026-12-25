@@ -15,6 +15,10 @@ pub struct ItemDefinition {
     pub max_condition: Option<f32>,
     /// `condition.max` even when disabled (a car's chassis: `ModularCar.MaxHealth`).
     pub condition_max: f32,
+    /// `condition.repairable`.
+    pub repairable: bool,
+    /// `condition.maintainMaxCondition`: a repair costs no maximum.
+    pub maintain_max_condition: bool,
     /// `condition.foundCondition` (`fractionMin`, `fractionMax`).
     pub found_condition: (f32, f32),
     /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.
@@ -114,6 +118,11 @@ pub struct ItemDefinition {
 }
 
 impl ItemDefinition {
+    /// The fields of its first mod of type `kind` (`GetComponent<ItemMod…>`).
+    pub fn mod_fields(&self, kind: &str) -> Option<&crate::truth::item_mods::Component> {
+        self.mods.iter().find(|m| m.kind == kind)?.component.as_ref()
+    }
+
     pub fn has_flag(&self, f: u32) -> bool {
         self.flags & f != 0
     }

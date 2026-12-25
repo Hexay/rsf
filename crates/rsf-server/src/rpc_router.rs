@@ -55,11 +55,11 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
     }
     if target == player {
         // An item from the open loot panel: PlayerInventory.FindItemByUID's loot branch.
-        if msg.name_id == MOVE_ITEM
-            && panel::move_from_loot(world, player, &msg.args)
-                .map_err(|_| RpcError::InHandler("MoveItem"))?
-        {
-            return Ok(());
+        if msg.name_id == MOVE_ITEM {
+            let table = crate::deployable::farm::mixing::watch(world, player);
+            let moved = panel::move_from_loot(world, player, &msg.args).and_then(|done| if done { Ok(()) } else { rpc_inventory::move_item(world, player, &msg.args) });
+            crate::deployable::farm::mixing::moved(world, table);
+            return moved.map_err(|_| RpcError::InHandler("MoveItem"));
         }
         if msg.name_id == ITEM_CMD {
             let cmd = rpc_inventory::item_cmd(world, player, &msg.args)

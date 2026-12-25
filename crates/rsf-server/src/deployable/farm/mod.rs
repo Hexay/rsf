@@ -4,8 +4,14 @@
 mod animal;
 pub(crate) mod bench;
 mod coop;
+pub(crate) mod mixing;
+mod mixing_fill;
 pub mod pins;
+mod repair_bench;
 pub mod workbench_port;
+
+/// Classes whose raw fields these modules read (`PrefabInfo::io`).
+pub const RAW_FIELD_TYPES: [&str; 3] = ["RepairBench", "MixingTable", "CookingWorkbench"];
 
 use crate::farming::rpc as growable;
 
@@ -35,10 +41,10 @@ pub fn handler(key: &str) -> Option<Handler> {
         "Workbench.RPC_OpenRecycleBin" => bench::open_recycle_bin,
         "Workbench.RPC_BeginExperiment" => crate::blueprints::experiment::begin,
         "ResearchTable.DoResearch" => crate::blueprints::research::do_research,
-        "RepairBench.RepairItem" => bench::repair_item,
-        "RepairBench.ChangeSkin" => bench::change_skin,
-        "MixingTable.SVSwitch" => bench::mixing_switch,
-        "MixingTable.SV_FillInventoryForRecipe" => bench::fill_for_recipe,
+        "RepairBench.RepairItem" => repair_bench::repair_item,
+        "RepairBench.ChangeSkin" => repair_bench::change_skin,
+        "MixingTable.SVSwitch" => mixing::switch,
+        "MixingTable.SV_FillInventoryForRecipe" => mixing_fill::fill_for_recipe,
         _ => return None,
     })
 }
@@ -55,6 +61,8 @@ pub enum Timer {
     ExperimentComplete,
     /// `ResearchTable.ResearchAttemptFinished`
     ResearchFinished,
+    /// `MixingTable.TickMix`
+    MixTick,
     /// `GrowableEntity.RunUpdate`
     RunUpdate,
     /// `PlanterBox.CalculateRainFactor`
@@ -74,6 +82,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::CoopSunCheck => coop::schedule_work_queue(world, e),
         Timer::ExperimentComplete => crate::blueprints::experiment::complete(world, e),
         Timer::ResearchFinished => crate::blueprints::research::research_attempt_finished(world, e),
+        Timer::MixTick => mixing::tick(world, e),
         Timer::RunUpdate => crate::farming::run_update(world, e),
         Timer::RainFactor => crate::farming::rain_factor(world, e),
         Timer::CreateStaticPlants => crate::farming::static_planter::create_static_plants(world, e),
@@ -86,10 +95,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::farming::server_init(world, e);
     bench::workbench_server_init(world, e);
     crate::blueprints::research::server_init(world, e);
+    mixing::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     animal::save(world, e, msg);
     crate::blueprints::research::save(world, e, info, msg);
+    mixing::save(world, e, info, msg);
     crate::farming::save::save(world, e, info, msg);
 }

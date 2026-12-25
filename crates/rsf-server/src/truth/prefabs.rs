@@ -55,7 +55,7 @@ pub struct PrefabInfo {
     pub fields: super::fields::Fields,
     /// The prefab's baked `BaseEntity.flags` (0 in dumps before the field).
     pub flags: i32,
-    /// All serialized fields of a class rsf-io ports (`rsf_io::prefab`) or `events` reads.
+    /// All serialized fields of a class rsf-io ports (`rsf_io::prefab`), `events` or the farm benches read.
     pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Its serialized fields vanilla never writes past a ctor (`emit::fields::constants`).
     pub consts: std::sync::Arc<serde_json::Map<String, serde_json::Value>>,
@@ -223,7 +223,8 @@ impl Prefabs {
                 has_brain: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
-                io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
+                io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
+                    || crate::deployable::farm::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
                     .then(|| r.fields.as_object())
                     .flatten()
                     .map(|m| std::sync::Arc::new(m.clone())),

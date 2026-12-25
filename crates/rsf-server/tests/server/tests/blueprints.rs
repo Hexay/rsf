@@ -43,10 +43,12 @@ fn content() -> Content {
         item(PICKAXE, "pickaxe", 1, "Uncommon"),
         item(BOLT, "rifle.bolt", 1, "Rare"),
     ]);
+    items.extend(super::benches::items());
     files[3] = serde_json::Value::Array(items).to_string();
     let mut e: Vec<serde_json::Value> = serde_json::from_str(&files[1]).unwrap();
     let mut add = |id: u32, path: &str, class: &str, fields: serde_json::Value| {
-        let chain = [class, "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"];
+        let own = if class == "CookingWorkbench" { "MixingTable" } else { class };
+        let chain = [class, own, "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"];
         e.push(json!({"prefabID": id, "path": path, "type": class, "typeChain": chain, "fields": fields}));
     };
     add(RESEARCH, "assets/prefabs/deployable/research table/researchtable_deployed.prefab", "ResearchTable", json!({"startHealth": 200.0, "inventorySlots": 2}));
@@ -56,9 +58,12 @@ fn content() -> Content {
         "Workbench",
         json!({"startHealth": 500.0, "inventorySlots": 12, "upgradeSlotCount": 10, "Workbenchlevel": 1, "techTrees": ["TechTreeData:Hard", "TechTreeData:T0"]}),
     );
+    for (id, path, class, fields) in super::benches::prefabs() {
+        add(id, path, class, fields);
+    }
     files[1] = serde_json::Value::Array(e).to_string();
     let mut comps: serde_json::Value = serde_json::from_str(&files[2]).unwrap();
-    for id in [RESEARCH, BENCH] {
+    for id in [RESEARCH, BENCH].into_iter().chain(super::benches::prefabs().map(|p| p.0)) {
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "components": [],
             "bounds": {"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 1.0, "y": 0.5, "z": 0.5}}}));
     }
@@ -68,16 +73,17 @@ fn content() -> Content {
         json!({"$itemid": id, "ingredients": [{"itemDef": "item:wood", "amount": 10.0}], "userCraftable": true, "isResearchable": true,
             "rarity": rarity, "time": 1.0, "amountToCreate": 1, "defaultBlueprint": false})
     };
-    let bps = json!({"blueprints": [bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare")], "defaultBlueprints": []});
+    let bps = json!({"blueprints": [bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare"), bp(super::benches::SPEAR, "Common")], "defaultBlueprints": []});
     truth.blueprints = Blueprints::from_json(&bps.to_string(), &truth.items).unwrap();
     // node 7: by way of the pickaxe (30) or of the hatchet (15)
-    let tree = json!({"TechTreeData:T0": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": false, "nodes": [
+    let mut tree = json!({"TechTreeData:T0": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": false, "nodes": [
         node(1, None, "Entry", &[], &[2]), node(2, Some("hatchet"), "", &[1], &[3]),
         node(3, Some("pickaxe"), "", &[2], &[4]), node(4, Some("rifle.bolt"), "", &[3], &[]),
         node(5, Some("pickaxe"), "", &[1], &[7]), node(6, Some("hatchet"), "", &[1], &[7]),
         node(7, Some("rifle.bolt"), "", &[5, 6], &[])]},
         "TechTreeData:Hard": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": true, "nodes": []}});
-    truth.prefabs.scriptables = Scriptables::from_json(&tree.to_string()).unwrap().into();
+    tree.as_object_mut().unwrap().extend(super::benches::recipes());
+    truth.prefabs.scriptables =Scriptables::from_json(&tree.to_string()).unwrap().into();
     let bench = truth.prefabs.id_of("assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab").unwrap();
     let experimental = ["wood", "hatchet", "pickaxe"].map(String::from).to_vec();
     truth.loot.0.insert(bench, crate::truth::loot::LootTable { experimental, ..Default::default() });
@@ -198,7 +204,7 @@ fn unlockall_takes_every_craftable_blueprint_in_list_order() {
     let player = l.player;
     crate::blueprints::player::unlock_all(l.c.h.sim.world_mut(), player);
     let out = l.c.h.advance(NET);
-    assert_eq!(Lab::sent(&out), Some(vec![HATCHET, PICKAXE, BOLT]));
+    assert_eq!(Lab::sent(&out), Some(vec![HATCHET, PICKAXE, BOLT, super::benches::SPEAR]));
     assert_eq!(unlocked_rpcs(&l, &out), [0i32.to_le_bytes()]);
 }
 

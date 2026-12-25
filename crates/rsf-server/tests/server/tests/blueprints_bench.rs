@@ -21,20 +21,20 @@ const RESEARCH_RPC: &str = "ResearchTable.DoResearch";
 const EXPERIMENT_RPC: &str = "Workbench.RPC_BeginExperiment";
 
 impl Lab {
-    fn uid(&self, itemid: i32) -> u64 {
+    pub(super) fn uid(&self, itemid: i32) -> u64 {
         self.c.inventory().containers.0.iter().flat_map(|c| &c.items).find(|i| i.itemid == itemid).unwrap().uid
     }
 
-    fn container(&self, e: Entity) -> u64 {
+    pub(super) fn container(&self, e: Entity) -> u64 {
         self.c.h.sim.world().get::<LootInventory>(e).unwrap().0.uid
     }
 
-    fn uid_in(&self, e: Entity, slot: i32) -> u64 {
+    pub(super) fn uid_in(&self,e: Entity, slot: i32) -> u64 {
         let inv = &self.c.h.sim.world().get::<LootInventory>(e).unwrap().0;
         inv.items[inv.slot(slot).unwrap()].uid
     }
 
-    fn move_item(&mut self, uid: u64, container: u64, slot: i8, amount: u32) {
+    pub(super) fn move_item(&mut self,uid: u64, container: u64, slot: i8, amount: u32) {
         let args = [&uid.to_le_bytes()[..], &container.to_le_bytes(), &[slot.cast_unsigned()], &amount.to_le_bytes(), &0i32.to_le_bytes()];
         self.send(self.player, MOVE_ITEM, args.concat());
     }

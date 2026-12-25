@@ -47,6 +47,7 @@ mod confetti_cannon;
 mod paintball_color;
 mod base_oven;
 mod blueprints;
+mod benches;
 mod blueprints_bench;
 mod children;
 mod craft;
