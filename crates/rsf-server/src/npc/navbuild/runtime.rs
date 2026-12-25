@@ -108,6 +108,16 @@ pub fn on_enable(world: &mut World, e: Entity) {
     }
 }
 
+/// The save's entities' [`on_enable`]s, once the default navmesh is there (the builder needs its payload), in uid order.
+/// TODO(exact): vanilla builds each as its record is created, without the colliders of the records after it.
+pub fn restored(world: &mut World) {
+    let mut ids: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    ids.sort_unstable();
+    for (_, e) in ids {
+        on_enable(world, e);
+    }
+}
+
 /// The kill of an entity that registered a navmesh (`OnDisable`).
 pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
     if let Some(OwnNav(i)) = world.get::<OwnNav>(e).copied() {

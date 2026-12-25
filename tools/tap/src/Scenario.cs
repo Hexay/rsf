@@ -88,6 +88,7 @@ namespace Rsf.Tap
             add(Cmd("dumpev", "", ScenarioEvents.Dump));
             add(Cmd("dumptype", "<Type>", ScenarioEvents.DumpType));
             add(Cmd("dumpnpc", "", ScenarioNpcs.Dump));
+            add(Cmd("reassert", "<tag> <dx> <dy> <dz> <sx> <sy> <sz>", ScenarioNpcs.Reassert));
             add(Cmd("dumplift", "<tag>", LiftTap.Dump));
             add(Cmd("deepsearefs", "", ScenarioDeepSea.Refs));
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));

@@ -62,7 +62,7 @@ namespace Rsf.Tap
     {
         /// Appends `,"<label>":{…}` for the graph reached from `roots`; returns its nodes. Entry fills
         /// `ids` with each live node's net id, exit writes those for nodes the call killed (Kill drops `net`).
-        public static List<object> Snapshot(StringBuilder sb, VectorSpec v, IEnumerable<object> roots, string label, bool entry, Dictionary<object, ulong> ids)
+        public static List<object> Snapshot(StringBuilder sb, VectorSpec v, IEnumerable<object> roots, object self, object[] args, string label, bool entry, Dictionary<object, ulong> ids)
         {
             sb.Append(",\"").Append(label).Append("\":{\"nodes\":[");
             var inv = v.Invokes ? InvokeIndex() : null;
@@ -75,7 +75,7 @@ namespace Rsf.Tap
             sb.Append("],\"s\":{");
             var first = true;
             foreach (var (key, get) in v.Statics) ProbeValue.Field(sb, ref first, key, get());
-            if (v.Sphere != null && nodes.Count > 0) ProbeValue.Field(sb, ref first, v.Sphere.Key, v.Sphere.Walk(nodes[0]));
+            if (v.Sphere != null) ProbeValue.Field(sb, ref first, v.Sphere.Key, v.Sphere.Walk(self, args));
             sb.Append('}');
             if (entry && v.Clock)
             {
@@ -123,7 +123,7 @@ namespace Rsf.Tap
                     foreach (var e in ProbeHit.Roots(h))
                         yield return e;
             if (v.Sphere != null)
-                foreach (var e in v.Sphere.Walk(self))
+                foreach (var e in v.Sphere.Walk(self, args))
                     yield return e;
             foreach (var r in v.Roots)
                 foreach (var t in Targets(r()))

@@ -150,7 +150,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         tracing::debug!(target: "rsf_server::npc", "sci2 attach {uid} at {p:?}: bound {bound:?}, agent {}", agent.is_some());
         poses::spawned(world, uid, p);
         crate::npc::brain::agent::sync_spawn_pose(world, e, agent.as_ref());
-        let mut brain = init_shared(world, agent, bound, zones::Kept::init_shared(world, ai, e));
+        let mut brain = init_shared(world, agent, bound, zones::Kept::init_shared(world, &ai.data.npc_zones, e));
         queue::activate(world, e, false);
         if crate::npc::entity_zones::register(world, e, p) {
             set_sleeping(world, e, &mut brain, true);
@@ -262,13 +262,13 @@ pub(crate) fn run_job(world: &mut World, e: Entity, now: f64) -> Option<bool> {
     }
     let moved = h.agent_tick();
     let (parts, nav) = h.finish(world);
-    let opens = moved && parts.agent.as_ref().is_some_and(|a| a.p.can_open_doors);
+    let can_open = parts.agent.as_ref().filter(|_| moved).map(|a| a.p.can_open_doors);
     put_nav(&mut ai, bound, nav);
     brain.parts = Some(Excl::new(parts));
     world.entity_mut(e).insert(brain);
     world.insert_resource(ai);
-    if opens {
-        doors::try_open_doors(world, e);
+    if let Some(can_open) = can_open {
+        doors::try_open_doors(world, e, can_open);
     }
     if let Some(i) = net {
         crate::npc::networking::tick(world, e, &i);

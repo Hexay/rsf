@@ -256,3 +256,5 @@ pub fn with_nav(world: &mut World, f: impl FnOnce(&World, &mut DoorGates, &mut M
 
 #[path = "doorapply.rs"]
 mod apply;
+#[path = "doorvector.rs"]
+mod vector;
