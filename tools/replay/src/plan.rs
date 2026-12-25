@@ -6,6 +6,11 @@ use capdiff::names::Names;
 use capdiff::session::{Pkt, Session};
 use rsf_net::{Direction, Packet};
 use rsf_proto::generated::protobuf::Entity;
+use rsf_server::entity::rpc::{FINISH_LOADING, START_LOADING};
+
+#[cfg(test)]
+#[path = "plan_tests.rs"]
+mod tests;
 
 /// `BasePlayer.PlayerFlags`.
 pub const SLEEPING: i32 = 16;
@@ -73,8 +78,23 @@ pub fn spawn_metabolism(plan: &Plan, life: &Life) -> Option<[f32; 2]> {
 
 fn spawn_snapshot<'p>(plan: &'p Plan, life: &Life) -> Option<&'p Entity> {
     let s = &plan.session;
-    let own: Vec<&Entity> = s.packets.iter().take_while(|p| p.t <= life.finish_loading).filter_map(|p| own_entity(p, s.userid)).collect();
-    own.into_iter().rev().find(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0)
+    let fl = s.packets.iter().position(|p| p.t == life.finish_loading && is_rpc(p, FINISH_LOADING))?;
+    respawn_snapshot(&s.packets, fl, s.userid)
+}
+
+fn is_rpc(p: &Pkt, id: u32) -> bool {
+    p.dir == Direction::ServerToClient && matches!(p.packet(), Some(Packet::RpcMessage(r)) if r.name_id == id)
+}
+
+/// RespawnAt's own snapshot of the life whose FinishLoading is packet `fl`. RespawnAt sends it right before
+/// StartLoading; by FinishLoading a teleport or ServerFall may have moved the player (clocks2-warp-s13).
+/// Without one there, the last one asleep before `fl`.
+fn respawn_snapshot(pk: &[Pkt], fl: usize, userid: u64) -> Option<&Entity> {
+    let asleep = |p| own_entity(p, userid).filter(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0);
+    let from = pk[..fl].iter().rposition(|p| is_rpc(p, FINISH_LOADING)).map_or(0, |i| i + 1);
+    let load = &pk[from..fl];
+    let sent = load.iter().rposition(|p| is_rpc(p, START_LOADING)).and_then(|i| load[..i].iter().rev().find_map(asleep));
+    sent.or_else(|| pk[..fl].iter().rev().find_map(asleep))
 }
 
 /// Each own-player snapshot in `[from, to]` (session seconds): `(t, health, playerFlags, lifestate)`.
@@ -132,7 +152,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
         let t = pk[fl].t;
         let mut own = pk[..fl].iter().rev().filter_map(|p| own_entity(p, session.userid));
         let dead = own.clone().next().is_some_and(|e| state(e).1 == DEAD);
-        let spawn = if dead { own.next() } else { own.find(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0) }
+        let spawn = if dead { own.next() } else { respawn_snapshot(pk, fl, session.userid) }
             .ok_or_else(|| format!("life {}: no RespawnAt snapshot", n + 1))?;
         let pos = spawn.base_entity.as_ref().map(|b| b.pos.clone()).unwrap_or_default();
         let yaw = pk[fl..]
