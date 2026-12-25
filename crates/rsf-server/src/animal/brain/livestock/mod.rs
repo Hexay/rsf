@@ -219,11 +219,12 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
 }
 
 /// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick — lockstep's invoke on live animal `e`:
-/// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued. False: not hosted.
+/// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued and its unpause's
+/// `Warp` onto the navmesh placed. False: not hosted.
 #[crate::probe::hit]
 pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
     let dt = crate::determinism::start::delta(world);
-    let ops = SHADOW.with_borrow_mut(|s| {
+    let ran = SHADOW.with_borrow_mut(|s| {
         let (id, sh) = s.as_mut()?;
         if *id != world.id() {
             return None;
@@ -231,11 +232,17 @@ pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
         let a = sh.animals.iter_mut().find(|a| a.ls.entity == e && a.live)?;
         a.ls.h.dt = dt;
         // TODO(exact): livestock clips play in place (prefab.rs), so no root-motion move lands
-        a.ls.h.montage_tick();
-        Some(std::mem::take(&mut a.ls.h.montage_invokes))
+        a.ls.h.nav = sh.nav.take();
+        let moved = a.ls.h.montage_tick();
+        sh.nav = a.ls.h.nav.take();
+        let pose = a.ls.h.parts.agent.as_ref().filter(|_| moved).map(|g| (g.position, g.rotation));
+        Some((std::mem::take(&mut a.ls.h.montage_invokes), pose))
     });
-    let Some(ops) = ops else { return false };
+    let Some((ops, pose)) = ran else { return false };
     super::montage::queue(world, e, &ops);
+    if let Some(pose) = pose {
+        super::place::place(world, e, pose);
+    }
     true
 }
 

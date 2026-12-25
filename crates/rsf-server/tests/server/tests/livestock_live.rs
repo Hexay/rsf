@@ -316,6 +316,22 @@ fn a_loaded_cow_far_from_its_saved_home_roams_back_to_it() {
     assert!(away(h.sim.world()) < 60.0, "{} m from home, from 60", away(h.sim.world()));
 }
 
+/// The clip's end unpauses the agent, whose `Warp` drops it onto the navmesh; under lockstep that runs in
+/// PlayServerTick's invoke.
+#[test]
+fn a_clips_end_in_lockstep_puts_a_floating_cow_on_the_navmesh() {
+    let Some(mut h) = world() else { return };
+    let e = cow(&mut h, BARE, 1.0, 1.0);
+    let w = h.sim.world_mut();
+    w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
+    w.get_mut::<Transform>(e).unwrap().position.y += 0.3;
+    let at = |w: &World| w.get::<Transform>(e).unwrap().position;
+    let from = at(w);
+    assert!(until(&mut h, 60.0, |w| at(w) != from), "it never moved");
+    let to = at(h.sim.world());
+    assert!((to.x, to.z) == (from.x, from.z) && to.y < from.y - 0.1, "{from:?} to {to:?}");
+}
+
 #[test]
 fn a_loaded_calf_that_strayed_walks_back_to_its_mother() {
     let Some(mut h) = world() else { return };

@@ -78,9 +78,10 @@ fn put_back(world: &mut World, e: Entity, parts: Excl<Parts>) {
 
 impl Host {
     /// The step of `PlayServerTick`: the current clip's end stops it (`StopServer(interrupt:
-    /// false)`: cancel, unpause). Whether a root-motion clip moved the owner.
+    /// false)`: cancel, unpause). Whether a root-motion clip or the unpause's `Warp` moved the owner.
     pub(super) fn montage_tick(&mut self) -> bool {
         let Some(i) = self.parts.current else { return false };
+        let from = self.parts.agent.as_ref().map(|a| a.position);
         let rm = self.parts.clips[i].rm.is_some();
         if rm {
             self.root_motion_tick(i);
@@ -92,7 +93,7 @@ impl Host {
             self.montage_invokes.push(false);
             self.unpause(i);
         }
-        rm
+        rm || self.parts.agent.as_ref().map(|a| a.position) != from
     }
 
     /// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick
