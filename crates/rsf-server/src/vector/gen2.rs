@@ -20,13 +20,17 @@ pub struct BenchAi(Ai);
 
 const GET_EYE_TRANSFORM: &str = "Rust.Ai.Gen2.SenseComponent.GetEyeTransform";
 
-/// `RSF_RUSTNATIVE` else the install's libRustNative (regress's default); no navmesh = brains
-/// without agents.
+/// `RSF_RUSTNATIVE` else the install's libRustNative (regress's default).
+pub fn native_lib() -> String {
+    std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into())
+}
+
+/// No navmesh = brains without agents.
 pub fn load(root: &Path, world: &mut World) {
     let text = std::fs::read_to_string(root.join("data/ai/prefabs-26139947.jsonl")).unwrap_or_default();
     let prefabs: HashMap<String, Arc<rsf_ai::prefab::Prefab>> = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(p))).collect();
     let mesh = root.join("out/m2-26139947/proceduralmap.1000.12345.289.sav.navmesh");
-    let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
+    let lib = native_lib();
     let nav = rsf_nav::NavMesh::load(Path::new(&lib), &mesh, 1).map_err(|e| tracing::warn!("vector bench: no navmesh ({e}): Gen2 brains get no agent")).ok();
     // what `livestock_vector::attach` opens its host from
     let cfg = &mut world.resource_mut::<crate::ServerConfig>().ai;

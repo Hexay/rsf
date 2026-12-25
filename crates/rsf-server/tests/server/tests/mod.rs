@@ -1,5 +1,6 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod animal_deaths;
 mod animals;
 mod arcade_host;
 mod ballista;
@@ -81,6 +82,7 @@ mod notify;
 mod npc_points;
 mod npc_door_navmesh;
 mod npc_dwelling_restart;
+mod npc_ship_navmesh;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npcs;
@@ -117,6 +119,7 @@ mod liquids;
 mod livestock;
 mod livestock_day;
 mod livestock_feed;
+mod livestock_home;
 mod livestock_live;
 mod livestock_needs;
 mod livestock_timers;
@@ -141,6 +144,8 @@ mod event_world_compare;
 mod npc_world;
 mod npc_world_sci2;
 mod player_water;
+#[cfg(feature = "physx")]
+mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]

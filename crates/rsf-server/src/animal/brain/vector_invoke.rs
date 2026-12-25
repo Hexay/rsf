@@ -11,7 +11,7 @@ use super::super::predator_ground::GroundEnv;
 use crate::probe::V;
 use crate::vector::{Cx, FromValue, Json, Vector, foreign::gene_of};
 
-type Out = Result<Option<Json>, String>;
+pub(super) type Out = Result<Option<Json>, String>;
 
 fn now(world: &World) -> f32 {
     world.resource::<crate::sim::SimTime>().seconds()
@@ -28,7 +28,7 @@ fn this_field<T: FromValue>(v: &Vector, k: &str) -> Result<T, String> {
     n.v.get(k).and_then(T::from_value).ok_or_else(|| format!("this.{k} not recorded"))
 }
 
-fn ret(v: V) -> Out {
+pub(super) fn ret(v: V) -> Out {
     Ok(Some(v.json()))
 }
 
@@ -90,6 +90,17 @@ fn adjust_current_speed(w: &mut World, v: &Vector) -> Out {
     Ok(None)
 }
 
+fn zone_init_shared(w: &mut World, v: &Vector) -> Out {
+    let e = Cx::new(w, v).host()?;
+    crate::npc::sci2::zones::bench_init_shared(w, e).map(|()| None).ok_or_else(|| NO_HOST.into())
+}
+
+fn try_open_doors(w: &mut World, v: &Vector) -> Out {
+    let can_open = agent(w, v, |a, _| a.p.can_open_doors)?;
+    let e = Cx::new(w, v).host()?;
+    ret(V::Bool(crate::npc::sci2::doors::try_open_doors(w, e, can_open)))
+}
+
 macro_rules! invokers {
     ($($tag:literal => $f:ident),* $(,)?) => {$(
         crate::probe::inventory::submit! {
@@ -97,6 +108,7 @@ macro_rules! invokers {
         }
     )*};
 }
+pub(super) use invokers;
 
 invokers! {
     "Rust.Ai.Gen2.LivestockAnimal.ClearHerdDistress" => clear_herd_distress,
@@ -106,7 +118,9 @@ invokers! {
     "Rust.Ai.Gen2.LivestockAnimal.get_ExpectedFullnessCeiling" => expected_fullness_ceiling,
     "Rust.Ai.Gen2.LivestockAnimal.GeneScale" => gene_scale,
     "Rust.Ai.Gen2.LivestockAnimal.GoodScaleFor" => good_scale_for,
+    "Rust.Ai.Gen2.NpcZoneComponent.InitShared" => zone_init_shared,
     "Rust.Ai.Gen2.RustNavMeshAgent.ShouldRepullSteeringCorners" => should_repull,
     "Rust.Ai.Gen2.RustNavMeshAgent.get_desiredVelocity" => desired_velocity,
     "Rust.Ai.Gen2.RustNavMeshAgent.AdjustCurrentSpeedFromDesiredSpeed" => adjust_current_speed,
+    "Rust.Ai.Gen2.RustNavMeshAgent.TryOpenDoors" => try_open_doors,
 }

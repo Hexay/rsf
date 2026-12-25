@@ -277,6 +277,8 @@ pub(crate) fn compare_fields(
         for (k, want) in ch {
             let want = &port.normalize_field(ty, k, want);
             match ours.and_then(|m| m.get(k)) {
+                None if unrecorded(want) => {}
+                Some(got) if unrecorded(want) && !got.is_null() => {}
                 Some(got) if got == want => {}
                 Some(got) => return Err(format!("{ty}#{id}.{k}: vanilla {want} ours {got}")),
                 None if port.ignored(ty, k) => {}

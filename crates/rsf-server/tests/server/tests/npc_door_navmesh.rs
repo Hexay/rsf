@@ -130,7 +130,7 @@ fn an_opened_door_turns_a_scientist_on_an_independent_navmesh() {
     let goal = agent.destination();
 
     w.get_mut::<Transform>(walker).unwrap().position = crate::math::Vec3 { x: at.x + 2.988, ..at };
-    doors::try_open_doors(w, walker);
+    assert!(doors::try_open_doors(w, walker, true));
     assert!(crate::base::flags::has(w, e, crate::base::flags::OPEN));
     let mut ai = w.resource_mut::<NpcAi>();
     agent.tick(ai.ind[1].nav.as_mut().unwrap().get_mut(), frame);

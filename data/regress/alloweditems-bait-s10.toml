@@ -89,7 +89,6 @@ absent = [
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_requestuptodatefilters extra destroy stag @ industrialconveyor.deployed: -",
-    "ConsoleCommand extra destroy hammer.entity @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -113,9 +112,10 @@ absent = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy hammer.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
-    "ConsoleCommand extra destroy hammer.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
@@ -149,4 +149,5 @@ accepted = [
     "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 46>45",
     "differ 45>44: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …9929 #50 17.321s rpc startfiring | missing: -  extra: rpc updateditemcontainer(own) [fix-gatherfarm34-pin] — let through: differ 45>44",
     "RPC was missing on master, now sent; differs by container temperature 1e-5 off [fix-wrong-actions-1] — let through: payload≠ 76>75",
+    "same 27 wrong actions, identical sends; only the quoted log line of a body is gone, so the cause has its older label [stack-1224u] — let through: cause back: ConsoleCommand extra destroy hammer.entity @ -: -",
 ]

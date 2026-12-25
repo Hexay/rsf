@@ -44,11 +44,9 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 ## Not ported
 
 - A trigger's second collider (the tugboat's box trigger has two): only the first is tested.
-- Swimming (`parentSwimmers`) on box triggers (mesh triggers have it), the clipping dismount, and everything
-  keyed on `associatedMountable`: its `IsClipping` exemption and the mounted player's
-  `HasValidDismountPosition` test. `doClippingCheck` / `checkForObjUnderFeet` are ported (`checks.rs`).
-- On unparent: the vehicle-noclip pause (`TestNoClipping` with the vehicle layer), a sleeper's
-  delayed `SetServerFall`.
+- A mounted player's `associatedMountable.HasValidDismountPosition` test, and the job path's cap of 6 clip hits.
+  `associatedMountable` (`checks::associated`) is the host itself, or a vehicle module's vehicle.
+- On unparent: a sleeper's delayed `SetServerFall`.
 - AntiHack: the hot air balloon's noclip exemption for 5 s after unparenting
   (`IsColliderBlocking`), the elevator-lift recheck, tick history in parent space.
 - Non-player entities (corpses, dropped items, deployables) are never trigger-parented; NPCs neither.

@@ -30,17 +30,33 @@ pub fn de_id(v: &Value) -> Result<Option<u64>, String> {
     if v.is_null() { Ok(None) } else { v.as_u64().map(Some).ok_or_else(|| format!("not a net id: {v}")) }
 }
 
-/// A `&[Row<T>]` from `"name" => |x| place, kind;` lines (kinds: the `@to` arms).
+/// The `hasX` flag of an `Option`: its position has a row of its own.
+fn present(at: &mut Option<[f32; 3]>, v: &Value) -> Result<(), String> {
+    match (de::<bool>(v)?, at.is_some()) {
+        (false, _) => *at = None,
+        (true, true) => {}
+        (true, false) => return Err("set, its position not (yet)".into()),
+    }
+    Ok(())
+}
+
+/// A `&[Row<T>]` from `"name" => |x| place, kind;` lines (kinds: the `@to` arms); `view`: places in `Agent::view`.
 macro_rules! rows {
-    // before the `$t:ty` arm: `ro` would parse as a type there
-    (ro $t:ty { $($name:literal => |$x:ident| $place:expr, $kind:ident;)* }) => {
+    // before the `$t:ty` arm: `view` would parse as a type there
+    (view $t:ty { $($name:literal => |$x:ident| $place:expr, $kind:ident;)* }) => {
         &[$((
             $name,
-            (|$x: &$t| $crate::animal::brain::vector::fields::rows!(@to $kind, $place)) as fn(&$t) -> $crate::probe::V,
-            (|_: &mut $t, _: &::serde_json::Value| Err(concat!($name, ": read-only (ours has no setter)").to_owned()))
-                as fn(&mut $t, &::serde_json::Value) -> Result<(), String>,
+            (|a: &$t| { let $x = a.view(); $crate::animal::brain::vector::fields::rows!(@to $kind, $place) }) as fn(&$t) -> $crate::probe::V,
+            (|a: &mut $t, v: &::serde_json::Value| {
+                let mut $x = a.view();
+                $crate::animal::brain::vector::fields::rows!(@put $kind, $place, v).map(|()| a.set_view($x))
+            }) as fn(&mut $t, &::serde_json::Value) -> Result<(), String>,
         )),*]
     };
+    (@put some, $e:expr, $v:expr) => { $crate::animal::brain::vector::fields::present(&mut $e, $v) };
+    (@put $k:ident, $e:expr, $v:expr) => { $crate::animal::brain::vector::fields::rows!(@from $k, $v).map(|y| $e = y) };
+    (@to some, $e:expr) => { $crate::probe::V::Bool($e.is_some()) };
+    (@from ov3, $v:expr) => { $crate::animal::brain::vector::fields::de3($v).map(Some) };
     ($t:ty { $($name:literal => |$x:ident| $place:expr, $kind:ident;)* }) => {
         &[$((
             $name,
@@ -102,29 +118,29 @@ pub const AGENT: &[Row<Agent>] = rows!(Agent {
     "hasPendingTransform" => |a| a.ext.has_pending_transform, bool;
 });
 
-/// `RustNavMeshAgent`'s private fields, read through rsf-ai's `Agent::view`.
-pub const AGENT_VIEW: &[Row<Agent>] = rows!(ro Agent {
-    "previousPositionNS.Value" => |a| a.view().prev, v3;
-    "_acceleration.currentValue" => |a| a.view().acceleration, f32;
-    "deceleration.currentValue" => |a| a.view().deceleration, f32;
-    "_autoBraking" => |a| a.view().auto_braking, bool;
-    "remainingCornerTailDistance" => |a| a.view().tail, f32;
-    "lastCornerIsEnd" => |a| a.view().last_is_end, bool;
-    "cornersDirty" => |a| a.view().dirty, bool;
-    "lastCornerPullPositionNS.Value" => |a| a.view().last_pull, v3;
-    "lastCornerPullTime" => |a| a.view().last_pull_time, f32;
-    "lastSeenTileVersion" => |a| a.view().seen_tiles, i32;
-    "anchorCheckedTileDataVersion" => |a| a.view().anchor_data, i32;
-    "lastCheckedFlagStamp" => |a| a.view().stamp, i32;
-    "lastCheckedNpcDoors" => |a| a.view().last_npc_doors, bool;
-    "hasPendingOptimize" => |a| a.view().pending_optimize.is_some(), bool;
-    "pendingOptimizeTargetNS.Value" => |a| a.view().pending_optimize, ov3;
-    "_stoppingDistanceOverride" => |a| a.view().stopping_override, f32;
-    "lastFullPlanTime" => |a| a.view().last_full_plan, f32;
-    "currentDeviation" => |a| a.view().deviation, f32;
-    "hasCachedSteeringForward" => |a| a.view().cached_forward.is_some(), bool;
-    "cachedSteeringForwardNS.Value" => |a| a.view().cached_forward, ov3;
-    "_isStopped" => |a| a.view().stopped, bool;
+/// `RustNavMeshAgent`'s private fields, through rsf-ai's `Agent::view` / `set_view`.
+pub const AGENT_VIEW: &[Row<Agent>] = rows!(view Agent {
+    "previousPositionNS.Value" => |a| a.prev, v3;
+    "_acceleration.currentValue" => |a| a.acceleration, f32;
+    "deceleration.currentValue" => |a| a.deceleration, f32;
+    "_autoBraking" => |a| a.auto_braking, bool;
+    "remainingCornerTailDistance" => |a| a.tail, f32;
+    "lastCornerIsEnd" => |a| a.last_is_end, bool;
+    "cornersDirty" => |a| a.dirty, bool;
+    "lastCornerPullPositionNS.Value" => |a| a.last_pull, v3;
+    "lastCornerPullTime" => |a| a.last_pull_time, f32;
+    "lastSeenTileVersion" => |a| a.seen_tiles, i32;
+    "anchorCheckedTileDataVersion" => |a| a.anchor_data, i32;
+    "lastCheckedFlagStamp" => |a| a.stamp, i32;
+    "lastCheckedNpcDoors" => |a| a.last_npc_doors, bool;
+    "hasPendingOptimize" => |a| a.pending_optimize, some;
+    "pendingOptimizeTargetNS.Value" => |a| a.pending_optimize, ov3;
+    "_stoppingDistanceOverride" => |a| a.stopping_override, f32;
+    "lastFullPlanTime" => |a| a.last_full_plan, f32;
+    "currentDeviation" => |a| a.deviation, f32;
+    "hasCachedSteeringForward" => |a| a.cached_forward, some;
+    "cachedSteeringForwardNS.Value" => |a| a.cached_forward, ov3;
+    "_isStopped" => |a| a.stopped, bool;
 });
 
 /// `SenseComponent`'s fields on `Senses` (any Gen2 host).

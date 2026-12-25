@@ -11,6 +11,7 @@ struct Mock {
     rng: UnityRandom,
     ready: bool,
     target: bool,
+    close: bool,
     fast: bool,
     roam_done: bool,
     draws: Vec<&'static str>,
@@ -47,6 +48,7 @@ impl Host for Mock {
             Leaf::IsNavmeshReady => self.ready,
             Leaf::HasTarget => self.target,
             Leaf::CanReachTarget => true,
+            Leaf::TargetInRange { .. } | Leaf::HasStraightPathToTarget => self.close,
             _ => false,
         }
     }
@@ -97,6 +99,30 @@ fn roam_end_picks_idle_and_redraws_on_return() {
     f.tick(&mut h);
     assert_eq!(f.current_name(), Some("Roam"));
     assert_eq!(h.draws.len(), 2);
+}
+
+/// ai8-hunt-mt's bear 26160: the window opens on its Attack; vanilla's next one is its interval later.
+#[test]
+fn a_restored_attack_spends_the_attack_interval() {
+    let next = |spend: bool| {
+        let mut h = Mock { target: true, close: true, ready: true, ..Default::default() };
+        let (mut f, _) = basic::build::<Mock>(&BasicParams { attack_interval: 3.0, ..Default::default() });
+        let (Some(chase), Some(attack)) = (f.find("Chase"), f.find("Attack")) else { panic!("states of the basic graph") };
+        h.now = 10.0;
+        f.set_state(&mut h, attack, (), None);
+        if spend {
+            f.spend_cooldowns(&[(chase, 8.0), (attack, 10.0), (attack, 10.0)]);
+        }
+        h.now = 11.0;
+        f.set_state(&mut h, chase, (), None);
+        while f.current == Some(chase) {
+            h.now += 0.25;
+            f.next_refresh = 0.0;
+            f.tick(&mut h);
+        }
+        h.now
+    };
+    assert_eq!((next(false), next(true)), (11.25, 13.0));
 }
 
 #[test]

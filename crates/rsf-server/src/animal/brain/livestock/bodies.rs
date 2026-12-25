@@ -217,6 +217,8 @@ impl Bodies {
                 self.anim = env.take_anim();
                 s
             }
+            (Kind::Dead, Enter) => super::death::enter(env),
+            (Kind::Dead, Update) => Status::NONE,
             _ => return None,
         };
         Some(s)

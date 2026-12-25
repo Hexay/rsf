@@ -112,6 +112,8 @@ pub struct Prefabs {
     animals: FxHashSet<u32>,
     /// Animal → its corpse (`corpse_prefabs::apply`, required by `truth::load`); `None`: it has none.
     pub corpses: FxHashMap<u32, Option<u32>>,
+    /// Animal → its `State_Dead` clips and thresholds (`corpse_prefabs::apply`).
+    pub deaths: FxHashMap<u32, rsf_ai::animal::dead::Dead>,
     /// livestockspecials.json (`LivestockSpecialTable.Instance`); None = no file, or the asset didn't load.
     pub livestock_specials: Option<rsf_ai::livestock::specials::SpecialTable>,
     /// livestockspecies.json; empty = no file (an infant then never grows).

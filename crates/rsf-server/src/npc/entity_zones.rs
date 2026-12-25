@@ -1,5 +1,5 @@
 //! Entity prefabs' own `AIInformationZone`s and `WakeAIZ`s (ghost ships, deep sea islands; truth
-//! npcs.json `entityZones`, root space): they register at spawn after the world's zones, the
+//! npcs.json `entityZones`, root space): they register as created, after the world's zones, the
 //! WakeAIZ's Init sleeps them, a non-NPC player in its sphere/box wakes them. Gen2 NPCs
 //! (`NpcSleepingComponent`) register in the zone holding them at spawn (docs/server/AI.md
 //! § Scientist2). TODO: Gen1 brains' `GetForPoint` over these zones.
@@ -118,20 +118,22 @@ fn mul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [aw * bx + ax * bw + ay * bz - az * by, aw * by + ay * bw + az * bx - ax * bz, aw * bz + az * bw + ax * by - ay * bx, aw * bw - ax * bx - ay * by - az * bz]
 }
 
-#[crate::probe::hit]
-/// port: AIInformationZone.Init of a spawned entity's own zones — each zone's
-/// `areaBox` at the entity's pose, then each wake's sphere and `SetZonesSleeping(true)`
-/// (`SleepAI`: `AI.sleepwake` on, the zone's `ShouldSleepAI`). No-op without NPC AI.
-/// port: WakeAIZ.Init
-pub fn on_spawn(world: &mut World, e: Entity) {
-    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
-    let Some(def) = world.get_resource::<NpcAi>().and_then(|ai| ai.data.entity_zones.get(&prefab)).cloned() else { return };
-    let Some(pos) = world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]) else { return };
+/// `e`'s prefab's zones and wakes, with its pose.
+fn placed(world: &World, e: Entity) -> Option<(EntityZoneDef, V3, [f32; 4])> {
+    let prefab = world.get::<Networkable>(e)?.prefab_id;
+    let def = world.get_resource::<NpcAi>()?.data.entity_zones.get(&prefab)?.clone();
+    let p = world.get::<Transform>(e)?.position;
     let r = crate::entity::bounds::rotation_of(world, e);
-    let rot = [r.x, r.y, r.z, r.w];
+    Some((def, [p.x, p.y, p.z], [r.x, r.y, r.z, r.w]))
+}
+
+#[crate::probe::hit]
+/// port: AIInformationZone.Init of an entity's own zones, from their OnEnable as it is created (a save's
+/// entities all are before the first Spawns) — each zone's `areaBox` at the entity's pose. No-op without NPC AI.
+pub fn on_enable(world: &mut World, e: Entity) {
+    let Some((def, pos, rot)) = placed(world, e) else { return };
     let at = |p: V3| add(pos, rotate(rot, p));
     let mut live = world.remove_resource::<EntityZones>().unwrap_or_default();
-    let base = live.zones.len();
     for z in &def.zones {
         let q = mul(rot, z.rotation);
         let scaled = |v: V3| [v[0] * z.scale[0], v[1] * z.scale[1], v[2] * z.scale[2]];
@@ -139,6 +141,17 @@ pub fn on_spawn(world: &mut World, e: Entity) {
         let zone = Zone { position, center: add(position, rotate(q, scaled(z.center))), extents: scaled(z.extents), rotation: q, virtual_: z.virtual_, ..Zone::default() };
         live.zones.push(LiveZone { owner: e, zone, should_sleep: z.should_sleep, sleeping: false, sleepables: Vec::new() });
     }
+    world.insert_resource(live);
+}
+
+#[crate::probe::hit]
+/// port: WakeAIZ.Init from InitShared, at the entity's Spawn before its ServerInit — each wake's sphere and
+/// `SetZonesSleeping(true)` (`SleepAI`: `AI.sleepwake` on, the zone's `ShouldSleepAI`).
+pub fn init_shared(world: &mut World, e: Entity) {
+    let Some((def, pos, rot)) = placed(world, e).filter(|p| !p.0.wakes.is_empty()) else { return };
+    let at = |p: V3| add(pos, rotate(rot, p));
+    let mut live = world.remove_resource::<EntityZones>().unwrap_or_default();
+    let base = live.zones.iter().position(|z| z.owner == e).unwrap_or(live.zones.len());
     for w in &def.wakes {
         let zones: Vec<usize> = w.zones.iter().filter(|&&i| i >= 0 && (i as usize) < def.zones.len()).map(|&i| base + i as usize).collect();
         for &z in &zones {
