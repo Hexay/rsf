@@ -11,9 +11,13 @@ use super::loot_refused::retype;
 use super::privilege::entity;
 use super::saved::{entities, uid};
 use crate::entity::NetworkDirty;
+use crate::io::grid;
+use crate::io::grid_decay::deterioration_tick;
+use crate::loot::LootInventory;
 use crate::loot::panel::RPC_OPEN_LOOT;
 
 const WOOD: i32 = -151_838_493;
+const TORCH: i32 = 795_236_088;
 
 /// The box's messages in `ps`: what each shows in its slots.
 fn shown(ps: &[Packet], id: u64) -> Vec<Option<Vec<(i32, i32)>>> {
@@ -43,6 +47,24 @@ fn a_fuse_put_in_a_powergrid_box_is_sent_to_all() {
     assert_eq!(shown(&ps, id).last(), Some(&Some(vec![(2, WOOD)])));
     let joined = packets(&b.h.join(2, 8), 2);
     assert_eq!(shown(&joined, id), [Some(vec![(2, WOOD)])]);
+}
+
+#[test]
+fn a_fuse_that_breaks_in_a_powergrid_box_is_sent_to_all() {
+    let (mut b, id, c) = opened(Some("PowergridFuseBox"));
+    let fuse = b.give_main("torch", 1);
+    move_item(&mut b, 1, fuse, c, 2, 1);
+    let e = entity(&b, id).unwrap();
+    let w = b.h.sim.world_mut();
+    w.get_mut::<LootInventory>(e).unwrap().0.allowed_items = vec![TORCH];
+    grid::post_server_load(w);
+    advance(&mut b, 100);
+    let w = b.h.sim.world_mut();
+    // any entity serves as the manager: the tick only asks whether there is one, and since when
+    w.resource_mut::<grid::Grid>().adopt_manager(e, -1e9);
+    deterioration_tick(w);
+    assert!(w.get::<LootInventory>(e).unwrap().0.items.is_empty(), "broken and dropped");
+    assert_eq!(shown(&packets(&b.h.advance_updates(), 1), id), [Some(Vec::new())]);
 }
 
 #[test]
