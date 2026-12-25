@@ -28,9 +28,14 @@ namespace Rsf.Truth
                 var ent = Game.Prefab(e.Key)?.GetComponent<BaseEntity>();
                 if (ent != null) walk.Fields(ent);
             }
-            var ser = new Ser(maxDepth: 4, maxList: 128);
+            // a TechTreeData has more than 128 nodes
+            var ser = new Ser(maxDepth: 4, maxList: 1024);
             var tree = Out.Obj();
-            foreach (var kv in found) tree[kv.Key] = Game.Try(() => ser.Expand(kv.Value));
+            foreach (var kv in found)
+            {
+                tree[kv.Key] = Game.Try(() => ser.Expand(kv.Value));
+                if (ser.Cut) throw new InvalidOperationException($"scriptables.json: {kv.Key} has a list over the cap, raise maxList");
+            }
             o.Write("scriptables.json", tree, tree.Count);
         }
     }
