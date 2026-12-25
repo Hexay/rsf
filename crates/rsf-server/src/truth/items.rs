@@ -259,6 +259,7 @@ impl ItemDefinitions {
                 holdable,
                 usable,
                 redirect_of: None,
+                research_cost: super::rarity::research_cost(&r.rarity),
                 steam_dlc: !r.steam_dlc.is_null(),
                 display_name: r.display_name,
                 meat: r.traits.split(',').any(|t| t.trim() == "Meat"),

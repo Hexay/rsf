@@ -28,6 +28,9 @@ fn item_of(world: &World, player: Entity, uid: u64) -> Option<Item> {
 /// option's `commandName`, then its target's `CanDoAction` / `DoAction`).
 #[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
+    if command == crate::blueprints::study::COMMAND {
+        return crate::blueprints::study::server_command(world, player, uid);
+    }
     let pinned = if command == "consume" { crate::gather::pins::take_consume(world) } else { None };
     let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
         return;

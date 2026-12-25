@@ -46,6 +46,7 @@ mod pattern_firework;
 mod confetti_cannon;
 mod paintball_color;
 mod base_oven;
+mod blueprints;
 mod children;
 mod craft;
 mod craft_bench;

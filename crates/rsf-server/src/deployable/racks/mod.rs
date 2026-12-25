@@ -1,7 +1,7 @@
 //! Weapon racks, mannequins and hitch troughs (`rsf_deploy::racks`, docs/server/DEPLOYABLES.md
 //! § Racks): the RPCs, ServerInit, Save and `+rsf.scenario` calls.
 
-mod env;
+pub(crate) mod env;
 mod mannequin_env;
 mod rack_env;
 pub mod scenario;

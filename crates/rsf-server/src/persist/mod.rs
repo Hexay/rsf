@@ -49,6 +49,7 @@ pub struct Persist {
     pub host_date: bool,
     /// `IsBirthday`'s statics. Here, not a resource of their own: see entity/net_cached.rs.
     pub birthday: crate::entity::player_inv_find::BirthdayCheck,
+    pub blueprints: crate::blueprints::State,
 }
 
 impl Persist {

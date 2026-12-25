@@ -80,6 +80,7 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
     if crate::base::car_oven::is(world, target) {
         return crate::base::car_oven::player_open_loot(world, player, target);
     }
+    crate::blueprints::research::opening(world, player, target);
     let opened = open_storage(world, player, target, panel);
     if crate::deployable::ctx::is(world, target, "ShopFront") {
         return crate::deployable::display::shopfront::player_open_loot(world, target, player, opened);
@@ -117,6 +118,7 @@ pub(crate) fn open_storage(world: &mut World, player: Entity, target: Entity, pa
 pub fn start_looting(world: &mut World, player: Entity, source: Entity) {
     let send_at = world.get::<Looting>(player).and_then(|l| l.send_at);
     world.entity_mut(player).insert(Looting { source: Some(source), send_at, ..Default::default() });
+    crate::blueprints::research::looted_by(world, player, source);
     mark_dirty(world, player);
     crate::plugins::hooks::loot_entity(world, player, source);
 }
@@ -207,6 +209,7 @@ pub fn clear(world: &mut World, player: Entity) {
         return;
     }
     crate::plugins::hooks::loot_entity_end(world, player, source);
+    crate::blueprints::research::stopped_looting(world, source);
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }
