@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::probe::{V, inventory};
 use crate::vector::Leaf;
+use crate::vehicle::crane_vector;
 use crate::vehicle::engine::Engine;
 use crate::vehicle::engine::train_decay::{TrainDecay, front_track};
 
@@ -245,7 +246,14 @@ inventory::submit! {
 
 /// field: TrainCar.spawnOrigin
 inventory::submit! {
-    crate::watch::Field { path: "spawnOrigin", read: |w, e| train_decay(w, e).map(|d| V::from(d.spawn_origin)), set: Some(|w, e, j| set_train_decay(w, e, j, |d, x| d.spawn_origin = x)) }
+    crate::watch::Field {
+        path: "spawnOrigin",
+        read: |w, e| train_decay(w, e).map(|d| V::from(d.spawn_origin)).or_else(|| crane_vector::spawn_origin(w, e)),
+        set: Some(|w, e, j| match model(w, e, CRANE) {
+            Some(_) => crane_vector::set_spawn_origin(w, e, j),
+            None => set_train_decay(w, e, j, |d, x| d.spawn_origin = x),
+        }),
+    }
 }
 
 /// field: CompleteTrain.disposed
