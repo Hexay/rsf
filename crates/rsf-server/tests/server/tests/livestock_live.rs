@@ -320,16 +320,41 @@ fn a_loaded_cow_far_from_its_saved_home_roams_back_to_it() {
 /// PlayServerTick's invoke.
 #[test]
 fn a_clips_end_in_lockstep_puts_a_floating_cow_on_the_navmesh() {
+    floating_cow_lands(true);
+}
+
+#[test]
+fn a_clips_end_on_a_live_server_puts_a_floating_cow_on_the_navmesh() {
+    floating_cow_lands(false);
+}
+
+fn floating_cow_lands(lockstep: bool) {
     let Some(mut h) = world() else { return };
     let e = cow(&mut h, BARE, 1.0, 1.0);
     let w = h.sim.world_mut();
-    w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
+    if lockstep {
+        w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
+    }
     w.get_mut::<Transform>(e).unwrap().position.y += 0.3;
     let at = |w: &World| w.get::<Transform>(e).unwrap().position;
     let from = at(w);
     assert!(until(&mut h, 60.0, |w| at(w) != from), "it never moved");
     let to = at(h.sim.world());
     assert!((to.x, to.z) == (from.x, from.z) && to.y < from.y - 0.1, "{from:?} to {to:?}");
+}
+
+/// On the grass where det-io-small's sheep 12679 starts. A det run has `SpawnPins`, but no recorded `overgraze`.
+#[test]
+fn a_det_runs_herd_marks_the_ground_it_overgrazes() {
+    let Some(mut h) = world_with(|c| c.determ.seed = Some(1)) else { return };
+    let w = h.sim.world_mut();
+    w.init_resource::<crate::gather::pins::SpawnPins>();
+    w.resource_mut::<crate::conn::convars::ConsoleVars>().set("livestock.grazesuntilovergrazed", "1");
+    let e = cow(&mut h, (598.04, -573.11), 0.0, 1.0);
+    let marked = |w: &World| crate::livestock::overgrazed::is_overgrazed_read(w, w.get::<Transform>(e).unwrap().position);
+    assert!(!marked(h.sim.world()));
+    assert!(until(&mut h, 60.0, |w| has(w, e, flags::GRAZING)), "it never grazed");
+    assert!(marked(h.sim.world()));
 }
 
 #[test]
