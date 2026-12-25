@@ -16,6 +16,8 @@ pub struct MessagePools {
     loaded_rc: AtomicUsize,
     /// Markers' messages (VendingMachine.Save makes its own with `new`) and the loaded records'.
     vending: AtomicUsize,
+    steering_wheels: AtomicUsize,
+    player_boats: AtomicUsize,
 }
 
 /// Takes `n` from `pool(world)`: how many of them come back pooled.
@@ -39,6 +41,23 @@ pub fn pooled_rc_entity(world: &World, identifier: Option<String>) -> RCEntity {
 /// `Pool.Get<ProtoBuf.VendingMachine>()`'s `translationToken`, as the pool leaves it.
 pub fn pooled_vending_token(world: &World) -> Option<String> {
     (take(world, 1, |p| &p.vending) > 0).then(String::new)
+}
+
+/// The network's `steeringWheel.lockCode`, as the pool leaves it: PlayerBoatLock.Save sets it for the disk only.
+pub fn pooled_wheel_code(world: &World) -> Option<String> {
+    (take(world, 1, |p| &p.steering_wheels) > 0).then(String::new)
+}
+
+/// The network's `playerBoat.lockCode`, as the pool leaves it: PlayerBoat.Save never sets it.
+pub fn pooled_boat_code(world: &World) -> Option<String> {
+    (take(world, 1, |p| &p.player_boats) > 0).then(String::new)
+}
+
+/// A loaded record that holds a `steeringWheel` or `playerBoat`: disposed at the load's end, as [`note_loaded_rc`]'s.
+pub fn note_loaded_boat(world: &mut World, disk: &Entity) {
+    let p = world.get_resource_or_init::<MessagePools>();
+    p.steering_wheels.fetch_max(usize::from(disk.steering_wheel.is_some()), Ordering::Relaxed);
+    p.player_boats.fetch_max(usize::from(disk.player_boat.is_some()), Ordering::Relaxed);
 }
 
 /// A loaded record that holds a `vendingMachine`: disposed at the load's end, as [`note_loaded_rc`]'s.

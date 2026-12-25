@@ -3,6 +3,7 @@
 
 use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::TriMesh;
+use crate::narrow::cast::cast_convex;
 use crate::narrow::gjk::Support;
 
 /// A convex `MeshCollider`: PhysX cooks the hull from these vertices, so the support map of the
@@ -12,6 +13,14 @@ pub(super) struct Hull<'a> {
     pub position: Vec3,
     pub rotation: Quat,
     pub scale: Vec3,
+}
+
+impl Hull<'_> {
+    /// `(t, normal)` of a swept sphere, about the hull's own position: world coordinates are too coarse for
+    /// `cast_convex`'s tolerance. TODO(exact): PhysX runs `gjkRaycastPenetration` in the hull's frame.
+    pub(super) fn sweep_sphere(&self, radius: f32, origin: Vec3, dir: Vec3, max: f32) -> Option<(f32, Vec3)> {
+        cast_convex(&Hull { position: Vec3::ZERO, ..*self }, radius, origin - self.position, dir, max)
+    }
 }
 
 impl Support for Hull<'_> {

@@ -32,7 +32,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 71
 max_state_diffs = 23
-max_payload_diffs = 23
+max_payload_diffs = 20
 absent = [
     'ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
