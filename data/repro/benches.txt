@@ -1,0 +1,73 @@
+# Repair bench, mixing table and cooking workbench; every call accepted unless said otherwise. Repair: a
+# broken stone pickaxe without materials (refused), with them, then at full condition (nothing to do);
+# rifle.ak.ice back to rifle.ak. Gunpowder (recipe 31: 10 sulfur, 10 charcoal, twice): two batches laid
+# out and mixed; five laid out, stopped halfway, stopped again by a moved ingredient; charcoal on top comes
+# back at the start. Explosives (32) without the blueprint: laid out, not mixed. Bread (cooking recipe 0).
+god
+flat -250 450 14
+clear 14
+console inventory.clearinventory
+console inventory.resetbp
+give 803222026 1
+place 803222026 repairbench_deployed 3
+wait 1500
+give 171931394 1
+wield 171931394
+wait 1500
+console global.breakitem
+wait 500
+fill repairbench_deployed 171931394 1
+rpc repairbench_deployed RepairBench.RepairItem
+wait 1000
+give -151838493 1000
+give -2099697608 1000
+rpc repairbench_deployed RepairBench.RepairItem
+wait 1000
+rpc repairbench_deployed RepairBench.RepairItem
+wait 1000
+move 171931394 main loot
+give -1335497659 1
+fill repairbench_deployed -1335497659 1
+rpci repairbench_deployed RepairBench.ChangeSkin 0
+wait 1500
+give 1259919256 1
+place 1259919256 mixingtable.deployed 5
+wait 1500
+give -1581843485 1000
+give -1938052175 1000
+rpcx mixingtable.deployed MixingTable.SV_FillInventoryForRecipe 1f00000002000000
+wait 500
+rpcb mixingtable.deployed MixingTable.SVSwitch 1
+wait 4000
+rpcx mixingtable.deployed MixingTable.SV_FillInventoryForRecipe 1f00000005000000
+wait 500
+rpcb mixingtable.deployed MixingTable.SVSwitch 1
+wait 2500
+rpcb mixingtable.deployed MixingTable.SVSwitch 0
+wait 1000
+rpc mixingtable.deployed StorageContainer.RPC_OpenLoot
+wait 500
+rpcb mixingtable.deployed MixingTable.SVSwitch 1
+wait 1500
+move -1581843485 main loot
+wait 1000
+rpcx mixingtable.deployed MixingTable.SV_FillInventoryForRecipe 1f00000002000000
+wait 500
+fill mixingtable.deployed -1938052175 7 1
+rpcb mixingtable.deployed MixingTable.SVSwitch 1
+wait 7000
+give -265876753 100
+give -946369541 10
+give 69511070 100
+rpcx mixingtable.deployed MixingTable.SV_FillInventoryForRecipe 2000000001000000
+wait 500
+rpcb mixingtable.deployed MixingTable.SVSwitch 1
+wait 1500
+give 1456143403 1
+place 1456143403 cookingworkbench.deployed 7
+wait 1500
+give 1178325727 12
+rpcx cookingworkbench.deployed MixingTable.SV_FillInventoryForRecipe 0000000001000000
+wait 500
+rpcb cookingworkbench.deployed MixingTable.SVSwitch 1
+wait 22000
