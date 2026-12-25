@@ -74,7 +74,7 @@ fn belt_medkit(world: &World, e: Entity) -> Option<u64> {
 
 /// port: BasePlayer.WoundingTick — after `woundedDuration` the recovery roll, else a fall's
 /// death, else a large medkit in the belt is used up to recover, else death; otherwise again in
-/// a second.
+/// a second, a swimming crawler incapacitated.
 #[crate::probe::hit]
 pub fn wounding_tick(world: &mut World, e: Entity) {
     if world
@@ -87,6 +87,9 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
         .get::<CombatState>(e)
         .map_or(0.0, |s| s.wounding.duration);
     if convars::WOUND_FOREVER || since_wounded(world, e) < d {
+        if is_crawling(world, e) && crate::entity::standing::is_swimming(world, e) {
+            super::wounded::go_to_incapacitated(world, e);
+        }
         let t = now(world) + 1.0;
         state(world, e).wounding.next_tick = Some(t);
         return;

@@ -149,6 +149,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_crane;
+#[cfg(feature = "physx")]
 mod loaded_bodies;
 mod mover_colliders;
 mod player_world;

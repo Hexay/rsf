@@ -150,6 +150,11 @@ impl Env for WorldEnv<'_> {
         crate::liquid::water::test(self.world, local.map_or(p, |l| p + q.rotate(l)))
     }
 
+    #[cfg(feature = "physx")]
+    fn boat_forces(&mut self, boat: &mut rsf_vehicle::boat::Boat, engine_on: bool, dead: bool) {
+        crate::item_physics::physx::boat_forces::fixed_update(self.world, self.e, boat, engine_on, dead);
+    }
+
     fn speed(&mut self, _ent: u64) -> f32 {
         super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e))
     }
@@ -201,6 +206,11 @@ impl Env for WorldEnv<'_> {
         #[cfg(feature = "physx")]
         if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
             return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
+        }
+        // TODO(exact): a live server's unsimulated crane doesn't know (`UnsimulatedBody::asleep` None) and keeps its flag
+        let crane = self.world.get::<super::Engine>(self.e).filter(|en| en.0.kind == rsf_vehicle::Kind::Crane);
+        if let Some(asleep) = crane.and_then(|en| en.0.crane.body.asleep) {
+            return Some(asleep && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
         }
         // a bike the scene can't hold (sidecar, trike): its Rigidbody starts awake unless a live save had it asleep,
         // and CarPhysics puts it to sleep

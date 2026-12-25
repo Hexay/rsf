@@ -1281,6 +1281,74 @@ impl T_MLRS for crate::emit::bind::EcsCx<'_> {
     fn set_MLRS__lastSentTrueHitPos(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "MLRS", "lastSentTrueHitPos", v) }
     fn set_MLRS__rocketStorageInstance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MLRS", "rocketStorageInstance", v) }
 }
+impl T_MagnetCrane for crate::emit::bind::EcsCx<'_> {
+    fn MagnetCrane__Magnet(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "Magnet") }
+    fn MagnetCrane__OnTriggers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "OnTriggers") }
+    fn MagnetCrane__ReturnMessage(&mut self) -> Self::R { self.static_get("MagnetCrane.ReturnMessage") }
+    fn MagnetCrane__arm1Speed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "arm1Speed") }
+    fn MagnetCrane__arm2Speed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "arm2Speed") }
+    fn MagnetCrane__carPhysics(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "carPhysics") }
+    fn MagnetCrane__customInertiaTensor(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "MagnetCrane", "customInertiaTensor") }
+    fn MagnetCrane__extensionArmState(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "extensionArmState") }
+    fn MagnetCrane__extensionInput(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "extensionInput") }
+    fn MagnetCrane__extensionMove(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "extensionMove") }
+    fn MagnetCrane__handbrakeOn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "MagnetCrane", "handbrakeOn") }
+    fn MagnetCrane__idleFuelPerSec(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "idleFuelPerSec") }
+    fn MagnetCrane__lastDamagePos(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "MagnetCrane", "lastDamagePos") }
+    fn MagnetCrane__lastDrivenTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "lastDrivenTime") }
+    fn MagnetCrane__lastFixedUpdateTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "lastFixedUpdateTime") }
+    fn MagnetCrane__magnetDamage(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "magnetDamage") }
+    fn MagnetCrane__maxDistanceFromOrigin(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "maxDistanceFromOrigin") }
+    fn MagnetCrane__maxFuelPerSec(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "maxFuelPerSec") }
+    fn MagnetCrane__nextSelfHealTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "nextSelfHealTime") }
+    fn MagnetCrane__nextToggleTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "nextToggleTime") }
+    fn MagnetCrane__raiseArmInput(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "raiseArmInput") }
+    fn MagnetCrane__raiseArmMove(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "raiseArmMove") }
+    fn MagnetCrane__raiseArmState(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "raiseArmState") }
+    fn MagnetCrane__selfDamageEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "selfDamageEffect") }
+    fn MagnetCrane__serverTerrainHandler(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "serverTerrainHandler") }
+    fn MagnetCrane__sleepingCollider(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MagnetCrane", "sleepingCollider") }
+    fn MagnetCrane__spawnOrigin(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "MagnetCrane", "spawnOrigin") }
+    fn MagnetCrane__steerInput(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "steerInput") }
+    fn MagnetCrane__throttleInput(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "throttleInput") }
+    fn MagnetCrane__turnYawSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "turnYawSpeed") }
+    fn MagnetCrane__yawInput(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "yawInput") }
+    fn MagnetCrane__yawMove(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "yawMove") }
+    fn MagnetCrane__yawState(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MagnetCrane", "yawState") }
+    fn set_MagnetCrane__Magnet(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "Magnet", v) }
+    fn set_MagnetCrane__OnTriggers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "OnTriggers", v) }
+    fn set_MagnetCrane__ReturnMessage(&mut self, v: Self::R) { self.static_set("MagnetCrane.ReturnMessage", v) }
+    fn set_MagnetCrane__arm1Speed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "arm1Speed", v) }
+    fn set_MagnetCrane__arm2Speed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "arm2Speed", v) }
+    fn set_MagnetCrane__carPhysics(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "carPhysics", v) }
+    fn set_MagnetCrane__customInertiaTensor(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "MagnetCrane", "customInertiaTensor", v) }
+    fn set_MagnetCrane__extensionArmState(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "extensionArmState", v) }
+    fn set_MagnetCrane__extensionInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "extensionInput", v) }
+    fn set_MagnetCrane__extensionMove(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "extensionMove", v) }
+    fn set_MagnetCrane__handbrakeOn(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "MagnetCrane", "handbrakeOn", v) }
+    fn set_MagnetCrane__idleFuelPerSec(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "idleFuelPerSec", v) }
+    fn set_MagnetCrane__lastDamagePos(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "MagnetCrane", "lastDamagePos", v) }
+    fn set_MagnetCrane__lastDrivenTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "lastDrivenTime", v) }
+    fn set_MagnetCrane__lastFixedUpdateTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "lastFixedUpdateTime", v) }
+    fn set_MagnetCrane__magnetDamage(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "magnetDamage", v) }
+    fn set_MagnetCrane__maxDistanceFromOrigin(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "maxDistanceFromOrigin", v) }
+    fn set_MagnetCrane__maxFuelPerSec(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "maxFuelPerSec", v) }
+    fn set_MagnetCrane__nextSelfHealTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "nextSelfHealTime", v) }
+    fn set_MagnetCrane__nextToggleTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "nextToggleTime", v) }
+    fn set_MagnetCrane__raiseArmInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "raiseArmInput", v) }
+    fn set_MagnetCrane__raiseArmMove(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "raiseArmMove", v) }
+    fn set_MagnetCrane__raiseArmState(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "raiseArmState", v) }
+    fn set_MagnetCrane__selfDamageEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "selfDamageEffect", v) }
+    fn set_MagnetCrane__serverTerrainHandler(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "serverTerrainHandler", v) }
+    fn set_MagnetCrane__sleepingCollider(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MagnetCrane", "sleepingCollider", v) }
+    fn set_MagnetCrane__spawnOrigin(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "MagnetCrane", "spawnOrigin", v) }
+    fn set_MagnetCrane__steerInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "steerInput", v) }
+    fn set_MagnetCrane__throttleInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "throttleInput", v) }
+    fn set_MagnetCrane__turnYawSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "turnYawSpeed", v) }
+    fn set_MagnetCrane__yawInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "yawInput", v) }
+    fn set_MagnetCrane__yawMove(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "yawMove", v) }
+    fn set_MagnetCrane__yawState(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "yawState", v) }
+}
 impl T_MetabolismAttribute for crate::emit::bind::EcsCx<'_> {
     fn MetabolismAttribute__value(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "value") }
     fn set_MetabolismAttribute__value(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MetabolismAttribute", "value", v) }
@@ -2313,6 +2381,10 @@ impl T_TreeEntity for crate::emit::bind::EcsCx<'_> {
 impl T_TriggerBase for crate::emit::bind::EcsCx<'_> {
     fn TriggerBase__entityContents(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TriggerBase", "entityContents") }
     fn set_TriggerBase__entityContents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TriggerBase", "entityContents", v) }
+}
+impl T_TriggerHurtEx for crate::emit::bind::EcsCx<'_> {
+    fn TriggerHurtEx__damageEnabled(&mut self, this: Self::R) -> bool { self.part_get_of(this, "TriggerHurtEx", "damageEnabled") }
+    fn set_TriggerHurtEx__damageEnabled(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "TriggerHurtEx", "damageEnabled", v) }
 }
 impl T_TriggerMovement for crate::emit::bind::EcsCx<'_> {
     fn TriggerMovement__movementModify(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TriggerMovement", "movementModify") }

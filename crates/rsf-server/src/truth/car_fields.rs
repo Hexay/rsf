@@ -1,4 +1,4 @@
-//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra` (`CarPhysics`,
+//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra`, `MagnetCrane`'s and `wheels` (`CarPhysics`,
 //! vehicle/car_px.rs).
 
 use rsf_vehicle::car_physics::{CarWheel, Settings};
@@ -11,6 +11,8 @@ pub struct CarFields {
     pub wheels: Vec<(CarWheel, String)>,
     /// A bike's stabiliser and drive tuning.
     pub bike: Option<rsf_vehicle::bike_port::BikeTune>,
+    /// A MagnetCrane's `engineKW`.
+    pub crane_kw: Option<i32>,
 }
 
 fn bike_tune(v: &Value, settings: &Settings) -> rsf_vehicle::bike_port::BikeTune {
@@ -41,10 +43,11 @@ fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// `None` off a `ModularCar` or `Bike`.
+/// `None` off a `ModularCar`, `Bike` or `MagnetCrane`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
     let bike = chain.iter().any(|c| c == "Bike");
-    if !bike && !chain.iter().any(|c| c == "ModularCar") {
+    let crane = chain.iter().any(|c| c == "MagnetCrane");
+    if !bike && !crane && !chain.iter().any(|c| c == "ModularCar") {
         return None;
     }
     let s = v.get("carSettings")?;
@@ -79,12 +82,14 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         steering_limit: b(s, "steeringLimit"),
         tank_steering: b(s, "tankSteering"),
     };
-    let wheel = |k: &str| {
-        let w = v.get(k)?;
+    let read = |w: &Value| {
         let collider = w.get("wheelCollider")?.as_str()?.trim_start_matches("WheelCollider:").to_owned();
         Some((CarWheel { steer_wheel: b(w, "steerWheel"), power_wheel: b(w, "powerWheel"), tyre_friction: f(w, "tyreFriction") }, collider))
     };
-    let wheels = if bike {
+    let wheel = |k: &str| read(v.get(k)?);
+    let wheels = if crane {
+        v.get("wheels")?.as_array()?.iter().map(read).collect::<Option<Vec<_>>>()?
+    } else if bike {
         // Bike.GetWheels: wheelExtra only with its WheelCollider (rsf_vehicle::bike_port::get_wheels)
         let mut w = vec![wheel("wheelFront")?, wheel("wheelRear")?];
         w.extend(wheel("wheelExtra"));
@@ -93,5 +98,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         ["wheelFL", "wheelFR", "wheelRL", "wheelRR"].iter().map(|k| wheel(k)).collect::<Option<Vec<_>>>()?
     };
     let bike = bike.then(|| bike_tune(v, &settings));
-    Some(CarFields { settings, wheels, bike })
+    let crane_kw = crane.then(|| v.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32);
+    Some(CarFields { settings, wheels, bike, crane_kw })
 }

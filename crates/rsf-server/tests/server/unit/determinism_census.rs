@@ -75,6 +75,27 @@ fn rand_jsonl_refines_the_census() {
     assert_eq!(draws[7].s0, b0);
 }
 
+/// A frame's last unhooked call keeps that frame though the next match is a later frame's: the
+/// frame wrapper's record holds its draws.
+#[test]
+fn a_frames_last_call_is_not_the_next_matchs_frame() {
+    let s = [11, 12, 13, 14];
+    let (a1, a2, a3) = (ahead(s, 1), ahead(s, 2), ahead(s, 3));
+    let det = [
+        line(Some(1), "Brain.Think", s, a1, 0),
+        line(Some(1), "ServerMgr.Update", s, a2, 0),
+        line(Some(2), "Brain.Think", a2, a3, 0),
+    ];
+    let rand = [
+        line(None, "Brain.Think", s, a1, 0),
+        line(None, "ArrayEx.GetRandom", a1, a2, 42),
+        line(None, "Brain.Think", a2, a3, 0),
+    ];
+    let draws = load_pair("last-call", &det, &rand).unwrap();
+    let got: Vec<(i64, &str, bool)> = draws.iter().map(|d| (d.f, d.site.as_str(), d.unspanned)).collect();
+    assert_eq!(got, [(1, "Brain.Think", false), (1, "ArrayEx.GetRandom", false), (2, "Brain.Think", false)]);
+}
+
 /// A record at a site rand.jsonl logs must match one of its calls; one at a site it never logs
 /// (a det-only frame wrapper, an unpatched site) is a gap.
 #[test]

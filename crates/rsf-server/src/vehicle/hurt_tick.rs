@@ -70,6 +70,9 @@ pub fn speed(world: &World, e: Entity) -> f32 {
     if let Some(v) = super::track_pins::pinned_speed(world, e) {
         return v;
     }
+    if let Some(v) = cached_velocity(world, e) {
+        return if super::base_vehicle::is_moving(world, e) { dot_forward(world, e, v) } else { 0.0 };
+    }
     #[cfg(feature = "physx")]
     if let Some(v) = super::car_px::velocity(world, e) {
         if !super::base_vehicle::is_moving(world, e) {
@@ -79,6 +82,12 @@ pub fn speed(world: &World, e: Entity) -> f32 {
     }
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     dot_forward(world, e, v)
+}
+
+/// `GroundVehicle.Velocity` where the model keeps it as vanilla does, from its last tick: a crane's.
+pub(super) fn cached_velocity(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
+    let v = &world.get::<super::engine::Engine>(e)?.0;
+    (v.kind == rsf_vehicle::Kind::Crane).then(|| rsf_physics::v3(v.crane.velocity[0], v.crane.velocity[1], v.crane.velocity[2]))
 }
 
 /// `Vector3.Dot(v, transform.forward)`

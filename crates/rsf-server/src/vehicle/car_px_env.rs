@@ -84,12 +84,17 @@ impl CarPhysicsEnv for CarEnv<'_> {
         self.inputs.max_forward_speed
     }
     fn handbrake_car(&mut self) -> bool {
-        self.inputs.bike.is_none()
+        self.inputs.bike.is_none() && self.inputs.crane.is_none()
     }
     /// ModularCar.GetAdjustedDriveForce: the engine modules' sum, rolled off; a bike's own.
     fn adjusted_drive_force(&mut self, abs_speed: f32, top_speed: f32) -> f32 {
         if let Some(b) = self.inputs.bike {
             return rsf_vehicle::bike_port::adjusted_drive_force(&b.tune, b.health_fraction, b.flags, abs_speed, top_speed);
+        }
+        if let Some(max) = self.inputs.crane {
+            let w = f64::from;
+            let a = rsf_vehicle::module_engine::biased_lerp((1.0 - w(abs_speed) / w(top_speed)) as f32, 0.5);
+            return (w(max) * w(rsf_unity::mathf::lerp(a, 1.0, self.inputs.steer.abs()))) as f32;
         }
         let sum = self.inputs.engines.iter().fold(0.0f32, |a, (m, max)| a + rsf_vehicle::module_engine::adjusted_drive_force(m, *max, abs_speed, top_speed));
         rsf_vehicle::ground_parts::car_roll_off_drive_force(sum)
@@ -136,10 +141,13 @@ impl CarPhysicsEnv for CarEnv<'_> {
         self.car(|px, c| px.sleep(c.id));
     }
     fn is_kinematic(&mut self) -> bool {
-        super::modular_car::lift_hold::is_kinematic(self.world, self.e)
+        super::modular_car::lift_hold::is_kinematic(self.world, self.e) || self.car(|_, c| c.kinematic)
     }
     fn set_kinematic(&mut self, on: bool) {
-        self.car(|px, c| px.set_kinematic(c.id, on));
+        self.car(|px, c| {
+            c.kinematic = on;
+            px.set_kinematic(c.id, on);
+        });
     }
     fn linear_velocity(&mut self) -> V3 {
         self.state().v

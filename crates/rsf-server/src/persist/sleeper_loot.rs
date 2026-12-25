@@ -59,6 +59,10 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
     }
     clear(world, looter);
     crate::notify::contacts_rpc::on_start_being_looted(world, looter, target);
+    if crate::combat::wounded::is_crawling(world, target) {
+        crate::combat::wounded::go_to_incapacitated(world, target);
+    }
+    crate::craft::crafter::cancel_all(world, target);
     crate::loot::panel::start_looting(world, looter, target);
     for i in [MAIN, WEAR, BELT] {
         add_container(world, looter, LootRef::Player(target, i));

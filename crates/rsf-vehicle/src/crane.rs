@@ -87,7 +87,7 @@ pub fn server_init(env: &mut dyn CraneEnv, v: &mut Vehicle, c: &mut Crane, magne
 }
 
 /// port: MagnetCrane.GetBrakeInput()
-pub fn get_brake_input(c: &Crane) -> f32 {
+pub fn get_brake_input(c: &crate::crane_port::Crane) -> f32 {
     if c.handbrake_on { 1.0 } else { c.brake_input }
 }
 
@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn brake_is_full_on_handbrake() {
-        let mut c = Crane { brake_input: 0.3, ..Default::default() };
+        let mut c = crate::crane_port::Crane { brake_input: 0.3, ..Default::default() };
         assert_eq!(get_brake_input(&c), 1.0);
         c.handbrake_on = false;
         assert_eq!(get_brake_input(&c), 0.3);

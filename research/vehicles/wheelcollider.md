@@ -209,8 +209,10 @@ Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene'
   by net id. A sidecar takes its root's wheels, its hinge body's, then its joint; the ram's door comes first.
 - Solve: ids descending in blocks of four; fewer than four left over are solved one by one, which rounds differently.
   A lane reaches the others by its presence only (`a_lane_beside_a_car_counts_by_its_presence_only`).
-- Stand-ins: a resting horse, sidecar bike or crane is a shapeless body with its wheels as a PxVehicle. Its RigidSim
-  id is a reserved one (`World::reserve_rigid_id`): the vehicle's id is its kinematic actor's, and PhysX reads
+  A body's second constraint, and the wheels of both bodies of a joint, sit one solver partition further: a crane's
+  second block of wheels is solved with the sidecars' (`a_second_constraint_shares_a_block_with_jointed_cars`).
+- Stand-ins: a resting horse, sidecar bike or crane without a body of its own is a shapeless body with its wheels as a
+  PxVehicle; a sidecar's hinge body is a second one, joined to the first by the hinge. Its RigidSim id is a reserved one (`World::reserve_rigid_id`): the vehicle's id is its kinematic actor's, and PhysX reads
   RigidSim ids for shape pairs and queries only.
 
 ## Ram server plan (parked 2026-12-13, data/tracked/ram-physics.toml)

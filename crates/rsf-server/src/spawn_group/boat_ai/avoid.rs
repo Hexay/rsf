@@ -2,6 +2,8 @@
 //! hit adding danger by its nearness.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::QueryFilter;
+use rsf_physics::layers::layer;
 
 use super::{Brain, context, pose};
 
@@ -28,23 +30,21 @@ pub fn avoid_obstacles(world: &mut World, boat: Entity, b: &mut Brain) {
     }
 }
 
-/// port: BoatAI.FillRaycastCommands — the nearest hit per feeler that is neither
-/// the BoatAI nor under the boat's root. Gotcha: `BoatAIAvoid`-tagged triggers are not in our
-/// physics (triggers never are).
-/// port: BoatAI.ProcessHits
+/// port: BoatAI.FillRaycastCommands — `new QueryParameters(mask)`: triggers count (`UseGlobal`).
+/// port: BoatAI.ProcessHits — the nearest hit per feeler that is neither the BoatAI nor under the boat's root.
+/// TODO(exact): a Trigger-layer collider tagged `BoatAIAvoid` counts too (the library holds no tags), and
+/// RaycastCommand keeps 8 hits a feeler.
 #[crate::probe::hit]
 fn cast_feelers(world: &mut World, boat: Entity, b: &mut Brain) {
     let from = pose(world, boat).0;
     let Some(ph) = world.get_resource::<crate::physics::Physics>() else { return };
-    let game = ph.game();
+    let filter = QueryFilter { hit_triggers: true, ..QueryFilter::mask(MASK) };
     let mut hits = Vec::new();
-    let mut found = [None; 8];
-    for (i, dir) in context::directions().iter().enumerate() {
+    b.feelers = context::directions().map(|dir| {
         hits.clear();
-        game.trace_all_unordered(from, *dir, 0.0, b.fields.awareness_distance, MASK, None, &mut hits);
-        found[i] = hits.iter().filter(|h| !own(world, boat, b.ai, h)).map(|h| h.distance).reduce(f32::min);
-    }
-    b.feelers = found;
+        ph.world.raycast_all(from, dir, b.fields.awareness_distance, &filter, &mut hits);
+        hits.iter().filter(|h| h.layer != layer::TRIGGER && !own(world, boat, b.ai, h)).map(|h| h.distance).reduce(f32::min)
+    });
 }
 
 fn own(world: &World, boat: Entity, ai: Entity, h: &rsf_physics::Hit) -> bool {

@@ -1,0 +1,38 @@
+//! `BaseBoat`'s thrust and correction force fields (`item_physics::physx::boat_forces`), C# initializers as defaults.
+
+use rsf_vehicle::boat_port::{Correction, CorrectionForceMode};
+use serde_json::Value;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoatFields {
+    pub engine_thrust: f32,
+    pub steering_scale: f32,
+    pub correction: Correction,
+}
+
+pub(super) fn parse(v: &Value, chain: &[String]) -> Option<BoatFields> {
+    if !chain.iter().any(|c| c == "BaseBoat") {
+        return None;
+    }
+    let num = |v: Option<&Value>, d: f64| v.and_then(Value::as_f64).unwrap_or(d) as f32;
+    let f = |k: &str, d: f64| num(v.get(k), d);
+    let xyz = |k: &str| ["x", "y", "z"].map(|c| num(v.get(k).and_then(|o| o.get(c)), 0.0));
+    let [min, max, _] = xyz("correctionRange");
+    Some(BoatFields {
+        engine_thrust: f("engineThrust", 10.0),
+        steering_scale: f("steeringScale", 0.1),
+        correction: Correction {
+            apply_correction_forces: v.get("applyCorrectionForces").and_then(Value::as_bool).unwrap_or(true),
+            in_air_pid: xyz("inAirPID"),
+            in_air_desired_pitch: f("inAirDesiredPitch", -15.0),
+            wave_pid: xyz("wavePID"),
+            range: [min, max],
+            force_mode: match v.get("correctionForceMode").and_then(Value::as_str) {
+                Some("Acceleration") => CorrectionForceMode::Acceleration,
+                _ => CorrectionForceMode::Force,
+            },
+            spring_force: f("correctionSpringForce", 0.0),
+            spring_damping: f("correctionSpringDamping", 0.0),
+        },
+    })
+}

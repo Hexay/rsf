@@ -128,6 +128,37 @@ fn a_bed_reuses_after_120_s_and_spawns_0_6_m_up() {
 }
 
 #[test]
+fn a_sleeper_falls_when_its_floor_is_destroyed() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bed, _) = deploy(&mut b, &f, "bed", BED, origin_offset());
+    die(&mut b);
+    for _ in 0..121 {
+        b.h.advance(Duration::from_secs(1));
+    }
+    console(&mut b, &format!("respawn_sleepingbag {}", id_of(&bed)));
+    advance(&mut b, 1000);
+    let at = |b: &Builder| b.h.sim.world().get::<crate::entity::Transform>(b.player()).unwrap().position;
+    let ground = at(&b);
+    // The harness's floor lies on the terrain and has no collider: a sleeper upstairs is one in the air.
+    let player = b.player();
+    let w = b.h.sim.world_mut();
+    w.get_mut::<crate::entity::Transform>(player).unwrap().position.y += 0.5;
+    crate::entity::colliders::move_colliders(w, player);
+    for _ in 0..20 {
+        advance(&mut b, 100);
+    }
+    assert_eq!(at(&b).y, ground.y + 0.5, "nothing makes it fall yet");
+    let floor = entity(&b, id_of(&f)).unwrap();
+    crate::entity::kill::kill(b.h.sim.world_mut(), floor);
+    for _ in 0..20 {
+        advance(&mut b, 100);
+    }
+    let after = at(&b);
+    assert_eq!((after.x, after.z), (ground.x, ground.z));
+    assert!((after.y - ground.y).abs() < 0.01, "{} vs {}: still in the air", after.y, ground.y);
+}
+
+#[test]
 fn a_destroyed_bag_leaves_the_options() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let (bag, _) = deploy(&mut b, &f, "sleepingbag", BAG, origin_offset());

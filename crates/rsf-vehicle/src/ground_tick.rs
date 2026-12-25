@@ -1,19 +1,17 @@
 //! `GroundVehicle.VehicleFixedUpdate` / `GetModifiedDrag` and `Sled`'s tick and trigger kill.
 
 use crate::Vehicle;
+use crate::base::RESERVED7;
+use crate::env::Env;
 use crate::flags;
 use crate::ground::GroundEnv;
 use crate::math::{V3, inverse_lerp};
-use crate::mountable::{GroundCollision, is_moving_or_on};
+use crate::mountable::GroundCollision;
 use crate::terrain;
 
 const RESERVED5: i32 = 0x800;
 
 pub trait GroundTickEnv: GroundEnv + crate::entity::BodyEnv {
-    /// `GetLocalVelocity()`
-    fn local_velocity(&mut self, ent: u64) -> V3;
-    /// `GroundVehicle.DoCollisionDamage(hitEntity, damage)` (rsf-server).
-    fn do_collision_damage(&mut self, ent: u64, hit: u64, damage: f32);
     /// `trigger.entityContents`
     fn trigger_entity_contents(&mut self, trigger: u64) -> Vec<u64>;
     /// `entity is BaseVehicleModule m && m.Vehicle != null`: its vehicle.
@@ -26,23 +24,21 @@ pub trait GroundTickEnv: GroundEnv + crate::entity::BodyEnv {
     fn quat_from_to_rotation(&mut self, from: V3, to: V3) -> crate::math::Quat;
 }
 
-/// port: GroundVehicle.VehicleFixedUpdate() — `base` is `BaseVehicle.VehicleFixedUpdate`;
-/// `velocity` is `Velocity`.
-pub fn ground_vehicle_fixed_update(env: &mut dyn GroundTickEnv, v: &mut Vehicle, g: &mut GroundCollision, next_collision_damage_time: &mut f32, velocity: &mut V3, base: impl FnOnce(&mut dyn GroundTickEnv, &mut Vehicle)) {
-    base(env, v);
-    *velocity = if is_moving_or_on(env, v) { env.local_velocity(v.id) } else { [0.0; 3] };
+/// port: GroundVehicle.VehicleFixedUpdate() — after its base's; `local_velocity` is `GetLocalVelocity()`, `velocity`
+/// `Velocity`. True when `damageSinceLastTick` is due: the caller applies and clears it.
+pub fn ground_vehicle_fixed_update(env: &mut dyn Env, v: &mut Vehicle, local_velocity: V3, velocity: &mut V3, next_collision_damage_time: &mut f32) -> bool {
+    let moving_or_on = v.flags & RESERVED7 == 0 || v.flags & flags::ON != 0;
+    *velocity = if moving_or_on { local_velocity } else { [0.0; 3] };
     if v.flags & RESERVED5 != 0 && !env.any_mounted(v.id) {
         let old = v.flags;
         env.flags_scope(v, old, 0, RESERVED5);
     }
     let now = env.time();
     if now < *next_collision_damage_time {
-        return;
+        return false;
     }
-    *next_collision_damage_time = now + 0.33;
-    for (hit, damage) in std::mem::take(&mut g.damage_since_last_tick) {
-        env.do_collision_damage(v.id, hit, damage);
-    }
+    *next_collision_damage_time = (f64::from(now) + f64::from(0.33f32)) as f32;
+    true
 }
 
 /// port: GroundVehicle.GetModifiedDrag()

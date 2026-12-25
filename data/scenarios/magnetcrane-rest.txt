@@ -1,0 +1,23 @@
+# MagnetCrane.VehicleFixedUpdate (docs/server/VEHICLES.md), what magnetcrane.txt can't reach at its spot: on an empty beach a crane
+# falls 1.5 m, stands past 1 s, falls asleep (CarPhysics' 10 s delay) and sleeps past another 10 s; then a driver wakes it, moves
+# the arms (raise to both ends, extension to -1: on the way to +1 the arm collides and LateUpdate flips the inputs), drives and
+# leaves, and it falls asleep again. The map's own crane, det-critters', settles and sleeps beside it: two records a step.
+# Capture: SYSTEM=magnetcrane-rest FRAMES=auto PER_SHAPE=100000 CAP=100000 PROBES=data/vector-probes/server/magnetcrane.toml
+#   SAVE=out/m2-26139947-2000/proceduralmap.2000.2026.289.sav SEED=2026 SIZE=2000 tools/locked.sh vanilla tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn mc "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab" -655.3 -221.7 180 1.5
+640 rsf.spawn pl assets/prefabs/player/player.prefab -655.3 -209.7
+650 rsf.fuel mc 50
+800 rsf.call mc AttemptMount pl False
+802-807/1 rsf.input pl -
+808-976/1 rsf.input pl FORWARD
+977-1111/1 rsf.input pl FIRE_PRIMARY
+1112-1376/1 rsf.input pl FIRE_SECONDARY
+1377-1646/1 rsf.input pl BACKWARD
+1647-1706/1 rsf.input pl SPRINT|FORWARD
+1707-1726/1 rsf.input pl SPRINT|FORWARD|LEFT
+1727-1746/1 rsf.input pl SPRINT|FORWARD|RIGHT
+1747-1771/1 rsf.input pl SPRINT|BACKWARD
+1772-1781/1 rsf.input pl -
+1782 rsf.call pl EnsureDismounted
+2140 rsf.end

@@ -87,6 +87,15 @@ impl Leaf for String {
     }
 }
 
+impl Leaf for Option<String> {
+    fn to_v(&self, w: &World) -> V {
+        self.as_ref().map_or(V::Null, |s| s.to_v(w))
+    }
+    fn from_json(v: &Value, w: &World) -> Result<Self, String> {
+        if v.is_null() { Ok(None) } else { String::from_json(v, w).map(Some) }
+    }
+}
+
 impl Leaf for Vec<Entity> {
     fn to_v(&self, world: &World) -> V {
         V::Json(self.iter().map(|&e| V::ent(world, e).json()).collect())

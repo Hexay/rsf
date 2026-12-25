@@ -703,6 +703,7 @@ emit_table! {
     "MLRS.get_IsFiringRockets" => emit_MLRS__get_IsFiringRockets, this, ();
     "MLRSRocket.IsValidSAMTarget" => emit_MLRSRocket__IsValidSAMTarget, this, (a0 "staticRespawn": Bool);
     "MagnetCrane.UpdateParams" => emit_MagnetCrane__UpdateParams, this, ();
+    "MagnetCrane.VehicleFixedUpdate" => emit_MagnetCrane__VehicleFixedUpdate, this, ();
     "Mannequin.OnInventoryFirstCreated" => emit_Mannequin__OnInventoryFirstCreated, this, (a0 "container": Ref);
     "MapMarkerExplosion.DelayedDestroy" => emit_MapMarkerExplosion__DelayedDestroy, this, ();
     "MetabolismAttribute.get_greatFraction" => emit_MetabolismAttribute__get_greatFraction, this, ();
