@@ -121,6 +121,7 @@ pub mod sleep_time;
 pub mod save;
 pub mod save_chain;
 pub(crate) mod save_player;
+mod save_secrets;
 pub mod saved;
 pub mod snapshot_spawn;
 pub mod spawn;

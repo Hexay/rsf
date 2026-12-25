@@ -5,9 +5,11 @@ mod box_cull;
 pub mod bv4;
 pub mod bv4_map;
 mod frame;
+pub mod hull;
 mod overlap;
 mod ray_capsule;
 mod raycast;
+mod raycast_convex;
 pub(crate) mod sweep;
 pub(crate) mod sweep_scaled;
 pub(crate) mod sweep_tri;
@@ -15,6 +17,7 @@ mod triangle;
 
 pub use overlap::overlap_sphere;
 pub use raycast::{MeshHit, raycast_physx, raycast_physx_sided};
+pub use raycast_convex::raycast_convex;
 pub use sweep::{sweep_sphere_physx, sweep_sphere_scene};
 pub(crate) use triangle::intersect_ray_triangle_enlarged;
 
@@ -34,6 +37,8 @@ pub struct TriMesh {
     /// Where [`Self::bv4`] parses `bv4` from on first use (a mapped sidecar's entry).
     bv4_src: OnceLock<bv4_map::Lazy>,
     cooked_bounds: OnceLock<Aabb>,
+    /// Built on the first ray at it as a convex collider.
+    hull: OnceLock<Vec<hull::Plane>>,
     local_bounds: Aabb,
     geom_epsilon: f32,
 }
@@ -61,6 +66,7 @@ impl TriMesh {
             bv4: OnceLock::new(),
             bv4_src: OnceLock::new(),
             cooked_bounds: OnceLock::new(),
+            hull: OnceLock::new(),
             local_bounds,
             geom_epsilon,
         })
@@ -105,6 +111,11 @@ impl TriMesh {
 
     pub(crate) fn bvh(&self) -> &Bvh {
         self.bvh.get_or_init(|| self.build_bvh())
+    }
+
+    /// The planes of the vertices' convex hull, facing outwards; none for a flat mesh.
+    pub fn hull_planes(&self) -> &[hull::Plane] {
+        self.hull.get_or_init(|| hull::planes_of(&self.vertices))
     }
 
     pub fn bv4(&self) -> Option<&bv4::Bv4> {

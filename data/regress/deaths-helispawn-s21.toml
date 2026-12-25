@@ -29,7 +29,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 91
-max_payload_diffs = 126
+max_payload_diffs = 125
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",

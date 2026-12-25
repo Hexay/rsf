@@ -28,7 +28,7 @@ max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 378
-max_payload_diffs = 50
+max_payload_diffs = 48
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",

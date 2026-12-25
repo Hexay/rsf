@@ -31,7 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 181
-max_payload_diffs = 90
+max_payload_diffs = 86
 absent = [
     "rpc requestanimalstats extra update @ calf: Chainsaw.DoReload: attacking or outside the reload window",
     "rpc rpc_pickupstart extra update @ calf: -",
