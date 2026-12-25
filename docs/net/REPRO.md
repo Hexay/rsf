@@ -70,7 +70,7 @@ flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the neares
 height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin teleport `dist` m along its forward,
 facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view
 within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
-`move <itemid> <main|belt|loot|itemid> [loot]` (one MoveItem of the whole stack into a container or an item's contents, with the open loot kept; a last `loot` takes the item from there),
+`move <itemid> <main|belt|loot|itemid> [loot]` (one MoveItem of the whole stack into a container or an item's contents, with the open loot kept; a last `loot` takes the item from there), `study <itemid>` (ItemCmd study of the first one, ours before the open loot's),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`
 (raw argument bytes: a `msg.read.Proto<T>()` body hand-encoded, e.g. `data/repro/io-clock-alarm.txt`), `rpch <itemid> <Type.Method> <target prefab> <hex>` (wield the item, call its held entity's RPC with the nearest target's net id, then the bytes), `deploy <itemid> <prefab>` (`script_deploy.rs`: a slot
