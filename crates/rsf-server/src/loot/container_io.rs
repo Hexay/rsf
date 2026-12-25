@@ -177,6 +177,14 @@ fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     !crate::deployable::ctx::is(world, e, "ModularCarGarage") || crate::deployable::car_lift::loot::can_be_looted(world, e)
 }
 
+/// The `SendNetworkUpdate` of `PowergridFuseBox.OnItemAddedOrRemoved` (its message shows the fuses).
+// TODO(exact): `OnItemPositionChanged` sends one too.
+pub fn on_fuse_added_or_removed(world: &mut World, e: Entity) {
+    if crate::deployable::ctx::is(world, e, "PowergridFuseBox") {
+        world.entity_mut(e).insert(crate::entity::NetworkDirty);
+    }
+}
+
 /// `PlayerStoppedLooting` of the fuse boxes is empty: `Open` stays set.
 pub fn keeps_open(world: &World, e: Entity) -> bool {
     fields(world, e).is_some_and(|f| f.kind == IoKind::FuseBox)

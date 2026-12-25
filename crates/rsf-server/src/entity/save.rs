@@ -122,6 +122,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     } else if super::save_chain::flat(world, e, "IOEntity") {
         crate::io::save::save(world, e, info, &mut msg);
     }
+    if crate::deployable::ctx::is(world, e, "PowergridFuseBox") {
+        crate::persist::disk::fuse_box_save(world, e, &mut msg);
+    }
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, time, &mut msg);
     crate::npc::networking::save(world, e, info, &mut msg);
