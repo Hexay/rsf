@@ -69,6 +69,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         .unwrap_or_default();
     if info.for_disk {
         crate::persist::disk::begin(world, e, &mut msg);
+    } else {
+        super::save_secrets::clear(world, e, info, &mut msg);
     }
     save_base_networkable(net, info, &mut msg);
     let (time, real) = (info.game_time(world), info.real_time(world));
