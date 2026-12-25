@@ -30,6 +30,11 @@ namespace Rsf.Truth
             }
             // a TechTreeData has more than 128 nodes
             var ser = new Ser(maxDepth: 4, maxList: 1024);
+            // no entity field names a Recipe, only a RecipeList does
+            foreach (var list in new List<ScriptableObject>(found.Values))
+                if (list is RecipeList recipes)
+                    foreach (var recipe in recipes.AllRecipes)
+                        if (recipe != null) found[Ser.Ref(recipe)] = recipe;
             var tree = Out.Obj();
             foreach (var kv in found)
             {
