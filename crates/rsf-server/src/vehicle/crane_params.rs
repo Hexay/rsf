@@ -29,7 +29,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// `MagnetCrane.Save`'s `treadInput`: `(byte)((throttle + 1f) * 7f)` in each nibble, left low.
 fn tread_input((left, right): (f32, f32)) -> i32 {
-    let nibble = |t: f32| ((f64::from(t) + 1.0) * 7.0) as u8;
+    let nibble = |t: f32| crate::math::cast::f64_u8((f64::from(t) + 1.0) * 7.0);
     i32::from(nibble(left).wrapping_add(nibble(right) << 4))
 }
 
