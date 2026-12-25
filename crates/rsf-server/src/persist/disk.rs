@@ -273,6 +273,12 @@ pub fn container_io_save(world: &World, e: Entity, info: SaveInfo, msg: &mut Pro
 
 crate::probe::inventory::submit! { SaveLink { class: "ContainerIOEntity", run: container_io_save } }
 
+/// port: PowergridFuseBox.Save — `storageBox` for the network too: the client shows the fuses in it.
+#[crate::probe::hit]
+pub fn fuse_box_save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    storage_box(world, e, msg);
+}
+
 /// port: ItemBasedFlowRestrictor.Save — forDisk `storageBox` from the `LootInventory`.
 #[crate::probe::hit]
 fn restrictor_save(world: &World, e: Entity, msg: &mut ProtoEntity) {

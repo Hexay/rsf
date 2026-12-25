@@ -28,7 +28,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 127
-max_payload_diffs = 79
+max_payload_diffs = 73
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",

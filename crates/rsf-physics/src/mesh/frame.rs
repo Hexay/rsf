@@ -1,13 +1,44 @@
-//! `setupWorldMatrix`: a unit-scale mesh's pose as BV4 queries use it.
+//! `setupWorldMatrix`: a unit-scale mesh's pose as BV4 queries use it, and the skew of the scaled and convex ones.
 
-use crate::math::physx::{mat33_from_quat, quat_normalized_seq};
-use crate::math::{Quat, Vec3, v3};
+use crate::math::physx::{mat33_from_quat, quat_normalized_seq, rotate_inv};
+use crate::math::{Quat, Vec3, quat, v3};
 
 /// The rotation's columns and the translation; `None` for the bitwise identity (`worldm_Aligned` null).
 pub(super) struct MeshFrame(Option<([Vec3; 3], Vec3)>);
 
 fn dot3(c: Vec3, v: Vec3) -> f32 {
     (c.x * v.x + c.y * v.y) + c.z * v.z
+}
+
+/// `world2vertexSkew = scale.getInverse() * pose.getInverse()`, the analytic inverse: its columns and translation.
+pub(super) struct Skew([Vec3; 3], Vec3);
+
+impl Skew {
+    /// `q` normalised.
+    pub fn new(p: Vec3, q: Quat, scale: Vec3) -> Skew {
+        let inv_s = v3(1.0 / scale.x, 1.0 / scale.y, 1.0 / scale.z);
+        let columns = mat33_from_quat(quat(-q.x, -q.y, -q.z, q.w)).map(|c| inv_s.mul_elem(c));
+        Skew(columns, inv_s.mul_elem(rotate_inv(q, -p)))
+    }
+
+    pub fn dir(&self, v: Vec3) -> Vec3 {
+        let [m0, m1, m2] = self.0;
+        v3(
+            (m0.x * v.x + m1.x * v.y) + m2.x * v.z,
+            (m0.y * v.x + m1.y * v.y) + m2.y * v.z,
+            (m0.z * v.x + m1.z * v.y) + m2.z * v.z,
+        )
+    }
+
+    pub fn point(&self, v: Vec3) -> Vec3 {
+        self.dir(v) + self.1
+    }
+
+    /// `rotateTranspose`: a vertex-space normal's world direction, not normalised.
+    pub fn world_normal(&self, n: Vec3) -> Vec3 {
+        let [x, y, z] = self.0.map(|c| dot3(c, n));
+        v3(x, y, z)
+    }
 }
 
 impl MeshFrame {

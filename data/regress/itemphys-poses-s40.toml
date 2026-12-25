@@ -29,7 +29,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 194
-max_payload_diffs = 94
+max_payload_diffs = 82
 absent = [
     "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
     "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",

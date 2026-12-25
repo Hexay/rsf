@@ -18,6 +18,16 @@ tip at 02:30 UTC and finds what the samples missed.
   `NIGHTLY CLIPPY …` line every night until fixed. It waits in the idle class for at most `NIGHTLY_CLIPPY_IDLE_S`
   (3600) s, then queues as a plain build.
 
+## Fields
+The replay compares an entity message by kind and count, so a leaked or missing field fails nothing. `replay fields mine
+--out fields.tsv --since <the last night's>` reads the runs' files and lists each field path that only one side ever
+fills, per side, viewer (`own` = the viewer's own player) and prefab. It gates nothing; report.txt gets the count and the
+rows the last fields.tsv lacks (at most `NIGHTLY_FIELDS_MAX`, 20; all in fields.txt).
+- `only ours` = a leak until shown otherwise; `vanilla` = the client misses it.
+- `late`: entities where the other side sent the viewer too few messages to reach the first filled one. A row that is all
+  `late` is about the number of sends, not the field.
+- Not seen: a field both fill with different values, entities only one side sent, unpaired ids.
+
 ## Each failure that wasn't failing last night (open quarantines skipped)
 | class | action |
 |---|---|
@@ -33,5 +43,5 @@ failures bisect: one regression often fails many entries. The tracked items and 
 `nightly-<stamp>` through `tools/ship.sh`.
 
 ## Output
-`out/nightly/<stamp>/`: regress*.txt, verdicts.tsv, payload.tsv, coverage.json, head, bisect-<entry>.txt, tip,
+`out/nightly/<stamp>/`: regress*.txt, verdicts.tsv, payload.tsv, fields.tsv, fields.txt, coverage.json, head, bisect-<entry>.txt, tip,
 report.txt. One `NIGHTLY …` line per finding goes to `out/fastgate/events.log`. `--dry` writes no accept, branch or ship.
