@@ -30,13 +30,15 @@ vanilla_check_idle() {
 # VANILLA_WRAP: a command the server execs under (e.g. `gdb -batch -x F --args`; yama ptrace_scope 1 allows a parent).
 # vanilla_start LOG ARGS... — backgrounds the server; sets VANILLA_PID. stdin is ignored by the
 # Linux server unless a TTY: send console commands over web RCON (+rcon.web 1).
+# Vanilla listens on every interface by default: game, query, rcon and Rust+ are bound to loopback here, before ARGS.
 vanilla_start() {
   log=$1; shift
   [ -x "$SERVER_DIR/RustDedicated" ] || die "no RustDedicated in $SERVER_DIR"
   (
     cd "$SERVER_DIR" || exit 1
     LD_LIBRARY_PATH="$SERVER_DIR/RustDedicated_Data/Plugins:$SERVER_DIR/RustDedicated_Data/Plugins/x86_64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-      exec ${VANILLA_WRAP:-} ./RustDedicated -batchmode -nographics -logfile "$log" "$@" </dev/null >/dev/null 2>&1
+      exec ${VANILLA_WRAP:-} ./RustDedicated -batchmode -nographics -logfile "$log" \
+      +server.ip 127.0.0.1 +rcon.ip 127.0.0.1 +app.listenip 127.0.0.1 "$@"</dev/null >/dev/null 2>&1
   ) &
   VANILLA_PID=$!
 }
