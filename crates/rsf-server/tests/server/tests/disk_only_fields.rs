@@ -24,6 +24,7 @@ struct Case {
 }
 
 const MATE: u64 = 9;
+const SCRAP: i32 = -932_201_673;
 
 fn text() -> Option<String> {
     Some("7391".into())
@@ -71,7 +72,52 @@ fn team() -> pb::PlayerTeam {
     pb::PlayerTeam { team_id: 3, team_leader: FRIEND, members: members.into(), ..Default::default() }
 }
 
+fn items() -> pb::ItemContainer {
+    pb::ItemContainer { contents: vec![pb::Item { itemid: SCRAP, amount: 5, ..Default::default() }], ..Default::default() }
+}
+
+/// An NPC wearing something with an insert in it.
+fn dressed() -> pb::BasePlayer {
+    let mut wear = items();
+    wear.contents[0].contents = Some(Box::new(items()));
+    let inventory = pb::PlayerInventory { inv_wear: Some(Box::new(wear)), ..Default::default() };
+    pb::BasePlayer { inventory: Some(Box::new(inventory)), ..Default::default() }
+}
+
+/// What a victim's reclaim entry holds.
+fn reclaim() -> pb::ReclaimManagerReclaimInfo {
+    let full = || Some(Box::new(items()));
+    pb::ReclaimManagerReclaimInfo {
+        victim_id: FRIEND,
+        main_inventory: full(),
+        wear_inventory: full(),
+        belt_inventory: full(),
+        backpack_inventory: full(),
+        reclaim_id: 1,
+    }
+}
+
+fn inserts(m: &ProtoEntity) -> Vec<&'static str> {
+    let wear = m.base_player.as_deref().and_then(|p| p.inventory.as_deref()?.inv_wear.as_deref());
+    names(&[(wear.is_some_and(|c| c.contents.iter().any(|i| i.contents.is_some())), "inserts in what it wears")])
+}
+
 const CASES: &[Case] = &[
+    part!("HorseCorpse", lootable_corpse, LootableCorpse {
+        private_data: Some(Box::new(pb::LootableCorpsePrivate { container: vec![items()] }))
+    }),
+    whole!("ComputerStation", computer_station, pb::ComputerStation { bookmarks: Some("OUTDOOR2057;MYBASE1".into()) }),
+    whole!("StaticComputerStation", computer_station, pb::ComputerStation { bookmarks: Some("OUTDOOR2057;MYBASE1".into()) }),
+    whole!("MountedWeapon", mounted_weapon, pb::MountedWeapon { ammo_item_id: -1_211_166_256, ammo_stack_size: 30 }),
+    whole!("ReclaimManager", reclaim_manager, pb::ReclaimManager { reclaim_entries: vec![reclaim()], last_reclaim_id: 1 }),
+    Case {
+        class: "IndustrialCrafter",
+        record: |e| e.industrial_crafter = Some(Box::new(pb::IndustrialCrafter { currently_crafting: SCRAP, currently_crafting_amount: 5 })),
+        held: |m| names(&[(m.industrial_crafter.is_some(), "industrial_crafter")]),
+        // `Load` completes the craft: the next save has none
+        kept: |m| names(&[(m.industrial_crafter.is_none(), "industrial_crafter")]),
+    },
+    Case { class: "ScientistNPC", record: |e| e.base_player = Some(Box::new(dressed())), held: inserts, kept: inserts },
     whole!("ContainerCorpse", container_corpse, pb::ContainerCorpseData { lock_owner_id: FRIEND, ..Default::default() }),
     whole!("StaticRespawnArea", static_respawn, pb::StaticRespawnAreaData { authorized_users: vec![FRIEND] }),
     part!("ApartmentRoom", apartment_room, ApartmentRoom { owners: vec![FRIEND] }),

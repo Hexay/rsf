@@ -190,6 +190,8 @@ mod rpc_errors;
 mod saved;
 mod lock_code_secrets;
 mod disk_only_fields;
+mod dropped_contents;
+mod fuse_box_message;
 mod schedule;
 mod server_projectile;
 mod shield;

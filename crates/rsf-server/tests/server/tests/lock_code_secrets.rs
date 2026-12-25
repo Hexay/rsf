@@ -40,7 +40,11 @@ const BASES: &[(&str, &str)] = &[
     ("ContainerIOEntity", "IOEntity"), ("RFTimedExplosive", "TimedExplosive"), ("RFBroadcaster", "IOEntity"), ("RFReceiver", "IOEntity"),
     ("PlayerBoat", "BaseBoat"), ("BaseBoat", "BaseVehicle"), ("BaseVehicle", "BaseMountable"), ("HotAirBalloon", "BaseCombatEntity"),
     ("SteeringWheel", "BaseMountable"), ("ModularCar", "BaseModularVehicle"), ("BaseModularVehicle", "GroundVehicle"),
-    ("GroundVehicle", "BaseVehicle"), ("BuildingPrivlidge", "StorageContainer"),
+    ("GroundVehicle", "BaseVehicle"), ("BuildingPrivlidge", "StorageContainer"), ("HorseCorpse", "LootableCorpse"),
+    ("LootableCorpse", "BaseCorpse"), ("BaseCorpse", "BaseCombatEntity"), ("ScientistNPC", "HumanNPC"), ("HumanNPC", "NPCPlayer"),
+    ("NPCPlayer", "BasePlayer"), ("BasePlayer", "BaseCombatEntity"),
+    // not a class of vanilla's: a ComputerStation with `isStatic`
+    ("StaticComputerStation", "ComputerStation"),
 ];
 
 fn chain(class: &str) -> Vec<String> {
@@ -72,6 +76,11 @@ pub(super) fn loaded(types: &[(u64, u32, &str)], fill: impl Fn(usize, &mut Proto
             ..Default::default()
         };
         p.fields.base = base;
+        p.io = if has("StaticComputerStation") {
+            Some(std::sync::Arc::new([("isStatic".to_owned(), true.into())].into_iter().collect()))
+        } else {
+            has("IndustrialCrafter").then(Default::default)
+        };
         p
     };
     truth.prefabs = Prefabs::new(types.iter().map(info));
