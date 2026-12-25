@@ -112,7 +112,7 @@ fn additional_unlocks(world: &World, target: i32) -> Vec<i32> {
     world.resource::<Blueprints>().learn(target).map(|l| l.additional_unlocks.clone()).unwrap_or_default()
 }
 
-/// port: ItemModStudyBlueprint.IsBlueprintUnlocked
+/// port: ItemModStudyBlueprint.IsBlueprintUnlocked(ItemDefinition,BasePlayer)
 #[crate::probe::hit]
 fn is_blueprint_unlocked(world: &mut World, player: Entity, target: i32) -> bool {
     let more = additional_unlocks(world, target);
