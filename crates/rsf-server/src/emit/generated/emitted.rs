@@ -16137,6 +16137,14 @@ pub fn emit_Gen2_LivestockAnimal__get_SaleValueScale<C: Cx>(cx: &mut C, this: C:
     unreachable!()
 }
 
+/// emit: Rust.Ai.Gen2.LivestockAnimalFSM.OnDied — `Rust.Ai.Gen2.LivestockAnimalFSM::OnDied(HitInfo)` (IL hash aa318df8a2d06065216cb56e8bdc6c3e)
+pub fn emit_Gen2_LivestockAnimalFSM__OnDied<C: Cx>(cx: &mut C, this: C::R, mut hitInfo: C::R) -> bool {
+    { let t2 = hitInfo; let t3 = { let t1 = { let t0 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t0) }; cx.UnityEngine_Transform__get_position(t1) }; cx.Gen2_LivestockCensus__RecordDeath(t2, t3) };
+    { let t4 = cx.Gen2_LivestockAnimalFSM__DeathTrans(this); cx.Gen2_Trans_Triggerable_HitInfo__Trigger(t4, hitInfo) };
+    return false;
+    unreachable!()
+}
+
 /// emit: Rust.Ai.Gen2.LivestockAnimalFSM.State_Graze.Consume — `Rust.Ai.Gen2.LivestockAnimalFSM/State_Graze::Consume(Rust.Ai.Gen2.LivestockAnimal,BaseEntity)` (IL hash 397d63499bba46d143ad409603ab4ad0)
 pub fn emit_Gen2_LivestockAnimalFSM_State_Graze__Consume<C: Cx>(cx: &mut C, this: C::R, mut self_: C::R, mut source: C::R) {
     let mut hitchTrough: C::R = C::null();
@@ -16770,6 +16778,51 @@ pub fn emit_Gen2_State_CircleDynamic__get_UpdateAngleAction<C: Cx>(cx: &mut C, t
 /// emit: Rust.Ai.Gen2.State_CircleDynamic.get_UpdateBurstAction — `Rust.Ai.Gen2.State_CircleDynamic::get_UpdateBurstAction()` (IL hash f26672f51b252827b95cb04c6d69a620)
 pub fn emit_Gen2_State_CircleDynamic__get_UpdateBurstAction<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     return cx.delegate(this, "Rust.Ai.Gen2.State_CircleDynamic.UpdateBurst");
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.State_Dead.OnStateEnter — `Rust.Ai.Gen2.State_Dead::OnStateEnter(Rust.Ai.Gen2.FSMPayload)` (IL hash 8963257b671d0907b2f50f4982c4a577)
+pub fn emit_Gen2_State_Dead__OnStateEnter<C: Cx>(cx: &mut C, this: C::R, mut payload: C::R) -> i32 {
+    let mut castedUnityObject: C::R = C::null();
+    let mut flag: bool = false;
+    let mut initiatorPlayer: C::R = C::null();
+    let mut killed: C::R = C::null();
+    let mut naturalDeathPose: C::R = C::null();
+    let mut num: f32 = 0.0f32;
+    flag = (cx.Gen2_FSMPayload__hitInfo(payload) == C::null());
+    if (flag && (!cx.Gen2_State_Dead__peacefulNaturalDeath(this) && cx.ConVar_AI__logIssues())) {
+        { let t3 = { let t0 = cx.str("Entering {0} without HitInfo payload, this should not happen and may cause issues with stats tracking. Owner: {1}"); let t1 = cx.Gen2_FSMStateBase__get_Name(this); let t2 = cx.Gen2_FSMStateBase__Owner(this); cx.System_String__Format__System_String_System_Object_System_Object(t0, t1, t2) }; let t4 = cx.Gen2_FSMStateBase__Owner(this); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t3, t4) };
+    }
+    if ((cx.Gen2_FSMPayload__hitInfo(payload) != C::null()) && ({ let t6 = { let t5 = cx.Gen2_FSMPayload__hitInfo(payload); cx.HitInfo__get_InitiatorPlayer(t5) }; let t7 = C::null(); cx.UnityEngine_Object__op_Inequality(t6, t7) } && !{ let t9 = { let t8 = cx.Gen2_FSMPayload__hitInfo(payload); cx.HitInfo__get_InitiatorPlayer(t8) }; cx.BaseEntity__get_IsNpc(t9) })) {
+        initiatorPlayer = { let t10 = cx.Gen2_FSMPayload__hitInfo(payload); cx.HitInfo__get_InitiatorPlayer(t10) };
+        if ({ let t11 = cx.Gen2_FSMStateBase__Owner(this); let t12 = &mut castedUnityObject; cx.BaseNetworkableEx__Is__Gen2_BaseNPC2(t11, t12) } && cx.Gen2_BaseNPC2__get_IsAnimal(castedUnityObject)) {
+            let _ = { let t13 = cx.str("KILL_ANIMAL"); cx.BasePlayer__GiveAchievement(initiatorPlayer, t13, false) };
+        }
+        if !{ let t14 = cx.Gen2_State_Dead__deathStatName(this); cx.System_String__IsNullOrEmpty(t14) } {
+            { let t15 = cx.BasePlayer__stats(initiatorPlayer); let t16 = cx.Gen2_State_Dead__deathStatName(this); cx.PlayerStatistics__Add(t15, t16, 1i32, 5i32) };
+            { let t17 = cx.BasePlayer__stats(initiatorPlayer); cx.PlayerStatistics__Save(t17, false) };
+        }
+        if { killed = { let t18 = cx.Gen2_FSMStateBase__Owner(this); let t19 = "BaseCombatEntity"; cx.isinst(t18, t19) }; killed != C::null() } {
+            cx.BasePlayer__LifeStoryKill(initiatorPlayer, killed);
+        }
+    }
+    if !{ let t20 = cx.Gen2_State_Dead__CorpsePrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t20) } {
+        if cx.Gen2_State_Dead__get_HasDeathAnimation(this) {
+            { let t21 = cx.Gen2_State_Dead__get_KillOwnerAction(this); cx.Gen2_State_Dead__PlayDeathAnim(this, payload, flag, t21) };
+        } else {
+            { let t22 = cx.Gen2_FSMStateBase__Owner(this); cx.BaseNetworkable__Kill(t22, 0u8, true) };
+        }
+        return cx.Gen2_FSMStateBase__OnStateEnter__nv(this, payload);
+    }
+    if ({ naturalDeathPose = { let t23 = cx.Gen2_FSMStateBase__Owner(this); let t24 = "Rust.Ai.Gen2.INaturalDeathPose"; cx.isinst(t23, t24) }; naturalDeathPose != C::null() } && ((flag && cx.Gen2_State_Dead__peacefulNaturalDeath(this)) || cx.Gen2_INaturalDeathPose__get_IsHoldingPose(naturalDeathPose))) {
+        cx.Gen2_INaturalDeathPose__EnterNaturalDeathPose(naturalDeathPose);
+        { let t25 = cx.Gen2_FSMStateBase__get_Agent(this); cx.Gen2_RustNavMeshAgent__ResetPath(t25) };
+        num = ((if flag { (rsf_unity::mathf::max(0.0f32, cx.Gen2_State_Dead__peacefulDeathSettleTime(this)) as f64) } else { (0.0f32 as f64) }) as f32);
+        { let t26 = cx.Gen2_FSMStateBase__Owner(this); let t27 = cx.Gen2_State_Dead__get_StartRagdollAction(this); let t28 = (((num as f64) + (cx.ConVar_AI__defaultInterpolationDelay() as f64)) as f32); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(t26, t27, t28) };
+        return cx.Gen2_FSMStateBase__OnStateEnter__nv(this, payload);
+    }
+    { let t29 = cx.Gen2_State_Dead__get_StartRagdollAction(this); cx.Gen2_State_Dead__PlayDeathAnim(this, payload, flag, t29) };
+    return cx.Gen2_FSMStateBase__OnStateEnter__nv(this, payload);
     unreachable!()
 }
 

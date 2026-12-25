@@ -23,8 +23,8 @@ pins for the classes it covers — docs/server/AI.md § Server.
 | Corpse rigidbody: `SetupRigidBody`'s launch draws, the `corpses.json` box, position ticks at 0.1 s | `item_physics::settle` (sphere of the box's middle half extent; PhysX box with `+rsf.physx 1`; a replay pins vanilla's poses, `item_tracks`) |
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
-Not ported here (see AI.md for the brain): mounting; without a brain the death clip (FSM data not
-in the truth dump — the corpse drops at once) [gap]; `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
+Not ported here (see AI.md for the brain): mounting; without a brain (`animal::death_clip`)
+the running animal's clip and the FSM's tick before it [gap]; `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
 are lootable); SyncVars (`PackedSyncVar`, critters).
 
 ## Pins (`rsf.pins` → `animals`)

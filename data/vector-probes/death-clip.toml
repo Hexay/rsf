@@ -1,0 +1,54 @@
+# Vector probes of data/scenarios/death-clip.txt (docs/net/PROBES.md § Vectors).
+
+[[probe]]
+fn = "Rust.Ai.Gen2.LivestockAnimalFSM.OnDied"
+save = true
+clock = true
+ret = true
+state = ["@BaseEntity", "@LivestockAnimalFSM", "transform.rotation"]
+rng = true
+invokes = true
+max = 64
+cap = 64
+
+[[probe]]
+fn = "Rust.Ai.Gen2.Trans_Triggerable_HitInfo.Trigger"
+within = "Rust.Ai.Gen2.LivestockAnimalFSM.OnDied"
+ret = true
+max = 64
+cap = 64
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_Dead.OnStateEnter"
+args = ["payload"]
+save = true
+clock = true
+ret = true
+state = ["@BaseEntity", "deathStatName", "peacefulDeathSettleTime", "peacefulNaturalDeath", "ragdollWhenAnimRemainingTimeIsBelow", "staticDeathAnim.inPlaceAnimation.name", "forwardMotionDeathAnim.inPlaceAnimation.name", "swimmingDeathAnim.inPlaceAnimation.name", "Agent._desiredSpeed", "Agent.runSpeed", "Agent.canSwim", "transform.rotation"]
+graph = ["Owner"]
+statics = ["ConVar.AI.defaultInterpolationDelay", "ConVar.AI.logIssues", "ConVar.AI.useUnityNavmesh"]
+rng = true
+invokes = true
+max = 64
+cap = 64
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer+PlayServerState.GetAnimHash"
+within = "Rust.Ai.Gen2.State_Dead.OnStateEnter"
+ret = true
+max = 64
+cap = 64
+
+[[probe]]
+fn = "FacepunchBehaviour.Invoke"
+args = ["time"]
+within = "Rust.Ai.Gen2.State_Dead.OnStateEnter"
+max = 256
+cap = 256
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_Dead.StartRagdoll"
+within = "Rust.Ai.Gen2.State_Dead.OnStateEnter"
+rng = true
+max = 64
+cap = 64

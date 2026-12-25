@@ -1,0 +1,78 @@
+# Animal death clips (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), the farming gather spot. State_Dead.OnStateEnter per species: the clip by hit
+# side (a scripted HitInfo's PointEnd is zero, so its attackNormal points at the world origin: yaw 45 is
+# ahead, 225 behind), by speed, lying down (held or just set), of old age (null HitInfo), swimming, without
+# a clip, without a corpse. Vectors: data/vectors/server/livestock-death.
+32 rsf.spawn ply assets/prefabs/player/player.prefab -52 -52
+32 rsf.spawn bear assets/rust.ai/agents/bear/bear.prefab -80 -80 45
+32 rsf.spawn wolf assets/rust.ai/agents/wolf/wolf2.prefab -84 -70 45
+32 rsf.spawn cowa assets/rust.ai/agents/cow/cow.prefab -50 -34 45
+32 rsf.spawn cowb assets/rust.ai/agents/cow/cow.prefab -46 -34 225
+32 rsf.spawn cowr assets/rust.ai/agents/cow/cow.prefab -42 -34 225
+32 rsf.spawn cowh assets/rust.ai/agents/cow/cow.prefab -38 -34 225
+32 rsf.spawn cows assets/rust.ai/agents/cow/cow.prefab -34 -34 225
+32 rsf.spawn cowo assets/rust.ai/agents/cow/cow.prefab -30 -34 225
+32 rsf.spawn cowp assets/rust.ai/agents/cow/cow.prefab -26 -34 225
+32 rsf.spawn bulla assets/rust.ai/agents/bull/bull.prefab -50 -40 45
+32 rsf.spawn bullb assets/rust.ai/agents/bull/bull.prefab -45 -40 225
+32 rsf.spawn calfb assets/rust.ai/agents/calf/calf.prefab -40 -40 225
+32 rsf.spawn calfm assets/rust.ai/agents/calf/calfmale.prefab -36 -40 45
+32 rsf.spawn sheepa assets/rust.ai/agents/sheep/sheep.prefab -50 -28 45
+32 rsf.spawn sheepb assets/rust.ai/agents/sheep/sheep.prefab -46 -28 225
+32 rsf.spawn sheepr assets/rust.ai/agents/sheep/sheep.prefab -42 -28 225
+32 rsf.spawn sheepl assets/rust.ai/agents/sheep/sheep.prefab -38 -28 225
+32 rsf.spawn sheepo assets/rust.ai/agents/sheep/sheep.prefab -34 -28 225
+32 rsf.spawn lambb assets/rust.ai/agents/sheep/lamb.prefab -30 -28 225
+32 rsf.spawn lambo assets/rust.ai/agents/sheep/lamb.prefab -26 -28 45
+32 rsf.spawn chick assets/rust.ai/agents/chicken/chicken.prefab -60 -50
+32 rsf.spawn boar assets/rust.ai/agents/boar/boar.prefab -60 -40
+32 rsf.spawn stag assets/rust.ai/agents/stag/stag.prefab -60 -30
+32 rsf.spawn croc assets/rust.ai/agents/crocodile/crocodile.prefab -70 -30 225
+32 rsf.spawn rabbit assets/rust.ai/agents/rabbit/rabbit.prefab -66 -44 45
+32 rsf.spawn squir assets/rust.ai/agents/squirrel/squirrel.prefab -66 -50 225
+32 rsf.spawn froga assets/rust.ai/agents/frog/frog.prefab -66 -56 45
+32 rsf.spawn frogs assets/rust.ai/agents/frog/frog.prefab -66 -60 45
+32 rsf.spawn crab assets/rust.ai/agents/crabs/crab_single.prefab -66 -64
+# melee: an animal's bite
+64 rsf.hit cowa bear 5000 Bite
+64 rsf.hit cowb bear 5000 Bite
+64 rsf.hit sheepa wolf 5000 Bite
+64 rsf.hit sheepb wolf 5000 Bite
+64 rsf.hit bulla bear 5000 Bite
+64 rsf.hit bullb bear 5000 Bite
+64 rsf.hit calfb wolf 5000 Bite
+64 rsf.hit lambb wolf 5000 Bite
+# faster than the run gait, hit from behind (the state left zeroes the speed, so the gait goes under it)
+80 rsf.set cowr runSpeed -1
+80 rsf.hit cowr bear 5000 Bite
+80 rsf.set sheepr runSpeed -1
+80 rsf.hit sheepr bear 5000 Bite
+# no HitInfo: old age; an infant too
+96 rsf.call cowo Die
+96 rsf.call sheepo Die
+96 rsf.call lambo Die
+# script-side hurts: no initiator, a zero attackNormal
+96 rsf.call calfm Hurt 5000 Generic
+96 rsf.call chick Hurt 5000 Generic
+# a player's bullet
+112 rsf.hit wolf ply 5000 Bullet
+112 rsf.hit bear ply 5000 Bullet
+112 rsf.hit boar ply 5000 Bullet
+112 rsf.hit stag ply 5000 Bullet
+112 rsf.hit croc ply 5000 Bullet
+112 rsf.hit rabbit ply 5000 Bullet
+112 rsf.hit squir ply 5000 Bullet
+112 rsf.hit froga ply 5000 Bullet
+112 rsf.set frogs flags Reserved1
+112 rsf.hit frogs ply 5000 Bullet
+112 rsf.hit crab ply 5000 Bullet
+# lying: hit as the pose begins, hit in the pose held (asleep, at rest), and gone in its sleep
+160 rsf.call cows SetSleeping true
+160 rsf.hit cows ply 5000 Bullet
+128 rsf.call cowh SetSleeping true
+320 rsf.hit cowh ply 5000 Bullet
+128 rsf.call sheepl SetResting true
+320 rsf.call sheepl Hurt 5000 Generic
+128 rsf.call cowp SetSleeping true
+320 rsf.call cowp Die
+384 rsf.end

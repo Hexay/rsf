@@ -112,6 +112,40 @@ fn a_player_who_dies_aboard_is_out_of_the_cab_at_once() {
     dies_its_minutes_later(&mut h, &[car]);
 }
 
+/// phase-terrainslice-s1: a flatbed module's trigger (`doClippingCheck`, itself its `associatedMountable`) parents
+/// a player standing on it; only another entity's collider in the way refuses.
+#[test]
+fn an_associated_mountable_exempts_its_own_and_the_worlds_colliders_from_the_clip_test() {
+    let parented = |associated: bool, owner: fn(u64, u64) -> u64| {
+        let mut h = trains();
+        let mut cab = trigger("TriggerParentEnclosed", CAB, [0.0, 2.5, 0.0], [3.0, 4.0, 12.0]);
+        cab["doClippingCheck"] = json!(true);
+        if associated {
+            cab["$associatedMountable"] = json!("");
+        }
+        h.sim.world_mut().resource_mut::<Prefabs>().get_mut(WORKCART).unwrap().components.parent_triggers =
+            parent_triggers::parse(&cab).into_iter().collect();
+        let car = workcart(&mut h, CAR);
+        let other = workcart(&mut h, AWAY);
+        let [car_id, other_id] = [car, other].map(|e| h.sim.world().get::<Networkable>(e).unwrap().id.0);
+        let at = rsf_physics::v3(5.0, 2.5, 5.0);
+        h.sim.world().resource::<Physics>().world.add_dynamic(rsf_physics::Collider {
+            geom: rsf_physics::Geom::Sphere { center: at, radius: 0.3 },
+            layer: 0,
+            owner: owner(car_id, other_id),
+            px: None,
+        });
+        let p = bot(&mut h, Vec3::new(5.0, 2.0, 5.0));
+        stay(&mut h, 5);
+        assert_eq!(contacts(&h, p), 1);
+        parent(&h, p) == Some(car)
+    };
+    assert!(!parented(false, |car, _| car), "without one, any collider refuses");
+    assert!(parented(true, |car, _| car), "its own");
+    assert!(parented(true, |_, _| 0), "the world's");
+    assert!(!parented(true, |_, other| other), "another entity's");
+}
+
 #[test]
 fn a_player_on_one_car_keeps_the_whole_train_until_asleep() {
     let mut h = trains();

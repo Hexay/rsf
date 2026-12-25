@@ -1,6 +1,6 @@
 //! `FSMComponent.Tick` / `SetState` / `EvaluateEndTransitions` / `TakeTransition`.
 
-use super::{Fsm, Host, MAX_STATE_CHANGES, StateId, Status, TransId};
+use super::{Fsm, Host, MAX_STATE_CHANGES, StateId, Status, TransId, TransKind};
 
 impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMComponent.Tick
@@ -109,6 +109,41 @@ impl<H: Host> Fsm<H> {
             self.trans_confirmed(host, t);
         }
         self.end_transitions(host, status);
+    }
+
+    /// Spends the `Trans_Cooldown`s of recorded entries `hist` (state, time) at their times, as
+    /// `OnTransitionTaken` did. A record doesn't name its transition: only a cooldown on every one that
+    /// could have led there (from the state before, or any for the first entry) is known spent.
+    pub fn spend_cooldowns(&mut self, hist: &[(StateId, f64)]) {
+        for (i, &(to, at)) in hist.iter().enumerate() {
+            // the start mark's rewrite of the same entry
+            if i > 0 && hist[i - 1] == (to, at) {
+                continue;
+            }
+            let from: Vec<StateId> = match i.checked_sub(1) {
+                Some(p) => self.ancestry(hist[p].0),
+                None => (0..self.states.len()).map(|i| StateId(i as u16)).collect(),
+            };
+            let into = self.ancestry(to);
+            let mut spent: Option<Vec<TransId>> = None;
+            for s in from {
+                let node = &self.states[s.0 as usize];
+                let ticks = node.transitions.iter().map(|t| (Some(t.0), t.1));
+                let ends = node.end.iter().map(|e| (e.0, e.1));
+                for (guard, _) in ticks.chain(ends).filter(|t| into.contains(&t.1)) {
+                    let cools = guard.map_or_else(Vec::new, |g| self.cooldowns(g));
+                    match &mut spent {
+                        Some(v) => v.retain(|c| cools.contains(c)),
+                        None => spent = Some(cools),
+                    }
+                }
+            }
+            for c in spent.unwrap_or_default() {
+                if let TransKind::Cooldown { last, .. } = &mut self.trans[c.0 as usize].kind {
+                    *last = Some(at);
+                }
+            }
+        }
     }
 
     /// Every guard on `s`'s ancestry, root first; per state its end guards, then its tick guards.

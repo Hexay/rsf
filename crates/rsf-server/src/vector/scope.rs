@@ -18,7 +18,7 @@ use serde_json::{Map, Value};
 
 use super::Json;
 use super::fields::{self, SPAWN_KEYS};
-use super::statics::Excludes;
+use super::statics::{Excludes, unread_ref};
 use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 use crate::net::Outbox;
 use crate::determinism::start::StartFrame;
@@ -165,7 +165,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             let path = path_of(k);
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
             let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
-            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k)
+            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) && !unread_ref(v, k, val)
                 && let Err(why) = super::gen2::set_field(world, e, n, at.is_some(), k, &path, val)
             {
                 let at = if why == fields::UNMODELLED { &mut unmodelled } else { &mut unset };
@@ -395,6 +395,7 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes, mu
         }
         let mut fields = read_fields(world, e, None, n, v.post.node(id), excludes);
         fields.extend(brains.remove(&(id, String::new())).unwrap_or_default().into_iter().filter(|(k, _)| !excludes.field_excluded(k)));
+        fields.retain(|k, _| n.v.get(k).is_none_or(|was| !unread_ref(v, k, was)));
         obs.nodes.insert(id, fields);
     }
     for n in &v.pre.nodes {
