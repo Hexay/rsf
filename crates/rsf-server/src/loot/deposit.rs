@@ -121,6 +121,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, true);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
+        super::container_io::on_fuse_added_or_removed(world, src);
     }
     push_out_conflicting(world, player, src, container, uid);
 }

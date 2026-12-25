@@ -144,7 +144,8 @@ fn ray_aabb_intersect2(min: Vec3, max: Vec3, ro: Vec3, rd: Vec3) -> Option<(Vec3
 }
 
 /// Conservative advancement: the first `t` at which the point `origin + dir*t` comes within
-/// `margin` of `shape`. With `margin` 0 this is a ray cast, with `r` a sphere sweep of radius `r`.
+/// `margin` of `shape`: a sphere sweep of radius `margin`. Not for rays: near margin 0 the direction to
+/// the shape is rounding noise, and the cast misses or overshoots.
 pub(crate) fn cast_convex(
     shape: &impl Support,
     margin: f32,
@@ -173,11 +174,13 @@ pub(crate) fn cast_convex(
         if closing <= 1e-7 {
             return None;
         }
-        t += (d - margin) / closing;
+        let step = (d - margin) / closing;
+        t += step;
         if t > max {
             return None;
         }
-        x = origin + dir * t;
+        // Not `origin + dir * t`: its rounding grows with `t` past the tolerance.
+        x = x + dir * step;
     }
     None
 }

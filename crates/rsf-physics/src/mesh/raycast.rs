@@ -7,9 +7,10 @@
 //! breaking distance ties on the lower triangle ordinal, which is what ascending iteration did.
 
 use super::TriMesh;
+use super::frame::Skew;
 use super::triangle::{impact, intersect_ray_triangle_both, intersect_ray_triangle_enlarged};
-use crate::math::physx::{mat33_from_quat, quat_normalized_seq, rotate, rotate_inv};
-use crate::math::{Quat, Vec3, quat, v3};
+use crate::math::physx::{mat33_from_quat, quat_normalized_seq, rotate};
+use crate::math::{Quat, Vec3, v3};
 
 /// `PxRaycastHit` as `Collider.Raycast` reports it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,19 +73,8 @@ pub fn raycast_physx_sided(
             None,
         )
     } else {
-        // `world2vertexSkew = scale.getInverse() * pose.getInverse()`: the analytic inverse.
-        let inv_s = v3(1.0 / scale.x, 1.0 / scale.y, 1.0 / scale.z);
-        let [m0, m1, m2] = mat33_from_quat(quat(-q.x, -q.y, -q.z, q.w)).map(|c| inv_s.mul_elem(c));
-        let m33 = |v: Vec3| {
-            v3(
-                (m0.x * v.x + m1.x * v.y) + m2.x * v.z,
-                (m0.y * v.x + m1.y * v.y) + m2.y * v.z,
-                (m0.z * v.x + m1.z * v.y) + m2.z * v.z,
-            )
-        };
-        let mt = inv_s.mul_elem(rotate_inv(q, -p));
-        let o = m33(origin);
-        let d = m33(direction);
+        let skew = Skew::new(p, q, scale);
+        let d = skew.dir(direction);
         // `PxVec3::normalize` scales by a reciprocal.
         let magnitude = (d.x * d.x + d.y * d.y + d.z * d.z).sqrt();
         if magnitude <= 0.0 {
@@ -92,7 +82,7 @@ pub fn raycast_physx_sided(
         }
         let f = 1.0f32 / magnitude;
         (
-            o + mt,
+            skew.point(origin),
             d * f,
             max_distance * magnitude + 1e-3,
             Some(1.0f32 / magnitude),
@@ -151,9 +141,7 @@ pub fn raycast_physx_sided(
     } else {
         // `processLocalNormal`: the local normal, already normalized, through `world2vertexSkew.rotateTranspose`
         super::sweep_tri::normalize(&mut local);
-        let inv_s = v3(1.0 / scale.x, 1.0 / scale.y, 1.0 / scale.z);
-        let [m0, m1, m2] = mat33_from_quat(quat(-q.x, -q.y, -q.z, q.w)).map(|m| inv_s.mul_elem(m));
-        v3(dot3(m0, local), dot3(m1, local), dot3(m2, local))
+        Skew::new(p, q, scale).world_normal(local)
     };
     super::sweep_tri::normalize(&mut normal);
     Some(MeshHit {

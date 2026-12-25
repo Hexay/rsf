@@ -54,7 +54,8 @@ fn known() -> Result<&'static Groups, String> {
 
 /// A fresh replay's outcome with its run dir's rows at the gate's threshold.
 pub fn with_rows((mut o, run): (Outcome, PathBuf)) -> Result<(Outcome, PathBuf), String> {
-    use crate::sendcounts::{MIN, Measured, RATIO, default_names, unmeasurable};
+    use crate::paired::unmeasurable;
+    use crate::sendcounts::{MIN, Measured, RATIO, default_names};
     o.sendcounts = match unmeasurable(&run) {
         Some(why) => Measured::Skipped(why),
         None => Measured::Rows(crate::sendcounts::rows(&run, RATIO, MIN, default_names()).map_err(|e| format!("sendcounts: {e}"))?),
