@@ -152,8 +152,8 @@ fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::Item
     Some(crate::autoturret::weapon::ideal_slot(world.resource::<ItemDefinitions>(), target, item)).filter(|&s| s >= 0)
 }
 
-/// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
-/// remainder trying again (`MoveToContainer`'s `flag` retry), else into `slot` or the first free one.
+/// How much of `part` goes in: into `slot`, onto a stack of it there; auto-placed (`slot` -1) onto the last
+/// stack with room, a remainder trying again (`MoveToContainer`'s `flag` retry), else the first free slot.
 /// `gate`: OnMaxStackable's answers.
 pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
@@ -164,7 +164,7 @@ pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContaine
             .items
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s) && crate::item::bp_target(s) == bp)
+            .filter(|(_, s)| (slot == -1 || s.position == slot) && s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s) && crate::item::bp_target(s) == bp)
             .max_by_key(|(_, s)| s.position)
             .map(|(i, _)| i);
         let Some(i) = stack else { break };
