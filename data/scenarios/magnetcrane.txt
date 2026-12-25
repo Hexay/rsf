@@ -2,7 +2,8 @@
 # without a driver (its wheels' low-speed timers pass 1 s before 128), then fuel and a driver: any button starts the engine,
 # it idles, drives forward, steers, brakes, backs up, moves its arms both ways, the driver leaves (the engine stops) and it
 # stands past CarPhysics' 10 s sleep delay. The magnet stays off: ours doesn't port it.
-# Capture: SYSTEM=magnetcrane FRAMES=auto PER_SHAPE=6 CAP=60 tools/locked.sh vanilla tools/vectors-run.sh
+# Capture: SYSTEM=magnetcrane FRAMES=auto PER_SHAPE=6 CAP=60 PROBES=data/vector-probes/server/magnetcrane.toml
+#   tools/locked.sh vanilla tools/vectors-run.sh
 1 ai.think false
 32 rsf.spawn mc "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab" -8 -40 180 0.2
 32 rsf.spawn pl assets/prefabs/player/player.prefab -2 -40
