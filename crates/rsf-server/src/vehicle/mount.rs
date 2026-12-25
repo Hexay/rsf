@@ -349,10 +349,11 @@ pub(super) fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     flags::set(world, v, RESERVED17, driver);
 }
 
-/// `BasePlayer.Save`'s mount on disk: the seat, else its vehicle, whichever has `enableSaving`.
+/// `BasePlayer.Save`'s mount on disk: the seat if it has `enableSaving`, which `BaseVehicle.SpawnMountPoint`
+/// sets to its vehicle's whatever the seat's prefab says (a bike's is off).
 fn saved_mount(world: &World, seat: Entity) -> Option<Entity> {
-    let saves = |&e: &Entity| crate::persist::held_saving::saves(world, e);
-    Some(seat).filter(saves).or_else(|| super::base_vehicle::vehicle_parent(world, seat).filter(saves))
+    let owner = super::base_vehicle::vehicle_parent(world, seat).unwrap_or(seat);
+    crate::persist::held_saving::saves(world, owner).then_some(seat)
 }
 
 /// The mount parts of `Save`: a mounted player's `mounted`, a seat's `baseMountable.mounted` (network only).
