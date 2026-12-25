@@ -13,7 +13,7 @@ use super::invoke::Invoke;
 use crate::truth::StringPool;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
-use crate::item::save::save_item;
+use crate::item::save::save_item_with;
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -273,10 +273,11 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     }
 }
 
-/// `Item.Save` of a world item: `worldEntity` is its WorldItem once `Item.SetWorldEntity` set it.
-fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Item> {
+/// `Item.Save` of a world item: `worldEntity` is its WorldItem once `Item.SetWorldEntity` set it. Only the disk gets what
+/// is `inside` it.
+fn saved(world: &World, e: Entity, inside: bool) -> Option<rsf_proto::generated::protobuf::Item> {
     let w = world.get::<WorldItem>(e)?;
-    let mut item = save_item(&w.0);
+    let mut item = save_item_with(&w.0, inside);
     if w.1 {
         item.world_entity = NetworkableId(world.get::<Networkable>(e)?.id.0);
     }
@@ -292,7 +293,7 @@ pub fn on_item_dirty(world: &mut World, e: Entity) {
 /// port: WorldItem.SendItemUpdate — ClientRPC `UpdateItem` {item} to the network group.
 #[crate::probe::hit]
 pub fn send_item_update(world: &mut World, e: Entity) {
-    let Some(item) = saved(world, e) else {
+    let Some(item) = saved(world, e, false) else {
         return;
     };
     let msg = UpdateItem {
@@ -303,9 +304,9 @@ pub fn send_item_update(world: &mut World, e: Entity) {
 }
 
 /// Every entity's save passes here; only a `WorldItem` reaches the tagged [`save`].
-pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save_world_item(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
     if world.get::<WorldItem>(e).is_some() {
-        save(world, e, msg);
+        save(world, e, for_disk, msg);
     } else {
         msg.world_item = None;
     }
@@ -313,8 +314,8 @@ pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: WorldItem.Save — `worldItem.item`.
 #[crate::probe::hit]
-fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    msg.world_item = saved(world, e).map(|item| {
+fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
+    msg.world_item = saved(world, e, for_disk).map(|item| {
         Box::new(ProtoWorldItem {
             item: Some(Box::new(item)),
         })
