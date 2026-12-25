@@ -64,6 +64,8 @@ struct Raw {
     traits: String,
     #[serde(rename = "isRedirectOf")]
     is_redirect_of: Option<String>,
+    #[serde(default)]
+    hidden: bool,
     #[serde(rename = "treatAsComponentForRepairs", default)]
     treat_as_component: bool,
     #[serde(rename = "steamDlc", default)]
@@ -265,6 +267,7 @@ impl ItemDefinitions {
                 holdable,
                 usable,
                 redirect_of: None,
+                hidden: r.hidden,
                 research_cost: super::rarity::research_cost(&r.rarity),
                 steam_dlc: !r.steam_dlc.is_null(),
                 display_name: r.display_name,

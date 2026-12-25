@@ -48,6 +48,7 @@ mod paintball_color;
 mod base_oven;
 mod blueprints;
 mod benches;
+mod benches_real;
 mod blueprints_bench;
 mod children;
 mod craft;

@@ -11,13 +11,14 @@ use crate::loot::LootInventory;
 use crate::loot::panel::RPC_OPEN_LOOT;
 
 const REPAIR: u32 = 0x7200_0001;
-const MIXING: u32 = 0x7200_0002;
-const COOKING: u32 = 0x7200_0003;
+pub(super) const MIXING: u32 = 0x7200_0002;
+pub(super) const COOKING: u32 = 0x7200_0003;
 pub(super) const SPEAR: i32 = 72_000_001;
 const CHARCOAL: i32 = 72_000_002;
 const SULFUR: i32 = 72_000_003;
 const POWDER: i32 = 72_000_004;
 const PIE: i32 = 72_000_005;
+const ICE_SPEAR: i32 = 72_000_006;
 const WOOD: i32 = -151_838_493;
 
 pub(super) fn items() -> Vec<Value> {
@@ -26,7 +27,10 @@ pub(super) fn items() -> Vec<Value> {
             "condition": condition, "components": components})
     };
     let none = || json!({"enabled": false, "max": 0.0});
+    let mut ice = item(ICE_SPEAR, "test.spear.ice", 1, json!({"enabled": true, "max": 100.0, "repairable": true}), json!([]));
+    ice["isRedirectOf"] = json!("item:test.spear");
     vec![
+        ice,
         item(SPEAR, "test.spear", 1, json!({"enabled": true, "max": 100.0, "repairable": true, "maintainMaxCondition": false}), json!([])),
         item(CHARCOAL, "test.charcoal", 1000, none(), json!([])),
         item(SULFUR, "test.sulfur", 1000, none(), json!([])),
@@ -61,31 +65,31 @@ pub(super) fn recipes() -> Map<String, Value> {
 }
 
 impl Lab {
-    fn open(&mut self, prefab: u32) -> Entity {
+    pub(super) fn open(&mut self, prefab: u32) -> Entity {
         let e = self.spawn(prefab, 1.5);
         self.send(e, RPC_OPEN_LOOT, Vec::new());
         e
     }
 
-    fn lay(&mut self, table: Entity, itemid: i32, slot: i8, amount: i32) {
+    pub(super) fn lay(&mut self, table: Entity, itemid: i32, slot: i8, amount: i32) {
         self.c.give(itemid, amount, 0);
         let (uid, into) = (self.uid(itemid), self.container(table));
         self.move_item(uid, into, slot, amount.cast_unsigned());
     }
 
-    fn has(&self, itemid: i32) -> i32 {
+    pub(super) fn has(&self, itemid: i32) -> i32 {
         self.c.inventory().containers.0.iter().flat_map(|c| &c.items).filter(|i| i.itemid == itemid).map(|i| i.amount).sum()
     }
 
-    fn on(&self, e: Entity, flag: i32) -> bool {
+    pub(super) fn on(&self, e: Entity, flag: i32) -> bool {
         ctx::has(self.c.h.sim.world(), e, flag)
     }
 
-    fn switch(&mut self, table: Entity, on: bool) {
+    pub(super) fn switch(&mut self, table: Entity, on: bool) {
         self.call(table, "MixingTable.SVSwitch", vec![u8::from(on)]);
     }
 
-    fn fill(&mut self, table: Entity, recipe: i32, amount: i32) {
+    pub(super) fn fill(&mut self, table: Entity, recipe: i32, amount: i32) {
         self.call(table, "MixingTable.SV_FillInventoryForRecipe", [recipe.to_le_bytes(), amount.to_le_bytes()].concat());
     }
 
@@ -136,6 +140,18 @@ fn a_skin_comes_off_and_one_not_owned_does_not_go_on() {
     assert_eq!(skin(&l), 9);
     l.call(e, "RepairBench.ChangeSkin", 0i32.to_le_bytes().to_vec());
     assert_eq!(skin(&l), 0);
+}
+
+#[test]
+fn a_redirect_item_turns_into_its_base_item_with_its_condition() {
+    let mut l = Lab::new();
+    let e = l.open(REPAIR);
+    l.lay(e, ICE_SPEAR, 0, 1);
+    let old = l.uid_in(e, 0);
+    l.c.h.sim.world_mut().get_mut::<LootInventory>(e).unwrap().0.items[0].condition = Some((40.0, 90.0));
+    l.call(e, "RepairBench.ChangeSkin", 0i32.to_le_bytes().to_vec());
+    assert_eq!((l.slot(e, 0), l.condition(e)), (Some((SPEAR, 1, 0)), Some((40.0, 90.0))));
+    assert_ne!(l.uid_in(e, 0), old, "a new item");
 }
 
 #[test]

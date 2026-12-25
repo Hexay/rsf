@@ -53,6 +53,7 @@ pub struct ItemDefinition {
     pub usable: bool,
     /// `isRedirectOf`'s itemid.
     pub redirect_of: Option<i32>,
+    pub hidden: bool,
     /// ResearchTable.ScrapForResearch's scrap by `rarity`.
     pub research_cost: i32,
     /// `steamDlc` is set (`ItemBlueprint.NeedsSteamDLC`).

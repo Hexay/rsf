@@ -200,7 +200,7 @@ impl ItemContainer {
             // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
             Accept::Workbench => false,
             Accept::Research { scrap } => target != 1 || item.itemid == scrap,
-            Accept::Mixing => self.whitelist.contains(&crate::deployable::farm::mixing::water(item).map_or(item.itemid, |w| w.0)),
+            Accept::Mixing => self.whitelist.contains(&crate::deployable::farm::mixing_slots::water(item).map_or(item.itemid, |w| w.0)),
         });
         callback && self.allowed_contents & def.item_type == def.item_type
     }

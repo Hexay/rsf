@@ -4,8 +4,9 @@
 mod animal;
 pub(crate) mod bench;
 mod coop;
-pub(crate) mod mixing;
+mod mixing;
 mod mixing_fill;
+pub(crate) mod mixing_slots;
 pub mod pins;
 mod repair_bench;
 pub mod workbench_port;

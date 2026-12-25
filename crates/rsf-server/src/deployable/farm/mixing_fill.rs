@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 
-use super::mixing::{ordered_items, recipes, removed, store, to_player};
+use super::mixing::recipes;
+use super::mixing_slots::{ordered_items, removed, store, to_player};
 use crate::building::pay::{get_amount, take};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::deployable::racks::env::WorldEnv;
