@@ -1,5 +1,5 @@
 //! `MotorRowboat` (rowboat, RHIB) and `HotAirBalloon`: the driver's input, the per-fixed-step
-//! flags and the fuel burn (a balloon's inflation: `balloon::inflate`). Buoyancy, drag, thrust and
+//! flags and the fuel burn (a balloon's inflation: `balloon::inflate`). Buoyancy, drag, thrust (`Env::boat_forces`) and
 //! the balloon's lift are the engine's; `Reserved7` (stationary) and `Reserved9` (submerged) come from it (`Env`).
 
 use crate::env::{Env, is_driver, traced};
@@ -32,6 +32,8 @@ pub struct Boat {
     pub last_used_fuel: f32,
     /// A `Tugboat` (a MotorRowboat with its own fuel RPC, lights and horn).
     pub tug: bool,
+    /// `pidController`, made at its first use.
+    pub pid: Option<crate::pid::PidQuat>,
 }
 
 /// `Tugboat.LightsAreOn` / `Flag_Horn`
@@ -248,7 +250,9 @@ pub fn rowboat_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if let Some(s) = env.stationary(v.id) {
             apply(env, v, &[(RESERVED7, s)]);
         }
-        // BaseBoat.VehicleFixedUpdate's tail (correction forces and thrust are the engine's)
+        // BaseBoat.VehicleFixedUpdate's tail
+        let on = engine_on(v);
+        env.boat_forces(&mut v.boat, on, v.dead);
         if env.any_mounted(v.id) && is_flipped(env, v.id) {
             env.dismount_all_players(v.id);
         }

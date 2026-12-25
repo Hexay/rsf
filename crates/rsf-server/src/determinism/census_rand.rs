@@ -3,7 +3,7 @@
 //! `Outer+Inner` names. det-rand's records are among those calls, so they match in order
 //! ([`refine`]), and a call det-rand lacks at a site it never hooks (State_PlayRandomAnimation's
 //! `GetRandom`) takes its draws from the enclosing record (or adds them, `unspanned`, where none
-//! holds them) in the frame of the next match. Keys are `crate::rand::short_site`'s.
+//! holds them) in the frame whose record holds their state, else the next match's. Keys are `crate::rand::short_site`'s.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -139,12 +139,18 @@ fn extra_calls(recs: &[(Rec, Vec<[u32; 4]>)], rows: &[(usize, Row)], at: &[Optio
     }
     let mut anchor = 0i64;
     let mut added: Vec<(Draw, i64)> = Vec::new();
+    let mut last_f = i64::MAX;
     for (k, (_, row)) in rows.iter().enumerate() {
-        if let Some(j) = at[k].and_then(|i| last_draw[i]) {
-            anchor = 2 * j as i64 + 3;
+        if let Some(i) = at[k] {
+            last_f = recs[i].0.f;
+            if let Some(j) = last_draw[i] {
+                anchor = 2 * j as i64 + 3;
+            }
         }
         let name = short(row.site.as_deref().unwrap_or_default());
-        let Some(f) = next_f[k].filter(|_| k >= start && at[k].is_none() && !hooked.contains(name) && !name.starts_with("DoTick/")) else { continue };
+        let Some(next) = next_f[k].filter(|_| k >= start && at[k].is_none() && !hooked.contains(name) && !name.starts_with("DoTick/")) else { continue };
+        // a frame's last call runs before the next match's frame: the one whose record holds its state
+        let f = (last_f.min(next)..=next).rev().find(|&f| index.contains_key(&(f, row.s0))).unwrap_or(next);
         let w = walk_to(row.s0, row.s1, CALL_REACH);
         for s in &w {
             match index.get(&(f, *s)) {

@@ -83,6 +83,7 @@ pub mod world_splines;
 pub mod vehicle;
 pub mod attack_heli;
 pub mod vehicle_engine;
+pub mod boat_fields;
 pub mod car_fields;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;

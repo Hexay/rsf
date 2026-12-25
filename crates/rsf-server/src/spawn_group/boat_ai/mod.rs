@@ -3,7 +3,7 @@
 //! Ours keeps the BoatAI's state on the boat (`Brain`). The steering and gas reach the boat
 //! engine; the boat body is not simulated (VEHICLES.md § Physics boundary).
 
-mod avoid;
+pub mod avoid;
 pub mod context;
 pub mod coordination;
 mod fuel;

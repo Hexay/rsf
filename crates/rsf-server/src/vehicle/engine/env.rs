@@ -150,6 +150,11 @@ impl Env for WorldEnv<'_> {
         crate::liquid::water::test(self.world, local.map_or(p, |l| p + q.rotate(l)))
     }
 
+    #[cfg(feature = "physx")]
+    fn boat_forces(&mut self, boat: &mut rsf_vehicle::boat::Boat, engine_on: bool, dead: bool) {
+        crate::item_physics::physx::boat_forces::fixed_update(self.world, self.e, boat, engine_on, dead);
+    }
+
     fn speed(&mut self, _ent: u64) -> f32 {
         super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e))
     }

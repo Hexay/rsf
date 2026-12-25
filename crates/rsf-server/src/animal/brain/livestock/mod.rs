@@ -152,7 +152,7 @@ pub fn frame(world: &mut World) {
         if *id != world.id() {
             return;
         }
-        let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<crate::sim::SimTime>().delta);
+        let (now, dt) = (crate::clocks::vanilla::time(world), crate::determinism::start::delta(world));
         // ServerMgr.Update runs RustNavigation.Tick before FSMComponent.defaultWorkQueue.RunList
         if let Some(nav) = sh.nav.as_mut() {
             let n = sh.tiles.land(nav, now as f32);
@@ -203,7 +203,7 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
         let ran = (!dead && animals[i].started(now)).then(|| {
             // the herd as it stands at this turn: earlier turns this frame have moved
             let (mates, bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(world, &mut a.ls)).unzip();
-            let dt = world.resource::<crate::sim::SimTime>().delta;
+            let dt = crate::determinism::start::delta(world);
             let a = &mut animals[i];
             a.ls.herd = mates;
             a.ls.bodies = bodies;
@@ -222,11 +222,12 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
 }
 
 /// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick — lockstep's invoke on live animal `e`:
-/// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued. False: not hosted.
+/// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued and its unpause's
+/// `Warp` onto the navmesh placed. False: not hosted.
 #[crate::probe::hit]
 pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
-    let dt = world.resource::<crate::sim::SimTime>().delta;
-    let ops = SHADOW.with_borrow_mut(|s| {
+    let dt = crate::determinism::start::delta(world);
+    let ran = SHADOW.with_borrow_mut(|s| {
         let (id, sh) = s.as_mut()?;
         if *id != world.id() {
             return None;
@@ -234,11 +235,17 @@ pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
         let a = sh.animals.iter_mut().find(|a| a.ls.entity == e && a.live)?;
         a.ls.h.dt = dt;
         // TODO(exact): livestock clips play in place (prefab.rs), so no root-motion move lands
-        a.ls.h.montage_tick();
-        Some(std::mem::take(&mut a.ls.h.montage_invokes))
+        a.ls.h.nav = sh.nav.take();
+        let moved = a.ls.h.montage_tick();
+        sh.nav = a.ls.h.nav.take();
+        let pose = a.ls.h.parts.agent.as_ref().filter(|_| moved).map(|g| (g.position, g.rotation));
+        Some((std::mem::take(&mut a.ls.h.montage_invokes), pose))
     });
-    let Some(ops) = ops else { return false };
+    let Some((ops, pose)) = ran else { return false };
     super::montage::queue(world, e, &ops);
+    if let Some(pose) = pose {
+        super::place::place(world, e, pose);
+    }
     true
 }
 
