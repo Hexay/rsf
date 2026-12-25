@@ -16,7 +16,7 @@ use crate::entity::rpc_inventory::INVALID_CONTAINER;
 use crate::item::{Item, item_flags};
 use crate::item::moves::{MoveOpts, Moving};
 use crate::plugins::action_hooks::{MoveArgs, can_move_item};
-use crate::loot::{LootInventory, nested, swap};
+use crate::loot::{nested, source, swap};
 use crate::truth::ItemDefinitions;
 
 /// port: PlayerInventory.MoveItem for an item in the open loot container (`loot.FindItem`): to
@@ -49,7 +49,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(true);
     }
     let src = crate::deployable::car_lift::loot::storage_with(world, player, uid).unwrap_or(src);
-    let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
+    let Some(mut c) = source::get(world, src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
             || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount)
             || crate::vehicle::horse_inventory::loot::move_from(world, player, src, uid, container, slot, amount);
@@ -129,8 +129,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     });
     let given = take - rest.as_ref().map_or(0, |r| r.amount);
     if given > 0
-        && let Some(mut inv) = world.get_mut::<LootInventory>(src)
-        && let Some(h) = nested::holder_mut(&mut inv.0, uid)
+        && let Some(mut inv) = source::get_mut(world, src)
+        && let Some(h) = nested::holder_mut(&mut inv, uid)
         && let Some(i) = h.find(uid)
     {
         let after = left + rest.as_ref().map_or(0, |r| r.amount);
@@ -155,8 +155,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
 /// The open loot source's item `uid` (`PlayerLoot.FindItem`): a box (nested too), a sleeper or a
 /// corpse or a horse.
 fn loot_item(world: &World, player: Entity, src: Entity, uid: u64) -> Option<Item> {
-    if let Some(LootInventory(c)) = world.get::<LootInventory>(src) {
-        let mut c = c.clone();
+    if let Some(mut c) = source::get(world, src).cloned() {
         return nested::holder_mut(&mut c, uid).and_then(|h| h.find(uid).map(|i| h.items[i].clone()));
     }
     world

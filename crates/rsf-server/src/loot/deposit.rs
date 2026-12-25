@@ -3,9 +3,9 @@
 
 use bevy_ecs::prelude::*;
 
-use super::LootInventory;
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
+use super::source;
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
@@ -18,7 +18,7 @@ use crate::truth::ItemDefinitions;
 #[crate::probe::hit]
 pub fn looted_container(world: &World, player: Entity, container: u64) -> Option<Entity> {
     let l = world.get::<Looting>(player)?;
-    let holds = |e: Entity| world.get::<LootInventory>(e).and_then(|i| super::nested::container(&i.0, container)).is_some();
+    let holds = |e: Entity| source::get(world, e).and_then(|c| super::nested::container(c, container)).is_some();
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
 }
@@ -32,7 +32,7 @@ fn out_of_reach(world: &World, player: Entity, src: Entity) -> bool {
 /// The open loot panel's source, if it has a container.
 pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
     let src = world.get::<Looting>(player)?.source?;
-    world.get::<LootInventory>(src).is_some().then_some(src)
+    source::get(world, src).is_some().then_some(src)
 }
 
 /// port: Item.MoveToContainer into the looted container or one nested in it (`container`; 0: the
@@ -42,7 +42,7 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// yet: `maxStackSize` splits, the container's item filters.
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
-    let root = world.get::<LootInventory>(src).map(|c| c.0.uid);
+    let root = source::get(world, src).map(|c| c.uid);
     let container = if container == 0 { root.unwrap_or(0) } else { container };
     if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
         return;
@@ -59,7 +59,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
-    let Some(LootInventory(mut loot)) = world.get::<LootInventory>(src).cloned() else {
+    let Some(mut loot) = source::get(world, src).cloned() else {
         return;
     };
     let closed = super::nested::closed_backpack(&loot, world.resource::<ItemDefinitions>(), container);
@@ -114,7 +114,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     }
     let after = crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, part.amount, part.amount - placed);
     take_from_player(world, player, uid, item.amount - after);
-    world.entity_mut(src).insert(LootInventory(loot));
+    source::set(world, src, loot);
     entered_box(world, src, uid);
     mark_dirty(world, player);
     if Some(container) == root {
@@ -128,12 +128,12 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
 /// Item.RemoveConflictingSlots of the player's `uid`, now in `src`'s `container` (a gun in a box).
 fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64) {
     let out = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut l = world.get_mut::<LootInventory>(src)?;
-        let holds = super::nested::container(&l.0, container)?;
+        let mut l = source::get_mut(world, src)?;
+        let holds = super::nested::container(&l, container)?;
         if holds.available_slots.is_empty() {
             return None;
         }
-        Some(super::nested::take_conflicting(super::nested::container_mut(&mut l.0, container)?, &defs, uid))
+        Some(super::nested::take_conflicting(super::nested::container_mut(&mut l, container)?, &defs, uid))
     });
     super::nested::give_conflicting(world, player, out.unwrap_or_default());
     box_mods_changed(world, src, container);

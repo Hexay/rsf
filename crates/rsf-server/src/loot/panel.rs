@@ -210,8 +210,8 @@ pub fn clear(world: &mut World, player: Entity) {
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }
-    // a horse keeps BaseEntity's empty PlayerStoppedLooting
-    if crate::combat::drop_loot::stopped_looting(world, source) || crate::vehicle::horse_inventory::loot::is_horse(world, source) {
+    // a horse and a world item keep BaseEntity's empty PlayerStoppedLooting
+    if super::world_loot::closed(world, source) || crate::combat::drop_loot::stopped_looting(world, source) || crate::vehicle::horse_inventory::loot::is_horse(world, source) {
         return;
     }
     if super::container_io::keeps_open(world, source)
@@ -283,7 +283,7 @@ pub fn loot_tick(world: &mut World) {
                 show_toast(world, p, LOOTABLE_DOESNT_EXIST, &[]);
             }
             let gone = destroyed
-                || (world.get::<LootInventory>(src).is_none()
+                || (super::source::get(world, src).is_none()
                     && !crate::persist::sleeper_loot::can_be_looted(world, src, p)
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))

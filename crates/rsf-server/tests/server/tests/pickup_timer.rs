@@ -17,7 +17,7 @@ use crate::loot::pickup::PICKUP;
 use crate::math::Vec3;
 use crate::truth::Prefabs;
 
-const PICKUP_TIMER: u32 = 2_145_528_377;
+pub(super) const PICKUP_TIMER: u32 = 2_145_528_377;
 
 const VARS: &str = r#"[{"fullName":"antihack.rpc_timer_forgiveness","current":"2","type":"Single","flags":["ServerAdmin"],"variable":true}]"#;
 

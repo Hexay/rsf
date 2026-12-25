@@ -177,7 +177,8 @@ fn on_gameplay_rpc(
             || crate::loot::container_io::rpc_open_loot(world, player, target)
             || crate::io::industrial::crafter_rpc::rpc_open_loot(world, player, target)
             || crate::deployable::display::vending::rpc_open_loot(world, player, target)
-            || crate::combat::drop_loot::rpc_open_loot(world, player, target)),
+            || crate::combat::drop_loot::rpc_open_loot(world, player, target)
+            || crate::loot::world_loot::rpc_open_loot(world, player, target)),
         crate::loot::drone::SV_OPEN_STORAGE => Ok(crate::loot::drone::on_rpc(world, player, target)),
         horse_loot::SERVER_OPEN_LOOT => horse_loot::server_open_loot(world, player, target, crate::vector::RpcRead(msg.args.clone()))
             .map_err(|_| RpcError::InHandler("SERVER_OpenLoot")),
