@@ -7,6 +7,7 @@ use super::base_harness::*;
 use super::building::id_of;
 use crate::item::container::Accept;
 use crate::item::gate::Gate;
+use crate::item::moves::{Containers, MAIN, MoveOpts, Moving};
 use crate::item::{Item, ItemContainer};
 use crate::loot::deposit::place;
 use crate::loot::panel::RPC_OPEN_LOOT;
@@ -62,6 +63,34 @@ fn only_what_can_stack_joins_a_stack() {
     let c = || holding(vec![genes(item(1, &d, 5, 0), 3)]);
     assert_eq!(put(&d, &mut c(), genes(item(9, &d, 10, 0), 4), -1), (10, vec![(0, 5), (1, 10)]), "other genes");
     assert_eq!(put(&d, &mut c(), genes(item(9, &d, 10, 0), 3), -1), (10, vec![(0, 15)]), "the same genes");
+}
+
+#[test]
+fn a_food_stack_keeps_the_shorter_times() {
+    let d = def(false, Some(48.0));
+    let food = |i: Item, data_float, refrigerated_seconds| Item {
+        instance_data: Some(Box::new(ItemInstanceData { data_float, refrigerated_seconds, ..Default::default() })),
+        ..i
+    };
+    let mut c = holding(vec![food(item(1, &d, 5, 0), 100.0, 3.0)]);
+    put(&d, &mut c, food(item(9, &d, 10, 0), 90.0, 8.0), 0);
+    let data = c.items[0].instance_data.as_ref().unwrap();
+    assert_eq!((data.data_float, data.refrigerated_seconds), (90.0, 3.0));
+}
+
+#[test]
+fn a_food_stack_of_the_player_keeps_the_shorter_times() {
+    let d = def(false, Some(48.0));
+    let food = |i: Item, data_float, refrigerated_seconds| Item {
+        instance_data: Some(Box::new(ItemInstanceData { data_float, refrigerated_seconds, ..Default::default() })),
+        ..i
+    };
+    let mut inv = Containers([holding(vec![food(item(1, &d, 5, 0), 100.0, 3.0)]), holding(vec![]), holding(vec![])]);
+    let defs = ItemDefinitions::new([d.clone()]);
+    let moved = inv.move_to_container(&defs, Moving::Loose(food(item(9, &d, 10, 0), 90.0, 8.0)), MAIN, -1, MoveOpts::default());
+    assert!(matches!(moved, Ok(true)));
+    let data = inv.0[MAIN].items[0].instance_data.as_ref().unwrap();
+    assert_eq!((inv.0[MAIN].items[0].amount, data.data_float, data.refrigerated_seconds), (15, 90.0, 3.0));
 }
 
 #[test]

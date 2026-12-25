@@ -126,20 +126,17 @@ pub fn move_to_slot(world: &mut World, mut m: Mover, dst: Entity, j: i32) -> boo
     }
     let slot2 = world.get::<LootInventory>(dst).and_then(|c| c.0.slot(j).map(|k| c.0.items[k].clone()));
     if let Some(mut s2) = slot2 {
-        let (max, stacks, spoils) = {
+        let (max, stacks) = {
             let defs = world.resource::<ItemDefinitions>();
             let max = world.get::<LootInventory>(dst).map_or(0, |c| c.0.max_stackable(&s2));
-            (max, s2.can_stack(defs, max, &item), defs.get(item.itemid).is_some_and(|d| d.spoil_hours.is_some()))
+            (max, s2.can_stack(defs, max, &item))
         };
         if !stacks || s2.amount >= max {
             return false;
         }
         let n = (max - s2.amount).min(item.amount);
         s2.amount += n;
-        if spoils && let (Some(a), Some(b)) = (s2.instance_data.as_mut(), item.instance_data.as_ref()) {
-            a.data_float = a.data_float.min(b.data_float);
-            a.refrigerated_seconds = a.refrigerated_seconds.min(b.refrigerated_seconds);
-        }
+        s2.keep_shorter_times(world.resource::<ItemDefinitions>(), &item);
         item.amount -= n;
         item.migrate_ownership(&mut s2, n);
         if let Some(mut c) = world.get_mut::<LootInventory>(dst)

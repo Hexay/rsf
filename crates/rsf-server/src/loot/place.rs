@@ -92,6 +92,7 @@ fn place(defs: &ItemDefinitions, c: &mut ItemContainer, mut item: Item, gate: &m
         let s = &mut c.items[i];
         let n = (max - s.amount).min(item.amount);
         s.amount += n;
+        s.keep_shorter_times(defs, &item);
         item.amount -= n;
         item.migrate_ownership(s, n);
         c.dirty = true;

@@ -175,6 +175,7 @@ pub fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut 
         let Some(i) = stack else { break };
         let n = (gate.max_stack(loot, &loot.items[i]) - loot.items[i].amount).min(part.amount);
         loot.items[i].amount += n;
+        loot.items[i].keep_shorter_times(defs, &part);
         loot.dirty = true;
         placed += n;
         part.amount -= n;
@@ -182,15 +183,15 @@ pub fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut 
             return placed;
         }
     }
+    if loot.slot_taken(slot) {
+        return placed;
+    }
     let n = part.amount;
     // MoveToContainer without a slot: the first free one CanMoveTo accepts
     part.position = match slot {
         -1 => match (0..loot.capacity).find(|&i| loot.slot(i).is_none() && loot.can_accept_item(defs, &part, i)) {
             Some(i) => i,
             None => return placed,
-    if loot.slot_taken(slot) {
-        return placed;
-    }
         },
         s => s,
     };
