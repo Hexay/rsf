@@ -4,6 +4,8 @@
 pub mod body_data;
 pub mod ride_bodies;
 pub mod camper;
+#[cfg(feature = "physx")]
+pub mod cooked_hulls;
 pub mod data;
 
 use bevy_ecs::prelude::*;

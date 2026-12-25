@@ -21,8 +21,9 @@ fn set(w: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), String> {
     Ok(())
 }
 
+/// A ground vehicle whose model keeps no `Velocity` of its own (a crane's does: crane_vector).
 fn ground(w: &World, e: Entity) -> bool {
-    crate::deployable::ctx::is(w, e, "GroundVehicle")
+    crate::deployable::ctx::is(w, e, "GroundVehicle") && super::hurt_tick::cached_velocity(w, e).is_none()
 }
 
 // GroundVehicle.Velocity: VehicleFixedUpdate's cached `GetLocalVelocity()`, which GetSpeed reads; ours

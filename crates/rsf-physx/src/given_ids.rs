@@ -9,11 +9,11 @@ use crate::vehicle::Vehicle;
 unsafe extern "C" {
     fn rsfpx_vehicle_set_constraint_ids(v: *mut c_void, ids: *const u32);
     fn rsfpx_vehicle_pass(w: *mut c_void, vehicle_body: u32, id: u32);
-    fn rsfpx_row_new(w: *mut c_void, body: u32, id: u32) -> *mut c_void;
+    fn rsfpx_row_new(w: *mut c_void, body: u32, other: u32, id: u32) -> *mut c_void;
     fn rsfpx_row_free(r: *mut c_void);
 }
 
-/// One constraint of one row between a body and the world; drop it before the body leaves the scene.
+/// One constraint of one row between a body and another or the world; drop it before a body of it leaves the scene.
 pub struct Row(*mut c_void);
 
 impl Drop for Row {
@@ -36,8 +36,9 @@ impl World {
         unsafe { rsfpx_vehicle_pass(self.0, vehicle_body, id) }
     }
 
-    pub fn row(&mut self, body: u32, id: u32) -> Option<Row> {
-        let r = unsafe { rsfpx_row_new(self.0, body, id) };
+    /// `other` None: the world.
+    pub fn row(&mut self, body: u32, other: Option<u32>, id: u32) -> Option<Row> {
+        let r = unsafe { rsfpx_row_new(self.0, body, other.unwrap_or(u32::MAX), id) };
         (!r.is_null()).then_some(Row(r))
     }
 }
@@ -66,13 +67,19 @@ mod tests {
 
     /// Velocities (bits) of the cars with `ids` after one solve; `lane`: a one-row constraint's id and its body's speed.
     fn solve(ids: &[u32], lane: Option<(u32, f32)>) -> Vec<[u32; 6]> {
+        solve_joined(ids, lane, &[])
+    }
+
+    /// `joints`: rows between two of the cars, or one and the world, with their ids.
+    fn solve_joined(ids: &[u32], lane: Option<(u32, f32)>, joints: &[(usize, Option<usize>, u32)]) -> Vec<[u32; 6]> {
         let mut w = World::new(&SceneCfg::default()).expect("scene");
         let mut cars: Vec<_> = ids.iter().enumerate().map(|(i, &id)| car(&mut w, i, id)).collect();
         let row = lane.map(|(id, speed)| {
             let b = w.add_dynamic([0.0, 500.0, 0.0, 0.0, 0.0, 0.0, 1.0], &[], &Body { body_flags: 0, ..Body::kinematic() }).expect("body");
             w.set_velocity(b, [speed, -speed, 0.3 * speed], [0.0, speed, 0.0]);
-            w.row(b, id).expect("row")
+            w.row(b, None, id).expect("row")
         });
+        let rows: Vec<Row> = joints.iter().map(|&(a, b, id)| w.row(cars[a].0, b.map(|b| cars[b].0), id).expect("row")).collect();
         for (i, (c, v)) in cars.iter_mut().enumerate() {
             v.controls(&[(0.0, 10000.0, 0.0); 4]);
             // the sticky-tyre rows appear once a wheel has been slow for a second
@@ -85,8 +92,19 @@ mod tests {
         }
         w.step(0.0625);
         let got = cars.iter().map(|(c, _)| { let s = w.state(*c); [s.v[0], s.v[1], s.v[2], s.w[0], s.w[1], s.w[2]].map(f32::to_bits) }).collect();
-        drop((row, cars));
+        drop((row, rows, cars));
         got
+    }
+
+    /// A body's second constraint is solved a partition after its first, as are the wheels of both bodies of a joint: a
+    /// crane's second block of wheels shares a block with the sidecar bikes' (research/vehicles/wheelcollider.md).
+    #[test]
+    fn a_second_constraint_shares_a_block_with_jointed_cars() {
+        let _one = crate::one_world();
+        let crane = |hinges: &[(usize, Option<usize>, u32)]| solve_joined(&[9, 1, 2, 3, 4], None, &[&[(0, None, 10)], hinges].concat())[0];
+        let bikes = crane(&[(1, Some(2), 5), (3, Some(4), 6)]);
+        assert_ne!(bikes, crane(&[(1, None, 5), (3, None, 6)]), "a row to the world leaves the second car in the first partition");
+        assert_ne!(bikes, crane(&[]), "alone in its partition");
     }
 
     #[test]

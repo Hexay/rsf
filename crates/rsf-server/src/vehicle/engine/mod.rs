@@ -173,46 +173,53 @@ fn fixed_step(world: &mut World, dt: f32) {
     }
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
     for (_, e, kind) in mountables.into_iter().chain(balloons) {
-        crate::vehicle::clipping::vehicle_fixed_update(world, e);
-        crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
-        if kind == Kind::ModularCar {
-            crate::vehicle::modular_car::lift_hold::fixed_update(world, e);
+        if kind == Kind::Crane {
+            crane::vehicle_fixed_update(world, e);
+        } else {
+            vehicle_fixed_update(world, e, kind);
         }
-        with_engine(world, e, |env, v| {
-            match v.kind {
-                Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
-                Kind::Rowboat | Kind::Rhib => return rsf_vehicle::boat::fixed_update(env, v),
-                Kind::Balloon => return rsf_vehicle::boat::balloon_fixed_update(env, v),
-                Kind::Submarine => return rsf_vehicle::sub::fixed_update(env, v),
-                Kind::Dpv => return rsf_vehicle::dpv::fixed_update(env, v),
-                Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
-                Kind::Horse => return rsf_vehicle::horse::fixed_update(env, v),
-                Kind::Ram => return rsf_vehicle::ram::fixed_update(env, v),
-                Kind::Crane => return crane::fixed_update(env, v),
-                Kind::Train => {
-                    rsf_vehicle::train::fixed_update(env, v);
-                    return rsf_vehicle::complete_train::reset_update_tick(v);
-                }
-                Kind::ModularCar => rsf_vehicle::base::car_stationary_scope(env, v),
-                #[cfg(feature = "physx")]
-                Kind::Bike if crate::vehicle::bike_px::simulated(env.world, env.e) => return crate::vehicle::bike_px::fixed_update(env, v),
-                _ => return rsf_vehicle::ride::fixed_update(env, v),
-            }
-            for i in (0..v.car.modules.len()).rev() {
-                rsf_vehicle::car::module_fixed_update(env, v, i);
-            }
-            #[cfg(feature = "physx")]
-            if v.kind == Kind::ModularCar {
-                crate::vehicle::car_px::fixed_update(env, v);
-            }
-            rsf_vehicle::engine::check_engine_state(env, v);
-            rsf_vehicle::terrain::fixed_update(env, v);
-        });
         #[cfg(feature = "physx")]
         crate::item_physics::physx::wheel_ids::after_update(world, e);
     }
     crate::vehicle::crane_colliders::animator_step(world);
     crate::deployable::car_lift::fixed_step(world);
+}
+
+fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
+    crate::vehicle::clipping::vehicle_fixed_update(world, e);
+    crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+    if kind == Kind::ModularCar {
+        crate::vehicle::modular_car::lift_hold::fixed_update(world, e);
+    }
+    with_engine(world, e, |env, v| {
+        match v.kind {
+            Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
+            Kind::Rowboat | Kind::Rhib => return rsf_vehicle::boat::fixed_update(env, v),
+            Kind::Balloon => return rsf_vehicle::boat::balloon_fixed_update(env, v),
+            Kind::Submarine => return rsf_vehicle::sub::fixed_update(env, v),
+            Kind::Dpv => return rsf_vehicle::dpv::fixed_update(env, v),
+            Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
+            Kind::Horse => return rsf_vehicle::horse::fixed_update(env, v),
+            Kind::Ram => return rsf_vehicle::ram::fixed_update(env, v),
+            Kind::Train => {
+                rsf_vehicle::train::fixed_update(env, v);
+                return rsf_vehicle::complete_train::reset_update_tick(v);
+            }
+            Kind::ModularCar => rsf_vehicle::base::car_stationary_scope(env, v),
+            #[cfg(feature = "physx")]
+            Kind::Bike if crate::vehicle::bike_px::simulated(env.world, env.e) => return crate::vehicle::bike_px::fixed_update(env, v),
+            _ => return rsf_vehicle::ride::fixed_update(env, v),
+        }
+        for i in (0..v.car.modules.len()).rev() {
+            rsf_vehicle::car::module_fixed_update(env, v, i);
+        }
+        #[cfg(feature = "physx")]
+        if v.kind == Kind::ModularCar {
+            crate::vehicle::car_px::fixed_update(env, v);
+        }
+        rsf_vehicle::engine::check_engine_state(env, v);
+        rsf_vehicle::terrain::fixed_update(env, v);
+    });
 }
 
 /// port: PlayerHelicopter.OnFlagsChanged for a change made outside the model (wheel flags, mount

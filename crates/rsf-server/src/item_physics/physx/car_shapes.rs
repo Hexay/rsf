@@ -26,12 +26,15 @@ pub enum ShapeChange {
     Rebuild,
 }
 
+/// A shape the actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4).
+pub fn solid(w: &[u32]) -> bool {
+    w.get(1).is_some_and(|f| f & 5 == 1)
+}
+
 pub fn shape_change(old: &[Vec<u32>], new: &[Vec<u32>]) -> ShapeChange {
-    // the shapes the actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4)
-    let solid = |w: &&Vec<u32>| w.get(1).is_some_and(|f| f & 5 == 1);
     if old == new {
         ShapeChange::None
-    } else if old.iter().filter(solid).eq(new.iter().filter(solid)) {
+    } else if old.iter().filter(|w| solid(w)).eq(new.iter().filter(|w| solid(w))) {
         ShapeChange::MassRound
     } else {
         ShapeChange::Rebuild
@@ -133,9 +136,8 @@ impl CarShapes {
     }
 }
 
-/// Collider `c`'s own PhysicMaterial by its part in the collider library (same GameObject levels, layer and shape):
-/// `Some(None)` = the project default, `None` = no such part.
-fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<Option<[f32; 5]>> {
+/// Collider `c`'s part of `prefab` in the collider library: same GameObject levels, layer and shape.
+pub fn library_part(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<usize> {
     let same = |p: &PartShape| match (p, &c.shape) {
         (PartShape::Box { center, size }, BodyShape::Box { center: at, size: s }) => center == at && size == s,
         (PartShape::Sphere { center, radius }, BodyShape::Sphere { center: at, radius: r }) => center == at && radius == r,
@@ -144,7 +146,12 @@ fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -
         _ => false,
     };
     let here = |chain: &[Trs]| chain.len() == c.levels.len() && chain.iter().zip(&c.levels).all(|(a, b)| a.position == b.position && a.scale == b.scale);
-    let part = library.prefab(prefab)?.iter().position(|p| p.layer == c.layer && here(&p.chain) && same(&p.shape))?;
+    library.prefab(prefab)?.iter().position(|p| p.layer == c.layer && here(&p.chain) && same(&p.shape))
+}
+
+/// Collider `c`'s own PhysicMaterial: `Some(None)` = the project default, `None` = no library part.
+fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<Option<[f32; 5]>> {
+    let part = library_part(library, prefab, c)?;
     Some(library.part_material(prefab, part).map(rsf_physx::statics::baked))
 }
 

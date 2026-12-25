@@ -167,6 +167,10 @@ pub fn load(world: &mut World) {
             let mut d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
             d.bodies = load_bodies(world, &|p| prefabs.id_of(p));
             d.rides = super::ride_bodies::load(world, &|p| prefabs.id_of(p));
+            #[cfg(feature = "physx")]
+            if world.resource::<crate::config::ServerConfig>().physx {
+                super::cooked_hulls::cook_missing(world, d.rides.iter_mut().map(|(id, r)| (*id, &mut r.prefab)));
+            }
             world.insert_resource(d);
         }
         Err(e) => tracing::warn!("{}: {e}", path.display()),

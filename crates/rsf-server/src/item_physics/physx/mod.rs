@@ -183,6 +183,7 @@ pub fn simulate(world: &mut World, now: f32) {
     cars::vehicle_updates(world, super::FIXED_DT);
     buoyancy_defs::vehicle_drag(world, now);
     buoyancy_cycle::cycle(world, now);
+    crate::vehicle::crane_body::write_animator_nodes(world);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
@@ -191,6 +192,7 @@ pub fn simulate(world: &mut World, now: f32) {
     contact_trace::log_step(world, now);
     bodies::write_back(world, now);
     cars::write_back(world);
+    crate::vehicle::crane_body::pose_bones(world);
     rides::write_back(world);
     on_touches(world);
     let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
