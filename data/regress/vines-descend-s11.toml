@@ -29,7 +29,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 109
-max_payload_diffs = 98
+max_payload_diffs = 95
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
