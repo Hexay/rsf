@@ -113,5 +113,5 @@ pub(super) fn give(world: &mut World, g: ItemGive) {
         2 => GiveReason::PickedUp,
         _ => GiveReason::Generic,
     };
-    crate::gather::give::give_split(world, p, item, reason);
+    crate::gather::give::give_split(world, p, item, reason, crate::gather::give::GiveOptions::None);
 }

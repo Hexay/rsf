@@ -9,7 +9,7 @@ use crate::entity::bounds::position;
 use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
-use crate::gather::give::{GiveReason, create, give_item, through_hook};
+use crate::gather::give::{GiveReason, create, give_item, give_overflowing, through_hook};
 use crate::gather::pins;
 use crate::rpc_surface::{Guard, guards::test};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
@@ -124,7 +124,7 @@ pub(crate) fn collectible_pickup_unrouted(world: &mut World, player: Entity, e: 
                     false
                 });
                 if let Some(item) = item {
-                    give_item(world, player, item, GiveReason::ResourceHarvested);
+                    give_overflowing(world, player, item, GiveReason::ResourceHarvested);
                 }
             }
         }

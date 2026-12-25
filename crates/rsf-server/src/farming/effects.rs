@@ -5,7 +5,7 @@ use rsf_farm::model::Effect;
 use rsf_physics::v3;
 
 use super::{Farming, entity_of};
-use crate::gather::give::{GiveReason, give_item};
+use crate::gather::give::{GiveReason, give_overflowing};
 use crate::truth::ItemDefinitions;
 
 pub fn apply(world: &mut World, fx: Vec<Effect>) {
@@ -67,7 +67,7 @@ fn give(world: &mut World, from: u64, player: Option<u64>, short: &str, amount: 
                 (item.amount, item.skin) = (h.amount, h.skin);
             }
             let reason = if dying.as_deref() == Some(short) { GiveReason::PickedUp } else { GiveReason::ResourceHarvested };
-            give_item(world, p, item, reason);
+            give_overflowing(world, p, item, reason);
         }
         None => {
             let Some(t) = plant.and_then(|e| world.get::<crate::entity::Transform>(e)).map(|t| t.position) else { return };

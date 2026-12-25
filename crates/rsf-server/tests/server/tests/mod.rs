@@ -114,6 +114,7 @@ mod impact_effect_water;
 mod inventory;
 mod inventory_split;
 mod item_actions;
+mod pickup_rules;
 mod life_stats;
 mod liquids;
 mod livestock;
