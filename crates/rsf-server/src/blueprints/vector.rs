@@ -1,0 +1,84 @@
+//! The blueprint fns in the vector bench. A player's learned list comes from the `cachedPersistantPlayer` state
+//! path (vanilla's disk save of a connected player leaves `persistantData` out), a file's row from the
+//! `PersistantPlayer.Deserialize` that read it.
+
+use std::sync::Arc;
+
+use bevy_ecs::prelude::World;
+use rsf_proto::generated::protobuf::PersistantPlayer;
+use serde_json::json;
+
+use super::db::Db;
+use crate::entity::player::Player;
+use crate::persist::Persist;
+use crate::probe::{V, inventory};
+use crate::vector::answers::put_out;
+use crate::vector::items::{self, ITEM};
+use crate::vector::{Cx, FromProbe, Json, Vector};
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "cachedPersistantPlayer.unlockedItems",
+        read: |w, e| {
+            w.get::<Player>(e)?;
+            Some(super::player::cached(w, e).map_or(V::Null, |p| V::Json(p.unlocked_items.clone().into())))
+        },
+        set: Some(|w, e, v| {
+            let list: Option<Vec<i32>> = serde_json::from_value(v.clone()).map_err(|e| format!("learned items: {e}"))?;
+            let mut p = w.get_resource_mut::<Persist>().ok_or("no blueprint file")?;
+            match list {
+                Some(unlocked_items) => p.blueprints.cached.insert(e, PersistantPlayer { unlocked_items, ..Default::default() }),
+                None => p.blueprints.cached.remove(&e),
+            };
+            Ok(())
+        }),
+    }
+}
+
+/// An empty blueprint file: it is keyed by userid, which vectors share, so an earlier one's list would stay.
+pub fn fresh_file(world: &mut World) -> Result<(), String> {
+    let db = Db::memory(None).map_err(|e| format!("blueprint file: {e}"))?;
+    if let Some(mut p) = world.get_resource_mut::<Persist>() {
+        p.blueprints.db = Some(Arc::new(db));
+    }
+    Ok(())
+}
+
+/// A file with the row vanilla read during the call, if it read one, and the call's user.
+fn recorded_file(world: &World, v: &Vector) -> Result<(Db, u64), String> {
+    let userid = Cx::new(world, v).arg("playerID")?.as_u64().ok_or("arg playerID: no id")?;
+    let db = Db::memory(None).map_err(|e| format!("blueprint file: {e}"))?;
+    if let Some(call) = v.calls.iter().find(|c| c.f == "PersistantPlayer.Deserialize" && c.args.contains_key("buffer")) {
+        let row: Vec<u8> = serde_json::from_value(call.args["buffer"].clone()).map_err(|e| format!("the row's bytes: {e}"))?;
+        db.set_row(userid, &row, 0).map_err(|e| format!("blueprint file: {e}"))?;
+    }
+    Ok((db, userid))
+}
+
+fn recorded_form(p: &PersistantPlayer) -> Json {
+    json!({"unlockedItems": p.unlocked_items, "protocolVersion": p.protocol_version})
+}
+
+pub fn fetch_from_database(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let (db, userid) = recorded_file(world, v)?;
+    Ok(Some(db.fetch(userid).as_ref().map_or(Json::Null, recorded_form)))
+}
+
+pub fn get_player_info(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let (db, userid) = recorded_file(world, v)?;
+    Ok(Some(recorded_form(&db.player_info(userid))))
+}
+
+pub fn is_item_researchable(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let i = items::index(&mut Cx::new(world, v), "item", ITEM, "item")?.ok_or("arg item: null")?;
+    let itemid = items::nodes(v, ITEM).nth(i).and_then(items::info).ok_or("arg item: no definition recorded")?;
+    Ok(Some(super::research::is_item_researchable(world, itemid).into()))
+}
+
+pub fn scrap_for_research(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let mut cx = Cx::new(world, v);
+    let (itemid, level) = (items::itemid_arg(&cx, "info")?, i32::from_probe(&mut cx, "workbenchLevel")?);
+    let (cost, tax) = super::tech_tree::scrap_for_research(world, itemid, level);
+    put_out("tax", V::from(tax));
+    Ok(Some(cost.into()))
+}

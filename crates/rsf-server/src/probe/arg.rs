@@ -68,6 +68,13 @@ impl ProbeArg for String {
     }
 }
 
+/// An `Item` is recorded as its uid.
+impl ProbeArg for crate::item::Item {
+    fn probe_v(&self) -> V {
+        V::from(self.uid)
+    }
+}
+
 impl<T: ProbeArg> ProbeArg for Option<T> {
     fn probe_v(&self) -> V {
         self.as_ref().map_or(V::Null, ProbeArg::probe_v)

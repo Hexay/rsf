@@ -13,6 +13,11 @@ CH47AIBrain.* state brain.<CurrentState>k__BackingField.<TimeInState>k__BackingF
 CH47AIBrain.* state numCrates # CanDropCrate, on the host
 CH47AIBrain.* state shouldLand # ShouldLand, on the host
 
+# What the player has learned: a connected player's disk save leaves `persistantData` out.
+PlayerBlueprints.* state cachedPersistantPlayer.unlockedItems
+ItemModStudyBlueprint.* state cachedPersistantPlayer.unlockedItems
+Workbench.RPC_TechTreeUnlock state cachedPersistantPlayer.unlockedItems
+
 # A network save's createdThisFrame (BaseNetworkable.Save, past a component's own closure).
 *.Save state creationFrame
 *.SaveComponent state creationFrame

@@ -306,8 +306,11 @@ fn compare_calls(want: &[&Call], got: &[&Call]) -> Result<(), String> {
             return Err(format!("call {i}: vanilla {}#{:?} ours {}#{:?}", w.f, w.ent, g.f, g.ent));
         }
         for (k, wv) in &w.args {
+            // vanilla names an Item or ItemDefinition arg `{"item": uid}` / `{"itemid": id}`, ours passes the number
+            let id = wv.get("item").or_else(|| wv.get("itemid"));
             if let Some(gv) = g.args.get(k)
                 && gv != wv
+                && Some(gv) != id
                 && !unrecorded(wv)
             {
                 return Err(format!("call {i} {}.{k}: vanilla {wv} ours {gv}", w.f));

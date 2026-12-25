@@ -65,8 +65,8 @@ pub fn scrap_for_research(world: &World, itemid: i32) -> i32 {
 }
 
 /// port: ResearchTable.IsItemResearchable — era `None` allows every item.
-#[crate::probe::hit]
-fn is_item_researchable(world: &World, itemid: i32) -> bool {
+#[crate::probe::hit(vector = super::vector::is_item_researchable)]
+pub fn is_item_researchable(world: &World, itemid: i32) -> bool {
     let learn = world.resource::<Blueprints>().learn(redirect(world, itemid));
     learn.is_some_and(|l| l.default_blueprint || l.researchable)
 }

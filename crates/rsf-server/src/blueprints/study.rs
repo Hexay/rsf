@@ -89,8 +89,8 @@ fn use_one(world: &mut World, player: Entity, at: At, item: &Item) {
 /// known already or it is a default blueprint. TODO(exact): an item in a looted player, corpse, horse
 /// or modular car (`LootRef` other than `Inventory`) is refused; vanilla lets it be studied there.
 #[crate::probe::hit]
-pub fn server_command(world: &mut World, player: Entity, uid: u64) {
-    let Some((at, item)) = locate(world, player, uid) else { return };
+pub fn server_command(world: &mut World, player: Entity, item: u64) {
+    let Some((at, item)) = locate(world, player, item) else { return };
     let target = bp_target(&item);
     let base = world.resource::<ItemDefinitions>().get(item.itemid).is_some_and(|d| d.shortname == "blueprintbase");
     if !base || target == 0 || matches!(at, At::Loot(c) if !matches!(c, LootRef::Inventory(_))) {
@@ -112,7 +112,7 @@ fn additional_unlocks(world: &World, target: i32) -> Vec<i32> {
     world.resource::<Blueprints>().learn(target).map(|l| l.additional_unlocks.clone()).unwrap_or_default()
 }
 
-/// port: ItemModStudyBlueprint.IsBlueprintUnlocked
+/// port: ItemModStudyBlueprint.IsBlueprintUnlocked(ItemDefinition,BasePlayer)
 #[crate::probe::hit]
 fn is_blueprint_unlocked(world: &mut World, player: Entity, target: i32) -> bool {
     let more = additional_unlocks(world, target);

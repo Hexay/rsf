@@ -20,7 +20,7 @@ pub fn cached(world: &World, player: Entity) -> Option<&PersistantPlayer> {
 pub fn load(world: &mut World, player: Entity) {
     let userid = ctx::userid(world, player);
     if let Some(mut p) = world.get_resource_mut::<Persist>() {
-        let info = p.blueprints.db.as_ref().map(|db| db.fetch(userid)).unwrap_or_default();
+        let info = p.blueprints.db.as_ref().map(|db| db.player_info(userid)).unwrap_or_default();
         p.blueprints.cached.insert(player, info);
     }
 }
@@ -105,9 +105,9 @@ pub fn unlock(world: &mut World, player: Entity, itemid: i32) {
 
 /// port: PlayerBlueprints.UnlockList — sent and counted in full, whatever of it was new.
 #[crate::probe::hit]
-pub fn unlock_list(world: &mut World, player: Entity, items: &[i32]) {
+pub fn unlock_list(world: &mut World, player: Entity, items: Vec<i32>) {
     let mut p = info(world, player);
-    add_missing(&mut p, items);
+    add_missing(&mut p, &items);
     set_info(world, player, p);
     ctx::update_now(world, player);
     ctx::rpc_player(world, player, player, UNLOCKED, Args::new());
