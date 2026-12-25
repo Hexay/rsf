@@ -99,7 +99,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
-    super::world_item::save_world_item(world, e, info.for_disk, &mut msg);
+    super::world_item::save_world_item(world, e, info, &mut msg);
     crate::weapons::save(world, e, info, &mut msg);
     crate::liquid::weapon::save(world, e, &mut msg);
     if super::save_chain::flat(world, e, "StabilityEntity") {

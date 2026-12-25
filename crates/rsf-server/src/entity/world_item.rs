@@ -9,6 +9,7 @@ use rsf_proto::generated::protobuf::{
 
 use super::groups::switch_group;
 use super::rpc::rpc_to_group;
+use super::save::SaveInfo;
 use super::invoke::Invoke;
 use crate::truth::StringPool;
 use super::{NetIds, NetIndex, Networkable, Transform};
@@ -304,9 +305,9 @@ pub fn send_item_update(world: &mut World, e: Entity) {
 }
 
 /// Every entity's save passes here; only a `WorldItem` reaches the tagged [`save`].
-pub fn save_world_item(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
+pub fn save_world_item(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if world.get::<WorldItem>(e).is_some() {
-        save(world, e, for_disk, msg);
+        save(world, e, info, msg);
     } else {
         msg.world_item = None;
     }
@@ -314,8 +315,8 @@ pub fn save_world_item(world: &World, e: Entity, for_disk: bool, msg: &mut Proto
 
 /// port: WorldItem.Save — `worldItem.item`.
 #[crate::probe::hit]
-fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
-    msg.world_item = saved(world, e, for_disk).map(|item| {
+fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    msg.world_item = saved(world, e, info.for_disk).map(|item| {
         Box::new(ProtoWorldItem {
             item: Some(Box::new(item)),
         })
