@@ -64,13 +64,13 @@ impl PlayerInventory {
         belt.find(self.active_item).map(|i| &belt.items[i])
     }
 
-    /// port: PlayerInventory.Save — main only for the owner (or disk); wear and belt always, wear
-    /// with its items' contents only for disk.
+    /// port: PlayerInventory.Save — `for_disk`: also to the player's own connection (BasePlayer.Save). Belt and wear
+    /// always, main and what is inside worn items only then.
     #[crate::probe::hit]
-    pub fn save(&self, owner: bool, for_disk: bool) -> ProtoInventory {
+    pub fn save(&self, for_disk: bool) -> ProtoInventory {
         let [main, belt, wear] = &self.containers.0;
         ProtoInventory {
-            inv_main: owner.then(|| Box::new(save_container(main))),
+            inv_main: for_disk.then(|| Box::new(save_container(main))),
             inv_belt: Some(Box::new(save_container(belt))),
             inv_wear: Some(Box::new(save_container_with(wear, for_disk))),
         }

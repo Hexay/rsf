@@ -86,7 +86,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     bp.player_flags = p.flags;
     bp.inventory = world
         .get::<PlayerInventory>(e)
-        .map(|i| Box::new(i.save(true, true)));
+        .map(|i| Box::new(i.save(true)));
     bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
     bp.modifiers = Some(Box::new(crate::modifiers::save(world, e, true)));
     bp.missions = None;

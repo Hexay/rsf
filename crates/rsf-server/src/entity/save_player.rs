@@ -111,7 +111,7 @@ fn save_base_player(
             update_model_state(&mut ms, p.flags, p.lifestate == super::player::life::DEAD, mounted);
             ms
         })),
-        inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
+        inventory: inv.map(|i| Box::new(i.save(info.for_disk || owner))),
         held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
         mortar_cooldown: -time,
