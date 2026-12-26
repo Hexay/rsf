@@ -18,9 +18,23 @@ use crate::net::{ConnId, Outbox, SendInfo, encode};
 pub struct Groups {
     members: BTreeMap<u32, Vec<NetId>>,
     subscribers: BTreeMap<u32, Vec<ConnId>>,
+    /// Entities inside their `ServerInit` (`lifecycle::server_init`; nested spawns stack): `!isSpawned`.
+    spawning: Vec<Entity>,
 }
 
 impl Groups {
+    pub fn begin_server_init(&mut self, e: Entity) {
+        self.spawning.push(e);
+    }
+
+    pub fn end_server_init(&mut self) {
+        self.spawning.pop();
+    }
+
+    pub fn is_spawning(&self, e: Entity) -> bool {
+        self.spawning.contains(&e)
+    }
+
     pub fn members(&self, group: u32) -> &[NetId] {
         self.members.get(&group).map_or(&[], Vec::as_slice)
     }

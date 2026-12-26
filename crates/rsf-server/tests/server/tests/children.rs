@@ -141,3 +141,12 @@ fn a_child_parented_after_its_spawn_changes_group_and_is_sent_once() {
     assert!(got[..change].iter().filter_map(parented).all(|p| !p), "not parented yet");
     assert_eq!(got[change..].iter().filter_map(parented).collect::<Vec<_>>(), [true]);
 }
+
+/// SendNetworkUpdate_Flags returns before `isSpawned`: flags set in ServerInit go with the first snapshot.
+#[test]
+fn flags_set_in_server_init_send_no_entity_flags() {
+    let fields = json!({"startHealth": 100.0, "recyclerType": "Green"});
+    let (got, _) = fresh(&["Recycler", "StorageContainer"], fields, vec![]);
+    assert!(got.iter().any(|p| matches!(p, Packet::Entities(e) if e.entity.base_entity.as_ref().is_some_and(|b| b.flags & 0x8_0000 != 0))), "the first snapshot has Reserved11");
+    assert!(!got.iter().any(|p| matches!(p, Packet::EntityFlags(_))));
+}
