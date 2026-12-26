@@ -194,10 +194,18 @@ pub fn hold_in(world: &mut World, player: Entity, bench: Entity) {
     world.entity_mut(player).insert(st);
 }
 
+const CRAFT_LEVEL: &str = "BasePlayer.get_currentCraftLevel";
+
 /// port: BasePlayer.get_currentCraftLevel — the highest visible bench among the player's triggers,
 /// re-evaluated at most every `Random.Range(0.4, 0.5)` s; of equal levels the one with more upgrades.
 #[crate::probe::hit]
 pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
+    craft_level_in(world, player, CRAFT_LEVEL)
+}
+
+/// [`current_craft_level`] read inside the recorded call `site`, whose first draw is then the cache's.
+pub fn craft_level_in(world: &mut World, player: Entity, site: &'static str) -> f32 {
+    let site = if crate::rand::recorded(world, site) { site } else { CRAFT_LEVEL };
     let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
     if st.triggers.is_empty() && !crate::entity::player_triggers::in_other_trigger(world, player) {
         if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
@@ -210,7 +218,7 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
         return st.cached;
     }
     st.bench = None;
-    st.next_check = now + crate::rand::range(world, "BasePlayer.get_currentCraftLevel", 0.4, 0.5);
+    st.next_check = now + crate::rand::range_as(world, site, CRAFT_LEVEL, 0.4, 0.5);
     let eyes = eyes_position(world, player);
     let (mut level, mut upgrades) = (0.0f32, -1);
     for &bench in &st.triggers {
