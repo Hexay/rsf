@@ -62,13 +62,14 @@ pub fn network_position(p: &Player, tf: &Transform) -> (crate::math::Vec3, Optio
 
 /// port: BaseEntity.SetParent(BaseEntity,bool,bool) (entity, worldPositionStays: true, sendImmediate: true) for a player,
 /// with BasePlayer.OnParentChanging (`TransformState`: the tick path into the new parent's space).
-/// The bone is 0 (`TriggerParent.Parent`); children's own updates are not resent.
+/// The bone is 0 (`TriggerParent.Parent`).
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
     if change_parent(world, player, new) {
         crate::determinism::spawnlog::parented(world, player, new);
         update_network_group(world, player);
         send_network_update_immediate(world, player);
+        crate::entity::held_children::send_children_network_update_immediate(world, player);
     }
 }
 

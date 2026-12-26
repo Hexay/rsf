@@ -97,6 +97,36 @@ fn a_destroyed_parent_returns_the_tick_path_to_world_space() {
     assert!(near(end, spawn), "path end {end:?}, spawn {spawn:?}");
 }
 
+/// BaseEntity.SetParent's SendChildrenNetworkUpdateImmediate: a rider's held items go out right after it.
+#[test]
+fn a_destroyed_parent_resends_the_riders_children_after_the_rider() {
+    const CHILD: u64 = 900_002;
+    let (mut h, _, a, host, spawn) = setup();
+    let w = h.sim.world_mut();
+    let child = w
+        .spawn((
+            Networkable { id: NetId(CHILD), prefab_id: 0, group: None, creation_frame: 0 },
+            Transform { position: spawn, rotation: Vec3::ZERO },
+        ))
+        .id();
+    crate::children::links::relink(w, child, None, Some(a));
+    let group = w.get::<Networkable>(a).unwrap().group.unwrap();
+    crate::entity::groups::switch_group(w, child, group);
+    let rider = w.get::<Networkable>(a).unwrap().id.0;
+    h.advance(NET);
+    crate::entity::kill::kill(h.sim.world_mut(), host);
+    let out = h.advance(NET);
+    let sent: Vec<u64> = packets(&out, 2)
+        .into_iter()
+        .filter_map(|p| match p {
+            Packet::Entities(e) => e.entity.base_networkable.as_ref().map(|b| b.uid.0),
+            _ => None,
+        })
+        .filter(|&id| id == rider || id == CHILD)
+        .collect();
+    assert_eq!(sent, [rider, CHILD]);
+}
+
 #[test]
 fn leaving_a_parent_pauses_the_movement_checks_for_five_seconds() {
     let (mut h, _, a, _, _) = setup();

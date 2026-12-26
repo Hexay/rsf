@@ -40,6 +40,13 @@ pub(super) fn send_children_network_update(world: &mut World, e: Entity) {
     }
 }
 
+/// `BaseEntity.SendChildrenNetworkUpdateImmediate` of a player: as [`send_children_network_update`], sent now.
+pub(crate) fn send_children_network_update_immediate(world: &mut World, e: Entity) {
+    for c in all(world, e) {
+        super::network::send_network_update_immediate(world, c);
+    }
+}
+
 /// port: BaseNetworkable.OnNetworkLimitStart — destroyed on the subscribers that may no longer see
 /// it, then the same for each child.
 #[crate::probe::hit]
