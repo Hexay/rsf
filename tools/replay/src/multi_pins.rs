@@ -55,6 +55,7 @@ pub fn build(
         a.bites.retain(|b| b.target == 0 && !replaced(b));
         a.bites.extend(bites);
     }
+    let queue_starts = missions::queue_starts(&g.members, names);
     for m in &g.members {
         let at = |t: f64| m.unix(t);
         gives.extend(pins::gives_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));
@@ -68,7 +69,7 @@ pub fn build(
         by_user.entry(user.to_string()).or_default().extend(ticks);
         let heard = teams::team_updates(&m.plan, &m.life, names).into_iter().map(|t| t + d);
         team_updates.entry(user.to_string()).or_default().extend(heard);
-        for (t, at_once) in missions::mission_sends(&m.plan, &m.life, names) {
+        for (t, at_once) in missions::mission_sends(m, &queue_starts, names) {
             mission_sends.entry(user.to_string()).or_default().push(t + d);
             if at_once {
                 mission_at_once.entry(user.to_string()).or_default().push(t + d);
