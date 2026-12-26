@@ -69,7 +69,9 @@ bigmap's steep coasts are monuments' Prevent_Building, where wires are refused: 
 flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the nearest one, out from its parent, eyes at its
 height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin teleport `dist` m along its forward,
 facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view
-within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
+within it: ores, trees, animals in a deployable's SphereCheck), `animals <radius>` (the same for animals alone), `strict` (from here
+the first step that lacks its target, item or effect ends the script with `SCRIPT STOPPED at step …`: `script_need.rs`),
+`need <prefab> [within]` (one stands that near, within 2 s), `hurt <itemid> <prefab> [n] [centre|at=x,y,z]` (`swing` that must lower its health), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
 `self <Type.Method> <args…>` (`script_self.rs`: an RPC on the bot's own player; `uid:<itemid>`, `held:<itemid>` its entity, `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `at:<dx>,<dy>,<dz>` off its position; `data/repro/everyday.txt`, `gestures.txt`),
 `say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
 `as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, with the open loot kept; a last `loot` takes the item from there),

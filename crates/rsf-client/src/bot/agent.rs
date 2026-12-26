@@ -26,6 +26,8 @@ pub struct Bot {
     pub sh: Rc<Shared>,
     pub rng: Rng,
     pub userid: u64,
+    /// What the last script step lacked (script_need.rs `strict`).
+    pub missed: Option<String>,
     client: Option<Client>,
     rx: Option<UnboundedReceiver<Packet>>,
 }
@@ -54,6 +56,7 @@ impl Bot {
             userid: LoopbackAuth::BASE_ID + sh.cfg.id_base + idx as u64,
             sh,
             rng,
+            missed: None,
             client: None,
             rx: None,
         }
