@@ -45,8 +45,19 @@ fn a_line_without_a_wake_pins_nothing() {
     lines.push(rec(RUN, 27.0, None, DELTA));
     assert_eq!(runs(&lines, &clocks()), Runs::Unexplained(1));
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(&lines), &clocks());
-    assert!(ct.extra("inventory").is_none());
+    pin(&mut ct, Some(&lines), &clocks(), 1000.0, &[]);
+    assert!(!ct.kinds.contains_key(KIND));
+}
+
+/// Vanilla reads a frame's packets before its invokes.
+#[test]
+fn a_run_names_the_last_packet_read_before_it() {
+    let (lines, ran) = wake(1, 100, 0.0993, 25.0);
+    let start = f64::from(ran[3] - START);
+    let mut ct = clock_ticks::clock_ticks(&[], 0.0);
+    pin(&mut ct, Some(&lines), &clocks(), 1000.0, &[[start + 0.0007, start + 0.0004], [start + 0.002; 2]]);
+    let after: Vec<_> = ct.kinds[KIND][&1][2..5].iter().map(|t| t.after).collect();
+    assert_eq!(after, [None, Some(start + 0.0004), Some(start + 0.002)]);
 }
 
 #[test]
@@ -54,10 +65,10 @@ fn the_taps_own_records_stay() {
     let (lines, _) = wake(1, 100, 0.0993, 25.0);
     let mut clocks = clocks();
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(&lines), &clocks);
-    assert!(ct.extra("inventory").is_some());
-    clocks[7].clock = "inventory".into();
+    pin(&mut ct, Some(&lines), &clocks, 1000.0, &[]);
+    assert!(ct.kinds.contains_key(KIND));
+    clocks[7].clock = KIND.into();
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(&lines), &clocks);
-    assert!(ct.extra("inventory").is_none());
+    pin(&mut ct, Some(&lines), &clocks, 1000.0, &[]);
+    assert!(!ct.kinds.contains_key(KIND));
 }

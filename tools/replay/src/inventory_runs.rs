@@ -4,14 +4,14 @@
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use rsf_server::entity::invoke_tick::reschedule;
-use serde_json::json;
 
-use crate::clock_ticks::{self, ClockTicks};
+use crate::clock_ticks::{self, ClockTicks, Tick};
 use crate::probes::Rec;
 
+const KIND: &str = "inventory";
 const RUN: &str = "PlayerInventory.ServerUpdate";
 const WAKE: &str = "BasePlayer.EndSleeping";
 /// `InventoryUpdate`'s argument, 0.1f; every other caller passes 0.
@@ -98,6 +98,10 @@ fn longest(frames: &Frames, left: &[u32], own: usize) -> Option<Vec<usize>> {
     (!tie).then_some(best)
 }
 
+fn is_run(r: &Rec) -> bool {
+    r.f == RUN && r.v.get("delta").and_then(|d| d.as_str()) == Some(DELTA)
+}
+
 /// Longest wakes first: each takes its lines away, so a wake that ended early can't live on
 /// another's. Every line must be some wake's.
 fn runs(recs: &[Rec], clocks: &[clock_ticks::Rec]) -> Runs {
@@ -109,7 +113,7 @@ fn runs(recs: &[Rec], clocks: &[clock_ticks::Rec]) -> Runs {
         return Runs::Capped;
     }
     let mut left = vec![0; frames.times.len()];
-    for f in recs.iter().filter(|r| r.f == RUN && r.v.get("delta").and_then(|d| d.as_str()) == Some(DELTA)).filter_map(|r| frames.at(r.t)) {
+    for f in recs.iter().filter(|r| is_run(r)).filter_map(|r| frames.at(r.t)) {
         left[f] += 1;
     }
     if left.iter().all(|&n| n == 0) {
@@ -153,22 +157,41 @@ impl std::fmt::Display for Runs {
     }
 }
 
-/// Sets `inventory` on `ct` when the capture has no records of its own and its lines give the runs.
-pub fn pin(ct: &mut ClockTicks<'_>, recs: Option<&[Rec]>, clocks: &[clock_ticks::Rec]) {
-    if clocks.iter().any(|r| r.clock == "inventory") {
-        return;
+/// The first run line of each frame (`Time.time` bits → pins' clock): a frame's invokes all follow its packets.
+fn stamps(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64) -> HashMap<u32, f64> {
+    let frames = Frames::new(clocks);
+    let mut first: HashMap<u32, f64> = HashMap::new();
+    for r in recs.iter().filter(|r| is_run(r)) {
+        if let Some(f) = frames.at(r.t) {
+            let t = first.entry(frames.times[f].to_bits()).or_insert(f64::INFINITY);
+            *t = t.min(r.t - origin);
+        }
     }
-    let runs = runs(recs.unwrap_or_default(), clocks);
-    tracing::info!("inventory: {runs}");
-    if let Runs::All(by) = runs {
-        let ticks = |r: Vec<f32>| r.into_iter().map(|t| json!({ "tt": t.to_bits() })).collect::<Vec<_>>();
-        ct.set("inventory", json!(by.into_iter().map(|(u, r)| (u.to_string(), ticks(r))).collect::<BTreeMap<_, _>>()));
+    first
+}
+
+/// Sets `inventory` on `ct` when the capture has no records of its own and its lines give the runs; the
+/// tap's or the lines', each run gets the last of the packets `read` before it (pins' clock: [vanilla read it, the
+/// replay sends it], ascending).
+pub fn pin(ct: &mut ClockTicks<'_>, recs: Option<&[Rec]>, clocks: &[clock_ticks::Rec], origin: f64, read: &[[f64; 2]]) {
+    let recs = recs.unwrap_or_default();
+    if !clocks.iter().any(|r| r.clock == KIND) {
+        let runs = runs(recs, clocks);
+        tracing::info!("inventory: {runs}");
+        if let Runs::All(by) = runs {
+            let stamps = stamps(recs, clocks, origin);
+            let tick = |tt: f32| Some(Tick { t: *stamps.get(&tt.to_bits())?, tt: Some(tt.to_bits()), ..Default::default() });
+            ct.kinds.insert(KIND, by.into_iter().map(|(u, r)| (u, r.into_iter().filter_map(tick).collect())).collect());
+        }
+    }
+    for run in ct.kinds.get_mut(KIND).into_iter().flat_map(BTreeMap::values_mut).flatten() {
+        run.after = read.partition_point(|p| p[0] <= run.t).checked_sub(1).map(|k| read[k][1]);
     }
 }
 
 /// One line per capture for `replay heartbeat`: what its recording says of the runs.
 pub fn describe(recs: &[Rec], clocks: &[clock_ticks::Rec]) -> String {
-    if clocks.iter().any(|r| r.clock == "inventory") {
+    if clocks.iter().any(|r| r.clock == KIND) {
         return "recorded by the tap".into();
     }
     runs(recs, clocks).to_string()

@@ -32,13 +32,16 @@ impl Heartbeat {
         self.next
     }
 
-    /// Whether a beat is due at `now`. Beats missed in a long frame run once; the phase stays.
-    pub fn due(&mut self, now: Duration) -> bool {
-        if now < self.next {
-            return false;
+    /// When the beat due by `now` fell due. Beats missed in a long frame run once; the phase stays. Gotcha: a
+    /// recorded phase is a frame's start, which `now` misses by the f32 `Time.time`'s rounding.
+    pub fn due(&mut self, now: Duration) -> Option<Duration> {
+        let by = if self.pinned { now + crate::clocks::grid::REACH } else { now };
+        let at = self.next;
+        if by < at {
+            return None;
         }
-        self.next = first_after(self.next, now);
-        true
+        self.next = first_after(at, by);
+        Some(at)
     }
 
     /// From the window's opening on, the beats of the recording's phase.

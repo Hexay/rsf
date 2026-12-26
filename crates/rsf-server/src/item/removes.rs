@@ -101,17 +101,20 @@ pub fn heartbeat(world: &mut World) {
     do_removes(world);
 }
 
-/// The 1 s `ServerMgr.DoHeartbeat` is due this step (`Sim::step`, `sim::heartbeat`).
+/// When the 1 s `ServerMgr.DoHeartbeat` this step runs fell due, sim seconds (`Sim::step`, `sim::heartbeat`).
 #[derive(Resource, Debug, Default)]
-pub struct HeartbeatDue(pub bool);
+pub struct HeartbeatDue(pub Option<f32>);
 
-/// `ServerMgr.DoHeartbeat` in its slot: a Unity `InvokeRepeating`, it runs after the frame's
-/// FixedUpdate and before `ServerMgr.Update` (vanilla's vehicles det run: a used-up fuel item's
-/// `OnFuelAddedRemoved` lands between the two).
+/// `ServerMgr.DoHeartbeat` in its slot: `InvokeRepeating` by name is Unity's own timer, which runs after
+/// the frame's FixedUpdate and before `ServerMgr.Update` reads its packets (docs/net/replay/SESSIONS.md
+/// § Order within a frame). Recorded inventory runs of earlier frames go first.
 pub fn heartbeat_slot(world: &mut World) {
-    if world.remove_resource::<HeartbeatDue>().is_some_and(|d| d.0) {
+    use crate::entity::inventory_tick::run_overdue;
+    if let Some(at) = world.remove_resource::<HeartbeatDue>().and_then(|d| d.0) {
+        run_overdue(world, at);
         heartbeat(world);
     }
+    run_overdue(world, f32::INFINITY);
 }
 
 /// port: ItemManager.DoRemoves — each queued item leaves its container (`MarkDirty`).

@@ -90,6 +90,9 @@ pub struct Tick {
     pub item: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rid: Option<u32>,
+    /// inventory: the last packet vanilla read before the run ([`crate::inventory_runs`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<f64>,
 }
 
 /// Each kind's ticks per key (JSON object keys: the numbers as strings).

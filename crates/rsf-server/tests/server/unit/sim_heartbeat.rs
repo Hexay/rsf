@@ -13,11 +13,11 @@ const fn ms(n: u64) -> Duration {
 #[test]
 fn beats_one_period_after_the_start_and_keeps_its_phase_over_a_hitch() {
     let mut h = Heartbeat::new(ms(300));
-    assert!(!h.due(ms(1299)));
-    assert!(h.due(ms(1300)));
-    assert!(!h.due(ms(2299)));
-    assert!(h.due(ms(4900)), "a hitch of 2.6 s: once");
-    assert!(!h.due(ms(4950)));
+    assert_eq!(h.due(ms(1299)), None);
+    assert_eq!(h.due(ms(1300)), Some(ms(1300)));
+    assert_eq!(h.due(ms(2299)), None);
+    assert_eq!(h.due(ms(4900)), Some(ms(2300)), "a hitch of 2.6 s: once");
+    assert_eq!(h.due(ms(4950)), None);
     assert_eq!(h.next(), ms(5300));
 }
 
@@ -42,8 +42,10 @@ fn a_window_takes_the_recordings_phase_when_it_opens() {
         w.resource_mut::<SimTime>().now = ms(10_100);
         h.follow_pins(&w);
         assert!(h.next().abs_diff(ms(10_250)) < Duration::from_micros(10), "{beat}: {:?}", h.next());
-        assert!(h.due(ms(10_251)));
+        assert_eq!(h.due(ms(10_249)), None);
+        assert!(h.due(ms(10_250) - Duration::from_micros(100)).is_some(), "the frame's start, but for f32 rounding");
         let next = h.next();
+        assert!(next.abs_diff(ms(11_250)) < Duration::from_micros(10), "{next:?}");
         h.follow_pins(&w);
         assert_eq!(h.next(), next, "taken once");
     }

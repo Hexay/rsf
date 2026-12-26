@@ -33,9 +33,25 @@ fn recorded_inventory_runs_pin_the_next_run() {
     let [a, b] = [10.05f32, 10.151].map(f32::to_bits);
     let p = load(&format!(r#"{{"clock_ticks":{{"inventory":{{"11":[{{"tt":{a}}},{{"tt":{b}}}]}}}}}}"#));
     let c = &p.clocks;
-    let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.inventory_run_after(11, now));
+    let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.inventory_run_after(11, now).map(|r| r.map(|t| t.at())));
     assert_eq!(runs, [Some(10.05), Some(10.151), Some(10.151), None].map(Some), "none past the last");
-    assert_eq!(c.inventory_run_after(12, 0.0), None, "no records of this player");
+    assert!(c.inventory_run_after(12, 0.0).is_none(), "no records of this player");
+}
+
+/// proj2-anchortie #87: the packet is stamped 0.16 ms into the frame whose invokes run after it.
+#[test]
+fn a_recorded_run_comes_after_its_frames_packet_and_beat() {
+    let frame = 87.086f64;
+    let p = load(&format!(
+        r#"{{"clock_ticks":{{"frame_origin":100.0,"frame_lag":0.001,"inventory":{{"11":[{{"tt":{0}}},{{"tt":{0},"after":{1}}}]}}}}}}"#,
+        ((100.0 + frame) as f32).to_bits(),
+        frame + 0.00016,
+    ));
+    let runs = &p.clocks.inventory["11"];
+    // Sim clock = pins' clock + 5 s; packets and the beat arrive 1 ms late.
+    let due = |i: usize| f64::from(p.clocks.run_due(&runs[i], 5.0 - 100.0)) - 5.0;
+    assert!((due(0) - frame - 0.001).abs() < 2e-5, "{}", due(0));
+    assert!((due(1) - frame - 0.00116).abs() < 2e-5, "{}", due(1));
 }
 
 #[test]

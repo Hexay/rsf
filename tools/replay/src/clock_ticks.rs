@@ -321,6 +321,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 w: r.w,
                 item: r.item,
                 rid: r.rid,
+                after: None,
             };
             per.entry(ent).or_default().push(tick);
         }

@@ -39,14 +39,35 @@ pub fn cancel_updates(world: &mut World, player: Entity) {
     }
 }
 
-/// The due [`inventory_update`]s off lockstep, every frame (Inbound).
+/// The due [`inventory_update`]s off lockstep, every frame (Inbound), after its packets.
 pub fn run_due_updates(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
+    run_where(world, now, |at, recorded| at <= if recorded { now + rounding(now) } else { now });
+}
+
+/// Before the step's packets: the recorded runs due before both `limit` and the step's own time. The free
+/// clock had no step in their frame.
+pub fn run_overdue(world: &mut World, limit: f32) {
+    if world.contains_resource::<crate::determinism::start::StartFrame>() {
+        return;
+    }
+    let now = world.resource::<SimTime>().seconds();
+    let limit = limit.min(now - rounding(now));
+    run_where(world, now, |at, recorded| recorded && at < limit);
+}
+
+/// How far two f32 clocks' sums for one instant lie apart at most: each is rounded once.
+fn rounding(now: f32) -> f32 {
+    2.0 * (now.next_up() - now)
+}
+
+/// Runs each player's update whose (due time, comes from the recording) `take` accepts.
+fn run_where(world: &mut World, now: f32, take: impl Fn(f32, bool) -> bool) {
     for e in super::network::subscribers_in_order(world) {
         let Some((at, run, repeat)) = world.get::<PlayerInventory>(e).and_then(|i| Some((i.next_update?, i.next_run, i.update_period))) else {
             continue;
         };
-        if at > now {
+        if !take(at, run.is_some()) {
             continue;
         }
         // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
@@ -71,17 +92,17 @@ pub fn inventory_update(world: &mut World, e: Entity) {
 /// The next run (sim seconds) and its recorded `Time.time`. With the capture's runs of this
 /// player (ClockTap `inventory`): the first after both vanilla's frame clock now
 /// (`frames::vanilla_now`, which recorded frames and these runs share) and the run just taken,
-/// moved onto the sim clock; none past the last. Else the observed run nearest `next` (within
+/// moved onto the sim clock (`ClockPins::run_due`); none past the last. Else the observed run nearest `next` (within
 /// half a period: `inventory_ticks`); else `next`.
 fn pinned_tick(world: &World, player: Entity, now: f32, taken: Option<f32>, next: f32) -> (Option<f32>, Option<f32>) {
     let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
         return (Some(next), None);
     };
     let user = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let vanilla = crate::clocks::frames::vanilla_now(world).map_or(now, |v| v as f32);
-    let after = taken.map_or(vanilla, |t| t.max(vanilla));
+    let vanilla = crate::clocks::frames::vanilla_now(world).unwrap_or(f64::from(now));
+    let after = taken.map_or(vanilla as f32, |t| t.max(vanilla as f32));
     if let Some(run) = pins.clocks.inventory_run_after(user, after) {
-        return (run.map(|tt| tt + (now - vanilla)), run);
+        return (run.map(|r| pins.clocks.run_due(r, f64::from(now) - vanilla)), run.map(|r| r.at()));
     }
     let ticks = pins.inventory.ticks_of(user);
     let tick = crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0);

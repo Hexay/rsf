@@ -250,7 +250,7 @@ impl Sim {
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
         self.heartbeat.follow_pins(&self.world);
-        self.world.insert_resource(crate::item::removes::HeartbeatDue(self.heartbeat.due(now)));
+        self.world.insert_resource(crate::item::removes::HeartbeatDue(self.heartbeat.due(now).map(|at| at.as_secs_f32())));
         let housekeeping = self.housekeeping.due(now);
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
