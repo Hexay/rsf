@@ -70,6 +70,14 @@ pub fn despawn_duration(world: &World, item: &Item) -> f32 {
     mult(item).max(contents).min(CONTAINER_MAX_MULTIPLIER) as f32 * ITEM_DESPAWN
 }
 
+/// A new DroppedItem's invokes before Spawn's group and snapshot: InitializeItem → DoItemNetworking,
+/// then ServerInit's position tick and IdleDestroy. Gotcha: Spawn's tail queues its own after them.
+pub fn initialize_invokes(world: &mut World, e: Entity) {
+    super::invoke_lockstep::send_item_update(world, e);
+    crate::spawn_group::position_tick_spawned(world, e);
+    start_despawn(world, e);
+}
+
 /// port: DroppedItem.ServerInit's `Invoke(IdleDestroy, GetDespawnDuration())`.
 #[crate::probe::hit]
 pub fn start_despawn(world: &mut World, e: Entity) {
@@ -168,6 +176,7 @@ fn drop_from(
     world.resource_mut::<NetIndex>().0.insert(id, e);
     // WorldItem.InitializeItem's NpcFoodManager.Add, before Spawn
     crate::animal::brain::food::server_init(world, e);
+    initialize_invokes(world, e);
     let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
@@ -176,9 +185,6 @@ fn drop_from(
     // SetWorldEntity → OnMovedToWorld: GetEntityForParenting is still the holder.
     super::associated::update_parent(world, &item, Some(holder.unwrap_or(e)));
     crate::persist::held_saving::restore(world, &item);
-    // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
-    super::invoke_lockstep::send_item_update(world, e);
-    start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
     let item = match holder {
         Some(h) => remove_from_container(world, e, item, h),
