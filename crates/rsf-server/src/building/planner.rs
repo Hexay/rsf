@@ -163,7 +163,13 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
     }
     let construction_deploys = c.deployable.is_some().then_some(c.prefab_id);
     if item_deploys != construction_deploys {
-        // TODO: GetUpgradeDeployable / DoUpgrade (tiered deployables placed onto their lower tier).
+        let target = world.resource::<NetIndex>().0.get(&NetId(msg.entity.0)).copied().filter(|_| msg.entity.0 != 0);
+        let tier = item_deploys.zip(target).and_then(|(i, t)| super::tier_upgrade::upgrade_deployable(world, i, t));
+        if let Some(replaced) = target.filter(|_| construction_deploys.is_some() && tier == construction_deploys) {
+            let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
+            let builder = Builder { planner, player, userid, item_uid, item_skin, condition, instance_data };
+            return super::tier_upgrade::do_upgrade(world, &builder, replaced, &c);
+        }
         return reject(
             world,
             player,

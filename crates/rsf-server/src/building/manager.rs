@@ -110,11 +110,17 @@ pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
 }
 
 /// port: DecayEntity.GetNearbyBuildingBlock — the block nearest the pivot within 1.5 m (a
-/// non-grounded one counts 1 m² farther). High walls' 16 m oldest-block rule is not ported.
+/// non-grounded one counts 1 m² farther); a high wall's (`Upkeep.highWall`) is the oldest within 16 m.
 #[crate::probe::port(this = e)]
 pub fn nearby_building_block(world: &World, e: Entity) -> Option<Entity> {
     let pivot = crate::entity::bounds::position(world, e)?;
     let phys = world.get_resource::<crate::physics::Physics>()?;
+    if crate::privilege::upkeep::upkeep_of(world, e).is_some_and(|u| u.high_wall) {
+        return super::vis::entities(world, phys, pivot, 16.0, 136_314_880)
+            .into_iter()
+            .filter(|&b| world.get::<Block>(b).is_some())
+            .min_by_key(|&b| world.get::<crate::entity::Networkable>(b).map_or(0, |n| n.id.0));
+    }
     let mut best: Option<(f32, Entity)> = None;
     for b in super::vis::entities(world, phys, pivot, 1.5, 136_314_880) {
         if world.get::<Block>(b).is_none() || b == e {

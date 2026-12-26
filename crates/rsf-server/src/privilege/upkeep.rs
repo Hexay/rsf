@@ -124,7 +124,7 @@ fn entity_multiplier(world: &World, tc: Entity, e: Entity, building: f32, door: 
     if is_door(world, e) { door } else { building }
 }
 
-fn upkeep_of(world: &World, e: Entity) -> Option<super::defs::Upkeep> {
+pub(crate) fn upkeep_of(world: &World, e: Entity) -> Option<super::defs::Upkeep> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     world.get_resource::<DecayDefs>()?.get(prefab)?.upkeep
 }

@@ -18,6 +18,8 @@ pub struct DecayConvars {
     pub demolish_seconds: i32,
     /// `server.pve`: every decay entity stays demolishable.
     pub pve: bool,
+    /// `server.upgrade_keeps_health`: a tiered deployable's upgrade inherits the health fraction.
+    pub upgrade_keeps_health: bool,
 }
 
 impl Default for DecayConvars {
@@ -34,6 +36,7 @@ impl Default for DecayConvars {
             upgrade_hqm_cost_multiplier: 1.0,
             demolish_seconds: 600,
             pve: false,
+            upgrade_keeps_health: true,
         }
     }
 }
@@ -41,6 +44,7 @@ impl Default for DecayConvars {
 impl DecayConvars {
     pub fn owns(name: &str) -> bool {
         name == "server.pve"
+            || name == "server.upgrade_keeps_health"
             || name == "decayentity.demolish_seconds"
             || name.starts_with("decay.upgrade_")
             || name == "decay.build_twig_cost_multiplier"
@@ -51,6 +55,7 @@ impl DecayConvars {
         let flag = || crate::config::parse_bool(value).ok_or_else(|| "not a bool".to_owned());
         match name {
             "server.pve" => self.pve = flag()?,
+            "server.upgrade_keeps_health" => self.upgrade_keeps_health = flag()?,
             "decayentity.demolish_seconds" => {
                 self.demolish_seconds = value.parse().map_err(|e| format!("{e}"))?
             }
