@@ -61,6 +61,8 @@ pub struct Cfg<'a> {
     pub excludes: &'a Excludes,
     /// Every fn a vector names or records as a callee.
     pub probed: &'a HashSet<String>,
+    /// An input the capture didn't record (`captures`).
+    pub missing: Option<String>,
 }
 
 pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observed, String> {
@@ -138,7 +140,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     super::save_arg::connect_viewer(world, v)?;
     super::save_arg::connect_players(world, v)?;
     super::gen2::host(world, v)?;
-    let mut unmodelled = super::items::unrecorded(v);
+    let mut unmodelled: Vec<String> = cfg.missing.iter().cloned().chain(super::items::unrecorded(v)).collect();
     crate::persist::boot_cache::start_empty(world);
     unmodelled.extend(loaded.as_ref().and_then(|r| super::loaded::unrecorded(v, r)));
     let loaded = loaded.is_some();

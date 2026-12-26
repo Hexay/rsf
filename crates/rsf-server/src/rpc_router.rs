@@ -158,6 +158,13 @@ fn on_gameplay_rpc(
                 .map_err(|_| RpcError::InHandler("DoUpgradeToGrade"))?;
             Ok(true)
         }
+        crate::building::simple_upgrade::DO_SIMPLE_UPGRADE
+            if crate::building::simple_upgrade::is_upgradable(world, target) =>
+        {
+            crate::building::simple_upgrade::do_simple_upgrade(world, player, target, &msg.args)
+                .map_err(|_| RpcError::InHandler("DoSimpleUpgrade"))?;
+            Ok(true)
+        }
         crate::building::hammer::DO_ROTATION
             if world.get::<crate::building::Block>(target).is_some() =>
         {

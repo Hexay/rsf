@@ -26,6 +26,10 @@ pub struct Bot {
     pub sh: Rc<Shared>,
     pub rng: Rng,
     pub userid: u64,
+    /// What the last script step lacked (script_need.rs `strict`).
+    pub missed: Option<String>,
+    /// How near a script step walks up to its target (`stand <m>`).
+    pub stand: f32,
     client: Option<Client>,
     rx: Option<UnboundedReceiver<Packet>>,
 }
@@ -40,7 +44,7 @@ const MAX_WALK: f32 = 8.0;
 /// How far a walk keeps from an obstacle's origin, m.
 const CLEARANCE: f32 = 1.2;
 /// Classes a player walks through or over.
-const PASSABLE: [&str; 4] = ["CollectibleEntity", "DroppedItem", "WorldItem", "BaseCorpse"];
+const PASSABLE: [&str; 5] = ["CollectibleEntity", "DroppedItem", "DroppedItemContainer", "WorldItem", "BaseCorpse"];
 
 fn not_connected() -> ClientError {
     ClientError::Protocol("bot not connected".into())
@@ -54,6 +58,8 @@ impl Bot {
             userid: LoopbackAuth::BASE_ID + sh.cfg.id_base + idx as u64,
             sh,
             rng,
+            missed: None,
+            stand: super::script_ent::STAND,
             client: None,
             rx: None,
         }

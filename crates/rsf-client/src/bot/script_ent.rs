@@ -13,7 +13,7 @@ use crate::error::Result;
 pub const RPC_OPEN_LOOT: u32 = 331_989_034;
 const RPC_OPEN_FUEL: u32 = 1_851_540_757;
 /// Within `RPC_Server.MaxDistance(3)` / `IsVisible(3)` of the target with room to spare.
-const STAND: f32 = 1.5;
+pub(super) const STAND: f32 = 1.5;
 /// Within `Construction.maxplaceDistance` (10 m) of a socket target, outside its collider and a
 /// quarry's DeployVolume (±8 m along the view).
 const SOCKET_STAND: f32 = 9.5;
@@ -71,11 +71,12 @@ pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
 
 pub(super) fn missing(bot: &mut Bot, step: &str, what: &str) -> Result<()> {
     bot.note("script", step, Value::Null, &Outcome::failed(format!("{what} not found")));
+    bot.missed = Some(format!("{step}: {what} not found"));
     Ok(())
 }
 
 pub(super) async fn approach(bot: &mut Bot, n: &Near) -> Result<()> {
-    approach_within(bot, n, STAND).await
+    approach_within(bot, n, bot.stand).await
 }
 
 async fn approach_within(bot: &mut Bot, n: &Near, stand: f32) -> Result<()> {

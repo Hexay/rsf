@@ -47,6 +47,7 @@ mod base_lock;
 mod base_loot_items;
 mod loot_refused;
 mod shop_front_players;
+mod simple_upgrade;
 mod pattern_firework;
 mod confetti_cannon;
 mod paintball_color;
