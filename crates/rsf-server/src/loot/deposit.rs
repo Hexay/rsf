@@ -71,6 +71,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     };
     if target.is_locked() {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: locked");
+        // without a named container vanilla only skips the locked ones
+        if named {
+            crate::building::errors::show_toast(world, player, crate::base::storage::CONTAINER_LOCKED, &[]);
+        }
         return;
     }
     let amount = if named { target.limit(amount) } else { amount };
