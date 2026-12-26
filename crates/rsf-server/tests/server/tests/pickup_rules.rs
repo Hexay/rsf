@@ -112,6 +112,27 @@ fn a_collectible_overflows_into_the_worn_backpack() {
     assert_eq!((in_backpack(&p, CLOTH), in_container(&p, BELT, CLOTH)), (10, 0));
 }
 
+/// `ItemModEntity.playerOnlyEntity` (a seed's planner): the contents of a worn backpack have no owner player.
+#[test]
+fn a_planner_gets_its_entity_in_main_and_none_in_the_worn_backpack() {
+    const PLANNER: i32 = 77_002;
+    let held = |mut p: Player| {
+        let w = p.h.sim.world_mut();
+        let mut def = w.resource::<ItemDefinitions>().get(FILLER).unwrap().clone();
+        (def.itemid, def.player_only_entity, def.held_entity) = (PLANNER, true, Some(1));
+        let defs: Vec<_> = w.resource::<ItemDefinitions>().iter().cloned().chain([def]).collect();
+        w.insert_resource(ItemDefinitions::new(defs));
+        let at = w.get::<crate::entity::Transform>(me(w)).unwrap().position;
+        let item = create(w, PLANNER, 1).unwrap();
+        let id = super::pickup_timer::drop_visible(w, item, Vec3::new(at.x + 1.0, at.y + 1.0, at.z));
+        rpc(&mut p, id, PICKUP);
+        let [main, wear] = [MAIN, WEAR].map(|c| inv(&p).containers.0[c].items.clone());
+        let bags = wear.iter().filter_map(|i| i.contents.as_deref()).flat_map(|c| &c.items);
+        main.iter().chain(bags).find(|i| i.itemid == PLANNER).map(|i| i.held_entity != 0)
+    };
+    assert_eq!((held(with_items()), held(overflowing())), (Some(true), Some(false)));
+}
+
 #[test]
 fn a_gathered_resource_overflows_into_the_worn_backpack() {
     let mut p = overflowing();
