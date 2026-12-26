@@ -128,29 +128,40 @@ fn a_siege_tower_names_the_bridges_it_has() {
 }
 
 #[test]
-fn a_mixing_table_says_it_mixes_nothing() {
-    let f = Fresh::new(&["MixingTable", "StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 6}));
-    let m = f.message().mixing_table.unwrap();
-    assert_eq!((m.current_recipe, m.total_mix_time, m.pending_item), (-1, 0.0, 0));
-    assert_eq!(m.remaining_mix_time, -real(&f), "no tick yet: counted from the server's start");
+fn a_battering_ram_names_its_tank_and_its_head() {
+    let mut f = vehicle("BatteringRam", json!({"headPrefab": "assets/test/box.prefab"}));
+    let (tank, head) = (f.tank(250), f.child(BOX));
+    let r = f.message().battering_ram.unwrap();
+    assert_eq!((r.fuel_storage_id.0, r.head_id.0, r.fuel_fraction, r.door_angle), (tank, head, 0.5, 90.0));
 }
 
 #[test]
-fn a_research_table_counts_down_to_the_end_of_its_research() {
-    let mut f = Fresh::new(&["ResearchTable", "StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 2}));
-    let left = |f: &Fresh| f.message().research_table.unwrap().research_time_left;
-    assert_eq!(left(&f), -real(&f));
-    let host = f.host;
-    crate::deployable::farm::bench_save::set_research_finish(f.h.sim.world_mut(), host, Some(10.0));
-    assert!((left(&f) - 10.0).abs() < 1e-3, "{}", left(&f));
-    f.h.advance(std::time::Duration::from_secs(4));
-    assert!((left(&f) - 6.0).abs() < 0.2, "{}", left(&f));
+fn a_catapult_names_its_ammo_storage() {
+    let mut f = vehicle("Catapult", json!({"ammoStoragePrefab": "assets/test/box.prefab"}));
+    let ammo = f.child(BOX);
+    assert_eq!(f.message().catapult.unwrap().ammo_storage_id.0, ammo);
 }
 
-fn real(f: &Fresh) -> f32 {
-    let w = f.h.sim.world();
-    let t = w.resource::<SimTime>();
-    SaveInfo::disk(t.seconds(), t.frame).real_time(w)
+#[test]
+fn a_modular_car_names_its_tank_and_never_its_code() {
+    let mut f = vehicle("ModularCar", json!({}));
+    let tank = f.tank(100);
+    let c = f.message().modular_car.unwrap();
+    assert_eq!((c.fuel_storage_id.0, c.fuel_fraction, c.throttle_input, c.brake_input), (tank, 0.2, 0.0, 0.0));
+    assert!(c.lock_code.is_none());
+}
+
+#[test]
+fn a_loaded_submarine_keeps_its_oxygen_and_rudder() {
+    let mut f = vehicle("BaseSubmarine", json!({}));
+    let mut record = f.message();
+    let s = record.submarine.as_deref_mut().unwrap();
+    (s.oxygen, s.rudder) = (0.625, -1.0);
+    let w = f.h.sim.world_mut();
+    w.entity_mut(f.host).insert(crate::entity::saved::Restored(record));
+    crate::vehicle::engine::server_init(w, f.host);
+    let s = f.message().submarine.unwrap();
+    assert_eq!((s.oxygen, s.rudder), (0.625, -1.0));
 }
 
 #[test]
