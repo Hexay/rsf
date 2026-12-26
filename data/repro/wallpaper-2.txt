@@ -58,9 +58,9 @@ try socket 1629564540 wallpaper.foundation.construction foundation foundation/so
 try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
 # a floor on the half wall's top comes, then goes: each StabilityCheck takes the paper off the wall's side that must be
 # inside. The box: eyes below a socket's surface have no line of sight
-console entity.spawn box.wooden.large -254,3.7,441.5 0,0,1
+console entity.spawn box.wooden.large -254,3.7,440 0,0,1
 wait 1000
-console global.teleportpos -254,4.7,441.5
+console global.teleportpos -254,4.7,440
 wait 1500
 try socket 1525520776 assets/prefabs/building%20core/floor/floor.prefab wall.half wall.half/sockets/floor-female/1
 wait 1500
@@ -72,7 +72,7 @@ teleport -254 432
 try socket 1629564540 wallpaper.floor.construction floor floor/sockets/wallpaper/1
 try kill floor
 wait 1500
-teleport -254 440
+teleport -254 442
 wait 800
 try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
 # colour component (a battery has none): set, the same again, past the last colour
