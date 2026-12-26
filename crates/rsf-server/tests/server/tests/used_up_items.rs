@@ -20,7 +20,7 @@ const FILLER: &str = "door.hinged.wood";
 
 fn to_heartbeat(b: &Builder) -> u128 {
     let now = b.h.sim.world().resource::<SimTime>().now;
-    b.h.sim.housekeeping.next().saturating_sub(now).as_millis()
+    b.h.sim.heartbeat.next().saturating_sub(now).as_millis()
 }
 
 fn container(b: &Builder, c: usize) -> &ItemContainer {

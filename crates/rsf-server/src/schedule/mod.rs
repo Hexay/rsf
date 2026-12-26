@@ -153,7 +153,7 @@ pub fn add_schedules(world: &mut World) {
                     .chain()
                     .run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
-                crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
+                crate::item::removes::heartbeat_slot,
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
                 // BotColliderWorkQueue (lockstep only: replays' player RefreshColliderSize draws share its stream),
                 // then GrowableEntity.BudgetedUpdate
@@ -265,7 +265,6 @@ pub fn add_schedules(world: &mut World) {
             housekeeping::kick_unresponsive,
             auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
-            crate::item::removes::heartbeat.run_if(not(resource_exists::<StartFrame>)),
             crate::populate::drain_despawned,
             crate::persist::save_regularly,
         )
