@@ -58,6 +58,7 @@ pub enum Step {
     Try(Box<Step>),
     Stand(f32),
     Need(String, f32),
+    Lacks(i32),
     Hurt(i32, String, u32, super::templates::Aim),
     Beside(String),
     Front(String, f32),
@@ -217,6 +218,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "try" => Step::Try(Box::new(parse_line(rest.trim())?)),
             "stand" => Step::Stand(num(w.next(), line)?),
             "need" => Step::Need(word(w.next(), line)?, w.next().map_or(Ok(super::view::NEARBY), |s| num(Some(s), line))?),
+            "lacks" => Step::Lacks(num(w.next(), line)?),
             "hurt" => {
                 let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
                 Step::Hurt(item, short, n, script_ent::swing_aim(&w.collect::<Vec<_>>(), line)?)
@@ -300,6 +302,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
         Step::Animals(radius) => script_need::kill_animals(bot, *radius).await,
         Step::Need(prefab, within) => script_need::need(bot, prefab, *within).await,
+        Step::Lacks(item) => script_need::lacks(bot, *item).await,
         Step::Hurt(item, prefab, n, how) => script_need::hurt(bot, *item, prefab, *n, how).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
