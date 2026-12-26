@@ -33,7 +33,14 @@ struct Preserved {
 /// port: DecayEntity.Reskin_Preserve
 /// TODO: `IItemContainerEntity` contents (no wall or door has any).
 fn preserve(world: &mut World, e: Entity) -> Preserved {
-    let children = if ctx::is(world, e, "Door") { crate::children::children_of(world, e) } else { Vec::new() };
+    let mut children = Vec::new();
+    if ctx::is(world, e, "Door") {
+        if let Some(id) = world.get::<Networkable>(e).map(|n| n.id) {
+            children = crate::base::slots::children_of(world, id);
+        }
+        children.extend(crate::children::children_of(world, e));
+        children = crate::children::links::in_add_order(world, e, children);
+    }
     let children: Vec<_> = children
         .into_iter()
         .map(|c| {
