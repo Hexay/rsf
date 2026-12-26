@@ -81,6 +81,10 @@ namespace Rsf.Tap
             "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
             "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",
             "FogMachine.UpdateMotionMode",
+            "Recycler.RecycleThink", "ItemModWorkbenchRecycleBin.GetBonusItems", "ItemModWorkbenchEfficiency.GetBonusItems",
+            // the prototype upgrade's bypass roll
+            "Workbench.RPC_TechTreeUnlock",
+            "ItemModSwap.PickRandomChoice", "ItemModSwap.PickWeightedRandomChoice",
         };
 
         private static readonly FieldInfo[] StateFields =
