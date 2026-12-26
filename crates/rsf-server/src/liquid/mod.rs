@@ -69,7 +69,6 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         let active = world.get::<PlayerInventory>(player).map(|i| i.active_item);
         if owned && item.is_some() && item == active {
             drink(world, player, item.unwrap_or_default());
-            crate::entity::inventory::server_update(world, player);
         }
         return Ok(true);
     }
