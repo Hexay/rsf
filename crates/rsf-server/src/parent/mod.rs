@@ -6,6 +6,7 @@
 pub mod antihack;
 pub(crate) mod checks;
 pub(crate) mod contents;
+mod moved;
 pub mod trigger;
 
 use bevy_ecs::prelude::*;

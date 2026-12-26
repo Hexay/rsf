@@ -44,11 +44,12 @@ fn set_platform(world: &mut World, car: Entity, v: &Json) -> Result<(), String> 
     let i = platform_trigger(world, car).ok_or("no platformParentTrigger")?;
     let ids = if v.is_null() { &[][..] } else { v.as_array().ok_or_else(|| format!("entityContents: not a list: {v}"))? };
     let inside = ids.iter().map(|id| crate::vector::net_entity(world, id)?.ok_or_else(|| "entityContents: null".to_owned())).collect::<Result<Vec<_>, _>>()?;
+    let last_pos = super::moved::last_trigger_pos(world, car, i);
     let mut players = world.query::<(Entity, &mut Player)>();
     for (e, mut p) in players.iter_mut(world) {
         p.parent_triggers.inside.retain(|c| !(c.host == car && c.trigger == i));
         if inside.contains(&e) {
-            p.parent_triggers.inside.push(Contact { host: car, trigger: i, left: None });
+            p.parent_triggers.inside.push(Contact { host: car, trigger: i, left: None, last_pos });
         }
     }
     Ok(())

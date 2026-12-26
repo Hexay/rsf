@@ -3,14 +3,11 @@
 //! the player (`Player::parent_triggers`), not on the host: no component or resource is added.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::layers::{layer, mask::SERVER_PLAYERS};
-use rsf_physics::{ColliderRef, QueryFilter, Volume};
 
-use super::checks::{associated, is_clipping, obb, shape, should_parent};
+use super::checks::{associated, is_clipping, overlaps, should_parent};
 use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
-use crate::physics::Physics;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::parent_triggers::{Kind, ParentTrigger};
@@ -25,6 +22,8 @@ pub struct Contact {
     pub trigger: usize,
     /// A DelayedExit trigger's physics exit, waiting (`entityContentsWaitingForLeave`).
     pub left: Option<f32>,
+    /// `LastTriggerWorldPos`, see [`super::moved`].
+    pub(super) last_pos: rsf_physics::Vec3,
 }
 
 /// The parenting triggers a player is in, and the overlap the previous physics step saw.
@@ -32,6 +31,7 @@ pub struct Contact {
 pub struct Contacts {
     pub inside: Vec<Contact>,
     seen: Vec<(Entity, usize)>,
+    pub(super) old_local: super::moved::OldLocal,
 }
 
 pub(crate) fn triggers(world: &World, host: Entity) -> &[ParentTrigger] {
@@ -121,10 +121,11 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
         }
         crate::plugins::trigger_hooks::entity_enter(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     }
+    let last_pos = super::moved::last_trigger_pos(world, host, i);
     let Some(mut c) = contacts_mut(world, player) else { return };
     match c.inside.iter_mut().find(|c| c.host == host && c.trigger == i) {
         Some(c) => c.left = None,
-        None => c.inside.push(Contact { host, trigger: i, left: None }),
+        None => c.inside.push(Contact { host, trigger: i, left: None, last_pos }),
     }
 }
 
@@ -172,34 +173,6 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
     }
 }
 
-/// The players whose server colliders overlap a trigger interested in the player layer.
-fn overlaps(world: &World, hosts: &[(u64, Entity)]) -> Vec<(Entity, Entity, usize)> {
-    let phys = world.resource::<Physics>().clone();
-    let mut out = Vec::new();
-    for &(_, host) in hosts {
-        for (i, t) in triggers(world, host).iter().enumerate() {
-            if t.interest_layers & (1 << layer::PLAYER_SERVER) == 0 {
-                continue;
-            }
-            let mut refs = Vec::new();
-            phys.world.trigger_overlap(&Volume::Box(obb(world, host, t, 0.0)), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
-            if t.mesh.is_some() && !refs.is_empty() {
-                let hull = shape(world, &phys, host, t);
-                refs.retain(|r| {
-                    let ColliderRef::Dynamic(h) = *r else { return false };
-                    hull.as_ref().zip(phys.world.dynamic(h)).is_some_and(|(hull, c)| hull.touches(&c.geom))
-                });
-            }
-            for owner in refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)) {
-                if let Some(&p) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(owner)) {
-                    out.push((p, host, i));
-                }
-            }
-        }
-    }
-    out
-}
-
 /// Per frame (after the vehicles moved): parented players follow, the physics step's enter/leave
 /// (the previous step's overlap, `hurt`'s gotcha), then `RunOnTick` over every player's contents.
 pub fn frame(world: &mut World) {
@@ -240,12 +213,20 @@ pub fn frame(world: &mut World) {
 #[crate::probe::hit]
 fn run_on_tick(world: &mut World, player: Entity, now: f32) {
     let Some(inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
+    if inside.is_empty() {
+        return;
+    }
+    let moved = super::moved::has_moved_in_ls(world, player);
     for k in inside {
         if world.get_entity(k.host).is_err() {
             leave(world, player, k.host, k.trigger);
             continue;
         }
         let Some(t) = trigger(world, k.host, k.trigger).filter(|t| t.kind != Kind::Exclusion) else { continue };
+        let awake = super::moved::awake(world, player, &k, &t, moved);
+        if !awake && k.left.is_none() {
+            continue;
+        }
         let should = should_parent(world, player, k.host, &t, false, true);
         if let Some(left) = k.left {
             let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
@@ -253,6 +234,9 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
                 leave(world, player, k.host, k.trigger);
                 continue;
             }
+        }
+        if !awake {
+            continue;
         }
         if should {
             parent(world, player, k.host);
