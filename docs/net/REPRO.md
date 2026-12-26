@@ -75,7 +75,7 @@ the first step that lacks its target, item or effect ends the script with `SCRIP
 `self <Type.Method> <args…>` (`script_self.rs`: an RPC on the bot's own player; `uid:<itemid>`, `held:<itemid>` its entity, `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` off its position, `vec:<x>,<y>,<z>`; `data/repro/everyday.txt`, `gestures.txt`, `item-menu.txt`),
 `heldargs <itemid> <Type.Method> <args…>` (wields the item, the same RPC on its held entity; `data/repro/wallpaper.txt`),
 `say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
-`as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, with the open loot kept; a last `loot` takes the item from there),
+`as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>] [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, with the open loot kept; a last `loot` takes the item from there),
 `study <itemid>` (ItemCmd study of the first one, ours before the open loot's),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`

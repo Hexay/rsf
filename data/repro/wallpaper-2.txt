@@ -1,0 +1,112 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-wallpaper-2.toml`: what wallpaper.txt did not reach.
+# Marks: 21 the can changes a half wall's paper; 22 no cloth, floor and ceiling paper, paper lost, colour component;
+# 23 a workbench's upgrade slots and the cheaper tech tree. `try`: no action stops another.
+god
+strict
+flat -250 450 14
+clear 20
+animals 200
+console inventory.resetbp
+give 1525520776 1
+give -151838493 500
+give 1629564540 1
+give -596876839 1
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+need foundation 5
+socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+need wall.half 5
+# paper for two sides and no more: 22 starts without cloth
+give -858312878 10
+stand 20
+
+console rsf.mark start-21
+# side 1 is seen from the north, side 0 from the south
+socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+teleport -254 432
+socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/1
+wait 1000
+# (last byte 1 = side 0.) seen, the far side, a block without paper
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000001
+wait 1200
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+wait 1200
+try rpch -596876839 SprayCan.ChangeWallpaper foundation 0000000001
+teleport -254 441
+wait 1200
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+wait 1200
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 1127000000
+wait 1500
+# over two calls a second
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+# 14.5 m away: MaxDistance measures to the can, which its player holds
+teleport -254 452
+wait 1200
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+wait 500
+console rsf.mark end-21
+
+console rsf.mark start-22
+teleport -254 432
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+give -858312878 200
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+# a floor on the half wall's top comes, then goes: each StabilityCheck takes the paper off the wall's side that must be
+# inside. The box: eyes below a socket's surface have no line of sight
+console entity.spawn box.wooden.large -254,3.7,441.5 0,0,1
+wait 1000
+console global.teleportpos -254,4.7,441.5
+wait 1500
+try socket 1525520776 assets/prefabs/building%20core/floor/floor.prefab wall.half wall.half/sockets/floor-female/1
+wait 1500
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+# flooring from the box, then the ceiling from below
+try socket 1629564540 wallpaper.floor.construction floor floor/sockets/wallpaper/2
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+teleport -254 432
+try socket 1629564540 wallpaper.floor.construction floor floor/sockets/wallpaper/1
+try kill floor
+wait 1500
+teleport -254 440
+wait 800
+try rpch -596876839 SprayCan.ChangeWallpaper wall.half 0000000000
+# colour component (a battery has none): set, the same again, past the last colour
+teleport -246 447
+try spawn salvaged_industrial_shelves.deployed 0 -246 450
+try need salvaged_industrial_shelves.deployed 5
+try rpch -596876839 SprayCan.Server_SetEntityColour salvaged_industrial_shelves.deployed 03000000
+wait 500
+try rpch -596876839 SprayCan.Server_SetEntityColour salvaged_industrial_shelves.deployed 03000000
+wait 500
+try rpch -596876839 SprayCan.Server_SetEntityColour salvaged_industrial_shelves.deployed ff000000
+wait 500
+console rsf.mark end-22
+
+console inventory.clearinventory
+stand 2
+teleport -260 446
+give 1524187186 1
+place 1524187186 workbench1.deployed 3 -260 443
+need workbench1.deployed 9
+front workbench1.deployed 1.7
+give -160105346 1
+give 112268546 1
+give -932201673 1000
+console rsf.mark start-23
+rpc workbench1.deployed Workbench.RPC_SendTechTreeMultiplier
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+# salvage: the tech tree a fifth cheaper; reinforced in and out
+try move -160105346 loot:2
+try move 112268546 loot:3
+try move 112268546 main loot
+console inventory.endloot
+rpc workbench1.deployed Workbench.RPC_SendTechTreeMultiplier
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 690000000000000000
+wait 500
+console rsf.mark end-23
+wait 1000
