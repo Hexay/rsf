@@ -942,6 +942,8 @@ emit_table! {
     "RadiationSphere.OnPuzzleReset" => emit_RadiationSphere__OnPuzzleReset, this, ();
     "ReactiveTarget.IsLowered" => emit_ReactiveTarget__IsLowered, this, ();
     "ReactiveTarget.IsRootEntity" => emit_ReactiveTarget__IsRootEntity, this, ();
+    "Recycler.HasRecyclable" => emit_Recycler__HasRecyclable, this, ();
+    "Recycler.StartRecycling" => emit_Recycler__StartRecycling, this, ();
     "RelationshipManager.SendRelationships" => emit_RelationshipManager__SendRelationships, this, ();
     "RemoteControlEntity.DestroyShared" => emit_RemoteControlEntity__DestroyShared, this, ();
     "RemoteControlEntity.InitShared" => emit_RemoteControlEntity__InitShared, this, ();
@@ -1177,6 +1179,7 @@ emit_table! {
     "SimpleUpgrade.IsUpgradeBlocked" => emit_SimpleUpgrade__IsUpgradeBlocked, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
     "SimpleUpgrade.PayForUpgrade" => emit_SimpleUpgrade__PayForUpgrade, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
     "SkyLantern.SelfDestroy" => emit_SkyLantern__SelfDestroy, this, ();
+    "SleepingBag.AssignToUser" => emit_SleepingBag__AssignToUser, this, (a0 "user": U64, a1 "sendNetworkUpdate": Bool);
     "SleepingBag.CanUseNetworkCache" => emit_SleepingBag__CanUseNetworkCache, this, (a0 "connection": Ref);
     "SleepingBag.Load" => emit_SleepingBag__Load, this, (a0 "info": Ref);
     "SleepingBag.get_favourite" => emit_SleepingBag__get_favourite, this, ();

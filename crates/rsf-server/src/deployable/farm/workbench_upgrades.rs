@@ -76,7 +76,8 @@ fn slot_ids(c: &ItemContainer, upgrade_slots: i32) -> Vec<Option<i32>> {
     (0..port::required_inventory_slots(upgrade_slots)).map(|s| c.slot(s).map(|i| c.items[i].itemid)).collect()
 }
 
-/// `Workbench.SaveUpgrades` of the live bench; a bench without slots (static) has only empty ones.
+/// port: Workbench.SaveUpgrades — a bench without slots (static) has only empty ones.
+#[crate::probe::hit]
 pub fn saved_ids(world: &World, e: Entity) -> Vec<i32> {
     let n = upgrade_slot_count(world, e);
     let slots = world.get::<LootInventory>(e).map(|c| slot_ids(&c.0, n)).unwrap_or_default();
