@@ -11,7 +11,7 @@ mod dump;
 mod entity_env;
 pub(crate) mod env;
 mod env_helpers;
-mod fuel_env;
+pub mod fuel_env;
 pub mod heli_flares;
 mod heli_save;
 mod ground;
@@ -57,7 +57,7 @@ pub use boat::{boat_ai_gas, boat_ai_heartbeat, boat_ai_input, boat_ai_start_engi
 pub use init::server_init;
 pub use inputs::{bike_fuel_and_sprint, driving_inputs, sub_inputs};
 pub use tank::{TankUids, add_fuel, fuel_added, fuel_removed};
-use tank::{defer_fuel_removal, tank_changes, vanilla_time_zero};
+use tank::{tank_changes, vanilla_time_zero};
 
 #[derive(Component, Debug, Clone)]
 pub struct Engine(pub Vehicle);

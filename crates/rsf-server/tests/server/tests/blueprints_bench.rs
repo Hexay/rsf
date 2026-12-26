@@ -208,6 +208,27 @@ fn an_experiment_over_scrap_already_inside_drops_a_blueprint_the_player_lacks() 
 }
 
 #[test]
+fn scrap_an_experiment_uses_up_stays_listed_until_the_heartbeat() {
+    let mut l = Lab::new();
+    let b = l.bench();
+    let player = l.player;
+    let w = l.c.h.sim.world_mut();
+    crate::blueprints::player::unlock(w, player, HATCHET);
+    let mut scrap = crate::item_create::create(w, SCRAP, 75).unwrap();
+    scrap.position = 1;
+    w.get_mut::<LootInventory>(b).unwrap().0.insert(scrap).unwrap();
+    l.call(b, EXPERIMENT_RPC, Vec::new());
+    l.c.run(0.1);
+    while crate::base::flags::has(l.c.h.sim.world(), b, crate::base::flags::ON) {
+        l.c.run(0.05);
+    }
+    let listed = |l: &Lab| l.c.h.sim.world().get::<LootInventory>(b).unwrap().0.items.len();
+    assert_eq!((l.slot(b, 1), listed(&l)), (None, 1));
+    l.c.run(1.2);
+    assert_eq!(listed(&l), 0);
+}
+
+#[test]
 fn an_experiment_with_everything_unlocked_only_says_so() {
     let mut l = Lab::new();
     let b = l.bench();

@@ -49,6 +49,12 @@ fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
         held_parent::on_left_player(world, &mut item);
         crate::loot::move_to(world, &mut c, item);
     }
+    // the move gave a removed item a slot; it stays removed
+    for item in &mut c.items {
+        if source.items.iter().any(|s| s.uid == item.uid && !s.is_valid()) {
+            item.set_removed();
+        }
+    }
     c
 }
 
@@ -121,6 +127,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Opt
         player_steam_id: steam,
         parent,
     });
+    crate::item::removes::follow_to_corpse(world, player, e);
     crate::lifecycle::server_init(world, e);
     if sash && let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
         r.0.base_entity.get_or_insert_with(Default::default).flags |= crate::base::flags::RESERVED5;

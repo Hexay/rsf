@@ -17,13 +17,15 @@ pub struct ItemRemoves(pub Vec<Removal>);
 pub enum Removal {
     /// Item `.2` in a player's container `.1` or inside one of its items.
     Player(Entity, usize, u64),
+    /// Item `.1` that went into a player's corpse ([`follow_to_corpse`]).
+    Corpse(Entity, u64),
     /// An oven, whose removed items wait in its `Oven` state (`base::cook::purge`).
     Oven(Entity),
-    /// A vehicle's used-up fuel item (`vehicle::engine::fuel_removed`).
-    Fuel(Entity),
+    /// A vehicle's callback for its used-up fuel item `.1` (`vehicle::engine::fuel_removed`), after its `Loot` entry.
+    Fuel(Entity, u64),
     /// A used-up item (`uid`) left listed at 0 in a storage until now (a submarine's torpedo).
     Loot(Entity, u64),
-    /// A restrictor's used-up passthrough item (removed at once; the callback waits).
+    /// A restrictor's used-up passthrough item (`io::fuse::item_removed`).
     Restrictor(Entity),
 }
 
@@ -44,8 +46,19 @@ pub fn queue_loot(world: &mut World, storage: Entity, uid: u64) {
 
 /// port: ItemManager.RemoveItem of a vehicle's used-up fuel item.
 #[crate::probe::hit]
-pub fn queue_fuel(world: &mut World, vehicle: Entity) {
-    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Fuel(vehicle));
+pub fn queue_fuel(world: &mut World, vehicle: Entity, uid: u64) {
+    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Fuel(vehicle, uid));
+}
+
+/// The queued items of `player` now sit in `corpse`.
+pub fn follow_to_corpse(world: &mut World, player: Entity, corpse: Entity) {
+    for r in &mut world.get_resource_or_init::<ItemRemoves>().0 {
+        if let Removal::Player(p, _, uid) = *r
+            && p == player
+        {
+            *r = Removal::Corpse(corpse, uid);
+        }
+    }
 }
 
 /// port: Item.Remove of `player`'s item `uid`, nested ones included, once. Only a held entity's
@@ -119,7 +132,15 @@ pub fn do_removes(world: &mut World) {
                 }
             }
             Removal::Oven(e) => crate::base::cook::purge(world, e),
-            Removal::Fuel(e) => crate::vehicle::engine::fuel_removed(world, e),
+            Removal::Corpse(e, uid) => {
+                if let Some(mut corpse) = world.get_mut::<crate::combat::corpse::PlayerCorpse>(e)
+                    && let Some(c) = corpse.containers.iter_mut().find(|c| nested::lists_removed(c, uid))
+                {
+                    nested::drop_removed(c, uid);
+                    c.dirty = true;
+                }
+            }
+            Removal::Fuel(e, uid) => crate::vehicle::engine::fuel_removed(world, e, uid),
             Removal::Restrictor(e) => crate::io::fuse::item_removed(world, e),
             Removal::Loot(e, uid) => {
                 if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(e) {
