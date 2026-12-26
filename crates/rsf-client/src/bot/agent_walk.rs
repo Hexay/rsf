@@ -120,7 +120,16 @@ impl Bot {
     pub async fn teleport_exact(&mut self, x: f32, y: f32, z: f32) -> Result<Outcome> {
         let line = format!("global.teleportpos {x},{y},{z}");
         let args = serde_json::json!([x, y, z]);
-        self.intent("setup", "global.teleportpos", args, 0, 1500, |c| c.console(&line))
-            .await
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let o = self.intent("setup", "global.teleportpos", args.clone(), 0, 1500, |c| c.console(&line)).await?;
+            // Gotcha: a tick still in flight makes the anti-hack force the old position right after the teleport.
+            let at = self.view().pos;
+            if tries == 3 || (at.x - x).hypot(at.z - z) < 0.5 {
+                return Ok(o);
+            }
+            warn!(bot = self.idx, x, z, ?at, "teleport undone");
+        }
     }
 }
