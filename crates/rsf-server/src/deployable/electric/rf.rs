@@ -108,18 +108,21 @@ pub fn detonator_set_held(world: &mut World, e: Entity, held: bool) {
     }
 }
 
+pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let freq = rpc.read().i32().or_kick(rpc)?;
+    detonator_change(world, rpc.player, rpc.target, freq);
+    Ok(())
+}
+
 /// port: Detonator.ServerSetFrequency(BasePlayer, int) — the owner, 2 s apart; the item keeps
 /// the frequency (`instanceData.dataInt`) and loses 1 % condition, which re-sends its container.
 #[crate::probe::hit]
-pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let freq = rpc.read().i32().or_kick(rpc)?;
-    let e = rpc.target;
-    if crate::entity::held::owner_player(world, e) != Some(rpc.player) || !change_allowed(world, e) {
-        return Ok(());
+pub(crate) fn detonator_change(world: &mut World, player: Entity, e: Entity, freq: i32) {
+    if crate::entity::held::owner_player(world, e) != Some(player) || !change_allowed(world, e) {
+        return;
     }
     if RESERVED_FREQS.contains(&freq) {
-        reserved_toast(world, rpc.player);
-        return Ok(());
+        return reserved_toast(world, player);
     }
     let (old, on) = (rf(world, e).frequency, ctx::has(world, e, ON));
     if let Some(id) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0) {
@@ -127,21 +130,18 @@ pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     }
     set_frequency(world, e, freq);
     ctx::update(world, e);
-    let Some(uid) = world.get::<Held>(e).map(|h| h.item_uid) else { return Ok(()) };
+    let Some(uid) = world.get::<Held>(e).map(|h| h.item_uid) else { return };
     let max = world
-        .get::<crate::entity::inventory::PlayerInventory>(rpc.player)
+        .get::<crate::entity::inventory::PlayerInventory>(player)
         .and_then(|inv| inv.containers.find(uid).and_then(|(c, i)| inv.containers.0[c].items[i].condition))
         .map(|(_, max)| max);
-    let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(rpc.player) else {
-        return Ok(());
-    };
-    let Some((c, i)) = inv.containers.find(uid) else { return Ok(()) };
+    let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(player) else { return };
+    let Some((c, i)) = inv.containers.find(uid) else { return };
     inv.containers.0[c].items[i].instance_data.get_or_insert_with(Default::default).data_int = freq;
     inv.containers.0[c].dirty = true;
     if let Some(max) = max {
-        crate::entity::held::item_lose_condition(world, rpc.player, uid, max * 0.01);
+        crate::entity::held::item_lose_condition(world, player, uid, max * 0.01);
     }
-    Ok(())
 }
 
 /// port: RFBroadcaster.ServerSetFrequency — `playerUsable` (not the static monument one) and

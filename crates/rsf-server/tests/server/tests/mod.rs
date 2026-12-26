@@ -127,6 +127,7 @@ mod impact_effect_water;
 mod inventory;
 mod inventory_split;
 mod item_actions;
+mod item_menu;
 mod item_volume;
 mod pickup_rules;
 mod pickup_swap;

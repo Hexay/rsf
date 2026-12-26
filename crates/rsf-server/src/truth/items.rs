@@ -42,6 +42,8 @@ pub struct ItemDefinitions {
     pub hotspot_bypass: super::gather_items::HotspotBypass,
     /// clothingmovement.json (`ItemModWearable.movementProperties`); empty = no file.
     pub clothing_movement: super::clothing_movement::ClothingMovements,
+    /// itemloot.json; empty = no file.
+    pub item_loot: super::item_loot::ItemLoots,
 }
 
 #[derive(Deserialize)]

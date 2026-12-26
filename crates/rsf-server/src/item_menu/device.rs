@@ -1,0 +1,104 @@
+//! Commands of items that are devices: reload, refill, frequencies, pager and phone switches.
+
+use bevy_ecs::prelude::*;
+
+use super::{Cmd, Fields, int, single};
+use crate::base::flags::{BROKEN, ON, RESERVED1, RESERVED2};
+use crate::deployable::ctx;
+use crate::entity::associated::entity_of;
+use crate::entity::{NetId, NetIndex};
+use crate::guns::magazine::Magazine;
+use crate::item::item_flags::IS_ON;
+use crate::truth::ItemDefinitions;
+
+/// `player.IsSwimming() || !HasCraftLevel(player)`.
+fn refused(world: &mut World, cmd: Cmd, fields: &Fields) -> bool {
+    crate::entity::standing::is_swimming(world, cmd.player)
+        || crate::craft::workbench::current_craft_level(world, cmd.player) < int(fields, "workbenchLvlRequired") as f32
+}
+
+fn held(world: &World, id: u64) -> Option<Entity> {
+    world.resource::<NetIndex>().0.get(&NetId(id)).copied().filter(|_| id != 0)
+}
+
+/// port: ItemModReload.ServerCommand
+#[crate::probe::hit]
+pub(super) fn reload(world: &mut World, cmd: Cmd, fields: &Fields) {
+    if refused(world, cmd, fields) {
+        return;
+    }
+    let Some(weapon) = cmd.item(world).and_then(|i| held(world, i.held_entity)) else { return };
+    let Some(missing) = world.get::<Magazine>(weapon).map(|m| m.capacity - m.contents) else { return };
+    if missing != 0 && crate::guns::load::try_reload_magazine(world, cmd.player, weapon, missing) {
+        cmd.success(world, fields);
+        cmd.edit(world, |_| {});
+    }
+}
+
+/// port: ItemModRepair.ServerCommand — `Item.DoRepair` for free.
+#[crate::probe::hit]
+pub(super) fn refill(world: &mut World, cmd: Cmd, fields: &Fields) {
+    if refused(world, cmd, fields) {
+        return;
+    }
+    let Some(item) = cmd.item(world) else { return };
+    let Some(condition) = item.condition.filter(|(c, max)| c / max < 1.0) else { return };
+    let lost = fields.get("conditionLost").map_or(0.0, single);
+    let Some(def) = world.resource::<ItemDefinitions>().get(item.itemid) else { return };
+    let condition = crate::deployable::farm::repair_bench::repaired(condition, def, lost);
+    cmd.edit(world, |i| i.condition = Some(condition));
+    if let Some(e) = held(world, item.held_entity) {
+        ctx::set(world, e, BROKEN, false);
+    }
+    cmd.success(world, fields);
+}
+
+/// port: ItemModSetFrequency.ServerCommand — "SetFrequency:<n>", "rf_on", "rf_off".
+/// TODO(exact): `itemsOnCooldown`; the detonator's own `nextChangeTime` covers it unless a change was refused inside its 2 s.
+#[crate::probe::hit]
+pub(super) fn set_frequency(world: &mut World, cmd: Cmd, fields: &Fields, command: &str) {
+    let only = fields.get("onlyFrequency").and_then(serde_json::Value::as_bool).unwrap_or_default();
+    if command.contains("SetFrequency") {
+        let number = command.split_once(':').map_or(command, |(_, n)| n);
+        let Ok(freq) = number.trim().parse::<i32>() else { return };
+        let Some(item) = cmd.item(world) else { return };
+        match held(world, item.held_entity).filter(|&e| ctx::is(world, e, "Detonator")) {
+            Some(e) => crate::deployable::electric::rf::detonator_change(world, cmd.player, e, freq),
+            None => cmd.edit(world, |i| i.instance_data.get_or_insert_default().data_int = freq),
+        }
+    }
+    match command {
+        "rf_on" if !only => cmd.edit(world, |i| i.flags |= IS_ON),
+        "rf_off" if !only => {
+            let default = int(fields, "defaultFrequency");
+            cmd.edit(world, |i| {
+                i.instance_data.get_or_insert_default().data_int = default;
+                i.flags &= !IS_ON;
+            });
+        }
+        _ => {}
+    }
+}
+
+/// port: ItemModPager.ServerCommand
+#[crate::probe::hit]
+pub(super) fn pager(world: &mut World, cmd: Cmd, command: &str) {
+    let Some(e) = cmd.item(world).and_then(|i| entity_of(world, &i)) else { return };
+    match command {
+        "stop" => ctx::set(world, e, ON, false),
+        "silenton" => ctx::set(world, e, RESERVED1, true),
+        "silentoff" => ctx::set(world, e, RESERVED1, false),
+        _ => {}
+    }
+}
+
+/// port: ItemModAssociatedEntityMobile.ServerCommand
+#[crate::probe::hit]
+pub(super) fn phone(world: &mut World, cmd: Cmd, command: &str) {
+    let Some(e) = cmd.item(world).and_then(|i| entity_of(world, &i)) else { return };
+    match command {
+        "silenton" => ctx::set(world, e, RESERVED2, true),
+        "silentoff" => ctx::set(world, e, RESERVED2, false),
+        _ => {}
+    }
+}

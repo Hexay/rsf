@@ -8,7 +8,7 @@ mod mixing;
 mod mixing_fill;
 pub(crate) mod mixing_slots;
 pub mod pins;
-mod repair_bench;
+pub(crate) mod repair_bench;
 pub mod workbench_port;
 
 /// Classes whose raw fields these modules read (`PrefabInfo::io`).

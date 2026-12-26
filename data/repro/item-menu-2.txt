@@ -27,6 +27,7 @@ self PlayerInventory.ItemCmd uid:596469572 str:SetFrequency:2345
 wait 2500
 self PlayerInventory.ItemCmd uid:596469572 str:SetFrequency:3456
 console giveid 1248356124 1
+wait 1000
 self PlayerInventory.ItemCmd uid:1248356124 str:SetFrequency:1234
 self PlayerInventory.ItemCmd uid:1248356124 str:rf_on
 self PlayerInventory.ItemCmd uid:1248356124 str:rf_off

@@ -52,6 +52,7 @@ pub mod guns;
 pub mod item;
 pub mod item_act;
 pub mod item_create;
+pub mod item_menu;
 pub mod item_mod;
 pub mod liquid;
 pub mod livestock;

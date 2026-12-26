@@ -33,6 +33,7 @@ pub mod container_flags {
 
 /// `Item.Flag`, the ones the item code reads.
 pub mod item_flags {
+    pub const IS_ON: i32 = 2;
     pub const IS_LOCKED: i32 = 8;
 }
 
