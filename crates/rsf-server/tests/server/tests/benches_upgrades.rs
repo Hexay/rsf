@@ -46,7 +46,7 @@ pub(super) fn comfort_trigger() -> Value {
         "applyToHorses": false, "baseComfort": 1.0, "interestLayers": 131_072, "minComfortRange": 2.5, "triggerSize": 4.0}])
 }
 
-fn upgrade(id: i32, class: &str, fields: Value) -> Value {
+pub(super) fn upgrade(id: i32, class: &str, fields: Value) -> Value {
     let mut c = json!({"$type": class, "minimumWorkbenchLevel": 0});
     c.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
     json!({"itemid": id, "shortname": class, "stackable": 1, "category": "Component", "flags": "0", "itemType": "Generic", "rarity": "None",
@@ -55,8 +55,13 @@ fn upgrade(id: i32, class: &str, fields: Value) -> Value {
 
 /// A joined player with the upgrade panel of the bench `place` puts down open.
 pub(super) fn lab_at(place: impl FnOnce(&mut Lab) -> Entity) -> (Lab, Entity) {
+    lab_with(Vec::new(), place)
+}
+
+/// [`lab_at`] with more upgrade `items`.
+pub(super) fn lab_with(items: Vec<Value>, place: impl FnOnce(&mut Lab) -> Entity) -> (Lab, Entity) {
     let chain = ["Workbench", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"];
-    let extra = Extra {
+    let mut extra = Extra {
         items: vec![
             upgrade(SALVAGE, "ItemModWorkbenchSalvage", json!({"costReduction": 0.2})),
             upgrade(
@@ -72,6 +77,7 @@ pub(super) fn lab_at(place: impl FnOnce(&mut Lab) -> Entity) -> (Lab, Entity) {
             "typeChain": chain, "fields": {"startHealth": 500.0, "inventorySlots": 0, "upgradeSlotCount": 4, "Workbenchlevel": 1, "Static": true}})],
         ..Default::default()
     };
+    extra.items.extend(items);
     let mut l = Lab::joined(Harness::with_content(|c| c.blueprints.db = Some(None), content(&extra)));
     l.c.h.sim.world_mut().resource_mut::<StringPool>().insert("RPC_TechTreeMultiplier", MULTIPLIER);
     let b = place(&mut l);
@@ -95,7 +101,7 @@ pub(super) fn take_out(l: &mut Lab, bench: Entity, slot: i32) -> Vec<NetCommand>
     move_uid(l, uid, main, -1)
 }
 
-fn move_uid(l: &mut Lab, uid: u64, into: u64, slot: i8) -> Vec<NetCommand> {
+pub(super) fn move_uid(l: &mut Lab, uid: u64, into: u64, slot: i8) -> Vec<NetCommand> {
     let args = [&uid.to_le_bytes()[..], &into.to_le_bytes(), &[slot.cast_unsigned()], &1u32.to_le_bytes(), &0i32.to_le_bytes()];
     l.send(l.player, crate::entity::rpc_inventory::MOVE_ITEM, args.concat())
 }
@@ -198,6 +204,8 @@ fn put_volume(l: &mut Lab, bench: Entity, other: Entity) {
     w.resource::<Physics>().world.add_dynamic(Collider { geom, layer: 8, owner: id, px: None });
 }
 
+const SKIP: &str = r#"[{"fullName":"workbench.skipclearancechecks","current":"True","type":"Boolean","flags":["ServerAdmin"],"variable":true}]"#;
+
 #[test]
 fn an_upgrade_needs_its_box_beside_the_bench_free() {
     for (ahead, free) in [(2.9, false), (3.9, true)] {
@@ -208,5 +216,27 @@ fn an_upgrade_needs_its_box_beside_the_bench_free() {
         assert_eq!(l.slot(b, 3).map(|s| s.0), Some(REINFORCED), "one without a box");
         move_in(&mut l, b, SALVAGE, 4);
         assert_eq!(l.slot(b, 4).is_some(), free, "a table {ahead} m ahead");
+        l.c.h.sim.world_mut().insert_resource(crate::conn::convars::ConsoleVars::from_json(SKIP).unwrap());
+        move_in(&mut l, b, SALVAGE, 4);
+        assert!(l.slot(b, 4).is_some(), "skipclearancechecks");
     }
+}
+
+#[test]
+fn an_installed_upgrade_keeps_its_box_free_of_building() {
+    let (mut l, b) = lab();
+    let other = l.spawn(RESEARCH, 3.9);
+    put_volume(&mut l, b, other);
+    let blocked = |l: &Lab| {
+        let w = l.c.h.sim.world();
+        let t = w.get::<Transform>(b).unwrap();
+        let q = crate::entity::bounds::rotation_of(w, b);
+        let at = rsf_physics::Vec3::from(t.position) + q.rotate(v3(0.0, 0.5, 1.0));
+        crate::building::entity_prevent::overlapping(w, &rsf_physics::Volume::Sphere { center: at, radius: 0.2 }).iter().any(|(e, _)| *e == b)
+    };
+    assert!(!blocked(&l));
+    move_in(&mut l, b, SALVAGE, 4);
+    assert!(blocked(&l));
+    take_out(&mut l, b, 4);
+    assert!(!blocked(&l));
 }
