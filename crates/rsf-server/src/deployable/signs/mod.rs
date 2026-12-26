@@ -45,6 +45,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "SprayCan.ChangeItemSkin" => spray::change_item_skin,
         "SprayCan.ChangeWallpaper" => spray::change_wallpaper,
         "SprayCan.BeginFreehandSpray" => spray::begin_freehand_spray,
+        "SprayCanSpray.Server_RequestWaterClear" => spray::request_water_clear,
         "WallpaperPlanner.SERVER_SwitchMode" => spray::switch_mode,
         "WallpaperPlanner.SERVER_ChangeWallpaperToolSkin" => spray::change_tool_skin,
         "SprayCanSpray_Freehand.Server_AddPointMidSpray" | "SprayCanSpray_Freehand.Server_FinishEditing" => {

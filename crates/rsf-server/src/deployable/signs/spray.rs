@@ -8,6 +8,9 @@ use rsf_proto::generated::protobuf::ItemOwnershipAmount;
 use super::fields;
 use crate::base::flags::{BUSY, RESERVED1};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::building::{Block, wallpaper};
+use crate::entity::bounds;
+use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, model_flags};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, Transform};
@@ -17,10 +20,6 @@ use crate::math::Vec3;
 const ERROR: i32 = 5;
 /// `ModelState.Flag.Flying`.
 const FLYING: i32 = 0x40;
-
-/// `BuildingBlock.customColour`.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct CustomColour(pub u32);
 
 /// `WallpaperPlanner.currentMode` (-1 until a mode is chosen).
 #[derive(Component, Debug, Clone, Copy)]
@@ -73,12 +72,13 @@ pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if dist(position(world, rpc.player), position(world, e)) > 4.0 {
         return Ok(());
     }
-    if world.get::<crate::building::Block>(e).is_some()
-        && world.get::<CustomColour>(e).map_or(0, |c| c.0) != colour
-    {
-        world.entity_mut(e).insert(CustomColour(colour));
-        ctx::update_now(world, e);
-        ctx::rpc_group(world, e, "RefreshSkin", Args::new());
+    if let Some(mut b) = world.get_mut::<Block>(e) {
+        if b.custom_colour != colour {
+            b.custom_colour = colour;
+            ctx::update_now(world, e);
+            ctx::rpc_group(world, e, "RefreshSkin", Args::new());
+            // TODO: GlobalNetworkHandler.TrySendNetworkUpdate
+        }
         return Ok(());
     }
     if crate::entity::components_port::components(world, e).iter().any(|c| c.type_name == "SprayCanColorChangeEntityComponent") {
@@ -152,33 +152,70 @@ fn flying(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.model_state.flags & FLYING != 0)
 }
 
-/// port: SprayCan.ChangeItemSkin with ValidateReskin's toasts — in the air, an unowned skin.
-/// Line of sight, monuments, `CanBeReskinned` and the reskin itself (skin 0 on a deployable)
-/// are not ported.
+/// port: SprayCan.ChangeItemSkin with ValidateReskin's toasts — in the air, an unowned skin, out of sight.
+// TODO: CanBuild, monuments, `CanBeReskinned` and the reskin itself (skin 0 on a deployable)
 #[crate::probe::hit]
 pub fn change_item_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let id = r.u64().or_kick(rpc)?;
     let skin = r.i32().or_kick(rpc)?;
-    if find(world, id).is_none() || ctx::has(world, rpc.target, BUSY) {
-        return Ok(());
-    }
+    let Some(e) = find(world, id).filter(|_| !ctx::has(world, rpc.target, BUSY)) else { return Ok(()) };
     if !on_ground(world, rpc.player) && !flying(world, rpc.player) {
         ctx::toast(world, rpc.player, ERROR, "error_playerinair", "You must be on the ground");
     } else if skin != 0 {
         ctx::toast(world, rpc.player, ERROR, "error_skinnotowned", "Skin not owned");
+    } else {
+        let at = bounds::closest_point(world, e, bounds::eyes_position(world, rpc.player));
+        if !crate::entity::guards::is_visible_from(world, rpc.player, at, 3.0) {
+            ctx::toast(world, rpc.player, ERROR, "error_lineofsightblocked", "Line of sight blocked");
+        }
     }
     Ok(())
 }
 
-/// port: SprayCan.ChangeWallpaper — `HasWallpaper(side)` is tested before any toast, and no
-/// block of ours carries wallpaper (wallpaper placement is not ported): nothing happens.
+/// port: SprayCan.ChangeWallpaper — only skin 0 can be owned, so 0 is what goes on, turned to 0.
 #[crate::probe::hit]
-pub fn change_wallpaper(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+pub fn change_wallpaper(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
-    r.u64().or_kick(rpc)?;
-    r.i32().or_kick(rpc)?;
-    r.bool().or_kick(rpc)?;
+    let id = r.u64().or_kick(rpc)?;
+    let skin = r.i32().or_kick(rpc)?;
+    let side = usize::from(!r.bool().or_kick(rpc)?);
+    let Some(block) = find(world, id).filter(|&e| wallpaper::has_side(world, e, side)) else { return Ok(()) };
+    if !valid_wallpaper_reskin(world, rpc.player, block, side, skin) {
+        return Ok(());
+    }
+    wallpaper::set(world, block, 0, side, 0.0);
+    ctx::rpc_group(world, rpc.target, "Client_ReskinResult", Args::new().i32(1).u64(id));
+    let cooldown = fields::f32_or(world, rpc.target, "SprayCooldown", 1.2);
+    set_busy(world, rpc.target, cooldown);
+    Ok(())
+}
+
+/// port: SprayCan.ValidateWallpaperReskin — flying does not count as on the ground here.
+#[crate::probe::hit]
+fn valid_wallpaper_reskin(world: &mut World, player: Entity, block: Entity, side: usize, skin: i32) -> bool {
+    if !super::access::can_build(world, player) {
+        return false;
+    }
+    if !on_ground(world, player) {
+        ctx::toast(world, player, ERROR, "error_playerinair", "You must be on the ground");
+        return false;
+    }
+    if skin != 0 {
+        ctx::toast(world, player, ERROR, "error_skinnotowned", "Skin not owned");
+        return false;
+    }
+    wallpaper::sight::can_see_socket(world, block, player, side)
+}
+
+/// port: SprayCanSpray.Server_RequestWaterClear — a vessel in hand with anything in it; none of it is used.
+#[crate::probe::hit]
+pub fn request_water_clear(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let held = world.get::<PlayerInventory>(rpc.player).and_then(|i| i.active()).map(|i| i.held_entity);
+    let vessel = held.and_then(|h| find(world, h)).filter(|&v| ctx::is(world, v, "BaseLiquidVessel"));
+    if vessel.is_some_and(|v| crate::liquid::fill::amount_held(world, rpc.player, v) > 0) {
+        crate::entity::kill::kill(world, rpc.target);
+    }
     Ok(())
 }
 

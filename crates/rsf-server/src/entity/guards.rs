@@ -24,6 +24,8 @@ pub const VISIBLE_MASK: i32 = 1_218_519_041;
 /// port: BaseEntity.RPC_Server.MaxDistance.Test — the entity's bounds within reach of the eyes.
 #[crate::probe::hit]
 pub fn max_distance(world: &World, ent: Entity, player: Entity, max: f32) -> bool {
+    // TODO(exact): a held entity's Transform is not kept in its owner's hand; measured from the owner instead
+    let ent = super::held::owner_player(world, ent).unwrap_or(ent);
     distance(world, ent, eyes_position(world, player)) <= max
 }
 

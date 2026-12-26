@@ -116,6 +116,12 @@ fn contents_slot0(world: &World, owner: Entity, vessel: Entity) -> Option<(i32, 
     c.slot(0).map(|i| (c.items[i].itemid, c.items[i].amount))
 }
 
+/// port: BaseLiquidVessel.AmountHeld
+#[crate::probe::hit]
+pub fn amount_held(world: &World, owner: Entity, vessel: Entity) -> i32 {
+    contents_slot0(world, owner, vessel).map_or(0, |(_, amount)| amount)
+}
+
 /// port: BaseLiquidVessel.AddLiquid — a new stack in an empty vessel (no network update), else
 /// the stack grows to the container's max; a merge into another liquid replaces it.
 #[crate::probe::hit]
