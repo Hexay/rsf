@@ -119,6 +119,7 @@ mod ladder_count;
 mod skin_fixture;
 mod vine;
 mod wall_skin;
+mod wallpaper;
 mod hammer_vanilla;
 mod astar_vanilla;
 mod repair_vanilla;

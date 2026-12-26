@@ -71,14 +71,10 @@ fn hit(world: &World, e: Entity, damage: &[(usize, f32)], scale: f32) -> HitInfo
     h
 }
 
-/// port: BuildingBlock.RemoveWallpaper(int) — sides 0 and 1; our blocks never carry wallpaper, so only
-/// what each side sends remains: `SendNetworkUpdateImmediate` and `RefreshSkin` to the group.
-#[crate::probe::hit]
+/// Both sides' `RemoveWallpaper`.
 pub(crate) fn remove_wallpaper(world: &mut World, block: Entity) {
-    let name = world.resource::<crate::truth::StringPool>().get("RefreshSkin");
-    for _side in 0..2 {
-        crate::entity::network::send_network_update_immediate(world, block);
-        crate::entity::rpc::rpc_to_group(world, block, name, Vec::new());
+    for side in 0..2 {
+        crate::building::wallpaper::remove(world, block, side);
     }
 }
 

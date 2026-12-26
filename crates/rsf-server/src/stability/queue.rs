@@ -9,7 +9,8 @@ use bevy_ecs::world::DeferredWorld;
 use rsf_physics::vanilla::Bounds;
 use rsf_physics::{Aabb, Vec3, v3};
 
-use super::check::{Stability, stability_check};
+use super::check::Stability;
+use crate::building::wallpaper::loss::stability_check;
 use crate::config::ServerConfig;
 use crate::entity::Networkable;
 use crate::entity::bounds::world_bounds;

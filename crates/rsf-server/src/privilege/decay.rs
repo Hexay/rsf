@@ -131,6 +131,7 @@ fn base_decay_tick(world: &mut World, e: Entity, force: bool) {
     let delta = crate::determinism::start::time(world) - s.last_decay_tick;
     if delta >= tick || force {
         on_decay(world, e, k, delta);
+        crate::building::wallpaper::loss::on_decay(world, e);
     }
 }
 
@@ -149,6 +150,7 @@ pub fn recorded_on_decay(world: &mut World, e: Entity, delta: f32, variance: Opt
         s.variance = v;
     }
     on_decay(world, e, k, delta);
+    crate::building::wallpaper::loss::on_decay(world, e);
 }
 
 /// port: BuildingPrivlidge.DecayTick's own part — group upkeep, follow the nearby block's
