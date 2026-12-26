@@ -1,6 +1,6 @@
 //! `MixingTable` and `CookingWorkbench`: mixing a recipe out of the table's slots.
 //! `mixing_fill`: the recipe laid out from the player's inventory; `mixing_slots`: the slots.
-//! TODO(exact): `CookingWorkbench.SpawnOven` and the oven's own part in Reserved9.
+//! TODO(exact): the cooking bench's oven's own part in Reserved9.
 
 use bevy_ecs::prelude::*;
 
