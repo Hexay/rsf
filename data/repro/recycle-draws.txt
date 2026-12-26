@@ -10,7 +10,10 @@ clear 20
 animals 200
 stand 2
 # salmon: one of five things on top, no weights
-give -851988960 2
+give -851988960 5
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
 self PlayerInventory.ItemCmd uid:-851988960 str:Gut
 self PlayerInventory.ItemCmd uid:-851988960 str:Gut
 # recycler: at most six kinds come out (targeting computer, camera, high quality, tech parts, fragments, gunpowder): a full
@@ -30,9 +33,10 @@ fill recycler_static -1211166256 10
 fill recycler_static -132516482 1
 rpcs recycler_static StorageContainer.RPC_OpenLoot ""
 rpcb recycler_static Recycler.SVSwitch 1
-flag recycler_static 2 1
+try flag recycler_static 2 1
 console inventory.endloot
 # it goes on alone while the bench works
+teleport -260 440
 give 1524187186 1
 place 1524187186 workbench1.deployed 3 -260 443
 need workbench1.deployed 9
@@ -47,6 +51,8 @@ move -286541059 loot:3
 move 1215602244 loot:4
 move 798382300 loot:5
 console inventory.endloot
+give -932201673 1000
+give -932201673 1000
 give -932201673 1000
 give -932201673 1000
 give -932201673 1000
@@ -83,7 +89,7 @@ console craft.add -1878475007 2
 give -1018587433 180
 give -858312878 60
 console craft.add -946369541 60
-wait 54000
+wait 70000
 rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
 console inventory.endloot
-flag recycler_static 2 0
+try flag recycler_static 2 0
