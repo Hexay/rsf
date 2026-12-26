@@ -629,6 +629,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__bulletarmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.bulletarmor", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__filerequestbytesburst(&mut self) -> i32 { self.static_get_or("ConVar.Server.filerequestbytesburst", 4194304i32) }
     fn ConVar_Server__filerequestdebug(&mut self) -> bool { self.static_get_or("ConVar.Server.filerequestdebug", false) }
+    fn ConVar_Server__get_Era(&mut self) -> i32 { rsf_emit::Core::routed(self, "ConVar.Server.get_Era", None, |cx| cx.static_get("ConVar.Server.<Era>k__BackingField")) }
     fn ConVar_Server__incapacitatedrecoverchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.incapacitatedrecoverchance", f32::from_bits(0x3dcccccd)) }
     fn ConVar_Server__itemdespawn(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn", f32::from_bits(0x43960000)) }
     fn ConVar_Server__itemdespawn_container_scale(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_container_scale", f32::from_bits(0x40000000)) }
@@ -1170,8 +1171,10 @@ impl T_ItemContainer for crate::emit::bind::EcsCx<'_> {
     fn ItemContainer__flags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemContainer", "flags") }
     fn ItemContainer__isServer(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemContainer", "isServer") }
     fn ItemContainer__itemList(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "itemList") }
+    fn ItemContainer__maxStackSize(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemContainer", "maxStackSize") }
     fn ItemContainer__onItemAddedRemoved(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "onItemAddedRemoved") }
     fn ItemContainer__onlyAllowedItems(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "onlyAllowedItems") }
+    fn ItemContainer__playerOwner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "playerOwner") }
     fn ItemContainer__temperature(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemContainer", "temperature") }
     fn set_ItemContainer__allowItemsToIncreaseToMaxStackSize(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemContainer", "allowItemsToIncreaseToMaxStackSize", v) }
     fn set_ItemContainer__allowedContents(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemContainer", "allowedContents", v) }
@@ -1185,8 +1188,10 @@ impl T_ItemContainer for crate::emit::bind::EcsCx<'_> {
     fn set_ItemContainer__flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemContainer", "flags", v) }
     fn set_ItemContainer__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemContainer", "isServer", v) }
     fn set_ItemContainer__itemList(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "itemList", v) }
+    fn set_ItemContainer__maxStackSize(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemContainer", "maxStackSize", v) }
     fn set_ItemContainer__onItemAddedRemoved(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "onItemAddedRemoved", v) }
     fn set_ItemContainer__onlyAllowedItems(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "onlyAllowedItems", v) }
+    fn set_ItemContainer__playerOwner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "playerOwner", v) }
     fn set_ItemContainer__temperature(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemContainer", "temperature", v) }
 }
 impl T_ItemCraftTask for crate::emit::bind::EcsCx<'_> {
@@ -1261,9 +1266,77 @@ impl T_ItemModContainer for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModContainer__canLootInWorld(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModContainer", "canLootInWorld", v) }
     fn set_ItemModContainer__pickupInWorldDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModContainer", "pickupInWorldDelay", v) }
 }
+impl T_ItemModOpenWrapped for crate::emit::bind::EcsCx<'_> {
+    fn ItemModOpenWrapped__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModOpenWrapped", "successEffect") }
+    fn set_ItemModOpenWrapped__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModOpenWrapped", "successEffect", v) }
+}
 impl T_ItemModProjectile for crate::emit::bind::EcsCx<'_> {
     fn ItemModProjectile__projectileVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModProjectile", "projectileVelocity") }
     fn set_ItemModProjectile__projectileVelocity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModProjectile", "projectileVelocity", v) }
+}
+impl T_ItemModReload for crate::emit::bind::EcsCx<'_> {
+    fn ItemModReload__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModReload", "successEffect") }
+    fn set_ItemModReload__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModReload", "successEffect", v) }
+}
+impl T_ItemModRepair for crate::emit::bind::EcsCx<'_> {
+    fn ItemModRepair__conditionLost(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModRepair", "conditionLost") }
+    fn ItemModRepair__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModRepair", "successEffect") }
+    fn set_ItemModRepair__conditionLost(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModRepair", "conditionLost", v) }
+    fn set_ItemModRepair__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModRepair", "successEffect", v) }
+}
+impl T_ItemModSetFrequency for crate::emit::bind::EcsCx<'_> {
+    fn ItemModSetFrequency__defaultFrequency(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModSetFrequency", "defaultFrequency") }
+    fn ItemModSetFrequency__itemsOnCooldown(&mut self) -> Self::R { self.static_get("ItemModSetFrequency.itemsOnCooldown") }
+    fn ItemModSetFrequency__loseConditionOnChange(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModSetFrequency", "loseConditionOnChange") }
+    fn ItemModSetFrequency__onlyFrequency(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModSetFrequency", "onlyFrequency") }
+    fn set_ItemModSetFrequency__defaultFrequency(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModSetFrequency", "defaultFrequency", v) }
+    fn set_ItemModSetFrequency__itemsOnCooldown(&mut self, v: Self::R) { self.static_set("ItemModSetFrequency.itemsOnCooldown", v) }
+    fn set_ItemModSetFrequency__loseConditionOnChange(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModSetFrequency", "loseConditionOnChange", v) }
+    fn set_ItemModSetFrequency__onlyFrequency(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModSetFrequency", "onlyFrequency", v) }
+}
+impl T_ItemModSetFrequency_ItemTime for crate::emit::bind::EcsCx<'_> {
+    fn ItemModSetFrequency_ItemTime__TargetItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModSetFrequency+ItemTime", "TargetItem") }
+    fn ItemModSetFrequency_ItemTime__TimeSinceEdit(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModSetFrequency+ItemTime", "TimeSinceEdit") }
+}
+impl T_ItemModSwap for crate::emit::bind::EcsCx<'_> {
+    fn ItemModSwap__RandomOptions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModSwap", "RandomOptions") }
+    fn ItemModSwap__RandomWeights(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModSwap", "RandomWeights") }
+    fn ItemModSwap__actionEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModSwap", "actionEffect") }
+    fn ItemModSwap__becomeItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModSwap", "becomeItem") }
+    fn ItemModSwap__sendPlayerDropNotification(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModSwap", "sendPlayerDropNotification") }
+    fn set_ItemModSwap__RandomOptions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModSwap", "RandomOptions", v) }
+    fn set_ItemModSwap__RandomWeights(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModSwap", "RandomWeights", v) }
+    fn set_ItemModSwap__actionEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModSwap", "actionEffect", v) }
+    fn set_ItemModSwap__becomeItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModSwap", "becomeItem", v) }
+    fn set_ItemModSwap__sendPlayerDropNotification(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModSwap", "sendPlayerDropNotification", v) }
+}
+impl T_ItemModUnwrap for crate::emit::bind::EcsCx<'_> {
+    fn ItemModUnwrap__OwnershipPhrase(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModUnwrap", "OwnershipPhrase") }
+    fn ItemModUnwrap__maxTries(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModUnwrap", "maxTries") }
+    fn ItemModUnwrap__minTries(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModUnwrap", "minTries") }
+    fn ItemModUnwrap__revealList(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModUnwrap", "revealList") }
+    fn ItemModUnwrap__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModUnwrap", "successEffect") }
+    fn set_ItemModUnwrap__OwnershipPhrase(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModUnwrap", "OwnershipPhrase", v) }
+    fn set_ItemModUnwrap__maxTries(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModUnwrap", "maxTries", v) }
+    fn set_ItemModUnwrap__minTries(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModUnwrap", "minTries", v) }
+    fn set_ItemModUnwrap__revealList(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModUnwrap", "revealList", v) }
+    fn set_ItemModUnwrap__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModUnwrap", "successEffect", v) }
+}
+impl T_ItemModUpgrade for crate::emit::bind::EcsCx<'_> {
+    fn ItemModUpgrade__failEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModUpgrade", "failEffect") }
+    fn ItemModUpgrade__numForUpgrade(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModUpgrade", "numForUpgrade") }
+    fn ItemModUpgrade__numToLoseOnFail(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModUpgrade", "numToLoseOnFail") }
+    fn ItemModUpgrade__numUpgradedItem(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModUpgrade", "numUpgradedItem") }
+    fn ItemModUpgrade__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModUpgrade", "successEffect") }
+    fn ItemModUpgrade__upgradeSuccessChance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModUpgrade", "upgradeSuccessChance") }
+    fn ItemModUpgrade__upgradedItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModUpgrade", "upgradedItem") }
+    fn set_ItemModUpgrade__failEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModUpgrade", "failEffect", v) }
+    fn set_ItemModUpgrade__numForUpgrade(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModUpgrade", "numForUpgrade", v) }
+    fn set_ItemModUpgrade__numToLoseOnFail(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModUpgrade", "numToLoseOnFail", v) }
+    fn set_ItemModUpgrade__numUpgradedItem(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModUpgrade", "numUpgradedItem", v) }
+    fn set_ItemModUpgrade__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModUpgrade", "successEffect", v) }
+    fn set_ItemModUpgrade__upgradeSuccessChance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModUpgrade", "upgradeSuccessChance", v) }
+    fn set_ItemModUpgrade__upgradedItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModUpgrade", "upgradedItem", v) }
 }
 impl T_ItemModWearable for crate::emit::bind::EcsCx<'_> {
     fn ItemModWearable__accuracyBonus(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModWearable", "accuracyBonus") }
@@ -1281,9 +1354,23 @@ impl T_ItemModWearable for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModWearable__preventsMounting(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModWearable", "preventsMounting", v) }
     fn set_ItemModWearable__weight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModWearable", "weight", v) }
 }
+impl T_ItemModWrap for crate::emit::bind::EcsCx<'_> {
+    fn ItemModWrap__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModWrap", "successEffect") }
+    fn ItemModWrap__wrappedDefinition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModWrap", "wrappedDefinition") }
+    fn set_ItemModWrap__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModWrap", "successEffect", v) }
+    fn set_ItemModWrap__wrappedDefinition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModWrap", "wrappedDefinition", v) }
+}
 impl T_ItemOwnershipPhrases for crate::emit::bind::EcsCx<'_> {
     fn ItemOwnershipPhrases__LootedPhrase(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.LootedPhrase") }
+    fn ItemOwnershipPhrases__UpgradeItem(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.UpgradeItem") }
+    fn ItemOwnershipPhrases__Wrap(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.Wrap") }
     fn set_ItemOwnershipPhrases__LootedPhrase(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.LootedPhrase", v) }
+    fn set_ItemOwnershipPhrases__UpgradeItem(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.UpgradeItem", v) }
+    fn set_ItemOwnershipPhrases__Wrap(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.Wrap", v) }
+}
+impl T_ItemOwnershipShare for crate::emit::bind::EcsCx<'_> {
+    fn ItemOwnershipShare__reason(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemOwnershipShare", "reason") }
+    fn ItemOwnershipShare__username(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemOwnershipShare", "username") }
 }
 impl T_ItemSkinDirectory_Skin for crate::emit::bind::EcsCx<'_> {
     fn ItemSkinDirectory_Skin__id(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemSkinDirectory+Skin", "id") }
@@ -1319,6 +1406,13 @@ impl T_LootContainer for crate::emit::bind::EcsCx<'_> {
     fn set_LootContainer__minSecondsBetweenRefresh(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LootContainer", "minSecondsBetweenRefresh", v) }
     fn set_LootContainer__scrapAmount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "LootContainer", "scrapAmount", v) }
     fn set_LootContainer__timeAtLootCountdownStarted(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LootContainer", "timeAtLootCountdownStarted", v) }
+}
+impl T_LootSpawn for crate::emit::bind::EcsCx<'_> {
+    fn LootSpawn__SpawnIntoContainer(&mut self, this: Self::R, container_: Self::R, ownership_: Self::R, fallbackContainer_: Self::R) { rsf_emit::Core::routed(self, "LootSpawn.SpawnIntoContainer", Some(this), |cx| crate::emit::emitted::emit_LootSpawn__SpawnIntoContainer(cx, this, container_, ownership_, fallbackContainer_)) }
+    fn LootSpawn__allowedItems(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LootSpawn", "allowedItems") }
+    fn LootSpawn__allowedSubSpawn(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LootSpawn", "allowedSubSpawn") }
+    fn set_LootSpawn__allowedItems(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LootSpawn", "allowedItems", v) }
+    fn set_LootSpawn__allowedSubSpawn(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LootSpawn", "allowedSubSpawn", v) }
 }
 impl T_MLRS for crate::emit::bind::EcsCx<'_> {
     fn MLRS__dashboardStorageInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MLRS", "dashboardStorageInstance") }
@@ -1438,6 +1532,11 @@ impl T_MissionObjective_UnderwaterLabsBoomboxBonus for crate::emit::bind::EcsCx<
     fn MissionObjective_UnderwaterLabsBoomboxBonus__get_sqrMinimumDistanceToMissionPoint(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "MissionObjective_UnderwaterLabsBoomboxBonus.get_sqrMinimumDistanceToMissionPoint", Some(this), |cx| cx.part_get_of(this, "MissionObjective_UnderwaterLabsBoomboxBonus", "<sqrMinimumDistanceToMissionPoint>k__BackingField")) }
     fn MissionObjective_UnderwaterLabsBoomboxBonus__requireProximityToPosition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MissionObjective_UnderwaterLabsBoomboxBonus", "requireProximityToPosition") }
     fn set_MissionObjective_UnderwaterLabsBoomboxBonus__requireProximityToPosition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MissionObjective_UnderwaterLabsBoomboxBonus", "requireProximityToPosition", v) }
+}
+impl T_MobileInventoryEntity for crate::emit::bind::EcsCx<'_> {
+    fn MobileInventoryEntity__Flag_Silent(&mut self) -> i32 { self.static_get("MobileInventoryEntity.Flag_Silent") }
+    fn MobileInventoryEntity__SetSilentMode(&mut self, this: Self::R, wantsSilent_: bool) { rsf_emit::Core::routed(self, "MobileInventoryEntity.SetSilentMode", Some(this), |cx| crate::emit::emitted::emit_MobileInventoryEntity__SetSilentMode(cx, this, wantsSilent_)) }
+    fn set_MobileInventoryEntity__Flag_Silent(&mut self, v: i32) { self.static_set("MobileInventoryEntity.Flag_Silent", v) }
 }
 impl T_ModelState for crate::emit::bind::EcsCx<'_> {
     fn ModelState__waterLevel(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ModelState", "waterLevel") }
@@ -1677,6 +1776,12 @@ impl T_NexusVariables for crate::emit::bind::EcsCx<'_> {
 }
 impl T_Nexus_Variable for crate::emit::bind::EcsCx<'_> {
     fn Nexus_Variable__get_Type(&mut self, this: Self::R) -> u8 { rsf_emit::Core::routed(self, "Facepunch.Nexus.Variable.get_Type", Some(this), |cx| cx.part_get_of(this, "Variable", "<Type>k__BackingField")) }
+}
+impl T_PagerEntity for crate::emit::bind::EcsCx<'_> {
+    fn PagerEntity__Flag_Silent(&mut self) -> i32 { self.static_get("PagerEntity.Flag_Silent") }
+    fn PagerEntity__SetOff(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PagerEntity.SetOff", Some(this), |cx| crate::emit::emitted::emit_PagerEntity__SetOff(cx, this)) }
+    fn PagerEntity__SetSilentMode(&mut self, this: Self::R, wantsSilent_: bool) { rsf_emit::Core::routed(self, "PagerEntity.SetSilentMode", Some(this), |cx| crate::emit::emitted::emit_PagerEntity__SetSilentMode(cx, this, wantsSilent_)) }
+    fn set_PagerEntity__Flag_Silent(&mut self, v: i32) { self.static_set("PagerEntity.Flag_Silent", v) }
 }
 impl T_Parachute for crate::emit::bind::EcsCx<'_> {
     fn Parachute__AnimatorInputXParameter(&mut self) -> i32 { self.static_get("Parachute.AnimatorInputXParameter") }
@@ -2450,6 +2555,10 @@ impl T_TrainTrackSpline_MoveResult for crate::emit::bind::EcsCx<'_> {
     fn TrainTrackSpline_MoveResult__distAlongSpline(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainTrackSpline+MoveResult", "distAlongSpline") }
     fn TrainTrackSpline_MoveResult__spline(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainTrackSpline+MoveResult", "spline") }
     fn TrainTrackSpline_MoveResult__totalDistMoved(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainTrackSpline+MoveResult", "totalDistMoved") }
+}
+impl T_Translate_Phrase for crate::emit::bind::EcsCx<'_> {
+    fn Translate_Phrase__token(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Translate+Phrase", "token") }
+    fn set_Translate_Phrase__token(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Translate+Phrase", "token", v) }
 }
 impl T_TreeEntity for crate::emit::bind::EcsCx<'_> {
     fn TreeEntity__birdCycleIndex(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "TreeEntity", "birdCycleIndex") }

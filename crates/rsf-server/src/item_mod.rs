@@ -1,6 +1,5 @@
 //! `Item.ServerCommand` → `ItemMod.ServerCommand`: the menu option (`ItemModMenuOption`) that
-//! runs an item's consume action (`ItemModConsume`). Held entities' `ServerCommand` and the other
-//! item mods' commands are not ported.
+//! runs an item's consume action (`ItemModConsume`). The other item mods' commands: `item_menu`.
 
 use bevy_ecs::prelude::*;
 

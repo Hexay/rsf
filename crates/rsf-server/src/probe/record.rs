@@ -19,17 +19,28 @@ pub struct Call {
     open: bool,
 }
 
-thread_local! {
-    /// The trace records in flight, innermost last: their fn and whether rsf_vehicle's `traced`
-    /// opened it (`scope::open_bridged`).
-    static OPEN: std::cell::RefCell<Vec<(String, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+/// What opened a record.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum By {
+    /// A fn that ports the vanilla method, or an overload of it.
+    Fn,
+    /// A fn that ports a part of its body (`scope::open_part`).
+    Part,
+    /// rsf_vehicle's `traced` (`scope::open_bridged`).
+    Bridge,
 }
 
-/// Gotcha: one vanilla call, two ports: a server `#[hit]` fn and rsf_vehicle's `traced` of the
-/// same fn directly inside each other (a wrapper around the port, or the port around its engine
-/// leaf). The inner one is the same call and records nothing.
-fn same_call(f: &str, bridged: bool) -> bool {
-    OPEN.with_borrow(|o| o.last().is_some_and(|(g, b)| g == f && *b != bridged))
+thread_local! {
+    /// The trace records in flight, innermost last: their fn and what opened it.
+    static OPEN: std::cell::RefCell<Vec<(String, By)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Gotcha: one vanilla call, several of our fns directly inside each other: a server `#[hit]` fn and
+/// rsf_vehicle's `traced` of the same fn (a wrapper around the port, or the port around its engine
+/// leaf), or a part inside the whole. The inner one is the same call and records nothing; an
+/// overload or a recursion is a call of its own.
+fn same_call(f: &str, by: By) -> bool {
+    OPEN.with_borrow(|o| o.last().is_some_and(|(g, b)| g == f && (by == By::Part || (*b == By::Bridge) != (by == By::Bridge))))
 }
 
 /// Starts a record of `f` when it is configured; `site` runs only then.
@@ -40,7 +51,7 @@ pub fn call(world: &World, f: &'static str, site: impl FnOnce(&World) -> Site) -
     let s = site(world);
     let ent = s.ent;
     let mut of_ent = move || prefab(world, *world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(ent?))?);
-    start(probes, spec, At::now(world, probes.0.epoch0), s, false, false, &mut of_ent)
+    start(probes, spec, At::now(world, probes.0.epoch0), s, false, By::Fn, &mut of_ent)
 }
 
 /// The prefab id of `e`.
@@ -50,15 +61,15 @@ pub fn prefab(world: &World, e: Entity) -> Option<u32> {
 
 /// `loose`: the site could not tell `ent`/`user` (docs/net/PROBES.md § Comparing). `None` when
 /// the spec's `when` turns the call down, or (trace) it is [`same_call`]'s inner one.
-pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, bridged: bool, prefab: &mut dyn FnMut() -> Option<u32>) -> Option<Call> {
+pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, by: By, prefab: &mut dyn FnMut() -> Option<u32>) -> Option<Call> {
     if spec.within.as_deref().is_some_and(|p| !frames::in_flight(p))
         || spec.when.as_ref().is_some_and(|w| !w.admits(at, s.ent, s.user, prefab, &s.v))
-        || (p.0.trace && same_call(&spec.f, bridged))
+        || (p.0.trace && same_call(&spec.f, by))
     {
         return None;
     }
     if p.0.trace {
-        OPEN.with_borrow_mut(|o| o.push((spec.f.clone(), bridged)));
+        OPEN.with_borrow_mut(|o| o.push((spec.f.clone(), by)));
     }
     let (seq, depth) = {
         let mut o = p.out();

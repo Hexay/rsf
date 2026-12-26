@@ -638,6 +638,7 @@ emit_table! {
     "InvisibleVendingMachine.PlayerOpenLoot" => emit_InvisibleVendingMachine__PlayerOpenLoot, this, (a0 "player": Ref, a1 "panelToOpen": Ref, a2 "doPositionChecks": Bool);
     "InvisibleVendingMachine.PlayerStoppedLooting" => emit_InvisibleVendingMachine__PlayerStoppedLooting, this, (a0 "player": Ref);
     "InvisibleVendingMachine.SetAttachedNPC" => emit_InvisibleVendingMachine__SetAttachedNPC, this, (a0 "shopkeeper": Ref);
+    "Item.DoRepair" => emit_Item__DoRepair, this, (a0 "maxLossFraction": F32);
     "Item.GetItemVolume" => emit_Item__GetItemVolume, this, ();
     "Item.HasFlag" => emit_Item__HasFlag, this, (a0 "f": I32);
     "Item.IsBlueprint" => emit_Item__IsBlueprint, this, ();
@@ -668,6 +669,7 @@ emit_table! {
     "ItemMod.OnParentChanged" => emit_ItemMod__OnParentChanged, this, (a0 "item": Ref);
     "ItemMod.OnRemove" => emit_ItemMod__OnRemove, this, (a0 "item": Ref);
     "ItemMod.OnVirginItem" => emit_ItemMod__OnVirginItem, this, (a0 "item": Ref, a1 "creatingPlayer": Ref);
+    "ItemModAssociatedEntityMobile.ServerCommand" => emit_ItemModAssociatedEntityMobile__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModContainer.OnItemCreated" => emit_ItemModContainer__OnItemCreated, this, (a0 "item": Ref);
     "ItemModContainer.get_ForceAcceptItemCheck" => emit_ItemModContainer__get_ForceAcceptItemCheck, this, ();
     "ItemModContainerRads.OnItemAddedRemoved" => emit_ItemModContainerRads__OnItemAddedRemoved, this, (a0 "childItem": Ref, a1 "added": Bool, a2 "sourcePlayer": Ref);
@@ -675,8 +677,17 @@ emit_table! {
     "ItemModCookable.SubscribeCycleCooking" => emit_ItemModCookable__SubscribeCycleCooking, static, (a0 "item": Ref);
     "ItemModEntity.OnChanged" => emit_ItemModEntity__OnChanged, this, (a0 "item": Ref);
     "ItemModEntity.ParentToPlayer" => emit_ItemModEntity__ParentToPlayer, this, (a0 "item": Ref, a1 "ourEntity": Ref);
+    "ItemModOpenWrapped.ServerCommand" => emit_ItemModOpenWrapped__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModPager.ServerCommand" => emit_ItemModPager__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModReload.ServerCommand" => emit_ItemModReload__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModRepair.ServerCommand" => emit_ItemModRepair__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModSetFrequency.ServerCommand" => emit_ItemModSetFrequency__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModSign.get_ShouldAutoCreateEntity" => emit_ItemModSign__get_ShouldAutoCreateEntity, this, ();
+    "ItemModSwap.DoAction" => emit_ItemModSwap__DoAction, this, (a0 "item": Ref, a1 "player": Ref);
+    "ItemModUnwrap.ServerCommand" => emit_ItemModUnwrap__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModUpgrade.ServerCommand" => emit_ItemModUpgrade__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModWearable.ConditionProtectionScale" => emit_ItemModWearable__ConditionProtectionScale, this, (a0 "item": Ref);
+    "ItemModWrap.ServerCommand" => emit_ItemModWrap__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemRestrictedWheelSwitch.AutoSaveSyncVars" => emit_ItemRestrictedWheelSwitch__AutoSaveSyncVars, this, (a0 "save": Save);
     "Jackhammer.SetEngineStatus" => emit_Jackhammer__SetEngineStatus, this, (a0 "on": Bool);
     "Jackhammer.SetHeld" => emit_Jackhammer__SetHeld, this, (a0 "bHeld": Bool);
@@ -702,6 +713,7 @@ emit_table! {
     "LootContainer.Save" => emit_LootContainer__Save, this, (a0 "info": Save);
     "LootContainer.StartLootRefreshCountdown" => emit_LootContainer__StartLootRefreshCountdown, this, (a0 "countdownLength": OptF32);
     "LootContainer.get_shouldRefreshContents" => emit_LootContainer__get_shouldRefreshContents, this, ();
+    "LootSpawn.SpawnIntoContainer" => emit_LootSpawn__SpawnIntoContainer, this, (a0 "container": Ref, a1 "ownership": Ref, a2 "fallbackContainer": Ref);
     "LootableCorpse.PreDropItems" => emit_LootableCorpse__PreDropItems, this, ();
     "MLRS.Save" => emit_MLRS__Save, this, (a0 "info": Save);
     "MLRS.get_HasAimingModule" => emit_MLRS__get_HasAimingModule, this, ();
@@ -718,6 +730,7 @@ emit_table! {
     "MiningQuarry.EngineSwitch" => emit_MiningQuarry__EngineSwitch, this, (a0 "isOn": Bool);
     "MiningQuarry.Save" => emit_MiningQuarry__Save, this, (a0 "info": Save);
     "MissionObjective.IsObjectiveValid" => emit_MissionObjective__IsObjectiveValid, this, (a0 "index": I32, a1 "instance": Ref);
+    "MobileInventoryEntity.SetSilentMode" => emit_MobileInventoryEntity__SetSilentMode, this, (a0 "wantsSilent": Bool);
     "ModularCar.GetMaxForwardSpeed" => emit_ModularCar__GetMaxForwardSpeed, this, ();
     "ModularCar.IsComplete" => emit_ModularCar__IsComplete, this, ();
     "ModularCar.ModuleHurt" => emit_ModularCar__ModuleHurt, this, (a0 "hurtModule": Ref, a1 "info": Hit);
@@ -820,6 +833,8 @@ emit_table! {
     "OrnateFrame.ShouldInvalidateCache" => emit_OrnateFrame__ShouldInvalidateCache, this, (a0 "id": U8);
     "OvergrazedArea.IsOvergrazed" => emit_OvergrazedArea__IsOvergrazed, static, (a0 "position": Vec3);
     "OvergrazedArea.MarkOvergrazed" => emit_OvergrazedArea__MarkOvergrazed, static, (a0 "position": Vec3);
+    "PagerEntity.SetOff" => emit_PagerEntity__SetOff, this, ();
+    "PagerEntity.SetSilentMode" => emit_PagerEntity__SetSilentMode, this, (a0 "wantsSilent": Bool);
     "Parachute.IsValidSAMTarget" => emit_Parachute__IsValidSAMTarget, this, (a0 "staticRespawn": Bool);
     "Parachute.PlayerMounted" => emit_Parachute__PlayerMounted, this, (a0 "player": Ref, a1 "seat": Ref);
     "Parachute.PlayerServerInput" => emit_Parachute__PlayerServerInput, this, (a0 "inputState": Ref, a1 "player": Ref);

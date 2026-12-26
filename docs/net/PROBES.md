@@ -45,6 +45,8 @@ its static; armed, only the named fns build records. The log line lists configur
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
 Also `f` (step), `vt` (vanilla's `Time.time` bits, null outside replays), and `trace.fns.json` (the
 armed fns) beside it, for `replay calldiff` (docs/net/replay/CALLDIFF.md).
+A fn whose line is a possessive (`/// port: T.M's …`) is a part of `T.M`: directly inside `T.M`'s record it records
+nothing. Tag every helper of a ported method that way (an overload is `T.M(Type)`), else it counts as a call of `T.M`.
 - Nested types: tags keep `+` (`Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.
   EvaluateInternal`).
 - `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all

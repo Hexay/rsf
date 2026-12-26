@@ -45,6 +45,8 @@ pub struct ItemDefinition {
     pub spoil_hours: Option<f32>,
     /// `ItemModFoodSpoiling.SpoilItem` (shortname).
     pub spoil_item: Option<String>,
+    /// `ItemModSetFrequency.defaultFrequency`.
+    pub default_frequency: Option<i32>,
     /// `ItemDefinition.category` (`ItemCategory` name).
     pub category: String,
     /// Category `Component` or `treatAsComponentForRepairs` (RepairBench.StripComponentRepairCost).

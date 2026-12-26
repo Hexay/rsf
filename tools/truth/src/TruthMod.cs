@@ -125,6 +125,7 @@ namespace Rsf.Truth
             o.Run("protection", WorldDataDump.Protection);
             o.Run("loot", WorldDataDump.Loot);
             o.Run("lootfill", WorldDataDump.LootFills);
+            o.Run("itemloot", ItemLootDump.ItemLoot);
             o.Run("spawns", WorldDataDump.Spawns);
             o.Run("terrain", WorldDataDump.Terrain);
             o.Run("shore", ShoreDump.Shore);

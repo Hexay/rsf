@@ -141,6 +141,7 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     crate::liquid::weapon::load(world, e, saved.map(|s| s.contents));
     crate::weapons::chainsaw::server_init(world, e, saved.map(|s| s.contents));
     crate::entity::shield::server_init(world, e);
+    crate::deployable::electric::detonator_load(world, e, rec);
     if let (Some(s), Some(mut m)) = (saved, world.get_mut::<Magazine>(e)) {
         m.contents = s.contents;
         m.ammo_type = s.ammo_type;
