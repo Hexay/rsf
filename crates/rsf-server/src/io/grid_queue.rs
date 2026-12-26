@@ -7,7 +7,7 @@ use rsf_io::kind::Kind;
 
 use super::grid::Grid;
 use super::{IoState, with_io};
-use crate::base::flags::{RESERVED9, RESERVED11, RESERVED12};
+use crate::base::flags::{RESERVED11, RESERVED12};
 use crate::deployable::ctx;
 use crate::entity::{Networkable, Transform, sync_vars};
 
@@ -187,13 +187,17 @@ fn recycler_stage_changed(world: &mut World, e: Entity, stage: i32) {
 /// Yellow outside a safe zone is Green) `requiredPowergridStageToUse` reached.
 #[crate::probe::hit]
 pub fn recycler_refresh(world: &mut World, e: Entity) {
-    let mut ty = recycler_var(world, e, 1);
-    if ty == 1 && !ctx::has(world, e, RESERVED9) {
-        ty = 0;
+    let need = super::grid::recycler_config(world, super::recycler_port::get_recycler_type(world, e)).map_or(0, |c| c.required_stage);
+    let usable = need <= 0 || super::recycler_config::effective_stage(world, e) >= need;
+    let old = ctx::flags(world, e);
+    if !ctx::set_local(world, e, RESERVED11, usable) {
+        return;
     }
-    let need = super::grid::recycler_required_stage(world, ty);
-    let stage = if world.get_resource::<Grid>().is_some_and(|g| g.conv.enabled) { recycler_var(world, e, 0) } else { 0 };
-    set_flag_sent(world, e, RESERVED11, need <= 0 || stage >= need);
+    if super::recycler_port::on_flags_changed(old, ctx::flags(world, e)) {
+        super::recycler::stop_recycling(world, e);
+    }
+    let f = ctx::flags(world, e);
+    crate::guns::broadcast::send_flags(world, e, f);
 }
 
 /// port: Recycler.PostServerLoad's refresh, for the restored recyclers.

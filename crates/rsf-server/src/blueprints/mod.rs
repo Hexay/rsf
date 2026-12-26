@@ -124,11 +124,34 @@ pub fn set_next_skin_audio(world: &mut World, e: Entity, at: f32) {
     edit_bench(world, e, |b| b.next_skin_audio = at);
 }
 
+/// A `Recycler`'s fields.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Recycling {
+    /// `lastFetchedEfficiency` and the tick's repeat rate, as it was switched on.
+    pub efficiency: f32,
+    pub duration: f32,
+    pub scrap_remainder: f32,
+}
+
+pub fn recycling(world: &World, e: Entity) -> Recycling {
+    bench(world, e).map_or_else(Default::default, |b| b.recycling)
+}
+
+pub fn edit_recycling(world: &mut World, e: Entity, f: impl FnOnce(&mut Recycling)) {
+    edit_bench(world, e, |b| f(&mut b.recycling));
+}
+
+/// `StorageContainer.LastLootedByPlayer` of a research table or recycler, while that player exists.
+pub fn last_looter(world: &World, e: Entity) -> Option<Entity> {
+    bench(world, e)?.last_looter.filter(|&p| world.get_entity(p).is_ok())
+}
+
 /// The fields of a bench that no save holds.
 #[derive(Debug, Clone, Copy, Default)]
 struct Bench {
     /// `None`: as saved.
     mix: Option<Mix>,
+    recycling: Recycling,
     next_skin_audio: f32,
     /// `Workbench.pendingBlueprint`.
     pending: Option<i32>,

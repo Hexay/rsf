@@ -38,7 +38,7 @@ pub fn opening(world: &mut World, player: Entity, e: Entity) {
 
 /// `StartLootingEntity`'s `LastLootedByPlayer` (closing keeps it).
 pub fn looted_by(world: &mut World, player: Entity, e: Entity) {
-    if is_table(world, e) {
+    if is_table(world, e) || ctx::is(world, e, "Recycler") {
         edit_bench(world, e, |b| b.last_looter = Some(player));
     }
 }

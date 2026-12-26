@@ -101,6 +101,8 @@ pub struct Blueprints {
     defaults: HashSet<i32>,
     /// Ingredients of the non-craftable blueprints (components) `bpList` leaves out.
     uncraftable: HashMap<i32, Vec<(i32, f32)>>,
+    /// Of every item with a blueprint: (`scrapFromRecycle`, `amountToCreate`).
+    pub(super) recycle: HashMap<i32, (i32, i32)>,
 }
 
 #[derive(Deserialize)]
@@ -143,6 +145,8 @@ struct Raw {
     require_unlocked_item: Option<String>,
     #[serde(rename = "Overrides", default)]
     overrides: Vec<RawOverride>,
+    #[serde(rename = "scrapFromRecycle", default)]
+    scrap_from_recycle: i32,
     #[serde(rename = "effectiveCraftTime", default)]
     effective_craft_time: f32,
     #[serde(flatten)]
@@ -164,6 +168,10 @@ struct RawItemBlueprint {
     itemid: i32,
     #[serde(default)]
     ingredients: Vec<RawAmount>,
+    #[serde(rename = "scrapFromRecycle", default)]
+    scrap_from_recycle: i32,
+    #[serde(rename = "amountToCreate", default)]
+    amount_to_create: i32,
     #[serde(flatten)]
     learn: RawLearn,
 }
@@ -192,7 +200,9 @@ impl Blueprints {
             Ok(out)
         };
         let (mut by_item, mut order, mut learn) = (HashMap::new(), Vec::new(), HashMap::new());
+        let mut recycle = HashMap::new();
         for r in raw.blueprints {
+            recycle.insert(r.itemid, (r.scrap_from_recycle, r.amount_to_create));
             order.push(r.itemid);
             learn.insert(r.itemid, r.learn.resolve(&item)?);
             let era_override = match r.overrides.iter().find(|o| o.target_era == "None") {
@@ -220,6 +230,7 @@ impl Blueprints {
         }
         let mut uncraftable = HashMap::new();
         for r in raw.item_blueprints {
+            recycle.insert(r.itemid, (r.scrap_from_recycle, r.amount_to_create));
             learn.insert(r.itemid, r.learn.resolve(&item)?);
             uncraftable.insert(r.itemid, amounts(&r.ingredients)?);
         }
@@ -229,6 +240,7 @@ impl Blueprints {
             by_item,
             defaults: raw.default_blueprints.into_iter().collect(),
             uncraftable,
+            recycle,
         })
     }
 

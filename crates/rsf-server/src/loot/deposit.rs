@@ -164,6 +164,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
     if crate::base::locker::is_locker(world, src) {
         return slot == -1 || crate::base::locker::item_filter(world, item, slot);
     }
+    if ctx::is(world, src, "Recycler") {
+        return crate::io::recycler::item_filter(world, src, item, slot);
+    }
     !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)
 }
 

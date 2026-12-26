@@ -13,7 +13,7 @@ pub mod workbench_port;
 pub mod workbench_upgrades;
 
 /// Classes whose raw fields these modules read (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 3] = ["RepairBench", "MixingTable", "CookingWorkbench"];
+pub const RAW_FIELD_TYPES: [&str; 4] = ["RepairBench", "MixingTable", "CookingWorkbench", "Recycler"];
 
 use crate::farming::rpc as growable;
 
@@ -45,6 +45,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "ResearchTable.DoResearch" => crate::blueprints::research::do_research,
         "RepairBench.RepairItem" => repair_bench::repair_item,
         "RepairBench.ChangeSkin" => repair_bench::change_skin,
+        "Recycler.SVSwitch" => crate::io::recycler::sv_switch,
         "MixingTable.SVSwitch" => mixing::switch,
         "MixingTable.SV_FillInventoryForRecipe" => mixing_fill::fill_for_recipe,
         _ => return None,
@@ -65,6 +66,8 @@ pub enum Timer {
     ResearchFinished,
     /// `MixingTable.TickMix`
     MixTick,
+    /// `Recycler.RecycleThink`
+    RecycleThink,
     /// `GrowableEntity.RunUpdate`
     RunUpdate,
     /// `PlanterBox.CalculateRainFactor`
@@ -85,6 +88,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ExperimentComplete => crate::blueprints::experiment::complete(world, e),
         Timer::ResearchFinished => crate::blueprints::research::research_attempt_finished(world, e),
         Timer::MixTick => mixing::tick(world, e),
+        Timer::RecycleThink => crate::io::recycler::recycle_think(world, e),
         Timer::RunUpdate => crate::farming::run_update(world, e),
         Timer::RainFactor => crate::farming::rain_factor(world, e),
         Timer::CreateStaticPlants => crate::farming::static_planter::create_static_plants(world, e),

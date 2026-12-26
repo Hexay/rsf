@@ -13,6 +13,7 @@ pub mod base_fields;
 mod base_parts;
 pub mod base_items;
 pub mod blueprint_learn;
+pub mod blueprint_recycle;
 pub mod blueprints;
 pub mod bones;
 pub mod components;

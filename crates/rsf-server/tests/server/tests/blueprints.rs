@@ -87,6 +87,7 @@ pub(super) fn content(extra: &Extra) -> Content {
             "rarity": rarity, "time": 1.0, "amountToCreate": 1, "defaultBlueprint": false})
     };
     let mut known = vec![bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare"), bp(super::benches::SPEAR, "Common")];
+    known[3]["scrapFromRecycle"] = json!(5);
     known.extend(extra.learnable.iter().map(|&id| bp(id, "Common")));
     let bps = json!({"blueprints": known, "defaultBlueprints": []});
     truth.blueprints = Blueprints::from_json(&bps.to_string(), &truth.items).unwrap();
