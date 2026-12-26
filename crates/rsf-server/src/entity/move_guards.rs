@@ -13,8 +13,6 @@ use crate::loot::LootInventory;
 use crate::truth::items::def_flags;
 use crate::truth::{ItemDefinitions, Prefabs};
 
-/// `Item.Flag.IsOn`.
-const IS_ON: i32 = 2;
 /// `DamageType.ElectricShock`.
 const ELECTRIC_SHOCK: usize = 20;
 /// `BasePlayer.TakingRestraintItemError`.
@@ -79,7 +77,7 @@ pub(super) fn player_can_move_from(world: &World, from: Entity, item: &Item) -> 
     if inv.containers.0[c].is_locked() {
         return Err(INVENTORY_LOCKED);
     }
-    if c == BELT && item.has_flag(IS_ON) && is_restraint(world, item) {
+    if c == BELT && item.has_flag(item_flags::IS_ON) && is_restraint(world, item) {
         return Err(TAKING_RESTRAINT_ITEM);
     }
     Ok(())

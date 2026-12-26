@@ -69,6 +69,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
                 crate::guns::server_command(world, player, uid, &cmd);
                 crate::weapons::flamethrower::server_command(world, player, uid, &cmd);
                 crate::weapons::chainsaw::server_command(world, player, uid, &cmd);
+                crate::item_menu::server_command(world, player, uid, &cmd);
                 crate::item::removes::do_removes(world);
                 server_update(world, player);
             }

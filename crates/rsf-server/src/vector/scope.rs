@@ -285,6 +285,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
     }
     for r in &records {
         super::hold::shelters(world, r);
+        super::hold::held_ids(world, r);
         if let Some(e) = r.base_networkable.as_deref().and_then(|b| entity(world, b.uid.0)) {
             super::hold::no_container_uid(world, e, r);
             super::hold::pooled_token(world, e);
