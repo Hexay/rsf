@@ -15,6 +15,7 @@ self PlayerInventory.ItemCmd uid:-851988960 str:Gut
 self PlayerInventory.ItemCmd uid:-851988960 str:Gut
 # recycler: at most six kinds come out (targeting computer, camera, high quality, tech parts, fragments, gunpowder): a full
 # output stops it
+teleport -246 446
 spawn recycler_static 0 -249 449
 need recycler_static 9
 give -2139580305 1
