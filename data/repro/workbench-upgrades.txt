@@ -1,0 +1,84 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-workbench-upgrades.toml`: the ten upgrades put into
+# a tier-3 workbench (slots 2..11), what the bench gives while crafting, the recycle bin, taking upgrades out.
+# `upgrade-clear.txt` first. `try`: nothing later needs that step. Refusals: workbench-upgrades-refused.txt.
+god
+strict
+console inventory.clearinventory
+console inventory.unlockall
+flat -250 450 14
+clear 20
+animals 200
+stand 2
+give -1607980696 1
+place -1607980696 workbench3.deployed 3 -260 443
+need workbench3.deployed 9
+front workbench3.deployed 1.7
+give -770390391 2
+give 1470387662 1
+give 798382300 1
+give 1215602244 1
+give -286541059 1
+give -1953279770 1
+give -1536343135 1
+give -160105346 1
+give 112268546 1
+give -180862419 1
+give -151838493 200
+rpc workbench3.deployed Workbench.RPC_OpenUpgradeInventory
+# comfort in; a second one elsewhere, wood, the blueprint slot, no slot, past the last slot: all refused
+move -770390391 loot:2
+try move -770390391 loot:3
+try move -151838493 loot:3
+try move 1470387662 loot:0
+try move 1470387662 loot
+try move 1470387662 loot:12
+# the range upgrade onto the comfort one: they change places
+try move 1470387662 loot:2
+wait 500
+try move -770390391 loot:3
+try move 798382300 loot:4
+try move 1215602244 loot:5
+move -286541059 loot:6
+try move -1953279770 loot:7
+try move -1536343135 loot:8
+try move -160105346 loot:9
+try move 112268546 loot:10
+try move -180862419 loot:11
+console inventory.endloot
+rpc workbench3.deployed Workbench.RPC_SendTechTreeMultiplier
+# batches: faster by the piece, ingredients into the bin, a free extra one (10% each), an armor slot more
+give -1938052175 300
+give -1581843485 200
+give -858312878 200
+give -1018587433 60
+console craft.add -265876753 6
+wait 5000
+rpc workbench3.deployed Workbench.RPC_OpenRecycleBin
+# out of the bin, into it (no player input), the bin itself while something is in it
+try move -1938052175 main loot
+try move -151838493 loot
+console inventory.endloot
+rpc workbench3.deployed Workbench.RPC_OpenUpgradeInventory
+try move -286541059 main loot
+console inventory.endloot
+console craft.add -946369541 20
+wait 11000
+console craft.add 832133926 1
+wait 6500
+# 3.6 m in front: outside the plain trigger (2 m), inside the doubled one (4.3 m); then with the range upgrade gone
+front workbench3.deployed 3.6
+wait 1500
+console craft.add -265876753 1
+wait 2500
+front workbench3.deployed 1.7
+rpc workbench3.deployed Workbench.RPC_OpenUpgradeInventory
+try move 1470387662 main loot
+try move 112268546 main loot
+try move -160105346 main loot
+try move -770390391 main loot
+console inventory.endloot
+rpc workbench3.deployed Workbench.RPC_SendTechTreeMultiplier
+front workbench3.deployed 3.6
+wait 1500
+console craft.add -265876753 1
+wait 2500

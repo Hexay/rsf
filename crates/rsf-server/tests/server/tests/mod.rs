@@ -55,6 +55,7 @@ mod blueprints;
 mod benches;
 mod benches_moves;
 mod benches_real;
+mod benches_upgrades;
 mod blueprints_bench;
 mod children;
 mod craft;

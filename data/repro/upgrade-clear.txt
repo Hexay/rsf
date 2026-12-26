@@ -1,0 +1,9 @@
+# botfarm repro script (docs/net/REPRO.md): the window before upgrade-external/-sandbags. Kills the animals near their
+# spot (a wolf hunts the bot and stands in every deploy volume), so the next window starts without them.
+god
+flat -250 450 14
+animals 200
+wait 3000
+animals 200
+clear 20
+wait 1000

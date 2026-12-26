@@ -91,6 +91,7 @@ pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
 pub mod wear;
+pub mod workbench_upgrade;
 pub mod world_bounds;
 pub mod color_swap;
 pub mod corpse_prefabs;

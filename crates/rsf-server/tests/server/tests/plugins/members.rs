@@ -129,7 +129,7 @@ fn bone(h: &mut Harness, parent: u64, child: u64) {
     let at = |y: f32| Pose { pos: rsf_physics::v3(0.0, y, 0.0), rot: rsf_physics::Quat::IDENTITY };
     let prefab = w.get::<crate::entity::Networkable>(pe).unwrap().prefab_id;
     let by_id = [(head, (eyes, at(2.0)))].into_iter().collect();
-    w.insert_resource(Bones([(prefab, ModelBones { model: at(0.5), by_id })].into_iter().collect()));
+    w.insert_resource(Bones([(prefab, ModelBones { model: at(0.5), by_id, prevent_boxes: Default::default() })].into_iter().collect()));
 
     assert_eq!(run(h, &format!("rsf.parentbone {child} {parent} head")).as_deref(), Some("ok"));
     let p = *h.sim.world().get::<Parented>(ce).unwrap();
