@@ -15,11 +15,18 @@ use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::truth::ItemDefinitions;
 
+/// `PlayerInventoryErrors.DoesntAcceptPlayerItems`.
+pub(super) const DOESNT_ACCEPT_PLAYER_ITEMS: (&str, &str) = ("error_doesntacceptplayeritems", "Container does not accept player items!");
+
 /// port: PlayerLoot.FindContainer — the open loot source if `container` is its container or one
 /// nested in its items (a backpack's, a weapon's contents).
 #[crate::probe::hit]
 pub fn looted_container(world: &World, player: Entity, container: u64) -> Option<Entity> {
     let l = world.get::<Looting>(player)?;
+    if let Some(opened) = super::player_loot::opened_contents(world, player) {
+        let src = l.source?;
+        return source::get(world, src).and_then(|c| super::nested::container(super::nested::container(c, opened)?, container)).map(|_| src);
+    }
     let holds = |e: Entity| source::get(world, e).and_then(|c| super::nested::container(c, container)).is_some();
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
@@ -44,8 +51,9 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// TODO(exact): the ItemFilter overrides [`item_filter`] lacks.
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
-    let root = source::get(world, src).map(|c| c.uid);
     let named = container != 0;
+    let root = source::get(world, src).map(|c| c.uid);
+    let container = if named { container } else { super::player_loot::opened_contents(world, player).unwrap_or(0) };
     let container = if container == 0 { root.unwrap_or(0) } else { container };
     if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
         return;
@@ -74,6 +82,13 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         // without a named container vanilla only skips the locked ones
         if named {
             crate::building::errors::show_toast(world, player, crate::base::storage::CONTAINER_LOCKED, &[]);
+        }
+        return;
+    }
+    if target.input_blocked() {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no player items");
+        if named {
+            crate::building::errors::show_toast(world, player, DOESNT_ACCEPT_PLAYER_ITEMS, &[]);
         }
         return;
     }

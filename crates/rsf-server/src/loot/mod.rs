@@ -19,7 +19,7 @@ pub mod panel;
 pub mod pickup;
 mod pickup_wear;
 pub mod player_loot;
-mod place;
+pub(crate) mod place;
 pub mod refresh;
 pub mod refresh_clock;
 pub mod dropped_container;
@@ -78,7 +78,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     let loot = info.is("LootContainer");
     let s = info.fields.storage.clone().unwrap_or_default();
-    let flags = if loot && s.block_player_item_input {
+    let takes_nothing = ["ReclaimTerminal", "ContainerCorpse", "StaticMissionItemDispenser"].iter().any(|c| info.is(c));
+    let flags = if takes_nothing || (loot && s.block_player_item_input) {
         NO_ITEM_INPUT
     } else {
         0

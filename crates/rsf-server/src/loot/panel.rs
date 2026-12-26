@@ -256,29 +256,7 @@ pub fn loot_tick(world: &mut World) {
         q.iter(world).map(|(e, n, _)| (n.id.0, e)).collect()
     });
     looters.sort_unstable();
-    // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
-    // an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
-    let mut dirty: Vec<(LootRef, bool)> = Vec::new();
-    // TODO(exact): players', corpses' and horses' containers report no `onDirty` here.
-    for &(_, p) in &looters {
-        let Some(l) = world.get::<Looting>(p) else { continue };
-        for c in l.containers.clone() {
-            let changed = match dirty.iter().find(|(s, _)| *s == c) {
-                Some(&(_, d)) => d,
-                None => {
-                    let d = take_dirty(world, c);
-                    if d && let LootRef::Inventory(src) = c {
-                        crate::deployable::display::on_loot_dirty(world, src);
-                    }
-                    dirty.push((c, d));
-                    d
-                }
-            };
-            if changed {
-                mark_dirty(world, p);
-            }
-        }
-    }
+    super::player_loot::mark_looters(world, &looters);
     for (_, p) in looters {
         if let Some(src) = world.get::<Looting>(p).and_then(|l| l.source) {
             let destroyed = world.get_entity(src).is_err();
