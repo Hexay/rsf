@@ -1,0 +1,72 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-upgrades.toml`: high external walls and a
+# gate upgraded in place (DoSimpleUpgrade: Int32 index into UpgradeItems), with every refusal a player can meet.
+god
+flat -250 450 14
+clear 20
+wait 1500
+give 99588025 3
+give -335089230 1
+give -967648160 3
+give 756890702 1
+give 1159991980 1
+teleport -250 445
+place 99588025 wall.external.high.wood 5 -250 450
+wait 1500
+teleport -262 445
+place -335089230 gates.external.high.wood 5 -262 450
+wait 1500
+deploy 1159991980 gates.external.high.wood
+wait 1000
+# damaged: the toast, then nothing to pay (no gate item), an index past the list, and a negative one
+swing -1252059217 wall.external.high.wood 2
+wait 500
+rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
+wait 1000
+rpci gates.external.high.wood Door.DoSimpleUpgrade 0
+rpci gates.external.high.wood Door.DoSimpleUpgrade 9
+rpci gates.external.high.wood Door.DoSimpleUpgrade -1
+wait 1000
+# an open gate refuses, a closed one with its lock goes through
+give -691113464 1
+rpc gates.external.high.wood Door.RPC_OpenDoor
+wait 2500
+rpci gates.external.high.wood Door.DoSimpleUpgrade 0
+wait 1000
+rpc gates.external.high.wood Door.RPC_CloseDoor
+wait 4000
+rpci gates.external.high.wood Door.DoSimpleUpgrade 0
+wait 2500
+rpc gates.external.high.stone Door.RPC_OpenDoor
+wait 2500
+rpc gates.external.high.stone Door.RPC_CloseDoor
+# the wall's 30 s are over: stone keeps the wood wall's health
+wait 16000
+rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
+wait 2500
+# another's cupboard: refused, then authorized and through
+teleport -250 435
+spawn foundation 0 -250 436
+wait 3000
+give -2099697608 1000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+wait 1000
+teleport -238 440
+place 99588025 wall.external.high.wood 5 -238 445
+wait 1500
+onto -97956382 cupboard.tool.deployed foundation
+wait 1000
+rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
+wait 1000
+rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
+wait 1000
+rpc cupboard.tool.deployed BuildingPrivlidge.AddSelfAuthorize
+wait 1000
+# something in the new wall's volume: refused, gone, then through
+spawn woodbox_deployed 0 -238 445
+wait 1500
+rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
+wait 1000
+kill woodbox_deployed
+wait 1000
+rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
+wait 3000
