@@ -22,7 +22,7 @@ fn the_encoding_is_kept() {
     new["enc"] = json!(3);
     new["map"] = json!({"size": 2000, "seed": 2026, "level": "Procedural Map"});
     std::fs::write(&probe, format!("{}\n{new}\n", rec(0, "Door.IsOpen", 0, false))).unwrap();
-    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None }).unwrap();
+    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None, around: false }).unwrap();
     let v = rsf_vectors::format::load(&dir.join("out/Door.IsOpen.jsonl")).unwrap();
     assert_eq!(v.iter().map(|v| v.enc).collect::<Vec<_>>(), [0, 3]);
     assert_eq!(v.iter().map(|v| v.map.as_ref().map(|m| (m.size, m.seed))).collect::<Vec<_>>(), [None, Some((2000, 2026))]);
@@ -49,7 +49,7 @@ fn light_records_are_callees_only() {
         rec(3, "Door.Open", 0, false),
     ];
     std::fs::write(&probe, lines.map(|l| format!("{l}\n")).concat()).unwrap();
-    let sum = extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None }).unwrap();
+    let sum = extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None, around: false }).unwrap();
     assert_eq!(sum.per_fn.keys().collect::<Vec<_>>(), ["Door.Open", "Door.Toggle"]);
     let v = &rsf_vectors::format::load(&dir.join("out/Door.Toggle.jsonl")).unwrap()[0];
     assert!(!v.partial && v.calls[0].light && !v.calls[0].threw);
@@ -71,7 +71,7 @@ fn another_types_paths_are_dropped() {
         r[s]["nodes"][0]["v"] = json!({"train.disposed": lost("no member train"), "target.gone": lost("no member gone"), "target": lost("no net id"), "a": 1});
     }
     std::fs::write(&probe, format!("{r}\n")).unwrap();
-    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None }).unwrap();
+    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None, around: false }).unwrap();
     let raw: Value = serde_json::from_str(std::fs::read_to_string(dir.join("out/Door.IsOpen.jsonl")).unwrap().lines().next().unwrap()).unwrap();
     assert_eq!(raw["pre"]["nodes"][0]["v"].as_object().unwrap().keys().collect::<Vec<_>>(), ["a", "target", "target.gone"]);
     let v = rsf_vectors::format::load(&dir.join("out/Door.IsOpen.jsonl")).unwrap();
@@ -90,7 +90,7 @@ fn many_siblings_stay_linear() {
     let lines = (1..=n).map(|s| rec(s, "ByteMap.get_Item", 1, true)).chain([rec(0, "ByteQuadtree.UpdateValues", 0, false)]);
     std::fs::write(&probe, lines.map(|l| format!("{l}\n")).collect::<String>()).unwrap();
     let t = std::time::Instant::now();
-    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None }).unwrap();
+    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None, around: false }).unwrap();
     assert!(t.elapsed().as_secs() < 30, "{:?}", t.elapsed());
     let v = rsf_vectors::format::load(&dir.join("out/ByteQuadtree.UpdateValues.jsonl")).unwrap();
     assert_eq!(v[0].calls.len() as u64, n);
@@ -116,7 +116,7 @@ fn snapshot_walk_records_are_no_callees() {
     ];
     std::fs::write(&probe, lines.iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();
     let out = dir.join("out");
-    extract(&probe, &out, &Options { cap: 10, per_shape: 10, map: None }).unwrap();
+    extract(&probe, &out, &Options { cap: 10, per_shape: 10, map: None, around: false }).unwrap();
     let tick = rsf_vectors::format::load(&out.join("AutoTurret.TargetTick.jsonl")).unwrap();
     let calls: Vec<&str> = tick[0].calls.iter().map(|c| c.f.as_str()).collect();
     assert_eq!(calls, ["AutoTurret.ObjectVisible", "AutoTurret.TryGetAttachedWeapon"]);

@@ -5,6 +5,8 @@
 
 use crate::building::block::{Block, Decay};
 use crate::building::block_port::BlockState;
+use crate::building::wallpaper::place::is_planner;
+use crate::deployable::signs::spray::WallpaperMode;
 use crate::privilege::{DecayState, Privilege};
 use crate::stability::Stability;
 
@@ -55,12 +57,44 @@ class_fields!("BuildingBlock", BlockState {
 /// field: BuildingBlock.<customColour>k__BackingField
 /// field: BuildingBlock.<wallpaperID>k__BackingField
 /// field: BuildingBlock.<wallpaperID2>k__BackingField
+/// field: BuildingBlock.wallpaperHealth
+/// field: BuildingBlock.wallpaperHealth2
+/// field: BuildingBlock.wallpaperRotation
+/// field: BuildingBlock.wallpaperRotation2
 class_fields!("BuildingBlock", Block {
+    "wallpaperHealth" => |b| b.paper[0].health;
+    "wallpaperHealth2" => |b| b.paper[1].health;
+    "wallpaperRotation" => |b| b.paper[0].rotation;
+    "wallpaperRotation2" => |b| b.paper[1].rotation;
     "<wallpaperID>k__BackingField" as id => |b| b.paper[0].id;
     "<wallpaperID2>k__BackingField" as id => |b| b.paper[1].id;
     "<modelState>k__BackingField" as id => |b| b.model_state;
     "<customColour>k__BackingField" => |b| b.custom_colour;
 });
+
+/// field: WallpaperPlanner.currentMode
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "currentMode",
+        read: |w, e| {
+            let mode = w.get::<WallpaperMode>(e).map_or(-1, |m| m.0);
+            is_planner(w, e).then(|| crate::probe::V::from(mode))
+        },
+        set: Some(|w, e, v| {
+            if !is_planner(w, e) {
+                return Err(crate::vector::fields::UNMODELLED.into());
+            }
+            let mode = <i32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            let mut planner = w.entity_mut(e);
+            if mode == -1 {
+                planner.remove::<WallpaperMode>();
+            } else {
+                planner.insert(WallpaperMode(mode));
+            }
+            Ok(())
+        }),
+    }
+}
 
 /// field: BuildingPrivlidge.cachedGroupUpkeepMultiplier
 /// field: BuildingPrivlidge.cachedGroupAuthCount

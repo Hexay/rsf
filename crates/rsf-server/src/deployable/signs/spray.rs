@@ -196,7 +196,7 @@ pub fn change_wallpaper(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let skin = r.i32().or_kick(rpc)?;
     let side = usize::from(!r.bool().or_kick(rpc)?);
     let Some(block) = find(world, id).filter(|&e| wallpaper::has_side(world, e, side)) else { return Ok(()) };
-    if !valid_wallpaper_reskin(world, rpc.player, block, side, skin) {
+    if !valid_wallpaper_reskin(world, rpc.target, rpc.player, block, side, skin) {
         return Ok(());
     }
     wallpaper::set(world, block, 0, side, 0.0);
@@ -208,7 +208,7 @@ pub fn change_wallpaper(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: SprayCan.ValidateWallpaperReskin — flying does not count as on the ground here.
 #[crate::probe::hit]
-fn valid_wallpaper_reskin(world: &mut World, player: Entity, block: Entity, side: usize, skin: i32) -> bool {
+fn valid_wallpaper_reskin(world: &mut World, _can: Entity, player: Entity, block: Entity, side: usize, target_skin: i32) -> bool {
     if !super::access::can_build(world, player) {
         return false;
     }
@@ -216,7 +216,7 @@ fn valid_wallpaper_reskin(world: &mut World, player: Entity, block: Entity, side
         ctx::toast(world, player, ERROR, "error_playerinair", "You must be on the ground");
         return false;
     }
-    if skin != 0 {
+    if target_skin != 0 {
         ctx::toast(world, player, ERROR, "error_skinnotowned", "Skin not owned");
         return false;
     }

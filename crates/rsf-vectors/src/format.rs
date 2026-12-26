@@ -25,6 +25,9 @@ pub struct Vector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub msg: Option<String>,
     pub pre: Snap,
+    /// Build inputs that are no node of `pre`, never compared ([`crate::around`], `replay vectors --around`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub around: Vec<Node>,
     pub post: Snap,
     /// Direct probed callees in call order (vanilla's probe set: a callee not probed is invisible).
     #[serde(default)]
