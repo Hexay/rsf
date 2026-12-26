@@ -118,6 +118,60 @@ fn a_container_allows_what_its_prefab_says() {
     assert_eq!(allowed, [-1, -1, 1]);
 }
 
+const HAT: i32 = 0x7300_0001;
+const PACK: i32 = 0x7300_0002;
+const CARBURETOR: i32 = 0x7300_0003;
+
+/// `prefab` spawned with attire and an engine part to quick-move into it.
+fn sorting(class: &str, fields: Value) -> (Lab, Entity) {
+    let item = |id: i32, category: &str, flags: &str, component: Value| {
+        json!({"itemid": id, "shortname": format!("test.{id}"), "stackable": 1, "category": category, "flags": flags, "itemType": "Generic",
+            "condition": {"enabled": false, "max": 0.0}, "components": [component]})
+    };
+    let extra = Extra {
+        prefabs: vec![storage(CUPBOARD, class, fields)],
+        items: vec![
+            item(HAT, "Attire", "0", json!({"$type": "ItemModWearable"})),
+            item(PACK, "Attire", "Backpack", json!({"$type": "ItemModWearable"})),
+            item(CARBURETOR, "Component", "0", json!({"$type": "ItemModEngineItem", "engineItemType": "Carburetor", "tier": 1})),
+        ],
+        ..Default::default()
+    };
+    let mut l = Lab::joined(Harness::with_content(|c| c.blueprints.db = Some(None), content(&extra)));
+    let e = l.open(CUPBOARD);
+    (l, e)
+}
+
+#[test]
+fn a_locker_sorts_attire_and_belt_items_and_refuses_when_full() {
+    let (mut l, e) = sorting("Locker", json!({"startHealth": 200.0, "inventorySlots": 14, "maxStackSize": 1}));
+    for itemid in [SPEAR, HAT, PACK] {
+        l.lay(e, itemid, -1, 1);
+    }
+    assert_eq!([8, 0, 7].map(|s| l.slot(e, s).map(|i| i.0)), [Some(SPEAR), Some(HAT), Some(PACK)]);
+    l.lay(e, SPEAR, 1, 1);
+    assert_eq!((l.slot(e, 1).map(|i| i.0), l.has(SPEAR)), (None, 1), "no weapon in a clothing slot");
+    for _ in 0..5 {
+        l.lay(e, ICE_SPEAR, -1, 1);
+    }
+    assert_eq!(l.has(ICE_SPEAR), 0);
+    l.lay(e, ICE_SPEAR, -1, 1);
+    assert_eq!((l.slot(e, 1).map(|i| i.0), l.has(ICE_SPEAR)), (None, 1), "the belt row is full");
+}
+
+#[test]
+fn an_engine_takes_a_part_only_in_its_types_slot() {
+    let slots = json!(["Crankshaft", "Carburetor", "SparkPlug", "Carburetor"]);
+    let (mut l, e) = sorting("EngineStorage", json!({"startHealth": 200.0, "inventorySlots": 4, "maxStackSize": 1, "slotTypes": slots}));
+    for itemid in [SPEAR, CARBURETOR, CARBURETOR, CARBURETOR] {
+        l.c.give(itemid, 1, 0);
+        let (uid, player) = (l.uid(itemid), l.player);
+        crate::loot::deposit::move_to_loot(l.c.h.sim.world_mut(), player, e, 0, uid, -1, 1);
+    }
+    assert_eq!([0, 1, 2, 3].map(|s| l.slot(e, s).map(|i| i.0)), [None, Some(CARBURETOR), None, Some(CARBURETOR)]);
+    assert_eq!((l.has(SPEAR), l.has(CARBURETOR)), (1, 1));
+}
+
 #[test]
 fn the_cooking_benchs_oven_has_the_benchs_owner() {
     let mut l = Lab::new();

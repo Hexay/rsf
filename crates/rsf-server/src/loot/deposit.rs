@@ -40,7 +40,7 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// looted container itself) — `amount` of the player's item `uid` (split off when partial) onto a
 /// stack of the same item with room, else into `slot` (or the first free one); a different item
 /// in `slot` swaps (`swap::to_loot`). An item the container refuses stays with the player.
-/// TODO(exact): the container's item filters.
+/// TODO(exact): the ItemFilter overrides [`item_filter`] lacks.
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
     let root = world.get::<LootInventory>(src).map(|c| c.0.uid);
@@ -75,6 +75,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     let mut slot = slot;
     if slot == -1 && Some(container) == root {
         slot = ideal_slot(world, player, src, target, &item).unwrap_or(-1);
+        if slot == i32::MIN {
+            tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no ideal slot for item {}", item.itemid);
+            return;
+        }
     }
     if slot == -1 {
         slot = super::nested::conflict_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
@@ -88,7 +92,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         return;
     }
     if !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
-        || (Some(container) == root && !crate::deployable::display::vending_guard::can_accept_item(world, src, player))
+        || (Some(container) == root && !(crate::deployable::display::vending_guard::can_accept_item(world, src, player) && item_filter(world, src, &item, slot)))
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
@@ -146,9 +150,17 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
     box_mods_changed(world, src, container);
 }
 
+/// The entity's ItemFilter for its own inventory. A locker's `slot` -1: a stack there has room, and its slot passed when it came.
+fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
+    if crate::base::locker::is_locker(world, src) {
+        return slot == -1 || crate::base::locker::item_filter(world, item, slot);
+    }
+    !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)
+}
+
 /// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for a move into the entity's own inventory, taken
 /// only when no stack of the item has room; a research table's scrap goes to slot 1 unless that is full.
-/// TODO(exact): Locker (refuses when nothing fits) and EngineStorage.
+/// `i32::MIN`: the move fails. TODO(exact): what a stack leaves over asks again (Item.MoveToContainer's retry).
 fn ideal_slot(world: &World, player: Entity, src: Entity, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
     if let crate::item::container::Accept::Research { scrap } = target.accept {
         let room = target.slot(1).is_none_or(|i| target.items[i].amount < target.max_stackable(item));
@@ -163,6 +175,12 @@ fn ideal_slot(world: &World, player: Entity, src: Entity, target: &crate::item::
     }
     if ["RepairBench", "HuntingTrophy"].iter().any(|t| ctx::is(world, src, t)) {
         return Some(0);
+    }
+    if crate::base::locker::is_locker(world, src) {
+        return Some(crate::base::locker::ideal_slot(world, target, item));
+    }
+    if ctx::is(world, src, "EngineStorage") {
+        return Some(crate::vehicle::engine::storage::ideal_slot(world, src, target, item));
     }
     let cupboard = ctx::prefab(world, src).filter(|p| p.is("BuildingPrivlidge"))?;
     cupboard.fields.base.allowed_construction_items.iter().any(|n| defs.by_name(n).is_some_and(|d| d.itemid == item.itemid)).then_some(())?;
