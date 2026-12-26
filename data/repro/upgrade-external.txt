@@ -32,6 +32,8 @@ place -335089230 gates.external.high.wood 5 -260 431
 need gates.external.high.wood 9
 deploy 1159991980 gates.external.high.wood
 need lock.code
+# "1234", no guest code: the first code locks the lock and lists the bot; the end save holds the new gate with them
+rpcx lock.code CodeLock.RPC_ChangeCode 040000003132333400
 rpci gates.external.high.wood Door.DoSimpleUpgrade 0
 give -691113464 1
 rpc gates.external.high.wood Door.RPC_OpenDoor
@@ -52,7 +54,6 @@ rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
 wait 1500
 need wall.external.high.stone
 kill wall.external.high.stone
-kill gates.external.high.stone
 wait 1000
 # another's cupboard: refused, then authorized and through to adobe
 animals 200
@@ -69,6 +70,13 @@ wait 1000
 give -2099697608 1000
 rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
 wait 1000
+# from the side, off every quarter turn: the foundation's centre pulls the planter straight
+give 1581210395 1
+teleport -257 440
+onto 1581210395 planter.large.deployed foundation 4
+need planter.large.deployed
+kill planter.large.deployed
+teleport -260 440
 onto -97956382 cupboard.tool.deployed foundation
 need cupboard.tool.deployed
 rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
@@ -77,16 +85,26 @@ rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
 # the bot's own id, UInt64
 rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 00fc8725ffff0f01
 wait 1000
+# 9 m from the wall, which joins the oldest building within 16 m of it
+need foundation 14
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
 wait 1500
 need wall.external.high.adobe
-kill wall.external.high.adobe
-wait 1000
-# last, its answer is not known beforehand: a box in the new wall's volume
+# neighbours whose ends pull each other: a sandbag 0.4 m, a wall 1 m off
+give -219005627 2
+teleport -255 434
+place -219005627 barricade.sandbags.half 3 -255 437
+need barricade.sandbags.half 4
+teleport -252 434
+place -219005627 barricade.sandbags.half 3 -252 437
+need barricade.sandbags.half 3.6
+teleport -253 440
+animals 200
 hold 99588025 1400
-place 99588025 wall.external.high.wood 5 -260 445
+place 99588025 wall.external.high.wood 5 -253 445
 need wall.external.high.wood 9
-spawn woodbox_deployed 0 -260 445
+# last, its answer is not known beforehand: a box in the new wall's volume
+spawn woodbox_deployed 0 -253 445
 need woodbox_deployed
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
 wait 1500
