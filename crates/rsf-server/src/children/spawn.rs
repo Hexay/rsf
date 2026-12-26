@@ -181,6 +181,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         preset && matches!(d.attach, Attach::Parent { index: 0, .. }) && world.resource::<Prefabs>().get(d.prefab).is_some_and(|p| p.is("BaseVehicleModule"))
     };
     let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
+    let then_parent = SPAWN_THEN_PARENT.iter().any(|t| crate::deployable::ctx::is(world, root, t));
     let mut top: Option<Entity> = None;
     for d in defs.iter() {
         if matches!(d.attach, Attach::Parent { index: 0, .. } | Attach::Loose)
@@ -218,7 +219,10 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
             Some(pos) => Made { e: root, pos, rot: d.rot },
             None => Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn },
         };
-        let m = spawn_one(world, d, at, parent, root, in_server_init);
+        let m = match parent {
+            Some((p, bone)) if p.e == root && !d.embedded && then_parent => spawn_then_parent(world, d, p, bone, root),
+            _ => spawn_one(world, d, at, parent, root, in_server_init),
+        };
         if let (Some((p, _)), Some(m)) = (parent, m) {
             crate::deployable::small::legacy_shelter::on_child_added(world, p.e, m.e);
         }
@@ -292,6 +296,19 @@ fn kept_local_pos(world: &mut World, parent: Made, bone: u32, d: &ChildDef) -> P
     }
 }
 
+/// Types whose `Spawn` spawns its child at the world's origin and parents it afterwards.
+const SPAWN_THEN_PARENT: [&str; 3] = ["SlotMachine", "Lift", "ProceduralLift"];
+
+/// port: SlotMachine.Spawn, Lift.Spawn, ProceduralLift.Spawn — `CreateEntity` without a pose, `Spawn`, then
+/// `SetParent(this, bone)`: the child joins its cell at the origin and changes group.
+fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, root: Entity) -> Option<Made> {
+    let origin = Made { e: root, pos: d.pos, rot: d.rot };
+    let made = spawn_one(world, d, origin, None, root, false)?;
+    super::parenting::set_parent(world, made.e, Some(parent.e), bone, false, false);
+    let t = world.get::<Transform>(made.e)?;
+    Some(Made { pos: t.position.into(), rot: crate::entity::bounds::rotation_of(world, made.e), ..made })
+}
+
 fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
     let info = world.resource::<Prefabs>().get(d.prefab)?.clone();
     let id = world.resource_mut::<NetIds>().take();
@@ -341,6 +358,8 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         Some(p) => {
             world.entity_mut(e).insert(SpawnedBy(p.parent));
         }
+        // `spawn_then_parent`'s: parented right after, and parented children have no colliders
+        None if !matches!(d.attach, Attach::Loose) => {}
         None => {
             if d.dies_with_root {
                 world.entity_mut(e).insert(SpawnedBy(root));

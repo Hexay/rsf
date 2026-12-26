@@ -127,3 +127,17 @@ fn a_cars_modules_are_sent_once_and_its_embedded_child_twice() {
     let (got, kids) = fresh(&["ModularCar", "BaseModularVehicle", "GroundVehicle", "BaseVehicle", "BaseMountable"], json!({"startHealth": 100.0}), defs);
     assert_eq!(kids.iter().map(|&k| snapshots(&got, k)).collect::<Vec<_>>(), [1, 1, 2]);
 }
+
+/// SlotMachine.Spawn spawns its storage at the world origin and parents it afterwards. Gotcha: this player's
+/// subscriptions may reach the origin's cell, then it also gets Spawn's own send, without a parent.
+#[test]
+fn a_child_parented_after_its_spawn_changes_group_and_is_sent_once() {
+    let (got, kids) = fresh(&["SlotMachine", "BaseMountable"], json!({"startHealth": 100.0}), vec![def(HEMP, Attach::Parent { index: 0, bone: 0 }, true)]);
+    let change = got.iter().position(|p| matches!(p, Packet::GroupChange(g) if g.id == kids[0])).unwrap();
+    let parented = |p: &Packet| match p {
+        Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|b| b.uid.0 == kids[0]) => Some(e.entity.parent.is_some()),
+        _ => None,
+    };
+    assert!(got[..change].iter().filter_map(parented).all(|p| !p), "not parented yet");
+    assert_eq!(got[change..].iter().filter_map(parented).collect::<Vec<_>>(), [true]);
+}
