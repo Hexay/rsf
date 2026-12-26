@@ -6,7 +6,7 @@ use crate::math::physx::mat33_padded;
 
 const PARALLEL: f32 = 1e-6;
 
-/// `a` is the query's box. TODO(exact): which of the two PhysX passes first is not measured; it changes rounding only.
+/// `a` is the query's box: `PxScene::overlap` passes it first, and at a touch the order decides.
 pub(crate) fn intersect(a: &Obb, b: &Obb) -> bool {
     let (ea, eb) = (array(a.half), array(b.half));
     let (ra, rb) = (mat33_padded(a.rotation), mat33_padded(b.rotation));

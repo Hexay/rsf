@@ -19,9 +19,24 @@ unsafe extern "C" {
     fn rsfpx_sweep_sphere(w: *mut c_void, origin: *const f32, radius: f32, dir: *const f32, max: f32, out: *mut QueryHit) -> i32;
     fn rsfpx_raycast(w: *mut c_void, origin: *const f32, dir: *const f32, max: f32, out: *mut QueryHit) -> i32;
     fn rsfpx_check_sphere(w: *mut c_void, center: *const f32, radius: f32) -> i32;
+    fn rsfpx_overlap_boxes(first: *const f32, second: *const f32) -> i32;
+    fn rsfpx_check_box(w: *mut c_void, query: *const f32) -> i32;
+}
+
+/// Half extents, position, rotation xyzw.
+pub type BoxAt = [f32; 10];
+
+/// `PxGeometryQuery::overlap` of two boxes; a scene query passes its own box as `first`.
+pub fn overlap_boxes(first: &BoxAt, second: &BoxAt) -> bool {
+    unsafe { rsfpx_overlap_boxes(first.as_ptr(), second.as_ptr()) != 0 }
 }
 
 impl World {
+    /// `Physics.CheckBox`.
+    pub fn check_box(&self, query: &BoxAt) -> bool {
+        unsafe { rsfpx_check_box(self.0, query.as_ptr()) != 0 }
+    }
+
     /// `Physics.CheckSphere`.
     pub fn check_sphere(&self, center: [f32; 3], radius: f32) -> bool {
         unsafe { rsfpx_check_sphere(self.0, center.as_ptr(), radius) != 0 }
