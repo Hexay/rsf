@@ -126,11 +126,11 @@ fn the_dead_mark_a_bag_as_favourite() {
     let p = b.player();
     b.h.sim.world_mut().get_mut::<Player>(p).unwrap().lifestate = life::DEAD;
     let ps = console(&mut b, 1, &line);
-    let sent = ps.iter().filter_map(|p| match p {
+    let mut sent = ps.iter().filter_map(|p| match p {
         Packet::RpcMessage(r) if r.name_id == crate::entity::rpc::ON_RESPAWN_INFORMATION => Some(&r.args),
         _ => None,
     });
-    let info = RespawnInformation::decode(sent.last().unwrap(), rsf_proto::Limits::NONE).unwrap();
+    let info = RespawnInformation::decode(sent.next_back().unwrap(),rsf_proto::Limits::NONE).unwrap();
     assert!(info.spawn_options[0].favourite);
     assert_eq!(replies(&console(&mut b, 1, "respawn_sleepingbag_favourite 0 1")), ["Missing sleeping bag ID"]);
 }
