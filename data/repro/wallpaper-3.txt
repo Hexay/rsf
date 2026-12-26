@@ -1,0 +1,97 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-wallpaper-3.toml`: BuildingBlock.OnDecay and
+# StabilityCheck. Marks: 31 no cloth; 32 paper turned, a wall beside a papered one; 33 a room with paper that stays inside;
+# 34 stability.refresh_stability and decay.forcedecaytick over blocks without paper, with paper that stays and paper that goes.
+god
+strict
+console bear.population 0
+console polarbear.population 0
+console wolf2.population 0
+console boar.population 0
+console stag.population 0
+flat -250 450 14
+clear 20
+animals 200
+give 1525520776 1
+give -151838493 1000
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+need foundation 5
+socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+need wall.half 5
+stand 20
+
+console rsf.mark start-31
+console inventory.clearinventory
+lacks -858312878
+give 1629564540 1
+lacks -858312878
+teleport -254 432
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/1
+wait 500
+console rsf.mark end-31
+
+console rsf.mark start-32
+give -858312878 300
+give 1525520776 1
+give -151838493 1000
+# the foundation's paper, then turned: the bot sends its yaw as the rotation
+socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+teleport -250 436
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+# side 0 stays, side 1 must be inside and looks out to the north
+teleport -254 432
+socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/1
+teleport -254 441
+socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+wait 1000
+teleport -258 436
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/2
+wait 1500
+console rsf.mark end-32
+
+console rsf.mark start-33
+# four half walls, the south one placed from the south: its side 1 looks into the room
+teleport -264 440
+try place 1525520776 foundation 4 -264 436
+try need foundation 5
+teleport -264 432
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/1
+teleport -264 440
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/2
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/4
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+wait 1000
+console global.teleportpos -264,4.2,435.6
+wait 1000
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+# the roof from a box: eyes below a socket's surface have no line of sight
+console entity.spawn box.wooden.large -264,3.7,440 0,0,1
+wait 800
+console global.teleportpos -264,4.7,440
+wait 1200
+try socket 1525520776 assets/prefabs/building%20core/floor/floor.prefab wall.half wall.half/sockets/floor-female/1
+wait 1500
+console rsf.mark end-33
+
+console rsf.mark start-34
+# stone: forced decay may take a twig block down; the upgrade queues a StabilityCheck too
+give -2099697608 1000
+teleport -254 440
+try rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+try rpcx wall.half BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+wait 1500
+socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+wait 1000
+console stability.refresh_stability
+wait 2000
+socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+wait 1000
+console decay.forcedecaytick
+wait 2000
+console decay.forcedecaytick
+wait 1500
+console stability.refresh_stability
+wait 2000
+console rsf.mark end-34
+wait 1000
