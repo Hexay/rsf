@@ -18,6 +18,7 @@ pub struct MessagePools {
     vending: AtomicUsize,
     steering_wheels: AtomicUsize,
     player_boats: AtomicUsize,
+    modular_cars: AtomicUsize,
 }
 
 /// Takes `n` from `pool(world)`: how many of them come back pooled.
@@ -53,11 +54,17 @@ pub fn pooled_boat_code(world: &World) -> Option<String> {
     (take(world, 1, |p| &p.player_boats) > 0).then(String::new)
 }
 
-/// A loaded record that holds a `steeringWheel` or `playerBoat`: disposed at the load's end, as [`note_loaded_rc`]'s.
-pub fn note_loaded_boat(world: &mut World, disk: &Entity) {
+/// `modularCar.lockCode` as the pool leaves it: ModularCarCodeLock.Save sets it for the disk only.
+pub fn pooled_car_code(world: &World) -> Option<String> {
+    (take(world, 1, |p| &p.modular_cars) > 0).then(String::new)
+}
+
+/// A loaded record's messages with a lock code: disposed at the load's end, as [`note_loaded_rc`]'s.
+pub fn note_loaded_locks(world: &mut World, disk: &Entity) {
     let p = world.get_resource_or_init::<MessagePools>();
     p.steering_wheels.fetch_max(usize::from(disk.steering_wheel.is_some()), Ordering::Relaxed);
     p.player_boats.fetch_max(usize::from(disk.player_boat.is_some()), Ordering::Relaxed);
+    p.modular_cars.fetch_max(usize::from(disk.modular_car.is_some()), Ordering::Relaxed);
 }
 
 /// A loaded record that holds a `vendingMachine`: disposed at the load's end, as [`note_loaded_rc`]'s.

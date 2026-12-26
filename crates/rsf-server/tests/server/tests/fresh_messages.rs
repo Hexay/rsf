@@ -149,6 +149,8 @@ fn a_modular_car_names_its_tank_and_never_its_code() {
     let c = f.message().modular_car.unwrap();
     assert_eq!((c.fuel_storage_id.0, c.fuel_fraction, c.throttle_input, c.brake_input), (tank, 0.2, 0.0, 0.0));
     assert!(c.lock_code.is_none());
+    let second = f.message().modular_car.unwrap();
+    assert_eq!(second.lock_code.as_deref(), Some(""), "ResetToPool leaves an empty string");
 }
 
 #[test]

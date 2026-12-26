@@ -12,6 +12,7 @@ use super::Engine;
 use super::fuel_env::fuel_item;
 use crate::base::flags;
 use crate::deployable::ctx::is;
+use crate::entity::msg_pool::pooled_car_code;
 use crate::entity::save::SaveInfo;
 use crate::entity::{NetId, NetIndex};
 use crate::math::mathf::round_to_int;
@@ -133,8 +134,12 @@ fn battering_ram(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity
 
 /// port: ModularCar.Save — its lock is the record's (`CarLock.Save`).
 #[crate::probe::hit]
-fn modular_car(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+fn modular_car(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let c = msg.modular_car.get_or_insert_default();
+    let pooled = pooled_car_code(world);
+    if !info.for_disk {
+        c.lock_code = pooled;
+    }
     c.fuel_storage_id = tank(world, e, c.fuel_storage_id);
     c.fuel_fraction = fuel(world, c.fuel_storage_id).map_or(c.fuel_fraction, |f| f.1);
     if let Some(v) = model(world, e) {
