@@ -162,17 +162,13 @@ fn frankenstein_table(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoE
     msg.frankenstein_table = Some(Box::new(FrankensteinTable { item_ids }));
 }
 
-/// port: FishMount.Save — `currentFishItemIndex` is slot 0's `FishMountIndex`, -1 without a fish
-/// (`PostServerLoad`, `OnItemAddedOrRemoved`).
+/// port: FishMount.Save — `currentFishItemIndex` follows slot 0 (`PostServerLoad`, `OnItemAddedOrRemoved`).
 #[crate::probe::hit]
 fn fish_mount(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
-    let index = world.get::<LootInventory>(e).and_then(|LootInventory(inv)| {
-        world.resource::<ItemDefinitions>().get(inv.items[inv.slot(0)?].itemid)?.fish_mount_index
-    });
-    msg.simple_int.get_or_insert_default().value = index.unwrap_or(-1);
+    msg.simple_int.get_or_insert_default().value = crate::deployable::signs::decor::fish_index(world, e);
 }
 
-/// port: HuntingTrophy.Save —`CurrentTrophyData` is the record's `headData`.
+/// port: HuntingTrophy.Save — `CurrentTrophyData` is the record's `headData`.
 #[crate::probe::hit]
 fn hunting_trophy(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}
 

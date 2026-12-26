@@ -88,6 +88,7 @@ mod npc_sci2_queue;
 mod npcs;
 mod explosive_fall;
 mod explosives;
+mod fish_mount;
 mod fresh_messages;
 mod fuzz;
 mod gather;
