@@ -39,7 +39,7 @@ fn foundation_collider(c: &mut Content) {
 
 fn foundation(w: &mut World) -> Entity {
     let e = spawn(w, FOUNDATION, BASE);
-    w.entity_mut(e).insert((Block { grade: 1, skin: 0, model_state: 0, custom_colour: 0 }, Decay { building_id: 0, time_placed: 0.0 }));
+    w.entity_mut(e).insert((Block { grade: 1, skin: 0, model_state: 0, custom_colour: 0, paper: [crate::building::wallpaper::Paper::NONE; 2] }, Decay { building_id: 0, time_placed: 0.0 }));
     manager::attach_to(w, e, None);
     e
 }

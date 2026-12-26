@@ -5,11 +5,10 @@
 use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::{
-    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Entity as ProtoEntity, SimpleUInt, Workbench as ProtoWorkbench,
-};
+use rsf_proto::generated::protobuf::{DecayEntity as ProtoDecay, Entity as ProtoEntity, Workbench as ProtoWorkbench};
 
 use super::defs::Construction;
+use super::wallpaper::Paper;
 use crate::entity::NetworkDirty;
 use crate::entity::net_cached::with_query;
 use crate::sim::SimTime;
@@ -52,6 +51,8 @@ pub struct Block {
     pub model_state: u64,
     /// `customColour`, 0 = none (only a load sets it: placement colours aren't ported).
     pub custom_colour: u32,
+    /// Wallpaper of side 0 (`wallpaperID` …) and side 1 (`wallpaperID2` …).
+    pub paper: [Paper; 2],
 }
 
 /// `DecayEntity`. Removing it (any kill) leaves its building and re-checks the split.
@@ -89,17 +90,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         }));
     }
     if let Some(b) = world.get::<Block>(e) {
-        msg.building_block = Some(Box::new(ProtoBlock {
-            model: b.model_state,
-            grade: b.grade,
-            wallpaper_health: -1.0,
-            wallpaper_health2: -1.0,
-            ..Default::default()
-        }));
-        // BuildingBlock.Save: `simpleUint` only for a non-zero colour
-        if b.custom_colour != 0 {
-            msg.simple_uint = Some(Box::new(SimpleUInt { value: b.custom_colour }));
-        }
+        super::block_port::save(b, msg);
     }
     if let Some(Extra::Workbench) = world.get::<Extra>(e) {
         msg.workbench = Some(Box::new(ProtoWorkbench {

@@ -99,19 +99,30 @@ fn can_upgrade(world: &World, entity: Entity, upgrade_item: i32, player: Entity)
         && can_afford(world, upgrade_item, player)
 }
 
-/// port: SimpleUpgrade.IsUpgradeBlocked — the new prefab's deploy volumes and male sockets' mods in the old pose.
-/// TODO: the DecorDeployable and BaseLock exits, for the spray can's redirects (no caller here).
+/// port: SimpleUpgrade.IsUpgradeBlocked
 #[crate::probe::port(ent = None, player = player)]
 fn is_upgrade_blocked(world: &World, entity: Entity, upgrade_item: i32, player: Entity) -> bool {
-    let (Some(cx), Some(c), Some(pos)) = (Cx::new(world), upgraded(world, upgrade_item), bounds::position(world, entity)) else { return true };
+    let Some(hit) = upgrade_block(world, entity, upgrade_item) else { return false };
+    if let (Some(hit), Some(cx)) = (hit, Cx::new(world)) {
+        tracing::debug!(target: "rsf_server::validate", "DoSimpleUpgrade: {:?} by {:?}", blocked_by::blocked_by_error(&cx, &hit), player);
+    }
+    true
+}
+
+/// What blocks the new prefab in the old pose: its deploy volumes (`DeployVolume.LastDeployHit`), or its male sockets'
+/// mods (`Some(None)`).
+pub(super) fn upgrade_block(world: &World, entity: Entity, upgrade_item: i32) -> Option<Option<super::volume::DeployHit>> {
+    if ctx::is(world, entity, "DecorDeployable") || ctx::is(world, entity, "BaseLock") {
+        return None;
+    }
+    let (Some(cx), Some(c), Some(pos)) = (Cx::new(world), upgraded(world, upgrade_item), bounds::position(world, entity)) else { return Some(None) };
     let rot = bounds::rotation_of(world, entity);
     let layer = world.get::<super::Placed>(entity).map_or(0, |p| p.construction.layer);
     if let Some(hit) = super::volume::check_hit(&cx, &c, pos, rot, !((1 << layer) | TRIGGER_LAYER), None) {
-        tracing::debug!(target: "rsf_server::validate", "DoSimpleUpgrade: {:?} by {:?}", blocked_by::blocked_by_error(&cx, &hit), player);
-        return true;
+        return Some(Some(hit));
     }
     let mut place = Placement { position: pos, rotation: rot, is_populated: true, ignored_entity: Some(entity), ..Placement::none() };
-    (0..c.sockets.len()).any(|i| c.sockets[i].male && !super::socket_mod::check_socket_mods(&cx, &c, i, &mut place))
+    (0..c.sockets.len()).any(|i| c.sockets[i].male && !super::socket_mod::check_socket_mods(&cx, &c, i, &mut place)).then_some(None)
 }
 
 /// port: SimpleUpgrade.CanAffordUpgrade — `CostIsItem` is true for both classes.

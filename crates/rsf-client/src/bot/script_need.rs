@@ -44,6 +44,23 @@ pub async fn give(bot: &mut Bot, item: i32, n: i32) -> Result<()> {
     missing(bot, "give", &format!("item {item}"))
 }
 
+/// `lacks <itemid>`: the containers as the server sent them hold none, given 2 s for the update.
+pub async fn lacks(bot: &mut Bot, item: i32) -> Result<()> {
+    let mut left = amount(bot, item)?;
+    for _ in 0..NEED_TRIES {
+        if left == 0 {
+            break;
+        }
+        bot.idle(NEED_GAP).await?;
+        left = amount(bot, item)?;
+    }
+    bot.note("script", "lacks", json!([item, left]), &Outcome::default());
+    if left == 0 {
+        return Ok(());
+    }
+    missing(bot, "lacks", &format!("{left} of item {item} left"))
+}
+
 fn health(bot: &mut Bot, id: u64) -> Option<f32> {
     bot.client().ok()?.cache.get(id)?.health
 }

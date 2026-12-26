@@ -71,6 +71,7 @@ pub fn load_both(
     }
     building.item_deployables = item_deployables(&read_items(truth_dir)?, &truth.prefabs)?;
     building.conditional = super::skin::ConditionalDefs::load(truth_dir, &truth.pool)?;
+    building.wallpaper = super::wallpaper::settings::WallpaperSettings::load(truth_dir)?;
     if let Some(bake) = &src.bake {
         building.ground = super::ground_watch::load(bake, &truth.prefabs);
     }
@@ -259,5 +260,6 @@ pub fn defs(src: &BuildingSource, items: &ItemDefinitions) -> BuildingDefs {
         extra: Default::default(),
         conditional: Default::default(),
         ground: HashMap::new(),
+        wallpaper: Default::default(),
     }
 }

@@ -33,6 +33,7 @@ pub mod placement;
 pub mod planner;
 pub mod proximity;
 pub mod rays;
+pub mod redirect_check;
 pub mod redirect_swap;
 pub mod simple_upgrade;
 pub mod skin;
@@ -49,6 +50,7 @@ pub mod unplanned;
 mod upgrade_vector;
 pub mod vis;
 pub mod volume;
+pub mod wallpaper;
 pub mod world_list;
 
 use bevy_ecs::prelude::*;

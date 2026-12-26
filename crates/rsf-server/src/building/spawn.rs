@@ -79,6 +79,7 @@ pub fn spawn_construction(
             skin: 0,
             model_state: 0,
             custom_colour: 0,
+            paper: [super::wallpaper::Paper::NONE; 2],
         }
     });
     let decay = is(world, c.prefab_id, "DecayEntity");

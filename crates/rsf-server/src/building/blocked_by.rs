@@ -70,7 +70,7 @@ fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
 /// port: ConstructionErrors.GetTranslatedNameFromEntity — English names. TODO: a seat's horse
 /// parent, a held entity's item.
 #[crate::probe::hit]
-fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
+pub(super) fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
     let w = cx.world;
     let prefab = w.get::<Networkable>(e)?.prefab_id;
     let p = w.resource::<Prefabs>().get(prefab)?;
@@ -111,7 +111,7 @@ fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
 
 /// port: SprayCan.GetItemDefinitionForEntity — `def` is the itemid. TODO: a held entity's item, a code lock's.
 #[crate::probe::port(ent = None, vector = super::upgrade_vector::item_for_entity)]
-pub(super) fn item_for_entity(world: &World, be: Entity, def: &mut Option<i32>, use_redirect: bool) -> bool {
+pub(crate) fn item_for_entity(world: &World, be: Entity, def: &mut Option<i32>, use_redirect: bool) -> bool {
     *def = combat_item(world, be);
     if use_redirect && let Some(to) = def.and_then(|d| world.resource::<ItemDefinitions>().get(d)).and_then(|d| d.redirect_of) {
         *def = Some(to);

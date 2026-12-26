@@ -1,0 +1,35 @@
+note = "wallpaper-v3: paper refused without cloth, placed, turned for free, lost by a stability check, a refresh and decay"
+source = "out/botfarm/wallpaper-v3/r1"
+area = "build"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "3459d399e16b64380b514d2c1f4783fa68c8314adf74983a0594894fd9a05411"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a6759d1fa8bd1189f452e79bc6e5b4a747897c60123ac88ced321bb1604ea4e7"
+"tap.jsonl" = "f9766c2f81f169d4c2d413f69018b9825286099e3260990a28786a0ea743e431"
+"vanilla.log" = "0825e147de7042a7251735ef8445d7639462fd8def7808e0d0131bdeab1165e8"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "41831f9032dc088b673c76bf2fdae5b2cf71eab95b9f9dca1bad954d7d886b30"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "182ca788333ef83712ee68f17651029c3914e3b0a256205843f724c6f44daeef"
+"window.end.sav" = "29c089632252f64e8fe965af6182a96758ecd7b9f30e429cb0b910bb54415e99"
+"window.navmesh" = "da278e313bfc5db2fef8ec415e36e670e7a0b6f3cb1c4172ae7e22661108c2b4"
+"window.sav" = "642edad52d11961d4170fff4d3fdb9b18e7710cabb3e5ab6d7373e622b9c38b6"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 42
+max_payload_diffs = 6
+absent = ["rpc doplace missing effect place @ wallpaper.tool.entity: -"]
+causes = ["ConsoleCommand extra rpc refreshskin @ -: -"]

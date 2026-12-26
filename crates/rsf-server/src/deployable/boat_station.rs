@@ -141,14 +141,19 @@ fn stop_auto_close_invoke(world: &mut World, e: Entity) {
 /// port: BoatBuildingStation.UnStickExplosives — children last to first.
 #[crate::probe::hit]
 fn un_stick_explosives(world: &mut World, e: Entity) {
+    for c in stuck_explosives(world, e).into_iter().rev() {
+        crate::weapons::explosive::stick::unstick(world, c);
+    }
+}
+
+/// `children`'s `TimedExplosive`s, in order.
+pub(super) fn stuck_explosives(world: &mut World, e: Entity) -> Vec<Entity> {
     let stuck = crate::entity::net_cached::with_query::<(Entity, &crate::weapons::world_object::Parented), (), _>(world, |q, w| {
         q.iter(w).filter(|(_, p)| p.parent == e).map(|(c, _)| c).collect::<Vec<_>>()
     });
     let mut kids = crate::children::links::in_add_order(world, e, stuck);
     kids.retain(|&c| ctx::is(world, c, "TimedExplosive"));
-    for c in kids.into_iter().rev() {
-        crate::weapons::explosive::stick::unstick(world, c);
-    }
+    kids
 }
 
 /// port: BoatBuildingStation.ClearArea() — the deployables last to first (none is a finished

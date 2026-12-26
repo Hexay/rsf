@@ -205,6 +205,7 @@ pub struct BuildingDefs {
     pub conditional: super::skin::ConditionalDefs,
     /// `GroundWatch` / `DestroyOnGroundMissing` per prefab id (placement.json).
     pub ground: HashMap<u32, Arc<super::ground_watch::GroundWatchSet>>,
+    pub wallpaper: super::wallpaper::settings::WallpaperSettings,
 }
 
 impl BuildingDefs {

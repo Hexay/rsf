@@ -65,6 +65,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("heli.patrol", crate::events::heli::convars::patrol),
     ("heli.death", crate::events::heli::convars::death),
     ("decay.forcedecaytick", crate::privilege::cycle::force_decay_tick_command),
+    ("stability.refresh_stability", crate::stability::refresh_stability_command),
     ("debug.puzzlereset", crate::spawn_group::puzzlereset_command),
     ("spawn.fill_populations", crate::populate::fill_populations_command),
     ("cargoship.egress", crate::events::cargo::egress_command),
