@@ -45,15 +45,15 @@ inventory::submit! {
     Field {
         path: "<LastLootedByPlayer>k__BackingField",
         read: |w, e| {
-            let id = |p| w.get::<Networkable>(p).map_or(0, |n| n.id.0);
-            ctx::is(w, e, "Recycler").then(|| V::Id(last_looter(w, e).map_or(0, id)))
+            let looter = || last_looter(w, e).and_then(|p| w.get::<Networkable>(p));
+            ctx::is(w, e, "Recycler").then(|| looter().map_or(V::Null, |n| V::Id(n.id.0)))
         },
         set: Some(|w, e, v| {
-            let id = v.as_u64().ok_or_else(|| format!("not an id: {v}"))?;
-            let player = w.resource::<NetIndex>().0.get(&NetId(id)).copied();
-            if id != 0 && player.is_none() {
-                return Err(format!("no player {id}"));
-            }
+            let player = match v.as_u64() {
+                Some(id) => Some(w.resource::<NetIndex>().0.get(&NetId(id)).copied().ok_or_else(|| format!("no player {id}"))?),
+                None if v.is_null() => None,
+                None => return Err(format!("not an id: {v}")),
+            };
             set_last_looter(w, e, player);
             Ok(())
         }),

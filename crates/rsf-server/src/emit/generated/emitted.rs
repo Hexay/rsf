@@ -16006,6 +16006,63 @@ pub fn emit_ReactiveTarget__IsRootEntity<C: Cx>(cx: &mut C, this: C::R) -> bool 
     unreachable!()
 }
 
+/// emit: Recycler.HasRecyclable — `Recycler::HasRecyclable()` (IL hash 4e14c77d9e441159f3a1e24564022a3d)
+pub fn emit_Recycler__HasRecyclable<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut i: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < 6i32) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                slot = { let t0 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t0, i) };
+                if cx.Recycler__CanBeRecycled(this, slot) {
+                    return true;
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: Recycler.StartRecycling — `Recycler::StartRecycling()` (IL hash bd27a520aa58265eeb34ced09f487271)
+pub fn emit_Recycler__StartRecycling<C: Cx>(cx: &mut C, this: C::R) {
+    let mut duration: f32 = 0.0f32;
+    let mut efficiency: f32 = 0.0f32;
+    let mut flagsUpdateScope: C::R = C::null();
+    if (!cx.BaseNetworkable__get_isServer(this) || cx.BaseEntity__IsOn(this)) {
+        return;
+    }
+    cx.Recycler__GetRecyclerStats(this, &mut efficiency, &mut duration);
+    cx.set_Recycler__lastFetchedEfficiency(this, efficiency);
+    { let t0 = cx.Recycler__get_actionRecycleThink(this); cx.FacepunchBehaviour__InvokeRepeating(this, t0, duration, duration) };
+    { let t2 = { let t1 = cx.Recycler__startSound(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t1) }; let t3 = this; let t4 = 0u32; let t5 = rsf_unity::unity::zero(); let t6 = rsf_unity::unity::zero(); let t7 = C::null(); let t8 = false; let t9 = C::null(); let t10 = 0i32; let t11 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t2, t3, t4, t5, t6, t7, t8, t9, t10, t11) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 1i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
 /// emit: RelationshipManager.SendRelationships — `RelationshipManager::SendRelationships()` (IL hash f45e1ac1d9e349eaf54654517c360cbc)
 pub fn emit_RelationshipManager__SendRelationships<C: Cx>(cx: &mut C, this: C::R) {
     let mut current: C::R = C::null();
@@ -19321,6 +19378,22 @@ pub fn emit_SimpleUpgrade__PayForUpgrade<C: Cx>(cx: &mut C, mut entity: C::R, mu
 /// emit: SkyLantern.SelfDestroy — `SkyLantern::SelfDestroy()` (IL hash 3c59ca03af438e74164325e3227f66a3)
 pub fn emit_SkyLantern__SelfDestroy<C: Cx>(cx: &mut C, this: C::R) {
     cx.BaseNetworkable__Kill(this, 0u8, true);
+    return;
+}
+
+/// emit: SleepingBag.AssignToUser — `SleepingBag::AssignToUser(System.UInt64,System.Boolean)` (IL hash c24c72ffd82724bec63b746709d1aaab)
+pub fn emit_SleepingBag__AssignToUser<C: Cx>(cx: &mut C, this: C::R, mut user: u64, mut sendNetworkUpdate: bool) {
+    let mut num: u64 = 0u64;
+    num = cx.SleepingBag__deployerUserID(this);
+    cx.set_SleepingBag__deployerUserID(this, user);
+    cx.SleepingBag__set_showOnCompass(this, false);
+    cx.SleepingBag__set_favourite(this, false);
+    cx.SleepingBag__OnBagChangedOwnership(this, num);
+    cx.SleepingBag__NotifyPlayer(this, num);
+    { let t0 = cx.SleepingBag__deployerUserID(this); cx.SleepingBag__NotifyPlayer(this, t0) };
+    if sendNetworkUpdate {
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
     return;
 }
 

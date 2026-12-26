@@ -2183,6 +2183,12 @@ impl T_RFManager for crate::emit::bind::EcsCx<'_> {
 impl T_RHIB for crate::emit::bind::EcsCx<'_> {
     fn RHIB__AdminKillNoLoot(&mut self, this: Self::R, killMountedNPCs_: bool) { rsf_emit::Core::routed(self, "RHIB.AdminKillNoLoot", Some(this), |cx| crate::emit::emitted::emit_RHIB__AdminKillNoLoot(cx, this, killMountedNPCs_)) }
 }
+impl T_Recycler for crate::emit::bind::EcsCx<'_> {
+    fn Recycler__lastFetchedEfficiency(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Recycler", "lastFetchedEfficiency") }
+    fn Recycler__startSound(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Recycler", "startSound") }
+    fn set_Recycler__lastFetchedEfficiency(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Recycler", "lastFetchedEfficiency", v) }
+    fn set_Recycler__startSound(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Recycler", "startSound", v) }
+}
 impl T_RelationshipManager for crate::emit::bind::EcsCx<'_> {
     fn RelationshipManager___dirtyRelationshipPlayers(&mut self) -> Self::R { self.static_get("RelationshipManager._dirtyRelationshipPlayers") }
     fn RelationshipManager__contacts(&mut self) -> bool { self.static_get_or("RelationshipManager.contacts", true) }
