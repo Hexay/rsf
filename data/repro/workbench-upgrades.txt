@@ -66,7 +66,7 @@ wait 11000
 console craft.add 832133926 1
 wait 6500
 # 3.6 m in front: outside the plain trigger (2 m), inside the doubled one (4.3 m); then with the range upgrade gone
-try front workbench3.deployed 3.6
+front workbench3.deployed 3.6
 wait 1500
 console craft.add -265876753 1
 wait 2500
@@ -78,7 +78,7 @@ try move -160105346 main loot
 try move -770390391 main loot
 console inventory.endloot
 rpc workbench3.deployed Workbench.RPC_SendTechTreeMultiplier
-try front workbench3.deployed 3.6
+front workbench3.deployed 3.6
 wait 1500
 console craft.add -265876753 1
 wait 2500

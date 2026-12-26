@@ -1,6 +1,6 @@
 # botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-workbench-upgrades.toml`: the tech tree with the
 # prototype and salvage upgrades on a tier-1 workbench, and every refusal of upgrades and recycle bin that vanilla has:
-# too far, no bin, busy (an experiment locks the bench 5 s), pickup, clearance, static bench, another's cupboard.
+# too far, no bin, busy (an experiment locks the bench 5 s), clearance, static bench, another's cupboard, pickup.
 # `upgrade-clear.txt` first. `try`: nothing later needs that step. No upgrade item asks for a tier in this build.
 god
 strict
@@ -25,21 +25,24 @@ rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
 stand 2
 front workbench1.deployed 1.7
 rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
-# tech tree, trailing 1 = bypass (nodes 21, 9, 59, 72): no upgrade, no scrap, four paid tries (a quarter fails), once more
+# tech tree, trailing 1 = bypass: no upgrade, no scrap, eight paid tries (a quarter fails), one of them once more
 give -932201673 40
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
 drop -932201673 40
-teleport -260 442
-front workbench1.deployed 1.7
 rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
 move -180862419 loot:2
 console inventory.endloot
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
 give -932201673 1000
+give -932201673 1000
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 090000000000000001
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 3b0000000000000001
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 480000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 110000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 120000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 100000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 0d0000000000000001
 rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 090000000000000001
 # a fifth cheaper with the salvage upgrade: plain path (node 105) and bypass (node 83)
 rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
@@ -55,27 +58,27 @@ try move 112268546 loot:4
 wait 5500
 try move 112268546 loot:4
 console inventory.endloot
-# pickup with upgrades in it
-give 200773292 1
-wield 200773292
-try rpc workbench1.deployed BaseCombatEntity.RPC_PickupStart
-# clearance: a lamp where the bin would hang, then gone
-try spawn tunalight.deployed 0 -260.53 443.01
-try need tunalight.deployed
+# clearance: a lamp in the bin's box (bench-local -0.52, 0.37, 0.04; it needs a DeployVolume with layer 29), then gone
+try spawn electric.tablelamp.deployed 0 -259.48 442.94
+try need electric.tablelamp.deployed 4
 rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
 try move -286541059 loot:5
 console inventory.endloot
-try kill tunalight.deployed
+try kill electric.tablelamp.deployed
 wait 500
 rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
 try move -286541059 loot:5
 console inventory.endloot
 rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
 console inventory.endloot
+# an empty bin comes out
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+try move -286541059 main loot
+console inventory.endloot
 # static: no upgrades, no bin; its plain panel opens and takes none
 give -1953279770 1
 teleport -268 440
-try spawn workbench1.static 0 -268 445
+try spawn workbench1.static 0 -268 443
 try need workbench1.static 9
 try rpc workbench1.static Workbench.RPC_OpenUpgradeInventory
 try rpc workbench1.static Workbench.RPC_OpenRecycleBin
@@ -102,7 +105,25 @@ console inventory.endloot
 # explosives against the reinforced bench until it dies with its upgrades
 give 1248356124 4
 try throw 1248356124 workbench1.deployed
+wait 2500
 try throw 1248356124 workbench1.deployed
+wait 2500
 try throw 1248356124 workbench1.deployed
+wait 2500
 try throw 1248356124 workbench1.deployed
 wait 11000
+# pickup of a bench with an upgrade in it, last: a server without upgrades hands the bench over
+kill cupboard.tool.deployed
+wait 1000
+give 1524187186 1
+give 798382300 1
+give 200773292 1
+teleport -266 438
+place 1524187186 workbench1.deployed 3 -266 441
+need workbench1.deployed 5
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+move 798382300 loot:2
+console inventory.endloot
+wield 200773292
+rpc workbench1.deployed BaseCombatEntity.RPC_PickupStart
+wait 500
