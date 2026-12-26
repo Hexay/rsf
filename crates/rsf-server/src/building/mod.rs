@@ -49,6 +49,7 @@ pub mod unplanned;
 mod upgrade_vector;
 pub mod vis;
 pub mod volume;
+pub mod wallpaper;
 pub mod world_list;
 
 use bevy_ecs::prelude::*;

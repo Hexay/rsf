@@ -89,6 +89,14 @@ fn change_skin(world: &mut World, e: Entity, force: bool) {
     }
 }
 
+/// `SetConditionalModel(currentSkin.DetermineConditionalModelState(this))`: the colliders and `lastModelState`
+/// stay the old state's until the next UpdateSkin.
+pub fn redetermine(world: &mut World, e: Entity) {
+    let Some(s) = world.get::<Skin>(e).copied() else { return };
+    let Some((skin_id, models)) = skin_object(world, e, s.grade, s.skin) else { return };
+    conditional_env::apply(world, e, skin_id, models.as_deref().map(Vec::as_slice));
+}
+
 /// The prefab id of `e`'s skin object at this grade, and its conditional models.
 fn skin_object(world: &World, e: Entity, grade: i32, skin: u64) -> Option<(u32, Option<Arc<Vec<defs::Model>>>)> {
     let c = &world.get::<Placed>(e)?.construction;

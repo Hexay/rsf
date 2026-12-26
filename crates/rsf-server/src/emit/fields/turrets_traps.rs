@@ -5,7 +5,6 @@ use bevy_ecs::prelude::{Entity, World};
 use rsf_physics::{Quat, Vec3};
 
 use crate::autoturret::Brain;
-use crate::building::block_port::BlockState;
 use crate::deployable::turrets::GunTrapState;
 use crate::deployable::turrets::flame::FlameState;
 use crate::probe::{V, inventory};
@@ -222,28 +221,3 @@ inventory::submit! {
     }
 }
 
-/// field: BuildingBlock.<wallpaperID>k__BackingField
-inventory::submit! {
-    crate::watch::Field {
-        path: "<wallpaperID>k__BackingField",
-        read: |w, e| w.get::<BlockState>(e).map(|s| V::from(s.wallpaper_id)),
-        set: Some(|w, e, v| {
-            let x: u64 = decode(v)?;
-            w.get_mut::<BlockState>(e).ok_or(UNMODELLED)?.wallpaper_id = x;
-            Ok(())
-        }),
-    }
-}
-
-/// field: BuildingBlock.<wallpaperID2>k__BackingField
-inventory::submit! {
-    crate::watch::Field {
-        path: "<wallpaperID2>k__BackingField",
-        read: |w, e| w.get::<BlockState>(e).map(|s| V::from(s.wallpaper_id2)),
-        set: Some(|w, e, v| {
-            let x: u64 = decode(v)?;
-            w.get_mut::<BlockState>(e).ok_or(UNMODELLED)?.wallpaper_id2 = x;
-            Ok(())
-        }),
-    }
-}

@@ -8,7 +8,7 @@ pub mod frame_io;
 mod save;
 pub mod scenario;
 mod signage;
-mod spray;
+pub(crate) mod spray;
 pub mod state;
 mod sync;
 

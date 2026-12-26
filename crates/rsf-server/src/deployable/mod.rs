@@ -81,6 +81,8 @@ pub enum Timer {
     HiveUpdateTick,
     /// `BoatBuildingStation.ClearCooldown`
     BoatClearCooldown,
+    /// `BuildingBlock.CheckWallpaper`
+    CheckWallpaper,
 }
 
 impl Timer {
@@ -95,6 +97,7 @@ impl Timer {
             Self::Display(t) => t.method(),
             Self::Elevator(t) => Some(t.method()),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
+            Self::CheckWallpaper => Some(crate::building::wallpaper::loss::CHECK_WALLPAPER),
             _ => None,
         }
     }
@@ -108,7 +111,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(display::Timer::ALL.map(Timer::Display))
         .chain(media::Timer::ALL.map(Timer::Media))
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
-        .chain([Timer::FlameMovement]);
+        .chain([Timer::FlameMovement, Timer::CheckWallpaper]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);
     true
@@ -130,6 +133,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
         Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),
         Timer::BoatClearCooldown => boat_station::clear_cooldown(world, e),
+        Timer::CheckWallpaper => crate::building::wallpaper::loss::check(world, e),
     }
 }
 

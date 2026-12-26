@@ -53,7 +53,11 @@ class_fields!("BuildingBlock", BlockState {
 
 /// field: BuildingBlock.<modelState>k__BackingField
 /// field: BuildingBlock.<customColour>k__BackingField
+/// field: BuildingBlock.<wallpaperID>k__BackingField
+/// field: BuildingBlock.<wallpaperID2>k__BackingField
 class_fields!("BuildingBlock", Block {
+    "<wallpaperID>k__BackingField" as id => |b| b.paper[0].id;
+    "<wallpaperID2>k__BackingField" as id => |b| b.paper[1].id;
     "<modelState>k__BackingField" as id => |b| b.model_state;
     "<customColour>k__BackingField" => |b| b.custom_colour;
 });
