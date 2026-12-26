@@ -129,6 +129,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let fixed = (f64::from(dt) == crate::clocks::fixed::FIXED_DT).then(|| v.pre.time()).flatten();
         crate::clocks::fixed::set_step(world, fixed);
     }
+    let last_step = v.pre.fxt.as_ref().and_then(<f32 as super::FromValue>::from_value);
+    crate::clocks::fixed::set_last_step(world, last_step);
     crate::entity::position_tick_vector::forget_changed();
     super::park::park(world, v, &mut before.parked);
     let loaded = super::loaded::record(world, v)?;
@@ -286,6 +288,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
         if let Some(e) = r.base_networkable.as_deref().and_then(|b| entity(world, b.uid.0)) {
             super::hold::no_container_uid(world, e, r);
             super::hold::pooled_token(world, e);
+            super::hold::pedals(world, e, r);
         }
     }
     for n in &v.pre.nodes {
@@ -439,6 +442,7 @@ fn restore(world: &mut World, before: Before) {
     // a vector's `isRestoringFromSave` sets it; the booted bench has none
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::clocks::fixed::set_step(world, None);
+    crate::clocks::fixed::set_last_step(world, None);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
     }

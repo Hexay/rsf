@@ -2,7 +2,7 @@
 //! trophies, balloons, figurines, wanted posters.
 
 pub mod access;
-mod decor;
+pub mod decor;
 mod fields;
 pub mod frame_io;
 mod save;

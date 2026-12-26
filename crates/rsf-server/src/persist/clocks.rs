@@ -22,13 +22,10 @@ const DUNG_TIMER: i32 = 4;
 
 /// `cachedTime.FixedTime` at `time`: inside a fixed step that step's time, else the last whole
 /// `fixedDeltaTime` step of ours' fixed clock (`clocks::fixed`, phase 0).
-/// TODO(exact): vanilla's grid phase is per process (capture r2's is 1/32) and no capture records it.
+/// TODO(exact): vanilla's grid phase is per process (capture r2's is 1/32); only a vector's `fxt` records it.
 pub(crate) fn fixed_time(world: &World, time: f32) -> f32 {
-    if let Some(now) = world.get_resource::<crate::clocks::fixed::FixedSteps>().and_then(|s| s.now) {
-        return now;
-    }
-    let dt = crate::weapons::flight::FIXED_DT;
-    ((f64::from(time) / f64::from(dt)).floor() * f64::from(dt)) as f32
+    let now = world.get_resource::<crate::clocks::fixed::FixedSteps>().and_then(|s| s.now);
+    now.unwrap_or_else(|| crate::clocks::fixed::step_before(world, time))
 }
 
 /// A loaded record's clock fields at `info`'s save.
