@@ -1,4 +1,5 @@
-//! `replay heartbeat <tap.jsonl>…`: one line per capture, the heartbeat phase its probe lines give.
+//! `replay heartbeat <tap.jsonl>…`: one line per capture, the heartbeat phase and the inventory runs
+//! its probe lines give.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -19,12 +20,13 @@ pub fn main(args: &[String]) -> ExitCode {
     rc
 }
 
-fn phase(tap: &str) -> Result<super::Phase, String> {
+fn phase(tap: &str) -> Result<String, String> {
     let clocks = clock_ticks::load(tap)?;
     let wall0 = warp::wall_offsets(&clocks).first().map(|w| w[1]);
     let warp = warp::Warp::for_capture(&clocks, true);
     let path = Path::new(tap).with_file_name("probe.jsonl");
     let mut lines = if path.exists() { probes::load(&path)? } else { Vec::new() };
+    let inventory = crate::inventory_runs::describe(&lines, &clocks);
     lines.iter_mut().for_each(|r| r.t = warp.at(r.t));
-    Ok(super::phase(&lines, &clocks, 0.0, wall0))
+    Ok(format!("{}; inventory: {inventory}", super::phase(&lines, &clocks, 0.0, wall0)))
 }

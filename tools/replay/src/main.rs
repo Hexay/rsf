@@ -67,6 +67,7 @@ mod group_invokes;
 mod group_spawns;
 mod hack_ticks;
 mod heartbeat;
+mod inventory_runs;
 mod hit_health;
 mod plant_ticks;
 mod presence_sends;
