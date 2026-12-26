@@ -79,7 +79,8 @@ fn pin_refunds(l: &mut Lab, seed: i32, n: usize) {
     let mut g = UnityRandom::init_state(seed);
     let mut call = || {
         let from = g.s;
-        (g.next_u32(), g.next_u32());
+        g.next_u32();
+        g.next_u32();
         let ([a, b, c, d], [e, f, h, i]) = (from, g.s);
         [a, b, c, d, e, f, h, i]
     };
