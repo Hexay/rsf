@@ -29,6 +29,7 @@ pub mod storage_save;
 mod refresh_vector;
 mod scrap;
 pub mod source;
+mod spawn;
 pub mod swap;
 pub mod unsaved_held;
 pub mod world_loot;
@@ -46,13 +47,13 @@ pub(crate) use scrap::drop_overflow;
 use scrap::generate_scrap;
 pub use destroy::on_destroy;
 
-const SPAWN_INTO: &str = "LootSpawn.SpawnIntoContainer";
 const DROP_ITEMS: &str = "DropUtil.DropItems";
-use crate::truth::loot::{LootSpawn, LootTables};
+use crate::truth::loot::LootTables;
 use crate::truth::{ItemDefinitions, Prefabs};
 pub(crate) use fill::{apply_npc_loot, fill_loot};
 pub use place::{move_or_remove, move_to, move_to_gated};
 pub(crate) use place::move_to_with;
+pub(crate) use spawn::spawn_items;
 
 /// `StorageContainer.inventory`.
 #[derive(Component, Debug, Clone)]
@@ -151,55 +152,6 @@ fn roll_found_conditions(world: &mut World, c: &mut ItemContainer) {
         let Some((lo, hi)) = world.resource::<ItemDefinitions>().get(item.itemid).map(|d| d.found_condition) else { continue };
         let f = rand::range(world, "LootContainer.PopulateLoot", lo, hi);
         item.condition = Some((f * max, max));
-    }
-}
-
-/// port: LootSpawn.SpawnIntoContainer — a weighted sub-category (`1 + extraSpawns` times),
-/// else each ranged item in stacks (the tree comes era-filtered: `truth::loot`); no game-mode
-/// weights or blueprints (TODO).
-#[crate::probe::hit]
-pub(super) fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
-    if !spawn.sub.is_empty() {
-        let mut total: i32 = spawn.sub.iter().map(|s| s.0).sum();
-        let r = rand::range_int_as(world, SPAWN_INTO, "LootSpawn.SubCategoryIntoContainer", 0, total);
-        for (weight, extra, cat) in &spawn.sub {
-            total -= weight;
-            if r >= total {
-                for _ in 0..1 + extra {
-                    spawn_into(world, cat, c);
-                }
-                return;
-            }
-        }
-        return;
-    }
-    for ri in &spawn.items {
-        let mut n = if ri.max_amount > ri.amount {
-            crate::math::cast::f32_i32(rand::range_as(world, SPAWN_INTO, "ItemAmountRanged.GetAmount", ri.amount, ri.max_amount))
-        } else {
-            crate::math::cast::f32_i32(ri.amount)
-        };
-        let Some(stack) = world
-            .resource::<ItemDefinitions>()
-            .by_name(&ri.item)
-            .map(|d| d.stackable)
-        else {
-            continue;
-        };
-        let stack = if c.max_stack_size > 0 {
-            stack.min(c.max_stack_size)
-        } else {
-            stack
-        };
-        let mut tries = 0;
-        while n > 0 && tries < 20 {
-            tries += 1;
-            let Some(item) = create(world, &ri.item, n.min(stack).max(1)) else {
-                break;
-            };
-            n -= item.amount;
-            move_or_remove(world, None, c, item);
-        }
     }
 }
 

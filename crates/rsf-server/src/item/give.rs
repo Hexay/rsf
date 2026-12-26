@@ -76,7 +76,7 @@ pub fn split_item(defs: &ItemDefinitions, src: &mut Item, n: i32, new_uid: u64, 
 }
 
 /// What Item.SplitItem copies onto the new item: blueprint target, name, icon, genes, a food's spoiling. No other flag.
-/// TODO(exact): a level 3 blueprint's `dataInt` and `IsOn` (no stackable item with one has a `dataInt`).
+/// TODO(exact): a level 3 blueprint's `dataInt` and `IsOn` (a stack of charges with a frequency set).
 pub fn split_data(def: &ItemDefinition, src: &Item, out: &mut Item) {
     let target = bp_target(src);
     if target != 0 {
