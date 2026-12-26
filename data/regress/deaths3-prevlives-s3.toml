@@ -28,7 +28,7 @@ max_differ = 12
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 436
+max_state_diffs = 429
 max_payload_diffs = 142
 absent = [
     "ConsoleCommand extra destroy @ -: -",

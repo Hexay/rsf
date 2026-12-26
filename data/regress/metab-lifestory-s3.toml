@@ -28,7 +28,7 @@ max_differ = 6
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1612
-max_state_diffs = 88
+max_state_diffs = 79
 max_payload_diffs = 73
 absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",

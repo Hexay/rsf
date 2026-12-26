@@ -36,7 +36,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 526
+max_state_diffs = 525
 min_det_prefix = 529
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",

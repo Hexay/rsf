@@ -27,7 +27,7 @@ max_differ = 11
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 130
+max_state_diffs = 127
 max_payload_diffs = 36
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",

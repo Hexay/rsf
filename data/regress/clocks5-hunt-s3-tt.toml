@@ -32,7 +32,7 @@ max_differ = 72
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
-max_state_diffs = 241
+max_state_diffs = 234
 max_payload_diffs = 150
 absent = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",

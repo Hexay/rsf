@@ -25,11 +25,11 @@ console = false
 "window.sav" = "12a5376fe2752719c14eaf5abc01619eb64daf9e6a61920a8844f6ae27cd16a7"
 
 [expect]
-max_differ = 13
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 50
+max_state_diffs = 47
 max_payload_diffs = 84
 absent = [
     "ConsoleCommand missing destroy @ -: -",
@@ -53,15 +53,15 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_openfuel missing rpc updateditemcontainer @ batteringram.entity: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
-    "rpc rpc_openfuel missing rpc updateditemcontainer @ batteringram.entity: player hurt: # type # health # [player #]",
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc server_requestwaterclear missing rpc updateditemcontainer @ spray.decal: -",
     "rpc sv_setsweetspotscanning extra rpc cl_updatenearest @ metal_detector.entity: -",

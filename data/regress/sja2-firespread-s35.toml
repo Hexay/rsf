@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 45
+max_differ = 44
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -290,6 +290,7 @@ absent = [
     "rpc useother missing effect fire @ syringe_medical.entity: UseOther: refused (interact true, amount true, near false)",
     "rpc useself missing effect fire @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
     "ConsoleCommand missing destroy attackhelidriver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -318,7 +319,6 @@ causes = [
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -",
-    "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc servertoggleblock extra rpc client_setjustattacked @ woodenshield.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",

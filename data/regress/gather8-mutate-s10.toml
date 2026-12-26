@@ -31,7 +31,7 @@ max_differ = 7
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 48
+max_state_diffs = 44
 max_payload_diffs = 49
 absent = [
     "VoiceData missing spawn survey_crater @ -: -",

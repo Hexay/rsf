@@ -27,7 +27,7 @@ max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 129
+max_state_diffs = 127
 max_payload_diffs = 48
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",

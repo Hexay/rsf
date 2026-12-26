@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 365
-max_state_diffs = 70
-max_payload_diffs = 79
+max_state_diffs = 61
+max_payload_diffs = 80
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -72,6 +72,7 @@ absent = [
     "rpc server_getinvitations extra rpc signalfromserverex @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
     "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "rpc reqlighttoggle missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -80,7 +81,6 @@ causes = [
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
     "rpc paste missing spawn 50cal.single.entity @ copy_paste: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing update @ player: -",
-    "rpc reqlighttoggle missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc requestjoingesture missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc server_getlogs missing effect metal1 @ clan_manager: -",
     "rpc sv_requestfile missing spawn 50cal.single.entity @ lr300.entity: -",
@@ -89,4 +89,5 @@ causes = [
 accepted = [
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103",
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103",
+    "ReqLightToggle's UpdatedItemContainer was missing on master and is now sent (differ 11>10); every field equals vanilla's but the item and held entity ids, one lower in ours [stack-1226b] — let through: payload≠ 80>79",
 ]

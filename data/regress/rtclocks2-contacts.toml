@@ -28,7 +28,7 @@ max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 72
+max_state_diffs = 70
 max_payload_diffs = 92
 absent = [
     "rpc requestrespawninformation missing rpc client_recievelocalrelationships @ -: -",

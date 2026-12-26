@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 66
+max_differ = 57
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 152
+max_state_diffs = 142
 max_payload_diffs = 128
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -199,10 +199,19 @@ absent = [
     "rpc selectedrpsoption extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_onclientdemorecordingstatechanged extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: Ignite/Extinguish: IsActiveItem failed",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RPC_WantsMount: seat taken",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "ConsoleCommand extra console chat.add @ -: MoveItem: no item #",
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: seat taken",
@@ -218,14 +227,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: Ignite/Extinguish: IsActiveItem failed",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RPC_WantsMount: seat taken",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn hammer.entity @ -: -",

@@ -27,11 +27,11 @@ console = false
 "window.sav" = "21af39bb45ca999b82f4f77bb686205107b88472c2d500805bb99892b61d5ca5"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 12
+max_state_diffs = 11
 max_payload_diffs = 2
-absent = []
-causes = ["ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -"]
+absent = ["ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -"]
+causes = []

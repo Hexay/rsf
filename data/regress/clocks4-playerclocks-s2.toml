@@ -27,7 +27,7 @@ max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 425
+max_state_diffs = 422
 max_payload_diffs = 95
 absent = [
     "rpc requestanimalstats missing update @ cow: -",

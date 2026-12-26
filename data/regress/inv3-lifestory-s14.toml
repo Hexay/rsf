@@ -27,7 +27,7 @@ max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 771
-max_state_diffs = 112
+max_state_diffs = 110
 max_payload_diffs = 104
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

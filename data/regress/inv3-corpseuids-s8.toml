@@ -23,11 +23,11 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 20
+max_differ = 21
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 125
+max_state_diffs = 119
 max_payload_diffs = 102
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -162,6 +162,7 @@ causes = [
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
+    "rpc server_requestvalidmissionsupdate missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 accepted = [
@@ -170,4 +171,5 @@ accepted = [
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "+13 state is an idmap artifact: burst pairing now pairs 3 unowned chicken.corpse (uid 33332 both sides) that were extra/missing, so their pos/rot diffs count; master+tool2 alone = 319 (out/b15-diag) [fix-tool3m-pin] — let through: state≠ 317>306",
     "23 wrong as before; one chat.add pairs with a neighbouring action that was already wrong [fix-wrong-actions-3] — let through: cause back: ConsoleCommand missing console chat.add @ -: -",
+    "the replay's clock, not the server: vanilla's request comes 2.940 s after the queue's start, inside the 3 s cooldown (BaseMission.PlayerRequestedValidStatesUpdate), and is answered; replayed it comes at 3.011 s and starts a queue; master answered only because it told waiters nobody told in vanilla [stack-1226b] — let through: differ 21>20",
 ]

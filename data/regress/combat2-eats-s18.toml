@@ -22,11 +22,11 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 407
+max_state_diffs = 401
 max_payload_diffs = 133
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -285,6 +285,7 @@ absent = [
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
     "rpc rpc_assist missing update @ player: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
@@ -292,7 +293,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",

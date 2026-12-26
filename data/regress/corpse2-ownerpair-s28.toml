@@ -28,7 +28,7 @@ max_differ = 12
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 54
+max_state_diffs = 52
 max_payload_diffs = 24
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",

@@ -29,7 +29,7 @@ max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 29
-max_state_diffs = 69
+max_state_diffs = 61
 max_payload_diffs = 87
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",

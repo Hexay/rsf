@@ -28,8 +28,8 @@ max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 272
-max_state_diffs = 71
-max_payload_diffs = 117
+max_state_diffs = 63
+max_payload_diffs = 116
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",

@@ -29,7 +29,7 @@ max_differ = 30
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1477
-max_state_diffs = 644
+max_state_diffs = 637
 max_payload_diffs = 143
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",

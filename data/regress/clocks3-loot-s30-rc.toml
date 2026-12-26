@@ -26,11 +26,11 @@ frame_grid = true
 "window.sav" = "fdeb8777faf6d2d21e540ea078ba67c2a59cd2ef86f832ad7fc1329d06a5115a"
 
 [expect]
-max_differ = 37
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 90
+max_state_diffs = 87
 max_payload_diffs = 93
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
@@ -75,6 +75,13 @@ absent = [
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
     "rpc rpc_diedwithkeypadopen missing update @ electrical.modularcarlift.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_trymountwithkeycode missing rpc updateditemcontainer @ steeringwheel.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ slotmachine: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_stopnote missing rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -87,8 +94,6 @@ causes = [
     "ConsoleCommand extra spawn ptboat_turret_front @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn turret_attackheli @ -: -",
     "rpc clearlist missing rpc updateditemcontainer @ playerboat_privilege: DoDemolish rejected: CanDemolish",
@@ -99,15 +104,10 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc removeselfauthorize missing update @ cupboard.tool.shockbyte.deployed: -",
     "rpc rpc_openloot missing rpc updateditemcontainer @ powergrid_fusebox_big: -",
-    "rpc rpc_trymountwithkeycode missing rpc updateditemcontainer @ steeringwheel.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsdismount missing destroy cupboard.tool.shockbyte.deployed @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ slotmachine: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsmount extra destroy cupboard.tool.shockbyte.deployed @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_playnote extra rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_requesttrees extra destroy powergrid_fusebox_big @ tree_manager: -",
-    "rpc server_stopnote missing rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
 ]
 accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 98>94"]

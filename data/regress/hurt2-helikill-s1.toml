@@ -28,7 +28,7 @@ max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 405
+max_state_diffs = 394
 max_payload_diffs = 98
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",

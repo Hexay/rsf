@@ -25,7 +25,7 @@ max_differ = 7
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 278
-max_state_diffs = 202
+max_state_diffs = 192
 max_payload_diffs = 98
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
@@ -140,6 +140,7 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc rpc_lootplayer missing update @ player: -",
+    "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
@@ -147,7 +148,7 @@ causes = [
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
+    "rpc server_startgesture extra rpc signalfromserverex @ -: -",
     "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 accepted = [

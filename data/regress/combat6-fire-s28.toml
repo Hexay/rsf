@@ -27,7 +27,7 @@ max_differ = 69
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 379
+max_state_diffs = 373
 max_payload_diffs = 110
 absent = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: -",

@@ -28,7 +28,7 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 5
 max_unequal_probes = 0
-max_state_diffs = 283
+max_state_diffs = 279
 max_payload_diffs = 23
 absent = [
     "rpc server_receivemugshot extra rpc client_domugshot @ relationship_manager: -",

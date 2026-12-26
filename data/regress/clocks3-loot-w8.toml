@@ -29,7 +29,7 @@ max_differ = 50
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 285
+max_state_diffs = 280
 max_payload_diffs = 104
 absent = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",

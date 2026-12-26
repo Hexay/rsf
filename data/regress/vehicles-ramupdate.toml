@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 62
+max_differ = 59
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
@@ -392,6 +392,9 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing rpc client_remotecancelledgesture @ -: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_adminupdateidentifier missing rpc client_remotecancelledgesture @ ptz_cctv_deployed: StaticInstrument.Server_StopNote: FromMounted",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -425,7 +428,6 @@ causes = [
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc moveitem missing rpc client_remotecancelledgesture @ -: StaticInstrument.Server_StopNote: FromMounted",
     "rpc moveitem missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc signalfromserverex @ player: -",
@@ -434,14 +436,12 @@ causes = [
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ hosetool.entity: -",
-    "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_adminupdateidentifier missing rpc client_remotecancelledgesture @ ptz_cctv_deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_getclanmetadata extra rpc updateditemcontainer @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",

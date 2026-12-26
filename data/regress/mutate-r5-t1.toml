@@ -25,12 +25,12 @@ console = false
 "window.sav" = "19860d57444fab94241969691452a92318da2ed5465a2b2e6da9d3d8e6a015a9"
 
 [expect]
-max_differ = 5
+max_differ = 4
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 46
-max_payload_diffs = 59
+max_state_diffs = 42
+max_payload_diffs = 56
 absent = [
     "ConsoleCommand missing destroy @ -: -",
     "VoiceData extra destroy hammer.entity @ -: -",
@@ -61,10 +61,10 @@ absent = [
     "rpc rpc_lootplayer missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setplayerrole extra rpc updateditemcontainer @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc sv_drink extra spawn lamb @ -: SV_Drink refused at Vec# { x: #.#e-#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
 ]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
-    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc rpc_reqforceswapseat missing spawn spear_wooden.entity @ -: -",
     "rpc rpc_wantsmount extra spawn spear_wooden.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]

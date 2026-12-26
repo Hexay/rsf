@@ -28,7 +28,7 @@ max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 109
+max_state_diffs = 105
 max_payload_diffs = 95
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",

@@ -33,7 +33,7 @@ max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 77
+max_state_diffs = 67
 max_payload_diffs = 111
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
