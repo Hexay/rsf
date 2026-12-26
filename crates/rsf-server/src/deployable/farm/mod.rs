@@ -12,6 +12,7 @@ pub(crate) mod repair_bench;
 pub mod workbench_bonus;
 pub mod workbench_port;
 pub mod workbench_upgrades;
+pub mod workbench_vector;
 
 /// Classes whose raw fields these modules read (`PrefabInfo::io`).
 pub const RAW_FIELD_TYPES: [&str; 4] = ["RepairBench", "MixingTable", "CookingWorkbench", "Recycler"];

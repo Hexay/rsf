@@ -50,7 +50,7 @@ pub fn is_upgrade_slot(slot: i32, upgrade_slot_count: i32) -> bool {
 
 /// port: Workbench.ItemFilter — all but its last question, the clearance (`blocked_by_clearance`: it
 /// needs the world).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::workbench_vector::item_filter)]
 pub fn item_filter(c: &ItemContainer, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
     let Accept::Workbench { level, upgrade_slots, fixed } = c.accept else { return false };
     if !is_upgrade_slot(target, upgrade_slots) || fixed {
@@ -63,8 +63,8 @@ pub fn item_filter(c: &ItemContainer, defs: &ItemDefinitions, item: &Item, targe
 
 /// port: ItemModWorkbenchUpgrade.CanInstallInWorkbench — the bench's level, and no other upgrade slot
 /// holding the same item (the moved one itself counts in its old slot).
-#[crate::probe::hit]
-fn can_install(c: &ItemContainer, u: &UpgradeDef, itemid: i32, target: i32, level: i32, upgrade_slots: i32) -> bool {
+#[crate::probe::hit(vector = super::workbench_vector::can_install)]
+pub(super) fn can_install(c: &ItemContainer, u: &UpgradeDef, itemid: i32, target: i32, level: i32, upgrade_slots: i32) -> bool {
     !(u.minimum_level > 0 && level < u.minimum_level)
         && !(2..port::required_inventory_slots(upgrade_slots)).any(|i| i != target && c.slot(i).is_some_and(|k| c.items[k].itemid == itemid))
 }
@@ -154,7 +154,7 @@ fn accelerated((per_item, max): (f32, f32), amount: i32, num_crafted: i32) -> f3
 
 /// port: Workbench.OnItemAddedOrRemoved — an upgrade came into or left upgrade slot `position` of
 /// `e`; anything else is none of its business. The item is already in or out of the inventory.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::workbench_vector::on_item_added_or_removed)]
 pub fn on_item_added_or_removed(world: &mut World, e: Entity, itemid: i32, position: i32, added: bool) {
     if !ctx::is(world, e, "Workbench") || !is_upgrade_slot(position, upgrade_slot_count(world, e)) {
         return;
@@ -165,8 +165,9 @@ pub fn on_item_added_or_removed(world: &mut World, e: Entity, itemid: i32, posit
 
 /// port: Workbench.OnUpgradeAddedOrRemoved — the install effect, the runtime upgrades, the cost
 /// multiplier to the group, the bench. NotifyUpgradeInstalled/Removed: no upgrade overrides them.
-#[crate::probe::hit]
-fn on_upgrade_added_or_removed(world: &mut World, e: Entity, upgrade: &UpgradeDef, added: bool) {
+/// inlines: Workbench.DoUpgradeEffect, Workbench.RebuildUpgradeCache, Workbench.RefreshReinforcedHealth, Workbench.RefreshCraftRange, Workbench.RefreshComfort, Workbench.RefreshServerPreventBuildingZones, Workbench.CalculateTechTreeCostMultiplier
+#[crate::probe::hit(vector = super::workbench_vector::on_upgrade_added_or_removed)]
+pub(super) fn on_upgrade_added_or_removed(world: &mut World, e: Entity, upgrade: &UpgradeDef, added: bool) {
     if added
         && let Some(path) = upgrade.install_effect.as_deref()
         && let Some(at) = world.get::<crate::entity::Transform>(e).map(|t| t.position)
@@ -232,7 +233,7 @@ fn refresh_comfort(world: &mut World, e: Entity, cache: &[CachedUpgrade]) {
 /// port: Workbench.IsUpgradeBlockedByClearanceZoneInternal — another deployed entity's own
 /// Prevent_Building volume reaches into the box the upgrade needs.
 /// TODO(exact): the answer kept for the rest of the frame.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::workbench_vector::blocked_by_clearance)]
 pub fn blocked_by_clearance(world: &mut World, bench: Entity, itemid: i32) -> bool {
     if !ctx::is(world, bench, "Workbench") || convars::flag(world, "workbench.skipclearancechecks", false) {
         return false;

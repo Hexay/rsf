@@ -150,6 +150,11 @@ pub fn override_max_health(world: &mut World, e: Entity, value: f32, send: bool,
     if let Some(mut s) = ent.get_mut::<MaxHealthState>() {
         s.max_override = value;
     }
+    if let Some(mut r) = ent.get_mut::<crate::entity::saved::Restored>()
+        && let Some(bc) = r.0.base_combat.as_mut()
+    {
+        bc.max_health_override = value;
+    }
     if clamp_health && health(world, e) > max_health(world, e) {
         let m = max_health(world, e);
         set_health(world, e, m);

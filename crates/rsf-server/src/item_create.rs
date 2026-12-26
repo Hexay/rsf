@@ -32,19 +32,24 @@ pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     Some(item)
 }
 
-/// port: ItemModContainerArmorSlot.SetSlotAmount, for `bonus` slots more than the item has, up to `MaxSlots`.
-#[crate::probe::hit]
+/// port: ItemModWorkbenchDefensive.ApplyToCraftedItem — `bonus` slots more than the item has, up to `MaxSlots`.
+#[crate::probe::hit(vector = crate::deployable::farm::workbench_vector::apply_to_crafted_item)]
 pub fn add_armor_slots(world: &mut World, item: &mut Item, bonus: i32) {
     let def = world.resource::<ItemDefinitions>().get(item.itemid);
     let Some(ContainerKind::ArmorSlot { max_slots, .. }) = def.and_then(|d| d.container.as_deref()).map(|c| &c.kind) else { return };
     let had = item.contents.as_ref().map_or(0, |c| c.capacity);
     let slots = (had + bonus).min(*max_slots);
-    if slots <= had {
-        return;
+    if slots > had {
+        set_slot_amount(world, item, slots);
     }
+}
+
+/// port: ItemModContainerArmorSlot.SetSlotAmount
+#[crate::probe::hit(vector = crate::deployable::farm::workbench_vector::set_slot_amount)]
+pub fn set_slot_amount(world: &mut World, item: &mut Item, amount: i32) {
     match item.contents.as_mut() {
-        Some(c) => c.capacity = slots,
-        None => add_contents(world, item, Some(slots)),
+        Some(c) => c.capacity = amount,
+        None => add_contents(world, item, Some(amount).filter(|&n| n != 0)),
     }
 }
 
