@@ -21,14 +21,14 @@ use crate::vehicle::{Kind, Vehicle};
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     match world.get::<Vehicle>(e).map(|v| v.kind) {
-        Some(Kind::Bike { sidecar, .. }) => bike(world, e, info, sidecar, msg),
-        Some(Kind::Snowmobile) => snowmobile(world, e, msg),
+        Some(Kind::Bike { .. }) => bike(world, e, info, msg),
+        Some(Kind::Snowmobile) => snowmobile(world, e, info, msg),
         Some(Kind::Submarine) => submarine(world, e, info, msg),
         Some(Kind::BatteringRam) => battering_ram(world, e, info, msg),
-        Some(Kind::ModularCar) => modular_car(world, e, msg),
-        Some(Kind::DiverPropulsion) => dpv(world, e, msg),
-        _ if is(world, e, "SiegeTower") => siege_tower(world, e, msg),
-        _ if is(world, e, "Catapult") => catapult(world, e, msg),
+        Some(Kind::ModularCar) => modular_car(world, e, info, msg),
+        Some(Kind::DiverPropulsion) => dpv(world, e, info, msg),
+        _ if is(world, e, "SiegeTower") => siege_tower(world, e, info, msg),
+        _ if is(world, e, "Catapult") => catapult(world, e, info, msg),
         _ => {}
     }
 }
@@ -70,7 +70,7 @@ fn network_time(world: &World, info: SaveInfo) -> f32 {
 
 /// port: Bike.Save
 #[crate::probe::hit]
-fn bike(world: &World, e: Entity, info: SaveInfo, sidecar: bool, msg: &mut ProtoEntity) {
+fn bike(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let b = msg.bike.get_or_insert_default();
     b.fuel_storage_id = tank(world, e, b.fuel_storage_id);
     // Bike.GetFuelFraction: of 100, not of a stack
@@ -78,14 +78,14 @@ fn bike(world: &World, e: Entity, info: SaveInfo, sidecar: bool, msg: &mut Proto
     if let Some(v) = model(world, e) {
         (b.throttle_input, b.brake_input) = (ride::throttle_input(&v), v.ride.brake);
     }
-    if sidecar {
+    if world.get::<Vehicle>(e).is_some_and(|v| matches!(v.kind, Kind::Bike { sidecar: true, .. })) {
         b.time = network_time(world, info);
     }
 }
 
 /// port: Snowmobile.Save
 #[crate::probe::hit]
-fn snowmobile(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn snowmobile(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     let s = msg.snowmobile.get_or_insert_default();
     s.storage_id = child(world, e, "itemStoragePrefab", s.storage_id);
     s.fuel_storage_id = tank(world, e, s.fuel_storage_id);
@@ -133,7 +133,7 @@ fn battering_ram(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity
 
 /// port: ModularCar.Save — its lock is the record's (`CarLock.Save`).
 #[crate::probe::hit]
-fn modular_car(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn modular_car(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     let c = msg.modular_car.get_or_insert_default();
     c.fuel_storage_id = tank(world, e, c.fuel_storage_id);
     c.fuel_fraction = fuel(world, c.fuel_storage_id).map_or(c.fuel_fraction, |f| f.1);
@@ -146,7 +146,7 @@ fn modular_car(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: DiverPropulsionVehicle.Save
 #[crate::probe::hit]
-fn dpv(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn dpv(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     let d = msg.diver_propulsion_vehicle.get_or_insert_default();
     d.fuel_storage_id = tank(world, e, d.fuel_storage_id);
     if let Some((amount, fraction)) = fuel(world, d.fuel_storage_id) {
@@ -156,7 +156,7 @@ fn dpv(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: SiegeTower.Save
 #[crate::probe::hit]
-fn siege_tower(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn siege_tower(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     let t = msg.siege_tower.get_or_insert_default();
     t.draw_bridge_id = child(world, e, "drawBridgePrefab", t.draw_bridge_id);
     t.draw_bridge2_id = child(world, e, "drawBridge2Prefab", t.draw_bridge2_id);
@@ -165,7 +165,7 @@ fn siege_tower(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: Catapult.Save — the progress and ammo type are the record's (`catapult`).
 #[crate::probe::hit]
-fn catapult(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn catapult(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     let c = msg.catapult.get_or_insert_default();
     c.ammo_storage_id = child(world, e, "ammoStoragePrefab", c.ammo_storage_id);
 }

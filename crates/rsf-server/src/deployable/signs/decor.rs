@@ -25,6 +25,7 @@ pub fn clear_busy(world: &mut World, e: Entity) {
 }
 
 /// port: FishMount.get_GetCurrentFishItemIndex — `FishMountIndex` of slot 0's item, -1 without a fish.
+#[crate::probe::hit]
 pub fn fish_index(world: &World, e: Entity) -> i32 {
     let index = world.get::<LootInventory>(e).and_then(|LootInventory(inv)| {
         world.resource::<ItemDefinitions>().get(inv.items[inv.slot(0)?].itemid)?.fish_mount_index
