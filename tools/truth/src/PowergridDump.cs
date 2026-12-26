@@ -35,8 +35,8 @@ namespace Rsf.Truth
 
         /// <summary>
         /// powergridstages.json: <c>PowergridStageConfig.instance.stages[*].requiredFuses</c> (stage
-        /// i + 1 needs that many fuses) and <c>RecyclerConfig</c>'s per-type
-        /// <c>requiredPowergridStageToUse</c>; world-independent.
+        /// i + 1 needs that many fuses) and every field of <c>RecyclerConfig</c>'s per-type
+        /// <c>RecyclerTypeConfig</c>; world-independent.
         /// </summary>
         public static void Stages(Out o)
         {
@@ -50,6 +50,12 @@ namespace Rsf.Truth
                 var d = Out.Obj();
                 d["recyclerType"] = (int)r.recyclerType;
                 d["requiredPowergridStageToUse"] = r.requiredPowergridStageToUse;
+                d["efficiency"] = r.efficiency;
+                d["duration"] = r.duration;
+                d["efficiencyBuffPowergridStage"] = r.efficiencyBuffPowergridStage;
+                d["powergridEfficiency"] = r.powergridEfficiency;
+                d["durationBuffPowergridStage"] = r.durationBuffPowergridStage;
+                d["powergridDuration"] = r.powergridDuration;
                 recyclers.Add(d);
             }
             var tree = Out.Obj();

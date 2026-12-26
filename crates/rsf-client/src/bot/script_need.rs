@@ -12,6 +12,7 @@ use crate::error::Result;
 const ANIMALS: [&str; 2] = ["BaseNpc", "BaseNPC2"];
 const NEED_TRIES: u32 = 10;
 const NEED_GAP: u64 = 200;
+const MEET_TRIES: u32 = 200;
 
 /// `need <prefab> [within]`: one stands within `within` m of us, given 2 s to appear.
 pub async fn need(bot: &mut Bot, short: &str, within: f32) -> Result<()> {
@@ -22,6 +23,33 @@ pub async fn need(bot: &mut Bot, short: &str, within: f32) -> Result<()> {
         bot.idle(NEED_GAP).await?;
     }
     missing(bot, "need", short)
+}
+
+/// `flag <prefab> <mask> <0|1>`: the nearest one's flags as the server sent them, given 2 s.
+pub async fn flag(bot: &mut Bot, short: &str, mask: i32, set: bool) -> Result<()> {
+    for _ in 0..NEED_TRIES {
+        let id = nearest(bot, short).map(|n| n.id);
+        let flags = id.and_then(|id| bot.client().ok()?.cache.get(id).map(|e| e.flags));
+        if flags.is_some_and(|f| (f & mask == mask) == set) {
+            return Ok(());
+        }
+        bot.idle(NEED_GAP).await?;
+    }
+    missing(bot, "flag", &format!("{short} with {mask} {set}"))
+}
+
+/// `meet <n>`: barrier `n` (from 1) opens when every bot has reached it. Nobody passes one early, so the arrivals of
+/// all barriers together tell. After [`MEET_TRIES`] the bot goes on alone.
+pub async fn meet(bot: &mut Bot, n: usize) -> Result<()> {
+    let all = n * bot.sh.cfg.total();
+    bot.sh.met.set(bot.sh.met.get() + 1);
+    for _ in 0..MEET_TRIES {
+        if bot.sh.met.get() >= all {
+            return Ok(());
+        }
+        bot.idle(NEED_GAP).await?;
+    }
+    missing(bot, "meet", "another bot")
 }
 
 fn amount(bot: &mut Bot, item: i32) -> Result<i32> {

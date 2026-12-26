@@ -108,6 +108,8 @@ pub struct Shared {
     pub next_join: Cell<Instant>,
     /// Bots whose join has finished, joined or failed (the script's `joined` step).
     pub joins_done: Cell<usize>,
+    /// Arrivals at the script's `meet` barriers, all bots and barriers together.
+    pub met: Cell<usize>,
 }
 
 impl Shared {

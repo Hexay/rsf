@@ -106,6 +106,12 @@ pub enum Step {
     Drive(String, u64, i32),
     /// `wield <itemid>` · `mount <prefab>` · `dismount` · `kill <prefab>` (script_hold.rs).
     Wield(i32),
+    /// `heldrpc <itemid> <Type.Method> [ms]`: a no-arg RPC on the wielded item's entity, then `ms` (0) idle (script_hold.rs).
+    HeldRpc(i32, String, u64),
+    /// `meet <n>`: the script's n-th barrier (from 1), passed once every bot has reached it (script_need.rs).
+    Meet(usize),
+    /// `flag <prefab> <mask> <0|1>`: the nearest one's `BaseEntity.Flags` bits are set or not, given 2 s (script_need.rs).
+    Flag(String, i32, bool),
     Mount(String),
     Dismount,
     Ride(String, [f32; 3], u64, f32),
@@ -234,6 +240,9 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Ride(prefab, at, num(w.next(), line)?, w.next().map_or(Ok(0.0), |s| num(Some(s), line))?)
             }
             "wield" => Step::Wield(num(w.next(), line)?),
+            "heldrpc" => Step::HeldRpc(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "meet" => Step::Meet(num(w.next(), line)?),
+            "flag" => Step::Flag(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)? == "1"),
             "mount" => Step::Mount(word(w.next(), line)?),
             "dismount" => Step::Dismount,
             "kill" => Step::Kill(word(w.next(), line)?),
@@ -336,12 +345,23 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Ride(prefab, at, ms, speed) => super::script_ride::ride(bot, prefab, *at, *ms, *speed).await,
         Step::Wield(item) => super::script_hold::wield(bot, *item).await,
+        Step::HeldRpc(item, method, ms) => super::script_hold::held(bot, *item, method, *ms).await,
+        Step::Meet(n) => script_need::meet(bot, *n).await,
+        Step::Flag(prefab, mask, set) => script_need::flag(bot, prefab, *mask, *set).await,
         Step::Mount(prefab) => super::script_hold::mount(bot, prefab).await,
         Step::Dismount => super::script_hold::dismount(bot).await,
         Step::Kill(prefab) => super::script_hold::kill(bot, prefab).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Try(step) => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),
+    }
+}
+
+fn tried(step: &Step) -> bool {
+    match step {
+        Step::Try(_) => true,
+        Step::Only(_, inner) => tried(inner),
+        _ => false,
     }
 }
 
@@ -397,7 +417,7 @@ pub async fn run_bot(mut bot: Bot, steps: std::rc::Rc<Vec<Step>>, out: Option<st
             bot.missed = Some(e.to_string());
         }
         if let Some(why) = bot.missed.take().filter(|_| strict) {
-            if matches!(step, Step::Try(_)) {
+            if tried(step) {
                 let failed = format!("SCRIPT STEP FAILED at step {i} {step:?}: {why}");
                 warn!(bot = bot.idx, "{failed}");
                 bot.note("script", "tried", json!(i), &Outcome::failed(failed));
