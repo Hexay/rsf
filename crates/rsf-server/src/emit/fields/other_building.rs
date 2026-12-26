@@ -108,8 +108,10 @@ class_fields!("BuildingPrivlidge", Privilege {
 });
 
 /// field: DecayEntity.decayVariance
+/// field: DecayEntity.lastDecayTick
 class_fields!("DecayEntity", DecayState {
     "decayVariance" => |d| d.variance;
+    "lastDecayTick" => |d| d.last_decay_tick;
 });
 
 /// field: DecayEntity.timePlaced

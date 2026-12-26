@@ -29,6 +29,7 @@ ORSwitch.GetPassthroughAmount	int
 OilSwitchBroadcast.GetHasPower	bool
 OrnateFrame.AutoSaveSyncVars	bool
 PhotoFrame.AutoSaveSyncVars	bool
+Planner.DoBuild	BaseEntity | void
 PowerCounter.GetPassthroughAmount	int
 PowergridIOAccessPoint.GetCurrentEnergy	int
 PressButton.GetPassthroughAmount	int

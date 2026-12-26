@@ -36,17 +36,22 @@ fn builds_free(world: &World, player: Entity) -> bool {
     free_build && crate::entity::player_stall::is_in_creative_mode(world, player)
 }
 
+fn placement_price(world: &World) -> Option<Cost> {
+    world.resource::<BuildingDefs>().wallpaper.price
+}
+
 /// port: WallpaperPlanner.HasClothForPlacement
 #[crate::probe::hit]
-fn has_cloth(world: &World, player: Entity, price: &Cost) -> bool {
-    builds_free(world, player) || pay::get_amount(world, player, price.itemid) as f32 >= price.amount
+fn has_cloth(world: &World, player: Entity) -> bool {
+    builds_free(world, player)
+        || placement_price(world).is_some_and(|p| pay::get_amount(world, player, p.itemid) as f32 >= p.amount)
 }
 
 /// port: WallpaperPlanner.PayForPlacement
 #[crate::probe::hit]
-fn pay_for_placement(world: &mut World, player: Entity, price: &Cost) {
-    if !builds_free(world, player) {
-        pay::pay_costs(world, player, std::slice::from_ref(price), Toast::Quoted);
+fn pay_for_placement(world: &mut World, player: Entity) {
+    if let Some(price) = placement_price(world).filter(|_| !builds_free(world, player)) {
+        pay::pay_costs(world, player, &[price], Toast::Quoted);
     }
 }
 
@@ -81,11 +86,11 @@ pub fn do_build(world: &mut World, planner: Entity, target: &Target, c: &Constru
         }
     }
     if !has {
-        let Some(price) = world.resource::<BuildingDefs>().wallpaper.price else { return };
-        if !has_cloth(world, player, &price) {
+        let Some(price) = placement_price(world) else { return };
+        if !has_cloth(world, player) {
             return pay::send_failed_resources(world, player, &[price]);
         }
-        pay_for_placement(world, player, &price);
+        pay_for_placement(world, player);
     }
     set(world, block, 0, side, target.rotation.y);
     if let Some(fx) = c.deployable.as_ref().and_then(|d| d.place_effect.clone()) {
