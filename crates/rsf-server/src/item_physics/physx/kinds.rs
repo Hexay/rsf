@@ -139,7 +139,7 @@ pub struct Built {
     pub body: Body,
     /// `PxRigidDynamicLockFlags` (`Rigidbody.constraints`' positions).
     pub lock: u8,
-    /// A script hears its collisions (`thrown::on_reports`).
+    /// A script hears its collisions (`thrown::on_reports`, `impacts::on_reports`).
     pub reports: bool,
     /// Unity's mass reruns as the colliders join (`rsf_physx::World::add_dynamic_synced`); empty
     /// for a kind whose creation path no trace has shown. TODO(exact): items, bags, gibs, thrown.
@@ -193,7 +193,8 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
         Kind::Item(model) => {
             let parts = s.models.placed_parts(model, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             // DroppedItem's drag 0.1/0.1, sleepThreshold max(0.05, global); mass 1 (`UpdateItemMass`).
-            (unity_body_parts(&parts, p, q, DROPPED_LAYER), rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w))
+            let body = rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
+            return Ok(Built { reports: true, ..Built::new(unity_body_parts(&parts, p, q, DROPPED_LAYER), body) });
         }
         Kind::Bag(prefab) => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);

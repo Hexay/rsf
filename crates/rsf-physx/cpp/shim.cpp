@@ -27,7 +27,7 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
         flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND;
     // word2 bit 0: a body whose collisions a script hears (`reports.cpp`); report flags leave the solver alone
     if ((f0.word2 | f1.word2) & 1)
-        flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND | PxPairFlag::eNOTIFY_CONTACT_POINTS;
+        flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND | PxPairFlag::eNOTIFY_CONTACT_POINTS | PxPairFlag::ePRE_SOLVER_VELOCITY;
     if (rsfpx_contacts_on())
         flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND | PxPairFlag::eNOTIFY_TOUCH_PERSISTS | PxPairFlag::eNOTIFY_TOUCH_LOST |
                  PxPairFlag::eNOTIFY_CONTACT_POINTS;

@@ -13,7 +13,7 @@ fn a_landing_signals_once_then_waits_out_its_spacing() {
     assert_eq!(on_contact(&mut fx, 0.4, true, down, PVec3::ZERO), None, "still touching");
     fx.touching = false;
     let far = rsf_physics::v3(1.0, 0.0, 0.0);
-    assert_eq!(on_contact(&mut fx, 0.5, true, down, far), None, "minTimeBetweenEffects");
+    assert_eq!(on_contact(&mut fx, 0.44, true, down, far), None, "minTimeBetweenEffects");
     fx.touching = false;
-    assert!(on_contact(&mut fx, 0.7, true, down, far).is_some());
+    assert!(on_contact(&mut fx, 0.46, true, down, far).is_some(), "generic_world.prefab's 0.1 s");
 }
