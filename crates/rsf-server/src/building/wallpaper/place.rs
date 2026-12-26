@@ -16,6 +16,14 @@ pub fn is_planner(world: &World, planner: Entity) -> bool {
     crate::deployable::ctx::is(world, planner, "WallpaperPlanner")
 }
 
+/// port: WallpaperPlanner.Save — each category's skin is 0 (see `do_build`), so the message is empty.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if is_planner(world, e) {
+        msg.wallpaper_tool.get_or_insert_default();
+    }
+}
+
 /// port: WallpaperPlanner.GetDeployable(NetworkableId) — as the construction that carries it.
 #[crate::probe::hit]
 pub fn deployable(world: &World, target: Option<Entity>) -> Option<u32> {
