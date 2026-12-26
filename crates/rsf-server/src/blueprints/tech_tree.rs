@@ -67,17 +67,16 @@ fn tech_tree_for_level(world: &World, bench: Entity, level: i32) -> Option<Tree>
 }
 
 /// port: Workbench.ScrapForResearch(ItemDefinition,int,int&,Workbench) — `(cost, tax)`.
-/// TODO(exact): a bench upgrade's cost multiplier (upgrades are not modelled) and a game mode's costs.
+/// TODO(exact): a game mode's costs.
 #[crate::probe::hit(vector = super::vector::scrap_for_research)]
-pub fn scrap_for_research(world: &World, itemid: i32, level: i32) -> (i32, i32) {
+pub fn scrap_for_research(world: &World, itemid: i32, level: i32, bench: Option<Entity>) -> (i32, i32) {
     let cost = world.resource::<ItemDefinitions>().get(itemid).map_or(0, |d| d.research_cost);
     let rate = world.resource::<ServerConfig>().blueprints.tax_rate(level);
     let tax = if rate > 0.0 { ceil_to_int(cost as f32 * (rate / 100.0)) } else { 0 };
-    (round_to_int(cost as f32 * COST_MULTIPLIER), round_to_int(tax as f32 * COST_MULTIPLIER))
+    let Some(bench) = bench else { return (cost, tax) };
+    let multiplier = crate::deployable::farm::workbench_upgrades::tech_tree_cost_multiplier(world, bench);
+    (round_to_int(cost as f32 * multiplier), round_to_int(tax as f32 * multiplier))
 }
-
-/// `GetTechTreeCostMultiplier` of a bench without upgrades.
-pub const COST_MULTIPLIER: f32 = 1.0;
 
 /// port: TechTreeData.GetNodesRequiredToUnlock — the items from `node` back to the entry; where paths
 /// join, the one with the least left to pay (the first of equals).
@@ -100,7 +99,7 @@ fn nodes_required(world: &mut World, player: Entity, tree: &Tree, node: &Node, f
         let mut cost = 0;
         for &item in &path {
             if !has_unlocked(world, player, item) {
-                cost += scrap_for_research(world, item, 0).0;
+                cost += scrap_for_research(world, item, 0, None).0;
             }
         }
         if best.as_ref().is_none_or(|(least, _)| cost < *least) {
@@ -139,7 +138,7 @@ pub fn unlock(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut items = Vec::new();
     nodes_required(world, player, &tree, node, &mut items);
     items.retain(|&i| !has_unlocked(world, player, i));
-    let cost = items.iter().map(|&i| scrap_for_research(world, i, tree.level)).map(|(cost, tax)| cost + tax).sum();
+    let cost = items.iter().map(|&i| scrap_for_research(world, i, tree.level, Some(rpc.target))).map(|(cost, tax)| cost + tax).sum();
     if amount < cost {
         rpc.reject("too little scrap");
         return Ok(());
