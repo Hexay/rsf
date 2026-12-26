@@ -5,10 +5,13 @@ use rsf_proto::generated::protobuf::ItemInstanceData;
 use super::base_fixture::*;
 use super::base_harness::*;
 use super::building::id_of;
+use super::building_harness::*;
+use super::privilege::entity;
 use crate::item::container::Accept;
 use crate::item::gate::Gate;
 use crate::item::moves::{Containers, MAIN, MoveOpts, Moving};
 use crate::item::{Item, ItemContainer};
+use crate::loot::LootInventory;
 use crate::loot::deposit::place;
 use crate::loot::panel::RPC_OPEN_LOOT;
 use crate::truth::{ItemDefinition, ItemDefinitions};
@@ -91,6 +94,60 @@ fn a_food_stack_of_the_player_keeps_the_shorter_times() {
     assert!(matches!(moved, Ok(true)));
     let data = inv.0[MAIN].items[0].instance_data.as_ref().unwrap();
     assert_eq!((inv.0[MAIN].items[0].amount, data.data_float, data.refrigerated_seconds), (15, 90.0, 3.0));
+}
+
+/// An open wooden box whose container holds at most `limit` per stack: the builder, the box and its container.
+fn limited(limit: i32) -> (Builder, u64, u64) {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let id = id_of(&bx);
+    let e = entity(&b, id).unwrap();
+    b.h.sim.world_mut().get_mut::<LootInventory>(e).unwrap().0.max_stack_size = limit;
+    let ps = rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
+    let c = last_loot(&ps, &b).unwrap().containers[0].uid.0;
+    (b, id, c)
+}
+
+/// (slot, amount) and uid of what the box holds.
+fn boxed(b: &Builder, id: u64) -> (Vec<(i32, i32)>, Vec<u64>) {
+    let e = entity(b, id).unwrap();
+    let mut items: Vec<_> = b.h.sim.world().get::<LootInventory>(e).unwrap().0.items.iter().map(|i| (i.position, i.amount, i.uid)).collect();
+    items.sort_unstable();
+    (items.iter().map(|i| (i.0, i.1)).collect(), items.iter().map(|i| i.2).collect())
+}
+
+#[test]
+fn a_quick_move_over_the_containers_limit_splits_one_stack_off() {
+    let (mut b, id, _) = limited(1);
+    let wood = b.give_main("wood", 1000);
+    let had = b.amount(WOOD);
+    move_item(&mut b, 1, wood, 0, -1, 1000);
+    let (slots, uids) = boxed(&b, id);
+    assert_eq!((slots, b.amount(WOOD)), (vec![(0, 1)], had - 1));
+    assert_ne!(uids[0], wood, "the split is a new item, the rest keeps its uid");
+    move_item(&mut b, 1, wood, 0, -1, 999);
+    assert_eq!((boxed(&b, id).0, b.amount(WOOD)), (vec![(0, 1), (1, 1)], had - 2), "a full stack is passed over");
+}
+
+#[test]
+fn a_quick_move_fills_the_stack_before_it_splits() {
+    let (mut b, id, c) = limited(400);
+    let wood = b.give_main("wood", 1000);
+    let had = b.amount(WOOD);
+    move_item(&mut b, 1, wood, c, 0, 300);
+    move_item(&mut b, 1, wood, 0, -1, 700);
+    assert_eq!((boxed(&b, id).0, b.amount(WOOD)), (vec![(0, 400), (1, 400)], had - 800));
+}
+
+#[test]
+fn a_move_to_a_named_container_is_clamped_to_its_limit() {
+    let (mut b, id, c) = limited(1);
+    let wood = b.give_main("wood", 1000);
+    let had = b.amount(WOOD);
+    move_item(&mut b, 1, wood, c, 3, 1000);
+    assert_eq!((boxed(&b, id).0, b.amount(WOOD)), (vec![(3, 1)], had - 1));
+    move_item(&mut b, 1, wood, c, 3, 999);
+    assert_eq!((boxed(&b, id).0, b.amount(WOOD)), (vec![(3, 1)], had - 1), "full");
 }
 
 #[test]

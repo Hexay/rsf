@@ -137,6 +137,11 @@ impl ItemContainer {
         }
     }
 
+    /// `amount`, at most `maxStackSize` when the container has one.
+    pub fn limit(&self, amount: i32) -> i32 {
+        if self.max_stack_size > 0 { amount.min(self.max_stack_size) } else { amount }
+    }
+
     /// port: ItemContainer.CanAcceptItem — the callback and contents type, an item container's
     /// whitelist and `onlyAllowedItems`, the attachment slots (`availableSlots`). No blockedItems;
     /// every item's volume is 0 (items.json), never above a container's.
