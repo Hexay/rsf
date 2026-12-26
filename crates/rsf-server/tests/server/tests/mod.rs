@@ -62,6 +62,7 @@ mod corpse_rejoin;
 mod damage;
 mod damage_fixture;
 mod damage_structure;
+mod drop_despawn;
 mod drop_invokes;
 mod drop_loot;
 mod drop_noise;

@@ -11,6 +11,7 @@ use super::groups::switch_group;
 use super::rpc::rpc_to_group;
 use super::save::SaveInfo;
 use super::invoke::Invoke;
+use crate::conn::convars;
 use crate::truth::StringPool;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
@@ -53,10 +54,15 @@ pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
     drop_moving(world, item, pos, rsf_physics::Vec3::ZERO)
 }
 
-/// `server.itemdespawn`, `itemdespawn_quick`, `itemdespawn_container_max_multiplier`.
-const ITEM_DESPAWN: f32 = 300.0;
-const ITEM_DESPAWN_QUICK: f32 = 30.0;
-const CONTAINER_MAX_MULTIPLIER: i32 = 24;
+/// `server.itemdespawn`.
+pub fn itemdespawn(world: &World) -> f32 {
+    convars::float(world, "server.itemdespawn", 300.0)
+}
+
+/// `server.itemdespawn_quick`.
+pub fn itemdespawn_quick(world: &World) -> f32 {
+    convars::float(world, "server.itemdespawn_quick", 30.0)
+}
 
 /// port: Item.GetDespawnDuration
 #[crate::probe::hit]
@@ -64,10 +70,11 @@ pub fn despawn_duration(world: &World, item: &Item) -> f32 {
     let defs = world.resource::<crate::truth::ItemDefinitions>();
     let mult = |i: &Item| defs.get(i.itemid).map_or(1, |d| d.despawn_multiplier.max(1));
     if defs.get(item.itemid).is_some_and(|d| d.quick_despawn) {
-        return ITEM_DESPAWN_QUICK;
+        return itemdespawn_quick(world);
     }
     let contents: i32 = item.contents.iter().flat_map(|c| c.items.iter()).map(mult).sum();
-    mult(item).max(contents).min(CONTAINER_MAX_MULTIPLIER) as f32 * ITEM_DESPAWN
+    let most = convars::int(world, "server.itemdespawn_container_max_multiplier", 24);
+    mult(item).max(contents).min(most) as f32 * itemdespawn(world)
 }
 
 /// A new DroppedItem's invokes before Spawn's group and snapshot: InitializeItem → DoItemNetworking,
