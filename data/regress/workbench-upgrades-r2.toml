@@ -1,0 +1,57 @@
+note = "workbench upgrades in a tier 3 bench: put in, refused, swapped and taken out, crafts with their bonuses, tech tree costs (r2 of wbupgrades-v1)"
+source = "out/botfarm/wbupgrades-v1/r2"
+area = "craft"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "f1d8d6821a062d8e2c126d9e6d0a2538996bfe32fd530846ed8ae06ee1a60009"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bd8720b26da97361fe4defc0024d261e1af8372dce0ba46dc721d02627c7542a"
+"tap.jsonl" = "c059da78bdf5b8d84fdb8380b35987778b77882174b5a25ae468d8fbc24a8d9c"
+"vanilla.log" = "dbb03262c7333993bfd711fe5d876bc34818e84f9150eaf5b9f8ff3378fd9202"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "07254140a11730ea2f0b0098614aeb562862450e0ef921c7948c47bcd9cd50c1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9d726935e4d38660e155f4f7453f3077f44db5eabf23bfb864af65816d51eff0"
+"window.end.sav" = "cbbfd5fa2b15921c859122028d9fd1cd5fbb3b9ea99bd899e80924bbdd957268"
+"window.navmesh" = "5f258aaae5d15bc8b1a326596427258ed217016192d6d5a0ee947670c0f594b4"
+"window.sav" = "409a49f3038f08d0d2dd52ce3896c6ddb0a25cc4bffce3b0a7f375844057890f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 21
+max_payload_diffs = 22
+absent = [
+    "ConsoleCommand extra console note.craft_done @ -: -",
+    "ConsoleCommand extra console note.craft_done @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc rpc_setactiveworkbench @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console note.craft_add @ -: -",
+    "ConsoleCommand missing console note.craft_done @ -: -",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "rpc moveitem missing console gametip.showtoast_translated @ -: -",
+    "rpc moveitem missing effect workbench-upgrade-accelerated-attach @ -: MoveItem to loot: refused item #",
+    "rpc moveitem missing effect workbench-upgrade-comfort-attach @ -: MoveItem to loot: refused item -#",
+    "rpc moveitem missing effect workbench-upgrade-defensive-attach @ -: MoveItem to loot: refused item -#",
+    "rpc moveitem missing effect workbench-upgrade-efficiency-attach @ -: MoveItem to loot: refused item #",
+    "rpc moveitem missing effect workbench-upgrade-prototype-attach @ -: MoveItem to loot: refused item -#",
+    "rpc moveitem missing effect workbench-upgrade-range-attach @ -: MoveItem to loot: refused item #",
+    "rpc moveitem missing effect workbench-upgrade-recycle-bin-attach @ -: MoveItem to loot: refused item -#",
+    "rpc moveitem missing effect workbench-upgrade-reinforced-attach @ -: MoveItem to loot: refused item #",
+    "rpc moveitem missing effect workbench-upgrade-salvage-attach @ -: MoveItem to loot: refused item -#",
+    "rpc moveitem missing effect workbench-upgrade-surplus-attach @ -: MoveItem to loot: refused item -#",
+    "rpc moveitem missing rpc rpc_techtreemultiplier @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_openrecyclebin missing rpc rpc_openlootpanel @ workbench3.deployed: Workbench.RPC_OpenRecycleBin: no recycle bin upgrade",
+    "rpc rpc_sendtechtreemultiplier extra console note.craft_start @ workbench3.deployed: -",
+]
+causes = []
