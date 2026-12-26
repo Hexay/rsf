@@ -193,7 +193,10 @@ fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
     inv.0.retain(|(_, k, _)| *k != kind);
     inv.0.push((at, kind, SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     inv.refresh();
-    world.entity_mut(e).insert(inv);
+    // Gotcha: a weapon its own use broke is already gone; Unity drops a destroyed behaviour's invokes.
+    if let Ok(mut e) = world.get_entity_mut(e) {
+        e.insert(inv);
+    }
 }
 
 /// `CancelInvoke(action)`.

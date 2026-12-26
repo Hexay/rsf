@@ -86,6 +86,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::combat::commands::recover(world, player);
             None
         }
+        ("global", "breakitem") if admin => {
+            crate::entity::on_broken::break_active_item(world, player);
+            None
+        }
         ("entity", "spawn") if admin => Some(super::admin_entity::spawn(world, args)),
         ("growableentity", "growall") if admin => {
             crate::farming::admin::grow_all(world, player);

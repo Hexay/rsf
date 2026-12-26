@@ -137,6 +137,18 @@ pub fn unload_ammo(world: &mut World, player: Entity, w: Entity) {
     }
     set_ammo_count(world, w, 0);
     send_network_update_immediate(world, w);
+    give_in_stacks(world, player, m);
+}
+
+/// port: Item.UnloadAmmo — of a player's item, before it is removed.
+#[crate::probe::hit]
+pub fn item_unload_ammo(world: &mut World, player: Entity, w: Entity) {
+    let Some(m) = world.get::<Magazine>(w).copied().filter(|m| m.contents > 0) else { return };
+    set_ammo_count(world, w, 0);
+    give_in_stacks(world, player, m);
+}
+
+fn give_in_stacks(world: &mut World, player: Entity, m: Magazine) {
     let stack = world
         .resource::<crate::truth::ItemDefinitions>()
         .get(m.ammo_type)

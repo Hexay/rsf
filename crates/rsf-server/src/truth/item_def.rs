@@ -19,6 +19,8 @@ pub struct ItemDefinition {
     pub repairable: bool,
     /// `condition.maintainMaxCondition`: a repair costs no maximum.
     pub maintain_max_condition: bool,
+    /// `condition.breakEffect` (silencers).
+    pub break_effect: Option<String>,
     /// `condition.foundCondition` (`fractionMin`, `fractionMax`).
     pub found_condition: (f32, f32),
     /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.

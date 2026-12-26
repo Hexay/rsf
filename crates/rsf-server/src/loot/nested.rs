@@ -42,6 +42,11 @@ fn first<'a>(c: &'a ItemContainer, want: &impl Fn(&Item) -> bool) -> Option<&'a 
     c.items.iter().find(|i| want(i)).or_else(|| c.items.iter().filter_map(|i| i.contents.as_deref()).find_map(|n| first(n, want)))
 }
 
+/// Whether item `uid` lies in `c`, nested included.
+pub fn holds(c: &ItemContainer, uid: u64) -> bool {
+    first(c, &|i| i.uid == uid).is_some()
+}
+
 /// `PlayerInventory.FindItemByUID`: main, belt, wear, each with its items' contents.
 pub fn item(cs: &Containers, uid: u64) -> Option<&Item> {
     cs.0.iter().find_map(|c| first(c, &|i| i.uid == uid))

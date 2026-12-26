@@ -18,6 +18,7 @@ use crate::sim::Content;
 const DETECTOR: i32 = 9001;
 const CUFFS: i32 = 9002;
 const ROD: i32 = 9003;
+const TORCH: i32 = 9004;
 const CLIENT_RPCS: [&str; 4] = ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine"];
 const FIRST_RPC: u32 = 7_000_001;
 
@@ -29,10 +30,12 @@ fn content() -> Content {
         (DETECTOR, "metal.detector", "BaseMetalDetector"),
         (CUFFS, "handcuffs", "Handcuffs"),
         (ROD, "fishingrod.handmade", "BaseFishingRod"),
+        (TORCH, "torch", "TorchWeapon"),
     ] {
         let path = format!("assets/test/{name}.entity.prefab");
+        let base = if id == TORCH { "ToggleableLightWeapon" } else { "AttackEntity" };
         entities.push(json!({"prefabID": 2_000_000 + id, "path": path, "type": class,
-            "typeChain": [class, "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop"}}));
+            "typeChain": [class, base, "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop"}}));
         items.push(json!({"itemid": id, "shortname": name, "stackable": 1, "flags": "0", "itemType": "Generic",
             "category": "Tool", "condition": {"enabled": true, "max": 100.0},
             "components": [{"$type": "ItemModEntity", "entityPrefab": path, "playerOnlyEntity": false}]}));
@@ -118,4 +121,38 @@ fn a_cast_without_a_lure_fails_and_a_cancel_costs_condition() {
     let cancel = call(&mut f, held, "BaseFishingRod.Server_Cancel", vec![]);
     assert_eq!(heard(&cancel), [("Client_ResetLine", 0i32.to_le_bytes().to_vec())]);
     assert_eq!(condition(&f, uid), 98.0);
+}
+
+fn nearly_break(f: &mut Fight, uid: u64) {
+    let a = player(&f.h, 1);
+    let mut inv = f.h.sim.world_mut().get_mut::<PlayerInventory>(a).unwrap();
+    crate::loot::nested::item_mut(&mut inv.containers, uid).unwrap().condition = Some((0.01, 100.0));
+}
+
+fn gone(f: &Fight, uid: u64, held: u64) -> bool {
+    let w = f.h.sim.world();
+    let inv = w.get::<PlayerInventory>(player(&f.h, 1)).unwrap();
+    inv.containers.item(uid).is_none() && !w.resource::<NetIndex>().0.contains_key(&NetId(held))
+}
+
+#[test]
+fn a_cancel_that_breaks_the_rod_sends_nothing_from_it() {
+    let (mut f, uid, held) = holding(ROD);
+    f.h.advance(Duration::from_secs(1));
+    nearly_break(&mut f, uid);
+    let cancel = call(&mut f, held, "BaseFishingRod.Server_Cancel", vec![]);
+    assert_eq!(heard(&cancel), []);
+    assert!(gone(&f, uid, held));
+}
+
+#[test]
+fn a_lit_torch_burns_out_and_is_gone() {
+    let (mut f, uid, held) = holding(TORCH);
+    f.h.advance(Duration::from_secs(1));
+    f.h.send(1, rpc(held, crate::melee::IGNITE, vec![]));
+    let w = f.h.sim.world();
+    assert!(w.get::<Held>(w.resource::<NetIndex>().0[&NetId(held)]).unwrap().flags & entity_flags::ON != 0);
+    nearly_break(&mut f, uid);
+    f.h.advance(Duration::from_secs(3));
+    assert!(gone(&f, uid, held));
 }

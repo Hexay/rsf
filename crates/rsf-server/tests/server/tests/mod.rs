@@ -29,6 +29,7 @@ mod building_vanilla;
 mod building_volume;
 mod admin_cmds;
 mod admin_give;
+mod broken_item;
 mod antihack_admin;
 mod auth_steam;
 mod base_bag;

@@ -41,16 +41,20 @@ fn gun_items() -> String {
 const POOL: &str = r#""sethostilelength":2932979989,"assets/prefabs/ammo/rifle/riflebullet.prefab":1887514499,"assets/prefabs/weapons/ak47u/effects/attack.prefab":2797625986,"water":188178580,"#;
 
 pub fn gun_content() -> Content {
+    Content {
+        truth: crate::truth::parse(&gun_files()).unwrap(),
+        ..Default::default()
+    }
+}
+
+pub fn gun_files() -> Vec<String> {
     let mut files = synthetic_truth_files();
     files[0] = files[0].replacen(r#""byName":{"#, &format!(r#""byName":{{{POOL}"#), 1);
     let ents = files[1].trim_end().trim_end_matches(']').to_owned();
     files[1] = format!("{ents},{}]", ak_entity());
     let items = files[3].trim_end().trim_end_matches(']').to_owned();
     files[3] = format!("{items},{}]", gun_items());
-    Content {
-        truth: crate::truth::parse(&files).unwrap(),
-        ..Default::default()
-    }
+    files
 }
 
 pub struct Gunner {
@@ -64,7 +68,11 @@ pub struct Gunner {
 
 /// Joined, awake, the AK (4 rounds) in the belt and held past its 0.9 s deploy cooldown.
 pub fn gunner() -> Gunner {
-    let mut h = Harness::with_content(|_| {}, gun_content());
+    gunner_with(gun_content())
+}
+
+pub fn gunner_with(content: Content) -> Gunner {
+    let mut h = Harness::with_content(|_| {}, content);
     h.join(1, 7);
     let pos = {
         let w = h.sim.world();
