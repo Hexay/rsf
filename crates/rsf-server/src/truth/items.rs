@@ -232,6 +232,7 @@ impl ItemDefinitions {
                 despawn_multiplier: despawn,
                 attach_effect: mod_ref(&r.components, "ItemModSound", "effect"),
                 default_bone: mod_ref(&r.components, "ItemModEntity", "defaultBone"),
+                workbench_upgrade: super::workbench_upgrade::parse(&r.components).map(Box::new),
                 associated: super::associated::parse(&r.components, prefabs),
                 world_model_sizes: r.world_model_overrides.iter().flatten().map(|o| o.min_stack_size).collect(),
                 world_model,

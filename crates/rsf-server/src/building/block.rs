@@ -103,19 +103,9 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     }
     if let Some(Extra::Workbench) = world.get::<Extra>(e) {
         msg.workbench = Some(Box::new(ProtoWorkbench {
-            upgrade_item_ids: upgrade_item_ids(world, e),
+            upgrade_item_ids: crate::deployable::farm::workbench_upgrades::saved_ids(world, e),
         }))
     }
-}
-
-/// port: Workbench.SaveUpgrades — slots 2..`RequiredInventorySlots`, 0 for an empty one. The
-/// deployed benches' `inventorySlots` equals `RequiredInventorySlots` (12), so capacity stands in.
-#[crate::probe::hit]
-fn upgrade_item_ids(world: &World, e: Entity) -> Vec<i32> {
-    let Some(crate::loot::LootInventory(c)) = world.get::<crate::loot::LootInventory>(e) else {
-        return Vec::new();
-    };
-    (2..c.capacity).map(|s| c.slot(s).map_or(0, |i| c.items[i].itemid)).collect()
 }
 
 /// `StopBeingDemolishable`/`StopBeingRotatable`: `SetFlagLocal(flag, false); SendNetworkUpdate()`.

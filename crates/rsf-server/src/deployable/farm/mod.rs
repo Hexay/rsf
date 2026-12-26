@@ -10,6 +10,7 @@ pub(crate) mod mixing_slots;
 pub mod pins;
 mod repair_bench;
 pub mod workbench_port;
+pub mod workbench_upgrades;
 
 /// Classes whose raw fields these modules read (`PrefabInfo::io`).
 pub const RAW_FIELD_TYPES: [&str; 3] = ["RepairBench", "MixingTable", "CookingWorkbench"];

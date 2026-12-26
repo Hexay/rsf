@@ -1,0 +1,45 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-upgrades.toml`: sandbags deployed onto a lower
+# tier (Planner.DoUpgrade): half, three quarter, full, pillbox, and the refusals. After `data/repro/upgrade-clear.txt`.
+god
+strict
+flat -250 450 14
+clear 20
+animals 200
+wait 1000
+give -219005627 10
+give -180129657 1
+teleport -264 437
+place -219005627 barricade.sandbags.half 3 -264 440
+need barricade.sandbags.half 5
+teleport -256 437
+place -219005627 barricade.sandbags.half 3 -256 440
+need barricade.sandbags.half 4
+# damaged: the toast; its health fraction is kept 30 s later
+hurt -1252059217 barricade.sandbags.half 2 at=0,0.3,0
+onto -219005627 barricade.sandbags.three.quarter barricade.sandbags.half 2
+animals 200
+teleport -264 437
+onto -219005627 barricade.sandbags.three.quarter barricade.sandbags.half 2
+need barricade.sandbags.three.quarter 5
+# a tier too far up, then too far away
+onto -219005627 barricade.sandbags.pillbox barricade.sandbags.three.quarter 2
+onto -219005627 barricade.sandbags barricade.sandbags.three.quarter 12
+animals 200
+onto -219005627 barricade.sandbags barricade.sandbags.three.quarter 2
+need barricade.sandbags 5
+# a box in the pillbox's volume
+spawn woodbox_deployed 0 -264 440.8
+need woodbox_deployed
+onto -219005627 barricade.sandbags.pillbox barricade.sandbags 2.5
+kill woodbox_deployed
+wait 1000
+animals 200
+onto -219005627 barricade.sandbags.pillbox barricade.sandbags 2.5
+need barricade.sandbags.pillbox 6
+# the last tier has no next one
+onto -219005627 barricade.sandbags.pillbox barricade.sandbags.pillbox 3
+teleport -256 437
+animals 200
+onto -219005627 barricade.sandbags.three.quarter barricade.sandbags.half 2
+need barricade.sandbags.three.quarter 5
+wait 1000
