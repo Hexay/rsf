@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::dispenser::Dispenser;
-use super::give::{GiveReason, create, give_split, through_hook};
+use super::give::{GiveOptions, GiveReason, create, give_split, through_hook};
 use super::pins::ActionGives;
 use super::yield_bonus::gather_bonus;
 use super::{ore, tree};
@@ -192,7 +192,7 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
                     }
                 })
             {
-                give_split(world, player, item, GiveReason::ResourceHarvested);
+                give_split(world, player, item, GiveReason::ResourceHarvested, GiveOptions::BackpackOverflow);
             }
         };
         dispense(world, Site::ResourceDispenserGiveResourceFromItem, e, player, itemid, [gather_damage, destroy_fraction], give);
@@ -214,7 +214,7 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
                             false
                         })
                     {
-                        give_split(world, p, item, GiveReason::ResourceHarvested);
+                        give_split(world, p, item, GiveReason::ResourceHarvested, GiveOptions::BackpackOverflow);
                     }
                 }
             };

@@ -8,6 +8,7 @@ use bevy_ecs::prelude::*;
 use super::inventory::PlayerInventory;
 use super::rpc_inventory::{move_within, reparented};
 use super::{NetId, NetIndex, NetIds};
+use crate::item::container::Accept;
 use crate::item::gate::Gate;
 use crate::item::give::SplitAnswer;
 use crate::item::moves::Containers;
@@ -74,11 +75,18 @@ pub(super) fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split
     for (i, l) in lifted.iter_mut().enumerate() {
         view.0[i] = std::mem::replace(&mut l.1, hole.clone());
     }
+    let accepts = view.0.each_ref().map(|c| c.accept);
+    for c in &mut view.0 {
+        if cs.0.iter().any(|top| nested::closed_backpack(top, defs, c.uid)) {
+            c.accept = Accept::Closed;
+        }
+    }
     let at = |uid: u64| view.container_of_uid(uid);
     let (Some(from), Some(to)) = (at(m.from), at(m.to)) else { return };
     move_within(defs, &mut view, m.uid, from, to, m.slot, m.amount, split, answer, gate);
     for (i, l) in lifted.iter_mut().enumerate() {
         std::mem::swap(&mut l.1, &mut view.0[i]);
+        l.1.accept = accepts[i];
     }
     if lifted.into_iter().rev().all(|l| put(&mut next, l)) {
         *cs = next;

@@ -15,7 +15,7 @@ use crate::vehicle::horse_inventory::HorseInventories;
 use crate::vehicle::modular_car::ModularInventory;
 
 /// `dirty` of `c` or a container nested in it (its `MarkDirty` climbs through the `parent` item).
-fn deep(c: &ItemContainer) -> bool {
+pub(crate) fn deep(c: &ItemContainer) -> bool {
     c.dirty || c.items.iter().filter_map(|i| i.contents.as_deref()).any(deep)
 }
 

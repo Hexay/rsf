@@ -86,6 +86,21 @@ fn saved_bodies_enter_the_scene_in_file_order() {
     assert!(ids.is_sorted(), "{ids:?}");
 }
 
+/// det-gather-backpack f824: the landing's `Signal.PhysImpact`.
+#[test]
+#[ignore = "needs out/regress/det-ai-short, out/truth/26139947 and out/physics/26139947"]
+fn a_dropped_item_signals_its_landing() {
+    let mut sim = boot();
+    let w = sim.world_mut();
+    let p = w.get::<Transform>(entity(w, CORPSE)).unwrap().position;
+    let scrap = crate::gather::give::create(w, super::pickup_rules::SCRAP, 3).unwrap();
+    let e = crate::entity::world_item::drop(w, scrap, crate::math::Vec3::new(p.x + 1.0, p.y + 1.5, p.z)).unwrap();
+    let mut now = Duration::ZERO;
+    run(&mut sim, &mut now, 2.0);
+    let fx = sim.world().get::<crate::item_physics::effects::PhysicsEffects>(e).unwrap();
+    assert!(fx.last_effect > 0.0, "{fx:?}");
+}
+
 #[test]
 #[ignore = "needs out/regress/det-ai-short, out/truth/26139947 and out/physics/26139947"]
 fn a_saved_corpse_is_launched_as_a_fresh_one() {

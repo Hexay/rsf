@@ -29,7 +29,10 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
         return;
     };
     let mut held = held;
-    if held == 0 && player_only(world, itemid) {
+    if player_only(world, itemid) && nested_in_item(world, player, item_uid) {
+        left_container(world, player, item_uid);
+        held = 0;
+    } else if held == 0 && player_only(world, itemid) {
         let Some(prefab) = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.held_entity) else {
             return;
         };
@@ -62,6 +65,12 @@ fn set_held_entity(world: &mut World, player: Entity, uid: u64, held: u64) {
     {
         i.held_entity = held;
     }
+}
+
+/// `Item.GetOwnerPlayer` is null: only the player's own three containers have a `playerOwner`, not a worn backpack's.
+fn nested_in_item(world: &World, player: Entity, uid: u64) -> bool {
+    let Some(inv) = world.get::<PlayerInventory>(player) else { return false };
+    !inv.containers.0.iter().any(|c| c.items.iter().any(|i| i.uid == uid))
 }
 
 /// `item.parentItem`, but for a backpack (`ParentToParent` returns false there).

@@ -15,6 +15,7 @@ struct Raw {
     p: [f32; 3],
     n: [f32; 3],
     impulse: [f32; 3],
+    velocity: [f32; 3],
 }
 
 unsafe extern "C" {
@@ -52,6 +53,8 @@ pub struct Report {
     pub normal: [f32; 3],
     /// port: Collision.impulse — the pair's point impulses, summed in point order.
     pub impulse: [f32; 3],
+    /// port: Collision.relativeVelocity — `b`'s linear velocity less `a`'s, before the solver.
+    pub relative_velocity: [f32; 3],
 }
 
 impl World {
@@ -71,7 +74,7 @@ impl World {
         let mut buf = [Raw::default(); 256];
         loop {
             let n = unsafe { rsfpx_reports(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
-            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse }));
+            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse, relative_velocity: r.velocity }));
             if n < buf.len() {
                 return out;
             }
@@ -117,6 +120,9 @@ mod tests {
         assert_eq!((me.0, other.0), (Actor::Dynamic(id), Actor::Static(floor)));
         assert!(n[1] > 0.99, "{n:?}");
         assert!(r.point[1].abs() < 0.05, "{r:?}");
+        // 0.4 m of fall
+        let speed = r.relative_velocity[1].abs();
+        assert!((2.0..3.2).contains(&speed), "{r:?}");
     }
 
     #[test]

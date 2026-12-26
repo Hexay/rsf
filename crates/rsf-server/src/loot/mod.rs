@@ -17,6 +17,7 @@ mod inventory_fields;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
+mod pickup_wear;
 pub mod player_loot;
 mod place;
 pub mod refresh;
@@ -27,8 +28,10 @@ pub mod storage_container;
 pub mod storage_save;
 mod refresh_vector;
 mod scrap;
+pub mod source;
 pub mod swap;
 pub mod unsaved_held;
+pub mod world_loot;
 
 use bevy_ecs::prelude::*;
 

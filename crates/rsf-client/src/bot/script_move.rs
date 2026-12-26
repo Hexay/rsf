@@ -1,5 +1,5 @@
-//! `move <itemid> <main|belt|wear|loot|itemid> [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of the
-//! whole stack, with whatever loot is open.
+//! `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of
+//! the whole stack, with whatever loot is open; `worn`: into the contents of what we wear (a backpack).
 
 use rsf_proto::generated::protobuf::{Item, ItemContainer};
 use serde_json::json;
@@ -8,6 +8,7 @@ use super::agent::Bot;
 use super::script_ent::missing;
 use crate::action::Action;
 use crate::error::Result;
+use crate::inventory::WEAR;
 
 /// The first `itemid` in `cs` or in the contents of their items, outer items first.
 pub(super) fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item> {
@@ -43,8 +44,9 @@ pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Resul
         let container = match to {
             "main" => Some(v.main_uid),
             "belt" => Some(v.belt_uid),
-            "wear" => own.get(2).map(|c| c.uid.0),
             "loot" => v.loot_containers.first().copied(),
+            "wear" => s.inventory.container_uid(WEAR),
+            "worn" => s.inventory.containers[WEAR].iter().flat_map(|c| &c.contents).find_map(|i| i.contents.as_ref()).map(|c| c.uid.0),
             id => id.parse().ok().and_then(anywhere).and_then(|i| i.contents.as_ref()).map(|c| c.uid.0),
         };
         (item.map(|i| i.uid.0), container)

@@ -10,7 +10,7 @@ use rsf_net::{NetReader, NetResult};
 use super::inventory::{PlayerInventory, server_update, update_active_item};
 use super::NetIds;
 use crate::building::errors::show_toast;
-use crate::item::{Item, item_flags};
+use crate::item::{Item, ItemContainer, item_flags};
 use crate::item::gate::Gate;
 use crate::item::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
 use crate::loot::nested;
@@ -273,7 +273,8 @@ fn ideal_container(world: &World, player: Entity, from: Option<usize>, from_uid:
     let (inv, defs) = (world.get::<PlayerInventory>(player)?, world.resource::<ItemDefinitions>());
     let cs = &inv.containers;
     let held = cs.item(inv.active_item).and_then(|i| i.contents.as_deref());
-    if let Some(c) = held.filter(|c| c.uid != from_uid && c.capacity > 0 && c.can_accept_item(defs, item, -1)) {
+    let closed = |c: &ItemContainer| cs.0.iter().any(|top| nested::closed_backpack(top, defs, c.uid));
+    if let Some(c) = held.filter(|c| c.uid != from_uid && c.capacity > 0 && !closed(c) && c.can_accept_item(defs, item, -1)) {
         return Some(c.uid);
     }
     let in_worn_backpack = || nested::owner(cs, from_uid).is_some_and(|b| cs.0[WEAR].find(b.uid).is_some());

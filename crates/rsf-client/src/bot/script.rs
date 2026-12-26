@@ -56,7 +56,7 @@ pub enum Step {
     Fill(String, i32, u32, i8, bool),
     /// `take <prefab> [count]` (script_loot.rs).
     Take(String, u32),
-    /// `move <itemid> <main|belt|loot|itemid> [loot]` (script_move.rs).
+    /// `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (script_move.rs).
     Move(i32, String, bool),
     /// `study <itemid>`: ItemCmd "study" of the first one in the inventory or the open loot.
     Study(i32),

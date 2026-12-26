@@ -12,7 +12,6 @@ use rsf_physx::{Body, Shape, body_flag};
 use super::Scene;
 use crate::combat::corpse_box::CorpseBox;
 use crate::entity::Networkable;
-use crate::entity::world_item::WorldItem;
 use crate::truth::{Prefabs, StringPool};
 use crate::weapons::data::RigidbodyDef;
 
@@ -60,9 +59,8 @@ fn crate_body(world: &World, e: Entity, info: &crate::truth::PrefabInfo) -> Opti
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
-    if let Some(w) = world.get::<WorldItem>(e) {
-        use crate::item_physics::world_model::{item_model, pickup_model};
-        return Some(Kind::Item(pickup_model(world, e).unwrap_or_else(|| item_model(world, w.0.itemid, w.0.amount))));
+    if let Some(model) = crate::item_physics::world_model::model_of(world, e) {
+        return Some(Kind::Item(model));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     if let Some(b) = world.get::<crate::weapons::flight::Body>(e) {
@@ -139,7 +137,7 @@ pub struct Built {
     pub body: Body,
     /// `PxRigidDynamicLockFlags` (`Rigidbody.constraints`' positions).
     pub lock: u8,
-    /// A script hears its collisions (`thrown::on_reports`).
+    /// A script hears its collisions (`thrown::on_reports`, `impacts::on_reports`).
     pub reports: bool,
     /// Unity's mass reruns as the colliders join (`rsf_physx::World::add_dynamic_synced`); empty
     /// for a kind whose creation path no trace has shown. TODO(exact): items, bags, gibs, thrown.
@@ -193,7 +191,8 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
         Kind::Item(model) => {
             let parts = s.models.placed_parts(model, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             // DroppedItem's drag 0.1/0.1, sleepThreshold max(0.05, global); mass 1 (`UpdateItemMass`).
-            (unity_body_parts(&parts, p, q, DROPPED_LAYER), rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w))
+            let body = rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
+            return Ok(Built { reports: true, ..Built::new(unity_body_parts(&parts, p, q, DROPPED_LAYER), body) });
         }
         Kind::Bag(prefab) => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);

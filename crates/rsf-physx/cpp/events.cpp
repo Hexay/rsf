@@ -23,6 +23,7 @@ struct RsfReport {
     int32_t a, b;
     uint32_t sa, sb;
     float p[3], n[3], impulse[3];
+    float velocity[3];  // actor b's linear velocity less a's, before the solver
 };
 
 }  // extern "C"
@@ -81,13 +82,24 @@ struct Events : PxSimulationEventCallback {
         return UINT32_MAX;
     }
 
+    // Pair `i`'s: the last item set that starts at or before it (one per CCD pass).
+    static PxVec3 relative_velocity(const PxContactPairHeader& h, PxU32 i) {
+        PxVec3 v(0.0f);
+        PxContactPairExtraDataIterator it(h.extraDataStream, h.extraDataStreamSize);
+        while (it.nextItemSet() && it.contactPairIndex <= i)
+            if (it.preSolverVelocity) v = it.preSolverVelocity->linearVelocity[1] - it.preSolverVelocity->linearVelocity[0];
+        return v;
+    }
+
     void report(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) {
         for (PxU32 i = 0; i < n; i++) {
             const PxContactPair& c = pairs[i];
             if (!(c.events & PxPairFlag::eNOTIFY_TOUCH_FOUND) || (c.flags & (PxContactPairFlag::eREMOVED_SHAPE_0 | PxContactPairFlag::eREMOVED_SHAPE_1))) continue;
             if (!((c.shapes[0]->getSimulationFilterData().word2 | c.shapes[1]->getSimulationFilterData().word2) & 1)) continue;
             PxContactPairPoint pt[64];
-            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}, {}};
+            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}, {}, {}};
+            const PxVec3 v = relative_velocity(h, i);
+            r.velocity[0] = v.x; r.velocity[1] = v.y; r.velocity[2] = v.z;
             const PxU32 k = c.extractContacts(pt, 64);
             if (k > 0) {
                 r.p[0] = pt[0].position.x; r.p[1] = pt[0].position.y; r.p[2] = pt[0].position.z;

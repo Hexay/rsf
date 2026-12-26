@@ -3,7 +3,8 @@
 use rsf_proto::generated::protobuf::{Item as ProtoItem, ItemInstanceData};
 
 use super::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
-use super::{Item, bp_target};
+use super::container::{Accept, BACKPACK_SLOT, item_volume};
+use super::{Item, ItemContainer, bp_target};
 use crate::clocks::refrigeration::{IN_REFRIGERATED_CONTAINER, REFRIGERATED};
 use crate::truth::{ItemDefinition, ItemDefinitions};
 use crate::truth::items::def_flags;
@@ -21,6 +22,13 @@ impl Containers {
         self.0[c].dirty = true;
         Some(out)
     }
+}
+
+/// `PlayerInventory.GiveItemOptions`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GiveOptions {
+    None,
+    BackpackOverflow,
 }
 
 /// A plugin's OnItemSplit answer: the source's amount after the call and the item it returned.
@@ -94,7 +102,7 @@ pub fn split_data(def: &ItemDefinition, src: &Item, out: &mut Item) {
 impl Containers {
 
     /// port: PlayerInventory.GiveItem(Item,ItemMoveModifier,ItemContainer,GiveItemOptions) — the
-    /// given container, then main, then the belt (no backpack in M2).
+    /// given container, then main, the worn backpack (`BackpackOverflow`), the belt.
     #[crate::probe::hit]
     pub fn give(
         &mut self,
@@ -102,7 +110,7 @@ impl Containers {
         item: Item,
         container: Option<usize>,
     ) -> Result<(), Item> {
-        self.give_gated(defs, item, container, false, &mut super::gate::Gate::open())
+        self.give_gated(defs, item, container, false, GiveOptions::None, &mut super::gate::Gate::open())
     }
 
     /// [`Self::give`] asking `gate` (CanAcceptItem) at each container; `dropped`: the item is
@@ -113,24 +121,46 @@ impl Containers {
         item: Item,
         container: Option<usize>,
         dropped: bool,
+        options: GiveOptions,
         gate: &mut super::gate::Gate,
     ) -> Result<(), Item> {
         let container = container.or_else(|| self.ideal_pickup_container(defs, &item, dropped, gate));
+        let mut into = |cs: &mut Self, item, to| cs.move_to_container_gated(defs, Moving::Loose(item), to, -1, MoveOpts::default(), gate).map(|_| ());
         let mut item = item;
-        for to in container.into_iter().chain([MAIN, BELT]) {
-            match self.move_to_container_gated(defs, Moving::Loose(item), to, -1, MoveOpts::default(), gate) {
-                Ok(_) => return Ok(()),
+        for to in container.into_iter().chain([MAIN]) {
+            match into(self, item, to) {
+                Ok(()) => return Ok(()),
                 Err(back) => item = back,
             }
         }
-        Err(item)
+        if options == GiveOptions::BackpackOverflow {
+            match self.with_backpack(item, |cs, item| into(cs, item, 0)) {
+                Ok(()) => return Ok(()),
+                Err(back) => item = back,
+            }
+        }
+        into(self, item, BELT)
+    }
+
+    /// `f` on the worn backpack's contents (PlayerInventory.GetBackpackWithInventory) as container
+    /// 0 of their own `Containers`; the item back when none is worn.
+    fn with_backpack(&mut self, item: Item, f: impl FnOnce(&mut Self, Item) -> Result<(), Item>) -> Result<(), Item> {
+        let wear = &mut self.0[WEAR];
+        let Some(i) = wear.slot(BACKPACK_SLOT) else { return Err(item) };
+        let Some(contents) = wear.items[i].contents.take() else { return Err(item) };
+        let none = || ItemContainer::server_initialize(0, 0, 0, 0, Accept::Any);
+        let mut inside = Self([*contents, none(), none()]);
+        let out = f(&mut inside, item);
+        let [contents, ..] = inside.0;
+        wear.items[i].contents = Some(Box::new(contents));
+        out
     }
 
     /// port: PlayerInventory.GetIdealPickupContainer — existing stacks; a dropped `equipOnPickup`
     /// wearable to the wear container (main, else belt, beside a worn shield or a filled
     /// backpack); then the belt for usable items. No `tryWearClothing` (no Alt-modifier give).
     #[crate::probe::hit]
-    fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, dropped: bool, gate: &mut super::gate::Gate) -> Option<usize> {
+    pub(crate) fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, dropped: bool, gate: &mut super::gate::Gate) -> Option<usize> {
         if gate.max_stack_loose(item) > 1 {
             for c in [BELT, MAIN] {
                 if self.0[c].items.iter().any(|i| i.itemid == item.itemid) {
@@ -154,14 +184,4 @@ impl Containers {
         let usable = def.usable || def.has_flag(def_flags::PRIORITIZE_BELT);
         (usable && !def.has_flag(def_flags::NOT_STRAIGHT_TO_BELT)).then_some(BELT)
     }
-}
-
-/// port: Item.GetItemVolume
-#[crate::probe::hit]
-fn item_volume(defs: &ItemDefinitions, item: &Item) -> i32 {
-    let Some(def) = defs.get(item.itemid) else {
-        return 0;
-    };
-    let filled = def.has_flag(def_flags::BACKPACK) && item.contents.as_ref().is_some_and(|c| !c.items.is_empty());
-    filled.then(|| def.wear.as_ref()?.backpack_filled_volume).flatten().unwrap_or(def.volume)
 }

@@ -27,21 +27,30 @@ pub enum LootRef {
     Horse(Entity, bool),
     /// A modular car's chassis container (`true`) or its modules'.
     Modular(Entity, bool),
+    /// The contents of a `WorldItem`'s item.
+    World(Entity),
 }
 
 impl LootRef {
-    /// `ItemContainer.entityOwner`: a player's own containers have none.
+    /// `ItemContainer.entityOwner`: a player's own containers and an item's contents have none.
     fn entity_owner(self) -> Option<Entity> {
         match self {
-            LootRef::Player(..) => None,
+            LootRef::Player(..) | LootRef::World(_) => None,
             LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => Some(e),
         }
     }
 }
 
 /// Settles `c`'s pending `MarkDirty`s and takes its `onDirty`; only the entity's own `inventory`
-/// and `customerInventory` report one.
+/// and `customerInventory` report one, and a world item's contents (which mark their item: `OnItemDirty`).
 pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
+    if let LootRef::World(e) = c {
+        let dirty = super::source::get_mut(world, e).is_some_and(|mut i| super::nested::take_dirty(i.bypass_change_detection()));
+        if dirty {
+            crate::entity::world_item::on_item_dirty(world, e);
+        }
+        return dirty;
+    }
     let (LootRef::Inventory(e) | LootRef::Customer(e)) = c else { return false };
     crate::entity::contents_dirty::apply(world, e);
     if matches!(c, LootRef::Customer(_)) {
@@ -65,6 +74,7 @@ pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
             .get::<crate::vehicle::horse_inventory::HorseInventories>(e)
             .map(|inv| if storage { &inv.0 } else { &inv.1 }),
         LootRef::Modular(e, chassis) => crate::vehicle::modular_car::edit::container(world, e, chassis),
+        LootRef::World(e) => super::source::get(world, e),
     }
 }
 

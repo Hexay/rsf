@@ -1,6 +1,6 @@
 //! `PhysicsEffects` on a falling world item: its contacts broadcast `Signal.PhysImpact` with the
-//! impact strength, which the client turns into an impact sound. The component's tuning is not in
-//! the truth dump; these are its field defaults [inferred: generic_world keeps them].
+//! impact strength, which the client turns into an impact sound. The component's tuning is
+//! generic_world.prefab's (`rsf-assets-scan --prefab`), not in the truth dump.
 
 use std::collections::VecDeque;
 
@@ -9,7 +9,7 @@ use rsf_physics::Vec3 as PVec3;
 
 /// `BaseEntity.Signal.PhysImpact`.
 const PHYS_IMPACT: i32 = 13;
-const MIN_TIME_BETWEEN: f32 = 0.25;
+const MIN_TIME_BETWEEN: f32 = 0.1;
 const MIN_DIST_BETWEEN: f32 = 0.1;
 const HARDNESS_SCALE: f32 = 1.0;
 const ENABLE_DELAY: f32 = 0.1;
@@ -36,14 +36,19 @@ impl PhysicsEffects {
 
 use crate::math::unity::distance_v as distance;
 
-/// port: PhysicsEffects.OnCollisionEnter — `physics.sendeffects` on, no ignored layers, no
-/// rigidbody-weight filter, the transform's position (not the contact's). Returns the signal's
-/// argument when one is due, updating the state.
-#[crate::probe::hit]
+/// [`on_collision_enter`] for the sphere integrator, which only knows whether the body touches something.
 pub fn on_contact(fx: &mut PhysicsEffects, now: f32, contact: bool, impact: PVec3, at: PVec3) -> Option<String> {
     let entered = contact && !fx.touching;
     fx.touching = contact;
-    if !entered || now < fx.enabled_at + ENABLE_DELAY || now < fx.last_effect + MIN_TIME_BETWEEN {
+    if entered { on_collision_enter(fx, now, impact, at) } else { None }
+}
+
+/// port: PhysicsEffects.OnCollisionEnter — `physics.sendeffects` on, no ignored layers, no
+/// rigidbody-weight filter, the transform's position (not the contact's). `impact`:
+/// `Collision.relativeVelocity`. Returns the signal's argument when one is due, updating the state.
+#[crate::probe::hit]
+pub fn on_collision_enter(fx: &mut PhysicsEffects, now: f32, impact: PVec3, at: PVec3) -> Option<String> {
+    if now < fx.enabled_at + ENABLE_DELAY || now < fx.last_effect + MIN_TIME_BETWEEN {
         return None;
     }
     let speed = f64::from(crate::math::unity::magnitude(impact));
