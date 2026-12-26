@@ -10,7 +10,7 @@ pub struct FreeMessages(AtomicUsize);
 impl FreeMessages {
     /// `Pool.Get<PlayerTeam>()`: its `joinKey`.
     pub fn take(&self) -> Option<String> {
-        self.0.fetch_update(Relaxed, Relaxed, |n| n.checked_sub(1)).is_ok().then(String::new)
+        self.0.try_update(Relaxed, Relaxed, |n| n.checked_sub(1)).is_ok().then(String::new)
     }
 
     /// `Dispose`.
