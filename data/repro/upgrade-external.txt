@@ -74,15 +74,19 @@ need cupboard.tool.deployed
 rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
 wait 1000
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
-rpc cupboard.tool.deployed BuildingPrivlidge.AddSelfAuthorize
-wait 1000
-# something in the new wall's volume: refused, gone, then through
-spawn woodbox_deployed 0 -260 445
-need woodbox_deployed
-rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
-kill woodbox_deployed
+# the bot's own id, UInt64
+rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 00fc8725ffff0f01
 wait 1000
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
 wait 1500
 need wall.external.high.adobe
+kill wall.external.high.adobe
 wait 1000
+# last, its answer is not known beforehand: a box in the new wall's volume
+hold 99588025 1400
+place 99588025 wall.external.high.wood 5 -260 445
+need wall.external.high.wood 9
+spawn woodbox_deployed 0 -260 445
+need woodbox_deployed
+rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
+wait 1500
