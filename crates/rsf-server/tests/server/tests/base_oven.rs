@@ -11,7 +11,10 @@ use super::building::id_of;
 use super::building_harness::Builder;
 use crate::base::flags::{ON, RESERVED10};
 use crate::base::oven::SV_SWITCH;
+use crate::entity::inventory::PlayerInventory;
+use crate::item::Ownership;
 use crate::loot::panel::RPC_OPEN_LOOT;
+use crate::truth::{ItemDefinition, ItemDefinitions};
 
 const WOOD: i32 = -151_838_493;
 
@@ -80,6 +83,30 @@ fn a_furnace_smelts_ore_at_vanillas_rate_and_stops_without_fuel() {
     assert_eq!(world_flags(&b, id) & ON, 0, "no fuel: StopCooking");
     assert_eq!(c.temperature, 15.0);
     assert!(c.items.iter().all(|i| i.flags & (crate::base::oven::ITEM_ON_FIRE | crate::base::oven::ITEM_COOKING) == 0));
+}
+
+#[test]
+fn a_part_put_in_an_oven_takes_its_share_of_the_ownership_along() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let ore = b.give_main("metal.ore", 2);
+    let (fu, _) = deploy(&mut b, &f, "furnace", FURNACE, origin_offset());
+    let id = id_of(&fu);
+    let ps = rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
+    let uid = last_loot(&ps, &b).unwrap().containers[0].uid.0;
+    let share = |amount| Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount }]);
+    let player = b.player();
+    let w = b.h.sim.world_mut();
+    // an item tracks its owners only when it does not stack
+    let defs: Vec<_> = w.resource::<ItemDefinitions>().iter().cloned().map(|d| ItemDefinition { stackable: if d.itemid == METAL_ORE { 1 } else { d.stackable }, ..d }).collect();
+    w.insert_resource(ItemDefinitions::new(defs));
+    let mut inv = w.get_mut::<PlayerInventory>(player).unwrap();
+    let (c, i) = inv.containers.find(ore).unwrap();
+    inv.containers.0[c].items[i].ownership = share(2);
+    move_item(&mut b, 1, ore, uid, -1, 1);
+    let c = oven_items(&b, id);
+    let placed = c.items.iter().find(|i| i.itemid == METAL_ORE).unwrap();
+    let kept = b.h.sim.world().get::<PlayerInventory>(player).unwrap().containers.item(ore).unwrap();
+    assert_eq!([(placed.amount, &placed.ownership), (kept.amount, &kept.ownership)], [(1, &share(1)), (1, &share(1))]);
 }
 
 #[test]

@@ -3,18 +3,16 @@
 
 use bevy_ecs::prelude::*;
 
-use super::deposit_place::{leave_with_player, place, split_at_limit};
+use super::deposit_place::{leave_with_player, place, source_after, split_at_limit, split_part};
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
 use crate::deployable::ctx;
 use crate::deployable::farm::workbench_upgrades;
-use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
-use crate::item::give::split_item;
 use crate::truth::ItemDefinitions;
 
 /// `PlayerInventoryErrors.DoesntAcceptPlayerItems`.
@@ -130,16 +128,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         push_out_conflicting(world, player, src, container, uid);
         return;
     }
-    let mut kept = item.clone();
-    let answer = crate::plugins::stack_hooks::item_split(world, player, &item, amount);
-    let split = if amount < item.amount {
-        let new_uid = world.resource_mut::<NetIds>().take().0;
-        split_item(world.resource::<ItemDefinitions>(), &mut kept, amount, new_uid, answer.as_ref())
-    } else {
-        None
-    };
-    let whole = split.is_none();
-    let mut part = split.unwrap_or_else(|| item.clone());
+    let (mut part, kept) = split_part(world, player, &item, amount);
     let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
         place(w.resource::<ItemDefinitions>(), &mut target.clone(), &mut part.clone(), slot, gate);
     });
@@ -147,11 +136,8 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
     }
-    if whole {
-        kept = split_at_limit(world, player, target, &item, &part).unwrap_or_else(|| part.clone());
-    } else {
-        kept.amount += part.amount;
-    }
+    let at_limit = if kept.is_none() { split_at_limit(world, player, target, &item, &part) } else { None };
+    let kept = at_limit.unwrap_or_else(|| source_after(kept, part.clone()));
     leave_with_player(world, player, uid, kept.amount, kept.ownership);
     source::set(world, src, loot);
     entered_box(world, src, uid);

@@ -17,6 +17,7 @@ use crate::entity::rpc_inventory::MOVE_ITEM;
 use crate::entity::sash::DISPLAY_SASH;
 use crate::entity::{NetId, NetIndex};
 use crate::gather::pins::SpawnPins;
+use crate::item::Ownership;
 use crate::net::ConnId;
 use crate::persist::sleeper;
 use crate::persist::sleeper_loot::RPC_LOOT_PLAYER;
@@ -128,6 +129,32 @@ fn a_sleeper_can_be_looted() {
     assert!(b.containers.item(B_ID + 4).is_none());
     let held = w.get::<crate::entity::held::Held>(player(&h, B_ID + 5).unwrap()).unwrap();
     assert_eq!(held.owner, Some(NetId(A_ID)));
+}
+
+#[test]
+fn a_part_taken_from_a_sleeper_takes_its_share_of_the_ownership_along() {
+    let mut h = two_players();
+    let at = h.sim.world().get::<crate::entity::Transform>(player(&h, A_ID).unwrap()).unwrap().position;
+    h.wake(1, at);
+    h.disconnect(2);
+    h.advance(Duration::from_millis(1500));
+    let share = |amount| Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount }]);
+    let (looter, sleeper) = (player(&h, A_ID).unwrap(), player(&h, B_ID).unwrap());
+    let mut inv = h.sim.world_mut().get_mut::<PlayerInventory>(sleeper).unwrap();
+    let (c, i) = inv.containers.find(B_ID + 4).unwrap();
+    let item = &mut inv.containers.0[c].items[i];
+    (item.amount, item.ownership) = (2, share(2));
+    h.send(1, RpcMessage { entity: B_ID, name_id: RPC_LOOT_PLAYER, args: Vec::new() }.encode().unwrap());
+    let mut args = (B_ID + 4).to_le_bytes().to_vec();
+    args.extend((A_ID + 1).to_le_bytes());
+    args.push(5);
+    args.extend(1u32.to_le_bytes());
+    args.extend(0i32.to_le_bytes());
+    h.send(1, RpcMessage { entity: A_ID, name_id: MOVE_ITEM, args }.encode().unwrap());
+    let inventory = |e| &h.sim.world().get::<PlayerInventory>(e).unwrap().containers;
+    let main = &inventory(looter).0[0];
+    let (taken, kept) = (&main.items[main.slot(5).unwrap()], inventory(sleeper).item(B_ID + 4).unwrap());
+    assert_eq!([(taken.amount, &taken.ownership), (kept.amount, &kept.ownership)], [(1, &share(1)), (1, &share(1))]);
 }
 
 #[test]

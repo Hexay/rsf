@@ -76,8 +76,30 @@ pub(super) fn split_at_limit(world: &mut World, player: Entity, target: &mut Ite
     Some(rest)
 }
 
+/// `MoveItem`'s `SplitItem(amount)` of `holder`'s `item`: what moves, and what the source keeps (`None`: all of it moves).
+pub(crate) fn split_part(world: &mut World, holder: Entity, item: &Item, amount: i32) -> (Item, Option<Item>) {
+    let answer = crate::plugins::stack_hooks::item_split(world, holder, item, amount);
+    if amount >= item.amount {
+        return (item.clone(), None);
+    }
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let mut kept = item.clone();
+    match crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut kept, amount, uid, answer.as_ref()) {
+        Some(part) => (part, Some(kept)),
+        None => (item.clone(), None),
+    }
+}
+
+/// The source after the move: `left` of the part did not fit. `item.amount += item2.amount` gives back no shares.
+pub(crate) fn source_after(kept: Option<Item>, left: Item) -> Item {
+    match kept {
+        Some(k) => Item { amount: k.amount + left.amount, ..k },
+        None => left,
+    }
+}
+
 /// The player's stack `uid` after the move: `left` of it with `shares`, or gone.
-pub(super) fn leave_with_player(world: &mut World, player: Entity, uid: u64, left: i32, shares: Option<Vec<Ownership>>) {
+pub(crate) fn leave_with_player(world: &mut World, player: Entity, uid: u64, left: i32, shares: Option<Vec<Ownership>>) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
