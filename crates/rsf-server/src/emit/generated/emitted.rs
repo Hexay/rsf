@@ -6935,6 +6935,150 @@ pub fn emit_BradleyAPC__svspawnroadbradley<C: Cx>(cx: &mut C, mut pos: Vec3, mut
     unreachable!()
 }
 
+/// emit: BuildingBlock.CanSeeWallpaperSocket — `BuildingBlock::CanSeeWallpaperSocket(BasePlayer,System.Int32)` (IL hash b25d15c0efe89de454118f1e576c176f)
+pub fn emit_BuildingBlock__CanSeeWallpaperSocket<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut side: i32) -> bool {
+    let mut alternativeLOSPositions: C::R = C::null();
+    let mut center: Vec3 = Vec3::ZERO;
+    let mut construction: C::R = C::null();
+    let mut direction: Vec3 = Vec3::ZERO;
+    let mut flag: bool = false;
+    let mut i: i32 = 0i32;
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut quaternion: Quat = rsf_physics::quat(0.0, 0.0, 0.0, 0.0);
+    let mut socket_Base: C::R = C::null();
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    let mut vector3: Vec3 = Vec3::ZERO;
+    let mut vector4: Vec3 = Vec3::ZERO;
+    let mut vector5: Vec3 = Vec3::ZERO;
+    let mut vector6: Vec3 = Vec3::ZERO;
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    construction = ('n1: { { let t1 = { let t0 = cx.WallpaperPlanner__get_Settings(); if t0 == C::null() { break 'n1 C::null(); } t0 }; let t2 = this; let t3 = side; cx.WallpaperSettings__GetConstruction(t1, t2, t3) } });
+    if cx.PrefabAttribute__op_Equality(construction, C::null()) {
+        return false;
+    }
+    center = { let t4 = cx.BasePlayer__get_eyes(player); cx.PlayerEyes__get_center(t4) };
+    position = { let t5 = cx.BasePlayer__get_eyes(player); cx.PlayerEyes__get_position(t5) };
+    if !cx.GamePhysics__LineOfSightRadius__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_System_Single_BaseEntity(center, position, 136380416i32, 0.0f32, C::null()) {
+        return false;
+    }
+    socket_Base = { let t15 = { let t6 = cx.PrefabAttribute__server(); let t7 = cx.BaseNetworkable__prefabID(this); cx.PrefabAttribute_Library__FindAll__Socket_Base(t6, t7) }; let t16 = { let t14: Box<dyn FnMut(&mut C, C::R) -> bool> = Box::new(move |cx: &mut C, mut s: C::R| -> bool {
+    return ({ let t10 = cx.Socket_Base__socketName(s); let t11 = cx.str("wallpaper"); cx.System_String__Contains__System_String(t10, t11) } && { let t12 = cx.Socket_Base__socketName(s); let t13 = (if (side == 0i32) { cx.str("1") } else { cx.str("2") }); cx.System_String__EndsWith__System_String(t12, t13) });
+    unreachable!()
+}); cx.System_Func_Socket_Base_System_Boolean__closure(t14) }; cx.Linq_Enumerable__FirstOrDefault__Generic_IEnumerable_Socket_Base_System_Func_Socket_Base_System_Boolean__Socket_Base(t15, t16) };
+    if cx.PrefabAttribute__op_Equality(socket_Base, C::null()) {
+        return false;
+    }
+    vector = (match ('n3: { Some({ let t18 = { let t17 = cx.Construction__deployOffset(construction); if t17 == C::null() { break 'n3 None; } t17 }; cx.UnityEngine_Transform__get_localPosition(t18) }) }) { Some(t19) => t19, None => rsf_unity::unity::zero() });
+    vector2 = rsf_unity::unity::rotate(cx.Socket_Base__rotation(socket_Base), vector);
+    vector3 = rsf_unity::unity::add_v({ let t20 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t20) }, rsf_unity::unity::rotate({ let t21 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t21) }, vector2));
+    flag = false;
+    vector4 = rsf_unity::unity::sub_v(vector3, rsf_unity::unity::structs::ray_origin({ let mut t23 = { let t22 = cx.BasePlayer__get_eyes(player); cx.PlayerEyes__HeadRay(t22) }; t23 }));
+    if !{ let t26 = rsf_unity::unity::structs::ray(rsf_unity::unity::structs::ray_origin({ let mut t25 = { let t24 = cx.BasePlayer__get_eyes(player); cx.PlayerEyes__HeadRay(t24) }; t25 }), rsf_unity::unity::normalized_v(vector4)); let t27 = rsf_unity::unity::magnitude(vector4); let t28 = 136314880i32; cx.UnityEngine_Physics__Raycast__UnityEngine_Ray_System_Single_System_Int32(t26, t27, t28) } {
+        flag = true;
+    }
+    if (!flag && cx.Construction__HasAlternativeLOSChecks(construction)) {
+        alternativeLOSPositions = cx.Construction__alternativeLOSPositions(construction);
+        i = 0i32;
+        let mut c4_bb: u32 = 0;
+        'c4: loop {
+            match c4_bb {
+                0 => {
+                    if (i < cx.len(alternativeLOSPositions)) {
+                        { c4_bb = 1; continue 'c4; }
+                    } else {
+                        break 'c4;
+                    }
+                }
+                1 => {
+                    vector5 = cx.Arr_UnityEngine_Vector3__get(alternativeLOSPositions, i);
+                    vector6 = rsf_unity::unity::add_v({ let t29 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t29) }, rsf_unity::unity::rotate({ let t30 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t30) }, cx.PrefabAttribute__localPosition(socket_Base)));
+                    quaternion = rsf_unity::unity::mul({ let t31 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t31) }, cx.PrefabAttribute__localRotation(socket_Base));
+                    direction = rsf_unity::unity::sub_v(rsf_unity::unity::add_v(vector6, rsf_unity::unity::rotate(quaternion, vector5)), center);
+                    if !cx.UnityEngine_Physics__Raycast__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Int32(center, direction, rsf_unity::unity::magnitude(direction), 136314880i32) {
+                        flag = true;
+                        break 'c4;
+                    }
+                    { c4_bb = 2; continue 'c4; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c4_bb = 0; continue 'c4; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    return flag;
+    unreachable!()
+}
+
+/// emit: BuildingBlock.CheckWallpaper — `BuildingBlock::CheckWallpaper()` (IL hash 744cb4fd91c04591e3c1e0fda70134e7)
+pub fn emit_BuildingBlock__CheckWallpaper<C: Cx>(cx: &mut C, this: C::R) {
+    let mut array: C::R = C::null();
+    let mut construction: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut place: C::R = C::null();
+    let side: std::rc::Rc<std::cell::Cell<i32>> = std::rc::Rc::new(std::cell::Cell::new(0i32));
+    let mut socket_Base: C::R = C::null();
+    let mut socketMod_Inside: C::R = C::null();
+    if (cx.ConVar_Creative__get_allUsers() && cx.ConVar_Creative__freePlacement()) {
+        return;
+    }
+    side.set({ let t0 = cx.WallpaperPlanner__get_Settings(); cx.WallpaperSettings__GetSideThatMustBeInside(t0, this) });
+    if ((side.get() == (-1i32)) || !cx.BuildingBlock__HasWallpaper__System_Int32(this, side.get())) {
+        return;
+    }
+    construction = ('n1: { { let t2 = { let t1 = cx.WallpaperPlanner__get_Settings(); if t1 == C::null() { break 'n1 C::null(); } t1 }; let t3 = this; let t4 = 0i32; cx.WallpaperSettings__GetConstruction(t2, t3, t4) } });
+    if cx.PrefabAttribute__op_Equality(construction, C::null()) {
+        construction = ('n2: { { let t6 = { let t5 = cx.WallpaperPlanner__get_Settings(); if t5 == C::null() { break 'n2 C::null(); } t5 }; let t7 = this; let t8 = 1i32; cx.WallpaperSettings__GetConstruction(t6, t7, t8) } });
+        if cx.PrefabAttribute__op_Equality(construction, C::null()) {
+            return;
+        }
+    }
+    socket_Base = { let t18 = { let t9 = cx.PrefabAttribute__server(); let t10 = cx.BaseNetworkable__prefabID(this); cx.PrefabAttribute_Library__FindAll__Socket_Base(t9, t10) }; let t19 = { let side = side.clone(); let t17: Box<dyn FnMut(&mut C, C::R) -> bool> = Box::new(move |cx: &mut C, mut s: C::R| -> bool {
+    return ({ let t13 = cx.Socket_Base__socketName(s); let t14 = cx.str("wallpaper"); cx.System_String__Contains__System_String(t13, t14) } && { let t15 = cx.Socket_Base__socketName(s); let t16 = (if (side.get() == 0i32) { cx.str("1") } else { cx.str("2") }); cx.System_String__EndsWith__System_String(t15, t16) });
+    unreachable!()
+}); cx.System_Func_Socket_Base_System_Boolean__closure(t17) }; cx.Linq_Enumerable__FirstOrDefault__Generic_IEnumerable_Socket_Base_System_Func_Socket_Base_System_Boolean__Socket_Base(t18, t19) };
+    if cx.PrefabAttribute__op_Equality(socket_Base, C::null()) {
+        return;
+    }
+    array = { let t20 = cx.PrefabAttribute__server(); let t21 = cx.PrefabAttribute__prefabID(construction); cx.PrefabAttribute_Library__FindAll__SocketMod(t20, t21) };
+    i = 0i32;
+    let mut c4_bb: u32 = 0;
+    'c4: loop {
+        match c4_bb {
+            0 => {
+                if (i < cx.len(array)) {
+                    { c4_bb = 1; continue 'c4; }
+                } else {
+                    break 'c4;
+                }
+            }
+            1 => {
+                if { socketMod_Inside = { let t22 = cx.Arr_SocketMod__get(array, i); let t23 = "SocketMod_Inside"; cx.isinst(t22, t23) }; socketMod_Inside != C::null() } {
+                    place = { let t24 = cx.default_of("Construction+Target"); cx.Construction_Placement__new__Construction_Target(t24) };
+                    { let s = { let t27 = place; let t28 = rsf_unity::unity::add_v({ let t25 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t25) }, rsf_unity::unity::rotate({ let t26 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t26) }, cx.PrefabAttribute__localPosition(socket_Base))); cx.set_Construction_Placement__position(t27, t28) }; place = s };
+                    { let s = { let t30 = place; let t31 = rsf_unity::unity::mul({ let t29 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t29) }, cx.PrefabAttribute__localRotation(socket_Base)); cx.set_Construction_Placement__rotation(t30, t31) }; place = s };
+                    if !cx.SocketMod__DoCheck(socketMod_Inside, &mut place) {
+                        cx.BuildingBlock__RemoveWallpaper(this, side.get());
+                        break 'c4;
+                    }
+                }
+                { c4_bb = 2; continue 'c4; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c4_bb = 0; continue 'c4; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}
+
 /// emit: BuildingBlock.DestroyShared — `BuildingBlock::DestroyShared()` (IL hash 18594422683fff383957a750b1664f1b)
 pub fn emit_BuildingBlock__DestroyShared<C: Cx>(cx: &mut C, this: C::R) {
     if cx.BaseNetworkable__get_isServer(this) {
@@ -6951,6 +7095,134 @@ pub fn emit_BuildingBlock__MaxHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     }
     return { let t0 = cx.BuildingBlock__get_currentGrade(this); cx.ConstructionGrade__get_maxHealth(t0) };
     unreachable!()
+}
+
+/// emit: BuildingBlock.OnDecay — `BuildingBlock::OnDecay(Decay,System.Single)` (IL hash ab2fc82862e3bf7b7c64d05b55fe4a60)
+pub fn emit_BuildingBlock__OnDecay<C: Cx>(cx: &mut C, this: C::R, mut decay: C::R, mut decayDeltaTime: f32) {
+    cx.DecayEntity__OnDecay__nv(this, decay, decayDeltaTime);
+    if cx.BuildingBlock__HasWallpaper__0(this) {
+        cx.BuildingBlock__CheckWallpaper(this);
+    }
+    return;
+}
+
+/// emit: BuildingBlock.RPC_PickupWallpaperStart — `BuildingBlock::RPC_PickupWallpaperStart(BaseEntity/RPCMessage)` (IL hash 587efbf749195ad6b9ad32426c72f2d4)
+pub fn emit_BuildingBlock__RPC_PickupWallpaperStart<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flag: bool = false;
+    let mut item: C::R = C::null();
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t1) } && ({ let t3 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseCombatEntity__ShouldDisplayPickupOption(this, t3) } && { let t4 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseCombatEntity__CanCompletePickup(this, t4) })) {
+        flag = { let t5 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bool(t5) };
+        if cx.BuildingBlock__HasWallpaper__System_Int32(this, (!flag as i32)) {
+            item = { let t10 = { let t7 = { let t6 = cx.WallpaperPlanner__get_Settings(); cx.WallpaperSettings__PlacementPrice(t6) }; cx.ItemAmount__itemDef(t7) }; let t11 = rsf_emit::rt::f_i32(({ let t9 = { let t8 = cx.WallpaperPlanner__get_Settings(); cx.WallpaperSettings__PlacementPrice(t8) }; cx.ItemAmount__amount(t9) } as f64)); let t12 = ((0i32 as i64) as u64); let t13 = true; let t14 = ((0i32 as i64) as u64); cx.ItemManager__Create(t10, t11, t12, t13, t14) };
+            { let t15 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseEntity__GiveItem(t15, item, 2i32, 0i32) };
+            cx.BuildingBlock__RemoveWallpaper(this, (!flag as i32));
+        }
+    }
+    return;
+}
+
+/// emit: BuildingBlock.RemoveWallpaper — `BuildingBlock::RemoveWallpaper(System.Int32)` (IL hash c26fb7ce204951fd7168682573f13fa8)
+pub fn emit_BuildingBlock__RemoveWallpaper<C: Cx>(cx: &mut C, this: C::R, mut side: i32) {
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                match side {
+                    0i32 => {
+                        { c1_bb = 2; continue 'c1; }
+                    }
+                    1i32 => {
+                        { c1_bb = 1; continue 'c1; }
+                    }
+                    _ => {
+                        break 'c1;
+                    }
+                }
+            }
+            1 => {
+                cx.set_BuildingBlock__wallpaperHealth2(this, -1.0f32);
+                cx.BuildingBlock__set_wallpaperID2(this, ((0i32 as i64) as u64));
+                cx.set_BuildingBlock__wallpaperRotation2(this, 0.0f32);
+                break 'c1;
+            }
+            2 => {
+                cx.set_BuildingBlock__wallpaperHealth(this, -1.0f32);
+                cx.BuildingBlock__set_wallpaperID(this, ((0i32 as i64) as u64));
+                cx.set_BuildingBlock__wallpaperRotation(this, 0.0f32);
+                break 'c1;
+            }
+            _ => unreachable!(),
+        }
+    }
+    if cx.BaseNetworkable__get_isServer(this) {
+        { let t1 = this; let t2 = { let t0 = cx.BuildingBlock__currentSkin(this); cx.ConstructionSkin__DetermineConditionalModelState(t0, this) }; cx.BuildingBlock__SetConditionalModel(t1, t2) };
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+        { let t4 = this; let t5 = { let t3 = cx.str("RefreshSkin"); cx.RpcTarget__NetworkGroup__System_String(t3) }; cx.BaseEntity__ClientRPC__RpcTarget(t4, t5) };
+    }
+    return;
+}
+
+/// emit: BuildingBlock.SetCustomColour — `BuildingBlock::SetCustomColour(System.UInt32)` (IL hash e04344d372f69ae91d59084583934348)
+pub fn emit_BuildingBlock__SetCustomColour<C: Cx>(cx: &mut C, this: C::R, mut newColour: u32) {
+    if ((newColour as i32) != (cx.BuildingBlock__get_customColour(this) as i32)) {
+        cx.BuildingBlock__set_customColour(this, newColour);
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+        { let t1 = this; let t2 = { let t0 = cx.str("RefreshSkin"); cx.RpcTarget__NetworkGroup__System_String(t0) }; cx.BaseEntity__ClientRPC__RpcTarget(t1, t2) };
+        { let t3 = cx.GlobalNetworkHandler__server(); cx.GlobalNetworkHandler__TrySendNetworkUpdate(t3, this) };
+    }
+    return;
+}
+
+/// emit: BuildingBlock.SetWallpaper — `BuildingBlock::SetWallpaper(System.UInt64,System.Int32,System.Single)` (IL hash c0074c3b13fb8de7e189351909a3bb27)
+pub fn emit_BuildingBlock__SetWallpaper<C: Cx>(cx: &mut C, this: C::R, mut id: u64, mut side: i32, mut rotation: f32) {
+    if (side == 0i32) {
+        if (cx.BuildingBlock__HasWallpaper__System_Int32(this, side) && (((cx.BuildingBlock__get_wallpaperID(this) as i64) == (id as i64)) && ((cx.BuildingBlock__wallpaperRotation(this) as f64) == (rotation as f64)))) {
+            return;
+        }
+        cx.BuildingBlock__set_wallpaperID(this, id);
+        cx.set_BuildingBlock__wallpaperHealth(this, 100.0f32);
+        cx.set_BuildingBlock__wallpaperRotation(this, rotation);
+    } else {
+        if (cx.BuildingBlock__HasWallpaper__System_Int32(this, side) && (((cx.BuildingBlock__get_wallpaperID2(this) as i64) == (id as i64)) && ((cx.BuildingBlock__wallpaperRotation2(this) as f64) == (rotation as f64)))) {
+            return;
+        }
+        cx.BuildingBlock__set_wallpaperID2(this, id);
+        cx.set_BuildingBlock__wallpaperHealth2(this, 100.0f32);
+        cx.set_BuildingBlock__wallpaperRotation2(this, rotation);
+    }
+    if cx.BaseNetworkable__get_isServer(this) {
+        { let t1 = this; let t2 = { let t0 = cx.BuildingBlock__currentSkin(this); cx.ConstructionSkin__DetermineConditionalModelState(t0, this) }; cx.BuildingBlock__SetConditionalModel(t1, t2) };
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+        { let t4 = this; let t5 = { let t3 = cx.str("RefreshSkin"); cx.RpcTarget__NetworkGroup__System_String(t3) }; cx.BaseEntity__ClientRPC__RpcTarget(t4, t5) };
+    }
+    return;
+}
+
+/// emit: BuildingBlock.ShouldDisplayPickupOption — `BuildingBlock::ShouldDisplayPickupOption(BasePlayer)` (IL hash 7d8227ffc5d116ff77c32ba1ee6fb2d3)
+pub fn emit_BuildingBlock__ShouldDisplayPickupOption<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if !cx.BuildingBlock__HasWallpaper__0(this) {
+        return false;
+    }
+    if (cx.BasePlayer__IsHoldingEntity__Hammer(player) && cx.BasePlayer__CanBuild__0(player)) {
+        if (!cx.BuildingBlock__HasWallpaper__System_Int32(this, 0i32) || !cx.BuildingBlock__CanSeeWallpaperSocket(this, player, 0i32)) {
+            if cx.BuildingBlock__HasWallpaper__System_Int32(this, 1i32) {
+                return cx.BuildingBlock__CanSeeWallpaperSocket(this, player, 1i32);
+            }
+            return false;
+        }
+        return true;
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: BuildingBlock.StabilityCheck — `BuildingBlock::StabilityCheck()` (IL hash 0a606df4e15fcfc4b7cfb68e0a275e0a)
+pub fn emit_BuildingBlock__StabilityCheck<C: Cx>(cx: &mut C, this: C::R) {
+    cx.StabilityEntity__StabilityCheck__nv(this);
+    if cx.BuildingBlock__HasWallpaper__0(this) {
+        { let t0 = cx.delegate(this, "BuildingBlock.CheckWallpaper"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t0, 0.5f32) };
+    }
+    return;
 }
 
 /// emit: BuildingBlock.get_customColour — `BuildingBlock::get_customColour()` (IL hash 228c7c55d95f7f676c2b4fc369f5d535)
@@ -8335,6 +8607,92 @@ pub fn emit_DecayEntity__GetNearbyBuildingBlock<C: Cx>(cx: &mut C, this: C::R) -
     cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_BuildingBlock__BuildingBlock(&mut obj);
     return buildingBlock;
     unreachable!()
+}
+
+/// emit: DecayEntity.OnDecay — `DecayEntity::OnDecay(Decay,System.Single)` (IL hash 8149160c3c39b8a6fc20d322ccd5cc42)
+pub fn emit_DecayEntity__OnDecay<C: Cx>(cx: &mut C, this: C::R, mut decay: C::R, mut decayDeltaTime: f32) {
+    let mut buildingPrivilege: C::R = C::null();
+    let mut decayPoint: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut timeWarning: C::R = C::null();
+    { let t0 = cx.UnityEngine_Time__get_time(); cx.set_DecayEntity__lastDecayTick(this, t0) };
+    if (cx.BaseNetworkable__HasParent(this) || !cx.Decay__ShouldDecay(decay, this)) {
+        return;
+    }
+    num = (((decayDeltaTime as f64) * (cx.ConVar_Decay__scale() as f64)) as f32);
+    if cx.ConVar_Decay__upkeep() {
+        let _ = { let t1 = cx.DecayEntity__upkeepTimer(this); let t2 = (((t1 as f64) + (num as f64)) as f32); cx.set_DecayEntity__upkeepTimer(this, t2); t2 };
+        if ((cx.DecayEntity__upkeepTimer(this) as f64) > (0.0f32 as f64)) {
+            buildingPrivilege = cx.BaseEntity__GetBuildingPrivilege__0(this);
+            if ({ let t3 = cx.DecayEntity__upkeep(this); let t4 = C::null(); cx.PrefabAttribute__op_Inequality(t3, t4) } && ({ let t5 = cx.DecayEntity__upkeep(this); cx.Upkeep__highWall(t5) } && (cx.UnityEngine_Object__op_Equality(buildingPrivilege, C::null()) || ((cx.DecayEntity__buildingID(buildingPrivilege) as i32) != (cx.DecayEntity__buildingID(this) as i32))))) {
+                cx.DecayEntity__AttachToBuilding__DecayEntity(this, C::null());
+            }
+            if cx.UnityEngine_Object__op_Inequality(buildingPrivilege, C::null()) {
+                let _ = { let t6 = cx.DecayEntity__upkeepTimer(this); let t7 = (((t6 as f64) - ({ let t8 = rsf_unity::mathf::max(cx.DecayEntity__upkeepTimer(this), 600.0f32); cx.BuildingPrivlidge__PurchaseUpkeepTime__DecayEntity_System_Single(buildingPrivilege, this, t8) } as f64)) as f32); cx.set_DecayEntity__upkeepTimer(this, t7); t7 };
+            }
+        }
+        if ((cx.DecayEntity__upkeepTimer(this) as f64) < (1.0f32 as f64)) {
+            if (((cx.BaseCombatEntity__get_healthFraction(this) as f64) < (1.0f32 as f64)) && (((cx.DecayEntity__GetEntityHealScale(this) as f64) > (0.0f32 as f64)) && ((cx.BaseCombatEntity__get_SecondsSinceAttacked(this) as f64) > (600.0f32 as f64)))) {
+                num2 = ((((decayDeltaTime as f64) / (cx.DecayEntity__GetEntityDecayDuration(this) as f64)) * (cx.DecayEntity__GetEntityHealScale(this) as f64)) as f32);
+                { let t9 = (((cx.BaseEntity__MaxHealth(this) as f64) * (num2 as f64)) as f32); cx.BaseCombatEntity__Heal(this, t9) };
+            }
+            return;
+        }
+        cx.set_DecayEntity__upkeepTimer(this, 1.0f32);
+    }
+    let _ = { let t10 = cx.DecayEntity__decayTimer(this); let t11 = (((t10 as f64) + (num as f64)) as f32); cx.set_DecayEntity__decayTimer(this, t11); t11 };
+    if ((cx.DecayEntity__decayTimer(this) as f64) < (cx.DecayEntity__GetEntityDecayDelay(this) as f64)) {
+        return;
+    }
+    timeWarning = { let t12 = cx.str("DecayTick"); cx.TimeWarning__New(t12, 0i32) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            num3 = 1.0f32;
+            if cx.ConVar_Decay__upkeep() {
+                if (!cx.DecayEntity__get_BypassInsideDecayMultiplier(this) && !cx.BaseEntity__IsOutside__0(this)) {
+                    num3 = (((num3 as f64) * (cx.ConVar_Decay__upkeep_inside_decay_scale() as f64)) as f32);
+                }
+            } else {
+                i = 0i32;
+                let mut c2_bb: u32 = 0;
+                'c2: loop {
+                    match c2_bb {
+                        0 => {
+                            if (i < { let t13 = cx.DecayEntity__decayPoints(this); cx.len(t13) }) {
+                                { c2_bb = 1; continue 'c2; }
+                            } else {
+                                break 'c2;
+                            }
+                        }
+                        1 => {
+                            decayPoint = { let t14 = cx.DecayEntity__decayPoints(this); cx.Arr_DecayPoint__get(t14, i) };
+                            if cx.DecayPoint__IsOccupied(decayPoint, this) {
+                                num3 = (((num3 as f64) - (cx.DecayPoint__protection(decayPoint) as f64)) as f32);
+                            }
+                            { c2_bb = 2; continue 'c2; }
+                        }
+                        2 => {
+                            i = i.wrapping_add(1i32);
+                            { c2_bb = 0; continue 'c2; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            }
+            if ((num3 as f64) > (0.0f32 as f64)) {
+                num4 = ((((num as f64) / (cx.DecayEntity__GetEntityDecayDuration(this) as f64)) * (cx.BaseEntity__MaxHealth(this) as f64)) as f32);
+                { let t15 = ((((num4 as f64) * (num3 as f64)) * (cx.DecayEntity__decayVariance(this) as f64)) as f32); let t16 = C::null(); cx.BaseCombatEntity__Hurt__System_Single_Rust_DamageType_BaseEntity_System_Boolean(this, t15, 19i32, t16, true) };
+            }
+            break 'c1;
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    return;
 }
 
 /// emit: DecayEntity.PostInitShared — `DecayEntity::PostInitShared()` (IL hash b644016debf974bac280425b073c4fcb)
@@ -19452,6 +19810,254 @@ pub fn emit_Splitter__OnCircuitChanged<C: Cx>(cx: &mut C, this: C::R, mut forceU
     return;
 }
 
+/// emit: SprayCan.BeginFreehandSpray — `SprayCan::BeginFreehandSpray(BaseEntity/RPCMessage)` (IL hash e03799018e6924b17e9debbe3645d3a7)
+pub fn emit_SprayCan__BeginFreehandSpray<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut atNormal: Vec3 = Vec3::ZERO;
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut sprayCanSpray_Freehand: C::R = C::null();
+    let mut vector: Vec3 = Vec3::ZERO;
+    if (cx.BaseEntity__IsBusy(this) || !{ let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.SprayCan__CanSprayFreehand(this, t0) }) {
+        return;
+    }
+    vector = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Vector3(t1) };
+    atNormal = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Vector3(t2) };
+    num = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t3) };
+    num2 = { let t4 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t4) };
+    if ((num < 0i32) || ((num >= { let t5 = cx.SprayCan__SprayColours(this); cx.len(t5) }) || ((num2 < 0i32) || ((num2 >= { let t6 = cx.SprayCan__SprayWidths(this); cx.len(t6) }) || ((rsf_unity::unity::distance_v(vector, { let t8 = { let t7 = cx.HeldEntity__GetOwnerPlayer(this); cx.UnityEngine_Component__get_transform(t7) }; cx.UnityEngine_Transform__get_position(t8) }) as f64) > (3.0f32 as f64)))))) {
+        return;
+    }
+    sprayCanSpray_Freehand = { let t15 = { let t10 = cx.GameManager__server(); let t11 = { let t9 = cx.SprayCan__LinePrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t9) }; let t12 = vector; let t13 = rsf_unity::unity::builtins::identity(); let t14 = true; cx.GameManager__CreateEntity(t10, t11, t12, t13, t14) }; let t16 = "SprayCanSpray_Freehand"; cx.isinst(t15, t16) };
+    cx.SprayCanSpray_Freehand__AddInitialPoint(sprayCanSpray_Freehand, atNormal);
+    { let t18 = sprayCanSpray_Freehand; let t19 = { let t17 = cx.SprayCan__SprayColours(this); cx.Arr_UnityEngine_Color__get(t17, num) }; cx.SprayCanSpray_Freehand__SetColour(t18, t19) };
+    { let t21 = sprayCanSpray_Freehand; let t22 = { let t20 = cx.SprayCan__SprayWidths(this); cx.Arr_System_Single__get(t20, num2) }; cx.SprayCanSpray_Freehand__SetWidth(t21, t22) };
+    { let t23 = cx.BaseEntity_RPCMessage__player(msg); cx.SprayCanSpray_Freehand__EnableChanges(sprayCanSpray_Freehand, t23) };
+    cx.BaseNetworkable__Spawn(sprayCanSpray_Freehand);
+    cx.set_SprayCan__paintingLine(this, sprayCanSpray_Freehand);
+    { let t25 = this; let t26 = { let t24 = cx.str("Client_ChangeSprayColour"); cx.RpcTarget__NetworkGroup__System_String(t24) }; let t27 = num; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t25, t26, t27) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 128i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SprayCan.CanSprayFreehand — `SprayCan::CanSprayFreehand(BasePlayer)` (IL hash 72aa8e0e65d007975660dcf5e9ff97d6)
+pub fn emit_SprayCan__CanSprayFreehand<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if { let t0 = cx.SprayCan__FreeSprayUnlockItem(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        if !{ let t4 = { let t2 = cx.BasePlayer__blueprints(player); cx.PlayerBlueprints__steamInventory(t2) }; let t5 = { let t3 = cx.SprayCan__FreeSprayUnlockItem(this); cx.SteamInventoryAsset__id(t3) }; cx.SteamInventory__HasItem(t4, t5) } {
+            return { let t6 = cx.SprayCan__FreeSprayUnlockItem(this); cx.SteamInventoryItem__HasUnlocked(t6, player) };
+        }
+        return true;
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: SprayCan.ChangeItemSkin — `SprayCan::ChangeItemSkin(BaseEntity/RPCMessage)` (IL hash 9fe0e93b814608165801bc5ca848c013)
+pub fn emit_SprayCan__ChangeItemSkin<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut baseNetworkable: C::R = C::null();
+    let mut def: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut player: C::R = C::null();
+    let mut reskinCallback: C::R = C::null();
+    let mut resourcePath: C::R = C::null();
+    let mut targetRedirect: C::R = C::null();
+    let mut targetSkinID: u64 = 0u64;
+    let mut uid: C::R = C::null();
+    uid = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__EntityID(t0) };
+    num = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t1) };
+    baseNetworkable = { let t2 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t2, uid) };
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    baseEntity = cx.isinst(baseNetworkable, "BaseEntity");
+    if (baseEntity == C::null()) {
+        return;
+    }
+    { let t4 = { let t3 = cx.System_String__Empty(); cx.Translate_Phrase__op_Implicit(t3) }; cx.set_SprayCan__LastReskinError(t4) };
+    cx.set_SprayCan__LastReskinErrorEntity(C::null());
+    if !cx.SprayCan__ValidateReskin(this, player, baseEntity, num) {
+        cx.SprayCan__ShowLastReskinError(this, player);
+    } else {
+        if !cx.SprayCan__GetItemDefinitionForEntity(baseEntity, &mut def, false) {
+            return;
+        }
+        targetSkinID = { let t8 = (if { let t6 = cx.ItemDefinition__isRedirectOf(def); let t7 = C::null(); cx.UnityEngine_Object__op_Inequality(t6, t7) } { { let t5 = cx.ItemDefinition__isRedirectOf(def); cx.ItemDefinition__itemid(t5) } } else { cx.ItemDefinition__itemid(def) }); let t9 = num; cx.ItemDefinition__FindSkin(t8, t9) };
+        if !cx.SprayCan__TryFindTargetRedirect(this, def, num, &mut targetRedirect) {
+            cx.set_BaseEntity__skinID(baseEntity, targetSkinID);
+        } else {
+            if !cx.SprayCan__ValidateRedirectSwap(this, baseEntity, targetRedirect, player) {
+                cx.SprayCan__ShowLastReskinError(this, player);
+                return;
+            }
+            if !cx.SprayCan__GetEntityPrefabPath(this, targetRedirect, &mut resourcePath) {
+                { let t13 = { let t11 = cx.str("Cannot find resource path of redirect entity to spawn! "); let t12 = { let t10 = cx.UnityEngine_Component__get_gameObject(targetRedirect); cx.UnityEngine_Object__get_name(t10) }; cx.System_String__Concat__System_String_System_String(t11, t12) }; cx.UnityEngine_Debug__LogError__System_Object(t13) };
+                return;
+            }
+            baseEntity = cx.SprayCan__DoRedirectSwap(baseEntity, resourcePath, targetSkinID);
+        }
+        if { reskinCallback = cx.isinst(baseEntity, "IReskinCallback"); reskinCallback != C::null() } {
+            cx.IReskinCallback__OnReskinned(reskinCallback, player);
+        }
+        cx.BaseNetworkable__SendNetworkUpdate(baseEntity, 0i32);
+        { let t16 = this; let t17 = { let t14 = cx.str("Client_ReskinResult"); cx.RpcTarget__NetworkGroup__System_String(t14) }; let t18 = 1i32; let t19 = { let t15 = cx.BaseNetworkable__net(baseEntity); cx.Network_Networkable__ID(t15) }; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32_NetworkableId(t16, t17, t18, t19) };
+        if !cx.HeldEntity__get_UsingInfiniteAmmoCheat(this) {
+            { let t20 = cx.SprayCan__ConditionLossPerReskin(this); cx.SprayCan__LoseCondition(this, t20) };
+        }
+        cx.Rust_Analytics_Azure__OnEntitySkinChanged(player, baseEntity, num);
+        { let t22 = this; let t23 = { let t21 = cx.str("Client_ChangeSprayColour"); cx.RpcTarget__NetworkGroup__System_String(t21) }; let t24 = (-1i32); cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t22, t23, t24) };
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        { let t25 = cx.SprayCan__get_actionClearBusy(this); let t26 = cx.SprayCan__SprayCooldown(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t25, t26) };
+    }
+    return;
+}
+
+/// emit: SprayCan.ChangeWallpaper — `SprayCan::ChangeWallpaper(BaseEntity/RPCMessage)` (IL hash 6c6dce5d483d11e1700cd2dc9e293231)
+pub fn emit_SprayCan__ChangeWallpaper<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut baseNetworkable: C::R = C::null();
+    let mut buildingBlock: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut id: u64 = 0u64;
+    let mut side: i32 = 0i32;
+    let mut targetSkin: i32 = 0i32;
+    let mut uid: C::R = C::null();
+    uid = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__EntityID(t0) };
+    targetSkin = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t1) };
+    side = (!{ let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bool(t2) } as i32);
+    baseNetworkable = { let t3 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t3, uid) };
+    if ({ buildingBlock = cx.isinst(baseNetworkable, "BuildingBlock"); buildingBlock != C::null() } && (cx.BuildingBlock__HasWallpaper__System_Int32(buildingBlock, side) && { let t8 = cx.BaseEntity_RPCMessage__player(msg); let t9 = cx.isinst(baseNetworkable, "BuildingBlock"); cx.SprayCan__ValidateWallpaperReskin(this, t8, t9, side, targetSkin) })) {
+        id = { let t13 = { let t12 = { let t11 = { let t10 = cx.WallpaperPlanner__get_Settings(); cx.WallpaperSettings__GetCategory(t10, buildingBlock, side) }; cx.WallpaperSettings__GetItemDefForCategory(t11) }; cx.ItemDefinition__itemid(t12) }; let t14 = targetSkin; cx.ItemDefinition__FindSkin(t13, t14) };
+        cx.BuildingBlock__SetWallpaper(buildingBlock, id, side, 0.0f32);
+        { let t15 = cx.BaseEntity_RPCMessage__player(msg); cx.Rust_Analytics_Azure__OnWallpaperPlaced(t15, buildingBlock, id, side, true) };
+        { let t18 = this; let t19 = { let t16 = cx.str("Client_ReskinResult"); cx.RpcTarget__NetworkGroup__System_String(t16) }; let t20 = 1i32; let t21 = { let t17 = cx.BaseNetworkable__net(buildingBlock); cx.Network_Networkable__ID(t17) }; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32_NetworkableId(t18, t19, t20, t21) };
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        { let t22 = cx.SprayCan__get_actionClearBusy(this); let t23 = cx.SprayCan__SprayCooldown(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t22, t23) };
+    }
+    return;
+}
+
+/// emit: SprayCan.ClearBusy — `SprayCan::ClearBusy()` (IL hash c5502c33af63cd010f51a85834ba20fd)
+pub fn emit_SprayCan__ClearBusy<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, false, false);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 128i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SprayCan.CreateSpray — `SprayCan::CreateSpray(BaseEntity/RPCMessage)` (IL hash 72909b72c8f7bf05293e2a17e20a23ba)
+pub fn emit_SprayCan__CreateSpray<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut num: i32 = 0i32;
+    let mut num2: u64 = 0u64;
+    let mut one: Vec3 = Vec3::ZERO;
+    let mut point: Vec3 = Vec3::ZERO;
+    let mut rot: Quat = rsf_physics::quat(0.0, 0.0, 0.0, 0.0);
+    let mut skin: C::R = C::null();
+    let mut skins: C::R = C::null();
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    if cx.BaseEntity__IsBusy(this) {
+        return;
+    }
+    { let t1 = this; let t2 = { let t0 = cx.str("Client_ChangeSprayColour"); cx.RpcTarget__NetworkGroup__System_String(t0) }; let t3 = (-1i32); cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t1, t2, t3) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t4 = cx.SprayCan__get_actionClearBusy(this); let t5 = cx.SprayCan__SprayCooldown(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t4, t5) };
+    vector = { let t6 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Vector3(t6) };
+    vector2 = { let t7 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Vector3(t7) };
+    point = { let t8 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Vector3(t8) };
+    num = { let t9 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t9) };
+    if ((rsf_unity::unity::distance_v(vector, { let t10 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t10) }) as f64) > (4.5f32 as f64)) {
+        return;
+    }
+    rot = rsf_unity::unity::native::look_rotation(rsf_unity::unity::normalized_v({ let mut t14 = rsf_unity::unity::sub_v({ let t12 = { let mut t11 = cx.UnityEngine_Plane__new__UnityEngine_Vector3_UnityEngine_Vector3(vector2, vector); t11 }; let t13 = point; cx.UnityEngine_Plane__ClosestPointOnPlane__UnityEngine_Vector3(t12, t13) }, vector); t14 }), vector2);
+    let _ = { let t15 = rot; let t16 = rsf_unity::unity::mul(t15, rsf_unity::unity::builtins::euler3(0.0f32, 0.0f32, 90.0f32)); rot = t16; t16 };
+    if ((num != 0) && !{ let t18 = { let t17 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__blueprints(t17) }; let t19 = num; let t20 = cx.BaseEntity_RPCMessage__player(msg); cx.PlayerBlueprints__CheckSkinOwnership(t18, t19, t20) }) {
+        { let t23 = { let t21 = cx.str("SprayCan.ChangeItemSkin player does not have item :{0}:"); let t22 = cx.box_("System.Int32", num); cx.System_String__Format__System_String_System_Object(t21, t22) }; cx.UnityEngine_Debug__Log__System_Object(t23) };
+        return;
+    }
+    num2 = { let t25 = { let t24 = cx.SprayCan__SprayDecalItem(this); cx.ItemDefinition__itemid(t24) }; let t26 = num; cx.ItemDefinition__FindSkin(t25, t26) };
+    baseEntity = { let t28 = cx.GameManager__server(); let t29 = { let t27 = cx.SprayCan__SprayDecalEntityRef(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t27) }; let t30 = vector; let t31 = rot; let t32 = true; cx.GameManager__CreateEntity(t28, t29, t30, t31, t32) };
+    cx.set_BaseEntity__skinID(baseEntity, num2);
+    { let t33 = C::null(); let t34 = cx.HeldEntity__GetOwnerPlayer(this); let t35 = cx.BaseEntity__GetItem__0(this); cx.BaseEntity__OnDeployed(baseEntity, t33, t34, t35) };
+    cx.set_BaseEntity__networkEntityScale(baseEntity, true);
+    one = rsf_unity::unity::builtins::one();
+    skins = { let t36 = cx.SprayCan__SprayDecalItem(this); cx.ItemDefinition__skins(t36) };
+    i = 0i32;
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i < cx.len(skins)) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                skin = cx.Arr_ItemSkinDirectory_Skin__get(skins, i);
+                if (((cx.ItemSkinDirectory_Skin__id(skin) as i64) == (num2 as i64)) && (({ let t37 = cx.ItemSkinDirectory_Skin__get_invItem(skin); cx.SteamInventoryItem__SprayScale(t37) } as f64) > (0.0f32 as f64))) {
+                    { let mut s = one; s.y = { let t38 = cx.ItemSkinDirectory_Skin__get_invItem(skin); cx.SteamInventoryItem__SprayScale(t38) }; one = s };
+                    { let mut s = one; s.z = { let t39 = cx.ItemSkinDirectory_Skin__get_invItem(skin); cx.SteamInventoryItem__SprayScale(t39) }; one = s };
+                }
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    { let t40 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__set_localScale(t40, one) };
+    cx.BaseNetworkable__Spawn(baseEntity);
+    if !cx.HeldEntity__get_UsingInfiniteAmmoCheat(this) {
+        { let t41 = cx.SprayCan__ConditionLossPerSpray(this); cx.SprayCan__LoseCondition(this, t41) };
+    }
+    return;
+}
+
 /// emit: SprayCan.DoRedirectSwap — `SprayCan::DoRedirectSwap(BaseEntity,System.String,System.UInt64)` (IL hash 6c989e31f76a9e09f6b4c196aca69b6f)
 pub fn emit_SprayCan__DoRedirectSwap<C: Cx>(cx: &mut C, mut entity: C::R, mut newResourcePath: C::R, mut targetSkinID: u64) -> C::R {
     let mut baseEntity: C::R = C::null();
@@ -19501,12 +20107,217 @@ pub fn emit_SprayCan__GetItemDefinitionForEntity<C: Cx>(cx: &mut C, mut be: C::R
     unreachable!()
 }
 
+/// emit: SprayCan.Server_SetEntityColour — `SprayCan::Server_SetEntityColour(BaseEntity/RPCMessage)` (IL hash f48f186aafd2b27268065197f13e6263)
+pub fn emit_SprayCan__Server_SetEntityColour<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut buildingBlock: C::R = C::null();
+    let mut count: i32 = 0i32;
+    let mut currentColorIndex: u32 = 0u32;
+    let mut customColour: u32 = 0u32;
+    let mut entityComponentBase: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut num: u32 = 0u32;
+    let mut player: C::R = C::null();
+    let mut sprayCanColorChangeEntityComponent: C::R = C::null();
+    let mut uid: C::R = C::null();
+    uid = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__EntityID(t0) };
+    num = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__UInt32(t1) };
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t2 = cx.SprayCan__get_actionClearBusy(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t2, 0.1f32) };
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || !cx.BasePlayer__CanBuild__0(player)) {
+        return;
+    }
+    baseEntity = { let t4 = { let t3 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t3, uid) }; let t5 = "BaseEntity"; cx.isinst(t4, t5) };
+    if (!cx.UnityEngine_Object__op_Inequality(baseEntity, C::null()) || ((rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v({ let t6 = cx.UnityEngine_Component__get_transform(player); cx.UnityEngine_Transform__get_position(t6) }, { let t7 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__get_position(t7) })) as f64) > (16.0f32 as f64))) {
+        return;
+    }
+    todo!("emit: implicit U32→Ref");
+    i = 0i32;
+    count = { let t8 = cx.BaseEntity__get_Components(baseEntity); cx.Generic_List_EntityComponentBase__get_Count(t8) };
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i < count) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                entityComponentBase = { let t9 = cx.BaseEntity__get_Components(baseEntity); cx.Generic_List_EntityComponentBase__get_Item(t9, i) };
+                todo!("emit: implicit U32→Ref");
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}
+
+/// emit: SprayCan.ValidateReskin — `SprayCan::ValidateReskin(BasePlayer,BaseEntity,System.Int32)` (IL hash 75a894f76664fb05205e3932817e01eb)
+pub fn emit_SprayCan__ValidateReskin<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut targetEnt: C::R, mut targetSkin: i32) -> bool {
+    let mut position: Vec3 = Vec3::ZERO;
+    if cx.BaseEntity__IsBusy(this) {
+        return false;
+    }
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    if (!cx.BasePlayer__IsOnGround(player) && !cx.BasePlayer__get_IsFlying(player)) {
+        { let t0 = cx.SprayCan__PlayerInAir(); cx.set_SprayCan__LastReskinError(t0) };
+        return false;
+    }
+    if ((targetSkin != 0) && !{ let t1 = cx.BasePlayer__blueprints(player); cx.PlayerBlueprints__CheckSkinOwnership(t1, targetSkin, player) }) {
+        { let t2 = cx.ConstructionErrors__SkinNotOwned(); cx.set_SprayCan__LastReskinError(t2) };
+        return false;
+    }
+    position = { let t5 = { let mut t3 = cx.BaseEntity__WorldSpaceBounds(targetEnt); t3 }; let t6 = { let t4 = cx.BasePlayer__get_eyes(player); cx.PlayerEyes__get_position(t4) }; cx.OBB__ClosestPoint(t5, t6) };
+    if !cx.BaseEntity__IsVisible__UnityEngine_Vector3_System_Single(player, position, 3.0f32) {
+        { let t7 = cx.ConstructionErrors__LineOfSightBlocked(); cx.set_SprayCan__LastReskinError(t7) };
+        return false;
+    }
+    if !cx.BasePlayer__CanBuild__0(player) {
+        return false;
+    }
+    if cx.BasePlayer__IsBuildBlockedByMonument(player) {
+        { let t8 = cx.SprayCan__CannotReskinInMonument(); cx.set_SprayCan__LastReskinError(t8) };
+        return false;
+    }
+    return cx.BaseEntity__CanBeReskinned(targetEnt, player);
+    unreachable!()
+}
+
+/// emit: SprayCan.ValidateWallpaperReskin — `SprayCan::ValidateWallpaperReskin(BasePlayer,BuildingBlock,System.Int32,System.Int32)` (IL hash 88b4eec6a7101c8c014ef823b0cbb75e)
+pub fn emit_SprayCan__ValidateWallpaperReskin<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut block: C::R, mut side: i32, mut targetSkin: i32) -> bool {
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || !cx.BasePlayer__CanBuild__0(player)) {
+        return false;
+    }
+    if !cx.BasePlayer__IsOnGround(player) {
+        { let t0 = cx.SprayCan__PlayerInAir(); let t1 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t0, false, t1) };
+        return false;
+    }
+    if ((targetSkin != 0) && !{ let t2 = cx.BasePlayer__blueprints(player); cx.PlayerBlueprints__CheckSkinOwnership(t2, targetSkin, player) }) {
+        { let t3 = cx.ConstructionErrors__SkinNotOwned(); let t4 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t3, false, t4) };
+        return false;
+    }
+    if !cx.BuildingBlock__HasWallpaper__System_Int32(block, side) {
+        return false;
+    }
+    if !cx.BuildingBlock__CanSeeWallpaperSocket(block, player, side) {
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
 /// emit: SprayCanColorChangeEntityComponent.SaveComponent — `SprayCanColorChangeEntityComponent::SaveComponent(BaseNetworkable/SaveInfo)` (IL hash 12304285bad3db044ba0f6ec9ce71756)
 pub fn emit_SprayCanColorChangeEntityComponent__SaveComponent<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.EntityComponentBase__SaveComponent__nv(this, info);
     if (cx.SprayCanColorChangeEntityComponent__get_currentColorIndex(this) != 0) {
         { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleUInt(); cx.set_ProtoBuf_Entity__simpleUint(t0, t1) } };
         { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleUint(t2) }; { let t4 = cx.SprayCanColorChangeEntityComponent__get_currentColorIndex(this); cx.set_ProtoBuf_SimpleUInt__value(t3, t4) } };
+    }
+    return;
+}
+
+/// emit: SprayCanColorChangeEntityComponent.Server_UpdateColor — `SprayCanColorChangeEntityComponent::Server_UpdateColor(System.UInt32)` (IL hash 0ca259f9b3690f17be602e5351f3269d)
+pub fn emit_SprayCanColorChangeEntityComponent__Server_UpdateColor<C: Cx>(cx: &mut C, this: C::R, mut newColorIndex: u32) {
+    let mut colorDataset: C::R = C::null();
+    let mut num: i32 = 0i32;
+    if (((newColorIndex as i32) != (cx.SprayCanColorChangeEntityComponent__get_currentColorIndex(this) as i32)) && { let t2 = cx.EntityComponent_BaseEntity__get_baseEntity(this); let t3 = &mut colorDataset; cx.BaseEntityEx__TryGetColorDataset(t2, t3) }) {
+        num = { let t4 = cx.EntityColorSwapLookup_ColorDataset__colorDataEntries(colorDataset); cx.len(t4) };
+        if ((((newColorIndex as i32) as u64) as i64) >= (num as i64)) {
+            newColorIndex = (num.wrapping_sub(1i32) as u32);
+        }
+        cx.SprayCanColorChangeEntityComponent__set_currentColorIndex(this, newColorIndex);
+        { let t5 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__SendNetworkUpdateImmediate(t5) };
+    }
+    return;
+}
+
+/// emit: SprayCanSpray.Menu_WaterClear_ShowIf — `SprayCanSpray::Menu_WaterClear_ShowIf(BasePlayer)` (IL hash d63230222ad1008eb4a4d0caef3aa53a)
+pub fn emit_SprayCanSpray__Menu_WaterClear_ShowIf<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut baseLiquidVessel: C::R = C::null();
+    if ({ let t2 = cx.BasePlayer__GetHeldEntity(player); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } && { baseLiquidVessel = { let t4 = cx.BasePlayer__GetHeldEntity(player); let t5 = "BaseLiquidVessel"; cx.isinst(t4, t5) }; baseLiquidVessel != C::null() }) {
+        return (cx.BaseLiquidVessel__AmountHeld(baseLiquidVessel) > 0i32);
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: SprayCanSpray.OnDeployed — `SprayCanSpray::OnDeployed(BaseEntity,BasePlayer,Item)` (IL hash 7a73e9c448248ad0e17fc21c1d095b2d)
+pub fn emit_SprayCanSpray__OnDeployed<C: Cx>(cx: &mut C, this: C::R, mut parent: C::R, mut deployedBy: C::R, mut fromItem: C::R) {
+    let mut i: i32 = 0i32;
+    let mut now: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    cx.BaseCombatEntity__OnDeployed__nv(this, parent, deployedBy, fromItem);
+    { let t0 = cx.System_DateTime__get_Now(); cx.set_SprayCanSpray__sprayTimestamp(this, t0) };
+    { let t2 = this; let t3 = { let t1 = cx.BasePlayer__userID(deployedBy); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t1) }; cx.set_SprayCanSpray__sprayedByPlayer(t2, t3) };
+    if ((cx.ConVar_Global__MaxSpraysPerPlayer() > 0i32) && ((cx.SprayCanSpray__sprayedByPlayer(this) as i64) != 0i64)) {
+        num = (-1i32);
+        now = cx.System_DateTime__get_Now();
+        num2 = 0i32;
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < { let t4 = cx.SprayCanSpray__AllSprays(); cx.ListHashSet_SprayCanSpray__get_Count(t4) }) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    if (({ let t6 = { let t5 = cx.SprayCanSpray__AllSprays(); cx.ListHashSet_SprayCanSpray__get_Item(t5, i) }; cx.SprayCanSpray__sprayedByPlayer(t6) } as i64) == (cx.SprayCanSpray__sprayedByPlayer(this) as i64)) {
+                        num2 = num2.wrapping_add(1i32);
+                        if ((num == (-1i32)) || { let t13 = { let t12 = { let t11 = cx.SprayCanSpray__AllSprays(); cx.ListHashSet_SprayCanSpray__get_Item(t11, i) }; cx.SprayCanSpray__sprayTimestamp(t12) }; let t14 = now; cx.System_DateTime__op_LessThan(t13, t14) }) {
+                            num = i;
+                            now = { let t16 = { let t15 = cx.SprayCanSpray__AllSprays(); cx.ListHashSet_SprayCanSpray__get_Item(t15, i) }; cx.SprayCanSpray__sprayTimestamp(t16) };
+                        }
+                    }
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        if ((num2 >= cx.ConVar_Global__MaxSpraysPerPlayer()) && (num != (-1i32))) {
+            { let t18 = { let t17 = cx.SprayCanSpray__AllSprays(); cx.ListHashSet_SprayCanSpray__get_Item(t17, num) }; let t19 = 0u8; let t20 = true; cx.BaseNetworkable__Kill(t18, t19, t20) };
+        }
+    }
+    if (cx.UnityEngine_Object__op_Equality(deployedBy, C::null()) || !cx.BasePlayer__IsBuildingAuthed__0(deployedBy)) {
+        { let t21 = cx.delegate(this, "SprayCanSpray.ApplyOutOfAuthConditionPenalty"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t21, 1.0f32) };
+    }
+    { let t22 = cx.Sprinkler__SplashableGrid(); cx.PartialMobileStaticGrid_BaseEntity__RegisterEntity__BaseEntity(t22, this) };
+    return;
+}
+
+/// emit: SprayCanSpray.Server_RequestWaterClear — `SprayCanSpray::Server_RequestWaterClear(BaseEntity/RPCMessage)` (IL hash bd5e7f4f768456136d94c0056d287ad1)
+pub fn emit_SprayCanSpray__Server_RequestWaterClear<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && cx.SprayCanSpray__Menu_WaterClear_ShowIf(this, player)) {
+        cx.BaseNetworkable__Kill(this, 0u8, true);
     }
     return;
 }
@@ -21133,6 +21944,157 @@ pub fn emit_WakeAIZ__FilterIgnorenNPC<C: Cx>(cx: &mut C, this: C::R, mut p: C::R
 /// emit: WakeAIZ.get_TimeBetweenTicksInactiveZone — `WakeAIZ::get_TimeBetweenTicksInactiveZone()` (IL hash c0cac08daa5a50eb2b8edd9667e0faf9)
 pub fn emit_WakeAIZ__get_TimeBetweenTicksInactiveZone<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     return 0.15f32;
+    unreachable!()
+}
+
+/// emit: WallpaperPlanner.DoBuild — `WallpaperPlanner::DoBuild(Construction/Target,Construction)` (IL hash db4f381ebb2a4e8cf835a273be4541af)
+pub fn emit_WallpaperPlanner__DoBuild<C: Cx>(cx: &mut C, this: C::R, mut target: C::R, mut component: C::R) -> C::R {
+    let mut buildingBlock: C::R = C::null();
+    let mut category: i32 = 0i32;
+    let mut flag: bool = false;
+    let mut itemAmountList: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut ownerPlayer: C::R = C::null();
+    let mut side: i32 = 0i32;
+    let mut skinIDForCategory: u64 = 0u64;
+    let mut y: f32 = 0.0f32;
+    ownerPlayer = cx.HeldEntity__GetOwnerPlayer(this);
+    if cx.UnityEngine_Object__op_Equality(ownerPlayer, C::null()) {
+        return C::null();
+    }
+    if { buildingBlock = { let t0 = cx.Construction_Target__entity(target); let t1 = "BuildingBlock"; cx.isinst(t0, t1) }; buildingBlock != C::null() } {
+        side = (!{ let t3 = { let t2 = cx.Construction_Target__socket(target); cx.Socket_Base__socketName(t2) }; let t4 = cx.str("1"); cx.System_String__EndsWith__System_String(t3, t4) } as i32);
+        if !{ let t5 = cx.HeldEntity__GetOwnerPlayer(this); cx.BuildingBlock__CanSeeWallpaperSocket(buildingBlock, t5, side) } {
+            return C::null();
+        }
+        flag = cx.BuildingBlock__HasWallpaper__System_Int32(buildingBlock, side);
+        if (flag && ((cx.BuildingBlock__GetWallpaperSkin(buildingBlock, side) as i64) == (cx.BaseEntity__skinID(this) as i64))) {
+            y = cx.Construction__rotationAmount(component).y;
+            num = (rsf_unity::mathf::round_to_int(((({ let mut t6 = cx.Construction_Target__rotation(target); t6.y } as f64) / (y as f64)) as f32)).wrapping_mul(rsf_emit::rt::f_i32((y as f64))) % 360i32);
+            num2 = (rsf_unity::mathf::round_to_int((((cx.BuildingBlock__GetWallpaperRotation(buildingBlock, side) as f64) / (y as f64)) as f32)).wrapping_mul(rsf_emit::rt::f_i32((y as f64))) % 360i32);
+            if ((num == num2) || ((num.wrapping_add(180i32) % 360i32) == num2)) {
+                return C::null();
+            }
+        }
+        if !flag {
+            if !cx.WallpaperPlanner__HasClothForPlacement(this, ownerPlayer) {
+                itemAmountList = cx.Facepunch_Pool__Get__ProtoBuf_ItemAmountList();
+                let mut exit0: u32 = 0;
+                let mut rv0: C::R = C::null();
+                's0: {
+                    'c1: {
+                        { let t7 = cx.Facepunch_Pool__Get__Generic_List_System_Single(); cx.set_ProtoBuf_ItemAmountList__amount(itemAmountList, t7) };
+                        { let t8 = cx.Facepunch_Pool__Get__Generic_List_System_Int32(); cx.set_ProtoBuf_ItemAmountList__itemID(itemAmountList, t8) };
+                        cx.Planner__GetConstructionCost(this, itemAmountList, component);
+                        { let t10 = ownerPlayer; let t11 = { let t9 = cx.str("Client_OnRepairFailedResources"); cx.RpcTarget__Player__System_String_BasePlayer(t9, ownerPlayer) }; let t12 = itemAmountList; cx.BaseEntity__ClientRPC__RpcTarget_ProtoBuf_ItemAmountList(t10, t11, t12) };
+                        break 'c1;
+                    }
+                }
+                if itemAmountList != C::null() { cx.ProtoBuf_ItemAmountList__Dispose(itemAmountList); }
+                return C::null();
+            }
+            cx.Planner__PayForPlacement(this, ownerPlayer, component);
+        }
+        category = { let t13 = cx.WallpaperPlanner__get_Settings(); cx.WallpaperSettings__GetCategory(t13, buildingBlock, side) };
+        skinIDForCategory = cx.WallpaperPlanner__GetSkinIDForCategory(this, category);
+        { let t15 = buildingBlock; let t16 = skinIDForCategory; let t17 = side; let t18 = { let mut t14 = cx.Construction_Target__rotation(target); t14.y }; cx.BuildingBlock__SetWallpaper(t15, t16, t17, t18) };
+        if { let t20 = { let t19 = cx.Construction__deployable(component); cx.Deployable__placeEffect(t19) }; cx.ResourceRef_UnityEngine_GameObject__get_isValid(t20) } {
+            { let t27 = { let t22 = { let t21 = cx.Construction__deployable(component); cx.Deployable__placeEffect(t21) }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t22) }; let t28 = { let t24 = cx.UnityEngine_Component__get_transform(buildingBlock); let t25 = { let t23 = cx.Construction_Target__socket(target); cx.PrefabAttribute__worldPosition(t23) }; cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t24, t25) }; let t29 = { let t26 = cx.UnityEngine_Component__get_transform(buildingBlock); cx.UnityEngine_Transform__get_up(t26) }; let t30 = C::null(); let t31 = false; let t32 = C::null(); let t33 = 0i32; let t34 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t27, t28, t29, t30, t31, t32, t33, t34) };
+        }
+        { let t35 = cx.BaseEntity__skinID(this); cx.Rust_Analytics_Azure__OnWallpaperPlaced(ownerPlayer, buildingBlock, t35, side, false) };
+    }
+    return C::null();
+    unreachable!()
+}
+
+/// emit: WallpaperPlanner.GetDeployable — `WallpaperPlanner::GetDeployable(NetworkableId)` (IL hash 10cdb8c72e0926dd35f65efb7f4bcdac)
+pub fn emit_WallpaperPlanner__GetDeployable<C: Cx>(cx: &mut C, this: C::R, mut entityId: C::R) -> C::R {
+    let mut baseEntity: C::R = C::null();
+    if cx.NetworkableId__get_IsValid(entityId) {
+        baseEntity = { let t1 = { let t0 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t0, entityId) }; let t2 = "BaseEntity"; cx.isinst(t1, t2) };
+        return { let t3 = cx.WallpaperPlanner__get_Settings(); let t4 = cx.isinst(baseEntity, "BuildingBlock"); cx.WallpaperSettings__GetDeployable(t3, t4) };
+    }
+    return C::null();
+    unreachable!()
+}
+
+/// emit: WallpaperPlanner.HasClothForPlacement — `WallpaperPlanner::HasClothForPlacement(BasePlayer)` (IL hash 38d3430d50f7d2935402bb5fc2a2f2ac)
+pub fn emit_WallpaperPlanner__HasClothForPlacement<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if (cx.BasePlayer__get_IsInCreativeMode(player) && cx.ConVar_Creative__freeBuild()) {
+        return true;
+    }
+    return ((({ let t1 = cx.BasePlayer__get_inventory(player); let t2 = { let t0 = cx.WallpaperPlanner__get_placementPrice(this); cx.ItemAmount__get_itemid(t0) }; let t3 = false; let t4 = false; cx.PlayerInventory__GetAmount__System_Int32_System_Boolean_System_Boolean(t1, t2, t3, t4) } as f32) as f64) >= ({ let t5 = cx.WallpaperPlanner__get_placementPrice(this); cx.ItemAmount__amount(t5) } as f64));
+    unreachable!()
+}
+
+/// emit: WallpaperPlanner.PayForPlacement — `WallpaperPlanner::PayForPlacement(BasePlayer,Construction)` (IL hash 19c6d8f876bf7c1fa8670669a58e5c8d)
+pub fn emit_WallpaperPlanner__PayForPlacement<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut component: C::R) {
+    if (!cx.BasePlayer__get_IsInCreativeMode(player) || !cx.ConVar_Creative__freeBuild()) {
+        let _ = { let t2 = cx.BasePlayer__get_inventory(player); let t3 = C::null(); let t4 = { let t0 = cx.WallpaperPlanner__get_placementPrice(this); cx.ItemAmount__get_itemid(t0) }; let t5 = rsf_emit::rt::f_i32(({ let t1 = cx.WallpaperPlanner__get_placementPrice(this); cx.ItemAmount__amount(t1) } as f64)); cx.PlayerInventory__Take(t2, t3, t4, t5) };
+        { let t12 = player; let t13 = cx.str("note.inv"); let t14 = { let t7 = "System.Int32"; let t8 = { let t6 = cx.WallpaperPlanner__get_placementPrice(this); cx.ItemAmount__get_itemid(t6) }; cx.box_(t7, t8) }; let t15 = { let t10 = "System.Int32"; let t11 = rsf_emit::rt::f_i32(({ let t9 = cx.WallpaperPlanner__get_placementPrice(this); cx.ItemAmount__amount(t9) } as f64)).wrapping_mul((-1i32)); cx.box_(t10, t11) }; cx.BasePlayer__Command__System_String_System_Object_System_Object(t12, t13, t14, t15) };
+    }
+    return;
+}
+
+/// emit: WallpaperPlanner.SERVER_SwitchMode — `WallpaperPlanner::SERVER_SwitchMode(BaseEntity/RPCMessage)` (IL hash afc78326b188e075b6d675f81a292cfb)
+pub fn emit_WallpaperPlanner__SERVER_SwitchMode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut num: i32 = 0i32;
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || { let t1 = cx.HeldEntity__GetOwnerPlayer(this); cx.UnityEngine_Object__op_Inequality(player, t1) }) {
+        return;
+    }
+    num = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t2) };
+    if ((cx.WallpaperPlanner__currentMode(this) != num) && ((num >= 1i32) && (num <= 3i32))) {
+        cx.set_WallpaperPlanner__currentMode(this, num);
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    match cx.WallpaperPlanner__get_currentModeCategory(this) {
+                        1i32 => {
+                            { c1_bb = 3; continue 'c1; }
+                        }
+                        2i32 => {
+                            { c1_bb = 2; continue 'c1; }
+                        }
+                        3i32 => {
+                            { c1_bb = 1; continue 'c1; }
+                        }
+                        _ => {
+                            break 'c1;
+                        }
+                    }
+                }
+                1 => {
+                    { let t3 = cx.WallpaperPlanner__ceilingSkinID(this); cx.set_BaseEntity__skinID(this, t3) };
+                    break 'c1;
+                }
+                2 => {
+                    { let t4 = cx.WallpaperPlanner__flooringSkinID(this); cx.set_BaseEntity__skinID(this, t4) };
+                    break 'c1;
+                }
+                3 => {
+                    { let t5 = cx.WallpaperPlanner__wallSkinID(this); cx.set_BaseEntity__skinID(this, t5) };
+                    break 'c1;
+                }
+                _ => unreachable!(),
+            }
+        }
+        { let t7 = this; let t8 = { let t6 = cx.str("CLIENT_SwitchMode"); cx.RpcTarget__NetworkGroup__System_String(t6) }; let t9 = cx.BaseEntity__skinID(this); let t10 = cx.WallpaperPlanner__currentMode(this); cx.BaseEntity__ClientRPC__RpcTarget_System_UInt64_System_Int32(t7, t8, t9, t10) };
+    }
+    return;
+}
+
+/// emit: WallpaperSettings.GetCategory — `WallpaperSettings::GetCategory(BuildingBlock,System.Int32)` (IL hash d8dc1ea95312d831caa24ea4895898c6)
+pub fn emit_WallpaperSettings__GetCategory<C: Cx>(cx: &mut C, this: C::R, mut buildingBlock: C::R, mut side: i32) -> i32 {
+    let mut matchingSetting: Option<C::R> = None;
+    matchingSetting = cx.WallpaperSettings__GetMatchingSetting(this, buildingBlock, side);
+    if !matchingSetting.is_some() {
+        return 0i32;
+    }
+    return { let mut t0 = matchingSetting.expect("vanilla throws: System.InvalidOperationException"); cx.System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category__Item2(t0) };
     unreachable!()
 }
 

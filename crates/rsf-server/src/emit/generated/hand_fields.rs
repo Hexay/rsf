@@ -236,6 +236,13 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseCombatEntity__SetJustAttacked(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseCombatEntity.SetJustAttacked", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__SetJustAttacked(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__ShouldDisplayPickupOption(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["Anchor", "AutoTurret", "BaseCombatEntity", "BaseFirework", "BaseMountable", "BearTrap", "BuildingBlock", "Cannon", "ContainerCorpse", "DeployableSiegeExplosive", "Door", "Drone", "FlameTurret", "Kayak", "ModularCarRadio", "Plank", "Sail", "Sled", "SleepingBag", "SmallEngine", "SmallRamp", "SteeringWheel", "TinCanAlarm"]) {
+            6 => rsf_emit::Core::routed(self, "BuildingBlock.ShouldDisplayPickupOption", Some(this), |cx| crate::emit::emitted::emit_BuildingBlock__ShouldDisplayPickupOption(cx, this, player_)),
+            _ => rsf_emit::unbound("BaseCombatEntity.ShouldDisplayPickupOption(BasePlayer): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__StartHealth(&mut self, this: Self::R) -> f32 {
         match self.dispatch(this, &["BaseCombatEntity", "BasePet", "BasePlayer", "BaseVehicleModule", "HumanNPC", "ModularCar", "ScarecrowNPC"]) {
             0 => rsf_emit::Core::routed(self, "BaseCombatEntity.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__StartHealth(cx, this)),
@@ -410,6 +417,13 @@ macro_rules! T_BaseEntity_generated { () => {
         match self.dispatch(this, &["AutoTurret", "Barricade", "BaseAnimalNPC", "BaseCombatEntity", "BaseCorpse", "BaseEntity", "BaseFirework", "BasePlayer", "BaseVehicle", "BearTrap", "BeeSwarmAI", "BradleyAPC", "CH47HelicopterAIController", "Candle", "CeilingLight", "ConfettiCannon", "CookingWorkbenchBbq", "FlameTurret", "FreeableLootContainer", "GingerbreadNPC", "HackableLockedCrate", "HelicopterDebris", "HotAirBalloon", "LootContainer", "MagnetCrane", "MonumentBlocker", "OreHotSpot", "OreResourceEntity", "PatrolHelicopter", "ReactiveTarget", "ResourceEntity", "BaseNPC2", "ScientistNPC2", "Sheep", "SatelliteCrashRemains", "ScientistNPC", "Shield", "SimpleShark", "SkyLantern", "SurveyCrater", "TinCanAlarm", "TrainEngine", "TravellingVendor", "TreeEntity", "VineSwingingTree", "WildlifeHazard"]) {
             4 => rsf_emit::Core::routed(self, "BaseCorpse.OnAttacked", Some(this), |cx| crate::emit::emitted::emit_BaseCorpse__OnAttacked(cx, this, info_)),
             _ => rsf_emit::unbound("BaseEntity.OnAttacked(HitInfo): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__OnDeployed(&mut self, this: Self::R, parent_: Self::R, deployedBy_: Self::R, fromItem_: Self::R) {
+        match self.dispatch(this, &["AutoTurret", "BaseCombatEntity", "BaseEntity", "BaseLadder", "BaseOven", "BaseSculpture", "Beehive", "Candle", "CarvablePumpkin", "CeilingLight", "Chandelier", "CookingWorkbench", "CustomDoorManipulator", "DeployableSiegeExplosive", "DisplayingBoxStorage", "Drone", "ElectricWaterWheel", "Elevator", "GrowableEntity", "InstantCameraTool", "Kayak", "KeyLock", "MicrophoneStand", "OrientableLight", "PaddlingPool", "PhotoFrame", "PlanterBox", "Signage", "SimpleBuildingBlock", "Sled", "SprayCanSpray", "SteeringWheel", "StringLights", "TinCanAlarm", "TorchDeployableLightSource", "WaterInflatable"]) {
+            30 => rsf_emit::Core::routed(self, "SprayCanSpray.OnDeployed", Some(this), |cx| crate::emit::emitted::emit_SprayCanSpray__OnDeployed(cx, this, parent_, deployedBy_, fromItem_)),
+            _ => rsf_emit::unbound("BaseEntity.OnDeployed(BaseEntity, BasePlayer, Item): an override with no emitted body"),
         }
     }
     #[allow(non_snake_case)]
@@ -1011,6 +1025,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__get_IsDeveloper(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsDeveloper", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsDeveloper(cx, this)) }
     #[allow(non_snake_case)]
+    fn BasePlayer__get_IsFlying(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsFlying", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsFlying(cx, this)) }
+    #[allow(non_snake_case)]
     fn BasePlayer__get_IsInTutorial(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsInTutorial", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsInTutorial(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsReceivingSnapshot", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsReceivingSnapshot(cx, this)) }
@@ -1355,6 +1371,22 @@ macro_rules! T_ContainerIOEntity_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_DecayEntity_generated { () => {
     #[allow(non_snake_case)]
+    fn DecayEntity__GetEntityDecayDelay(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["DecayEntity"]) {
+            0 => rsf_emit::Core::routed(self, "DecayEntity.GetEntityDecayDelay", Some(this), |cx| crate::emit::emitted::emit_DecayEntity__GetEntityDecayDelay(cx, this)),
+            _ => rsf_emit::unbound("DecayEntity.GetEntityDecayDelay(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn DecayEntity__GetEntityDecayDuration(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["DecayEntity", "LegacyShelter"]) {
+            0 => rsf_emit::Core::routed(self, "DecayEntity.GetEntityDecayDuration", Some(this), |cx| crate::emit::emitted::emit_DecayEntity__GetEntityDecayDuration(cx, this)),
+            _ => rsf_emit::unbound("DecayEntity.GetEntityDecayDuration(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn DecayEntity__OnDecay__nv(&mut self, this: Self::R, decay_: Self::R, decayDeltaTime_: f32) { rsf_emit::Core::routed(self, "DecayEntity.OnDecay", Some(this), |cx| crate::emit::emitted::emit_DecayEntity__OnDecay(cx, this, decay_, decayDeltaTime_)) }
+    #[allow(non_snake_case)]
     fn DecayEntity__ResetState__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "DecayEntity.ResetState", Some(this), |cx| crate::emit::emitted::emit_DecayEntity__ResetState(cx, this)) }
     #[allow(non_snake_case)]
     fn DecayEntity__buildingID(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "DecayEntity", "buildingID") }
@@ -1363,11 +1395,28 @@ macro_rules! T_DecayEntity_generated { () => {
     #[allow(non_snake_case)]
     fn DecayEntity__decay(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DecayEntity", "decay") }
     #[allow(non_snake_case)]
+    fn DecayEntity__decayPoints(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DecayEntity", "decayPoints") }
+    #[allow(non_snake_case)]
     fn DecayEntity__decayTimer(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayEntity", "decayTimer") }
+    #[allow(non_snake_case)]
+    fn DecayEntity__decayVariance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayEntity", "decayVariance") }
     #[allow(non_snake_case)]
     fn DecayEntity__demolish_seconds(&mut self) -> i32 { self.static_get_or("DecayEntity.demolish_seconds", 600i32) }
     #[allow(non_snake_case)]
+    fn DecayEntity__get_BypassInsideDecayMultiplier(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["DecayEntity", "SprayCanSpray"]) {
+            0 => rsf_emit::Core::routed(self, "DecayEntity.get_BypassInsideDecayMultiplier", Some(this), |cx| crate::emit::emitted::emit_DecayEntity__get_BypassInsideDecayMultiplier(cx, this)),
+            _ => rsf_emit::unbound("DecayEntity.get_BypassInsideDecayMultiplier(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn DecayEntity__lastDecayTick(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayEntity", "lastDecayTick") }
+    #[allow(non_snake_case)]
     fn DecayEntity__timePlaced(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayEntity", "timePlaced") }
+    #[allow(non_snake_case)]
+    fn DecayEntity__upkeep(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DecayEntity", "upkeep") }
+    #[allow(non_snake_case)]
+    fn DecayEntity__upkeepTimer(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayEntity", "upkeepTimer") }
     #[allow(non_snake_case)]
     fn set_DecayEntity__buildingID(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "DecayEntity", "buildingID", v) }
     #[allow(non_snake_case)]
@@ -1375,11 +1424,21 @@ macro_rules! T_DecayEntity_generated { () => {
     #[allow(non_snake_case)]
     fn set_DecayEntity__decay(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DecayEntity", "decay", v) }
     #[allow(non_snake_case)]
+    fn set_DecayEntity__decayPoints(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DecayEntity", "decayPoints", v) }
+    #[allow(non_snake_case)]
     fn set_DecayEntity__decayTimer(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "decayTimer", v) }
+    #[allow(non_snake_case)]
+    fn set_DecayEntity__decayVariance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "decayVariance", v) }
     #[allow(non_snake_case)]
     fn set_DecayEntity__demolish_seconds(&mut self, v: i32) { self.static_set("DecayEntity.demolish_seconds", v) }
     #[allow(non_snake_case)]
+    fn set_DecayEntity__lastDecayTick(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "lastDecayTick", v) }
+    #[allow(non_snake_case)]
     fn set_DecayEntity__timePlaced(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "timePlaced", v) }
+    #[allow(non_snake_case)]
+    fn set_DecayEntity__upkeep(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DecayEntity", "upkeep", v) }
+    #[allow(non_snake_case)]
+    fn set_DecayEntity__upkeepTimer(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "upkeepTimer", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_DeepSeaManager_generated { () => {

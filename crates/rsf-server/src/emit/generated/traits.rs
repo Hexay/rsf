@@ -199,6 +199,13 @@ pub trait T_Arr_ConversationData_ResponseNode: Core {
     fn Arr_ConversationData_ResponseNode__set(&mut self, a: Self::R, i: i32, v: Self::R) { unbound("ConversationData+ResponseNode[][i] =") }
 }
 
+pub trait T_Arr_DecayPoint: Core {
+    /// element `DecayPoint[][i]`
+    fn Arr_DecayPoint__get(&mut self, a: Self::R, i: i32) -> Self::R { unbound("DecayPoint[][i]") }
+    /// element set `DecayPoint[][i] =`
+    fn Arr_DecayPoint__set(&mut self, a: Self::R, i: i32, v: Self::R) { unbound("DecayPoint[][i] =") }
+}
+
 pub trait T_Arr_DeepSeaManager_WipeStep: Core {
     /// element `DeepSeaManager+WipeStep[][i]`
     fn Arr_DeepSeaManager_WipeStep__get(&mut self, a: Self::R, i: i32) -> Self::R { unbound("DeepSeaManager+WipeStep[][i]") }
@@ -262,6 +269,13 @@ pub trait T_Arr_NPCTalking_NPCConversationResultAction: Core {
     fn Arr_NPCTalking_NPCConversationResultAction__set(&mut self, a: Self::R, i: i32, v: Self::R) { unbound("NPCTalking+NPCConversationResultAction[][i] =") }
 }
 
+pub trait T_Arr_SocketMod: Core {
+    /// element `SocketMod[][i]`
+    fn Arr_SocketMod__get(&mut self, a: Self::R, i: i32) -> Self::R { unbound("SocketMod[][i]") }
+    /// element set `SocketMod[][i] =`
+    fn Arr_SocketMod__set(&mut self, a: Self::R, i: i32, v: Self::R) { unbound("SocketMod[][i] =") }
+}
+
 pub trait T_Arr_Socket_Base: Core {
     /// element `Socket_Base[][i]`
     fn Arr_Socket_Base__get(&mut self, a: Self::R, i: i32) -> Self::R { unbound("Socket_Base[][i]") }
@@ -309,6 +323,13 @@ pub trait T_Arr_System_UInt32: Core {
     fn Arr_System_UInt32__get(&mut self, a: Self::R, i: i32) -> u32 { unbound("System.UInt32[][i]") }
     /// element set `System.UInt32[][i] =`
     fn Arr_System_UInt32__set(&mut self, a: Self::R, i: i32, v: u32) { unbound("System.UInt32[][i] =") }
+}
+
+pub trait T_Arr_UnityEngine_Color: Core {
+    /// element `UnityEngine.Color[][i]`
+    fn Arr_UnityEngine_Color__get(&mut self, a: Self::R, i: i32) -> Color { unbound("UnityEngine.Color[][i]") }
+    /// element set `UnityEngine.Color[][i] =`
+    fn Arr_UnityEngine_Color__set(&mut self, a: Self::R, i: i32, v: Color) { unbound("UnityEngine.Color[][i] =") }
 }
 
 pub trait T_Arr_UnityEngine_GameObject: Core {
@@ -729,6 +750,8 @@ pub trait T_BaseCardGameEntity: Core {
 }
 
 pub trait T_BaseCombatEntity: Core {
+    /// virtual call `BaseCombatEntity.CanCompletePickup(BasePlayer)`
+    fn BaseCombatEntity__CanCompletePickup(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseCombatEntity.CanCompletePickup(BasePlayer)") }
     /// base call (non-virtual) `BaseCombatEntity.DestroyShared()`
     fn BaseCombatEntity__DestroyShared__nv(&mut self, this: Self::R) { unbound("BaseCombatEntity.DestroyShared()") }
     /// virtual call `BaseCombatEntity.Die(HitInfo)`
@@ -759,6 +782,8 @@ pub trait T_BaseCombatEntity: Core {
     fn BaseCombatEntity__NotDamagedError(&mut self) -> Self::R { unbound("BaseCombatEntity.NotDamagedError") }
     /// base call (non-virtual) `BaseCombatEntity.OnAttacked(HitInfo)`
     fn BaseCombatEntity__OnAttacked__HitInfo__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BaseCombatEntity.OnAttacked(HitInfo)") }
+    /// base call (non-virtual) `BaseCombatEntity.OnDeployed(BaseEntity, BasePlayer, Item)`
+    fn BaseCombatEntity__OnDeployed__nv(&mut self, this: Self::R, parent_: Self::R, deployedBy_: Self::R, fromItem_: Self::R) { unbound("BaseCombatEntity.OnDeployed(BaseEntity, BasePlayer, Item)") }
     /// base call (non-virtual) `BaseCombatEntity.OnDied(HitInfo)`
     fn BaseCombatEntity__OnDied__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BaseCombatEntity.OnDied(HitInfo)") }
     /// virtual call `BaseCombatEntity.OnHealthChanged(Single, Single)`
@@ -791,6 +816,8 @@ pub trait T_BaseCombatEntity: Core {
     fn BaseCombatEntity__SetHealth(&mut self, this: Self::R, hp_: f32) { unbound("BaseCombatEntity.SetHealth(Single)") }
     /// call `BaseCombatEntity.SetJustAttacked()`
     fn BaseCombatEntity__SetJustAttacked(&mut self, this: Self::R) { unbound("BaseCombatEntity.SetJustAttacked()") }
+    /// virtual call `BaseCombatEntity.ShouldDisplayPickupOption(BasePlayer)`
+    fn BaseCombatEntity__ShouldDisplayPickupOption(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseCombatEntity.ShouldDisplayPickupOption(BasePlayer)") }
     /// virtual call `BaseCombatEntity.StartHealth()`
     fn BaseCombatEntity__StartHealth(&mut self, this: Self::R) -> f32 { unbound("BaseCombatEntity.StartHealth()") }
     /// field `BaseCombatEntity.<LastAttackedDir>k__BackingField`
@@ -933,10 +960,14 @@ pub trait T_BaseEntity: Core {
     fn BaseEntity__CanBeLooted(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseEntity.CanBeLooted(BasePlayer)") }
     /// base call (non-virtual) `BaseEntity.CanBeLooted(BasePlayer)`
     fn BaseEntity__CanBeLooted__nv(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseEntity.CanBeLooted(BasePlayer)") }
+    /// virtual call `BaseEntity.CanBeReskinned(BasePlayer)`
+    fn BaseEntity__CanBeReskinned(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseEntity.CanBeReskinned(BasePlayer)") }
     /// call `BaseEntity.CenterPoint()`
     fn BaseEntity__CenterPoint(&mut self, this: Self::R) -> Vec3 { unbound("BaseEntity.CenterPoint()") }
     /// call `BaseEntity.ClientRPC(RpcTarget)`
     fn BaseEntity__ClientRPC__RpcTarget(&mut self, this: Self::R, target_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget)") }
+    /// call `BaseEntity.ClientRPC(RpcTarget, ItemAmountList)`
+    fn BaseEntity__ClientRPC__RpcTarget_ProtoBuf_ItemAmountList(&mut self, this: Self::R, target_: Self::R, arg1_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget, ItemAmountList)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, OceanPaths)`
     fn BaseEntity__ClientRPC__RpcTarget_ProtoBuf_OceanPaths(&mut self, this: Self::R, target_: Self::R, arg1_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget, OceanPaths)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, PlayerMetabolism)`
@@ -947,6 +978,8 @@ pub trait T_BaseEntity: Core {
     fn BaseEntity__ClientRPC__RpcTarget_System_Boolean(&mut self, this: Self::R, target_: Self::R, arg1_: bool) { unbound("BaseEntity.ClientRPC(RpcTarget, Boolean)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, Int32)`
     fn BaseEntity__ClientRPC__RpcTarget_System_Int32(&mut self, this: Self::R, target_: Self::R, arg1_: i32) { unbound("BaseEntity.ClientRPC(RpcTarget, Int32)") }
+    /// call `BaseEntity.ClientRPC(RpcTarget, Int32, NetworkableId)`
+    fn BaseEntity__ClientRPC__RpcTarget_System_Int32_NetworkableId(&mut self, this: Self::R, target_: Self::R, arg1_: i32, arg2_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget, Int32, NetworkableId)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, Int32, ConversationResponseStatesList)`
     fn BaseEntity__ClientRPC__RpcTarget_System_Int32_ProtoBuf_ConversationResponseStatesList(&mut self, this: Self::R, target_: Self::R, arg1_: i32, arg2_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget, Int32, ConversationResponseStatesList)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, Int32, Int32)`
@@ -963,6 +996,8 @@ pub trait T_BaseEntity: Core {
     fn BaseEntity__ClientRPC__RpcTarget_System_Single_System_Single_System_Single(&mut self, this: Self::R, target_: Self::R, arg1_: f32, arg2_: f32, arg3_: f32) { unbound("BaseEntity.ClientRPC(RpcTarget, Single, Single, Single)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, String)`
     fn BaseEntity__ClientRPC__RpcTarget_System_String(&mut self, this: Self::R, target_: Self::R, arg1_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget, String)") }
+    /// call `BaseEntity.ClientRPC(RpcTarget, UInt64, Int32)`
+    fn BaseEntity__ClientRPC__RpcTarget_System_UInt64_System_Int32(&mut self, this: Self::R, target_: Self::R, arg1_: u64, arg2_: i32) { unbound("BaseEntity.ClientRPC(RpcTarget, UInt64, Int32)") }
     /// call `BaseEntity.ClientRPC(RpcTarget, Vector3, NetworkableId)`
     fn BaseEntity__ClientRPC__RpcTarget_UnityEngine_Vector3_NetworkableId(&mut self, this: Self::R, target_: Self::R, arg1_: Vec3, arg2_: Self::R) { unbound("BaseEntity.ClientRPC(RpcTarget, Vector3, NetworkableId)") }
     /// call `BaseEntity.ComparePos(Vector3, Vector3, Single)`
@@ -977,6 +1012,8 @@ pub trait T_BaseEntity: Core {
     fn BaseEntity__FindBoneID(&mut self, this: Self::R, boneTransform_: Self::R) -> u32 { unbound("BaseEntity.FindBoneID(Transform)") }
     /// virtual call `BaseEntity.ForceChildFullStability()`
     fn BaseEntity__ForceChildFullStability(&mut self, this: Self::R) -> bool { unbound("BaseEntity.ForceChildFullStability()") }
+    /// virtual call `BaseEntity.GetBuildingPrivilege()`
+    fn BaseEntity__GetBuildingPrivilege__0(&mut self, this: Self::R) -> Self::R { unbound("BaseEntity.GetBuildingPrivilege()") }
     /// virtual call `BaseEntity.GetDropPosition()`
     fn BaseEntity__GetDropPosition(&mut self, this: Self::R) -> Vec3 { unbound("BaseEntity.GetDropPosition()") }
     /// virtual call `BaseEntity.GetDropVelocity()`
@@ -1143,6 +1180,8 @@ pub trait T_BaseEntity: Core {
     fn BaseEntity__entitySlots(&mut self, this: Self::R) -> Self::R { unbound("BaseEntity.entitySlots") }
     /// field `BaseEntity.flags`
     fn BaseEntity__flags(&mut self, this: Self::R) -> i32 { unbound("BaseEntity.flags") }
+    /// call `BaseEntity.get_Components()`
+    fn BaseEntity__get_Components(&mut self, this: Self::R) -> Self::R { unbound("BaseEntity.get_Components()") }
     /// virtual call `BaseEntity.get_IsNpc()`
     fn BaseEntity__get_IsNpc(&mut self, this: Self::R) -> bool { unbound("BaseEntity.get_IsNpc()") }
     /// call `BaseEntity.get_Weight()`
@@ -1222,6 +1261,8 @@ pub trait T_BaseEntity: Core {
 pub trait T_BaseEntityEx: Core {
     /// call `BaseEntityEx.HasEntityInParents(BaseEntity, BaseEntity)`
     fn BaseEntityEx__HasEntityInParents(&mut self, ent_: Self::R, toFind_: Self::R) -> bool { unbound("BaseEntityEx.HasEntityInParents(BaseEntity, BaseEntity)") }
+    /// call `BaseEntityEx.TryGetColorDataset(BaseEntity, ColorDataset&)`
+    fn BaseEntityEx__TryGetColorDataset(&mut self, entity_: Self::R, colorDataset_: &mut Self::R) -> bool { unbound("BaseEntityEx.TryGetColorDataset(BaseEntity, ColorDataset&)") }
 }
 
 pub trait T_BaseEntity_FlagsUpdateScope: Core {
@@ -1305,6 +1346,8 @@ pub trait T_BaseGameMode_ResearchCostResult: Core {
 }
 
 pub trait T_BaseLiquidVessel: Core {
+    /// call `BaseLiquidVessel.AmountHeld()`
+    fn BaseLiquidVessel__AmountHeld(&mut self, this: Self::R) -> i32 { unbound("BaseLiquidVessel.AmountHeld()") }
     /// call `BaseLiquidVessel.DoThrow(Vector3, Vector3)`
     fn BaseLiquidVessel__DoThrow(&mut self, this: Self::R, pos_: Vec3, velocity_: Vec3) { unbound("BaseLiquidVessel.DoThrow(Vector3, Vector3)") }
     /// call `BaseLiquidVessel.StopFilling()`
@@ -2019,6 +2062,10 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer__IsAnyMissionActive(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsAnyMissionActive()") }
     /// call `BasePlayer.IsBlockedFromLootingByMountable()`
     fn BasePlayer__IsBlockedFromLootingByMountable(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsBlockedFromLootingByMountable()") }
+    /// call `BasePlayer.IsBuildBlockedByMonument()`
+    fn BasePlayer__IsBuildBlockedByMonument(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsBuildBlockedByMonument()") }
+    /// call `BasePlayer.IsBuildingAuthed()`
+    fn BasePlayer__IsBuildingAuthed__0(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsBuildingAuthed()") }
     /// call `BasePlayer.IsBuildingBlocked(Vector3, Quaternion, Bounds)`
     fn BasePlayer__IsBuildingBlocked__UnityEngine_Vector3_UnityEngine_Quaternion_UnityEngine_Bounds(&mut self, this: Self::R, position_: Vec3, rotation_: Quat, bounds_: Bounds) -> bool { unbound("BasePlayer.IsBuildingBlocked(Vector3, Quaternion, Bounds)") }
     /// call `BasePlayer.IsBuildingBlocked(Vector3, Quaternion, Bounds, Boolean)`
@@ -2029,8 +2076,12 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer__IsCrawling__0(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsCrawling()") }
     /// call `BasePlayer.IsGod()`
     fn BasePlayer__IsGod(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsGod()") }
+    /// call `BasePlayer.IsHoldingEntity()`
+    fn BasePlayer__IsHoldingEntity__Hammer(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsHoldingEntity()") }
     /// call `BasePlayer.IsIncapacitated()`
     fn BasePlayer__IsIncapacitated(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsIncapacitated()") }
+    /// virtual call `BasePlayer.IsOnGround()`
+    fn BasePlayer__IsOnGround(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsOnGround()") }
     /// call `BasePlayer.IsSleeping()`
     fn BasePlayer__IsSleeping(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsSleeping()") }
     /// call `BasePlayer.IsSpectating()`
@@ -2171,6 +2222,8 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer__get_IsConnected(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsConnected()") }
     /// call `BasePlayer.get_IsDeveloper()`
     fn BasePlayer__get_IsDeveloper(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsDeveloper()") }
+    /// call `BasePlayer.get_IsFlying()`
+    fn BasePlayer__get_IsFlying(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsFlying()") }
     /// call `BasePlayer.get_IsInCreativeMode()`
     fn BasePlayer__get_IsInCreativeMode(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsInCreativeMode()") }
     /// call `BasePlayer.get_IsInTutorial()`
@@ -2943,18 +2996,68 @@ pub trait T_BufferList_UnityEngine_Rect: Core {
 }
 
 pub trait T_BuildingBlock: Core {
+    /// call `BuildingBlock.CanSeeWallpaperSocket(BasePlayer, Int32)`
+    fn BuildingBlock__CanSeeWallpaperSocket(&mut self, this: Self::R, player_: Self::R, side_: i32) -> bool { unbound("BuildingBlock.CanSeeWallpaperSocket(BasePlayer, Int32)") }
+    /// call `BuildingBlock.CheckWallpaper()`
+    fn BuildingBlock__CheckWallpaper(&mut self, this: Self::R) { unbound("BuildingBlock.CheckWallpaper()") }
+    /// call `BuildingBlock.GetWallpaperRotation(Int32)`
+    fn BuildingBlock__GetWallpaperRotation(&mut self, this: Self::R, side_: i32) -> f32 { unbound("BuildingBlock.GetWallpaperRotation(Int32)") }
+    /// call `BuildingBlock.GetWallpaperSkin(Int32)`
+    fn BuildingBlock__GetWallpaperSkin(&mut self, this: Self::R, side_: i32) -> u64 { unbound("BuildingBlock.GetWallpaperSkin(Int32)") }
+    /// call `BuildingBlock.HasWallpaper()`
+    fn BuildingBlock__HasWallpaper__0(&mut self, this: Self::R) -> bool { unbound("BuildingBlock.HasWallpaper()") }
+    /// call `BuildingBlock.HasWallpaper(Int32)`
+    fn BuildingBlock__HasWallpaper__System_Int32(&mut self, this: Self::R, side_: i32) -> bool { unbound("BuildingBlock.HasWallpaper(Int32)") }
     /// call `BuildingBlock.RefreshNeighbours(Boolean)`
     fn BuildingBlock__RefreshNeighbours(&mut self, this: Self::R, linkToNeighbours_: bool) { unbound("BuildingBlock.RefreshNeighbours(Boolean)") }
+    /// call `BuildingBlock.RemoveWallpaper(Int32)`
+    fn BuildingBlock__RemoveWallpaper(&mut self, this: Self::R, side_: i32) { unbound("BuildingBlock.RemoveWallpaper(Int32)") }
+    /// call `BuildingBlock.SetConditionalModel(UInt64)`
+    fn BuildingBlock__SetConditionalModel(&mut self, this: Self::R, state_: u64) { unbound("BuildingBlock.SetConditionalModel(UInt64)") }
+    /// call `BuildingBlock.SetWallpaper(UInt64, Int32, Single)`
+    fn BuildingBlock__SetWallpaper(&mut self, this: Self::R, id_: u64, side_: i32, rotation_: f32) { unbound("BuildingBlock.SetWallpaper(UInt64, Int32, Single)") }
     /// field `BuildingBlock.<customColour>k__BackingField`
     fn BuildingBlock___customColour_k__BackingField(&mut self, this: Self::R) -> u32 { unbound("BuildingBlock.<customColour>k__BackingField") }
     /// field `BuildingBlock.<modelState>k__BackingField`
     fn BuildingBlock___modelState_k__BackingField(&mut self, this: Self::R) -> u64 { unbound("BuildingBlock.<modelState>k__BackingField") }
+    /// field `BuildingBlock.currentSkin`
+    fn BuildingBlock__currentSkin(&mut self, this: Self::R) -> Self::R { unbound("BuildingBlock.currentSkin") }
     /// call `BuildingBlock.get_currentGrade()`
     fn BuildingBlock__get_currentGrade(&mut self, this: Self::R) -> Self::R { unbound("BuildingBlock.get_currentGrade()") }
+    /// call `BuildingBlock.get_customColour()`
+    fn BuildingBlock__get_customColour(&mut self, this: Self::R) -> u32 { unbound("BuildingBlock.get_customColour()") }
+    /// call `BuildingBlock.get_wallpaperID()`
+    fn BuildingBlock__get_wallpaperID(&mut self, this: Self::R) -> u64 { unbound("BuildingBlock.get_wallpaperID()") }
+    /// call `BuildingBlock.get_wallpaperID2()`
+    fn BuildingBlock__get_wallpaperID2(&mut self, this: Self::R) -> u64 { unbound("BuildingBlock.get_wallpaperID2()") }
+    /// call `BuildingBlock.set_customColour(UInt32)`
+    fn BuildingBlock__set_customColour(&mut self, this: Self::R, value_: u32) { unbound("BuildingBlock.set_customColour(UInt32)") }
+    /// call `BuildingBlock.set_wallpaperID(UInt64)`
+    fn BuildingBlock__set_wallpaperID(&mut self, this: Self::R, value_: u64) { unbound("BuildingBlock.set_wallpaperID(UInt64)") }
+    /// call `BuildingBlock.set_wallpaperID2(UInt64)`
+    fn BuildingBlock__set_wallpaperID2(&mut self, this: Self::R, value_: u64) { unbound("BuildingBlock.set_wallpaperID2(UInt64)") }
+    /// field `BuildingBlock.wallpaperHealth`
+    fn BuildingBlock__wallpaperHealth(&mut self, this: Self::R) -> f32 { unbound("BuildingBlock.wallpaperHealth") }
+    /// field `BuildingBlock.wallpaperHealth2`
+    fn BuildingBlock__wallpaperHealth2(&mut self, this: Self::R) -> f32 { unbound("BuildingBlock.wallpaperHealth2") }
+    /// field `BuildingBlock.wallpaperRotation`
+    fn BuildingBlock__wallpaperRotation(&mut self, this: Self::R) -> f32 { unbound("BuildingBlock.wallpaperRotation") }
+    /// field `BuildingBlock.wallpaperRotation2`
+    fn BuildingBlock__wallpaperRotation2(&mut self, this: Self::R) -> f32 { unbound("BuildingBlock.wallpaperRotation2") }
     /// field set `BuildingBlock.<customColour>k__BackingField`
     fn set_BuildingBlock___customColour_k__BackingField(&mut self, this: Self::R, v: u32) { unbound("BuildingBlock.<customColour>k__BackingField") }
     /// field set `BuildingBlock.<modelState>k__BackingField`
     fn set_BuildingBlock___modelState_k__BackingField(&mut self, this: Self::R, v: u64) { unbound("BuildingBlock.<modelState>k__BackingField") }
+    /// field set `BuildingBlock.currentSkin`
+    fn set_BuildingBlock__currentSkin(&mut self, this: Self::R, v: Self::R) { unbound("BuildingBlock.currentSkin") }
+    /// field set `BuildingBlock.wallpaperHealth`
+    fn set_BuildingBlock__wallpaperHealth(&mut self, this: Self::R, v: f32) { unbound("BuildingBlock.wallpaperHealth") }
+    /// field set `BuildingBlock.wallpaperHealth2`
+    fn set_BuildingBlock__wallpaperHealth2(&mut self, this: Self::R, v: f32) { unbound("BuildingBlock.wallpaperHealth2") }
+    /// field set `BuildingBlock.wallpaperRotation`
+    fn set_BuildingBlock__wallpaperRotation(&mut self, this: Self::R, v: f32) { unbound("BuildingBlock.wallpaperRotation") }
+    /// field set `BuildingBlock.wallpaperRotation2`
+    fn set_BuildingBlock__wallpaperRotation2(&mut self, this: Self::R, v: f32) { unbound("BuildingBlock.wallpaperRotation2") }
 }
 
 pub trait T_BuildingManager: Core {
@@ -2995,6 +3098,8 @@ pub trait T_BuildingPrivilegeRetro: Core {
 pub trait T_BuildingPrivlidge: Core {
     /// call `BuildingPrivlidge.IsAuthed(BasePlayer)`
     fn BuildingPrivlidge__IsAuthed__BasePlayer(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BuildingPrivlidge.IsAuthed(BasePlayer)") }
+    /// call `BuildingPrivlidge.PurchaseUpkeepTime(DecayEntity, Single)`
+    fn BuildingPrivlidge__PurchaseUpkeepTime__DecayEntity_System_Single(&mut self, this: Self::R, entity_: Self::R, deltaTime_: f32) -> f32 { unbound("BuildingPrivlidge.PurchaseUpkeepTime(DecayEntity, Single)") }
     /// base call (non-virtual) `BuildingPrivlidge.Save(SaveInfo)`
     fn BuildingPrivlidge__Save__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BuildingPrivlidge.Save(SaveInfo)") }
     /// field `BuildingPrivlidge.allowedConstructionItems`
@@ -3544,12 +3649,33 @@ pub trait T_ConVar_Craft: Core {
 pub trait T_ConVar_Creative: Core {
     /// static field `ConVar.Creative.freeBuild`
     fn ConVar_Creative__freeBuild(&mut self) -> bool { unbound("ConVar.Creative.freeBuild") }
+    /// static field `ConVar.Creative.freePlacement`
+    fn ConVar_Creative__freePlacement(&mut self) -> bool { unbound("ConVar.Creative.freePlacement") }
     /// static field `ConVar.Creative.freeRepair`
     fn ConVar_Creative__freeRepair(&mut self) -> bool { unbound("ConVar.Creative.freeRepair") }
+    /// call `ConVar.Creative.get_allUsers()`
+    fn ConVar_Creative__get_allUsers(&mut self) -> bool { unbound("ConVar.Creative.get_allUsers()") }
     /// static field set `ConVar.Creative.freeBuild`
     fn set_ConVar_Creative__freeBuild(&mut self, v: bool) { unbound("ConVar.Creative.freeBuild") }
+    /// static field set `ConVar.Creative.freePlacement`
+    fn set_ConVar_Creative__freePlacement(&mut self, v: bool) { unbound("ConVar.Creative.freePlacement") }
     /// static field set `ConVar.Creative.freeRepair`
     fn set_ConVar_Creative__freeRepair(&mut self, v: bool) { unbound("ConVar.Creative.freeRepair") }
+}
+
+pub trait T_ConVar_Decay: Core {
+    /// static field `ConVar.Decay.scale`
+    fn ConVar_Decay__scale(&mut self) -> f32 { unbound("ConVar.Decay.scale") }
+    /// static field `ConVar.Decay.upkeep`
+    fn ConVar_Decay__upkeep(&mut self) -> bool { unbound("ConVar.Decay.upkeep") }
+    /// static field `ConVar.Decay.upkeep_inside_decay_scale`
+    fn ConVar_Decay__upkeep_inside_decay_scale(&mut self) -> f32 { unbound("ConVar.Decay.upkeep_inside_decay_scale") }
+    /// static field set `ConVar.Decay.scale`
+    fn set_ConVar_Decay__scale(&mut self, v: f32) { unbound("ConVar.Decay.scale") }
+    /// static field set `ConVar.Decay.upkeep`
+    fn set_ConVar_Decay__upkeep(&mut self, v: bool) { unbound("ConVar.Decay.upkeep") }
+    /// static field set `ConVar.Decay.upkeep_inside_decay_scale`
+    fn set_ConVar_Decay__upkeep_inside_decay_scale(&mut self, v: f32) { unbound("ConVar.Decay.upkeep_inside_decay_scale") }
 }
 
 pub trait T_ConVar_DeepSea: Core {
@@ -3567,8 +3693,12 @@ pub trait T_ConVar_Env: Core {
 }
 
 pub trait T_ConVar_Global: Core {
+    /// static field `ConVar.Global.MaxSpraysPerPlayer`
+    fn ConVar_Global__MaxSpraysPerPlayer(&mut self) -> i32 { unbound("ConVar.Global.MaxSpraysPerPlayer") }
     /// call `ConVar.Global.get_developer()`
     fn ConVar_Global__get_developer(&mut self) -> i32 { unbound("ConVar.Global.get_developer()") }
+    /// static field set `ConVar.Global.MaxSpraysPerPlayer`
+    fn set_ConVar_Global__MaxSpraysPerPlayer(&mut self, v: i32) { unbound("ConVar.Global.MaxSpraysPerPlayer") }
 }
 
 pub trait T_ConVar_Livestock: Core {
@@ -3766,12 +3896,18 @@ pub trait T_ConstructableEntity: Core {
 }
 
 pub trait T_Construction: Core {
+    /// call `Construction.HasAlternativeLOSChecks()`
+    fn Construction__HasAlternativeLOSChecks(&mut self, this: Self::R) -> bool { unbound("Construction.HasAlternativeLOSChecks()") }
     /// field `Construction.allSockets`
     fn Construction__allSockets(&mut self, this: Self::R) -> Self::R { unbound("Construction.allSockets") }
+    /// field `Construction.alternativeLOSPositions`
+    fn Construction__alternativeLOSPositions(&mut self, this: Self::R) -> Self::R { unbound("Construction.alternativeLOSPositions") }
     /// field `Construction.bounds`
     fn Construction__bounds(&mut self, this: Self::R) -> Bounds { unbound("Construction.bounds") }
     /// field `Construction.canBypassBuildingPermission`
     fn Construction__canBypassBuildingPermission(&mut self, this: Self::R) -> bool { unbound("Construction.canBypassBuildingPermission") }
+    /// field `Construction.deployOffset`
+    fn Construction__deployOffset(&mut self, this: Self::R) -> Self::R { unbound("Construction.deployOffset") }
     /// field `Construction.deployable`
     fn Construction__deployable(&mut self, this: Self::R) -> Self::R { unbound("Construction.deployable") }
     /// static field `Construction.lastPlacementError`
@@ -3782,12 +3918,18 @@ pub trait T_Construction: Core {
     fn Construction__lastPlacementErrorIsDetailed(&mut self) -> bool { unbound("Construction.lastPlacementErrorIsDetailed") }
     /// field `Construction.maxplaceDistance`
     fn Construction__maxplaceDistance(&mut self, this: Self::R) -> f32 { unbound("Construction.maxplaceDistance") }
+    /// field `Construction.rotationAmount`
+    fn Construction__rotationAmount(&mut self, this: Self::R) -> Vec3 { unbound("Construction.rotationAmount") }
     /// field set `Construction.allSockets`
     fn set_Construction__allSockets(&mut self, this: Self::R, v: Self::R) { unbound("Construction.allSockets") }
+    /// field set `Construction.alternativeLOSPositions`
+    fn set_Construction__alternativeLOSPositions(&mut self, this: Self::R, v: Self::R) { unbound("Construction.alternativeLOSPositions") }
     /// field set `Construction.bounds`
     fn set_Construction__bounds(&mut self, this: Self::R, v: Bounds) { unbound("Construction.bounds") }
     /// field set `Construction.canBypassBuildingPermission`
     fn set_Construction__canBypassBuildingPermission(&mut self, this: Self::R, v: bool) { unbound("Construction.canBypassBuildingPermission") }
+    /// field set `Construction.deployOffset`
+    fn set_Construction__deployOffset(&mut self, this: Self::R, v: Self::R) { unbound("Construction.deployOffset") }
     /// field set `Construction.deployable`
     fn set_Construction__deployable(&mut self, this: Self::R, v: Self::R) { unbound("Construction.deployable") }
     /// static field set `Construction.lastPlacementError`
@@ -3798,6 +3940,8 @@ pub trait T_Construction: Core {
     fn set_Construction__lastPlacementErrorIsDetailed(&mut self, v: bool) { unbound("Construction.lastPlacementErrorIsDetailed") }
     /// field set `Construction.maxplaceDistance`
     fn set_Construction__maxplaceDistance(&mut self, this: Self::R, v: f32) { unbound("Construction.maxplaceDistance") }
+    /// field set `Construction.rotationAmount`
+    fn set_Construction__rotationAmount(&mut self, this: Self::R, v: Vec3) { unbound("Construction.rotationAmount") }
 }
 
 pub trait T_ConstructionErrors: Core {
@@ -3813,6 +3957,8 @@ pub trait T_ConstructionErrors: Core {
     fn ConstructionErrors__NoPermission(&mut self) -> Self::R { unbound("ConstructionErrors.NoPermission") }
     /// static field `ConstructionErrors.NotEnoughSpace`
     fn ConstructionErrors__NotEnoughSpace(&mut self) -> Self::R { unbound("ConstructionErrors.NotEnoughSpace") }
+    /// static field `ConstructionErrors.SkinNotOwned`
+    fn ConstructionErrors__SkinNotOwned(&mut self) -> Self::R { unbound("ConstructionErrors.SkinNotOwned") }
     /// static field `ConstructionErrors.TooFarAway`
     fn ConstructionErrors__TooFarAway(&mut self) -> Self::R { unbound("ConstructionErrors.TooFarAway") }
     /// static field set `ConstructionErrors.CantUpgradeRecentlyDamaged`
@@ -3823,6 +3969,8 @@ pub trait T_ConstructionErrors: Core {
     fn set_ConstructionErrors__NoPermission(&mut self, v: Self::R) { unbound("ConstructionErrors.NoPermission") }
     /// static field set `ConstructionErrors.NotEnoughSpace`
     fn set_ConstructionErrors__NotEnoughSpace(&mut self, v: Self::R) { unbound("ConstructionErrors.NotEnoughSpace") }
+    /// static field set `ConstructionErrors.SkinNotOwned`
+    fn set_ConstructionErrors__SkinNotOwned(&mut self, v: Self::R) { unbound("ConstructionErrors.SkinNotOwned") }
     /// static field set `ConstructionErrors.TooFarAway`
     fn set_ConstructionErrors__TooFarAway(&mut self, v: Self::R) { unbound("ConstructionErrors.TooFarAway") }
 }
@@ -3830,6 +3978,11 @@ pub trait T_ConstructionErrors: Core {
 pub trait T_ConstructionGrade: Core {
     /// call `ConstructionGrade.get_maxHealth()`
     fn ConstructionGrade__get_maxHealth(&mut self, this: Self::R) -> f32 { unbound("ConstructionGrade.get_maxHealth()") }
+}
+
+pub trait T_ConstructionSkin: Core {
+    /// call `ConstructionSkin.DetermineConditionalModelState(BuildingBlock)`
+    fn ConstructionSkin__DetermineConditionalModelState(&mut self, this: Self::R, parent_: Self::R) -> u64 { unbound("ConstructionSkin.DetermineConditionalModelState(BuildingBlock)") }
 }
 
 pub trait T_Construction_Placement: Core {
@@ -3854,6 +4007,8 @@ pub trait T_Construction_Placement: Core {
 }
 
 pub trait T_Construction_Target: Core {
+    /// field `Construction+Target.entity`
+    fn Construction_Target__entity(&mut self, this: Self::R) -> Self::R { unbound("Construction+Target.entity") }
     /// field `Construction+Target.normal`
     fn Construction_Target__normal(&mut self, this: Self::R) -> Vec3 { unbound("Construction+Target.normal") }
     /// field `Construction+Target.player`
@@ -3864,6 +4019,10 @@ pub trait T_Construction_Target: Core {
     fn Construction_Target__ray(&mut self, this: Self::R) -> Ray { unbound("Construction+Target.ray") }
     /// field `Construction+Target.rotation`
     fn Construction_Target__rotation(&mut self, this: Self::R) -> Vec3 { unbound("Construction+Target.rotation") }
+    /// field `Construction+Target.socket`
+    fn Construction_Target__socket(&mut self, this: Self::R) -> Self::R { unbound("Construction+Target.socket") }
+    /// field set (struct: returns the new value) `Construction+Target.entity`
+    fn set_Construction_Target__entity(&mut self, this: Self::R, v: Self::R) -> Self::R { unbound("Construction+Target.entity") }
     /// field set (struct: returns the new value) `Construction+Target.normal`
     fn set_Construction_Target__normal(&mut self, this: Self::R, v: Vec3) -> Self::R { unbound("Construction+Target.normal") }
     /// field set (struct: returns the new value) `Construction+Target.player`
@@ -3874,6 +4033,8 @@ pub trait T_Construction_Target: Core {
     fn set_Construction_Target__ray(&mut self, this: Self::R, v: Ray) -> Self::R { unbound("Construction+Target.ray") }
     /// field set (struct: returns the new value) `Construction+Target.rotation`
     fn set_Construction_Target__rotation(&mut self, this: Self::R, v: Vec3) -> Self::R { unbound("Construction+Target.rotation") }
+    /// field set (struct: returns the new value) `Construction+Target.socket`
+    fn set_Construction_Target__socket(&mut self, this: Self::R, v: Self::R) -> Self::R { unbound("Construction+Target.socket") }
 }
 
 pub trait T_ContainerIOEntity: Core {
@@ -4074,13 +4235,23 @@ pub trait T_Decay: Core {
     fn Decay__GetDecayDelay__BaseEntity(&mut self, this: Self::R, entity_: Self::R) -> f32 { unbound("Decay.GetDecayDelay(BaseEntity)") }
     /// virtual call `Decay.GetDecayDuration(BaseEntity)`
     fn Decay__GetDecayDuration__BaseEntity(&mut self, this: Self::R, entity_: Self::R) -> f32 { unbound("Decay.GetDecayDuration(BaseEntity)") }
+    /// virtual call `Decay.ShouldDecay(BaseEntity)`
+    fn Decay__ShouldDecay(&mut self, this: Self::R, entity_: Self::R) -> bool { unbound("Decay.ShouldDecay(BaseEntity)") }
 }
 
 pub trait T_DecayEntity: Core {
     /// virtual call `DecayEntity.AttachToBuilding(DecayEntity)`
     fn DecayEntity__AttachToBuilding__DecayEntity(&mut self, this: Self::R, other_: Self::R) { unbound("DecayEntity.AttachToBuilding(DecayEntity)") }
+    /// virtual call `DecayEntity.GetEntityDecayDelay()`
+    fn DecayEntity__GetEntityDecayDelay(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.GetEntityDecayDelay()") }
+    /// virtual call `DecayEntity.GetEntityDecayDuration()`
+    fn DecayEntity__GetEntityDecayDuration(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.GetEntityDecayDuration()") }
+    /// virtual call `DecayEntity.GetEntityHealScale()`
+    fn DecayEntity__GetEntityHealScale(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.GetEntityHealScale()") }
     /// base call (non-virtual) `DecayEntity.Load(LoadInfo)`
     fn DecayEntity__Load__nv(&mut self, this: Self::R, info_: Self::R) { unbound("DecayEntity.Load(LoadInfo)") }
+    /// base call (non-virtual) `DecayEntity.OnDecay(Decay, Single)`
+    fn DecayEntity__OnDecay__nv(&mut self, this: Self::R, decay_: Self::R, decayDeltaTime_: f32) { unbound("DecayEntity.OnDecay(Decay, Single)") }
     /// base call (non-virtual) `DecayEntity.OnDied(HitInfo)`
     fn DecayEntity__OnDied__nv(&mut self, this: Self::R, info_: Self::R) { unbound("DecayEntity.OnDied(HitInfo)") }
     /// call `DecayEntity.QueueNavmeshRebuild()`
@@ -4097,24 +4268,55 @@ pub trait T_DecayEntity: Core {
     fn DecayEntity__canBeDemolished(&mut self, this: Self::R) -> bool { unbound("DecayEntity.canBeDemolished") }
     /// field `DecayEntity.decay`
     fn DecayEntity__decay(&mut self, this: Self::R) -> Self::R { unbound("DecayEntity.decay") }
+    /// field `DecayEntity.decayPoints`
+    fn DecayEntity__decayPoints(&mut self, this: Self::R) -> Self::R { unbound("DecayEntity.decayPoints") }
     /// field `DecayEntity.decayTimer`
     fn DecayEntity__decayTimer(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.decayTimer") }
+    /// field `DecayEntity.decayVariance`
+    fn DecayEntity__decayVariance(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.decayVariance") }
     /// static field `DecayEntity.demolish_seconds`
     fn DecayEntity__demolish_seconds(&mut self) -> i32 { unbound("DecayEntity.demolish_seconds") }
+    /// virtual call `DecayEntity.get_BypassInsideDecayMultiplier()`
+    fn DecayEntity__get_BypassInsideDecayMultiplier(&mut self, this: Self::R) -> bool { unbound("DecayEntity.get_BypassInsideDecayMultiplier()") }
+    /// field `DecayEntity.lastDecayTick`
+    fn DecayEntity__lastDecayTick(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.lastDecayTick") }
     /// field `DecayEntity.timePlaced`
     fn DecayEntity__timePlaced(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.timePlaced") }
+    /// field `DecayEntity.upkeep`
+    fn DecayEntity__upkeep(&mut self, this: Self::R) -> Self::R { unbound("DecayEntity.upkeep") }
+    /// field `DecayEntity.upkeepTimer`
+    fn DecayEntity__upkeepTimer(&mut self, this: Self::R) -> f32 { unbound("DecayEntity.upkeepTimer") }
     /// field set `DecayEntity.buildingID`
     fn set_DecayEntity__buildingID(&mut self, this: Self::R, v: u32) { unbound("DecayEntity.buildingID") }
     /// field set `DecayEntity.canBeDemolished`
     fn set_DecayEntity__canBeDemolished(&mut self, this: Self::R, v: bool) { unbound("DecayEntity.canBeDemolished") }
     /// field set `DecayEntity.decay`
     fn set_DecayEntity__decay(&mut self, this: Self::R, v: Self::R) { unbound("DecayEntity.decay") }
+    /// field set `DecayEntity.decayPoints`
+    fn set_DecayEntity__decayPoints(&mut self, this: Self::R, v: Self::R) { unbound("DecayEntity.decayPoints") }
     /// field set `DecayEntity.decayTimer`
     fn set_DecayEntity__decayTimer(&mut self, this: Self::R, v: f32) { unbound("DecayEntity.decayTimer") }
+    /// field set `DecayEntity.decayVariance`
+    fn set_DecayEntity__decayVariance(&mut self, this: Self::R, v: f32) { unbound("DecayEntity.decayVariance") }
     /// static field set `DecayEntity.demolish_seconds`
     fn set_DecayEntity__demolish_seconds(&mut self, v: i32) { unbound("DecayEntity.demolish_seconds") }
+    /// field set `DecayEntity.lastDecayTick`
+    fn set_DecayEntity__lastDecayTick(&mut self, this: Self::R, v: f32) { unbound("DecayEntity.lastDecayTick") }
     /// field set `DecayEntity.timePlaced`
     fn set_DecayEntity__timePlaced(&mut self, this: Self::R, v: f32) { unbound("DecayEntity.timePlaced") }
+    /// field set `DecayEntity.upkeep`
+    fn set_DecayEntity__upkeep(&mut self, this: Self::R, v: Self::R) { unbound("DecayEntity.upkeep") }
+    /// field set `DecayEntity.upkeepTimer`
+    fn set_DecayEntity__upkeepTimer(&mut self, this: Self::R, v: f32) { unbound("DecayEntity.upkeepTimer") }
+}
+
+pub trait T_DecayPoint: Core {
+    /// call `DecayPoint.IsOccupied(BaseEntity)`
+    fn DecayPoint__IsOccupied(&mut self, this: Self::R, entity_: Self::R) -> bool { unbound("DecayPoint.IsOccupied(BaseEntity)") }
+    /// field `DecayPoint.protection`
+    fn DecayPoint__protection(&mut self, this: Self::R) -> f32 { unbound("DecayPoint.protection") }
+    /// field set `DecayPoint.protection`
+    fn set_DecayPoint__protection(&mut self, this: Self::R, v: f32) { unbound("DecayPoint.protection") }
 }
 
 pub trait T_DeepSeaFloatingCity: Core {
@@ -4491,6 +4693,13 @@ pub trait T_EncryptedValue_System_UInt64: Core {
     fn EncryptedValue_System_UInt64__Get(&mut self, this: Self::R) -> u64 { unbound("EncryptedValue`1[[System.UInt64]].Get()") }
     /// call `EncryptedValue`1[[System.UInt64]].op_Implicit(EncryptedValue)`
     fn EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(&mut self, encrypted_: Self::R) -> u64 { unbound("EncryptedValue`1[[System.UInt64]].op_Implicit(EncryptedValue)") }
+}
+
+pub trait T_EntityColorSwapLookup_ColorDataset: Core {
+    /// field `EntityColorSwapLookup+ColorDataset.colorDataEntries`
+    fn EntityColorSwapLookup_ColorDataset__colorDataEntries(&mut self, this: Self::R) -> Self::R { unbound("EntityColorSwapLookup+ColorDataset.colorDataEntries") }
+    /// field set `EntityColorSwapLookup+ColorDataset.colorDataEntries`
+    fn set_EntityColorSwapLookup_ColorDataset__colorDataEntries(&mut self, this: Self::R, v: Self::R) { unbound("EntityColorSwapLookup+ColorDataset.colorDataEntries") }
 }
 
 pub trait T_EntityComponentBase: Core {
@@ -4892,6 +5101,8 @@ pub trait T_Facepunch_Pool: Core {
     /// call `Facepunch.Pool.Get()`
     fn Facepunch_Pool__Get__ProtoBuf_IOEntity_IOConnection_LineVec(&mut self) -> Self::R { unbound("Facepunch.Pool.Get()") }
     /// call `Facepunch.Pool.Get()`
+    fn Facepunch_Pool__Get__ProtoBuf_ItemAmountList(&mut self) -> Self::R { unbound("Facepunch.Pool.Get()") }
+    /// call `Facepunch.Pool.Get()`
     fn Facepunch_Pool__Get__ProtoBuf_LightString(&mut self) -> Self::R { unbound("Facepunch.Pool.Get()") }
     /// call `Facepunch.Pool.Get()`
     fn Facepunch_Pool__Get__ProtoBuf_LightString_StringPoint(&mut self) -> Self::R { unbound("Facepunch.Pool.Get()") }
@@ -5016,6 +5227,8 @@ pub trait T_GamePhysics: Core {
     fn GamePhysics__CheckOBB__OBB_System_Int32_UnityEngine_QueryTriggerInteraction(&mut self, obb_: Self::R, layerMask_: i32, triggerInteraction_: i32) -> bool { unbound("GamePhysics.CheckOBB(OBB, Int32, QueryTriggerInteraction)") }
     /// call `GamePhysics.CheckSphere(Vector3, Single, Int32, QueryTriggerInteraction)`
     fn GamePhysics__CheckSphere__UnityEngine_Vector3_System_Single_System_Int32_UnityEngine_QueryTriggerInteraction(&mut self, position_: Vec3, radius_: f32, layerMask_: i32, triggerInteraction_: i32) -> bool { unbound("GamePhysics.CheckSphere(Vector3, Single, Int32, QueryTriggerInteraction)") }
+    /// call `GamePhysics.LineOfSightRadius(Vector3, Vector3, Int32, Single, BaseEntity)`
+    fn GamePhysics__LineOfSightRadius__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_System_Single_BaseEntity(&mut self, p0_: Vec3, p1_: Vec3, layerMask_: i32, radius_: f32, ignoreEntity_: Self::R) -> bool { unbound("GamePhysics.LineOfSightRadius(Vector3, Vector3, Int32, Single, BaseEntity)") }
     /// call `GamePhysics.OverlapCapsule(Vector3, Vector3, Single, List, Int32, QueryTriggerInteraction)`
     fn GamePhysics__OverlapCapsule__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_Generic_List_TriggerBase_System_Int32_UnityEngine_QueryTriggerInteraction__TriggerBase(&mut self, point0_: Vec3, point1_: Vec3, radius_: f32, list_: Self::R, layerMask_: i32, triggerInteraction_: i32) { unbound("GamePhysics.OverlapCapsule(Vector3, Vector3, Single, List, Int32, QueryTriggerInteraction)") }
     /// call `GamePhysics.OverlapOBB(OBB, List, Int32, QueryTriggerInteraction)`
@@ -5852,6 +6065,13 @@ pub trait T_Generic_List_ElevatorStatic: Core {
     fn Generic_List_ElevatorStatic__get_Item(&mut self, this: Self::R, index_: i32) -> Self::R { unbound("System.Collections.Generic.List`1[[ElevatorStatic]].get_Item(Int32)") }
 }
 
+pub trait T_Generic_List_EntityComponentBase: Core {
+    /// call `System.Collections.Generic.List`1[[EntityComponentBase]].get_Count()`
+    fn Generic_List_EntityComponentBase__get_Count(&mut self, this: Self::R) -> i32 { unbound("System.Collections.Generic.List`1[[EntityComponentBase]].get_Count()") }
+    /// call `System.Collections.Generic.List`1[[EntityComponentBase]].get_Item(Int32)`
+    fn Generic_List_EntityComponentBase__get_Item(&mut self, this: Self::R, index_: i32) -> Self::R { unbound("System.Collections.Generic.List`1[[EntityComponentBase]].get_Item(Int32)") }
+}
+
 pub trait T_Generic_List_Enumerator_BaseEntity: Core {
     /// call `System.Collections.Generic.List`1+Enumerator[[BaseEntity]].MoveNext()`
     fn Generic_List_Enumerator_BaseEntity__MoveNext(&mut self, this: Self::R) -> bool { unbound("System.Collections.Generic.List`1+Enumerator[[BaseEntity]].MoveNext()") }
@@ -6550,6 +6770,12 @@ pub trait T_GlobalNetworkHandler: Core {
     fn GlobalNetworkHandler__OnEntityUpdate(&mut self, this: Self::R, entity_: Self::R, sendNetworkUpdate_: bool) { unbound("GlobalNetworkHandler.OnEntityUpdate(BaseEntity, Boolean)") }
     /// call `GlobalNetworkHandler.ShouldSendEntity(BaseEntity)`
     fn GlobalNetworkHandler__ShouldSendEntity(&mut self, entity_: Self::R) -> bool { unbound("GlobalNetworkHandler.ShouldSendEntity(BaseEntity)") }
+    /// call `GlobalNetworkHandler.TrySendNetworkUpdate(BaseNetworkable)`
+    fn GlobalNetworkHandler__TrySendNetworkUpdate(&mut self, this: Self::R, net_: Self::R) { unbound("GlobalNetworkHandler.TrySendNetworkUpdate(BaseNetworkable)") }
+    /// static field `GlobalNetworkHandler.server`
+    fn GlobalNetworkHandler__server(&mut self) -> Self::R { unbound("GlobalNetworkHandler.server") }
+    /// static field set `GlobalNetworkHandler.server`
+    fn set_GlobalNetworkHandler__server(&mut self, v: Self::R) { unbound("GlobalNetworkHandler.server") }
 }
 
 pub trait T_GraveyardFence: Core {
@@ -6806,6 +7032,8 @@ pub trait T_HeldEntity: Core {
     fn HeldEntity__forcedOwner(&mut self, this: Self::R) -> Self::R { unbound("HeldEntity.forcedOwner") }
     /// virtual call `HeldEntity.get_IsShield()`
     fn HeldEntity__get_IsShield(&mut self, this: Self::R) -> bool { unbound("HeldEntity.get_IsShield()") }
+    /// call `HeldEntity.get_UsingInfiniteAmmoCheat()`
+    fn HeldEntity__get_UsingInfiniteAmmoCheat(&mut self, this: Self::R) -> bool { unbound("HeldEntity.get_UsingInfiniteAmmoCheat()") }
     /// field `HeldEntity.handBone`
     fn HeldEntity__handBone(&mut self, this: Self::R) -> Self::R { unbound("HeldEntity.handBone") }
     /// field `HeldEntity.holsterInfo`
@@ -7207,6 +7435,11 @@ pub trait T_IO_Stream: Core {
     fn IO_Stream__get_Length(&mut self, this: Self::R) -> i64 { unbound("System.IO.Stream.get_Length()") }
 }
 
+pub trait T_IReskinCallback: Core {
+    /// virtual call `IReskinCallback.OnReskinned(BasePlayer)`
+    fn IReskinCallback__OnReskinned(&mut self, this: Self::R, byPlayer_: Self::R) { unbound("IReskinCallback.OnReskinned(BasePlayer)") }
+}
+
 pub trait T_ISimpleUpgradable: Core {
     /// virtual call `ISimpleUpgradable.CanUpgrade(BasePlayer, ItemDefinition)`
     fn ISimpleUpgradable__CanUpgrade(&mut self, this: Self::R, player_: Self::R, upgradeItem_: Self::R) -> bool { unbound("ISimpleUpgradable.CanUpgrade(BasePlayer, ItemDefinition)") }
@@ -7591,6 +7824,8 @@ pub trait T_ItemCrafter: Core {
 }
 
 pub trait T_ItemDefinition: Core {
+    /// call `ItemDefinition.FindSkin(Int32, Int32)`
+    fn ItemDefinition__FindSkin(&mut self, itemID_: i32, skinID_: i32) -> u64 { unbound("ItemDefinition.FindSkin(Int32, Int32)") }
     /// call `ItemDefinition.IsAllowed(EraRestriction)`
     fn ItemDefinition__IsAllowed__Rust_EraRestriction(&mut self, this: Self::R, targetRestriction_: i32) -> bool { unbound("ItemDefinition.IsAllowed(EraRestriction)") }
     /// field `ItemDefinition.category`
@@ -8038,6 +8273,8 @@ pub trait T_ItemOwnershipShare: Core {
 }
 
 pub trait T_ItemSkinDirectory_Skin: Core {
+    /// call `ItemSkinDirectory+Skin.get_invItem()`
+    fn ItemSkinDirectory_Skin__get_invItem(&mut self, this: Self::R) -> Self::R { unbound("ItemSkinDirectory+Skin.get_invItem()") }
     /// field `ItemSkinDirectory+Skin.id`
     fn ItemSkinDirectory_Skin__id(&mut self, this: Self::R) -> i32 { unbound("ItemSkinDirectory+Skin.id") }
     /// field set (struct: returns the new value) `ItemSkinDirectory+Skin.id`
@@ -8072,6 +8309,8 @@ pub trait T_LegacyShelterDoor: Core {
 }
 
 pub trait T_Linq_Enumerable: Core {
+    /// call `System.Linq.Enumerable.FirstOrDefault(IEnumerable, Func)`
+    fn Linq_Enumerable__FirstOrDefault__Generic_IEnumerable_Socket_Base_System_Func_Socket_Base_System_Boolean__Socket_Base(&mut self, source_: Self::R, predicate_: Self::R) -> Self::R { unbound("System.Linq.Enumerable.FirstOrDefault(IEnumerable, Func)") }
     /// call `System.Linq.Enumerable.Min(IEnumerable, Func)`
     fn Linq_Enumerable__Min__Generic_IEnumerable_ItemAmount_System_Func_ItemAmount_System_Single__ItemAmount(&mut self, source_: Self::R, selector_: Self::R) -> f32 { unbound("System.Linq.Enumerable.Min(IEnumerable, Func)") }
     /// call `System.Linq.Enumerable.Sum(IEnumerable, Func)`
@@ -8176,6 +8415,13 @@ pub trait T_ListHashSet_HarborCraneContainerPickup: Core {
 pub trait T_ListHashSet_PlanterBoxStatic: Core {
     /// call `ListHashSet`1[[PlanterBoxStatic]].GetEnumerator()`
     fn ListHashSet_PlanterBoxStatic__GetEnumerator(&mut self, this: Self::R) -> Self::R { unbound("ListHashSet`1[[PlanterBoxStatic]].GetEnumerator()") }
+}
+
+pub trait T_ListHashSet_SprayCanSpray: Core {
+    /// call `ListHashSet`1[[SprayCanSpray]].get_Count()`
+    fn ListHashSet_SprayCanSpray__get_Count(&mut self, this: Self::R) -> i32 { unbound("ListHashSet`1[[SprayCanSpray]].get_Count()") }
+    /// call `ListHashSet`1[[SprayCanSpray]].get_Item(Int32)`
+    fn ListHashSet_SprayCanSpray__get_Item(&mut self, this: Self::R, index_: i32) -> Self::R { unbound("ListHashSet`1[[SprayCanSpray]].get_Item(Int32)") }
 }
 
 pub trait T_ListHashSet_UnityEngine_Vector3: Core {
@@ -9096,6 +9342,8 @@ pub trait T_Network_Net: Core {
 pub trait T_Network_NetRead: Core {
     /// call `Network.NetRead.Bit()`
     fn Network_NetRead__Bit(&mut self, this: Self::R) -> bool { unbound("Network.NetRead.Bit()") }
+    /// call `Network.NetRead.Bool()`
+    fn Network_NetRead__Bool(&mut self, this: Self::R) -> bool { unbound("Network.NetRead.Bool()") }
     /// call `Network.NetRead.BytesWithSize(UInt32, Boolean)`
     fn Network_NetRead__BytesWithSize__System_UInt32_System_Boolean(&mut self, this: Self::R, maxSize_: u32, variableLength_: bool) -> Self::R { unbound("Network.NetRead.BytesWithSize(UInt32, Boolean)") }
     /// call `Network.NetRead.EntityID()`
@@ -9110,6 +9358,8 @@ pub trait T_Network_NetRead: Core {
     fn Network_NetRead__UInt32(&mut self, this: Self::R) -> u32 { unbound("Network.NetRead.UInt32()") }
     /// call `Network.NetRead.UInt64()`
     fn Network_NetRead__UInt64(&mut self, this: Self::R) -> u64 { unbound("Network.NetRead.UInt64()") }
+    /// call `Network.NetRead.Vector3()`
+    fn Network_NetRead__Vector3(&mut self, this: Self::R) -> Vec3 { unbound("Network.NetRead.Vector3()") }
 }
 
 pub trait T_Network_NetWrite: Core {
@@ -9652,6 +9902,8 @@ pub trait T_PhotoFrame: Core {
 pub trait T_Planner: Core {
     /// call `Planner.CanUpgradeInPlace(BasePlayer, BaseEntity, Construction)`
     fn Planner__CanUpgradeInPlace(&mut self, this: Self::R, player_: Self::R, replaced_: Self::R, upgrade_: Self::R) -> bool { unbound("Planner.CanUpgradeInPlace(BasePlayer, BaseEntity, Construction)") }
+    /// virtual call `Planner.GetConstructionCost(ItemAmountList, Construction)`
+    fn Planner__GetConstructionCost(&mut self, this: Self::R, list_: Self::R, component_: Self::R) { unbound("Planner.GetConstructionCost(ItemAmountList, Construction)") }
     /// call `Planner.GetModDeployable()`
     fn Planner__GetModDeployable(&mut self, this: Self::R) -> Self::R { unbound("Planner.GetModDeployable()") }
     /// call `Planner.OnConstructionBuilt(BaseEntity, Deployable, BasePlayer, Construction, Vector3, Vector3)`
@@ -9707,6 +9959,8 @@ pub trait T_PlanterBoxStatic: Core {
 }
 
 pub trait T_PlayerBlueprints: Core {
+    /// call `PlayerBlueprints.CheckSkinOwnership(Int32, BasePlayer)`
+    fn PlayerBlueprints__CheckSkinOwnership(&mut self, this: Self::R, skinItemId_: i32, player_: Self::R) -> bool { unbound("PlayerBlueprints.CheckSkinOwnership(Int32, BasePlayer)") }
     /// call `PlayerBlueprints.HasUnlocked(ItemDefinition)`
     fn PlayerBlueprints__HasUnlocked(&mut self, this: Self::R, targetItem_: Self::R) -> bool { unbound("PlayerBlueprints.HasUnlocked(ItemDefinition)") }
     /// call `PlayerBlueprints.IsUnlocked(ItemDefinition)`
@@ -9765,6 +10019,8 @@ pub trait T_PlayerEyes: Core {
     fn PlayerEyes___bodyRotation_k__BackingField(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.<bodyRotation>k__BackingField") }
     /// call `PlayerEyes.get_bodyRotation()`
     fn PlayerEyes__get_bodyRotation(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.get_bodyRotation()") }
+    /// call `PlayerEyes.get_center()`
+    fn PlayerEyes__get_center(&mut self, this: Self::R) -> Vec3 { unbound("PlayerEyes.get_center()") }
     /// call `PlayerEyes.get_parentRotation()`
     fn PlayerEyes__get_parentRotation(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.get_parentRotation()") }
     /// call `PlayerEyes.get_position()`
@@ -10052,6 +10308,8 @@ pub trait T_PrefabAttribute: Core {
     fn PrefabAttribute__fullName(&mut self, this: Self::R) -> Self::R { unbound("PrefabAttribute.fullName") }
     /// field `PrefabAttribute.localPosition`
     fn PrefabAttribute__localPosition(&mut self, this: Self::R) -> Vec3 { unbound("PrefabAttribute.localPosition") }
+    /// field `PrefabAttribute.localRotation`
+    fn PrefabAttribute__localRotation(&mut self, this: Self::R) -> Quat { unbound("PrefabAttribute.localRotation") }
     /// call `PrefabAttribute.op_Equality(PrefabAttribute, PrefabAttribute)`
     fn PrefabAttribute__op_Equality(&mut self, x_: Self::R, y_: Self::R) -> bool { unbound("PrefabAttribute.op_Equality(PrefabAttribute, PrefabAttribute)") }
     /// call `PrefabAttribute.op_Inequality(PrefabAttribute, PrefabAttribute)`
@@ -10060,19 +10318,27 @@ pub trait T_PrefabAttribute: Core {
     fn PrefabAttribute__prefabID(&mut self, this: Self::R) -> u32 { unbound("PrefabAttribute.prefabID") }
     /// static field `PrefabAttribute.server`
     fn PrefabAttribute__server(&mut self) -> Self::R { unbound("PrefabAttribute.server") }
+    /// field `PrefabAttribute.worldPosition`
+    fn PrefabAttribute__worldPosition(&mut self, this: Self::R) -> Vec3 { unbound("PrefabAttribute.worldPosition") }
     /// field set `PrefabAttribute.fullName`
     fn set_PrefabAttribute__fullName(&mut self, this: Self::R, v: Self::R) { unbound("PrefabAttribute.fullName") }
     /// field set `PrefabAttribute.localPosition`
     fn set_PrefabAttribute__localPosition(&mut self, this: Self::R, v: Vec3) { unbound("PrefabAttribute.localPosition") }
+    /// field set `PrefabAttribute.localRotation`
+    fn set_PrefabAttribute__localRotation(&mut self, this: Self::R, v: Quat) { unbound("PrefabAttribute.localRotation") }
     /// field set `PrefabAttribute.prefabID`
     fn set_PrefabAttribute__prefabID(&mut self, this: Self::R, v: u32) { unbound("PrefabAttribute.prefabID") }
     /// static field set `PrefabAttribute.server`
     fn set_PrefabAttribute__server(&mut self, v: Self::R) { unbound("PrefabAttribute.server") }
+    /// field set `PrefabAttribute.worldPosition`
+    fn set_PrefabAttribute__worldPosition(&mut self, this: Self::R, v: Vec3) { unbound("PrefabAttribute.worldPosition") }
 }
 
 pub trait T_PrefabAttribute_Library: Core {
     /// call `PrefabAttribute+Library.FindAll(UInt32)`
     fn PrefabAttribute_Library__FindAll__DeployVolume(&mut self, this: Self::R, prefabID_: u32) -> Self::R { unbound("PrefabAttribute+Library.FindAll(UInt32)") }
+    /// call `PrefabAttribute+Library.FindAll(UInt32)`
+    fn PrefabAttribute_Library__FindAll__SocketMod(&mut self, this: Self::R, prefabID_: u32) -> Self::R { unbound("PrefabAttribute+Library.FindAll(UInt32)") }
     /// call `PrefabAttribute+Library.FindAll(UInt32)`
     fn PrefabAttribute_Library__FindAll__Socket_Base(&mut self, this: Self::R, prefabID_: u32) -> Self::R { unbound("PrefabAttribute+Library.FindAll(UInt32)") }
     /// call `PrefabAttribute+Library.Find(UInt32)`
@@ -10807,6 +11073,19 @@ pub trait T_ProtoBuf_IOEntity_IOConnection_LineVec: Core {
     fn ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R) -> Vec4 { unbound("ProtoBuf.IOEntity+IOConnection+LineVec.vec") }
     /// field set `ProtoBuf.IOEntity+IOConnection+LineVec.vec`
     fn set_ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R, v: Vec4) { unbound("ProtoBuf.IOEntity+IOConnection+LineVec.vec") }
+}
+
+pub trait T_ProtoBuf_ItemAmountList: Core {
+    /// virtual call `ProtoBuf.ItemAmountList.Dispose()`
+    fn ProtoBuf_ItemAmountList__Dispose(&mut self, this: Self::R) { unbound("ProtoBuf.ItemAmountList.Dispose()") }
+    /// field `ProtoBuf.ItemAmountList.amount`
+    fn ProtoBuf_ItemAmountList__amount(&mut self, this: Self::R) -> Self::R { unbound("ProtoBuf.ItemAmountList.amount") }
+    /// field `ProtoBuf.ItemAmountList.itemID`
+    fn ProtoBuf_ItemAmountList__itemID(&mut self, this: Self::R) -> Self::R { unbound("ProtoBuf.ItemAmountList.itemID") }
+    /// field set `ProtoBuf.ItemAmountList.amount`
+    fn set_ProtoBuf_ItemAmountList__amount(&mut self, this: Self::R, v: Self::R) { unbound("ProtoBuf.ItemAmountList.amount") }
+    /// field set `ProtoBuf.ItemAmountList.itemID`
+    fn set_ProtoBuf_ItemAmountList__itemID(&mut self, this: Self::R, v: Self::R) { unbound("ProtoBuf.ItemAmountList.itemID") }
 }
 
 pub trait T_ProtoBuf_Item_InstanceData: Core {
@@ -11777,6 +12056,8 @@ pub trait T_Rust_Analytics_Azure: Core {
     fn Rust_Analytics_Azure__OnEntityBuilt(&mut self, entity_: Self::R, player_: Self::R) { unbound("Facepunch.Rust.Analytics+Azure.OnEntityBuilt(BaseEntity, BasePlayer)") }
     /// call `Facepunch.Rust.Analytics+Azure.OnEntityRepaired(BasePlayer, BaseEntity, Single, Single)`
     fn Rust_Analytics_Azure__OnEntityRepaired(&mut self, player_: Self::R, entity_: Self::R, healthBefore_: f32, healthAfter_: f32) { unbound("Facepunch.Rust.Analytics+Azure.OnEntityRepaired(BasePlayer, BaseEntity, Single, Single)") }
+    /// call `Facepunch.Rust.Analytics+Azure.OnEntitySkinChanged(BasePlayer, BaseNetworkable, Int32)`
+    fn Rust_Analytics_Azure__OnEntitySkinChanged(&mut self, player_: Self::R, entity_: Self::R, newSkin_: i32) { unbound("Facepunch.Rust.Analytics+Azure.OnEntitySkinChanged(BasePlayer, BaseNetworkable, Int32)") }
     /// call `Facepunch.Rust.Analytics+Azure.OnFallDamage(BasePlayer, Single, Single)`
     fn Rust_Analytics_Azure__OnFallDamage(&mut self, player_: Self::R, velocity_: f32, damage_: f32) { unbound("Facepunch.Rust.Analytics+Azure.OnFallDamage(BasePlayer, Single, Single)") }
     /// call `Facepunch.Rust.Analytics+Azure.OnFirstLooted(BaseEntity, BasePlayer)`
@@ -11793,6 +12074,8 @@ pub trait T_Rust_Analytics_Azure: Core {
     fn Rust_Analytics_Azure__OnUGCCreated(&mut self, player_: Self::R, entity_: Self::R, contentType_: Self::R, contentLength_: i32, frame_: i32) { unbound("Facepunch.Rust.Analytics+Azure.OnUGCCreated(BasePlayer, BaseNetworkable, String, Int32, Int32)") }
     /// call `Facepunch.Rust.Analytics+Azure.OnVehiclePurchased(BasePlayer, BaseEntity)`
     fn Rust_Analytics_Azure__OnVehiclePurchased(&mut self, player_: Self::R, vehicle_: Self::R) { unbound("Facepunch.Rust.Analytics+Azure.OnVehiclePurchased(BasePlayer, BaseEntity)") }
+    /// call `Facepunch.Rust.Analytics+Azure.OnWallpaperPlaced(BasePlayer, BuildingBlock, UInt64, Int32, Boolean)`
+    fn Rust_Analytics_Azure__OnWallpaperPlaced(&mut self, player_: Self::R, buildingBlock_: Self::R, skinID_: u64, side_: i32, reskin_: bool) { unbound("Facepunch.Rust.Analytics+Azure.OnWallpaperPlaced(BasePlayer, BuildingBlock, UInt64, Int32, Boolean)") }
 }
 
 pub trait T_Rust_Application: Core {
@@ -12192,13 +12475,26 @@ pub trait T_SmokeGrenadeManager: Core {
     fn SmokeGrenadeManager__Add(&mut self, this: Self::R, smoke_: Self::R) { unbound("SmokeGrenadeManager.Add(BaseEntity)") }
 }
 
+pub trait T_SocketMod: Core {
+    /// virtual call `SocketMod.DoCheck(Placement&)`
+    fn SocketMod__DoCheck(&mut self, this: Self::R, place_: &mut Self::R) -> bool { unbound("SocketMod.DoCheck(Placement&)") }
+}
+
 pub trait T_Socket_Base: Core {
     /// virtual call `Socket_Base.CheckSocketMods(Placement&)`
     fn Socket_Base__CheckSocketMods(&mut self, this: Self::R, placement_: &mut Self::R) -> bool { unbound("Socket_Base.CheckSocketMods(Placement&)") }
     /// field `Socket_Base.male`
     fn Socket_Base__male(&mut self, this: Self::R) -> bool { unbound("Socket_Base.male") }
+    /// field `Socket_Base.rotation`
+    fn Socket_Base__rotation(&mut self, this: Self::R) -> Quat { unbound("Socket_Base.rotation") }
+    /// field `Socket_Base.socketName`
+    fn Socket_Base__socketName(&mut self, this: Self::R) -> Self::R { unbound("Socket_Base.socketName") }
     /// field set `Socket_Base.male`
     fn set_Socket_Base__male(&mut self, this: Self::R, v: bool) { unbound("Socket_Base.male") }
+    /// field set `Socket_Base.rotation`
+    fn set_Socket_Base__rotation(&mut self, this: Self::R, v: Quat) { unbound("Socket_Base.rotation") }
+    /// field set `Socket_Base.socketName`
+    fn set_Socket_Base__socketName(&mut self, this: Self::R, v: Self::R) { unbound("Socket_Base.socketName") }
 }
 
 pub trait T_SparseGrid_Door: Core {
@@ -12231,15 +12527,119 @@ pub trait T_Spawnable: Core {
 }
 
 pub trait T_SprayCan: Core {
+    /// call `SprayCan.CanSprayFreehand(BasePlayer)`
+    fn SprayCan__CanSprayFreehand(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("SprayCan.CanSprayFreehand(BasePlayer)") }
+    /// static field `SprayCan.CannotReskinInMonument`
+    fn SprayCan__CannotReskinInMonument(&mut self) -> Self::R { unbound("SprayCan.CannotReskinInMonument") }
+    /// field `SprayCan.ConditionLossPerReskin`
+    fn SprayCan__ConditionLossPerReskin(&mut self, this: Self::R) -> f32 { unbound("SprayCan.ConditionLossPerReskin") }
+    /// field `SprayCan.ConditionLossPerSpray`
+    fn SprayCan__ConditionLossPerSpray(&mut self, this: Self::R) -> f32 { unbound("SprayCan.ConditionLossPerSpray") }
     /// call `SprayCan.DoRedirectSwap(BaseEntity, String, UInt64)`
     fn SprayCan__DoRedirectSwap(&mut self, entity_: Self::R, newResourcePath_: Self::R, targetSkinID_: u64) -> Self::R { unbound("SprayCan.DoRedirectSwap(BaseEntity, String, UInt64)") }
+    /// field `SprayCan.FreeSprayUnlockItem`
+    fn SprayCan__FreeSprayUnlockItem(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.FreeSprayUnlockItem") }
+    /// call `SprayCan.GetEntityPrefabPath(ItemDefinition, String&)`
+    fn SprayCan__GetEntityPrefabPath(&mut self, this: Self::R, def_: Self::R, resourcePath_: &mut Self::R) -> bool { unbound("SprayCan.GetEntityPrefabPath(ItemDefinition, String&)") }
     /// call `SprayCan.GetItemDefinitionForEntity(BaseEntity, ItemDefinition&, Boolean)`
     fn SprayCan__GetItemDefinitionForEntity(&mut self, be_: Self::R, def_: &mut Self::R, useRedirect_: bool) -> bool { unbound("SprayCan.GetItemDefinitionForEntity(BaseEntity, ItemDefinition&, Boolean)") }
+    /// static field `SprayCan.LastReskinError`
+    fn SprayCan__LastReskinError(&mut self) -> Self::R { unbound("SprayCan.LastReskinError") }
+    /// static field `SprayCan.LastReskinErrorEntity`
+    fn SprayCan__LastReskinErrorEntity(&mut self) -> Self::R { unbound("SprayCan.LastReskinErrorEntity") }
+    /// field `SprayCan.LinePrefab`
+    fn SprayCan__LinePrefab(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.LinePrefab") }
+    /// call `SprayCan.LoseCondition(Single)`
+    fn SprayCan__LoseCondition(&mut self, this: Self::R, amount_: f32) { unbound("SprayCan.LoseCondition(Single)") }
+    /// static field `SprayCan.PlayerInAir`
+    fn SprayCan__PlayerInAir(&mut self) -> Self::R { unbound("SprayCan.PlayerInAir") }
+    /// call `SprayCan.ShowLastReskinError(BasePlayer)`
+    fn SprayCan__ShowLastReskinError(&mut self, this: Self::R, player_: Self::R) { unbound("SprayCan.ShowLastReskinError(BasePlayer)") }
+    /// field `SprayCan.SprayColours`
+    fn SprayCan__SprayColours(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.SprayColours") }
+    /// field `SprayCan.SprayCooldown`
+    fn SprayCan__SprayCooldown(&mut self, this: Self::R) -> f32 { unbound("SprayCan.SprayCooldown") }
+    /// field `SprayCan.SprayDecalEntityRef`
+    fn SprayCan__SprayDecalEntityRef(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.SprayDecalEntityRef") }
+    /// field `SprayCan.SprayDecalItem`
+    fn SprayCan__SprayDecalItem(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.SprayDecalItem") }
+    /// field `SprayCan.SprayWidths`
+    fn SprayCan__SprayWidths(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.SprayWidths") }
+    /// call `SprayCan.TryFindTargetRedirect(ItemDefinition, Int32, ItemDefinition&)`
+    fn SprayCan__TryFindTargetRedirect(&mut self, this: Self::R, itemDef_: Self::R, targetSkin_: i32, targetRedirect_: &mut Self::R) -> bool { unbound("SprayCan.TryFindTargetRedirect(ItemDefinition, Int32, ItemDefinition&)") }
+    /// call `SprayCan.ValidateRedirectSwap(BaseEntity, ItemDefinition, BasePlayer)`
+    fn SprayCan__ValidateRedirectSwap(&mut self, this: Self::R, entity_: Self::R, targetRedirect_: Self::R, player_: Self::R) -> bool { unbound("SprayCan.ValidateRedirectSwap(BaseEntity, ItemDefinition, BasePlayer)") }
+    /// call `SprayCan.ValidateReskin(BasePlayer, BaseEntity, Int32)`
+    fn SprayCan__ValidateReskin(&mut self, this: Self::R, player_: Self::R, targetEnt_: Self::R, targetSkin_: i32) -> bool { unbound("SprayCan.ValidateReskin(BasePlayer, BaseEntity, Int32)") }
+    /// call `SprayCan.ValidateWallpaperReskin(BasePlayer, BuildingBlock, Int32, Int32)`
+    fn SprayCan__ValidateWallpaperReskin(&mut self, this: Self::R, player_: Self::R, block_: Self::R, side_: i32, targetSkin_: i32) -> bool { unbound("SprayCan.ValidateWallpaperReskin(BasePlayer, BuildingBlock, Int32, Int32)") }
+    /// call `SprayCan.get_actionClearBusy()`
+    fn SprayCan__get_actionClearBusy(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.get_actionClearBusy()") }
+    /// field `SprayCan.paintingLine`
+    fn SprayCan__paintingLine(&mut self, this: Self::R) -> Self::R { unbound("SprayCan.paintingLine") }
+    /// static field set `SprayCan.CannotReskinInMonument`
+    fn set_SprayCan__CannotReskinInMonument(&mut self, v: Self::R) { unbound("SprayCan.CannotReskinInMonument") }
+    /// field set `SprayCan.ConditionLossPerReskin`
+    fn set_SprayCan__ConditionLossPerReskin(&mut self, this: Self::R, v: f32) { unbound("SprayCan.ConditionLossPerReskin") }
+    /// field set `SprayCan.ConditionLossPerSpray`
+    fn set_SprayCan__ConditionLossPerSpray(&mut self, this: Self::R, v: f32) { unbound("SprayCan.ConditionLossPerSpray") }
+    /// field set `SprayCan.FreeSprayUnlockItem`
+    fn set_SprayCan__FreeSprayUnlockItem(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.FreeSprayUnlockItem") }
+    /// static field set `SprayCan.LastReskinError`
+    fn set_SprayCan__LastReskinError(&mut self, v: Self::R) { unbound("SprayCan.LastReskinError") }
+    /// static field set `SprayCan.LastReskinErrorEntity`
+    fn set_SprayCan__LastReskinErrorEntity(&mut self, v: Self::R) { unbound("SprayCan.LastReskinErrorEntity") }
+    /// field set `SprayCan.LinePrefab`
+    fn set_SprayCan__LinePrefab(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.LinePrefab") }
+    /// static field set `SprayCan.PlayerInAir`
+    fn set_SprayCan__PlayerInAir(&mut self, v: Self::R) { unbound("SprayCan.PlayerInAir") }
+    /// field set `SprayCan.SprayColours`
+    fn set_SprayCan__SprayColours(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.SprayColours") }
+    /// field set `SprayCan.SprayCooldown`
+    fn set_SprayCan__SprayCooldown(&mut self, this: Self::R, v: f32) { unbound("SprayCan.SprayCooldown") }
+    /// field set `SprayCan.SprayDecalEntityRef`
+    fn set_SprayCan__SprayDecalEntityRef(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.SprayDecalEntityRef") }
+    /// field set `SprayCan.SprayDecalItem`
+    fn set_SprayCan__SprayDecalItem(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.SprayDecalItem") }
+    /// field set `SprayCan.SprayWidths`
+    fn set_SprayCan__SprayWidths(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.SprayWidths") }
+    /// field set `SprayCan.paintingLine`
+    fn set_SprayCan__paintingLine(&mut self, this: Self::R, v: Self::R) { unbound("SprayCan.paintingLine") }
 }
 
 pub trait T_SprayCanColorChangeEntityComponent: Core {
     /// call `SprayCanColorChangeEntityComponent.get_currentColorIndex()`
     fn SprayCanColorChangeEntityComponent__get_currentColorIndex(&mut self, this: Self::R) -> u32 { unbound("SprayCanColorChangeEntityComponent.get_currentColorIndex()") }
+    /// call `SprayCanColorChangeEntityComponent.set_currentColorIndex(UInt32)`
+    fn SprayCanColorChangeEntityComponent__set_currentColorIndex(&mut self, this: Self::R, value_: u32) { unbound("SprayCanColorChangeEntityComponent.set_currentColorIndex(UInt32)") }
+}
+
+pub trait T_SprayCanSpray: Core {
+    /// static field `SprayCanSpray.AllSprays`
+    fn SprayCanSpray__AllSprays(&mut self) -> Self::R { unbound("SprayCanSpray.AllSprays") }
+    /// call `SprayCanSpray.Menu_WaterClear_ShowIf(BasePlayer)`
+    fn SprayCanSpray__Menu_WaterClear_ShowIf(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("SprayCanSpray.Menu_WaterClear_ShowIf(BasePlayer)") }
+    /// field `SprayCanSpray.sprayTimestamp`
+    fn SprayCanSpray__sprayTimestamp(&mut self, this: Self::R) -> Self::R { unbound("SprayCanSpray.sprayTimestamp") }
+    /// field `SprayCanSpray.sprayedByPlayer`
+    fn SprayCanSpray__sprayedByPlayer(&mut self, this: Self::R) -> u64 { unbound("SprayCanSpray.sprayedByPlayer") }
+    /// static field set `SprayCanSpray.AllSprays`
+    fn set_SprayCanSpray__AllSprays(&mut self, v: Self::R) { unbound("SprayCanSpray.AllSprays") }
+    /// field set `SprayCanSpray.sprayTimestamp`
+    fn set_SprayCanSpray__sprayTimestamp(&mut self, this: Self::R, v: Self::R) { unbound("SprayCanSpray.sprayTimestamp") }
+    /// field set `SprayCanSpray.sprayedByPlayer`
+    fn set_SprayCanSpray__sprayedByPlayer(&mut self, this: Self::R, v: u64) { unbound("SprayCanSpray.sprayedByPlayer") }
+}
+
+pub trait T_SprayCanSpray_Freehand: Core {
+    /// call `SprayCanSpray_Freehand.AddInitialPoint(Vector3)`
+    fn SprayCanSpray_Freehand__AddInitialPoint(&mut self, this: Self::R, atNormal_: Vec3) { unbound("SprayCanSpray_Freehand.AddInitialPoint(Vector3)") }
+    /// call `SprayCanSpray_Freehand.EnableChanges(BasePlayer)`
+    fn SprayCanSpray_Freehand__EnableChanges(&mut self, this: Self::R, byPlayer_: Self::R) { unbound("SprayCanSpray_Freehand.EnableChanges(BasePlayer)") }
+    /// call `SprayCanSpray_Freehand.SetColour(Color)`
+    fn SprayCanSpray_Freehand__SetColour(&mut self, this: Self::R, newColour_: Color) { unbound("SprayCanSpray_Freehand.SetColour(Color)") }
+    /// call `SprayCanSpray_Freehand.SetWidth(Single)`
+    fn SprayCanSpray_Freehand__SetWidth(&mut self, this: Self::R, lineWidth_: f32) { unbound("SprayCanSpray_Freehand.SetWidth(Single)") }
 }
 
 pub trait T_Sprinkler: Core {
@@ -12265,6 +12665,8 @@ pub trait T_StabilityEntity: Core {
     fn StabilityEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) { unbound("StabilityEntity.Save(SaveInfo)") }
     /// base call (non-virtual) `StabilityEntity.ServerInit()`
     fn StabilityEntity__ServerInit__nv(&mut self, this: Self::R) { unbound("StabilityEntity.ServerInit()") }
+    /// base call (non-virtual) `StabilityEntity.StabilityCheck()`
+    fn StabilityEntity__StabilityCheck__nv(&mut self, this: Self::R) { unbound("StabilityEntity.StabilityCheck()") }
     /// field `StabilityEntity.cachedDistanceFromGround`
     fn StabilityEntity__cachedDistanceFromGround(&mut self, this: Self::R) -> i32 { unbound("StabilityEntity.cachedDistanceFromGround") }
     /// field `StabilityEntity.cachedStability`
@@ -12309,8 +12711,14 @@ pub trait T_SteamInventoryAsset: Core {
 }
 
 pub trait T_SteamInventoryItem: Core {
+    /// virtual call `SteamInventoryItem.HasUnlocked(BasePlayer)`
+    fn SteamInventoryItem__HasUnlocked(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("SteamInventoryItem.HasUnlocked(BasePlayer)") }
+    /// field `SteamInventoryItem.SprayScale`
+    fn SteamInventoryItem__SprayScale(&mut self, this: Self::R) -> f32 { unbound("SteamInventoryItem.SprayScale") }
     /// field `SteamInventoryItem.UnlockedViaSteamItem`
     fn SteamInventoryItem__UnlockedViaSteamItem(&mut self, this: Self::R) -> Self::R { unbound("SteamInventoryItem.UnlockedViaSteamItem") }
+    /// field set `SteamInventoryItem.SprayScale`
+    fn set_SteamInventoryItem__SprayScale(&mut self, this: Self::R, v: f32) { unbound("SteamInventoryItem.SprayScale") }
     /// field set `SteamInventoryItem.UnlockedViaSteamItem`
     fn set_SteamInventoryItem__UnlockedViaSteamItem(&mut self, this: Self::R, v: Self::R) { unbound("SteamInventoryItem.UnlockedViaSteamItem") }
 }
@@ -12477,6 +12885,13 @@ pub trait T_System_Comparison_UnityEngine_Transform: Core {
     fn System_Comparison_UnityEngine_Transform__closure(&mut self, f: Box<dyn FnMut(&mut Self, Self::R, Self::R) -> i32>) -> Self::R { unbound("System.Comparison`1[[UnityEngine.Transform]] (lambda)") }
 }
 
+pub trait T_System_DateTime: Core {
+    /// call `System.DateTime.get_Now()`
+    fn System_DateTime__get_Now(&mut self) -> Self::R { unbound("System.DateTime.get_Now()") }
+    /// call `System.DateTime.op_LessThan(DateTime, DateTime)`
+    fn System_DateTime__op_LessThan(&mut self, t1_: Self::R, t2_: Self::R) -> bool { unbound("System.DateTime.op_LessThan(DateTime, DateTime)") }
+}
+
 pub trait T_System_DateTimeOffset: Core {
     /// call `System.DateTimeOffset.ToUnixTimeSeconds()`
     fn System_DateTimeOffset__ToUnixTimeSeconds(&mut self, this: Self::R) -> i64 { unbound("System.DateTimeOffset.ToUnixTimeSeconds()") }
@@ -12502,6 +12917,11 @@ pub trait T_System_Func_BasePlayer_Item_System_Int32_System_Boolean: Core {
 pub trait T_System_Func_ItemAmount_System_Single: Core {
     /// closure `System.Func`2[[ItemAmount],[System.Single]] (lambda)`
     fn System_Func_ItemAmount_System_Single__closure(&mut self, f: Box<dyn FnMut(&mut Self, Self::R) -> f32>) -> Self::R { unbound("System.Func`2[[ItemAmount],[System.Single]] (lambda)") }
+}
+
+pub trait T_System_Func_Socket_Base_System_Boolean: Core {
+    /// closure `System.Func`2[[Socket_Base],[System.Boolean]] (lambda)`
+    fn System_Func_Socket_Base_System_Boolean__closure(&mut self, f: Box<dyn FnMut(&mut Self, Self::R) -> bool>) -> Self::R { unbound("System.Func`2[[Socket_Base],[System.Boolean]] (lambda)") }
 }
 
 pub trait T_System_IDisposable: Core {
@@ -12573,6 +12993,8 @@ pub trait T_System_String: Core {
     fn System_String__Contains__System_String(&mut self, this: Self::R, value_: Self::R) -> bool { unbound("System.String.Contains(String)") }
     /// static field `System.String.Empty`
     fn System_String__Empty(&mut self) -> Self::R { unbound("System.String.Empty") }
+    /// call `System.String.EndsWith(String)`
+    fn System_String__EndsWith__System_String(&mut self, this: Self::R, value_: Self::R) -> bool { unbound("System.String.EndsWith(String)") }
     /// call `System.String.Format(String, Object[])`
     fn System_String__Format__System_String_Arr_System_Object(&mut self, format_: Self::R, args_: Self::R) -> Self::R { unbound("System.String.Format(String, Object[])") }
     /// call `System.String.Format(String, Object)`
@@ -12630,6 +13052,13 @@ pub trait T_System_ValueTuple_UnityEngine_Vector3_System_Single: Core {
     fn set_System_ValueTuple_UnityEngine_Vector3_System_Single__Item1(&mut self, this: Self::R, v: Vec3) -> Self::R { unbound("System.ValueTuple`2[[UnityEngine.Vector3],[System.Single]].Item1") }
     /// field set (struct: returns the new value) `System.ValueTuple`2[[UnityEngine.Vector3],[System.Single]].Item2`
     fn set_System_ValueTuple_UnityEngine_Vector3_System_Single__Item2(&mut self, this: Self::R, v: f32) -> Self::R { unbound("System.ValueTuple`2[[UnityEngine.Vector3],[System.Single]].Item2") }
+}
+
+pub trait T_System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category: Core {
+    /// field `System.ValueTuple`2[[WallpaperSettings+WallpaperSetting],[WallpaperSettings+Category]].Item2`
+    fn System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category__Item2(&mut self, this: Self::R) -> i32 { unbound("System.ValueTuple`2[[WallpaperSettings+WallpaperSetting],[WallpaperSettings+Category]].Item2") }
+    /// field set (struct: returns the new value) `System.ValueTuple`2[[WallpaperSettings+WallpaperSetting],[WallpaperSettings+Category]].Item2`
+    fn set_System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category__Item2(&mut self, this: Self::R, v: i32) -> Self::R { unbound("System.ValueTuple`2[[WallpaperSettings+WallpaperSetting],[WallpaperSettings+Category]].Item2") }
 }
 
 pub trait T_TOD_CycleParameters: Core {
@@ -13282,14 +13711,25 @@ pub trait T_UnityEngine_Physics: Core {
     fn UnityEngine_Physics__RaycastNonAlloc__UnityEngine_Vector3_UnityEngine_Vector3_Arr_UnityEngine_RaycastHit_System_Single_System_Int32(&mut self, origin_: Vec3, direction_: Vec3, results_: Self::R, maxDistance_: f32, layerMask_: i32) -> i32 { unbound("UnityEngine.Physics.RaycastNonAlloc(Vector3, Vector3, RaycastHit[], Single, Int32)") }
     /// call `UnityEngine.Physics.Raycast(Ray, RaycastHit&, Single, Int32, QueryTriggerInteraction)`
     fn UnityEngine_Physics__Raycast__UnityEngine_Ray_Ref_UnityEngine_RaycastHit_System_Single_System_Int32_UnityEngine_QueryTriggerInteraction(&mut self, ray_: Ray, hitInfo_: &mut Self::R, maxDistance_: f32, layerMask_: i32, queryTriggerInteraction_: i32) -> bool { unbound("UnityEngine.Physics.Raycast(Ray, RaycastHit&, Single, Int32, QueryTriggerInteraction)") }
+    /// call `UnityEngine.Physics.Raycast(Ray, Single, Int32)`
+    fn UnityEngine_Physics__Raycast__UnityEngine_Ray_System_Single_System_Int32(&mut self, ray_: Ray, maxDistance_: f32, layerMask_: i32) -> bool { unbound("UnityEngine.Physics.Raycast(Ray, Single, Int32)") }
     /// call `UnityEngine.Physics.Raycast(Vector3, Vector3, RaycastHit&, Single, Int32)`
     fn UnityEngine_Physics__Raycast__UnityEngine_Vector3_UnityEngine_Vector3_Ref_UnityEngine_RaycastHit_System_Single_System_Int32(&mut self, origin_: Vec3, direction_: Vec3, hitInfo_: &mut Self::R, maxDistance_: f32, layerMask_: i32) -> bool { unbound("UnityEngine.Physics.Raycast(Vector3, Vector3, RaycastHit&, Single, Int32)") }
+    /// call `UnityEngine.Physics.Raycast(Vector3, Vector3, Single, Int32)`
+    fn UnityEngine_Physics__Raycast__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Int32(&mut self, origin_: Vec3, direction_: Vec3, maxDistance_: f32, layerMask_: i32) -> bool { unbound("UnityEngine.Physics.Raycast(Vector3, Vector3, Single, Int32)") }
     /// call `UnityEngine.Physics.SphereCast(Ray, Single, RaycastHit&, Single, Int32)`
     fn UnityEngine_Physics__SphereCast__UnityEngine_Ray_System_Single_Ref_UnityEngine_RaycastHit_System_Single_System_Int32(&mut self, ray_: Ray, radius_: f32, hitInfo_: &mut Self::R, maxDistance_: f32, layerMask_: i32) -> bool { unbound("UnityEngine.Physics.SphereCast(Ray, Single, RaycastHit&, Single, Int32)") }
     /// call `UnityEngine.Physics.get_queriesHitBackfaces()`
     fn UnityEngine_Physics__get_queriesHitBackfaces(&mut self) -> bool { unbound("UnityEngine.Physics.get_queriesHitBackfaces()") }
     /// call `UnityEngine.Physics.set_queriesHitBackfaces(Boolean)`
     fn UnityEngine_Physics__set_queriesHitBackfaces(&mut self, value_: bool) { unbound("UnityEngine.Physics.set_queriesHitBackfaces(Boolean)") }
+}
+
+pub trait T_UnityEngine_Plane: Core {
+    /// call `UnityEngine.Plane.ClosestPointOnPlane(Vector3)`
+    fn UnityEngine_Plane__ClosestPointOnPlane__UnityEngine_Vector3(&mut self, this: Self::R, point_: Vec3) -> Vec3 { unbound("UnityEngine.Plane.ClosestPointOnPlane(Vector3)") }
+    /// new `UnityEngine.Plane..ctor(Vector3, Vector3)`
+    fn UnityEngine_Plane__new__UnityEngine_Vector3_UnityEngine_Vector3(&mut self, inNormal_: Vec3, inPoint_: Vec3) -> Self::R { unbound("UnityEngine.Plane..ctor(Vector3, Vector3)") }
 }
 
 pub trait T_UnityEngine_Random: Core {
@@ -13419,6 +13859,8 @@ pub trait T_UnityEngine_Transform: Core {
     fn UnityEngine_Transform__set_localPosition(&mut self, this: Self::R, value_: Vec3) { unbound("UnityEngine.Transform.set_localPosition(Vector3)") }
     /// call `UnityEngine.Transform.set_localRotation(Quaternion)`
     fn UnityEngine_Transform__set_localRotation(&mut self, this: Self::R, value_: Quat) { unbound("UnityEngine.Transform.set_localRotation(Quaternion)") }
+    /// call `UnityEngine.Transform.set_localScale(Vector3)`
+    fn UnityEngine_Transform__set_localScale(&mut self, this: Self::R, value_: Vec3) { unbound("UnityEngine.Transform.set_localScale(Vector3)") }
     /// call `UnityEngine.Transform.set_position(Vector3)`
     fn UnityEngine_Transform__set_position(&mut self, this: Self::R, value_: Vec3) { unbound("UnityEngine.Transform.set_position(Vector3)") }
     /// call `UnityEngine.Transform.set_rotation(Quaternion)`
@@ -13745,6 +14187,54 @@ pub trait T_Visibility_Group: Core {
     fn set_Visibility_Group__subscribers(&mut self, this: Self::R, v: Self::R) { unbound("Network.Visibility.Group.subscribers") }
 }
 
+pub trait T_WallpaperPlanner: Core {
+    /// call `WallpaperPlanner.GetSkinIDForCategory(Category)`
+    fn WallpaperPlanner__GetSkinIDForCategory(&mut self, this: Self::R, category_: i32) -> u64 { unbound("WallpaperPlanner.GetSkinIDForCategory(Category)") }
+    /// call `WallpaperPlanner.HasClothForPlacement(BasePlayer)`
+    fn WallpaperPlanner__HasClothForPlacement(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("WallpaperPlanner.HasClothForPlacement(BasePlayer)") }
+    /// field `WallpaperPlanner.ceilingSkinID`
+    fn WallpaperPlanner__ceilingSkinID(&mut self, this: Self::R) -> u64 { unbound("WallpaperPlanner.ceilingSkinID") }
+    /// field `WallpaperPlanner.currentMode`
+    fn WallpaperPlanner__currentMode(&mut self, this: Self::R) -> i32 { unbound("WallpaperPlanner.currentMode") }
+    /// field `WallpaperPlanner.flooringSkinID`
+    fn WallpaperPlanner__flooringSkinID(&mut self, this: Self::R) -> u64 { unbound("WallpaperPlanner.flooringSkinID") }
+    /// call `WallpaperPlanner.get_Settings()`
+    fn WallpaperPlanner__get_Settings(&mut self) -> Self::R { unbound("WallpaperPlanner.get_Settings()") }
+    /// call `WallpaperPlanner.get_currentModeCategory()`
+    fn WallpaperPlanner__get_currentModeCategory(&mut self, this: Self::R) -> i32 { unbound("WallpaperPlanner.get_currentModeCategory()") }
+    /// call `WallpaperPlanner.get_placementPrice()`
+    fn WallpaperPlanner__get_placementPrice(&mut self, this: Self::R) -> Self::R { unbound("WallpaperPlanner.get_placementPrice()") }
+    /// field `WallpaperPlanner.wallSkinID`
+    fn WallpaperPlanner__wallSkinID(&mut self, this: Self::R) -> u64 { unbound("WallpaperPlanner.wallSkinID") }
+    /// field set `WallpaperPlanner.ceilingSkinID`
+    fn set_WallpaperPlanner__ceilingSkinID(&mut self, this: Self::R, v: u64) { unbound("WallpaperPlanner.ceilingSkinID") }
+    /// field set `WallpaperPlanner.currentMode`
+    fn set_WallpaperPlanner__currentMode(&mut self, this: Self::R, v: i32) { unbound("WallpaperPlanner.currentMode") }
+    /// field set `WallpaperPlanner.flooringSkinID`
+    fn set_WallpaperPlanner__flooringSkinID(&mut self, this: Self::R, v: u64) { unbound("WallpaperPlanner.flooringSkinID") }
+    /// field set `WallpaperPlanner.wallSkinID`
+    fn set_WallpaperPlanner__wallSkinID(&mut self, this: Self::R, v: u64) { unbound("WallpaperPlanner.wallSkinID") }
+}
+
+pub trait T_WallpaperSettings: Core {
+    /// call `WallpaperSettings.GetCategory(BuildingBlock, Int32)`
+    fn WallpaperSettings__GetCategory(&mut self, this: Self::R, buildingBlock_: Self::R, side_: i32) -> i32 { unbound("WallpaperSettings.GetCategory(BuildingBlock, Int32)") }
+    /// call `WallpaperSettings.GetConstruction(BuildingBlock, Int32)`
+    fn WallpaperSettings__GetConstruction(&mut self, this: Self::R, buildingBlock_: Self::R, side_: i32) -> Self::R { unbound("WallpaperSettings.GetConstruction(BuildingBlock, Int32)") }
+    /// call `WallpaperSettings.GetDeployable(BuildingBlock)`
+    fn WallpaperSettings__GetDeployable(&mut self, this: Self::R, buildingBlock_: Self::R) -> Self::R { unbound("WallpaperSettings.GetDeployable(BuildingBlock)") }
+    /// call `WallpaperSettings.GetItemDefForCategory(Category)`
+    fn WallpaperSettings__GetItemDefForCategory(&mut self, category_: i32) -> Self::R { unbound("WallpaperSettings.GetItemDefForCategory(Category)") }
+    /// call `WallpaperSettings.GetMatchingSetting(BuildingBlock, Int32)`
+    fn WallpaperSettings__GetMatchingSetting(&mut self, this: Self::R, buildingBlock_: Self::R, side_: i32) -> Option<Self::R> { unbound("WallpaperSettings.GetMatchingSetting(BuildingBlock, Int32)") }
+    /// call `WallpaperSettings.GetSideThatMustBeInside(BuildingBlock)`
+    fn WallpaperSettings__GetSideThatMustBeInside(&mut self, this: Self::R, buildingBlock_: Self::R) -> i32 { unbound("WallpaperSettings.GetSideThatMustBeInside(BuildingBlock)") }
+    /// field `WallpaperSettings.PlacementPrice`
+    fn WallpaperSettings__PlacementPrice(&mut self, this: Self::R) -> Self::R { unbound("WallpaperSettings.PlacementPrice") }
+    /// field set `WallpaperSettings.PlacementPrice`
+    fn set_WallpaperSettings__PlacementPrice(&mut self, this: Self::R, v: Self::R) { unbound("WallpaperSettings.PlacementPrice") }
+}
+
 pub trait T_WantedPoster: Core {
     /// call `WantedPoster.CanUpdateSign(BasePlayer)`
     fn WantedPoster__CanUpdateSign(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("WantedPoster.CanUpdateSign(BasePlayer)") }
@@ -13998,5 +14488,5 @@ pub trait T_ZoneController: Core {
 }
 
 /// Every trait the emitted bodies use.
-pub trait Cx: Core + T_AIBrainSenses + T_AIHelicopterAnimation + T_AIThinkManager + T_Ai_AStarNode + T_Ai_AStarNodeList + T_AirfieldCallChinookTerminal + T_AnimatedBuildingBlock + T_AntiHack + T_AntiHack_PlayerState + T_ApartmentVendor + T_Arr_BaseMission_MissionObjectiveEntry + T_Arr_CargoShipContainerDestination + T_Arr_ConversationData_AbstractConversationNodeData + T_Arr_ConversationData_AbstractSpeechNodeData + T_Arr_ConversationData_MissionListNodeOptionData + T_Arr_ConversationData_ResponseNode + T_Arr_DeepSeaManager_WipeStep + T_Arr_EntityRef + T_Arr_IOEntity_IOSlot + T_Arr_IOEntity_LineAnchor + T_Arr_ItemAmount + T_Arr_ItemAmountRanged + T_Arr_ItemDefinition + T_Arr_ItemSkinDirectory_Skin + T_Arr_NPCTalking_NPCConversationResultAction + T_Arr_Socket_Base + T_Arr_System_Byte + T_Arr_System_Int32 + T_Arr_System_Object + T_Arr_System_Single + T_Arr_System_String + T_Arr_System_UInt32 + T_Arr_UnityEngine_GameObject + T_Arr_UnityEngine_RaycastHit + T_Arr_UnityEngine_Rect + T_Arr_UnityEngine_Transform + T_Arr_UnityEngine_Vector3 + T_Arr_VehicleSpawner_SpawnPair + T_Assertions_Assert + T_AttackEntity + T_AutoTurret + T_Ballistics + T_BaseAIBrain + T_BaseAIBrain_BasicAIState + T_BaseAIEvent + T_BaseArcadeMachine + T_BaseArcadeMachine_ScoreEntry + T_BaseBoat + T_BaseCardGameEntity + T_BaseCombatEntity + T_BaseCombatEntity_Pickup + T_BaseCombatEntity_Repair + T_BaseCorpse + T_BaseEntity + T_BaseEntityEx + T_BaseEntity_FlagsUpdateScope + T_BaseEntity_MovementModify + T_BaseEntity_Query + T_BaseEntity_Query_EntityTree + T_BaseEntity_RPCMessage + T_BaseFishingRod + T_BaseGameMode + T_BaseGameMode_ResearchCostResult + T_BaseLiquidVessel + T_BaseLock + T_BaseMagnet + T_BaseMelee + T_BaseMetabolism_BasePlayer + T_BaseMission + T_BaseMission_MissionEventPayload + T_BaseMission_MissionInstance + T_BaseMission_MissionObjectiveEntry + T_BaseMission_PositionGenerator + T_BaseModifiers_BasePlayer + T_BaseModularVehicle + T_BaseMonoBehaviour + T_BaseMountable + T_BaseNavigator + T_BaseNetworkable + T_BaseNetworkableEx + T_BaseNetworkable_EntityRealm + T_BaseNetworkable_LoadInfo + T_BaseNetworkable_SaveInfo + T_BaseNetworkable_ThreadSafeTime + T_BaseOven + T_BasePath + T_BasePathNode + T_BasePlayer + T_BasePlayer_CachedState + T_BasePlayer_OcclusionPlayerPair + T_BasePlayer_PlayerServerStates + T_BasePlayer_PlayerServerStates_ReadOnly + T_BasePlayer_SpawnPoint + T_BasePlayer___c__DisplayClass47_0 + T_BasePortal + T_BaseProjectile + T_BaseProjectile_Magazine + T_BaseProjectile_Magazine_Definition + T_BaseScriptableObject + T_BaseTrap + T_BaseVehicle + T_BaseVehicleModule + T_BaseVehicle_Enumerable + T_BaseVehicle_Enumerator + T_BaseVehicle_MountPointInfo + T_BearTrap + T_Bike + T_BoatAI + T_BoatAICoordination + T_BoatAI_OrbitState + T_BoatBuildingStation + T_BoomBox + T_BoundsEx + T_BradleyAPC + T_BradleyAPC_TargetInfo + T_BufferList_BasePlayer_OcclusionPlayerPair + T_BufferList_UnityEngine_Rect + T_BuildingBlock + T_BuildingManager + T_BuildingManager_Building + T_BuildingPrivilegeRetro + T_BuildingPrivlidge + T_BuriedItems + T_ByteQuadtree + T_ByteQuadtree_Element + T_CCTV_RC + T_CH47AIBrain_DropCrate + T_CH47AIBrain_LandState + T_CH47AIBrain_PatrolState + T_CH47DropZone + T_CH47HelicopterAIController + T_CarPhysics_MagnetCrane + T_CardGames_CardGameController + T_CardGames_TexasHoldEmController + T_CardReader + T_CardinalDirectionEx + T_CargoPlane + T_CargoShip + T_CargoShipContainer + T_Chainsaw + T_Chandelier + T_ChickenCoop + T_ChristmasLights + T_ClanChangeTracker + T_ClanManager + T_Climate + T_ClothingMovementProperties + T_CodeLock + T_CollectionEx + T_Collections_IEnumerator + T_Collections_NativeArray_AntiHack_PlayerFlyhackState + T_Collections_NativeArray_AntiHack_PlayerNoclipState + T_Collections_NativeArray_AntiHack_PlayerSpeedhackState + T_Collections_NativeArray_AntiHack_PlayerState + T_Collections_NativeArray_BasePlayer_CachedState + T_Collections_NativeArray_ReadOnly_BasePlayer_PositionChange + T_Collections_NativeArray_ReadOnly_Enumerator_System_Int32 + T_Collections_NativeArray_ReadOnly_Enumerator_T + T_Collections_NativeArray_ReadOnly_ModelState_Flag + T_Collections_NativeArray_ReadOnly_System_Int32 + T_Collections_NativeArray_ReadOnly_UnityEngine_Vector3 + T_Collections_NativeArray_System_Boolean + T_Collections_NativeArray_System_Single + T_Collections_NativeArray_UnityEngine_Vector3 + T_Collections_NativeList_System_Int32 + T_ColliderInfo + T_CombatLog + T_CommandBlock + T_CompanionServer_Server + T_CompleteTrain + T_ComputerStation + T_ConVar_AI + T_ConVar_AntiHack + T_ConVar_Craft + T_ConVar_Creative + T_ConVar_DeepSea + T_ConVar_Env + T_ConVar_Global + T_ConVar_Livestock + T_ConVar_Player + T_ConVar_Sentry + T_ConVar_Server + T_ConVar_Weather + T_ConVar_vehicle + T_Concurrent_ConcurrentQueue_IO_MemoryStream + T_ConnectionQueue + T_ConsoleNetwork + T_ConstructableEntity + T_Construction + T_ConstructionErrors + T_ConstructionGrade + T_Construction_Placement + T_Construction_Target + T_ContainerIOEntity + T_ConversationData + T_ConversationData_AbstractActionEventNodeData + T_ConversationData_AbstractConversationNodeData + T_ConversationData_AbstractSpeechNodeData + T_ConversationData_ActionEventMissionCompletedNodeData + T_ConversationData_BranchNodeData + T_ConversationData_ConversationCondition + T_ConversationData_EntryNodeData + T_ConversationData_MissionListNodeOptionData + T_ConversationData_MissionListSpeechNodeData + T_ConversationData_ResponseNode + T_ConversationData_SellAnimalsSpeechNodeData + T_DDrawCommand + T_DamageProperties + T_Decay + T_DecayEntity + T_DeepSeaFloatingCity + T_DeepSeaIsland + T_DeepSeaManager + T_DeepSeaManager_WipeStep + T_DeepSeaPortal + T_DeployVolume + T_Deployable + T_DeployableBoomBox + T_Detonator + T_DisplayingBoxStorage + T_DiverPropulsionVehicle + T_Door + T_DoorManipulator + T_Drone + T_DroppedItem + T_DroppedItemContainer + T_DudTimedExplosive + T_DynamicDungeon + T_EACServer + T_Effect_server + T_ElectricBattery + T_ElectricOven + T_ElectricWaterWheel + T_ElectricWindmill + T_Elevator + T_ElevatorStatic + T_EncryptedValue_System_Single + T_EncryptedValue_System_UInt64 + T_EntityComponentBase + T_EntityComponent_BaseCombatEntity + T_EntityComponent_BaseEntity + T_EntityComponent_BasePlayer + T_EntityFuelSystem + T_EntityRef + T_EntityRef_BaseOven + T_EntityRef_BasePortal + T_EntityRef_CargoShip + T_EntityRef_CargoShipContainer + T_EntityRef_Door + T_EntityRef_DroneStorage + T_EntityRef_ElevatorLift + T_EntityRef_FishingBobber + T_EntityRef_HelicopterFlares + T_EntityRef_IOEntity + T_EntityRef_Locker + T_EntityRef_NPCShopKeeper + T_EntityRef_ProceduralDynamicDungeon + T_EntityRef_RepairableVehiclePad + T_EntityRef_StorageContainer + T_EntityRef_VehicleSpawner + T_EntityRef_WaterWheelMountable + T_EnvironmentManager + T_Extend_List + T_Extend_TransformEx_Unsafe + T_FProceduralAnimation_LegsAnimator_Leg + T_FacepunchBehaviour + T_Facepunch_ComponentExtensions + T_Facepunch_Pool + T_Facepunch_RCon + T_Facepunch_RandomUsernames + T_FileStorage + T_FishMount + T_FlameThrower + T_Fridge + T_GameManager + T_GameObjectRef + T_GamePhysics + T_Gen2_BaseNPC2 + T_Gen2_CritterAnimal + T_Gen2_CritterAnimalFSM_State_Deactivate + T_Gen2_FSMComponent + T_Gen2_FSMPayload + T_Gen2_FSMStateBase + T_Gen2_Frog + T_Gen2_INaturalDeathPose + T_Gen2_LivestockAnimal + T_Gen2_LivestockAnimalFSM + T_Gen2_LivestockAnimal_TickableNeed + T_Gen2_LivestockCensus + T_Gen2_LivestockGeneRange + T_Gen2_LivestockGenome + T_Gen2_LivestockNames + T_Gen2_NpcNoiseManager + T_Gen2_NpcShootingComponent + T_Gen2_NpcZone + T_Gen2_NpcZoneComponent + T_Gen2_RustNavMeshAgent + T_Gen2_ScientistNPC2 + T_Gen2_SenseComponent + T_Gen2_SenseComponent_VisibilityStatus + T_Gen2_Sheep + T_Gen2_State_Dead + T_Gen2_SwimmingNPCFSM_State_Deactivate + T_Gen2_Trans_Triggerable + T_Gen2_Trans_Triggerable_HitInfo + T_Generic_Dictionary_BaseEntity_BoatAI + T_Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_BaseVehicleModule_System_Action + T_Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry + T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI + T_Generic_Dictionary_System_UInt64_System_Int32 + T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData + T_Generic_HashSet_BaseEntity + T_Generic_HashSet_BasePlayer + T_Generic_HashSet_BoatAI + T_Generic_HashSet_Enumerator_BaseEntity + T_Generic_HashSet_Enumerator_System_UInt64 + T_Generic_HashSet_Enumerator_TrainSignal + T_Generic_HashSet_Enumerator_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_Enumerator_TreeEntity + T_Generic_HashSet_ItemDefinition + T_Generic_HashSet_System_UInt64 + T_Generic_HashSet_System_ValueTuple + T_Generic_HashSet_TrainSignal + T_Generic_HashSet_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_TreeEntity + T_Generic_IEnumerable_TechTreeData + T_Generic_IEnumerator_TechTreeData + T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile + T_Generic_LinkedListNode_ItemCraftTask + T_Generic_LinkedList_Enumerator_ItemCraftTask + T_Generic_LinkedList_ItemCraftTask + T_Generic_List_Ai_AStarNode + T_Generic_List_BaseArcadeMachine_ScoreEntry + T_Generic_List_BaseEntity + T_Generic_List_BasePathNode + T_Generic_List_BasePlayer + T_Generic_List_BaseVehicleModule + T_Generic_List_BaseVehicle_MountPointInfo + T_Generic_List_BuildingBlock + T_Generic_List_ByteQuadtree_Element + T_Generic_List_CargoShip_HarborInfo + T_Generic_List_ClanChangeTracker_ChatMessageEvent + T_Generic_List_ClanChangeTracker_ClanChangedEvent + T_Generic_List_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Door + T_Generic_List_DungeonBaseInfo + T_Generic_List_ElevatorStatic + T_Generic_List_Enumerator_BaseEntity + T_Generic_List_Enumerator_BasePlayer + T_Generic_List_Enumerator_BaseVehicleModule + T_Generic_List_Enumerator_ClanChangeTracker_ChatMessageEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Enumerator_Door + T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove + T_Generic_List_Enumerator_HeldEntity + T_Generic_List_Enumerator_HitchTrough + T_Generic_List_Enumerator_Item + T_Generic_List_Enumerator_ItemAmount + T_Generic_List_Enumerator_ItemContainer + T_Generic_List_Enumerator_ItemDefinition + T_Generic_List_Enumerator_ItemSlot + T_Generic_List_Enumerator_LiquidContainer + T_Generic_List_Enumerator_Modular_ConditionalObject + T_Generic_List_Enumerator_MonumentInfo + T_Generic_List_Enumerator_NPCDoorTriggerBox + T_Generic_List_Enumerator_Network_Connection + T_Generic_List_Enumerator_PatrolHelicopterAI_DangerZone + T_Generic_List_Enumerator_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_Enumerator_ProtoBuf_VoicemailEntry + T_Generic_List_Enumerator_RepairableVehiclePad + T_Generic_List_Enumerator_SamSite_ISamSiteTarget + T_Generic_List_Enumerator_StringLights_PointEntry + T_Generic_List_Enumerator_System_Int32 + T_Generic_List_Enumerator_System_UInt64 + T_Generic_List_Enumerator_TechTreeData_NodeInstance + T_Generic_List_Enumerator_TimedExplosive + T_Generic_List_Enumerator_TrainSignal_SplineSection + T_Generic_List_Enumerator_TriggerBase + T_Generic_List_Enumerator_UnityEngine_Collider + T_Generic_List_Enumerator_UnityEngine_RaycastHit + T_Generic_List_Enumerator_UnityEngine_Transform + T_Generic_List_Enumerator_VehicleSpawner + T_Generic_List_Enumerator_VineMountable_VinePoint + T_Generic_List_HarborCraneContainerPickup_ContainerStack + T_Generic_List_HarborCraneContainerPickup_QueuedMove + T_Generic_List_HeldEntity + T_Generic_List_HitchTrough + T_Generic_List_Item + T_Generic_List_ItemAmount + T_Generic_List_ItemContainer + T_Generic_List_ItemDefinition + T_Generic_List_ItemId + T_Generic_List_ItemManager_ItemRemove + T_Generic_List_ItemModSetFrequency_ItemTime + T_Generic_List_ItemSlot + T_Generic_List_LiquidContainer + T_Generic_List_Modular_ConditionalObject + T_Generic_List_Modular_ModularVehicleSocket + T_Generic_List_MonumentInfo + T_Generic_List_NPCDoorTriggerBox + T_Generic_List_Network_Connection + T_Generic_List_PatrolHelicopterAI_DangerZone + T_Generic_List_PatrolHelicopterAI_targetinfo + T_Generic_List_PowergridManager_InsertedFuseEntry + T_Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry + T_Generic_List_ProtoBuf_BaseVehicle_MountPoint + T_Generic_List_ProtoBuf_BuildingPrivilegeRetroTool + T_Generic_List_ProtoBuf_HarborCrane_QueuedMove + T_Generic_List_ProtoBuf_IOEntity_IOConnection + T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec + T_Generic_List_ProtoBuf_LightString_StringPoint + T_Generic_List_ProtoBuf_PlayerNameID + T_Generic_List_ProtoBuf_VectorList + T_Generic_List_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_ProtoBuf_VineDestination + T_Generic_List_ProtoBuf_VoicemailEntry + T_Generic_List_ProtoBuf_WireLineAnchorInfo + T_Generic_List_RepairableVehiclePad + T_Generic_List_SamSite_ISamSiteTarget + T_Generic_List_SmokeGrenade + T_Generic_List_StringLights_PointEntry + T_Generic_List_System_Boolean + T_Generic_List_System_Int32 + T_Generic_List_System_Single + T_Generic_List_System_UInt32 + T_Generic_List_System_UInt64 + T_Generic_List_TechTreeData_NodeInstance + T_Generic_List_TimedExplosive + T_Generic_List_TrainSignal_SplineSection + T_Generic_List_TriggerBase + T_Generic_List_UnityEngine_Collider + T_Generic_List_UnityEngine_RaycastHit + T_Generic_List_UnityEngine_Rect + T_Generic_List_UnityEngine_Transform + T_Generic_List_UnityEngine_Vector3 + T_Generic_List_VehicleSpawner + T_Generic_List_VineMountable_VinePoint + T_Generic_Queue_BasePlayer + T_Generic_Queue_ServerFileRequestQueue_QueuedRequest + T_GlobalNetworkHandler + T_GraveyardFence + T_GroundVehicle + T_GrowableEntity + T_GrowableGenes + T_HalloweenDungeon + T_HarborCrane + T_HarborCraneContainerPickup + T_HarborCraneContainerPickup_ContainerStack + T_HarborCraneContainerPickup_QueuedMove + T_HarborProximityManager + T_HeadDispenser + T_HeldEntity + T_HeldEntity_HolsterInfo + T_HelicopterFlares + T_HelicopterTurret + T_HitInfo + T_HotAirBalloon + T_HumanFuelSystem + T_HumanNPC + T_HuntingTrophy + T_IAIPathNode + T_ICanFireHelicopterFlares + T_IConversationProvider + T_IFuelSystem + T_IInstanceDataReceiver + T_IItemContainerEntity + T_ILootableEntity + T_IMissionProvider + T_IOEntity + T_IOEntity_IORef + T_IOEntity_IOSlot + T_IOEntity_LineAnchor + T_IO_MemoryStream + T_IO_Path + T_IO_Stream + T_ISimpleUpgradable + T_ITurretNotify + T_IceFence + T_ImageProcessing + T_IndustrialCrafter + T_IndustrialStorageAdaptor + T_InputState + T_InvisibleVendingMachine + T_Item + T_ItemAmount + T_ItemBasedFlowRestrictor + T_ItemBlueprint + T_ItemContainer + T_ItemCraftTask + T_ItemCrafter + T_ItemDefinition + T_ItemDefinition_Condition + T_ItemId + T_ItemManager + T_ItemManager_ItemLookup + T_ItemManager_ItemRemove + T_ItemMod + T_ItemModAnimalEquipment + T_ItemModAssociatedEntity_BaseEntity + T_ItemModAssociatedEntity_MobileInventoryEntity + T_ItemModBackpack + T_ItemModConsumable + T_ItemModContainer + T_ItemModContainerArmorSlot + T_ItemModContainerRads + T_ItemModDeployable + T_ItemModOpenWrapped + T_ItemModProjectile + T_ItemModRFListener + T_ItemModReload + T_ItemModRepair + T_ItemModSetFrequency + T_ItemModSetFrequency_ItemTime + T_ItemModStudyBlueprint + T_ItemModSwap + T_ItemModUnwrap + T_ItemModUpgrade + T_ItemModWearable + T_ItemModWrap + T_ItemOwnershipPhrases + T_ItemOwnershipShare + T_ItemSkinDirectory_Skin + T_Jackhammer + T_Kayak + T_LargeShredder + T_LegacyShelter + T_LegacyShelterDoor + T_Linq_Enumerable + T_LiquidContainer + T_ListEx + T_ListHashSet_BaseMission_MissionIdentifierData + T_ListHashSet_BasePlayer + T_ListHashSet_DeepSeaFloatingCity + T_ListHashSet_DeepSeaIsland + T_ListHashSet_DeployableBoomBox + T_ListHashSet_Enumerator_BasePlayer + T_ListHashSet_Enumerator_DeepSeaFloatingCity + T_ListHashSet_Enumerator_HarborCraneContainerPickup + T_ListHashSet_Enumerator_PlanterBoxStatic + T_ListHashSet_Enumerator_T + T_ListHashSet_HarborCraneContainerPickup + T_ListHashSet_PlanterBoxStatic + T_ListHashSet_UnityEngine_Vector3 + T_LivestockVendor + T_LockOnLauncher + T_LootContainer + T_LootSpawn + T_MLRS + T_MagnetCrane + T_MagnetSnap + T_MetabolismAttribute + T_MetalDetectorSource + T_MiningQuarry + T_MiningQuarry_ChildPrefab + T_MissionObjective_UnderwaterLabsBoomboxBonus + T_MissionPoint + T_MobileInventoryEntity + T_MobilePhone + T_Model + T_ModelState + T_ModularCar + T_ModularCarCodeLock + T_ModularCarGarage + T_ModularCarOven + T_ModularCarSeat + T_Modular_EngineStorage + T_Modular_ItemModVehicleChassis + T_Modular_ItemModVehicleModule + T_Modular_ModularVehicleInventory + T_Modular_ModularVehicleSocket + T_MonumentBlocker + T_MonumentInfo + T_MotorRowboat + T_MountedWeapon + T_NPCApartmentSecurity + T_NPCAutoTurret + T_NPCDoorTriggerBox + T_NPCNetworking + T_NPCPlayer + T_NPCPlayerNavigator + T_NPCShopKeeper + T_NPCTalking + T_NPCTalking_NPCConversationResultAction + T_NameHelper + T_Nav_RustNavDoorGates + T_Nav_RustNavigation + T_Nav_RustNavmesh + T_Network_BaseNetwork + T_Network_Connection + T_Network_Connection_ClientInfo + T_Network_Net + T_Network_NetRead + T_Network_NetWrite + T_Network_Networkable + T_Network_SendInfo + T_Network_Server + T_Network_TimeAverageValueLookup_System_UInt32 + T_NetworkableId + T_NexusServer + T_NexusVariables + T_Nexus_NexusPlayer + T_Nexus_Variable + T_OBB + T_ObjectEx + T_ObjectWorkQueue_AutoTurret + T_ObjectWorkQueue_BasePlayer + T_ObjectWorkQueue_FlameTurret + T_ObjectWorkQueue_Gen2_Chicken + T_OnSendNetworkUpdateEx + T_OrientableLight + T_OvergrazedArea + T_PagerEntity + T_Parachute + T_PartialMobileStaticGrid_BaseEntity + T_PatrolHelicopter + T_PatrolHelicopterAI + T_PatrolHelicopterAI_DangerZone + T_PersistentObjectWorkQueue_AutoTurret + T_PersistentObjectWorkQueue_BasePlayer + T_PersistentObjectWorkQueue_GunTrap + T_PersistentObjectWorkQueue_SwimmingNPC + T_PhoneController + T_PhotoFrame + T_Planner + T_PlanterBox + T_PlanterBoxStatic + T_PlayerBlueprints + T_PlayerBoat + T_PlayerBoatLock + T_PlayerCorpse + T_PlayerEyes + T_PlayerHelicopter + T_PlayerHelicopterWithFlares + T_PlayerInventory + T_PlayerInventoryErrors + T_PlayerInventory_CanMoveFromResponse + T_PlayerInventory_ICanMoveFrom + T_PlayerLoot + T_PlayerMetabolism + T_PlayerModifiers + T_PlayerStatistics + T_PointEntity_DeepSeaManager + T_PointTarget + T_PoolPhysics_Engine + T_PoolTableGameController + T_PoolableEx + T_PoweredRemoteControlEntity + T_PowergridManager + T_PowergridManager_InsertedFuseEntry + T_PrefabAttribute + T_PrefabAttribute_Library + T_PressButton + T_ProceduralDungeonCell + T_ProceduralDynamicDungeon + T_ProjectileWeaponMod + T_ProtectionProperties + T_ProtoBuf_ArcadeMachine + T_ProtoBuf_ArcadeMachine_ScoreEntry + T_ProtoBuf_AutoTurret + T_ProtoBuf_BaseMelee + T_ProtoBuf_BaseNetworkable + T_ProtoBuf_BaseProjectile + T_ProtoBuf_BaseResource + T_ProtoBuf_BaseVehicle + T_ProtoBuf_BaseVehicle_MountPoint + T_ProtoBuf_Bike + T_ProtoBuf_BoomBox + T_ProtoBuf_BuildingPrivilege + T_ProtoBuf_BuildingPrivilegeRetro + T_ProtoBuf_BuildingPrivilegeRetroTool + T_ProtoBuf_CommandBlock + T_ProtoBuf_ComputerStation + T_ProtoBuf_ConstructableEntity + T_ProtoBuf_ConversationResponseStatesList + T_ProtoBuf_DeepSeaManager + T_ProtoBuf_DiverPropulsionVehicle + T_ProtoBuf_Door + T_ProtoBuf_DudExplosive + T_ProtoBuf_Elevator + T_ProtoBuf_Entity + T_ProtoBuf_FrankensteinTable + T_ProtoBuf_HarborCrane + T_ProtoBuf_HeadData + T_ProtoBuf_HeldEntity + T_ProtoBuf_Horse + T_ProtoBuf_HotAirBalloon + T_ProtoBuf_IOEntity + T_ProtoBuf_IOEntity_IOConnection + T_ProtoBuf_IOEntity_IOConnection_LineVec + T_ProtoBuf_Item_InstanceData + T_ProtoBuf_LightString + T_ProtoBuf_LightString_StringPoint + T_ProtoBuf_LootContainer + T_ProtoBuf_LootableCorpse + T_ProtoBuf_MLRS + T_ProtoBuf_Magazine + T_ProtoBuf_MiningQuarry + T_ProtoBuf_ModularCar + T_ProtoBuf_Motorboat + T_ProtoBuf_NPCTargetState + T_ProtoBuf_OceanPaths + T_ProtoBuf_PersistantPlayer + T_ProtoBuf_PlayerMetabolism + T_ProtoBuf_PlayerModifiers + T_ProtoBuf_PlayerNameID + T_ProtoBuf_PlayerState + T_ProtoBuf_PowergridManager + T_ProtoBuf_ProceduralDungeon + T_ProtoBuf_RCEntity + T_ProtoBuf_ResourceExtractor + T_ProtoBuf_SAMSite + T_ProtoBuf_Sign + T_ProtoBuf_SimpleInt + T_ProtoBuf_SimpleUID + T_ProtoBuf_SimpleUInt + T_ProtoBuf_SleepingBag + T_ProtoBuf_Spawnable + T_ProtoBuf_Sprinkler + T_ProtoBuf_StabilityEntity + T_ProtoBuf_StorageBox + T_ProtoBuf_Telephone + T_ProtoBuf_VectorList + T_ProtoBuf_VehicleLift + T_ProtoBuf_VendingMachine + T_ProtoBuf_VendingMachineStats + T_ProtoBuf_VendingMachine_SellOrder + T_ProtoBuf_VendingMachine_SellOrderContainer + T_ProtoBuf_VineMountable + T_ProtoBuf_WantedPoster + T_ProtoBuf_Workbench + T_ProtoBuf_WorldItem + T_ProtoStreamExtensions + T_RFManager + T_RHIB + T_Radiation + T_RadiationSphere + T_RaycastHitEx + T_RealTimeSinceEx + T_Reflection_MemberInfo + T_RelationshipManager + T_RelationshipManager_PlayerTeam + T_RemoteControlEntity + T_RepairBench + T_ResearchTable + T_ResettableFloat + T_ResourceDepositManager + T_ResourceDispenser + T_ResourceDispenser_GatherPropertyEntry + T_ResourceEntity + T_ResourceRef_UnityEngine_GameObject + T_RespawnableLootFridge + T_RidableHorse + T_RockingChair + T_RoomOcclusionDelivery + T_RoomOcclusionManager + T_RpcTarget + T_RustLog + T_RustRelayFakePlayer + T_Rust_Analytics_Azure + T_Rust_Application + T_Rust_DamageTypeEx + T_Rust_DamageTypeList + T_Safety_Check + T_Sail + T_SamSite + T_SamSite_ISamSiteTarget + T_SamSite_SamTargetType + T_ScarecrowNPC + T_SeedRandom + T_SeekerTarget + T_ServerFileRequestQueue + T_ServerFileRequestQueue_ConnectionState + T_ServerMgr + T_ServerProjectile + T_Shield + T_Signage + T_SimpleBuildingBlock + T_SimplePrivilege + T_SimpleShark + T_SimpleUpgrade + T_SingletonComponent_SmokeGrenadeManager + T_SleepingBag + T_SmokeGrenade + T_SmokeGrenadeManager + T_Socket_Base + T_SparseGrid_Door + T_SparseGrid_NPCDoorTriggerBox + T_SpawnFilter + T_SpawnHandler + T_Spawnable + T_SprayCan + T_SprayCanColorChangeEntityComponent + T_Sprinkler + T_Sqlite_Database + T_StabilityEntity + T_StableObjectArray_BasePlayer + T_StagedResourceEntity + T_StashContainer + T_SteamInventory + T_SteamInventoryAsset + T_SteamInventoryItem + T_SteeringWheel + T_StorageContainer + T_StringLights + T_StringLights_PointEntry + T_StringPool + T_StrobeLight + T_SwimmingNPC + T_System_Action + T_System_Action_Item_System_Boolean_BasePlayer + T_System_Action_System_Int32 + T_System_Array + T_System_Comparison_UnityEngine_Transform + T_System_DateTimeOffset + T_System_Delegate + T_System_Exception + T_System_Func_BasePlayer_Item_System_Int32_System_Boolean + T_System_Func_ItemAmount_System_Single + T_System_IDisposable + T_System_Int32 + T_System_Object + T_System_ReadOnlySpan_BasePlayer + T_System_ReadOnlySpan_ModelState_Flag + T_System_Single + T_System_Span_BasePlayer_CachedState + T_System_Span_System_Single + T_System_String + T_System_UInt32 + T_System_UInt64 + T_System_ValueTuple_System_Single_System_Single + T_System_ValueTuple_System_UInt64_System_UInt64 + T_System_ValueTuple_UnityEngine_Vector3_System_Single + T_TOD_CycleParameters + T_TOD_Sky + T_Tasks_Parallel + T_TechTreeData + T_TechTreeData_NodeInstance + T_Telephone + T_TerrainHeightMap + T_TerrainMap + T_TerrainMeta + T_TerrainPath + T_TerrainTexturing + T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall + T_Threading_Interlocked + T_TickInterpolatorCache + T_TimeSince + T_TimeWarning + T_TimedExplosive + T_ToggleableLightWeapon + T_TrainCar + T_TrainSignal + T_TrainSignal_SplineSection + T_TrainTrackSpline + T_TrainTrackSpline_ITrainTrackUser + T_TrainTrackSpline_MoveRequest + T_TrainTrackSpline_MoveResult + T_Translate_Phrase + T_TreeEntity + T_TriggerBase + T_TriggerComfort + T_TriggerHurtEx + T_TriggerMovement + T_TriggerNoRespawnZone + T_TriggerParent + T_TriggerSafeZone + T_TriggerWorkbench + T_TutorialIsland + T_UIDeepSeaIslandMapMarker + T_UnityEngine_Animation + T_UnityEngine_AnimationState + T_UnityEngine_Animator + T_UnityEngine_BoxCollider + T_UnityEngine_CapsuleCollider + T_UnityEngine_Collider + T_UnityEngine_Component + T_UnityEngine_ComponentEx + T_UnityEngine_Debug + T_UnityEngine_GameObject + T_UnityEngine_GameObjectEx + T_UnityEngine_LayerMask + T_UnityEngine_MonoBehaviour + T_UnityEngine_Object + T_UnityEngine_Physics + T_UnityEngine_Random + T_UnityEngine_RaycastHit + T_UnityEngine_Rect + T_UnityEngine_Rigidbody + T_UnityEngine_SphereCollider + T_UnityEngine_Time + T_UnityEngine_Transform + T_UnityEngine_TransformHandle + T_Upkeep + T_UserPersistance + T_VacuumBreather_PidQuaternionController + T_VacuumBreather_QuaternionExtensions + T_ValidBounds + T_Vector2i + T_VehicleEngineController_GroundVehicle + T_VehicleLiftOccupantTrigger + T_VehicleModuleCamper + T_VehicleModuleEngine + T_VehicleModuleSeating + T_VehicleModuleStorage + T_VehicleSpawnPoint + T_VehicleSpawner + T_VehicleSpawner_IVehicleSpawnUser + T_VehicleSpawner_SpawnPair + T_VehicleTerrainHandler + T_VehicleVendor + T_VendingMachine + T_VineMountable + T_VineMountable_VinePoint + T_Vis + T_Visibility_Group + T_WantedPoster + T_WaterBall + T_WaterLevel + T_WaterLevel_WaterInfo + T_WaterResource + T_WaterTreatmentFlowRateBroadcast + T_WaterTreatmentWaterTank + T_WaterTypes + T_Workbench + T_World + T_WorldItem + T_WorldPositionGenerator + T_WorldPositionGenerator_InputValuesIdentifierData + T_WorldPositionGenerator_PreprocessedData + T_WorldSplineData + T_ZoneController {}
-impl<X: Core + T_AIBrainSenses + T_AIHelicopterAnimation + T_AIThinkManager + T_Ai_AStarNode + T_Ai_AStarNodeList + T_AirfieldCallChinookTerminal + T_AnimatedBuildingBlock + T_AntiHack + T_AntiHack_PlayerState + T_ApartmentVendor + T_Arr_BaseMission_MissionObjectiveEntry + T_Arr_CargoShipContainerDestination + T_Arr_ConversationData_AbstractConversationNodeData + T_Arr_ConversationData_AbstractSpeechNodeData + T_Arr_ConversationData_MissionListNodeOptionData + T_Arr_ConversationData_ResponseNode + T_Arr_DeepSeaManager_WipeStep + T_Arr_EntityRef + T_Arr_IOEntity_IOSlot + T_Arr_IOEntity_LineAnchor + T_Arr_ItemAmount + T_Arr_ItemAmountRanged + T_Arr_ItemDefinition + T_Arr_ItemSkinDirectory_Skin + T_Arr_NPCTalking_NPCConversationResultAction + T_Arr_Socket_Base + T_Arr_System_Byte + T_Arr_System_Int32 + T_Arr_System_Object + T_Arr_System_Single + T_Arr_System_String + T_Arr_System_UInt32 + T_Arr_UnityEngine_GameObject + T_Arr_UnityEngine_RaycastHit + T_Arr_UnityEngine_Rect + T_Arr_UnityEngine_Transform + T_Arr_UnityEngine_Vector3 + T_Arr_VehicleSpawner_SpawnPair + T_Assertions_Assert + T_AttackEntity + T_AutoTurret + T_Ballistics + T_BaseAIBrain + T_BaseAIBrain_BasicAIState + T_BaseAIEvent + T_BaseArcadeMachine + T_BaseArcadeMachine_ScoreEntry + T_BaseBoat + T_BaseCardGameEntity + T_BaseCombatEntity + T_BaseCombatEntity_Pickup + T_BaseCombatEntity_Repair + T_BaseCorpse + T_BaseEntity + T_BaseEntityEx + T_BaseEntity_FlagsUpdateScope + T_BaseEntity_MovementModify + T_BaseEntity_Query + T_BaseEntity_Query_EntityTree + T_BaseEntity_RPCMessage + T_BaseFishingRod + T_BaseGameMode + T_BaseGameMode_ResearchCostResult + T_BaseLiquidVessel + T_BaseLock + T_BaseMagnet + T_BaseMelee + T_BaseMetabolism_BasePlayer + T_BaseMission + T_BaseMission_MissionEventPayload + T_BaseMission_MissionInstance + T_BaseMission_MissionObjectiveEntry + T_BaseMission_PositionGenerator + T_BaseModifiers_BasePlayer + T_BaseModularVehicle + T_BaseMonoBehaviour + T_BaseMountable + T_BaseNavigator + T_BaseNetworkable + T_BaseNetworkableEx + T_BaseNetworkable_EntityRealm + T_BaseNetworkable_LoadInfo + T_BaseNetworkable_SaveInfo + T_BaseNetworkable_ThreadSafeTime + T_BaseOven + T_BasePath + T_BasePathNode + T_BasePlayer + T_BasePlayer_CachedState + T_BasePlayer_OcclusionPlayerPair + T_BasePlayer_PlayerServerStates + T_BasePlayer_PlayerServerStates_ReadOnly + T_BasePlayer_SpawnPoint + T_BasePlayer___c__DisplayClass47_0 + T_BasePortal + T_BaseProjectile + T_BaseProjectile_Magazine + T_BaseProjectile_Magazine_Definition + T_BaseScriptableObject + T_BaseTrap + T_BaseVehicle + T_BaseVehicleModule + T_BaseVehicle_Enumerable + T_BaseVehicle_Enumerator + T_BaseVehicle_MountPointInfo + T_BearTrap + T_Bike + T_BoatAI + T_BoatAICoordination + T_BoatAI_OrbitState + T_BoatBuildingStation + T_BoomBox + T_BoundsEx + T_BradleyAPC + T_BradleyAPC_TargetInfo + T_BufferList_BasePlayer_OcclusionPlayerPair + T_BufferList_UnityEngine_Rect + T_BuildingBlock + T_BuildingManager + T_BuildingManager_Building + T_BuildingPrivilegeRetro + T_BuildingPrivlidge + T_BuriedItems + T_ByteQuadtree + T_ByteQuadtree_Element + T_CCTV_RC + T_CH47AIBrain_DropCrate + T_CH47AIBrain_LandState + T_CH47AIBrain_PatrolState + T_CH47DropZone + T_CH47HelicopterAIController + T_CarPhysics_MagnetCrane + T_CardGames_CardGameController + T_CardGames_TexasHoldEmController + T_CardReader + T_CardinalDirectionEx + T_CargoPlane + T_CargoShip + T_CargoShipContainer + T_Chainsaw + T_Chandelier + T_ChickenCoop + T_ChristmasLights + T_ClanChangeTracker + T_ClanManager + T_Climate + T_ClothingMovementProperties + T_CodeLock + T_CollectionEx + T_Collections_IEnumerator + T_Collections_NativeArray_AntiHack_PlayerFlyhackState + T_Collections_NativeArray_AntiHack_PlayerNoclipState + T_Collections_NativeArray_AntiHack_PlayerSpeedhackState + T_Collections_NativeArray_AntiHack_PlayerState + T_Collections_NativeArray_BasePlayer_CachedState + T_Collections_NativeArray_ReadOnly_BasePlayer_PositionChange + T_Collections_NativeArray_ReadOnly_Enumerator_System_Int32 + T_Collections_NativeArray_ReadOnly_Enumerator_T + T_Collections_NativeArray_ReadOnly_ModelState_Flag + T_Collections_NativeArray_ReadOnly_System_Int32 + T_Collections_NativeArray_ReadOnly_UnityEngine_Vector3 + T_Collections_NativeArray_System_Boolean + T_Collections_NativeArray_System_Single + T_Collections_NativeArray_UnityEngine_Vector3 + T_Collections_NativeList_System_Int32 + T_ColliderInfo + T_CombatLog + T_CommandBlock + T_CompanionServer_Server + T_CompleteTrain + T_ComputerStation + T_ConVar_AI + T_ConVar_AntiHack + T_ConVar_Craft + T_ConVar_Creative + T_ConVar_DeepSea + T_ConVar_Env + T_ConVar_Global + T_ConVar_Livestock + T_ConVar_Player + T_ConVar_Sentry + T_ConVar_Server + T_ConVar_Weather + T_ConVar_vehicle + T_Concurrent_ConcurrentQueue_IO_MemoryStream + T_ConnectionQueue + T_ConsoleNetwork + T_ConstructableEntity + T_Construction + T_ConstructionErrors + T_ConstructionGrade + T_Construction_Placement + T_Construction_Target + T_ContainerIOEntity + T_ConversationData + T_ConversationData_AbstractActionEventNodeData + T_ConversationData_AbstractConversationNodeData + T_ConversationData_AbstractSpeechNodeData + T_ConversationData_ActionEventMissionCompletedNodeData + T_ConversationData_BranchNodeData + T_ConversationData_ConversationCondition + T_ConversationData_EntryNodeData + T_ConversationData_MissionListNodeOptionData + T_ConversationData_MissionListSpeechNodeData + T_ConversationData_ResponseNode + T_ConversationData_SellAnimalsSpeechNodeData + T_DDrawCommand + T_DamageProperties + T_Decay + T_DecayEntity + T_DeepSeaFloatingCity + T_DeepSeaIsland + T_DeepSeaManager + T_DeepSeaManager_WipeStep + T_DeepSeaPortal + T_DeployVolume + T_Deployable + T_DeployableBoomBox + T_Detonator + T_DisplayingBoxStorage + T_DiverPropulsionVehicle + T_Door + T_DoorManipulator + T_Drone + T_DroppedItem + T_DroppedItemContainer + T_DudTimedExplosive + T_DynamicDungeon + T_EACServer + T_Effect_server + T_ElectricBattery + T_ElectricOven + T_ElectricWaterWheel + T_ElectricWindmill + T_Elevator + T_ElevatorStatic + T_EncryptedValue_System_Single + T_EncryptedValue_System_UInt64 + T_EntityComponentBase + T_EntityComponent_BaseCombatEntity + T_EntityComponent_BaseEntity + T_EntityComponent_BasePlayer + T_EntityFuelSystem + T_EntityRef + T_EntityRef_BaseOven + T_EntityRef_BasePortal + T_EntityRef_CargoShip + T_EntityRef_CargoShipContainer + T_EntityRef_Door + T_EntityRef_DroneStorage + T_EntityRef_ElevatorLift + T_EntityRef_FishingBobber + T_EntityRef_HelicopterFlares + T_EntityRef_IOEntity + T_EntityRef_Locker + T_EntityRef_NPCShopKeeper + T_EntityRef_ProceduralDynamicDungeon + T_EntityRef_RepairableVehiclePad + T_EntityRef_StorageContainer + T_EntityRef_VehicleSpawner + T_EntityRef_WaterWheelMountable + T_EnvironmentManager + T_Extend_List + T_Extend_TransformEx_Unsafe + T_FProceduralAnimation_LegsAnimator_Leg + T_FacepunchBehaviour + T_Facepunch_ComponentExtensions + T_Facepunch_Pool + T_Facepunch_RCon + T_Facepunch_RandomUsernames + T_FileStorage + T_FishMount + T_FlameThrower + T_Fridge + T_GameManager + T_GameObjectRef + T_GamePhysics + T_Gen2_BaseNPC2 + T_Gen2_CritterAnimal + T_Gen2_CritterAnimalFSM_State_Deactivate + T_Gen2_FSMComponent + T_Gen2_FSMPayload + T_Gen2_FSMStateBase + T_Gen2_Frog + T_Gen2_INaturalDeathPose + T_Gen2_LivestockAnimal + T_Gen2_LivestockAnimalFSM + T_Gen2_LivestockAnimal_TickableNeed + T_Gen2_LivestockCensus + T_Gen2_LivestockGeneRange + T_Gen2_LivestockGenome + T_Gen2_LivestockNames + T_Gen2_NpcNoiseManager + T_Gen2_NpcShootingComponent + T_Gen2_NpcZone + T_Gen2_NpcZoneComponent + T_Gen2_RustNavMeshAgent + T_Gen2_ScientistNPC2 + T_Gen2_SenseComponent + T_Gen2_SenseComponent_VisibilityStatus + T_Gen2_Sheep + T_Gen2_State_Dead + T_Gen2_SwimmingNPCFSM_State_Deactivate + T_Gen2_Trans_Triggerable + T_Gen2_Trans_Triggerable_HitInfo + T_Generic_Dictionary_BaseEntity_BoatAI + T_Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_BaseVehicleModule_System_Action + T_Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry + T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI + T_Generic_Dictionary_System_UInt64_System_Int32 + T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData + T_Generic_HashSet_BaseEntity + T_Generic_HashSet_BasePlayer + T_Generic_HashSet_BoatAI + T_Generic_HashSet_Enumerator_BaseEntity + T_Generic_HashSet_Enumerator_System_UInt64 + T_Generic_HashSet_Enumerator_TrainSignal + T_Generic_HashSet_Enumerator_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_Enumerator_TreeEntity + T_Generic_HashSet_ItemDefinition + T_Generic_HashSet_System_UInt64 + T_Generic_HashSet_System_ValueTuple + T_Generic_HashSet_TrainSignal + T_Generic_HashSet_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_TreeEntity + T_Generic_IEnumerable_TechTreeData + T_Generic_IEnumerator_TechTreeData + T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile + T_Generic_LinkedListNode_ItemCraftTask + T_Generic_LinkedList_Enumerator_ItemCraftTask + T_Generic_LinkedList_ItemCraftTask + T_Generic_List_Ai_AStarNode + T_Generic_List_BaseArcadeMachine_ScoreEntry + T_Generic_List_BaseEntity + T_Generic_List_BasePathNode + T_Generic_List_BasePlayer + T_Generic_List_BaseVehicleModule + T_Generic_List_BaseVehicle_MountPointInfo + T_Generic_List_BuildingBlock + T_Generic_List_ByteQuadtree_Element + T_Generic_List_CargoShip_HarborInfo + T_Generic_List_ClanChangeTracker_ChatMessageEvent + T_Generic_List_ClanChangeTracker_ClanChangedEvent + T_Generic_List_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Door + T_Generic_List_DungeonBaseInfo + T_Generic_List_ElevatorStatic + T_Generic_List_Enumerator_BaseEntity + T_Generic_List_Enumerator_BasePlayer + T_Generic_List_Enumerator_BaseVehicleModule + T_Generic_List_Enumerator_ClanChangeTracker_ChatMessageEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Enumerator_Door + T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove + T_Generic_List_Enumerator_HeldEntity + T_Generic_List_Enumerator_HitchTrough + T_Generic_List_Enumerator_Item + T_Generic_List_Enumerator_ItemAmount + T_Generic_List_Enumerator_ItemContainer + T_Generic_List_Enumerator_ItemDefinition + T_Generic_List_Enumerator_ItemSlot + T_Generic_List_Enumerator_LiquidContainer + T_Generic_List_Enumerator_Modular_ConditionalObject + T_Generic_List_Enumerator_MonumentInfo + T_Generic_List_Enumerator_NPCDoorTriggerBox + T_Generic_List_Enumerator_Network_Connection + T_Generic_List_Enumerator_PatrolHelicopterAI_DangerZone + T_Generic_List_Enumerator_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_Enumerator_ProtoBuf_VoicemailEntry + T_Generic_List_Enumerator_RepairableVehiclePad + T_Generic_List_Enumerator_SamSite_ISamSiteTarget + T_Generic_List_Enumerator_StringLights_PointEntry + T_Generic_List_Enumerator_System_Int32 + T_Generic_List_Enumerator_System_UInt64 + T_Generic_List_Enumerator_TechTreeData_NodeInstance + T_Generic_List_Enumerator_TimedExplosive + T_Generic_List_Enumerator_TrainSignal_SplineSection + T_Generic_List_Enumerator_TriggerBase + T_Generic_List_Enumerator_UnityEngine_Collider + T_Generic_List_Enumerator_UnityEngine_RaycastHit + T_Generic_List_Enumerator_UnityEngine_Transform + T_Generic_List_Enumerator_VehicleSpawner + T_Generic_List_Enumerator_VineMountable_VinePoint + T_Generic_List_HarborCraneContainerPickup_ContainerStack + T_Generic_List_HarborCraneContainerPickup_QueuedMove + T_Generic_List_HeldEntity + T_Generic_List_HitchTrough + T_Generic_List_Item + T_Generic_List_ItemAmount + T_Generic_List_ItemContainer + T_Generic_List_ItemDefinition + T_Generic_List_ItemId + T_Generic_List_ItemManager_ItemRemove + T_Generic_List_ItemModSetFrequency_ItemTime + T_Generic_List_ItemSlot + T_Generic_List_LiquidContainer + T_Generic_List_Modular_ConditionalObject + T_Generic_List_Modular_ModularVehicleSocket + T_Generic_List_MonumentInfo + T_Generic_List_NPCDoorTriggerBox + T_Generic_List_Network_Connection + T_Generic_List_PatrolHelicopterAI_DangerZone + T_Generic_List_PatrolHelicopterAI_targetinfo + T_Generic_List_PowergridManager_InsertedFuseEntry + T_Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry + T_Generic_List_ProtoBuf_BaseVehicle_MountPoint + T_Generic_List_ProtoBuf_BuildingPrivilegeRetroTool + T_Generic_List_ProtoBuf_HarborCrane_QueuedMove + T_Generic_List_ProtoBuf_IOEntity_IOConnection + T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec + T_Generic_List_ProtoBuf_LightString_StringPoint + T_Generic_List_ProtoBuf_PlayerNameID + T_Generic_List_ProtoBuf_VectorList + T_Generic_List_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_ProtoBuf_VineDestination + T_Generic_List_ProtoBuf_VoicemailEntry + T_Generic_List_ProtoBuf_WireLineAnchorInfo + T_Generic_List_RepairableVehiclePad + T_Generic_List_SamSite_ISamSiteTarget + T_Generic_List_SmokeGrenade + T_Generic_List_StringLights_PointEntry + T_Generic_List_System_Boolean + T_Generic_List_System_Int32 + T_Generic_List_System_Single + T_Generic_List_System_UInt32 + T_Generic_List_System_UInt64 + T_Generic_List_TechTreeData_NodeInstance + T_Generic_List_TimedExplosive + T_Generic_List_TrainSignal_SplineSection + T_Generic_List_TriggerBase + T_Generic_List_UnityEngine_Collider + T_Generic_List_UnityEngine_RaycastHit + T_Generic_List_UnityEngine_Rect + T_Generic_List_UnityEngine_Transform + T_Generic_List_UnityEngine_Vector3 + T_Generic_List_VehicleSpawner + T_Generic_List_VineMountable_VinePoint + T_Generic_Queue_BasePlayer + T_Generic_Queue_ServerFileRequestQueue_QueuedRequest + T_GlobalNetworkHandler + T_GraveyardFence + T_GroundVehicle + T_GrowableEntity + T_GrowableGenes + T_HalloweenDungeon + T_HarborCrane + T_HarborCraneContainerPickup + T_HarborCraneContainerPickup_ContainerStack + T_HarborCraneContainerPickup_QueuedMove + T_HarborProximityManager + T_HeadDispenser + T_HeldEntity + T_HeldEntity_HolsterInfo + T_HelicopterFlares + T_HelicopterTurret + T_HitInfo + T_HotAirBalloon + T_HumanFuelSystem + T_HumanNPC + T_HuntingTrophy + T_IAIPathNode + T_ICanFireHelicopterFlares + T_IConversationProvider + T_IFuelSystem + T_IInstanceDataReceiver + T_IItemContainerEntity + T_ILootableEntity + T_IMissionProvider + T_IOEntity + T_IOEntity_IORef + T_IOEntity_IOSlot + T_IOEntity_LineAnchor + T_IO_MemoryStream + T_IO_Path + T_IO_Stream + T_ISimpleUpgradable + T_ITurretNotify + T_IceFence + T_ImageProcessing + T_IndustrialCrafter + T_IndustrialStorageAdaptor + T_InputState + T_InvisibleVendingMachine + T_Item + T_ItemAmount + T_ItemBasedFlowRestrictor + T_ItemBlueprint + T_ItemContainer + T_ItemCraftTask + T_ItemCrafter + T_ItemDefinition + T_ItemDefinition_Condition + T_ItemId + T_ItemManager + T_ItemManager_ItemLookup + T_ItemManager_ItemRemove + T_ItemMod + T_ItemModAnimalEquipment + T_ItemModAssociatedEntity_BaseEntity + T_ItemModAssociatedEntity_MobileInventoryEntity + T_ItemModBackpack + T_ItemModConsumable + T_ItemModContainer + T_ItemModContainerArmorSlot + T_ItemModContainerRads + T_ItemModDeployable + T_ItemModOpenWrapped + T_ItemModProjectile + T_ItemModRFListener + T_ItemModReload + T_ItemModRepair + T_ItemModSetFrequency + T_ItemModSetFrequency_ItemTime + T_ItemModStudyBlueprint + T_ItemModSwap + T_ItemModUnwrap + T_ItemModUpgrade + T_ItemModWearable + T_ItemModWrap + T_ItemOwnershipPhrases + T_ItemOwnershipShare + T_ItemSkinDirectory_Skin + T_Jackhammer + T_Kayak + T_LargeShredder + T_LegacyShelter + T_LegacyShelterDoor + T_Linq_Enumerable + T_LiquidContainer + T_ListEx + T_ListHashSet_BaseMission_MissionIdentifierData + T_ListHashSet_BasePlayer + T_ListHashSet_DeepSeaFloatingCity + T_ListHashSet_DeepSeaIsland + T_ListHashSet_DeployableBoomBox + T_ListHashSet_Enumerator_BasePlayer + T_ListHashSet_Enumerator_DeepSeaFloatingCity + T_ListHashSet_Enumerator_HarborCraneContainerPickup + T_ListHashSet_Enumerator_PlanterBoxStatic + T_ListHashSet_Enumerator_T + T_ListHashSet_HarborCraneContainerPickup + T_ListHashSet_PlanterBoxStatic + T_ListHashSet_UnityEngine_Vector3 + T_LivestockVendor + T_LockOnLauncher + T_LootContainer + T_LootSpawn + T_MLRS + T_MagnetCrane + T_MagnetSnap + T_MetabolismAttribute + T_MetalDetectorSource + T_MiningQuarry + T_MiningQuarry_ChildPrefab + T_MissionObjective_UnderwaterLabsBoomboxBonus + T_MissionPoint + T_MobileInventoryEntity + T_MobilePhone + T_Model + T_ModelState + T_ModularCar + T_ModularCarCodeLock + T_ModularCarGarage + T_ModularCarOven + T_ModularCarSeat + T_Modular_EngineStorage + T_Modular_ItemModVehicleChassis + T_Modular_ItemModVehicleModule + T_Modular_ModularVehicleInventory + T_Modular_ModularVehicleSocket + T_MonumentBlocker + T_MonumentInfo + T_MotorRowboat + T_MountedWeapon + T_NPCApartmentSecurity + T_NPCAutoTurret + T_NPCDoorTriggerBox + T_NPCNetworking + T_NPCPlayer + T_NPCPlayerNavigator + T_NPCShopKeeper + T_NPCTalking + T_NPCTalking_NPCConversationResultAction + T_NameHelper + T_Nav_RustNavDoorGates + T_Nav_RustNavigation + T_Nav_RustNavmesh + T_Network_BaseNetwork + T_Network_Connection + T_Network_Connection_ClientInfo + T_Network_Net + T_Network_NetRead + T_Network_NetWrite + T_Network_Networkable + T_Network_SendInfo + T_Network_Server + T_Network_TimeAverageValueLookup_System_UInt32 + T_NetworkableId + T_NexusServer + T_NexusVariables + T_Nexus_NexusPlayer + T_Nexus_Variable + T_OBB + T_ObjectEx + T_ObjectWorkQueue_AutoTurret + T_ObjectWorkQueue_BasePlayer + T_ObjectWorkQueue_FlameTurret + T_ObjectWorkQueue_Gen2_Chicken + T_OnSendNetworkUpdateEx + T_OrientableLight + T_OvergrazedArea + T_PagerEntity + T_Parachute + T_PartialMobileStaticGrid_BaseEntity + T_PatrolHelicopter + T_PatrolHelicopterAI + T_PatrolHelicopterAI_DangerZone + T_PersistentObjectWorkQueue_AutoTurret + T_PersistentObjectWorkQueue_BasePlayer + T_PersistentObjectWorkQueue_GunTrap + T_PersistentObjectWorkQueue_SwimmingNPC + T_PhoneController + T_PhotoFrame + T_Planner + T_PlanterBox + T_PlanterBoxStatic + T_PlayerBlueprints + T_PlayerBoat + T_PlayerBoatLock + T_PlayerCorpse + T_PlayerEyes + T_PlayerHelicopter + T_PlayerHelicopterWithFlares + T_PlayerInventory + T_PlayerInventoryErrors + T_PlayerInventory_CanMoveFromResponse + T_PlayerInventory_ICanMoveFrom + T_PlayerLoot + T_PlayerMetabolism + T_PlayerModifiers + T_PlayerStatistics + T_PointEntity_DeepSeaManager + T_PointTarget + T_PoolPhysics_Engine + T_PoolTableGameController + T_PoolableEx + T_PoweredRemoteControlEntity + T_PowergridManager + T_PowergridManager_InsertedFuseEntry + T_PrefabAttribute + T_PrefabAttribute_Library + T_PressButton + T_ProceduralDungeonCell + T_ProceduralDynamicDungeon + T_ProjectileWeaponMod + T_ProtectionProperties + T_ProtoBuf_ArcadeMachine + T_ProtoBuf_ArcadeMachine_ScoreEntry + T_ProtoBuf_AutoTurret + T_ProtoBuf_BaseMelee + T_ProtoBuf_BaseNetworkable + T_ProtoBuf_BaseProjectile + T_ProtoBuf_BaseResource + T_ProtoBuf_BaseVehicle + T_ProtoBuf_BaseVehicle_MountPoint + T_ProtoBuf_Bike + T_ProtoBuf_BoomBox + T_ProtoBuf_BuildingPrivilege + T_ProtoBuf_BuildingPrivilegeRetro + T_ProtoBuf_BuildingPrivilegeRetroTool + T_ProtoBuf_CommandBlock + T_ProtoBuf_ComputerStation + T_ProtoBuf_ConstructableEntity + T_ProtoBuf_ConversationResponseStatesList + T_ProtoBuf_DeepSeaManager + T_ProtoBuf_DiverPropulsionVehicle + T_ProtoBuf_Door + T_ProtoBuf_DudExplosive + T_ProtoBuf_Elevator + T_ProtoBuf_Entity + T_ProtoBuf_FrankensteinTable + T_ProtoBuf_HarborCrane + T_ProtoBuf_HeadData + T_ProtoBuf_HeldEntity + T_ProtoBuf_Horse + T_ProtoBuf_HotAirBalloon + T_ProtoBuf_IOEntity + T_ProtoBuf_IOEntity_IOConnection + T_ProtoBuf_IOEntity_IOConnection_LineVec + T_ProtoBuf_Item_InstanceData + T_ProtoBuf_LightString + T_ProtoBuf_LightString_StringPoint + T_ProtoBuf_LootContainer + T_ProtoBuf_LootableCorpse + T_ProtoBuf_MLRS + T_ProtoBuf_Magazine + T_ProtoBuf_MiningQuarry + T_ProtoBuf_ModularCar + T_ProtoBuf_Motorboat + T_ProtoBuf_NPCTargetState + T_ProtoBuf_OceanPaths + T_ProtoBuf_PersistantPlayer + T_ProtoBuf_PlayerMetabolism + T_ProtoBuf_PlayerModifiers + T_ProtoBuf_PlayerNameID + T_ProtoBuf_PlayerState + T_ProtoBuf_PowergridManager + T_ProtoBuf_ProceduralDungeon + T_ProtoBuf_RCEntity + T_ProtoBuf_ResourceExtractor + T_ProtoBuf_SAMSite + T_ProtoBuf_Sign + T_ProtoBuf_SimpleInt + T_ProtoBuf_SimpleUID + T_ProtoBuf_SimpleUInt + T_ProtoBuf_SleepingBag + T_ProtoBuf_Spawnable + T_ProtoBuf_Sprinkler + T_ProtoBuf_StabilityEntity + T_ProtoBuf_StorageBox + T_ProtoBuf_Telephone + T_ProtoBuf_VectorList + T_ProtoBuf_VehicleLift + T_ProtoBuf_VendingMachine + T_ProtoBuf_VendingMachineStats + T_ProtoBuf_VendingMachine_SellOrder + T_ProtoBuf_VendingMachine_SellOrderContainer + T_ProtoBuf_VineMountable + T_ProtoBuf_WantedPoster + T_ProtoBuf_Workbench + T_ProtoBuf_WorldItem + T_ProtoStreamExtensions + T_RFManager + T_RHIB + T_Radiation + T_RadiationSphere + T_RaycastHitEx + T_RealTimeSinceEx + T_Reflection_MemberInfo + T_RelationshipManager + T_RelationshipManager_PlayerTeam + T_RemoteControlEntity + T_RepairBench + T_ResearchTable + T_ResettableFloat + T_ResourceDepositManager + T_ResourceDispenser + T_ResourceDispenser_GatherPropertyEntry + T_ResourceEntity + T_ResourceRef_UnityEngine_GameObject + T_RespawnableLootFridge + T_RidableHorse + T_RockingChair + T_RoomOcclusionDelivery + T_RoomOcclusionManager + T_RpcTarget + T_RustLog + T_RustRelayFakePlayer + T_Rust_Analytics_Azure + T_Rust_Application + T_Rust_DamageTypeEx + T_Rust_DamageTypeList + T_Safety_Check + T_Sail + T_SamSite + T_SamSite_ISamSiteTarget + T_SamSite_SamTargetType + T_ScarecrowNPC + T_SeedRandom + T_SeekerTarget + T_ServerFileRequestQueue + T_ServerFileRequestQueue_ConnectionState + T_ServerMgr + T_ServerProjectile + T_Shield + T_Signage + T_SimpleBuildingBlock + T_SimplePrivilege + T_SimpleShark + T_SimpleUpgrade + T_SingletonComponent_SmokeGrenadeManager + T_SleepingBag + T_SmokeGrenade + T_SmokeGrenadeManager + T_Socket_Base + T_SparseGrid_Door + T_SparseGrid_NPCDoorTriggerBox + T_SpawnFilter + T_SpawnHandler + T_Spawnable + T_SprayCan + T_SprayCanColorChangeEntityComponent + T_Sprinkler + T_Sqlite_Database + T_StabilityEntity + T_StableObjectArray_BasePlayer + T_StagedResourceEntity + T_StashContainer + T_SteamInventory + T_SteamInventoryAsset + T_SteamInventoryItem + T_SteeringWheel + T_StorageContainer + T_StringLights + T_StringLights_PointEntry + T_StringPool + T_StrobeLight + T_SwimmingNPC + T_System_Action + T_System_Action_Item_System_Boolean_BasePlayer + T_System_Action_System_Int32 + T_System_Array + T_System_Comparison_UnityEngine_Transform + T_System_DateTimeOffset + T_System_Delegate + T_System_Exception + T_System_Func_BasePlayer_Item_System_Int32_System_Boolean + T_System_Func_ItemAmount_System_Single + T_System_IDisposable + T_System_Int32 + T_System_Object + T_System_ReadOnlySpan_BasePlayer + T_System_ReadOnlySpan_ModelState_Flag + T_System_Single + T_System_Span_BasePlayer_CachedState + T_System_Span_System_Single + T_System_String + T_System_UInt32 + T_System_UInt64 + T_System_ValueTuple_System_Single_System_Single + T_System_ValueTuple_System_UInt64_System_UInt64 + T_System_ValueTuple_UnityEngine_Vector3_System_Single + T_TOD_CycleParameters + T_TOD_Sky + T_Tasks_Parallel + T_TechTreeData + T_TechTreeData_NodeInstance + T_Telephone + T_TerrainHeightMap + T_TerrainMap + T_TerrainMeta + T_TerrainPath + T_TerrainTexturing + T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall + T_Threading_Interlocked + T_TickInterpolatorCache + T_TimeSince + T_TimeWarning + T_TimedExplosive + T_ToggleableLightWeapon + T_TrainCar + T_TrainSignal + T_TrainSignal_SplineSection + T_TrainTrackSpline + T_TrainTrackSpline_ITrainTrackUser + T_TrainTrackSpline_MoveRequest + T_TrainTrackSpline_MoveResult + T_Translate_Phrase + T_TreeEntity + T_TriggerBase + T_TriggerComfort + T_TriggerHurtEx + T_TriggerMovement + T_TriggerNoRespawnZone + T_TriggerParent + T_TriggerSafeZone + T_TriggerWorkbench + T_TutorialIsland + T_UIDeepSeaIslandMapMarker + T_UnityEngine_Animation + T_UnityEngine_AnimationState + T_UnityEngine_Animator + T_UnityEngine_BoxCollider + T_UnityEngine_CapsuleCollider + T_UnityEngine_Collider + T_UnityEngine_Component + T_UnityEngine_ComponentEx + T_UnityEngine_Debug + T_UnityEngine_GameObject + T_UnityEngine_GameObjectEx + T_UnityEngine_LayerMask + T_UnityEngine_MonoBehaviour + T_UnityEngine_Object + T_UnityEngine_Physics + T_UnityEngine_Random + T_UnityEngine_RaycastHit + T_UnityEngine_Rect + T_UnityEngine_Rigidbody + T_UnityEngine_SphereCollider + T_UnityEngine_Time + T_UnityEngine_Transform + T_UnityEngine_TransformHandle + T_Upkeep + T_UserPersistance + T_VacuumBreather_PidQuaternionController + T_VacuumBreather_QuaternionExtensions + T_ValidBounds + T_Vector2i + T_VehicleEngineController_GroundVehicle + T_VehicleLiftOccupantTrigger + T_VehicleModuleCamper + T_VehicleModuleEngine + T_VehicleModuleSeating + T_VehicleModuleStorage + T_VehicleSpawnPoint + T_VehicleSpawner + T_VehicleSpawner_IVehicleSpawnUser + T_VehicleSpawner_SpawnPair + T_VehicleTerrainHandler + T_VehicleVendor + T_VendingMachine + T_VineMountable + T_VineMountable_VinePoint + T_Vis + T_Visibility_Group + T_WantedPoster + T_WaterBall + T_WaterLevel + T_WaterLevel_WaterInfo + T_WaterResource + T_WaterTreatmentFlowRateBroadcast + T_WaterTreatmentWaterTank + T_WaterTypes + T_Workbench + T_World + T_WorldItem + T_WorldPositionGenerator + T_WorldPositionGenerator_InputValuesIdentifierData + T_WorldPositionGenerator_PreprocessedData + T_WorldSplineData + T_ZoneController> Cx for X {}
+pub trait Cx: Core + T_AIBrainSenses + T_AIHelicopterAnimation + T_AIThinkManager + T_Ai_AStarNode + T_Ai_AStarNodeList + T_AirfieldCallChinookTerminal + T_AnimatedBuildingBlock + T_AntiHack + T_AntiHack_PlayerState + T_ApartmentVendor + T_Arr_BaseMission_MissionObjectiveEntry + T_Arr_CargoShipContainerDestination + T_Arr_ConversationData_AbstractConversationNodeData + T_Arr_ConversationData_AbstractSpeechNodeData + T_Arr_ConversationData_MissionListNodeOptionData + T_Arr_ConversationData_ResponseNode + T_Arr_DecayPoint + T_Arr_DeepSeaManager_WipeStep + T_Arr_EntityRef + T_Arr_IOEntity_IOSlot + T_Arr_IOEntity_LineAnchor + T_Arr_ItemAmount + T_Arr_ItemAmountRanged + T_Arr_ItemDefinition + T_Arr_ItemSkinDirectory_Skin + T_Arr_NPCTalking_NPCConversationResultAction + T_Arr_SocketMod + T_Arr_Socket_Base + T_Arr_System_Byte + T_Arr_System_Int32 + T_Arr_System_Object + T_Arr_System_Single + T_Arr_System_String + T_Arr_System_UInt32 + T_Arr_UnityEngine_Color + T_Arr_UnityEngine_GameObject + T_Arr_UnityEngine_RaycastHit + T_Arr_UnityEngine_Rect + T_Arr_UnityEngine_Transform + T_Arr_UnityEngine_Vector3 + T_Arr_VehicleSpawner_SpawnPair + T_Assertions_Assert + T_AttackEntity + T_AutoTurret + T_Ballistics + T_BaseAIBrain + T_BaseAIBrain_BasicAIState + T_BaseAIEvent + T_BaseArcadeMachine + T_BaseArcadeMachine_ScoreEntry + T_BaseBoat + T_BaseCardGameEntity + T_BaseCombatEntity + T_BaseCombatEntity_Pickup + T_BaseCombatEntity_Repair + T_BaseCorpse + T_BaseEntity + T_BaseEntityEx + T_BaseEntity_FlagsUpdateScope + T_BaseEntity_MovementModify + T_BaseEntity_Query + T_BaseEntity_Query_EntityTree + T_BaseEntity_RPCMessage + T_BaseFishingRod + T_BaseGameMode + T_BaseGameMode_ResearchCostResult + T_BaseLiquidVessel + T_BaseLock + T_BaseMagnet + T_BaseMelee + T_BaseMetabolism_BasePlayer + T_BaseMission + T_BaseMission_MissionEventPayload + T_BaseMission_MissionInstance + T_BaseMission_MissionObjectiveEntry + T_BaseMission_PositionGenerator + T_BaseModifiers_BasePlayer + T_BaseModularVehicle + T_BaseMonoBehaviour + T_BaseMountable + T_BaseNavigator + T_BaseNetworkable + T_BaseNetworkableEx + T_BaseNetworkable_EntityRealm + T_BaseNetworkable_LoadInfo + T_BaseNetworkable_SaveInfo + T_BaseNetworkable_ThreadSafeTime + T_BaseOven + T_BasePath + T_BasePathNode + T_BasePlayer + T_BasePlayer_CachedState + T_BasePlayer_OcclusionPlayerPair + T_BasePlayer_PlayerServerStates + T_BasePlayer_PlayerServerStates_ReadOnly + T_BasePlayer_SpawnPoint + T_BasePlayer___c__DisplayClass47_0 + T_BasePortal + T_BaseProjectile + T_BaseProjectile_Magazine + T_BaseProjectile_Magazine_Definition + T_BaseScriptableObject + T_BaseTrap + T_BaseVehicle + T_BaseVehicleModule + T_BaseVehicle_Enumerable + T_BaseVehicle_Enumerator + T_BaseVehicle_MountPointInfo + T_BearTrap + T_Bike + T_BoatAI + T_BoatAICoordination + T_BoatAI_OrbitState + T_BoatBuildingStation + T_BoomBox + T_BoundsEx + T_BradleyAPC + T_BradleyAPC_TargetInfo + T_BufferList_BasePlayer_OcclusionPlayerPair + T_BufferList_UnityEngine_Rect + T_BuildingBlock + T_BuildingManager + T_BuildingManager_Building + T_BuildingPrivilegeRetro + T_BuildingPrivlidge + T_BuriedItems + T_ByteQuadtree + T_ByteQuadtree_Element + T_CCTV_RC + T_CH47AIBrain_DropCrate + T_CH47AIBrain_LandState + T_CH47AIBrain_PatrolState + T_CH47DropZone + T_CH47HelicopterAIController + T_CarPhysics_MagnetCrane + T_CardGames_CardGameController + T_CardGames_TexasHoldEmController + T_CardReader + T_CardinalDirectionEx + T_CargoPlane + T_CargoShip + T_CargoShipContainer + T_Chainsaw + T_Chandelier + T_ChickenCoop + T_ChristmasLights + T_ClanChangeTracker + T_ClanManager + T_Climate + T_ClothingMovementProperties + T_CodeLock + T_CollectionEx + T_Collections_IEnumerator + T_Collections_NativeArray_AntiHack_PlayerFlyhackState + T_Collections_NativeArray_AntiHack_PlayerNoclipState + T_Collections_NativeArray_AntiHack_PlayerSpeedhackState + T_Collections_NativeArray_AntiHack_PlayerState + T_Collections_NativeArray_BasePlayer_CachedState + T_Collections_NativeArray_ReadOnly_BasePlayer_PositionChange + T_Collections_NativeArray_ReadOnly_Enumerator_System_Int32 + T_Collections_NativeArray_ReadOnly_Enumerator_T + T_Collections_NativeArray_ReadOnly_ModelState_Flag + T_Collections_NativeArray_ReadOnly_System_Int32 + T_Collections_NativeArray_ReadOnly_UnityEngine_Vector3 + T_Collections_NativeArray_System_Boolean + T_Collections_NativeArray_System_Single + T_Collections_NativeArray_UnityEngine_Vector3 + T_Collections_NativeList_System_Int32 + T_ColliderInfo + T_CombatLog + T_CommandBlock + T_CompanionServer_Server + T_CompleteTrain + T_ComputerStation + T_ConVar_AI + T_ConVar_AntiHack + T_ConVar_Craft + T_ConVar_Creative + T_ConVar_Decay + T_ConVar_DeepSea + T_ConVar_Env + T_ConVar_Global + T_ConVar_Livestock + T_ConVar_Player + T_ConVar_Sentry + T_ConVar_Server + T_ConVar_Weather + T_ConVar_vehicle + T_Concurrent_ConcurrentQueue_IO_MemoryStream + T_ConnectionQueue + T_ConsoleNetwork + T_ConstructableEntity + T_Construction + T_ConstructionErrors + T_ConstructionGrade + T_ConstructionSkin + T_Construction_Placement + T_Construction_Target + T_ContainerIOEntity + T_ConversationData + T_ConversationData_AbstractActionEventNodeData + T_ConversationData_AbstractConversationNodeData + T_ConversationData_AbstractSpeechNodeData + T_ConversationData_ActionEventMissionCompletedNodeData + T_ConversationData_BranchNodeData + T_ConversationData_ConversationCondition + T_ConversationData_EntryNodeData + T_ConversationData_MissionListNodeOptionData + T_ConversationData_MissionListSpeechNodeData + T_ConversationData_ResponseNode + T_ConversationData_SellAnimalsSpeechNodeData + T_DDrawCommand + T_DamageProperties + T_Decay + T_DecayEntity + T_DecayPoint + T_DeepSeaFloatingCity + T_DeepSeaIsland + T_DeepSeaManager + T_DeepSeaManager_WipeStep + T_DeepSeaPortal + T_DeployVolume + T_Deployable + T_DeployableBoomBox + T_Detonator + T_DisplayingBoxStorage + T_DiverPropulsionVehicle + T_Door + T_DoorManipulator + T_Drone + T_DroppedItem + T_DroppedItemContainer + T_DudTimedExplosive + T_DynamicDungeon + T_EACServer + T_Effect_server + T_ElectricBattery + T_ElectricOven + T_ElectricWaterWheel + T_ElectricWindmill + T_Elevator + T_ElevatorStatic + T_EncryptedValue_System_Single + T_EncryptedValue_System_UInt64 + T_EntityColorSwapLookup_ColorDataset + T_EntityComponentBase + T_EntityComponent_BaseCombatEntity + T_EntityComponent_BaseEntity + T_EntityComponent_BasePlayer + T_EntityFuelSystem + T_EntityRef + T_EntityRef_BaseOven + T_EntityRef_BasePortal + T_EntityRef_CargoShip + T_EntityRef_CargoShipContainer + T_EntityRef_Door + T_EntityRef_DroneStorage + T_EntityRef_ElevatorLift + T_EntityRef_FishingBobber + T_EntityRef_HelicopterFlares + T_EntityRef_IOEntity + T_EntityRef_Locker + T_EntityRef_NPCShopKeeper + T_EntityRef_ProceduralDynamicDungeon + T_EntityRef_RepairableVehiclePad + T_EntityRef_StorageContainer + T_EntityRef_VehicleSpawner + T_EntityRef_WaterWheelMountable + T_EnvironmentManager + T_Extend_List + T_Extend_TransformEx_Unsafe + T_FProceduralAnimation_LegsAnimator_Leg + T_FacepunchBehaviour + T_Facepunch_ComponentExtensions + T_Facepunch_Pool + T_Facepunch_RCon + T_Facepunch_RandomUsernames + T_FileStorage + T_FishMount + T_FlameThrower + T_Fridge + T_GameManager + T_GameObjectRef + T_GamePhysics + T_Gen2_BaseNPC2 + T_Gen2_CritterAnimal + T_Gen2_CritterAnimalFSM_State_Deactivate + T_Gen2_FSMComponent + T_Gen2_FSMPayload + T_Gen2_FSMStateBase + T_Gen2_Frog + T_Gen2_INaturalDeathPose + T_Gen2_LivestockAnimal + T_Gen2_LivestockAnimalFSM + T_Gen2_LivestockAnimal_TickableNeed + T_Gen2_LivestockCensus + T_Gen2_LivestockGeneRange + T_Gen2_LivestockGenome + T_Gen2_LivestockNames + T_Gen2_NpcNoiseManager + T_Gen2_NpcShootingComponent + T_Gen2_NpcZone + T_Gen2_NpcZoneComponent + T_Gen2_RustNavMeshAgent + T_Gen2_ScientistNPC2 + T_Gen2_SenseComponent + T_Gen2_SenseComponent_VisibilityStatus + T_Gen2_Sheep + T_Gen2_State_Dead + T_Gen2_SwimmingNPCFSM_State_Deactivate + T_Gen2_Trans_Triggerable + T_Gen2_Trans_Triggerable_HitInfo + T_Generic_Dictionary_BaseEntity_BoatAI + T_Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_BaseVehicleModule_System_Action + T_Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry + T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI + T_Generic_Dictionary_System_UInt64_System_Int32 + T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData + T_Generic_HashSet_BaseEntity + T_Generic_HashSet_BasePlayer + T_Generic_HashSet_BoatAI + T_Generic_HashSet_Enumerator_BaseEntity + T_Generic_HashSet_Enumerator_System_UInt64 + T_Generic_HashSet_Enumerator_TrainSignal + T_Generic_HashSet_Enumerator_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_Enumerator_TreeEntity + T_Generic_HashSet_ItemDefinition + T_Generic_HashSet_System_UInt64 + T_Generic_HashSet_System_ValueTuple + T_Generic_HashSet_TrainSignal + T_Generic_HashSet_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_TreeEntity + T_Generic_IEnumerable_TechTreeData + T_Generic_IEnumerator_TechTreeData + T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile + T_Generic_LinkedListNode_ItemCraftTask + T_Generic_LinkedList_Enumerator_ItemCraftTask + T_Generic_LinkedList_ItemCraftTask + T_Generic_List_Ai_AStarNode + T_Generic_List_BaseArcadeMachine_ScoreEntry + T_Generic_List_BaseEntity + T_Generic_List_BasePathNode + T_Generic_List_BasePlayer + T_Generic_List_BaseVehicleModule + T_Generic_List_BaseVehicle_MountPointInfo + T_Generic_List_BuildingBlock + T_Generic_List_ByteQuadtree_Element + T_Generic_List_CargoShip_HarborInfo + T_Generic_List_ClanChangeTracker_ChatMessageEvent + T_Generic_List_ClanChangeTracker_ClanChangedEvent + T_Generic_List_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Door + T_Generic_List_DungeonBaseInfo + T_Generic_List_ElevatorStatic + T_Generic_List_EntityComponentBase + T_Generic_List_Enumerator_BaseEntity + T_Generic_List_Enumerator_BasePlayer + T_Generic_List_Enumerator_BaseVehicleModule + T_Generic_List_Enumerator_ClanChangeTracker_ChatMessageEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Enumerator_Door + T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove + T_Generic_List_Enumerator_HeldEntity + T_Generic_List_Enumerator_HitchTrough + T_Generic_List_Enumerator_Item + T_Generic_List_Enumerator_ItemAmount + T_Generic_List_Enumerator_ItemContainer + T_Generic_List_Enumerator_ItemDefinition + T_Generic_List_Enumerator_ItemSlot + T_Generic_List_Enumerator_LiquidContainer + T_Generic_List_Enumerator_Modular_ConditionalObject + T_Generic_List_Enumerator_MonumentInfo + T_Generic_List_Enumerator_NPCDoorTriggerBox + T_Generic_List_Enumerator_Network_Connection + T_Generic_List_Enumerator_PatrolHelicopterAI_DangerZone + T_Generic_List_Enumerator_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_Enumerator_ProtoBuf_VoicemailEntry + T_Generic_List_Enumerator_RepairableVehiclePad + T_Generic_List_Enumerator_SamSite_ISamSiteTarget + T_Generic_List_Enumerator_StringLights_PointEntry + T_Generic_List_Enumerator_System_Int32 + T_Generic_List_Enumerator_System_UInt64 + T_Generic_List_Enumerator_TechTreeData_NodeInstance + T_Generic_List_Enumerator_TimedExplosive + T_Generic_List_Enumerator_TrainSignal_SplineSection + T_Generic_List_Enumerator_TriggerBase + T_Generic_List_Enumerator_UnityEngine_Collider + T_Generic_List_Enumerator_UnityEngine_RaycastHit + T_Generic_List_Enumerator_UnityEngine_Transform + T_Generic_List_Enumerator_VehicleSpawner + T_Generic_List_Enumerator_VineMountable_VinePoint + T_Generic_List_HarborCraneContainerPickup_ContainerStack + T_Generic_List_HarborCraneContainerPickup_QueuedMove + T_Generic_List_HeldEntity + T_Generic_List_HitchTrough + T_Generic_List_Item + T_Generic_List_ItemAmount + T_Generic_List_ItemContainer + T_Generic_List_ItemDefinition + T_Generic_List_ItemId + T_Generic_List_ItemManager_ItemRemove + T_Generic_List_ItemModSetFrequency_ItemTime + T_Generic_List_ItemSlot + T_Generic_List_LiquidContainer + T_Generic_List_Modular_ConditionalObject + T_Generic_List_Modular_ModularVehicleSocket + T_Generic_List_MonumentInfo + T_Generic_List_NPCDoorTriggerBox + T_Generic_List_Network_Connection + T_Generic_List_PatrolHelicopterAI_DangerZone + T_Generic_List_PatrolHelicopterAI_targetinfo + T_Generic_List_PowergridManager_InsertedFuseEntry + T_Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry + T_Generic_List_ProtoBuf_BaseVehicle_MountPoint + T_Generic_List_ProtoBuf_BuildingPrivilegeRetroTool + T_Generic_List_ProtoBuf_HarborCrane_QueuedMove + T_Generic_List_ProtoBuf_IOEntity_IOConnection + T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec + T_Generic_List_ProtoBuf_LightString_StringPoint + T_Generic_List_ProtoBuf_PlayerNameID + T_Generic_List_ProtoBuf_VectorList + T_Generic_List_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_ProtoBuf_VineDestination + T_Generic_List_ProtoBuf_VoicemailEntry + T_Generic_List_ProtoBuf_WireLineAnchorInfo + T_Generic_List_RepairableVehiclePad + T_Generic_List_SamSite_ISamSiteTarget + T_Generic_List_SmokeGrenade + T_Generic_List_StringLights_PointEntry + T_Generic_List_System_Boolean + T_Generic_List_System_Int32 + T_Generic_List_System_Single + T_Generic_List_System_UInt32 + T_Generic_List_System_UInt64 + T_Generic_List_TechTreeData_NodeInstance + T_Generic_List_TimedExplosive + T_Generic_List_TrainSignal_SplineSection + T_Generic_List_TriggerBase + T_Generic_List_UnityEngine_Collider + T_Generic_List_UnityEngine_RaycastHit + T_Generic_List_UnityEngine_Rect + T_Generic_List_UnityEngine_Transform + T_Generic_List_UnityEngine_Vector3 + T_Generic_List_VehicleSpawner + T_Generic_List_VineMountable_VinePoint + T_Generic_Queue_BasePlayer + T_Generic_Queue_ServerFileRequestQueue_QueuedRequest + T_GlobalNetworkHandler + T_GraveyardFence + T_GroundVehicle + T_GrowableEntity + T_GrowableGenes + T_HalloweenDungeon + T_HarborCrane + T_HarborCraneContainerPickup + T_HarborCraneContainerPickup_ContainerStack + T_HarborCraneContainerPickup_QueuedMove + T_HarborProximityManager + T_HeadDispenser + T_HeldEntity + T_HeldEntity_HolsterInfo + T_HelicopterFlares + T_HelicopterTurret + T_HitInfo + T_HotAirBalloon + T_HumanFuelSystem + T_HumanNPC + T_HuntingTrophy + T_IAIPathNode + T_ICanFireHelicopterFlares + T_IConversationProvider + T_IFuelSystem + T_IInstanceDataReceiver + T_IItemContainerEntity + T_ILootableEntity + T_IMissionProvider + T_IOEntity + T_IOEntity_IORef + T_IOEntity_IOSlot + T_IOEntity_LineAnchor + T_IO_MemoryStream + T_IO_Path + T_IO_Stream + T_IReskinCallback + T_ISimpleUpgradable + T_ITurretNotify + T_IceFence + T_ImageProcessing + T_IndustrialCrafter + T_IndustrialStorageAdaptor + T_InputState + T_InvisibleVendingMachine + T_Item + T_ItemAmount + T_ItemBasedFlowRestrictor + T_ItemBlueprint + T_ItemContainer + T_ItemCraftTask + T_ItemCrafter + T_ItemDefinition + T_ItemDefinition_Condition + T_ItemId + T_ItemManager + T_ItemManager_ItemLookup + T_ItemManager_ItemRemove + T_ItemMod + T_ItemModAnimalEquipment + T_ItemModAssociatedEntity_BaseEntity + T_ItemModAssociatedEntity_MobileInventoryEntity + T_ItemModBackpack + T_ItemModConsumable + T_ItemModContainer + T_ItemModContainerArmorSlot + T_ItemModContainerRads + T_ItemModDeployable + T_ItemModOpenWrapped + T_ItemModProjectile + T_ItemModRFListener + T_ItemModReload + T_ItemModRepair + T_ItemModSetFrequency + T_ItemModSetFrequency_ItemTime + T_ItemModStudyBlueprint + T_ItemModSwap + T_ItemModUnwrap + T_ItemModUpgrade + T_ItemModWearable + T_ItemModWrap + T_ItemOwnershipPhrases + T_ItemOwnershipShare + T_ItemSkinDirectory_Skin + T_Jackhammer + T_Kayak + T_LargeShredder + T_LegacyShelter + T_LegacyShelterDoor + T_Linq_Enumerable + T_LiquidContainer + T_ListEx + T_ListHashSet_BaseMission_MissionIdentifierData + T_ListHashSet_BasePlayer + T_ListHashSet_DeepSeaFloatingCity + T_ListHashSet_DeepSeaIsland + T_ListHashSet_DeployableBoomBox + T_ListHashSet_Enumerator_BasePlayer + T_ListHashSet_Enumerator_DeepSeaFloatingCity + T_ListHashSet_Enumerator_HarborCraneContainerPickup + T_ListHashSet_Enumerator_PlanterBoxStatic + T_ListHashSet_Enumerator_T + T_ListHashSet_HarborCraneContainerPickup + T_ListHashSet_PlanterBoxStatic + T_ListHashSet_SprayCanSpray + T_ListHashSet_UnityEngine_Vector3 + T_LivestockVendor + T_LockOnLauncher + T_LootContainer + T_LootSpawn + T_MLRS + T_MagnetCrane + T_MagnetSnap + T_MetabolismAttribute + T_MetalDetectorSource + T_MiningQuarry + T_MiningQuarry_ChildPrefab + T_MissionObjective_UnderwaterLabsBoomboxBonus + T_MissionPoint + T_MobileInventoryEntity + T_MobilePhone + T_Model + T_ModelState + T_ModularCar + T_ModularCarCodeLock + T_ModularCarGarage + T_ModularCarOven + T_ModularCarSeat + T_Modular_EngineStorage + T_Modular_ItemModVehicleChassis + T_Modular_ItemModVehicleModule + T_Modular_ModularVehicleInventory + T_Modular_ModularVehicleSocket + T_MonumentBlocker + T_MonumentInfo + T_MotorRowboat + T_MountedWeapon + T_NPCApartmentSecurity + T_NPCAutoTurret + T_NPCDoorTriggerBox + T_NPCNetworking + T_NPCPlayer + T_NPCPlayerNavigator + T_NPCShopKeeper + T_NPCTalking + T_NPCTalking_NPCConversationResultAction + T_NameHelper + T_Nav_RustNavDoorGates + T_Nav_RustNavigation + T_Nav_RustNavmesh + T_Network_BaseNetwork + T_Network_Connection + T_Network_Connection_ClientInfo + T_Network_Net + T_Network_NetRead + T_Network_NetWrite + T_Network_Networkable + T_Network_SendInfo + T_Network_Server + T_Network_TimeAverageValueLookup_System_UInt32 + T_NetworkableId + T_NexusServer + T_NexusVariables + T_Nexus_NexusPlayer + T_Nexus_Variable + T_OBB + T_ObjectEx + T_ObjectWorkQueue_AutoTurret + T_ObjectWorkQueue_BasePlayer + T_ObjectWorkQueue_FlameTurret + T_ObjectWorkQueue_Gen2_Chicken + T_OnSendNetworkUpdateEx + T_OrientableLight + T_OvergrazedArea + T_PagerEntity + T_Parachute + T_PartialMobileStaticGrid_BaseEntity + T_PatrolHelicopter + T_PatrolHelicopterAI + T_PatrolHelicopterAI_DangerZone + T_PersistentObjectWorkQueue_AutoTurret + T_PersistentObjectWorkQueue_BasePlayer + T_PersistentObjectWorkQueue_GunTrap + T_PersistentObjectWorkQueue_SwimmingNPC + T_PhoneController + T_PhotoFrame + T_Planner + T_PlanterBox + T_PlanterBoxStatic + T_PlayerBlueprints + T_PlayerBoat + T_PlayerBoatLock + T_PlayerCorpse + T_PlayerEyes + T_PlayerHelicopter + T_PlayerHelicopterWithFlares + T_PlayerInventory + T_PlayerInventoryErrors + T_PlayerInventory_CanMoveFromResponse + T_PlayerInventory_ICanMoveFrom + T_PlayerLoot + T_PlayerMetabolism + T_PlayerModifiers + T_PlayerStatistics + T_PointEntity_DeepSeaManager + T_PointTarget + T_PoolPhysics_Engine + T_PoolTableGameController + T_PoolableEx + T_PoweredRemoteControlEntity + T_PowergridManager + T_PowergridManager_InsertedFuseEntry + T_PrefabAttribute + T_PrefabAttribute_Library + T_PressButton + T_ProceduralDungeonCell + T_ProceduralDynamicDungeon + T_ProjectileWeaponMod + T_ProtectionProperties + T_ProtoBuf_ArcadeMachine + T_ProtoBuf_ArcadeMachine_ScoreEntry + T_ProtoBuf_AutoTurret + T_ProtoBuf_BaseMelee + T_ProtoBuf_BaseNetworkable + T_ProtoBuf_BaseProjectile + T_ProtoBuf_BaseResource + T_ProtoBuf_BaseVehicle + T_ProtoBuf_BaseVehicle_MountPoint + T_ProtoBuf_Bike + T_ProtoBuf_BoomBox + T_ProtoBuf_BuildingPrivilege + T_ProtoBuf_BuildingPrivilegeRetro + T_ProtoBuf_BuildingPrivilegeRetroTool + T_ProtoBuf_CommandBlock + T_ProtoBuf_ComputerStation + T_ProtoBuf_ConstructableEntity + T_ProtoBuf_ConversationResponseStatesList + T_ProtoBuf_DeepSeaManager + T_ProtoBuf_DiverPropulsionVehicle + T_ProtoBuf_Door + T_ProtoBuf_DudExplosive + T_ProtoBuf_Elevator + T_ProtoBuf_Entity + T_ProtoBuf_FrankensteinTable + T_ProtoBuf_HarborCrane + T_ProtoBuf_HeadData + T_ProtoBuf_HeldEntity + T_ProtoBuf_Horse + T_ProtoBuf_HotAirBalloon + T_ProtoBuf_IOEntity + T_ProtoBuf_IOEntity_IOConnection + T_ProtoBuf_IOEntity_IOConnection_LineVec + T_ProtoBuf_ItemAmountList + T_ProtoBuf_Item_InstanceData + T_ProtoBuf_LightString + T_ProtoBuf_LightString_StringPoint + T_ProtoBuf_LootContainer + T_ProtoBuf_LootableCorpse + T_ProtoBuf_MLRS + T_ProtoBuf_Magazine + T_ProtoBuf_MiningQuarry + T_ProtoBuf_ModularCar + T_ProtoBuf_Motorboat + T_ProtoBuf_NPCTargetState + T_ProtoBuf_OceanPaths + T_ProtoBuf_PersistantPlayer + T_ProtoBuf_PlayerMetabolism + T_ProtoBuf_PlayerModifiers + T_ProtoBuf_PlayerNameID + T_ProtoBuf_PlayerState + T_ProtoBuf_PowergridManager + T_ProtoBuf_ProceduralDungeon + T_ProtoBuf_RCEntity + T_ProtoBuf_ResourceExtractor + T_ProtoBuf_SAMSite + T_ProtoBuf_Sign + T_ProtoBuf_SimpleInt + T_ProtoBuf_SimpleUID + T_ProtoBuf_SimpleUInt + T_ProtoBuf_SleepingBag + T_ProtoBuf_Spawnable + T_ProtoBuf_Sprinkler + T_ProtoBuf_StabilityEntity + T_ProtoBuf_StorageBox + T_ProtoBuf_Telephone + T_ProtoBuf_VectorList + T_ProtoBuf_VehicleLift + T_ProtoBuf_VendingMachine + T_ProtoBuf_VendingMachineStats + T_ProtoBuf_VendingMachine_SellOrder + T_ProtoBuf_VendingMachine_SellOrderContainer + T_ProtoBuf_VineMountable + T_ProtoBuf_WantedPoster + T_ProtoBuf_Workbench + T_ProtoBuf_WorldItem + T_ProtoStreamExtensions + T_RFManager + T_RHIB + T_Radiation + T_RadiationSphere + T_RaycastHitEx + T_RealTimeSinceEx + T_Reflection_MemberInfo + T_RelationshipManager + T_RelationshipManager_PlayerTeam + T_RemoteControlEntity + T_RepairBench + T_ResearchTable + T_ResettableFloat + T_ResourceDepositManager + T_ResourceDispenser + T_ResourceDispenser_GatherPropertyEntry + T_ResourceEntity + T_ResourceRef_UnityEngine_GameObject + T_RespawnableLootFridge + T_RidableHorse + T_RockingChair + T_RoomOcclusionDelivery + T_RoomOcclusionManager + T_RpcTarget + T_RustLog + T_RustRelayFakePlayer + T_Rust_Analytics_Azure + T_Rust_Application + T_Rust_DamageTypeEx + T_Rust_DamageTypeList + T_Safety_Check + T_Sail + T_SamSite + T_SamSite_ISamSiteTarget + T_SamSite_SamTargetType + T_ScarecrowNPC + T_SeedRandom + T_SeekerTarget + T_ServerFileRequestQueue + T_ServerFileRequestQueue_ConnectionState + T_ServerMgr + T_ServerProjectile + T_Shield + T_Signage + T_SimpleBuildingBlock + T_SimplePrivilege + T_SimpleShark + T_SimpleUpgrade + T_SingletonComponent_SmokeGrenadeManager + T_SleepingBag + T_SmokeGrenade + T_SmokeGrenadeManager + T_SocketMod + T_Socket_Base + T_SparseGrid_Door + T_SparseGrid_NPCDoorTriggerBox + T_SpawnFilter + T_SpawnHandler + T_Spawnable + T_SprayCan + T_SprayCanColorChangeEntityComponent + T_SprayCanSpray + T_SprayCanSpray_Freehand + T_Sprinkler + T_Sqlite_Database + T_StabilityEntity + T_StableObjectArray_BasePlayer + T_StagedResourceEntity + T_StashContainer + T_SteamInventory + T_SteamInventoryAsset + T_SteamInventoryItem + T_SteeringWheel + T_StorageContainer + T_StringLights + T_StringLights_PointEntry + T_StringPool + T_StrobeLight + T_SwimmingNPC + T_System_Action + T_System_Action_Item_System_Boolean_BasePlayer + T_System_Action_System_Int32 + T_System_Array + T_System_Comparison_UnityEngine_Transform + T_System_DateTime + T_System_DateTimeOffset + T_System_Delegate + T_System_Exception + T_System_Func_BasePlayer_Item_System_Int32_System_Boolean + T_System_Func_ItemAmount_System_Single + T_System_Func_Socket_Base_System_Boolean + T_System_IDisposable + T_System_Int32 + T_System_Object + T_System_ReadOnlySpan_BasePlayer + T_System_ReadOnlySpan_ModelState_Flag + T_System_Single + T_System_Span_BasePlayer_CachedState + T_System_Span_System_Single + T_System_String + T_System_UInt32 + T_System_UInt64 + T_System_ValueTuple_System_Single_System_Single + T_System_ValueTuple_System_UInt64_System_UInt64 + T_System_ValueTuple_UnityEngine_Vector3_System_Single + T_System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category + T_TOD_CycleParameters + T_TOD_Sky + T_Tasks_Parallel + T_TechTreeData + T_TechTreeData_NodeInstance + T_Telephone + T_TerrainHeightMap + T_TerrainMap + T_TerrainMeta + T_TerrainPath + T_TerrainTexturing + T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall + T_Threading_Interlocked + T_TickInterpolatorCache + T_TimeSince + T_TimeWarning + T_TimedExplosive + T_ToggleableLightWeapon + T_TrainCar + T_TrainSignal + T_TrainSignal_SplineSection + T_TrainTrackSpline + T_TrainTrackSpline_ITrainTrackUser + T_TrainTrackSpline_MoveRequest + T_TrainTrackSpline_MoveResult + T_Translate_Phrase + T_TreeEntity + T_TriggerBase + T_TriggerComfort + T_TriggerHurtEx + T_TriggerMovement + T_TriggerNoRespawnZone + T_TriggerParent + T_TriggerSafeZone + T_TriggerWorkbench + T_TutorialIsland + T_UIDeepSeaIslandMapMarker + T_UnityEngine_Animation + T_UnityEngine_AnimationState + T_UnityEngine_Animator + T_UnityEngine_BoxCollider + T_UnityEngine_CapsuleCollider + T_UnityEngine_Collider + T_UnityEngine_Component + T_UnityEngine_ComponentEx + T_UnityEngine_Debug + T_UnityEngine_GameObject + T_UnityEngine_GameObjectEx + T_UnityEngine_LayerMask + T_UnityEngine_MonoBehaviour + T_UnityEngine_Object + T_UnityEngine_Physics + T_UnityEngine_Plane + T_UnityEngine_Random + T_UnityEngine_RaycastHit + T_UnityEngine_Rect + T_UnityEngine_Rigidbody + T_UnityEngine_SphereCollider + T_UnityEngine_Time + T_UnityEngine_Transform + T_UnityEngine_TransformHandle + T_Upkeep + T_UserPersistance + T_VacuumBreather_PidQuaternionController + T_VacuumBreather_QuaternionExtensions + T_ValidBounds + T_Vector2i + T_VehicleEngineController_GroundVehicle + T_VehicleLiftOccupantTrigger + T_VehicleModuleCamper + T_VehicleModuleEngine + T_VehicleModuleSeating + T_VehicleModuleStorage + T_VehicleSpawnPoint + T_VehicleSpawner + T_VehicleSpawner_IVehicleSpawnUser + T_VehicleSpawner_SpawnPair + T_VehicleTerrainHandler + T_VehicleVendor + T_VendingMachine + T_VineMountable + T_VineMountable_VinePoint + T_Vis + T_Visibility_Group + T_WallpaperPlanner + T_WallpaperSettings + T_WantedPoster + T_WaterBall + T_WaterLevel + T_WaterLevel_WaterInfo + T_WaterResource + T_WaterTreatmentFlowRateBroadcast + T_WaterTreatmentWaterTank + T_WaterTypes + T_Workbench + T_World + T_WorldItem + T_WorldPositionGenerator + T_WorldPositionGenerator_InputValuesIdentifierData + T_WorldPositionGenerator_PreprocessedData + T_WorldSplineData + T_ZoneController {}
+impl<X: Core + T_AIBrainSenses + T_AIHelicopterAnimation + T_AIThinkManager + T_Ai_AStarNode + T_Ai_AStarNodeList + T_AirfieldCallChinookTerminal + T_AnimatedBuildingBlock + T_AntiHack + T_AntiHack_PlayerState + T_ApartmentVendor + T_Arr_BaseMission_MissionObjectiveEntry + T_Arr_CargoShipContainerDestination + T_Arr_ConversationData_AbstractConversationNodeData + T_Arr_ConversationData_AbstractSpeechNodeData + T_Arr_ConversationData_MissionListNodeOptionData + T_Arr_ConversationData_ResponseNode + T_Arr_DecayPoint + T_Arr_DeepSeaManager_WipeStep + T_Arr_EntityRef + T_Arr_IOEntity_IOSlot + T_Arr_IOEntity_LineAnchor + T_Arr_ItemAmount + T_Arr_ItemAmountRanged + T_Arr_ItemDefinition + T_Arr_ItemSkinDirectory_Skin + T_Arr_NPCTalking_NPCConversationResultAction + T_Arr_SocketMod + T_Arr_Socket_Base + T_Arr_System_Byte + T_Arr_System_Int32 + T_Arr_System_Object + T_Arr_System_Single + T_Arr_System_String + T_Arr_System_UInt32 + T_Arr_UnityEngine_Color + T_Arr_UnityEngine_GameObject + T_Arr_UnityEngine_RaycastHit + T_Arr_UnityEngine_Rect + T_Arr_UnityEngine_Transform + T_Arr_UnityEngine_Vector3 + T_Arr_VehicleSpawner_SpawnPair + T_Assertions_Assert + T_AttackEntity + T_AutoTurret + T_Ballistics + T_BaseAIBrain + T_BaseAIBrain_BasicAIState + T_BaseAIEvent + T_BaseArcadeMachine + T_BaseArcadeMachine_ScoreEntry + T_BaseBoat + T_BaseCardGameEntity + T_BaseCombatEntity + T_BaseCombatEntity_Pickup + T_BaseCombatEntity_Repair + T_BaseCorpse + T_BaseEntity + T_BaseEntityEx + T_BaseEntity_FlagsUpdateScope + T_BaseEntity_MovementModify + T_BaseEntity_Query + T_BaseEntity_Query_EntityTree + T_BaseEntity_RPCMessage + T_BaseFishingRod + T_BaseGameMode + T_BaseGameMode_ResearchCostResult + T_BaseLiquidVessel + T_BaseLock + T_BaseMagnet + T_BaseMelee + T_BaseMetabolism_BasePlayer + T_BaseMission + T_BaseMission_MissionEventPayload + T_BaseMission_MissionInstance + T_BaseMission_MissionObjectiveEntry + T_BaseMission_PositionGenerator + T_BaseModifiers_BasePlayer + T_BaseModularVehicle + T_BaseMonoBehaviour + T_BaseMountable + T_BaseNavigator + T_BaseNetworkable + T_BaseNetworkableEx + T_BaseNetworkable_EntityRealm + T_BaseNetworkable_LoadInfo + T_BaseNetworkable_SaveInfo + T_BaseNetworkable_ThreadSafeTime + T_BaseOven + T_BasePath + T_BasePathNode + T_BasePlayer + T_BasePlayer_CachedState + T_BasePlayer_OcclusionPlayerPair + T_BasePlayer_PlayerServerStates + T_BasePlayer_PlayerServerStates_ReadOnly + T_BasePlayer_SpawnPoint + T_BasePlayer___c__DisplayClass47_0 + T_BasePortal + T_BaseProjectile + T_BaseProjectile_Magazine + T_BaseProjectile_Magazine_Definition + T_BaseScriptableObject + T_BaseTrap + T_BaseVehicle + T_BaseVehicleModule + T_BaseVehicle_Enumerable + T_BaseVehicle_Enumerator + T_BaseVehicle_MountPointInfo + T_BearTrap + T_Bike + T_BoatAI + T_BoatAICoordination + T_BoatAI_OrbitState + T_BoatBuildingStation + T_BoomBox + T_BoundsEx + T_BradleyAPC + T_BradleyAPC_TargetInfo + T_BufferList_BasePlayer_OcclusionPlayerPair + T_BufferList_UnityEngine_Rect + T_BuildingBlock + T_BuildingManager + T_BuildingManager_Building + T_BuildingPrivilegeRetro + T_BuildingPrivlidge + T_BuriedItems + T_ByteQuadtree + T_ByteQuadtree_Element + T_CCTV_RC + T_CH47AIBrain_DropCrate + T_CH47AIBrain_LandState + T_CH47AIBrain_PatrolState + T_CH47DropZone + T_CH47HelicopterAIController + T_CarPhysics_MagnetCrane + T_CardGames_CardGameController + T_CardGames_TexasHoldEmController + T_CardReader + T_CardinalDirectionEx + T_CargoPlane + T_CargoShip + T_CargoShipContainer + T_Chainsaw + T_Chandelier + T_ChickenCoop + T_ChristmasLights + T_ClanChangeTracker + T_ClanManager + T_Climate + T_ClothingMovementProperties + T_CodeLock + T_CollectionEx + T_Collections_IEnumerator + T_Collections_NativeArray_AntiHack_PlayerFlyhackState + T_Collections_NativeArray_AntiHack_PlayerNoclipState + T_Collections_NativeArray_AntiHack_PlayerSpeedhackState + T_Collections_NativeArray_AntiHack_PlayerState + T_Collections_NativeArray_BasePlayer_CachedState + T_Collections_NativeArray_ReadOnly_BasePlayer_PositionChange + T_Collections_NativeArray_ReadOnly_Enumerator_System_Int32 + T_Collections_NativeArray_ReadOnly_Enumerator_T + T_Collections_NativeArray_ReadOnly_ModelState_Flag + T_Collections_NativeArray_ReadOnly_System_Int32 + T_Collections_NativeArray_ReadOnly_UnityEngine_Vector3 + T_Collections_NativeArray_System_Boolean + T_Collections_NativeArray_System_Single + T_Collections_NativeArray_UnityEngine_Vector3 + T_Collections_NativeList_System_Int32 + T_ColliderInfo + T_CombatLog + T_CommandBlock + T_CompanionServer_Server + T_CompleteTrain + T_ComputerStation + T_ConVar_AI + T_ConVar_AntiHack + T_ConVar_Craft + T_ConVar_Creative + T_ConVar_Decay + T_ConVar_DeepSea + T_ConVar_Env + T_ConVar_Global + T_ConVar_Livestock + T_ConVar_Player + T_ConVar_Sentry + T_ConVar_Server + T_ConVar_Weather + T_ConVar_vehicle + T_Concurrent_ConcurrentQueue_IO_MemoryStream + T_ConnectionQueue + T_ConsoleNetwork + T_ConstructableEntity + T_Construction + T_ConstructionErrors + T_ConstructionGrade + T_ConstructionSkin + T_Construction_Placement + T_Construction_Target + T_ContainerIOEntity + T_ConversationData + T_ConversationData_AbstractActionEventNodeData + T_ConversationData_AbstractConversationNodeData + T_ConversationData_AbstractSpeechNodeData + T_ConversationData_ActionEventMissionCompletedNodeData + T_ConversationData_BranchNodeData + T_ConversationData_ConversationCondition + T_ConversationData_EntryNodeData + T_ConversationData_MissionListNodeOptionData + T_ConversationData_MissionListSpeechNodeData + T_ConversationData_ResponseNode + T_ConversationData_SellAnimalsSpeechNodeData + T_DDrawCommand + T_DamageProperties + T_Decay + T_DecayEntity + T_DecayPoint + T_DeepSeaFloatingCity + T_DeepSeaIsland + T_DeepSeaManager + T_DeepSeaManager_WipeStep + T_DeepSeaPortal + T_DeployVolume + T_Deployable + T_DeployableBoomBox + T_Detonator + T_DisplayingBoxStorage + T_DiverPropulsionVehicle + T_Door + T_DoorManipulator + T_Drone + T_DroppedItem + T_DroppedItemContainer + T_DudTimedExplosive + T_DynamicDungeon + T_EACServer + T_Effect_server + T_ElectricBattery + T_ElectricOven + T_ElectricWaterWheel + T_ElectricWindmill + T_Elevator + T_ElevatorStatic + T_EncryptedValue_System_Single + T_EncryptedValue_System_UInt64 + T_EntityColorSwapLookup_ColorDataset + T_EntityComponentBase + T_EntityComponent_BaseCombatEntity + T_EntityComponent_BaseEntity + T_EntityComponent_BasePlayer + T_EntityFuelSystem + T_EntityRef + T_EntityRef_BaseOven + T_EntityRef_BasePortal + T_EntityRef_CargoShip + T_EntityRef_CargoShipContainer + T_EntityRef_Door + T_EntityRef_DroneStorage + T_EntityRef_ElevatorLift + T_EntityRef_FishingBobber + T_EntityRef_HelicopterFlares + T_EntityRef_IOEntity + T_EntityRef_Locker + T_EntityRef_NPCShopKeeper + T_EntityRef_ProceduralDynamicDungeon + T_EntityRef_RepairableVehiclePad + T_EntityRef_StorageContainer + T_EntityRef_VehicleSpawner + T_EntityRef_WaterWheelMountable + T_EnvironmentManager + T_Extend_List + T_Extend_TransformEx_Unsafe + T_FProceduralAnimation_LegsAnimator_Leg + T_FacepunchBehaviour + T_Facepunch_ComponentExtensions + T_Facepunch_Pool + T_Facepunch_RCon + T_Facepunch_RandomUsernames + T_FileStorage + T_FishMount + T_FlameThrower + T_Fridge + T_GameManager + T_GameObjectRef + T_GamePhysics + T_Gen2_BaseNPC2 + T_Gen2_CritterAnimal + T_Gen2_CritterAnimalFSM_State_Deactivate + T_Gen2_FSMComponent + T_Gen2_FSMPayload + T_Gen2_FSMStateBase + T_Gen2_Frog + T_Gen2_INaturalDeathPose + T_Gen2_LivestockAnimal + T_Gen2_LivestockAnimalFSM + T_Gen2_LivestockAnimal_TickableNeed + T_Gen2_LivestockCensus + T_Gen2_LivestockGeneRange + T_Gen2_LivestockGenome + T_Gen2_LivestockNames + T_Gen2_NpcNoiseManager + T_Gen2_NpcShootingComponent + T_Gen2_NpcZone + T_Gen2_NpcZoneComponent + T_Gen2_RustNavMeshAgent + T_Gen2_ScientistNPC2 + T_Gen2_SenseComponent + T_Gen2_SenseComponent_VisibilityStatus + T_Gen2_Sheep + T_Gen2_State_Dead + T_Gen2_SwimmingNPCFSM_State_Deactivate + T_Gen2_Trans_Triggerable + T_Gen2_Trans_Triggerable_HitInfo + T_Generic_Dictionary_BaseEntity_BoatAI + T_Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_BaseVehicleModule_System_Action + T_Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry + T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile + T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI + T_Generic_Dictionary_System_UInt64_System_Int32 + T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 + T_Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData + T_Generic_HashSet_BaseEntity + T_Generic_HashSet_BasePlayer + T_Generic_HashSet_BoatAI + T_Generic_HashSet_Enumerator_BaseEntity + T_Generic_HashSet_Enumerator_System_UInt64 + T_Generic_HashSet_Enumerator_TrainSignal + T_Generic_HashSet_Enumerator_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_Enumerator_TreeEntity + T_Generic_HashSet_ItemDefinition + T_Generic_HashSet_System_UInt64 + T_Generic_HashSet_System_ValueTuple + T_Generic_HashSet_TrainSignal + T_Generic_HashSet_TrainTrackSpline_ITrainTrackUser + T_Generic_HashSet_TreeEntity + T_Generic_IEnumerable_TechTreeData + T_Generic_IEnumerator_TechTreeData + T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState + T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile + T_Generic_LinkedListNode_ItemCraftTask + T_Generic_LinkedList_Enumerator_ItemCraftTask + T_Generic_LinkedList_ItemCraftTask + T_Generic_List_Ai_AStarNode + T_Generic_List_BaseArcadeMachine_ScoreEntry + T_Generic_List_BaseEntity + T_Generic_List_BasePathNode + T_Generic_List_BasePlayer + T_Generic_List_BaseVehicleModule + T_Generic_List_BaseVehicle_MountPointInfo + T_Generic_List_BuildingBlock + T_Generic_List_ByteQuadtree_Element + T_Generic_List_CargoShip_HarborInfo + T_Generic_List_ClanChangeTracker_ChatMessageEvent + T_Generic_List_ClanChangeTracker_ClanChangedEvent + T_Generic_List_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Door + T_Generic_List_DungeonBaseInfo + T_Generic_List_ElevatorStatic + T_Generic_List_EntityComponentBase + T_Generic_List_Enumerator_BaseEntity + T_Generic_List_Enumerator_BasePlayer + T_Generic_List_Enumerator_BaseVehicleModule + T_Generic_List_Enumerator_ClanChangeTracker_ChatMessageEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent + T_Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent + T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent + T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent + T_Generic_List_Enumerator_Door + T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove + T_Generic_List_Enumerator_HeldEntity + T_Generic_List_Enumerator_HitchTrough + T_Generic_List_Enumerator_Item + T_Generic_List_Enumerator_ItemAmount + T_Generic_List_Enumerator_ItemContainer + T_Generic_List_Enumerator_ItemDefinition + T_Generic_List_Enumerator_ItemSlot + T_Generic_List_Enumerator_LiquidContainer + T_Generic_List_Enumerator_Modular_ConditionalObject + T_Generic_List_Enumerator_MonumentInfo + T_Generic_List_Enumerator_NPCDoorTriggerBox + T_Generic_List_Enumerator_Network_Connection + T_Generic_List_Enumerator_PatrolHelicopterAI_DangerZone + T_Generic_List_Enumerator_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_Enumerator_ProtoBuf_VoicemailEntry + T_Generic_List_Enumerator_RepairableVehiclePad + T_Generic_List_Enumerator_SamSite_ISamSiteTarget + T_Generic_List_Enumerator_StringLights_PointEntry + T_Generic_List_Enumerator_System_Int32 + T_Generic_List_Enumerator_System_UInt64 + T_Generic_List_Enumerator_TechTreeData_NodeInstance + T_Generic_List_Enumerator_TimedExplosive + T_Generic_List_Enumerator_TrainSignal_SplineSection + T_Generic_List_Enumerator_TriggerBase + T_Generic_List_Enumerator_UnityEngine_Collider + T_Generic_List_Enumerator_UnityEngine_RaycastHit + T_Generic_List_Enumerator_UnityEngine_Transform + T_Generic_List_Enumerator_VehicleSpawner + T_Generic_List_Enumerator_VineMountable_VinePoint + T_Generic_List_HarborCraneContainerPickup_ContainerStack + T_Generic_List_HarborCraneContainerPickup_QueuedMove + T_Generic_List_HeldEntity + T_Generic_List_HitchTrough + T_Generic_List_Item + T_Generic_List_ItemAmount + T_Generic_List_ItemContainer + T_Generic_List_ItemDefinition + T_Generic_List_ItemId + T_Generic_List_ItemManager_ItemRemove + T_Generic_List_ItemModSetFrequency_ItemTime + T_Generic_List_ItemSlot + T_Generic_List_LiquidContainer + T_Generic_List_Modular_ConditionalObject + T_Generic_List_Modular_ModularVehicleSocket + T_Generic_List_MonumentInfo + T_Generic_List_NPCDoorTriggerBox + T_Generic_List_Network_Connection + T_Generic_List_PatrolHelicopterAI_DangerZone + T_Generic_List_PatrolHelicopterAI_targetinfo + T_Generic_List_PowergridManager_InsertedFuseEntry + T_Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry + T_Generic_List_ProtoBuf_BaseVehicle_MountPoint + T_Generic_List_ProtoBuf_BuildingPrivilegeRetroTool + T_Generic_List_ProtoBuf_HarborCrane_QueuedMove + T_Generic_List_ProtoBuf_IOEntity_IOConnection + T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec + T_Generic_List_ProtoBuf_LightString_StringPoint + T_Generic_List_ProtoBuf_PlayerNameID + T_Generic_List_ProtoBuf_VectorList + T_Generic_List_ProtoBuf_VendingMachine_SellOrder + T_Generic_List_ProtoBuf_VineDestination + T_Generic_List_ProtoBuf_VoicemailEntry + T_Generic_List_ProtoBuf_WireLineAnchorInfo + T_Generic_List_RepairableVehiclePad + T_Generic_List_SamSite_ISamSiteTarget + T_Generic_List_SmokeGrenade + T_Generic_List_StringLights_PointEntry + T_Generic_List_System_Boolean + T_Generic_List_System_Int32 + T_Generic_List_System_Single + T_Generic_List_System_UInt32 + T_Generic_List_System_UInt64 + T_Generic_List_TechTreeData_NodeInstance + T_Generic_List_TimedExplosive + T_Generic_List_TrainSignal_SplineSection + T_Generic_List_TriggerBase + T_Generic_List_UnityEngine_Collider + T_Generic_List_UnityEngine_RaycastHit + T_Generic_List_UnityEngine_Rect + T_Generic_List_UnityEngine_Transform + T_Generic_List_UnityEngine_Vector3 + T_Generic_List_VehicleSpawner + T_Generic_List_VineMountable_VinePoint + T_Generic_Queue_BasePlayer + T_Generic_Queue_ServerFileRequestQueue_QueuedRequest + T_GlobalNetworkHandler + T_GraveyardFence + T_GroundVehicle + T_GrowableEntity + T_GrowableGenes + T_HalloweenDungeon + T_HarborCrane + T_HarborCraneContainerPickup + T_HarborCraneContainerPickup_ContainerStack + T_HarborCraneContainerPickup_QueuedMove + T_HarborProximityManager + T_HeadDispenser + T_HeldEntity + T_HeldEntity_HolsterInfo + T_HelicopterFlares + T_HelicopterTurret + T_HitInfo + T_HotAirBalloon + T_HumanFuelSystem + T_HumanNPC + T_HuntingTrophy + T_IAIPathNode + T_ICanFireHelicopterFlares + T_IConversationProvider + T_IFuelSystem + T_IInstanceDataReceiver + T_IItemContainerEntity + T_ILootableEntity + T_IMissionProvider + T_IOEntity + T_IOEntity_IORef + T_IOEntity_IOSlot + T_IOEntity_LineAnchor + T_IO_MemoryStream + T_IO_Path + T_IO_Stream + T_IReskinCallback + T_ISimpleUpgradable + T_ITurretNotify + T_IceFence + T_ImageProcessing + T_IndustrialCrafter + T_IndustrialStorageAdaptor + T_InputState + T_InvisibleVendingMachine + T_Item + T_ItemAmount + T_ItemBasedFlowRestrictor + T_ItemBlueprint + T_ItemContainer + T_ItemCraftTask + T_ItemCrafter + T_ItemDefinition + T_ItemDefinition_Condition + T_ItemId + T_ItemManager + T_ItemManager_ItemLookup + T_ItemManager_ItemRemove + T_ItemMod + T_ItemModAnimalEquipment + T_ItemModAssociatedEntity_BaseEntity + T_ItemModAssociatedEntity_MobileInventoryEntity + T_ItemModBackpack + T_ItemModConsumable + T_ItemModContainer + T_ItemModContainerArmorSlot + T_ItemModContainerRads + T_ItemModDeployable + T_ItemModOpenWrapped + T_ItemModProjectile + T_ItemModRFListener + T_ItemModReload + T_ItemModRepair + T_ItemModSetFrequency + T_ItemModSetFrequency_ItemTime + T_ItemModStudyBlueprint + T_ItemModSwap + T_ItemModUnwrap + T_ItemModUpgrade + T_ItemModWearable + T_ItemModWrap + T_ItemOwnershipPhrases + T_ItemOwnershipShare + T_ItemSkinDirectory_Skin + T_Jackhammer + T_Kayak + T_LargeShredder + T_LegacyShelter + T_LegacyShelterDoor + T_Linq_Enumerable + T_LiquidContainer + T_ListEx + T_ListHashSet_BaseMission_MissionIdentifierData + T_ListHashSet_BasePlayer + T_ListHashSet_DeepSeaFloatingCity + T_ListHashSet_DeepSeaIsland + T_ListHashSet_DeployableBoomBox + T_ListHashSet_Enumerator_BasePlayer + T_ListHashSet_Enumerator_DeepSeaFloatingCity + T_ListHashSet_Enumerator_HarborCraneContainerPickup + T_ListHashSet_Enumerator_PlanterBoxStatic + T_ListHashSet_Enumerator_T + T_ListHashSet_HarborCraneContainerPickup + T_ListHashSet_PlanterBoxStatic + T_ListHashSet_SprayCanSpray + T_ListHashSet_UnityEngine_Vector3 + T_LivestockVendor + T_LockOnLauncher + T_LootContainer + T_LootSpawn + T_MLRS + T_MagnetCrane + T_MagnetSnap + T_MetabolismAttribute + T_MetalDetectorSource + T_MiningQuarry + T_MiningQuarry_ChildPrefab + T_MissionObjective_UnderwaterLabsBoomboxBonus + T_MissionPoint + T_MobileInventoryEntity + T_MobilePhone + T_Model + T_ModelState + T_ModularCar + T_ModularCarCodeLock + T_ModularCarGarage + T_ModularCarOven + T_ModularCarSeat + T_Modular_EngineStorage + T_Modular_ItemModVehicleChassis + T_Modular_ItemModVehicleModule + T_Modular_ModularVehicleInventory + T_Modular_ModularVehicleSocket + T_MonumentBlocker + T_MonumentInfo + T_MotorRowboat + T_MountedWeapon + T_NPCApartmentSecurity + T_NPCAutoTurret + T_NPCDoorTriggerBox + T_NPCNetworking + T_NPCPlayer + T_NPCPlayerNavigator + T_NPCShopKeeper + T_NPCTalking + T_NPCTalking_NPCConversationResultAction + T_NameHelper + T_Nav_RustNavDoorGates + T_Nav_RustNavigation + T_Nav_RustNavmesh + T_Network_BaseNetwork + T_Network_Connection + T_Network_Connection_ClientInfo + T_Network_Net + T_Network_NetRead + T_Network_NetWrite + T_Network_Networkable + T_Network_SendInfo + T_Network_Server + T_Network_TimeAverageValueLookup_System_UInt32 + T_NetworkableId + T_NexusServer + T_NexusVariables + T_Nexus_NexusPlayer + T_Nexus_Variable + T_OBB + T_ObjectEx + T_ObjectWorkQueue_AutoTurret + T_ObjectWorkQueue_BasePlayer + T_ObjectWorkQueue_FlameTurret + T_ObjectWorkQueue_Gen2_Chicken + T_OnSendNetworkUpdateEx + T_OrientableLight + T_OvergrazedArea + T_PagerEntity + T_Parachute + T_PartialMobileStaticGrid_BaseEntity + T_PatrolHelicopter + T_PatrolHelicopterAI + T_PatrolHelicopterAI_DangerZone + T_PersistentObjectWorkQueue_AutoTurret + T_PersistentObjectWorkQueue_BasePlayer + T_PersistentObjectWorkQueue_GunTrap + T_PersistentObjectWorkQueue_SwimmingNPC + T_PhoneController + T_PhotoFrame + T_Planner + T_PlanterBox + T_PlanterBoxStatic + T_PlayerBlueprints + T_PlayerBoat + T_PlayerBoatLock + T_PlayerCorpse + T_PlayerEyes + T_PlayerHelicopter + T_PlayerHelicopterWithFlares + T_PlayerInventory + T_PlayerInventoryErrors + T_PlayerInventory_CanMoveFromResponse + T_PlayerInventory_ICanMoveFrom + T_PlayerLoot + T_PlayerMetabolism + T_PlayerModifiers + T_PlayerStatistics + T_PointEntity_DeepSeaManager + T_PointTarget + T_PoolPhysics_Engine + T_PoolTableGameController + T_PoolableEx + T_PoweredRemoteControlEntity + T_PowergridManager + T_PowergridManager_InsertedFuseEntry + T_PrefabAttribute + T_PrefabAttribute_Library + T_PressButton + T_ProceduralDungeonCell + T_ProceduralDynamicDungeon + T_ProjectileWeaponMod + T_ProtectionProperties + T_ProtoBuf_ArcadeMachine + T_ProtoBuf_ArcadeMachine_ScoreEntry + T_ProtoBuf_AutoTurret + T_ProtoBuf_BaseMelee + T_ProtoBuf_BaseNetworkable + T_ProtoBuf_BaseProjectile + T_ProtoBuf_BaseResource + T_ProtoBuf_BaseVehicle + T_ProtoBuf_BaseVehicle_MountPoint + T_ProtoBuf_Bike + T_ProtoBuf_BoomBox + T_ProtoBuf_BuildingPrivilege + T_ProtoBuf_BuildingPrivilegeRetro + T_ProtoBuf_BuildingPrivilegeRetroTool + T_ProtoBuf_CommandBlock + T_ProtoBuf_ComputerStation + T_ProtoBuf_ConstructableEntity + T_ProtoBuf_ConversationResponseStatesList + T_ProtoBuf_DeepSeaManager + T_ProtoBuf_DiverPropulsionVehicle + T_ProtoBuf_Door + T_ProtoBuf_DudExplosive + T_ProtoBuf_Elevator + T_ProtoBuf_Entity + T_ProtoBuf_FrankensteinTable + T_ProtoBuf_HarborCrane + T_ProtoBuf_HeadData + T_ProtoBuf_HeldEntity + T_ProtoBuf_Horse + T_ProtoBuf_HotAirBalloon + T_ProtoBuf_IOEntity + T_ProtoBuf_IOEntity_IOConnection + T_ProtoBuf_IOEntity_IOConnection_LineVec + T_ProtoBuf_ItemAmountList + T_ProtoBuf_Item_InstanceData + T_ProtoBuf_LightString + T_ProtoBuf_LightString_StringPoint + T_ProtoBuf_LootContainer + T_ProtoBuf_LootableCorpse + T_ProtoBuf_MLRS + T_ProtoBuf_Magazine + T_ProtoBuf_MiningQuarry + T_ProtoBuf_ModularCar + T_ProtoBuf_Motorboat + T_ProtoBuf_NPCTargetState + T_ProtoBuf_OceanPaths + T_ProtoBuf_PersistantPlayer + T_ProtoBuf_PlayerMetabolism + T_ProtoBuf_PlayerModifiers + T_ProtoBuf_PlayerNameID + T_ProtoBuf_PlayerState + T_ProtoBuf_PowergridManager + T_ProtoBuf_ProceduralDungeon + T_ProtoBuf_RCEntity + T_ProtoBuf_ResourceExtractor + T_ProtoBuf_SAMSite + T_ProtoBuf_Sign + T_ProtoBuf_SimpleInt + T_ProtoBuf_SimpleUID + T_ProtoBuf_SimpleUInt + T_ProtoBuf_SleepingBag + T_ProtoBuf_Spawnable + T_ProtoBuf_Sprinkler + T_ProtoBuf_StabilityEntity + T_ProtoBuf_StorageBox + T_ProtoBuf_Telephone + T_ProtoBuf_VectorList + T_ProtoBuf_VehicleLift + T_ProtoBuf_VendingMachine + T_ProtoBuf_VendingMachineStats + T_ProtoBuf_VendingMachine_SellOrder + T_ProtoBuf_VendingMachine_SellOrderContainer + T_ProtoBuf_VineMountable + T_ProtoBuf_WantedPoster + T_ProtoBuf_Workbench + T_ProtoBuf_WorldItem + T_ProtoStreamExtensions + T_RFManager + T_RHIB + T_Radiation + T_RadiationSphere + T_RaycastHitEx + T_RealTimeSinceEx + T_Reflection_MemberInfo + T_RelationshipManager + T_RelationshipManager_PlayerTeam + T_RemoteControlEntity + T_RepairBench + T_ResearchTable + T_ResettableFloat + T_ResourceDepositManager + T_ResourceDispenser + T_ResourceDispenser_GatherPropertyEntry + T_ResourceEntity + T_ResourceRef_UnityEngine_GameObject + T_RespawnableLootFridge + T_RidableHorse + T_RockingChair + T_RoomOcclusionDelivery + T_RoomOcclusionManager + T_RpcTarget + T_RustLog + T_RustRelayFakePlayer + T_Rust_Analytics_Azure + T_Rust_Application + T_Rust_DamageTypeEx + T_Rust_DamageTypeList + T_Safety_Check + T_Sail + T_SamSite + T_SamSite_ISamSiteTarget + T_SamSite_SamTargetType + T_ScarecrowNPC + T_SeedRandom + T_SeekerTarget + T_ServerFileRequestQueue + T_ServerFileRequestQueue_ConnectionState + T_ServerMgr + T_ServerProjectile + T_Shield + T_Signage + T_SimpleBuildingBlock + T_SimplePrivilege + T_SimpleShark + T_SimpleUpgrade + T_SingletonComponent_SmokeGrenadeManager + T_SleepingBag + T_SmokeGrenade + T_SmokeGrenadeManager + T_SocketMod + T_Socket_Base + T_SparseGrid_Door + T_SparseGrid_NPCDoorTriggerBox + T_SpawnFilter + T_SpawnHandler + T_Spawnable + T_SprayCan + T_SprayCanColorChangeEntityComponent + T_SprayCanSpray + T_SprayCanSpray_Freehand + T_Sprinkler + T_Sqlite_Database + T_StabilityEntity + T_StableObjectArray_BasePlayer + T_StagedResourceEntity + T_StashContainer + T_SteamInventory + T_SteamInventoryAsset + T_SteamInventoryItem + T_SteeringWheel + T_StorageContainer + T_StringLights + T_StringLights_PointEntry + T_StringPool + T_StrobeLight + T_SwimmingNPC + T_System_Action + T_System_Action_Item_System_Boolean_BasePlayer + T_System_Action_System_Int32 + T_System_Array + T_System_Comparison_UnityEngine_Transform + T_System_DateTime + T_System_DateTimeOffset + T_System_Delegate + T_System_Exception + T_System_Func_BasePlayer_Item_System_Int32_System_Boolean + T_System_Func_ItemAmount_System_Single + T_System_Func_Socket_Base_System_Boolean + T_System_IDisposable + T_System_Int32 + T_System_Object + T_System_ReadOnlySpan_BasePlayer + T_System_ReadOnlySpan_ModelState_Flag + T_System_Single + T_System_Span_BasePlayer_CachedState + T_System_Span_System_Single + T_System_String + T_System_UInt32 + T_System_UInt64 + T_System_ValueTuple_System_Single_System_Single + T_System_ValueTuple_System_UInt64_System_UInt64 + T_System_ValueTuple_UnityEngine_Vector3_System_Single + T_System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category + T_TOD_CycleParameters + T_TOD_Sky + T_Tasks_Parallel + T_TechTreeData + T_TechTreeData_NodeInstance + T_Telephone + T_TerrainHeightMap + T_TerrainMap + T_TerrainMeta + T_TerrainPath + T_TerrainTexturing + T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall + T_Threading_Interlocked + T_TickInterpolatorCache + T_TimeSince + T_TimeWarning + T_TimedExplosive + T_ToggleableLightWeapon + T_TrainCar + T_TrainSignal + T_TrainSignal_SplineSection + T_TrainTrackSpline + T_TrainTrackSpline_ITrainTrackUser + T_TrainTrackSpline_MoveRequest + T_TrainTrackSpline_MoveResult + T_Translate_Phrase + T_TreeEntity + T_TriggerBase + T_TriggerComfort + T_TriggerHurtEx + T_TriggerMovement + T_TriggerNoRespawnZone + T_TriggerParent + T_TriggerSafeZone + T_TriggerWorkbench + T_TutorialIsland + T_UIDeepSeaIslandMapMarker + T_UnityEngine_Animation + T_UnityEngine_AnimationState + T_UnityEngine_Animator + T_UnityEngine_BoxCollider + T_UnityEngine_CapsuleCollider + T_UnityEngine_Collider + T_UnityEngine_Component + T_UnityEngine_ComponentEx + T_UnityEngine_Debug + T_UnityEngine_GameObject + T_UnityEngine_GameObjectEx + T_UnityEngine_LayerMask + T_UnityEngine_MonoBehaviour + T_UnityEngine_Object + T_UnityEngine_Physics + T_UnityEngine_Plane + T_UnityEngine_Random + T_UnityEngine_RaycastHit + T_UnityEngine_Rect + T_UnityEngine_Rigidbody + T_UnityEngine_SphereCollider + T_UnityEngine_Time + T_UnityEngine_Transform + T_UnityEngine_TransformHandle + T_Upkeep + T_UserPersistance + T_VacuumBreather_PidQuaternionController + T_VacuumBreather_QuaternionExtensions + T_ValidBounds + T_Vector2i + T_VehicleEngineController_GroundVehicle + T_VehicleLiftOccupantTrigger + T_VehicleModuleCamper + T_VehicleModuleEngine + T_VehicleModuleSeating + T_VehicleModuleStorage + T_VehicleSpawnPoint + T_VehicleSpawner + T_VehicleSpawner_IVehicleSpawnUser + T_VehicleSpawner_SpawnPair + T_VehicleTerrainHandler + T_VehicleVendor + T_VendingMachine + T_VineMountable + T_VineMountable_VinePoint + T_Vis + T_Visibility_Group + T_WallpaperPlanner + T_WallpaperSettings + T_WantedPoster + T_WaterBall + T_WaterLevel + T_WaterLevel_WaterInfo + T_WaterResource + T_WaterTreatmentFlowRateBroadcast + T_WaterTreatmentWaterTank + T_WaterTypes + T_Workbench + T_World + T_WorldItem + T_WorldPositionGenerator + T_WorldPositionGenerator_InputValuesIdentifierData + T_WorldPositionGenerator_PreprocessedData + T_WorldSplineData + T_ZoneController> Cx for X {}

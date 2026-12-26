@@ -427,10 +427,30 @@ impl T_BradleyAPC_TargetInfo for crate::emit::bind::EcsCx<'_> {
     fn set_BradleyAPC_TargetInfo__lastSeenTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BradleyAPC+TargetInfo", "lastSeenTime", v) }
 }
 impl T_BuildingBlock for crate::emit::bind::EcsCx<'_> {
+    fn BuildingBlock__CanSeeWallpaperSocket(&mut self, this: Self::R, player_: Self::R, side_: i32) -> bool { rsf_emit::Core::routed(self, "BuildingBlock.CanSeeWallpaperSocket", Some(this), |cx| crate::emit::emitted::emit_BuildingBlock__CanSeeWallpaperSocket(cx, this, player_, side_)) }
+    fn BuildingBlock__CheckWallpaper(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BuildingBlock.CheckWallpaper", Some(this), |cx| crate::emit::emitted::emit_BuildingBlock__CheckWallpaper(cx, this)) }
+    fn BuildingBlock__RemoveWallpaper(&mut self, this: Self::R, side_: i32) { rsf_emit::Core::routed(self, "BuildingBlock.RemoveWallpaper", Some(this), |cx| crate::emit::emitted::emit_BuildingBlock__RemoveWallpaper(cx, this, side_)) }
+    fn BuildingBlock__SetWallpaper(&mut self, this: Self::R, id_: u64, side_: i32, rotation_: f32) { rsf_emit::Core::routed(self, "BuildingBlock.SetWallpaper", Some(this), |cx| crate::emit::emitted::emit_BuildingBlock__SetWallpaper(cx, this, id_, side_, rotation_)) }
     fn BuildingBlock___customColour_k__BackingField(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "BuildingBlock", "<customColour>k__BackingField") }
     fn BuildingBlock___modelState_k__BackingField(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BuildingBlock", "<modelState>k__BackingField") }
+    fn BuildingBlock__currentSkin(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BuildingBlock", "currentSkin") }
+    fn BuildingBlock__get_customColour(&mut self, this: Self::R) -> u32 { rsf_emit::Core::routed(self, "BuildingBlock.get_customColour", Some(this), |cx| crate::emit::emitted::emit_BuildingBlock__get_customColour(cx, this)) }
+    fn BuildingBlock__get_wallpaperID(&mut self, this: Self::R) -> u64 { rsf_emit::Core::routed(self, "BuildingBlock.get_wallpaperID", Some(this), |cx| cx.part_get_of(this, "BuildingBlock", "<wallpaperID>k__BackingField")) }
+    fn BuildingBlock__get_wallpaperID2(&mut self, this: Self::R) -> u64 { rsf_emit::Core::routed(self, "BuildingBlock.get_wallpaperID2", Some(this), |cx| cx.part_get_of(this, "BuildingBlock", "<wallpaperID2>k__BackingField")) }
+    fn BuildingBlock__set_customColour(&mut self, this: Self::R, value_: u32) { rsf_emit::Core::routed(self, "BuildingBlock.set_customColour", Some(this), |cx| cx.part_set_of(this, "BuildingBlock", "<customColour>k__BackingField", value_)) }
+    fn BuildingBlock__set_wallpaperID(&mut self, this: Self::R, value_: u64) { rsf_emit::Core::routed(self, "BuildingBlock.set_wallpaperID", Some(this), |cx| cx.part_set_of(this, "BuildingBlock", "<wallpaperID>k__BackingField", value_)) }
+    fn BuildingBlock__set_wallpaperID2(&mut self, this: Self::R, value_: u64) { rsf_emit::Core::routed(self, "BuildingBlock.set_wallpaperID2", Some(this), |cx| cx.part_set_of(this, "BuildingBlock", "<wallpaperID2>k__BackingField", value_)) }
+    fn BuildingBlock__wallpaperHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BuildingBlock", "wallpaperHealth") }
+    fn BuildingBlock__wallpaperHealth2(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BuildingBlock", "wallpaperHealth2") }
+    fn BuildingBlock__wallpaperRotation(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BuildingBlock", "wallpaperRotation") }
+    fn BuildingBlock__wallpaperRotation2(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BuildingBlock", "wallpaperRotation2") }
     fn set_BuildingBlock___customColour_k__BackingField(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BuildingBlock", "<customColour>k__BackingField", v) }
     fn set_BuildingBlock___modelState_k__BackingField(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BuildingBlock", "<modelState>k__BackingField", v) }
+    fn set_BuildingBlock__currentSkin(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BuildingBlock", "currentSkin", v) }
+    fn set_BuildingBlock__wallpaperHealth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BuildingBlock", "wallpaperHealth", v) }
+    fn set_BuildingBlock__wallpaperHealth2(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BuildingBlock", "wallpaperHealth2", v) }
+    fn set_BuildingBlock__wallpaperRotation(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BuildingBlock", "wallpaperRotation", v) }
+    fn set_BuildingBlock__wallpaperRotation2(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BuildingBlock", "wallpaperRotation2", v) }
 }
 impl T_BuildingManager for crate::emit::bind::EcsCx<'_> {
     fn BuildingManager__server(&mut self) -> Self::R { self.static_get("BuildingManager.server") }
@@ -611,13 +631,27 @@ impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
 }
 impl T_ConVar_Creative for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Creative__freeBuild(&mut self) -> bool { self.static_get_or("ConVar.Creative.freeBuild", false) }
+    fn ConVar_Creative__freePlacement(&mut self) -> bool { self.static_get_or("ConVar.Creative.freePlacement", false) }
     fn ConVar_Creative__freeRepair(&mut self) -> bool { self.static_get_or("ConVar.Creative.freeRepair", false) }
     fn set_ConVar_Creative__freeBuild(&mut self, v: bool) { self.static_set("ConVar.Creative.freeBuild", v) }
+    fn set_ConVar_Creative__freePlacement(&mut self, v: bool) { self.static_set("ConVar.Creative.freePlacement", v) }
     fn set_ConVar_Creative__freeRepair(&mut self, v: bool) { self.static_set("ConVar.Creative.freeRepair", v) }
+}
+impl T_ConVar_Decay for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Decay__scale(&mut self) -> f32 { self.static_get_or("ConVar.Decay.scale", f32::from_bits(0x3f800000)) }
+    fn ConVar_Decay__upkeep(&mut self) -> bool { self.static_get_or("ConVar.Decay.upkeep", true) }
+    fn ConVar_Decay__upkeep_inside_decay_scale(&mut self) -> f32 { self.static_get_or("ConVar.Decay.upkeep_inside_decay_scale", f32::from_bits(0x3dcccccd)) }
+    fn set_ConVar_Decay__scale(&mut self, v: f32) { self.static_set("ConVar.Decay.scale", v) }
+    fn set_ConVar_Decay__upkeep(&mut self, v: bool) { self.static_set("ConVar.Decay.upkeep", v) }
+    fn set_ConVar_Decay__upkeep_inside_decay_scale(&mut self, v: f32) { self.static_set("ConVar.Decay.upkeep_inside_decay_scale", v) }
 }
 impl T_ConVar_DeepSea for crate::emit::bind::EcsCx<'_> {
     fn ConVar_DeepSea__debug_portal_spawnattempts(&mut self) -> bool { self.static_get_or("ConVar.DeepSea.debug_portal_spawnattempts", false) }
     fn set_ConVar_DeepSea__debug_portal_spawnattempts(&mut self, v: bool) { self.static_set("ConVar.DeepSea.debug_portal_spawnattempts", v) }
+}
+impl T_ConVar_Global for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Global__MaxSpraysPerPlayer(&mut self) -> i32 { self.static_get_or("ConVar.Global.MaxSpraysPerPlayer", 40i32) }
+    fn set_ConVar_Global__MaxSpraysPerPlayer(&mut self, v: i32) { self.static_set("ConVar.Global.MaxSpraysPerPlayer", v) }
 }
 impl T_ConVar_Livestock for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaCooldownMinutes", f32::from_bits(0x41f00000)) }
@@ -712,32 +746,40 @@ impl T_ConstructableEntity for crate::emit::bind::EcsCx<'_> {
 }
 impl T_Construction for crate::emit::bind::EcsCx<'_> {
     fn Construction__allSockets(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction", "allSockets") }
+    fn Construction__alternativeLOSPositions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction", "alternativeLOSPositions") }
     fn Construction__bounds(&mut self, this: Self::R) -> Bounds { self.part_get_of(this, "Construction", "bounds") }
     fn Construction__canBypassBuildingPermission(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Construction", "canBypassBuildingPermission") }
+    fn Construction__deployOffset(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction", "deployOffset") }
     fn Construction__deployable(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction", "deployable") }
     fn Construction__lastPlacementError(&mut self) -> Self::R { self.static_get("Construction.lastPlacementError") }
     fn Construction__lastPlacementErrorDebug(&mut self) -> Self::R { self.static_get("Construction.lastPlacementErrorDebug") }
     fn Construction__lastPlacementErrorIsDetailed(&mut self) -> bool { self.static_get("Construction.lastPlacementErrorIsDetailed") }
     fn Construction__maxplaceDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Construction", "maxplaceDistance") }
+    fn Construction__rotationAmount(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "Construction", "rotationAmount") }
     fn set_Construction__allSockets(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Construction", "allSockets", v) }
+    fn set_Construction__alternativeLOSPositions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Construction", "alternativeLOSPositions", v) }
     fn set_Construction__bounds(&mut self, this: Self::R, v: Bounds) { self.part_set_of(this, "Construction", "bounds", v) }
     fn set_Construction__canBypassBuildingPermission(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Construction", "canBypassBuildingPermission", v) }
+    fn set_Construction__deployOffset(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Construction", "deployOffset", v) }
     fn set_Construction__deployable(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Construction", "deployable", v) }
     fn set_Construction__lastPlacementError(&mut self, v: Self::R) { self.static_set("Construction.lastPlacementError", v) }
     fn set_Construction__lastPlacementErrorDebug(&mut self, v: Self::R) { self.static_set("Construction.lastPlacementErrorDebug", v) }
     fn set_Construction__lastPlacementErrorIsDetailed(&mut self, v: bool) { self.static_set("Construction.lastPlacementErrorIsDetailed", v) }
     fn set_Construction__maxplaceDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Construction", "maxplaceDistance", v) }
+    fn set_Construction__rotationAmount(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "Construction", "rotationAmount", v) }
 }
 impl T_ConstructionErrors for crate::emit::bind::EcsCx<'_> {
     fn ConstructionErrors__CantUpgradeRecentlyDamaged(&mut self) -> Self::R { self.static_get("ConstructionErrors.CantUpgradeRecentlyDamaged") }
     fn ConstructionErrors__LineOfSightBlocked(&mut self) -> Self::R { self.static_get("ConstructionErrors.LineOfSightBlocked") }
     fn ConstructionErrors__NoPermission(&mut self) -> Self::R { self.static_get("ConstructionErrors.NoPermission") }
     fn ConstructionErrors__NotEnoughSpace(&mut self) -> Self::R { self.static_get("ConstructionErrors.NotEnoughSpace") }
+    fn ConstructionErrors__SkinNotOwned(&mut self) -> Self::R { self.static_get("ConstructionErrors.SkinNotOwned") }
     fn ConstructionErrors__TooFarAway(&mut self) -> Self::R { self.static_get("ConstructionErrors.TooFarAway") }
     fn set_ConstructionErrors__CantUpgradeRecentlyDamaged(&mut self, v: Self::R) { self.static_set("ConstructionErrors.CantUpgradeRecentlyDamaged", v) }
     fn set_ConstructionErrors__LineOfSightBlocked(&mut self, v: Self::R) { self.static_set("ConstructionErrors.LineOfSightBlocked", v) }
     fn set_ConstructionErrors__NoPermission(&mut self, v: Self::R) { self.static_set("ConstructionErrors.NoPermission", v) }
     fn set_ConstructionErrors__NotEnoughSpace(&mut self, v: Self::R) { self.static_set("ConstructionErrors.NotEnoughSpace", v) }
+    fn set_ConstructionErrors__SkinNotOwned(&mut self, v: Self::R) { self.static_set("ConstructionErrors.SkinNotOwned", v) }
     fn set_ConstructionErrors__TooFarAway(&mut self, v: Self::R) { self.static_set("ConstructionErrors.TooFarAway", v) }
 }
 impl T_Construction_Placement for crate::emit::bind::EcsCx<'_> {
@@ -747,11 +789,13 @@ impl T_Construction_Placement for crate::emit::bind::EcsCx<'_> {
     fn Construction_Placement__rotation(&mut self, this: Self::R) -> Quat { self.part_get_of(this, "Construction+Placement", "rotation") }
 }
 impl T_Construction_Target for crate::emit::bind::EcsCx<'_> {
+    fn Construction_Target__entity(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction+Target", "entity") }
     fn Construction_Target__normal(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "Construction+Target", "normal") }
     fn Construction_Target__player(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction+Target", "player") }
     fn Construction_Target__position(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "Construction+Target", "position") }
     fn Construction_Target__ray(&mut self, this: Self::R) -> Ray { self.part_get_of(this, "Construction+Target", "ray") }
     fn Construction_Target__rotation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "Construction+Target", "rotation") }
+    fn Construction_Target__socket(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Construction+Target", "socket") }
 }
 impl T_ConversationData for crate::emit::bind::EcsCx<'_> {
     fn ConversationData__controlNodes(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ConversationData", "controlNodes") }
@@ -809,6 +853,10 @@ impl T_ConversationData_ResponseNode for crate::emit::bind::EcsCx<'_> {
 impl T_ConversationData_SellAnimalsSpeechNodeData for crate::emit::bind::EcsCx<'_> {
     fn ConversationData_SellAnimalsSpeechNodeData__animalSelectedResultingNode(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ConversationData+SellAnimalsSpeechNodeData", "animalSelectedResultingNode") }
     fn set_ConversationData_SellAnimalsSpeechNodeData__animalSelectedResultingNode(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ConversationData+SellAnimalsSpeechNodeData", "animalSelectedResultingNode", v) }
+}
+impl T_DecayPoint for crate::emit::bind::EcsCx<'_> {
+    fn DecayPoint__protection(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayPoint", "protection") }
+    fn set_DecayPoint__protection(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayPoint", "protection", v) }
 }
 impl T_DeepSeaFloatingCity for crate::emit::bind::EcsCx<'_> {
     fn DeepSeaFloatingCity__MapMarker(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeepSeaFloatingCity", "MapMarker") }
@@ -896,6 +944,10 @@ impl T_Elevator for crate::emit::bind::EcsCx<'_> {
 impl T_ElevatorStatic for crate::emit::bind::EcsCx<'_> {
     fn ElevatorStatic__floorPositions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ElevatorStatic", "floorPositions") }
     fn set_ElevatorStatic__floorPositions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ElevatorStatic", "floorPositions", v) }
+}
+impl T_EntityColorSwapLookup_ColorDataset for crate::emit::bind::EcsCx<'_> {
+    fn EntityColorSwapLookup_ColorDataset__colorDataEntries(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "EntityColorSwapLookup+ColorDataset", "colorDataEntries") }
+    fn set_EntityColorSwapLookup_ColorDataset__colorDataEntries(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "EntityColorSwapLookup+ColorDataset", "colorDataEntries", v) }
 }
 impl T_FileStorage for crate::emit::bind::EcsCx<'_> {
     fn FileStorage__server(&mut self) -> Self::R { self.static_get("FileStorage.server") }
@@ -1027,6 +1079,11 @@ impl T_Gen2_State_Dead for crate::emit::bind::EcsCx<'_> {
 }
 impl T_Gen2_Trans_Triggerable for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Trans_Triggerable__set_Triggered(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Trans_Triggerable.set_Triggered", Some(this), |cx| cx.part_set_of(this, "Trans_Triggerable", "<Triggered>k__BackingField", value_)) }
+}
+impl T_GlobalNetworkHandler for crate::emit::bind::EcsCx<'_> {
+    fn GlobalNetworkHandler__TrySendNetworkUpdate(&mut self, this: Self::R, net_: Self::R) { rsf_emit::Core::routed(self, "GlobalNetworkHandler.TrySendNetworkUpdate", Some(this), |cx| crate::emit::emitted::emit_GlobalNetworkHandler__TrySendNetworkUpdate(cx, this, net_)) }
+    fn GlobalNetworkHandler__server(&mut self) -> Self::R { self.static_get("GlobalNetworkHandler.server") }
+    fn set_GlobalNetworkHandler__server(&mut self, v: Self::R) { self.static_set("GlobalNetworkHandler.server", v) }
 }
 impl T_GraveyardFence for crate::emit::bind::EcsCx<'_> {
     fn GraveyardFence__ServerInit__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "GraveyardFence.ServerInit", Some(this), |cx| crate::emit::emitted::emit_GraveyardFence__ServerInit(cx, this)) }
@@ -2001,6 +2058,12 @@ impl T_Planner for crate::emit::bind::EcsCx<'_> {
     fn Planner__OnConstructionBuilt(&mut self, this: Self::R, objEnt_: Self::R, dep_: Self::R, player_: Self::R, component_: Self::R, effectPosition_: Vec3, effectNormal_: Vec3) { rsf_emit::Core::routed(self, "Planner.OnConstructionBuilt", Some(this), |cx| crate::emit::emitted::emit_Planner__OnConstructionBuilt(cx, this, objEnt_, dep_, player_, component_, effectPosition_, effectNormal_)) }
     fn Planner__PassesSocketMods(&mut self, construction_: Self::R, position_: Vec3, rotation_: Quat, replaced_: Self::R) -> bool { rsf_emit::Core::routed(self, "Planner.PassesSocketMods", None, |cx| crate::emit::emitted::emit_Planner__PassesSocketMods(cx, construction_, position_, rotation_, replaced_)) }
     fn Planner__PassesTierPlacement(&mut self, this: Self::R, player_: Self::R, tier_: Self::R, position_: Vec3, rotation_: Quat, replaced_: Self::R) -> bool { rsf_emit::Core::routed(self, "Planner.PassesTierPlacement", Some(this), |cx| crate::emit::emitted::emit_Planner__PassesTierPlacement(cx, this, player_, tier_, position_, rotation_, replaced_)) }
+    fn Planner__PayForPlacement(&mut self, this: Self::R, player_: Self::R, component_: Self::R) {
+        match self.dispatch(this, &["Planner", "WallpaperPlanner"]) {
+            1 => rsf_emit::Core::routed(self, "WallpaperPlanner.PayForPlacement", Some(this), |cx| crate::emit::emitted::emit_WallpaperPlanner__PayForPlacement(cx, this, player_, component_)),
+            _ => rsf_emit::unbound("Planner.PayForPlacement(BasePlayer, Construction): an override with no emitted body"),
+        }
+    }
 }
 impl T_PlanterBox for crate::emit::bind::EcsCx<'_> {
     fn PlanterBox__soilSaturation(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "PlanterBox", "soilSaturation") }
@@ -2137,12 +2200,16 @@ impl T_PowergridManager_InsertedFuseEntry for crate::emit::bind::EcsCx<'_> {
 impl T_PrefabAttribute for crate::emit::bind::EcsCx<'_> {
     fn PrefabAttribute__fullName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PrefabAttribute", "fullName") }
     fn PrefabAttribute__localPosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "PrefabAttribute", "localPosition") }
+    fn PrefabAttribute__localRotation(&mut self, this: Self::R) -> Quat { self.part_get_of(this, "PrefabAttribute", "localRotation") }
     fn PrefabAttribute__prefabID(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "PrefabAttribute", "prefabID") }
     fn PrefabAttribute__server(&mut self) -> Self::R { self.static_get("PrefabAttribute.server") }
+    fn PrefabAttribute__worldPosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "PrefabAttribute", "worldPosition") }
     fn set_PrefabAttribute__fullName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PrefabAttribute", "fullName", v) }
     fn set_PrefabAttribute__localPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "PrefabAttribute", "localPosition", v) }
+    fn set_PrefabAttribute__localRotation(&mut self, this: Self::R, v: Quat) { self.part_set_of(this, "PrefabAttribute", "localRotation", v) }
     fn set_PrefabAttribute__prefabID(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "PrefabAttribute", "prefabID", v) }
     fn set_PrefabAttribute__server(&mut self, v: Self::R) { self.static_set("PrefabAttribute.server", v) }
+    fn set_PrefabAttribute__worldPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "PrefabAttribute", "worldPosition", v) }
 }
 impl T_ProceduralDungeonCell for crate::emit::bind::EcsCx<'_> {
     fn ProceduralDungeonCell__exitPointHack(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ProceduralDungeonCell", "exitPointHack") }
@@ -2446,17 +2513,62 @@ impl T_SmokeGrenade for crate::emit::bind::EcsCx<'_> {
 }
 impl T_Socket_Base for crate::emit::bind::EcsCx<'_> {
     fn Socket_Base__male(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Socket_Base", "male") }
+    fn Socket_Base__rotation(&mut self, this: Self::R) -> Quat { self.part_get_of(this, "Socket_Base", "rotation") }
+    fn Socket_Base__socketName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Socket_Base", "socketName") }
     fn set_Socket_Base__male(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Socket_Base", "male", v) }
+    fn set_Socket_Base__rotation(&mut self, this: Self::R, v: Quat) { self.part_set_of(this, "Socket_Base", "rotation", v) }
+    fn set_Socket_Base__socketName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Socket_Base", "socketName", v) }
 }
 impl T_Spawnable for crate::emit::bind::EcsCx<'_> {
     fn Spawnable__Population(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Spawnable", "Population") }
     fn set_Spawnable__Population(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Spawnable", "Population", v) }
 }
 impl T_SprayCan for crate::emit::bind::EcsCx<'_> {
+    fn SprayCan__CanSprayFreehand(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "SprayCan.CanSprayFreehand", Some(this), |cx| crate::emit::emitted::emit_SprayCan__CanSprayFreehand(cx, this, player_)) }
+    fn SprayCan__CannotReskinInMonument(&mut self) -> Self::R { self.static_get("SprayCan.CannotReskinInMonument") }
+    fn SprayCan__ConditionLossPerReskin(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SprayCan", "ConditionLossPerReskin") }
+    fn SprayCan__ConditionLossPerSpray(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SprayCan", "ConditionLossPerSpray") }
     fn SprayCan__DoRedirectSwap(&mut self, entity_: Self::R, newResourcePath_: Self::R, targetSkinID_: u64) -> Self::R { rsf_emit::Core::routed(self, "SprayCan.DoRedirectSwap", None, |cx| crate::emit::emitted::emit_SprayCan__DoRedirectSwap(cx, entity_, newResourcePath_, targetSkinID_)) }
+    fn SprayCan__FreeSprayUnlockItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "FreeSprayUnlockItem") }
+    fn SprayCan__LastReskinError(&mut self) -> Self::R { self.static_get("SprayCan.LastReskinError") }
+    fn SprayCan__LastReskinErrorEntity(&mut self) -> Self::R { self.static_get("SprayCan.LastReskinErrorEntity") }
+    fn SprayCan__LinePrefab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "LinePrefab") }
+    fn SprayCan__PlayerInAir(&mut self) -> Self::R { self.static_get("SprayCan.PlayerInAir") }
+    fn SprayCan__SprayColours(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "SprayColours") }
+    fn SprayCan__SprayCooldown(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SprayCan", "SprayCooldown") }
+    fn SprayCan__SprayDecalEntityRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "SprayDecalEntityRef") }
+    fn SprayCan__SprayDecalItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "SprayDecalItem") }
+    fn SprayCan__SprayWidths(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "SprayWidths") }
+    fn SprayCan__ValidateReskin(&mut self, this: Self::R, player_: Self::R, targetEnt_: Self::R, targetSkin_: i32) -> bool { rsf_emit::Core::routed(self, "SprayCan.ValidateReskin", Some(this), |cx| crate::emit::emitted::emit_SprayCan__ValidateReskin(cx, this, player_, targetEnt_, targetSkin_)) }
+    fn SprayCan__ValidateWallpaperReskin(&mut self, this: Self::R, player_: Self::R, block_: Self::R, side_: i32, targetSkin_: i32) -> bool { rsf_emit::Core::routed(self, "SprayCan.ValidateWallpaperReskin", Some(this), |cx| crate::emit::emitted::emit_SprayCan__ValidateWallpaperReskin(cx, this, player_, block_, side_, targetSkin_)) }
+    fn SprayCan__paintingLine(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCan", "paintingLine") }
+    fn set_SprayCan__CannotReskinInMonument(&mut self, v: Self::R) { self.static_set("SprayCan.CannotReskinInMonument", v) }
+    fn set_SprayCan__ConditionLossPerReskin(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SprayCan", "ConditionLossPerReskin", v) }
+    fn set_SprayCan__ConditionLossPerSpray(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SprayCan", "ConditionLossPerSpray", v) }
+    fn set_SprayCan__FreeSprayUnlockItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "FreeSprayUnlockItem", v) }
+    fn set_SprayCan__LastReskinError(&mut self, v: Self::R) { self.static_set("SprayCan.LastReskinError", v) }
+    fn set_SprayCan__LastReskinErrorEntity(&mut self, v: Self::R) { self.static_set("SprayCan.LastReskinErrorEntity", v) }
+    fn set_SprayCan__LinePrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "LinePrefab", v) }
+    fn set_SprayCan__PlayerInAir(&mut self, v: Self::R) { self.static_set("SprayCan.PlayerInAir", v) }
+    fn set_SprayCan__SprayColours(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "SprayColours", v) }
+    fn set_SprayCan__SprayCooldown(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SprayCan", "SprayCooldown", v) }
+    fn set_SprayCan__SprayDecalEntityRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "SprayDecalEntityRef", v) }
+    fn set_SprayCan__SprayDecalItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "SprayDecalItem", v) }
+    fn set_SprayCan__SprayWidths(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "SprayWidths", v) }
+    fn set_SprayCan__paintingLine(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCan", "paintingLine", v) }
 }
 impl T_SprayCanColorChangeEntityComponent for crate::emit::bind::EcsCx<'_> {
     fn SprayCanColorChangeEntityComponent__get_currentColorIndex(&mut self, this: Self::R) -> u32 { rsf_emit::Core::routed(self, "SprayCanColorChangeEntityComponent.get_currentColorIndex", Some(this), |cx| cx.part_get_of(this, "SprayCanColorChangeEntityComponent", "<currentColorIndex>k__BackingField")) }
+    fn SprayCanColorChangeEntityComponent__set_currentColorIndex(&mut self, this: Self::R, value_: u32) { rsf_emit::Core::routed(self, "SprayCanColorChangeEntityComponent.set_currentColorIndex", Some(this), |cx| cx.part_set_of(this, "SprayCanColorChangeEntityComponent", "<currentColorIndex>k__BackingField", value_)) }
+}
+impl T_SprayCanSpray for crate::emit::bind::EcsCx<'_> {
+    fn SprayCanSpray__AllSprays(&mut self) -> Self::R { self.static_get("SprayCanSpray.AllSprays") }
+    fn SprayCanSpray__Menu_WaterClear_ShowIf(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "SprayCanSpray.Menu_WaterClear_ShowIf", Some(this), |cx| crate::emit::emitted::emit_SprayCanSpray__Menu_WaterClear_ShowIf(cx, this, player_)) }
+    fn SprayCanSpray__sprayTimestamp(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SprayCanSpray", "sprayTimestamp") }
+    fn SprayCanSpray__sprayedByPlayer(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "SprayCanSpray", "sprayedByPlayer") }
+    fn set_SprayCanSpray__AllSprays(&mut self, v: Self::R) { self.static_set("SprayCanSpray.AllSprays", v) }
+    fn set_SprayCanSpray__sprayTimestamp(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SprayCanSpray", "sprayTimestamp", v) }
+    fn set_SprayCanSpray__sprayedByPlayer(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "SprayCanSpray", "sprayedByPlayer", v) }
 }
 impl T_Sprinkler for crate::emit::bind::EcsCx<'_> {
     fn Sprinkler__SplashableGrid(&mut self) -> Self::R { self.static_get("Sprinkler.SplashableGrid") }
@@ -2469,7 +2581,9 @@ impl T_SteamInventoryAsset for crate::emit::bind::EcsCx<'_> {
     fn set_SteamInventoryAsset__id(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SteamInventoryAsset", "id", v) }
 }
 impl T_SteamInventoryItem for crate::emit::bind::EcsCx<'_> {
+    fn SteamInventoryItem__SprayScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SteamInventoryItem", "SprayScale") }
     fn SteamInventoryItem__UnlockedViaSteamItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SteamInventoryItem", "UnlockedViaSteamItem") }
+    fn set_SteamInventoryItem__SprayScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SteamInventoryItem", "SprayScale", v) }
     fn set_SteamInventoryItem__UnlockedViaSteamItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SteamInventoryItem", "UnlockedViaSteamItem", v) }
 }
 impl T_SteeringWheel for crate::emit::bind::EcsCx<'_> {
@@ -2536,6 +2650,9 @@ impl T_System_ValueTuple_System_Single_System_Single for crate::emit::bind::EcsC
 impl T_System_ValueTuple_UnityEngine_Vector3_System_Single for crate::emit::bind::EcsCx<'_> {
     fn System_ValueTuple_UnityEngine_Vector3_System_Single__Item1(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "Single]]", "Item1") }
     fn System_ValueTuple_UnityEngine_Vector3_System_Single__Item2(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Single]]", "Item2") }
+}
+impl T_System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category for crate::emit::bind::EcsCx<'_> {
+    fn System_ValueTuple_WallpaperSettings_WallpaperSetting_WallpaperSettings_Category__Item2(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ValueTuple`2[[WallpaperSettings+WallpaperSetting],[WallpaperSettings+Category]]", "Item2") }
 }
 impl T_TOD_Sky for crate::emit::bind::EcsCx<'_> {
     fn TOD_Sky__Cycle(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TOD_Sky", "Cycle") }
@@ -2806,6 +2923,22 @@ impl T_VineMountable for crate::emit::bind::EcsCx<'_> {
     fn set_VineMountable__currentLocation(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VineMountable", "currentLocation", v) }
     fn set_VineMountable__destinations(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VineMountable", "destinations", v) }
     fn set_VineMountable__origin(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VineMountable", "origin", v) }
+}
+impl T_WallpaperPlanner for crate::emit::bind::EcsCx<'_> {
+    fn WallpaperPlanner__HasClothForPlacement(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "WallpaperPlanner.HasClothForPlacement", Some(this), |cx| crate::emit::emitted::emit_WallpaperPlanner__HasClothForPlacement(cx, this, player_)) }
+    fn WallpaperPlanner__ceilingSkinID(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "WallpaperPlanner", "ceilingSkinID") }
+    fn WallpaperPlanner__currentMode(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "WallpaperPlanner", "currentMode") }
+    fn WallpaperPlanner__flooringSkinID(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "WallpaperPlanner", "flooringSkinID") }
+    fn WallpaperPlanner__wallSkinID(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "WallpaperPlanner", "wallSkinID") }
+    fn set_WallpaperPlanner__ceilingSkinID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "WallpaperPlanner", "ceilingSkinID", v) }
+    fn set_WallpaperPlanner__currentMode(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "WallpaperPlanner", "currentMode", v) }
+    fn set_WallpaperPlanner__flooringSkinID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "WallpaperPlanner", "flooringSkinID", v) }
+    fn set_WallpaperPlanner__wallSkinID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "WallpaperPlanner", "wallSkinID", v) }
+}
+impl T_WallpaperSettings for crate::emit::bind::EcsCx<'_> {
+    fn WallpaperSettings__GetCategory(&mut self, this: Self::R, buildingBlock_: Self::R, side_: i32) -> i32 { rsf_emit::Core::routed(self, "WallpaperSettings.GetCategory", Some(this), |cx| crate::emit::emitted::emit_WallpaperSettings__GetCategory(cx, this, buildingBlock_, side_)) }
+    fn WallpaperSettings__PlacementPrice(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WallpaperSettings", "PlacementPrice") }
+    fn set_WallpaperSettings__PlacementPrice(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WallpaperSettings", "PlacementPrice", v) }
 }
 impl T_WantedPoster for crate::emit::bind::EcsCx<'_> {
     fn WantedPoster__imageCrc(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "WantedPoster", "imageCrc") }

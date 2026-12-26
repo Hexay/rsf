@@ -31,6 +31,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_IOEntity(&mut self) -> H { self.new_msg::<P::IOEntity>() }
     fn Facepunch_Pool__Get__ProtoBuf_IOEntity_IOConnection(&mut self) -> H { self.new_msg::<P::IOEntityIOConnection>() }
     fn Facepunch_Pool__Get__ProtoBuf_IOEntity_IOConnection_LineVec(&mut self) -> H { self.new_msg::<P::IOEntityIOConnectionLineVec>() }
+    fn Facepunch_Pool__Get__ProtoBuf_ItemAmountList(&mut self) -> H { self.new_msg::<P::ItemAmountList>() }
     fn Facepunch_Pool__Get__ProtoBuf_LightString(&mut self) -> H { self.new_msg::<P::LightString>() }
     fn Facepunch_Pool__Get__ProtoBuf_LightString_StringPoint(&mut self) -> H { self.new_msg::<P::LightStringStringPoint>() }
     fn Facepunch_Pool__Get__ProtoBuf_LootContainer(&mut self) -> H { self.new_msg::<P::LootContainer>() }
@@ -399,6 +400,12 @@ impl T_ProtoBuf_IOEntity_IOConnection for crate::emit::bind::EcsCx<'_> {
 impl T_ProtoBuf_IOEntity_IOConnection_LineVec for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R) -> Vec4 { self.slot_get(this, |m: &mut P::IOEntityIOConnectionLineVec| &mut m.vec) }
     fn set_ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R, v: Vec4) { self.slot_set(this, |m: &mut P::IOEntityIOConnectionLineVec| &mut m.vec, v) }
+}
+impl T_ProtoBuf_ItemAmountList for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_ItemAmountList__amount(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::ItemAmountList| &mut m.amount) }
+    fn ProtoBuf_ItemAmountList__itemID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::ItemAmountList| &mut m.item_id) }
+    fn set_ProtoBuf_ItemAmountList__amount(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::ItemAmountList| &mut m.amount, v) }
+    fn set_ProtoBuf_ItemAmountList__itemID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::ItemAmountList| &mut m.item_id, v) }
 }
 impl T_ProtoBuf_Item_InstanceData for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Item_InstanceData__dataInt(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::ItemInstanceData| &mut m.data_int) }
