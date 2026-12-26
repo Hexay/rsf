@@ -46,6 +46,7 @@ mod tests {
 
     /// A planter's centre check, half sunk into the top of an upgraded foundation far from the origin.
     #[test]
+    #[allow(clippy::approx_constant)] // vanilla's own floats
     fn a_small_box_sunk_into_a_foundation_far_out_overlaps_it() {
         let check = Obb {
             center: v3(-260.0, 3.558_413, 436.0),
