@@ -115,6 +115,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 
 crate::probe::inventory::submit! { SaveLink { class: "StabilityEntity", run: save } }
 
+/// `stability.refresh_stability` (`admin::COMMANDS`).
+pub fn refresh_stability_command(world: &mut World, _: &crate::console::Arg) -> String {
+    refresh_stability(world);
+    String::new()
+}
+
 /// port: ConVar.Stability.refresh_stability — queue a check of every stability entity.
 #[crate::probe::hit]
 pub fn refresh_stability(world: &mut World) {

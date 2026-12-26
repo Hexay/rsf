@@ -247,6 +247,12 @@ fn an_exposed_hard_side_loses_its_paper_half_a_second_after_a_stability_check() 
     assert_eq!(s.paper()[1].health, 100.0, "not at once");
     s.b.h.advance(Duration::from_millis(700));
     assert_eq!(s.paper().map(|p| p.health), [100.0, -1.0]);
+    s.put(1);
+    assert_eq!(s.b.h.sim.console("stability.refresh_stability").as_deref(), Some(""));
+    s.b.h.advance(Duration::from_millis(400));
+    assert_eq!(s.paper()[1].health, 100.0, "not at once");
+    s.b.h.advance(Duration::from_millis(600));
+    assert_eq!(s.paper().map(|p| p.health), [100.0, -1.0], "refresh_stability queues the same check");
 }
 
 #[test]
