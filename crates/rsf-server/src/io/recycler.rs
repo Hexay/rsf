@@ -1,6 +1,6 @@
 //! `Recycler` at work: the switch and what each tick takes apart (Recycler.cs:167-483).
 //! Measured on type 0 without a powergrid buff (out/botfarm/recycle-v1/r1); types 1 and 2, the buffs and worn inputs
-//! are only read. TODO(exact): `Blueprint.RecycleStat` (`recycled_cans`: the looters' stats).
+//! are only read.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
@@ -12,6 +12,8 @@ use crate::blueprints::{edit_recycling, last_looter, recycling};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::deployable::farm::mixing_slots::store;
 use crate::deployable::farm::{Timer, bench, timer};
+use crate::entity::broadcast::vis_entities_collide;
+use crate::entity::player::{Player, flags, life};
 use crate::entity::rpc_server::RpcError;
 use crate::item::Item;
 use crate::loot::LootInventory;
@@ -23,6 +25,8 @@ use crate::truth::blueprints::Blueprints;
 
 /// `ItemOwnershipPhrases.Recycler.token`.
 const OWNERSHIP: &str = "ownership.recycled";
+/// `Layers.Mask.Player_Server`.
+const PLAYER_MASK: i32 = 131_072;
 const INPUTS: std::ops::Range<i32> = 0..6;
 const OUTPUTS: std::ops::Range<i32> = 6..12;
 
@@ -132,7 +136,7 @@ pub fn recycle_think(world: &mut World, e: Entity) {
 /// RecycleThink's body for the input `item` in slot `at`; `true`: an ingredient fell out.
 fn recycle(world: &mut World, e: Entity, at: i32, item: &Item) -> bool {
     let Some(bp) = world.resource::<Blueprints>().recycled(item.itemid) else { return false };
-    let Recycled { scrap, amount_to_create: create, ingredients } = bp;
+    let Recycled { scrap, stat, amount_to_create: create, ingredients } = bp;
     let max_stack = world.get::<LootInventory>(e).map_or(item.stackable, |i| i.0.max_stackable(item));
     let new_max = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.max_condition);
     let mut efficiency = recycling(world, e).efficiency;
@@ -144,6 +148,9 @@ fn recycle(world: &mut World, e: Entity, at: i32, item: &Item) -> bool {
     if scrap > 0 {
         let left = condition.filter(|_| max_stack == 1).map(|c| c.0);
         give_scrap(world, e, (scrap * count) as f32, left, efficiency);
+    }
+    if !stat.is_empty() {
+        count_stat(world, e, &stat, count);
     }
     consume(world, e, at, count);
     let mut spilled = false;
@@ -164,6 +171,17 @@ fn recycle(world: &mut World, e: Entity, at: i32, item: &Item) -> bool {
         }
     }
     spilled
+}
+
+/// `RecycleStat` for everyone awake within 3 m who has `e` open.
+fn count_stat(world: &mut World, e: Entity, stat: &str, count: i32) {
+    let at = crate::entity::bounds::world_frame(world, e).0;
+    for p in vis_entities_collide(world, at, 3.0, PLAYER_MASK) {
+        let awake = world.get::<Player>(p).is_some_and(|p| p.lifestate == life::ALIVE && !p.has(flags::SLEEPING));
+        if awake && world.get::<Looting>(p).is_some_and(|l| l.source == Some(e)) {
+            crate::entity::life_story::add_life_stat(world, p, stat, count);
+        }
+    }
 }
 
 /// `scrapFromRecycle` at `efficiency`, the fractions carried over (`scrapRemainder`). `left`: `conditionNormalized` of an unstackable input.

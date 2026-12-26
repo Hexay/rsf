@@ -14,6 +14,7 @@ use crate::item::moves::MAIN;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
 use crate::truth::ItemDefinitions;
+use crate::weapons::{chainsaw, flamethrower};
 
 fn uids(world: &World, e: Entity) -> Vec<u64> {
     world.get::<LootInventory>(e).map_or_else(Vec::new, |i| i.0.items.iter().map(|i| i.uid).collect())
@@ -38,7 +39,6 @@ fn edit(world: &mut World, e: Entity, uid: u64, f: impl FnOnce(&mut Item)) {
 }
 
 /// The mods in their order: the weapon's ammo and the item's contents go to `crafter`.
-/// TODO(exact): FlameThrower and Chainsaw (their fuel stays in and is lost with the item).
 fn collect(world: &mut World, e: Entity, uid: u64, crafter: Entity) {
     let Some(item) = world.get::<LootInventory>(e).and_then(|i| Some(i.0.items[i.0.find(uid)?].clone())) else { return };
     let first = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.container.as_deref()).is_some_and(|c| c.before_entity);
@@ -46,7 +46,8 @@ fn collect(world: &mut World, e: Entity, uid: u64, crafter: Entity) {
         contents(world, e, uid, crafter);
     }
     let weapon = world.resource::<NetIndex>().0.get(&NetId(item.held_entity)).copied();
-    if weapon.is_some_and(|w| crate::guns::load::collected_for_crafting(world, crafter, w)) {
+    let unload = [crate::guns::load::collected_for_crafting, flamethrower::collected_for_crafting, chainsaw::collected_for_crafting];
+    if weapon.is_some_and(|w| unload.iter().any(|f| f(world, crafter, w))) {
         edit(world, e, uid, |i| i.ammo_count = 1);
     }
     if !first {

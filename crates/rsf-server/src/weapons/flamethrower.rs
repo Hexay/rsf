@@ -14,7 +14,7 @@ use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable};
-use crate::guns::ammo::{amount_of, find_items_by_itemid, give_to_inventory, use_item};
+use crate::guns::ammo::{amount_of, find_items_by_itemid, use_item};
 use crate::guns::fire::infinite_ammo;
 use crate::truth::flamethrower::FlameThrowerFields;
 use crate::truth::{ItemDefinitions, Prefabs};
@@ -186,8 +186,7 @@ pub fn on_rpc(world: &mut World, w: Entity, msg: &RpcMessage) -> Result<(), RpcE
     Ok(())
 }
 
-/// port: FlameThrower.ServerCommand — `unload_ammo`: the fuel back to the player. TODO the drop
-/// at the eyes when the main container refuses it.
+/// port: FlameThrower.ServerCommand — `unload_ammo`: the fuel back to the player.
 #[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
     if command != "unload_ammo" {
@@ -195,16 +194,18 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     }
     let held = world.get::<PlayerInventory>(player).and_then(|i| i.containers.item(uid)).map_or(0, |i| i.held_entity);
     let Some(w) = world.resource::<NetIndex>().0.get(&NetId(held)).copied() else { return };
-    let (Some(n), Some(f)) = (ammo(world, w), fields(world, w)) else { return };
-    if n <= 0 {
-        return;
-    }
+    collected_for_crafting(world, player, w);
+}
+
+/// port: FlameThrower.CollectedForCrafting — `unload_ammo` wherever the item is; whether there was fuel.
+#[crate::probe::hit]
+pub fn collected_for_crafting(world: &mut World, player: Entity, w: Entity) -> bool {
+    let (Some(n), Some(f)) = (ammo(world, w).filter(|&n| n > 0), fields(world, w)) else { return false };
     set_ammo(world, w, 0);
     on_fuel_amount_changed(world, w);
     send_network_update_immediate(world, w);
-    if let Some(id) = world.resource::<ItemDefinitions>().by_name(&f.fuel_type).map(|d| d.itemid) {
-        give_to_inventory(world, player, id, n);
-    }
+    super::fuel_back::give(world, player, &f.fuel_type, n);
+    true
 }
 
 /// port: FlameThrower.Save — the fuel as the primary magazine's contents, to everyone.

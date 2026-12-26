@@ -27,13 +27,17 @@ fn lab(name: &str) -> (Lab, PathBuf) {
 }
 
 fn lab_at(name: &str, efficiency: f64) -> (Lab, PathBuf) {
+    lab_with(name, efficiency, &Extra::default())
+}
+
+fn lab_with(name: &str, efficiency: f64, extra: &Extra) -> (Lab, PathBuf) {
     let dir = std::env::temp_dir().join(format!("rsf-recycler-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let config = json!({"requiredFuses": [1], "recyclers": [{"recyclerType": 0, "requiredPowergridStageToUse": 0, "efficiency": efficiency, "duration": 2.0,
         "efficiencyBuffPowergridStage": 0, "powergridEfficiency": 1.0, "durationBuffPowergridStage": 0, "powergridDuration": 1.0}]});
     std::fs::write(dir.join("powergridstages.json"), config.to_string()).unwrap();
     let truth = dir.clone();
-    (Lab::with(move |c| c.truth = truth), dir)
+    (Lab::joined(crate::tests::harness::Harness::with_content(move |c| c.truth = truth, content(extra))), dir)
 }
 
 fn switch(l: &mut Lab, e: Entity, on: bool) {
@@ -112,6 +116,50 @@ fn a_full_output_drops_what_comes_out_and_stops_it() {
     assert_eq!(fell, [(SCRAP, 5), (WOOD, 5)]);
     assert!(!l.on(e, ON), "an ingredient fell out: it stops");
     assert_eq!(l.slot(e, 1).map(|s| s.0), Some(SPEAR), "with one still to do");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// What `class`, held by the spear in the input, gives back of its 7 units of fuel as the recycler is switched on.
+fn fuel_back(class: &str, init: fn(&mut World, Entity, Option<i32>)) -> (i32, Option<i32>) {
+    const WEAPON: u32 = 0x7200_0011;
+    let weapon = json!({"prefabID": WEAPON, "path": "assets/test/fuelled.prefab", "type": class, "typeChain": [class, "HeldEntity", "BaseEntity"],
+        "fields": {"ammo": 0, "maxAmmo": 50, "fuelType": "item:wood"}});
+    let (mut l, dir) = lab_with(class, 0.5, &Extra { prefabs: vec![weapon], ..Default::default() });
+    let e = l.open(RECYCLER);
+    l.lay(e, SPEAR, 0, 1);
+    let w = l.spawn(WEAPON, 1.0);
+    let world = l.c.h.sim.world_mut();
+    init(world, w, Some(7));
+    let id = world.get::<crate::entity::Networkable>(w).unwrap().id.0;
+    world.get_mut::<crate::loot::LootInventory>(e).unwrap().0.items[0].held_entity = id;
+    switch(&mut l, e, true);
+    assert!(l.on(e, ON));
+    let item = l.c.h.sim.world().get::<crate::loot::LootInventory>(e).unwrap().0.items[0].ammo_count;
+    std::fs::remove_dir_all(dir).unwrap();
+    (l.has(WOOD), Some(item))
+}
+
+#[test]
+fn a_chainsaws_fuel_goes_back_to_who_switches_it_on() {
+    assert_eq!(fuel_back("Chainsaw", crate::weapons::chainsaw::server_init), (7, Some(1)));
+}
+
+#[test]
+fn a_flamethrowers_fuel_goes_back_to_who_switches_it_on() {
+    assert_eq!(fuel_back("FlameThrower", crate::weapons::flamethrower::server_init), (7, Some(1)));
+}
+
+#[test]
+fn a_recycle_stat_counts_in_the_life_of_who_has_it_open() {
+    let (mut l, dir) = lab("stat");
+    let e = l.open(RECYCLER);
+    l.lay(e, SPEAR, 0, 1);
+    switch(&mut l, e, true);
+    l.c.h.advance(Duration::from_millis(2300));
+    assert_eq!(l.slot(e, 0), None, "used up");
+    let story = l.c.h.sim.world().get::<crate::entity::player::Player>(l.player).unwrap().life_story.clone().unwrap();
+    let count = |key: &str| story.generic_stats.iter().find(|s| s.key.as_deref() == Some(key)).map(|s| s.value);
+    assert_eq!(count(RECYCLE_STAT), Some(1));
     std::fs::remove_dir_all(dir).unwrap();
 }
 
