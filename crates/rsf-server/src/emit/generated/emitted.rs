@@ -10523,6 +10523,19 @@ pub fn emit_InvisibleVendingMachine__SetAttachedNPC<C: Cx>(cx: &mut C, this: C::
     return;
 }
 
+/// emit: Item.GetItemVolume — `Item::GetItemVolume()` (IL hash 34adc7b210f96a039c6f61940a6d594b)
+pub fn emit_Item__GetItemVolume<C: Cx>(cx: &mut C, this: C::R) -> i32 {
+    let mut component: C::R = C::null();
+    if (cx.Item__IsBackpack(this) && ({ let mut t4 = ('n1: { Some({ let t3 = { let t2 = { let t1 = { let t0 = cx.Item__contents(this); if t0 == C::null() { break 'n1 None; } t0 }; cx.ItemContainer__itemList(t1) }; if t2 == C::null() { break 'n1 None; } t2 }; cx.Generic_List_Item__get_Count(t3) }) }); t4 }.unwrap_or(0i32) > 0i32)) {
+        component = { let t5 = cx.Item__info(this); cx.UnityEngine_Component__GetComponent__0__ItemModBackpack(t5) };
+        if cx.UnityEngine_Object__op_Inequality(component, C::null()) {
+            return cx.ItemModBackpack__containerVolumeWhenFilled(component);
+        }
+    }
+    return { let t6 = cx.Item__info(this); cx.ItemDefinition__volume(t6) };
+    unreachable!()
+}
+
 /// emit: Item.HasFlag — `Item::HasFlag(Item/Flag)` (IL hash cec1169ac324cf0e76bc412e7c6d4ad7)
 pub fn emit_Item__HasFlag<C: Cx>(cx: &mut C, this: C::R, mut f: i32) -> bool {
     return ((cx.Item__flags(this) & f) == f);
@@ -10697,6 +10710,94 @@ pub fn emit_ItemContainer__CanAccept<C: Cx>(cx: &mut C, this: C::R, mut item: C:
         return false;
     }
     return true;
+    unreachable!()
+}
+
+/// emit: ItemContainer.CanAcceptItem — `ItemContainer::CanAcceptItem(BasePlayer,Item,System.Int32)` (IL hash b8abd945bf75734db60123ef6d61eccd)
+pub fn emit_ItemContainer__CanAcceptItem<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut item: C::R, mut targetPos: i32) -> i32 {
+    let mut current: i32 = 0i32;
+    let mut enumerator: C::R = C::null();
+    let mut flag: bool = false;
+    let mut i: i32 = 0i32;
+    let mut num: i32 = 0i32;
+    if ((cx.ItemContainer__canAcceptItem(this) != C::null()) && !{ let t0 = cx.ItemContainer__canAcceptItem(this); cx.System_Func_BasePlayer_Item_System_Int32_System_Boolean__Invoke(t0, player, item, targetPos) }) {
+        return 1i32;
+    }
+    if (cx.ItemContainer__isServer(this) && ((cx.ItemContainer__availableSlots(this) != C::null()) && ({ let t1 = cx.ItemContainer__availableSlots(this); cx.Generic_List_ItemSlot__get_Count(t1) } > 0i32))) {
+        if (({ let t2 = cx.Item__info(item); cx.ItemDefinition__occupySlots(t2) } == 0i32) || ({ let t3 = cx.Item__info(item); cx.ItemDefinition__occupySlots(t3) } == 1i32)) {
+            return 1i32;
+        }
+        if cx.Item__get_isBroken(item) {
+            return 1i32;
+        }
+        num = 0i32;
+        enumerator = { let t4 = cx.ItemContainer__availableSlots(this); cx.Generic_List_ItemSlot__GetEnumerator(t4) };
+        'c1: {
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if cx.Generic_List_Enumerator_ItemSlot__MoveNext(enumerator) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        current = cx.Generic_List_Enumerator_ItemSlot__get_Current(enumerator);
+                        num = (num | current);
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c1;
+        }
+        if ((num & { let t5 = cx.Item__info(item); cx.ItemDefinition__occupySlots(t5) }) != { let t6 = cx.Item__info(item); cx.ItemDefinition__occupySlots(t6) }) {
+            return 2i32;
+        }
+    }
+    if ((cx.ItemContainer__allowedContents(this) & { let t7 = cx.Item__info(item); cx.ItemDefinition__itemType(t7) }) != { let t8 = cx.Item__info(item); cx.ItemDefinition__itemType(t8) }) {
+        return 1i32;
+    }
+    if cx.ItemContainer__get_HasLimitedAllowedItems(this) {
+        flag = false;
+        i = 0i32;
+        let mut c3_bb: u32 = 0;
+        'c3: loop {
+            match c3_bb {
+                0 => {
+                    if (i < { let t9 = cx.ItemContainer__onlyAllowedItems(this); cx.len(t9) }) {
+                        { c3_bb = 1; continue 'c3; }
+                    } else {
+                        break 'c3;
+                    }
+                }
+                1 => {
+                    if { let t11 = { let t10 = cx.ItemContainer__onlyAllowedItems(this); cx.Arr_ItemDefinition__get(t10, i) }; let t12 = cx.Item__info(item); cx.UnityEngine_Object__op_Equality(t11, t12) } {
+                        flag = true;
+                        break 'c3;
+                    }
+                    { c3_bb = 2; continue 'c3; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c3_bb = 0; continue 'c3; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        if !flag {
+            return 1i32;
+        }
+    }
+    if ((cx.ItemContainer__blockedItems(this) != C::null()) && { let t15 = cx.ItemContainer__blockedItems(this); let t16 = cx.Item__info(item); cx.Generic_HashSet_ItemDefinition__Contains(t15, t16) }) {
+        return 1i32;
+    }
+    if (cx.Item__GetItemVolume(item) > cx.ItemContainer__containerVolume(this)) {
+        return 1i32;
+    }
+    return 0i32;
     unreachable!()
 }
 
@@ -14067,6 +14168,173 @@ pub fn emit_PlanterBoxStatic__get_DeepSeaMode<C: Cx>(cx: &mut C, this: C::R) -> 
     unreachable!()
 }
 
+/// emit: PlayerBlueprints.HasUnlocked — `PlayerBlueprints::HasUnlocked(ItemDefinition)` (IL hash a526506b92993a0781802412bbfd14b0)
+pub fn emit_PlayerBlueprints__HasUnlocked<C: Cx>(cx: &mut C, this: C::R, mut targetItem: C::R) -> bool {
+    let mut defaultBlueprints: C::R = C::null();
+    let mut flag: bool = false;
+    let mut forceUnlock: bool = false;
+    let mut i: i32 = 0i32;
+    let mut i2: i32 = 0i32;
+    let mut skin: C::R = C::null();
+    let mut skins: C::R = C::null();
+    if { let t0 = cx.EntityComponent_BasePlayer__get_baseEntity(this); let t1 = targetItem; let t2 = &mut forceUnlock; cx.BasePlayer__IsCraftingTutorialBlocked(t0, t1, t2) } {
+        return false;
+    }
+    if forceUnlock {
+        return true;
+    }
+    if { let t3 = cx.ItemDefinition__get_Blueprint(targetItem); cx.UnityEngine_Object__op_Implicit(t3) } {
+        if ({ let t5 = { let t4 = cx.ItemDefinition__get_Blueprint(targetItem); cx.ItemBlueprint__RequireUnlockedItem(t4) }; let t6 = C::null(); cx.UnityEngine_Object__op_Inequality(t5, t6) } && !{ let t8 = this; let t9 = { let t7 = cx.ItemDefinition__get_Blueprint(targetItem); cx.ItemBlueprint__RequireUnlockedItem(t7) }; cx.PlayerBlueprints__HasUnlocked(t8, t9) }) {
+            return false;
+        }
+        if { let t10 = cx.ItemDefinition__get_Blueprint(targetItem); cx.ItemBlueprint__NeedsSteamItem(t10) } {
+            if { let t11 = cx.ItemDefinition__steamItem(targetItem); let t12 = C::null(); cx.UnityEngine_Object__op_Inequality(t11, t12) } {
+                if { let t14 = { let t13 = cx.ItemDefinition__steamItem(targetItem); cx.SteamInventoryItem__UnlockedViaSteamItem(t13) }; let t15 = C::null(); cx.UnityEngine_Object__op_Inequality(t14, t15) } {
+                    if !{ let t18 = cx.PlayerBlueprints__steamInventory(this); let t19 = { let t17 = { let t16 = cx.ItemDefinition__steamItem(targetItem); cx.SteamInventoryItem__UnlockedViaSteamItem(t16) }; cx.SteamInventoryAsset__id(t17) }; cx.SteamInventory__HasItem(t18, t19) } {
+                        return false;
+                    }
+                } else {
+                    if !{ let t21 = cx.PlayerBlueprints__steamInventory(this); let t22 = { let t20 = cx.ItemDefinition__steamItem(targetItem); cx.SteamInventoryAsset__id(t20) }; cx.SteamInventory__HasItem(t21, t22) } {
+                        return false;
+                    }
+                }
+            }
+            if { let t23 = cx.ItemDefinition__steamItem(targetItem); let t24 = C::null(); cx.UnityEngine_Object__op_Equality(t23, t24) } {
+                flag = false;
+                skins = cx.ItemDefinition__skins(targetItem);
+                i = 0i32;
+                let mut c1_bb: u32 = 0;
+                'c1: loop {
+                    match c1_bb {
+                        0 => {
+                            if (i < cx.len(skins)) {
+                                { c1_bb = 1; continue 'c1; }
+                            } else {
+                                break 'c1;
+                            }
+                        }
+                        1 => {
+                            skin = cx.Arr_ItemSkinDirectory_Skin__get(skins, i);
+                            if { let t25 = cx.PlayerBlueprints__steamInventory(this); let t26 = cx.ItemSkinDirectory_Skin__id(skin); cx.SteamInventory__HasItem(t25, t26) } {
+                                flag = true;
+                                break 'c1;
+                            }
+                            { c1_bb = 2; continue 'c1; }
+                        }
+                        2 => {
+                            i = i.wrapping_add(1i32);
+                            { c1_bb = 0; continue 'c1; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                if (!flag && { let t28 = cx.PlayerBlueprints__steamInventory(this); cx.SteamInventory__HasWorkshopSkin(t28, targetItem) }) {
+                    flag = true;
+                }
+                if !flag {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if { let t29 = cx.ItemDefinition__get_Blueprint(targetItem); cx.ItemBlueprint__get_NeedsSteamDLC(t29) } {
+            return cx.PlayerBlueprints__ItemPassesDlcChecks(this, targetItem);
+        }
+    }
+    defaultBlueprints = cx.ItemManager__defaultBlueprints();
+    i2 = 0i32;
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i2 < cx.len(defaultBlueprints)) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                if (cx.Arr_System_Int32__get(defaultBlueprints, i2) == cx.ItemDefinition__itemid(targetItem)) {
+                    return true;
+                }
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i2 = i2.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    if { let t30 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BaseNetworkable__get_isServer(t30) } {
+        return cx.PlayerBlueprints__IsUnlocked(this, targetItem);
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: PlayerBlueprints.IsUnlocked — `PlayerBlueprints::IsUnlocked(ItemDefinition)` (IL hash 77ead64647b30e6dbf5045b5d901b843)
+pub fn emit_PlayerBlueprints__IsUnlocked<C: Cx>(cx: &mut C, this: C::R, mut itemDef: C::R) -> bool {
+    let mut persistantPlayerInfo: C::R = C::null();
+    persistantPlayerInfo = { let t0 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__get_PersistantPlayerInfo(t0) };
+    if (cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayerInfo) != C::null()) {
+        return { let t1 = cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayerInfo); let t2 = cx.ItemDefinition__itemid(itemDef); cx.Generic_List_System_Int32__Contains(t1, t2) };
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: PlayerBlueprints.Unlock — `PlayerBlueprints::Unlock(ItemDefinition)` (IL hash 294b96e7e58b9ebe31928da4cfec6de7)
+pub fn emit_PlayerBlueprints__Unlock<C: Cx>(cx: &mut C, this: C::R, mut itemDef: C::R) {
+    let mut persistantPlayerInfo: C::R = C::null();
+    persistantPlayerInfo = { let t0 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__get_PersistantPlayerInfo(t0) };
+    if !{ let t1 = cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayerInfo); let t2 = cx.ItemDefinition__itemid(itemDef); cx.Generic_List_System_Int32__Contains(t1, t2) } {
+        { let t3 = cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayerInfo); let t4 = cx.ItemDefinition__itemid(itemDef); cx.Generic_List_System_Int32__Add(t3, t4) };
+        { let t5 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__set_PersistantPlayerInfo(t5, persistantPlayerInfo) };
+        { let t6 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BaseNetworkable__SendNetworkUpdateImmediate(t6) };
+        { let t9 = cx.EntityComponent_BasePlayer__get_baseEntity(this); let t10 = { let t7 = cx.str("UnlockedBlueprint"); let t8 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.RpcTarget__Player__System_String_BasePlayer(t7, t8) }; let t11 = cx.ItemDefinition__itemid(itemDef); cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t9, t10, t11) };
+        { let t13 = { let t12 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__stats(t12) }; let t14 = cx.str("blueprint_studied"); let t15 = 1i32; let t16 = 5i32; cx.PlayerStatistics__Add(t13, t14, t15, t16) };
+    }
+    return;
+}
+
+/// emit: PlayerBlueprints.UnlockList — `PlayerBlueprints::UnlockList(System.Collections.Generic.List`1<ItemDefinition>)` (IL hash 255243b956442c0ed96bff8eaca9fb7e)
+pub fn emit_PlayerBlueprints__UnlockList<C: Cx>(cx: &mut C, this: C::R, mut itemDefList: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut persistantPlayerInfo: C::R = C::null();
+    persistantPlayerInfo = { let t0 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__get_PersistantPlayerInfo(t0) };
+    enumerator = cx.Generic_List_ItemDefinition__GetEnumerator(itemDefList);
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_ItemDefinition__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_ItemDefinition__get_Current(enumerator);
+                    if !{ let t1 = cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayerInfo); let t2 = cx.ItemDefinition__itemid(current); cx.Generic_List_System_Int32__Contains(t1, t2) } {
+                        { let t3 = cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayerInfo); let t4 = cx.ItemDefinition__itemid(current); cx.Generic_List_System_Int32__Add(t3, t4) };
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    { let t5 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__set_PersistantPlayerInfo(t5, persistantPlayerInfo) };
+    { let t6 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BaseNetworkable__SendNetworkUpdateImmediate(t6) };
+    { let t9 = cx.EntityComponent_BasePlayer__get_baseEntity(this); let t10 = { let t7 = cx.str("UnlockedBlueprint"); let t8 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.RpcTarget__Player__System_String_BasePlayer(t7, t8) }; cx.BaseEntity__ClientRPC__RpcTarget(t9, t10) };
+    { let t12 = { let t11 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__stats(t11) }; let t13 = cx.str("blueprint_studied"); let t14 = cx.Generic_List_ItemDefinition__get_Count(itemDefList); let t15 = 5i32; cx.PlayerStatistics__Add(t12, t13, t14, t15) };
+    return;
+}
+
 /// emit: PlayerBoat.IsChildOfFinishedPlayerBoat — `PlayerBoat::IsChildOfFinishedPlayerBoat(BaseEntity)` (IL hash bd337ee034764e022fe1cb2396c8db65)
 pub fn emit_PlayerBoat__IsChildOfFinishedPlayerBoat<C: Cx>(cx: &mut C, mut entity: C::R) -> bool {
     if { let t0 = cx.PlayerBoat__GetParentPlayerBoat(entity, false); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
@@ -14866,6 +15134,36 @@ pub fn emit_RemoteControlEntity__RCShutdown<C: Cx>(cx: &mut C, this: C::R) {
         let _ = cx.RemoteControlEntity__RemoveControllable(this);
     }
     return;
+}
+
+/// emit: ResearchTable.GetScrapItem — `ResearchTable::GetScrapItem()` (IL hash cd7755aed8785e021dd8efde1912ce4e)
+pub fn emit_ResearchTable__GetScrapItem<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    let mut slot: C::R = C::null();
+    slot = { let t0 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t0, 1i32) };
+    if ((slot == C::null()) || { let t3 = cx.Item__info(slot); let t4 = cx.ResearchTable__researchResource(this); cx.UnityEngine_Object__op_Inequality(t3, t4) }) {
+        return C::null();
+    }
+    return slot;
+    unreachable!()
+}
+
+/// emit: ResearchTable.IsItemResearchable — `ResearchTable::IsItemResearchable(Item)` (IL hash 855e10ebfe683092098c5440d2207f2a)
+pub fn emit_ResearchTable__IsItemResearchable<C: Cx>(cx: &mut C, this: C::R, mut item: C::R) -> bool {
+    let mut itemBlueprint: C::R = C::null();
+    let mut itemDefinition: C::R = C::null();
+    itemDefinition = (if { let t2 = { let t1 = cx.Item__info(item); cx.ItemDefinition__isRedirectOf(t1) }; let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } { { let t0 = cx.Item__info(item); cx.ItemDefinition__isRedirectOf(t0) } } else { cx.Item__info(item) });
+    if !cx.ItemDefinition__IsAllowed__Rust_EraRestriction(itemDefinition, 4i32) {
+        return false;
+    }
+    itemBlueprint = cx.ItemManager__FindBlueprint(itemDefinition);
+    if (cx.UnityEngine_Object__op_Inequality(itemBlueprint, C::null()) && cx.ItemBlueprint__defaultBlueprint(itemBlueprint)) {
+        return true;
+    }
+    if (cx.UnityEngine_Object__op_Equality(itemBlueprint, C::null()) || !cx.ItemBlueprint__isResearchable(itemBlueprint)) {
+        return false;
+    }
+    return true;
+    unreachable!()
 }
 
 /// emit: ResettableFloat.OnBeforeSerialize — `ResettableFloat::OnBeforeSerialize()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
@@ -18931,6 +19229,64 @@ pub fn emit_TutorialIsland__IsTutorialNetworkGroup<C: Cx>(cx: &mut C, mut grp: u
     unreachable!()
 }
 
+/// emit: UserPersistance.FetchFromDatabase — `UserPersistance::FetchFromDatabase(System.UInt64)` (IL hash 614fd0c67545b03df4a6d93222964f0a)
+pub fn emit_UserPersistance__FetchFromDatabase<C: Cx>(cx: &mut C, this: C::R, mut playerID: u64) -> C::R {
+    let mut array: C::R = C::null();
+    let mut ex: C::R = C::null();
+    let mut player: C::R = C::null();
+    let mut variable: C::R = C::null();
+    let mut exit0: u32 = 0;
+    let mut rv0: C::R = C::null();
+    if let Err(thrown0) = rsf_emit::rt::try_(|| { 's0: {
+        'c1: {
+            array = C::null();
+            if !cx.NexusServer__get_Started() {
+                array = { let t0 = cx.UserPersistance__blueprints(); let t1 = cx.str("SELECT info FROM data WHERE userid = ?"); let t2 = playerID; cx.Sqlite_Database__Query__System_String_System_UInt64__Arr_System_Byte_System_UInt64(t0, t1, t2) };
+            } else {
+                if (cx.NexusServer__TryGetPlayer(playerID, &mut player) && ({ let t3 = player; let t4 = cx.NexusVariables__Blueprints(); let t5 = &mut variable; cx.Nexus_NexusPlayer__TryGetVariable(t3, t4, t5) } && ((cx.Nexus_Variable__get_Type(variable) as i32) == 0i32))) {
+                    array = cx.Nexus_Variable__GetAsBinary(variable);
+                }
+            }
+            if (array != C::null()) {
+                { rv0 = cx.ProtoBuf_PersistantPlayer__Deserialize__Arr_System_Byte(array); exit0 = 1; break 's0; }
+            }
+            break 'c1;
+        }
+    } }) {
+        if true {
+            ex = cx.exception(&thrown0);
+            'c2: {
+                { let t9 = { let t6 = cx.str("Error loading player blueprints: ("); let t7 = cx.System_Exception__get_Message(ex); let t8 = cx.str(")"); cx.System_String__Concat__System_String_System_String_System_String(t6, t7, t8) }; cx.UnityEngine_Debug__LogError__System_Object(t9) };
+                break 'c2;
+            }
+        } else {
+            std::panic::panic_any(thrown0);
+        }
+    }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    return C::null();
+    unreachable!()
+}
+
+/// emit: UserPersistance.GetPlayerInfo — `UserPersistance::GetPlayerInfo(System.UInt64)` (IL hash e0aeeba94e3e24cf4dcd4139924ecf5d)
+pub fn emit_UserPersistance__GetPlayerInfo<C: Cx>(cx: &mut C, this: C::R, mut playerID: u64) -> C::R {
+    let mut persistantPlayer: C::R = C::null();
+    persistantPlayer = cx.UserPersistance__FetchFromDatabase(this, playerID);
+    if (persistantPlayer == C::null()) {
+        persistantPlayer = cx.Facepunch_Pool__Get__ProtoBuf_PersistantPlayer();
+    }
+    if (cx.ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayer) == C::null()) {
+        { let t0 = cx.Facepunch_Pool__Get__Generic_List_System_Int32(); cx.set_ProtoBuf_PersistantPlayer__unlockedItems(persistantPlayer, t0) };
+    }
+    return persistantPlayer;
+    unreachable!()
+}
+
 /// emit: VacuumBreather.PidQuaternionController.ComputeRequiredAngularAcceleration — `VacuumBreather.PidQuaternionController::ComputeRequiredAngularAcceleration(UnityEngine.Quaternion,UnityEngine.Quaternion,UnityEngine.Vector3,System.Single)` (IL hash f3bb26568a21d208641dfc5d9dc1cd0b)
 pub fn emit_VacuumBreather_PidQuaternionController__ComputeRequiredAngularAcceleration<C: Cx>(cx: &mut C, this: C::R, mut currentOrientation: Quat, mut desiredOrientation: Quat, mut currentAngularVelocity: Vec3, mut deltaTime: f32) -> Vec3 {
     let mut delta: Quat = rsf_physics::quat(0.0, 0.0, 0.0, 0.0);
@@ -19680,6 +20036,287 @@ pub fn emit_WildlifeHazard__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
     unreachable!()
 }
 
+/// emit: Workbench.GetScrapForExperiment — `Workbench::GetScrapForExperiment()` (IL hash 32bd01af2b5c0ecfc671b2035b9c1246)
+pub fn emit_Workbench__GetScrapForExperiment<C: Cx>(cx: &mut C, this: C::R) -> i32 {
+    if (cx.Workbench__Workbenchlevel(this) == 1i32) {
+        return 75i32;
+    }
+    if (cx.Workbench__Workbenchlevel(this) == 2i32) {
+        return 300i32;
+    }
+    if (cx.Workbench__Workbenchlevel(this) == 3i32) {
+        return 1000i32;
+    }
+    { let t0 = cx.str("GetScrapForExperiment fucked up big time."); cx.UnityEngine_Debug__LogWarning__System_Object(t0) };
+    return 0i32;
+    unreachable!()
+}
+
+/// emit: Workbench.GetTechTreeForLevel — `Workbench::GetTechTreeForLevel(System.Int32)` (IL hash c3292d7ed309b8508bc83302ce49630e)
+pub fn emit_Workbench__GetTechTreeForLevel<C: Cx>(cx: &mut C, this: C::R, mut level: i32) -> C::R {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    enumerator = { let t0 = cx.Workbench__GetTechTrees(this); cx.Generic_IEnumerable_TechTreeData__GetEnumerator(t0) };
+    let mut exit0: u32 = 0;
+    let mut rv0: C::R = C::null();
+    's0: {
+        'c1: {
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if cx.Collections_IEnumerator__MoveNext(enumerator) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        current = cx.Generic_IEnumerator_TechTreeData__get_Current(enumerator);
+                        if (cx.TechTreeData__techTreeLevel(current) == level) {
+                            { rv0 = current; exit0 = 1; break 's0; }
+                        }
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c1;
+        }
+    }
+    if enumerator != C::null() { cx.System_IDisposable__Dispose(enumerator); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    return C::null();
+    unreachable!()
+}
+
+/// emit: Workbench.RPC_TechTreeUnlock — `Workbench::RPC_TechTreeUnlock(BaseEntity/RPCMessage)` (IL hash 375509be96107df42f4cc3897a753b29)
+pub fn emit_Workbench__RPC_TechTreeUnlock<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut amount: i32 = 0i32;
+    let mut byID: C::R = C::null();
+    let mut byID2: C::R = C::null();
+    let mut current: C::R = C::null();
+    let mut current2: C::R = C::null();
+    let mut current3: i32 = 0i32;
+    let mut current4: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut enumerator2: C::R = C::null();
+    let mut enumerator22: C::R = C::null();
+    let mut enumerator3: C::R = C::null();
+    let mut flag: bool = false;
+    let mut id: i32 = 0i32;
+    let mut itemid: i32 = 0i32;
+    let mut level: i32 = 0i32;
+    let mut nodeInstance: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut num3: i32 = 0i32;
+    let mut num4: i32 = 0i32;
+    let mut player: C::R = C::null();
+    let mut pooledList: C::R = C::null();
+    let mut pooledList2: C::R = C::null();
+    let mut tax: i32 = 0i32;
+    let mut tax2: i32 = 0i32;
+    let mut tax3: i32 = 0i32;
+    let mut techTreeFailChance: f32 = 0.0f32;
+    let mut techTreeForLevel: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    id = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) };
+    level = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t1) };
+    flag = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t2) };
+    techTreeForLevel = cx.Workbench__GetTechTreeForLevel(this, level);
+    if (cx.UnityEngine_Object__op_Equality(techTreeForLevel, C::null()) || (((cx.BasePlayer__get_currentCraftLevel(player) as f64) <= ((cx.TechTreeData__techTreeLevel(techTreeForLevel) as f32) as f64)) || (cx.BasePlayer__get_IsInTutorial(player) || (flag && !cx.Workbench__HasTechTreeBypassUpgrade(this))))) {
+        return;
+    }
+    byID = cx.TechTreeData__GetByID(techTreeForLevel, id);
+    if (byID == C::null()) {
+        { let t5 = { let t3 = cx.str("Node for unlock not found :"); let t4 = cx.System_Int32__ToString__0(id); cx.System_String__Concat__System_String_System_String(t3, t4) }; cx.UnityEngine_Debug__Log__System_Object(t5) };
+        return;
+    }
+    itemid = { let t7 = { let t6 = cx.str("scrap"); cx.ItemManager__FindItemDefinition__System_String(t6) }; cx.ItemDefinition__itemid(t7) };
+    amount = { let t8 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__GetAmount__System_Int32_System_Boolean_System_Boolean(t8, itemid, false, false) };
+    if flag {
+        if ({ let t11 = cx.TechTreeData_NodeInstance__itemDef(byID); let t12 = C::null(); cx.UnityEngine_Object__op_Equality(t11, t12) } || { let t13 = cx.BasePlayer__blueprints(player); let t14 = cx.TechTreeData_NodeInstance__itemDef(byID); cx.PlayerBlueprints__HasUnlocked(t13, t14) }) {
+            return;
+        }
+        num = rsf_unity::mathf::round_to_int((((({ let t15 = cx.TechTreeData_NodeInstance__itemDef(byID); let t16 = cx.TechTreeData__techTreeLevel(techTreeForLevel); let t17 = &mut tax; let t18 = this; cx.Workbench__ScrapForResearch(t15, t16, t17, t18) }.wrapping_add(tax) as f32) as f64) * (cx.Workbench__GetBypassCostMultiplier(this) as f64)) as f32));
+        if (amount >= num) {
+            let _ = { let t19 = cx.BasePlayer__get_inventory(player); let t20 = C::null(); cx.PlayerInventory__Take(t19, t20, itemid, num) };
+            techTreeFailChance = cx.Workbench__GetTechTreeFailChance(this);
+            if ((cx.UnityEngine_Random__get_value() as f64) < (techTreeFailChance as f64)) {
+                { let t22 = this; let t23 = { let t21 = cx.str("RPC_PrototypeFailed"); cx.RpcTarget__Player__System_String_BasePlayer(t21, player) }; cx.BaseEntity__ClientRPC__RpcTarget(t22, t23) };
+                return;
+            }
+            { let t24 = cx.BasePlayer__blueprints(player); let t25 = cx.TechTreeData_NodeInstance__itemDef(byID); cx.PlayerBlueprints__Unlock(t24, t25) };
+            { let t26 = cx.TechTreeData_NodeInstance__itemDef(byID); let t27 = cx.str("techtree_prototype"); cx.Rust_Analytics_Azure__OnBlueprintLearned(player, t26, t27, num, this) };
+        }
+        return;
+    }
+    pooledList = cx.Facepunch_Pool__Get__PooledList_TechTreeData_NodeInstance();
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.TechTreeData__GetNodesRequiredToUnlock(techTreeForLevel, player, byID, pooledList);
+            num2 = cx.Generic_List_TechTreeData_NodeInstance__get_Count(pooledList).wrapping_sub(1i32);
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if (num2 >= 0i32) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        nodeInstance = cx.Generic_List_TechTreeData_NodeInstance__get_Item(pooledList, num2);
+                        if ({ let t30 = cx.TechTreeData_NodeInstance__itemDef(nodeInstance); let t31 = C::null(); cx.UnityEngine_Object__op_Equality(t30, t31) } || { let t32 = cx.BasePlayer__blueprints(player); let t33 = cx.TechTreeData_NodeInstance__itemDef(nodeInstance); cx.PlayerBlueprints__HasUnlocked(t32, t33) }) {
+                            cx.Generic_List_TechTreeData_NodeInstance__RemoveAt(pooledList, num2);
+                        }
+                        num2 = num2.wrapping_sub(1i32);
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            pooledList2 = cx.Facepunch_Pool__Get__PooledList_ItemDefinition();
+            let mut exit1: u32 = 0;
+            's1: {
+                'c3: {
+                    num3 = 0i32;
+                    enumerator2 = cx.Generic_List_TechTreeData_NodeInstance__GetEnumerator(pooledList);
+                    'c4: {
+                        let mut c5_bb: u32 = 0;
+                        'c5: loop {
+                            match c5_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_TechTreeData_NodeInstance__MoveNext(enumerator2) {
+                                        { c5_bb = 1; continue 'c5; }
+                                    } else {
+                                        break 'c5;
+                                    }
+                                }
+                                1 => {
+                                    current = cx.Generic_List_Enumerator_TechTreeData_NodeInstance__get_Current(enumerator2);
+                                    if ((current != C::null()) && !{ let t34 = cx.TechTreeData_NodeInstance__itemDef(current); let t35 = C::null(); cx.UnityEngine_Object__op_Equality(t34, t35) }) {
+                                        num3 = num3.wrapping_add({ let t36 = cx.TechTreeData_NodeInstance__itemDef(current); let t37 = cx.TechTreeData__techTreeLevel(techTreeForLevel); let t38 = &mut tax2; let t39 = this; cx.Workbench__ScrapForResearch(t36, t37, t38, t39) });
+                                        num3 = num3.wrapping_add(tax2);
+                                        { let t40 = cx.TechTreeData_NodeInstance__itemDef(current); cx.Generic_List_ItemDefinition__Add(pooledList2, t40) };
+                                    }
+                                    { c5_bb = 0; continue 'c5; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c4;
+                    }
+                    if (amount < num3) {
+                        { exit1 = 1; break 's1; }
+                    }
+                    enumerator = cx.Generic_List_TechTreeData_NodeInstance__GetEnumerator(pooledList);
+                    'c6: {
+                        let mut c7_bb: u32 = 0;
+                        'c7: loop {
+                            match c7_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_TechTreeData_NodeInstance__MoveNext(enumerator) {
+                                        { c7_bb = 1; continue 'c7; }
+                                    } else {
+                                        break 'c7;
+                                    }
+                                }
+                                1 => {
+                                    current2 = cx.Generic_List_Enumerator_TechTreeData_NodeInstance__get_Current(enumerator);
+                                    if !cx.TechTreeData_NodeInstance__IsGroup(current2) {
+                                        { c7_bb = 0; continue 'c7; }
+                                    }
+                                    enumerator22 = { let t41 = cx.TechTreeData_NodeInstance__outputs(current2); cx.Generic_List_System_Int32__GetEnumerator(t41) };
+                                    'c8: {
+                                        let mut c9_bb: u32 = 0;
+                                        'c9: loop {
+                                            match c9_bb {
+                                                0 => {
+                                                    if cx.Generic_List_Enumerator_System_Int32__MoveNext(enumerator22) {
+                                                        { c9_bb = 1; continue 'c9; }
+                                                    } else {
+                                                        break 'c9;
+                                                    }
+                                                }
+                                                1 => {
+                                                    current3 = cx.Generic_List_Enumerator_System_Int32__get_Current(enumerator22);
+                                                    byID2 = cx.TechTreeData__GetByID(techTreeForLevel, current3);
+                                                    if ((byID2 != C::null()) && { let t44 = cx.TechTreeData_NodeInstance__itemDef(byID2); let t45 = C::null(); cx.UnityEngine_Object__op_Inequality(t44, t45) }) {
+                                                        { let t46 = cx.BasePlayer__blueprints(player); let t47 = cx.TechTreeData_NodeInstance__itemDef(byID2); cx.PlayerBlueprints__Unlock(t46, t47) };
+                                                        { let t48 = cx.TechTreeData_NodeInstance__itemDef(byID2); let t49 = cx.str("techtree"); cx.Rust_Analytics_Azure__OnBlueprintLearned(player, t48, t49, 0i32, this) };
+                                                    }
+                                                    { c9_bb = 0; continue 'c9; }
+                                                }
+                                                _ => unreachable!(),
+                                            }
+                                        }
+                                        break 'c8;
+                                    }
+                                    { let t52 = { let t50 = cx.str("Player unlocked group :"); let t51 = cx.TechTreeData_NodeInstance__groupName(current2); cx.System_String__Concat__System_String_System_String(t50, t51) }; cx.UnityEngine_Debug__Log__System_Object(t52) };
+                                    { c7_bb = 0; continue 'c7; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c6;
+                    }
+                    let _ = { let t53 = cx.BasePlayer__get_inventory(player); let t54 = C::null(); cx.PlayerInventory__Take(t53, t54, itemid, num3) };
+                    { let t55 = cx.BasePlayer__blueprints(player); cx.PlayerBlueprints__UnlockList(t55, pooledList2) };
+                    enumerator3 = cx.Generic_List_ItemDefinition__GetEnumerator(pooledList2);
+                    'c10: {
+                        let mut c11_bb: u32 = 0;
+                        'c11: loop {
+                            match c11_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_ItemDefinition__MoveNext(enumerator3) {
+                                        { c11_bb = 1; continue 'c11; }
+                                    } else {
+                                        break 'c11;
+                                    }
+                                }
+                                1 => {
+                                    current4 = cx.Generic_List_Enumerator_ItemDefinition__get_Current(enumerator3);
+                                    num4 = { let t56 = current4; let t57 = cx.TechTreeData__techTreeLevel(techTreeForLevel); let t58 = &mut tax3; let t59 = this; cx.Workbench__ScrapForResearch(t56, t57, t58, t59) };
+                                    { let t60 = cx.str("techtree"); let t61 = num4.wrapping_add(tax3); cx.Rust_Analytics_Azure__OnBlueprintLearned(player, current4, t60, t61, this) };
+                                    { c11_bb = 0; continue 'c11; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c10;
+                    }
+                    break 'c3;
+                }
+            }
+            if pooledList2 != C::null() { cx.System_IDisposable__Dispose(pooledList2); }
+            match exit1 {
+                1 => {
+                    { exit0 = 1; break 's0; }
+                }
+                _ => {}
+            }
+            break 'c1;
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    match exit0 {
+        1 => {
+            return;
+        }
+        _ => {}
+    }
+    return;
+}
+
 /// emit: Workbench.SaveUpgrades — `Workbench::SaveUpgrades(ProtoBuf.Workbench)` (IL hash c51ac0b52192acf6fa58191a7822097d)
 pub fn emit_Workbench__SaveUpgrades<C: Cx>(cx: &mut C, this: C::R, mut wbProto: C::R) {
     let mut i: i32 = 0i32;
@@ -19713,6 +20350,51 @@ pub fn emit_Workbench__SaveUpgrades<C: Cx>(cx: &mut C, this: C::R, mut wbProto: 
     return;
 }
 
+/// emit: Workbench.ScrapForResearch — `Workbench::ScrapForResearch(ItemDefinition,System.Int32,System.Int32&,Workbench)` (IL hash 22c11f06c10a21f0b9187bf6d1537420)
+pub fn emit_Workbench__ScrapForResearch<C: Cx>(cx: &mut C, mut info: C::R, mut workbenchLevel: i32, tax: &mut i32, mut workbench: C::R) -> i32 {
+    let mut activeGameMode: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut scrapCostForResearch: C::R = C::null();
+    let mut taxRateForWorkbenchUnlock: f32 = 0.0f32;
+    let mut techTreeCostMultiplier: f32 = 0.0f32;
+    num = 0i32;
+    if (cx.ItemDefinition__rarity(info) == 1i32) {
+        num = 15i32;
+    }
+    if (cx.ItemDefinition__rarity(info) == 2i32) {
+        num = 30i32;
+    }
+    if (cx.ItemDefinition__rarity(info) == 3i32) {
+        num = 60i32;
+    }
+    if ((cx.ItemDefinition__rarity(info) == 4i32) || (cx.ItemDefinition__rarity(info) == 0i32)) {
+        num = 120i32;
+    }
+    activeGameMode = cx.BaseGameMode__GetActiveGameMode(true);
+    if cx.UnityEngine_Object__op_Inequality(activeGameMode, C::null()) {
+        scrapCostForResearch = cx.BaseGameMode__GetScrapCostForResearch(activeGameMode, info, 1i32);
+        if cx.BaseGameMode_ResearchCostResult__Scale(scrapCostForResearch).is_some() {
+            num = rsf_unity::mathf::round_to_int(((((num as f32) as f64) * (cx.BaseGameMode_ResearchCostResult__Scale(scrapCostForResearch).expect("vanilla throws: System.InvalidOperationException") as f64)) as f32));
+        } else {
+            if cx.BaseGameMode_ResearchCostResult__Amount(scrapCostForResearch).is_some() {
+                num = cx.BaseGameMode_ResearchCostResult__Amount(scrapCostForResearch).expect("vanilla throws: System.InvalidOperationException");
+            }
+        }
+    }
+    taxRateForWorkbenchUnlock = cx.ConVar_Server__GetTaxRateForWorkbenchUnlock(workbenchLevel);
+    *tax = 0i32;
+    if ((taxRateForWorkbenchUnlock as f64) > (0.0f32 as f64)) {
+        *tax = rsf_unity::mathf::ceil_to_int(((((num as f32) as f64) * ((taxRateForWorkbenchUnlock as f64) / (100.0f32 as f64))) as f32));
+    }
+    if cx.UnityEngine_Object__op_Inequality(workbench, C::null()) {
+        techTreeCostMultiplier = cx.Workbench__GetTechTreeCostMultiplier(workbench);
+        num = rsf_unity::mathf::round_to_int(((((num as f32) as f64) * (techTreeCostMultiplier as f64)) as f32));
+        *tax = rsf_unity::mathf::round_to_int((((((*tax) as f32) as f64) * (techTreeCostMultiplier as f64)) as f32));
+    }
+    return num;
+    unreachable!()
+}
+
 /// emit: Workbench.get_RequiredInventorySlots — `Workbench::get_RequiredInventorySlots()` (IL hash 2c4441192c30de7d5b4fcf98d4bb8972)
 pub fn emit_Workbench__get_RequiredInventorySlots<C: Cx>(cx: &mut C, this: C::R) -> i32 {
     return 2i32.wrapping_add(cx.Workbench__get_UpgradeSlotCount(this));
@@ -19735,6 +20417,54 @@ pub fn emit_World__get_Seed<C: Cx>(cx: &mut C) -> u32 {
 pub fn emit_World__get_Size<C: Cx>(cx: &mut C) -> u32 {
     return cx.World___size();
     unreachable!()
+}
+
+/// emit: WorldItem.Pickup — `WorldItem::Pickup(BaseEntity/RPCMessage)` (IL hash 9ebe040b448ea116059fbc2df9553c1f)
+pub fn emit_WorldItem__Pickup<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut component: C::R = C::null();
+    let mut item: C::R = C::null();
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t1) } && ((cx.WorldItem__item(this) != C::null()) && (cx.WorldItem__allowPickup(this) && { let t4 = cx.BaseEntity_RPCMessage__player(msg); cx.WorldItem__CanOpenInSafeZone(this, t4) }))) {
+        component = { let t6 = { let t5 = cx.WorldItem__item(this); cx.Item__info(t5) }; cx.UnityEngine_Component__GetComponent__0__ItemModContainer(t6) };
+        if (!cx.UnityEngine_Object__op_Inequality(component, C::null()) || (!cx.ItemModContainer__canLootInWorld(component) || (!((cx.ItemModContainer__pickupInWorldDelay(component) as f64) > (0.0f32 as f64)) || !((rsf_unity::mathf::abs(((((cx.WorldItem__pickupStartTime(this) as f64) + (cx.ItemModContainer__pickupInWorldDelay(component) as f64)) - (cx.UnityEngine_Time__get_realtimeSinceStartup() as f64)) as f32)) as f64) > (cx.ConVar_AntiHack__rpc_timer_forgiveness() as f64))))) {
+            { let t8 = this; let t9 = { let t7 = cx.str("PickupSound"); cx.RpcTarget__NetworkGroup__System_String(t7) }; cx.BaseEntity__ClientRPC__RpcTarget(t8, t9) };
+            item = cx.WorldItem__item(this);
+            { let t10 = cx.BaseEntity_RPCMessage__player(msg); cx.Rust_Analytics_Azure__OnItemPickup(t10, this) };
+            cx.WorldItem__RemoveItem(this);
+            { let t11 = cx.BaseEntity_RPCMessage__player(msg); cx.WorldItem__TryApplyOwnershipOnPickup(this, t11, item) };
+            { let t12 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseEntity__GiveItem(t12, item, 2i32, 1i32) };
+            { let t13 = cx.BaseEntity_RPCMessage__player(msg); let t14 = cx.str("pickup_item"); let t15 = C::null(); cx.BaseEntity__SignalBroadcast__BaseEntity_Signal_System_String_Network_Connection(t13, 12i32, t14, t15) };
+        }
+    }
+    return;
+}
+
+/// emit: WorldItem.PickupTimer — `WorldItem::PickupTimer(BaseEntity/RPCMessage)` (IL hash cc3f87f09f77213f7a877d6c4d7d21e0)
+pub fn emit_WorldItem__PickupTimer<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t1) } && ((cx.WorldItem__item(this) != C::null()) && (cx.WorldItem__allowPickup(this) && { let t4 = cx.BaseEntity_RPCMessage__player(msg); cx.WorldItem__CanOpenInSafeZone(this, t4) }))) {
+        { let t5 = cx.UnityEngine_Time__get_realtimeSinceStartup(); cx.set_WorldItem__pickupStartTime(this, t5) };
+    }
+    return;
+}
+
+/// emit: WorldItem.RPC_OpenLoot — `WorldItem::RPC_OpenLoot(BaseEntity/RPCMessage)` (IL hash 22e4b53eef816a3843b3463f15a267a9)
+pub fn emit_WorldItem__RPC_OpenLoot<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    let mut component: C::R = C::null();
+    let mut player: C::R = C::null();
+    if ((cx.WorldItem__item(this) == C::null()) || ({ let t0 = cx.WorldItem__item(this); cx.Item__contents(t0) } == C::null())) {
+        return;
+    }
+    component = { let t2 = { let t1 = cx.WorldItem__item(this); cx.Item__info(t1) }; cx.UnityEngine_Component__GetComponent__0__ItemModContainer(t2) };
+    if (!cx.UnityEngine_Object__op_Equality(component, C::null()) && cx.ItemModContainer__canLootInWorld(component)) {
+        player = cx.BaseEntity_RPCMessage__player(rpc);
+        if (cx.UnityEngine_Object__op_Implicit(player) && (cx.BasePlayer__CanInteract__0(player) && (!cx.BasePlayer__IsBlockedFromLootingByMountable(player) && (cx.WorldItem__CanOpenInSafeZone(this, player) && { let t20 = { let t19 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t19) }; let t21 = this; let t22 = true; cx.PlayerLoot__StartLootingEntity(t20, t21, t22) })))) {
+            cx.BaseEntity__SetFlagLocal(this, 8i32, true, false);
+            { let t25 = { let t23 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t23) }; let t26 = { let t24 = cx.WorldItem__item(this); cx.Item__contents(t24) }; cx.PlayerLoot__AddContainer(t25, t26) };
+            { let t28 = { let t27 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t27) }; cx.PlayerLoot__SendImmediate(t28) };
+            { let t30 = player; let t31 = { let t29 = cx.str("RPC_OpenLootPanel"); cx.RpcTarget__Player__System_String_BasePlayer(t29, player) }; let t32 = cx.str("generic_resizable"); cx.BaseEntity__ClientRPC__RpcTarget_System_String(t30, t31, t32) };
+            cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+        }
+    }
+    return;
 }
 
 /// emit: WorldItem.Save — `WorldItem::Save(BaseNetworkable/SaveInfo)` (IL hash 7a9a0e28b6e2be49d2860934726e4015)

@@ -635,6 +635,7 @@ emit_table! {
     "InvisibleVendingMachine.PlayerOpenLoot" => emit_InvisibleVendingMachine__PlayerOpenLoot, this, (a0 "player": Ref, a1 "panelToOpen": Ref, a2 "doPositionChecks": Bool);
     "InvisibleVendingMachine.PlayerStoppedLooting" => emit_InvisibleVendingMachine__PlayerStoppedLooting, this, (a0 "player": Ref);
     "InvisibleVendingMachine.SetAttachedNPC" => emit_InvisibleVendingMachine__SetAttachedNPC, this, (a0 "shopkeeper": Ref);
+    "Item.GetItemVolume" => emit_Item__GetItemVolume, this, ();
     "Item.HasFlag" => emit_Item__HasFlag, this, (a0 "f": I32);
     "Item.IsBlueprint" => emit_Item__IsBlueprint, this, ();
     "Item.IsOn" => emit_Item__IsOn, this, ();
@@ -648,6 +649,7 @@ emit_table! {
     "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => emit_ItemBasedFlowRestrictor__TickPassthroughItemDecay, this, ();
     "ItemContainer.AddItem" => emit_ItemContainer__AddItem, this, (a0 "itemToCreate": Ref, a1 "amount": I32, a2 "skin": U64, a3 "limitStack": I32);
     "ItemContainer.CanAccept" => emit_ItemContainer__CanAccept, this, (a0 "item": Ref);
+    "ItemContainer.CanAcceptItem" => emit_ItemContainer__CanAcceptItem, this, (a0 "player": Ref, a1 "item": Ref, a2 "targetPos": I32);
     "ItemContainer.HasFlag" => emit_ItemContainer__HasFlag, this, (a0 "f": I32);
     "ItemContainer.SetFlag" => emit_ItemContainer__SetFlag, this, (a0 "f": I32, a1 "b": Bool);
     "ItemContainer.TryGetItemAtSlot" => emit_ItemContainer__TryGetItemAtSlot, this, (a0 "slot": I32, a1 "item": Ref out);
@@ -852,6 +854,10 @@ emit_table! {
     "PlanterBoxStatic.CreateStaticPlants" => emit_PlanterBoxStatic__CreateStaticPlants, this, ();
     "PlanterBoxStatic.OnDeepSeaSpawned" => emit_PlanterBoxStatic__OnDeepSeaSpawned, static, ();
     "PlanterBoxStatic.get_DeepSeaMode" => emit_PlanterBoxStatic__get_DeepSeaMode, this, ();
+    "PlayerBlueprints.HasUnlocked" => emit_PlayerBlueprints__HasUnlocked, this, (a0 "targetItem": Ref);
+    "PlayerBlueprints.IsUnlocked" => emit_PlayerBlueprints__IsUnlocked, this, (a0 "itemDef": Ref);
+    "PlayerBlueprints.Unlock" => emit_PlayerBlueprints__Unlock, this, (a0 "itemDef": Ref);
+    "PlayerBlueprints.UnlockList" => emit_PlayerBlueprints__UnlockList, this, (a0 "itemDefList": Ref);
     "PlayerBoat.IsChildOfFinishedPlayerBoat" => emit_PlayerBoat__IsChildOfFinishedPlayerBoat, static, (a0 "entity": Ref);
     "PlayerCorpse.BuoyancyChanged" => emit_PlayerCorpse__BuoyancyChanged, this, (a0 "isSubmerged": Bool);
     "PlayerCorpse.OnPhysicsNeighbourChanged" => emit_PlayerCorpse__OnPhysicsNeighbourChanged, this, ();
@@ -912,6 +918,8 @@ emit_table! {
     "RemoteControlEntity.InitShared" => emit_RemoteControlEntity__InitShared, this, ();
     "RemoteControlEntity.RCSetup" => emit_RemoteControlEntity__RCSetup, this, ();
     "RemoteControlEntity.RCShutdown" => emit_RemoteControlEntity__RCShutdown, this, ();
+    "ResearchTable.GetScrapItem" => emit_ResearchTable__GetScrapItem, this, ();
+    "ResearchTable.IsItemResearchable" => emit_ResearchTable__IsItemResearchable, this, (a0 "item": Ref);
     "ResettableFloat.OnBeforeSerialize" => emit_ResettableFloat__OnBeforeSerialize, this, ();
     "ResourceDepositManager.GetOrCreate" => emit_ResourceDepositManager__GetOrCreate, static, (a0 "pos": Vec3);
     "ResourceDispenser.DoGather" => emit_ResourceDispenser__DoGather, this, (a0 "info": Hit, a1 "corpse": Ref);
@@ -1212,6 +1220,8 @@ emit_table! {
     "TriggerParent.OnEmpty" => emit_TriggerParent__OnEmpty, this, ();
     "TriggerPlayerForce.OnDisable" => emit_TriggerPlayerForce__OnDisable, this, ();
     "TutorialIsland.IsTutorialNetworkGroup" => emit_TutorialIsland__IsTutorialNetworkGroup, static, (a0 "grp": U32);
+    "UserPersistance.FetchFromDatabase" => emit_UserPersistance__FetchFromDatabase, this, (a0 "playerID": U64);
+    "UserPersistance.GetPlayerInfo" => emit_UserPersistance__GetPlayerInfo, this, (a0 "playerID": U64);
     "VacuumBreather.PidQuaternionController.ComputeRequiredAngularAcceleration" => emit_VacuumBreather_PidQuaternionController__ComputeRequiredAngularAcceleration, this, (a0 "currentOrientation": Quat, a1 "desiredOrientation": Quat, a2 "currentAngularVelocity": Vec3, a3 "deltaTime": F32);
     "VacuumBreather.QuaternionExtensions.RequiredRotation" => emit_VacuumBreather_QuaternionExtensions__RequiredRotation, static, (a0 "from": Quat, a1 "to": Quat);
     "VehicleLiftOccupantTrigger.OnEntityEnter" => emit_VehicleLiftOccupantTrigger__OnEntityEnter, this, (a0 "ent": Ref);
@@ -1250,11 +1260,18 @@ emit_table! {
     "WaterTreatmentWaterTank.ShouldInvalidateCache" => emit_WaterTreatmentWaterTank__ShouldInvalidateCache, this, (a0 "id": U8);
     "WaterTreatmentWaterTank.set_Pressure" => emit_WaterTreatmentWaterTank__set_Pressure, this, (a0 "value": F32);
     "WildlifeHazard.get_IsNpc" => emit_WildlifeHazard__get_IsNpc, this, ();
+    "Workbench.GetScrapForExperiment" => emit_Workbench__GetScrapForExperiment, this, ();
+    "Workbench.GetTechTreeForLevel" => emit_Workbench__GetTechTreeForLevel, this, (a0 "level": I32);
+    "Workbench.RPC_TechTreeUnlock" => emit_Workbench__RPC_TechTreeUnlock, this, (a0 "msg": Ref);
     "Workbench.SaveUpgrades" => emit_Workbench__SaveUpgrades, this, (a0 "wbProto": Ref);
+    "Workbench.ScrapForResearch" => emit_Workbench__ScrapForResearch, static, (a0 "info": Ref, a1 "workbenchLevel": I32, a2 "tax": I32 out, a3 "workbench": Ref);
     "Workbench.get_RequiredInventorySlots" => emit_Workbench__get_RequiredInventorySlots, this, ();
     "World.get_Procedural" => emit_World__get_Procedural, static, ();
     "World.get_Seed" => emit_World__get_Seed, static, ();
     "World.get_Size" => emit_World__get_Size, static, ();
+    "WorldItem.Pickup" => emit_WorldItem__Pickup, this, (a0 "msg": Ref);
+    "WorldItem.PickupTimer" => emit_WorldItem__PickupTimer, this, (a0 "msg": Ref);
+    "WorldItem.RPC_OpenLoot" => emit_WorldItem__RPC_OpenLoot, this, (a0 "rpc": Ref);
     "WorldItem.Save" => emit_WorldItem__Save, this, (a0 "info": Save);
     "WorldPositionGenerator.PrecalculatePositions" => emit_WorldPositionGenerator__PrecalculatePositions, static, (a0 "positionGenerator": Ref);
     "WorldPositionGenerator.TrySample" => emit_WorldPositionGenerator__TrySample, this, (a0 "origin": Vec3, a1 "minDist": F32, a2 "maxDist": F32, a3 "minDist_2x": F32, a4 "maxDist_2x": F32, a5 "position": Vec3 out);

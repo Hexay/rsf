@@ -12,9 +12,12 @@ impl T_Arr_DeepSeaManager_WipeStep for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_EntityRef for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_IOEntity_IOSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_IOEntity_LineAnchor for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_ItemSkinDirectory_Skin for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_NPCTalking_NPCConversationResultAction for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_Socket_Base for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_Byte for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_Object for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_String for crate::emit::bind::EcsCx<'_> {}
@@ -56,6 +59,7 @@ impl T_CardinalDirectionEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Chandelier for crate::emit::bind::EcsCx<'_> {}
 impl T_ChickenCoop for crate::emit::bind::EcsCx<'_> {}
 impl T_CollectionEx for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_IEnumerator for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_AntiHack_PlayerFlyhackState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_AntiHack_PlayerNoclipState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_AntiHack_PlayerSpeedhackState for crate::emit::bind::EcsCx<'_> {}
@@ -159,11 +163,14 @@ impl T_Generic_HashSet_Enumerator_System_UInt64 for crate::emit::bind::EcsCx<'_>
 impl T_Generic_HashSet_Enumerator_TrainSignal for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_Enumerator_TrainTrackSpline_ITrainTrackUser for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_Enumerator_TreeEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_HashSet_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_System_UInt64 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_System_ValueTuple for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_TrainSignal for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_TrainTrackSpline_ITrainTrackUser for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_TreeEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_IEnumerable_TechTreeData for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_IEnumerator_TechTreeData for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedListNode_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
@@ -202,6 +209,7 @@ impl T_Generic_List_Enumerator_Item for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemAmount for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_ItemSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
@@ -213,7 +221,9 @@ impl T_Generic_List_Enumerator_ProtoBuf_VoicemailEntry for crate::emit::bind::Ec
 impl T_Generic_List_Enumerator_RepairableVehiclePad for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_SamSite_ISamSiteTarget for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_StringLights_PointEntry for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_System_UInt64 for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_TechTreeData_NodeInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TriggerBase for crate::emit::bind::EcsCx<'_> {}
@@ -232,6 +242,7 @@ impl T_Generic_List_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemId for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemManager_ItemRemove for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ItemSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ModularVehicleSocket for crate::emit::bind::EcsCx<'_> {}
@@ -263,6 +274,7 @@ impl T_Generic_List_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_UInt64 for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_TechTreeData_NodeInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TriggerBase for crate::emit::bind::EcsCx<'_> {}
@@ -296,9 +308,7 @@ impl T_ImageProcessing for crate::emit::bind::EcsCx<'_> {}
 impl T_IndustrialCrafter for crate::emit::bind::EcsCx<'_> {}
 impl T_IndustrialStorageAdaptor for crate::emit::bind::EcsCx<'_> {}
 impl T_InputState for crate::emit::bind::EcsCx<'_> {}
-impl T_ItemBlueprint for crate::emit::bind::EcsCx<'_> {}
 impl T_ItemId for crate::emit::bind::EcsCx<'_> {}
-impl T_ItemModContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_ItemModContainerArmorSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_ItemModContainerRads for crate::emit::bind::EcsCx<'_> {}
 impl T_LargeShredder for crate::emit::bind::EcsCx<'_> {}
@@ -338,6 +348,7 @@ impl T_Network_NetRead for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetWrite for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_SendInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_TimeAverageValueLookup_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
+impl T_Nexus_NexusPlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectEx for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_FlameTurret for crate::emit::bind::EcsCx<'_> {}
@@ -385,9 +396,11 @@ impl T_SparseGrid_Door for crate::emit::bind::EcsCx<'_> {}
 impl T_SparseGrid_NPCDoorTriggerBox for crate::emit::bind::EcsCx<'_> {}
 impl T_SpawnFilter for crate::emit::bind::EcsCx<'_> {}
 impl T_SpawnHandler for crate::emit::bind::EcsCx<'_> {}
+impl T_Sqlite_Database for crate::emit::bind::EcsCx<'_> {}
 impl T_StableObjectArray_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_StagedResourceEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_StashContainer for crate::emit::bind::EcsCx<'_> {}
+impl T_SteamInventory for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action_Item_System_Boolean_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action_System_Int32 for crate::emit::bind::EcsCx<'_> {}
@@ -395,6 +408,8 @@ impl T_System_Array for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Comparison_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
 impl T_System_DateTimeOffset for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Delegate for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Exception for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Func_BasePlayer_Item_System_Int32_System_Boolean for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_ItemAmount_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_System_IDisposable for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Int32 for crate::emit::bind::EcsCx<'_> {}
