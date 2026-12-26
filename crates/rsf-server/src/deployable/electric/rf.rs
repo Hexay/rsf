@@ -15,11 +15,12 @@ use crate::entity::rpc_server::RpcError;
 /// `RFManager.reserveRangeMin/Max`.
 const RESERVED_FREQS: std::ops::RangeInclusive<i32> = 4760..=4790;
 
-/// `frequency` and `nextChangeTime` of an RF object.
+/// `frequency` and `nextChangeTime` of an RF object; the detonator's item's `itemsOnCooldown` time (`rf_menu`).
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Rf {
-    frequency: i32,
-    next_change: f32,
+    pub(super) frequency: i32,
+    pub(super) next_change: f32,
+    pub(super) menu_change: Option<f32>,
 }
 
 fn rf(world: &World, e: Entity) -> Rf {

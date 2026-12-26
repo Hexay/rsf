@@ -22,6 +22,7 @@ pub mod kinetic;
 mod lights;
 pub mod orientable_aim;
 pub(crate) mod rf;
+pub(crate) mod rf_menu;
 pub mod search_light_aim;
 pub mod string_lights;
 pub mod target_colliders;

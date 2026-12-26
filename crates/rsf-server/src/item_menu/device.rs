@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 use super::{Cmd, Fields, int, single};
 use crate::base::flags::{BROKEN, ON, RESERVED1, RESERVED2};
 use crate::deployable::ctx;
+use crate::deployable::electric::{rf, rf_menu};
 use crate::entity::associated::entity_of;
 use crate::entity::{NetId, NetIndex};
 use crate::guns::magazine::Magazine;
@@ -61,17 +62,29 @@ pub(super) fn do_repair(world: &mut World, cmd: Cmd, max_loss_fraction: f32) {
 }
 
 /// port: ItemModSetFrequency.ServerCommand — "SetFrequency:<n>", "rf_on", "rf_off".
-/// TODO(exact): `itemsOnCooldown`; the detonator's own `nextChangeTime` covers it unless a change was refused inside its 2 s.
 #[crate::probe::hit]
 pub(super) fn set_frequency(world: &mut World, cmd: Cmd, fields: &Fields, command: &str) {
-    let only = fields.get("onlyFrequency").and_then(serde_json::Value::as_bool).unwrap_or_default();
+    let flag = |name: &str| fields.get(name).and_then(serde_json::Value::as_bool).unwrap_or_default();
+    let only = flag("onlyFrequency");
     if command.contains("SetFrequency") {
+        let Some(item) = cmd.item(world) else { return };
+        let detonator = held(world, item.held_entity).filter(|&e| ctx::is(world, e, "Detonator"));
+        if only && detonator.is_some_and(|e| rf_menu::on_cooldown(world, e)) {
+            return;
+        }
         let number = command.split_once(':').map_or(command, |(_, n)| n);
         let Ok(freq) = number.trim().parse::<i32>() else { return };
-        let Some(item) = cmd.item(world) else { return };
-        match held(world, item.held_entity).filter(|&e| ctx::is(world, e, "Detonator")) {
-            Some(e) => crate::deployable::electric::rf::detonator_change(world, cmd.player, e, freq),
-            None => cmd.edit(world, |i| i.instance_data.get_or_insert_default().data_int = freq),
+        if let Some(e) = detonator {
+            rf::detonator_change(world, cmd.player, e, freq);
+            if only {
+                rf_menu::start_cooldown(world, e);
+            }
+        } else {
+            cmd.edit(world, |i| i.instance_data.get_or_insert_default().data_int = freq);
+            if flag("loseConditionOnChange") {
+                let max = item.condition.map_or(0.0, |(_, max)| max);
+                crate::entity::held::item_lose_condition(world, cmd.player, cmd.uid, max * 0.01);
+            }
         }
     }
     match command {
