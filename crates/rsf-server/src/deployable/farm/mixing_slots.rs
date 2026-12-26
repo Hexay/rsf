@@ -38,10 +38,9 @@ pub(super) fn return_excess(world: &mut World, e: Entity, recipe: &Recipe, quant
         }
         let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
         let part = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+            // Item.SplitItem marks nothing dirty: the smaller amount goes out with the table's next change.
             let mut inv = world.get_mut::<LootInventory>(e)?;
-            let part = crate::item::give::split_item(&defs, &mut inv.0.items[i], excess, uid, None)?;
-            inv.0.dirty = true;
-            Some(part)
+            crate::item::give::split_item(&defs, &mut inv.0.items[i], excess, uid, None)
         });
         if let Some(part) = part
             && let Err(part) = to_player(world, part, player)
@@ -49,7 +48,6 @@ pub(super) fn return_excess(world: &mut World, e: Entity, recipe: &Recipe, quant
             WorldEnv::new(world).drop_from(e, part);
         }
     }
-    super::bench::loot_dirty(world, e);
 }
 
 /// `MoveToContainer(containerMain) || MoveToContainer(containerBelt)`.
