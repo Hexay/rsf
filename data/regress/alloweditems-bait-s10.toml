@@ -28,8 +28,8 @@ max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 111
-max_payload_diffs = 75
+max_state_diffs = 110
+max_payload_diffs = 74
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
