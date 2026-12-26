@@ -39,6 +39,7 @@ pub mod skin;
 pub mod socket;
 pub mod socket_def;
 pub mod socket_mod;
+pub mod socket_mod_attraction;
 mod socket_mod_overlap;
 pub mod source;
 pub mod spawn;
