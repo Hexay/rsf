@@ -165,10 +165,11 @@ fn a_part_put_in_takes_its_share_of_the_ownership_along() {
 #[test]
 fn a_reinforced_bench_has_more_health_until_the_upgrade_leaves() {
     let (mut l, b) = lab();
+    let saved = |l: &Lab| save(l.c.h.sim.world(), b, SaveInfo::disk(0.0, 0)).unwrap().base_combat.unwrap().max_health_override;
     move_in(&mut l, b, REINFORCED, 2);
-    assert_eq!(max_health(l.c.h.sim.world(), b), 1000.0);
+    assert_eq!((max_health(l.c.h.sim.world(), b), saved(&l)), (1000.0, 1000.0));
     take_out(&mut l, b, 2);
-    assert_eq!(max_health(l.c.h.sim.world(), b), 500.0);
+    assert_eq!((max_health(l.c.h.sim.world(), b), saved(&l)), (500.0, 0.0));
 }
 
 #[test]
