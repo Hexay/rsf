@@ -63,20 +63,20 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
     }
     if world.get::<WorldItem>(target).is_some() {
         // port: WorldItem.OnRpcMessage (Pickup) — guard IsVisible(3).
-        if test(world, player, target, PICKUP, Guard::IsVisible(3.0)) && can_interact(world, player) {
-            if held_long_enough(world, target) {
-                world_item_pickup(world, player, target);
-            } else {
-                tracing::debug!(target: "rsf_server::validate", "Pickup: pickupInWorldDelay not held");
-            }
+        if test(world, player, target, PICKUP, Guard::IsVisible(3.0)) {
+            world_item_pickup(world, player, target);
         } else {
             let at = |e| world.get::<crate::entity::Transform>(e).map(|t| t.position);
-            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3)/CanInteract failed (item at {:?}, player at {:?})", at(target), at(player));
+            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3) failed (item at {:?}, player at {:?})", at(target), at(player));
         }
         return true;
     }
     false
 }
+
+crate::part_fields!(WorldItem {
+    "pickupStartTime" => |w| w.2;
+});
 
 /// WorldItem.Pickup's hold time: a `canLootInWorld` item only `pickupInWorldDelay` after its
 /// PickupTimer, give or take `antihack.rpc_timer_forgiveness`.
@@ -198,10 +198,14 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
     }
 }
 
-/// port: WorldItem.Pickup — `PickupSound` to the group, the item given (PickedUp), the world
-/// entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
+/// port: WorldItem.Pickup — `CanInteract` and the hold, `PickupSound` to the group, the item given
+/// (PickedUp), the world entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
 #[crate::probe::hit]
 fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
+    if !can_interact(world, player) || !held_long_enough(world, e) {
+        tracing::debug!(target: "rsf_server::validate", "Pickup: CanInteract failed or pickupInWorldDelay not held");
+        return;
+    }
     let Some(WorldItem(item, ..)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };

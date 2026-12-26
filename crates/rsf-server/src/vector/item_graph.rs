@@ -120,8 +120,34 @@ impl FromProbe for ItemGraph {
         for n in items::nodes(cx.v, CONTAINER) {
             g.add_container(container_from(&n.v));
         }
+        link_contents(cx, &mut g)?;
         Ok(g)
     }
+}
+
+/// Nodes carry no references: a held item's `contents` come from its holder's save, when the vector
+/// recorded the container and everything in it (else the graph would hold a part of the list).
+fn link_contents(cx: &Cx, g: &mut ItemGraph) -> Result<(), String> {
+    let uids: Vec<u64> = g.items.iter().map(|i| i.as_ref().map_or(0, |i| i.uid)).collect();
+    let boxes: Vec<u64> = g.containers.iter().map(|c| c.as_ref().map_or(0, |c| c.uid)).collect();
+    let item_at = |uid: u64| uids.iter().position(|&u| u == uid).map(|i| ItemRef(i as u32));
+    for save in cx.v.pre.nodes.iter().filter_map(|n| n.save.as_deref()) {
+        let e = super::scope::decode(save)?;
+        for &uid in uids.iter().filter(|&&u| u != 0) {
+            let Some(held) = super::item_arg::saved(&e, uid).and_then(|i| i.contents.as_deref()) else { continue };
+            let list: Option<Vec<ItemRef>> = held.contents.iter().map(|c| item_at(c.uid.0)).collect();
+            let at = boxes.iter().position(|&u| u == held.uid.0).map(|c| ContainerRef(c as u32));
+            let (Some(owner), Some(list), Some(at)) = (item_at(uid), list, at) else { continue };
+            for &c in &list {
+                g.item_mut(c).parent = Some(at);
+            }
+            g.item_mut(owner).contents = Some(at);
+            let c = g.container_mut(at);
+            c.parent = Some(owner);
+            c.item_list = list;
+        }
+    }
+    Ok(())
 }
 
 /// The convars, as the bench holds them (the vector's statics set them first).
