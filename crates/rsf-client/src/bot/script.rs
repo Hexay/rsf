@@ -19,6 +19,7 @@ use super::agent::Bot;
 use super::observe::Outcome;
 use super::scenario;
 use super::script_ent::{self, RpcArg};
+use super::script_need;
 use super::templates::Template;
 use crate::error::{ClientError, Result};
 
@@ -50,6 +51,11 @@ pub enum Step {
     /// `wet <prefab> <x> <z> <radius> [dry]` (script_ent.rs).
     Wet(String, f32, f32, f32, f32),
     Clear(f32),
+    /// `animals <radius>` · `strict` · `need <prefab> [within]` · `hurt <itemid> <prefab> [n] [at=…]` (script_need.rs).
+    Animals(f32),
+    Strict,
+    Need(String, f32),
+    Hurt(i32, String, u32, super::templates::Aim),
     Beside(String),
     Front(String, f32),
     /// `fill` (StorageContainer.RPC_OpenLoot) / `fuel` (a heli's PlayerHelicopter.RPC_OpenFuel).
@@ -201,6 +207,13 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 w.next().map_or(Ok(6.0), |s| num(Some(s), line))?,
             ),
             "clear" => Step::Clear(num(w.next(), line)?),
+            "animals" => Step::Animals(num(w.next(), line)?),
+            "strict" => Step::Strict,
+            "need" => Step::Need(word(w.next(), line)?, w.next().map_or(Ok(super::view::NEARBY), |s| num(Some(s), line))?),
+            "hurt" => {
+                let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
+                Step::Hurt(item, short, n, script_ent::swing_aim(&w.collect::<Vec<_>>(), line)?)
+            }
             "beside" => Step::Beside(word(w.next(), line)?),
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" | "fuel" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?, w.next().map_or(Ok(-1), |s| num(Some(s), line))?, verb == "fuel"),
@@ -281,6 +294,9 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
         Step::Wet(prefab, x, z, r, dry) => script_ent::spawn_wet(bot, prefab, *x, *z, *r, *dry).await,
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
+        Step::Animals(radius) => script_need::kill_animals(bot, *radius).await,
+        Step::Need(prefab, within) => script_need::need(bot, prefab, *within).await,
+        Step::Hurt(item, prefab, n, how) => script_need::hurt(bot, *item, prefab, *n, how).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
         Step::Fill(prefab, item, n, slot, fuel) => script_ent::fill(bot, prefab, *item, *n, *slot, *fuel).await,
@@ -299,7 +315,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::RpcHeld(item, method, target, bytes) => super::script_hold::rpc_held(bot, *item, method, target, bytes).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::Joined(ms) => wait_joined(bot, *ms).await,
-        Step::God => Ok(()),
+        Step::God | Step::Strict => Ok(()),
         Step::Voice(n) => {
             let data: Vec<u8> = (0..*n).map(|i| i as u8).collect();
             let mut w = rsf_net::NetWriter::new(rsf_net::MessageType::VoiceData);
@@ -360,14 +376,24 @@ pub async fn run_bot(mut bot: Bot, steps: std::rc::Rc<Vec<Step>>, out: Option<st
         warn!(bot = bot.idx, "settle: {e}");
     }
     let newest = bot.view().near.iter().map(|n| n.id).max().unwrap_or(0);
+    let mut strict = false;
     for (i, step) in steps.iter().enumerate() {
         if Instant::now() >= deadline || !bot.connected() {
             warn!(bot = bot.idx, step = i, "script stopped early");
             break;
         }
         bot.note("script", &format!("{step:?}"), json!(i), &Outcome::default());
+        strict |= matches!(step, Step::Strict);
+        bot.missed = None;
         if let Err(e) = run_step(&mut bot, step).await {
             bot.note("script", "step failed", json!(i), &Outcome::failed(e.to_string()));
+            bot.missed = Some(e.to_string());
+        }
+        if let Some(why) = bot.missed.take().filter(|_| strict) {
+            let stop = format!("SCRIPT STOPPED at step {i} {step:?}: {why}");
+            warn!(bot = bot.idx, "{stop}");
+            bot.note("script", "stopped", json!(i), &Outcome::failed(stop));
+            break;
         }
     }
     if let Some(dir) = out {

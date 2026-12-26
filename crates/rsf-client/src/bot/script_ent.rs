@@ -71,6 +71,7 @@ pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
 
 pub(super) fn missing(bot: &mut Bot, step: &str, what: &str) -> Result<()> {
     bot.note("script", step, Value::Null, &Outcome::failed(format!("{what} not found")));
+    bot.missed = Some(format!("{step}: {what} not found"));
     Ok(())
 }
 
