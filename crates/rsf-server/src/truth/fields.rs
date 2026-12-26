@@ -102,6 +102,7 @@ pub struct CollectibleFields {
 pub struct StorageFields {
     pub is_lootable: bool,
     pub inventory_slots: i32,
+    pub allowed_contents: i32,
     pub panel_name: String,
     pub loot_definition: Option<String>,
     pub max_definitions_to_spawn: i32,
@@ -117,6 +118,13 @@ pub struct StorageFields {
     pub drop_position: [f32; 3],
     pub allow_sorting: bool,
     pub bee_swarm_prefab: Option<String>,
+}
+
+impl StorageFields {
+    /// `CreateInventory`'s `allowedContents`: 0 is Generic.
+    pub fn contents_type(&self) -> i32 {
+        if self.allowed_contents == 0 { super::items::contents::GENERIC } else { self.allowed_contents }
+    }
 }
 
 /// `BaseCombatEntity` (+ `BaseMelee.damageProperties`, `DecayEntity` debris) fields.
@@ -263,6 +271,7 @@ impl Fields {
         let storage = is("StorageContainer").then(|| StorageFields {
             is_lootable: b(v, "isLootable", true),
             inventory_slots: f(v, "inventorySlots", 6.0) as i32,
+            allowed_contents: s(v, "allowedContents").map_or(0, |t| super::item_container::contents_type(&t)),
             panel_name: s(v, "panelName").unwrap_or_else(|| "generic".into()),
             loot_definition: s(v, "lootDefinition").map(|p| ref_name(&p).to_owned()),
             max_definitions_to_spawn: f(v, "maxDefinitionsToSpawn", 0.0) as i32,
