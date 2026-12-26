@@ -81,36 +81,6 @@ pub fn bike_load(env: &mut dyn GroundEnv, ent: u64, b: &mut BikeState, bike: Opt
     }
 }
 
-/// `ProtoBuf.Bike` as `Bike.Save` fills it.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct BikeSave {
-    pub steer_input: f32,
-    pub drive_wheel_vel: f32,
-    pub throttle_input: f32,
-    pub brake_input: f32,
-    pub fuel_storage_id: u64,
-    pub fuel_fraction: f32,
-    /// `(sidecarAngle, time)` with a sidecar.
-    pub sidecar: Option<(f32, f32)>,
-}
-
-/// port: Bike.Save(SaveInfo) — past `base.Save`.
-pub fn bike_save(env: &mut dyn GroundEnv, v: &Vehicle, b: &BikeState) -> BikeSave {
-    let mut s = BikeSave {
-        steer_input: steer_angle(env, v.id),
-        drive_wheel_vel: bike_drive_wheel_velocity(env, v, b),
-        throttle_input: throttle_input(v),
-        brake_input: v.ride.brake,
-        fuel_storage_id: env.fuel_instance_id(v.id),
-        fuel_fraction: bike_fuel_fraction(env, v),
-        sidecar: None,
-    };
-    if b.has_sidecar {
-        s.sidecar = Some((sidecar_angle(env, v.id), env.network_time_cached(v.id)));
-    }
-    s
-}
-
 /// port: GroundVehicle.OnFlagsChanged(Flags,Flags) — past `base.OnFlagsChanged`: the virtual
 /// `ServerFlagsChanged` on a change.
 pub fn ground_on_flags_changed(old: i32, next: i32, server_flags_changed: impl FnOnce(i32, i32)) {

@@ -103,6 +103,8 @@ pub struct ItemDefinition {
     pub animal_equipment: Option<crate::truth::horse::AnimalEquipment>,
     /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
     pub bait: bool,
+    /// `ItemModFishable.FishMountIndex`.
+    pub fish_mount_index: Option<i32>,
     /// `AlignWorldModelOnDrop`: its `WorldModelDropOffset` (Euler degrees).
     pub drop_align: Option<[f32; 3]>,
     /// `worldModelOverrides[].minStackSize`, in order.

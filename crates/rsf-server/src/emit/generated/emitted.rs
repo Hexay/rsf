@@ -6607,6 +6607,23 @@ pub fn emit_Bike__GetSteerInput<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     unreachable!()
 }
 
+/// emit: Bike.Save — `Bike::Save(BaseNetworkable/SaveInfo)` (IL hash 5718079149a12ccc3c5e24032bb80998)
+pub fn emit_Bike__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseVehicle__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_Bike(); cx.set_ProtoBuf_Entity__bike(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t2) }; { let t4 = cx.Bike__get_SteerAngle(this); cx.set_ProtoBuf_Bike__steerInput(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t5) }; { let t7 = cx.GroundVehicle__get_DriveWheelVelocity(this); cx.set_ProtoBuf_Bike__driveWheelVel(t6, t7) } };
+    { let t9 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t8) }; { let t10 = cx.Bike__get_ThrottleInput(this); cx.set_ProtoBuf_Bike__throttleInput(t9, t10) } };
+    { let t12 = { let t11 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t11) }; { let t13 = cx.Bike__get_BrakeInput(this); cx.set_ProtoBuf_Bike__brakeInput(t12, t13) } };
+    { let t15 = { let t14 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t14) }; { let t17 = t15; let t18 = { let t16 = cx.BaseVehicle__GetFuelSystem(this); cx.IFuelSystem__GetInstanceID(t16) }; cx.set_ProtoBuf_Bike__fuelStorageID(t17, t18) } };
+    { let t20 = { let t19 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t19) }; { let t21 = cx.Bike__GetFuelFraction(this); cx.set_ProtoBuf_Bike__fuelFraction(t20, t21) } };
+    if cx.Bike__hasSidecar(this) {
+        { let t23 = { let t22 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__bike(t22) }; { let t24 = cx.Bike__get_SidecarAngle(this); cx.set_ProtoBuf_Bike__sidecarAngle(t23, t24) } };
+        todo!("emit: by-ref argument LdFlda");
+    }
+    return;
+}
+
 /// emit: Bike.UpdateClients — `Bike::UpdateClients()` (IL hash 322bd6579de8d9d215fb4484a1b2f408)
 pub fn emit_Bike__UpdateClients<C: Cx>(cx: &mut C, this: C::R) {
     let mut b: u8 = 0u8;
@@ -8745,6 +8762,16 @@ pub fn emit_DiveSiteBuoy__get_updateAction<C: Cx>(cx: &mut C, this: C::R) -> C::
     unreachable!()
 }
 
+/// emit: DiverPropulsionVehicle.Save — `DiverPropulsionVehicle::Save(BaseNetworkable/SaveInfo)` (IL hash 07c33009e56ffdee0a53b70d8df36573)
+pub fn emit_DiverPropulsionVehicle__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseMountable__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_DiverPropulsionVehicle(); cx.set_ProtoBuf_Entity__diverPropulsionVehicle(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__diverPropulsionVehicle(t2) }; { let t5 = t3; let t6 = { let t4 = cx.DiverPropulsionVehicle__GetFuelSystem(this); cx.IFuelSystem__GetInstanceID(t4) }; cx.set_ProtoBuf_DiverPropulsionVehicle__fuelStorageID(t5, t6) } };
+    { let t8 = { let t7 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__diverPropulsionVehicle(t7) }; { let t10 = t8; let t11 = { let t9 = cx.DiverPropulsionVehicle__GetFuelSystem(this); cx.IFuelSystem__GetFuelAmount(t9) }; cx.set_ProtoBuf_DiverPropulsionVehicle__fuelAmount(t10, t11) } };
+    { let t13 = { let t12 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__diverPropulsionVehicle(t12) }; { let t15 = t13; let t16 = rsf_unity::mathf::round_to_int(((({ let t14 = cx.DiverPropulsionVehicle__GetFuelSystem(this); cx.IFuelSystem__GetFuelFraction(t14) } as f64) * (12.0f32 as f64)) as f32)); cx.set_ProtoBuf_DiverPropulsionVehicle__fuelTicks(t15, t16) } };
+    return;
+}
+
 /// emit: DiverPropulsionVehicle.get_IsActive — `DiverPropulsionVehicle::get_IsActive()` (IL hash a8e96348a42f21f06145172b5a158a92)
 pub fn emit_DiverPropulsionVehicle__get_IsActive<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return !cx.BaseEntity__HasFlag(this, 16384i32);
@@ -9353,6 +9380,16 @@ pub fn emit_FireBall__Extinguish<C: Cx>(cx: &mut C, this: C::R) {
     if !cx.BaseNetworkable__get_IsDestroyed(this) {
         cx.BaseNetworkable__Kill(this, 0u8, true);
     }
+    return;
+}
+
+/// emit: FishMount.Save — `FishMount::Save(BaseNetworkable/SaveInfo)` (IL hash b363190a48721231705b734ce0b7f82d)
+pub fn emit_FishMount__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.StorageContainer__Save__nv(this, info);
+    if ({ let t0 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleInt(t0) } == C::null()) {
+        { let t1 = cx.BaseNetworkable_SaveInfo__msg(info); { let t2 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleInt(); cx.set_ProtoBuf_Entity__simpleInt(t1, t2) } };
+    }
+    { let t4 = { let t3 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleInt(t3) }; { let t5 = cx.FishMount__currentFishItemIndex(this); cx.set_ProtoBuf_SimpleInt__value(t4, t5) } };
     return;
 }
 
@@ -11838,6 +11875,20 @@ pub fn emit_ModularCar__PropagateDamageToModules<C: Cx>(cx: &mut C, this: C::R, 
         }
         break 'c1;
     }
+    return;
+}
+
+/// emit: ModularCar.Save — `ModularCar::Save(BaseNetworkable/SaveInfo)` (IL hash 64e0d5bbb3fc3f9edbe9d3bac1ceeb49)
+pub fn emit_ModularCar__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseModularVehicle__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_ModularCar(); cx.set_ProtoBuf_Entity__modularCar(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__modularCar(t2) }; { let t4 = cx.ModularCar__get_SteerAngle(this); cx.set_ProtoBuf_ModularCar__steerAngle(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__modularCar(t5) }; { let t7 = cx.GroundVehicle__get_DriveWheelVelocity(this); cx.set_ProtoBuf_ModularCar__driveWheelVel(t6, t7) } };
+    { let t9 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__modularCar(t8) }; { let t10 = cx.GroundVehicle__GetThrottleInput(this); cx.set_ProtoBuf_ModularCar__throttleInput(t9, t10) } };
+    { let t12 = { let t11 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__modularCar(t11) }; { let t13 = cx.GroundVehicle__GetBrakeInput(this); cx.set_ProtoBuf_ModularCar__brakeInput(t12, t13) } };
+    { let t15 = { let t14 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__modularCar(t14) }; { let t17 = t15; let t18 = { let t16 = cx.BaseVehicle__GetFuelSystem(this); cx.IFuelSystem__GetInstanceID(t16) }; cx.set_ProtoBuf_ModularCar__fuelStorageID(t17, t18) } };
+    { let t20 = { let t19 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__modularCar(t19) }; { let t21 = cx.ModularCar__GetFuelFraction(this); cx.set_ProtoBuf_ModularCar__fuelFraction(t20, t21) } };
+    { let t22 = cx.ModularCar__get_CarLock(this); cx.ModularCarCodeLock__Save(t22, info) };
     return;
 }
 

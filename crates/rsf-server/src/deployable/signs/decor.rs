@@ -11,6 +11,7 @@ use crate::base::flags::{BUSY, RESERVED1};
 use crate::deployable::ctx::{self, Args, Rpc};
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
+use crate::truth::ItemDefinitions;
 
 fn clear_busy_later(world: &mut World, e: Entity, t: super::Timer, delay: f32) {
     ctx::set(world, e, BUSY, true);
@@ -21,6 +22,26 @@ fn clear_busy_later(world: &mut World, e: Entity, t: super::Timer, delay: f32) {
 #[crate::probe::hit]
 pub fn clear_busy(world: &mut World, e: Entity) {
     ctx::set(world, e, BUSY, false);
+}
+
+/// port: FishMount.get_GetCurrentFishItemIndex — `FishMountIndex` of slot 0's item, -1 without a fish.
+#[crate::probe::hit]
+pub fn fish_index(world: &World, e: Entity) -> i32 {
+    let index = world.get::<LootInventory>(e).and_then(|LootInventory(inv)| {
+        world.resource::<ItemDefinitions>().get(inv.items[inv.slot(0)?].itemid)?.fish_mount_index
+    });
+    index.unwrap_or(-1)
+}
+
+/// port: FishMount.OnItemAddedOrRemoved — `HasFish` (`Reserved1`) locally, SendNetworkUpdate; the index is read at the save.
+#[crate::probe::hit]
+pub fn on_fish_added_or_removed(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, "FishMount") {
+        return;
+    }
+    let fish = fish_index(world, e) >= 0;
+    ctx::set_local(world, e, RESERVED1, fish);
+    ctx::update(world, e);
 }
 
 /// port: FishMount.UseFish — a mounted fish (`Reserved1`) that is not busy: its song effect,

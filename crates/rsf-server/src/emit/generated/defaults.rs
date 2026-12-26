@@ -90,6 +90,7 @@ impl T_DamageProperties for crate::emit::bind::EcsCx<'_> {}
 impl T_Decay for crate::emit::bind::EcsCx<'_> {}
 impl T_Detonator for crate::emit::bind::EcsCx<'_> {}
 impl T_DisplayingBoxStorage for crate::emit::bind::EcsCx<'_> {}
+impl T_DiverPropulsionVehicle for crate::emit::bind::EcsCx<'_> {}
 impl T_DoorManipulator for crate::emit::bind::EcsCx<'_> {}
 impl T_DroppedItem for crate::emit::bind::EcsCx<'_> {}
 impl T_DynamicDungeon for crate::emit::bind::EcsCx<'_> {}

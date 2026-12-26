@@ -62,5 +62,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#####",
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla TimerAIEvent.Reset / ours Trans_ElapsedTimeRandomized.OnStateEnter",
     "det @ draws: first parting: vanilla frame ###, draw # of ### (ours ###): vanilla EntityFuelSystem.HasFuel / ours VehicleTerrainHandler.DoTerrainCheck",
+    "det @ sends: conn # join span, stream entity #####: missing in ours: vanilla Entities(##B ###e###) at ###, ours Entities(##B ######e) at ###",
 ]
-causes = ["det @ sends: conn # join span, stream entity #####: missing in ours: vanilla Entities(##B ###e###) at ###, ours Entities(##B ######e) at ###"]
+causes = ["det @ sends: conn # join span, stream entity #####: missing in ours: vanilla Entities(##B ###e###) at ###, ours Entities(##B ####d#d) at ###"]

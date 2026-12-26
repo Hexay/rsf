@@ -342,7 +342,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
   `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
   a `Class::*` glob matches statics only, never node fields). An entity field one fn never reads, its target not in
-  the graph: `UNREAD_REFS` (`src/vector/statics.rs`), per fn and field.
+  the graph: `UNREAD_REFS` (`src/vector/statics.rs`), per fn and field, with the guard it is read past, if any.
 - Engine-free crates without a hand harness: `crates/rsf-invoke` gives every `/// port:` fn of them a row,
   an invoker or the reason it has none (`rsf_vectors::reason`), generated from their sources by its build
   script (`tools/invokers`; `cargo run -p invokers -- . -v` lists every row). Params and struct fields are

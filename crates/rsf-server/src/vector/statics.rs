@@ -45,16 +45,23 @@ impl Excludes {
     }
 }
 
-/// (fn, entity field) pairs whose fn never reads the field in vanilla, by its body and its rsre packet's closure.
-const UNREAD_REFS: &[(&str, &str)] = &[
-    ("Rust.Ai.Gen2.State_Dead.OnStateEnter", "lastAttacker"),
-    ("Rust.Ai.Gen2.State_Dead.OnStateEnter", "lastDealtDamageTo"),
+/// (fn, entity field, guard): the fn never reads the field in vanilla, by its body and its rsre packet's closure, or
+/// reads it only past a guard: a field of `this` that must be recorded false.
+const UNREAD_REFS: &[(&str, &str, Option<&str>)] = &[
+    ("Rust.Ai.Gen2.State_Dead.OnStateEnter", "lastAttacker", None),
+    ("Rust.Ai.Gen2.State_Dead.OnStateEnter", "lastDealtDamageTo", None),
+    ("ModularCar.Save", "childVehicles", None),
+    // IsEditableNow → CouldBeEdited → AnyNPCMounted
+    ("ModularCar.Save", "<AttachedModuleEntities>k__BackingField", Some("inEditableLocation")),
 ];
 
-/// Whether `v` can run without `key`'s entity: its fn reads no such field ([`UNREAD_REFS`]) and `v` has no node to
-/// build it from. A recorded one is set and compared as any field.
+/// Whether `v` can run without `key`'s entity or list of entities: its fn reads no such field ([`UNREAD_REFS`]) and
+/// `v` has no node to build one from. A recorded one is set and compared as any field.
 pub fn unread_ref(v: &Vector, key: &str, val: &Value) -> bool {
-    UNREAD_REFS.contains(&(v.f.as_str(), key)) && val.as_u64().is_some_and(|id| v.pre.node(id).is_none())
+    let unrecorded = |id: &Value| id.as_u64().is_some_and(|id| v.pre.node(id).is_none());
+    let is_false = |g: &str| v.ent.and_then(|id| v.pre.node(id)).and_then(|n| n.v.get(g)) == Some(&Value::Bool(false));
+    UNREAD_REFS.iter().any(|&(f, k, guard)| f == v.f && k == key && guard.is_none_or(is_false))
+        && val.as_array().map_or_else(|| unrecorded(val), |ids| ids.iter().all(unrecorded))
 }
 
 /// `*` matches any run of characters.

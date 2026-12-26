@@ -8,6 +8,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_BaseResource(&mut self) -> H { self.new_msg::<P::BaseResource>() }
     fn Facepunch_Pool__Get__ProtoBuf_BaseVehicle(&mut self) -> H { self.new_msg::<P::BaseVehicle>() }
     fn Facepunch_Pool__Get__ProtoBuf_BaseVehicle_MountPoint(&mut self) -> H { self.new_msg::<P::BaseVehicleMountPoint>() }
+    fn Facepunch_Pool__Get__ProtoBuf_Bike(&mut self) -> H { self.new_msg::<P::Bike>() }
     fn Facepunch_Pool__Get__ProtoBuf_BoomBox(&mut self) -> H { self.new_msg::<P::BoomBox>() }
     fn Facepunch_Pool__Get__ProtoBuf_BuildingPrivilege(&mut self) -> H { self.new_msg::<P::BuildingPrivilege>() }
     fn Facepunch_Pool__Get__ProtoBuf_BuildingPrivilegeRetro(&mut self) -> H { self.new_msg::<P::BuildingPrivilegeRetro>() }
@@ -16,6 +17,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_ComputerStation(&mut self) -> H { self.new_msg::<P::ComputerStation>() }
     fn Facepunch_Pool__Get__ProtoBuf_ConstructableEntity(&mut self) -> H { self.new_msg::<P::ConstructableEntity>() }
     fn Facepunch_Pool__Get__ProtoBuf_ConversationResponseStatesList(&mut self) -> H { self.new_msg::<P::ConversationResponseStatesList>() }
+    fn Facepunch_Pool__Get__ProtoBuf_DiverPropulsionVehicle(&mut self) -> H { self.new_msg::<P::DiverPropulsionVehicle>() }
     fn Facepunch_Pool__Get__ProtoBuf_Door(&mut self) -> H { self.new_msg::<P::Door>() }
     fn Facepunch_Pool__Get__ProtoBuf_DudExplosive(&mut self) -> H { self.new_msg::<P::DudExplosive>() }
     fn Facepunch_Pool__Get__ProtoBuf_Elevator(&mut self) -> H { self.new_msg::<P::Elevator>() }
@@ -36,6 +38,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_MLRS(&mut self) -> H { self.new_msg::<P::MLRS>() }
     fn Facepunch_Pool__Get__ProtoBuf_Magazine(&mut self) -> H { self.new_msg::<P::Magazine>() }
     fn Facepunch_Pool__Get__ProtoBuf_MiningQuarry(&mut self) -> H { self.new_msg::<P::MiningQuarry>() }
+    fn Facepunch_Pool__Get__ProtoBuf_ModularCar(&mut self) -> H { self.new_msg::<P::ModularCar>() }
     fn Facepunch_Pool__Get__ProtoBuf_Motorboat(&mut self) -> H { self.new_msg::<P::Motorboat>() }
     fn Facepunch_Pool__Get__ProtoBuf_NPCTargetState(&mut self) -> H { self.new_msg::<P::NPCTargetState>() }
     fn Facepunch_Pool__Get__ProtoBuf_OceanPaths(&mut self) -> H { self.new_msg::<P::OceanPaths>() }
@@ -107,6 +110,24 @@ impl T_ProtoBuf_BaseVehicle_MountPoint for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_BaseVehicle_MountPoint__index(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::BaseVehicleMountPoint| &mut m.index, v) }
     fn set_ProtoBuf_BaseVehicle_MountPoint__mountableId(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::BaseVehicleMountPoint| &mut m.mountable_id, v) }
 }
+impl T_ProtoBuf_Bike for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_Bike__brakeInput(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.brake_input) }
+    fn ProtoBuf_Bike__driveWheelVel(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.drive_wheel_vel) }
+    fn ProtoBuf_Bike__fuelFraction(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.fuel_fraction) }
+    fn ProtoBuf_Bike__fuelStorageID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Bike| &mut m.fuel_storage_id) }
+    fn ProtoBuf_Bike__sidecarAngle(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.sidecar_angle) }
+    fn ProtoBuf_Bike__steerInput(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.steer_input) }
+    fn ProtoBuf_Bike__throttleInput(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.throttle_input) }
+    fn ProtoBuf_Bike__time(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::Bike| &mut m.time) }
+    fn set_ProtoBuf_Bike__brakeInput(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.brake_input, v) }
+    fn set_ProtoBuf_Bike__driveWheelVel(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.drive_wheel_vel, v) }
+    fn set_ProtoBuf_Bike__fuelFraction(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.fuel_fraction, v) }
+    fn set_ProtoBuf_Bike__fuelStorageID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Bike| &mut m.fuel_storage_id, v) }
+    fn set_ProtoBuf_Bike__sidecarAngle(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.sidecar_angle, v) }
+    fn set_ProtoBuf_Bike__steerInput(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.steer_input, v) }
+    fn set_ProtoBuf_Bike__throttleInput(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.throttle_input, v) }
+    fn set_ProtoBuf_Bike__time(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::Bike| &mut m.time, v) }
+}
 impl T_ProtoBuf_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_BoomBox__assignedRadioBy(&mut self, this: Self::R) -> u64 { self.slot_get(this, |m: &mut P::BoomBox| &mut m.assigned_radio_by) }
     fn ProtoBuf_BoomBox__radioIp(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::BoomBox| &mut m.radio_ip) }
@@ -151,6 +172,14 @@ impl T_ProtoBuf_DeepSeaManager for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_DeepSeaManager__foodPaid(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::DeepSeaManager| &mut m.food_paid) }
     fn set_ProtoBuf_DeepSeaManager__foodPaid(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::DeepSeaManager| &mut m.food_paid, v) }
 }
+impl T_ProtoBuf_DiverPropulsionVehicle for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_DiverPropulsionVehicle__fuelAmount(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::DiverPropulsionVehicle| &mut m.fuel_amount) }
+    fn ProtoBuf_DiverPropulsionVehicle__fuelStorageID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::DiverPropulsionVehicle| &mut m.fuel_storage_id) }
+    fn ProtoBuf_DiverPropulsionVehicle__fuelTicks(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::DiverPropulsionVehicle| &mut m.fuel_ticks) }
+    fn set_ProtoBuf_DiverPropulsionVehicle__fuelAmount(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::DiverPropulsionVehicle| &mut m.fuel_amount, v) }
+    fn set_ProtoBuf_DiverPropulsionVehicle__fuelStorageID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::DiverPropulsionVehicle| &mut m.fuel_storage_id, v) }
+    fn set_ProtoBuf_DiverPropulsionVehicle__fuelTicks(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::DiverPropulsionVehicle| &mut m.fuel_ticks, v) }
+}
 impl T_ProtoBuf_Door for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Door__canHandOpen(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::Door| &mut m.can_hand_open) }
     fn ProtoBuf_Door__canNpcOpen(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::Door| &mut m.can_npc_open) }
@@ -178,6 +207,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__baseNetworkable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_networkable) }
     fn ProtoBuf_Entity__baseProjectile(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_projectile) }
     fn ProtoBuf_Entity__baseVehicle(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_vehicle) }
+    fn ProtoBuf_Entity__bike(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.bike) }
     fn ProtoBuf_Entity__boomBox(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.boom_box) }
     fn ProtoBuf_Entity__buildingPrivilege(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.building_privilege) }
     fn ProtoBuf_Entity__buildingPrivilegeRetro(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.building_privilege_retro) }
@@ -185,6 +215,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__computerStation(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.computer_station) }
     fn ProtoBuf_Entity__constructableEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.constructable_entity) }
     fn ProtoBuf_Entity__deepSeaManager(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.deep_sea_manager) }
+    fn ProtoBuf_Entity__diverPropulsionVehicle(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.diver_propulsion_vehicle) }
     fn ProtoBuf_Entity__door(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.door) }
     fn ProtoBuf_Entity__dudExplosive(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.dud_explosive) }
     fn ProtoBuf_Entity__elevator(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.elevator) }
@@ -198,6 +229,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__lootableCorpse(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.lootable_corpse) }
     fn ProtoBuf_Entity__miningQuarry(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.mining_quarry) }
     fn ProtoBuf_Entity__mlrs(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.mlrs) }
+    fn ProtoBuf_Entity__modularCar(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.modular_car) }
     fn ProtoBuf_Entity__motorBoat(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.motor_boat) }
     fn ProtoBuf_Entity__npcTargetState(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.npc_target_state) }
     fn ProtoBuf_Entity__powergridManager(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.powergrid_manager) }
@@ -229,6 +261,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__baseNetworkable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_networkable, v) }
     fn set_ProtoBuf_Entity__baseProjectile(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_projectile, v) }
     fn set_ProtoBuf_Entity__baseVehicle(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_vehicle, v) }
+    fn set_ProtoBuf_Entity__bike(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.bike, v) }
     fn set_ProtoBuf_Entity__boomBox(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.boom_box, v) }
     fn set_ProtoBuf_Entity__buildingPrivilege(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.building_privilege, v) }
     fn set_ProtoBuf_Entity__buildingPrivilegeRetro(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.building_privilege_retro, v) }
@@ -236,6 +269,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__computerStation(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.computer_station, v) }
     fn set_ProtoBuf_Entity__constructableEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.constructable_entity, v) }
     fn set_ProtoBuf_Entity__deepSeaManager(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.deep_sea_manager, v) }
+    fn set_ProtoBuf_Entity__diverPropulsionVehicle(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.diver_propulsion_vehicle, v) }
     fn set_ProtoBuf_Entity__door(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.door, v) }
     fn set_ProtoBuf_Entity__dudExplosive(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.dud_explosive, v) }
     fn set_ProtoBuf_Entity__elevator(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.elevator, v) }
@@ -249,6 +283,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__lootableCorpse(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.lootable_corpse, v) }
     fn set_ProtoBuf_Entity__miningQuarry(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.mining_quarry, v) }
     fn set_ProtoBuf_Entity__mlrs(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.mlrs, v) }
+    fn set_ProtoBuf_Entity__modularCar(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.modular_car, v) }
     fn set_ProtoBuf_Entity__motorBoat(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.motor_boat, v) }
     fn set_ProtoBuf_Entity__npcTargetState(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.npc_target_state, v) }
     fn set_ProtoBuf_Entity__powergridManager(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.powergrid_manager, v) }
@@ -416,6 +451,20 @@ impl T_ProtoBuf_MiningQuarry for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_MiningQuarry__staticType(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::MiningQuarry| &mut m.static_type) }
     fn set_ProtoBuf_MiningQuarry__extractor(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MiningQuarry| &mut m.extractor, v) }
     fn set_ProtoBuf_MiningQuarry__staticType(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::MiningQuarry| &mut m.static_type, v) }
+}
+impl T_ProtoBuf_ModularCar for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_ModularCar__brakeInput(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.brake_input) }
+    fn ProtoBuf_ModularCar__driveWheelVel(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.drive_wheel_vel) }
+    fn ProtoBuf_ModularCar__fuelFraction(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.fuel_fraction) }
+    fn ProtoBuf_ModularCar__fuelStorageID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::ModularCar| &mut m.fuel_storage_id) }
+    fn ProtoBuf_ModularCar__steerAngle(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.steer_angle) }
+    fn ProtoBuf_ModularCar__throttleInput(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.throttle_input) }
+    fn set_ProtoBuf_ModularCar__brakeInput(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ModularCar| &mut m.brake_input, v) }
+    fn set_ProtoBuf_ModularCar__driveWheelVel(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ModularCar| &mut m.drive_wheel_vel, v) }
+    fn set_ProtoBuf_ModularCar__fuelFraction(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ModularCar| &mut m.fuel_fraction, v) }
+    fn set_ProtoBuf_ModularCar__fuelStorageID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::ModularCar| &mut m.fuel_storage_id, v) }
+    fn set_ProtoBuf_ModularCar__steerAngle(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ModularCar| &mut m.steer_angle, v) }
+    fn set_ProtoBuf_ModularCar__throttleInput(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ModularCar| &mut m.throttle_input, v) }
 }
 impl T_ProtoBuf_Motorboat for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Motorboat__fuelStorageID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Motorboat| &mut m.fuel_storage_id) }

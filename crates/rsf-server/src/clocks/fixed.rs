@@ -51,6 +51,17 @@ pub fn set_step(world: &mut World, t: Option<f32>) {
     world.get_resource_or_insert_with(FixedSteps::default).now = t;
 }
 
+/// Sets (or clears) the clock's last step: a vector bench's recorded `Time.fixedTime`.
+pub fn set_last_step(world: &mut World, t: Option<f32>) {
+    world.get_resource_or_insert_with(FixedSteps::default).next = t.map(|t| f64::from(t) + FIXED_DT);
+}
+
+/// The last step at or before `time` on this clock's grid.
+pub fn step_before(world: &World, time: f32) -> f32 {
+    let phase = world.get_resource::<FixedSteps>().and_then(|s| s.next).map_or(0.0, |n| n.rem_euclid(FIXED_DT));
+    (((f64::from(time) - phase) / FIXED_DT).floor() * FIXED_DT + phase) as f32
+}
+
 /// How many fixed steps are due this frame.
 pub fn due_steps(world: &World) -> usize {
     world.get_resource::<FixedSteps>().map_or(0, |s| s.due.len())

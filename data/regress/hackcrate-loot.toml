@@ -25,7 +25,7 @@ max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3929
-max_state_diffs = 258
+max_state_diffs = 259
 max_payload_diffs = 92
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
@@ -193,4 +193,5 @@ accepted = [
     "lasersight destroy now rides with its mp5 and scientist (vanilla tap: same conn, same frames) — let through: cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "MLRS 13115 restored realign moves its rotator colliders, shifting ballista 33521's 0.2 s SendAimDir delta send; aimDir now 0.679,0.516,0.523 vs vanilla 0.677,0.544,0.495 (was 0.144,0.643,0.752), so the receiveaimdir cause at #64 and probes +1 return while differ 43->29 and unpaired vanilla probes 1602->32 [fix-deploy10-pin] — let through: probes≠ 3931>3930; cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 97>96",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 259>258",
 ]

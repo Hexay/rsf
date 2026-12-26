@@ -30,6 +30,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("BaseMelee", melee),
     ("BasePortal", portal),
     ("BuildingPrivilegeRetro", privilege_retro),
+    ("FishMount", fish_mount),
     ("FrankensteinTable", frankenstein_table),
     ("HalloweenDungeon", halloween_dungeon),
     ("HuntingTrophy", hunting_trophy),
@@ -159,6 +160,12 @@ fn frankenstein_table(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoE
         (0..inv.capacity).filter_map(|s| inv.slot(s)).map(|i| inv.items[i].itemid).collect()
     });
     msg.frankenstein_table = Some(Box::new(FrankensteinTable { item_ids }));
+}
+
+/// port: FishMount.Save — `currentFishItemIndex` follows slot 0 (`PostServerLoad`, `OnItemAddedOrRemoved`).
+#[crate::probe::hit]
+fn fish_mount(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+    msg.simple_int.get_or_insert_default().value = crate::deployable::signs::decor::fish_index(world, e);
 }
 
 /// port: HuntingTrophy.Save — `CurrentTrophyData` is the record's `headData`.

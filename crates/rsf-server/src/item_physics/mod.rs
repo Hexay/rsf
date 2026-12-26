@@ -175,15 +175,17 @@ pub fn is_sleeping(world: &World, e: Entity) -> bool {
     world.get::<ItemBody>(e).is_none()
 }
 
-/// Runs the fixed steps due by now (Inbound, every loop), the pinned poses, then the pinned
-/// impacts and merges due.
+/// Unity's physics phase, after the frame's FixedUpdates and before its Update: the fixed steps due by now with
+/// their collision callbacks, then their recorded stand-ins (poses, impacts, merges) and what hangs on a body.
+/// The bodies' `NetworkPositionTick`s are invokes (`net_position::run`, `schedule::invokes`).
+/// TODO(exact): with several steps due in one frame (a free clock's stall) vanilla runs each step's FixedUpdates
+/// right before it; ours runs every step's first (`schedule::fixed_steps`).
 pub fn step_bodies(world: &mut World) {
     step_fixed(world);
     track::run(world);
     effects::fire_pinned(world);
     merge::fire_pinned(world);
     crate::events::heli::wreck::carry_locking_ents(world);
-    net_position::run(world);
 }
 
 /// Gotcha: the fixed grid runs on `Time.time` (`start::time`); lockstep's `SimTime` is ~one frame
