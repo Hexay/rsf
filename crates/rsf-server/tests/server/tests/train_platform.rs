@@ -175,6 +175,10 @@ fn a_sleeper_waking_in_a_trigger_is_parented_once_it_or_the_trigger_moves() {
     h.sim.world_mut().get_mut::<Transform>(car).unwrap().position.z += 0.1;
     stay(&mut h, 2);
     assert_eq!(parent(&h, p), Some(car), "the trigger moved");
+    crate::entity::respawn::start_sleeping(h.sim.world_mut(), p);
+    assert_eq!(parent(&h, p), None, "StartSleeping's RemoveFromTriggers, `parentSleepers` off");
+    stay(&mut h, 5);
+    assert_eq!((contacts(&h, p), parent(&h, p)), (1, None), "asleep in it again");
 }
 
 #[test]
