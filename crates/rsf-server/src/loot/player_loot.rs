@@ -29,13 +29,15 @@ pub enum LootRef {
     Modular(Entity, bool),
     /// The contents of a `WorldItem`'s item.
     World(Entity),
+    /// The container with this uid inside an item of the entity's `LootInventory` (a bench's recycle bin).
+    Contents(Entity, u64),
 }
 
 impl LootRef {
     /// `ItemContainer.entityOwner`: a player's own containers and an item's contents have none.
     fn entity_owner(self) -> Option<Entity> {
         match self {
-            LootRef::Player(..) | LootRef::World(_) => None,
+            LootRef::Player(..) | LootRef::World(_) | LootRef::Contents(..) => None,
             LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => Some(e),
         }
     }
@@ -51,12 +53,50 @@ pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
         }
         return dirty;
     }
+    if let LootRef::Contents(e, uid) = c {
+        crate::entity::contents_dirty::apply(world, e);
+        let Some(mut inv) = world.get_mut::<super::LootInventory>(e) else { return false };
+        let dirty = super::nested::container_mut(&mut inv.bypass_change_detection().0, uid).is_some_and(super::nested::take_dirty);
+        // the parent chain: whoever loots the holder's own container still has its update due
+        inv.bypass_change_detection().0.unsent |= dirty;
+        return dirty;
+    }
     let (LootRef::Inventory(e) | LootRef::Customer(e)) = c else { return false };
     crate::entity::contents_dirty::apply(world, e);
     if matches!(c, LootRef::Customer(_)) {
         world.get_mut::<super::CustomerInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0))
     } else {
         world.get_mut::<super::LootInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0))
+    }
+}
+
+/// ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
+/// an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
+/// TODO(exact): players', corpses' and horses' containers report no `onDirty` here.
+pub(super) fn mark_looters(world: &mut World, looters: &[(u64, Entity)]) {
+    let mut looted: Vec<(LootRef, Entity)> = Vec::new();
+    for &(_, p) in looters {
+        looted.extend(world.get::<Looting>(p).into_iter().flat_map(|l| &l.containers).map(|&c| (c, p)));
+    }
+    let mut dirty: Vec<(LootRef, bool)> = Vec::new();
+    // A container inside an item first: taking its holder's clears it too.
+    let nested = |c: LootRef| matches!(c, LootRef::Contents(..));
+    for inside in [true, false] {
+        for &(c, _) in looted.iter().filter(|(c, _)| nested(*c) == inside) {
+            if dirty.iter().any(|(s, _)| *s == c) {
+                continue;
+            }
+            let changed = take_dirty(world, c);
+            if changed && let LootRef::Inventory(src) = c {
+                crate::deployable::display::on_loot_dirty(world, src);
+            }
+            dirty.push((c, changed));
+        }
+    }
+    for (c, p) in looted {
+        if dirty.contains(&(c, true)) {
+            mark_dirty(world, p);
+        }
     }
 }
 
@@ -75,7 +115,14 @@ pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
             .map(|inv| if storage { &inv.0 } else { &inv.1 }),
         LootRef::Modular(e, chassis) => crate::vehicle::modular_car::edit::container(world, e, chassis),
         LootRef::World(e) => super::source::get(world, e),
+        LootRef::Contents(e, uid) => super::nested::container(&world.get::<super::LootInventory>(e)?.0, uid),
     }
+}
+
+/// The one container a panel shows of its source's items (`LootRef::Contents`): the source's own is not looted.
+pub fn opened_contents(world: &World, player: Entity) -> Option<u64> {
+    let l = world.get::<Looting>(player)?;
+    l.containers.iter().find_map(|c| if let LootRef::Contents(_, uid) = *c { Some(uid) } else { None })
 }
 
 /// port: PlayerLoot.AddContainer — into `containers` (its `onDirty` → `MarkDirty` is

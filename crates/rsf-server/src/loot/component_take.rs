@@ -6,42 +6,34 @@ use crate::math::cast::MonoClamp;
 
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::item::Item;
-use crate::item::give::{SplitAnswer, split_item};
+use crate::item::give::split_item;
 use crate::item::moves::{MoveOpts, Moving};
 use crate::loot::LootInventory;
+use crate::loot::deposit_place::{source_after, split_part};
 use crate::loot::panel::mark_dirty;
 use crate::truth::ItemDefinitions;
 
 /// `item` (found in `src`) split to `amount` into the looter's `container` (or the ideal one);
-/// once something was given, `settle(world, left)` updates the source's copy (`left <= 0`:
+/// once something was given, `settle(world, left)` updates the source's copy (`left.amount <= 0`:
 /// removed).
 #[allow(clippy::too_many_arguments)]
 pub fn take_out(
     world: &mut World,
     looter: Entity,
     src: Entity,
-    mut item: Item,
+    item: Item,
     container: u64,
     slot: i32,
     amount: i32,
-    settle: impl FnOnce(&mut World, i32),
+    settle: impl FnOnce(&mut World, Item),
 ) -> bool {
     if slot < -1 {
         return true;
     }
     let take = if amount <= 0 { item.amount } else { amount.mono_clamp(1, item.amount) };
-    let (had, answer) = (item.amount, crate::plugins::stack_hooks::item_split(world, src, &item, take));
-    if take < item.amount {
-        // Item.SplitItem: the part taken is a new item.
-        item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
-        item.held_entity = 0;
-    }
-    item.amount = take;
-    if let Some(part) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), item.uid)) {
-        item = part;
-    }
+    let (item, kept) = split_part(world, src, &item, take);
+    let (moved, none_left) = (item.uid, Item { amount: 0, ..item.clone() });
     let take = item.amount;
-    let moved = item.uid;
     let to = world.get::<PlayerInventory>(looter).and_then(|inv| inv.containers.container_of_uid(container));
     let rest: Option<Item> = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(looter)?;
@@ -51,10 +43,9 @@ pub fn take_out(
         };
         res.err()
     });
-    let rest = rest.as_ref().map_or(0, |r| r.amount);
-    let (given, left) = (take - rest, SplitAnswer::source_after(answer.as_ref(), had, take, rest));
-    if given > 0 {
-        settle(world, left);
+    let rest = rest.unwrap_or(none_left);
+    if rest.amount < take {
+        settle(world, source_after(kept, rest));
         crate::entity::held_parent::on_given_to_player(world, looter, moved);
     }
     mark_dirty(world, looter);
@@ -70,7 +61,7 @@ pub fn take_stack(world: &mut World, e: Entity) -> Option<Item> {
     let stack = world.resource::<ItemDefinitions>().get(item.itemid)?.stackable;
     if item.amount <= stack {
         item.flags &= !crate::item::item_flags::IS_LOCKED;
-        settle_in(&mut world.get_mut::<LootInventory>(e)?.0, item.uid, 0);
+        settle_in(&mut world.get_mut::<LootInventory>(e)?.0, item.uid, Item { amount: 0, ..item.clone() });
         return Some(item);
     }
     let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
@@ -81,13 +72,13 @@ pub fn take_stack(world: &mut World, e: Entity) -> Option<Item> {
     part
 }
 
-/// `settle` for an item `uid` in `c`: removed, or left at `left`.
-pub fn settle_in(c: &mut crate::item::ItemContainer, uid: u64, left: i32) {
+/// `settle` for an item `uid` in `c`: removed, or left at `left`'s amount and shares.
+pub fn settle_in(c: &mut crate::item::ItemContainer, uid: u64, left: Item) {
     if let Some(i) = c.items.iter().position(|x| x.uid == uid) {
-        if left <= 0 {
+        if left.amount <= 0 {
             c.items.remove(i);
         } else {
-            c.items[i].amount = left;
+            (c.items[i].amount, c.items[i].ownership) = (left.amount, left.ownership);
         }
         c.dirty = true;
     }

@@ -12,7 +12,7 @@ use crate::item::gate::Gate;
 use crate::item::moves::{Containers, MAIN, MoveOpts, Moving};
 use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
-use crate::loot::deposit::place;
+use crate::loot::deposit_place::place;
 use crate::loot::panel::RPC_OPEN_LOOT;
 use crate::truth::{ItemDefinition, ItemDefinitions};
 
@@ -32,8 +32,8 @@ fn holding(items: Vec<Item>) -> ItemContainer {
     c
 }
 
-fn put(def: &ItemDefinition, c: &mut ItemContainer, part: Item, slot: i32) -> (i32, Vec<(i32, i32)>) {
-    let n = place(&ItemDefinitions::new([def.clone()]), c, part, slot, &mut Gate::open());
+fn put(def: &ItemDefinition, c: &mut ItemContainer, mut part: Item, slot: i32) -> (i32, Vec<(i32, i32)>) {
+    let n = place(&ItemDefinitions::new([def.clone()]), c, &mut part, slot, &mut Gate::open());
     let mut slots: Vec<_> = c.items.iter().map(|i| (i.position, i.amount)).collect();
     slots.sort_unstable();
     (n, slots)

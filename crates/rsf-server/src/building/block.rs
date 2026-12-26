@@ -101,7 +101,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             msg.simple_uint = Some(Box::new(SimpleUInt { value: b.custom_colour }));
         }
     }
-    if let Some(Extra::Workbench) = world.get::<Extra>(e) {
+    if crate::deployable::ctx::is(world, e, "Workbench") {
         msg.workbench = Some(Box::new(ProtoWorkbench {
             upgrade_item_ids: crate::deployable::farm::workbench_upgrades::saved_ids(world, e),
         }))

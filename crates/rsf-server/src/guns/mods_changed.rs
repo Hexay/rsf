@@ -149,7 +149,7 @@ fn into_box(world: &mut World, src: Entity, gun: u64, mut item: Item) -> Option<
         let mut l = world.get_mut::<LootInventory>(src)?;
         let c = nested::holder_mut(&mut l.0, gun)?;
         if c.can_accept_item(&defs, &item, -1) {
-            item.amount -= crate::loot::deposit::place(&defs, c, item.clone(), -1, &mut Gate::open());
+            crate::loot::deposit_place::place(&defs, c, &mut item, -1, &mut Gate::open());
             // TODO(exact): split at `maxStackSize`, the piece is a new item; the rest of a loose one is lost in vanilla too.
             if c.find(item.uid).is_some() {
                 return None;
