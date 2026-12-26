@@ -121,7 +121,12 @@ impl ItemContainer {
         self.items.len() as i32 >= self.capacity
     }
 
+    /// `FindItemByUID` in the own list: an item waiting for DoRemoves isn't found.
     pub fn find(&self, uid: u64) -> Option<usize> {
+        self.listed(uid).filter(|&i| self.items[i].is_valid())
+    }
+
+    fn listed(&self, uid: u64) -> Option<usize> {
         self.items.iter().position(|i| i.uid == uid)
     }
 
@@ -228,7 +233,7 @@ impl ItemContainer {
     /// port: ItemContainer.FindPosition
     #[crate::probe::hit]
     pub fn insert(&mut self, mut item: Item) -> Result<(), Item> {
-        if self.is_full() || self.find(item.uid).is_some() {
+        if self.is_full() || self.listed(item.uid).is_some() {
             return Err(item);
         }
         let wanted = item.position;
@@ -250,7 +255,7 @@ impl ItemContainer {
     /// port: ItemContainer.Remove — marks dirty; `position` resets (Item.SetParent(null)).
     #[crate::probe::hit]
     pub fn remove(&mut self, uid: u64) -> Option<Item> {
-        let i = self.find(uid)?;
+        let i = self.listed(uid)?;
         let mut item = self.items.remove(i);
         item.position = 0;
         self.dirty = true;

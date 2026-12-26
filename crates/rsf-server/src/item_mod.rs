@@ -93,14 +93,13 @@ pub(crate) fn use_content(world: &mut World, player: Entity, parent: u64, uid: u
     let Some(contents) = top.items[i].contents.as_deref_mut() else {
         return;
     };
-    if let Some(k) = contents.find(uid) {
-        contents.items[k].amount -= n;
-        if contents.items[k].amount <= 0 {
-            contents.items.remove(k);
-        }
+    let Some(k) = contents.find(uid) else { return };
+    if crate::item::take::use_item(&mut contents.items[k], n) {
+        crate::item::removes::remove_player_item(world, player, uid);
+    } else if n > 0 {
         contents.dirty = true;
+        top.dirty = true;
     }
-    top.dirty = true;
 }
 
 /// port: ItemModConsume.CanDoAction — never mounted, so only `PlayerMetabolism.CanConsume`:

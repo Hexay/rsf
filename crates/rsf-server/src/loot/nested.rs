@@ -51,7 +51,24 @@ pub fn find(cs: &Containers, uid: u64) -> Option<&ItemContainer> {
 }
 
 fn first<'a>(c: &'a ItemContainer, want: &impl Fn(&Item) -> bool) -> Option<&'a Item> {
-    c.items.iter().find(|i| want(i)).or_else(|| c.items.iter().filter_map(|i| i.contents.as_deref()).find_map(|n| first(n, want)))
+    let valid = || c.items.iter().filter(|i| i.is_valid());
+    valid().find(|i| want(i)).or_else(|| valid().filter_map(|i| i.contents.as_deref()).find_map(|n| first(n, want)))
+}
+
+/// Whether item `uid` waits in `c`, nested included, for `ItemManager.DoRemoves`.
+pub fn lists_removed(c: &ItemContainer, uid: u64) -> bool {
+    c.items.iter().any(|i| i.uid == uid && !i.is_valid() || i.contents.as_deref().is_some_and(|n| lists_removed(n, uid)))
+}
+
+/// `Item.DoRemove`'s `RemoveFromContainer` of the removed item `uid` in `c`, nested included.
+pub fn drop_removed(c: &mut ItemContainer, uid: u64) {
+    if c.items.iter().any(|i| i.uid == uid && !i.is_valid()) {
+        c.remove(uid);
+        return;
+    }
+    if let Some(n) = c.items.iter_mut().filter_map(|i| i.contents.as_deref_mut()).find(|n| lists_removed(n, uid)) {
+        drop_removed(n, uid);
+    }
 }
 
 /// Whether item `uid` lies in `c`, nested included.

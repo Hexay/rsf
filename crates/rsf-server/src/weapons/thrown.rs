@@ -279,17 +279,11 @@ pub(crate) fn use_item_amount(world: &mut World, w: Entity, n: i32) {
         };
         inv.containers.0[c].dirty = true;
         inv.containers.0[c].items[i].amount -= n;
-        let spent = inv.containers.0[c].items[i].amount <= 0;
-        if spent {
-            inv.containers.0[c].remove(uid);
-        }
-        spent.then_some(c)
+        inv.containers.0[c].items[i].amount <= 0
     };
-    if let Some(c) = spent {
-        // DestroyThis → Item.Remove: the heartbeat's DoRemoves dirties the container again.
-        crate::item::removes::queue(world, player, c);
+    if spent {
         let name = world.resource::<StringPool>().get("Client_OnPreDestroyViaItemSpent");
         rpc_to_group(world, w, name, Vec::new());
-        kill::kill(world, w);
+        crate::item::removes::remove_player_item(world, player, uid);
     }
 }

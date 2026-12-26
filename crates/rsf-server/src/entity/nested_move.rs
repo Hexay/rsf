@@ -57,17 +57,17 @@ fn put(cs: &mut Containers, (place, c): (Place, ItemContainer)) -> bool {
 }
 
 /// The move on `cs`; nothing changes when an item would end up inside itself (`Item.CanMoveTo`'s `IsChildContainer`).
-pub(super) fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split: Option<u64>, answer: Option<&SplitAnswer>, gate: &mut Gate) {
+pub(super) fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split: Option<u64>, answer: Option<&SplitAnswer>, gate: &mut Gate) -> bool {
     let into_itself = nested::item(cs, m.uid).and_then(|i| i.contents.as_deref()).is_some_and(|c| nested::container(c, m.to).is_some());
     if into_itself {
-        return;
+        return false;
     }
     let mut next = cs.clone();
     let from_is_inner = nested::find(cs, m.to).is_some_and(|t| nested::container(t, m.from).is_some());
     let mut lifted = Vec::new();
     let order = if from_is_inner { [m.from, m.to] } else { [m.to, m.from] };
     for uid in order.into_iter().take(if m.from == m.to { 1 } else { 2 }) {
-        let Some(l) = lift(&mut next, uid) else { return };
+        let Some(l) = lift(&mut next, uid) else { return false };
         lifted.push(l);
     }
     let hole = empty(&lifted[0].1);
@@ -82,15 +82,17 @@ pub(super) fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split
         }
     }
     let at = |uid: u64| view.container_of_uid(uid);
-    let (Some(from), Some(to)) = (at(m.from), at(m.to)) else { return };
-    move_within(defs, &mut view, m.uid, from, to, m.slot, m.amount, split, answer, gate);
+    let (Some(from), Some(to)) = (at(m.from), at(m.to)) else { return false };
+    let done = move_within(defs, &mut view, m.uid, from, to, m.slot, m.amount, split, answer, gate);
     for (i, l) in lifted.iter_mut().enumerate() {
         std::mem::swap(&mut l.1, &mut view.0[i]);
         l.1.accept = accepts[i];
     }
-    if lifted.into_iter().rev().all(|l| put(&mut next, l)) {
+    let whole = lifted.into_iter().rev().all(|l| put(&mut next, l));
+    if whole {
         *cs = next;
     }
+    done && whole
 }
 
 pub(super) fn places(cs: &Containers, m: &Move) -> Vec<(u64, u64, i32)> {
@@ -125,20 +127,19 @@ pub(super) fn push_out_conflicting(world: &mut World, player: Entity, m: &Move) 
 }
 
 /// MoveItem's split and move, then each re-parented item's `OnParentChanged`.
-pub(super) fn run(world: &mut World, player: Entity, m: &Move, item: &Item) {
+/// Whether MoveItem then flushes (`rpc_inventory::flush`).
+pub(super) fn run(world: &mut World, player: Entity, m: &Move, item: &Item) -> bool {
     let split = (item.amount > m.amount).then(|| world.resource_mut::<NetIds>().take().0);
     let answer = split.and_then(|_| crate::plugins::stack_hooks::item_split(world, player, item, m.amount));
-    let Some(before) = world.get::<PlayerInventory>(player).map(|i| places(&i.containers, m)) else { return };
+    let Some(before) = world.get::<PlayerInventory>(player).map(|i| places(&i.containers, m)) else { return false };
     let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
         let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
         shift(w.resource::<ItemDefinitions>(), &mut cs, m, split, answer.as_ref(), gate);
     });
-    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-            shift(&defs, &mut inv.containers, m, split, answer.as_ref(), &mut gate);
-        }
+    let done = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        world.get_mut::<PlayerInventory>(player).is_some_and(|mut inv| shift(&defs, &mut inv.containers, m, split, answer.as_ref(), &mut gate))
     });
-    let Some(after) = world.get::<PlayerInventory>(player).map(|i| places(&i.containers, m)) else { return };
+    let Some(after) = world.get::<PlayerInventory>(player).map(|i| places(&i.containers, m)) else { return false };
     let moved = reparented(&before, &after, m.uid);
     let pushed = if m.from != m.to && moved.contains(&m.uid) { push_out_conflicting(world, player, m) } else { 0 };
     super::held_parent::swapped_within_player(world, player, &moved);
@@ -150,4 +151,5 @@ pub(super) fn run(world: &mut World, player: Entity, m: &Move, item: &Item) {
         mods_changed(world, player, m.from, moved.len());
         mods_changed(world, player, m.to, moved.len() + pushed + usize::from(part.is_some()));
     }
+    done
 }

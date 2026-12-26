@@ -110,15 +110,10 @@ pub fn use_slot(world: &mut World, e: Entity, slot: i32) -> bool {
 }
 
 fn use_one(world: &mut World, e: Entity, uid: u64) {
-    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
-    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
-    if let Some(i) = inv.0.find(uid)
-        && crate::item::take::use_item(&mut inv.0.items[i], n)
-    {
-        inv.0.items.remove(i);
+    crate::vehicle::engine::torpedo::use_storage_item(world, e, uid);
+    if world.get::<LootInventory>(e).is_some_and(|c| c.0.find(uid).is_some()) {
+        super::bench::loot_dirty(world, e);
     }
-    inv.0.dirty = true;
-    super::bench::loot_dirty(world, e);
 }
 
 /// port: ChickenCoop.SpawnFoodProduction — one new item into slot 3 (reserved slot lifted):

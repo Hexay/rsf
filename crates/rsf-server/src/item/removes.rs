@@ -1,11 +1,13 @@
-//! `ItemManager.DoRemoves`: `Item.Remove` only queues an item, and its container is marked dirty
-//! again when `Item.DoRemove` → `RemoveFromContainer` runs — on `ServerMgr.DoHeartbeat` (1 s),
-//! or at once after `ItemCmd`/`MoveItem`, which call `DoRemoves` themselves (one send then). Ours
-//! drops the item at once; the queue keeps the heartbeat's second send.
+//! `ItemManager.DoRemoves`: `Item.Remove` only marks an item (amount 0, no slot) and queues it. It
+//! stays in `itemList`, so it still counts for `IsFull`, until `Item.DoRemove` takes it out and
+//! marks the container dirty — on `ServerMgr.DoHeartbeat` (1 s) or where vanilla calls
+//! `DoRemoves` itself (`MoveItem`, `ItemCmd`, `Take`, a reload).
 
 use bevy_ecs::prelude::*;
 
 use crate::entity::inventory::PlayerInventory;
+use crate::item::Item;
+use crate::loot::nested;
 
 /// `ItemManager.ItemRemoves`: the container each queued item still sits in.
 #[derive(Resource, Debug, Default)]
@@ -13,8 +15,8 @@ pub struct ItemRemoves(pub Vec<Removal>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Removal {
-    /// A player container (removed at once; only the dirty mark waits).
-    Player(Entity, usize),
+    /// Item `.2` in a player's container `.1` or inside one of its items.
+    Player(Entity, usize, u64),
     /// An oven, whose removed items wait in its `Oven` state (`base::cook::purge`).
     Oven(Entity),
     /// A vehicle's used-up fuel item (`vehicle::engine::fuel_removed`).
@@ -30,12 +32,12 @@ pub enum Removal {
 #[crate::probe::hit]
 pub fn queue_loot(world: &mut World, storage: Entity, uid: u64) {
     if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(storage)
-        && let Some(i) = c.0.find(uid)
+        && let Some(item) = c.0.items.iter_mut().find(|i| i.uid == uid)
     {
-        if !c.0.items[i].is_valid() {
+        if !item.is_valid() {
             return;
         }
-        c.0.items[i].set_removed();
+        item.set_removed();
     }
     world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Loot(storage, uid));
 }
@@ -46,10 +48,29 @@ pub fn queue_fuel(world: &mut World, vehicle: Entity) {
     world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Fuel(vehicle));
 }
 
-/// port: ItemManager.RemoveItem — an item of `player`'s container `container`, removed now.
+/// port: Item.Remove of `player`'s item `uid`, nested ones included, once. Only a held entity's
+/// `SetHeldEntity(null)` marks the container dirty now.
 #[crate::probe::hit]
-pub fn queue(world: &mut World, player: Entity, container: usize) {
-    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Player(player, container));
+pub fn remove_player_item(world: &mut World, player: Entity, uid: u64) {
+    let Some((container, item)) = mark(world, player, uid) else { return };
+    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Player(player, container, uid));
+    crate::building::pay::remove_item(world, &item);
+}
+
+fn mark(world: &mut World, player: Entity, uid: u64) -> Option<(usize, Item)> {
+    let mut inv = world.get_mut::<PlayerInventory>(player)?;
+    let root = inv.containers.0.iter().position(|c| nested::holds(c, uid))?;
+    let top = &mut inv.containers.0[root];
+    let holder = nested::holder_mut(top, uid)?;
+    let i = holder.find(uid)?;
+    let item = holder.items[i].clone();
+    holder.items[i].set_removed();
+    holder.items[i].held_entity = 0;
+    if item.held_entity != 0 {
+        holder.dirty = true;
+        top.dirty = true;
+    }
+    Some((root, item))
 }
 
 /// port: ItemManager.RemoveItem of an oven's item (once per oven until the purge).
@@ -82,17 +103,19 @@ pub fn heartbeat_slot(world: &mut World) {
     }
 }
 
-/// port: ItemManager.DoRemoves — each queued item's container `MarkDirty`.
+/// port: ItemManager.DoRemoves — each queued item leaves its container (`MarkDirty`).
 #[crate::probe::hit]
 pub fn do_removes(world: &mut World) {
     let due = std::mem::take(&mut world.get_resource_or_init::<ItemRemoves>().0);
     for r in due {
         match r {
-            Removal::Player(player, c) => {
+            Removal::Player(player, c, uid) => {
                 if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-                    && let Some(cont) = inv.containers.0.get_mut(c)
+                    && inv.containers.0.get(c).is_some_and(|c| nested::lists_removed(c, uid))
                 {
-                    cont.dirty = true;
+                    let top = &mut inv.containers.0[c];
+                    nested::drop_removed(top, uid);
+                    top.dirty = true;
                 }
             }
             Removal::Oven(e) => crate::base::cook::purge(world, e),
