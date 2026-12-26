@@ -1,0 +1,108 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-workbench-upgrades.toml`: the tech tree with the
+# prototype and salvage upgrades on a tier-1 workbench, and every refusal of upgrades and recycle bin that vanilla has:
+# too far, no bin, busy (an experiment locks the bench 5 s), pickup, clearance, static bench, another's cupboard.
+# `upgrade-clear.txt` first. `try`: nothing later needs that step. No upgrade item asks for a tier in this build.
+god
+strict
+console inventory.clearinventory
+console inventory.resetbp
+flat -250 450 14
+clear 20
+animals 200
+stand 2
+give 1524187186 1
+place 1524187186 workbench1.deployed 3 -260 443
+need workbench1.deployed 9
+give -180862419 1
+give -160105346 1
+give -286541059 1
+give 112268546 1
+# too far (3 m), then no bin installed
+stand 6
+teleport -260 438
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
+stand 2
+front workbench1.deployed 1.7
+rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
+# tech tree, trailing 1 = bypass (nodes 21, 9, 59, 72): no upgrade, no scrap, four paid tries (a quarter fails), once more
+give -932201673 40
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
+drop -932201673 40
+teleport -260 442
+front workbench1.deployed 1.7
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+move -180862419 loot:2
+console inventory.endloot
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
+give -932201673 1000
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 090000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 3b0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 480000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 090000000000000001
+# a fifth cheaper with the salvage upgrade: plain path (node 105) and bypass (node 83)
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+move -160105346 loot:3
+console inventory.endloot
+rpc workbench1.deployed Workbench.RPC_SendTechTreeMultiplier
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 690000000000000000
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 530000000000000001
+# busy: the bench is locked while it experiments
+rpc workbench1.deployed Workbench.RPC_BeginExperiment
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+try move 112268546 loot:4
+wait 5500
+try move 112268546 loot:4
+console inventory.endloot
+# pickup with upgrades in it
+give 200773292 1
+wield 200773292
+try rpc workbench1.deployed BaseCombatEntity.RPC_PickupStart
+# clearance: a lamp where the bin would hang, then gone
+try spawn tunalight.deployed 0 -260.53 443.01
+try need tunalight.deployed
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+try move -286541059 loot:5
+console inventory.endloot
+try kill tunalight.deployed
+wait 500
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+try move -286541059 loot:5
+console inventory.endloot
+rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
+console inventory.endloot
+# static: no upgrades, no bin; its plain panel opens and takes none
+give -1953279770 1
+teleport -268 440
+try spawn workbench1.static 0 -268 445
+try need workbench1.static 9
+try rpc workbench1.static Workbench.RPC_OpenUpgradeInventory
+try rpc workbench1.static Workbench.RPC_OpenRecycleBin
+try rpc workbench1.static StorageContainer.RPC_OpenLoot
+try move -1953279770 loot:2
+console inventory.endloot
+# another's cupboard: the upgrade panel is refused, the plain one is not and takes the upgrade
+teleport -260 440
+give 1525520776 1
+give -151838493 200
+place 1525520776 foundation 4 -260 436
+need foundation 9
+wait 1000
+give -97956382 1
+onto -97956382 cupboard.tool.deployed foundation
+need cupboard.tool.deployed
+rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
+wait 1000
+front workbench1.deployed 1.7
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+rpc workbench1.deployed StorageContainer.RPC_OpenLoot
+try move -1953279770 loot:6
+console inventory.endloot
+# explosives against the reinforced bench until it dies with its upgrades
+give 1248356124 4
+try throw 1248356124 workbench1.deployed
+try throw 1248356124 workbench1.deployed
+try throw 1248356124 workbench1.deployed
+try throw 1248356124 workbench1.deployed
+wait 11000
