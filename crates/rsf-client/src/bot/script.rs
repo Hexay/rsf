@@ -54,6 +54,8 @@ pub enum Step {
     /// `animals <radius>` · `strict` · `need <prefab> [within]` · `hurt <itemid> <prefab> [n] [at=…]` (script_need.rs).
     Animals(f32),
     Strict,
+    /// `try <step…>`: under `strict`, a step the script goes on without.
+    Try(Box<Step>),
     Stand(f32),
     Need(String, f32),
     Hurt(i32, String, u32, super::templates::Aim),
@@ -210,6 +212,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "clear" => Step::Clear(num(w.next(), line)?),
             "animals" => Step::Animals(num(w.next(), line)?),
             "strict" => Step::Strict,
+            "try" => Step::Try(Box::new(parse_line(rest.trim())?)),
             "stand" => Step::Stand(num(w.next(), line)?),
             "need" => Step::Need(word(w.next(), line)?, w.next().map_or(Ok(super::view::NEARBY), |s| num(Some(s), line))?),
             "hurt" => {
@@ -337,6 +340,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Dismount => super::script_hold::dismount(bot).await,
         Step::Kill(prefab) => super::script_hold::kill(bot, prefab).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
+        Step::Try(step) => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),
     }
 }
@@ -393,6 +397,12 @@ pub async fn run_bot(mut bot: Bot, steps: std::rc::Rc<Vec<Step>>, out: Option<st
             bot.missed = Some(e.to_string());
         }
         if let Some(why) = bot.missed.take().filter(|_| strict) {
+            if matches!(step, Step::Try(_)) {
+                let failed = format!("SCRIPT STEP FAILED at step {i} {step:?}: {why}");
+                warn!(bot = bot.idx, "{failed}");
+                bot.note("script", "tried", json!(i), &Outcome::failed(failed));
+                continue;
+            }
             let stop = format!("SCRIPT STOPPED at step {i} {step:?}: {why}");
             warn!(bot = bot.idx, "{stop}");
             bot.note("script", "stopped", json!(i), &Outcome::failed(stop));

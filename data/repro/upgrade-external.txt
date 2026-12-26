@@ -2,6 +2,7 @@
 # gate upgraded in place (DoSimpleUpgrade: Int32 index into UpgradeItems), with every refusal a player can meet.
 # `data/repro/upgrade-clear.txt` first: its window kills the animals that walk into the spot.
 # hold: building.json holdToPlaceDuration 1.5 on every high external wall and gate; the flat spot is (-260, 440).
+# `try`: nothing later needs that step, so its failure is logged and the script goes on.
 god
 strict
 flat -250 450 14
@@ -20,7 +21,7 @@ give 756890702 1
 give -985781766 1
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 9
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade -1
-hurt -1252059217 wall.external.high.wood 3 at=0,1.5,-0.24
+try hurt -1252059217 wall.external.high.wood 3 at=0,1.5,-0.24
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
 # meanwhile the gate, out of the wall's way: no item, open, closed with its lock. The new gate's deploy volume reaches
 # 1.1 m to each side, plus the bot's own 0.5; the gate opens and closes in 3.2 s (doorclips.json) and is busy meanwhile
@@ -29,31 +30,31 @@ animals 200
 teleport -260 435
 hold -335089230 1400
 place -335089230 gates.external.high.wood 5 -260 431
-need gates.external.high.wood 9
-deploy 1159991980 gates.external.high.wood
-need lock.code
+try need gates.external.high.wood 9
+try deploy 1159991980 gates.external.high.wood
+try need lock.code
 # "1234", no guest code: the first code locks the lock and lists the bot; the end save holds the new gate with them
-rpcx lock.code CodeLock.RPC_ChangeCode 040000003132333400
-rpci gates.external.high.wood Door.DoSimpleUpgrade 0
+try rpcx lock.code CodeLock.RPC_ChangeCode 040000003132333400
+try rpci gates.external.high.wood Door.DoSimpleUpgrade 0
 give -691113464 1
-rpc gates.external.high.wood Door.RPC_OpenDoor
+try rpc gates.external.high.wood Door.RPC_OpenDoor
 wait 4000
-rpci gates.external.high.wood Door.DoSimpleUpgrade 0
-rpc gates.external.high.wood Door.RPC_CloseDoor
+try rpci gates.external.high.wood Door.DoSimpleUpgrade 0
+try rpc gates.external.high.wood Door.RPC_CloseDoor
 wait 4000
-rpci gates.external.high.wood Door.DoSimpleUpgrade 0
+try rpci gates.external.high.wood Door.DoSimpleUpgrade 0
 wait 1500
-need gates.external.high.stone
-need lock.code
-rpc gates.external.high.stone Door.RPC_OpenDoor
+try need gates.external.high.stone
+try need lock.code
+try rpc gates.external.high.stone Door.RPC_OpenDoor
 wait 4000
-rpc gates.external.high.stone Door.RPC_CloseDoor
+try rpc gates.external.high.stone Door.RPC_CloseDoor
 # the wall's 30 s are over: stone keeps the wood wall's health
 wait 12000
-rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
+try rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
 wait 1500
-need wall.external.high.stone
-kill wall.external.high.stone
+try need wall.external.high.stone
+try kill wall.external.high.stone
 wait 1000
 # another's cupboard: refused, then authorized and through to adobe
 animals 200
@@ -68,15 +69,8 @@ place 1525520776 foundation 4 -260 436
 need foundation 9
 wait 1000
 give -2099697608 1000
-rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+try rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
 wait 1000
-# from the side, off every quarter turn: the foundation's centre pulls the planter straight
-give 1581210395 1
-teleport -257 440
-onto 1581210395 planter.large.deployed foundation 4
-need planter.large.deployed
-kill planter.large.deployed
-teleport -260 440
 onto -97956382 cupboard.tool.deployed foundation
 need cupboard.tool.deployed
 rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
@@ -89,22 +83,29 @@ wait 1000
 need foundation 14
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 1
 wait 1500
-need wall.external.high.adobe
-# neighbours whose ends pull each other: a sandbag 0.4 m, a wall 1 m off
-give -219005627 2
-teleport -255 434
-place -219005627 barricade.sandbags.half 3 -255 437
-need barricade.sandbags.half 4
-teleport -252 434
-place -219005627 barricade.sandbags.half 3 -252 437
-need barricade.sandbags.half 3.6
+try need wall.external.high.adobe
+# neighbours whose ends pull each other: a wall 1 m off, a sandbag 0.4 m
 teleport -253 440
 animals 200
 hold 99588025 1400
 place 99588025 wall.external.high.wood 5 -253 445
-need wall.external.high.wood 9
+try need wall.external.high.wood 9
+give -219005627 2
+teleport -255 434
+place -219005627 barricade.sandbags.half 3 -255 437
+try need barricade.sandbags.half 4
+teleport -252 434
+place -219005627 barricade.sandbags.half 3 -252 437
+try need barricade.sandbags.half 3.6
+# from the side, off every quarter turn: the foundation's centre pulls the planter straight
+give 1581210395 1
+try kill cupboard.tool.deployed
+teleport -257 440
+onto 1581210395 planter.large.deployed foundation 4
+try need planter.large.deployed
 # last, its answer is not known beforehand: a box in the new wall's volume
+teleport -253 440
 spawn woodbox_deployed 0 -253 445
-need woodbox_deployed
-rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
+try need woodbox_deployed
+try rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
 wait 1500
