@@ -5,6 +5,7 @@ use bevy_ecs::prelude::{Entity, World};
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use rsf_vectors::Vector;
 use rsf_vectors::format::Node;
+use rsf_vehicle::car::SeatInputs;
 use serde_json::Value;
 
 use super::FromValue;
@@ -13,6 +14,7 @@ use crate::entity::saved::Restored;
 use crate::loot::LootInventory;
 use crate::persist::clocks::LoadedAt;
 use crate::sim::SimTime;
+use crate::vehicle::engine::Engine;
 
 /// `ServerInit`'s container has no uid until Load or `OnInventoryFirstCreated` (it saves as 0); ours' restore gives one.
 pub fn no_container_uid(world: &mut World, e: Entity, r: &ProtoEntity) {
@@ -50,6 +52,22 @@ pub fn shelters(world: &mut World, r: &ProtoEntity) {
     let list = lists.entry(p.userid).or_default();
     while i32::try_from(list.len()).is_ok_and(|n| n < p.shelter_count) {
         list.push(0);
+    }
+}
+
+/// The driver's inputs: live state that Save writes and Load doesn't read (a submarine's does, `engine::init`).
+/// A car's are its seats' sum, here in one seat; recorded fields set later win.
+pub fn pedals(world: &mut World, e: Entity, r: &ProtoEntity) {
+    let Some(mut engine) = world.get_mut::<Engine>(e) else { return };
+    let v = &mut engine.0;
+    if let Some(b) = r.bike.as_deref() {
+        (v.ride.throttle, v.ride.brake) = (b.throttle_input, b.brake_input);
+    } else if let Some(s) = r.snowmobile.as_deref() {
+        (v.ride.steer, v.ride.throttle, v.ride.brake) = (s.steer_input, s.throttle_input, s.brake_input);
+    } else if let Some(b) = r.battering_ram.as_deref() {
+        (v.ride.steer, v.ride.throttle, v.ride.brake) = (b.steer_input, b.throttle_input, b.brake_input);
+    } else if let Some(c) = r.modular_car.as_deref().filter(|c| c.throttle_input != 0.0 || c.brake_input != 0.0) {
+        v.car.seats = vec![(0, SeatInputs { throttle: c.throttle_input, brake: c.brake_input, ..Default::default() })];
     }
 }
 
