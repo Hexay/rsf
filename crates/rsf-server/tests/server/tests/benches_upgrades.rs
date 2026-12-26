@@ -15,8 +15,11 @@ use crate::building::BuildingDefs;
 use crate::building::defs::{Construction, DeployVolume, VolumeShape};
 use crate::combat::max_health::max_health;
 use crate::deployable::farm::workbench_upgrades::saved_ids;
+use crate::entity::inventory::PlayerInventory;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::{Networkable, Transform};
+use crate::item::Ownership;
+use crate::loot::LootInventory;
 use crate::net::NetCommand;
 use crate::physics::Physics;
 use crate::truth::StringPool;
@@ -137,6 +140,26 @@ fn the_filter_takes_one_of_each_upgrade_and_only_into_upgrade_slots() {
     assert_eq!(l.slot(b, 2).map(|s| s.0), Some(SALVAGE), "a quick move takes the first free upgrade slot");
     move_in(&mut l, b, SALVAGE, 3);
     assert_eq!(l.slot(b, 3), None, "a second one of the same");
+}
+
+#[test]
+fn a_part_put_in_takes_its_share_of_the_ownership_along() {
+    let (mut l, b) = lab();
+    l.c.give(SALVAGE, 1, 0);
+    let (uid, player) = (l.uid(SALVAGE), l.player);
+    let share = |amount| Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount }]);
+    let stack = |inv: &mut PlayerInventory| {
+        let (c, i) = inv.containers.find(uid).unwrap();
+        (inv.containers.0[c].items[i].amount, inv.containers.0[c].items[i].ownership) = (2, share(2));
+    };
+    stack(&mut l.c.h.sim.world_mut().get_mut::<PlayerInventory>(player).unwrap());
+    let into = l.container(b);
+    move_uid(&mut l, uid, into, 4);
+    let w = l.c.h.sim.world();
+    let bench = &w.get::<LootInventory>(b).unwrap().0;
+    let kept = w.get::<PlayerInventory>(player).unwrap().containers.item(uid).unwrap();
+    let placed = &bench.items[bench.slot(4).unwrap()];
+    assert_eq!([(placed.amount, &placed.ownership), (kept.amount, &kept.ownership)], [(1, &share(1)), (1, &share(1))]);
 }
 
 #[test]

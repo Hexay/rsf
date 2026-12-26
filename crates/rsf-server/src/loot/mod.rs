@@ -5,6 +5,7 @@ pub mod add_item;
 pub mod component_take;
 pub mod container_io;
 pub mod deposit;
+pub mod deposit_place;
 pub mod drone;
 pub mod fill;
 mod destroy;

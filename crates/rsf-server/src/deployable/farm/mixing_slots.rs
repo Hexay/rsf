@@ -14,17 +14,15 @@ use crate::truth::ItemDefinitions;
 use crate::truth::recipes::Recipe;
 
 /// `item.MoveToContainer(inventory, slot)` onto a stack or into a free slot; what did not fit.
-pub(super) fn store(world: &mut World, e: Entity, item: Item, slot: i32) -> Option<Item> {
-    let amount = item.amount;
-    let placed = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut inv = world.get_mut::<LootInventory>(e)?;
-        let n = crate::loot::deposit::place(&defs, &mut inv.0, item.clone(), slot, &mut crate::item::gate::Gate::open());
-        inv.0.dirty |= n > 0;
-        Some(n)
+pub(super) fn store(world: &mut World, e: Entity, mut item: Item, slot: i32) -> Option<Item> {
+    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
+            let n = crate::loot::deposit_place::place(&defs, &mut inv.0, &mut item, slot, &mut crate::item::gate::Gate::open());
+            inv.0.dirty |= n > 0;
+        }
     });
     super::bench::loot_dirty(world, e);
-    let left = amount - placed.unwrap_or(0);
-    (left > 0).then_some(Item { amount: left, ..item })
+    (item.amount > 0).then_some(item)
 }
 
 /// port: MixingTable.ReturnExcessItems
