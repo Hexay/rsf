@@ -26,6 +26,14 @@ pub fn do_simple_upgrade(world: &mut World, v: &Vector) -> Out {
     Ok(None)
 }
 
+pub fn item_for_entity(world: &mut World, v: &Vector) -> Out {
+    let (be, use_redirect) = (arg(world, v, "be")?, arg(world, v, "useRedirect")?);
+    let mut def = None;
+    let found = super::blocked_by::item_for_entity(world, be, &mut def, use_redirect);
+    crate::vector::answers::put_out("def", crate::probe::V::Json(def.map_or(Json::Null, |id| serde_json::json!({ "itemid": id }))));
+    Ok(Some(found.into()))
+}
+
 /// Both overloads: the recorded arg tells them apart.
 pub fn attach_to_building(world: &mut World, v: &Vector) -> Out {
     let this: Entity = arg(world, v, "this")?;
@@ -97,12 +105,12 @@ pub fn do_upgrade(world: &mut World, v: &Vector) -> Out {
 pub fn can_upgrade_in_place(world: &mut World, v: &Vector) -> Out {
     let c = tier_call(world, v)?;
     let cx = BuildCx::new(world).ok_or("no building context")?;
-    Ok(Some(tier_upgrade::can_upgrade_in_place(&cx, c.player, c.replaced, &c.tier).into()))
+    Ok(Some(tier_upgrade::can_upgrade_in_place(&cx, c.planner, c.player, c.replaced, &c.tier).into()))
 }
 
 pub fn passes_tier_placement(world: &mut World, v: &Vector) -> Out {
     let c = tier_call(world, v)?;
     let (position, rotation) = (arg(world, v, "position")?, arg(world, v, "rotation")?);
     let cx = BuildCx::new(world).ok_or("no building context")?;
-    Ok(Some(tier_upgrade::passes_tier_placement(&cx, c.player, &c.tier, position, rotation, c.replaced).into()))
+    Ok(Some(tier_upgrade::passes_tier_placement(&cx, c.planner, c.player, &c.tier, (position, rotation), c.replaced).into()))
 }

@@ -1,6 +1,0 @@
-# Not a difference in the port: ours records a static callee with its entity, vanilla with none (`#[hit(ent = None)]` missing).
-Door.CanUpgrade u3#18 # static callee recorded with an entity
-Door.CanUpgrade u3#25 # static callee recorded with an entity
-Door.CanUpgrade u3#30 # static callee recorded with an entity
-SimpleBuildingBlock.CanUpgrade u3#6 # static callee recorded with an entity
-SimpleBuildingBlock.CanUpgrade u3#42 # static callee recorded with an entity

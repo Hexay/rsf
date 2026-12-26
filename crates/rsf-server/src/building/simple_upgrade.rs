@@ -23,10 +23,24 @@ pub fn is_upgradable(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "SimpleBuildingBlock") || ctx::is(world, e, "Door")
 }
 
-/// port: SimpleBuildingBlock.DoSimpleUpgrade
-/// port: Door.DoSimpleUpgrade — `Int32 index`.
-#[crate::probe::hit(vector = super::upgrade_vector::do_simple_upgrade)]
 pub fn do_simple_upgrade(world: &mut World, player: Entity, e: Entity, args: &[u8]) -> Result<(), NetError> {
+    if ctx::is(world, e, "Door") { door_do_simple_upgrade(world, player, e, args) } else { block_do_simple_upgrade(world, player, e, args) }
+}
+
+/// port: Door.DoSimpleUpgrade
+#[crate::probe::port(this = e, player = player, vector = super::upgrade_vector::do_simple_upgrade)]
+fn door_do_simple_upgrade(world: &mut World, player: Entity, e: Entity, args: &[u8]) -> Result<(), NetError> {
+    upgrade_by_index(world, player, e, args)
+}
+
+/// port: SimpleBuildingBlock.DoSimpleUpgrade
+#[crate::probe::port(this = e, player = player, vector = super::upgrade_vector::do_simple_upgrade)]
+fn block_do_simple_upgrade(world: &mut World, player: Entity, e: Entity, args: &[u8]) -> Result<(), NetError> {
+    upgrade_by_index(world, player, e, args)
+}
+
+/// Both classes' RPC body: `Int32 index` into `UpgradeItems`.
+fn upgrade_by_index(world: &mut World, player: Entity, e: Entity, args: &[u8]) -> Result<(), NetError> {
     const NAME: &str = "DoSimpleUpgrade";
     if !guards::test_named(world, player, e, NAME, Guard::CallsPerSecond(5)) || !guards::test_named(world, player, e, NAME, Guard::IsVisible(3.0)) {
         return Ok(());
@@ -51,12 +65,21 @@ pub fn do_simple_upgrade(world: &mut World, player: Entity, e: Entity, args: &[u
     Ok(())
 }
 
-/// port: SimpleBuildingBlock.CanUpgrade
-/// port: Door.CanUpgrade — which also refuses an open one.
-#[crate::probe::hit]
+/// `ISimpleUpgradable.CanUpgrade`.
 fn upgradable_can_upgrade(world: &World, e: Entity, player: Entity, upgrade_item: i32) -> bool {
-    let open = ctx::is(world, e, "Door") && crate::base::flags::has(world, e, crate::base::flags::OPEN);
-    !open && can_upgrade(world, e, upgrade_item, player)
+    if ctx::is(world, e, "Door") { door_can_upgrade(world, e, player, upgrade_item) } else { block_can_upgrade(world, e, player, upgrade_item) }
+}
+
+/// port: SimpleBuildingBlock.CanUpgrade
+#[crate::probe::hit]
+fn block_can_upgrade(world: &World, e: Entity, player: Entity, upgrade_item: i32) -> bool {
+    can_upgrade(world, e, upgrade_item, player)
+}
+
+/// port: Door.CanUpgrade
+#[crate::probe::hit]
+fn door_can_upgrade(world: &World, e: Entity, player: Entity, upgrade_item: i32) -> bool {
+    !crate::base::flags::has(world, e, crate::base::flags::OPEN) && can_upgrade(world, e, upgrade_item, player)
 }
 
 /// The construction the upgrade item deploys (`ItemModDeployable.entityPrefab`).
@@ -66,7 +89,7 @@ fn upgraded(world: &World, item: i32) -> Option<std::sync::Arc<super::defs::Cons
 }
 
 /// port: SimpleUpgrade.CanUpgrade
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, player = player)]
 fn can_upgrade(world: &World, entity: Entity, upgrade_item: i32, player: Entity) -> bool {
     use crate::privilege::lookup::{entity_obb, is_building_blocked_at};
     crate::loot::pickup::can_interact(world, player)
@@ -78,7 +101,7 @@ fn can_upgrade(world: &World, entity: Entity, upgrade_item: i32, player: Entity)
 
 /// port: SimpleUpgrade.IsUpgradeBlocked — the new prefab's deploy volumes and male sockets' mods in the old pose.
 /// TODO: the DecorDeployable and BaseLock exits, for the spray can's redirects (no caller here).
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, player = player)]
 fn is_upgrade_blocked(world: &World, entity: Entity, upgrade_item: i32, player: Entity) -> bool {
     let (Some(cx), Some(c), Some(pos)) = (Cx::new(world), upgraded(world, upgrade_item), bounds::position(world, entity)) else { return true };
     let rot = bounds::rotation_of(world, entity);
@@ -93,13 +116,13 @@ fn is_upgrade_blocked(world: &World, entity: Entity, upgrade_item: i32, player: 
 
 /// port: SimpleUpgrade.CanAffordUpgrade — `CostIsItem` is true for both classes.
 /// TODO: `Creative.freeBuild` (no creative mode here).
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, player = player)]
 fn can_afford(world: &World, upgrade_item: i32, player: Entity) -> bool {
     super::pay::get_amount(world, player, upgrade_item) > 0
 }
 
 /// port: SimpleUpgrade.PayForUpgrade
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, player = player)]
 fn pay_for_upgrade(world: &mut World, upgrade_item: i32, player: Entity) {
     let taken = super::pay::take(world, player, upgrade_item, 1);
     crate::entity::rpc::raw_command(world, player, &format!("note.inv {upgrade_item} -1"));
@@ -109,7 +132,7 @@ fn pay_for_upgrade(world: &mut World, upgrade_item: i32, player: Entity) {
 }
 
 /// port: SimpleUpgrade.DoUpgrade — which asks `CanUpgrade` a second time.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, player = player)]
 fn do_upgrade(world: &mut World, entity: Entity, player: Entity, upgrade_item: i32) {
     if !upgradable_can_upgrade(world, entity, player, upgrade_item) {
         return;

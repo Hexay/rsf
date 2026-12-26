@@ -79,28 +79,37 @@ pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
     crate::privilege::cupboard::building_dirty(world, id);
 }
 
-/// port: BuildingBlock.AttachToBuilding(DecayEntity)
-/// — a block joins another block's building or starts a new one; any other decay entity joins
-/// the target's building, else the nearest block's.
-/// port: DecayEntity.AttachToBuilding(DecayEntity)
-#[crate::probe::hit]
+/// The virtual `AttachToBuilding(DecayEntity)`.
 pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
-    let other_id = other
-        .and_then(|o| world.get::<Decay>(o))
-        .map(|d| d.building_id);
-    let other_is_block = other.is_some_and(|o| world.get::<Block>(o).is_some());
     if world.get::<Block>(e).is_some() {
-        let id = match other_id.filter(|_| other_is_block) {
-            Some(id) => id,
-            None => world
-                .get_resource_or_init::<BuildingManager>()
-                .new_building_id(),
-        };
-        attach_to_building(world, e, id);
-        if other_is_block {
-            check_merge(world, e);
-        }
-    } else if let Some(id) = other_id {
+        attach_block(world, e, other);
+    } else {
+        attach_decay_entity(world, e, other);
+    }
+}
+
+fn building_of(world: &World, other: Option<Entity>) -> Option<u32> {
+    other.and_then(|o| world.get::<Decay>(o)).map(|d| d.building_id)
+}
+
+/// port: BuildingBlock.AttachToBuilding(DecayEntity) — joins another block's building or starts a new one.
+#[crate::probe::hit]
+fn attach_block(world: &mut World, e: Entity, other: Option<Entity>) {
+    let other_is_block = other.is_some_and(|o| world.get::<Block>(o).is_some());
+    let id = match building_of(world, other).filter(|_| other_is_block) {
+        Some(id) => id,
+        None => world.get_resource_or_init::<BuildingManager>().new_building_id(),
+    };
+    attach_to_building(world, e, id);
+    if other_is_block {
+        check_merge(world, e);
+    }
+}
+
+/// port: DecayEntity.AttachToBuilding(DecayEntity) — joins the target's building, else the nearest block's.
+#[crate::probe::hit]
+fn attach_decay_entity(world: &mut World, e: Entity, other: Option<Entity>) {
+    if let Some(id) = building_of(world, other) {
         attach_to_building(world, e, id);
         check_merge(world, e);
     } else if let Some(b) = nearby_building_block(world, e) {

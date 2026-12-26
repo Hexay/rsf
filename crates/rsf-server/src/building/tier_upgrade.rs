@@ -41,13 +41,13 @@ pub fn upgrade_deployable(world: &World, item: u32, target: Entity) -> Option<u3
 }
 
 /// port: Planner.CanUpgradeInPlace
-#[crate::probe::hit(vector = super::upgrade_vector::can_upgrade_in_place)]
-pub(super) fn can_upgrade_in_place(cx: &Cx, player: Entity, replaced: Entity, tier: &Construction) -> bool {
+#[crate::probe::port(world = cx.world, this = this, player = player, vector = super::upgrade_vector::can_upgrade_in_place)]
+pub(super) fn can_upgrade_in_place(cx: &Cx, this: Entity, player: Entity, replaced: Entity, tier: &Construction) -> bool {
     let w = cx.world;
     let reach = tier.max_place_distance + 1.0;
-    if let Some(info) = crate::deployable::ctx::prefab(w, replaced).filter(|p| p.is("BaseCombatEntity")) {
+    if crate::deployable::ctx::is(w, replaced, "BaseCombatEntity") {
         // TODO: `Creative.freeRepair` (no creative mode here) drops the cooldown.
-        let (cooldown, since) = (crate::combat::repair_own::cooldown(info), seconds_since_attacked(w, replaced));
+        let (cooldown, since) = (crate::combat::repair_own::cooldown(w, replaced),seconds_since_attacked(w, replaced));
         if since <= cooldown {
             let left = rsf_vectors::cs_format::fixed_single(cooldown - since, 0);
             // Gotcha: formatted text, so the toast's phrase has no token (DoSimpleUpgrade sends phrase and argument).
@@ -65,12 +65,13 @@ pub(super) fn can_upgrade_in_place(cx: &Cx, player: Entity, replaced: Entity, ti
         return false;
     }
     let Some(pos) = bounds::position(w, replaced) else { return false };
-    passes_tier_placement(cx, player, tier, pos, bounds::rotation_of(w, replaced), replaced)
+    passes_tier_placement(cx, this, player, tier, (pos, bounds::rotation_of(w, replaced)), replaced)
 }
 
 /// port: Planner.PassesTierPlacement
-#[crate::probe::hit(vector = super::upgrade_vector::passes_tier_placement)]
-pub(super) fn passes_tier_placement(cx: &Cx, player: Entity, tier: &Construction, pos: Vec3, rot: Quat, replaced: Entity) -> bool {
+#[crate::probe::port(world = cx.world, this = this, player = player, vector = super::upgrade_vector::passes_tier_placement)]
+pub(super) fn passes_tier_placement(cx: &Cx, this: Entity, player: Entity, tier: &Construction, pose: (Vec3, Quat), replaced: Entity) -> bool {
+    let (pos, rot) = pose;
     use crate::privilege::lookup::{is_building_blocked_at, obb_of};
     if !tier.can_bypass_building_permission && is_building_blocked_at(cx.world, player, &obb_of(pos, rot, tier.bounds)) {
         cx.error.set(errors::NO_PERMISSION);
@@ -87,7 +88,7 @@ pub(super) fn passes_tier_placement(cx: &Cx, player: Entity, tier: &Construction
 }
 
 /// port: Planner.PassesSocketMods — the mods of every `Socket_Free`.
-#[crate::probe::hit]
+#[crate::probe::port(world = cx.world, ent = None)]
 fn passes_socket_mods(cx: &Cx, c: &Construction, position: Vec3, rotation: Quat, replaced: Entity) -> bool {
     (0..c.sockets.len()).filter(|&i| matches!(c.sockets[i].kind, SocketKind::Free(_) | SocketKind::FreeSnappable(_))).all(|i| {
         let mut place = Placement { position, rotation, is_populated: true, ignored_entity: Some(replaced), ..Placement::none() };
@@ -101,7 +102,7 @@ fn passes_socket_mods(cx: &Cx, c: &Construction, position: Vec3, rotation: Quat,
 pub fn do_upgrade(world: &mut World, b: &Builder, replaced: Entity, tier: &Arc<Construction>) -> Option<Entity> {
     let error = {
         let cx = Cx::new(world)?;
-        (!can_upgrade_in_place(&cx, b.player, replaced, tier)).then(|| cx.error.take().phrase)
+        (!can_upgrade_in_place(&cx, b.planner, b.player, replaced, tier)).then(|| cx.error.take().phrase)
     };
     if let Some(phrase) = error {
         tracing::debug!(target: "rsf_server::validate", "DoPlace rejected: upgrade in place {phrase:?}");
