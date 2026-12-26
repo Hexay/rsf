@@ -1,14 +1,23 @@
 //! Picking up a backpack while one is worn (`PlayerInventory.WearItemCheck`'s displaced clothing).
 
 use bevy_ecs::prelude::With;
+use rsf_net::{Packet, Payload, RpcMessage};
+use rsf_proto::generated::protobuf::UpdateItemContainer;
+use rsf_proto::{Limits, Message};
 
 use super::gather::Player;
+use super::harness::packets;
 use super::pickup_rules::*;
 use super::pickup_timer::{PICKUP_TIMER, drop_visible};
-use crate::entity::Networkable;
+use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
+use crate::entity::invoke_handler::{InvokeHandler, Key, apply_adds_now};
+use crate::entity::invoke_lockstep::DEFERRED_SERVER_UPDATE;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::entity::world_item::WorldItem;
+use crate::gather::give::create;
 use crate::item::moves::{MAIN, WEAR};
-use crate::loot::pickup::PICKUP;
+use crate::net::NetCommand;
+use crate::loot::pickup::{PICKUP, on_pickup};
 use crate::math::Vec3;
 
 /// The held pickup of a filled backpack; its item uid.
@@ -44,6 +53,53 @@ fn a_picked_up_backpack_replaces_a_filled_worn_one_which_drops() {
     put(&mut p, WEAR, old, 7);
     let new = pick_up_backpack(&mut p);
     assert_eq!((worn(&p), on_the_ground(&mut p)), (Some(new), vec![old_uid]));
+}
+
+/// The containers (`PlayerInventory.Type`) whose update is in `out`.
+fn updated(out: &[NetCommand]) -> Vec<i32> {
+    packets(out, 1).iter().filter_map(|p| match p {
+        Packet::RpcMessage(r) if r.name_id == UPDATED_ITEM_CONTAINER => Some(UpdateItemContainer::decode(&r.args, Limits::NONE).unwrap().r#type),
+        _ => None,
+    }).collect()
+}
+
+/// det-gather-backpack f1185, f848: `OnClothingChanged` invokes DeferredServerUpdate, which runs in the RPC's own frame.
+#[test]
+fn an_item_put_on_or_into_a_worn_backpack_is_sent_in_the_same_frame() {
+    let mut p = with_items();
+    p.wait(6.0);
+    let at = Vec3::new(p.pos.x + 1.0, p.pos.y + 1.0, p.pos.z);
+    let bag = filled_backpack(p.h.sim.world_mut());
+    let id = drop_visible(p.h.sim.world_mut(), bag, at);
+    rpc(&mut p, id, PICKUP_TIMER);
+    p.wait(3.5);
+    let pickup = |id| RpcMessage { entity: id, name_id: PICKUP, args: Vec::new() }.encode().unwrap();
+    let out = p.h.send(1, pickup(id));
+    assert!(updated(&out).contains(&(WEAR as i32)), "{:?}", updated(&out));
+
+    fill(&mut p, MAIN);
+    p.wait(1.0);
+    let scrap = create(p.h.sim.world_mut(), SCRAP, 3).unwrap();
+    let id = drop_visible(p.h.sim.world_mut(), scrap, at);
+    let out = p.h.send(1, pickup(id));
+    assert_eq!((in_backpack(&p, SCRAP), updated(&out)), (3, vec![WEAR as i32]));
+}
+
+/// det-gather-backpack f848: on the invoke handler, not left to the next InventoryUpdate.
+#[test]
+fn an_item_put_into_a_worn_backpack_invokes_the_deferred_update() {
+    let mut p = overflowing();
+    let at = Vec3::new(p.pos.x + 1.0, p.pos.y + 1.0, p.pos.z);
+    let w = p.h.sim.world_mut();
+    let scrap = create(w, SCRAP, 3).unwrap();
+    let id = drop_visible(w, scrap, at);
+    let player = me(w);
+    let e = w.resource::<NetIndex>().0[&NetId(id)];
+    w.insert_resource(InvokeHandler::default());
+    assert!(on_pickup(w, player, e));
+    apply_adds_now(w);
+    let queued = w.resource::<InvokeHandler>().listed_all().any(|(a, _)| a.key == Key::named(player, DEFERRED_SERVER_UPDATE));
+    assert_eq!((queued, in_backpack(&p, SCRAP)), (true, 3));
 }
 
 #[test]

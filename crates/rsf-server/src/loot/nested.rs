@@ -59,6 +59,11 @@ pub fn item(cs: &Containers, uid: u64) -> Option<&Item> {
     cs.0.iter().find_map(|c| first(c, &|i| i.uid == uid))
 }
 
+/// Item `uid` lies in `c` or in the contents of an item there.
+pub fn holds(c: &ItemContainer, uid: u64) -> bool {
+    first(c, &|i| i.uid == uid).is_some()
+}
+
 pub fn item_mut(cs: &mut Containers, uid: u64) -> Option<&mut Item> {
     let holder = cs.0.iter_mut().find_map(|c| holder_mut(c, uid))?;
     let i = holder.find(uid)?;

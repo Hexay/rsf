@@ -49,7 +49,7 @@ pub(super) fn filled_backpack(w: &mut World) -> Item {
     bag
 }
 
-fn me(w: &World) -> Entity {
+pub(super) fn me(w: &World) -> Entity {
     w.resource::<NetIndex>().0[&NetId(A_ID)]
 }
 
@@ -66,7 +66,7 @@ pub(super) fn wear_backpack(p: &mut Player) {
     put(p, WEAR, bag, 7);
 }
 
-fn fill(p: &mut Player, container: usize) {
+pub(super) fn fill(p: &mut Player, container: usize) {
     while !inv(p).containers.0[container].is_full() {
         let item = create(p.h.sim.world_mut(), FILLER, 1).unwrap();
         put(p, container, item, -1);

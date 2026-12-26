@@ -10,7 +10,7 @@ use crate::entity::rpc::command;
 use crate::entity::{NetId, NetIndex, kill, world_item};
 use crate::item::Item;
 pub use crate::item::give::GiveOptions;
-use crate::item::moves::Containers;
+use crate::item::moves::{Containers, WEAR};
 use crate::truth::ItemDefinitions;
 
 /// `BaseEntity.GiveItemReason`.
@@ -128,6 +128,10 @@ pub fn place(
         .is_some_and(|inv| crate::loot::nested::item(&inv.containers, uid).is_some());
     if kept {
         crate::entity::held_parent::on_given_to_player(world, player, uid);
+        // containerWear's onItemAddedRemoved, onItemContentsChanged
+        if world.get::<PlayerInventory>(player).is_some_and(|inv| crate::loot::nested::holds(&inv.containers.0[WEAR], uid)) {
+            crate::entity::player_inv_events::on_clothing_changed(world, player);
+        }
     } else if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(held_id)).copied() {
         kill::kill(world, e);
     }

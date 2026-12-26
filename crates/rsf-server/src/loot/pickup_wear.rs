@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::player_inv_events::on_clothing_changed;
 use crate::entity::{bounds, held_parent, player_flags, world_item};
 use crate::item::Item;
 use crate::item::container::BACKPACK_SLOT;
@@ -39,10 +40,13 @@ pub fn displace_worn_backpack(world: &mut World, player: Entity, item: &Item) {
     });
     if moved {
         held_parent::moved_within_player(world, player, worn.uid);
+        on_clothing_changed(world, player);
         return;
     }
     let eyes = bounds::eyes_position(world, player).into();
     let velocity = crate::item_physics::velocity::player_drop(world, player);
     let Some(worn) = world.get_mut::<PlayerInventory>(player).and_then(|mut inv| inv.containers.0[WEAR].remove(worn.uid)) else { return };
     world_item::drop_held(world, worn, (player, BACKPACK_SLOT), eyes, velocity);
+    // Drop's RemoveFromContainer, after the world item's own invokes
+    on_clothing_changed(world, player);
 }
