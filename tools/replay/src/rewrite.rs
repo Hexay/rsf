@@ -150,6 +150,8 @@ fn id_offsets(rpc: &str) -> &'static [usize] {
         "rpc_startclimb" => &[13],
         // WireTool: EntityID, slot, …
         "rpc_wirestarted" | "rpc_requestclear" | "rpc_requestchangecolor" => &[0],
+        // SprayCan: EntityID, skin or colour, …
+        "changeitemskin" | "changewallpaper" | "server_setentitycolour" => &[0],
         _ => &[],
     }
 }

@@ -1,12 +1,13 @@
-//! `BuildingBlock`'s wallpaper/colour/skin-cache state and its small overrides
-//! (BuildingBlock.cs:100-130, 333-350, 506-545, 573-620, 700-730, 839-860, 960-1010). Breadth pass:
-//! unwired; the live block is `block::Block` (grade, skin, model state) + `Placed`.
+//! `BuildingBlock`'s colour/skin-cache state and its small overrides (BuildingBlock.cs:100-130, 333-350,
+//! 506-545, 573-620, 700-730, 839-860, 960-1010). Breadth pass: unwired but for `set_grade`, `max_health` and
+//! `save`; the live block is `block::Block` (grade, skin, model state, `wallpaper::Paper`) + `Placed`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{BuildingBlock as ProtoBlock, Entity as ProtoEntity, SimpleUInt};
 
 use super::block::{Block, Placed};
 use super::defs::ConstructionGrade;
+use super::wallpaper::Paper;
 use crate::entity::NetworkDirty;
 
 /// `BuildingGrade.Enum.None` / `Twigs` / `Count`.
@@ -17,12 +18,6 @@ const GRADE_COUNT: i32 = 5;
 /// The `BuildingBlock` fields `Block` lacks.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct BlockState {
-    pub wallpaper_id: u64,
-    pub wallpaper_id2: u64,
-    pub wallpaper_health: f32,
-    pub wallpaper_health2: f32,
-    pub wallpaper_rotation: f32,
-    pub wallpaper_rotation2: f32,
     pub last_grade: i32,
     pub last_model_state: u64,
     pub last_skin_id: u64,
@@ -41,12 +36,6 @@ pub struct BlockState {
 impl Default for BlockState {
     fn default() -> Self {
         Self {
-            wallpaper_id: 0,
-            wallpaper_id2: 0,
-            wallpaper_health: -1.0,
-            wallpaper_health2: -1.0,
-            wallpaper_rotation: 0.0,
-            wallpaper_rotation2: 0.0,
             last_grade: GRADE_NONE,
             last_model_state: 0,
             last_skin_id: 0,
@@ -86,18 +75,6 @@ pub fn set_custom_colour(b: &mut Block, v: u32) {
     b.custom_colour = v;
 }
 
-/// port: BuildingBlock.set_wallpaperID
-#[crate::probe::hit]
-pub fn set_wallpaper_id(s: &mut BlockState, v: u64) {
-    s.wallpaper_id = v;
-}
-
-/// port: BuildingBlock.set_wallpaperID2
-#[crate::probe::hit]
-pub fn set_wallpaper_id2(s: &mut BlockState, v: u64) {
-    s.wallpaper_id2 = v;
-}
-
 /// port: BuildingBlock.get_IsDemolishSupported
 #[crate::probe::hit]
 pub fn is_demolish_supported() -> bool {
@@ -114,18 +91,6 @@ pub fn supports_child_deployables() -> bool {
 #[crate::probe::hit]
 pub fn can_return_empty_building_privilege() -> bool {
     true
-}
-
-/// port: BuildingBlock.HasWallpaper()
-#[crate::probe::hit]
-pub fn has_wallpaper(s: &BlockState) -> bool {
-    s.wallpaper_health > 0.0 || s.wallpaper_health2 > 0.0
-}
-
-/// port: BuildingBlock.HasWallpaper(Int32)
-#[crate::probe::hit]
-pub fn has_wallpaper_side(s: &BlockState, side: i32) -> bool {
-    if side != 0 { s.wallpaper_health2 > 0.0 } else { s.wallpaper_health > 0.0 }
 }
 
 /// port: BuildingBlock.get_currentGrade — `blockDefinition.GetGrade(grade, skinID)`; `None` logs.
@@ -243,17 +208,12 @@ pub fn reset_state(world: &mut World, e: Entity) {
     if let Some(mut b) = world.get_mut::<Block>(e) {
         b.model_state = 0;
         b.grade = GRADE_TWIGS;
+        b.paper = [Paper::NONE; 2];
     }
     let Some(mut s) = world.get_mut::<BlockState>(e) else { return };
     s.has_definition = false;
     s.force_skin_refresh = false;
     s.last_model_state = 0;
-    s.wallpaper_id = 0;
-    s.wallpaper_id2 = 0;
-    s.wallpaper_health = -1.0;
-    s.wallpaper_health2 = -1.0;
-    s.wallpaper_rotation = 0.0;
-    s.wallpaper_rotation2 = 0.0;
     s.last_grade = GRADE_NONE;
     destroy_skin(&mut s);
     update_placeholder(&mut s, true);
@@ -272,17 +232,17 @@ pub fn on_health_changed(world: &mut World, e: Entity, old: f32, new: f32) {
 /// port: BuildingBlock.Save — after `base.Save`: the `buildingBlock` message and a non-zero
 /// `customColour` as `simpleUint`.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    let (Some(b), Some(s)) = (world.get::<Block>(e), world.get::<BlockState>(e)) else { return };
+pub fn save(b: &Block, msg: &mut ProtoEntity) {
+    let [soft, hard] = b.paper;
     msg.building_block = Some(Box::new(ProtoBlock {
         model: b.model_state,
         grade: b.grade,
-        wallpaper_id: s.wallpaper_id,
-        wallpaper_id2: s.wallpaper_id2,
-        wallpaper_health: s.wallpaper_health,
-        wallpaper_health2: s.wallpaper_health2,
-        wallpaper_rotation: s.wallpaper_rotation,
-        wallpaper_rotation2: s.wallpaper_rotation2,
+        wallpaper_id: soft.id,
+        wallpaper_id2: hard.id,
+        wallpaper_health: soft.health,
+        wallpaper_health2: hard.health,
+        wallpaper_rotation: soft.rotation,
+        wallpaper_rotation2: hard.rotation,
         ..Default::default()
     }));
     if b.custom_colour != 0 {

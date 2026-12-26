@@ -58,6 +58,7 @@ pub enum Step {
     Try(Box<Step>),
     Stand(f32),
     Need(String, f32),
+    Lacks(i32),
     Hurt(i32, String, u32, super::templates::Aim),
     Beside(String),
     Front(String, f32),
@@ -73,6 +74,7 @@ pub enum Step {
     Wake,
     /// `script_self`'s
     OnSelf(String, Vec<String>),
+    HeldArgs(i32, String, Vec<String>),
     Say(String),
     Facing(String),
     Rpc(String, String, u32),
@@ -157,6 +159,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Only(num(Some(idx), line)?, Box::new(parse_line(step.trim())?))
             }
             "self" => Step::OnSelf(word(w.next(), line)?, w.map(str::to_owned).collect()),
+            "heldargs" => Step::HeldArgs(num(w.next(), line)?, word(w.next(), line)?, w.map(str::to_owned).collect()),
             "say" if !rest.trim().is_empty() => Step::Say(rest.trim().to_owned()),
             "facing" => Step::Facing(word(w.next(), line)?),
             "voice" => Step::Voice(num(w.next(), line)?),
@@ -215,6 +218,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "try" => Step::Try(Box::new(parse_line(rest.trim())?)),
             "stand" => Step::Stand(num(w.next(), line)?),
             "need" => Step::Need(word(w.next(), line)?, w.next().map_or(Ok(super::view::NEARBY), |s| num(Some(s), line))?),
+            "lacks" => Step::Lacks(num(w.next(), line)?),
             "hurt" => {
                 let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
                 Step::Hurt(item, short, n, script_ent::swing_aim(&w.collect::<Vec<_>>(), line)?)
@@ -298,6 +302,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
         Step::Animals(radius) => script_need::kill_animals(bot, *radius).await,
         Step::Need(prefab, within) => script_need::need(bot, prefab, *within).await,
+        Step::Lacks(item) => script_need::lacks(bot, *item).await,
         Step::Hurt(item, prefab, n, how) => script_need::hurt(bot, *item, prefab, *n, how).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
@@ -307,6 +312,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Study(item) => super::script_move::study(bot, *item).await,
         Step::Wake => bot.wake().await,
         Step::OnSelf(method, args) => super::script_self::rpc(bot, method, args).await,
+        Step::HeldArgs(item, method, args) => super::script_self::held(bot, *item, method, args).await,
         Step::Say(line) => super::script_self::say(bot, line).await,
         Step::Facing(prefab) => super::script_self::facing(bot, prefab).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,

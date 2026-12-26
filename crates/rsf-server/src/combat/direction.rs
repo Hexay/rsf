@@ -98,6 +98,13 @@ fn is_weakspot(world: &mut World, e: Entity, d: &DirectionProp, info: &HitInfo) 
     num > 100.0 && obb.contains(target)
 }
 
+/// Any `propDirection` whose weak spot the hit comes through (BuildingBlock.Hurt's wallpaper side).
+pub fn any_weakspot(world: &mut World, e: Entity, info: &HitInfo) -> bool {
+    let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    let dirs = world.get_resource::<CombatData>().and_then(|c| c.directions.get(&prefab).cloned()).unwrap_or_default();
+    dirs.iter().any(|d| is_weakspot(world, e, d, info))
+}
+
 /// The `propDirection` loop of BaseCombatEntity.Hurt (`PointStart` set): each direction's extra
 /// protection scales the damage unless the hit comes through its weak spot.
 pub fn scale(world: &mut World, e: Entity, info: &mut HitInfo) {

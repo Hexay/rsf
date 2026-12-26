@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use crate::building::block::{Extra, flags};
+use crate::building::wallpaper::Paper;
 use crate::building::{Block, BuildingDefs, BuildingManager, Decay, Placed};
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::held::Held;
@@ -62,6 +63,12 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
             skin: be.skinid,
             model_state: b.model,
             custom_colour: rec.simple_uint.as_ref().map_or(0, |s| s.value),
+            paper: rec.building_block.as_deref().map_or([Paper::NONE; 2], |b| {
+                [
+                    Paper { id: b.wallpaper_id, health: b.wallpaper_health, rotation: b.wallpaper_rotation },
+                    Paper { id: b.wallpaper_id2, health: b.wallpaper_health2, rotation: b.wallpaper_rotation2 },
+                ]
+            }),
         };
         world.entity_mut(e).insert(block);
     }

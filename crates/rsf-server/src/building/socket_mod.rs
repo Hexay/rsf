@@ -204,6 +204,11 @@ fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Pl
     }
 }
 
+/// Every `SocketMod_Inside` of `s` passes at `place`, grouped ones included (BuildingBlock.CheckWallpaper).
+pub fn inside_mods_pass(cx: &Cx, s: &Socket, place: &mut Placement) -> bool {
+    (0..s.mods.len()).all(|i| !matches!(s.mods[i].kind, ModKind::Inside { .. }) || do_check(cx, s, &s.mods, i, place))
+}
+
 /// port: Socket_Base.CheckSocketMods — every ungrouped mod (groupings check their children);
 /// a parenting placement with an area check must have found its parent.
 #[crate::probe::port(ent = None, user = None)]

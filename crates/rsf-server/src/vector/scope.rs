@@ -274,7 +274,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
         Some(r) => Some(Ok(r.clone())),
         None => n.save.as_deref().map(decode),
     };
-    let records = v.pre.nodes.iter().filter_map(save).collect::<Result<Vec<_>, _>>()?;
+    let records = v.pre.nodes.iter().chain(&v.around).filter_map(save).collect::<Result<Vec<_>, _>>()?;
     HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
@@ -299,6 +299,11 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
             super::hold::null_text(world, e, n)?;
             super::hold::in_bench(world, e, n);
             super::hold::craft_clock(world, e, n, &records);
+        }
+    }
+    for n in &v.around {
+        if let (Some(e), Some(flags)) = (n.id.and_then(|id| entity(world, id)), n.v.get("flags")) {
+            super::fields::set(world, e, "flags", flags)?;
         }
     }
     super::hold::research_clock(world, v, &records);

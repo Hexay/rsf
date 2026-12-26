@@ -7,6 +7,8 @@ use serde_json::Value;
 
 use crate::Error;
 
+pub const FILE: &str = "colorswap.json";
+
 /// One `ColorDataset`; `entries` = its `colorDataEntries` names (english).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorDataset {

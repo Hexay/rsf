@@ -277,6 +277,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
 - `pre.tdbl`: `Time.timeAsDouble` (`clk` holds only its float).
 - `info` on a pre player node: its `Connection.info` (`global.god`), which `replay vectors` takes from the client's Ready in the
   tap.jsonl beside the probe.jsonl (crates/rsf-vectors/src/client_info.rs); the bench sets it on the lent connection.
+- `around` on a vector (`replay vectors --around`): entities no node names, by their last network save in the same tap.jsonl
+  before the call (crates/rsf-vectors/src/around.rs): held entities of the nodes' items, building blocks in the nodes'
+  network groups. The bench builds them like nodes and never compares them. Other entities near (deployables, doors) stay out.
 - `unrecorded` on a vector: callees the capture may have lost to inlining (PASSIVE-CAPTURE.md § Gotchas).
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)

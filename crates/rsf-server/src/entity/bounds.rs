@@ -151,8 +151,13 @@ fn level(world: &World, e: Entity) -> (PVec3, Quat, Option<Entity>) {
     if world.get::<WorldTransform>(e).is_some() {
         return (own.0, own.1, None);
     }
-    let parent = parent_entity(world, e).filter(|&p| world.get::<Transform>(p).is_some());
+    let parent = parent_entity(world, e).or_else(|| holder(world, e)).filter(|&p| world.get::<Transform>(p).is_some());
     (own.0, own.1, parent)
+}
+
+/// The player a held entity is parented to. Gotcha: the server's player has no model, so every bone is its root.
+fn holder(world: &World, e: Entity) -> Option<Entity> {
+    super::held::owner_player(world, e).filter(|&p| world.get::<Player>(p).is_some())
 }
 
 /// `transform.position` / `rotation` in world space, through the parent chain.

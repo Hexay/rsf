@@ -128,8 +128,9 @@ fn test(v: &View, models: &[Model], c: &Cond) -> bool {
         Cond::SpiralStairs => spiral_stairs(v),
         Cond::Outside => outside(v),
         Cond::Inside => !outside(v),
-        // Wallpaper is not modelled: no block has any (`HasWallpaper` false).
-        Cond::Wallpaper { wants, .. } => !wants,
+        Cond::Wallpaper { wants, soft_side } => {
+            crate::building::wallpaper::has_side(v.world, v.e, usize::from(!soft_side)) == *wants
+        }
         Cond::Variant { seed, index, count } => variant(v, *seed, *index, *count),
         Cond::Ref { model, negate } => {
             models[*model].conditions.iter().all(|c| test(v, models, c)) != *negate

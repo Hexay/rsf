@@ -1,0 +1,101 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-wallpaper.toml`: wallpaper placed, changed and picked up,
+# the spray can's other commands and water on a decal, each with a success and its likeliest refusals. `try`: no action stops
+# another. Freehand spraying and any skin but 0 need items of a Steam inventory, which a bot has not: refusals only.
+god
+strict
+flat -250 450 14
+clear 20
+animals 200
+stand 2.2
+give 1525520776 1
+give -151838493 500
+give 1629564540 1
+give -596876839 1
+give 200773292 1
+give -97956382 1
+give -119235651 1
+try give -1779180711 200
+try move -1779180711 -119235651
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+need foundation 5
+socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+need wall.half 5
+# modes: three new ones, the same again, out of range
+try heldargs 1629564540 WallpaperPlanner.SERVER_SwitchMode i32:1
+try heldargs 1629564540 WallpaperPlanner.SERVER_SwitchMode i32:2
+try heldargs 1629564540 WallpaperPlanner.SERVER_SwitchMode i32:3
+try heldargs 1629564540 WallpaperPlanner.SERVER_SwitchMode i32:3
+try heldargs 1629564540 WallpaperPlanner.SERVER_SwitchMode i32:4
+# without cloth, with it, the same again, a wall's paper on a foundation
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+give -858312878 200
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+try socket 1629564540 wallpaper.foundation.construction foundation foundation/sockets/wallpaper/1
+try socket 1629564540 wallpaper.wall.half.construction foundation foundation/sockets/wallpaper/1
+# each face of the wall from both sides: only the one we see takes the paper
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/1
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+teleport -254 432
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/1
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/2
+# a neighbour: StabilityCheck, then CheckWallpaper takes the paper off the side that must be inside
+teleport -258 436
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/2
+wait 1500
+# the can: turned paper back to 0, no change, no paper on side 1, a skin we do not own. Near enough for a pickup (3 m), and
+# `stand` so wide that no step walks into the wall
+teleport -254 439.5
+stand 4.5
+# (the waits: a step ends 0.3 s after its answer, and the can takes 2 calls a second)
+try rpch -596876839 SprayCan.ChangeWallpaper foundation 0000000001
+wait 700
+try rpch -596876839 SprayCan.ChangeWallpaper foundation 0000000001
+wait 700
+try rpch -596876839 SprayCan.ChangeWallpaper foundation 0000000000
+wait 700
+try rpch -596876839 SprayCan.ChangeWallpaper foundation 1127000001
+# pickup: the can in hand and no hammer, the side without paper, done, the same again
+try rpcb foundation BuildingBlock.RPC_PickupWallpaperStart 1
+wield 200773292
+try rpcb foundation BuildingBlock.RPC_PickupWallpaperStart 0
+try rpcb foundation BuildingBlock.RPC_PickupWallpaperStart 1
+try rpcb foundation BuildingBlock.RPC_PickupWallpaperStart 1
+try rpcb wall.half BuildingBlock.RPC_PickupWallpaperStart 1
+try rpcb wall.half BuildingBlock.RPC_PickupWallpaperStart 0
+# colour: a block, the same again, a battery's colour component, a block too far
+try rpch -596876839 SprayCan.Server_SetEntityColour foundation 05000000
+try rpch -596876839 SprayCan.Server_SetEntityColour foundation 05000000
+teleport -244 446
+spawn smallrechargablebattery.deployed 0 -244 448
+need smallrechargablebattery.deployed 5
+try rpch -596876839 SprayCan.Server_SetEntityColour smallrechargablebattery.deployed 03000000
+teleport -244 441
+stand 9
+try rpch -596876839 SprayCan.Server_SetEntityColour smallrechargablebattery.deployed 04000000
+# reskin to skin 0: too far to see, done, busy, a skin we do not own
+try rpch -596876839 SprayCan.ChangeItemSkin smallrechargablebattery.deployed 00000000
+teleport -244 446
+stand 4.5
+try rpch -596876839 SprayCan.ChangeItemSkin smallrechargablebattery.deployed 00000000
+try rpch -596876839 SprayCan.ChangeItemSkin smallrechargablebattery.deployed 00000000
+wait 1500
+try rpch -596876839 SprayCan.ChangeItemSkin smallrechargablebattery.deployed 11270000
+# freehand: colour 0, width 0, at our feet
+try heldargs -596876839 SprayCan.BeginFreehandSpray at:0,0,1 vec:0,1,0 i32:0 i32:0
+# a decal, water without a vessel, then with a jug
+teleport -240 446
+try heldargs -596876839 SprayCan.CreateSpray at:0,0,1.5 vec:0,1,0 at:0,0,3 i32:0
+try need spray.decal 5
+try rpc spray.decal SprayCanSpray.Server_RequestWaterClear
+try wield -119235651
+try rpc spray.decal SprayCanSpray.Server_RequestWaterClear
+# a cupboard that lists nobody: no permission for any of it
+teleport -257 436
+onto -97956382 cupboard.tool.deployed foundation
+need cupboard.tool.deployed
+try rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
+teleport -254 439.5
+try socket 1629564540 wallpaper.wall.half.construction wall.half wall.half/sockets/wallpaper/1
+try rpch -596876839 SprayCan.Server_SetEntityColour foundation 07000000
+wait 2000
