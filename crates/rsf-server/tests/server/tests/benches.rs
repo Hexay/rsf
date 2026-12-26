@@ -10,15 +10,15 @@ use crate::deployable::ctx;
 use crate::loot::LootInventory;
 use crate::loot::panel::RPC_OPEN_LOOT;
 
-const REPAIR: u32 = 0x7200_0001;
+pub(super) const REPAIR: u32 = 0x7200_0001;
 pub(super) const MIXING: u32 = 0x7200_0002;
 pub(super) const COOKING: u32 = 0x7200_0003;
 pub(super) const SPEAR: i32 = 72_000_001;
-const CHARCOAL: i32 = 72_000_002;
-const SULFUR: i32 = 72_000_003;
-const POWDER: i32 = 72_000_004;
+pub(super) const CHARCOAL: i32 = 72_000_002;
+pub(super) const SULFUR: i32 = 72_000_003;
+pub(super) const POWDER: i32 = 72_000_004;
 const PIE: i32 = 72_000_005;
-const ICE_SPEAR: i32 = 72_000_006;
+pub(super) const ICE_SPEAR: i32 = 72_000_006;
 const WOOD: i32 = -151_838_493;
 
 pub(super) fn items() -> Vec<Value> {
@@ -40,7 +40,7 @@ pub(super) fn items() -> Vec<Value> {
 }
 
 pub(super) fn prefabs() -> [(u32, &'static str, &'static str, Value); 3] {
-    let table = |list: &str| json!({"startHealth": 200.0, "inventorySlots": 5, "OnlyAcceptValidIngredients": true, "dropFromEyeLevel": true, "Recipes": list});
+    let table = |list: &str| json!({"startHealth": 200.0, "inventorySlots": 5, "allowedContents": "-1", "OnlyAcceptValidIngredients": true, "dropFromEyeLevel": true, "Recipes": list});
     [
         (REPAIR, "assets/test/repairbench.prefab", "RepairBench", json!({"startHealth": 200.0, "inventorySlots": 1, "maxConditionLostOnRepair": 0.2})),
         (MIXING, "assets/test/mixingtable.prefab", "MixingTable", table("RecipeList:Mix")),
