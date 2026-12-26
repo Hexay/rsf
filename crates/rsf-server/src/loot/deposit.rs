@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::LootInventory;
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
+use crate::deployable::ctx;
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
@@ -38,11 +39,12 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// port: Item.MoveToContainer into the looted container or one nested in it (`container`; 0: the
 /// looted container itself) — `amount` of the player's item `uid` (split off when partial) onto a
 /// stack of the same item with room, else into `slot` (or the first free one); a different item
-/// in `slot` swaps (`swap::to_loot`). An item the container refuses stays with the player. Not
-/// yet: `maxStackSize` splits, the container's item filters.
+/// in `slot` swaps (`swap::to_loot`). An item the container refuses stays with the player.
+/// TODO(exact): the ItemFilter overrides [`item_filter`] lacks.
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
     let root = world.get::<LootInventory>(src).map(|c| c.0.uid);
+    let named = container != 0;
     let container = if container == 0 { root.unwrap_or(0) } else { container };
     if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
         return;
@@ -69,7 +71,15 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: locked");
         return;
     }
-    let mut slot = ideal_slot(world, src, Some(container) == root, target, &item).unwrap_or(slot);
+    let amount = if named { target.limit(amount) } else { amount };
+    let mut slot = slot;
+    if slot == -1 && Some(container) == root {
+        slot = ideal_slot(world, player, src, target, &item).unwrap_or(-1);
+        if slot == i32::MIN {
+            tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no ideal slot for item {}", item.itemid);
+            return;
+        }
+    }
     if slot == -1 {
         slot = super::nested::conflict_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
     }
@@ -82,7 +92,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         return;
     }
     if !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
-        || (Some(container) == root && !crate::deployable::display::vending_guard::can_accept_item(world, src, player))
+        || (Some(container) == root && !(crate::deployable::display::vending_guard::can_accept_item(world, src, player) && item_filter(world, src, &item, slot)))
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
@@ -110,7 +120,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
     }
-    let after = crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, part.amount, part.amount - placed);
+    let after = split_at_limit(world, player, target, &item, &part, placed).unwrap_or_else(|| {
+        crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, part.amount, part.amount - placed)
+    });
     take_from_player(world, player, uid, item.amount - after);
     world.entity_mut(src).insert(LootInventory(loot));
     entered_box(world, src, uid);
@@ -138,39 +150,70 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
     box_mods_changed(world, src, container);
 }
 
-/// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for an unslotted move into an
-/// AutoTurret's own inventory, taken only when no stack of the item has room; a research table's
-/// scrap goes to slot 1 unless that is full.
-fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
-    if let (true, crate::item::container::Accept::Research { scrap }) = (root, target.accept) {
+/// The entity's ItemFilter for its own inventory. A locker's `slot` -1: a stack there has room, and its slot passed when it came.
+fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
+    if crate::base::locker::is_locker(world, src) {
+        return slot == -1 || crate::base::locker::item_filter(world, item, slot);
+    }
+    !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)
+}
+
+/// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for a move into the entity's own inventory, taken
+/// only when no stack of the item has room; a research table's scrap goes to slot 1 unless that is full.
+/// `i32::MIN`: the move fails. TODO(exact): what a stack leaves over asks again (Item.MoveToContainer's retry).
+fn ideal_slot(world: &World, player: Entity, src: Entity, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
+    if let crate::item::container::Accept::Research { scrap } = target.accept {
         let room = target.slot(1).is_none_or(|i| target.items[i].amount < target.max_stackable(item));
         return (item.itemid == scrap && room).then_some(1);
     }
-    let stacks = item.stackable > 1 && target.items.iter().any(|s| s.itemid == item.itemid && s.amount < target.max_stackable(s));
-    if !root || stacks || crate::autoturret::brain(world, src).is_none() {
+    let defs = world.resource::<ItemDefinitions>();
+    if target.items.iter().any(|s| s.amount < target.max_stackable(s) && s.can_stack(defs, target.max_stackable(s), item)) {
         return None;
     }
-    Some(crate::autoturret::weapon::ideal_slot(world.resource::<ItemDefinitions>(), target, item)).filter(|&s| s >= 0)
+    if crate::autoturret::brain(world, src).is_some() {
+        return Some(crate::autoturret::weapon::ideal_slot(defs, target, item)).filter(|&s| s >= 0);
+    }
+    if ["RepairBench", "HuntingTrophy"].iter().any(|t| ctx::is(world, src, t)) {
+        return Some(0);
+    }
+    if crate::base::locker::is_locker(world, src) {
+        return Some(crate::base::locker::ideal_slot(world, target, item));
+    }
+    if ctx::is(world, src, "EngineStorage") {
+        return Some(crate::vehicle::engine::storage::ideal_slot(world, src, target, item));
+    }
+    let cupboard = ctx::prefab(world, src).filter(|p| p.is("BuildingPrivlidge"))?;
+    cupboard.fields.base.allowed_construction_items.iter().any(|n| defs.by_name(n).is_some_and(|d| d.itemid == item.itemid)).then_some(())?;
+    if crate::entity::player_flags::is_in_tutorial(world, player) {
+        return Some(0);
+    }
+    (24..=27).find(|&s| target.slot(s).is_none())
 }
 
-/// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
-/// remainder trying again (`MoveToContainer`'s `flag` retry), else into `slot` or the first free one.
+/// How much of `part` goes in: into `slot`, onto a stack of it there; auto-placed (`slot` -1) onto the last
+/// stack with room, a remainder trying again (`MoveToContainer`'s `flag` retry), else the first free slot, which takes
+/// `maxStackSize` at most: the piece there still has `part`'s uid ([`split_at_limit`] renames it).
 /// `gate`: OnMaxStackable's answers.
-pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
+pub fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
-    let bp = crate::item::bp_target(&part);
     loop {
         let c: &crate::item::ItemContainer = loot;
         let stack = c
             .items
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s) && crate::item::bp_target(s) == bp)
+            .filter(|(_, s)| {
+                (slot == -1 || s.position == slot) && s.itemid == part.itemid && {
+                    let max = gate.max_stack(c, s);
+                    s.amount < max && s.can_stack(defs, max, &part)
+                }
+            })
             .max_by_key(|(_, s)| s.position)
             .map(|(i, _)| i);
         let Some(i) = stack else { break };
         let n = (gate.max_stack(loot, &loot.items[i]) - loot.items[i].amount).min(part.amount);
         loot.items[i].amount += n;
+        loot.items[i].keep_shorter_times(defs, &part);
         loot.dirty = true;
         placed += n;
         part.amount -= n;
@@ -178,7 +221,11 @@ pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContaine
             return placed;
         }
     }
-    let n = part.amount;
+    if loot.slot_taken(slot) {
+        return placed;
+    }
+    let n = loot.limit(part.amount);
+    part.amount = n;
     // MoveToContainer without a slot: the first free one CanMoveTo accepts
     part.position = match slot {
         -1 => match (0..loot.capacity).find(|&i| loot.slot(i).is_none() && loot.can_accept_item(defs, &part, i)) {
@@ -188,6 +235,22 @@ pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContaine
         s => s,
     };
     placed + if loot.insert(part).is_ok() { n } else { 0 }
+}
+
+/// `MoveToContainer`'s `SplitItem(maxStackSize)` of a whole `item` that `place` put in only partly: the piece becomes a
+/// new item, the rest stays the player's. `Some`: what is left of it; `None`: no such split.
+fn split_at_limit(world: &mut World, player: Entity, target: &mut crate::item::ItemContainer, item: &Item, part: &Item, placed: i32) -> Option<i32> {
+    if part.uid != item.uid || placed >= item.amount {
+        return None;
+    }
+    let i = target.find(item.uid)?;
+    let (n, position) = (target.items[i].amount, target.items[i].position);
+    let mut rest = Item { amount: item.amount - (placed - n), ..item.clone() };
+    let answer = crate::plugins::stack_hooks::item_split(world, player, &rest, n);
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let piece = crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut rest, n, uid, answer.as_ref())?;
+    target.items[i] = Item { position, ..piece };
+    Some(rest.amount)
 }
 
 /// The placed amount leaves the player's stack.

@@ -204,14 +204,5 @@ fn lose_condition(world: &mut World, player: Entity, uid: u64, fraction: f32) {
     else {
         return;
     };
-    let amount = crate::plugins::item_hooks::lose_condition(world, player, uid, fraction * max);
-    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-        return;
-    };
-    let Some((c, i)) = inv.containers.find(uid) else {
-        return;
-    };
-    if inv.containers.0[c].items[i].lose_condition(amount).0 {
-        inv.containers.0[c].dirty = true;
-    }
+    crate::entity::held::item_lose_condition(world, player, uid, fraction * max);
 }

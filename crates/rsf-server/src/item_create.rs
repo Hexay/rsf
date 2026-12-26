@@ -32,7 +32,7 @@ pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     Some(item)
 }
 
-fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
+pub(crate) fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
     let Some(capacity) = capacity else { return };
     let uid = world.resource_mut::<NetIds>().take().0;
     let defs = world.resource::<ItemDefinitions>();

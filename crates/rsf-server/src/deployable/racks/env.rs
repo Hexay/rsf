@@ -9,6 +9,7 @@ use rsf_deploy::env::Env;
 use rsf_deploy::racks::RackItem;
 use rsf_deploy::racks::defs::{self, RackTruth};
 
+use crate::deployable::farm::bench::loot_dirty;
 use crate::entity::held_parent::{on_entered_loot, on_given_to_player, on_left_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::world_item;
@@ -91,7 +92,11 @@ impl<'w> WorldEnv<'w> {
                 let p = self.loose.iter().position(|(i, _)| i.uid == uid)?;
                 return Some(self.loose.remove(p));
             }
-            Loc::In(e) => self.world.get_mut::<LootInventory>(e)?.0.remove(uid)?,
+            Loc::In(e) => {
+                let item = self.world.get_mut::<LootInventory>(e)?.0.remove(uid)?;
+                loot_dirty(self.world, e);
+                item
+            }
             Loc::Player(p, c) => self.world.get_mut::<PlayerInventory>(p)?.containers.0[c].remove(uid)?,
         };
         Some((item, loc))
@@ -107,10 +112,14 @@ impl<'w> WorldEnv<'w> {
         }
         item.position = slot;
         on_entered_loot(self.world, &mut item, Some(container));
-        match self.world.get_mut::<LootInventory>(container) {
+        let res = match self.world.get_mut::<LootInventory>(container) {
             Some(mut c) => c.0.insert(item),
             None => Err(item),
+        };
+        if res.is_ok() {
+            loot_dirty(self.world, container);
         }
+        res
     }
 
     /// `MoveToContainer(player container, slot)` of a taken item; the item back when refused.
@@ -126,7 +135,6 @@ impl<'w> WorldEnv<'w> {
         });
         if res.is_ok() {
             on_given_to_player(self.world, player, uid);
-            crate::loot::panel::mark_dirty(self.world, player);
         }
         res
     }

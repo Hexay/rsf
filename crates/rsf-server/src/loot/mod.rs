@@ -98,6 +98,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             let defs = world.resource::<ItemDefinitions>();
             let allowed = info.fields.base.storage_allowed_items.iter();
             c.allowed_items = allowed.filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
+            c.allowed_contents = s.contents_type();
             c
         }
     };
@@ -113,7 +114,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     // port: ShopFront.ServerInit's `customerInventory` (never saved: a loaded one makes it anew).
     if info.is("ShopFront") {
         let uid = if disk.is_some() { crate::entity::id_pins::take_for_loaded(world) } else { world.resource_mut::<NetIds>().take().0 };
-        let c = ItemContainer::server_initialize(uid, s.inventory_slots, 0, 0, Accept::Any);
+        let mut c = ItemContainer::server_initialize(uid, s.inventory_slots, 0, 0, Accept::Any);
+        c.allowed_contents = s.contents_type();
         world.entity_mut(e).insert(CustomerInventory(c));
     }
     match (&disk, loot) {

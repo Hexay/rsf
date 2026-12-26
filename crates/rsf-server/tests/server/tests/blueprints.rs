@@ -29,7 +29,17 @@ fn node(id: i32, item: Option<&str>, group: &str, inputs: &[i32], outputs: &[i32
     json!({"id": id, "itemDef": item.map(|i| format!("item:{i}")), "groupName": group, "inputs": inputs, "outputs": outputs, "costOverride": -1})
 }
 
-fn content() -> Content {
+/// What a test puts on top of the synthetic truth: items, prefabs (entities.json records), scriptables,
+/// items with a blueprint.
+#[derive(Default)]
+pub(super) struct Extra {
+    pub(super) prefabs: Vec<serde_json::Value>,
+    pub(super) items: Vec<serde_json::Value>,
+    pub(super) scriptables: serde_json::Map<String, serde_json::Value>,
+    pub(super) learnable: Vec<i32>,
+}
+
+pub(super) fn content(extra: &Extra) -> Content {
     let mut files = synthetic_truth_files();
     let item = |id: i32, name: &str, stack: i32, rarity: &str| {
         json!({"itemid": id, "shortname": name, "stackable": stack, "category": "Misc", "flags": "0", "itemType": "Generic", "rarity": rarity,
@@ -43,10 +53,13 @@ fn content() -> Content {
         item(PICKAXE, "pickaxe", 1, "Uncommon"),
         item(BOLT, "rifle.bolt", 1, "Rare"),
     ]);
+    items.extend(super::benches::items());
+    items.extend(extra.items.iter().cloned());
     files[3] = serde_json::Value::Array(items).to_string();
     let mut e: Vec<serde_json::Value> = serde_json::from_str(&files[1]).unwrap();
     let mut add = |id: u32, path: &str, class: &str, fields: serde_json::Value| {
-        let chain = [class, "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"];
+        let own = if class == "CookingWorkbench" { "MixingTable" } else { class };
+        let chain = [class, own, "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"];
         e.push(json!({"prefabID": id, "path": path, "type": class, "typeChain": chain, "fields": fields}));
     };
     add(RESEARCH, "assets/prefabs/deployable/research table/researchtable_deployed.prefab", "ResearchTable", json!({"startHealth": 200.0, "inventorySlots": 2}));
@@ -56,9 +69,14 @@ fn content() -> Content {
         "Workbench",
         json!({"startHealth": 500.0, "inventorySlots": 12, "upgradeSlotCount": 10, "Workbenchlevel": 1, "techTrees": ["TechTreeData:Hard", "TechTreeData:T0"]}),
     );
+    for (id, path, class, fields) in super::benches::prefabs() {
+        add(id, path, class, fields);
+    }
+    e.extend(extra.prefabs.iter().cloned());
     files[1] = serde_json::Value::Array(e).to_string();
     let mut comps: serde_json::Value = serde_json::from_str(&files[2]).unwrap();
-    for id in [RESEARCH, BENCH] {
+    let added = extra.prefabs.iter().map(|p| u32::try_from(p["prefabID"].as_u64().unwrap()).unwrap());
+    for id in [RESEARCH, BENCH].into_iter().chain(super::benches::prefabs().map(|p| p.0)).chain(added) {
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "components": [],
             "bounds": {"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 1.0, "y": 0.5, "z": 0.5}}}));
     }
@@ -68,15 +86,19 @@ fn content() -> Content {
         json!({"$itemid": id, "ingredients": [{"itemDef": "item:wood", "amount": 10.0}], "userCraftable": true, "isResearchable": true,
             "rarity": rarity, "time": 1.0, "amountToCreate": 1, "defaultBlueprint": false})
     };
-    let bps = json!({"blueprints": [bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare")], "defaultBlueprints": []});
+    let mut known = vec![bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare"), bp(super::benches::SPEAR, "Common")];
+    known.extend(extra.learnable.iter().map(|&id| bp(id, "Common")));
+    let bps = json!({"blueprints": known, "defaultBlueprints": []});
     truth.blueprints = Blueprints::from_json(&bps.to_string(), &truth.items).unwrap();
     // node 7: by way of the pickaxe (30) or of the hatchet (15)
-    let tree = json!({"TechTreeData:T0": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": false, "nodes": [
+    let mut tree = json!({"TechTreeData:T0": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": false, "nodes": [
         node(1, None, "Entry", &[], &[2]), node(2, Some("hatchet"), "", &[1], &[3]),
         node(3, Some("pickaxe"), "", &[2], &[4]), node(4, Some("rifle.bolt"), "", &[3], &[]),
         node(5, Some("pickaxe"), "", &[1], &[7]), node(6, Some("hatchet"), "", &[1], &[7]),
         node(7, Some("rifle.bolt"), "", &[5, 6], &[])]},
         "TechTreeData:Hard": {"techTreeLevel": 0, "AllowedEras": ["None"], "RequireGameMode": true, "nodes": []}});
+    tree.as_object_mut().unwrap().extend(super::benches::recipes());
+    tree.as_object_mut().unwrap().extend(extra.scriptables.clone());
     truth.prefabs.scriptables = Scriptables::from_json(&tree.to_string()).unwrap().into();
     let bench = truth.prefabs.id_of("assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab").unwrap();
     let experimental = ["wood", "hatchet", "pickaxe"].map(String::from).to_vec();
@@ -100,7 +122,11 @@ impl Lab {
     }
 
     pub(super) fn with(f: impl FnOnce(&mut crate::config::ServerConfig)) -> Self {
-        let mut h = Harness::with_content(f, content());
+        Self::joined(Harness::with_content(f, content(&Extra::default())))
+    }
+
+    /// On a server whose first player joins now.
+    pub(super) fn joined(mut h: Harness) -> Self {
         let mut pool = h.sim.world_mut().resource_mut::<StringPool>();
         for (name, id) in [("UnlockedBlueprint", 0x7100_0101), ("RPC_OpenLootPanel", 0x7100_0102), ("UpdateLoot", 0x7100_0103)] {
             pool.insert(name, id);
@@ -115,7 +141,11 @@ impl Lab {
 
     /// `prefab`, `ahead` metres in front of the player.
     pub(super) fn spawn(&mut self, prefab: u32, ahead: f32) -> Entity {
-        let at = Vec3::new(self.c.pos.x, self.c.pos.y, self.c.pos.z + ahead);
+        self.spawn_at(prefab, 0.0, ahead)
+    }
+
+    pub(super) fn spawn_at(&mut self, prefab: u32, right: f32, ahead: f32) -> Entity {
+        let at = Vec3::new(self.c.pos.x + right, self.c.pos.y, self.c.pos.z + ahead);
         let w = self.c.h.sim.world_mut();
         let e = crate::entity::spawn::spawn_prefab(w, prefab, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
         crate::lifecycle::server_init(w, e);
@@ -225,7 +255,7 @@ fn unlockall_takes_every_craftable_blueprint_in_list_order() {
     let player = l.player;
     crate::blueprints::player::unlock_all(l.c.h.sim.world_mut(), player);
     let out = l.c.h.advance(NET);
-    assert_eq!(Lab::sent(&out), Some(vec![HATCHET, PICKAXE, BOLT]));
+    assert_eq!(Lab::sent(&out), Some(vec![HATCHET, PICKAXE, BOLT, super::benches::SPEAR]));
     assert_eq!(unlocked_rpcs(&l, &out), [0i32.to_le_bytes()]);
 }
 

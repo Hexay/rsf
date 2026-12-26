@@ -8,6 +8,7 @@ use rsf_physics::{Quat, Vec3 as PVec3};
 use super::SpawnedBy;
 use super::templates::{Attach, ChildDef, ChildTemplates};
 use crate::building::geom::{mul, rot};
+use crate::deployable::signs::access;
 use crate::entity::groups::{switch_group, switch_group_then};
 use crate::entity::saved::Restored;
 use crate::entity::{NetIds, NetIndex, Networkable, Transform};
@@ -28,9 +29,9 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_all(world, root, false);
 }
 
-/// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`, `SpawnWaterStorage`). BaseVehicle's seats
-/// come from `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
-const SERVER_INIT_SPAWNERS: [&str; 5] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame", "ElectricOven", "HitchTrough"];
+/// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`, `SpawnWaterStorage`, `SpawnOven`). BaseVehicle's
+/// seats come from `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
+const SERVER_INIT_SPAWNERS: [&str; 6] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame", "ElectricOven", "HitchTrough", "CookingWorkbench"];
 
 /// port: BaseNetworkable.Spawn from ServerInit's child spawns on: `root`'s template children and
 /// `first_update` (its `SendNetworkUpdateImmediate` and what follows it). For a type whose ServerInit
@@ -278,6 +279,11 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     } else {
         world.spawn((net, tf, restored, crate::persist::save_list::Unsaved)).id()
     };
+    // CookingWorkbench.SpawnOven's `OwnerID = base.OwnerID`
+    if crate::deployable::ctx::is(world, root, "CookingWorkbench") {
+        let owner = access::owner(world, root);
+        access::set_owner(world, e, owner);
+    }
     world.resource_mut::<NetIndex>().0.insert(id, e);
     // A special group wins over the parent's: a map marker is global wherever its parent is.
     let parent_group = parent.map(|(p, _)| (p.e, world.get::<Networkable>(p.e).and_then(|n| n.group)));

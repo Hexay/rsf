@@ -30,6 +30,8 @@ pub enum Accept {
     Workbench,
     /// `ResearchTable.ItemFilter`: only scrap into slot 1.
     Research { scrap: i32 },
+    /// `MixingTable.CanAcceptItem`: an item of `whitelist`, or a bottle of one.
+    Mixing,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -135,6 +137,11 @@ impl ItemContainer {
         }
     }
 
+    /// `amount`, at most `maxStackSize` when the container has one.
+    pub fn limit(&self, amount: i32) -> i32 {
+        if self.max_stack_size > 0 { amount.min(self.max_stack_size) } else { amount }
+    }
+
     /// port: ItemContainer.CanAcceptItem — the callback and contents type, an item container's
     /// whitelist and `onlyAllowedItems`, the attachment slots (`availableSlots`). No blockedItems;
     /// every item's volume is 0 (items.json), never above a container's.
@@ -159,7 +166,7 @@ impl ItemContainer {
 
     /// As `can_accept_item`; `callback` = a plugin's CanWearItem answer replacing the callback's.
     pub fn can_accept_item_with(&self, defs: &ItemDefinitions, item: &Item, target: i32, callback: Option<bool>) -> bool {
-        if !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
+        if self.accept != Accept::Mixing && !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
             || !self.has_slots_for(defs, item)
             || !self.allowed_items.is_empty() && !self.allowed_items.contains(&item.itemid)
         {
@@ -198,6 +205,7 @@ impl ItemContainer {
             // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
             Accept::Workbench => false,
             Accept::Research { scrap } => target != 1 || item.itemid == scrap,
+            Accept::Mixing => self.whitelist.contains(&crate::deployable::farm::mixing_slots::water(item).map_or(item.itemid, |w| w.0)),
         });
         callback && self.allowed_contents & def.item_type == def.item_type
     }

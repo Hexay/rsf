@@ -64,6 +64,8 @@ struct Raw {
     traits: String,
     #[serde(rename = "isRedirectOf")]
     is_redirect_of: Option<String>,
+    #[serde(default)]
+    hidden: bool,
     #[serde(rename = "treatAsComponentForRepairs", default)]
     treat_as_component: bool,
     #[serde(rename = "steamDlc", default)]
@@ -116,6 +118,12 @@ fn world_model_id(item: &str, path: Option<&str>, pool: &HashMap<String, u32>) -
 struct RawCondition {
     enabled: bool,
     max: f32,
+    #[serde(default)]
+    repairable: bool,
+    #[serde(rename = "maintainMaxCondition", default)]
+    maintain_max: bool,
+    #[serde(rename = "breakEffect", default)]
+    break_effect: Option<String>,
     #[serde(rename = "foundCondition")]
     found: Option<RawFound>,
 }
@@ -183,6 +191,9 @@ impl ItemDefinitions {
                 genetics: r.amount_type == "Genetics",
                 max_condition: r.condition.as_ref().filter(|c| c.enabled).map(|c| c.max),
                 condition_max: r.condition.as_ref().map_or(0.0, |c| c.max),
+                repairable: r.condition.as_ref().is_some_and(|c| c.repairable),
+                maintain_max_condition: r.condition.as_ref().is_some_and(|c| c.maintain_max),
+                break_effect: r.condition.as_ref().and_then(|c| c.break_effect.clone()).filter(|p| !p.is_empty()),
                 found_condition: r.condition.as_ref().and_then(|c| c.found).map_or((1.0, 1.0), |f| (f.min, f.max)),
                 held_entity: held,
                 player_only_entity,
@@ -259,6 +270,7 @@ impl ItemDefinitions {
                 holdable,
                 usable,
                 redirect_of: None,
+                hidden: r.hidden,
                 research_cost: super::rarity::research_cost(&r.rarity),
                 steam_dlc: !r.steam_dlc.is_null(),
                 display_name: r.display_name,

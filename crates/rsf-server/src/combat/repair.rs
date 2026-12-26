@@ -192,14 +192,16 @@ pub fn cost_list(build: &[Cost], fraction: f32, missing: f32, r: &Repair, defs: 
 use crate::math::mathf::round_to_int;
 
 /// port: RepairBench.RepairAnItem's cost (`mustKnowBlueprint` off), taken; `false`: nothing to repair, or too little.
-/// TODO(exact): `condition.repairable` and `ItemModRepair` aren't read (every vehicle module: repairable, without one).
+/// `GetRepairCostList`: an `ItemModRepair` with `canUseRepairBench` repairs for nothing.
 #[crate::probe::port(ent = None, user = None)]
 pub fn pay_item_repair(world: &mut World, player: Entity, item: &crate::item::Item) -> bool {
     let Some((condition, max)) = item.condition.filter(|(c, max)| c != max) else { return false };
     let fraction = (1.0 - condition / max) * 0.2;
     let (defs, bps) = (world.resource::<ItemDefinitions>(), world.resource::<Blueprints>());
     let Some(list) = bps.item_ingredients(item.itemid) else { return false };
-    let mut list: Vec<Cost> = list.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect();
+    let Some(def) = defs.get(item.itemid).filter(|d| d.repairable) else { return false };
+    let free = def.mod_fields("ItemModRepair").and_then(|m| m.get("canUseRepairBench")?.as_bool()).unwrap_or(false);
+    let mut list: Vec<Cost> = list.iter().filter(|_| !free).map(|&(itemid, amount)| Cost { itemid, amount: round_to_int(amount) as f32 }).collect();
     strip_component_cost(defs, bps, &mut list, 1.0);
     list.retain(|c| defs.get(c.itemid).is_some_and(|d| d.category != "Component"));
     let costs: Vec<(i32, i32)> = list.iter().map(|c| (c.itemid, crate::math::mathf::ceil_to_int(c.amount * fraction))).collect();

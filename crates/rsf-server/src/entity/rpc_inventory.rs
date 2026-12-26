@@ -107,6 +107,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         return Ok(());
     }
     let (Some(from), Some(to)) = (from, inv.containers.container_of_uid(to_uid)) else {
+        let amount = nested::find(&inv.containers, to_uid).map_or(amount, |c| c.limit(amount));
         let m = super::nested_move::Move { uid, from: from_uid, to: to_uid, slot, amount };
         super::nested_move::run(world, player, &m, &item);
         server_update(world, player);

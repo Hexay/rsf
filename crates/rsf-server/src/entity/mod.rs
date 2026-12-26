@@ -46,6 +46,7 @@ pub mod move_guards;
 mod move_guards_vector;
 pub mod nested_loot;
 pub mod nested_move;
+pub mod on_broken;
 pub mod held_port;
 pub mod holster;
 pub mod id_pins;

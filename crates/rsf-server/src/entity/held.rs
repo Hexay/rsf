@@ -20,7 +20,7 @@ use crate::truth::Prefabs;
 #[path = "held_owner.rs"]
 mod owner;
 pub use owner::{
-    children_of, hand_bone, owner_item_lose_condition, owner_item_take_ownership, owner_player, send_punch,
+    children_of, hand_bone, item_lose_condition, owner_item_lose_condition, owner_item_take_ownership, owner_player, send_punch,
     take_deployed_ownership,
 };
 

@@ -95,9 +95,41 @@ fn edit_bench(world: &mut World, e: Entity, f: impl FnOnce(&mut Bench)) {
     }
 }
 
-/// The fields of a research table or workbench that no save holds.
+/// A `MixingTable`'s fields.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Mix {
+    pub times: crate::deployable::small::saves_port::MixingTable,
+    /// `currentRecipe`: its index in `Recipes.AllRecipes`.
+    pub recipe: Option<usize>,
+    /// `currentQuantity`.
+    pub quantity: i32,
+    /// `MixStartingPlayer`.
+    pub starter: Option<Entity>,
+}
+
+pub fn mix(world: &World, e: Entity) -> Option<Mix> {
+    bench(world, e)?.mix
+}
+
+pub fn edit_mix(world: &mut World, e: Entity, mix: Mix) {
+    edit_bench(world, e, |b| b.mix = Some(mix));
+}
+
+/// `RepairBench.nextSkinChangeAudioTime`.
+pub fn next_skin_audio(world: &World, e: Entity) -> f32 {
+    bench(world, e).map_or(0.0, |b| b.next_skin_audio)
+}
+
+pub fn set_next_skin_audio(world: &mut World, e: Entity, at: f32) {
+    edit_bench(world, e, |b| b.next_skin_audio = at);
+}
+
+/// The fields of a bench that no save holds.
 #[derive(Debug, Clone, Copy, Default)]
 struct Bench {
+    /// `None`: as saved.
+    mix: Option<Mix>,
+    next_skin_audio: f32,
     /// `Workbench.pendingBlueprint`.
     pending: Option<i32>,
     /// `ResearchTable.user`: the last to open it, until anyone closes it.

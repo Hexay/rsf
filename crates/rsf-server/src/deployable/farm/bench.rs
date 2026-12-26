@@ -1,12 +1,11 @@
-//! Workbenches (upgrade panel), repair benches and mixing tables; research tables, tech trees and
-//! experiments: `blueprints`. Not modelled: workbench upgrades and recycle bins, mixing recipes,
-//! repair costs and skins.
+//! Workbenches (upgrade panel) and what the benches share; research tables, tech trees and
+//! experiments: `blueprints`. Not modelled: workbench upgrades and recycle bins.
 
 use bevy_ecs::prelude::*;
 
 use super::{Timer, timer};
 use crate::base::flags::ON;
-use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::deployable::ctx::{self, Args, Rpc};
 use crate::entity::rpc_server::RpcError;
 use crate::item::container_flags::IS_LOCKED;
 use crate::loot::LootInventory;
@@ -32,10 +31,6 @@ pub(crate) fn set_locked(world: &mut World, e: Entity, locked: bool) {
     inv.0.flags = if locked { inv.0.flags | IS_LOCKED } else { inv.0.flags & !IS_LOCKED };
     inv.0.dirty = true;
     loot_dirty(world, e);
-}
-
-fn slot_taken(world: &World, e: Entity, slot: i32) -> bool {
-    world.get::<LootInventory>(e).is_some_and(|i| i.0.slot_taken(slot))
 }
 
 pub(crate) fn is_static(world: &World, e: Entity) -> bool {
@@ -93,6 +88,8 @@ pub fn post_server_load(world: &mut World, e: Entity) {
         research_post_server_load(world, e);
     } else if ctx::is(world, e, "Workbench") {
         workbench_post_server_load(world, e);
+    } else if ctx::is(world, e, "MixingTable") {
+        super::mixing::post_server_load(world, e);
     }
 }
 
@@ -111,56 +108,4 @@ fn research_post_server_load(world: &mut World, e: Entity) {
 fn workbench_post_server_load(world: &mut World, e: Entity) {
     ctx::set(world, e, ON, false);
     set_locked(world, e, false);
-}
-
-/// port: RepairBench.RepairItem — only with an item in slot 0; repair costs are not ported (TODO).
-#[crate::probe::hit]
-pub fn repair_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if slot_taken(world, rpc.target, 0) {
-        rpc.reject("repair not ported");
-    }
-    Ok(())
-}
-
-/// port: RepairBench.ChangeSkin — only with an item in slot 0; skins are not ported (TODO).
-#[crate::probe::hit]
-pub fn change_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let mut r = rpc.read();
-    r.i32().or_kick(rpc)?;
-    if r.remaining() > 0 {
-        r.u64().or_kick(rpc)?;
-    }
-    if slot_taken(world, rpc.target, 0) {
-        rpc.reject("skins not ported");
-    }
-    Ok(())
-}
-
-/// port: MixingTable.SVSwitch — off stops mixing (`On` off, immediate update); on needs a
-/// matching recipe, and the recipes are not baked: an empty table matches none (TODO).
-#[crate::probe::hit]
-pub fn mixing_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let on = rpc.read().bool().or_kick(rpc)?;
-    let e = rpc.target;
-    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnMixingTableToggle, e, rpc.player) || on == ctx::has(world, e, ON) {
-        return Ok(());
-    }
-    if on {
-        rpc.reject("mixing recipes not ported");
-    } else {
-        ctx::set_local(world, e, ON, false);
-        ctx::update_now(world, e);
-    }
-    Ok(())
-}
-
-/// port: MixingTable.SV_FillInventoryForRecipe — reads the recipe index and amount; the recipe
-/// list is not baked (TODO).
-#[crate::probe::hit]
-pub fn fill_for_recipe(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let mut r = rpc.read();
-    r.i32().or_kick(rpc)?;
-    r.i32().or_kick(rpc)?;
-    rpc.reject("mixing recipes not ported");
-    Ok(())
 }

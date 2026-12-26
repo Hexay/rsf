@@ -98,6 +98,15 @@ pub fn projectile_modifier(world: &mut World, gun: Entity, w: &WeaponFields) -> 
     }
 }
 
+/// `ConditionLossMultiplier` of an attachment's held entity; 1 when it is no `ProjectileWeaponMod`.
+pub fn condition_loss_multiplier(world: &World, held: u64) -> f32 {
+    let mod_fields = || {
+        let e = world.resource::<NetIndex>().0.get(&crate::entity::NetId(held)).copied()?;
+        world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?.fields.weapon.weapon_mod
+    };
+    mod_fields().map_or(1.0, |m| m.condition_loss_multiplier)
+}
+
 /// port: BaseProjectile.IsSilenced — a silencer child that isn't Broken.
 #[crate::probe::hit]
 pub fn is_silenced(world: &mut World, gun: Entity) -> bool {

@@ -167,12 +167,24 @@ pub(crate) fn burst_disabled(f: &WeaponFields, entity_flags: i32) -> bool {
     (entity_flags & BURST_TOGGLE != 0) == f.default_on
 }
 
-/// port: BaseProjectile.UpdateItemCondition — `0.25 + barrelConditionLoss` off the weapon item
-/// (no attachments yet); none under the infinite-ammo cheat.
+/// port: BaseProjectile.UpdateItemCondition — `0.25 + barrelConditionLoss` off the weapon item and,
+/// by their `ConditionLossMultiplier`, off its attachments; none under the infinite-ammo cheat.
+/// TODO(exact): a gun this shot removes (maxCondition ≤ 5) still wears its attachments until DoRemoves.
 #[crate::probe::hit]
 fn update_item_condition(world: &mut World, w: Entity, barrel_loss: f32, infinite: bool) {
-    if !infinite {
-        owner_item_lose_condition(world, w, 0.25 + barrel_loss);
+    if infinite {
+        return;
+    }
+    let loss = 0.25 + barrel_loss;
+    owner_item_lose_condition(world, w, loss);
+    let (Some(player), Some(uid)) = (owner_player(world, w), world.get::<Held>(w).map(|h| h.item_uid)) else { return };
+    let mods: Vec<(u64, u64)> = world
+        .get::<crate::entity::inventory::PlayerInventory>(player)
+        .and_then(|inv| inv.containers.item(uid)?.contents.as_ref())
+        .map_or_else(Vec::new, |c| c.items.iter().rev().map(|i| (i.uid, i.held_entity)).collect());
+    for (uid, held) in mods {
+        let by = super::attachments::condition_loss_multiplier(world, held);
+        crate::entity::held::item_lose_condition(world, player, uid, loss * by);
     }
 }
 
