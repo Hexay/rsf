@@ -139,8 +139,13 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
 }
 
 /// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for an unslotted move into an
-/// AutoTurret's own inventory, taken only when no stack of the item has room.
+/// AutoTurret's own inventory, taken only when no stack of the item has room; a research table's
+/// scrap goes to slot 1 unless that is full.
 fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
+    if let (true, crate::item::container::Accept::Research { scrap }) = (root, target.accept) {
+        let room = target.slot(1).is_none_or(|i| target.items[i].amount < target.max_stackable(item));
+        return (item.itemid == scrap && room).then_some(1);
+    }
     let stacks = item.stackable > 1 && target.items.iter().any(|s| s.itemid == item.itemid && s.amount < target.max_stackable(s));
     if !root || stacks || crate::autoturret::brain(world, src).is_none() {
         return None;

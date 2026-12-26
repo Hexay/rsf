@@ -58,6 +58,8 @@ pub fn lend_connection(world: &mut World, e: Entity, id: u64) -> Result<ConnId, 
     let conn = ConnId(BENCH_CONN + id);
     p.owner = Some(conn);
     world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
+    // PlayerInit's `cachedPersistantPlayer`, which its own network save sends
+    crate::blueprints::player::load(world, e);
     Ok(conn)
 }
 

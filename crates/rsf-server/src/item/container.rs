@@ -28,6 +28,8 @@ pub enum Accept {
     Beehive { slot0: i32, rest: i32 },
     /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot.
     Workbench,
+    /// `ResearchTable.ItemFilter`: only scrap into slot 1.
+    Research { scrap: i32 },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -195,6 +197,7 @@ impl ItemContainer {
             },
             // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
             Accept::Workbench => false,
+            Accept::Research { scrap } => target != 1 || item.itemid == scrap,
         });
         callback && self.allowed_contents & def.item_type == def.item_type
     }

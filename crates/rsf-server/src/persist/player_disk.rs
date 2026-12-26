@@ -99,12 +99,14 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(t) = world.get::<LoadedTimers>(e) {
         t.save(world, (id, p.userid), info, bp);
     }
-    // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
+    // On disk `forConnection` is null: only an unconnected player's cache is written.
+    let cached = crate::blueprints::player::cached(world, e).cloned().map(Box::new);
+    bp.persistant_data = cached.or_else(|| loaded.and_then(|l| l.persistant_data.clone())).filter(|_| p.owner.is_none());
+    // Kept by BasePlayer.Load, not run here.
     if let Some(l) = loaded {
         bp.respawn_id = respawned.or_else(|| l.respawn_id.clone());
         bp.current_team = l.current_team;
         bp.tutorial_allowance = l.tutorial_allowance;
-        bp.persistant_data = l.persistant_data.clone().filter(|_| p.owner.is_none());
         // Modifiers tick only for active players (unported): a loaded life keeps them as loaded.
         if p.life_story.as_ref().is_some_and(|s| s.loaded.is_some()) && l.modifiers.is_some() {
             bp.modifiers = l.modifiers.clone();

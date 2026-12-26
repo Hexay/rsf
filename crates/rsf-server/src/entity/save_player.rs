@@ -58,16 +58,14 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
 }
 
 /// port: BasePlayer.Save — `reputation` (BasePlayer.Load's, then UpdateReputations'); the owner's
-/// `persistantData`, `cachedPersistantPlayer` from PlayerInit's `GetPlayerInfo`: an empty
-/// PersistantPlayer, as for a user with no blueprints row; the owner's cached `missions` from
-/// before the window when pinned (`player_pins`).
-/// TODO(exact): a real user's unlocked blueprints (the blueprints DB is not captured).
+/// `persistantData` (`blueprints::player::cached`); the owner's cached `missions` from before the
+/// window when pinned (`player_pins`).
 #[crate::probe::hit(host = true)]
 fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
     bp.reputation = world.get::<crate::notify::relationship_port::Reputation>(e).map_or(0, |r| r.value);
     bp.shelter_count = crate::deployable::small::legacy_shelter::count(world, p.userid);
     if !info.for_disk && p.owner == Some(info.for_connection) {
-        bp.persistant_data = Some(Box::default());
+        bp.persistant_data = crate::blueprints::player::cached(world, e).cloned().map(Box::new);
         if let Some(m) = super::player_pins::cached_missions(world, p.userid) {
             bp.missions = Some(Box::new(m));
         }

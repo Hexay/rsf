@@ -34,6 +34,9 @@ impl std::fmt::Debug for Db {
     }
 }
 
+/// Facepunch.Sqlite's `Database.Open(path, fastMode: true)`.
+pub const FAST_MODE: &str = "PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;";
+
 /// steamids and other `ulong`s are bound as their `long` bits, as Facepunch.Sqlite does.
 pub fn sid(v: u64) -> i64 {
     v as i64
@@ -52,7 +55,7 @@ impl Db {
     #[crate::probe::hit]
     pub fn open(path: &Path) -> DbResult<Self> {
         let c = Connection::open(path)?;
-        c.execute_batch("PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
+        c.execute_batch(FAST_MODE)?;
         Self::init(c)
     }
 

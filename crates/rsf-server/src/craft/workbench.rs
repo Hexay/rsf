@@ -10,7 +10,7 @@ use rsf_physics::{Obb, QueryFilter, Volume, quat, v3};
 use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
 use crate::entity::net_cached::{net_cached, with_query};
 use rustc_hash::FxHashSet;
-use crate::entity::player::Player;
+use crate::entity::player::{Player, flags};
 use crate::entity::{Networkable, Transform, guards, rpc};
 use crate::net::Outbox;
 use crate::physics::Physics;
@@ -151,23 +151,45 @@ pub fn update_triggers(world: &mut World) {
             }
         }
     }
-    let players: Vec<(Entity, u64)> =
-        with_query::<(Entity, &Networkable), With<Player>, _>(world, |q, world| q.iter(world).map(|(e, n)| (e, n.id.0)).collect());
+    // A sleeper has no rigidbody, so no trigger sees it: `remove_from_triggers` took it out.
+    let players: Vec<(Entity, u64)> = with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
+        q.iter(world).filter(|(.., p)| !p.has(flags::SLEEPING)).map(|(e, n, _)| (e, n.id.0)).collect()
+    });
     for (player, id) in players {
         let now: Vec<Entity> = inside
             .iter()
             .filter(|(o, _)| *o == id)
             .map(|(_, b)| *b)
             .collect();
-        let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
-        if st.triggers == now {
-            continue;
-        }
-        crate::plugins::trigger_hooks::moved(world, crate::plugins::trigger_hooks::TriggerKind::Workbench, player, &st.triggers, &now);
-        st.triggers = now;
-        world.entity_mut(player).insert(st);
-        force_update_workbench_flags(world, player);
+        set_triggers(world, player, now);
     }
+}
+
+fn set_triggers(world: &mut World, player: Entity, now: Vec<Entity>) {
+    let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
+    if st.triggers == now {
+        return;
+    }
+    crate::plugins::trigger_hooks::moved(world, crate::plugins::trigger_hooks::TriggerKind::Workbench, player, &st.triggers, &now);
+    st.triggers = now;
+    world.entity_mut(player).insert(st);
+    force_update_workbench_flags(world, player);
+}
+
+/// `hurt::remove_from_triggers`'s workbench half (that fn carries the port tag): out of one bench after the other.
+/// TODO(exact): vanilla leaves all triggers in the order they were entered, which decides whether the level is redrawn.
+pub fn remove_from_triggers(world: &mut World, player: Entity) {
+    while let Some([_, rest @ ..]) = world.get::<CraftLevel>(player).map(|c| &c.triggers[..]) {
+        let rest = rest.to_vec();
+        set_triggers(world, player, rest);
+    }
+}
+
+/// A vector's player, whose `triggers` aren't recorded, stands in `bench`'s (`vector::hold`).
+pub fn hold_in(world: &mut World, player: Entity, bench: Entity) {
+    let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
+    st.triggers = vec![bench];
+    world.entity_mut(player).insert(st);
 }
 
 /// port: BasePlayer.get_currentCraftLevel — the highest visible bench among the player's triggers,

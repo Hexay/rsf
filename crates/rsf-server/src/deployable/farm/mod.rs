@@ -31,10 +31,10 @@ pub fn handler(key: &str) -> Option<Handler> {
         "FarmableAnimal.ServerPetChicken" => coop::pet,
         "Workbench.RPC_OpenUpgradeInventory" => bench::open_upgrade_inventory,
         "Workbench.RPC_SendTechTreeMultiplier" => bench::send_tech_tree_multiplier,
-        "Workbench.RPC_TechTreeUnlock" => bench::tech_tree_unlock,
+        "Workbench.RPC_TechTreeUnlock" => crate::blueprints::tech_tree::unlock,
         "Workbench.RPC_OpenRecycleBin" => bench::open_recycle_bin,
-        "Workbench.RPC_BeginExperiment" => bench::begin_experiment,
-        "ResearchTable.DoResearch" => bench::do_research,
+        "Workbench.RPC_BeginExperiment" => crate::blueprints::experiment::begin,
+        "ResearchTable.DoResearch" => crate::blueprints::research::do_research,
         "RepairBench.RepairItem" => bench::repair_item,
         "RepairBench.ChangeSkin" => bench::change_skin,
         "MixingTable.SVSwitch" => bench::mixing_switch,
@@ -63,7 +63,7 @@ pub enum Timer {
     CreateStaticPlants,
 }
 
-fn timer(t: Timer) -> super::Timer {
+pub(crate) fn timer(t: Timer) -> super::Timer {
     super::Timer::Farm(t)
 }
 
@@ -72,8 +72,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ClearPetted => coop::clear_petted(world, e),
         Timer::HappinessTick => animal::queue_happiness_tick(world, e),
         Timer::CoopSunCheck => coop::schedule_work_queue(world, e),
-        Timer::ExperimentComplete => bench::experiment_complete(world, e),
-        Timer::ResearchFinished => bench::research_finished(world, e),
+        Timer::ExperimentComplete => crate::blueprints::experiment::complete(world, e),
+        Timer::ResearchFinished => crate::blueprints::research::research_attempt_finished(world, e),
         Timer::RunUpdate => crate::farming::run_update(world, e),
         Timer::RainFactor => crate::farming::rain_factor(world, e),
         Timer::CreateStaticPlants => crate::farming::static_planter::create_static_plants(world, e),
@@ -85,9 +85,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     animal::server_init(world, e);
     crate::farming::server_init(world, e);
     bench::workbench_server_init(world, e);
+    crate::blueprints::research::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     animal::save(world, e, msg);
+    crate::blueprints::research::save(world, e, info, msg);
     crate::farming::save::save(world, e, info, msg);
 }

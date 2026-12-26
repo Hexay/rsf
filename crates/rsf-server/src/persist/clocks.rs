@@ -63,7 +63,9 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     }
     // ResearchTable.Save: `researchFinishedTime − RealTimeSinceStartup`.
     let uid = rec.base_networkable.as_deref().map_or(0, |n| n.uid.0);
-    if let Some(r) = rec.research_table.as_mut() {
+    let table = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(uid)).copied();
+    let ran = table.is_some_and(|e| crate::blueprints::research::finished_time(world, e).is_some());
+    if let Some(r) = rec.research_table.as_mut().filter(|_| !ran) {
         let left = r.research_time_left;
         let rt = |t| save_clock::save_realtime(world, uid, t);
         let ours = || (left + at.real) - info.real_time(world);

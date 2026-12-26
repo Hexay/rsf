@@ -62,3 +62,4 @@ grep -a '\[rsf-truth\]' "$dest/server.log" | head -n 10
 [ -f "$dest/manifest.json" ] || die "no dump within ${TIMEOUT:-1200}s; see $dest/server.log"
 echo "--- $dest"
 ls -l "$dest"/*.json | awk '{printf "%-18s %12s bytes\n", $NF, $5}' | sed "s|$dest/||"
+jq -e '.errors == {}' "$dest/manifest.json" >/dev/null || die "dump errors: $(jq -r '.errors | to_entries[] | "\(.key): \(.value)"' "$dest/manifest.json" | cut -c1-300 | head -n 20)"

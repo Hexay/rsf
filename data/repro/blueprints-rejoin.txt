@@ -1,0 +1,10 @@
+# After blueprints.txt on the same vanilla: the join sends what the file holds, the tank top is still
+# craftable, the tech tree sells the paddle (108) alone because the salvaged hammer before it is known.
+give -858312878 20
+console craft.add 1608640313 1
+wait 500
+front workbench1.deployed 1.3
+wait 1500
+give -932201673 30
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 6c0000000000000000
+wait 9000

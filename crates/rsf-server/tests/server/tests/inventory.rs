@@ -21,7 +21,7 @@ const ROCK_HELD: u64 = A_ID + 5;
 const TORCH: u64 = A_ID + 6;
 const TORCH_HELD: u64 = A_ID + 7;
 
-fn rpc(name_id: u32, args: Vec<u8>) -> Vec<u8> {
+pub(super) fn rpc(name_id: u32, args: Vec<u8>) -> Vec<u8> {
     RpcMessage {
         entity: A_ID,
         name_id,

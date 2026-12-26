@@ -30,6 +30,10 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
         return Ok(None);
     };
     let Some((from, i)) = inv.containers.find(uid) else {
+        if cmd == crate::blueprints::study::COMMAND && crate::blueprints::study::reachable(world, player, uid) {
+            let stopped = crate::plugins::player_hooks::item_action(world, player, uid, &cmd);
+            return Ok((!stopped).then_some((uid, cmd)));
+        }
         if cmd == "drop" {
             let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
             if !drop_blocked(world, player) {

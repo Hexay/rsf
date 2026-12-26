@@ -85,6 +85,8 @@ pub fn unix_now() -> f64 {
 
 /// The window's clan database, beside its `--save` (botfarm's snapshot of vanilla's).
 pub const CLANS_DB: &str = "window.clans.db";
+/// Likewise what its players had learned.
+pub const BLUEPRINTS_DB: &str = "window.blueprints.db";
 
 #[derive(Clone)]
 pub struct ServerOpts {
@@ -127,10 +129,12 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
     if let Some(c) = &o.colliders {
         args.extend(["+rsf.colliders".into(), c.display().to_string()]);
     }
-    // Vanilla's clans live in clans.289.db, not the save; botfarm copies it beside window.sav.
-    let clans = o.save.with_file_name(CLANS_DB);
-    if clans.is_file() {
-        args.extend(["+rsf.clans.seed".into(), clans.display().to_string()]);
+    // Vanilla keeps clans and learned blueprints out of the save; botfarm copies their files beside window.sav.
+    for (file, seed) in [(CLANS_DB, "+rsf.clans.seed"), (BLUEPRINTS_DB, "+rsf.blueprints.seed")] {
+        let db = o.save.with_file_name(file);
+        if db.is_file() {
+            args.extend([seed.into(), db.display().to_string()]);
+        }
     }
     args.extend(o.extra.iter().cloned());
     ServerConfig::from_args(args)

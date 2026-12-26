@@ -10,6 +10,7 @@ pub mod admin;
 pub mod animal;
 pub mod autoturret;
 pub mod base;
+pub mod blueprints;
 pub mod building;
 pub mod children;
 pub mod clans;

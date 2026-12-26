@@ -199,6 +199,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
     p.set(flags::RECEIVING_SNAPSHOT, true);
     p.set(flags::IS_ADMIN, who.auth_level != 0);
     let dead = p.lifestate == life::DEAD;
+    crate::blueprints::player::load(world, e);
     let initial = crate::rand::unpinned_range(world, "BasePlayer.PlayerInit", 5.0, 10.0);
     let random = crate::rand::unpinned_range(world, "BasePlayer.PlayerInit", 0.0, 6.0);
     super::invoke_handler::invoke_randomized(world, e, "BasePlayer.StatSave", initial, 30.0, random);
