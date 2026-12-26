@@ -21,7 +21,7 @@ const REFUND: &str = "ItemModWorkbenchRecycleBin.GetBonusItems";
 const EFFICIENCY: &str = "ItemModWorkbenchEfficiency.GetBonusItems";
 
 /// port: Workbench.ApplyUpgradesToCraftedItem — only the defensive upgrade does anything: armor slots.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::workbench_vector::apply_upgrades)]
 pub fn apply_upgrades(world: &mut World, bench: Entity, crafted: &mut Item) {
     for bonus in installed(world, bench).into_iter().filter_map(|(_, u)| u.armor_slots) {
         crate::item_create::add_armor_slots(world, crafted, bonus);
@@ -88,8 +88,8 @@ fn extra_item(world: &mut World, e: &Efficiency, made: i32, crafted: &Item) -> O
 }
 
 /// port: ItemModWorkbenchRecycleBin.TryGiveBonusItem — what the bin `uid` has no room for comes back.
-#[crate::probe::hit]
-fn into_bin(world: &mut World, bench: Entity, uid: u64, item: Item) -> Option<Item> {
+#[crate::probe::hit(vector = super::workbench_vector::try_give_bonus_item)]
+pub(super) fn into_bin(world: &mut World, bench: Entity, uid: u64, item: Item) -> Option<Item> {
     let (id, held) = (item.uid, item.held_entity);
     let slot = world.get::<LootInventory>(bench).and_then(|c| c.0.find(uid));
     let taken = slot.and_then(|i| world.get_mut::<LootInventory>(bench)?.0.items[i].contents.take());
@@ -114,7 +114,7 @@ pub fn open_recycle_bin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         rpc.reject("not lootable, static or CanInteract");
         return Ok(());
     }
-    let Some(bin) = recycle_bin(world, bench) else {
+    let Some(bin) = recycle_bin(world, bench).and_then(|uid| contents_uid(world, bench, uid)) else {
         rpc.reject("no recycle bin upgrade");
         return Ok(());
     };
@@ -131,10 +131,13 @@ pub fn open_recycle_bin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: Workbench.GetRecycleBinUpgradeItem — its contents' uid.
+/// port: Workbench.GetRecycleBinUpgradeItem — its uid.
 #[crate::probe::hit]
 fn recycle_bin(world: &World, bench: Entity) -> Option<u64> {
-    let (uid, _) = installed(world, bench).into_iter().find(|(_, u)| u.refund.is_some())?;
+    installed(world, bench).into_iter().find(|(_, u)| u.refund.is_some()).map(|(uid, _)| uid)
+}
+
+fn contents_uid(world: &World, bench: Entity, uid: u64) -> Option<u64> {
     let c = &world.get::<LootInventory>(bench)?.0;
     c.items[c.find(uid)?].contents.as_ref().map(|n| n.uid)
 }
