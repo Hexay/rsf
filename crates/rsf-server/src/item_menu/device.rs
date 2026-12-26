@@ -41,16 +41,23 @@ pub(super) fn refill(world: &mut World, cmd: Cmd, fields: &Fields) {
     if refused(world, cmd, fields) {
         return;
     }
+    if cmd.item(world).and_then(|i| i.condition).is_none_or(|(c, max)| c / max >= 1.0) {
+        return;
+    }
+    do_repair(world, cmd, fields.get("conditionLost").map_or(0.0, single));
+    cmd.success(world, fields);
+}
+
+/// port: Item.DoRepair — on an item the player carries (the bench's: `farm::repair_bench`).
+#[crate::probe::hit]
+pub(super) fn do_repair(world: &mut World, cmd: Cmd, max_loss_fraction: f32) {
     let Some(item) = cmd.item(world) else { return };
-    let Some(condition) = item.condition.filter(|(c, max)| c / max < 1.0) else { return };
-    let lost = fields.get("conditionLost").map_or(0.0, single);
     let Some(def) = world.resource::<ItemDefinitions>().get(item.itemid) else { return };
-    let condition = crate::deployable::farm::repair_bench::repaired(condition, def, lost);
+    let Some(condition) = item.condition.map(|c| crate::deployable::farm::repair_bench::repaired(c, def, max_loss_fraction)) else { return };
     cmd.edit(world, |i| i.condition = Some(condition));
     if let Some(e) = held(world, item.held_entity) {
         ctx::set(world, e, BROKEN, false);
     }
-    cmd.success(world, fields);
 }
 
 /// port: ItemModSetFrequency.ServerCommand — "SetFrequency:<n>", "rf_on", "rf_off".
@@ -85,11 +92,29 @@ pub(super) fn set_frequency(world: &mut World, cmd: Cmd, fields: &Fields, comman
 pub(super) fn pager(world: &mut World, cmd: Cmd, command: &str) {
     let Some(e) = cmd.item(world).and_then(|i| entity_of(world, &i)) else { return };
     match command {
-        "stop" => ctx::set(world, e, ON, false),
-        "silenton" => ctx::set(world, e, RESERVED1, true),
-        "silentoff" => ctx::set(world, e, RESERVED1, false),
+        "stop" => pager_set_off(world, e),
+        "silenton" => pager_set_silent_mode(world, e, true),
+        "silentoff" => pager_set_silent_mode(world, e, false),
         _ => {}
     }
+}
+
+/// port: PagerEntity.SetOff
+#[crate::probe::hit]
+fn pager_set_off(world: &mut World, e: Entity) {
+    ctx::set(world, e, ON, false);
+}
+
+/// port: PagerEntity.SetSilentMode — `Flag_Silent`.
+#[crate::probe::hit]
+fn pager_set_silent_mode(world: &mut World, e: Entity, wants_silent: bool) {
+    ctx::set(world, e, RESERVED1, wants_silent);
+}
+
+/// port: MobileInventoryEntity.SetSilentMode — `Flag_Silent`.
+#[crate::probe::hit]
+fn phone_set_silent_mode(world: &mut World, e: Entity, wants_silent: bool) {
+    ctx::set(world, e, RESERVED2, wants_silent);
 }
 
 /// port: ItemModAssociatedEntityMobile.ServerCommand
@@ -97,8 +122,8 @@ pub(super) fn pager(world: &mut World, cmd: Cmd, command: &str) {
 pub(super) fn phone(world: &mut World, cmd: Cmd, command: &str) {
     let Some(e) = cmd.item(world).and_then(|i| entity_of(world, &i)) else { return };
     match command {
-        "silenton" => ctx::set(world, e, RESERVED2, true),
-        "silentoff" => ctx::set(world, e, RESERVED2, false),
+        "silenton" => phone_set_silent_mode(world, e, true),
+        "silentoff" => phone_set_silent_mode(world, e, false),
         _ => {}
     }
 }

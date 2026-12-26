@@ -38,7 +38,7 @@ pub(super) fn menu_option(world: &mut World, cmd: Cmd, option: &Fields, mods: &[
 /// port: ItemModSwap.DoAction — every `becomeItem`, one of `RandomOptions`, then the item used.
 /// TODO(exact): an era other than None filters both lists.
 #[crate::probe::hit]
-fn do_action(world: &mut World, cmd: Cmd, fields: &Fields) {
+pub(super) fn do_action(world: &mut World, cmd: Cmd, fields: &Fields) {
     let Some(item) = cmd.item(world) else { return };
     let options = amounts(world, fields, "RandomOptions");
     let weights: Vec<f32> = list(fields, "RandomWeights").iter().map(single).collect();

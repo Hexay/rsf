@@ -5,6 +5,7 @@
 mod device;
 mod reveal;
 mod swap;
+mod vector;
 
 use bevy_ecs::prelude::*;
 use serde_json::Value;
@@ -15,7 +16,7 @@ use crate::entity::world_item;
 use crate::gather::give::place;
 use crate::item::Item;
 use crate::item::moves::{MoveOpts, Moving};
-use crate::truth::ItemDefinitions;
+use crate::truth::{ItemDefinition, ItemDefinitions};
 use crate::truth::item_mods::Component as Fields;
 
 /// The item a command names and who gave it.
@@ -31,21 +32,34 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     let cmd = Cmd { player, uid };
     let Some(item) = cmd.item(world) else { return };
     let Some(def) = world.resource::<ItemDefinitions>().get(item.itemid) else { return };
-    let mods: Vec<(String, Fields)> = def.mods.iter().filter_map(|m| Some((m.kind.clone(), m.component.clone()?))).collect();
-    for (kind, fields) in &mods {
-        match (kind.as_str(), command) {
-            ("ItemModUnwrap" | "ItemModCrackOpen" | "ItemModOpenLootBag", "unwrap") => reveal::unwrap(world, cmd, fields),
-            ("ItemModOpenWrapped", "open") => reveal::open_wrapped(world, cmd, fields),
-            ("ItemModUpgrade", "upgrade_item") => reveal::upgrade(world, cmd, fields),
-            ("ItemModWrap", "wrap") => reveal::wrap(world, cmd, fields),
-            ("ItemModMenuOption", _) if command == text(fields, "commandName") => swap::menu_option(world, cmd, fields, &mods),
-            ("ItemModReload", "reload") => device::reload(world, cmd, fields),
-            ("ItemModRepair", "refill") => device::refill(world, cmd, fields),
-            ("ItemModSetFrequency", _) => device::set_frequency(world, cmd, fields, command),
-            ("ItemModPager", _) => device::pager(world, cmd, command),
-            ("ItemModAssociatedEntityMobile", _) => device::phone(world, cmd, command),
-            _ => {}
-        }
+    let mods = menu_mods(def);
+    for at in 0..mods.len() {
+        run_mod(world, cmd, &mods, at, command);
+    }
+}
+
+/// An item's mods with their serialized fields, in `itemMods` order.
+type Mods = Vec<(String, Fields)>;
+
+fn menu_mods(def: &ItemDefinition) -> Mods {
+    def.mods.iter().filter_map(|m| Some((m.kind.clone(), m.component.clone()?))).collect()
+}
+
+/// `mods[at].ServerCommand(item, command, player)`.
+fn run_mod(world: &mut World, cmd: Cmd, mods: &Mods, at: usize, command: &str) {
+    let (kind, fields) = &mods[at];
+    match (kind.as_str(), command) {
+        ("ItemModUnwrap" | "ItemModCrackOpen" | "ItemModOpenLootBag", "unwrap") => reveal::unwrap(world, cmd, fields),
+        ("ItemModOpenWrapped", "open") => reveal::open_wrapped(world, cmd, fields),
+        ("ItemModUpgrade", "upgrade_item") => reveal::upgrade(world, cmd, fields),
+        ("ItemModWrap", "wrap") => reveal::wrap(world, cmd, fields),
+        ("ItemModMenuOption", _) if command == text(fields, "commandName") => swap::menu_option(world, cmd, fields, mods),
+        ("ItemModReload", "reload") => device::reload(world, cmd, fields),
+        ("ItemModRepair", "refill") => device::refill(world, cmd, fields),
+        ("ItemModSetFrequency", _) => device::set_frequency(world, cmd, fields, command),
+        ("ItemModPager", _) => device::pager(world, cmd, command),
+        ("ItemModAssociatedEntityMobile", _) => device::phone(world, cmd, command),
+        _ => {}
     }
 }
 
