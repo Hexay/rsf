@@ -191,9 +191,8 @@ impl Blueprints {
             }
             Ok(out)
         };
-        let (mut by_item, mut order, mut learn) = (HashMap::new(), Vec::new(), HashMap::new());
+        let (mut by_item, mut learn) = (HashMap::new(), HashMap::new());
         for r in raw.blueprints {
-            order.push(r.itemid);
             learn.insert(r.itemid, r.learn.resolve(&item)?);
             let era_override = match r.overrides.iter().find(|o| o.target_era == "None") {
                 Some(o) => Some(RecipeOverride {
@@ -224,7 +223,7 @@ impl Blueprints {
             uncraftable.insert(r.itemid, amounts(&r.ingredients)?);
         }
         Ok(Self {
-            order,
+            order: items.iter().map(|d| d.itemid).filter(|id| by_item.contains_key(id)).collect(),
             learn,
             by_item,
             defaults: raw.default_blueprints.into_iter().collect(),
