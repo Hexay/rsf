@@ -1,4 +1,4 @@
-//! BasePlayer's mount link, vehicle/entity building blocks, belt force-wear and the tutorial craft
+//! BasePlayer's mount link, vehicle building block, belt force-wear and the tutorial craft
 //! gate (breadth pass, unwired).
 
 use bevy_ecs::prelude::*;
@@ -34,14 +34,6 @@ pub fn handle_mounted_on_load(world: &mut World, player: Entity) {
 pub fn is_building_blocked_by_vehicle(_world: &World, _player: Entity, _cached: bool) -> bool {
     // TODO(exact): needs BoatBuildingStation.GetForPlayer / BaseVehicle.GetChildPrivilege
     // (VehiclePrivilege) and the cachedVehicleBuildingPrivilege* cache; none exist: never blocked.
-    false
-}
-
-/// port: BasePlayer.IsBuildingBlockedByEntity(Boolean,Single,Boolean)
-#[crate::probe::hit]
-pub fn is_building_blocked_by_entity(_world: &World, _player: Entity, _cached: bool) -> bool {
-    // TODO(exact): needs BaseEntity.GetEntityBuildingPrivilege (EntityPrivilege) within 3 m of the
-    // bounds and the cachedEntityBuildingPrivilege* cache; none exist: never blocked.
     false
 }
 

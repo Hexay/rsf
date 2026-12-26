@@ -116,14 +116,9 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
         return;
     };
     if !m.pending.is_empty() {
-        if answered_at_once(world, player, m.queued_at) {
-            finish_queue(world);
-            send_valid_states(world, player);
-        } else {
-            let mut m = world.resource_mut::<Missions>();
-            if !m.waiters.contains(&player) {
-                m.waiters.push(player);
-            }
+        let mut m = world.resource_mut::<Missions>();
+        if !m.waiters.contains(&player) {
+            m.waiters.push(player);
         }
         return;
     }
@@ -217,34 +212,18 @@ fn finish_queue(world: &mut World) {
     }
 }
 
-/// How long after its start a replay looks for vanilla's queue to finish.
-const QUEUE_REACH: f64 = 0.5;
-/// In a replay, a request while the queue started at `started` runs: vanilla answered
-/// `player`'s re-request at once in that span, so its queue had already finished (gotcha:
-/// [`pinned_completion`] takes that send for the finish and would keep ours running past a
-/// respawn's StartSleeping).
-fn answered_at_once(world: &World, player: Entity, started: f32) -> bool {
-    let (Some(clock), Some(pins), Some(p)) = (
-        crate::populate::pinned::clock(world),
-        world.get_resource::<SpawnPins>(),
-        world.get::<Player>(player),
-    ) else {
-        return false;
-    };
-    let from = pins_clock_at(world, clock, started);
-    pins.notify.mission_at_once_of(p.userid).iter().any(|&t| t >= from && t <= from + QUEUE_REACH)
-}
-
 /// The pins' clock (now `clock`) at `Time.time` `time`: the pins' clock keeps pace with `Time.time`,
 /// not realtime (which runs ahead through vanilla's stalls, `sim::real_time`).
 fn pins_clock_at(world: &World, clock: f64, time: f32) -> f64 {
     clock - f64::from(crate::determinism::start::time(world) - time)
 }
 
-/// In a replay: when vanilla's queue finished — its first recorded send to a waiter within
-/// `QUEUE_REACH` of the start (the queue's 0.1 ms per frame budget is CPU time, so vanilla's
-/// takes 0–0.35 s and a player asleep by then hears nothing), in `Time.time`: the pins' clock keeps
-/// its pace, and realtime's recorded steps jitter back by up to 0.12 s (pilot-s1-r2 answered at once).
+/// In a replay: when vanilla's queue finished (its 0.1 ms per frame budget is CPU time) — its first
+/// recorded send to a waiter within `QUEUE_COOLDOWN` of the start, before which no other queue
+/// starts; `None` when no waiter was awake to hear it. An answer at once is no finish: it comes
+/// from a queue already done. In `Time.time`: the pins' clock keeps its pace, and realtime's
+/// recorded steps jitter back by up to 0.12 s (pilot-s1-r2 answered at once).
+/// TODO(exact): a queue that runs longer than the cooldown ends unpinned.
 fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<f32> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<SpawnPins>()?;
@@ -253,8 +232,11 @@ fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<
     waiters
         .iter()
         .filter_map(|&p| world.get::<Player>(p))
-        .flat_map(|p| pins.notify.mission_sends_of(p.userid).iter().copied())
-        .filter(|&t| t >= from && t <= from + QUEUE_REACH)
+        .flat_map(|p| {
+            let at_once = pins.notify.mission_at_once_of(p.userid);
+            pins.notify.mission_sends_of(p.userid).iter().copied().filter(move |t| !at_once.contains(t))
+        })
+        .filter(|&t| t >= from && t <= from + f64::from(QUEUE_COOLDOWN))
         .min_by(f64::total_cmp)
         .map(|t| now + (t - clock) as f32 - 0.002)
 }

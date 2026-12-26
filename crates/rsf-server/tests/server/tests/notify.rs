@@ -49,6 +49,36 @@ fn states(out: &[crate::net::NetCommand]) -> Vec<Vec<(u64, u32, bool)>> {
         .collect()
 }
 
+/// Vanilla's queue took 0.8 s of frames over its 0.1 ms budget, and the player woke meanwhile
+/// (benches r3); an answer at once later tells of a queue that ended with nobody awake.
+#[test]
+fn a_replayed_mission_queue_ends_when_vanillas_did() {
+    let join = |pins: serde_json::Value| {
+        let mut c = crafter();
+        let w = c.h.sim.world_mut();
+        w.insert_resource(Missions::from_pins(&[[1160, 7, 1]]).unwrap());
+        let p = w.resource::<NetIndex>().0[&NetId(A_ID)];
+        let userid = w.get::<Player>(p).unwrap().userid.to_string();
+        let of = |v: &serde_json::Value| serde_json::json!({ (userid.as_str()): v });
+        let mut all = crate::gather::pins::SpawnPins::default();
+        all.notify = serde_json::from_value(serde_json::json!({
+            "mission_sends_by_user": of(&pins["sends"]), "mission_at_once_by_user": of(&pins["at_once"]),
+        }))
+        .unwrap();
+        w.insert_resource(all);
+        w.insert_resource(crate::populate::pinned::Delayed::default());
+        crate::populate::pinned::start_clock(w);
+        w.get_mut::<Player>(p).unwrap().flags |= flags::SLEEPING;
+        player_requested_update(w, p);
+        assert!(states(&c.h.advance(Duration::from_millis(600))).is_empty(), "asleep, the queue runs");
+        c.h.sim.world_mut().get_mut::<Player>(p).unwrap().flags &= !flags::SLEEPING;
+        assert!(states(&c.h.advance(Duration::from_millis(100))).is_empty(), "awake, the queue runs or ended unheard");
+        states(&c.h.advance(Duration::from_millis(200))).len()
+    };
+    assert_eq!(join(serde_json::json!({ "sends": [0.8], "at_once": [] })), 1);
+    assert_eq!(join(serde_json::json!({ "sends": [0.8], "at_once": [0.8] })), 0, "no request here, so no answer");
+}
+
 /// The first request starts the queue (answered a frame later, to an awake player); another
 /// within the cooldown is answered at once; a player asleep when the queue ends gets nothing.
 #[test]

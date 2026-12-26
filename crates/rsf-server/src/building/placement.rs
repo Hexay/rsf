@@ -115,7 +115,7 @@ fn privilege_ok(cx: &Cx, c: &Construction, target: &Target, p: &Placement) -> Op
     use crate::privilege::lookup;
     let obb = lookup::obb_of(p.position, p.rotation, c.bounds);
     let is_privilege = crate::privilege::cupboard::is_privilege_prefab(cx.world, c.prefab_id);
-    if is_privilege && !lookup::can_place_building_privilege(cx.world, &obb) {
+    if is_privilege && !lookup::can_place_building_privilege(cx.world, target.player, &obb) {
         cx.error.set(errors::STACK_PRIVILEGE);
         return None;
     }

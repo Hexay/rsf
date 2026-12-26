@@ -33,22 +33,24 @@ pub fn missions(plan: &Plan, names: &Names) -> Vec<[u64; 3]> {
 
 /// Seconds after the life's FinishLoading of each `Client_ReceiveValidMissionStates` to the
 /// player (`BaseMission`'s work queue finishes when its CPU budget allows), and whether it went
-/// out with a FinishLoading: `PlayerRequestedValidStatesUpdate` answering at once, its queue done.
+/// out with a FinishLoading or the player's `Server_RequestValidMissionsUpdate`:
+/// `PlayerRequestedValidStatesUpdate` answering at once, its queue done.
 pub fn mission_sends(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, bool)> {
-    let rpc_times = |name: &str| -> Vec<f64> {
+    let rpc_times = |dir: Direction, name: &str| -> Vec<f64> {
         plan.session
             .packets
             .iter()
-            .filter(|p| p.dir == Direction::ServerToClient)
+            .filter(|p| p.dir == dir)
             .filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == name))
             .map(|p| p.t)
             .collect()
     };
-    let loads = rpc_times("finishloading");
-    rpc_times("client_receivevalidmissionstates")
+    let mut requests = rpc_times(Direction::ServerToClient, "finishloading");
+    requests.extend(rpc_times(Direction::ClientToServer, "server_requestvalidmissionsupdate"));
+    rpc_times(Direction::ServerToClient, "client_receivevalidmissionstates")
         .into_iter()
         .filter(|&t| t >= life.finish_loading && t < life.end)
-        .map(|t| (t - life.finish_loading, loads.iter().any(|&l| (t - l).abs() <= 0.01)))
+        .map(|t| (t - life.finish_loading, requests.iter().any(|&r| (t - r).abs() <= 0.01)))
         .collect()
 }
 
