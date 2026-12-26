@@ -1,0 +1,1 @@
+{"fn":"note.update","ent":null,"args":{"arg":"23926 \"door code 1234\""},"ret":"","pre":{"nodes":[],"s":{},"clk":["0x4292991d","0x433aa171",608732],"rrt":"0x433aa171","dt":"0x3bc558f9","fxt":"0x42928000","tdbl":"0x40525323ab51d214","names":0},"post":{"nodes":[],"s":{}},"calls":[],"enc":3,"map":{"size":2000,"seed":2026,"level":"Procedural Map"},"src":"r1#59"}

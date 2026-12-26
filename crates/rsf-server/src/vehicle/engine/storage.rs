@@ -12,6 +12,7 @@ use super::env::WorldEnv;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::entity::net_cached::with_query;
+use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
@@ -91,6 +92,26 @@ pub fn refresh_loadout_data(world: &mut World, e: Entity) {
     if let (Some(m), Some(state)) = (module, engine) {
         world.entity_mut(m).insert(ModuleEngine(state));
     }
+}
+
+/// Whether `slotTypes[slot]` is the part type of `item`, per slot; empty when `item` is no engine part.
+fn fitting(world: &World, e: Entity, item: &Item) -> Vec<bool> {
+    let part = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.engine_item.as_ref());
+    let slots = crate::vehicle::prefab(world, e).and_then(|p| p.fields.base.modular.as_ref()).map(|m| m.engine_slots.as_slice());
+    part.zip(slots).map_or_else(Vec::new, |((kind, _), slots)| slots.iter().map(|s| s == kind).collect())
+}
+
+/// port: EngineStorage.GetValidSlot
+/// port: EngineStorage.GetIdealSlot
+#[crate::probe::hit]
+pub fn ideal_slot(world: &World, e: Entity, inv: &ItemContainer, item: &Item) -> i32 {
+    fitting(world, e, item).iter().zip(0..inv.capacity).find(|&(&fits, slot)| fits && !inv.slot_taken(slot)).map_or(-1, |(_, slot)| slot)
+}
+
+/// port: EngineStorage.ItemFilter — the base's `onlyAcceptCategory`, Component, is every engine part's category.
+#[crate::probe::hit]
+pub fn item_filter(world: &World, e: Entity, item: &Item, slot: i32) -> bool {
+    usize::try_from(slot).is_ok_and(|slot| fitting(world, e, item).get(slot) == Some(&true))
 }
 
 /// port: EngineStorage.Save

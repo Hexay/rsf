@@ -9,7 +9,7 @@ use crate::entity::bounds::position;
 use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
-use crate::gather::give::{GiveReason, create, give_item, through_hook};
+use crate::gather::give::{GiveReason, create, give_item, give_overflowing, through_hook};
 use crate::gather::pins;
 use crate::rpc_surface::{Guard, guards::test};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
@@ -63,15 +63,45 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
     }
     if world.get::<WorldItem>(target).is_some() {
         // port: WorldItem.OnRpcMessage (Pickup) — guard IsVisible(3).
-        if test(world, player, target, PICKUP, Guard::IsVisible(3.0)) && can_interact(world, player) {
+        if test(world, player, target, PICKUP, Guard::IsVisible(3.0)) {
             world_item_pickup(world, player, target);
         } else {
             let at = |e| world.get::<crate::entity::Transform>(e).map(|t| t.position);
-            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3)/CanInteract failed (item at {:?}, player at {:?})", at(target), at(player));
+            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3) failed (item at {:?}, player at {:?})", at(target), at(player));
         }
         return true;
     }
     false
+}
+
+crate::part_fields!(WorldItem {
+    "pickupStartTime" => |w| w.2;
+});
+
+/// WorldItem.Pickup's hold time: a `canLootInWorld` item only `pickupInWorldDelay` after its
+/// PickupTimer, give or take `antihack.rpc_timer_forgiveness`.
+fn held_long_enough(world: &World, e: Entity) -> bool {
+    let Some(WorldItem(item, _, start)) = world.get::<WorldItem>(e) else { return false };
+    let delay = world
+        .resource::<ItemDefinitions>()
+        .get(item.itemid)
+        .and_then(|d| d.container.as_ref())
+        .map_or(0.0, |c| if c.can_loot_in_world { c.pickup_in_world_delay } else { 0.0 });
+    let forgiveness = crate::conn::convars::float(world, "antihack.rpc_timer_forgiveness", 1.0);
+    delay <= 0.0 || (start + delay - crate::sim::realtime(world)).abs() <= forgiveness
+}
+
+/// port: WorldItem.PickupTimer (guard IsVisible(3)) — the start of the hold.
+/// TODO(exact): `CanOpenInSafeZone` here, in Pickup and RPC_OpenLoot (no item has `blockStealingInSafeZone`).
+#[crate::probe::hit]
+pub fn rpc_pickup_timer(world: &mut World, rpc: &crate::deployable::ctx::Rpc) -> Result<(), crate::entity::rpc_server::RpcError> {
+    if can_interact(world, rpc.player) {
+        let now = crate::sim::realtime(world);
+        if let Some(mut w) = world.get_mut::<WorldItem>(rpc.target) {
+            w.2 = now;
+        }
+    }
+    Ok(())
 }
 
 /// port: CollectibleEntity.DoPickup — each `itemList` entry as an item (`(int)amount`; no
@@ -124,7 +154,7 @@ pub(crate) fn collectible_pickup_unrouted(world: &mut World, player: Entity, e: 
                     false
                 });
                 if let Some(item) = item {
-                    give_item(world, player, item, GiveReason::ResourceHarvested);
+                    give_overflowing(world, player, item, GiveReason::ResourceHarvested);
                 }
             }
         }
@@ -168,11 +198,15 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
     }
 }
 
-/// port: WorldItem.Pickup — `PickupSound` to the group, the item given (PickedUp), the world
-/// entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
+/// port: WorldItem.Pickup — `CanInteract` and the hold, `PickupSound` to the group, the item given
+/// (PickedUp), the world entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
 #[crate::probe::hit]
 fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
-    let Some(WorldItem(item, _)) = world.get::<WorldItem>(e).cloned() else {
+    if !can_interact(world, player) || !held_long_enough(world, e) {
+        tracing::debug!(target: "rsf_server::validate", "Pickup: CanInteract failed or pickupInWorldDelay not held");
+        return;
+    }
+    let Some(WorldItem(item, ..)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };
     let hooked = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
@@ -181,6 +215,7 @@ fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     }
     let sound = world.resource::<StringPool>().get("PickupSound");
     rpc_to_group(world, e, sound, Vec::new());
+    super::pickup_wear::displace_worn_backpack(world, player, &item);
     kill::kill(world, e);
     crate::gather::give::give_world_item(world, player, item);
     signal_broadcast(world, player, SIGNAL_GESTURE, "pickup_item", 0);

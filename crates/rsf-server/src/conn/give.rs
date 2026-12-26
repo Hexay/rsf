@@ -8,6 +8,7 @@ use crate::math::cast::MonoClamp;
 
 use super::chat::{broadcast_player_action, broadcast_player_action2, chat_add};
 use super::connection;
+use crate::blueprints::player as blueprints;
 use crate::building::pay::remove_item;
 use crate::console_args::Args;
 use crate::entity::network::subscribers_in_order;
@@ -30,8 +31,22 @@ pub fn run(world: &mut World, caller: Entity, sub: &str, args: &str) -> Option<O
         "giveto" => giveto(world, caller, &args),
         "giveall" => giveall(world, caller, &args),
         "givebp" => give_bp(world, caller, &args),
+        "clearinventory" => super::clear_inventory::run(world, caller, &args),
+        "resetbp" => learned(world, caller, &args, blueprints::reset),
+        "unlockall" => learned(world, caller, &args, blueprints::unlock_all),
         _ => return None,
     })
+}
+
+/// `inventory.resetbp` / `unlockall`: the player `arg 0` names, else the caller.
+fn learned(world: &mut World, caller: Entity, args: &Args, run: fn(&mut World, Entity)) -> Option<String> {
+    let named = !args.get(0).is_empty();
+    let player = if named { find_player(world, args.get(0)) } else { Some(caller) };
+    let Some(player) = player else {
+        return Some("Can't find player".into());
+    };
+    run(world, player);
+    None
 }
 
 /// port: ItemManager.CreateByItemID(int,int,ulong,ulong) (itemid, amount, skin) — `None` for an unknown id or an

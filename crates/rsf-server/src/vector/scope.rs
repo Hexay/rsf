@@ -100,6 +100,7 @@ fn take_recorded_zones(world: &mut World, v: &Vector) -> Option<SafeZones> {
 }
 
 fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, before: &mut Before) -> Result<Observed, String> {
+    crate::blueprints::vector::fresh_file(world)?;
     // the clock first: loads turn saved relative times (`x - Time.time`) back into absolute ones
     if let (Some(t), Some(f)) = (v.pre.time(), v.pre.frame()) {
         let mut st = world.resource_mut::<SimTime>();
@@ -290,6 +291,8 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
     for n in &v.pre.nodes {
         if let Some(e) = n.id.and_then(|id| entity(world, id)) {
             super::hold::null_text(world, e, n)?;
+            super::hold::in_bench(world, e, n);
+            super::hold::craft_clock(world, e, n, &records);
         }
     }
     super::hold::research_clock(world, v, &records);

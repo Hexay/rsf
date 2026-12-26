@@ -38,6 +38,9 @@ pub struct ContainerDef {
     pub whitelist: Vec<String>,
     /// `defaultContents`: (shortname, amount), created by `OnVirginItem`.
     pub default_contents: Vec<(String, i32)>,
+    /// `canLootInWorld`, `pickupInWorldDelay`: the item on the ground (`WorldItem`).
+    pub can_loot_in_world: bool,
+    pub pickup_in_world_delay: f32,
     /// The mod comes before the `ItemModEntity` in `itemMods`: contents take their uid before
     /// the held entity's. Gotcha: items.json's `components` are sorted, so this needs
     /// `itemModOrder` (dumps since 2026-10-28); older dumps guess from the corpus: weapons with
@@ -144,6 +147,8 @@ pub fn parse(components: &[Map<String, Value>], order: &[String]) -> Option<Cont
         capacity: i(c, "capacity"),
         max_stack_size: i(c, "maxStackSize"),
         volume: i(c, "containerVolume"),
+        can_loot_in_world: c.get("canLootInWorld").and_then(Value::as_bool) == Some(true),
+        pickup_in_world_delay: c.get("pickupInWorldDelay").and_then(Value::as_f64).map_or(0.0, |x| x as f32),
         flags: container_flags(text("containerFlags")),
         allowed_contents: contents_type(text("onlyAllowedContents")),
         only_allowed_item: c

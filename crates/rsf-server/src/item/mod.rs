@@ -11,6 +11,7 @@ pub mod give;
 pub mod graph;
 pub mod load;
 pub mod moves;
+pub mod note;
 pub mod removes;
 pub mod save;
 pub mod sort;
@@ -228,15 +229,27 @@ impl Item {
         self.ownership = Some(kept);
     }
 
+    /// Item.MoveToContainer's stacking step: food keeps the shorter times of the stack and `added`.
+    pub fn keep_shorter_times(&mut self, defs: &crate::truth::ItemDefinitions, added: &Item) {
+        if defs.get(self.itemid).is_some_and(|d| d.spoil_hours.is_some())
+            && let (Some(a), Some(b)) = (self.instance_data.as_mut(), added.instance_data.as_ref())
+        {
+            a.data_float = a.data_float.min(b.data_float);
+            a.refrigerated_seconds = a.refrigerated_seconds.min(b.refrigerated_seconds);
+        }
+    }
+
     /// port: Item.CanStack — `self` is the stack (its `MaxStackable()` = `max`), `b` the incoming
-    /// item.
+    /// item. TODO(exact): name, iconImageId, IsOn, level-3 blueprints, signs, BlockStackFoodItem.
     #[crate::probe::hit]
     pub fn can_stack(&self, defs: &crate::truth::ItemDefinitions, max: i32, b: &Item) -> bool {
         let full = |i: &Item| {
             let max = defs.get(i.itemid).and_then(|d| d.max_condition);
             i.condition.is_none_or(|(c, _)| Some(c) == max)
         };
+        let genes = |i: &Item| i.instance_data.as_ref().map_or(-1, |d| d.data_int);
         self.uid != b.uid
+            && (genes(self) == genes(b) || !defs.get(self.itemid).is_some_and(|d| d.genetics))
             && max > 1
             && b.stackable > 1
             && self.itemid == b.itemid

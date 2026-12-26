@@ -123,6 +123,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         grid_cell: Some(super::player_grid::cell(point.pos)),
         heavy_landing: false,
         paintball_color: 0,
+        gesture: Default::default(),
     };
     let net = Networkable {
         id,
@@ -255,6 +256,7 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SLEEPING, true);
     super::sleep_time::on_start_sleeping(world, e);
     super::inventory_tick::cancel_updates(world, e);
+    super::lights::turn_off_all_lights(world, e);
     super::server_fall::set_server_fall(world, e, true);
     crate::metabolism::offline::run_offline_metabolism(world, e, true);
     crate::loot::panel::clear(world, e);

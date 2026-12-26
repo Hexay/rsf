@@ -4,7 +4,13 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
+use crate::deployable::ctx;
+use crate::deployable::small::legacy_shelter::LegacyShelter;
 use crate::entity::bounds::world_bounds;
+use crate::entity::networkable_port::NetChildren;
+use crate::entity::player::Player;
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIndex};
 use crate::sim::SimTime;
 
 /// `BaseEntity.cachedBuildingPrivilege` / `…Time` / `…Position`.
@@ -41,11 +47,31 @@ pub fn is_cache_valid_at(now: f32, cache_time: f32, duration: f32, cached: Vec3,
     d.x * d.x + d.y * d.y + d.z * d.z < 9.999_999_4e-11
 }
 
-/// port: BaseEntity.GetEntityBuildingPrivilege — none on BaseEntity. TODO(exact): the vehicle /
-/// entity privilege overrides (`EntityPrivilege`), absent in ours.
+/// port: BaseEntity.GetEntityBuildingPrivilege
+/// port: LegacyShelter.GetEntityBuildingPrivilege
+/// port: LegacyShelter.GetEntityPrivilege
+/// — a shelter's `EntityPrivilege` child, else none. A saved child's link is only its place in
+/// `NetChildren` (`children::links`, no `OnChildAdded`).
 #[crate::probe::hit]
-pub fn get_entity_building_privilege(_world: &World, _e: Entity) -> Option<Entity> {
-    None
+pub fn get_entity_building_privilege(world: &World, e: Entity) -> Option<Entity> {
+    let set = world.get::<LegacyShelter>(e)?.0.entity_privilege;
+    if set != 0 {
+        return world.resource::<NetIndex>().0.get(&NetId(set)).copied();
+    }
+    let kids = world.get::<NetChildren>(e)?;
+    kids.0.iter().copied().rfind(|&c| ctx::is(world, c, "EntityPrivilege"))
+}
+
+/// port: SimplePrivilege.IsAuthed(BasePlayer) — `authorizedPlayers` is the record's `users`.
+/// Gotcha: only the owner is ever listed; `EntityPrivilege`'s RPCs (AddSelfAuthorize,
+/// RemoveSelfAuthorize, ClearList) do nothing, their `CanAdministrate` returns false on every path.
+#[crate::probe::hit]
+pub fn simple_privilege_is_authed(world: &World, privilege: Entity, player: Entity) -> bool {
+    let Some(userid) = world.get::<Player>(player).map(|p| p.userid) else { return false };
+    world
+        .get::<Restored>(privilege)
+        .and_then(|r| r.0.building_privilege.as_deref())
+        .is_some_and(|p| p.users.iter().any(|u| u.userid == userid))
 }
 
 /// port: BaseEntity.GetNearestBuildingPrivilege(Boolean,Single,Boolean) — the privilege over the

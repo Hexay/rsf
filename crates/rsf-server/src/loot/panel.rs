@@ -80,6 +80,7 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
     if crate::base::car_oven::is(world, target) {
         return crate::base::car_oven::player_open_loot(world, player, target);
     }
+    crate::blueprints::research::opening(world, player, target);
     let opened = open_storage(world, player, target, panel);
     if crate::deployable::ctx::is(world, target, "ShopFront") {
         return crate::deployable::display::shopfront::player_open_loot(world, target, player, opened);
@@ -117,6 +118,7 @@ pub(crate) fn open_storage(world: &mut World, player: Entity, target: Entity, pa
 pub fn start_looting(world: &mut World, player: Entity, source: Entity) {
     let send_at = world.get::<Looting>(player).and_then(|l| l.send_at);
     world.entity_mut(player).insert(Looting { source: Some(source), send_at, ..Default::default() });
+    crate::blueprints::research::looted_by(world, player, source);
     mark_dirty(world, player);
     crate::plugins::hooks::loot_entity(world, player, source);
 }
@@ -207,11 +209,12 @@ pub fn clear(world: &mut World, player: Entity) {
         return;
     }
     crate::plugins::hooks::loot_entity_end(world, player, source);
+    crate::blueprints::research::stopped_looting(world, source);
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }
-    // a horse keeps BaseEntity's empty PlayerStoppedLooting
-    if crate::combat::drop_loot::stopped_looting(world, source) || crate::vehicle::horse_inventory::loot::is_horse(world, source) {
+    // a horse and a world item keep BaseEntity's empty PlayerStoppedLooting
+    if super::world_loot::closed(world, source) || crate::combat::drop_loot::stopped_looting(world, source) || crate::vehicle::horse_inventory::loot::is_horse(world, source) {
         return;
     }
     if super::container_io::keeps_open(world, source)
@@ -283,7 +286,7 @@ pub fn loot_tick(world: &mut World) {
                 show_toast(world, p, LOOTABLE_DOESNT_EXIST, &[]);
             }
             let gone = destroyed
-                || (world.get::<LootInventory>(src).is_none()
+                || (super::source::get(world, src).is_none()
                     && !crate::persist::sleeper_loot::can_be_looted(world, src, p)
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))

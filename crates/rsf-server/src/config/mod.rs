@@ -139,6 +139,8 @@ pub struct ServerConfig {
     pub rcon: crate::rcon::RconConvars,
     /// `clan.*`, `rsf.clans`, `rsf.clans.seed` (`clans`).
     pub clans: crate::clans::ClanConvars,
+    /// `rsf.blueprints`, `rsf.blueprints.seed` (`blueprints`).
+    pub blueprints: crate::blueprints::BlueprintConvars,
     /// `rsf.randlog`, `rsf.randstack`, `rsf.canary` (`determinism`).
     pub determ: crate::determinism::DetermConvars,
     /// `rsf.plugins`, `rsf.pluginhost` (`plugins`).
@@ -201,6 +203,7 @@ impl ServerConfig {
             auth: Default::default(),
             rcon: Default::default(),
             clans: Default::default(),
+            blueprints: Default::default(),
             determ: Default::default(),
             plugins: Default::default(),
         }

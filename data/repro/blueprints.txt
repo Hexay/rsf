@@ -1,0 +1,56 @@
+# Learning blueprints on a fresh player (`console inventory.resetbp`), every call accepted unless said
+# otherwise. Table: a mace (30 scrap) with 20 scrap (runs, nothing exchanged), then with 60; the blueprint
+# studied in the open table. Tech tree T0: hatchet (node 105, 30 + 30 with the salvaged hammer before it)
+# refused with 40, bought with 60; jacket (43), whose cheaper way in costs 90: refused with 80, bought with
+# 90, then again for nothing; wrong level, unknown node. Crafting the learned tank top. Experiment: does
+# the bench take the scrap, what comes of it. blueprints-rejoin.txt goes on from the file this leaves.
+clear 20
+console inventory.resetbp
+give -1861522751 1
+place -1861522751 researchtable_deployed 3
+wait 1500
+give -1966748496 1
+give -932201673 20
+rpc researchtable_deployed StorageContainer.RPC_OpenLoot
+wait 500
+move -1966748496 loot
+move -932201673 loot
+rpc researchtable_deployed ResearchTable.DoResearch
+wait 11000
+give -932201673 40
+move -932201673 loot
+rpc researchtable_deployed ResearchTable.DoResearch
+wait 11000
+study -996920608
+wait 800
+console inventory.endloot
+give 1524187186 1
+place 1524187186 workbench1.deployed -3
+wait 500
+front workbench1.deployed 1.3
+wait 1500
+give -932201673 40
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 690000000000000000
+wait 500
+give -932201673 20
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 690000000000000000
+wait 500
+give -932201673 80
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2b0000000000000000
+wait 500
+give -932201673 10
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2b0000000000000000
+wait 500
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2b0000000000000000
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2b0000000100000000
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 0f2700000000000000
+wait 500
+give -858312878 20
+console craft.add 1608640313 1
+wait 9000
+give -932201673 75
+rpc workbench1.deployed StorageContainer.RPC_OpenLoot
+wait 500
+move -932201673 loot
+rpc workbench1.deployed Workbench.RPC_BeginExperiment
+wait 6000

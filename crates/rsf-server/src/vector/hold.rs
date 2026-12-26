@@ -34,6 +34,27 @@ pub fn pooled_token(world: &mut World, e: Entity) {
     }
 }
 
+/// `BasePlayer.triggers` isn't recorded: the bench its craft level last came from is one of them.
+pub fn in_bench(world: &mut World, e: Entity, n: &Node) {
+    let bench = n.v.get("_cachedWorkbench").and_then(Value::as_u64);
+    if let Some(b) = bench.and_then(|id| world.resource::<NetIndex>().0.get(&crate::entity::NetId(id)).copied()) {
+        crate::craft::workbench::hold_in(world, e, b);
+    }
+}
+
+/// A player saves a craft's `endTime - realtime`: it ends counted from its own save's realtime, not the call's.
+pub fn craft_clock(world: &mut World, e: Entity, n: &Node, records: &[ProtoEntity]) {
+    let Some(real) = n.save_rt.as_ref().and_then(<f32 as FromValue>::from_value) else { return };
+    let own = |r: &&ProtoEntity| r.base_networkable.as_deref().is_some_and(|b| Some(b.uid.0) == n.id);
+    let Some(saved) = records.iter().find(own).and_then(|r| r.base_player.as_deref()?.item_crafter.as_deref()) else { return };
+    let Some(mut c) = world.get_mut::<crate::craft::crafter::ItemCrafter>(e) else { return };
+    for t in c.queue.iter_mut().filter(|t| t.end_time != 0.0) {
+        if let Some(s) = saved.queue.iter().find(|s| s.task_uid == t.task_uid) {
+            t.end_time = real + s.remaining_time;
+        }
+    }
+}
+
 /// A placed OrnateFrame's null `FrameText`: its save writes "".
 pub fn null_text(world: &mut World, e: Entity, n: &Node) -> Result<(), String> {
     const TEXT: &str = "__sync_FrameText";

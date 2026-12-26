@@ -30,6 +30,10 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
         return Ok(None);
     };
     let Some((from, i)) = inv.containers.find(uid) else {
+        if cmd == crate::blueprints::study::COMMAND && crate::blueprints::study::reachable(world, player, uid) {
+            let stopped = crate::plugins::player_hooks::item_action(world, player, uid, &cmd);
+            return Ok((!stopped).then_some((uid, cmd)));
+        }
         if cmd == "drop" {
             let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
             if !drop_blocked(world, player) {
@@ -127,7 +131,7 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
     let Some(src) = crate::loot::deposit::open_loot(world, player) else {
         return;
     };
-    let Some(mut loot) = world.get::<crate::loot::LootInventory>(src).map(|l| l.0.clone()) else {
+    let Some(mut loot) = crate::loot::source::get(world, src).cloned() else {
         return;
     };
     let Some(i) = loot.find(uid) else {
@@ -155,7 +159,7 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
     let split = item.uid != uid;
     let orig = loot.find(uid).map_or_else(|| item.clone(), |i| loot.items[i].clone());
     crate::base::storage::taken_out(world, src, &mut item, split);
-    world.entity_mut(src).insert(crate::loot::LootInventory(loot));
+    crate::loot::source::set(world, src, loot);
     crate::loot::panel::mark_dirty(world, player);
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);

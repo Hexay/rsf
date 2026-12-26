@@ -39,6 +39,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_Motorboat(&mut self) -> H { self.new_msg::<P::Motorboat>() }
     fn Facepunch_Pool__Get__ProtoBuf_NPCTargetState(&mut self) -> H { self.new_msg::<P::NPCTargetState>() }
     fn Facepunch_Pool__Get__ProtoBuf_OceanPaths(&mut self) -> H { self.new_msg::<P::OceanPaths>() }
+    fn Facepunch_Pool__Get__ProtoBuf_PersistantPlayer(&mut self) -> H { self.new_msg::<P::PersistantPlayer>() }
     fn Facepunch_Pool__Get__ProtoBuf_PlayerMetabolism(&mut self) -> H { self.new_msg::<P::PlayerMetabolism>() }
     fn Facepunch_Pool__Get__ProtoBuf_PlayerNameID(&mut self) -> H { self.new_msg::<P::PlayerNameID>() }
     fn Facepunch_Pool__Get__ProtoBuf_PowergridManager(&mut self) -> H { self.new_msg::<P::PowergridManager>() }
@@ -433,6 +434,10 @@ impl T_ProtoBuf_OceanPaths for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_OceanPaths__harborApproaches(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::OceanPaths| &mut m.harbor_approaches) }
     fn set_ProtoBuf_OceanPaths__cargoPatrolPath(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::OceanPaths| &mut m.cargo_patrol_path, v) }
     fn set_ProtoBuf_OceanPaths__harborApproaches(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::OceanPaths| &mut m.harbor_approaches, v) }
+}
+impl T_ProtoBuf_PersistantPlayer for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_PersistantPlayer__unlockedItems(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PersistantPlayer| &mut m.unlocked_items) }
+    fn set_ProtoBuf_PersistantPlayer__unlockedItems(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PersistantPlayer| &mut m.unlocked_items, v) }
 }
 impl T_ProtoBuf_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PlayerMetabolism__bleeding(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::PlayerMetabolism| &mut m.bleeding) }

@@ -44,8 +44,9 @@ multiplier 1, auth count 1; later updates follow each building change; after the
 16 + |extents|, Construction)` building blocks, the oldest (lowest net id) within 16 m
 (`OBB.Distance`, GJK) whose building has a dominating cupboard (`GetDominatingBuildingPrivilege`:
 oldest). Uncached on the server. `CanBuild` / `IsBuildingBlocked` / `IsBuildingAuthed` /
-`CanPlaceBuildingPrivilege` of the player at its own bounds or a given pose; no vehicle or entity
-privileges exist. No player flag carries privilege in this build (the client computes building
+`CanPlaceBuildingPrivilege` of the player at its own bounds or a given pose, each after
+`IsBuildingBlockedByEntity`: a shelter within 3 m whose `EntityPrivilege` does not list the player
+(vehicle privileges: TODO). No player flag carries privilege in this build (the client computes building
 blocked itself).
 
 | Check | Where |

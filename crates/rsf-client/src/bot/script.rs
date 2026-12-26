@@ -56,10 +56,16 @@ pub enum Step {
     Fill(String, i32, u32, i8, bool),
     /// `take <prefab> [count]` (script_loot.rs).
     Take(String, u32),
-    /// `move <itemid> <main|belt|loot|itemid> [loot]` (script_move.rs).
+    /// `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (script_move.rs).
     Move(i32, String, bool),
+    /// `study <itemid>`: ItemCmd "study" of the first one in the inventory or the open loot.
+    Study(i32),
     /// `wake`: end sleeping (after a `console respawn`).
     Wake,
+    /// `script_self`'s
+    OnSelf(String, Vec<String>),
+    Say(String),
+    Facing(String),
     Rpc(String, String, u32),
     /// `rpcs <prefab> <Type.Method> <text>`: one string argument.
     RpcStr(String, String, Vec<String>),
@@ -116,7 +122,20 @@ fn hex(s: &str, line: &str) -> std::result::Result<Vec<u8>, String> {
 }
 
 pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
-    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(parse_line).collect()
+    let mut only = None;
+    let mut steps = Vec::new();
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        if let Some(idx) = line.strip_prefix("as ") {
+            only = Some(num(Some(idx.trim()), line)?);
+            continue;
+        }
+        let step = parse_line(line)?;
+        steps.push(match only {
+            Some(idx) => Step::Only(idx, Box::new(step)),
+            None => step,
+        });
+    }
+    Ok(steps)
 }
 
 fn parse_line(line: &str) -> std::result::Result<Step, String> {
@@ -128,6 +147,9 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 let (idx, step) = rest.trim().split_once(' ').ok_or_else(|| format!("only needs a bot and a step: {line}"))?;
                 Step::Only(num(Some(idx), line)?, Box::new(parse_line(step.trim())?))
             }
+            "self" => Step::OnSelf(word(w.next(), line)?, w.map(str::to_owned).collect()),
+            "say" if !rest.trim().is_empty() => Step::Say(rest.trim().to_owned()),
+            "facing" => Step::Facing(word(w.next(), line)?),
             "voice" => Step::Voice(num(w.next(), line)?),
             "swipe" => Step::Swipe(num(w.next(), line)?, word(w.next(), line)?),
             "throw" => Step::Throw(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1.0), |s| num(Some(s), line))?),
@@ -183,6 +205,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" | "fuel" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?, w.next().map_or(Ok(-1), |s| num(Some(s), line))?, verb == "fuel"),
             "move" => Step::Move(num(w.next(), line)?, word(w.next(), line)?, w.next() == Some("loot")),
+            "study" => Step::Study(num(w.next(), line)?),
             "wake" => Step::Wake,
             "take" => Step::Take(word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
@@ -263,7 +286,11 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Fill(prefab, item, n, slot, fuel) => script_ent::fill(bot, prefab, *item, *n, *slot, *fuel).await,
         Step::Take(prefab, n) => super::script_loot::take(bot, prefab, *n).await,
         Step::Move(item, to, from_loot) => super::script_move::run(bot, *item, to, *from_loot).await,
+        Step::Study(item) => super::script_move::study(bot, *item).await,
         Step::Wake => bot.wake().await,
+        Step::OnSelf(method, args) => super::script_self::rpc(bot, method, args).await,
+        Step::Say(line) => super::script_self::say(bot, line).await,
+        Step::Facing(prefab) => super::script_self::facing(bot, prefab).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
         Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,

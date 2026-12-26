@@ -79,6 +79,30 @@ fn entities_only_one_side_sent_the_viewer_are_left_out() {
     assert!(lines(&side(&[(&a, &[HIM])]), &side(&[(&a, &[ME])])).is_empty());
 }
 
+/// `--values`' lines, ours' item 11 being vanilla's 21.
+fn values_of(vanilla: &[Entity], ours: &[Entity]) -> Vec<String> {
+    let side = |sends: &[Entity]| {
+        let mut s = std::collections::BTreeMap::new();
+        for e in sends {
+            values::take_entity(e, &[ME], Some, &mut s);
+        }
+        s
+    };
+    let ids = [("21".to_owned(), "11".to_owned())].into();
+    values::table(&values::compare(&side(vanilla), &side(ours), &ids), &Names::from_pairs([(STATION, "station".into())]))
+}
+
+#[test]
+fn values_pair_the_nth_messages_and_read_vanillas_ids_as_ours() {
+    let of = |item| player(3, ME.userid, &[item]);
+    let path = "base_player.inventory.inv_main.contents.itemid";
+    assert!(values_of(&[of(5)], &[of(5)]).is_empty());
+    let row = |rest: &str| [format!("own\tstation\t{path}\t{rest}\n")];
+    assert_eq!(values_of(&[of(21), of(5)], &[of(11), of(5)]), row("0\t1\t2\t3#0\t21\t11"), "named, not hidden");
+    assert_eq!(values_of(&[of(21), of(6)], &[of(11), of(7)]), row("1\t1\t2\t3#1\t6\t7"));
+    assert_eq!(values_of(&[of(5), of(6)], &[of(5)]), ["own\tstation\t(sends)\t1\t0\t1\t3\t2\t1\n"]);
+}
+
 #[test]
 fn new_rows_are_those_the_earlier_table_lacks_whatever_their_counts() {
     let row = |path: &str, n: usize| format!("ours\tother\tstation\t{path}\t{n}\t0\t1\tentry:3\n");

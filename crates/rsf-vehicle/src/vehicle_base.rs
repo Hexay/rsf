@@ -113,6 +113,13 @@ pub fn heli_light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
     }
 }
 
+/// port: GroundVehicle.LightToggle(BasePlayer)
+pub fn ground_light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
+    if env.is_driver(v.id, player) {
+        toggle_reserved5(env, v);
+    }
+}
+
 /// port: RHIB.LightToggle(BasePlayer) — the base chain (`BaseMountable`'s) is empty.
 pub fn rhib_light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
     if env.driver(v.id) == Some(player) {

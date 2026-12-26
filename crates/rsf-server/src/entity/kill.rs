@@ -83,6 +83,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::spawn_group::on_destroy(world, e);
     crate::base::oven_life::on_kill(world, e);
     crate::loot::on_destroy(world, e);
+    crate::blueprints::player::forget(world, e);
     crate::building::world_list::on_kill(world, e);
     crate::farming::on_kill(world, e);
     super::bot_colliders::remove(world, e);

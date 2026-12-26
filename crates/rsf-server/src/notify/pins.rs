@@ -10,7 +10,7 @@ pub struct NotifyPins {
     /// `Client_ReceiveValidMissionStates`, pins' clock seconds (`missions::frame`).
     #[serde(default)]
     mission_sends_by_user: HashMap<String, Vec<f64>>,
-    /// The subset that went out with a FinishLoading: answered at once, the queue done.
+    /// The subset that answered a request (FinishLoading or the RPC) at once, the queue done.
     #[serde(default)]
     mission_at_once_by_user: HashMap<String, Vec<f64>>,
     /// The `SendRelationships` runs that sent something, pins' clock seconds (`contacts::frame`).

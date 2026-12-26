@@ -169,10 +169,12 @@ impl FromValue for String {
     }
 }
 
+// An ItemDefinition arg (`{"itemid": n}`) is its itemid, an Item (`{"item": uid}`) its uid.
 macro_rules! ints {
     ($($t:ty),*) => {$(
         impl FromValue for $t {
             fn from_value(v: &Value) -> Option<Self> {
+                let v = v.get("itemid").unwrap_or(v);
                 v.as_i64().and_then(|i| <$t>::try_from(i).ok()).or_else(|| v.as_u64().and_then(|u| <$t>::try_from(u).ok()))
             }
         }
@@ -185,7 +187,14 @@ ints!(i8, i16, i32, i64, u8, u16, u32);
 /// (`BasePlayer sourcePlayer`) that ours carries as its id.
 impl FromValue for u64 {
     fn from_value(v: &Value) -> Option<Self> {
+        let v = v.get("item").unwrap_or(v);
         if v.is_null() { Some(0) } else { v.as_u64().or_else(|| v.as_i64().and_then(|i| u64::try_from(i).ok())) }
+    }
+}
+
+impl FromValue for Vec<i32> {
+    fn from_value(v: &Value) -> Option<Self> {
+        v.as_array()?.iter().map(i32::from_value).collect()
     }
 }
 

@@ -7,7 +7,7 @@ use bevy_ecs::prelude::*;
 
 use crate::gather::give::GiveReason;
 use crate::item::moves::Containers;
-use crate::item::{Item, ItemContainer};
+use crate::item::{Item, ItemContainer, container_flags};
 use crate::truth::ItemDefinitions;
 
 /// port: ItemContainer.FindContainer — `c` itself or a container nested in its items' contents.
@@ -33,6 +33,18 @@ pub fn container(c: &ItemContainer, uid: u64) -> Option<&ItemContainer> {
         .find_map(|n| container(n, uid))
 }
 
+/// `uid` is the contents of a backpack in `c` (or deeper) whose container isn't a worn one:
+/// `ItemModBackpack.CanAcceptItem` refuses everything there.
+pub fn closed_backpack(c: &ItemContainer, defs: &ItemDefinitions, uid: u64) -> bool {
+    let worn = c.flags & container_flags::CLOTHING != 0;
+    let is_backpack = |i: &Item| defs.get(i.itemid).and_then(|d| d.wear.as_ref()).is_some_and(|w| w.backpack_filled_volume.is_some());
+    c.items.iter().any(|i| match i.contents.as_deref() {
+        Some(n) if n.uid == uid => !worn && is_backpack(i),
+        Some(n) => closed_backpack(n, defs, uid),
+        None => false,
+    })
+}
+
 /// `PlayerInventory.FindContainer` without the open loot: the player's own three, nested included.
 pub fn find(cs: &Containers, uid: u64) -> Option<&ItemContainer> {
     cs.0.iter().find_map(|c| container(c, uid))
@@ -40,6 +52,11 @@ pub fn find(cs: &Containers, uid: u64) -> Option<&ItemContainer> {
 
 fn first<'a>(c: &'a ItemContainer, want: &impl Fn(&Item) -> bool) -> Option<&'a Item> {
     c.items.iter().find(|i| want(i)).or_else(|| c.items.iter().filter_map(|i| i.contents.as_deref()).find_map(|n| first(n, want)))
+}
+
+/// Whether item `uid` lies in `c`, nested included.
+pub fn holds(c: &ItemContainer, uid: u64) -> bool {
+    first(c, &|i| i.uid == uid).is_some()
 }
 
 /// `PlayerInventory.FindItemByUID`: main, belt, wear, each with its items' contents.

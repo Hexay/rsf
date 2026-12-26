@@ -101,28 +101,5 @@ fn player_can_craft(world: &mut World, player: Entity, bp: &Blueprint, skin: i32
     if workbench::current_craft_level(world, player) < bp.workbench_level() as f32 {
         return false;
     }
-    has_unlocked(world, bp.itemid)
-}
-
-/// port: PlayerBlueprints.HasUnlocked — no tutorial, no Steam items or DLC licences, no
-/// researched blueprints yet (`unlockedItems` is empty): the default blueprints.
-#[crate::probe::hit]
-fn has_unlocked(world: &World, itemid: i32) -> bool {
-    let bps = world.resource::<Blueprints>();
-    if let Some(bp) = bps.get(itemid) {
-        if let Some(req) = bp.require_unlocked_item
-            && req != itemid
-            && !has_unlocked(world, req)
-        {
-            return false;
-        }
-        let dlc = world
-            .resource::<ItemDefinitions>()
-            .get(itemid)
-            .is_some_and(|d| d.steam_dlc);
-        if bp.needs_steam_item || dlc {
-            return false;
-        }
-    }
-    bps.is_default(itemid)
+    crate::blueprints::player::has_unlocked(world, player, bp.itemid)
 }

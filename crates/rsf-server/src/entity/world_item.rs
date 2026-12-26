@@ -11,6 +11,7 @@ use super::groups::switch_group;
 use super::rpc::rpc_to_group;
 use super::save::SaveInfo;
 use super::invoke::Invoke;
+use crate::conn::convars;
 use crate::truth::StringPool;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
@@ -22,19 +23,19 @@ use crate::truth::Prefabs;
 pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_world.prefab";
 
 /// `WorldItem.item`, and whether its `Item.worldEnt` is set: [`WorldItem::created`] leaves it unset
-/// until [`set_world_entity`].
+/// until [`set_world_entity`]. Then `pickupStartTime`.
 #[derive(Component, Debug, Clone)]
-pub struct WorldItem(pub Item, pub bool);
+pub struct WorldItem(pub Item, pub bool, pub f32);
 
 impl WorldItem {
     pub fn new(item: Item) -> Self {
-        Self(item, true)
+        Self(item, true, 0.0)
     }
 
     /// Item.CreateWorldObject's: InitializeItem's `SetWorldEntity(this)` runs before Spawn, while
     /// the entity isn't valid, so it clears `worldEnt`.
     pub fn created(item: Item) -> Self {
-        Self(item, false)
+        Self(item, false, 0.0)
     }
 }
 
@@ -53,10 +54,15 @@ pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
     drop_moving(world, item, pos, rsf_physics::Vec3::ZERO)
 }
 
-/// `server.itemdespawn`, `itemdespawn_quick`, `itemdespawn_container_max_multiplier`.
-const ITEM_DESPAWN: f32 = 300.0;
-const ITEM_DESPAWN_QUICK: f32 = 30.0;
-const CONTAINER_MAX_MULTIPLIER: i32 = 24;
+/// `server.itemdespawn`.
+pub fn itemdespawn(world: &World) -> f32 {
+    convars::float(world, "server.itemdespawn", 300.0)
+}
+
+/// `server.itemdespawn_quick`.
+pub fn itemdespawn_quick(world: &World) -> f32 {
+    convars::float(world, "server.itemdespawn_quick", 30.0)
+}
 
 /// port: Item.GetDespawnDuration
 #[crate::probe::hit]
@@ -64,10 +70,21 @@ pub fn despawn_duration(world: &World, item: &Item) -> f32 {
     let defs = world.resource::<crate::truth::ItemDefinitions>();
     let mult = |i: &Item| defs.get(i.itemid).map_or(1, |d| d.despawn_multiplier.max(1));
     if defs.get(item.itemid).is_some_and(|d| d.quick_despawn) {
-        return ITEM_DESPAWN_QUICK;
+        return itemdespawn_quick(world);
     }
     let contents: i32 = item.contents.iter().flat_map(|c| c.items.iter()).map(mult).sum();
-    mult(item).max(contents).min(CONTAINER_MAX_MULTIPLIER) as f32 * ITEM_DESPAWN
+    let most = convars::int(world, "server.itemdespawn_container_max_multiplier", 24);
+    mult(item).max(contents).min(most) as f32 * itemdespawn(world)
+}
+
+/// A new DroppedItem's invokes before Spawn's group and snapshot: InitializeItem → DoItemNetworking,
+/// then ServerInit's position tick and IdleDestroy, then PostInitShared's world model (its Buoyancy's Awake).
+/// Gotcha: Spawn's tail queues its own after them.
+pub fn initialize_invokes(world: &mut World, e: Entity) {
+    super::invoke_lockstep::send_item_update(world, e);
+    crate::spawn_group::position_tick_spawned(world, e);
+    start_despawn(world, e);
+    crate::item_physics::buoyant::awake(world, e);
 }
 
 /// port: DroppedItem.ServerInit's `Invoke(IdleDestroy, GetDespawnDuration())`.
@@ -168,6 +185,7 @@ fn drop_from(
     world.resource_mut::<NetIndex>().0.insert(id, e);
     // WorldItem.InitializeItem's NpcFoodManager.Add, before Spawn
     crate::animal::brain::food::server_init(world, e);
+    initialize_invokes(world, e);
     let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
@@ -176,9 +194,6 @@ fn drop_from(
     // SetWorldEntity → OnMovedToWorld: GetEntityForParenting is still the holder.
     super::associated::update_parent(world, &item, Some(holder.unwrap_or(e)));
     crate::persist::held_saving::restore(world, &item);
-    // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
-    super::invoke_lockstep::send_item_update(world, e);
-    start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
     let item = match holder {
         Some(h) => remove_from_container(world, e, item, h),

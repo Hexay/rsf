@@ -86,6 +86,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::combat::commands::recover(world, player);
             None
         }
+        ("global", "breakitem") if admin => {
+            crate::entity::on_broken::break_active_item(world, player);
+            None
+        }
         ("entity", "spawn") if admin => Some(super::admin_entity::spawn(world, args)),
         ("growableentity", "growall") if admin => {
             crate::farming::admin::grow_all(world, player);
@@ -93,6 +97,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
         }
         ("growableentity", "killall") if admin => {
             crate::farming::admin::kill_all(world, player);
+            None
+        }
+        ("global", "sleep") if admin => {
+            crate::combat::commands::sleep(world, player);
             None
         }
         ("global", "entid") if admin => {
@@ -105,10 +113,21 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
         ("global", "respawn_sleepingbag_remove") => {
             crate::base::respawn::respawn_sleepingbag_remove(world, player, args)
         }
-        ("global" | "server", "combatlog" | "combatlog_outgoing") => combatlog(world, player, args, admin),
+        ("global", "respawn_sleepingbag_favourite") => {
+            crate::base::respawn::respawn_sleepingbag_favourite(world, player, args)
+        }
+        ("note", "update") => {
+            crate::item::note::update(world, player, args);
+            None
+        }
+        ("global" | "server", "combatlog" |"combatlog_outgoing") => combatlog(world, player, args, admin),
         ("relationshipmanager", sub) => crate::teams::console::run(world, player, sub, args, admin)?,
         ("inventory", "endloot") => {
             end_loot(world, player);
+            None
+        }
+        ("inventory", "lighttoggle") => {
+            crate::entity::lights::lighttoggle_sv(world, player);
             None
         }
         ("inventory", sub) if admin => super::give::run(world, player, sub, args).flatten(),

@@ -1,7 +1,7 @@
 //! Weapon racks, mannequins and hitch troughs (`rsf_deploy::racks`, docs/server/DEPLOYABLES.md
 //! § Racks): the RPCs, ServerInit, Save and `+rsf.scenario` calls.
 
-mod env;
+pub(crate) mod env;
 mod mannequin_env;
 mod rack_env;
 pub mod scenario;
@@ -199,11 +199,6 @@ pub fn server_init(world: &mut World, e: Entity) {
             b.sync_vars = Some(vec![0; 4]);
         }
     } else if rack_env::rack_def(world, e).is_some() {
-        // every weapon rack prefab's allowedContents is -1 (entities.json); loot::server_init
-        // makes Generic
-        if let Some(mut c) = world.get_mut::<LootInventory>(e) {
-            c.0.allowed_contents = -1;
-        }
         with_rack(world, e, |_, _| ());
     }
 }

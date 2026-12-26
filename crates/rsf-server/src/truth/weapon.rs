@@ -135,11 +135,13 @@ pub struct ModFields {
     pub needs_on_for_effects: bool,
     pub is_light: bool,
     pub is_silencer: bool,
+    pub allow_pings: bool,
     pub sight_aim_cone: Modifier,
     pub projectile_damage: Modifier,
     pub projectile_distance: Modifier,
     pub repeat_delay: Modifier,
     pub magazine_capacity: Modifier,
+    pub condition_loss_multiplier: f32,
 }
 
 fn modifier(v: &Value, key: &str) -> Modifier {
@@ -284,11 +286,13 @@ impl WeaponPrefab {
                 needs_on_for_effects: b(v, "needsOnForEffects", false),
                 is_light: b(v, "isLight", false),
                 is_silencer: b(v, "isSilencer", false),
+                allow_pings: b(v, "allowPings", false),
                 sight_aim_cone: modifier(v, "sightAimCone"),
                 projectile_damage: modifier(v, "projectileDamage"),
                 projectile_distance: modifier(v, "projectileDistance"),
                 repeat_delay: modifier(v, "repeatDelay"),
                 magazine_capacity: modifier(v, "magazineCapacity"),
+                condition_loss_multiplier: f(v, "ConditionLossMultiplier", 1.0),
             }),
         }
     }

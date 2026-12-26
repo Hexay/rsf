@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use bevy_ecs::prelude::Resource;
 use serde::Deserialize;
 
+use super::blueprint_learn::{Learn, RawLearn};
 use super::fields::ref_name;
 use super::{ItemDefinition, ItemDefinitions};
 use crate::Error;
@@ -93,6 +94,9 @@ impl Blueprint {
 /// Every blueprint by target itemid, and `ItemManager.defaultBlueprints`.
 #[derive(Resource, Debug, Clone, Default)]
 pub struct Blueprints {
+    /// `ItemManager.bpList`'s itemids.
+    order: Vec<i32>,
+    learn: HashMap<i32, Learn>,
     by_item: HashMap<i32, Blueprint>,
     defaults: HashSet<i32>,
     /// Ingredients of the non-craftable blueprints (components) `bpList` leaves out.
@@ -141,6 +145,8 @@ struct Raw {
     overrides: Vec<RawOverride>,
     #[serde(rename = "effectiveCraftTime", default)]
     effective_craft_time: f32,
+    #[serde(flatten)]
+    learn: RawLearn,
 }
 
 #[derive(Deserialize)]
@@ -158,6 +164,8 @@ struct RawItemBlueprint {
     itemid: i32,
     #[serde(default)]
     ingredients: Vec<RawAmount>,
+    #[serde(flatten)]
+    learn: RawLearn,
 }
 
 impl Blueprints {
@@ -183,8 +191,10 @@ impl Blueprints {
             }
             Ok(out)
         };
-        let mut by_item = HashMap::new();
+        let (mut by_item, mut order, mut learn) = (HashMap::new(), Vec::new(), HashMap::new());
         for r in raw.blueprints {
+            order.push(r.itemid);
+            learn.insert(r.itemid, r.learn.resolve(&item)?);
             let era_override = match r.overrides.iter().find(|o| o.target_era == "None") {
                 Some(o) => Some(RecipeOverride {
                     ingredients: amounts(&o.ingredients)?,
@@ -210,9 +220,12 @@ impl Blueprints {
         }
         let mut uncraftable = HashMap::new();
         for r in raw.item_blueprints {
+            learn.insert(r.itemid, r.learn.resolve(&item)?);
             uncraftable.insert(r.itemid, amounts(&r.ingredients)?);
         }
         Ok(Self {
+            order,
+            learn,
             by_item,
             defaults: raw.default_blueprints.into_iter().collect(),
             uncraftable,
@@ -223,8 +236,18 @@ impl Blueprints {
         Self {
             by_item: bps.into_iter().map(|b| (b.itemid, b)).collect(),
             defaults: defaults.iter().copied().collect(),
-            uncraftable: HashMap::new(),
+            ..Default::default()
         }
+    }
+
+    /// `ItemDefinition.Blueprint`'s learning fields; `None` without a blueprint.
+    pub fn learn(&self, itemid: i32) -> Option<&Learn> {
+        self.learn.get(&itemid)
+    }
+
+    /// `ItemManager.bpList`, in its order.
+    pub fn bp_list(&self) -> impl Iterator<Item = &Blueprint> {
+        self.order.iter().filter_map(|id| self.by_item.get(id))
     }
 
     /// `ItemDefinition.Blueprint`'s ingredients: craftable or not (components).

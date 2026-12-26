@@ -2,8 +2,7 @@
 //! the door/shelter shared health, the door-use decay clock, Save/Load.
 //! The children themselves come from the prefab's child template (`children::spawn`), which calls
 //! [`before_child_spawn`] and [`on_child_added`] for `Setup`'s parts.
-//! TODO(exact): `GetEntityBuildingPrivilege` (building blocked by the shelter's EntityPrivilege), see
-//! `privilege::cache_port`.
+//! Building blocked by the shelter's EntityPrivilege: `privilege::lookup`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, PlayerNameID};

@@ -212,6 +212,9 @@ pub fn light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
         Kind::Submarine => sub::light_toggle(env, v, player),
         Kind::Dpv => dpv::light_toggle(env, v),
         Kind::Rowboat if v.boat.tug => boat::tug_light_toggle(env, v, player),
+        Kind::Rhib => vehicle_base::rhib_light_toggle(env, v, player),
+        Kind::Heli => vehicle_base::heli_light_toggle(env, v, player),
+        Kind::ModularCar | Kind::Bike | Kind::Snowmobile | Kind::Ram | Kind::Crane => vehicle_base::ground_light_toggle(env, v, player),
         _ => {}
     }
 }

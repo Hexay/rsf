@@ -3,11 +3,16 @@
 use std::collections::BTreeSet;
 use std::fmt::Debug;
 
-/// `a.b.c` for every leaf of `m` that is no default; a list's items share one path. Read off the pretty
-/// `Debug`, the one form every generated message has.
+/// The paths of [`leaves`].
 pub fn filled(m: &impl Debug) -> BTreeSet<String> {
+    leaves(m).into_iter().map(|l| l.0).collect()
+}
+
+/// `a.b.c` and the value of every leaf of `m` that is no default; a list's items share one path. Read off the
+/// pretty `Debug`, the one form every generated message has.
+pub fn leaves(m: &impl Debug) -> Vec<(String, String)> {
     let text = format!("{m:#?}");
-    let mut out = BTreeSet::new();
+    let mut out = Vec::new();
     let mut open: Vec<(usize, &str)> = Vec::new();
     for line in text.lines() {
         let body = line.trim_start();
@@ -16,10 +21,11 @@ pub fn filled(m: &impl Debug) -> BTreeSet<String> {
             open.pop();
         }
         let (name, value) = named(body);
+        let leaf = value.trim_end_matches(',');
         if value.ends_with(['{', '(', '[']) {
             open.extend(name.map(|n| (depth, n)));
-        } else if !is_default(value.trim_end_matches(',')) {
-            out.insert(open.iter().map(|o| o.1).chain(name).collect::<Vec<_>>().join("."));
+        } else if !is_default(leaf) {
+            out.push((open.iter().map(|o| o.1).chain(name).collect::<Vec<_>>().join("."), leaf.to_owned()));
         }
     }
     out

@@ -11,13 +11,13 @@ use crate::entity::inventory::PlayerInventory;
 use crate::item::moves::Containers;
 use crate::item::container::Accept;
 use crate::item::{Item, ItemContainer};
-use crate::loot::{LootInventory, nested};
+use crate::loot::{nested, source};
 use crate::truth::ItemDefinitions;
 
 /// The box's container and the player's top one that holds `to` (none: `to` is in the box) as one
 /// tree, [`shift`]'s view.
 fn view(world: &World, player: Entity, src: Entity, to: u64) -> Option<(Containers, Option<usize>)> {
-    let root = &world.get::<LootInventory>(src)?.0;
+    let root = source::get(world, src)?;
     let cs = &world.get::<PlayerInventory>(player)?.containers;
     let none = || ItemContainer::server_initialize(0, 0, 0, 0, Accept::Any);
     if nested::container(root, to).is_some() {
@@ -51,8 +51,8 @@ pub fn run(world: &mut World, player: Entity, src: Entity, m: &Move, item: &Item
     }
     let Containers([root, held, _]) = cs;
     let from_root = root.uid == m.from;
-    if let Some(mut l) = world.get_mut::<LootInventory>(src) {
-        l.0 = root;
+    if let Some(mut l) = source::get_mut(world, src) {
+        *l = root;
     }
     if let (Some(t), Some(mut inv)) = (top, world.get_mut::<PlayerInventory>(player)) {
         inv.containers.0[t] = held;
@@ -83,15 +83,16 @@ pub fn run(world: &mut World, player: Entity, src: Entity, m: &Move, item: &Item
 
 /// `OnParentChanged` of the item `uid`, now in `src`'s container or in one of its items.
 pub fn entered_box(world: &mut World, src: Entity, uid: u64) {
-    let Some(LootInventory(root)) = world.get::<LootInventory>(src) else { return };
+    let owner = source::entity_owner(world, src);
+    let Some(root) = source::get(world, src) else { return };
     let Some((holder, mut item)) = find(root, None, uid).map(|(h, i)| (h.cloned(), i.clone())) else { return };
-    held_parent::on_entered_loot(world, &mut item, holder.is_none().then_some(src));
+    held_parent::on_entered_loot(world, &mut item, owner.filter(|_| holder.is_none()));
     if let Some(h) = &holder {
         held_parent::parent_to_item(world, h, &item);
     }
     let held = item.held_entity;
-    if let Some(mut l) = world.get_mut::<LootInventory>(src)
-        && let Some(c) = nested::holder_mut(&mut l.0, uid)
+    if let Some(mut l) = source::get_mut(world, src)
+        && let Some(c) = nested::holder_mut(&mut l, uid)
         && let Some(i) = c.find(uid)
     {
         c.items[i].held_entity = held;
@@ -112,7 +113,7 @@ pub fn box_mods_changed(world: &mut World, src: Entity, container: u64) {
             if inner.uid == uid { Some(i) } else { owner(inner, uid) }
         })
     }
-    let held = world.get::<LootInventory>(src).and_then(|l| owner(&l.0, container)).map(|i| NetId(i.held_entity));
+    let held = source::get(world, src).and_then(|c| owner(c, container)).map(|i| NetId(i.held_entity));
     if let Some(gun) = held.and_then(|h| world.resource::<NetIndex>().0.get(&h).copied()) {
         crate::guns::mods_changed::mods_changed(world, gun);
     }

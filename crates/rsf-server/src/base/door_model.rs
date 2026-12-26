@@ -21,8 +21,9 @@ pub use super::door_env::WorldEnv;
 /// A door's server state: the animation's end (`OnAnimatorFinished`, the engine's), `nextKnockTime`,
 /// `decayResetTimeLast`, the model's fields (`canNpcOpen`, the animator's open/initialized), the
 /// push boxes (`base::door_push`).
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[derive(Component, Debug, Clone, PartialEq)]
 pub struct DoorState {
+    pub wounded: super::door_wounded::Announced,
     pub busy_until: Option<f32>,
     /// `ReverseDoorAnimation`'s start of the next clip (normalizedTime), for its `Busy` span.
     pub play_from: Option<f32>,
@@ -112,6 +113,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let restored = world.get::<Restored>(e).is_some();
     let saved = world.get::<Restored>(e).and_then(|r| r.0.door.as_deref().cloned());
     let s = DoorState {
+        wounded: Default::default(),
         busy_until: None,
         play_from: None,
         next_knock: f32::NEG_INFINITY,

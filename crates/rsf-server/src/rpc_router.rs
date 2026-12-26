@@ -55,11 +55,11 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
     }
     if target == player {
         // An item from the open loot panel: PlayerInventory.FindItemByUID's loot branch.
-        if msg.name_id == MOVE_ITEM
-            && panel::move_from_loot(world, player, &msg.args)
-                .map_err(|_| RpcError::InHandler("MoveItem"))?
-        {
-            return Ok(());
+        if msg.name_id == MOVE_ITEM {
+            let table = crate::deployable::farm::mixing_slots::watch(world, player);
+            let moved = panel::move_from_loot(world, player, &msg.args).and_then(|done| if done { Ok(()) } else { rpc_inventory::move_item(world, player, &msg.args) });
+            crate::deployable::farm::mixing_slots::moved(world, table);
+            return moved.map_err(|_| RpcError::InHandler("MoveItem"));
         }
         if msg.name_id == ITEM_CMD {
             let cmd = rpc_inventory::item_cmd(world, player, &msg.args)
@@ -77,6 +77,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
         if crate::guns::on_player_rpc(world, player, msg)?
             || crate::notify::on_player_rpc(world, player, msg)
             || on_player_rpc(world, player, msg)?
+            || crate::entity::player_actions::on_rpc(world, player, target, msg)?
         {
             return Ok(());
         }
@@ -177,7 +178,8 @@ fn on_gameplay_rpc(
             || crate::loot::container_io::rpc_open_loot(world, player, target)
             || crate::io::industrial::crafter_rpc::rpc_open_loot(world, player, target)
             || crate::deployable::display::vending::rpc_open_loot(world, player, target)
-            || crate::combat::drop_loot::rpc_open_loot(world, player, target)),
+            || crate::combat::drop_loot::rpc_open_loot(world, player, target)
+            || crate::loot::world_loot::rpc_open_loot(world, player, target)),
         crate::loot::drone::SV_OPEN_STORAGE => Ok(crate::loot::drone::on_rpc(world, player, target)),
         horse_loot::SERVER_OPEN_LOOT => horse_loot::server_open_loot(world, player, target, crate::vector::RpcRead(msg.args.clone()))
             .map_err(|_| RpcError::InHandler("SERVER_OpenLoot")),

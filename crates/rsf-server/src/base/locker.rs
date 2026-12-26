@@ -10,7 +10,7 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::player::{Player, life};
 use crate::entity::{Networkable, world_item};
-use crate::item::Item;
+use crate::item::{Item, ItemContainer};
 use crate::item::moves::{BELT, MoveOpts, Moving, WEAR};
 use crate::loot::LootInventory;
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
@@ -43,11 +43,45 @@ fn backpack(world: &World, item: &Item) -> bool {
 /// port: Locker.ItemFilter — the backpack only in a set's backpack slot; attire anywhere, the rest
 /// only in belt rows (`GetRowType`).
 #[crate::probe::hit]
-fn item_filter(world: &World, item: &Item, slot: i32) -> bool {
-    if backpack(world, item) != ((slot - 7) % SET_SIZE == 0) {
+pub fn item_filter(world: &World, item: &Item, slot: i32) -> bool {
+    if backpack(world, item) != is_backpack_slot(slot) {
         return false;
     }
     attire(world, item) || slot % SET_SIZE >= ATTIRE_SIZE
+}
+
+/// port: Locker.IsBackpackSlot
+#[crate::probe::hit]
+fn is_backpack_slot(slot: i32) -> bool {
+    (slot - 7) % SET_SIZE == 0
+}
+
+/// port: Locker.GetIdealSlot — the first free slot of the item's kind of row; `i32::MIN`: none, the move fails.
+#[crate::probe::hit]
+pub fn ideal_slot(world: &World, inv: &ItemContainer, item: &Item) -> i32 {
+    let attire = attire(world, item);
+    (0..inv.capacity)
+        .filter(|slot| attire == (slot % SET_SIZE < ATTIRE_SIZE))
+        .find(|&slot| !inv.slot_taken(slot) && !(attire && wearable_conflicts_with_row(world, inv, item, slot)))
+        .unwrap_or(i32::MIN)
+}
+
+/// port: Locker.DoesWearableConflictWithRow
+#[crate::probe::hit]
+fn wearable_conflicts_with_row(world: &World, inv: &ItemContainer, item: &Item, slot: i32) -> bool {
+    let wearable = |i: &Item| world.resource::<ItemDefinitions>().get(i.itemid).is_some_and(|d| d.wearable);
+    let covers = |i: &Item| crate::deployable::racks::env::truth(world).wear.get(&i.itemid).copied().unwrap_or_default();
+    if !wearable(item) {
+        return false;
+    }
+    if backpack(world, item) != is_backpack_slot(slot) {
+        return true;
+    }
+    let (first, new) = (slot / SET_SIZE * SET_SIZE, covers(item));
+    (first..first + ATTIRE_SIZE).filter_map(|s| inv.slot(s)).map(|i| &inv.items[i]).filter(|i| wearable(i)).any(|worn| {
+        let worn = covers(worn);
+        worn.over & new.over != 0 || worn.under & new.under != 0
+    })
 }
 
 /// port: Locker.RPC_Equip — IsVisible(3); a valid set, not already equipping, a live player,

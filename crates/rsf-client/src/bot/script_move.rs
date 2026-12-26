@@ -1,5 +1,5 @@
-//! `move <itemid> <main|belt|loot|itemid> [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of the
-//! whole stack, with whatever loot is open.
+//! `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of
+//! the whole stack, with whatever loot is open; `worn`: into the contents of what we wear (a backpack).
 
 use rsf_proto::generated::protobuf::{Item, ItemContainer};
 use serde_json::json;
@@ -8,15 +8,29 @@ use super::agent::Bot;
 use super::script_ent::missing;
 use crate::action::Action;
 use crate::error::Result;
+use crate::inventory::WEAR;
 
 /// The first `itemid` in `cs` or in the contents of their items, outer items first.
-fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item> {
+pub(super) fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item> {
     if cs.is_empty() {
         return None;
     }
     let items = || cs.iter().flat_map(|c| &c.contents);
     let inner: Vec<_> = items().filter_map(|i| i.contents.as_deref()).collect();
     items().find(|i| i.itemid == itemid).or_else(|| find(&inner, itemid))
+}
+
+/// `study <itemid>`: ItemCmd "study" of the first `itemid`, ours before the open loot's.
+pub async fn study(bot: &mut Bot, itemid: i32) -> Result<()> {
+    let v = bot.view();
+    let item = {
+        let s = &bot.client()?.state;
+        let own: Vec<_> = s.inventory.containers.iter().flatten().collect();
+        let loot: Vec<_> = if v.loot_entity == 0 { Vec::new() } else { s.loot.containers.iter().collect() };
+        find(&own, itemid).or_else(|| find(&loot, itemid)).map(|i| i.uid.0)
+    };
+    let Some(item) = item else { return missing(bot, "study", "the item") };
+    bot.intent("rpc", "PlayerInventory.ItemCmd", json!([itemid, item, "study"]), v.own_id, 900, |c| c.act(Action::Study(item))).await.map(drop)
 }
 
 pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Result<()> {
@@ -31,6 +45,8 @@ pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Resul
             "main" => Some(v.main_uid),
             "belt" => Some(v.belt_uid),
             "loot" => v.loot_containers.first().copied(),
+            "wear" => s.inventory.container_uid(WEAR),
+            "worn" => s.inventory.containers[WEAR].iter().flat_map(|c| &c.contents).find_map(|i| i.contents.as_ref()).map(|c| c.uid.0),
             id => id.parse().ok().and_then(anywhere).and_then(|i| i.contents.as_ref()).map(|c| c.uid.0),
         };
         (item.map(|i| i.uid.0), container)

@@ -28,6 +28,9 @@ fn item_of(world: &World, player: Entity, uid: u64) -> Option<Item> {
 /// option's `commandName`, then its target's `CanDoAction` / `DoAction`).
 #[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
+    if command == crate::blueprints::study::COMMAND {
+        return crate::blueprints::study::server_command(world, player, uid);
+    }
     let pinned = if command == "consume" { crate::gather::pins::take_consume(world) } else { None };
     let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
         return;
@@ -201,14 +204,5 @@ fn lose_condition(world: &mut World, player: Entity, uid: u64, fraction: f32) {
     else {
         return;
     };
-    let amount = crate::plugins::item_hooks::lose_condition(world, player, uid, fraction * max);
-    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-        return;
-    };
-    let Some((c, i)) = inv.containers.find(uid) else {
-        return;
-    };
-    if inv.containers.0[c].items[i].lose_condition(amount).0 {
-        inv.containers.0[c].dirty = true;
-    }
+    crate::entity::held::item_lose_condition(world, player, uid, fraction * max);
 }

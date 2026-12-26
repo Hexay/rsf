@@ -4,10 +4,12 @@
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 
-use super::LootInventory;
 use super::panel::mark_dirty;
+use super::source;
 use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
 use crate::entity::inventory::PlayerInventory;
+use crate::item::give::split_item;
+use crate::item::{Item, ItemContainer};
 use crate::truth::ItemDefinitions;
 
 /// port: Item.MoveToContainer (swap) — `uid` (all of it) from `src`'s container into the player's
@@ -15,7 +17,7 @@ use crate::truth::ItemDefinitions;
 /// caller's stack/move path runs; `true` when the swap ran or `CanMoveTo` refused it.
 #[crate::probe::hit]
 pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: usize, slot: i32) -> bool {
-    let Some(item) = world.get::<LootInventory>(src).and_then(|c| c.0.find(uid).map(|i| c.0.items[i].clone())) else {
+    let Some(item) = source::get(world, src).and_then(|c| c.find(uid).map(|i| c.items[i].clone())) else {
         return false;
     };
     let Some((occupant, max)) = world.get::<PlayerInventory>(player).and_then(|inv| {
@@ -33,8 +35,8 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
             let pid = crate::deployable::ctx::net_id(world, player);
             crate::base::oven::item_filter(world, src, &occupant, item.position, Some(pid))
         }
-        None => world.get::<LootInventory>(src).is_some_and(|c| {
-            !c.0.is_locked() && c.0.can_accept_item(world.resource::<ItemDefinitions>(), &occupant, item.position)
+        None => source::get(world, src).is_some_and(|c| {
+            !c.is_locked() && c.can_accept_item(world.resource::<ItemDefinitions>(), &occupant, item.position)
         }),
     };
     let in_ok = world
@@ -49,7 +51,16 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     {
         return true;
     }
-    let Some(mut moved) = world.get_mut::<LootInventory>(src).and_then(|mut c| c.0.remove(uid)) else {
+    let limit = source::get(world, src).map_or(0, |c| c.max_stack_size);
+    let home = |w: &mut World, f: &mut dyn FnMut(&mut ItemContainer)| {
+        if let Some(mut inv) = w.get_mut::<PlayerInventory>(player) {
+            f(&mut inv.containers.0[to]);
+        }
+    };
+    if !shed_excess(world, player, &occupant, limit, &home) {
+        return true;
+    }
+    let Some(mut moved) = source::get_mut(world, src).and_then(|mut c| c.remove(uid)) else {
         return true;
     };
     let Some(mut out) = world.get_mut::<PlayerInventory>(player).and_then(|mut inv| inv.containers.0[to].remove(occupant.uid)) else {
@@ -58,23 +69,53 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     crate::base::storage::taken_out(world, src, &mut moved, false);
     out.position = item.position;
     moved.position = slot;
-    on_entered_loot(world, &mut out, Some(src));
+    let owner = source::entity_owner(world, src);
+    on_entered_loot(world, &mut out, owner);
     let out_uid = out.uid;
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         _ = inv.containers.0[to].insert(moved);
     }
-    if let Some(mut c) = world.get_mut::<LootInventory>(src) {
-        _ = c.0.insert(out);
-        c.0.dirty = true;
+    if let Some(mut c) = source::get_mut(world, src) {
+        _ = c.insert(out);
+        c.dirty = true;
     }
     if oven.is_some() {
         crate::base::storage::after_take(world, src, &item, true);
         crate::base::cook::on_added(world, src, out_uid);
     }
+    super::container_io::on_fuse_added_or_removed(world, src);
     on_given_to_player(world, player, uid);
     mark_dirty(world, player);
     true
 }
+
+/// The swap's `SplitItem` of what the slot's `occupant` has over the other container's `maxStackSize` (`limit`): a new
+/// item in a free slot of its own container (`home`; no stacking, no swap). `false`: no slot, the swap is refused.
+fn shed_excess(world: &mut World, player: Entity, occupant: &Item, limit: i32, home: &Home) -> bool {
+    let n = occupant.amount - limit;
+    if limit <= 0 || n <= 0 {
+        return true;
+    }
+    let mut free = false;
+    home(world, &mut |c| free = (0..c.capacity).any(|s| !c.slot_taken(s)));
+    if !free {
+        return false;
+    }
+    let answer = crate::plugins::stack_hooks::item_split(world, player, occupant, n);
+    let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+    let mut kept = occupant.clone();
+    let Some(piece) = split_item(world.resource::<ItemDefinitions>(), &mut kept, n, uid, answer.as_ref()) else { return false };
+    let mut parts = Some((kept, piece));
+    home(world, &mut |c| {
+        if let (Some(i), Some((kept, piece))) = (c.find(occupant.uid), parts.take()) {
+            c.items[i] = kept;
+            _ = c.insert(Item { position: -1, ..piece });
+        }
+    });
+    true
+}
+
+type Home<'a> = dyn Fn(&mut World, &mut dyn FnMut(&mut ItemContainer)) + 'a;
 
 /// port: Item.MoveToContainer (swap) from the player side — the player's item `uid` dropped on
 /// the occupied `slot` of the loot container `container` (the looted one or one nested in it):
@@ -90,8 +131,8 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     }) else {
         return false;
     };
-    let occupant = world.get::<LootInventory>(src).and_then(|l| {
-        let t = super::nested::container(&l.0, container)?;
+    let occupant = source::get(world, src).and_then(|c| {
+        let t = super::nested::container(c, container)?;
         t.slot(slot).map(|i| (t.items[i].clone(), t.max_stackable(&t.items[i])))
     });
     let Some((occupant, max)) = occupant else { return false };
@@ -111,11 +152,29 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     let defs = world.resource::<ItemDefinitions>();
     let back_ok = world
         .get::<PlayerInventory>(player)
+        .filter(|inv| !inv.containers.0.iter().any(|c| super::nested::closed_backpack(c, defs, from)))
         .and_then(|inv| super::nested::find(&inv.containers, from))
         .is_some_and(|c| c.can_accept_item(defs, &occupant, back_slot));
     if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, from, &occupant, back_slot, Some(player)) {
         return true;
     }
+    let limit = world.get::<PlayerInventory>(player).and_then(|inv| super::nested::find(&inv.containers, from)).map_or(0, |c| c.max_stack_size);
+    let home = |w: &mut World, f: &mut dyn FnMut(&mut ItemContainer)| {
+        if let Some(mut l) = source::get_mut(w, src)
+            && let Some(t) = super::nested::container_mut(&mut l, container)
+        {
+            f(t);
+        }
+    };
+    if !shed_excess(world, player, &occupant, limit, &home) {
+        return true;
+    }
+    let mut out = occupant;
+    home(world, &mut |t| {
+        if let Some(i) = t.find(out.uid) {
+            out = t.items[i].clone();
+        }
+    });
     let mut part = item.clone();
     if split {
         part.amount = amount;
@@ -131,20 +190,21 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     } else {
         c.remove(uid);
     }
-    let mut out = occupant;
     out.position = back_slot;
     let out_uid = out.uid;
     _ = c.insert(out);
     c.dirty = true;
     part.position = slot;
-    let root = world.get::<LootInventory>(src).is_some_and(|l| l.0.uid == container);
-    on_entered_loot(world, &mut part, root.then_some(src));
-    if let Some(mut l) = world.get_mut::<LootInventory>(src)
-        && let Some(t) = super::nested::container_mut(&mut l.0, container)
+    let root = source::get(world, src).is_some_and(|c| c.uid == container);
+    let owner = source::entity_owner(world, src).filter(|_| root);
+    on_entered_loot(world, &mut part, owner);
+    if let Some(mut l) = source::get_mut(world, src)
+        && let Some(t) = super::nested::container_mut(&mut l, container)
     {
         t.remove(out_uid);
         _ = t.insert(part);
     }
+    super::container_io::on_fuse_added_or_removed(world, src);
     on_given_to_player(world, player, out_uid);
     mark_dirty(world, player);
     true

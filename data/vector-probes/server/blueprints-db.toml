@@ -1,0 +1,21 @@
+# Hand-written: the blueprint file's reads. `PersistantPlayer.Deserialize` runs inside them on the row's bytes, which
+# no snapshot of `this` holds. Capture with blueprints.toml concatenated as the probes of repro blueprints.txt and
+# blueprints-rejoin.txt; the bench is rsf-server blueprints/vector.rs. A row over 256 bytes records only its md5.
+
+[[probe]]
+fn = "UserPersistance.GetPlayerInfo"
+save = true
+ret = true
+cap = 200
+
+[[probe]]
+fn = "UserPersistance.FetchFromDatabase"
+save = true
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PersistantPlayer.Deserialize"
+save = true
+ret = true
+cap = 200

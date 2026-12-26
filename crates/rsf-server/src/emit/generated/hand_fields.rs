@@ -952,6 +952,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__activeTalkingToNpc(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "activeTalkingToNpc") }
     #[allow(non_snake_case)]
+    fn BasePlayer__blueprints(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "blueprints") }
+    #[allow(non_snake_case)]
     fn BasePlayer__cachedCraftLevel(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BasePlayer", "cachedCraftLevel") }
     #[allow(non_snake_case)]
     fn BasePlayer__cachedOceanPaths(&mut self) -> Self::R { self.static_get("BasePlayer.cachedOceanPaths") }
@@ -1088,6 +1090,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__activePlayerList(&mut self, v: Self::R) { self.static_set("BasePlayer.activePlayerList", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__activeTalkingToNpc(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "activeTalkingToNpc", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__blueprints(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "blueprints", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__cachedCraftLevel(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BasePlayer", "cachedCraftLevel", v) }
     #[allow(non_snake_case)]
@@ -1509,6 +1513,8 @@ macro_rules! T_IOEntity_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
+    fn Item__GetItemVolume(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Item.GetItemVolume", Some(this), |cx| crate::emit::emitted::emit_Item__GetItemVolume(cx, this)) }
+    #[allow(non_snake_case)]
     fn Item__HasFlag(&mut self, this: Self::R, f_: i32) -> bool { rsf_emit::Core::routed(self, "Item.HasFlag", Some(this), |cx| crate::emit::emitted::emit_Item__HasFlag(cx, this, f_)) }
     #[allow(non_snake_case)]
     fn Item__IsOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.IsOn", Some(this), |cx| crate::emit::emitted::emit_Item__IsOn(cx, this)) }
@@ -1558,17 +1564,45 @@ macro_rules! T_ItemDefinition_generated { () => {
     #[allow(non_snake_case)]
     fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
     #[allow(non_snake_case)]
+    fn ItemDefinition__isRedirectOf(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "isRedirectOf") }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__itemType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "itemType") }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__occupySlots(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "occupySlots") }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__rarity(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "rarity") }
+    #[allow(non_snake_case)]
     fn ItemDefinition__shortname(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "shortname") }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__skins(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "skins") }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__steamItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "steamItem") }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__volume(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "volume") }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__category(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "category", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
     #[allow(non_snake_case)]
+    fn set_ItemDefinition__isRedirectOf(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "isRedirectOf", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__itemType(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "itemType", v) }
+    #[allow(non_snake_case)]
     fn set_ItemDefinition__itemid(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "itemid", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__occupySlots(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "occupySlots", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__rarity(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "rarity", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__shortname(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "shortname", v) }
     #[allow(non_snake_case)]
+    fn set_ItemDefinition__skins(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "skins", v) }
+    #[allow(non_snake_case)]
     fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__steamItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "steamItem", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__volume(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "volume", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_ItemDefinition_Condition_generated { () => {

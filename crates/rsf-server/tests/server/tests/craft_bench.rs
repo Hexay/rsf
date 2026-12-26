@@ -140,6 +140,17 @@ fn leaving_the_trigger_clears_the_level_and_the_active_bench() {
 }
 
 #[test]
+fn a_player_who_leaves_the_game_at_a_bench_sleeps_without_its_level() {
+    let mut c = crafter();
+    at_bench(&mut c, WORKBENCH1);
+    assert_ne!(flags(&c) & WORKBENCH_FLAGS[0], 0);
+    c.h.disconnect(1);
+    c.h.advance(NET);
+    let asleep = crate::entity::player::flags::SLEEPING;
+    assert_eq!(flags(&c) & (WORKBENCH_FLAGS[0] | asleep), asleep);
+}
+
+#[test]
 fn one_level_above_halves_and_two_quarter_the_craft_time() {
     let mut c = crafter();
     c.give(WOOD, 100, MAIN);

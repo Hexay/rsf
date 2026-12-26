@@ -211,7 +211,7 @@ pub fn request_name_change(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 /// port: FarmableAnimal.ServerPetChicken → CanPetChicken — not petted (`Reserved1`) or
 /// `Reserved3`, the player not mounted: `Reserved1` (SendNetworkUpdate) cleared after 5 s,
 /// `OnPetted` to the group, the petting gesture on the player (`Client_StartGesture` to its
-/// group), love + 15. Not checked: blocking, an ongoing gesture; facing is not modelled.
+/// group), love + 15. The animal's facing is not modelled.
 #[crate::probe::hit]
 pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
@@ -222,11 +222,15 @@ pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         rpc.reject("mounted");
         return Ok(());
     }
+    let blocking = |p: &crate::entity::player::Player| p.model_state.flags & crate::entity::shield::MODEL_BLOCKING != 0;
+    if world.get(rpc.player).is_some_and(blocking) || crate::entity::player_stall::in_gesture(world, rpc.player) {
+        return Ok(());
+    }
     super::animal::petted(world, e);
     ctx::set(world, e, RESERVED1, true);
     ctx::invoke(world, e, timer(Timer::ClearPetted), 5.0);
     ctx::rpc_group(world, e, "OnPetted", Args::new());
-    ctx::rpc_group(world, rpc.player, "Client_StartGesture", Args::new().u32(PETTING_GESTURE));
+    crate::notify::gesture::start_by_id(world, rpc.player, PETTING_GESTURE, crate::notify::gesture::Source::ServerAction, true);
     Ok(())
 }
 

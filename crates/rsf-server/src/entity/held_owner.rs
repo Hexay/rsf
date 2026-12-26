@@ -72,9 +72,7 @@ pub fn take_deployed_ownership(world: &mut World, e: Entity, planner: Entity) {
     }
 }
 
-/// port: Item.LoseCondition — an AttackEntity's owner item; `true` when the
-/// weapon is now unusable (no item, or broken). A changed condition ceiling dirties the container.
-#[crate::probe::hit]
+/// [`item_lose_condition`] of an AttackEntity's owner item.
 pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -> bool {
     let (Some(player), Some(uid)) = (
         owner_player(world, held),
@@ -82,17 +80,30 @@ pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -
     ) else {
         return true;
     };
+    item_lose_condition(world, player, uid, amount)
+}
+
+/// port: Item.LoseCondition — of a player's item, `OnBroken` at zero; `true` when it is now
+/// unusable (no item, or broken). A changed condition ceiling dirties the container.
+#[crate::probe::hit]
+pub fn item_lose_condition(world: &mut World, player: Entity, uid: u64, amount: f32) -> bool {
     let amount = crate::plugins::item_hooks::lose_condition(world, player, uid, amount);
     let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(player) else {
         return true;
     };
-    let Some((c, i)) = inv.containers.find(uid) else {
+    let Some(c) = inv.containers.0.iter_mut().find_map(|c| crate::loot::nested::holder_mut(c, uid)) else {
         return true;
     };
-    let (dirty, _) = inv.containers.0[c].items[i].lose_condition(amount);
-    let broken = inv.containers.0[c].items[i].is_broken();
+    let Some(i) = c.find(uid) else {
+        return true;
+    };
+    let (dirty, broke) = c.items[i].lose_condition(amount);
+    let broken = c.items[i].is_broken();
     if dirty {
-        inv.containers.0[c].dirty = true;
+        c.dirty = true;
+    }
+    if broke {
+        crate::entity::on_broken::on_broken(world, player, uid);
     }
     broken
 }

@@ -21,7 +21,7 @@ const ROCK_HELD: u64 = A_ID + 5;
 const TORCH: u64 = A_ID + 6;
 const TORCH_HELD: u64 = A_ID + 7;
 
-fn rpc(name_id: u32, args: Vec<u8>) -> Vec<u8> {
+pub(super) fn rpc(name_id: u32, args: Vec<u8>) -> Vec<u8> {
     RpcMessage {
         entity: A_ID,
         name_id,
@@ -65,7 +65,7 @@ fn snapshots(out: &[crate::net::NetCommand], conn: u64) -> Vec<ProtoEntity> {
         .collect()
 }
 
-fn updates(out: &[crate::net::NetCommand], conn: u64) -> Vec<UpdateItemContainer> {
+pub fn updates(out: &[crate::net::NetCommand], conn: u64) -> Vec<UpdateItemContainer> {
     use rsf_proto::Message;
     packets(out, conn)
         .into_iter()

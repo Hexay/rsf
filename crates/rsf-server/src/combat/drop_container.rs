@@ -8,6 +8,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LootableCorpse as ProtoLootable};
 
+use crate::entity::world_item::{despawn_duration, itemdespawn, itemdespawn_quick};
 use crate::entity::{NetIds, network};
 use crate::item::container::Accept;
 use crate::item::container_flags::NO_ITEM_INPUT;
@@ -113,11 +114,6 @@ pub fn shuffle<T>(list: &mut [T], seed: u32) {
     }
 }
 
-/// `server.itemdespawn`,`itemdespawn_quick`, `itemdespawn_container_scale`.
-const ITEM_DESPAWN: f32 = 300.0;
-const ITEM_DESPAWN_QUICK: f32 = 30.0;
-const CONTAINER_SCALE: f32 = 2.0;
-
 /// port: DroppedItemContainer.CalculateRemovalTime — `ItemBasedDespawn` (truth entities.json:
 /// only item_drop_backpack): the longest of its items' despawn durations, at least
 /// `itemdespawn_quick`; else `itemdespawn × 16 × itemdespawn_container_scale`.
@@ -125,13 +121,13 @@ const CONTAINER_SCALE: f32 = 2.0;
 pub fn removal_time(world: &World, e: Entity) -> f32 {
     let prefab = world.get::<crate::entity::Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     if !prefab.and_then(|p| p.fields.base.dropped.as_ref()).is_some_and(|d| d.item_based_despawn) {
-        return ITEM_DESPAWN * 16.0 * CONTAINER_SCALE;
+        return itemdespawn(world) * 16.0 * crate::conn::convars::float(world, "server.itemdespawn_container_scale", 2.0);
     }
     // Gotcha: SaveRestore spawns a loaded entity before its Load: ServerInit finds an empty container
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     let loading = world.get::<crate::persist::load::SavedRecord>(e).is_some() && !live;
     let items = world.get::<LootInventory>(e).filter(|_| !loading).map(|l| l.0.items.clone()).unwrap_or_default();
-    items.iter().map(|i| crate::entity::world_item::despawn_duration(world, i)).fold(ITEM_DESPAWN_QUICK, f32::max)
+    items.iter().map(|i| despawn_duration(world, i)).fold(itemdespawn_quick(world), f32::max)
 }
 
 /// port: DroppedItemContainer.ResetRemovalTime() — `RemoveMe` (`drop_loot::remove_me`) after

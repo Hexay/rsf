@@ -51,6 +51,22 @@ pub fn update_attachments_state(world: &mut World, gun: Entity) {
     }
 }
 
+/// `BasePlayer.LightToggleEntity`'s mod branch: `gun`'s mod `id` flipped; its new `On` and `isLight`.
+pub fn toggle_mod(world: &mut World, gun: Entity, id: u64) -> Option<(bool, bool)> {
+    let (e, m) = mods(world, gun).into_iter().find(|(e, _)| world.get::<Networkable>(*e).is_some_and(|n| n.id.0 == id))?;
+    let mut h = world.get_mut::<Held>(e)?;
+    h.flags ^= ON;
+    let on = h.flags & ON != 0;
+    crate::entity::network::send_network_update(world, e);
+    Some((on, m.is_light))
+}
+
+/// port: BaseProjectile.AllowsPingUsage — an unbroken sight that can ping.
+#[crate::probe::hit]
+pub fn allows_ping_usage(world: &mut World, gun: Entity) -> bool {
+    mods(world, gun).into_iter().any(|(e, m)| m.allow_pings && flags(world, e) & crate::base::flags::BROKEN == 0)
+}
+
 /// port: ProjectileWeaponMod.MulModValues
 /// With `SumModValues`, over one selector: (scale, offset). A mod with `needsOnForEffects` counts
 /// only while `On` (`IsValid`).
@@ -96,6 +112,15 @@ pub fn projectile_modifier(world: &mut World, gun: Entity, w: &WeaponFields) -> 
         far_damage_scale: w.far_damage_scale,
         far_distance_scale: w.far_distance_scale,
     }
+}
+
+/// `ConditionLossMultiplier` of an attachment's held entity; 1 when it is no `ProjectileWeaponMod`.
+pub fn condition_loss_multiplier(world: &World, held: u64) -> f32 {
+    let mod_fields = || {
+        let e = world.resource::<NetIndex>().0.get(&crate::entity::NetId(held)).copied()?;
+        world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?.fields.weapon.weapon_mod
+    };
+    mod_fields().map_or(1.0, |m| m.condition_loss_multiplier)
 }
 
 /// port: BaseProjectile.IsSilenced — a silencer child that isn't Broken.

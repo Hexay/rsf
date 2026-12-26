@@ -251,6 +251,7 @@ impl Containers {
         };
         let mut stack = self.0[to].items[si].clone();
         stack.amount += n;
+        stack.keep_shorter_times(defs, &src);
         src.amount -= n;
         src.migrate_ownership(&mut stack, n);
         self.0[to].items[si] = stack;

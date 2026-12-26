@@ -82,9 +82,10 @@ pub fn start_attack_cooldown(
         .unwrap_or_default()
         .next_attack_time;
     let next = calculate_cooldown_time(next, cooldown, attack_time(world), desync, delta);
-    world.entity_mut(weapon).insert(AttackCooldown {
-        next_attack_time: next,
-    });
+    // Gotcha: the blow that breaks an unrepairable weapon has already removed it.
+    if let Ok(mut weapon) = world.get_entity_mut(weapon) {
+        weapon.insert(AttackCooldown { next_attack_time: next });
+    }
 }
 
 /// port: AttackEntity.OnHeldChanged — deploying or holstering a weapon restarts its clock at

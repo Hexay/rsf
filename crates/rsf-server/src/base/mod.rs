@@ -18,6 +18,7 @@ pub mod door_model;
 pub mod door_push;
 pub mod door_reparent;
 pub mod door_scenario;
+pub mod door_wounded;
 pub mod firework;
 pub mod flags;
 pub mod heat;
@@ -54,7 +55,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return deployer::on_rpc(world, player, target, &msg.args)
             .map_err(|_| RpcError::InHandler("DoDeploy"));
     }
-    if door::on_rpc(world, player, target, msg.name_id) {
+    if door::on_rpc(world, player, target, msg.name_id) || door_wounded::on_rpc(world, player, target, msg)? {
         return Ok(true);
     }
     if msg.name_id == locker::RPC_EQUIP && locker::is_locker(world, target) {

@@ -8,7 +8,8 @@ use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::MissionAcceptStatesList;
 
-use crate::plan::{Life, Plan};
+use crate::group::Member;
+use crate::plan::Plan;
 
 /// `[provider net id, mission id, canAccept 0|1]` of the first `Client_ReceiveValidMissionStates`
 /// in the capture, in vanilla's order (`server_missionInstanceValidStates`).
@@ -31,24 +32,57 @@ pub fn missions(plan: &Plan, names: &Names) -> Vec<[u64; 3]> {
     Vec::new()
 }
 
+/// `BaseMission.missionValidStateWorkQueueCooldown`.
+const QUEUE_COOLDOWN: f64 = 3.0;
+
+fn rpc_times(plan: &Plan, names: &Names, dir: Direction, name: &str) -> Vec<f64> {
+    plan.session
+        .packets
+        .iter()
+        .filter(|p| p.dir == dir)
+        .filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == name))
+        .map(|p| p.t)
+        .collect()
+}
+
+/// The member's `PlayerRequestedValidStatesUpdate` calls, unix: each FinishLoading (EnterGame) and
+/// each `Server_RequestValidMissionsUpdate`.
+fn requests(m: &Member, names: &Names) -> Vec<f64> {
+    let mut at = rpc_times(&m.plan, names, Direction::ServerToClient, "finishloading");
+    at.extend(rpc_times(&m.plan, names, Direction::ClientToServer, "server_requestvalidmissionsupdate"));
+    at.into_iter().map(|t| m.unix(t)).collect()
+}
+
+/// Everyone's requests that started the work queue they share.
+pub fn queue_starts(members: &[Member], names: &Names) -> Vec<f64> {
+    starts(members.iter().flat_map(|m| requests(m, names)).collect())
+}
+
+/// Those over the cooldown after the start before (`PlayerRequestedValidStatesUpdate`).
+fn starts(mut requests: Vec<f64>) -> Vec<f64> {
+    requests.sort_by(f64::total_cmp);
+    let mut last = f64::NEG_INFINITY;
+    requests.retain(|&r| {
+        let starts = r - last > QUEUE_COOLDOWN;
+        if starts {
+            last = r;
+        }
+        starts
+    });
+    requests
+}
+
 /// Seconds after the life's FinishLoading of each `Client_ReceiveValidMissionStates` to the
-/// player (`BaseMission`'s work queue finishes when its CPU budget allows), and whether it went
-/// out with a FinishLoading: `PlayerRequestedValidStatesUpdate` answering at once, its queue done.
-pub fn mission_sends(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, bool)> {
-    let rpc_times = |name: &str| -> Vec<f64> {
-        plan.session
-            .packets
-            .iter()
-            .filter(|p| p.dir == Direction::ServerToClient)
-            .filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == name))
-            .map(|p| p.t)
-            .collect()
-    };
-    let loads = rpc_times("finishloading");
-    rpc_times("client_receivevalidmissionstates")
+/// player (`BaseMission`'s work queue finishes when its CPU budget allows), and whether it answers
+/// a request at once, its queue done: beside one that is none of `queue_starts`, whose answer is
+/// the queue's finish however fast.
+pub fn mission_sends(m: &Member, queue_starts: &[f64], names: &Names) -> Vec<(f64, bool)> {
+    let mut answered = requests(m, names);
+    answered.retain(|r| !queue_starts.contains(r));
+    rpc_times(&m.plan, names, Direction::ServerToClient, "client_receivevalidmissionstates")
         .into_iter()
-        .filter(|&t| t >= life.finish_loading && t < life.end)
-        .map(|t| (t - life.finish_loading, loads.iter().any(|&l| (t - l).abs() <= 0.01)))
+        .filter(|&t| t >= m.life.finish_loading && t < m.life.end)
+        .map(|t| (t - m.life.finish_loading, answered.iter().any(|&r| (m.unix(t) - r).abs() <= 0.01)))
         .collect()
 }
 
@@ -68,4 +102,15 @@ pub fn contacts_sends(plan: &Plan, names: &Names) -> Vec<f64> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    /// antihack3-utf8tp-s8: 41.916 starts the queue (its answer 9 ms later is the finish), 87.542 and
+    /// 87.612 fall in the cooldown of 84.614.
+    #[test]
+    fn a_request_starts_the_queue_only_after_the_cooldown() {
+        let requests = vec![87.612, 37.598, 35.912, 41.916, 84.614, 87.542, 90.044];
+        assert_eq!(super::starts(requests), [35.912, 41.916, 84.614, 90.044]);
+    }
 }

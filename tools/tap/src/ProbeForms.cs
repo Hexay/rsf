@@ -56,6 +56,7 @@ namespace Rsf.Tap
                 case Spawnable _: return Spawned;
                 case MannequinPose _: return (sb, o) => ProbeValue.Append(sb, ((MannequinPose)o).name);
                 case SamSite.SamTargetType _: return FieldsOf(type);
+                case ProtoBuf.PersistantPlayer _: return Learned;
             }
             if (ProbeStruct.IsPhrase(type)) return ProbeStruct.Phrase;
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(EncryptedValue<>)) return Inner(AccessTools.Field(type, "_value"));
@@ -75,6 +76,12 @@ namespace Rsf.Tap
             var first = true;
             foreach (var (key, value) in fields) ProbeValue.Field(sb, ref first, key, value);
             sb.Append('}');
+        }
+
+        private static void Learned(StringBuilder sb, object o)
+        {
+            var p = (ProtoBuf.PersistantPlayer)o;
+            Object(sb, ("unlockedItems", p.unlockedItems), ("protocolVersion", p.protocolVersion));
         }
 
         private static void Box(StringBuilder sb, object o) => Object(sb, ("center", ((Bounds)o).center), ("extents", ((Bounds)o).extents));

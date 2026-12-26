@@ -17,7 +17,9 @@ pub fn do_destroy(_world: &mut World, _player: Entity) {}
 
 /// port: PlayerInventory.OnClothingChanged — `ItemManager.EnablePooling` (on): `Invoke(DeferredServerUpdate, 0)`
 /// unless pending. TODO(exact): SV_ClothingChanged (`player_clothing`) isn't run here yet; wired only for
-/// an NPC's loadout (`spawn_group::loadout`) and the shield a death drops (`combat::death::drop_active`).
+/// an NPC's loadout (`spawn_group::loadout`), what a death drops or hands to the corpse (`combat::death::drop_active`,
+/// `combat::corpse::create`), given items (`gather::give::place`) and the backpack a pickup displaces
+/// (`loot::pickup_wear`), not for item moves.
 #[crate::probe::hit]
 pub fn on_clothing_changed(world: &mut World, player: Entity) {
     if !super::invoke_handler::is_invoking(world, player, super::invoke_lockstep::DEFERRED_SERVER_UPDATE) {
