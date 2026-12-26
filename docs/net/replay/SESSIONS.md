@@ -112,6 +112,20 @@ unchanged (the gate's).
 A preconnected player missing from the window's save (e.g. the default save) rejoins as a new
 player and differs on its missing inventory.
 
+## Heartbeat phase (`tools/replay/src/heartbeat.rs`)
+
+Used-up items leave their container at `ServerMgr.DoHeartbeat`, every 1 s from the server's start, so
+the phase decides which side of a player's action the removal falls on. The replay pins vanilla's
+(`clock_ticks.heartbeat`; the server follows it once the window opens, `rsf_server::sim::heartbeat`):
+- only from `ServerMgr.DoHeartbeat` or `ItemManager.Heartbeat` lines in `probe.jsonl`. Each says a beat
+  fell due between the frame before and its own; all of them must share one phase;
+- a single line pins too, logged as `1 line, not cross-checked`;
+- one line off the others' phase, no line, or no clock records: ours' own phase stays. Such a recording
+  can differ where an action follows a used-up item within a second: a limit of the replay, not a
+  server fault. To settle one, record again with an `ItemManager.Heartbeat` probe.
+Every run logs what the phase rests on (`heartbeat: …`); `replay heartbeat <tap.jsonl>…` prints the same per
+recording without a run.
+
 ## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)
 
 Ours' free clock steps 240 fps from the *previous* step plus every packet, pin and timer

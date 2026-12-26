@@ -40,6 +40,23 @@ pub struct Rec {
     /// The end of a cap's wall second (moved with `t` by a warp).
     #[serde(skip)]
     pub cap_end: f64,
+    /// Vanilla, vector probes: the state before the call.
+    #[serde(default)]
+    pub pre: Option<Pre>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Pre {
+    /// `[Time.time, Time.realtimeSinceStartup, Time.frameCount]`, the floats as bits.
+    #[serde(default)]
+    pub clk: Vec<Value>,
+}
+
+impl Rec {
+    /// The call's `Time.time`, when its probe recorded it.
+    pub fn game_time(&self) -> Option<f32> {
+        f32_of(self.pre.as_ref()?.clk.first()?)
+    }
 }
 
 /// A probe float (`"0x…"` f32 bits).

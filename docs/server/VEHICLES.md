@@ -190,8 +190,8 @@ Invoke order: vanilla runs `Invoke` one-shots in
 before `invoke_handler::late_update`); `CheckInvalidBoat` / `BoatActualDeath` too (both are
 `Invoke`s, and `InvokeHandlerBase.LateUpdate` is `DoTick`'s only caller). `ServerMgr.DoHeartbeat`
 (an `InvokeRepeating`: DoRemoves) runs after FixedUpdate, before `ServerMgr.Update`
-(`item::removes::heartbeat_slot` in Inbound after the invokes, lockstep only; a used-up fuel
-item's `OnFuelAddedRemoved` landed one dump late from Housekeeping, where window replays keep it).
+(`item::removes::heartbeat_slot` in Inbound after the invokes, in every run; its timer is
+`sim::heartbeat`).
 
 Boats: data/scenarios/boats.txt (flat sea via `weather.ocean_scale 0`, a rowboat and a RHIB
 spawned at the surface off the south beach, driven, toggled, left to drift and cut out; dumps
