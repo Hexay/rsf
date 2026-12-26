@@ -1,4 +1,4 @@
-//! The spray can (colours, decals, reskins, wallpaper reskins) and the wallpaper tool's modes and
+//! The spray can (colours, decals, wallpaper reskins; other reskins: `reskin`) and the wallpaper tool's modes and
 //! skins. Skin ownership: bots and our players own no inventory skins, so any nonzero skin fails
 //! `CheckSkinOwnership` (`ItemSkin.HasUnlocked` free skins are not modelled).
 
@@ -9,15 +9,18 @@ use super::fields;
 use crate::base::flags::{BUSY, RESERVED1};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::building::{Block, wallpaper};
-use crate::entity::bounds;
+use crate::entity::bounds::StoredRotation;
 use crate::entity::player::{Player, model_flags};
 use crate::entity::player_held::get_held_entity;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, Transform};
 use crate::math::Vec3;
+use rsf_physics::{Vec3 as PVec3, v3};
 
 /// `GameTip.Styles.Error`.
-const ERROR: i32 = 5;
+pub(super) const ERROR: i32 = 5;
+pub(super) const PLAYER_IN_AIR: (&str, &str) = ("error_playerinair", "You must be on the ground");
+pub(super) const SKIN_NOT_OWNED: (&str, &str) = ("error_skinnotowned", "Skin not owned");
 /// `ModelState.Flag.Flying`.
 const FLYING: i32 = 0x40;
 
@@ -37,11 +40,11 @@ fn dist(a: Vec3, b: Vec3) -> f32 {
     ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt()
 }
 
-fn find(world: &World, id: u64) -> Option<Entity> {
+pub(super) fn find(world: &World, id: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
 }
 
-fn set_busy(world: &mut World, can: Entity, delay: f32) {
+pub(super) fn set_busy(world: &mut World, can: Entity, delay: f32) {
     ctx::set(world, can, BUSY, true);
     ctx::invoke(world, can, timer(), delay);
 }
@@ -117,7 +120,7 @@ pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let pos = r.vector3().or_kick(rpc)?;
     let normal = r.vector3().or_kick(rpc)?;
-    let _point = r.vector3().or_kick(rpc)?;
+    let point = r.vector3().or_kick(rpc)?;
     let skin = r.i32().or_kick(rpc)?;
     let at = Vec3::new(pos.x, pos.y, pos.z);
     if dist(at, position(world, rpc.player)) > 4.5 || skin != 0 {
@@ -125,18 +128,20 @@ pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let path = fields::str_or(world, rpc.target, "SprayDecalEntityRef", "assets/prefabs/tools/spraycan/sprays/spray.decal.prefab");
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&path) else { return Ok(()) };
-    let rot = facing(Vec3::new(normal.x, normal.y, normal.z));
+    let q = facing(at.into(), v3(normal.x, normal.y, normal.z), v3(point.x, point.y, point.z));
+    let rot = q.euler;
     if crate::plugins::interact_hooks::spray_create(world, rpc.target, [at.x, at.y, at.z], [rot.x, rot.y, rot.z]) {
         return Ok(());
     }
     let one = Vec3::new(1.0, 1.0, 1.0);
-    if let Some(e) = crate::entity::spawn::create_prefab(world, prefab, at, rot, one) {
+    if let Some(e) = crate::entity::spawn::create_prefab_with(world, None, prefab, at, rot, one, q) {
         let share = crate::entity::held::owner_item_take_ownership(world, rpc.target);
         if let Some(s) = share
             && let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e)
         {
             r.0.ownership = Some(Box::new(ItemOwnershipAmount { username: Some(s.username), reason: Some(s.reason), amount: s.amount }));
         }
+        super::decal::on_deployed(world, e, rpc.player);
         crate::lifecycle::server_init(world, e);
         ctx::update_now(world, e);
     }
@@ -147,45 +152,23 @@ pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// Euler degrees looking along `n` [inferred: vanilla's LookRotation onto the plane plus a 90°
-/// roll; the roll is dropped].
-fn facing(n: Vec3) -> Vec3 {
-    let l = (n.x * n.x + n.y * n.y + n.z * n.z).sqrt();
-    if l < 1e-6 {
-        return Vec3::ZERO;
-    }
-    let yaw = n.x.atan2(n.z).to_degrees();
-    let pitch = (-n.y / l).asin().to_degrees();
-    Vec3::new(pitch.rem_euclid(360.0), yaw.rem_euclid(360.0), 0.0)
+/// Flat on the surface at `at`, towards `point` on it, with a 90° roll.
+fn facing(at: PVec3, normal: PVec3, point: PVec3) -> StoredRotation {
+    use crate::math::unity;
+    // UnityEngine.Plane(normal, at).ClosestPointOnPlane(point)
+    let n = unity::normalized_v(normal);
+    let distance = -unity::dot_v(n, at);
+    let on_plane = point - n * (unity::dot_v(n, point) + distance);
+    let look = unity::look_rotation(unity::normalized_v(on_plane - at), normal);
+    StoredRotation::new(unity::mul(look, unity::euler(v3(0.0, 0.0, 90.0))))
 }
 
-fn on_ground(world: &World, player: Entity) -> bool {
+pub(super) fn on_ground(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.model_state.flags & model_flags::ON_GROUND != 0)
 }
 
-fn flying(world: &World, player: Entity) -> bool {
+pub(super) fn flying(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.model_state.flags & FLYING != 0)
-}
-
-/// port: SprayCan.ChangeItemSkin with ValidateReskin's toasts — in the air, an unowned skin, out of sight.
-// TODO: CanBuild, monuments, `CanBeReskinned` and the reskin itself (skin 0 on a deployable)
-#[crate::probe::hit]
-pub fn change_item_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let mut r = rpc.read();
-    let id = r.u64().or_kick(rpc)?;
-    let skin = r.i32().or_kick(rpc)?;
-    let Some(e) = find(world, id).filter(|_| !ctx::has(world, rpc.target, BUSY)) else { return Ok(()) };
-    if !on_ground(world, rpc.player) && !flying(world, rpc.player) {
-        ctx::toast(world, rpc.player, ERROR, "error_playerinair", "You must be on the ground");
-    } else if skin != 0 {
-        ctx::toast(world, rpc.player, ERROR, "error_skinnotowned", "Skin not owned");
-    } else {
-        let at = bounds::closest_point(world, e, bounds::eyes_position(world, rpc.player));
-        if !crate::entity::guards::is_visible_from(world, rpc.player, at, 3.0) {
-            ctx::toast(world, rpc.player, ERROR, "error_lineofsightblocked", "Line of sight blocked");
-        }
-    }
-    Ok(())
 }
 
 /// port: SprayCan.ChangeWallpaper — only skin 0 can be owned, so 0 is what goes on, turned to 0.
@@ -213,11 +196,11 @@ fn valid_wallpaper_reskin(world: &mut World, _can: Entity, player: Entity, block
         return false;
     }
     if !on_ground(world, player) {
-        ctx::toast(world, player, ERROR, "error_playerinair", "You must be on the ground");
+        crate::base::toast(world, player, ERROR, PLAYER_IN_AIR);
         return false;
     }
     if target_skin != 0 {
-        ctx::toast(world, player, ERROR, "error_skinnotowned", "Skin not owned");
+        crate::base::toast(world, player, ERROR, SKIN_NOT_OWNED);
         return false;
     }
     wallpaper::sight::can_see_socket(world, block, player, side)

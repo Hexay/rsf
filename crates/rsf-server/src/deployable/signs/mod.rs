@@ -2,9 +2,11 @@
 //! trophies, balloons, figurines, wanted posters.
 
 pub mod access;
+mod decal;
 pub mod decor;
 mod fields;
 pub mod frame_io;
+mod reskin;
 mod save;
 pub mod scenario;
 mod signage;
@@ -42,7 +44,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "BaseSculpture.SV_SendSculptureUpdate" => signage::send_sculpture_update,
         "SprayCan.Server_SetEntityColour" => spray::set_entity_colour,
         "SprayCan.CreateSpray" => spray::create_spray,
-        "SprayCan.ChangeItemSkin" => spray::change_item_skin,
+        "SprayCan.ChangeItemSkin" => reskin::change_item_skin,
         "SprayCan.ChangeWallpaper" => spray::change_wallpaper,
         "SprayCan.BeginFreehandSpray" => spray::begin_freehand_spray,
         "SprayCanSpray.Server_RequestWaterClear" => spray::request_water_clear,
@@ -64,16 +66,18 @@ pub fn handler(key: &str) -> Option<Handler> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Timer {
     SprayClearBusy,
+    SprayOutOfAuth,
     FishClearBusy,
     FigurineClearBusy,
 }
 
 impl Timer {
-    pub const ALL: [Self; 3] = [Self::SprayClearBusy, Self::FishClearBusy, Self::FigurineClearBusy];
+    pub const ALL: [Self; 4] = [Self::SprayClearBusy, Self::SprayOutOfAuth, Self::FishClearBusy, Self::FigurineClearBusy];
 
     pub fn method(self) -> &'static str {
         match self {
             Self::SprayClearBusy => "SprayCan.ClearBusy",
+            Self::SprayOutOfAuth => "SprayCanSpray.ApplyOutOfAuthConditionPenalty",
             Self::FishClearBusy => "FishMount.ClearBusy",
             Self::FigurineClearBusy => "DeployedFigurine.ClearBusy",
         }
@@ -83,6 +87,7 @@ impl Timer {
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::SprayClearBusy => spray::clear_busy(world, e),
+        Timer::SprayOutOfAuth => decal::out_of_auth_penalty(world, e),
         Timer::FishClearBusy | Timer::FigurineClearBusy => decor::clear_busy(world, e),
     }
 }

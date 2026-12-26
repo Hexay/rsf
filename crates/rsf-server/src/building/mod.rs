@@ -33,6 +33,7 @@ pub mod placement;
 pub mod planner;
 pub mod proximity;
 pub mod rays;
+pub mod redirect_check;
 pub mod redirect_swap;
 pub mod simple_upgrade;
 pub mod skin;

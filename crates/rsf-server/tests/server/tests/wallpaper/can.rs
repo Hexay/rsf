@@ -21,7 +21,7 @@ fn on_ground(s: &mut Scene, yes: bool) {
 }
 
 /// A wall papered on both sides, the can in hand, the player on the ground.
-fn papered() -> (Scene, u64) {
+pub(super) fn papered() -> (Scene, u64) {
     let mut s = Scene::new();
     s.put(0);
     s.put(1);
@@ -39,7 +39,7 @@ fn colour(s: &mut Scene, can: u64, id: u64, colour: u32) -> Vec<Packet> {
     s.rpc(can, SET_COLOUR, [&id.to_le_bytes()[..], &colour.to_le_bytes()].concat())
 }
 
-fn toasts(ps: &[Packet]) -> usize {
+pub(super) fn toasts(ps: &[Packet]) -> usize {
     commands(ps).iter().filter(|c| c.contains("showtoast")).count()
 }
 

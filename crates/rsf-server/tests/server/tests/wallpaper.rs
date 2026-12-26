@@ -22,6 +22,7 @@ use crate::entity::{NetId, NetIndex};
 use crate::weapons::radius_damage::{RadiusDamage, radius_damage};
 
 mod can;
+mod reskin;
 
 const PAPER: u32 = 2_402_782_496;
 const TOOL: u32 = 1_111_222_333;
@@ -29,6 +30,10 @@ const HAMMER: u32 = 1_111_222_334;
 const CAN: u32 = 1_111_222_335;
 /// No prefab file's: what a test spawns to colour.
 const SHELF: u32 = 1_111_222_336;
+/// What a skin of the shelf's item deploys instead (`isRedirectOf`).
+const RED_SHELF: u32 = 1_111_222_337;
+const DECAL: u32 = 1_111_222_338;
+const SHELF_ITEM: i32 = 200_773_294;
 const CLOTH: i32 = -858_312_878;
 const PICKUP: u32 = 526_349_102;
 const PLACE_FX: &str = "assets/bundled/prefabs/fx/build/frame_place.prefab";
@@ -49,8 +54,17 @@ fn patch_truth(files: &mut [String]) {
                "components": [{"$type": "ItemModEntity", "entityPrefab": format!("assets/test/{class}.prefab")}]})
     };
     add(1, vec![held(TOOL, "WallpaperPlanner", "Planner"), held(HAMMER, "Hammer", "BaseMelee"), held(CAN, "SprayCan", "HeldEntity")]);
-    add(1, vec![json!({"prefabID": SHELF, "path": "assets/test/shelf.prefab", "type": "DecorDeployable",
-                       "typeChain": ["DecorDeployable", "DecayEntity", "BaseCombatEntity", "BaseEntity"], "fields": {}})]);
+    let shelf = |id: u32, name: &str| {
+        json!({"prefabID": id, "path": format!("assets/test/{name}.prefab"), "type": "DecorDeployable",
+               "typeChain": ["DecorDeployable", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
+               "fields": {"startHealth": 100.0, "pickup": {"enabled": true, "itemTarget": format!("item:test.{name}")}}})
+    };
+    add(1, vec![shelf(SHELF, "shelf"), shelf(RED_SHELF, "redshelf")]);
+    add(1, vec![json!({"prefabID": DECAL, "path": "assets/prefabs/tools/spraycan/sprays/spray.decal.prefab", "type": "SprayCanSpray",
+                       "typeChain": ["SprayCanSpray", "DecayEntity", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0}})]);
+    let mut red = item(200_773_295, "test.redshelf", "redshelf");
+    red["isRedirectOf"] = json!("item:test.shelf");
+    add(3, vec![item(SHELF_ITEM, "test.shelf", "shelf"), red]);
     let items = [(1_629_564_540, "test.wallpaper.tool", "WallpaperPlanner"), (200_773_292, "test.hammer", "Hammer"), (200_773_293, "test.spraycan", "SprayCan")];
     add(3, items.map(|(id, name, class)| item(id, name, class)).to_vec());
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
@@ -81,6 +95,7 @@ fn content() -> crate::sim::Content {
         ..Default::default()
     };
     c.building.constructions.insert(PAPER, Arc::new(paper));
+    c.building.item_deployables.insert(SHELF_ITEM, SHELF);
     c.building.wallpaper = WallpaperSettings::from_json(
         &json!({"priceAmount": 5.0, "priceItemId": CLOTH, "settings": [{
             "block": "wall", "blockPrefabId": WALL, "category": "Wall", "constructionId": PAPER,
