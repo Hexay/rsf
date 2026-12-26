@@ -32,6 +32,8 @@ pub struct Gesture {
     pub current: Option<Arc<GestureConfig>>,
     /// `gestureFinishedTime`, as the `Time.time` it ends at.
     pub finished_at: f32,
+    /// `blockHeldInputTimer`, as the `Time.time` it was reset at; the server never reads it.
+    pub block_held_input_timer: f32,
     /// The two invokes without lockstep's handler.
     timeout_at: Option<f32>,
     monitoring: bool,
@@ -126,8 +128,10 @@ pub fn cancel(world: &mut World, player: Entity) {
     if surrendering && !crate::weapons::handcuffs::holds_locked(world, player) {
         set_locked_by_restraint(world, player, false);
     }
+    let now = crate::determinism::start::time(world);
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.gesture.current = None;
+        p.gesture.block_held_input_timer = now;
         p.gesture.monitoring = false;
         p.gesture.timeout_at = None;
     }
