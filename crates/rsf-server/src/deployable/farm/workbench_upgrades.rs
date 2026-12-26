@@ -92,6 +92,17 @@ pub fn installed_upgrade_count(world: &World, e: Entity) -> i32 {
     port::installed_upgrade_count(world.get::<LootInventory>(e).map(|c| slot_ids(&c.0, n)).as_deref(), n)
 }
 
+/// `cachedServerUpgrades` with each upgrade item's uid, in slot order.
+pub fn installed(world: &World, e: Entity) -> Vec<(u64, UpgradeDef)> {
+    let Some(c) = world.get::<LootInventory>(e).map(|c| &c.0) else { return Vec::new() };
+    let defs = world.resource::<ItemDefinitions>();
+    let of = |s: i32| {
+        let i = &c.items[c.slot(s)?];
+        Some((i.uid, defs.get(i.itemid)?.workbench_upgrade.as_deref()?.clone()))
+    };
+    (2..port::required_inventory_slots(upgrade_slot_count(world, e))).filter_map(of).collect()
+}
+
 fn cache(world: &World, e: Entity) -> Vec<CachedUpgrade> {
     let n = upgrade_slot_count(world, e);
     let slots = world.get::<LootInventory>(e).map(|c| slot_ids(&c.0, n));
@@ -152,7 +163,7 @@ pub fn on_item_added_or_removed(world: &mut World, e: Entity, itemid: i32, posit
 }
 
 /// port: Workbench.OnUpgradeAddedOrRemoved — the install effect, the runtime upgrades, the cost
-/// multiplier to the group, the bench. TODO(exact): NotifyUpgradeInstalled/Removed (the recycle bin's).
+/// multiplier to the group, the bench. NotifyUpgradeInstalled/Removed: no upgrade overrides them.
 #[crate::probe::hit]
 fn on_upgrade_added_or_removed(world: &mut World, e: Entity, upgrade: &UpgradeDef, added: bool) {
     if added
@@ -168,10 +179,13 @@ fn on_upgrade_added_or_removed(world: &mut World, e: Entity, upgrade: &UpgradeDe
 }
 
 /// Workbench.RefreshRuntimeUpgrades; the craft range is computed where it is read (`craft_trigger`).
-/// TODO(exact): RefreshServerPreventBuildingZones (`workbench_port`) is not called.
+/// So are the prevent-building zones (`workbench_bonus::prevent_building_zones`), off the dumped boxes.
 pub fn refresh_runtime_upgrades(world: &mut World, e: Entity) {
     let start = ctx::prefab(world, e).and_then(|p| p.start_health).unwrap_or(0.0);
     let cache = cache(world, e);
+    if !cache.is_empty() {
+        crate::truth::bones::get(world);
+    }
     if let Some(max) = port::refresh_reinforced_health(&cache, start) {
         crate::combat::health_port::override_max_health(world, e, max, true, max <= 0.0);
     }
@@ -216,10 +230,10 @@ fn refresh_comfort(world: &mut World, e: Entity, cache: &[CachedUpgrade]) {
 
 /// port: Workbench.IsUpgradeBlockedByClearanceZoneInternal — another deployed entity's own
 /// Prevent_Building volume reaches into the box the upgrade needs.
-/// TODO(exact): `workbench.skipclearancechecks`, and the answer kept for the rest of the frame.
+/// TODO(exact): the answer kept for the rest of the frame.
 #[crate::probe::hit]
 pub fn blocked_by_clearance(world: &mut World, bench: Entity, itemid: i32) -> bool {
-    if !ctx::is(world, bench, "Workbench") {
+    if !ctx::is(world, bench, "Workbench") || convars::flag(world, "workbench.skipclearancechecks", false) {
         return false;
     }
     crate::truth::bones::get(world);
@@ -235,7 +249,7 @@ pub fn blocked_by_clearance(world: &mut World, bench: Entity, itemid: i32) -> bo
 }
 
 /// The `preventBuildingVolume`s of the bench's visual points for `itemid`, in the world.
-fn clearance_boxes(world: &World, bench: Entity, prefab: u32, itemid: i32) -> Vec<Obb> {
+pub(super) fn clearance_boxes(world: &World, bench: Entity, prefab: u32, itemid: i32) -> Vec<Obb> {
     let points = constant(world, bench, "cachedUpgradeVisualPoints");
     let Some(shortname) = world.resource::<ItemDefinitions>().get(itemid).map(|d| format!("item:{}", d.shortname)) else { return Vec::new() };
     let boxes = world.get_resource::<crate::truth::bones::Bones>().and_then(|b| Some(&b.0.get(&prefab)?.prevent_boxes));

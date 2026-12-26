@@ -9,6 +9,7 @@ mod mixing_fill;
 pub(crate) mod mixing_slots;
 pub mod pins;
 mod repair_bench;
+pub mod workbench_bonus;
 pub mod workbench_port;
 pub mod workbench_upgrades;
 
@@ -40,7 +41,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "Workbench.RPC_OpenUpgradeInventory" => bench::open_upgrade_inventory,
         "Workbench.RPC_SendTechTreeMultiplier" => bench::send_tech_tree_multiplier,
         "Workbench.RPC_TechTreeUnlock" => crate::blueprints::tech_tree::unlock,
-        "Workbench.RPC_OpenRecycleBin" => bench::open_recycle_bin,
+        "Workbench.RPC_OpenRecycleBin" => workbench_bonus::open_recycle_bin,
         "Workbench.RPC_BeginExperiment" => crate::blueprints::experiment::begin,
         "ResearchTable.DoResearch" => crate::blueprints::research::do_research,
         "RepairBench.RepairItem" => repair_bench::repair_item,

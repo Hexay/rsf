@@ -1,5 +1,5 @@
 //! Workbenches (upgrade panel) and what the benches share; research tables, tech trees and
-//! experiments: `blueprints`; installed upgrades: `workbench_upgrades`. Not modelled: recycle bins.
+//! experiments: `blueprints`; installed upgrades: `workbench_upgrades`, their bonuses and the recycle bin: `workbench_bonus`.
 
 use bevy_ecs::prelude::*;
 
@@ -71,14 +71,6 @@ pub fn open_upgrade_inventory(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 pub fn send_tech_tree_multiplier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let multiplier = workbench_upgrades::tech_tree_cost_multiplier(world, rpc.target);
     ctx::rpc_player(world, rpc.target, rpc.player, "RPC_TechTreeMultiplier", Args::new().f32(multiplier));
-    Ok(())
-}
-
-/// port: Workbench.RPC_OpenRecycleBin — needs an installed recycle-bin upgrade; upgrades are not
-/// ported, so there is none.
-#[crate::probe::hit]
-pub fn open_recycle_bin(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    rpc.reject("no recycle bin upgrade");
     Ok(())
 }
 

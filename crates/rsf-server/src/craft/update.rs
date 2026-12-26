@@ -125,8 +125,8 @@ fn with_crafter(world: &mut World, player: Entity, f: impl FnOnce(&mut ItemCraft
 /// port: ItemCrafter.FinishCrafting — one item of `amountToCreate` (with its held entity),
 /// `ownership.crafted`, the ingredients for one craft used from the taken items (vanilla's
 /// `UseItem(num)` with the full remainder, kept), `note.craft_done uid 1 remaining`, then
-/// `GiveItem` with `note.inv itemid amount`, or dropped with `+amount`/`-amount` toasts. No
-/// skins, bench upgrades, achievements or missions.
+/// `GiveItem` with `note.inv itemid amount`, or dropped with `+amount`/`-amount` toasts. The bench's
+/// bonus items come before the ingredients go. No skins, achievements or missions.
 #[crate::probe::hit]
 fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut CraftTask) {
     task.amount -= 1;
@@ -151,6 +151,10 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
     }
     crate::item_create::virgin_spawn(world, &mut item, true);
     crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_CRAFTED);
+    if let Some(bench) = task.workbench.filter(|&b| world.get_entity(b).is_ok()) {
+        crate::deployable::farm::workbench_bonus::apply_upgrades(world, bench, &mut item);
+        crate::deployable::farm::workbench_bonus::give_bonus_items(world, bench, player, bp, task.amount + task.num_crafted, &item);
+    }
     for (ingredient, n) in bp.ingredients() {
         let mut need = n;
         for taken in task.taken.iter_mut() {
@@ -186,9 +190,14 @@ fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32)
         None => {}
         Some(item) => {
             command(world, player, "note.inv", &toast(-item.amount));
-            let at = eyes_position(world, player).into();
-            let v = crate::item_physics::velocity::player_drop(world, player);
-            world_item::drop_moving(world, item, at, v);
+            drop_item(world, player, item);
         }
     }
+}
+
+/// `item.Drop(container.dropPosition, container.dropVelocity)` of a player's container.
+pub(crate) fn drop_item(world: &mut World, player: Entity, item: crate::item::Item) {
+    let at = eyes_position(world, player).into();
+    let v = crate::item_physics::velocity::player_drop(world, player);
+    world_item::drop_moving(world, item, at, v);
 }

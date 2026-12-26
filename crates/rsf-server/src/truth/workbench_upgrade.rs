@@ -17,6 +17,26 @@ pub struct UpgradeDef {
     pub accelerated: Option<(f32, f32)>,
     /// `ItemModWorkbenchReinforced`: the health bonus at levels 1 to 3, then the IO bench's.
     pub reinforced: Option<[f32; 4]>,
+    /// `ItemModWorkbenchPrototype`: `costMultiplier`, `failChance`.
+    pub prototype: Option<(f32, f32)>,
+    /// `ItemModWorkbenchRecycleBin.maxRefundFraction`.
+    pub refund: Option<f32>,
+    pub efficiency: Option<Efficiency>,
+    /// `ItemModWorkbenchDefensive.bonusSlots`.
+    pub armor_slots: Option<i32>,
+}
+
+/// `ItemModWorkbenchEfficiency`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Efficiency {
+    pub bonus_chance: f32,
+    /// `ExcludedItems`, by shortname.
+    pub excluded: Vec<String>,
+}
+
+fn efficiency(c: &Component, bonus_chance: f32) -> Efficiency {
+    let excluded = c.get("ExcludedItems").and_then(Value::as_array).into_iter().flatten();
+    Efficiency { bonus_chance, excluded: excluded.filter_map(Value::as_str).map(|n| super::fields::ref_name(n).to_owned()).collect() }
 }
 
 pub fn parse(components: &[Component]) -> Option<UpgradeDef> {
@@ -30,5 +50,9 @@ pub fn parse(components: &[Component]) -> Option<UpgradeDef> {
         min_comfort: f("comfortLevel").unwrap_or(0.0),
         accelerated: f("speedBonusPerItem").zip(f("maxSpeedMultiplier")),
         reinforced: (|| Some([f("healthBonusLevel1")?, f("healthBonusLevel2")?, f("healthBonusLevel3")?, f("healthBonusIOBench")?]))(),
+        prototype: f("costMultiplier").zip(f("failChance")),
+        refund: f("maxRefundFraction"),
+        efficiency: f("bonusChance").map(|chance| efficiency(c, chance)),
+        armor_slots: f("bonusSlots").map(|v| v as i32),
     })
 }

@@ -32,6 +32,22 @@ pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     Some(item)
 }
 
+/// port: ItemModContainerArmorSlot.SetSlotAmount, for `bonus` slots more than the item has, up to `MaxSlots`.
+#[crate::probe::hit]
+pub fn add_armor_slots(world: &mut World, item: &mut Item, bonus: i32) {
+    let def = world.resource::<ItemDefinitions>().get(item.itemid);
+    let Some(ContainerKind::ArmorSlot { max_slots, .. }) = def.and_then(|d| d.container.as_deref()).map(|c| &c.kind) else { return };
+    let had = item.contents.as_ref().map_or(0, |c| c.capacity);
+    let slots = (had + bonus).min(*max_slots);
+    if slots <= had {
+        return;
+    }
+    match item.contents.as_mut() {
+        Some(c) => c.capacity = slots,
+        None => add_contents(world, item, Some(slots)),
+    }
+}
+
 pub(crate) fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
     let Some(capacity) = capacity else { return };
     let uid = world.resource_mut::<NetIds>().take().0;
