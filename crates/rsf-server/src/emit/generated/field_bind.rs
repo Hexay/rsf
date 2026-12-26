@@ -830,6 +830,8 @@ impl T_DeepSeaManager_WipeStep for crate::emit::bind::EcsCx<'_> {
 }
 impl T_DeployVolume for crate::emit::bind::EcsCx<'_> {
     fn DeployVolume__get_LastDeployHit(&mut self) -> Self::R { rsf_emit::Core::routed(self, "DeployVolume.get_LastDeployHit", None, |cx| cx.static_get("DeployVolume.<LastDeployHit>k__BackingField")) }
+    fn DeployVolume__ignore(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "DeployVolume", "ignore") }
+    fn set_DeployVolume__ignore(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "DeployVolume", "ignore", v) }
 }
 impl T_Deployable for crate::emit::bind::EcsCx<'_> {
     fn Deployable__copyInventoryFromItem(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Deployable", "copyInventoryFromItem") }
@@ -1339,6 +1341,11 @@ impl T_ItemModContainer for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModContainer__canLootInWorld(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModContainer", "canLootInWorld", v) }
     fn set_ItemModContainer__pickupInWorldDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModContainer", "pickupInWorldDelay", v) }
 }
+impl T_ItemModContainerArmorSlot for crate::emit::bind::EcsCx<'_> {
+    fn ItemModContainerArmorSlot__MaxSlots(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModContainerArmorSlot", "MaxSlots") }
+    fn ItemModContainerArmorSlot__SetSlotAmount(&mut self, this: Self::R, item_: Self::R, amount_: i32) { rsf_emit::Core::routed(self, "ItemModContainerArmorSlot.SetSlotAmount", Some(this), |cx| crate::emit::emitted::emit_ItemModContainerArmorSlot__SetSlotAmount(cx, this, item_, amount_)) }
+    fn set_ItemModContainerArmorSlot__MaxSlots(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModContainerArmorSlot", "MaxSlots", v) }
+}
 impl T_ItemModDeployable for crate::emit::bind::EcsCx<'_> {
     fn ItemModDeployable__entityPrefab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModDeployable", "entityPrefab") }
     fn set_ItemModDeployable__entityPrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModDeployable", "entityPrefab", v) }
@@ -1430,6 +1437,26 @@ impl T_ItemModWearable for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModWearable__movementProperties(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModWearable", "movementProperties", v) }
     fn set_ItemModWearable__preventsMounting(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModWearable", "preventsMounting", v) }
     fn set_ItemModWearable__weight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModWearable", "weight", v) }
+}
+impl T_ItemModWorkbenchDefensive for crate::emit::bind::EcsCx<'_> {
+    fn ItemModWorkbenchDefensive__bonusSlots(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModWorkbenchDefensive", "bonusSlots") }
+    fn set_ItemModWorkbenchDefensive__bonusSlots(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModWorkbenchDefensive", "bonusSlots", v) }
+}
+impl T_ItemModWorkbenchUpgrade for crate::emit::bind::EcsCx<'_> {
+    fn ItemModWorkbenchUpgrade__ApplyToCraftedItem(&mut self, this: Self::R, workbench_: Self::R, crafter_: Self::R, task_: Self::R, craftedItem_: Self::R, upgradeItem_: Self::R) {
+        match self.dispatch(this, &["ItemModWorkbenchDefensive", "ItemModWorkbenchUpgrade"]) {
+            0 => rsf_emit::Core::routed(self, "ItemModWorkbenchDefensive.ApplyToCraftedItem", Some(this), |cx| crate::emit::emitted::emit_ItemModWorkbenchDefensive__ApplyToCraftedItem(cx, this, workbench_, crafter_, task_, craftedItem_, upgradeItem_)),
+            _ => rsf_emit::unbound("ItemModWorkbenchUpgrade.ApplyToCraftedItem(Workbench, BasePlayer, ItemCraftTask, Item, Item): an override with no emitted body"),
+        }
+    }
+    fn ItemModWorkbenchUpgrade__CanInstallInWorkbench(&mut self, this: Self::R, workbench_: Self::R, item_: Self::R, targetSlot_: i32) -> bool {
+        match self.dispatch(this, &["ItemModWorkbenchUpgrade"]) {
+            0 => rsf_emit::Core::routed(self, "ItemModWorkbenchUpgrade.CanInstallInWorkbench", Some(this), |cx| crate::emit::emitted::emit_ItemModWorkbenchUpgrade__CanInstallInWorkbench(cx, this, workbench_, item_, targetSlot_)),
+            _ => rsf_emit::unbound("ItemModWorkbenchUpgrade.CanInstallInWorkbench(Workbench, Item, Int32): an override with no emitted body"),
+        }
+    }
+    fn ItemModWorkbenchUpgrade__minimumWorkbenchLevel(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModWorkbenchUpgrade", "minimumWorkbenchLevel") }
+    fn set_ItemModWorkbenchUpgrade__minimumWorkbenchLevel(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModWorkbenchUpgrade", "minimumWorkbenchLevel", v) }
 }
 impl T_ItemModWrap for crate::emit::bind::EcsCx<'_> {
     fn ItemModWrap__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModWrap", "successEffect") }
@@ -2843,10 +2870,32 @@ impl T_WaterTreatmentWaterTank for crate::emit::bind::EcsCx<'_> {
     fn set_WaterTreatmentWaterTank__broadcaster(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WaterTreatmentWaterTank", "broadcaster", v) }
 }
 impl T_Workbench for crate::emit::bind::EcsCx<'_> {
+    fn Workbench__GetBypassCostMultiplier(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Workbench.GetBypassCostMultiplier", Some(this), |cx| crate::emit::emitted::emit_Workbench__GetBypassCostMultiplier(cx, this)) }
+    fn Workbench__GetTechTreeFailChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Workbench.GetTechTreeFailChance", Some(this), |cx| crate::emit::emitted::emit_Workbench__GetTechTreeFailChance(cx, this)) }
     fn Workbench__GetTechTreeForLevel(&mut self, this: Self::R, level_: i32) -> Self::R { rsf_emit::Core::routed(self, "Workbench.GetTechTreeForLevel", Some(this), |cx| crate::emit::emitted::emit_Workbench__GetTechTreeForLevel(cx, this, level_)) }
+    fn Workbench__HasTechTreeBypassUpgrade(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Workbench.HasTechTreeBypassUpgrade", Some(this), |cx| crate::emit::emitted::emit_Workbench__HasTechTreeBypassUpgrade(cx, this)) }
+    fn Workbench__OnUpgradeAddedOrRemoved(&mut self, this: Self::R, item_: Self::R, added_: bool) { rsf_emit::Core::routed(self, "Workbench.OnUpgradeAddedOrRemoved", Some(this), |cx| crate::emit::emitted::emit_Workbench__OnUpgradeAddedOrRemoved(cx, this, item_, added_)) }
+    fn Workbench__Static(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Workbench", "Static") }
     fn Workbench__Workbenchlevel(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Workbench", "Workbenchlevel") }
+    fn Workbench__cachedServerUpgrades(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench", "cachedServerUpgrades") }
+    fn Workbench__cachedUpgradeVisualPoints(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench", "cachedUpgradeVisualPoints") }
+    fn Workbench__creatingBlueprint(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Workbench", "creatingBlueprint") }
+    fn Workbench__experimentResource(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench", "experimentResource") }
     fn Workbench__get_RequiredInventorySlots(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Workbench.get_RequiredInventorySlots", Some(this), |cx| crate::emit::emitted::emit_Workbench__get_RequiredInventorySlots(cx, this)) }
+    fn set_Workbench__Static(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Workbench", "Static", v) }
     fn set_Workbench__Workbenchlevel(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Workbench", "Workbenchlevel", v) }
+    fn set_Workbench__cachedServerUpgrades(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Workbench", "cachedServerUpgrades", v) }
+    fn set_Workbench__cachedUpgradeVisualPoints(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Workbench", "cachedUpgradeVisualPoints", v) }
+    fn set_Workbench__creatingBlueprint(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Workbench", "creatingBlueprint", v) }
+    fn set_Workbench__experimentResource(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Workbench", "experimentResource", v) }
+}
+impl T_Workbench_CachedUpgrade for crate::emit::bind::EcsCx<'_> {
+    fn Workbench_CachedUpgrade__item(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench+CachedUpgrade", "item") }
+    fn Workbench_CachedUpgrade__mod(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench+CachedUpgrade", "mod") }
+}
+impl T_Workbench_CachedUpgradeVisualPoint for crate::emit::bind::EcsCx<'_> {
+    fn Workbench_CachedUpgradeVisualPoint__preventBuildingVolume(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench+CachedUpgradeVisualPoint", "preventBuildingVolume") }
+    fn Workbench_CachedUpgradeVisualPoint__upgradeItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Workbench+CachedUpgradeVisualPoint", "upgradeItem") }
 }
 impl T_World for crate::emit::bind::EcsCx<'_> {
     fn World___Procedural_k__BackingField(&mut self) -> bool { self.static_get("World.<Procedural>k__BackingField") }

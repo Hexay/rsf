@@ -11220,6 +11220,17 @@ pub fn emit_ItemModContainer__get_ForceAcceptItemCheck<C: Cx>(cx: &mut C, this: 
     unreachable!()
 }
 
+/// emit: ItemModContainerArmorSlot.SetSlotAmount — `ItemModContainerArmorSlot::SetSlotAmount(Item,System.Int32)` (IL hash f2467b766500782c2a6fa626110b33f4)
+pub fn emit_ItemModContainerArmorSlot__SetSlotAmount<C: Cx>(cx: &mut C, this: C::R, mut item: C::R, mut amount: i32) {
+    if (cx.Item__contents(item) != C::null()) {
+        { let t0 = cx.Item__contents(item); cx.set_ItemContainer__capacity(t0, amount) };
+        cx.Item__MarkDirty(item);
+    } else {
+        cx.ItemModContainerArmorSlot__CreateAtCapacity(this, amount, item);
+    }
+    return;
+}
+
 /// emit: ItemModContainerRads.OnItemAddedRemoved — `ItemModContainerRads::OnItemAddedRemoved(Item,System.Boolean,BasePlayer)` (IL hash 0c13a4b2160e2759f03ca469cf2e1a89)
 pub fn emit_ItemModContainerRads__OnItemAddedRemoved<C: Cx>(cx: &mut C, this: C::R, mut childItem: C::R, mut added: bool, mut sourcePlayer: C::R) {
     if (childItem != C::null()) {
@@ -11621,6 +11632,76 @@ pub fn emit_ItemModWearable__ConditionProtectionScale<C: Cx>(cx: &mut C, this: C
         return 1.0f32;
     }
     return 0.25f32;
+    unreachable!()
+}
+
+/// emit: ItemModWorkbenchDefensive.ApplyToCraftedItem — `ItemModWorkbenchDefensive::ApplyToCraftedItem(Workbench,BasePlayer,ItemCraftTask,Item,Item)` (IL hash 2d00e48da2d6ed13541da6492967cf26)
+pub fn emit_ItemModWorkbenchDefensive__ApplyToCraftedItem<C: Cx>(cx: &mut C, this: C::R, mut workbench: C::R, mut crafter: C::R, mut task: C::R, mut craftedItem: C::R, mut upgradeItem: C::R) {
+    let mut component: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    component = { let t0 = cx.Item__info(craftedItem); cx.UnityEngine_Component__GetComponent__0__ItemModContainerArmorSlot(t0) };
+    if !cx.UnityEngine_Object__op_Equality(component, C::null()) {
+        num = (match ('n1: { Some({ let t2 = { let t1 = cx.Item__contents(craftedItem); if t1 == C::null() { break 'n1 None; } t1 }; cx.ItemContainer__capacity(t2) }) }) { Some(t3) => t3, None => 0i32 });
+        num2 = rsf_unity::mathf::min_int(num.wrapping_add(cx.ItemModWorkbenchDefensive__bonusSlots(this)), cx.ItemModContainerArmorSlot__MaxSlots(component));
+        if (num2 > num) {
+            cx.ItemModContainerArmorSlot__SetSlotAmount(component, craftedItem, num2);
+        }
+    }
+    return;
+}
+
+/// emit: ItemModWorkbenchRecycleBin.TryGiveBonusItem — `ItemModWorkbenchRecycleBin::TryGiveBonusItem(Workbench,BasePlayer,Item,Item)` (IL hash 7a9adc912d8d57f7e390cb6f971cb969)
+pub fn emit_ItemModWorkbenchRecycleBin__TryGiveBonusItem<C: Cx>(cx: &mut C, this: C::R, mut workbench: C::R, mut crafter: C::R, mut upgradeItem: C::R, mut bonusItem: C::R) -> bool {
+    if (('n1: { { let t1 = { let t0 = upgradeItem; if t0 == C::null() { break 'n1 C::null(); } t0 }; cx.Item__contents(t1) } }) == C::null()) {
+        return false;
+    }
+    return { let t2 = cx.Item__contents(upgradeItem); let t3 = (-1i32); let t4 = C::null(); cx.Item__MoveToContainer(bonusItem, t2, t3, true, false, t4, true) };
+    unreachable!()
+}
+
+/// emit: ItemModWorkbenchUpgrade.CanInstallInWorkbench — `ItemModWorkbenchUpgrade::CanInstallInWorkbench(Workbench,Item,System.Int32)` (IL hash 43a24901eb7b67f1c910f35cb0c28128)
+pub fn emit_ItemModWorkbenchUpgrade__CanInstallInWorkbench<C: Cx>(cx: &mut C, this: C::R, mut workbench: C::R, mut item: C::R, mut targetSlot: i32) -> bool {
+    let mut i: i32 = 0i32;
+    let mut inventory: C::R = C::null();
+    let mut slot: C::R = C::null();
+    if cx.UnityEngine_Object__op_Equality(workbench, C::null()) {
+        return false;
+    }
+    if ((cx.ItemModWorkbenchUpgrade__minimumWorkbenchLevel(this) > 0i32) && (cx.Workbench__Workbenchlevel(workbench) < cx.ItemModWorkbenchUpgrade__minimumWorkbenchLevel(this))) {
+        return false;
+    }
+    inventory = cx.StorageContainer__get_inventory(workbench);
+    if (inventory != C::null()) {
+        i = 2i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < cx.Workbench__get_RequiredInventorySlots(workbench)) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    if (i != targetSlot) {
+                        slot = cx.ItemContainer__GetSlot(inventory, i);
+                        if ((slot != C::null()) && { let t2 = cx.Item__info(slot); let t3 = cx.Item__info(item); cx.UnityEngine_Object__op_Equality(t2, t3) }) {
+                            return false;
+                        }
+                    }
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    return true;
     unreachable!()
 }
 
@@ -21358,6 +21439,117 @@ pub fn emit_WildlifeHazard__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
     unreachable!()
 }
 
+/// emit: Workbench.ApplyUpgradesToCraftedItem — `Workbench::ApplyUpgradesToCraftedItem(BasePlayer,ItemCraftTask,Item)` (IL hash 5152bf4d32dac729ddae611b641a80c3)
+pub fn emit_Workbench__ApplyUpgradesToCraftedItem<C: Cx>(cx: &mut C, this: C::R, mut crafter: C::R, mut task: C::R, mut craftedItem: C::R) {
+    let mut cachedUpgrade: C::R = C::null();
+    let mut i: i32 = 0i32;
+    if (craftedItem != C::null()) {
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < { let t0 = cx.Workbench__cachedServerUpgrades(this); cx.Generic_List_Workbench_CachedUpgrade__get_Count(t0) }) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    cachedUpgrade = { let t1 = cx.Workbench__cachedServerUpgrades(this); cx.Generic_List_Workbench_CachedUpgrade__get_Item(t1, i) };
+                    { let t2 = cx.Workbench_CachedUpgrade__mod(cachedUpgrade); let t3 = cx.Workbench_CachedUpgrade__item(cachedUpgrade); cx.ItemModWorkbenchUpgrade__ApplyToCraftedItem(t2, this, crafter, task, craftedItem, t3) };
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    return;
+}
+
+/// emit: Workbench.GetBypassCostMultiplier — `Workbench::GetBypassCostMultiplier()` (IL hash 7e5aa644ee05e40018ffe00507260ed2)
+pub fn emit_Workbench__GetBypassCostMultiplier<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut i: i32 = 0i32;
+    let mut num: f32 = 0.0f32;
+    let mut pooledList: C::R = C::null();
+    num = 1.0f32;
+    pooledList = cx.Workbench__GetInstalledUpgradeMods(this);
+    let mut exit0: u32 = 0;
+    let mut rv0: f32 = 0.0f32;
+    's0: {
+        'c1: {
+            i = 0i32;
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if (i < cx.Generic_List_ItemModWorkbenchUpgrade__get_Count(pooledList)) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        num = (((num as f64) * ({ let t0 = cx.Generic_List_ItemModWorkbenchUpgrade__get_Item(pooledList, i); cx.ItemModWorkbenchUpgrade__GetBypassCostMultiplier(t0) } as f64)) as f32);
+                        { c2_bb = 2; continue 'c2; }
+                    }
+                    2 => {
+                        i = i.wrapping_add(1i32);
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            { rv0 = num; exit0 = 1; break 's0; }
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
+}
+
+/// emit: Workbench.GetRecycleBinUpgradeItem — `Workbench::GetRecycleBinUpgradeItem()` (IL hash e4d132c2f5c63a1bbca0d8bab8f0b158)
+pub fn emit_Workbench__GetRecycleBinUpgradeItem<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    let mut i: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    i = 2i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < cx.Workbench__get_RequiredInventorySlots(this)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                slot = { let t0 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t0, i) };
+                if ((slot != C::null()) && { let t5 = { let t4 = cx.Item__info(slot); cx.UnityEngine_Component__GetComponent__0__ItemModWorkbenchRecycleBin(t4) }; let t6 = C::null(); cx.UnityEngine_Object__op_Inequality(t5, t6) }) {
+                    return slot;
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return C::null();
+    unreachable!()
+}
+
 /// emit: Workbench.GetScrapForExperiment — `Workbench::GetScrapForExperiment()` (IL hash 32bd01af2b5c0ecfc671b2035b9c1246)
 pub fn emit_Workbench__GetScrapForExperiment<C: Cx>(cx: &mut C, this: C::R) -> i32 {
     if (cx.Workbench__Workbenchlevel(this) == 1i32) {
@@ -21371,6 +21563,52 @@ pub fn emit_Workbench__GetScrapForExperiment<C: Cx>(cx: &mut C, this: C::R) -> i
     }
     { let t0 = cx.str("GetScrapForExperiment fucked up big time."); cx.UnityEngine_Debug__LogWarning__System_Object(t0) };
     return 0i32;
+    unreachable!()
+}
+
+/// emit: Workbench.GetTechTreeFailChance — `Workbench::GetTechTreeFailChance()` (IL hash 67336c80d71b9006c300fecd15f3a5e4)
+pub fn emit_Workbench__GetTechTreeFailChance<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut i: i32 = 0i32;
+    let mut num: f32 = 0.0f32;
+    let mut pooledList: C::R = C::null();
+    num = 0.0f32;
+    pooledList = cx.Workbench__GetInstalledUpgradeMods(this);
+    let mut exit0: u32 = 0;
+    let mut rv0: f32 = 0.0f32;
+    's0: {
+        'c1: {
+            i = 0i32;
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if (i < cx.Generic_List_ItemModWorkbenchUpgrade__get_Count(pooledList)) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        num = rsf_unity::mathf::max(num, { let t0 = cx.Generic_List_ItemModWorkbenchUpgrade__get_Item(pooledList, i); cx.ItemModWorkbenchUpgrade__GetTechTreeFailChance(t0) });
+                        { c2_bb = 2; continue 'c2; }
+                    }
+                    2 => {
+                        i = i.wrapping_add(1i32);
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            { rv0 = num; exit0 = 1; break 's0; }
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
     unreachable!()
 }
 
@@ -21415,6 +21653,256 @@ pub fn emit_Workbench__GetTechTreeForLevel<C: Cx>(cx: &mut C, this: C::R, mut le
     }
     return C::null();
     unreachable!()
+}
+
+/// emit: Workbench.HasTechTreeBypassUpgrade — `Workbench::HasTechTreeBypassUpgrade()` (IL hash a457db543efbd8c947db6b237c658382)
+pub fn emit_Workbench__HasTechTreeBypassUpgrade<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut i: i32 = 0i32;
+    let mut pooledList: C::R = C::null();
+    pooledList = cx.Workbench__GetInstalledUpgradeMods(this);
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            i = 0i32;
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if (i < cx.Generic_List_ItemModWorkbenchUpgrade__get_Count(pooledList)) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        if { let t0 = cx.Generic_List_ItemModWorkbenchUpgrade__get_Item(pooledList, i); cx.ItemModWorkbenchUpgrade__CanBypassTechTreePath(t0) } {
+                            { rv0 = true; exit0 = 1; break 's0; }
+                        }
+                        { c2_bb = 2; continue 'c2; }
+                    }
+                    2 => {
+                        i = i.wrapping_add(1i32);
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            { rv0 = false; exit0 = 2; break 's0; }
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        2 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
+}
+
+/// emit: Workbench.IsUpgradeBlockedByClearanceZoneInternal — `Workbench::IsUpgradeBlockedByClearanceZoneInternal(ItemDefinition)` (IL hash b16e863a27a5bcc3da4aa9d6e72463d0)
+pub fn emit_Workbench__IsUpgradeBlockedByClearanceZoneInternal<C: Cx>(cx: &mut C, this: C::R, mut upgradeDef: C::R) -> bool {
+    let mut array: C::R = C::null();
+    let mut array2: C::R = C::null();
+    let mut baseEntity: C::R = C::null();
+    let mut baseEntity2: C::R = C::null();
+    let mut deployVolume: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut j: i32 = 0i32;
+    let mut k: i32 = 0i32;
+    let mut lossyScale: Vec3 = Vec3::ZERO;
+    let mut pooledList: C::R = C::null();
+    let mut pooledList2: C::R = C::null();
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut preventBuildingVolume: C::R = C::null();
+    let mut reference: () = (); // Workbench.CachedUpgradeVisualPoint&: no Rust type
+    let mut size: Vec3 = Vec3::ZERO;
+    let mut test: C::R = C::null();
+    let mut transform: C::R = C::null();
+    if (cx.Workbench__cachedUpgradeVisualPoints(this) == C::null()) {
+        return false;
+    }
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < { let t0 = cx.Workbench__cachedUpgradeVisualPoints(this); cx.len(t0) }) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                todo!("emit: LdElema");
+                todo!("emit: by-ref local of type Workbench.CachedUpgradeVisualPoint&");
+                todo!("emit: by-ref local of type Workbench.CachedUpgradeVisualPoint&");
+                transform = cx.UnityEngine_Component__get_transform(preventBuildingVolume);
+                position = { let t1 = cx.UnityEngine_BoxCollider__get_center(preventBuildingVolume); cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(transform, t1) };
+                lossyScale = cx.UnityEngine_Transform__get_lossyScale(transform);
+                size = rsf_unity::unity::builtins::scale_vv(cx.UnityEngine_BoxCollider__get_size(preventBuildingVolume), lossyScale);
+                test = { let t2 = cx.UnityEngine_Transform__get_rotation(transform); cx.OBB__new__UnityEngine_Vector3_UnityEngine_Vector3_UnityEngine_Quaternion(position, size, t2) };
+                pooledList = cx.Facepunch_Pool__Get__PooledList_BaseEntity();
+                let mut exit0: u32 = 0;
+                let mut rv0: bool = false;
+                's0: {
+                    'c2: {
+                        { let t3 = cx.OBB__position(test); let t4 = (((rsf_unity::unity::magnitude(cx.OBB__extents(test)) as f64) + (0.25f32 as f64)) as f32); cx.Vis__Entities__UnityEngine_Vector3_System_Single_Generic_List_BaseEntity_System_Int32_UnityEngine_QueryTriggerInteraction__BaseEntity(t3, t4, pooledList, 256i32, 1i32) };
+                        j = 0i32;
+                        let mut c3_bb: u32 = 0;
+                        'c3: loop {
+                            match c3_bb {
+                                0 => {
+                                    if (j < cx.Generic_List_BaseEntity__get_Count(pooledList)) {
+                                        { c3_bb = 1; continue 'c3; }
+                                    } else {
+                                        break 'c3;
+                                    }
+                                }
+                                1 => {
+                                    baseEntity = cx.Generic_List_BaseEntity__get_Item(pooledList, j);
+                                    if (cx.UnityEngine_Object__op_Equality(baseEntity, C::null()) || (cx.BaseNetworkable__get_IsDestroyed(baseEntity) || cx.BaseNetworkable__EqualNetID__BaseNetworkable(baseEntity, this))) {
+                                        { c3_bb = 2; continue 'c3; }
+                                    }
+                                    if cx.BaseNetworkable__HasParent(baseEntity) {
+                                        baseEntity2 = cx.BaseNetworkable__GetParentEntity(baseEntity);
+                                        if ((baseEntity2 != C::null()) && cx.BaseNetworkable__EqualNetID__BaseNetworkable(baseEntity2, this)) {
+                                            { c3_bb = 2; continue 'c3; }
+                                        }
+                                    }
+                                    array = { let t5 = cx.PrefabAttribute__server(); let t6 = cx.BaseNetworkable__prefabID(baseEntity); cx.PrefabAttribute_Library__FindAll__DeployVolume(t5, t6) };
+                                    if ((array == C::null()) || (cx.len(array) == 0i32)) {
+                                        { c3_bb = 2; continue 'c3; }
+                                    }
+                                    pooledList2 = cx.Facepunch_Pool__Get__PooledList_DeployVolume();
+                                    let mut exit1: u32 = 0;
+                                    let mut rv1: bool = false;
+                                    's1: {
+                                        'c4: {
+                                            array2 = array;
+                                            k = 0i32;
+                                            let mut c5_bb: u32 = 0;
+                                            'c5: loop {
+                                                match c5_bb {
+                                                    0 => {
+                                                        if (k < cx.len(array2)) {
+                                                            { c5_bb = 1; continue 'c5; }
+                                                        } else {
+                                                            break 'c5;
+                                                        }
+                                                    }
+                                                    1 => {
+                                                        deployVolume = cx.Arr_DeployVolume__get(array2, k);
+                                                        if (((cx.DeployVolume__ignore(deployVolume) & 1024i32) == 0i32) && cx.DeployVolume__ShouldApplyVolumeForEntity(deployVolume, this)) {
+                                                            cx.Generic_List_DeployVolume__Add(pooledList2, deployVolume);
+                                                        }
+                                                        { c5_bb = 2; continue 'c5; }
+                                                    }
+                                                    2 => {
+                                                        k = k.wrapping_add(1i32);
+                                                        { c5_bb = 0; continue 'c5; }
+                                                    }
+                                                    _ => unreachable!(),
+                                                }
+                                            }
+                                            if ((cx.Generic_List_DeployVolume__get_Count(pooledList2) == 0i32) || !{ let t9 = { let t7 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__get_position(t7) }; let t10 = { let t8 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__get_rotation(t8) }; let t11 = pooledList2; let t12 = test; let t13 = 536870912i32; cx.DeployVolume__Check__UnityEngine_Vector3_UnityEngine_Quaternion_Generic_List_DeployVolume_OBB_System_Int32(t9, t10, t11, t12, t13) }) {
+                                                { exit1 = 1; break 's1; }
+                                            }
+                                            { rv1 = true; exit1 = 2; break 's1; }
+                                        }
+                                    }
+                                    if pooledList2 != C::null() { cx.System_IDisposable__Dispose(pooledList2); }
+                                    match exit1 {
+                                        1 => {
+                                            { c3_bb = 2; continue 'c3; }
+                                        }
+                                        2 => {
+                                            { rv0 = rv1; exit0 = 1; break 's0; }
+                                        }
+                                        _ => {}
+                                    }
+                                }
+                                2 => {
+                                    j = j.wrapping_add(1i32);
+                                    { c3_bb = 0; continue 'c3; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c2;
+                    }
+                }
+                if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+                match exit0 {
+                    1 => {
+                        return rv0;
+                    }
+                    _ => {}
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: Workbench.ItemFilter — `Workbench::ItemFilter(BasePlayer,Item,System.Int32)` (IL hash a5ba12a5d2447512f2915ee874391765)
+pub fn emit_Workbench__ItemFilter<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut item: C::R, mut targetSlot: i32) -> bool {
+    let mut component: C::R = C::null();
+    let mut slot: C::R = C::null();
+    if (((targetSlot != 1i32) || !{ let t0 = cx.Item__info(item); let t1 = cx.Workbench__experimentResource(this); cx.UnityEngine_Object__op_Equality(t0, t1) }) && (targetSlot == 0i32)) {
+        let _ = cx.Workbench__creatingBlueprint(this);
+    }
+    if cx.Workbench__IsUpgradeSlot(this, targetSlot) {
+        if cx.Workbench__Static(this) {
+            return false;
+        }
+        slot = { let t2 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t2, targetSlot) };
+        if ((slot != C::null()) && ((cx.Item__contents(slot) != C::null()) && !{ let t3 = cx.Item__contents(slot); cx.ItemContainer__IsEmpty(t3) })) {
+            return false;
+        }
+        component = { let t4 = cx.Item__info(item); cx.UnityEngine_Component__GetComponent__0__ItemModWorkbenchUpgrade(t4) };
+        if (cx.UnityEngine_Object__op_Inequality(component, C::null()) && cx.ItemModWorkbenchUpgrade__CanInstallInWorkbench(component, this, item, targetSlot)) {
+            return !{ let t5 = cx.Item__info(item); cx.Workbench__IsUpgradeBlockedByClearanceZone(this, t5) };
+        }
+        return false;
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: Workbench.OnItemAddedOrRemoved — `Workbench::OnItemAddedOrRemoved(Item,System.Boolean,BasePlayer)` (IL hash 22bfb682c20fb36ec1789621569f01b6)
+pub fn emit_Workbench__OnItemAddedOrRemoved<C: Cx>(cx: &mut C, this: C::R, mut item: C::R, mut added: bool, mut sourcePlayer: C::R) {
+    cx.StorageContainer__OnItemAddedOrRemoved__nv(this, item, added, sourcePlayer);
+    if (!cx.Rust_Application__isLoadingSave() && ((item != C::null()) && ((cx.StorageContainer__get_inventory(this) != C::null()) && { let t3 = cx.Item__position(item); cx.Workbench__IsUpgradeSlot(this, t3) }))) {
+        cx.Workbench__OnUpgradeAddedOrRemoved(this, item, added);
+    }
+    return;
+}
+
+/// emit: Workbench.OnUpgradeAddedOrRemoved — `Workbench::OnUpgradeAddedOrRemoved(Item,System.Boolean)` (IL hash 7bc98ac6fe3bf3dbc57cb734a27c3fd8)
+pub fn emit_Workbench__OnUpgradeAddedOrRemoved<C: Cx>(cx: &mut C, this: C::R, mut item: C::R, mut added: bool) {
+    if added {
+        cx.Workbench__NotifyUpgradeInstalled(this, item);
+        cx.Workbench__DoUpgradeEffect(this, item);
+    } else {
+        cx.Workbench__NotifyUpgradeRemoved(this, item);
+    }
+    cx.Workbench__RebuildUpgradeCache(this);
+    cx.Workbench__RefreshRuntimeUpgrades(this);
+    cx.Workbench__SendTechTreeMultiplierToGroup(this);
+    cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+    return;
 }
 
 /// emit: Workbench.RPC_TechTreeUnlock — `Workbench::RPC_TechTreeUnlock(BaseEntity/RPCMessage)` (IL hash 375509be96107df42f4cc3897a753b29)
