@@ -8,7 +8,6 @@ use rsf_proto::generated::protobuf::{
 };
 
 pub use super::holster::Vis;
-use super::groups::destroy_on;
 use super::held_children::switch_group;
 use super::network::send_network_group_change;
 use super::saved::LimitNetworking;
@@ -184,7 +183,6 @@ pub fn clear_owner_player(world: &mut World, held: NetId) {
 /// (BaseEntity.UpdateNetworkGroup), destroying it on the old group's subscribers.
 #[crate::probe::hit]
 pub fn unparent(world: &mut World, e: Entity) {
-    let held = world.get::<Networkable>(e).map_or(NetId(0), |n| n.id);
     let old = world.get_mut::<Held>(e).and_then(|mut h| h.owner.take());
     crate::children::links::relink_ids(world, e, old, None);
     let owner_conn = old
@@ -194,7 +192,7 @@ pub fn unparent(world: &mut World, e: Entity) {
     if let Some(conn) = owner_conn
         && world.get::<LimitNetworking>(e).is_some()
     {
-        destroy_on(world, &[conn], held);
+        crate::occlusion::send::destroy_on_client(world, e, conn);
     }
     if switch_group(world, e, LIMBO_GROUP) {
         send_network_group_change(world, e);

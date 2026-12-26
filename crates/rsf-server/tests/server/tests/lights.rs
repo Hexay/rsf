@@ -12,7 +12,7 @@ use crate::base::flags::{ON, RESERVED5};
 use crate::entity::held::Held;
 use crate::entity::inventory::{PlayerInventory, update_active_item};
 use crate::entity::{NetId, NetIndex, Networkable};
-use crate::item::moves::WEAR;
+use crate::item::moves::{MAIN, WEAR};
 use crate::net::NetCommand;
 
 const IS_ON: i32 = 2;
@@ -118,4 +118,15 @@ fn nobody_switches_another_players_lights() {
     l.call(2, "ReqLightToggle", l.lamp);
     l.call(2, "ReqLightToggleEntity", l.light);
     assert!(!l.lamp_on() && !l.flag(l.light, ON));
+}
+
+#[test]
+fn a_gun_put_away_leaves_its_owner_with_its_light() {
+    let mut l = lit();
+    let me = player(&l.h, 1);
+    let inv = l.h.sim.world().get::<PlayerInventory>(me).unwrap();
+    let (gun, main) = (inv.active_item, inv.containers.0[MAIN].uid);
+    let out = move_item(&mut l.h, gun, main, -1);
+    let gone = |id| packets(&out, 1).iter().filter(|p| matches!(p, Packet::EntityDestroy(d) if d.id == id)).count();
+    assert_eq!((gone(l.gun), gone(l.light)), (2, 2), "DestroyOnClient, then the old group's leave");
 }
