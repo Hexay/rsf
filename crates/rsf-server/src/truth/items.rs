@@ -241,6 +241,11 @@ impl ItemDefinitions {
                     kind(c) == "ItemModCompostable"
                         && c.get("BaitValue").and_then(serde_json::Value::as_f64).is_some_and(|v| v > 0.0)
                 }),
+                fish_mount_index: r
+                    .components
+                    .iter()
+                    .find(|c| kind(c) == "ItemModFishable")
+                    .and_then(|c| i32::try_from(c.get("FishMountIndex")?.as_i64()?).ok()),
                 vehicle_module: r
                     .components
                     .iter()

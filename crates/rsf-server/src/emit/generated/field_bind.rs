@@ -357,10 +357,13 @@ impl T_BaseVehicle_MountPointInfo for crate::emit::bind::EcsCx<'_> {
     fn set_BaseVehicle_MountPointInfo__mountable(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseVehicle+MountPointInfo", "mountable", v) }
 }
 impl T_Bike for crate::emit::bind::EcsCx<'_> {
+    fn Bike__GetFuelFraction(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Bike.GetFuelFraction", Some(this), |cx| crate::emit::emitted::emit_Bike__GetFuelFraction(cx, this)) }
     fn Bike__cachedFuelFraction(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Bike", "cachedFuelFraction") }
     fn Bike__get_IsBunnyhopping(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Bike.get_IsBunnyhopping", Some(this), |cx| crate::emit::emitted::emit_Bike__get_IsBunnyhopping(cx, this)) }
     fn Bike__get_IsSprinting(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Bike.get_IsSprinting", Some(this), |cx| crate::emit::emitted::emit_Bike__get_IsSprinting(cx, this)) }
+    fn Bike__hasSidecar(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Bike", "hasSidecar") }
     fn set_Bike__cachedFuelFraction(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Bike", "cachedFuelFraction", v) }
+    fn set_Bike__hasSidecar(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Bike", "hasSidecar", v) }
 }
 impl T_BoatAI for crate::emit::bind::EcsCx<'_> {
     fn BoatAI__get_BoatID(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoatAI.get_BoatID", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<BoatID>k__BackingField")) }
@@ -823,6 +826,10 @@ impl T_ElevatorStatic for crate::emit::bind::EcsCx<'_> {
 impl T_FileStorage for crate::emit::bind::EcsCx<'_> {
     fn FileStorage__server(&mut self) -> Self::R { self.static_get("FileStorage.server") }
     fn set_FileStorage__server(&mut self, v: Self::R) { self.static_set("FileStorage.server", v) }
+}
+impl T_FishMount for crate::emit::bind::EcsCx<'_> {
+    fn FishMount__currentFishItemIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "FishMount", "currentFishItemIndex") }
+    fn set_FishMount__currentFishItemIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "FishMount", "currentFishItemIndex", v) }
 }
 impl T_GameManager for crate::emit::bind::EcsCx<'_> {
     fn GameManager__server(&mut self) -> Self::R { self.static_get("GameManager.server") }

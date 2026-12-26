@@ -31,7 +31,7 @@ max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 81
-max_state_diffs = 42
+max_state_diffs = 40
 max_payload_diffs = 23
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",

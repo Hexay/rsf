@@ -1,13 +1,29 @@
 //! The engine model's creation at `ServerInit` ([`server_init`]).
 
 use bevy_ecs::prelude::*;
+use rsf_vehicle::sub::Sub;
 use rsf_vehicle::{Kind, Vehicle};
 
 use super::tank::vanilla_time_zero;
 use super::{Engine, boat, car, crane, heli_flares, kayak, storage, train, train_car};
 use crate::base::flags;
 use crate::entity::Networkable;
+use crate::entity::saved::Restored;
 use crate::truth::Prefabs;
+
+/// `BaseSubmarine.Load`'s inputs and oxygen; the other vehicles' Loads read none.
+fn loaded_sub(world: &World, e: Entity, new: Sub) -> Sub {
+    match world.get::<Restored>(e).and_then(|r| r.0.submarine.as_deref()) {
+        Some(s) => Sub {
+            throttle: s.throttle.clamp(-1.0, 1.0),
+            up_down: s.up_down.clamp(-1.0, 1.0),
+            rudder: s.rudder.clamp(-1.0, 1.0),
+            oxygen: s.oxygen.clamp(0.0, 1.0),
+            ..new
+        },
+        None => new,
+    }
+}
 
 /// port: GroundVehicle.InitShared's / PlayerHelicopter.InitShared's `VehicleEngineController` (Bike,
 /// Snowmobile, ModularCar, minicopter and scrap heli: `Reserved4` starting) — the model, off; an
@@ -110,7 +126,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             fail_rpc: vanilla_time_zero(world),
             // DiverPropulsionVehicle.ServerInit: `timeSinceLastUsed = 0`
             last_used: if kind == Kind::Dpv { now } else { now - f.auto_surface },
-            ..rsf_vehicle::sub::Sub::new(now, f.idle_fuel_per_sec, f.max_fuel_per_sec, f.auto_surface)
+            ..loaded_sub(world, e, rsf_vehicle::sub::Sub::new(now, f.idle_fuel_per_sec, f.max_fuel_per_sec, f.auto_surface))
         },
         train: train::model(world, e, &f),
         terrain: rsf_vehicle::terrain::Terrain::new(vanilla_time_zero(world), f.bad_terrain_drag),

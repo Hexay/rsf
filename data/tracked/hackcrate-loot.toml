@@ -1,0 +1,16 @@
+entry = "hackcrate-loot"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-26"
+
+[[seen]]
+when = "2026-12-26"
+kind = "internal"
+metric = "state≠"
+before = 258
+after = 259
+commit = "e524f43c7"
+wave = "20261226-132237-stack-1226c"
+branches = ["stack-1226c"]

@@ -14,7 +14,7 @@ use crate::item_physics::ItemBody;
 use crate::math::Vec3;
 use crate::world::WorldInfo;
 
-const SCRAP: i32 = -932_201_673;
+pub(super) const SCRAP: i32 = -932_201_673;
 /// The resting pivot above the ground: the burlap sack's sphere (radius less offset) plus the
 /// contact skin.
 fn rest() -> f32 {
@@ -114,7 +114,7 @@ fn a_falling_item_sends_its_position_every_tick_until_six_after_it_rests() {
     }
 }
 
-fn drop_cmd(uid: u64) -> Vec<u8> {
+pub(super) fn drop_cmd(uid: u64) -> Vec<u8> {
     let mut args = uid.to_le_bytes().to_vec();
     args.extend(4u32.to_le_bytes());
     args.extend(b"drop");

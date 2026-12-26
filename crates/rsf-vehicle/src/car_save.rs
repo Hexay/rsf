@@ -1,11 +1,8 @@
 //! `ModularCar`'s save/load and its `ModularCarCodeLock`'s save. Both sides of the car (body and
 //! modules) answer through [`CarEnv`].
 
-use crate::Vehicle;
-use crate::car::{get_brake_input, get_throttle_input};
 use crate::entity::set_health;
-use crate::fuel::get_fuel_fraction;
-use crate::ground::{GroundEnv, drive_wheel_velocity, steer_angle};
+use crate::ground::GroundEnv;
 use crate::modular::{CodeLock, code_lock_load};
 use crate::modular_inventory::ModularItemEnv;
 
@@ -52,30 +49,6 @@ pub struct LockSave {
 pub fn code_lock_save(has_a_lock: bool, lock: &CodeLock, for_disk: bool) -> LockSave {
     rsf_vectors::cover::hit("ModularCarCodeLock.Save");
     LockSave { has_lock: has_a_lock, lock_code: for_disk.then(|| lock.code.clone()), whitelist_users: lock.whitelist_players.clone() }
-}
-
-/// `ProtoBuf.ModularCar` as `ModularCar.Save` fills it.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct CarSave {
-    pub steer_angle: f32,
-    pub drive_wheel_vel: f32,
-    pub throttle_input: f32,
-    pub brake_input: f32,
-    pub fuel_storage_id: u64,
-    pub fuel_fraction: f32,
-    pub lock: LockSave,
-}
-
-/// port: ModularCar.Save(SaveInfo) — past `base.Save`.
-pub fn car_save(env: &mut dyn CarEnv, v: &Vehicle, lock: &CodeLock, for_disk: bool) -> CarSave {
-    let steer = steer_angle(env, v.id);
-    let wheel = drive_wheel_velocity(env, v.id);
-    let throttle = get_throttle_input(env, v);
-    let brake = get_brake_input(env, v);
-    let fuel_id = env.fuel_instance_id(v.id);
-    let fraction = get_fuel_fraction(env, &v.fuel);
-    let has = env.has_a_lock(v.id);
-    CarSave { steer_angle: steer, drive_wheel_vel: wheel, throttle_input: throttle, brake_input: brake, fuel_storage_id: fuel_id, fuel_fraction: fraction, lock: code_lock_save(has, lock, for_disk) }
 }
 
 /// `info.msg.modularCar` as `ModularCar.Load` reads it.
