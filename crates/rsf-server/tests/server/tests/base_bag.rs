@@ -11,7 +11,7 @@ use super::base_harness::*;
 use super::building::id_of;
 use super::building_harness::{Builder, commands};
 use super::harness::packets;
-use super::privilege::entity;
+use super::privilege::{entity, on_entity};
 use crate::entity::player::{Player, life};
 
 fn respawn_infos(ps: &[Packet], b: &Builder) -> Vec<RespawnInformation> {
@@ -72,6 +72,37 @@ fn a_bag_deploys_assigned_with_its_timer_running() {
     let s = last_of(&ps, id_of(&bag)).unwrap();
     assert_eq!(s.sleeping_bag.unwrap().name.as_deref(), Some("a very very long bag n.."));
     assert_eq!(respawn_infos(&ps, &b).len(), 1, "the deployer told");
+}
+
+/// Planner.DoPlace's CanBuild near another's shelter (everyday e3 #59); the foundation stands in for
+/// both the shelter and its EntityPrivilege.
+#[test]
+fn a_shelter_blocks_building_for_whoever_its_privilege_does_not_list() {
+    use crate::deployable::small::legacy_shelter::LegacyShelter;
+    use crate::deployable::small::legacy_shelter_port::LegacyShelterState;
+    use crate::entity::saved::Restored;
+    use rsf_proto::generated::protobuf::{Entity as ProtoEntity, PlayerNameID};
+
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let shelter = entity(&b, id_of(&f)).unwrap();
+    let state = LegacyShelterState { net_id: id_of(&f), entity_privilege: id_of(&f), ..Default::default() };
+    b.h.sim.world_mut().entity_mut(shelter).insert(LegacyShelter(state));
+    let list = |b: &mut Builder, userid: u64| {
+        let mut record = ProtoEntity::default();
+        record.building_privilege.get_or_insert_default().users.push(PlayerNameID { userid, ..Default::default() });
+        b.h.sim.world_mut().entity_mut(shelter).insert(Restored(record));
+    };
+
+    list(&mut b, 8);
+    let (_, held) = hold_item(&mut b, "sleepingbag");
+    let m = on_entity(&b, BAG, &f, origin_offset());
+    let ps = b.place(held, &m);
+    assert!(b.spawned(BAG).is_empty(), "refused");
+    assert!(commands(&ps).iter().any(|c| c.contains("error_buildpermission")), "{:?}", commands(&ps));
+
+    list(&mut b, 7);
+    let ps = b.place(held, &m);
+    assert_eq!(b.spawned(BAG).len(), 1, "{:?}", commands(&ps));
 }
 
 #[test]
