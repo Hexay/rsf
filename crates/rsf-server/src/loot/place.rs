@@ -3,33 +3,41 @@
 
 use bevy_ecs::prelude::*;
 
+use crate::entity::NetIds;
 use crate::item::gate::Gate;
+use crate::item::give::split_item;
 use crate::item::{Item, ItemContainer};
 use crate::truth::ItemDefinitions;
 
 /// `Item.MoveToContainer(container)` for a loose item: onto the highest-slot stack of the same
 /// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
-/// free slot; the rest comes back when neither. `move_to_with`: for a container borrowed from
-/// the world.
-pub fn move_to(world: &World, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    move_to_with(world.resource::<ItemDefinitions>(), c, item)
+/// free slot; the rest comes back when neither. Over the container's `maxStackSize` a new item of
+/// that size goes in and the rest is lost: vanilla returns true and leaves it without a container.
+/// `move_to_with`: for a container borrowed from the world (`uid` draws the new item's).
+/// TODO(exact): OnItemSplit is not asked for that new item.
+pub fn move_to(world: &mut World, c: &mut ItemContainer, item: Item) -> Option<Item> {
+    rest(place_in(world, c, item, &mut Gate::open()))
 }
 
-pub(crate) fn move_to_with(defs: &ItemDefinitions, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    rest(place(defs, c, item, &mut Gate::open()))
+pub(crate) fn move_to_with(defs: &ItemDefinitions, c: &mut ItemContainer, item: Item, uid: impl FnOnce() -> u64) -> Option<Item> {
+    rest(place(defs, c, item, &mut Gate::open(), uid))
+}
+
+fn place_in(world: &mut World, c: &mut ItemContainer, item: Item, gate: &mut Gate) -> Placed {
+    world.resource_scope(|world, defs: Mut<ItemDefinitions>| place(&defs, c, item, gate, || world.resource_mut::<NetIds>().take().0))
 }
 
 /// [`move_to`] into `owner`'s loot container `c` (in the world or taken out of it).
 pub fn move_to_gated(world: &mut World, owner: Entity, c: &mut ItemContainer, item: Item) -> Option<Item> {
     let mut gate = settle(world, Some(owner), c, &item);
-    rest(place(world.resource::<ItemDefinitions>(), c, item, &mut gate))
+    rest(place_in(world, c, item, &mut gate))
 }
 
 /// `MoveToContainer` (gated when `owner` is known) or else `Item.Remove` (its held entity
 /// killed); a fully stacked item is removed too. `false`: `MoveToContainer` failed.
 pub fn move_or_remove(world: &mut World, owner: Option<Entity>, c: &mut ItemContainer, item: Item) -> bool {
     let mut gate = settle(world, owner, c, &item);
-    let (gone, moved) = match place(world.resource::<ItemDefinitions>(), c, item, &mut gate) {
+    let (gone, moved) = match place_in(world, c, item, &mut gate) {
         Placed::Inserted => return true,
         Placed::Stacked(gone) => (gone, true),
         Placed::Rest(gone) => (gone, false),
@@ -41,7 +49,7 @@ pub fn move_or_remove(world: &mut World, owner: Option<Entity>, c: &mut ItemCont
 /// `MoveToContainer`, ungated: a fully stacked item is removed; what found no room comes back
 /// (vanilla's caller drops it).
 pub(crate) fn move_or_rest(world: &mut World, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    match place(world.resource::<ItemDefinitions>(), c, item, &mut Gate::open()) {
+    match place_in(world, c, item, &mut Gate::open()) {
         Placed::Inserted => None,
         Placed::Stacked(gone) => {
             crate::building::pay::remove_item(world, &gone);
@@ -54,7 +62,7 @@ pub(crate) fn move_or_rest(world: &mut World, c: &mut ItemContainer, item: Item)
 fn settle(world: &mut World, owner: Option<Entity>, c: &ItemContainer, item: &Item) -> Gate {
     let Some(owner) = owner else { return Gate::open() };
     crate::plugins::stack_hooks::settle_max(world, owner, |w, gate| {
-        place(w.resource::<ItemDefinitions>(), &mut c.clone(), item.clone(), gate);
+        place(w.resource::<ItemDefinitions>(), &mut c.clone(), item.clone(), gate, || 0);
     })
 }
 
@@ -72,7 +80,7 @@ fn rest(p: Placed) -> Option<Item> {
     }
 }
 
-fn place(defs: &ItemDefinitions, c: &mut ItemContainer, mut item: Item, gate: &mut Gate) -> Placed {
+fn place(defs: &ItemDefinitions, c: &mut ItemContainer, mut item: Item, gate: &mut Gate, uid: impl FnOnce() -> u64) -> Placed {
     loop {
         let cr: &ItemContainer = c;
         let stack = cr
@@ -104,5 +112,9 @@ fn place(defs: &ItemDefinitions, c: &mut ItemContainer, mut item: Item, gate: &m
         return Placed::Rest(item);
     }
     item.position = -1;
+    let n = c.limit(item.amount);
+    if n < item.amount && (0..c.capacity).any(|s| !c.slot_taken(s)) {
+        item = split_item(defs, &mut item, n, uid(), None).unwrap_or(item);
+    }
     c.insert(item).map_or_else(Placed::Rest, |_| Placed::Inserted)
 }

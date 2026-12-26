@@ -26,13 +26,17 @@ const HEALING_TEA: i32 = -929_092_070;
 const WHEAT: i32 = 1_178_325_727;
 const BREAD: i32 = 281_099_360;
 
-fn json(path: PathBuf) -> Value {
+pub(super) fn json(path: PathBuf) -> Value {
     serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).unwrap()
+}
+
+pub(super) fn truth_dir() -> PathBuf {
+    std::env::var_os("RSF_TRUTH").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/truth/26139947"), PathBuf::from)
 }
 
 /// The real lists under the names the fixture's tables have, and the items they name.
 fn real() -> Extra {
-    let truth = std::env::var_os("RSF_TRUTH").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/truth/26139947"), PathBuf::from);
+    let truth = truth_dir();
     let all = json(std::env::var_os("RSF_SCRIPTABLES").map_or_else(|| truth.join("scriptables.json"), PathBuf::from));
     let mut scriptables: Map<String, Value> =
         all.as_object().unwrap().iter().filter(|(k, _)| k.starts_with("Recipe")).map(|(k, v)| (k.clone(), v.clone())).collect();
@@ -42,11 +46,11 @@ fn real() -> Extra {
     let named = Value::Object(scriptables.clone()).to_string();
     let of_a_recipe = |i: &&Value| named.contains(&format!("\"item:{}\"", i["shortname"].as_str().unwrap()));
     let items = json(truth.join("items.json")).as_array().unwrap().iter().filter(of_a_recipe).map(plain).collect();
-    Extra { items, scriptables, learnable: vec![POWDER, EXPLOSIVES] }
+    Extra { items, scriptables, learnable: vec![POWDER, EXPLOSIVES], ..Default::default() }
 }
 
 /// `item` without what names a prefab the fixture's string pool lacks.
-fn plain(item: &Value) -> Value {
+pub(super) fn plain(item: &Value) -> Value {
     const KEPT: [&str; 8] = ["itemid", "shortname", "stackable", "category", "flags", "itemType", "rarity", "condition"];
     let mut out: Map<String, Value> = KEPT.iter().map(|&k| (k.into(), item[k].clone())).collect();
     let dish = item["components"].as_array().unwrap().iter().filter(|c| c["$type"] == "ItemModCookingWorkbench");

@@ -29,9 +29,11 @@ fn node(id: i32, item: Option<&str>, group: &str, inputs: &[i32], outputs: &[i32
     json!({"id": id, "itemDef": item.map(|i| format!("item:{i}")), "groupName": group, "inputs": inputs, "outputs": outputs, "costOverride": -1})
 }
 
-/// What a test puts on top of the synthetic truth: items, scriptables, items with a blueprint.
+/// What a test puts on top of the synthetic truth: items, prefabs (entities.json records), scriptables,
+/// items with a blueprint.
 #[derive(Default)]
 pub(super) struct Extra {
+    pub(super) prefabs: Vec<serde_json::Value>,
     pub(super) items: Vec<serde_json::Value>,
     pub(super) scriptables: serde_json::Map<String, serde_json::Value>,
     pub(super) learnable: Vec<i32>,
@@ -70,9 +72,11 @@ pub(super) fn content(extra: &Extra) -> Content {
     for (id, path, class, fields) in super::benches::prefabs() {
         add(id, path, class, fields);
     }
+    e.extend(extra.prefabs.iter().cloned());
     files[1] = serde_json::Value::Array(e).to_string();
     let mut comps: serde_json::Value = serde_json::from_str(&files[2]).unwrap();
-    for id in [RESEARCH, BENCH].into_iter().chain(super::benches::prefabs().map(|p| p.0)) {
+    let added = extra.prefabs.iter().map(|p| u32::try_from(p["prefabID"].as_u64().unwrap()).unwrap());
+    for id in [RESEARCH, BENCH].into_iter().chain(super::benches::prefabs().map(|p| p.0)).chain(added) {
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "components": [],
             "bounds": {"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 1.0, "y": 0.5, "z": 0.5}}}));
     }

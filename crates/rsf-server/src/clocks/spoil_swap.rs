@@ -68,12 +68,14 @@ fn swap_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uid
     };
     if let Some(new) = crate::item_create::create(world, spoil, food.amount) {
         let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-            let Some(mut comp) = world.get_mut::<C>(e) else { return Some(new) };
-            let mut v = cs(&mut comp);
-            match v.get_mut(k).and_then(|c| at_path(c, &path)) {
-                Some(c) => move_to_with(&defs, c, new),
-                None => Some(new),
-            }
+            world.resource_scope(|world, mut ids: Mut<crate::entity::NetIds>| {
+                let Some(mut comp) = world.get_mut::<C>(e) else { return Some(new) };
+                let mut v = cs(&mut comp);
+                match v.get_mut(k).and_then(|c| at_path(c, &path)) {
+                    Some(c) => move_to_with(&defs, c, new, || ids.take().0),
+                    None => Some(new),
+                }
+            })
         });
         match rest {
             Some(rest) if owner && path.is_empty() => drop_by_owner(world, e, rest),

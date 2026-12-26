@@ -8,6 +8,8 @@ use super::LootInventory;
 use super::panel::mark_dirty;
 use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
 use crate::entity::inventory::PlayerInventory;
+use crate::item::give::split_item;
+use crate::item::{Item, ItemContainer};
 use crate::truth::ItemDefinitions;
 
 /// port: Item.MoveToContainer (swap) — `uid` (all of it) from `src`'s container into the player's
@@ -49,6 +51,15 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     {
         return true;
     }
+    let limit = world.get::<LootInventory>(src).map_or(0, |c| c.0.max_stack_size);
+    let home = |w: &mut World, f: &mut dyn FnMut(&mut ItemContainer)| {
+        if let Some(mut inv) = w.get_mut::<PlayerInventory>(player) {
+            f(&mut inv.containers.0[to]);
+        }
+    };
+    if !shed_excess(world, player, &occupant, limit, &home) {
+        return true;
+    }
     let Some(mut moved) = world.get_mut::<LootInventory>(src).and_then(|mut c| c.0.remove(uid)) else {
         return true;
     };
@@ -71,10 +82,39 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
         crate::base::storage::after_take(world, src, &item, true);
         crate::base::cook::on_added(world, src, out_uid);
     }
+    super::container_io::on_fuse_added_or_removed(world, src);
     on_given_to_player(world, player, uid);
     mark_dirty(world, player);
     true
 }
+
+/// The swap's `SplitItem` of what the slot's `occupant` has over the other container's `maxStackSize` (`limit`): a new
+/// item in a free slot of its own container (`home`; no stacking, no swap). `false`: no slot, the swap is refused.
+fn shed_excess(world: &mut World, player: Entity, occupant: &Item, limit: i32, home: &Home) -> bool {
+    let n = occupant.amount - limit;
+    if limit <= 0 || n <= 0 {
+        return true;
+    }
+    let mut free = false;
+    home(world, &mut |c| free = (0..c.capacity).any(|s| !c.slot_taken(s)));
+    if !free {
+        return false;
+    }
+    let answer = crate::plugins::stack_hooks::item_split(world, player, occupant, n);
+    let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+    let mut kept = occupant.clone();
+    let Some(piece) = split_item(world.resource::<ItemDefinitions>(), &mut kept, n, uid, answer.as_ref()) else { return false };
+    let mut parts = Some((kept, piece));
+    home(world, &mut |c| {
+        if let (Some(i), Some((kept, piece))) = (c.find(occupant.uid), parts.take()) {
+            c.items[i] = kept;
+            _ = c.insert(Item { position: -1, ..piece });
+        }
+    });
+    true
+}
+
+type Home<'a> = dyn Fn(&mut World, &mut dyn FnMut(&mut ItemContainer)) + 'a;
 
 /// port: Item.MoveToContainer (swap) from the player side — the player's item `uid` dropped on
 /// the occupied `slot` of the loot container `container` (the looted one or one nested in it):
@@ -116,6 +156,23 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, from, &occupant, back_slot, Some(player)) {
         return true;
     }
+    let limit = world.get::<PlayerInventory>(player).and_then(|inv| super::nested::find(&inv.containers, from)).map_or(0, |c| c.max_stack_size);
+    let home = |w: &mut World, f: &mut dyn FnMut(&mut ItemContainer)| {
+        if let Some(mut l) = w.get_mut::<LootInventory>(src)
+            && let Some(t) = super::nested::container_mut(&mut l.0, container)
+        {
+            f(t);
+        }
+    };
+    if !shed_excess(world, player, &occupant, limit, &home) {
+        return true;
+    }
+    let mut out = occupant;
+    home(world, &mut |t| {
+        if let Some(i) = t.find(out.uid) {
+            out = t.items[i].clone();
+        }
+    });
     let mut part = item.clone();
     if split {
         part.amount = amount;
@@ -131,7 +188,6 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     } else {
         c.remove(uid);
     }
-    let mut out = occupant;
     out.position = back_slot;
     let out_uid = out.uid;
     _ = c.insert(out);
@@ -145,6 +201,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
         t.remove(out_uid);
         _ = t.insert(part);
     }
+    super::container_io::on_fuse_added_or_removed(world, src);
     on_given_to_player(world, player, out_uid);
     mark_dirty(world, player);
     true
