@@ -21,12 +21,14 @@ use crate::combat::hit::HitInfo;
 use crate::entity::{NetId, NetIndex};
 use crate::weapons::radius_damage::{RadiusDamage, radius_damage};
 
+mod can;
+
 const PAPER: u32 = 2_402_782_496;
 const TOOL: u32 = 1_111_222_333;
 const HAMMER: u32 = 1_111_222_334;
 const CAN: u32 = 1_111_222_335;
-const CHANGE_WALLPAPER: u32 = 688_080_035;
-const SET_COLOUR: u32 = 3_288_478_393;
+/// No prefab file's: what a test spawns to colour.
+const SHELF: u32 = 1_111_222_336;
 const CLOTH: i32 = -858_312_878;
 const PICKUP: u32 = 526_349_102;
 const PLACE_FX: &str = "assets/bundled/prefabs/fx/build/frame_place.prefab";
@@ -47,6 +49,8 @@ fn patch_truth(files: &mut [String]) {
                "components": [{"$type": "ItemModEntity", "entityPrefab": format!("assets/test/{class}.prefab")}]})
     };
     add(1, vec![held(TOOL, "WallpaperPlanner", "Planner"), held(HAMMER, "Hammer", "BaseMelee"), held(CAN, "SprayCan", "HeldEntity")]);
+    add(1, vec![json!({"prefabID": SHELF, "path": "assets/test/shelf.prefab", "type": "DecorDeployable",
+                       "typeChain": ["DecorDeployable", "DecayEntity", "BaseCombatEntity", "BaseEntity"], "fields": {}})]);
     let items = [(1_629_564_540, "test.wallpaper.tool", "WallpaperPlanner"), (200_773_292, "test.hammer", "Hammer"), (200_773_293, "test.spraycan", "SprayCan")];
     add(3, items.map(|(id, name, class)| item(id, name, class)).to_vec());
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
@@ -270,21 +274,6 @@ fn a_skin_model_follows_the_paper() {
     assert_eq!(state(&s), 0);
     loss::check(s.b.h.sim.world_mut(), e);
     assert_eq!(s.paper()[0].health, 100.0, "the soft side need not be inside");
-}
-
-#[test]
-fn a_spray_can_recolours_the_wall_and_turns_its_paper_back() {
-    let mut s = Scene::new();
-    s.put(s.seen);
-    let (e, can, id) = (s.entity(), s.b.hold("test.spraycan"), s.wall.to_le_bytes());
-    let w = s.b.h.sim.world_mut();
-    w.get_mut::<Block>(e).unwrap().paper[s.seen].rotation = 90.0;
-    w.query::<&mut crate::entity::player::Player>().iter_mut(w).for_each(|mut p| p.model_state.flags |= crate::entity::player::model_flags::ON_GROUND);
-    let ps = s.rpc(can, SET_COLOUR, [&id[..], &5u32.to_le_bytes()].concat());
-    assert_eq!((s.rpcs(&ps, "refreshskin"), s.b.h.sim.world().get::<Block>(e).unwrap().custom_colour), (1, 5));
-    s.b.h.advance(Duration::from_millis(500));
-    let ps = s.rpc(can, CHANGE_WALLPAPER, [&id[..], &0i32.to_le_bytes(), &[u8::from(s.seen == 0)]].concat());
-    assert_eq!((s.rpcs(&ps, "client_reskinresult"), s.paper()[s.seen].rotation), (1, 0.0));
 }
 
 #[test]

@@ -120,6 +120,8 @@ pub struct Prefabs {
     pub livestock_species: HashMap<rsf_ai::livestock::Species, super::livestock_species::LivestockSpecies>,
     /// prefabcomps.json; empty = no file (no entity components, no `IOnParentSpawning` but children.json's).
     pub comps: std::sync::Arc<super::prefab_comps::PrefabCompTable>,
+    /// colorswap.json (`EntityColorSwapLookup.instance`); empty = no file.
+    pub color_swap: std::sync::Arc<super::color_swap::ColorSwapLookup>,
     /// prefabattributes.json (`PrefabAttribute.server`); empty = no file.
     pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
     /// fieldposes.json; empty = no file.

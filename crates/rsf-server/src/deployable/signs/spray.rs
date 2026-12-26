@@ -82,10 +82,25 @@ pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     if crate::entity::components_port::components(world, e).iter().any(|c| c.type_name == "SprayCanColorChangeEntityComponent") {
-        // TODO: Server_UpdateColor (EntityColorSwapLookup's datasets: colorswap.json)
-        tracing::debug!("spray: colour component on {id} not ported");
+        update_color(world, e, colour);
     }
     Ok(())
+}
+
+/// port: SprayCanColorChangeEntityComponent.Server_UpdateColor — `currentColorIndex` lives in the record's `simpleUint`.
+/// Gotcha: compared before it is clamped, so a value past the end is sent every time.
+// TODO: OnEntityDeployed's Server_UpdateFromPlayerPreferredColor (the client's convar, default 0)
+#[crate::probe::hit]
+fn update_color(world: &mut World, e: Entity, colour: u32) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(count) = world.resource::<crate::truth::Prefabs>().color_swap.dataset_of(prefab).map(|d| d.entries.len() as u32) else { return };
+    let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) else { return };
+    if r.0.simple_uint.as_ref().map_or(0, |c| c.value) == colour {
+        return;
+    }
+    let value = if colour >= count { count.wrapping_sub(1) } else { colour };
+    r.0.simple_uint = Some(Box::new(rsf_proto::generated::protobuf::SimpleUInt { value }));
+    ctx::update_now(world, e);
 }
 
 /// port: SprayCan.CreateSpray — `Client_ChangeSprayColour(-1)`, `Busy` for `SprayCooldown`, then
