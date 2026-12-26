@@ -63,6 +63,7 @@ mod damage;
 mod damage_fixture;
 mod damage_structure;
 mod drop_loot;
+mod drop_noise;
 mod death_marker;
 mod elevator_static;
 mod car_lift;

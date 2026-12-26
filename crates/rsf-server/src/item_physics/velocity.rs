@@ -1,6 +1,6 @@
 //! The throw velocities vanilla hands `Item.Drop`. Their `Vector3Ex.Range(-0.5, 0.5)` noise is
-//! drawn only when a replay recorded the site's draws (tools/tap `RandTap`); else it is left out
-//! (its mean), so no draw shifts the shared stream. Never parented, so no inherited velocity.
+//! drawn when a replay recorded the site's draws (tools/tap `RandTap`) or a lockstep stream
+//! (`rand::shared`) runs; else it is left out (its mean). Never parented, so no inherited velocity.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -10,7 +10,11 @@ use crate::combat::player::body_forward;
 /// `Vector3Ex.Range(-0.5, 0.5)` in `site`: x, y, z in that order.
 fn noise(world: &mut World, site: &str) -> PVec3 {
     if !crate::rand::recorded(world, site) {
-        return PVec3::ZERO;
+        if !world.contains_resource::<crate::rand::shared::Shared>() {
+            return PVec3::ZERO;
+        }
+        let [x, y, z] = crate::rand::vector3_range(world, site, -0.5, 0.5);
+        return rsf_physics::v3(x, y, z);
     }
     let x = crate::rand::range(world, site, -0.5, 0.5);
     let y = crate::rand::range(world, site, -0.5, 0.5);
