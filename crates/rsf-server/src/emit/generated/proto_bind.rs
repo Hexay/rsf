@@ -400,6 +400,10 @@ impl T_ProtoBuf_IOEntity_IOConnection_LineVec for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R) -> Vec4 { self.slot_get(this, |m: &mut P::IOEntityIOConnectionLineVec| &mut m.vec) }
     fn set_ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R, v: Vec4) { self.slot_set(this, |m: &mut P::IOEntityIOConnectionLineVec| &mut m.vec, v) }
 }
+impl T_ProtoBuf_Item_InstanceData for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_Item_InstanceData__dataInt(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::ItemInstanceData| &mut m.data_int) }
+    fn set_ProtoBuf_Item_InstanceData__dataInt(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::ItemInstanceData| &mut m.data_int, v) }
+}
 impl T_ProtoBuf_LightString for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_LightString__animationStyle(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::LightString| &mut m.animation_style) }
     fn ProtoBuf_LightString__lengthUsed(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::LightString| &mut m.length_used) }

@@ -41,7 +41,10 @@ pub(super) fn wear_ref(components: &[Component], key: &str) -> Option<String> {
 }
 
 pub(super) fn mod_ref(components: &[Component], ty: &str, key: &str) -> Option<String> {
-    let c = components.iter().find(|c| kind(c) == ty)?;
-    let r = c.get(key)?.as_str().filter(|s| !s.is_empty())?;
+    let r = mod_value(components, ty, key)?.as_str().filter(|s| !s.is_empty())?;
     Some(super::fields::ref_name(r).to_owned())
+}
+
+pub(super) fn mod_value<'a>(components: &'a [Component], ty: &str, key: &str) -> Option<&'a Value> {
+    components.iter().find(|c| kind(c) == ty)?.get(key)
 }

@@ -65,7 +65,7 @@ impl BuildingManager {
 }
 
 /// port: DecayEntity.AttachToBuilding(uint) — leave the old building, join `id`, network update.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::upgrade_vector::attach_to_building)]
 pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
     let old = world.get::<Decay>(e).map_or(0, |d| d.building_id);
     let mut m = world.get_resource_or_init::<BuildingManager>();
@@ -79,28 +79,37 @@ pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
     crate::privilege::cupboard::building_dirty(world, id);
 }
 
-/// port: BuildingBlock.AttachToBuilding(DecayEntity)
-/// — a block joins another block's building or starts a new one; any other decay entity joins
-/// the target's building, else the nearest block's.
-/// port: DecayEntity.AttachToBuilding(DecayEntity)
-#[crate::probe::hit]
+/// The virtual `AttachToBuilding(DecayEntity)`.
 pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
-    let other_id = other
-        .and_then(|o| world.get::<Decay>(o))
-        .map(|d| d.building_id);
-    let other_is_block = other.is_some_and(|o| world.get::<Block>(o).is_some());
     if world.get::<Block>(e).is_some() {
-        let id = match other_id.filter(|_| other_is_block) {
-            Some(id) => id,
-            None => world
-                .get_resource_or_init::<BuildingManager>()
-                .new_building_id(),
-        };
-        attach_to_building(world, e, id);
-        if other_is_block {
-            check_merge(world, e);
-        }
-    } else if let Some(id) = other_id {
+        attach_block(world, e, other);
+    } else {
+        attach_decay_entity(world, e, other);
+    }
+}
+
+fn building_of(world: &World, other: Option<Entity>) -> Option<u32> {
+    other.and_then(|o| world.get::<Decay>(o)).map(|d| d.building_id)
+}
+
+/// port: BuildingBlock.AttachToBuilding(DecayEntity) — joins another block's building or starts a new one.
+#[crate::probe::hit]
+fn attach_block(world: &mut World, e: Entity, other: Option<Entity>) {
+    let other_is_block = other.is_some_and(|o| world.get::<Block>(o).is_some());
+    let id = match building_of(world, other).filter(|_| other_is_block) {
+        Some(id) => id,
+        None => world.get_resource_or_init::<BuildingManager>().new_building_id(),
+    };
+    attach_to_building(world, e, id);
+    if other_is_block {
+        check_merge(world, e);
+    }
+}
+
+/// port: DecayEntity.AttachToBuilding(DecayEntity) — joins the target's building, else the nearest block's.
+#[crate::probe::hit]
+fn attach_decay_entity(world: &mut World, e: Entity, other: Option<Entity>) {
+    if let Some(id) = building_of(world, other) {
         attach_to_building(world, e, id);
         check_merge(world, e);
     } else if let Some(b) = nearby_building_block(world, e) {
@@ -110,11 +119,17 @@ pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
 }
 
 /// port: DecayEntity.GetNearbyBuildingBlock — the block nearest the pivot within 1.5 m (a
-/// non-grounded one counts 1 m² farther). High walls' 16 m oldest-block rule is not ported.
+/// non-grounded one counts 1 m² farther); a high wall's (`Upkeep.highWall`) is the oldest within 16 m.
 #[crate::probe::port(this = e)]
 pub fn nearby_building_block(world: &World, e: Entity) -> Option<Entity> {
     let pivot = crate::entity::bounds::position(world, e)?;
     let phys = world.get_resource::<crate::physics::Physics>()?;
+    if crate::privilege::upkeep::upkeep_of(world, e).is_some_and(|u| u.high_wall) {
+        return super::vis::entities(world, phys, pivot, 16.0, 136_314_880)
+            .into_iter()
+            .filter(|&b| world.get::<Block>(b).is_some())
+            .min_by_key(|&b| world.get::<crate::entity::Networkable>(b).map_or(0, |n| n.id.0));
+    }
     let mut best: Option<(f32, Entity)> = None;
     for b in super::vis::entities(world, phys, pivot, 1.5, 136_314_880) {
         if world.get::<Block>(b).is_none() || b == e {

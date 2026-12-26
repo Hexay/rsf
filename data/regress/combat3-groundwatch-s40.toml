@@ -25,7 +25,7 @@ max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2906
-max_state_diffs = 644
+max_state_diffs = 643
 max_payload_diffs = 114
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",

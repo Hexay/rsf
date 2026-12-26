@@ -71,6 +71,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
                 crate::guns::server_command(world, player, uid, &cmd);
                 crate::weapons::flamethrower::server_command(world, player, uid, &cmd);
                 crate::weapons::chainsaw::server_command(world, player, uid, &cmd);
+                crate::item_menu::server_command(world, player, uid, &cmd);
                 crate::item::removes::do_removes(world);
                 server_update(world, player);
             }
@@ -157,6 +158,13 @@ fn on_gameplay_rpc(
         {
             crate::building::hammer::do_upgrade_to_grade(world, player, target, &msg.args)
                 .map_err(|_| RpcError::InHandler("DoUpgradeToGrade"))?;
+            Ok(true)
+        }
+        crate::building::simple_upgrade::DO_SIMPLE_UPGRADE
+            if crate::building::simple_upgrade::is_upgradable(world, target) =>
+        {
+            crate::building::simple_upgrade::do_simple_upgrade(world, player, target, &msg.args)
+                .map_err(|_| RpcError::InHandler("DoSimpleUpgrade"))?;
             Ok(true)
         }
         crate::building::hammer::DO_ROTATION

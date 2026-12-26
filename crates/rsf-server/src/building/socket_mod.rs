@@ -41,7 +41,7 @@ fn in_water(cx: &Cx, p: Vec3) -> bool {
     p.y <= 0.0 && p.y >= cx.phys.world.terrain_height(p.x, p.z) - 1.0
 }
 
-/// port: SocketMod.DoCheck and its overrides. `Other` (attraction, hot spot, road, boat
+/// port: SocketMod.DoCheck and its overrides. `Attraction` has none; `Other` (road, boat
 /// building…) passes: those mods sit on prefabs placement does not cover yet.
 #[crate::probe::hit]
 fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Placement) -> bool {
@@ -200,7 +200,7 @@ fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Pl
             };
             (!*wants_inside == outside) || fail(cx, m, e)
         }
-        ModKind::Other(_) => true,
+        ModKind::Attraction(_) | ModKind::Other(_) => true,
     }
 }
 
@@ -209,6 +209,11 @@ fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Pl
 #[crate::probe::port(ent = None, user = None)]
 pub fn check_socket_mods(cx: &Cx, c: &Construction, si: usize, place: &mut Placement) -> bool {
     let s = &c.sockets[si];
+    for m in &s.mods {
+        if let ModKind::Attraction(a) = &m.kind {
+            a.modify_placement(cx, m.position, place);
+        }
+    }
     let mut area = false;
     for (i, m) in s
         .mods

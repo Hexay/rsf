@@ -42,6 +42,8 @@ pub struct PickupFields {
 #[derive(Debug, Clone, Default)]
 pub struct BaseFields {
     pub door: Option<DoorFields>,
+    /// `Door` / `SimpleBuildingBlock.UpgradeItems` by shortname.
+    pub upgrade_items: Vec<String>,
     pub lock: Option<LockFields>,
     pub bag: Option<BagFields>,
     pub oven: Option<OvenFields>,
@@ -231,6 +233,7 @@ impl BaseFields {
         });
         Self {
             door,
+            upgrade_items: names(v, "UpgradeItems"),
             lock,
             bag,
             oven,

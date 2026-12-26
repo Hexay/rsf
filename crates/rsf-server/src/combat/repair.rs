@@ -29,7 +29,7 @@ fn prefab_of(world: &World, e: Entity) -> Option<&crate::truth::prefabs::PrefabI
 pub fn do_repair(world: &mut World, player: Entity, e: Entity) {
     let Some(info) = prefab_of(world, e) else { return };
     let (own, r) = (repair_own::dispatch(world, e, info), info.fields.repair.clone());
-    let (cooldown, fraction, decay_entity) = (repair_own::cooldown(info), repair_own::cost_fraction(info), info.is("DecayEntity"));
+    let (cooldown, fraction, decay_entity) = (repair_own::cooldown(world, e), repair_own::cost_fraction(info), info.is("DecayEntity"));
     let (train, balloon) = (info.is("TrainCar"), info.is("HotAirBalloon"));
     match own {
         Own::Redirect(p) => return do_repair(world, player, p),

@@ -27,8 +27,8 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 123
-max_payload_diffs = 97
+max_state_diffs = 122
+max_payload_diffs = 94
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",

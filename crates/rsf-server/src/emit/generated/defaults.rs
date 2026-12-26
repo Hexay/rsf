@@ -12,6 +12,8 @@ impl T_Arr_DeepSeaManager_WipeStep for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_EntityRef for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_IOEntity_IOSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_IOEntity_LineAnchor for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_ItemAmount for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_ItemAmountRanged for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_ItemSkinDirectory_Skin for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_NPCTalking_NPCConversationResultAction for crate::emit::bind::EcsCx<'_> {}
@@ -33,7 +35,6 @@ impl T_Ballistics for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntityEx for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntity_Query_EntityTree for crate::emit::bind::EcsCx<'_> {}
-impl T_BaseLock for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseMagnet for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseMission_MissionObjectiveEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseNetworkable_EntityRealm for crate::emit::bind::EcsCx<'_> {}
@@ -79,6 +80,7 @@ impl T_ColliderInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_CombatLog for crate::emit::bind::EcsCx<'_> {}
 impl T_CompanionServer_Server for crate::emit::bind::EcsCx<'_> {}
 impl T_ConVar_Env for crate::emit::bind::EcsCx<'_> {}
+impl T_ConVar_Global for crate::emit::bind::EcsCx<'_> {}
 impl T_Concurrent_ConcurrentQueue_IO_MemoryStream for crate::emit::bind::EcsCx<'_> {}
 impl T_ConnectionQueue for crate::emit::bind::EcsCx<'_> {}
 impl T_ConsoleNetwork for crate::emit::bind::EcsCx<'_> {}
@@ -184,6 +186,7 @@ impl T_Generic_List_BasePathNode for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BaseVehicleModule for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BaseVehicle_MountPointInfo for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_BuildingBlock for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ByteQuadtree_Element for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_CargoShip_HarborInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ClanChangeTracker_ChatMessageEvent for crate::emit::bind::EcsCx<'_> {}
@@ -243,6 +246,7 @@ impl T_Generic_List_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemId for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemManager_ItemRemove for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ItemModSetFrequency_ItemTime for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
@@ -297,12 +301,14 @@ impl T_IAIPathNode for crate::emit::bind::EcsCx<'_> {}
 impl T_ICanFireHelicopterFlares for crate::emit::bind::EcsCx<'_> {}
 impl T_IConversationProvider for crate::emit::bind::EcsCx<'_> {}
 impl T_IFuelSystem for crate::emit::bind::EcsCx<'_> {}
+impl T_IInstanceDataReceiver for crate::emit::bind::EcsCx<'_> {}
 impl T_IItemContainerEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_ILootableEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_IMissionProvider for crate::emit::bind::EcsCx<'_> {}
 impl T_IO_MemoryStream for crate::emit::bind::EcsCx<'_> {}
 impl T_IO_Path for crate::emit::bind::EcsCx<'_> {}
 impl T_IO_Stream for crate::emit::bind::EcsCx<'_> {}
+impl T_ISimpleUpgradable for crate::emit::bind::EcsCx<'_> {}
 impl T_ITurretNotify for crate::emit::bind::EcsCx<'_> {}
 impl T_IceFence for crate::emit::bind::EcsCx<'_> {}
 impl T_ImageProcessing for crate::emit::bind::EcsCx<'_> {}
@@ -310,8 +316,12 @@ impl T_IndustrialCrafter for crate::emit::bind::EcsCx<'_> {}
 impl T_IndustrialStorageAdaptor for crate::emit::bind::EcsCx<'_> {}
 impl T_InputState for crate::emit::bind::EcsCx<'_> {}
 impl T_ItemId for crate::emit::bind::EcsCx<'_> {}
+impl T_ItemModAssociatedEntity_BaseEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_ItemModAssociatedEntity_MobileInventoryEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_ItemModContainerArmorSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_ItemModContainerRads for crate::emit::bind::EcsCx<'_> {}
+impl T_ItemModRFListener for crate::emit::bind::EcsCx<'_> {}
+impl T_ItemModStudyBlueprint for crate::emit::bind::EcsCx<'_> {}
 impl T_LargeShredder for crate::emit::bind::EcsCx<'_> {}
 impl T_LegacyShelter for crate::emit::bind::EcsCx<'_> {}
 impl T_LegacyShelterDoor for crate::emit::bind::EcsCx<'_> {}

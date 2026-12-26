@@ -104,6 +104,7 @@ pub mod rigidbody;
 pub mod recipes;
 pub mod scriptables;
 pub mod clothing_movement;
+pub mod item_loot;
 pub mod prefab_base;
 
 use std::collections::HashMap;
