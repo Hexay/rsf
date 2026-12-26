@@ -251,7 +251,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(k, _)| k.ends_with("StoragePrefab") || *k == "storageUnitPrefab")
+            .filter(|(k, _)| k.ends_with("StoragePrefab") || *k == "storageUnitPrefab" || *k == "headPrefab" || k.starts_with("drawBridge"))
             .filter_map(|(k, p)| Some((k.clone(), p.as_str()?.to_lowercase())))
             .collect(),
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),

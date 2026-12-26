@@ -3,6 +3,7 @@
 
 mod animal;
 pub(crate) mod bench;
+pub mod bench_save;
 mod coop;
 pub mod pins;
 pub mod workbench_port;
@@ -89,5 +90,6 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     animal::save(world, e, msg);
+    bench_save::save(world, e, info, msg);
     crate::farming::save::save(world, e, info, msg);
 }
