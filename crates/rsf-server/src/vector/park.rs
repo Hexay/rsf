@@ -17,11 +17,11 @@ pub struct Parked {
     colliders: bool,
 }
 
-/// Parks every bench entity holding a net id `v.pre` names (a node's, a rider's seat) into `out`.
+/// Parks every bench entity holding a net id `v` builds on (a node's, a rider's seat, one around) into `out`.
 pub fn park(world: &mut World, v: &Vector, out: &mut Vec<Parked>) {
     let index = &world.resource::<NetIndex>().0;
     let seats: std::collections::BTreeSet<u64> = super::seat::unbuilt(v).into_iter().map(|(_, seat)| seat).collect();
-    let ids = v.pre.nodes.iter().filter_map(|n| n.id).chain(seats);
+    let ids = v.pre.nodes.iter().chain(&v.around).filter_map(|n| n.id).chain(seats);
     let hits: Vec<(Entity, NetId)> = ids.filter_map(|id| index.get(&NetId(id)).map(|&e| (e, NetId(id)))).collect();
     for (e, id) in hits {
         if world.get_entity(e).is_err() {

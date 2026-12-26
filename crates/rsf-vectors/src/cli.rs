@@ -1,5 +1,6 @@
-//! `vectors <probe.jsonl|run dir> [--out data/vectors] [--cap 24] [--per-shape 2] [--map SIZE,SEED[,LEVEL]]` (also `replay
-//! vectors`). `--map`: for records without a `map` key (captures before 2026-12-13).
+//! `vectors <probe.jsonl|run dir> [--out data/vectors] [--cap 24] [--per-shape 2] [--around] [--map SIZE,SEED[,LEVEL]]`
+//! (also `replay vectors`). `--map`: for records without a `map` key (captures before 2026-12-13). `--around`: see
+//! [`crate::around`].
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -26,7 +27,7 @@ fn map_id(s: &str) -> Option<MapId> {
 fn run(args: &[String]) -> Result<(), String> {
     let mut input = None;
     let mut out = PathBuf::from("data/vectors");
-    let mut opt = Options { cap: 24, per_shape: 2, map: None };
+    let mut opt = Options { cap: 24, per_shape: 2, map: None, around: false };
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().ok_or(format!("{a} needs a value"));
@@ -34,6 +35,7 @@ fn run(args: &[String]) -> Result<(), String> {
             "--out" => out = PathBuf::from(val()?),
             "--cap" => opt.cap = val()?.parse().map_err(|_| "--cap: a count")?,
             "--per-shape" => opt.per_shape = val()?.parse().map_err(|_| "--per-shape: a count")?,
+            "--around" => opt.around = true,
             "--map" => opt.map = Some(map_id(val()?).ok_or("--map: SIZE,SEED[,LEVEL]")?),
             _ if input.is_none() => input = Some(PathBuf::from(a)),
             _ => return Err(format!("unexpected {a}")),

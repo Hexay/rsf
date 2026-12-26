@@ -97,7 +97,7 @@ fn ready(schema: &Schema, msg: &[u8]) -> Result<Info, String> {
     Ok(pairs.collect())
 }
 
-fn bytes(hex: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn bytes(hex: &str) -> Result<Vec<u8>, String> {
     (0..hex.len()).step_by(2).map(|i| hex.get(i..i + 2).and_then(|b| u8::from_str_radix(b, 16).ok()).ok_or("raw: not hex".to_owned())).collect()
 }
 

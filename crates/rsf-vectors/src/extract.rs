@@ -9,6 +9,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
+use crate::around::Around;
 use crate::client_info::ClientInfo;
 use crate::format::{Call, MapId, Node, Snap, Vector};
 
@@ -20,6 +21,8 @@ pub struct Options {
     pub per_shape: usize,
     /// The map of records that don't name theirs.
     pub map: Option<MapId>,
+    /// Fill [`Vector::around`].
+    pub around: bool,
 }
 
 #[derive(Default)]
@@ -65,6 +68,7 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
     let file = std::fs::File::open(probe).map_err(|e| format!("{}: {e}", probe.display()))?;
     let run = probe.parent().and_then(|p| p.file_name()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let clients = ClientInfo::load(&probe.with_file_name("tap.jsonl"))?;
+    let around = if opt.around { Around::load(&probe.with_file_name("tap.jsonl"))? } else { None };
     let mut pending: Vec<Vec<Pending>> = Vec::new();
     let mut kept: BTreeMap<String, Vec<Vector>> = BTreeMap::new();
     let mut shapes: HashMap<(String, String), usize> = HashMap::new();
@@ -110,7 +114,7 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let post = diff(&pre, post);
         let msg = rec.get("msg").and_then(Value::as_str).map(str::to_owned);
         let calls = kids.into_iter().map(|k| k.call).collect();
-        let v = Vector { f: f.clone(), ent, args, ret, out: out_args, msg, pre, post, calls, partial, oracle: false, enc, map, unrecorded: Vec::new(), tier: None, judged: None, src: format!("{run}#{seq}"), dir: Default::default(), null_ret: false, lost: Vec::new() };
+        let v = Vector { f: f.clone(), ent, args, ret, out: out_args, msg, pre, around: Vec::new(), post, calls, partial, oracle: false, enc, map, unrecorded: Vec::new(), tier: None, judged: None, src: format!("{run}#{seq}"), dir: Default::default(), null_ret: false, lost: Vec::new() };
         // An overload forwarding to its namesake (same fn name, `this` and args): the inner record
         // is the vector; the outer can't tell the port which overload it is.
         // A light inner record makes no vector, so the outer stays.
@@ -130,8 +134,12 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
             *n += 1;
             e.1 += 1;
             let mut v = v;
-            if let (Some(c), Some(t)) = (&clients, rec.get("t").and_then(Value::as_f64)) {
+            let t = rec.get("t").and_then(Value::as_f64);
+            if let (Some(c), Some(t)) = (&clients, t) {
                 c.fill(&mut v, t)?;
+            }
+            if let (Some(a), Some(t)) = (&around, t) {
+                a.fill(&mut v, t)?;
             }
             list.push(v);
         }
