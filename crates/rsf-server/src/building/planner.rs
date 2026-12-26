@@ -10,6 +10,7 @@ use super::errors::{self, Phrase, show_toast};
 use super::pay;
 use super::spawn::Builder;
 use super::target::{Aim, Target, TargetEntity, to_world};
+use super::wallpaper::place as paper;
 use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
@@ -129,16 +130,17 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         tracing::debug!(target: "rsf_server::validate", "DoPlace: the planner has no item");
         return;
     };
-    let item_deploys = world
-        .resource::<super::BuildingDefs>()
-        .item_deployables
-        .get(&itemid)
-        .copied();
-    let cost = c
-        .default_grade()
-        .map(|g| g.cost.clone())
-        .unwrap_or_default();
+    let target = world.resource::<NetIndex>().0.get(&NetId(msg.entity.0)).copied().filter(|_| msg.entity.0 != 0);
+    let papers = paper::is_planner(world, planner);
+    let item_deploys = if papers {
+        paper::deployable(world, target)
+    } else {
+        world.resource::<super::BuildingDefs>().item_deployables.get(&itemid).copied()
+    };
+    let cost = c.default_grade().map(|g| g.cost.clone()).unwrap_or_default();
     let hooked = match item_deploys {
+        // WallpaperPlanner.CanAffordToPlace: true
+        _ if papers => Some(true),
         None if world.get::<PlayerInventory>(player).is_some() => {
             crate::plugins::hooks::can_afford_to_place(world, planner, player, c.prefab_id)
         }
@@ -163,7 +165,6 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
     }
     let construction_deploys = c.deployable.is_some().then_some(c.prefab_id);
     if item_deploys != construction_deploys {
-        let target = world.resource::<NetIndex>().0.get(&NetId(msg.entity.0)).copied().filter(|_| msg.entity.0 != 0);
         let tier = item_deploys.zip(target).and_then(|(i, t)| super::tier_upgrade::upgrade_deployable(world, i, t));
         if let Some(replaced) = target.filter(|_| construction_deploys.is_some() && tier == construction_deploys) {
             let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
@@ -271,16 +272,11 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
     if !c.can_bypass_building_permission && !crate::privilege::lookup::can_build(world, player) {
         return reject(world, player, errors::NO_PERMISSION, "CanBuild");
     }
+    if papers {
+        return paper::do_build(world, planner, &target, &c, item_skin);
+    }
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let builder = Builder {
-        planner,
-        player,
-        userid,
-        item_uid,
-        item_skin,
-        condition,
-        instance_data,
-    };
+    let builder = Builder { planner, player, userid, item_uid, item_skin, condition, instance_data };
     super::build::do_build(
         world,
         &mut target,
