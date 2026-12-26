@@ -7,7 +7,7 @@ use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{PlayerTeam, PlayerTeamTeamMember};
 use rsf_proto::generated::unityengine::Vector3;
 
-use super::{MAX_TEAM_SIZE, current_team, find, find_player, userid};
+use super::{MAX_TEAM_SIZE, current_team, find, find_player, teams, userid};
 use crate::combat::state::PLAYER_MAX_HEALTH;
 use crate::deployable::ctx::Args;
 use crate::entity::player::{Player, flags};
@@ -99,8 +99,7 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
         team_leader: team.leader,
         team_name: team.name.clone(),
         team_lifetime: now - start,
-        // gotcha: vanilla's pooled PlayerTeam carries ResetToPool's "" (Rust.Data PlayerTeam.cs:615), sent as a field
-        join_key: Some(String::new()),
+        join_key: teams(world).messages.take(),
         ..Default::default()
     };
     for &m in &team.members {
@@ -121,6 +120,7 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
     if let Some(l) = find_player(world, team.leader).filter(|&l| full && l != player) {
         team_update(world, l, false);
     }
+    teams(world).messages.give_back();
 }
 
 fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMember {

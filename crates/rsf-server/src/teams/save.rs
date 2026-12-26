@@ -19,6 +19,7 @@ pub fn team_list(world: &World) -> Vec<PlayerTeam> {
         members: t.members.iter().map(|&m| PlayerTeamTeamMember { display_name: Some(member_name(world, m)), user_id: m, ..Default::default() }).collect(),
         ..Default::default()
     };
+    teams.messages.cycle(teams.teams.len());
     teams.teams.iter().map(team).collect()
 }
 

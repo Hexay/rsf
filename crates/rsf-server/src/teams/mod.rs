@@ -5,6 +5,7 @@
 
 pub mod console;
 pub mod pins;
+mod pool;
 pub mod save;
 pub mod update;
 
@@ -40,6 +41,7 @@ pub struct Teams {
     last_index: u64,
     /// Names of the save's members and of everyone who joined since (`persistance.GetPlayerName` stand-in).
     pub(crate) saved_names: HashMap<u64, String>,
+    messages: pool::FreeMessages,
 }
 
 impl Teams {
@@ -257,6 +259,7 @@ pub fn drop_invite(world: &mut World, team: u64, userid: u64) -> bool {
 #[crate::probe::hit]
 pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
     let mut t = teams(world);
+    t.messages.cycle(saved.team_list.len());
     for s in &saved.team_list {
         let team = Team {
             id: s.team_id,
