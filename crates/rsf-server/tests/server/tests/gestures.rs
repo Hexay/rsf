@@ -5,14 +5,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rsf_net::{ConsoleCommandC2S, Packet, Payload};
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use serde_json::{Value, json};
 
 use super::damage_fixture::player;
 use super::gun_mods::{GLASSES, GUN, harness};
 use super::harness::*;
 use super::metabolism_fixture::{give, rpc};
+use super::saved::{entities, uid};
 use crate::combat::wounded::WOUNDED;
-use crate::entity::Networkable;
+use crate::entity::save::{SaveInfo, save};
+use crate::entity::{NetworkDirty, Networkable};
 use crate::entity::inventory::{PlayerInventory, update_active_item};
 use crate::entity::player::{Player, flags};
 use crate::entity::player::model_flags::DUCKED;
@@ -156,6 +159,29 @@ fn surrendering_locks_the_inventory_until_cancelled() {
     assert_eq!(s.frame(), NOBODY, "surrendering allows ducking");
     s.call(SERVER_CANCEL_GESTURE, Vec::new());
     assert_eq!(s.locked(), [false; 3]);
+}
+
+/// `loopingGesture` in the newest snapshot players 1 and 2 have of player 1, and in the disk's.
+fn looping(s: &mut Stage) -> [Option<u32>; 3] {
+    let p = player(&s.0, 1);
+    let id = s.0.sim.world().get::<Networkable>(p).unwrap().id.0;
+    s.0.sim.world_mut().entity_mut(p).insert(NetworkDirty);
+    let out = s.0.advance_updates();
+    let of = |m: &ProtoEntity| m.base_player.as_ref().unwrap().looping_gesture;
+    let sent = |conn| entities(&packets(&out, conn)).iter().rev().find(|m| uid(m) == id).map(of);
+    [sent(1), sent(2), save(s.0.sim.world(), p, SaveInfo::disk(1.0, 1)).as_ref().map(of)]
+}
+
+#[test]
+fn snapshots_name_the_loop_a_player_is_in() {
+    let mut s = Stage::new();
+    s.start(NOD);
+    assert_eq!(looping(&mut s), [Some(0); 3], "a one-shot");
+    s.0.advance(Duration::from_secs(3));
+    s.start(HANDS_UP);
+    assert_eq!(looping(&mut s), [Some(HANDS_UP), Some(HANDS_UP), Some(0)]);
+    s.call(SERVER_CANCEL_GESTURE, Vec::new());
+    assert_eq!(looping(&mut s), [Some(0); 3], "cancelled");
 }
 
 #[test]
