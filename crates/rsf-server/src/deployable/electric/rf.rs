@@ -233,8 +233,24 @@ pub fn pager_server_init(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn pager_save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
     if ctx::is(world, e, "PagerEntity") {
-        let io = rsf_proto::generated::protobuf::IOEntity { generic_int1: rf(world, e).frequency, ..Default::default() };
-        msg.io_entity = Some(Box::new(io));
+        msg.io_entity.get_or_insert_default().generic_int1 = rf(world, e).frequency;
+    }
+}
+
+/// port: Detonator.Save — as the pager's.
+#[crate::probe::hit]
+pub fn detonator_save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if ctx::is(world, e, "Detonator") {
+        msg.io_entity.get_or_insert_default().generic_int1 = rf(world, e).frequency;
+    }
+}
+
+/// port: Detonator.Load
+#[crate::probe::hit]
+pub fn detonator_load(world: &mut World, e: Entity, rec: &rsf_proto::generated::protobuf::Entity) {
+    if let Some(io) = rec.io_entity.as_ref().filter(|_| ctx::is(world, e, "Detonator")) {
+        let s = Rf { frequency: io.generic_int1, ..rf(world, e) };
+        world.entity_mut(e).insert(s);
     }
 }
 

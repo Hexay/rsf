@@ -87,6 +87,7 @@ mod locker_equip;
 mod sight_parent;
 mod sight_walls;
 mod decay;
+mod detonator_save;
 mod director;
 mod disconnect;
 mod nested_saves;

@@ -32,7 +32,7 @@ mod turret;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
 pub use lights::ChandelierLength;
-pub use rf::detonator_set_held;
+pub use rf::{detonator_load, detonator_set_held};
 pub use turret::add_self_authorize;
 
 use bevy_ecs::prelude::*;
@@ -174,6 +174,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     cctv::save(world, e, info, msg);
     computer::save(world, e, info, msg);
     rf::pager_save(world, e, msg);
+    rf::detonator_save(world, e, msg);
     tin_can::save(world, e, msg);
     string_lights::save(world, e, msg);
     super::sam::save(world, e, msg);
