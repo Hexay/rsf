@@ -97,7 +97,7 @@ fn restore(world: &mut World, e: Entity, kept: Preserved) {
 }
 
 /// port: SprayCan.DoRedirectSwap — the spawn's first update leaves before the state is restored.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::upgrade_vector::do_redirect_swap)]
 pub fn do_redirect_swap(world: &mut World, e: Entity, prefab: u32, skin: u64) -> Option<Entity> {
     let kept = preserve(world, e);
     let tf = world.get::<Transform>(e).cloned()?;

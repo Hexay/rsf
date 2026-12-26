@@ -46,6 +46,7 @@ pub mod spawn;
 pub mod target;
 pub mod tier_upgrade;
 pub mod unplanned;
+mod upgrade_vector;
 pub mod vis;
 pub mod volume;
 pub mod world_list;

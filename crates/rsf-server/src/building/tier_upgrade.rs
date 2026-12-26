@@ -41,8 +41,8 @@ pub fn upgrade_deployable(world: &World, item: u32, target: Entity) -> Option<u3
 }
 
 /// port: Planner.CanUpgradeInPlace
-#[crate::probe::hit]
-fn can_upgrade_in_place(cx: &Cx, player: Entity, replaced: Entity, tier: &Construction) -> bool {
+#[crate::probe::hit(vector = super::upgrade_vector::can_upgrade_in_place)]
+pub(super) fn can_upgrade_in_place(cx: &Cx, player: Entity, replaced: Entity, tier: &Construction) -> bool {
     let w = cx.world;
     let reach = tier.max_place_distance + 1.0;
     if let Some(info) = crate::deployable::ctx::prefab(w, replaced).filter(|p| p.is("BaseCombatEntity")) {
@@ -69,8 +69,8 @@ fn can_upgrade_in_place(cx: &Cx, player: Entity, replaced: Entity, tier: &Constr
 }
 
 /// port: Planner.PassesTierPlacement
-#[crate::probe::hit]
-fn passes_tier_placement(cx: &Cx, player: Entity, tier: &Construction, pos: Vec3, rot: Quat, replaced: Entity) -> bool {
+#[crate::probe::hit(vector = super::upgrade_vector::passes_tier_placement)]
+pub(super) fn passes_tier_placement(cx: &Cx, player: Entity, tier: &Construction, pos: Vec3, rot: Quat, replaced: Entity) -> bool {
     use crate::privilege::lookup::{is_building_blocked_at, obb_of};
     if !tier.can_bypass_building_permission && is_building_blocked_at(cx.world, player, &obb_of(pos, rot, tier.bounds)) {
         cx.error.set(errors::NO_PERMISSION);
@@ -97,10 +97,10 @@ fn passes_socket_mods(cx: &Cx, c: &Construction, position: Vec3, rotation: Quat,
 
 /// port: Planner.DoUpgrade — the new tier in the old one's pose with its skin and health fraction; the old one is killed
 /// after the item is paid.
-#[crate::probe::hit]
-pub fn do_upgrade(world: &mut World, b: &Builder, replaced: Entity, tier: &Arc<Construction>) {
+#[crate::probe::hit(vector = super::upgrade_vector::do_upgrade)]
+pub fn do_upgrade(world: &mut World, b: &Builder, replaced: Entity, tier: &Arc<Construction>) -> Option<Entity> {
     let error = {
-        let Some(cx) = Cx::new(world) else { return };
+        let cx = Cx::new(world)?;
         (!can_upgrade_in_place(&cx, b.player, replaced, tier)).then(|| cx.error.take().phrase)
     };
     if let Some(phrase) = error {
@@ -108,9 +108,9 @@ pub fn do_upgrade(world: &mut World, b: &Builder, replaced: Entity, tier: &Arc<C
         if let Some((token, english)) = phrase.filter(|(_, e)| !e.is_empty()) {
             show_toast(world, b.player, (&token, &english), &[]);
         }
-        return;
+        return None;
     }
-    let Some(pos) = bounds::position(world, replaced) else { return };
+    let pos = bounds::position(world, replaced)?;
     let rot = bounds::rotation_of(world, replaced);
     let keeps = world.resource::<crate::config::ServerConfig>().decay.upgrade_keeps_health;
     let fraction = if keeps { crate::combat::health_port::health_fraction(world, replaced) } else { 1.0 };
@@ -120,7 +120,7 @@ pub fn do_upgrade(world: &mut World, b: &Builder, replaced: Entity, tier: &Arc<C
         item_skin: if skin != 0 { skin } else { b.item_skin },
         ..*b
     };
-    let Some(e) = spawn_construction(world, tier, pos, rot, &builder, Some(replaced)) else { return };
+    let e = spawn_construction(world, tier, pos, rot, &builder, Some(replaced))?;
     crate::entity::cast_noclip::mark_placed(world, e);
     crate::plugins::hooks::entity_built(world, b.planner, b.player, e);
     if let Some(parent) = crate::children::parent_of(world, replaced) {
@@ -136,4 +136,5 @@ pub fn do_upgrade(world: &mut World, b: &Builder, replaced: Entity, tier: &Arc<C
     }
     crate::entity::kill::kill(world, replaced);
     super::simple_upgrade::placed_now(world, e);
+    Some(e)
 }

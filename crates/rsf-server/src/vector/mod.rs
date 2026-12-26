@@ -180,7 +180,8 @@ impl Bench {
     /// skips with that reason.
     pub fn boot(root: &Path) -> Result<Self, String> {
         let out = root.join("out");
-        let map = out.join("m2-26139947/proceduralmap.1000.12345.289.map");
+        // RSF_VECTORS_MAP: the map a private capture ran on, for calls that read its terrain
+        let map = std::env::var_os("RSF_VECTORS_MAP").map_or_else(|| out.join("m2-26139947/proceduralmap.1000.12345.289.map"), Into::into);
         // RSF_VECTORS_TRUTH: an overlay with staged dumps (out/truth-stage/<you>/), before they're installed
         let truth = std::env::var_os("RSF_VECTORS_TRUTH").map_or_else(|| out.join("truth/26139947"), Into::into);
         if !map.exists() || !truth.join("entities.json").exists() {

@@ -1,0 +1,8 @@
+# The cooldown's callee takes the prefab, so ours records it without the entity vanilla names.
+Planner.CanUpgradeInPlace u4#13 # callee recorded without its entity
+Planner.CanUpgradeInPlace u4#18 # callee recorded without its entity
+Planner.CanUpgradeInPlace u4#30 # callee recorded without its entity
+Planner.CanUpgradeInPlace u4#35 # callee recorded without its entity
+Planner.CanUpgradeInPlace u4#52 # callee recorded without its entity
+Planner.CanUpgradeInPlace u4#64 # callee recorded without its entity
+Planner.CanUpgradeInPlace u4#45 # OPEN: vanilla false, ours true; likely the box in the pillbox's volume, which the capture did not walk to

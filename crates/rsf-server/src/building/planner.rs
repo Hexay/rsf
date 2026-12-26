@@ -61,16 +61,16 @@ pub fn do_place(
 }
 
 /// The planner's owner item.
-struct OwnerItem {
-    uid: u64,
-    itemid: i32,
-    skin: u64,
+pub(super) struct OwnerItem {
+    pub(super) uid: u64,
+    pub(super) itemid: i32,
+    pub(super) skin: u64,
     /// `conditionNormalized` when it has a condition.
-    condition: Option<f32>,
-    instance_data: Option<i32>,
+    pub(super) condition: Option<f32>,
+    pub(super) instance_data: Option<i32>,
 }
 
-fn owner_item(world: &World, player: Entity, planner: Entity) -> Option<OwnerItem> {
+pub(super) fn owner_item(world: &World, player: Entity, planner: Entity) -> Option<OwnerItem> {
     let uid = world.get::<Held>(planner)?.item_uid;
     let item = world.get::<PlayerInventory>(player)?.containers.item(uid)?;
     Some(OwnerItem {
@@ -168,7 +168,8 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         if let Some(replaced) = target.filter(|_| construction_deploys.is_some() && tier == construction_deploys) {
             let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
             let builder = Builder { planner, player, userid, item_uid, item_skin, condition, instance_data };
-            return super::tier_upgrade::do_upgrade(world, &builder, replaced, &c);
+            super::tier_upgrade::do_upgrade(world, &builder, replaced, &c);
+            return;
         }
         return reject(
             world,

@@ -1,0 +1,48 @@
+# GetNearbyBuildingBlock: the block vanilla found (29044) is no node of the vector, so ours finds none.
+DecayEntity.GetNearbyBuildingBlock u5#73 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#74 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#75 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#76 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#77 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#78 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#79 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#80 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#81 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#82 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#83 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#84 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#85 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#86 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#87 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#88 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#89 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#90 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#91 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#92 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#93 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#94 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#95 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#96 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#97 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#98 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#99 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#100 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#101 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#102 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#103 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#104 # block not recorded
+DecayEntity.GetNearbyBuildingBlock u5#105 # block not recorded
+Door.CanUpgrade u5#19 # static callee recorded with an entity
+Door.CanUpgrade u5#26 # static callee recorded with an entity
+Door.CanUpgrade u5#31 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#6 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#43 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#48 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#1377 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#1382 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#3070 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#3075 # static callee recorded with an entity
+SimpleBuildingBlock.CanUpgrade u5#672 # OPEN: vanilla false, ours true; likely the cupboard, which the capture did not walk to
+SprayCan.DoRedirectSwap u5#53 # OPEN: ours' first callee is GetNearbyBuildingBlock, vanilla's AttachToBuilding; not traced
+SprayCan.DoRedirectSwap u5#1387 # OPEN: as u5#53
+SprayCan.DoRedirectSwap u5#3080 # OPEN: as u5#53

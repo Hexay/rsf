@@ -24,8 +24,8 @@ pub fn is_upgradable(world: &World, e: Entity) -> bool {
 }
 
 /// port: SimpleBuildingBlock.DoSimpleUpgrade
-/// port: Door.DoSimpleUpgrade — `Int32 index`; `Door.CanUpgrade` also refuses an open one.
-#[crate::probe::hit]
+/// port: Door.DoSimpleUpgrade — `Int32 index`.
+#[crate::probe::hit(vector = super::upgrade_vector::do_simple_upgrade)]
 pub fn do_simple_upgrade(world: &mut World, player: Entity, e: Entity, args: &[u8]) -> Result<(), NetError> {
     const NAME: &str = "DoSimpleUpgrade";
     if !guards::test_named(world, player, e, NAME, Guard::CallsPerSecond(5)) || !guards::test_named(world, player, e, NAME, Guard::IsVisible(3.0)) {
@@ -43,13 +43,20 @@ pub fn do_simple_upgrade(world: &mut World, player: Entity, e: Entity, args: &[u
         world.resource::<ItemDefinitions>().by_name(short).map(|d| d.itemid)
     });
     let Some(item) = item else { return Ok(()) };
-    let open = ctx::is(world, e, "Door") && crate::base::flags::has(world, e, crate::base::flags::OPEN);
-    if open || !can_upgrade(world, e, item, player) {
-        tracing::debug!(target: "rsf_server::validate", "DoSimpleUpgrade rejected: open {open} or CanUpgrade");
+    if !upgradable_can_upgrade(world, e, player, item) {
+        tracing::debug!(target: "rsf_server::validate", "DoSimpleUpgrade rejected: CanUpgrade");
         return Ok(());
     }
     do_upgrade(world, e, player, item);
     Ok(())
+}
+
+/// port: SimpleBuildingBlock.CanUpgrade
+/// port: Door.CanUpgrade — which also refuses an open one.
+#[crate::probe::hit]
+fn upgradable_can_upgrade(world: &World, e: Entity, player: Entity, upgrade_item: i32) -> bool {
+    let open = ctx::is(world, e, "Door") && crate::base::flags::has(world, e, crate::base::flags::OPEN);
+    !open && can_upgrade(world, e, upgrade_item, player)
 }
 
 /// The construction the upgrade item deploys (`ItemModDeployable.entityPrefab`).
@@ -60,42 +67,42 @@ fn upgraded(world: &World, item: i32) -> Option<std::sync::Arc<super::defs::Cons
 
 /// port: SimpleUpgrade.CanUpgrade
 #[crate::probe::hit]
-fn can_upgrade(world: &World, e: Entity, item: i32, player: Entity) -> bool {
+fn can_upgrade(world: &World, entity: Entity, upgrade_item: i32, player: Entity) -> bool {
     use crate::privilege::lookup::{entity_obb, is_building_blocked_at};
     crate::loot::pickup::can_interact(world, player)
-        && !entity_obb(world, e).is_some_and(|o| is_building_blocked_at(world, player, &o))
-        && upgraded(world, item).is_some()
-        && !is_upgrade_blocked(world, e, item, player)
-        && can_afford(world, item, player)
+        && !entity_obb(world, entity).is_some_and(|o| is_building_blocked_at(world, player, &o))
+        && upgraded(world, upgrade_item).is_some()
+        && !is_upgrade_blocked(world, entity, upgrade_item, player)
+        && can_afford(world, upgrade_item, player)
 }
 
 /// port: SimpleUpgrade.IsUpgradeBlocked — the new prefab's deploy volumes and male sockets' mods in the old pose.
 /// TODO: the DecorDeployable and BaseLock exits, for the spray can's redirects (no caller here).
 #[crate::probe::hit]
-fn is_upgrade_blocked(world: &World, e: Entity, item: i32, player: Entity) -> bool {
-    let (Some(cx), Some(c), Some(pos)) = (Cx::new(world), upgraded(world, item), bounds::position(world, e)) else { return true };
-    let rot = bounds::rotation_of(world, e);
-    let layer = world.get::<super::Placed>(e).map_or(0, |p| p.construction.layer);
+fn is_upgrade_blocked(world: &World, entity: Entity, upgrade_item: i32, player: Entity) -> bool {
+    let (Some(cx), Some(c), Some(pos)) = (Cx::new(world), upgraded(world, upgrade_item), bounds::position(world, entity)) else { return true };
+    let rot = bounds::rotation_of(world, entity);
+    let layer = world.get::<super::Placed>(entity).map_or(0, |p| p.construction.layer);
     if let Some(hit) = super::volume::check_hit(&cx, &c, pos, rot, !((1 << layer) | TRIGGER_LAYER), None) {
         tracing::debug!(target: "rsf_server::validate", "DoSimpleUpgrade: {:?} by {:?}", blocked_by::blocked_by_error(&cx, &hit), player);
         return true;
     }
-    let mut place = Placement { position: pos, rotation: rot, is_populated: true, ignored_entity: Some(e), ..Placement::none() };
+    let mut place = Placement { position: pos, rotation: rot, is_populated: true, ignored_entity: Some(entity), ..Placement::none() };
     (0..c.sockets.len()).any(|i| c.sockets[i].male && !super::socket_mod::check_socket_mods(&cx, &c, i, &mut place))
 }
 
 /// port: SimpleUpgrade.CanAffordUpgrade — `CostIsItem` is true for both classes.
 /// TODO: `Creative.freeBuild` (no creative mode here).
 #[crate::probe::hit]
-fn can_afford(world: &World, item: i32, player: Entity) -> bool {
-    super::pay::get_amount(world, player, item) > 0
+fn can_afford(world: &World, upgrade_item: i32, player: Entity) -> bool {
+    super::pay::get_amount(world, player, upgrade_item) > 0
 }
 
 /// port: SimpleUpgrade.PayForUpgrade
 #[crate::probe::hit]
-fn pay_for_upgrade(world: &mut World, item: i32, player: Entity) {
-    let taken = super::pay::take(world, player, item, 1);
-    crate::entity::rpc::raw_command(world, player, &format!("note.inv {item} -1"));
+fn pay_for_upgrade(world: &mut World, upgrade_item: i32, player: Entity) {
+    let taken = super::pay::take(world, player, upgrade_item, 1);
+    crate::entity::rpc::raw_command(world, player, &format!("note.inv {upgrade_item} -1"));
     for i in &taken {
         super::pay::remove_item(world, i);
     }
@@ -103,13 +110,13 @@ fn pay_for_upgrade(world: &mut World, item: i32, player: Entity) {
 
 /// port: SimpleUpgrade.DoUpgrade — which asks `CanUpgrade` a second time.
 #[crate::probe::hit]
-fn do_upgrade(world: &mut World, e: Entity, player: Entity, item: i32) {
-    if !can_upgrade(world, e, item, player) {
+fn do_upgrade(world: &mut World, entity: Entity, player: Entity, upgrade_item: i32) {
+    if !upgradable_can_upgrade(world, entity, player, upgrade_item) {
         return;
     }
-    let Some(c) = upgraded(world, item) else { return };
-    pay_for_upgrade(world, item, player);
-    let Some(new) = super::redirect_swap::do_redirect_swap(world, e, c.prefab_id, 0) else { return };
+    let Some(c) = upgraded(world, upgrade_item) else { return };
+    pay_for_upgrade(world, upgrade_item, player);
+    let Some(new) = super::redirect_swap::do_redirect_swap(world, entity, c.prefab_id, 0) else { return };
     let userid = world.get::<crate::entity::player::Player>(player).map_or(0, |p| p.userid);
     crate::deployable::signs::access::set_owner(world, new, userid);
     // Gotcha: no place effect: `PrefabAttribute.PreProcess` removed the `Deployable` that `TryGetComponent` asks for.

@@ -65,7 +65,7 @@ impl BuildingManager {
 }
 
 /// port: DecayEntity.AttachToBuilding(uint) — leave the old building, join `id`, network update.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::upgrade_vector::attach_to_building)]
 pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
     let old = world.get::<Decay>(e).map_or(0, |d| d.building_id);
     let mut m = world.get_resource_or_init::<BuildingManager>();
