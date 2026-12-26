@@ -195,7 +195,9 @@ fn a_dead_owners_holstered_weapon_is_destroyed_once_for_a_viewer() {
     let e = w.resource::<NetIndex>().0[&NetId(spear)];
     // The fixture's view spans the origin's cell, where the unparented spear's local pose lands;
     // on a real map nobody near the dead player sees it.
+    let owner = w.get_mut::<Held>(e).unwrap().owner.take();
     let origin = crate::entity::regroup::grid_group(w, e);
+    w.get_mut::<Held>(e).unwrap().owner = owner;
     for conn in [1, 2] {
         w.resource_mut::<crate::entity::groups::Groups>().unsubscribe(origin, crate::net::ConnId(conn));
     }
