@@ -193,6 +193,7 @@ mod mount_pins;
 mod move_refusals;
 mod track_step;
 mod movement;
+mod demo_snapshot;
 mod parenting;
 mod occlusion;
 mod persist;

@@ -174,6 +174,8 @@ pub struct Subscriber {
     /// When (sim time) this player's last `SendEntityUpdates` ran and what it sent
     /// (`animal::puppet::step`).
     pub flushed: Option<(std::time::Duration, Vec<Entity>)>,
+    /// In `BasePlayer.playersRecordingClientDemos` (`super::demo_snapshot`); a disconnect takes it out.
+    pub recording_demo: bool,
 }
 
 impl Subscriber {
@@ -187,6 +189,7 @@ impl Subscriber {
             entity_updates: 0,
             last_subscription_tick: f32::NEG_INFINITY,
             flushed: None,
+            recording_demo: false,
         }
     }
 
