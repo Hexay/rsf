@@ -169,7 +169,11 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
             }
         }
     }
-    task.taken.retain(|i| i.amount != 0);
+    let (used_up, left): (Vec<_>, Vec<_>) = std::mem::take(&mut task.taken).into_iter().partition(|i| i.amount == 0);
+    task.taken = left;
+    for i in &used_up {
+        crate::building::pay::remove_item(world, i);
+    }
     let args = [task.task_uid, 1, task.amount].map(|v| v.to_string());
     command(world, player, "note.craft_done", &args);
     let t = crate::plugins::player_hooks::Task { itemid: bp.itemid, uid: task.task_uid, amount: task.amount, skin: task.skin_id };

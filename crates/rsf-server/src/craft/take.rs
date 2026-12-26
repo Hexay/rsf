@@ -49,8 +49,8 @@ pub fn collect_ingredient(
     }
 }
 
-/// port: ItemCrafter.CollectIngredients — `CollectedForCrafting` has no subject for the
-/// default blueprints' ingredients (TODO ItemModEntity/ItemModContainer ingredients).
+/// port: ItemCrafter.CollectIngredients — each item leaves the player with its held entity.
+/// TODO(exact): `CollectedForCrafting` unloads guns, flame throwers and chainsaws and empties an item's contents.
 #[crate::probe::hit]
 pub fn collect_ingredients(world: &mut World, player: Entity, bp: &Blueprint, amount: i32) -> Vec<Item> {
     let mut list = Vec::new();
@@ -69,6 +69,9 @@ pub fn collect_ingredients(world: &mut World, player: Entity, bp: &Blueprint, am
                 collect_ingredient(&mut inv.containers, &defs, want, &mut list, &mut split);
             });
         });
+    }
+    for item in &mut list {
+        crate::entity::held_parent::on_left_player(world, item);
     }
     list
 }
