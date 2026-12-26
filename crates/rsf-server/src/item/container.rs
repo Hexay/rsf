@@ -36,8 +36,8 @@ pub enum Accept {
     Crafter,
     /// `Beehive.ItemFilter`: slot 0 `allowedItem`, other slots `allowedItem2`, unslotted any.
     Beehive { slot0: i32, rest: i32 },
-    /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot.
-    Workbench,
+    /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot (`fixed`: `Static`, none).
+    Workbench { level: i32, upgrade_slots: i32, fixed: bool },
     /// `ResearchTable.ItemFilter`: only scrap into slot 1.
     Research { scrap: i32 },
     /// `MixingTable.CanAcceptItem`: an item of `whitelist`, or a bottle of one.
@@ -215,8 +215,8 @@ impl ItemContainer {
                 t if t > 0 => item.itemid == rest,
                 _ => true,
             },
-            // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
-            Accept::Workbench | Accept::Closed => false,
+            Accept::Workbench { .. } => crate::deployable::farm::workbench_upgrades::item_filter(self, defs, item, target),
+            Accept::Closed => false,
             Accept::Research { scrap } => target != 1 || item.itemid == scrap,
             Accept::Mixing => self.whitelist.contains(&crate::deployable::farm::mixing_slots::water(item).map_or(item.itemid, |w| w.0)),
         });

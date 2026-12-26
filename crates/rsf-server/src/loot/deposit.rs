@@ -7,6 +7,7 @@ use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
 use crate::deployable::ctx;
+use crate::deployable::farm::workbench_upgrades;
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
@@ -80,6 +81,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
             tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no ideal slot for item {}", item.itemid);
             return;
         }
+        if let (-1, crate::item::container::Accept::Workbench { .. }) = (slot, target.accept) {
+            slot = workbench_upgrades::first_free_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
+        }
     }
     if slot == -1 {
         slot = super::nested::conflict_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
@@ -95,6 +99,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     if closed
         || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         || (Some(container) == root && !(crate::deployable::display::vending_guard::can_accept_item(world, src, player) && item_filter(world, src, &item, slot)))
+        || (Some(container) == root && workbench_upgrades::blocked_by_clearance(world, src, item.itemid))
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
@@ -134,6 +139,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, true);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
+        workbench_upgrades::on_item_added_or_removed(world, src, part.itemid, slot, true);
         super::container_io::on_fuse_added_or_removed(world, src);
     }
     push_out_conflicting(world, player, src, container, uid);

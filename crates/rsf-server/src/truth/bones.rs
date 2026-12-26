@@ -20,6 +20,27 @@ pub struct ModelBones {
     pub model: Pose,
     /// `StringPool` id → (the id `SetParent` keeps, pose): `ReparentToTargetBone` already applied.
     pub by_id: HashMap<u32, (u32, Pose)>,
+    /// Transform name → its Prevent_Building BoxCollider.
+    pub prevent_boxes: HashMap<String, PreventBox>,
+}
+
+/// A BoxCollider: its transform's pose, `center` and `size`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PreventBox {
+    pub pose: Pose,
+    pub center: Vec3,
+    pub size: Vec3,
+}
+
+fn prevent_box(bone: &Value) -> Option<(String, PreventBox)> {
+    let layer = rsf_physics::layers::layer::PREVENT_BUILDING;
+    let boxed = |c: &&Value| c["type"] == "BoxCollider" && c["layer"].as_u64() == Some(u64::from(layer));
+    let c = bone.get("colliders")?.as_array()?.iter().find(boxed)?;
+    let v = |k: &str| {
+        let f = |i: usize| c[k][i].as_f64().map(|x| x as f32);
+        Some(v3(f(0)?, f(1)?, f(2)?))
+    };
+    Some((bone.get("name")?.as_str()?.to_owned(), PreventBox { pose: pose(bone)?, center: v("center")?, size: v("size")? }))
 }
 
 /// Prefab id → its model's bones; empty without bones.json.
@@ -55,7 +76,8 @@ pub fn parse(v: &Value) -> Bones {
             // BoneDictionary keeps a name's first transform.
             by_id.entry(hash as u32).or_insert(found);
         }
-        out.insert(id as u32, ModelBones { model, by_id });
+        let prevent_boxes = rec.get("bones").and_then(Value::as_array).into_iter().flatten().filter_map(prevent_box).collect();
+        out.insert(id as u32, ModelBones { model, by_id, prevent_boxes });
     }
     Bones(out)
 }
