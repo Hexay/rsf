@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::LootInventory;
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
+use crate::deployable::ctx;
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
@@ -71,7 +72,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         return;
     }
     let amount = if named { target.limit(amount) } else { amount };
-    let mut slot = ideal_slot(world, src, Some(container) == root, target, &item).unwrap_or(slot);
+    let mut slot = slot;
+    if slot == -1 && Some(container) == root {
+        slot = ideal_slot(world, player, src, target, &item).unwrap_or(-1);
+    }
     if slot == -1 {
         slot = super::nested::conflict_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
     }
@@ -142,20 +146,30 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
     box_mods_changed(world, src, container);
 }
 
-/// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for an unslotted move into an
-/// AutoTurret's own inventory, taken only when no stack of the item has room; a research table's
-/// scrap goes to slot 1 unless that is full.
-fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
-    if let (true, crate::item::container::Accept::Research { scrap }) = (root, target.accept) {
+/// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for a move into the entity's own inventory, taken
+/// only when no stack of the item has room; a research table's scrap goes to slot 1 unless that is full.
+/// TODO(exact): Locker (refuses when nothing fits) and EngineStorage.
+fn ideal_slot(world: &World, player: Entity, src: Entity, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
+    if let crate::item::container::Accept::Research { scrap } = target.accept {
         let room = target.slot(1).is_none_or(|i| target.items[i].amount < target.max_stackable(item));
         return (item.itemid == scrap && room).then_some(1);
     }
     let defs = world.resource::<ItemDefinitions>();
-    let stacks = target.items.iter().any(|s| s.amount < target.max_stackable(s) && s.can_stack(defs, target.max_stackable(s), item));
-    if !root || stacks || crate::autoturret::brain(world, src).is_none() {
+    if target.items.iter().any(|s| s.amount < target.max_stackable(s) && s.can_stack(defs, target.max_stackable(s), item)) {
         return None;
     }
-    Some(crate::autoturret::weapon::ideal_slot(defs, target, item)).filter(|&s| s >= 0)
+    if crate::autoturret::brain(world, src).is_some() {
+        return Some(crate::autoturret::weapon::ideal_slot(defs, target, item)).filter(|&s| s >= 0);
+    }
+    if ["RepairBench", "HuntingTrophy"].iter().any(|t| ctx::is(world, src, t)) {
+        return Some(0);
+    }
+    let cupboard = ctx::prefab(world, src).filter(|p| p.is("BuildingPrivlidge"))?;
+    cupboard.fields.base.allowed_construction_items.iter().any(|n| defs.by_name(n).is_some_and(|d| d.itemid == item.itemid)).then_some(())?;
+    if crate::entity::player_flags::is_in_tutorial(world, player) {
+        return Some(0);
+    }
+    (24..=27).find(|&s| target.slot(s).is_none())
 }
 
 /// How much of `part` goes in: into `slot`, onto a stack of it there; auto-placed (`slot` -1) onto the last
