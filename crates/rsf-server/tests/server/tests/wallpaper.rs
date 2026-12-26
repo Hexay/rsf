@@ -1,5 +1,4 @@
-//! Wallpaper on the building fixture's wall: `DoPlace` with the wallpaper tool (the face in sight, price,
-//! refusals), `RPC_PickupWallpaperStart`, the save, and what takes paper off again.
+//! Wallpaper on the building fixture's wall: placing, pickup, the spray can, the save, and what takes it off again.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,6 +24,9 @@ use crate::weapons::radius_damage::{RadiusDamage, radius_damage};
 const PAPER: u32 = 2_402_782_496;
 const TOOL: u32 = 1_111_222_333;
 const HAMMER: u32 = 1_111_222_334;
+const CAN: u32 = 1_111_222_335;
+const CHANGE_WALLPAPER: u32 = 688_080_035;
+const SET_COLOUR: u32 = 3_288_478_393;
 const CLOTH: i32 = -858_312_878;
 const PICKUP: u32 = 526_349_102;
 const PLACE_FX: &str = "assets/bundled/prefabs/fx/build/frame_place.prefab";
@@ -44,8 +46,13 @@ fn patch_truth(files: &mut [String]) {
                "condition": {"enabled": false, "max": 0.0},
                "components": [{"$type": "ItemModEntity", "entityPrefab": format!("assets/test/{class}.prefab")}]})
     };
-    add(1, vec![held(TOOL, "WallpaperPlanner", "Planner"), held(HAMMER, "Hammer", "BaseMelee")]);
-    add(3, vec![item(1_629_564_540, "test.wallpaper.tool", "WallpaperPlanner"), item(200_773_292, "test.hammer", "Hammer")]);
+    add(1, vec![held(TOOL, "WallpaperPlanner", "Planner"), held(HAMMER, "Hammer", "BaseMelee"), held(CAN, "SprayCan", "HeldEntity")]);
+    let items = [(1_629_564_540, "test.wallpaper.tool", "WallpaperPlanner"), (200_773_292, "test.hammer", "Hammer"), (200_773_293, "test.spraycan", "SprayCan")];
+    add(3, items.map(|(id, name, class)| item(id, name, class)).to_vec());
+    let mut c: Value = serde_json::from_str(&files[2]).unwrap();
+    let bounds = json!({"center": {"x": 0.0, "y": 0.1, "z": 0.0}, "extents": {"x": 0.035, "y": 0.1, "z": 0.035}});
+    c["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": CAN, "components": [], "bounds": bounds}));
+    files[2] = c.to_string();
 }
 
 /// The paper's construction, its `SocketMod_Inside`, and a wall skin that shows a model on side 0's paper.
@@ -136,8 +143,11 @@ impl Scene {
     }
 
     fn pickup(&mut self, side: usize) -> Vec<Packet> {
-        let rpc = RpcMessage { entity: self.wall, name_id: PICKUP, args: vec![u8::from(side == 0)] };
-        let mut out = self.b.h.send(1, rpc.encode().unwrap());
+        self.rpc(self.wall, PICKUP, vec![u8::from(side == 0)])
+    }
+
+    fn rpc(&mut self, entity: u64, name_id: u32, args: Vec<u8>) -> Vec<Packet> {
+        let mut out = self.b.h.send(1, RpcMessage { entity, name_id, args }.encode().unwrap());
         out.extend(self.b.h.advance(Duration::from_millis(200)));
         packets(&out, 1)
     }
@@ -211,17 +221,12 @@ fn an_exposed_hard_side_loses_its_paper_half_a_second_after_a_stability_check() 
     s.put(0);
     s.put(1);
     let e = s.entity();
-    loss_check(&mut s, e);
+    let w = s.b.h.sim.world_mut();
+    let center = crate::entity::bounds::world_bounds(w, e).unwrap().position;
+    crate::stability::queue::notify_neighbours(w, rsf_physics::vanilla::Bounds { center, extents: pv3(1.0, 1.0, 1.0) });
     assert_eq!(s.paper()[1].health, 100.0, "not at once");
     s.b.h.advance(Duration::from_millis(700));
     assert_eq!(s.paper().map(|p| p.health), [100.0, -1.0]);
-}
-
-fn loss_check(s: &mut Scene, e: Entity) {
-    let w = s.b.h.sim.world_mut();
-    let bounds = crate::entity::bounds::world_bounds(w, e).unwrap();
-    let b = rsf_physics::vanilla::Bounds { center: bounds.position, extents: pv3(1.0, 1.0, 1.0) };
-    crate::stability::queue::notify_neighbours(w, b);
 }
 
 #[test]
@@ -265,6 +270,21 @@ fn a_skin_model_follows_the_paper() {
     assert_eq!(state(&s), 0);
     loss::check(s.b.h.sim.world_mut(), e);
     assert_eq!(s.paper()[0].health, 100.0, "the soft side need not be inside");
+}
+
+#[test]
+fn a_spray_can_recolours_the_wall_and_turns_its_paper_back() {
+    let mut s = Scene::new();
+    s.put(s.seen);
+    let (e, can, id) = (s.entity(), s.b.hold("test.spraycan"), s.wall.to_le_bytes());
+    let w = s.b.h.sim.world_mut();
+    w.get_mut::<Block>(e).unwrap().paper[s.seen].rotation = 90.0;
+    w.query::<&mut crate::entity::player::Player>().iter_mut(w).for_each(|mut p| p.model_state.flags |= crate::entity::player::model_flags::ON_GROUND);
+    let ps = s.rpc(can, SET_COLOUR, [&id[..], &5u32.to_le_bytes()].concat());
+    assert_eq!((s.rpcs(&ps, "refreshskin"), s.b.h.sim.world().get::<Block>(e).unwrap().custom_colour), (1, 5));
+    s.b.h.advance(Duration::from_millis(500));
+    let ps = s.rpc(can, CHANGE_WALLPAPER, [&id[..], &0i32.to_le_bytes(), &[u8::from(s.seen == 0)]].concat());
+    assert_eq!((s.rpcs(&ps, "client_reskinresult"), s.paper()[s.seen].rotation), (1, 0.0));
 }
 
 #[test]
