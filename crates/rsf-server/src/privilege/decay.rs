@@ -116,22 +116,24 @@ fn base_decay_tick(world: &mut World, e: Entity, force: bool) {
     if world.get::<Privilege>(e).is_some() && !privilege_decay_tick(world, e) {
         return;
     }
-    let (Some(k), Some(s)) = (kind(world, e), world.get::<DecayState>(e).copied()) else {
-        return;
-    };
+    let (Some(k), Some(last)) = (kind(world, e), world.get::<DecayState>(e).map(|s| s.last_decay_tick)) else { return };
     if !force && runs_recorded(world, e) {
         return;
     }
     let cv = &world.resource::<ServerConfig>().upkeep;
-    let tick = if k.tick_override() == 0.0 {
-        cv.tick
-    } else {
-        k.tick_override()
-    };
-    let delta = crate::determinism::start::time(world) - s.last_decay_tick;
+    let tick = if k.tick_override() == 0.0 { cv.tick } else { k.tick_override() };
+    let delta = crate::determinism::start::time(world) - last;
     if delta >= tick || force {
-        on_decay(world, e, k, delta);
-        crate::building::wallpaper::loss::on_decay(world, e);
+        on_decay(world, e, delta);
+    }
+}
+
+/// `OnDecay` by type.
+fn on_decay(world: &mut World, e: Entity, delta: f32) {
+    if world.get::<Block>(e).is_some() {
+        crate::building::wallpaper::loss::on_decay(world, e, delta);
+    } else {
+        base_on_decay(world, e, delta);
     }
 }
 
@@ -145,12 +147,13 @@ fn runs_recorded(world: &World, e: Entity) -> bool {
 /// `DecayTick` → `OnDecay` on a recorded run: vanilla's Δt and, when recorded, its
 /// `decayVariance` (else ours stays).
 pub fn recorded_on_decay(world: &mut World, e: Entity, delta: f32, variance: Option<f32>) {
-    let Some(k) = kind(world, e) else { return };
+    if kind(world, e).is_none() {
+        return;
+    }
     if let (Some(v), Some(mut s)) = (variance, world.get_mut::<DecayState>(e)) {
         s.variance = v;
     }
-    on_decay(world, e, k, delta);
-    crate::building::wallpaper::loss::on_decay(world, e);
+    on_decay(world, e, delta);
 }
 
 /// port: BuildingPrivlidge.DecayTick's own part — group upkeep, follow the nearby block's
@@ -210,16 +213,12 @@ fn has_parent(world: &World, e: Entity) -> bool {
 /// port: DecayEntity.OnDecay — no prefab has `DecayPoint`s, which only count with `decay.upkeep`
 /// off.
 #[crate::probe::hit]
-fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
+pub fn base_on_decay(world: &mut World, e: Entity, delta: f32) {
     let now = crate::determinism::start::time(world);
-    let Some(mut s) = world.get::<DecayState>(e).copied() else {
-        return;
-    };
+    let Some(mut s) = world.get::<DecayState>(e).copied() else { return };
     s.last_decay_tick = now;
     set_state(world, e, s);
-    if has_parent(world, e) || !should_decay(world, e, k) {
-        return;
-    }
+    let Some(k) = kind(world, e).filter(|&k| !has_parent(world, e) && should_decay(world, e, k)) else { return };
     let cv = world.resource::<ServerConfig>().upkeep.clone();
     let num = delta * cv.scale;
     let g = block_grade(world, e);

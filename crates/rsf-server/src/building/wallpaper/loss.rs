@@ -25,9 +25,10 @@ pub fn stability_check(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BuildingBlock.OnDecay — what follows `base.OnDecay`.
+/// port: BuildingBlock.OnDecay
 #[crate::probe::hit]
-pub fn on_decay(world: &mut World, e: Entity) {
+pub fn on_decay(world: &mut World, e: Entity, decay_delta_time: f32) {
+    crate::privilege::decay::base_on_decay(world, e, decay_delta_time);
     if has(world, e) {
         check(world, e);
     }

@@ -22,6 +22,7 @@ use crate::entity::{NetId, NetIndex};
 use crate::weapons::radius_damage::{RadiusDamage, radius_damage};
 
 mod can;
+mod decay;
 mod reskin;
 
 const PAPER: u32 = 2_402_782_496;
