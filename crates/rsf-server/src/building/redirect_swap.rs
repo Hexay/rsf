@@ -32,6 +32,7 @@ struct Preserved {
 /// port: BaseCombatEntity.Reskin_Preserve
 /// port: DecayEntity.Reskin_Preserve
 /// TODO: `IItemContainerEntity` contents (no wall or door has any).
+#[crate::probe::hit]
 fn preserve(world: &mut World, e: Entity) -> Preserved {
     let mut children = Vec::new();
     if ctx::is(world, e, "Door") {
@@ -68,6 +69,7 @@ fn preserve(world: &mut World, e: Entity) -> Preserved {
 /// port: BaseCombatEntity.Reskin_Restore
 /// port: DecayEntity.Reskin_Restore
 /// TODO: `TryRepositionChildEntity` (a child with a `Socket_Specific`: no lock, closer or knocker has one).
+#[crate::probe::hit]
 fn restore(world: &mut World, e: Entity, kept: Preserved) {
     if kept.parent.is_some() {
         set_parent(world, e, kept.parent, 0, true, false);

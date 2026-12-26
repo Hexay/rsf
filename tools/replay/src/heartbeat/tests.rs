@@ -19,14 +19,14 @@ fn pinned(lines: &[Rec]) -> (Phase, Option<f64>) {
     (phase(lines, &clocks, 100.0, Some(50.0)), ct.extra("heartbeat").and_then(serde_json::Value::as_f64))
 }
 
-/// How far `at` is from [`BEAT`].
-fn off(at: f64) -> f64 {
-    (at - BEAT + 0.5).rem_euclid(1.0) - 0.5
+/// How far `at` is from [`BEAT`]; nothing pinned is infinitely far.
+fn off(at: Option<f64>) -> f64 {
+    at.map_or(f64::INFINITY, |at| (at - BEAT + 0.5).rem_euclid(1.0) - 0.5)
 }
 
 fn line(f: &str, t: f64, clk: Option<f32>) -> Rec {
     let pre = clk.map(|c| json!({ "clk": [format!("0x{:08x}", c.to_bits()), "0x0", 1] }));
-    serde_json::from_value(json!({ "t": 100.0 + t, "seq": 1, "fn": f, "pre": pre })).unwrap()
+    serde_json::from_value(json!({ "t": 100.0 + t, "seq": 1, "fn": f, "pre": pre })).unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]
@@ -34,14 +34,14 @@ fn lines_with_a_clock_give_the_phase() {
     let lines: Vec<Rec> = (3..9).map(|k| line(DO, f64::from(k) + BEAT + 0.002, Some(50.0 + k as f32 + BEAT as f32))).collect();
     let (p, at) = pinned(&lines);
     assert!(matches!(&p, Phase::Lines { seen: Seen { name: DO, lines: 6, .. }, .. }), "{p:?}");
-    assert!(off(at.unwrap()).abs() < 0.011, "{p:?}");
+    assert!(off(at).abs() < 0.011, "{p:?}");
 }
 
 #[test]
 fn lines_without_a_clock_are_placed_by_their_time() {
     let lines: Vec<Rec> = (3..9).map(|k| line(ITEMS, f64::from(k) + BEAT + 0.002 + 0.001 * f64::from(k % 2), None)).collect();
     let (p, at) = pinned(&lines);
-    assert!(off(at.unwrap()).abs() < 0.011, "{p:?}");
+    assert!(off(at).abs() < 0.011, "{p:?}");
     let Phase::Lines { seen, .. } = &p else { panic!("{p:?}") };
     assert!((seen.spread - 0.001).abs() < 1e-6, "{seen:?}");
 }
@@ -58,7 +58,7 @@ fn one_line_off_the_others_phase_pins_nothing() {
 #[test]
 fn a_single_line_pins_and_says_so() {
     let (p, at) = pinned(&[line(ITEMS, 3.402, None)]);
-    assert!(off(at.unwrap()).abs() < 0.011, "{p:?}");
+    assert!(off(at).abs() < 0.011, "{p:?}");
     assert!(p.to_string().contains("1 line, not cross-checked"), "{p}");
 }
 
@@ -66,7 +66,7 @@ fn a_single_line_pins_and_says_so() {
 #[test]
 fn a_line_before_the_first_frame_is_not_used() {
     let (p, at) = pinned(&[line(ITEMS, -7.3, None), line(ITEMS, 3.402, None)]);
-    assert!(off(at.unwrap()).abs() < 0.011, "{p:?}");
+    assert!(off(at).abs() < 0.011, "{p:?}");
     assert_eq!(pinned(&[line(ITEMS, -7.3, None)]), (Phase::Unusable, None));
 }
 

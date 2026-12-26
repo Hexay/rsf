@@ -80,6 +80,8 @@ fn throwing_contents_empties_the_jug_into_a_water_ball() {
     let vessel = w.get::<crate::entity::Networkable>(w.resource::<NetIndex>().0[&NetId(held)]).map(|n| n.prefab_id);
     let msg = RpcMessage { entity: held, name_id: 3_038_767_821, args: Vec::new() }.encode().unwrap();
     let out = packets(&p.h.send(1, msg), 1);
+    assert_eq!(jug_water(&p, uid), Some(0), "listed until DoRemoves");
+    p.h.advance(std::time::Duration::from_secs(1));
     assert_eq!(jug_water(&p, uid), None);
     let snapshot = |id: Option<u32>| {
         out.iter().any(|k| matches!(k, Packet::Entities(e) if e.entity.base_networkable.as_ref().map(|b| b.prefab_id) == id))
