@@ -70,26 +70,7 @@ pub fn amount_of(world: &World, player: Entity, uid: u64) -> i32 {
         .map_or(0, |i| i.amount)
 }
 
-/// port: Item.UseItem — `n` from the stack (dirtying its container), removed when used up
-/// (`ItemManager.DoRemoves`).
-#[crate::probe::hit]
-pub fn use_item(world: &mut World, player: Entity, uid: u64, n: i32) {
-    let n = crate::plugins::item_hooks::item_use(world, player, uid, n);
-    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-        return;
-    };
-    let Some((c, i)) = inv.containers.find(uid) else {
-        return;
-    };
-    if n <= 0 {
-        return;
-    }
-    let used_up = crate::item::take::use_item(&mut inv.containers.0[c].items[i], n);
-    inv.containers.0[c].dirty = true;
-    if used_up {
-        inv.containers.0[c].remove(uid);
-    }
-}
+pub use crate::building::pay::use_items as use_item;
 
 /// port: PlayerInventory.GiveItem(Item,ItemContainer,GiveItemOptions) (ItemManager.CreateByItemID(itemid, amount)) — no toast; a
 /// refused item is lost, as vanilla's.

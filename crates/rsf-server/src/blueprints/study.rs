@@ -53,33 +53,13 @@ fn use_one(world: &mut World, player: Entity, at: At, item: &Item) {
     if item.amount > 1 {
         world.resource_mut::<crate::entity::NetIds>().take();
     }
-    let shrink = |c: &mut crate::item::ItemContainer| {
-        if let Some(i) = c.find(item.uid) {
-            c.items[i].amount -= 1;
-            if c.items[i].amount <= 0 {
-                c.remove(item.uid);
-            }
-            c.dirty = true;
-        }
-    };
     match at {
-        At::Own => use_items(world, player, item.uid, 1),
-        At::Nested => {
-            if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-                for top in &mut inv.containers.0 {
-                    if let Some(c) = crate::loot::nested::holder_mut(top, item.uid) {
-                        shrink(c);
-                        top.dirty = true;
-                        break;
-                    }
-                }
-            }
-        }
+        At::Own | At::Nested => use_items(world, player, item.uid, 1),
         At::Loot(LootRef::Inventory(e)) => {
-            if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
-                shrink(&mut inv.0);
+            crate::vehicle::engine::torpedo::use_storage_item(world, e, item.uid);
+            if world.get::<LootInventory>(e).is_some_and(|c| c.0.find(item.uid).is_some()) {
+                crate::deployable::farm::bench::loot_dirty(world, e);
             }
-            crate::deployable::farm::bench::loot_dirty(world, e);
         }
         At::Loot(_) => {}
     }

@@ -7,7 +7,8 @@ use rsf_plugins::{Hook, subscribed};
 
 use super::{Looting, clear, mark_dirty};
 use crate::entity::bounds::{distance, eyes_position};
-use crate::entity::inventory::{PlayerInventory, server_update};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::rpc_inventory::flush;
 use crate::building::errors::show_toast;
 use crate::entity::move_guards::may_take;
 use crate::entity::nested_loot;
@@ -76,7 +77,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     if container != 0 && to.is_none() {
         let m = Move { uid, from, to: container, slot, amount: take };
         if nested_loot::run(world, player, src, &m, &item) {
-            server_update(world, player);
+            flush(world, player);
         } else {
             tracing::debug!(target: "rsf_server::validate", "MoveItem from loot: no container {container}");
             show_toast(world, player, INVALID_CONTAINER, &[]);
@@ -87,7 +88,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         && let Some(to) = to
         && swap::from_loot(world, player, src, uid, to, slot)
     {
-        server_update(world, player);
+        flush(world, player);
         return Ok(true);
     }
     let orig = item.clone();
@@ -148,7 +149,9 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
         crate::base::storage::after_take(world, src, &orig, whole);
     }
-    server_update(world, player);
+    if container == 0 || left > 0 || given > 0 {
+        flush(world, player);
+    }
     Ok(true)
 }
 

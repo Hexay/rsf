@@ -22,6 +22,7 @@ pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired
         return false;
     }
     send_network_update_immediate(world, w);
+    crate::item::removes::do_removes(world);
     if let Some(owner) = owner_player(world, w) {
         inventory::server_update(world, owner);
     }

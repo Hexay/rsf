@@ -194,6 +194,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             ct.set("frame_origin", serde_json::json!(g.origin() - w[1]));
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
+        crate::heartbeat::pin(&mut ct, recs, &all_clocks, g.origin(), cx.wall.first().map(|w| w[1]));
         let s = &g.merged.session;
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));

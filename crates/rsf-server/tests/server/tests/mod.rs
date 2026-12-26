@@ -44,6 +44,7 @@ mod base_fixture;
 mod base_harness;
 mod base_key;
 mod base_lock;
+mod used_up_items;
 mod base_loot_items;
 mod loot_refused;
 mod shop_front_players;

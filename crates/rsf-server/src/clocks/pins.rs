@@ -214,6 +214,9 @@ pub struct ClockPins {
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,
+    /// A `ServerMgr.DoHeartbeat` of the recording on the pins' clock: its phase (`sim::heartbeat`).
+    #[serde(default)]
+    pub heartbeat: Option<f64>,
     /// EnvSync's networked `dateTime`: (index in `frames` of vanilla's frame then, value) (`tod_phase`).
     #[serde(default)]
     pub tod: Vec<(u32, i64)>,

@@ -20,6 +20,9 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 | `Network` | `player.tickrate_sv` (16 Hz) | `refresh_protected_minutes` → `occlusion::update` → … |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `kick_auth_timed_out` → `log_status` → `spawn_tick` |
 
+`DoHeartbeat` (used-up items' `DoRemoves`) has its own 1 s timer from the server's start (`sim::heartbeat`)
+and runs in `Inbound` (`item::removes::heartbeat_slot`), not in `Housekeeping`.
+
 ### Per-player updates
 
 `entity/admission.rs` (BasePlayer.ServerUpdateParallel /

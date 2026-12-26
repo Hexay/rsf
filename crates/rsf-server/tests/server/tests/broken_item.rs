@@ -78,7 +78,7 @@ fn a_repairable_item_stays_broken_and_is_announced_once() {
 }
 
 #[test]
-fn an_unrepairable_tool_is_gone_after_the_swing_that_breaks_it() {
+fn an_unrepairable_tool_is_gone_at_the_heartbeat_after_the_swing_that_breaks_it() {
     let mut f = fight(false);
     let (e, held) = (player(&f.h, 1), rock(&f).unwrap().held_entity);
     let mut inv = f.h.sim.world_mut().get_mut::<PlayerInventory>(e).unwrap();
@@ -86,6 +86,8 @@ fn an_unrepairable_tool_is_gone_after_the_swing_that_breaks_it() {
     let mut out = f.swing(SPINE2, 1.2);
     out.extend(f.wait(0.2));
     assert_eq!((toasts(&out), effects(&out, 1, ITEM_BREAK.1)), (1, 1));
+    assert_eq!(rock(&f).map(|i| i.amount), Some(0), "listed until DoRemoves");
+    f.wait(1.0);
     assert!(rock(&f).is_none());
     assert!(!f.h.sim.world().resource::<NetIndex>().0.contains_key(&NetId(held)));
 }
@@ -101,8 +103,10 @@ fn broken_armour_plays_its_effect_and_comes_off() {
     let mut out = f.swing(SPINE2, 1.2);
     out.extend(f.wait(0.2));
     assert_eq!((effects(&out, 2, ARMOR_BREAK.1), effects(&out, 2, ITEM_BREAK.1)), (1, 0));
-    let worn = &f.h.sim.world().get::<PlayerInventory>(b).unwrap().containers.0[WEAR];
-    assert!(worn.items.iter().all(|i| i.itemid != JACKET));
+    let jacket = |f: &Fight| f.h.sim.world().get::<PlayerInventory>(b).unwrap().containers.0[WEAR].items.iter().find(|i| i.itemid == JACKET).map(|i| i.amount);
+    assert_eq!(jacket(&f), Some(0), "listed until DoRemoves");
+    f.wait(1.0);
+    assert_eq!(jacket(&f), None);
 }
 
 /// 26139947's soda can silencer: `ConditionLossMultiplier` 5 and a `condition.breakEffect`.

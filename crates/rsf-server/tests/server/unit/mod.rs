@@ -127,6 +127,7 @@ mod spawn_group_group_port;
 mod spawn_group_puzzle_links;
 mod spawn_group_puzzle_rad;
 mod spawn_quat;
+mod sim_heartbeat;
 mod truth_ballista_nodes;
 mod truth_base_items;
 mod truth_chainsaw;

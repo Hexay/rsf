@@ -97,7 +97,11 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         match crate::loot::deposit::looted_container(world, player, to_uid) {
             Some(src) => {
                 crate::loot::deposit::move_to_loot(world, player, src, to_uid, uid, slot, amount);
-                server_update(world, player);
+                let gone = world.get::<PlayerInventory>(player).is_none_or(|i| nested::item(&i.containers, uid).is_none());
+                // TODO(exact): a split refused by a locked loot container is flushed too.
+                if gone || amount < item.amount {
+                    flush(world, player);
+                }
             }
             None => {
                 tracing::debug!(target: "rsf_server::validate", "MoveItem: no container {to_uid}");
@@ -109,8 +113,9 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     let (Some(from), Some(to)) = (from, inv.containers.container_of_uid(to_uid)) else {
         let amount = nested::find(&inv.containers, to_uid).map_or(amount, |c| c.limit(amount));
         let m = super::nested_move::Move { uid, from: from_uid, to: to_uid, slot, amount };
-        super::nested_move::run(world, player, &m, &item);
-        server_update(world, player);
+        if super::nested_move::run(world, player, &m, &item) {
+            flush(world, player);
+        }
         return Ok(());
     };
     // SplitItem → CreateByItemID takes the next uid only when it splits.
@@ -123,10 +128,10 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
         move_within(w.resource::<ItemDefinitions>(), &mut cs, uid, from, to, slot, amount, split_uid, answer.as_ref(), gate);
     });
-    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-            move_within(&defs, &mut inv.containers, uid, from, to, slot, amount, split_uid, answer.as_ref(), &mut gate);
-        }
+    let done = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        world
+            .get_mut::<PlayerInventory>(player)
+            .is_some_and(|mut inv| move_within(&defs, &mut inv.containers, uid, from, to, slot, amount, split_uid, answer.as_ref(), &mut gate))
     });
     let after = item_places(world, player);
     let moved = reparented(&before, &after, uid);
@@ -142,8 +147,16 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         Some((s, _, _)) if !parked => super::held_parent::on_split_to_player(world, player, s),
         _ => {}
     }
-    server_update(world, player);
+    if done {
+        flush(world, player);
+    }
     Ok(())
+}
+
+/// What `MoveItem` ends in after a split, or a move that succeeded: `DoRemoves`, `ServerUpdate(0)`.
+pub(crate) fn flush(world: &mut World, player: Entity) {
+    crate::item::removes::do_removes(world);
+    server_update(world, player);
 }
 
 /// MoveItem's split into an occupied slot it cannot stack onto: the part goes into the source
@@ -187,7 +200,7 @@ fn item_places(world: &World, player: Entity) -> Vec<(u64, usize, i32)> {
     })
 }
 
-/// The split/move tail of MoveItem on one inventory.
+/// The split/move tail of MoveItem on one inventory; whether MoveItem then flushes.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn move_within(
     defs: &ItemDefinitions,
@@ -200,14 +213,14 @@ pub(super) fn move_within(
     split_uid: Option<u64>,
     answer: Option<&crate::item::give::SplitAnswer>,
     gate: &mut Gate,
-) {
+) -> bool {
     let target = &cs.0[to];
     if target.is_locked() || target.input_blocked() {
-        return;
+        return false;
     }
     let allow_swap = !target.input_blocked() && !cs.0[from].input_blocked();
     let Some(item) = cs.item(uid).cloned() else {
-        return;
+        return false;
     };
     let opts = MoveOpts {
         allow_swap,
@@ -215,7 +228,7 @@ pub(super) fn move_within(
     };
     if let Some(new_uid) = split_uid {
         let Some(part) = cs.split_with(defs, uid, amount, new_uid, answer) else {
-            return;
+            return false;
         };
         let part_uid = part.uid;
         let occupied = cs.0[to].slot(slot).map(|s| cs.0[to].items[s].clone());
@@ -235,8 +248,11 @@ pub(super) fn move_within(
                         uid: part_uid,
                     }
                 }
-                Ok(false) => return,
-                Err(p) => return merge_back(cs, uid, from, p.amount),
+                Ok(false) => return true,
+                Err(p) => {
+                    merge_back(cs, uid, from, p.amount);
+                    return true;
+                }
             }
         }
         let moved = cs.move_to_container_gated(defs, part, to, slot, opts, gate);
@@ -251,9 +267,9 @@ pub(super) fn move_within(
             }
             Err(p) => merge_back(cs, uid, from, p.amount),
         }
-        return;
+        return true;
     }
-    _ = cs.move_to_container_gated(defs, Moving::In { container: from, uid }, to, slot, opts, gate);
+    matches!(cs.move_to_container_gated(defs, Moving::In { container: from, uid }, to, slot, opts, gate), Ok(true))
 }
 
 /// `item.amount += item2.amount; item2.Remove()` after a failed split move.
@@ -301,6 +317,5 @@ fn give_back(world: &mut World, player: Entity, uid: u64) -> NetResult<()> {
     if given.is_some() {
         super::held_parent::moved_within_player(world, player, uid);
     }
-    server_update(world, player);
     Ok(())
 }
