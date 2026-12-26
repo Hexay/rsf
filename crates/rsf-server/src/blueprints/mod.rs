@@ -146,6 +146,10 @@ pub fn last_looter(world: &World, e: Entity) -> Option<Entity> {
     bench(world, e)?.last_looter.filter(|&p| world.get_entity(p).is_ok())
 }
 
+pub fn set_last_looter(world: &mut World, e: Entity, player: Option<Entity>) {
+    edit_bench(world, e, |b| b.last_looter = player);
+}
+
 /// The fields of a bench that no save holds.
 #[derive(Debug, Clone, Copy, Default)]
 struct Bench {

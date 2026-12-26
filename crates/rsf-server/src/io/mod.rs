@@ -32,6 +32,7 @@ pub mod recycler;
 pub mod recycler_config;
 pub mod recycler_input;
 pub mod recycler_port;
+mod recycler_vector;
 pub mod save;
 mod save_class;
 pub mod command_block;
