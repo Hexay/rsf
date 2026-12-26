@@ -149,7 +149,7 @@ impl Capture {
     }
 }
 
-fn read_json(p: &Path) -> Result<Value, String> {
+pub fn read_json(p: &Path) -> Result<Value, String> {
     let s = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
     serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
 }

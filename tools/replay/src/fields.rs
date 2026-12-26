@@ -1,11 +1,13 @@
 //! Field paths of the entity messages that only one side ever fills: a leak (ours) or a field the client
 //! misses (vanilla). Counts and kinds are all the replay compares of an `Entities`, so neither fails there.
-//! Entities both sides sent to the same viewer, over the window (`paired.rs`); a value that differs is no row.
+//! Entities both sides sent to the same viewer, over the window (`paired.rs`); a value that differs is no row (`--values`:
+//! `values.rs`).
 //! `replay fields <run dir>…|mine [--out F] [--since F]` (docs/net/replay/NIGHTLY.md § Fields).
 
 mod paths;
 #[cfg(test)]
 mod tests;
+mod values;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -20,7 +22,7 @@ use rsf_proto::generated::protobuf::Entity;
 use crate::paired::{Run, Viewer, unmeasurable};
 use crate::regress::{flag, parse_flags, rundir};
 
-const USAGE: &str = "usage: replay fields <run dir>…|mine [--out <tsv>] [--since <earlier tsv>]";
+const USAGE: &str = "usage: replay fields <run dir>…|mine [--out <tsv>] [--since <earlier tsv>] | --values <run dir>…";
 const HEAD: &str = "side\tviewer\tprefab\tpath\tentities\tlate\tentries\texample";
 const STORE: &str = "out/regress";
 const THREADS: usize = 4;
@@ -70,12 +72,19 @@ pub fn main(args: &[String]) -> ExitCode {
 }
 
 fn run(args: &[String]) -> Result<(), String> {
-    let (dirs, flags) = parse_flags(args, &[])?;
+    let (dirs, flags) = parse_flags(args, &["values"])?;
     let dirs: Vec<PathBuf> = match dirs.as_slice() {
         [] => return Err(USAGE.into()),
         [mine] if mine == rundir::MINE => newest_runs()?,
         _ => dirs.iter().map(PathBuf::from).collect(),
     };
+    if flag(&flags, "values").is_some() {
+        println!("{}", values::HEAD);
+        for d in &dirs {
+            values::lines(d, crate::sendcounts::default_names())?.iter().for_each(|l| print!("{l}"));
+        }
+        return Ok(());
+    }
     let since = flag(&flags, "since").map(|p| std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))).transpose()?;
     let (rows, skipped) = measure(&dirs);
     let table = table(&rows, crate::sendcounts::default_names());
