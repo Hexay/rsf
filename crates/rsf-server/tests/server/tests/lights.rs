@@ -3,17 +3,21 @@
 use std::time::Duration;
 
 use rsf_net::{ConsoleCommandC2S, Packet, Payload};
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::damage_fixture::player;
 use super::gun_mods::{GUN, LAMP, LIGHT, harness, move_item};
 use super::harness::*;
 use super::metabolism_fixture::{give, rpc};
+use super::saved::{entities, uid};
 use crate::base::flags::{ON, RESERVED5};
 use crate::entity::held::Held;
 use crate::entity::inventory::{PlayerInventory, update_active_item};
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::item::moves::{MAIN, WEAR};
 use crate::net::NetCommand;
+use crate::truth::Prefabs;
+use crate::truth::prefabs::{HolsterInfo, HolsterSlot};
 
 const IS_ON: i32 = 2;
 
@@ -129,4 +133,27 @@ fn a_gun_put_away_leaves_its_owner_with_its_light() {
     let out = move_item(&mut l.h, gun, main, -1);
     let gone = |id| packets(&out, 1).iter().filter(|p| matches!(p, Packet::EntityDestroy(d) if d.id == id)).count();
     assert_eq!((gone(l.gun), gone(l.light)), (2, 2), "DestroyOnClient, then the old group's leave");
+}
+
+/// `time` of each snapshot of the entity `id` that `conn` got.
+fn times(out: &[NetCommand], conn: u64, id: u64) -> Vec<f32> {
+    let of = |e: &ProtoEntity| e.base_entity.as_ref().unwrap().time;
+    entities(&packets(out, conn)).iter().filter(|&e| uid(e) == id).map(of).collect()
+}
+
+#[test]
+fn a_guns_light_is_sent_again_with_its_gun() {
+    let mut l = lit();
+    let me = player(&l.h, 1);
+    let gun = l.h.sim.world().get::<PlayerInventory>(me).unwrap().active_item;
+    let on_the_back = HolsterInfo { slot: HolsterSlot::BACK, display_when_holstered: true, bone: 0 };
+    l.h.sim.world_mut().resource_mut::<Prefabs>().get_mut(2_100_000 + GUN as u32).unwrap().holster = Some(on_the_back);
+    for (item, what) in [(0, "on the back"), (gun, "in the hand"), (0, "put away")] {
+        l.h.advance(Duration::from_secs(1));
+        let now = l.h.sim.world().resource::<crate::sim::SimTime>().seconds();
+        update_active_item(l.h.sim.world_mut(), me, item);
+        let out = l.h.advance_updates();
+        let sent = times(&out, 1, l.light);
+        assert!(!sent.is_empty() && sent.iter().all(|&t| t >= now), "{what}: {sent:?} since {now}");
+    }
 }

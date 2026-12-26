@@ -55,7 +55,7 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
     h.vis = Vis::Invis;
     h.bone = bone;
     h.flags |= entity_flags::DISABLED;
-    super::held::log_parent(world, e);
+    super::held::end_set_parent(world, e);
     set_limit_networking(world, e, true);
     world.entity_mut(e).insert(NetworkDirty);
     true

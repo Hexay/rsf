@@ -130,7 +130,7 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     {
         send_network_group_change(world, e);
     }
-    log_parent(world, e);
+    end_set_parent(world, e);
     if super::held_port::is_shield(world, e) {
         world.entity_mut(e).insert(NetworkDirty);
     } else {
@@ -138,10 +138,12 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     }
 }
 
-/// A held entity's `SetParent` in the det spawn log: ours' parent link is `Held.owner`.
-pub(crate) fn log_parent(world: &World, e: Entity) {
+/// The end of a held entity's `SetParent`, also onto the parent it has: the det spawn log's line (ours' parent link
+/// is `Held.owner`), then its children's update.
+pub(crate) fn end_set_parent(world: &mut World, e: Entity) {
     let owner = world.get::<Held>(e).and_then(|h| h.owner).and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
     crate::determinism::spawnlog::parented(world, e, owner);
+    super::held_children::send_children_network_update(world, e);
 }
 
 /// port: BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean) of a turret's gun (`TryAddWeaponToTurret`) — onto
@@ -163,7 +165,7 @@ pub fn attach_to_entity(world: &mut World, e: Entity, parent: Entity, bone: u32)
     {
         send_network_group_change(world, e);
     }
-    log_parent(world, e);
+    end_set_parent(world, e);
     set_limit_networking(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
 }
@@ -197,7 +199,7 @@ pub fn unparent(world: &mut World, e: Entity) {
     if switch_group(world, e, LIMBO_GROUP) {
         send_network_group_change(world, e);
     }
-    log_parent(world, e);
+    end_set_parent(world, e);
 }
 
 /// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
