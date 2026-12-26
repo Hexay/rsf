@@ -1,11 +1,14 @@
 //! Teams (`teams`) through the client console.
 
-use rsf_net::{ConsoleCommandC2S, NetReader, Packet, Payload};
+use rsf_net::{ConsoleCommandC2S, NetReader, Packet, Payload, RpcMessage};
 use rsf_proto::Limits;
-use rsf_proto::generated::protobuf::PlayerTeam;
+use rsf_proto::generated::protobuf::{PlayerTeam, PlayerTeamTeamMember};
 
 use super::harness::*;
+use super::lock_code_secrets::{booted, find, loaded};
+use crate::entity::save::{SaveInfo, save};
 use crate::net::NetCommand;
+use crate::notify::contacts::RELATIONSHIP_MANAGER_PREFAB;
 use crate::truth::StringPool;
 
 const A: u64 = 76561198000000011;
@@ -69,6 +72,34 @@ fn a_team_is_created_joined_by_invite_and_left() {
     let out = client(&mut h, 1, "relationshipmanager.leaveteam");
     assert_eq!(rpcs(&out, 1, CLEAR).len(), 2);
     assert!(crate::teams::find(h.sim.world(), 1).is_none(), "the last member out disbands it");
+}
+
+const MANAGER: [(u64, u32, &str); 1] = [(6105, RELATIONSHIP_MANAGER_PREFAB, "RelationshipManager")];
+const TRY_CREATE_TEAM: u32 = 2_865_758_366;
+
+fn saved_teams(h: &mut Harness) -> Vec<PlayerTeam> {
+    let rm = find(h, MANAGER[0].0).unwrap();
+    save(h.sim.world(), rm, SaveInfo::disk(1.0, 1)).unwrap().relationship_manager.unwrap().team_list
+}
+
+#[test]
+fn a_team_made_since_the_start_survives_a_restart() {
+    let mut h = loaded(&MANAGER, |_, e| e.relationship_manager = Some(Default::default()));
+    h.join(1, A);
+    h.join(2, B);
+    h.send(1, RpcMessage { entity: MANAGER[0].0, name_id: TRY_CREATE_TEAM, args: Vec::new() }.encode().unwrap());
+    client(&mut h, 1, &format!("relationshipmanager.sendofflineinvite {B}"));
+    let before = saved_teams(&mut h);
+    let member = PlayerTeamTeamMember { user_id: A, display_name: Some(format!("player{A}")), ..Default::default() };
+    assert_eq!(before, [PlayerTeam { team_id: 1, team_leader: A, members: vec![member], invites: vec![B], ..Default::default() }]);
+
+    let sav = crate::persist::write::to_bytes(h.sim.world()).0;
+    let mut h = booted(&MANAGER, &sav);
+    assert_eq!(saved_teams(&mut h), before, "saved again with nobody back");
+    h.join(2, B);
+    client(&mut h, 2, "relationshipmanager.acceptinvite 1");
+    let team = crate::teams::find(h.sim.world(), 1).unwrap();
+    assert_eq!((team.leader, &team.members, team.invites.len()), (A, &vec![A, B], 0));
 }
 
 #[test]

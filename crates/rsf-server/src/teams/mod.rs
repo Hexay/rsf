@@ -5,6 +5,7 @@
 
 pub mod console;
 pub mod pins;
+pub mod save;
 pub mod update;
 
 use std::collections::HashMap;
@@ -21,6 +22,7 @@ pub const MAX_TEAM_SIZE: usize = 8;
 pub struct Team {
     pub id: u64,
     pub name: Option<String>,
+    pub join_key: Option<String>,
     pub leader: u64,
     pub members: Vec<u64>,
     pub invites: Vec<u64>,
@@ -36,7 +38,7 @@ pub struct Teams {
     player_to_team: HashMap<u64, u64>,
     /// `RelationshipManagerDB.lastTeamIndex`.
     last_index: u64,
-    /// Names the save gave members (`persistance.GetPlayerName` stand-in).
+    /// Names of the save's members and of everyone who joined since (`persistance.GetPlayerName` stand-in).
     pub(crate) saved_names: HashMap<u64, String>,
 }
 
@@ -90,10 +92,10 @@ pub fn saved_current_team(world: &World, userid: u64, unredacted: bool) -> u64 {
 
 /// port: RelationshipManager.FindByID — an active player, else a sleeper.
 #[crate::probe::hit]
-pub fn find_player(world: &mut World, userid: u64) -> Option<Entity> {
+pub fn find_player(world: &World, userid: u64) -> Option<Entity> {
     crate::admin::find_by_id(world, userid).or_else(|| {
         world
-            .query::<(Entity, &Player)>()
+            .try_query::<(Entity, &Player)>()?
             .iter(world)
             .find(|(_, p)| p.userid == userid && p.owner.is_none() && p.has(flags::SLEEPING))
             .map(|(e, _)| e)
@@ -259,6 +261,7 @@ pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::Relations
         let team = Team {
             id: s.team_id,
             name: s.team_name.clone(),
+            join_key: s.join_key.clone(),
             leader: s.team_leader,
             members: s.members.iter().map(|m| m.user_id).collect(),
             invites: s.invites.clone(),

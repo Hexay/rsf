@@ -124,10 +124,9 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
 }
 
 fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMember {
-    let saved = || world.resource::<super::Teams>().saved_names.get(&userid).cloned();
     let Some(e) = found else {
         return PlayerTeamTeamMember {
-            display_name: Some(saved().unwrap_or_else(|| "DEAD".to_owned())),
+            display_name: Some(super::save::member_name(world, userid)),
             user_id: userid,
             ..Default::default()
         };
@@ -145,14 +144,18 @@ fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMe
     }
 }
 
-/// port: BasePlayer.PlayerInit's pending invite — a player in no team with an invite whose
-/// leader is found hears it again.
+/// port: BasePlayer.PlayerInit's `SetPlayerName` and pending invite — a player in no team with an invite
+/// whose leader is found hears it again.
 #[crate::probe::hit]
 pub fn on_player_init(world: &mut World, player: Entity) {
+    let id = userid(world, player);
+    let name = crate::admin::display_name(world, player);
+    if let Some(mut t) = world.get_resource_mut::<super::Teams>() {
+        t.saved_names.insert(id, name);
+    }
     if current_team(world, player) != 0 {
         return;
     }
-    let id = userid(world, player);
     let Some(team) = world.get_resource::<super::Teams>().and_then(|t| t.pending_invite(id)) else {
         return;
     };
