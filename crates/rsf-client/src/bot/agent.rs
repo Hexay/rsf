@@ -44,7 +44,7 @@ const MAX_WALK: f32 = 8.0;
 /// How far a walk keeps from an obstacle's origin, m.
 const CLEARANCE: f32 = 1.2;
 /// Classes a player walks through or over.
-const PASSABLE: [&str; 4] = ["CollectibleEntity", "DroppedItem", "WorldItem", "BaseCorpse"];
+const PASSABLE: [&str; 5] = ["CollectibleEntity", "DroppedItem", "DroppedItemContainer", "WorldItem", "BaseCorpse"];
 
 fn not_connected() -> ClientError {
     ClientError::Protocol("bot not connected".into())
