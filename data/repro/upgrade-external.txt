@@ -20,9 +20,11 @@ give 756890702 1
 give -985781766 1
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 9
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade -1
-hurt -1252059217 wall.external.high.wood 3 at=0,1.5,0
+hurt -1252059217 wall.external.high.wood 3 at=0,1.5,-0.24
 rpci wall.external.high.wood SimpleBuildingBlock.DoSimpleUpgrade 0
-# meanwhile the gate, out of the wall's way: no item, open, closed with its lock
+# meanwhile the gate, out of the wall's way: no item, open, closed with its lock. The new gate's deploy volume reaches
+# 1.1 m to each side, plus the bot's own 0.5; the gate opens and closes in 3.2 s (doorclips.json) and is busy meanwhile
+stand 2.2
 animals 200
 teleport -260 435
 hold -335089230 1400
@@ -33,7 +35,7 @@ need lock.code
 rpci gates.external.high.wood Door.DoSimpleUpgrade 0
 give -691113464 1
 rpc gates.external.high.wood Door.RPC_OpenDoor
-wait 2500
+wait 4000
 rpci gates.external.high.wood Door.DoSimpleUpgrade 0
 rpc gates.external.high.wood Door.RPC_CloseDoor
 wait 4000
@@ -42,7 +44,7 @@ wait 1500
 need gates.external.high.stone
 need lock.code
 rpc gates.external.high.stone Door.RPC_OpenDoor
-wait 2500
+wait 4000
 rpc gates.external.high.stone Door.RPC_CloseDoor
 # the wall's 30 s are over: stone keeps the wood wall's health
 wait 12000
@@ -58,8 +60,12 @@ teleport -260 440
 hold 99588025 1400
 place 99588025 wall.external.high.wood 5 -260 445
 need wall.external.high.wood 9
-spawn foundation 0 -260 436
-wait 3000
+# placed, not spawned: a spawned foundation has building 0, so its cupboard protects nothing
+give 1525520776 1
+give -151838493 200
+place 1525520776 foundation 4 -260 436
+need foundation 9
+wait 1000
 give -2099697608 1000
 rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
 wait 1000
