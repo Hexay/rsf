@@ -112,9 +112,7 @@ fn do_upgrade(world: &mut World, e: Entity, player: Entity, item: i32) {
     let Some(new) = super::redirect_swap::do_redirect_swap(world, e, c.prefab_id, 0) else { return };
     let userid = world.get::<crate::entity::player::Player>(player).map_or(0, |p| p.userid);
     crate::deployable::signs::access::set_owner(world, new, userid);
-    if let (Some(fx), Some(pos)) = (c.deployable.as_ref().and_then(|d| d.place_effect.clone()), bounds::position(world, new)) {
-        crate::combat::effects::run_at(world, &fx, pos, rsf_physics::v3(0.0, 1.0, 0.0), 0);
-    }
+    // Gotcha: no place effect: `PrefabAttribute.PreProcess` removed the `Deployable` that `TryGetComponent` asks for.
     placed_now(world, new);
     super::manager::attach_to(world, new, None);
 }
