@@ -19,6 +19,14 @@ pub struct MessagePools {
     steering_wheels: AtomicUsize,
     player_boats: AtomicUsize,
     modular_cars: AtomicUsize,
+    spawn_options: AtomicUsize,
+}
+
+/// `Pool.Get<RespawnInformation.SpawnOptions>()` for each of `n`: `nexusZone` as the pool leaves it. They all go back
+/// after the send (`SendToPlayer`'s using) or the count (`HasRespawnOptions`).
+pub fn pooled_nexus_zones(world: &World, n: usize) -> impl Iterator<Item = Option<String>> + use<> {
+    let pooled = take(world, n, |p| &p.spawn_options);
+    (0..n).map(move |i| (i < pooled).then(String::new))
 }
 
 /// Takes `n` from `pool(world)`: how many of them come back pooled.
