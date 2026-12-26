@@ -39,7 +39,7 @@ pub(crate) fn is_static(world: &World, e: Entity) -> bool {
 
 /// Workbench.ServerInit on the live inventory: its slots raised to `RequiredInventorySlots`,
 /// `canAcceptItem = ItemFilter`. `originalMaxHealth` is the prefab's `startHealth` where it is read.
-/// TODO(exact): the trigger cache is not kept (`workbench_upgrades::refresh_runtime_upgrades`).
+/// The trigger cache is not kept: it is the prefab's, read where it is needed.
 pub fn workbench_server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "Workbench") {
         return;

@@ -5,13 +5,16 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 use rsf_physics::vanilla::Obb;
 
-use super::workbench_port::{self as port, CachedUpgrade, UpgradeMod};
+use super::workbench_port::{self as port, BenchTriggers, CachedUpgrade, UpgradeMod};
 use crate::building::volume;
+use crate::conn::convars;
 use crate::deployable::ctx::{self, Args};
 use crate::item::container::{Accept, ItemContainer};
 use crate::item::Item;
 use crate::loot::LootInventory;
+use crate::metabolism::environment::ComfortTrigger;
 use crate::truth::ItemDefinitions;
+use crate::truth::components::TriggerBox;
 use crate::truth::workbench_upgrade::UpgradeDef;
 
 /// `Layers.Mask.Deployed`.
@@ -81,6 +84,12 @@ pub fn saved_ids(world: &World, e: Entity) -> Vec<i32> {
     let n = upgrade_slot_count(world, e);
     let slots = world.get::<LootInventory>(e).map(|c| slot_ids(&c.0, n)).unwrap_or_default();
     port::save_upgrades(&slots, n)
+}
+
+/// `Workbench.InstalledUpgradeCount` of the live bench.
+pub fn installed_upgrade_count(world: &World, e: Entity) -> i32 {
+    let n = upgrade_slot_count(world, e);
+    port::installed_upgrade_count(world.get::<LootInventory>(e).map(|c| slot_ids(&c.0, n)).as_deref(), n)
 }
 
 fn cache(world: &World, e: Entity) -> Vec<CachedUpgrade> {
@@ -158,13 +167,51 @@ fn on_upgrade_added_or_removed(world: &mut World, e: Entity, upgrade: &UpgradeDe
     ctx::update_now(world, e);
 }
 
-/// Workbench.RefreshRuntimeUpgrades: RefreshReinforcedHealth only. TODO(exact): RefreshCraftRange,
-/// RefreshComfort and RefreshServerPreventBuildingZones (`workbench_port`) are not called.
+/// Workbench.RefreshRuntimeUpgrades; the craft range is computed where it is read (`craft_trigger`).
+/// TODO(exact): RefreshServerPreventBuildingZones (`workbench_port`) is not called.
 pub fn refresh_runtime_upgrades(world: &mut World, e: Entity) {
     let start = ctx::prefab(world, e).and_then(|p| p.start_health).unwrap_or(0.0);
-    if let Some(max) = port::refresh_reinforced_health(&cache(world, e), start) {
+    let cache = cache(world, e);
+    if let Some(max) = port::refresh_reinforced_health(&cache, start) {
         crate::combat::health_port::override_max_health(world, e, max, true, max <= 0.0);
     }
+    refresh_comfort(world, e, &cache);
+}
+
+/// `original`, the prefab's `TriggerWorkbench` box, as RefreshCraftRange leaves it for the upgrades in `bench`.
+pub fn craft_trigger(world: &World, bench: Entity, original: TriggerBox) -> TriggerBox {
+    if world.get::<LootInventory>(bench).is_none_or(|c| c.0.items.is_empty()) {
+        return original;
+    }
+    let (size, center) = (original.size, original.center);
+    let mut t = BenchTriggers::default();
+    port::cache_original_trigger_values(&mut t, Some(([size.x, size.y, size.z], [center.x, center.y, center.z])), None);
+    port::refresh_craft_range(&mut t, &cache(world, bench), true);
+    let v = |[x, y, z]: [f32; 3]| rsf_physics::v3(x, y, z);
+    TriggerBox { size: v(t.craft_size), center: v(t.craft_center), ..original }
+}
+
+/// RefreshComfort on the prefab's `upgradeComfortTrigger`, inactive until an upgrade comforts.
+fn refresh_comfort(world: &mut World, e: Entity, cache: &[CachedUpgrade]) {
+    let Some(source) = ctx::prefab(world, e).and_then(|p| p.components.trigger("TriggerComfort").cloned()) else { return };
+    let float = |v: &serde_json::Value| v.as_f64().map(|f| f as f32);
+    let at = |v: &serde_json::Value| Some(rsf_physics::v3(float(&v["x"])?, float(&v["y"])?, float(&v["z"])?));
+    let (Some(base), Some(min_comfort_range), Some(size)) = (float(&source["baseComfort"]), float(&source["minComfortRange"]), float(&source["triggerSize"])) else { return };
+    let (Some(position), Some(scale_y)) = (at(&source["$position"]), float(&source["$lossyScale"]["y"])) else { return };
+    let radius = float(&source["$colliders"][0]["radius"]);
+    let scaled = convars::flag(world, "workbench.scalecomfortradius", true);
+    let radius_scale = convars::float(world, "workbench.comfortradiusscale", 0.95);
+    let mut t = BenchTriggers { comfort_trigger_size: size, ..Default::default() };
+    port::cache_original_trigger_values(&mut t, None, Some((base, radius)));
+    port::refresh_comfort(&mut t, cache, radius.is_some(), scaled, radius_scale, scale_y);
+    if !t.comfort_active {
+        if let Some(mut c) = world.get_mut::<ComfortTrigger>(e) {
+            c.on = false;
+        }
+        return;
+    }
+    let offset = crate::entity::bounds::rotation_of(world, e).rotate(position);
+    world.entity_mut(e).insert(ComfortTrigger { trigger_size: t.comfort_trigger_size, base_comfort: t.comfort_base, min_comfort_range, offset, on: true });
 }
 
 /// port: Workbench.IsUpgradeBlockedByClearanceZoneInternal — another deployed entity's own

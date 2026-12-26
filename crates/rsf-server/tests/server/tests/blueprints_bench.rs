@@ -60,9 +60,14 @@ impl Lab {
     }
 
     /// A workbench the player stands in the trigger of.
-    fn bench(&mut self) -> Entity {
+    pub(super) fn bench(&mut self) -> Entity {
+        self.bench_behind(1.0)
+    }
+
+    /// A workbench facing the player's back `metres` away; the player's collider can be in its trigger.
+    pub(super) fn bench_behind(&mut self, metres: f32) -> Entity {
         let p = self.c.pos;
-        let e = self.spawn(BENCH, -1.0);
+        let e = self.spawn(BENCH, -metres);
         let geom = Geom::Capsule { a: v3(p.x, p.y + 0.5, p.z), b: v3(p.x, p.y + 1.3, p.z), radius: 0.5, physx: None };
         let body = Collider { geom, layer: PLAYER_SERVER, owner: A_ID, px: None };
         self.c.h.sim.world_mut().resource::<Physics>().world.add_dynamic(body);
@@ -70,7 +75,7 @@ impl Lab {
         e
     }
 
-    fn unlock(&mut self, bench: Entity, node: i32, level: i32, bypass: bool) -> Vec<NetCommand> {
+    pub(super) fn unlock(&mut self, bench: Entity, node: i32, level: i32, bypass: bool) -> Vec<NetCommand> {
         // Any own update carries the list, an empty one too: what was due before the call goes first.
         self.c.h.advance(NET);
         let args = [&node.to_le_bytes()[..], &level.to_le_bytes(), &[u8::from(bypass)]].concat();
