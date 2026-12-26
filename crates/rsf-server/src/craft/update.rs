@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::crafter::{CraftTask, ItemCrafter};
 use super::workbench;
 use crate::config::ServerConfig;
+use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::create_item;
 use crate::entity::player::{Player, flags};
@@ -44,8 +45,7 @@ pub fn float_arg(v: f32) -> String {
 
 /// port: ItemCrafter.ServerUpdate — a cancelled head is dropped with `note.craft_done uid 0`;
 /// an unstarted one starts (`note.craft_start uid duration amount`; an admin with
-/// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. Workbench
-/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1. A crafted one
+/// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. A crafted one
 /// ends with `owner.InvalidateNetworkCache()`.
 #[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
@@ -78,7 +78,10 @@ pub fn server_update(world: &mut World, player: Entity) {
     if head.end_time == 0.0 {
         let bench = workbench::cached_bench(world, player);
         let time = blueprint_time(world, &bp);
-        let duration = crate::plugins::route::scaled_duration(world, bp.itemid, level).unwrap_or_else(|| scaled_duration(&bp, time, level));
+        let mut duration = crate::plugins::route::scaled_duration(world, bp.itemid, level).unwrap_or_else(|| scaled_duration(&bp, time, level));
+        if let Some(b) = bench {
+            duration *= workbench_upgrades::craft_speed_multiplier(world, b, head.amount, head.num_crafted);
+        }
         let instant = world.resource::<ServerConfig>().craft_instant
             && world
                 .get::<Player>(player)
