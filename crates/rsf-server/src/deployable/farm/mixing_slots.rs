@@ -14,7 +14,7 @@ use crate::truth::ItemDefinitions;
 use crate::truth::recipes::Recipe;
 
 /// `item.MoveToContainer(inventory, slot)` onto a stack or into a free slot; what did not fit.
-pub(super) fn store(world: &mut World, e: Entity, item: Item, slot: i32) -> Option<Item> {
+pub(crate) fn store(world: &mut World, e: Entity, item: Item, slot: i32) -> Option<Item> {
     let amount = item.amount;
     let placed = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<LootInventory>(e)?;

@@ -120,6 +120,8 @@ pub struct ItemDefinition {
     pub volume: i32,
     /// `occupySlots` (`ItemSlot` bits).
     pub occupy_slots: i32,
+    /// `ItemModWorkbenchUpgrade` (`truth::workbench_upgrade`).
+    pub workbench_upgrade: Option<Box<crate::truth::workbench_upgrade::UpgradeDef>>,
     /// `itemMods`, in order (`truth::item_mods`).
     pub mods: Vec<crate::truth::item_mods::ModDef>,
 }

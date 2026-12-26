@@ -209,6 +209,7 @@ pub struct HasBeenLooted;
 /// flag, an oven's); a part split off — an oven's OnItemRemovedFromStack visual food count.
 pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
     if whole {
+        crate::deployable::farm::workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, item.position, false);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, false);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);

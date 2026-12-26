@@ -74,7 +74,7 @@ the first step that lacks its target, item or effect ends the script with `SCRIP
 `need <prefab> [within]` (one stands that near, within 2 s), `stand <m>` (how near the later steps walk up to a target, default 1.5: a gate's deploy volume reaches that far), `hurt <itemid> <prefab> [n] [centre|at=x,y,z]` (`swing` that must lower its health), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
 `self <Type.Method> <args…>` (`script_self.rs`: an RPC on the bot's own player; `uid:<itemid>`, `held:<itemid>` its entity, `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` off its position; `data/repro/everyday.txt`, `gestures.txt`, `item-menu.txt`),
 `say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
-`as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, with the open loot kept; a last `loot` takes the item from there),
+`as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>] [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, onto `slot` when given, with the open loot kept; a last `loot` takes the item from there),
 `study <itemid>` (ItemCmd study of the first one, ours before the open loot's),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`
@@ -95,6 +95,10 @@ bot's own position is mount-local), else a global entity however far (network gr
 crate, the clan manager); `rpc` steps called seated or at a far global skip the approach · `wait <ms>` ·
 `joined [ms]` (with `up --bots N`: idle until every bot's join has finished, at most `ms`, 60000;
 joins start 2.5 s apart, so a step meant for all bots at once goes after it) ·
+`strict` (from here on a step that lacks its target, item or effect ends that bot's script) · `try <step>` (its failure is logged,
+the script goes on) · `need <prefab> [within]` · `flag <prefab> <mask> <0|1>` (its `BaseEntity.Flags` bits as sent) · `stand <m>`
+(distance steps approach to) · `meet <n>` (the n-th barrier, from 1: opens when every bot is there) · `heldrpc <itemid> <Type.Method> [ms]`
+(no-arg RPC on the wielded item's entity, then `ms` idle; `data/repro/common-actions.txt`) ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,

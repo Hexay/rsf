@@ -35,7 +35,7 @@ fn respawn_state(world: &World, b: Entity) -> RespawnState {
 /// areas, tutorials, deep sea or mobile bags).
 #[crate::probe::hit]
 pub fn spawn_options(world: &World, userid: u64) -> Vec<SpawnOptions> {
-    find_for_player(world, userid)
+    let mut options: Vec<SpawnOptions> = find_for_player(world, userid)
         .into_iter()
         .filter_map(|b| {
             let (bg, f, n) = (world.get::<Bag>(b)?, bag::fields(world, b)?, world.get::<Networkable>(b)?);
@@ -53,7 +53,10 @@ pub fn spawn_options(world: &World, userid: u64) -> Vec<SpawnOptions> {
                 ..Default::default()
             })
         })
-        .collect()
+        .collect();
+    let zones = crate::entity::msg_pool::pooled_nexus_zones(world, options.len());
+    options.iter_mut().zip(zones).for_each(|(o, zone)| o.nexus_zone = zone);
+    options
 }
 
 fn bag_by_id(world: &World, id: u64) -> Option<Entity> {

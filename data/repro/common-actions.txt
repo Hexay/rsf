@@ -1,0 +1,166 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/probes-common.toml`: everyday commands no recording
+# showed vanilla accepting, each with one success and its likeliest refusals. Bot 0 builds, bot 1 is the friend and the
+# stranger; until barrier 2 bot 1 does what needs no building. `try`: no action stops another.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 20
+animals 200
+meet 1
+stand 2.2
+give 1525520776 1
+give -151838493 500
+give 200773292 1
+give -97956382 1
+give -2139580305 1
+# one at a time: a stack of two splits on its way to the belt, and the held uid is then not the one in the belt
+give -1754948969 1
+give -1754948969 1
+# two foundations: the turret stands on construction only (its angle check allows 1 degree, its ground watch blocks)
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+try need foundation 5
+teleport -260 440
+place 1525520776 foundation 4 -260 436
+need foundation 5
+# half wall, on the edge towards us (the far edge is past maxplaceDistance + 1): the full wall's file name is a boat part's too
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+try need wall.half 5
+wield 200773292
+# Reserved1 = may still be turned, Reserved2 = may still be demolished
+try flag wall.half 128 1
+try rpc wall.half BuildingBlock.DoRotation
+# a foundation never turns; without a cupboard nobody may demolish
+try rpc foundation BuildingBlock.DoRotation
+try flag wall.half 256 1
+try rpc wall.half DecayEntity.DoDemolish
+# from the side: `onto` stands between us and the middle, where the wall would be
+teleport -263 436
+onto -97956382 cupboard.tool.deployed foundation
+need cupboard.tool.deployed
+teleport -254 440
+try onto -2139580305 autoturret_deployed foundation
+try need autoturret_deployed 5
+meet 2
+# bot 1 is refused by cupboard and turret
+meet 3
+# deploying it listed us: cleared, not on the list, listed, friend, friend again
+try rpc autoturret_deployed AutoTurret.ClearList
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+teleport -260 440
+wield 200773292
+try flag wall.half 256 1
+try rpc wall.half BuildingBlock.DoRotation
+try rpc wall.half DecayEntity.DoDemolish
+# the bag: given away, then no longer ours to give, then a second one past the friend's limit
+teleport -260 446
+try place -1754948969 sleepingbag_leather_deployed 3 -260 449
+try need sleepingbag_leather_deployed 5
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+console server.max_sleeping_bags 1
+try place -1754948969 sleepingbag_leather_deployed 3 -262.5 443.5
+# nearer to the second bag than to the first
+teleport -263 441
+try need sleepingbag_leather_deployed 3.5
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+console server.max_sleeping_bags 15
+# the last piece used up out of a full belt: it counts until the heartbeat (1 a second), so the move at once is refused and
+# the one 2 s later is not. The move follows ~0.3 s after the use: three rounds, as a heartbeat may fall in between
+give -1754948969 1
+give -1754948969 1
+give -1754948969 1
+teleport -260 446
+try place -1754948969 sleepingbag_leather_deployed 3 -262.5 446
+try move -151838493 belt
+wait 2000
+try move -151838493 belt
+try kill sleepingbag_leather_deployed
+try place -1754948969 sleepingbag_leather_deployed 3 -262.5 446
+try move -151838493 belt
+wait 2000
+try move -151838493 belt
+try kill sleepingbag_leather_deployed
+try place -1754948969 sleepingbag_leather_deployed 3 -262.5 446
+try move -151838493 belt
+wait 2000
+try move -151838493 belt
+wait 1000
+as 1
+meet 1
+stand 1.5
+teleport -246 446
+spawn recycler_static 0 -249 449
+give 998894949 1
+# before the cupboard stands, whose zone reaches here
+try place 998894949 corn.entity 3 -243 446
+give 795371088 1
+give -1685290200 20
+give -1539025626 1
+give -196667575 1
+give 479143914 4
+# a light: the miner's hat on the head on and off, an item we do not have, then the lamp in hand and one not in hand.
+# The lamp needs no fuel; its answer is its own Entities update (Reserved5), which the bot's log calls silent
+try move -1539025626 wear
+try self BasePlayer.ReqLightToggle uid:-1539025626
+try self BasePlayer.ReqLightToggle uid:-1539025626
+try self BasePlayer.ReqLightToggle i32:999999 i32:0
+try wield -196667575
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+try self BasePlayer.ReqLightToggleEntity uid:-1539025626
+# shell by shell: reloadStartDuration 0.9, reloadFractionDuration 0.578; without a start, then in time, then too early
+try wield 795371088
+wait 1500
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 500
+try heldrpc 795371088 BaseProjectile.StartReload 1100
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 650
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 650
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 1000
+try heldrpc 795371088 BaseProjectile.Reload 1000
+try heldrpc 795371088 BaseProjectile.StartReload 200
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 1000
+# recycler: open but empty, loaded, already on, off, loaded but not open
+try need recycler_static 9
+try rpcs recycler_static StorageContainer.RPC_OpenLoot ""
+try rpcb recycler_static Recycler.SVSwitch 1
+# `fill` opens it itself, which one user at a time forbids while it is open, and closes it again
+console inventory.endloot
+try fill recycler_static 479143914 4
+try rpcs recycler_static StorageContainer.RPC_OpenLoot ""
+try rpcb recycler_static Recycler.SVSwitch 1
+try flag recycler_static 2 1
+wait 5000
+try rpcb recycler_static Recycler.SVSwitch 1
+try rpcb recycler_static Recycler.SVSwitch 0
+try flag recycler_static 2 0
+console inventory.endloot
+try rpcb recycler_static Recycler.SVSwitch 1
+# fruit: unripe, ripe (seed + 6 stages), just picked
+try need corn.entity 9
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+console growableentity.growall
+console growableentity.growall
+console growableentity.growall
+console growableentity.growall
+console growableentity.growall
+console growableentity.growall
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+meet 2
+teleport -260 440
+stand 2.2
+try need wall.half 5
+try rpc wall.half BuildingBlock.DoRotation
+try rpc wall.half DecayEntity.DoDemolish
+teleport -254 440
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+teleport -246 440
+meet 3
+wait 45000

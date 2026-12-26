@@ -8,7 +8,6 @@ use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::{NetId, NetIndex};
 use crate::guns::ammo::{amount_of, find_items_by_itemid, use_item};
-use crate::item::moves::{MAIN, MoveOpts, Moving};
 use crate::truth::ItemDefinitions;
 
 fn set_ammo(world: &mut World, w: Entity, n: i32) {
@@ -90,23 +89,18 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     }
     let held = world.get::<PlayerInventory>(player).and_then(|i| i.containers.item(uid)).map_or(0, |i| i.held_entity);
     let Some(w) = world.resource::<NetIndex>().0.get(&NetId(held)).copied() else { return };
-    let (Some(n), Some(f)) = (ammo(world, w), fields(world, w)) else { return };
-    if n <= 0 {
-        return;
+    if collected_for_crafting(world, player, w) {
+        mark_item_dirty(world, w);
     }
+}
+
+/// port: Chainsaw.CollectedForCrafting — `unload_ammo` wherever the item is; whether there was fuel.
+#[crate::probe::hit]
+pub fn collected_for_crafting(world: &mut World, player: Entity, w: Entity) -> bool {
+    let (Some(n), Some(f)) = (ammo(world, w).filter(|&n| n > 0), fields(world, w)) else { return false };
     set_ammo(world, w, 0);
     mark_item_dirty(world, w);
     send_network_update_immediate(world, w);
-    let Some(itemid) = world.resource::<ItemDefinitions>().by_name(&f.fuel_type).map(|d| d.itemid) else { return };
-    let Some(item) = crate::gather::give::create(world, itemid, n) else { return };
-    let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut inv = world.get_mut::<PlayerInventory>(player)?;
-        inv.containers.move_to_container(&defs, Moving::Loose(item), MAIN, -1, MoveOpts::default()).err()
-    });
-    if let Some(item) = rest {
-        let at = crate::entity::bounds::eyes_position(world, player).into();
-        let v = crate::item_physics::velocity::player_drop(world, player);
-        crate::entity::world_item::drop_moving(world, item, at, v);
-    }
-    mark_item_dirty(world, w);
+    crate::weapons::fuel_back::give(world, player, &f.fuel_type, n);
+    true
 }

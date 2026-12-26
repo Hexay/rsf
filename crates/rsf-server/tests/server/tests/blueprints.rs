@@ -24,6 +24,8 @@ pub(super) const SCRAP: i32 = -932_201_673;
 pub(super) const BOLT: i32 = 1_588_298_435;
 pub(super) const RESEARCH: u32 = 146_554_961;
 pub(super) const BENCH: u32 = 2_561_955_800;
+/// The spear's.
+pub(super) const RECYCLE_STAT: &str = "recycled_spears";
 
 fn node(id: i32, item: Option<&str>, group: &str, inputs: &[i32], outputs: &[i32]) -> serde_json::Value {
     json!({"id": id, "itemDef": item.map(|i| format!("item:{i}")), "groupName": group, "inputs": inputs, "outputs": outputs, "costOverride": -1})
@@ -87,6 +89,8 @@ pub(super) fn content(extra: &Extra) -> Content {
             "rarity": rarity, "time": 1.0, "amountToCreate": 1, "defaultBlueprint": false})
     };
     let mut known = vec![bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare"), bp(super::benches::SPEAR, "Common")];
+    known[3]["scrapFromRecycle"] = json!(5);
+    known[3]["RecycleStat"] = json!(RECYCLE_STAT);
     known.extend(extra.learnable.iter().map(|&id| bp(id, "Common")));
     let bps = json!({"blueprints": known, "defaultBlueprints": []});
     truth.blueprints = Blueprints::from_json(&bps.to_string(), &truth.items).unwrap();
