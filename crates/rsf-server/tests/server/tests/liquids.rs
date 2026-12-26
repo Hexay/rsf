@@ -67,6 +67,25 @@ fn drinking_contents_plays_the_effect_and_uses_50_water() {
     assert_eq!(jug_water(&p, uid), Some(450));
 }
 
+/// BaseLiquidVessel.DoDrink only marks the containers: the next InventoryUpdate sends them.
+#[test]
+fn a_drink_from_the_held_jug_goes_out_with_the_next_inventory_update() {
+    let mut p = player();
+    let (uid, _) = give_jug(&mut p);
+    let w = p.h.sim.world_mut();
+    let me = w.resource::<NetIndex>().0[&NetId(A_ID)];
+    let name_id = w.resource::<crate::truth::StringPool>().get("DoDrink");
+    let mut inv = w.get_mut::<PlayerInventory>(me).unwrap();
+    inv.active_item = uid;
+    let held = inv.containers.item(uid).unwrap().held_entity;
+    let updates = |ps: &[Packet]| ps.iter().filter(|k| matches!(k, Packet::RpcMessage(r) if r.name_id == crate::entity::inventory::UPDATED_ITEM_CONTAINER)).count();
+    let msg = RpcMessage { entity: held, name_id, args: Vec::new() }.encode().unwrap();
+    let out = packets(&p.h.send(1, msg), 1);
+    assert_eq!((jug_water(&p, uid), updates(&out)), (Some(450), 0));
+    let out = packets(&p.h.advance(std::time::Duration::from_millis(200)), 1);
+    assert!(updates(&out) > 0, "{:?}", names(&out));
+}
+
 /// BaseLiquidVessel.ThrowContents: all of slot 0 becomes a WaterBall, the 3P effect plays.
 #[test]
 fn throwing_contents_empties_the_jug_into_a_water_ball() {

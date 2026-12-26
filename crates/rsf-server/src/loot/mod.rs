@@ -110,6 +110,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     if disk.is_none() && loot {
         if !crate::plugins::player_hooks::loot_spawn_init(world, e, &mut c) {
+            crate::item::removes::do_removes(world);
             let scope = refresh::draw_scope(world, e);
             let rest = rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
             drop_overflow(world, e, rest);

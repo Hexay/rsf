@@ -1,0 +1,63 @@
+use serde_json::json;
+
+use super::*;
+
+const START: f32 = 600.0;
+
+/// 200 frames a second from capture second 1000, `Time.time` 600.
+fn clocks() -> Vec<clock_ticks::Rec> {
+    (0..6000).map(|k| k as f32 / 200.0).map(|t| clock_ticks::Rec { t: 1000.0 + f64::from(t), tt: Some((START + t).to_bits()), clock: "spoil".into(), ..Default::default() }).collect()
+}
+
+fn rec(f: &str, t: f64, user: Option<u64>, delta: &str) -> Rec {
+    serde_json::from_value(json!({ "t": 1000.0 + t, "seq": 1, "fn": f, "user": user, "v": { "delta": delta } })).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// A wake in frame `at` (read before the frame's own record) and vanilla's lines until `end` seconds.
+fn wake(user: u64, at: usize, repeat: f32, end: f32) -> (Vec<Rec>, Vec<f32>) {
+    let frames = Frames::new(&clocks());
+    let mut due = frames.times[at] + FIRST;
+    let (mut lines, mut ran) = (vec![rec(WAKE, at as f64 / 200.0 - 0.0005, Some(user), "")], Vec::new());
+    loop {
+        let now = frames.times[frames.first_from(due)];
+        if now - START > end {
+            return (lines, ran);
+        }
+        lines.push(rec(RUN, f64::from(now - START) + 0.001, None, DELTA));
+        ran.push(now);
+        due = reschedule(now, due, repeat);
+    }
+}
+
+#[test]
+fn unnamed_lines_go_to_the_wakes_whose_repeat_they_fit() {
+    let ((mut lines, a), (b_lines, b), (c_lines, c)) = (wake(1, 100, 0.0993, 25.0), wake(2, 340, 0.1004, 25.0), wake(1, 5200, 0.1, 29.0));
+    lines.extend(b_lines);
+    lines.extend(c_lines);
+    lines.push(rec(RUN, 3.3, None, "0x00000000"));
+    let want = BTreeMap::from([(1, [a, c].concat()), (2, b)]);
+    assert_eq!(runs(&lines, &clocks()), Runs::All(want));
+}
+
+#[test]
+fn a_line_without_a_wake_pins_nothing() {
+    let (mut lines, _) = wake(1, 100, 0.0993, 25.0);
+    lines.push(rec(RUN, 27.0, None, DELTA));
+    assert_eq!(runs(&lines, &clocks()), Runs::Unexplained(1));
+    let mut ct = clock_ticks::clock_ticks(&[], 0.0);
+    pin(&mut ct, Some(&lines), &clocks());
+    assert!(ct.extra("inventory").is_none());
+}
+
+#[test]
+fn the_taps_own_records_stay() {
+    let (lines, _) = wake(1, 100, 0.0993, 25.0);
+    let mut clocks = clocks();
+    let mut ct = clock_ticks::clock_ticks(&[], 0.0);
+    pin(&mut ct, Some(&lines), &clocks);
+    assert!(ct.extra("inventory").is_some());
+    clocks[7].clock = "inventory".into();
+    let mut ct = clock_ticks::clock_ticks(&[], 0.0);
+    pin(&mut ct, Some(&lines), &clocks);
+    assert!(ct.extra("inventory").is_none());
+}

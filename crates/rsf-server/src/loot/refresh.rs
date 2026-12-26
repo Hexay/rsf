@@ -196,6 +196,7 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
         crate::building::pay::remove_item(world, &item);
     }
     c.dirty = true;
+    crate::item::removes::do_removes(world);
     let vanilla = world.get::<Networkable>(e).map(|n| crate::clocks::loot_items(world, n.id.0)).unwrap_or_default();
     if let Some(&(uid, _)) = vanilla.first() {
         world.resource_mut::<crate::entity::NetIds>().take_next_as(uid);

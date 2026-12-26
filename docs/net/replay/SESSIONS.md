@@ -126,6 +126,17 @@ the phase decides which side of a player's action the removal falls on. The repl
 Every run logs what the phase rests on (`heartbeat: …`); `replay heartbeat <tap.jsonl>…` prints the same per
 recording without a run.
 
+## Inventory runs (`tools/replay/src/inventory_runs.rs`)
+
+A changed container goes out at its player's next `BasePlayer.InventoryUpdate`, whose repeat is a draw per
+wake (`0.1 × Random.Range(0.99, 1.01)`). ClockTap records the runs (`clock_ticks.inventory`). A capture from
+before that tap gets them from its probe lines:
+- `BasePlayer.EndSleeping` starts the invoke, `PlayerInventory.ServerUpdate` with delta 0.1 is a run. The run's
+  line often names no player;
+- each wake takes the repeat whose runs, by `InvokeHandlerBase.DoTick` over the recorded frames, all have a
+  line, for as long as they do. The longest chain goes first and takes its lines away;
+- every line must belong to a wake, else nothing is pinned and the log says how many are left over.
+
 ## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)
 
 Ours' free clock steps 240 fps from the *previous* step plus every packet, pin and timer
