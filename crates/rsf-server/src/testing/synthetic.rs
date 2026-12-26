@@ -78,6 +78,25 @@ pub fn water_items() -> &'static str {
   {"$type":"ItemModMenuOption","actionTarget":"ItemModConsumeContents:waterjug.item","commandName":"consumecontents"}]}"#
 }
 
+/// items.json: 26139947's item menu commands (`item_menu`); the fish gives items the synthetic set has.
+pub fn menu_items() -> &'static str {
+    r#"{"itemid":-722241321,"shortname":"xmas.present.small","stackable":10,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModUnwrap","maxTries":1,"minTries":1,"successEffect":null},
+  {"$type":"ItemModUpgrade","failEffect":null,"numForUpgrade":10,"numToLoseOnFail":10,"numUpgradedItem":1,"successEffect":null,"upgradeSuccessChance":1.0,"upgradedItem":"item:xmas.present.medium"}]},
+ {"itemid":756517185,"shortname":"xmas.present.medium","stackable":5,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[]},
+ {"itemid":1094293920,"shortname":"wrappingpaper","stackable":1,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModContainer","availableSlots":[],"capacity":1,"containerFlags":"SingleType, ContentsHidden","containerVolume":0,"defaultContents":[],"maxStackSize":0,"onlyAllowedContents":"-1","onlyAllowedItemType":null,"validItemWhitelist":[]},
+  {"$type":"ItemModWrap","successEffect":null,"wrappedDefinition":"item:wrappedgift"}]},
+ {"itemid":204970153,"shortname":"wrappedgift","stackable":1,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModContainer","availableSlots":[],"capacity":1,"containerFlags":"SingleType, ContentsHidden","containerVolume":0,"defaultContents":[],"maxStackSize":0,"onlyAllowedContents":"-1","onlyAllowedItemType":null,"validItemWhitelist":[]},
+  {"$type":"ItemModOpenWrapped","successEffect":null}]},
+ {"itemid":342438846,"shortname":"fish.anchovy","stackable":10,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModMenuOption","actionTarget":"ItemModSwap:anchovy.item","commandName":"Gut"},
+  {"$type":"ItemModSwap","ApplyHarvestingTea":true,"RandomOptions":[],"RandomWeights":[],"actionEffect":null,"becomeItem":[{"amount":2.0,"itemDef":"item:cloth"},{"amount":1.0,"itemDef":"item:scrap"}],"sendPlayerDropNotification":false,"sendPlayerPickupNotification":true}]},
+ {"itemid":1248356124,"shortname":"explosive.timed","stackable":10,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModSetFrequency","allowArmDisarm":false,"defaultFrequency":-1,"loseConditionOnChange":false,"onlyFrequency":false}]}"#
+}
+
 /// entities.json: the water jug's held entity.
 pub fn water_jug_entity() -> &'static str {
     r#"{"prefabID":366999130,"path":"assets/prefabs/food/water jug/waterjug.entity.prefab","type":"BaseLiquidVessel","typeChain":["BaseLiquidVessel","AttackEntity","HeldEntity","BaseEntity"],"fields":{"hasLid":true}}"#

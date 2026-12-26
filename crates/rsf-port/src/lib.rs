@@ -139,7 +139,8 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
             #ent #user #(#pushes)*
         }
     };
-    let open = |trace: bool| quote! { crate::probe::open(#tag, #trace, #loose, || #prefab, #fill) };
+    let opener = if is_part(tag, f) { quote! { open_part } } else { quote! { open } };
+    let open = |trace: bool| quote! { crate::probe::#opener(#tag, #trace, #loose, || #prefab, #fill) };
     let (probe, trace) = (port.then(|| open(false)), open(true));
     let mut calls = vec![quote! { __rsf_trace }];
     let probe = probe.map(|p| {
@@ -274,7 +275,24 @@ fn doc_tag(f: &ItemFn) -> Option<String> {
 /// The tags of the `/// port:` lines, as rsre's ledger reads them (tools/rsre/PortTags.cs), each once.
 fn doc_tags(f: &ItemFn) -> Vec<String> {
     let mut tags: Vec<String> = Vec::new();
-    let all = f.attrs.iter().filter(|a| a.path().is_ident("doc")).filter_map(|a| {
+    for (t, _) in port_lines(f) {
+        if !tags.contains(&t) {
+            tags.push(t);
+        }
+    }
+    tags
+}
+
+/// Whether every `/// port:` line of `tag` is a possessive (`T.M's …`): the fn is a part of that
+/// method's body, not a call of it (rsf-server `probe::open_part`).
+fn is_part(tag: &str, f: &ItemFn) -> bool {
+    let mut own = port_lines(f).into_iter().filter(|(t, _)| t == tag).map(|(_, part)| part).peekable();
+    own.peek().is_some() && own.all(|part| part)
+}
+
+/// Each `/// port:` line's tag, and whether `'s` follows it.
+fn port_lines(f: &ItemFn) -> Vec<(String, bool)> {
+    let lines = f.attrs.iter().filter(|a| a.path().is_ident("doc")).filter_map(|a| {
         let Meta::NameValue(nv) = &a.meta else { return None };
         let line = lit_str(&nv.value).ok()?;
         let rest = line.trim_start().strip_prefix("port:")?.trim_start();
@@ -283,14 +301,9 @@ fn doc_tags(f: &ItemFn) -> Vec<String> {
         }
         // `+`: nested types (`CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal`)
         let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+'))).unwrap_or(rest.len());
-        Some(rest[..end].trim_end_matches('.').to_owned())
+        Some((rest[..end].trim_end_matches('.').to_owned(), rest[end..].starts_with("'s ")))
     });
-    for t in all {
-        if !tags.contains(&t) {
-            tags.push(t);
-        }
-    }
-    tags
+    lines.collect()
 }
 
 /// The `/// inlines: Type.Method, …` lines: vanilla callees this fn's body does itself
@@ -364,5 +377,20 @@ mod tests {
             fn f() {}
         };
         assert_eq!(super::doc_tags(&f), ["Elevator.Load", "ElevatorLift.Load"]);
+    }
+
+    #[test]
+    fn a_possessive_port_line_is_a_part() {
+        let part: syn::ItemFn = syn::parse_quote! {
+            /// port: MagnetCrane.VehicleFixedUpdate's `ResetInertiaTensor`.
+            fn f() {}
+        };
+        assert_eq!(super::doc_tags(&part), ["MagnetCrane.VehicleFixedUpdate"]);
+        assert!(super::is_part("MagnetCrane.VehicleFixedUpdate", &part));
+        let whole: syn::ItemFn = syn::parse_quote! {
+            /// port: MagnetCrane.VehicleFixedUpdate — with BaseVehicle's parts.
+            fn g() {}
+        };
+        assert!(!super::is_part("MagnetCrane.VehicleFixedUpdate", &whole));
     }
 }

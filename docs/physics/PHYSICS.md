@@ -22,6 +22,7 @@ RigidSim/actor order: give our scene vanilla's actor set and creation order; nev
 | `spherecast` / `spherecast_all` | `Physics.SphereCast(All)` |
 | `box_cast` / `box_cast_all` | `Physics.BoxCast(All)`: meshes by PhysX's SAT `triBoxSweepTestBoxSpace` (back faces culled, shrinking reach); boxes, spheres, capsules, hulls, heightfield triangles by GJK advancement (~1e-5, not bit-exact); a collider overlapped at the start is not reported |
 | `overlap(&Volume)`, `check(&Volume)`, `check_sphere/capsule/box` | `Physics.Overlap*` / `Check*` |
+| — a box against a box | PhysX's `Gu::intersectOBBOBB`, the query's box first (the order changes answers at a touch). Checked against the library, directly and through a scene: `cargo test --release --manifest-path crates/rsf-physx/Cargo.toml --test obb_obb`; its order-dependent cases are `crates/rsf-physics/tests/data/obb_obb.txt` (rewrite: `OBB_TABLE=<path>`) |
 | `add_dynamic` / `set_dynamic_geom` / `remove_dynamic` | entity colliders (resource nodes, player capsules); generational handles |
 | `ColliderLibrary::instantiate(prefab, pos, rot, scale, owner, &mut out)` | a prefab's colliders at an entity's transform, for `add_dynamic` |
 | `terrain_height` / `terrain_normal` | `TerrainHeightMap.GetHeight/GetNormal` ports |

@@ -70,7 +70,7 @@ fn repair_an_item(world: &mut World, rpc: &Rpc, item: &Item, lost: f32) {
 }
 
 /// `(condition, maxCondition)` after a repair.
-fn repaired((condition, max): (f32, f32), def: &ItemDefinition, lost: f32) -> (f32, f32) {
+pub(crate) fn repaired((condition, max): (f32, f32), def: &ItemDefinition, lost: f32) -> (f32, f32) {
     let lost = if def.maintain_max_condition { 0.0 } else { lost };
     let missing = 1.0 - condition / max;
     let max = (max * (1.0 - lost.mono_clamp(0.0, def.condition_max) * missing)).mono_clamp(0.0, def.condition_max);

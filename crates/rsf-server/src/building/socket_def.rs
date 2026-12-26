@@ -232,7 +232,9 @@ pub enum ModKind {
     Inside {
         wants_inside: bool,
     },
-    /// Types placement does not evaluate yet (attraction, hot spots, roads, boats…), by name.
+    /// No `DoCheck` of its own: it moves the placement (`ModifyPlacement`).
+    Attraction(super::socket_mod_attraction::Attraction),
+    /// Types placement does not evaluate yet (roads, boats…) and hot spots (female sockets only: never checked), by name.
     Other(String),
 }
 

@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::building::defs::{Cost, grade};
 use crate::combat::repair::{cost_list, repaired, takes, total};
 use crate::combat::repair_own;
+use crate::entity::{NetId, Networkable};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
@@ -42,6 +43,8 @@ fn do_repair_matches_vanilla() {
     let src = crate::building::source::BuildingSource::read(&dir, None).unwrap();
     let defs = crate::building::load::defs(&src, &truth.items);
     let text = std::fs::read_to_string(format!("{ROOT}/data/vectors/BaseCombatEntity.DoRepair.jsonl")).unwrap();
+    let mut world = bevy_ecs::world::World::new();
+    world.insert_resource(truth.prefabs.clone());
     let (mut n, mut fails) = (0, Vec::new());
     for line in text.lines() {
         let v: Value = serde_json::from_str(line).unwrap();
@@ -79,7 +82,9 @@ fn do_repair_matches_vanilla() {
                 "inventory.containerMain.itemList.*.amount": p["inventory.containerMain.itemList.*.amount"]}));
         }
         let (mut got_hp, mut got_stacks) = (hp, have.clone());
-        if since > repair_own::cooldown(prefab) && missing > 0.0 && missing / max > 0.0 {
+        let repaired_entity = Networkable { id: NetId(this.unwrap()), prefab_id: prefab.id, group: None, creation_frame: 0 };
+        let e = world.spawn(repaired_entity).id();
+        if since > repair_own::cooldown(&world, e) && missing > 0.0 && missing / max > 0.0 {
             let cost = cost_list(&build, fraction, missing / max, r, &truth.items, &truth.blueprints);
             let sum = total(&cost);
             if sum > 0.0 {

@@ -42,4 +42,17 @@ int rsfpx_check_sphere(RsfWorld* w, const float* center, float radius) {
     return w->scene->overlap(PxSphereGeometry(radius), pose, buf, PxQueryFilterData(PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::eANY_HIT));
 }
 
+// A box is 10 floats: half extents, position, rotation xyzw.
+static PxBoxGeometry box_geometry(const float* b) { return PxBoxGeometry(b[0], b[1], b[2]); }
+static PxTransform box_pose(const float* b) { return PxTransform(PxVec3(b[3], b[4], b[5]), PxQuat(b[6], b[7], b[8], b[9])); }
+
+int rsfpx_overlap_boxes(const float* first, const float* second) {
+    return PxGeometryQuery::overlap(box_geometry(first), box_pose(first), box_geometry(second), box_pose(second));
+}
+
+int rsfpx_check_box(RsfWorld* w, const float* query) {
+    PxOverlapBuffer buf;
+    return w->scene->overlap(box_geometry(query), box_pose(query), buf, PxQueryFilterData(PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::eANY_HIT));
+}
+
 }  // extern "C"

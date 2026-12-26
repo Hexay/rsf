@@ -104,16 +104,24 @@ fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
             return named(name);
         }
     }
-    item_for_entity(w, p).map(|n| n.to_owned())
+    let mut def = None;
+    item_for_entity(w, e, &mut def, true);
+    w.resource::<ItemDefinitions>().get(def?).map(|d| d.display_name.clone())
 }
 
-/// port: SprayCan.GetItemDefinitionForEntity (no redirects) — a combat entity's pickup item, else
-/// its repair item: the display name.
-#[crate::probe::hit]
-fn item_for_entity<'w>(w: &'w World, p: &crate::truth::PrefabInfo) -> Option<&'w str> {
-    if !p.is("BaseCombatEntity") {
-        return None;
+/// port: SprayCan.GetItemDefinitionForEntity — `def` is the itemid. TODO: a held entity's item, a code lock's.
+#[crate::probe::port(ent = None, vector = super::upgrade_vector::item_for_entity)]
+pub(super) fn item_for_entity(world: &World, be: Entity, def: &mut Option<i32>, use_redirect: bool) -> bool {
+    *def = combat_item(world, be);
+    if use_redirect && let Some(to) = def.and_then(|d| world.resource::<ItemDefinitions>().get(d)).and_then(|d| d.redirect_of) {
+        *def = Some(to);
     }
+    def.is_some()
+}
+
+/// A combat entity's pickup item, else its repair item.
+fn combat_item(world: &World, be: Entity) -> Option<i32> {
+    let p = crate::deployable::ctx::prefab(world, be).filter(|p| p.is("BaseCombatEntity"))?;
     let pickup = p
         .fields
         .base
@@ -123,7 +131,5 @@ fn item_for_entity<'w>(w: &'w World, p: &crate::truth::PrefabInfo) -> Option<&'w
         .and_then(|f| f.item_target.clone());
     let repair = p.fields.repair.enabled.then(|| p.fields.repair.item.clone()).flatten();
     let short = pickup.or(repair)?;
-    w.resource::<ItemDefinitions>()
-        .by_name(&short)
-        .map(|d| d.display_name.as_str())
+    world.resource::<ItemDefinitions>().by_name(&short).map(|d| d.itemid)
 }

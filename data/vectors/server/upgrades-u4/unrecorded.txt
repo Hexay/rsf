@@ -1,0 +1,4 @@
+# The box stands in the pillbox's deploy volume; the call names it to GetItemDefinitionForEntity (u4#48) for "Blocked by".
+Planner.DoUpgrade u4#44 # BoxStorage#28839: blocks the upgrade
+Planner.CanUpgradeInPlace u4#45 # BoxStorage#28839: blocks the upgrade
+Planner.PassesTierPlacement u4#47 # BoxStorage#28839: blocks the upgrade

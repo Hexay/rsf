@@ -139,6 +139,7 @@ fn mod_kind(ty: &str, f: &Json) -> ModKind {
         "SocketMod_Inside" => ModKind::Inside {
             wants_inside: bool_of(f, "wantsInside"),
         },
+        "SocketMod_Attraction" => ModKind::Attraction(super::socket_mod_attraction::Attraction::from_fields(f)),
         other => ModKind::Other(other.to_owned()),
     }
 }

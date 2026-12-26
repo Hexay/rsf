@@ -89,7 +89,7 @@ impl LootSpawn {
 
 /// `LootSpawn` as `EnsureFilterUpdated` leaves it: sub-entries with a category that has spawns
 /// and admits the era (`allowedSubSpawn`).
-fn spawn(v: &Value) -> LootSpawn {
+pub(super) fn spawn(v: &Value) -> LootSpawn {
     let items = v
         .get("items")
         .and_then(Value::as_array)
