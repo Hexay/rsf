@@ -5,8 +5,7 @@ use bevy_ecs::prelude::*;
 use super::gesture::current;
 use crate::combat::{state::is_dead, wounded::is_wounded};
 use crate::entity::hierarchy_port::is_npc;
-use crate::entity::player::Player;
-use crate::entity::player::model_flags::DUCKED;
+use crate::entity::player::{Player, model_flags};
 use crate::entity::player_flags::{get_mounted, is_admin, is_mounted, is_restrained, is_sleeping};
 use crate::entity::player_stall::in_gesture;
 use crate::entity::standing::is_swimming;
@@ -52,8 +51,12 @@ fn is_unlocked_by(world: &World, player: Entity, g: &GestureConfig) -> bool {
     g.force_unlock || g.dlc_item.is_some() && crate::entity::player_flags::is_bot(world, player)
 }
 
+fn model_has(world: &World, player: Entity, flag: i32) -> bool {
+    world.get::<Player>(player).is_some_and(|p| p.model_state.flags & flag != 0)
+}
+
 fn ducked(world: &World, player: Entity) -> bool {
-    world.get::<Player>(player).is_some_and(|p| p.model_state.flags & DUCKED != 0)
+    model_has(world, player, model_flags::DUCKED)
 }
 
 /// port: GestureConfig.CanBeUsedBy
@@ -70,7 +73,8 @@ pub fn monitor_stops(world: &World, player: Entity) -> bool {
     let playing = current(world, player);
     let upper_body = in_gesture(world, player) && playing.is_some_and(|g| !g.full_body);
     !playing.is_some_and(|g| g.can_duck) && ducked(world, player)
-        || is_sleeping(world, player)
+        // gotcha: `modelState.sleeping`, set by an awake player's tick, so not in the frame they fall asleep
+        || model_has(world, player, model_flags::SLEEPING)
         || is_wounded(world, player)
         || is_swimming(world, player)
         || is_dead(world, player)

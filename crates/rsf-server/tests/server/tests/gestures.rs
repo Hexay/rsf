@@ -18,7 +18,7 @@ use crate::entity::save::{SaveInfo, save};
 use crate::entity::{NetworkDirty, Networkable};
 use crate::entity::inventory::{PlayerInventory, update_active_item};
 use crate::entity::player::{Player, flags};
-use crate::entity::player::model_flags::DUCKED;
+use crate::entity::player::model_flags::{self, DUCKED};
 use crate::entity::player_flags::pf::WAITING_FOR_GESTURE_INTERACTION;
 use crate::item::container_flags::IS_LOCKED;
 use crate::net::NetCommand;
@@ -197,6 +197,16 @@ fn a_loop_ends_when_its_player_ducks_or_is_wounded() {
     s.me().set(WOUNDED, true);
     assert_eq!(s.frame(), both(0));
     assert_eq!(s.start(NOD), NOBODY, "wounded");
+}
+
+#[test]
+fn a_loop_outlasts_falling_asleep_until_the_model_state_sleeps() {
+    let mut s = Stage::new();
+    s.start(HANDS_UP);
+    s.me().set(flags::SLEEPING, true);
+    assert_eq!(s.frame(), NOBODY, "no tick of an awake player has set `modelState.sleeping`");
+    s.me().model_state.flags |= model_flags::SLEEPING;
+    assert_eq!(s.frame(), both(0));
 }
 
 #[test]
