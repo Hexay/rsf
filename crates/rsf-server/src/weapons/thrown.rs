@@ -15,7 +15,7 @@ use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
 use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc::{client_rpc, rpc_to_group, vector_arg};
-use crate::entity::{NetId, NetIndex, Networkable, Transform, estimated, kill, network, spawn};
+use crate::entity::{NetId, NetIndex, Networkable, Transform, estimated, network, spawn};
 use crate::guns::eye::validate_eye_pos;
 use crate::guns::verify::short_name;
 use crate::net::Outbox;
