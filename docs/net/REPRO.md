@@ -57,7 +57,7 @@ One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 `data/repro/car-calf.txt` places 3 bots apart) · `template <name>` (any bot template: `siege`,
 `box_loot`, …) · `teleport <x> <z>` · `walk <x> <z>` (on the terrain at walking speed, no teleport, so
 vanilla's subscription changes by cell crossing, not Teleport's reload; dry ground only, the bot does not swim) ·
-`give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
+`give <itemid> <amount>` (waits for the container update) · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z]` (DoPlace on the ground, at (x, z) when given),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
@@ -71,8 +71,8 @@ height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin tele
 facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view
 within it: ores, trees, animals in a deployable's SphereCheck), `animals <radius>` (the same for animals alone), `strict` (from here
 the first step that lacks its target, item or effect ends the script with `SCRIPT STOPPED at step …`: `script_need.rs`),
-`need <prefab> [within]` (one stands that near, within 2 s), `hurt <itemid> <prefab> [n] [centre|at=x,y,z]` (`swing` that must lower its health), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
-`self <Type.Method> <args…>` (`script_self.rs`: an RPC on the bot's own player; `uid:<itemid>`, `held:<itemid>` its entity, `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `at:<dx>,<dy>,<dz>` off its position; `data/repro/everyday.txt`, `gestures.txt`),
+`need <prefab> [within]` (one stands that near, within 2 s), `stand <m>` (how near the later steps walk up to a target, default 1.5: a gate's deploy volume reaches that far), `hurt <itemid> <prefab> [n] [centre|at=x,y,z]` (`swing` that must lower its health), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
+`self <Type.Method> <args…>` (`script_self.rs`: an RPC on the bot's own player; `uid:<itemid>`, `held:<itemid>` its entity, `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` off its position; `data/repro/everyday.txt`, `gestures.txt`),
 `say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
 `as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, with the open loot kept; a last `loot` takes the item from there),
 `study <itemid>` (ItemCmd study of the first one, ours before the open loot's),
