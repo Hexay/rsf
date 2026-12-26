@@ -81,7 +81,7 @@ pub fn do_build(world: &mut World, planner: Entity, target: &Target, c: &Constru
         }
     }
     if !has {
-        let Some(price) = world.resource::<BuildingDefs>().wallpaper.price.clone() else { return };
+        let Some(price) = world.resource::<BuildingDefs>().wallpaper.price else { return };
         if !has_cloth(world, player, &price) {
             return pay::send_failed_resources(world, player, &[price]);
         }

@@ -35,7 +35,7 @@ fn pickup_start(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !has_side(world, block, side) {
         return Ok(());
     }
-    let Some(price) = world.resource::<BuildingDefs>().wallpaper.price.clone() else { return Ok(()) };
+    let Some(price) = world.resource::<BuildingDefs>().wallpaper.price else { return Ok(()) };
     if let Some(item) = crate::item_create::create(world, price.itemid, crate::math::cast::f32_i32(price.amount)) {
         give_item(world, player, item, GiveReason::PickedUp);
     }
