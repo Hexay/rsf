@@ -28,6 +28,8 @@ pub struct Bot {
     pub userid: u64,
     /// What the last script step lacked (script_need.rs `strict`).
     pub missed: Option<String>,
+    /// How near a script step walks up to its target (`stand <m>`).
+    pub stand: f32,
     client: Option<Client>,
     rx: Option<UnboundedReceiver<Packet>>,
 }
@@ -57,6 +59,7 @@ impl Bot {
             sh,
             rng,
             missed: None,
+            stand: super::script_ent::STAND,
             client: None,
             rx: None,
         }

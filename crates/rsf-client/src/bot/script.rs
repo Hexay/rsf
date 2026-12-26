@@ -54,6 +54,7 @@ pub enum Step {
     /// `animals <radius>` · `strict` · `need <prefab> [within]` · `hurt <itemid> <prefab> [n] [at=…]` (script_need.rs).
     Animals(f32),
     Strict,
+    Stand(f32),
     Need(String, f32),
     Hurt(i32, String, u32, super::templates::Aim),
     Beside(String),
@@ -209,6 +210,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "clear" => Step::Clear(num(w.next(), line)?),
             "animals" => Step::Animals(num(w.next(), line)?),
             "strict" => Step::Strict,
+            "stand" => Step::Stand(num(w.next(), line)?),
             "need" => Step::Need(word(w.next(), line)?, w.next().map_or(Ok(super::view::NEARBY), |s| num(Some(s), line))?),
             "hurt" => {
                 let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
@@ -263,10 +265,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Template(t) => t.run(bot).await,
         Step::Teleport(x, z) => bot.teleport(*x, 0.0, *z).await.map(drop),
         Step::Walk(x, z) => bot.walk_step(*x, *z).await,
-        Step::Give(id, n) => {
-            let line = format!("inventory.giveid {id} {n}");
-            bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 700, |c| c.console(&line)).await.map(drop)
-        }
+        Step::Give(id, n) => script_need::give(bot, *id, *n).await,
         Step::Drop(id, n) => {
             let Some(h) = bot.view().item(*id) else {
                 warn!("script: drop {id}: not in the inventory");
@@ -315,6 +314,10 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::RpcHeld(item, method, target, bytes) => super::script_hold::rpc_held(bot, *item, method, target, bytes).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::Joined(ms) => wait_joined(bot, *ms).await,
+        Step::Stand(m) => {
+            bot.stand = *m;
+            Ok(())
+        }
         Step::God | Step::Strict => Ok(()),
         Step::Voice(n) => {
             let data: Vec<u8> = (0..*n).map(|i| i as u8).collect();

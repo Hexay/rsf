@@ -1,5 +1,5 @@
 //! Preconditions a script checks itself (docs/net/REPRO.md § Scripts). After `strict` the first step that lacks its
-//! target, item or effect ends the script: `need`, `hurt`, and every step that reports [`missing`].
+//! target, item or effect ends the script: `need`, `give`, `hurt`, and every step that reports [`missing`].
 
 use serde_json::json;
 
@@ -22,6 +22,26 @@ pub async fn need(bot: &mut Bot, short: &str, within: f32) -> Result<()> {
         bot.idle(NEED_GAP).await?;
     }
     missing(bot, "need", short)
+}
+
+fn amount(bot: &mut Bot, item: i32) -> Result<i32> {
+    let own = bot.client()?.state.inventory.containers.iter().flatten();
+    Ok(own.flat_map(|c| &c.contents).filter(|i| i.itemid == item).map(|i| i.amount).sum())
+}
+
+/// `give <itemid> <amount>`, then until the container update shows it: `note.inv` comes first, and a step that uses the
+/// item before the update finds none.
+pub async fn give(bot: &mut Bot, item: i32, n: i32) -> Result<()> {
+    let before = amount(bot, item)?;
+    let line = format!("inventory.giveid {item} {n}");
+    bot.intent("setup", "inventory.giveid", json!([item, n]), 0, 700, |c| c.console(&line)).await?;
+    for _ in 0..NEED_TRIES {
+        if amount(bot, item)? >= before + n {
+            return Ok(());
+        }
+        bot.idle(NEED_GAP).await?;
+    }
+    missing(bot, "give", &format!("item {item}"))
 }
 
 fn health(bot: &mut Bot, id: u64) -> Option<f32> {
