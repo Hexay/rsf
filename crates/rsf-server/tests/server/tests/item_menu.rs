@@ -161,3 +161,16 @@ fn a_new_a_split_and_a_loaded_charge_have_the_default_frequency() {
     saved.instance_data = None;
     assert_eq!(crate::item::save::load_item(&saved, defs).as_ref().and_then(data), Some(-1), "Item.Load ends in OnItemCreated");
 }
+
+#[test]
+fn a_loaded_item_keeps_its_saved_instance_data() {
+    let p = player();
+    let defs = p.h.sim.world().resource::<ItemDefinitions>();
+    let loaded = |itemid: i32, saved: Option<(i32, f32)>| {
+        let mut proto = crate::item::save::save_item(&Item::new(9, defs.get(itemid).unwrap(), 1, 0));
+        proto.instance_data = saved.map(|(data_int, data_float)| Box::new(rsf_proto::generated::protobuf::ItemInstanceData { data_int, data_float, ..Default::default() }));
+        crate::item::save::load_item(&proto, defs).unwrap().instance_data.map(|d| (d.data_int, d.data_float))
+    };
+    assert_eq!(loaded(CHARGE, Some((4711, 0.0))), Some((4711, 0.0)));
+    assert_eq!(loaded(CHARGE, Some((0, 0.0))), Some((0, 0.0)), "empty saved data is not missing data");
+}
