@@ -12,7 +12,6 @@ use rsf_physx::{Body, Shape, body_flag};
 use super::Scene;
 use crate::combat::corpse_box::CorpseBox;
 use crate::entity::Networkable;
-use crate::entity::world_item::WorldItem;
 use crate::truth::{Prefabs, StringPool};
 use crate::weapons::data::RigidbodyDef;
 
@@ -60,9 +59,8 @@ fn crate_body(world: &World, e: Entity, info: &crate::truth::PrefabInfo) -> Opti
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
-    if let Some(w) = world.get::<WorldItem>(e) {
-        use crate::item_physics::world_model::{item_model, pickup_model};
-        return Some(Kind::Item(pickup_model(world, e).unwrap_or_else(|| item_model(world, w.0.itemid, w.0.amount))));
+    if let Some(model) = crate::item_physics::world_model::model_of(world, e) {
+        return Some(Kind::Item(model));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     if let Some(b) = world.get::<crate::weapons::flight::Body>(e) {

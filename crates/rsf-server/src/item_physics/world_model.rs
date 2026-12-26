@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
 use rsf_physics::{Quat, Vec3};
 
-use crate::entity::world_item::GENERIC_WORLD_PREFAB;
+use crate::entity::world_item::{GENERIC_WORLD_PREFAB, WorldItem};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The sphere over `prefab`'s colliders in `lib`: their joint bounds at an unrotated pose, as
@@ -40,6 +40,12 @@ pub fn pickup_model(world: &World, e: Entity) -> Option<u32> {
     let info = world.resource::<Prefabs>().get(world.get::<crate::entity::Networkable>(e)?.prefab_id)?;
     info.fields.item_pickup.as_ref()?;
     Some(world.resource::<StringPool>().get(info.fields.item_model.as_deref()?)).filter(|&id| id != 0)
+}
+
+/// The world model the world item `e` carries; None for any other entity.
+pub fn model_of(world: &World, e: Entity) -> Option<u32> {
+    let w = world.get::<WorldItem>(e)?;
+    Some(pickup_model(world, e).unwrap_or_else(|| item_model(world, w.0.itemid, w.0.amount)))
 }
 
 /// `itemid` × `amount`'s sphere (`sphere_of` its `item_model` in the world models library).

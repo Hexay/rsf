@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// buoyancy.json: per entity prefab path, every <c>Buoyancy</c> (server prefab, after PreProcess's
+    /// buoyancy.json: per entity prefab and item world model path, every <c>Buoyancy</c> (server prefab, after PreProcess's
     /// <c>SavePointData</c>) with its serialized fields, private <c>pointData</c> as stored and <c>points</c> in
     /// order (each with <c>$siblings</c>, its sibling-index chain); and every <c>PaddlingPool</c>'s water fields and its WaterVolume's prefab state (an instance keeps
     /// each child's template <c>activeSelf</c>). Floats are f32 bits as hex (WorldBoundsDump.Bits).
@@ -17,9 +17,12 @@ namespace Rsf.Truth
         public static void Prefabs(Out o)
         {
             var prefabs = Out.Obj();
-            foreach (var e in Game.Entities())
+            var paths = new SortedSet<string>(System.StringComparer.Ordinal);
+            foreach (var e in Game.Entities()) paths.Add(e.Key);
+            foreach (var path in WorldModels()) paths.Add(path);
+            foreach (var key in paths)
             {
-                var go = Game.Prefab(e.Key);
+                var go = Game.Prefab(key);
                 if (go == null) continue;
                 var entry = Out.Obj();
                 var bs = new List<object>();
@@ -28,11 +31,22 @@ namespace Rsf.Truth
                 var pools = new List<object>();
                 foreach (var p in go.GetComponentsInChildren<PaddlingPool>(true)) pools.Add(OnePool(p, go.transform));
                 if (pools.Count > 0) entry["paddlingPool"] = pools;
-                if (entry.Count > 0) prefabs[e.Key] = entry;
+                if (entry.Count > 0) prefabs[key] = entry;
             }
             var tree = Out.Obj();
             tree["prefabs"] = prefabs;
             o.Write("buoyancy.json", tree, prefabs.Count);
+        }
+
+        /// <summary>Every item's world models (`Item.GetWorldModel`): what a DroppedItem carries under its root.</summary>
+        private static IEnumerable<string> WorldModels()
+        {
+            foreach (var def in ItemManager.itemList)
+            {
+                if (def.worldModelPrefab != null && def.worldModelPrefab.isValid) yield return def.worldModelPrefab.resourcePath;
+                foreach (var o in def.worldModelOverrides ?? new ItemDefinition.OverrideWorldModel[0])
+                    if (o.worldModel != null && o.worldModel.isValid) yield return o.worldModel.resourcePath;
+            }
         }
 
         private static SortedDictionary<string, object> OneBuoyancy(Buoyancy b, Transform root)

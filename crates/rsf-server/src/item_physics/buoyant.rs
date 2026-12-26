@@ -69,13 +69,19 @@ fn node(n: &Value) -> Option<Local> {
     Some(Local { position: v("localPosition")?, rotation, scale: v("localScale")? })
 }
 
+/// A world item's are its world model's; any other entity's its own prefab's. The flag: a vehicle.
 fn buoys_of(world: &World, e: Entity) -> Option<(&'static [Buoy], bool)> {
+    if let Some(model) = super::world_model::model_of(world, e) {
+        let path = world.resource::<crate::truth::StringPool>().name(model);
+        return Some((table(world).get(&path.to_lowercase())?, false));
+    }
     let info = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))?;
     Some((table(world).get(&info.path.to_lowercase())?, info.is("BaseVehicle")))
 }
 
 /// `e`'s one Buoyancy when it sits below the root: its path and the nodes' local poses, root side
 /// first. A dump without `$nodes` gives None: that Buoyancy is placed on the root as before.
+/// TODO(exact): a world model's own GameObject under the item is missing from the path.
 pub fn child(world: &World, e: Entity) -> Option<(&'static str, &'static [Local])> {
     match buoys_of(world, e)?.0 {
         [b] if !b.path.is_empty() => Some((&b.path, b.nodes.as_deref()?)),

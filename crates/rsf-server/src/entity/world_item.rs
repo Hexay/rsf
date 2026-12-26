@@ -78,11 +78,13 @@ pub fn despawn_duration(world: &World, item: &Item) -> f32 {
 }
 
 /// A new DroppedItem's invokes before Spawn's group and snapshot: InitializeItem → DoItemNetworking,
-/// then ServerInit's position tick and IdleDestroy. Gotcha: Spawn's tail queues its own after them.
+/// then ServerInit's position tick and IdleDestroy, then PostInitShared's world model (its Buoyancy's Awake).
+/// Gotcha: Spawn's tail queues its own after them.
 pub fn initialize_invokes(world: &mut World, e: Entity) {
     super::invoke_lockstep::send_item_update(world, e);
     crate::spawn_group::position_tick_spawned(world, e);
     start_despawn(world, e);
+    crate::item_physics::buoyant::awake(world, e);
 }
 
 /// port: DroppedItem.ServerInit's `Invoke(IdleDestroy, GetDespawnDuration())`.
