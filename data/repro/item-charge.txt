@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes` with ItemModSetFrequency.ServerCommand: a timed charge's
+# frequency set, armed for RF and disarmed (PlayerInventory.ItemCmd): the steps data/repro/item-menu-2.txt leaves out.
+god
+strict
+flat -250 450 14
+wait 1000
+give 1248356124 1
+self PlayerInventory.ItemCmd uid:1248356124 str:SetFrequency:1234
+self PlayerInventory.ItemCmd uid:1248356124 str:rf_on
+self PlayerInventory.ItemCmd uid:1248356124 str:rf_off
+self PlayerInventory.ItemCmd uid:1248356124 str:rf_on
+wait 1000
