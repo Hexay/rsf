@@ -127,6 +127,40 @@ fn a_destroyed_parent_resends_the_riders_children_after_the_rider() {
     assert_eq!(sent, [rider, CHILD]);
 }
 
+/// MountPlayer's and DismountPlayer's `SetParent(…, sendImmediate: true)` on a `Parent` seat, through the RPCs.
+#[test]
+fn mounting_and_dismounting_resend_the_riders_children_after_the_rider() {
+    use super::ballista_fixture::{Bal, rpc};
+    const CHILD: u64 = 900_003;
+    let mut b = Bal::with(|f| f["mountSyncType"] = serde_json::json!("Parent"), true);
+    let a = player(&b.h, 1);
+    let position = position_of(&b.h, a);
+    let w = b.h.sim.world_mut();
+    let child = w.spawn((Networkable { id: NetId(CHILD), prefab_id: 0, group: None, creation_frame: 0 }, Transform { position, rotation: Vec3::ZERO })).id();
+    crate::children::links::relink(w, child, None, Some(a));
+    let (rider, group) = w.get::<Networkable>(a).map(|n| (n.id.0, n.group.unwrap())).unwrap();
+    crate::entity::groups::switch_group(w, child, group);
+    b.h.advance(NET);
+    let resent = |out: &[crate::net::NetCommand]| {
+        let sent: Vec<u64> = packets(out, 1)
+            .into_iter()
+            .filter_map(|p| match p {
+                Packet::Entities(e) => e.entity.base_networkable.as_ref().map(|b| b.uid.0),
+                _ => None,
+            })
+            .filter(|&id| id == rider || id == CHILD)
+            .collect();
+        assert_eq!(sent.windows(2).filter(|s| *s == [rider, CHILD]).count(), 1, "{sent:?}");
+    };
+    let out = b.mount();
+    assert!(b.mounted());
+    assert!(crate::vehicle::mount::parent_seat(b.h.sim.world(), a).is_some());
+    resent(&out);
+    let out = rpc(&mut b, crate::vehicle::mount::RPC_WANTS_DISMOUNT, vec![]);
+    assert!(!b.mounted());
+    resent(&out);
+}
+
 #[test]
 fn leaving_a_parent_pauses_the_movement_checks_for_five_seconds() {
     let (mut h, _, a, _, _) = setup();
