@@ -1,0 +1,69 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/vector-probes/server/item-menu.toml`: item menu commands
+# (PlayerInventory.ItemCmd → ItemMod*.ServerCommand) item-menu.txt leaves out: swaps, frequencies, pager, phone, reload,
+# refill, then asleep and wounded.
+god
+flat -250 450 14
+wait 1500
+console inventory.clearinventory
+# swap: gutted fish, a honeycomb, a crushed skull
+console giveid 342438846 2
+self PlayerInventory.ItemCmd uid:342438846 str:Gut
+self PlayerInventory.ItemCmd uid:342438846 str:Gut
+console giveid -851988960 3
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+console giveid -1513203236 3
+self PlayerInventory.ItemCmd uid:-1513203236 str:extract
+self PlayerInventory.ItemCmd uid:-1513203236 str:extract
+self PlayerInventory.ItemCmd uid:-1513203236 str:extract
+console giveid 996293980 1
+self PlayerInventory.ItemCmd uid:996293980 str:crush
+console inventory.clearinventory
+# frequencies: a detonator (2 s between changes), a charge armed and disarmed
+console giveid 596469572 1
+self PlayerInventory.ItemCmd uid:596469572 str:SetFrequency:1234
+self PlayerInventory.ItemCmd uid:596469572 str:SetFrequency:2345
+wait 2500
+self PlayerInventory.ItemCmd uid:596469572 str:SetFrequency:3456
+console giveid 1248356124 1
+self PlayerInventory.ItemCmd uid:1248356124 str:SetFrequency:1234
+self PlayerInventory.ItemCmd uid:1248356124 str:rf_on
+self PlayerInventory.ItemCmd uid:1248356124 str:rf_off
+# pager and phone, silent and not
+console giveid -566907190 1
+self PlayerInventory.ItemCmd uid:-566907190 str:silenton
+self PlayerInventory.ItemCmd uid:-566907190 str:silentoff
+self PlayerInventory.ItemCmd uid:-566907190 str:stop
+console giveid -20045316 1
+self PlayerInventory.ItemCmd uid:-20045316 str:silenton
+self PlayerInventory.ItemCmd uid:-20045316 str:silentoff
+# reload and refill: no workbench, then beside one, then nothing left to do
+console giveid 935606207 1
+console giveid -1211166256 100
+console inventory.give diving.tank 1 0.4
+console inventory.give jackhammer 1 0.5
+console inventory.give nightvisiongoggles 1 0.3
+self PlayerInventory.ItemCmd uid:935606207 str:reload
+self PlayerInventory.ItemCmd uid:-2022172587 str:refill
+spawn workbench2.deployed 2
+wait 3000
+self PlayerInventory.ItemCmd uid:935606207 str:reload
+self PlayerInventory.ItemCmd uid:935606207 str:reload
+self PlayerInventory.ItemCmd uid:-2022172587 str:refill
+self PlayerInventory.ItemCmd uid:-2022172587 str:refill
+self PlayerInventory.ItemCmd uid:1488979457 str:refill
+self PlayerInventory.ItemCmd uid:-1518883088 str:refill
+console inventory.clearinventory
+# asleep, then wounded
+console giveid -722241321 8
+console global.sleep
+self PlayerInventory.ItemCmd uid:-722241321 str:unwrap
+wake
+wait 1000
+console global.injure
+wait 500
+self PlayerInventory.ItemCmd uid:-722241321 str:unwrap
+console global.recover
+wait 1500
+console inventory.clearinventory
