@@ -8,11 +8,29 @@ use rsf_vectors::format::Node;
 use serde_json::Value;
 
 use super::FromValue;
-use crate::entity::NetIndex;
+use crate::entity::{NetId, NetIds, NetIndex};
 use crate::entity::saved::Restored;
 use crate::loot::LootInventory;
 use crate::persist::clocks::LoadedAt;
 use crate::sim::SimTime;
+
+/// The held entities a record's items name have taken their ids, though they have no node of their own.
+pub fn held_ids(world: &mut World, r: &ProtoEntity) {
+    fn take(ids: &mut NetIds, c: &rsf_proto::generated::protobuf::ItemContainer) {
+        for i in &c.contents {
+            if i.held_entity.0 != 0 {
+                ids.register(NetId(i.held_entity.0));
+            }
+            if let Some(c) = i.contents.as_deref() {
+                take(ids, c);
+            }
+        }
+    }
+    let mut ids = world.resource_mut::<NetIds>();
+    for c in crate::persist::load::containers(r) {
+        take(&mut ids, c);
+    }
+}
 
 /// `ServerInit`'s container has no uid until Load or `OnInventoryFirstCreated` (it saves as 0); ours' restore gives one.
 pub fn no_container_uid(world: &mut World, e: Entity, r: &ProtoEntity) {
