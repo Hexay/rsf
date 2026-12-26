@@ -6,6 +6,7 @@ use super::harness::A_ID;
 use crate::conn::Connections;
 use crate::entity::player::{Player, flags};
 use crate::entity::{NetId, NetIndex};
+use crate::item::moves::{BELT, MAIN};
 
 pub fn admin() -> Crafter {
     let mut c = crafter();
@@ -57,6 +58,21 @@ fn giveid_takes_quoted_ids_and_rejects_unknown_ones() {
     assert_eq!(lines(&out)[0], format!(r#"note.inv "{WOOD}" "7""#));
     let out = c.console(r#"inventory.giveid "12345" "1""#);
     assert_eq!(replies(&out), ["Invalid Item!"]);
+}
+
+#[test]
+fn clearinventory_empties_the_named_containers_or_all() {
+    let mut c = admin();
+    for part in [MAIN, BELT] {
+        c.give(WOOD, 5, part);
+    }
+    let out = c.console("inventory.clearinventory --belt");
+    assert_eq!(c.amount(WOOD), 5);
+    assert!(replies(&out)[0].ends_with("'s belt\n"), "{:?}", replies(&out));
+    let out = c.console("inventory.clearinventory");
+    assert_eq!(c.amount(WOOD), 0);
+    assert!(replies(&out)[0].ends_with("'s whole inventory cleared\n"));
+    assert_eq!(replies(&c.console("inventory.clearinventory nobody")), ["Could not find player 'nobody'"]);
 }
 
 #[test]

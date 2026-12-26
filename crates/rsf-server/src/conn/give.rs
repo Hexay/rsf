@@ -31,6 +31,7 @@ pub fn run(world: &mut World, caller: Entity, sub: &str, args: &str) -> Option<O
         "giveto" => giveto(world, caller, &args),
         "giveall" => giveall(world, caller, &args),
         "givebp" => give_bp(world, caller, &args),
+        "clearinventory" => super::clear_inventory::run(world, caller, &args),
         "resetbp" => learned(world, caller, &args, blueprints::reset),
         "unlockall" => learned(world, caller, &args, blueprints::unlock_all),
         _ => return None,

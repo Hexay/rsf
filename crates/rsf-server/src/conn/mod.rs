@@ -10,6 +10,7 @@ pub mod convar_engine_port;
 pub mod convar_index;
 pub mod chat_say;
 pub mod cinematic;
+pub mod clear_inventory;
 pub mod cui;
 pub mod connection_queue_port;
 pub mod console;
