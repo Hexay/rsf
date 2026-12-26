@@ -145,3 +145,19 @@ fn a_charge_takes_a_frequency_and_is_armed_and_disarmed() {
     cmd(&mut p, charge, "rf_off");
     assert_eq!(state(&p), (-1, 0));
 }
+
+#[test]
+fn a_new_a_split_and_a_loaded_charge_have_the_default_frequency() {
+    let mut p = player();
+    let charge = give(&mut p, CHARGE, 5);
+    let mut charge = item(&p, charge).unwrap();
+    let data = |i: &Item| i.instance_data.as_ref().map(|d| d.data_int);
+    assert_eq!(data(&charge), Some(-1));
+    let defs = p.h.sim.world().resource::<ItemDefinitions>();
+    let part = crate::item::give::split_item(defs, &mut charge, 2, 9, None).unwrap();
+    assert_eq!(data(&part), Some(-1));
+    let mut saved = crate::item::save::save_item(&charge);
+    assert_eq!(saved.instance_data.as_ref().map(|d| d.data_int), Some(-1));
+    saved.instance_data = None;
+    assert_eq!(crate::item::save::load_item(&saved, defs).as_ref().and_then(data), Some(-1), "Item.Load ends in OnItemCreated");
+}

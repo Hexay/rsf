@@ -74,7 +74,10 @@ pub fn load_item(p: &ProtoItem, defs: &ItemDefinitions) -> Option<Item> {
     item.held_entity = p.held_entity.0;
     item.ammo_count = p.ammo_count;
     item.cook_time = p.cooktime;
-    item.instance_data = p.instance_data.as_deref().map(|d| Box::new(d.clone()));
+    // Without saved data `new`'s stays: vanilla's Load ends in OnItemCreated.
+    if let Some(d) = p.instance_data.as_deref() {
+        item.instance_data = Some(Box::new(d.clone()));
+    }
     if !p.ownership.is_empty() {
         item.ownership = Some(
             p.ownership

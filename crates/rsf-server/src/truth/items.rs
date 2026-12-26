@@ -7,7 +7,7 @@ use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
 use super::Prefabs;
-use super::item_mods::{kind, mod_ref, wear_ref};
+use super::item_mods::{kind, mod_ref, mod_value, wear_ref};
 use crate::Error;
 
 #[path = "items_lookup.rs"]
@@ -207,13 +207,13 @@ impl ItemDefinitions {
                 wear_armor: wear_ref(&r.components, "armorProperties"),
                 wear: super::wear::parse(&r.components),
                 insert_speed: super::wear::insert_speed(&r.components),
-                spoil_hours: r
-                    .components
-                    .iter()
-                    .find(|c| kind(c) == "ItemModFoodSpoiling")
-                    .and_then(|c| c.get("TotalSpoilTimeHours")?.as_f64())
+                spoil_hours: mod_value(&r.components, "ItemModFoodSpoiling", "TotalSpoilTimeHours")
+                    .and_then(serde_json::Value::as_f64)
                     .map(|h| h as f32),
                 spoil_item: mod_ref(&r.components, "ItemModFoodSpoiling", "SpoilItem"),
+                default_frequency: mod_value(&r.components, "ItemModSetFrequency", "defaultFrequency")
+                    .and_then(serde_json::Value::as_i64)
+                    .and_then(|v| i32::try_from(v).ok()),
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
                 chicken_coop_food: super::consume::chicken_coop_food(&r.components),

@@ -89,6 +89,13 @@ pub fn bp_target(i: &Item) -> i32 {
     i.instance_data.as_ref().map_or(0, |d| d.blueprint_target)
 }
 
+/// The `instanceData` of a new item; no item has both mods.
+fn created_data(def: &crate::truth::ItemDefinition) -> Option<ItemInstanceData> {
+    // port: ItemModFoodSpoiling.OnItemCreated (the work queue: clocks::spoil), ItemModSetFrequency.OnItemCreated
+    let food = def.spoil_hours.map(|h| ItemInstanceData { data_float: 3600.0 * h, ..Default::default() });
+    food.or_else(|| Some(ItemInstanceData { data_int: def.default_frequency?, ..Default::default() }))
+}
+
 impl Item {
     /// port: ItemManager.Create — amount, skin, full condition (`foundCondition` 1..1 for
     /// what the server creates here) and ownership tracking (`SupportsItemOwnership`: stack 1,
@@ -106,13 +113,7 @@ impl Item {
             held_entity: 0,
             ownership: (def.stackable == 1).then(Vec::new),
             stackable: def.stackable,
-            // port: ItemModFoodSpoiling.OnItemCreated (the work queue: clocks::spoil)
-            instance_data: def.spoil_hours.map(|h| {
-                Box::new(ItemInstanceData {
-                    data_float: 3600.0 * h,
-                    ..Default::default()
-                })
-            }),
+            instance_data: created_data(def).map(Box::new),
             ammo_count: 0,
             unmodelled: None,
             contents: None,
