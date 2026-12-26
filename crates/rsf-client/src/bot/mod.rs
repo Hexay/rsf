@@ -22,6 +22,7 @@ mod script_ent;
 mod script_hold;
 mod script_loot;
 mod script_move;
+mod script_need;
 mod script_ride;
 mod script_self;
 mod script_throw;
@@ -89,6 +90,7 @@ pub async fn run(mut cfg: BotConfig) -> Result<()> {
         gaps,
         next_join: Cell::new(Instant::now()),
         joins_done: Cell::new(0),
+        met: Cell::new(0),
         cfg,
     });
     sh.assign_rallies();

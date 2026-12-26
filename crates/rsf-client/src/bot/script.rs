@@ -19,6 +19,7 @@ use super::agent::Bot;
 use super::observe::Outcome;
 use super::scenario;
 use super::script_ent::{self, RpcArg};
+use super::script_need;
 use super::templates::Template;
 use crate::error::{ClientError, Result};
 
@@ -50,6 +51,14 @@ pub enum Step {
     /// `wet <prefab> <x> <z> <radius> [dry]` (script_ent.rs).
     Wet(String, f32, f32, f32, f32),
     Clear(f32),
+    /// `animals <radius>` · `strict` · `need <prefab> [within]` · `hurt <itemid> <prefab> [n] [at=…]` (script_need.rs).
+    Animals(f32),
+    Strict,
+    /// `try <step…>`: under `strict`, a step the script goes on without.
+    Try(Box<Step>),
+    Stand(f32),
+    Need(String, f32),
+    Hurt(i32, String, u32, super::templates::Aim),
     Beside(String),
     Front(String, f32),
     /// `fill` (StorageContainer.RPC_OpenLoot) / `fuel` (a heli's PlayerHelicopter.RPC_OpenFuel).
@@ -97,6 +106,12 @@ pub enum Step {
     Drive(String, u64, i32),
     /// `wield <itemid>` · `mount <prefab>` · `dismount` · `kill <prefab>` (script_hold.rs).
     Wield(i32),
+    /// `heldrpc <itemid> <Type.Method> [ms]`: a no-arg RPC on the wielded item's entity, then `ms` (0) idle (script_hold.rs).
+    HeldRpc(i32, String, u64),
+    /// `meet <n>`: the script's n-th barrier (from 1), passed once every bot has reached it (script_need.rs).
+    Meet(usize),
+    /// `flag <prefab> <mask> <0|1>`: the nearest one's `BaseEntity.Flags` bits are set or not, given 2 s (script_need.rs).
+    Flag(String, i32, bool),
     Mount(String),
     Dismount,
     Ride(String, [f32; 3], u64, f32),
@@ -201,6 +216,15 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 w.next().map_or(Ok(6.0), |s| num(Some(s), line))?,
             ),
             "clear" => Step::Clear(num(w.next(), line)?),
+            "animals" => Step::Animals(num(w.next(), line)?),
+            "strict" => Step::Strict,
+            "try" => Step::Try(Box::new(parse_line(rest.trim())?)),
+            "stand" => Step::Stand(num(w.next(), line)?),
+            "need" => Step::Need(word(w.next(), line)?, w.next().map_or(Ok(super::view::NEARBY), |s| num(Some(s), line))?),
+            "hurt" => {
+                let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
+                Step::Hurt(item, short, n, script_ent::swing_aim(&w.collect::<Vec<_>>(), line)?)
+            }
             "beside" => Step::Beside(word(w.next(), line)?),
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" | "fuel" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?, w.next().map_or(Ok(-1), |s| num(Some(s), line))?, verb == "fuel"),
@@ -216,6 +240,9 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Ride(prefab, at, num(w.next(), line)?, w.next().map_or(Ok(0.0), |s| num(Some(s), line))?)
             }
             "wield" => Step::Wield(num(w.next(), line)?),
+            "heldrpc" => Step::HeldRpc(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "meet" => Step::Meet(num(w.next(), line)?),
+            "flag" => Step::Flag(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)? == "1"),
             "mount" => Step::Mount(word(w.next(), line)?),
             "dismount" => Step::Dismount,
             "kill" => Step::Kill(word(w.next(), line)?),
@@ -250,10 +277,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Template(t) => t.run(bot).await,
         Step::Teleport(x, z) => bot.teleport(*x, 0.0, *z).await.map(drop),
         Step::Walk(x, z) => bot.walk_step(*x, *z).await,
-        Step::Give(id, n) => {
-            let line = format!("inventory.giveid {id} {n}");
-            bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 700, |c| c.console(&line)).await.map(drop)
-        }
+        Step::Give(id, n) => script_need::give(bot, *id, *n).await,
         Step::Drop(id, n) => {
             let Some(h) = bot.view().item(*id) else {
                 warn!("script: drop {id}: not in the inventory");
@@ -281,6 +305,9 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
         Step::Wet(prefab, x, z, r, dry) => script_ent::spawn_wet(bot, prefab, *x, *z, *r, *dry).await,
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
+        Step::Animals(radius) => script_need::kill_animals(bot, *radius).await,
+        Step::Need(prefab, within) => script_need::need(bot, prefab, *within).await,
+        Step::Hurt(item, prefab, n, how) => script_need::hurt(bot, *item, prefab, *n, how).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
         Step::Fill(prefab, item, n, slot, fuel) => script_ent::fill(bot, prefab, *item, *n, *slot, *fuel).await,
@@ -299,7 +326,11 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::RpcHeld(item, method, target, bytes) => super::script_hold::rpc_held(bot, *item, method, target, bytes).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::Joined(ms) => wait_joined(bot, *ms).await,
-        Step::God => Ok(()),
+        Step::Stand(m) => {
+            bot.stand = *m;
+            Ok(())
+        }
+        Step::God | Step::Strict => Ok(()),
         Step::Voice(n) => {
             let data: Vec<u8> = (0..*n).map(|i| i as u8).collect();
             let mut w = rsf_net::NetWriter::new(rsf_net::MessageType::VoiceData);
@@ -314,11 +345,23 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Ride(prefab, at, ms, speed) => super::script_ride::ride(bot, prefab, *at, *ms, *speed).await,
         Step::Wield(item) => super::script_hold::wield(bot, *item).await,
+        Step::HeldRpc(item, method, ms) => super::script_hold::held(bot, *item, method, *ms).await,
+        Step::Meet(n) => script_need::meet(bot, *n).await,
+        Step::Flag(prefab, mask, set) => script_need::flag(bot, prefab, *mask, *set).await,
         Step::Mount(prefab) => super::script_hold::mount(bot, prefab).await,
         Step::Dismount => super::script_hold::dismount(bot).await,
         Step::Kill(prefab) => super::script_hold::kill(bot, prefab).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
+        Step::Try(step) => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),
+    }
+}
+
+fn tried(step: &Step) -> bool {
+    match step {
+        Step::Try(_) => true,
+        Step::Only(_, inner) => tried(inner),
+        _ => false,
     }
 }
 
@@ -360,14 +403,30 @@ pub async fn run_bot(mut bot: Bot, steps: std::rc::Rc<Vec<Step>>, out: Option<st
         warn!(bot = bot.idx, "settle: {e}");
     }
     let newest = bot.view().near.iter().map(|n| n.id).max().unwrap_or(0);
+    let mut strict = false;
     for (i, step) in steps.iter().enumerate() {
         if Instant::now() >= deadline || !bot.connected() {
             warn!(bot = bot.idx, step = i, "script stopped early");
             break;
         }
         bot.note("script", &format!("{step:?}"), json!(i), &Outcome::default());
+        strict |= matches!(step, Step::Strict);
+        bot.missed = None;
         if let Err(e) = run_step(&mut bot, step).await {
             bot.note("script", "step failed", json!(i), &Outcome::failed(e.to_string()));
+            bot.missed = Some(e.to_string());
+        }
+        if let Some(why) = bot.missed.take().filter(|_| strict) {
+            if tried(step) {
+                let failed = format!("SCRIPT STEP FAILED at step {i} {step:?}: {why}");
+                warn!(bot = bot.idx, "{failed}");
+                bot.note("script", "tried", json!(i), &Outcome::failed(failed));
+                continue;
+            }
+            let stop = format!("SCRIPT STOPPED at step {i} {step:?}: {why}");
+            warn!(bot = bot.idx, "{stop}");
+            bot.note("script", "stopped", json!(i), &Outcome::failed(stop));
+            break;
         }
     }
     if let Some(dir) = out {

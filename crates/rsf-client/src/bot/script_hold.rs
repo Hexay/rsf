@@ -16,6 +16,15 @@ pub async fn wield(bot: &mut Bot, itemid: i32) -> Result<()> {
     }
 }
 
+/// `heldrpc <itemid> <Type.Method> [ms]`: a no-arg RPC on the wielded item's entity, then `ms` idle (`ms` is the whole gap
+/// to the next step: a shell-by-shell reload is timed by the gun).
+pub async fn held(bot: &mut Bot, itemid: i32, method: &str, ms: u64) -> Result<()> {
+    let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "heldrpc", "the item") };
+    let (ty, name) = method.split_once('.').unwrap_or(("", method));
+    bot.rpc_named((ty, name, 0), h.entity, Vec::new(), json!([]), 0).await?;
+    bot.idle(ms).await
+}
+
 /// `rpch <itemid> <Type.Method> <target prefab> <hex>`: wields the item and calls the RPC on its
 /// held entity, the arguments the nearest target's net id, then the bytes (`SprayCan.Server_SetEntityColour`).
 pub async fn rpc_held(bot: &mut Bot, itemid: i32, method: &str, target: &str, bytes: &[u8]) -> Result<()> {

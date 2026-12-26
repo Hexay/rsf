@@ -93,6 +93,10 @@ bot's own position is mount-local), else a global entity however far (network gr
 crate, the clan manager); `rpc` steps called seated or at a far global skip the approach · `wait <ms>` ·
 `joined [ms]` (with `up --bots N`: idle until every bot's join has finished, at most `ms`, 60000;
 joins start 2.5 s apart, so a step meant for all bots at once goes after it) ·
+`strict` (from here on a step that lacks its target, item or effect ends that bot's script) · `try <step>` (its failure is logged,
+the script goes on) · `need <prefab> [within]` · `flag <prefab> <mask> <0|1>` (its `BaseEntity.Flags` bits as sent) · `stand <m>`
+(distance steps approach to) · `meet <n>` (the n-th barrier, from 1: opens when every bot is there) · `heldrpc <itemid> <Type.Method> [ms]`
+(no-arg RPC on the wielded item's entity, then `ms` idle; `data/repro/common-actions.txt`) ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,
