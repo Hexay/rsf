@@ -12,7 +12,7 @@ use crate::entity::world_item::drop;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::gather::give::create;
 use crate::item::Item;
-use crate::item::moves::{BELT, MAIN, WEAR};
+use crate::item::moves::{BELT, WEAR};
 use crate::loot::pickup::PICKUP;
 use crate::math::Vec3;
 use crate::truth::Prefabs;
@@ -50,21 +50,6 @@ fn a_dropped_item_overflows_into_the_worn_backpack() {
     let id = dropped_new(&mut p, SCRAP, 3);
     rpc(&mut p, id, PICKUP);
     assert_eq!((in_backpack(&p, SCRAP), in_container(&p, BELT, SCRAP)), (3, 0));
-}
-
-/// Its volume when filled (2) is above main's and the belt's (0) and a backpack's (1).
-#[test]
-fn a_filled_backpack_fits_nowhere_beside_a_worn_one() {
-    let mut p = with_items();
-    wear_backpack(&mut p);
-    p.wait(6.0);
-    let bag = filled_backpack(p.h.sim.world_mut());
-    let id = dropped(&mut p, bag);
-    rpc(&mut p, id, PICKUP_TIMER);
-    p.wait(3.5);
-    rpc(&mut p, id, PICKUP);
-    assert!(!exists(&p, id), "the old world item is gone");
-    assert_eq!((in_container(&p, MAIN, BAG), in_container(&p, BELT, BAG), in_backpack(&p, BAG)), (0, 0, 0));
 }
 
 #[test]

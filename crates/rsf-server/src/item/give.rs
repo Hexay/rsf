@@ -160,7 +160,7 @@ impl Containers {
     /// wearable to the wear container (main, else belt, beside a worn shield or a filled
     /// backpack); then the belt for usable items. No `tryWearClothing` (no Alt-modifier give).
     #[crate::probe::hit]
-    fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, dropped: bool, gate: &mut super::gate::Gate) -> Option<usize> {
+    pub(crate) fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, dropped: bool, gate: &mut super::gate::Gate) -> Option<usize> {
         if gate.max_stack_loose(item) > 1 {
             for c in [BELT, MAIN] {
                 if self.0[c].items.iter().any(|i| i.itemid == item.itemid) {

@@ -211,6 +211,7 @@ fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     }
     let sound = world.resource::<StringPool>().get("PickupSound");
     rpc_to_group(world, e, sound, Vec::new());
+    super::pickup_wear::displace_worn_backpack(world, player, &item);
     kill::kill(world, e);
     crate::gather::give::give_world_item(world, player, item);
     signal_broadcast(world, player, SIGNAL_GESTURE, "pickup_item", 0);

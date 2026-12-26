@@ -17,6 +17,7 @@ mod inventory_fields;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
+mod pickup_wear;
 pub mod player_loot;
 mod place;
 pub mod refresh;

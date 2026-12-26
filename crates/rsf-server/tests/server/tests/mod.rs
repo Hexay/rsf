@@ -119,6 +119,7 @@ mod inventory_split;
 mod item_actions;
 mod item_volume;
 mod pickup_rules;
+mod pickup_swap;
 mod pickup_timer;
 mod life_stats;
 mod liquids;
