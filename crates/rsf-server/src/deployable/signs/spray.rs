@@ -10,8 +10,8 @@ use crate::base::flags::{BUSY, RESERVED1};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::building::{Block, wallpaper};
 use crate::entity::bounds;
-use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, model_flags};
+use crate::entity::player_held::get_held_entity;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, Transform};
 use crate::math::Vec3;
@@ -208,15 +208,21 @@ fn valid_wallpaper_reskin(world: &mut World, player: Entity, block: Entity, side
     wallpaper::sight::can_see_socket(world, block, player, side)
 }
 
-/// port: SprayCanSpray.Server_RequestWaterClear — a vessel in hand with anything in it; none of it is used.
+/// port: SprayCanSpray.Server_RequestWaterClear — none of the liquid is used.
 #[crate::probe::hit]
 pub fn request_water_clear(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let held = world.get::<PlayerInventory>(rpc.player).and_then(|i| i.active()).map(|i| i.held_entity);
-    let vessel = held.and_then(|h| find(world, h)).filter(|&v| ctx::is(world, v, "BaseLiquidVessel"));
-    if vessel.is_some_and(|v| crate::liquid::fill::amount_held(world, rpc.player, v) > 0) {
+    if menu_water_clear_show_if(world, rpc.target, rpc.player) {
         crate::entity::kill::kill(world, rpc.target);
     }
     Ok(())
+}
+
+/// port: SprayCanSpray.Menu_WaterClear_ShowIf — a vessel in hand with anything in it.
+#[crate::probe::hit]
+pub fn menu_water_clear_show_if(world: &World, _spray: Entity, player: Entity) -> bool {
+    get_held_entity(world, player)
+        .filter(|&h| ctx::is(world, h, "BaseLiquidVessel"))
+        .is_some_and(|v| crate::liquid::fill::amount_held(world, player, v) > 0)
 }
 
 /// port: SprayCan.BeginFreehandSpray — `CanSprayFreehand` needs the freehand unlock item, which
