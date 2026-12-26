@@ -81,8 +81,9 @@ Its network group is generic_world.prefab's `networkRange` Small (16 m cells, ±
 Medium: with Medium, players 130–250 m away saw drops vanilla never sent them. We have no
 rigid-body sim (PhysX bodies: § Dropped items with PhysX), so:
 
-- An `ItemBody` (velocity, radius, drag) on the world item, stepped at a fixed 0.02 s (Unity's
-  default `fixedDeltaTime`) in the Inbound schedule (`step_bodies`, at most 50 steps a frame).
+- An `ItemBody` (velocity, radius, drag) on the world item, stepped at a fixed 0.0625 s (`FIXED_DT`)
+  by `step_bodies`, at most 50 steps a frame: Unity's physics phase, right after the frame's FixedUpdates
+  (lockstep: before the messages and player positions). Its position tick runs with the late invokes.
 - `integrate::step` (pure, reusable for W2's arrows/throwables): semi-implicit Euler gravity
   (−9.81), PhysX linear damping `v /= 1 + dt·drag`, a sphere sweep (`PhysicsWorld::spherecast`,
   mask 1218511105 = `DroppedItem.SettleOnGround`'s) that stops a 1 cm skin short of the first

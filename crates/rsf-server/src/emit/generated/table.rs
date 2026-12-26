@@ -393,6 +393,7 @@ emit_table! {
     "Bike.GetFuelFraction" => emit_Bike__GetFuelFraction, this, ();
     "Bike.GetModifiedDrag" => emit_Bike__GetModifiedDrag, this, ();
     "Bike.GetSteerInput" => emit_Bike__GetSteerInput, this, ();
+    "Bike.Save" => emit_Bike__Save, this, (a0 "info": Save);
     "Bike.UpdateClients" => emit_Bike__UpdateClients, this, ();
     "Bike.get_IsBunnyhopping" => emit_Bike__get_IsBunnyhopping, this, ();
     "Bike.get_IsSprinting" => emit_Bike__get_IsSprinting, this, ();
@@ -529,6 +530,7 @@ emit_table! {
     "DisplayingBoxStorage.OnParentChanging" => emit_DisplayingBoxStorage__OnParentChanging, this, (a0 "oldParent": Ref, a1 "newParent": Ref);
     "DiveSite.get_DespawnIfAnyLootTaken" => emit_DiveSite__get_DespawnIfAnyLootTaken, this, ();
     "DiveSiteBuoy.get_updateAction" => emit_DiveSiteBuoy__get_updateAction, this, ();
+    "DiverPropulsionVehicle.Save" => emit_DiverPropulsionVehicle__Save, this, (a0 "info": Save);
     "DiverPropulsionVehicle.get_IsActive" => emit_DiverPropulsionVehicle__get_IsActive, this, ();
     "DiverPropulsionVehicle.get_PositionTickFixedTime" => emit_DiverPropulsionVehicle__get_PositionTickFixedTime, this, ();
     "Door.DoServerDestroy" => emit_Door__DoServerDestroy, this, ();
@@ -571,6 +573,7 @@ emit_table! {
     "Facepunch.CardGames.CardGameController.get_ScrapItemID" => emit_CardGames_CardGameController__get_ScrapItemID, this, ();
     "Facepunch.CardGames.TexasHoldEmController.ClearLastAction" => emit_CardGames_TexasHoldEmController__ClearLastAction, this, ();
     "FireBall.Extinguish" => emit_FireBall__Extinguish, this, ();
+    "FishMount.Save" => emit_FishMount__Save, this, (a0 "info": Save);
     "FlameThrower.OnHeldChanged" => emit_FlameThrower__OnHeldChanged, this, ();
     "FlameTurret.UpdateFlameTurretWorkQueue.ShouldAdd" => emit_FlameTurret_UpdateFlameTurretWorkQueue__ShouldAdd, this, (a0 "entity": Ref);
     "FluidSwitch.GetPassthroughAmount" => emit_FluidSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
@@ -722,6 +725,7 @@ emit_table! {
     "ModularCar.MountEligable" => emit_ModularCar__MountEligable, this, (a0 "player": Ref);
     "ModularCar.OnDied" => emit_ModularCar__OnDied, this, (a0 "info": Hit);
     "ModularCar.PropagateDamageToModules" => emit_ModularCar__PropagateDamageToModules, this, (a0 "info": Hit, a1 "minPropagationPercent": F32, a2 "maxPropagationPercent": F32, a3 "ignoreModule": Ref);
+    "ModularCar.Save" => emit_ModularCar__Save, this, (a0 "info": Save);
     "ModularCar.StartHealth" => emit_ModularCar__StartHealth, this, ();
     "ModularCar.UpdateClients" => emit_ModularCar__UpdateClients, this, ();
     "ModularCarGarage.CanBeLooted" => emit_ModularCarGarage__CanBeLooted, this, (a0 "player": Ref);

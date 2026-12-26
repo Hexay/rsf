@@ -16,7 +16,7 @@ use crate::truth::{Prefabs, StringPool};
 /// `(throttle + 1) * 7 + (brake * 15) << 4` at rest.
 const THROTTLE_AND_BRAKE_IDLE: u8 = 7;
 /// `BatteringRam.DoorAngle` of a closed door (`doorPhysicsHinge.localEulerAngles.x`).
-const RAM_DOOR_CLOSED: f32 = 90.0;
+pub(super) const RAM_DOOR_CLOSED: f32 = 90.0;
 /// `RidableHorse.GaitType.Walk`.
 const GAIT_WALK: u8 = 0;
 /// `throttle + 1 | (steer + 1) << 2 | (avoidance + 1) << 4` with no input.
