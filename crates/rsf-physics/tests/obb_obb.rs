@@ -1,6 +1,7 @@
 //! PhysX's answers for touching boxes whose overlap depends on which box comes first (the query's does), written by
 //! crates/rsf-physx/tests/obb_obb.rs. A row: half extents, position, rotation of both boxes as hex f32 bits, then the
 //! answer with the first box as the query and with the second.
+#![allow(clippy::unwrap_used)]
 
 use rsf_physics::{Geom, Obb, Volume, quat, v3};
 
