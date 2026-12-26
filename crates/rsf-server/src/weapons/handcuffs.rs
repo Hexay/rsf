@@ -98,6 +98,13 @@ fn modify_condition_for_elapsed_time(world: &mut World, cuffs: Entity, elapsed: 
     }
 }
 
+/// Whether `player` holds handcuffs that are `Locked` (their item's `IsOn`).
+pub fn holds_locked(world: &World, player: Entity) -> bool {
+    let is_cuffs = |e| world.resource::<crate::truth::Prefabs>().get(world.get::<Networkable>(e)?.prefab_id).map(|p| p.is("Handcuffs"));
+    crate::entity::player_held::get_held_entity(world, player).and_then(is_cuffs) == Some(true)
+        && world.get::<PlayerInventory>(player).and_then(|i| i.active()).is_some_and(|i| i.flags & IS_ON != 0)
+}
+
 /// port: Handcuffs.SetLocked — `flag` false.
 #[crate::probe::hit]
 fn unlock(world: &mut World, cuffs: Entity, owner: Entity, uid: u64) {

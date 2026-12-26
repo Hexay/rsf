@@ -9,6 +9,7 @@ use rsf_proto::generated::protobuf::{
 use super::inventory::PlayerInventory;
 use super::player::{Player, flags, model_flags};
 use super::save::SaveInfo;
+use crate::truth::gestures::Animation;
 
 /// `BaseCombatEntity.Save` → `BasePlayer.Save` and the parts that hang off a player.
 pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
@@ -42,6 +43,9 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);
     if let Some(bp) = msg.base_player.as_deref_mut() {
         bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
+        if !info.for_disk && let Some(g) = p.gesture.current.as_ref().filter(|g| g.animation == Animation::Loop) {
+            bp.looping_gesture = g.id;
+        }
         save_persisted(world, e, p, info, bp);
     }
     crate::clans::save(world, e, info, msg);
@@ -109,7 +113,7 @@ fn save_base_player(
             update_model_state(&mut ms, p.flags, p.lifestate == super::player::life::DEAD, mounted);
             ms
         })),
-        inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
+        inventory: inv.map(|i| Box::new(i.save(info.for_disk || owner))),
         held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
         mortar_cooldown: -time,

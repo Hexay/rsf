@@ -1,0 +1,87 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/probes-everyday.toml`: a player's small actions.
+# Bot 0 (76561190000000000) acts, bot 1 stands beside it and joins its team, which is team 1 of a fresh world.
+joined
+only 0 flat -250 450 14
+wait 1500
+only 1 beside player
+wait 2500
+as 1
+wait 35000
+console relationshipmanager.acceptinvite 1
+wait 70000
+as 0
+# weapon lights, a head lamp, asleep with both on
+console giveid 1545779598 1
+console giveid 952603248 1
+console giveid -1539025626 1
+move 952603248 1545779598
+move -1539025626 wear
+wield 1545779598
+wait 800
+self BasePlayer.ReqLightToggleEntity held:952603248
+self BasePlayer.ReqLightToggleEntity held:952603248
+self BasePlayer.ReqLightToggleEntity held:1545779598
+self BasePlayer.ReqLightToggleEntity held:1545779598
+self BasePlayer.ReqLightToggle uid:-1539025626
+self BasePlayer.ReqLightToggle uid:-1539025626
+console inventory.lighttoggle
+console global.sleep
+console inventory.lighttoggle
+wake
+wait 1000
+# a note, the team, promote
+console giveid 1414245162 1
+wait 800
+say note.update uid:1414245162 "door code 1234"
+console relationshipmanager.trycreateteam
+say relationshipmanager.sendinvite net:player
+wait 15000
+# pings: accepted, too close, another kind, up to six, removed by index, expired
+console giveid -1262185308 1
+wield -1262185308
+wait 800
+self BasePlayer.Server_AddPing at:5,0,5 i32:0 bool:0
+self BasePlayer.Server_AddPing at:5.5,0,5 i32:0 bool:0
+self BasePlayer.Server_AddPing at:5.5,0,5 i32:1 bool:0
+wait 2000
+self BasePlayer.Server_AddPing at:10,0,5 i32:2 bool:0
+self BasePlayer.Server_AddPing at:15,0,5 i32:3 bool:0
+wait 2000
+self BasePlayer.Server_AddPing at:20,0,5 i32:4 bool:0
+self BasePlayer.Server_AddPing at:25,0,5 i32:5 bool:0
+self BasePlayer.Server_RemovePing i32:0
+self BasePlayer.Server_RemovePing i32:9
+wait 11500
+facing player
+wait 600
+console relationshipmanager.promote
+wait 1000
+# a wounded player's door
+spawn legacy.shelter.wood.deployed 4
+wait 4000
+rpc legacy.shelter.wood.door Door.RPC_OpenDoor
+wait 2000
+rpc legacy.shelter.wood.door Door.RPC_CloseDoor
+wait 2000
+console global.injure
+wait 500
+rpc legacy.shelter.wood.door Door.RPC_OpenDoor
+rpc legacy.shelter.wood.door Door.Server_NotifyWoundedOpen
+wait 2700
+rpc legacy.shelter.wood.door Door.RPC_OpenDoor
+wait 1500
+rpc legacy.shelter.wood.door Door.Server_NotifyWoundedClose
+wait 2700
+rpc legacy.shelter.wood.door Door.RPC_CloseDoor
+wait 1000
+console global.recover
+wait 1500
+# a favourite bag, chosen while dead
+console giveid -1754948969 1
+wait 800
+place -1754948969 sleepingbag_leather_deployed 3
+wait 1000
+console global.kill
+wait 1500
+say global.respawn_sleepingbag_favourite net:sleepingbag_leather_deployed 1
+wait 1000

@@ -4,13 +4,14 @@
 use bevy_ecs::prelude::*;
 
 use super::flags::{self, OPEN, RESERVED1, RESERVED3};
+use super::door_wounded::{self, Swing};
 use super::{lock, slots};
+use crate::combat::wounded::is_wounded;
 use crate::entity::bounds::position;
 use crate::entity::flags_port::{is_busy, is_locked, is_open};
 use crate::entity::player_flags;
 use crate::entity::state_port::has_flag;
 use crate::entity::network;
-use crate::entity::player::Player;
 use crate::truth::base_fields::DoorFields;
 
 pub use super::door_model::{DoorState, fields};
@@ -22,13 +23,14 @@ pub const RPC_TOGGLE_HATCH: u32 = 3_000_490_601;
 
 /// port: BasePlayer.CanInteract(bool) — not transfer-protected; alive, awake, not spectating;
 /// `usableWhileCrawling`: not incapacitated, else not wounded.
-/// TODO(exact): `CurrentGestureIsSurrendering`, the restraint item's `BlockUse`, `HasActiveTelephone`.
+/// TODO(exact): the restraint item's `BlockUse`, `HasActiveTelephone`.
 #[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity, while_crawling: bool) -> bool {
     if crate::entity::flags_port::is_transfer_protected(world, player) {
         return false;
     }
-    let blocked = player_flags::is_restrained(world, player) && restraint_blocks_use(world, player);
+    let blocked = crate::entity::player_stall::current_gesture_is_surrendering(world, player)
+        || player_flags::is_restrained(world, player) && restraint_blocks_use(world, player);
     !blocked
         && !crate::combat::state::is_dead(world, player)
         && !player_flags::is_sleeping(world, player)
@@ -48,12 +50,6 @@ fn restraint_blocks_use(_world: &World, _player: Entity) -> bool {
 /// `canHandOpen` now (a restored record's `Load` may have cleared it).
 fn can_hand_open(world: &World, door: Entity, d: &DoorFields) -> bool {
     world.get::<DoorState>(door).map_or(d.can_hand_open, |s| s.can_hand_open)
-}
-
-fn wounded(world: &World, player: Entity) -> bool {
-    world
-        .get::<Player>(player)
-        .is_some_and(|p| p.has(crate::combat::wounded::WOUNDED))
 }
 
 /// Routes a door RPC; `false` when `target` is no door or the RPC is not one.
@@ -80,9 +76,8 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     true
 }
 
-/// port: Door.RPC_OpenDoor — the wounded-open window (`Server_NotifyWoundedOpen`) is not
-/// ported, so a crawler never opens; no delayed opening (GestureDoor), nav links; the push-box
-/// invokes are engine triggers.
+/// port: Door.RPC_OpenDoor — no delayed opening (GestureDoor), nav links; the push-box invokes are
+/// engine triggers.
 #[crate::probe::hit]
 fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     if !can_interact(world, player, true)
@@ -90,7 +85,7 @@ fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
         || is_open(world, door)
         || is_busy(world, door)
         || is_locked(world, door)
-        || wounded(world, player)
+        || is_wounded(world, player) && !door_wounded::take(world, player, door, Swing::Open)
     {
         return;
     }
@@ -141,7 +136,7 @@ fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
         || !is_open(world, door)
         || is_busy(world, door)
         || is_locked(world, door)
-        || wounded(world, player)
+        || is_wounded(world, player) && !door_wounded::take(world, player, door, Swing::Close)
     {
         return;
     }

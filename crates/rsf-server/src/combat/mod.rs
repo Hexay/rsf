@@ -16,6 +16,7 @@ pub mod data;
 pub mod death;
 pub mod death_marker;
 pub mod map_markers;
+pub mod pings;
 pub mod direction;
 pub mod drop_container;
 pub mod drop_loot;

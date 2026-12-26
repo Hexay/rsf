@@ -28,6 +28,15 @@ fn echo(world: &mut World, player: Entity, msg: &str) {
     crate::entity::rpc::raw_command(world, player, &format!("echo {msg}"));
 }
 
+/// port: ConVar.Global.sleep — not when asleep, spectating or dead.
+#[crate::probe::hit]
+pub fn sleep(world: &mut World, player: Entity) {
+    let awake = |p: &Player| !p.has(flags::SLEEPING) && !p.has(flags::SPECTATING) && p.lifestate != life::DEAD;
+    if world.get::<Player>(player).is_some_and(awake) {
+        crate::entity::respawn::start_sleeping(world, player);
+    }
+}
+
 /// port: ConVar.Global.kill — an alive, non-spectating player that `CanSuicide` (admin,
 /// developer, or 60 s after its last suicide) takes `Hurt(1000, Suicide, itself)`. No restraints.
 #[crate::probe::hit]

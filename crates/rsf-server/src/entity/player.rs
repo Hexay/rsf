@@ -85,6 +85,7 @@ pub struct Player {
     pub heavy_landing: bool,
     /// `server_paintballColor` (`guns::paintball`).
     pub paintball_color: i32,
+    pub gesture: crate::notify::gesture::Gesture,
 }
 
 impl Player {
@@ -284,6 +285,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     super::antihack_life::on_end_sleeping(world, e);
     crate::teams::update::on_end_sleeping(world, e);
     crate::clans::player::on_end_sleeping(world, e);
+    crate::combat::pings::on_end_sleeping(world, e);
     crate::plugins::hooks::player_sleep_ended(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");

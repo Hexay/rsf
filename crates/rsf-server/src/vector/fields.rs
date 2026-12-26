@@ -260,9 +260,18 @@ inventory::submit! {
 inventory::submit! {
     Field {
         path: "flags",
-        read: |w, e| Some(V::Int(crate::base::flags::get(w, e).into())),
+        read: |w, e| {
+            let flags = w.get::<crate::entity::held::Held>(e).map_or_else(|| crate::base::flags::get(w, e), |h| h.flags);
+            Some(V::Int(flags.into()))
+        },
         set: Some(|w, e, v| {
             let want = v.as_i64().ok_or("not an int")? as i32;
+            // gotcha: `flags::get` never reads `Held.flags`, and a second copy would outlive the call in the save
+            if let Some(mut h) = w.get_mut::<crate::entity::held::Held>(e) {
+                h.flags = want;
+                crate::entity::net_cache::invalidate(w, e);
+                return Ok(());
+            }
             let have = crate::base::flags::get(w, e);
             for bit in (0..31).map(|b| 1i32 << b).filter(|b| (want ^ have) & b != 0) {
                 crate::base::flags::set_local(w, e, bit, want & bit != 0);

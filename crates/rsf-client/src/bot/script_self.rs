@@ -1,0 +1,74 @@
+//! Steps on the bot's own player (docs/net/REPRO.md § Scripts): `self`, `say`, `facing`.
+
+use rsf_proto::generated::protobuf::{Item, ItemContainer};
+use serde_json::json;
+
+use super::agent::Bot;
+use super::script_ent::{missing, nearest};
+use super::script_move::find;
+use crate::error::Result;
+
+fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<Option<T>> {
+    let Ok(id) = itemid.parse() else { return Ok(None) };
+    let own: Vec<&ItemContainer> = bot.client()?.state.inventory.containers.iter().flatten().collect();
+    Ok(find(&own, id).map(of))
+}
+
+/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `at:<dx>,<dy>,<dz>` (off our position).
+fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
+    let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
+    Ok(match kind {
+        "uid" => own_item(bot, v, |i| i.uid.0)?.map(|u| u.to_le_bytes().to_vec()),
+        "held" => own_item(bot, v, |i| i.held_entity.0)?.map(|u| u.to_le_bytes().to_vec()),
+        "i32" => v.parse::<i32>().ok().map(|n| n.to_le_bytes().to_vec()),
+        "u32" => v.parse::<u32>().ok().map(|n| n.to_le_bytes().to_vec()),
+        "bool" => Some(vec![u8::from(v == "1")]),
+        "at" => {
+            let p = bot.view().pos;
+            let off: Vec<f32> = v.split(',').filter_map(|s| s.parse().ok()).collect();
+            let [x, y, z] = off[..] else { return Ok(None) };
+            Some([p.x + x, p.y + y, p.z + z].iter().flat_map(|f| f.to_le_bytes()).collect())
+        }
+        _ => None,
+    })
+}
+
+/// `self <Type.Method> <args…>`: an RPC on our own player.
+pub async fn rpc(bot: &mut Bot, method: &str, args: &[String]) -> Result<()> {
+    let mut bytes = Vec::new();
+    for a in args {
+        let Some(b) = encode(bot, a)? else { return missing(bot, "self", a) };
+        bytes.extend(b);
+    }
+    let (ty, name) = method.split_once('.').unwrap_or(("", method));
+    let own = bot.view().own_id;
+    bot.rpc_named((ty, name, 0), own, bytes, json!(args), 700).await.map(drop)
+}
+
+/// `say <command…>`: a console command whose `uid:<itemid>` words become our item's uid, `net:<prefab>` ones the
+/// nearest such entity's id.
+pub async fn say(bot: &mut Bot, line: &str) -> Result<()> {
+    let mut words = Vec::new();
+    for w in line.split(' ') {
+        let id = if let Some(item) = w.strip_prefix("uid:") {
+            own_item(bot, item, |i| i.uid.0)?
+        } else if let Some(prefab) = w.strip_prefix("net:") {
+            nearest(bot, prefab).map(|n| n.id)
+        } else {
+            words.push(w.to_owned());
+            continue;
+        };
+        let Some(id) = id else { return missing(bot, "say", w) };
+        words.push(id.to_string());
+    }
+    let (line, name) = (words.join(" "), words[0].clone());
+    bot.intent("console", &name, json!(line), 0, 700, |c| c.console(&line)).await.map(drop)
+}
+
+/// `facing <prefab>`: looks at the middle of the nearest one, a player's height up.
+pub async fn facing(bot: &mut Bot, prefab: &str) -> Result<()> {
+    let Some(n) = nearest(bot, prefab) else { return missing(bot, "facing", prefab) };
+    let mut at = n.pos;
+    at.y += 1.0;
+    bot.face(&at)
+}

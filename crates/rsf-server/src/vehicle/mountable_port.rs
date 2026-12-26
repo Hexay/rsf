@@ -153,6 +153,11 @@ pub fn can_hold_items(world: &World, seat: Entity) -> bool {
     prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.can_wield_items)
 }
 
+/// `BaseMountable.allowedGestures == UpperBody` (else `None`).
+pub fn allows_upper_body_gestures(world: &World, seat: Entity) -> bool {
+    prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.upper_body_gestures)
+}
+
 crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "canWieldItems",

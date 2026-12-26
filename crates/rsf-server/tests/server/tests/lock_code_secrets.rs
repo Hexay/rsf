@@ -64,6 +64,11 @@ pub(super) fn loaded(types: &[(u64, u32, &str)], fill: impl Fn(usize, &mut Proto
             e
         })
         .collect();
+    booted(types, &sav_bytes(&ents))
+}
+
+/// A server of the prefabs in `types` that loaded the save `sav`.
+pub(super) fn booted(types: &[(u64, u32, &str)], sav: &[u8]) -> Harness {
     let mut truth = synthetic_truth();
     let info = |&(_, id, t): &(u64, u32, &str)| {
         let mut p = PrefabInfo { id, path: format!("assets/test/{t}.prefab"), type_name: t.into(), chain: chain(t), ..Default::default() };
@@ -84,7 +89,7 @@ pub(super) fn loaded(types: &[(u64, u32, &str)], fill: impl Fn(usize, &mut Proto
         p
     };
     truth.prefabs = Prefabs::new(types.iter().map(info));
-    Harness::with_content(|_| {}, Content { truth, save: Some(from_bytes(&sav_bytes(&ents)).unwrap()), ..Default::default() })
+    Harness::with_content(|_| {}, Content { truth, save: Some(from_bytes(sav).unwrap()), ..Default::default() })
 }
 
 pub(super) fn find(h: &mut Harness, id: u64) -> Option<Entity> {

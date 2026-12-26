@@ -131,7 +131,27 @@ fn spawn_player(world: &mut World, player: Entity, id: u64) -> bool {
     true
 }
 
-/// port: ConVar.Global.respawn_sleepingbag_remove → SleepingBag.DestroyBag — unassigned (a
+/// port: ConVar.Global.respawn_sleepingbag_favourite → SleepingBag.SetBagFavourite
+#[crate::probe::hit]
+pub fn respawn_sleepingbag_favourite(world: &mut World, player: Entity, args: &str) -> Option<String> {
+    let args = crate::console_args::Args::parse(args);
+    let id = args.uint64(0, 0);
+    if id == 0 {
+        return Some("Missing sleeping bag ID".into());
+    }
+    let p = world.get::<Player>(player)?;
+    if p.lifestate != life::DEAD {
+        return Some("Can only modify while dead".into());
+    }
+    let userid = p.userid;
+    let bag = bag_by_id(world, id).filter(|b| find_for_player(world, userid).contains(b))?;
+    let mut b = world.get_mut::<Bag>(bag).filter(|b| b.deployer == userid)?;
+    b.favourite = args.int(1, 0) != 0;
+    crate::entity::loading::send_respawn_options(world, player);
+    None
+}
+
+/// port: ConVar.Global.respawn_sleepingbag_remove →SleepingBag.DestroyBag — unassigned (a
 /// corpse bag killed), the player's options re-sent.
 #[crate::probe::hit]
 pub fn respawn_sleepingbag_remove(world: &mut World, player: Entity, args: &str) -> Option<String> {

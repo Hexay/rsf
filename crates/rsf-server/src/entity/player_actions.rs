@@ -1,0 +1,30 @@
+//! `[RPC_Server]` methods of `BasePlayer` a client sends for its own actions, behind the declaration's
+//! conditionals (surface.json).
+
+use bevy_ecs::prelude::*;
+use rsf_net::{NetReader, RpcMessage};
+
+use super::lights;
+use super::rpc_server::RpcError;
+use crate::combat::pings;
+use crate::rpc_surface::dispatch;
+
+type Handler = fn(&mut World, Entity, &mut NetReader) -> Result<(), RpcError>;
+
+/// `false` when the call is none of these.
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    let Some(decl) = dispatch::decl_for(world, target, msg.name_id).filter(|d| d.class == "BasePlayer") else {
+        return Ok(false);
+    };
+    let run: Handler = match decl.method {
+        "ReqLightToggle" => lights::req_light_toggle,
+        "ReqLightToggleEntity" => lights::req_light_toggle_entity,
+        "Server_AddPing" => pings::add_ping,
+        "Server_RemovePing" => pings::remove_ping,
+        _ => return Ok(false),
+    };
+    if dispatch::conditions(world, player, target, decl, msg)? {
+        run(world, player, &mut NetReader::new(&msg.args)).map_err(|_| RpcError::InHandler(decl.method))?;
+    }
+    Ok(true)
+}

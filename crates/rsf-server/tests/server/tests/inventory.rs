@@ -65,7 +65,7 @@ fn snapshots(out: &[crate::net::NetCommand], conn: u64) -> Vec<ProtoEntity> {
         .collect()
 }
 
-fn updates(out: &[crate::net::NetCommand], conn: u64) -> Vec<UpdateItemContainer> {
+pub fn updates(out: &[crate::net::NetCommand], conn: u64) -> Vec<UpdateItemContainer> {
     use rsf_proto::Message;
     packets(out, conn)
         .into_iter()

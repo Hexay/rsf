@@ -21,18 +21,31 @@ const CLIENT_ADD_NEW_DEATH_MARKER: u32 = 1_090_824_565;
 struct Notes {
     death: Option<MapNote>,
     points: Vec<MapNote>,
+    pings: Vec<MapNote>,
 }
 
 #[derive(Resource, Debug, Default)]
-pub struct PlayerNotes(HashMap<u64, Notes>);
+pub struct PlayerNotes {
+    notes: HashMap<u64, Notes>,
+    /// `BasePlayer.lastTick` (`pings::tick_pings`), as the `Time.time` it was set at.
+    pub last_ping_tick: HashMap<Entity, f32>,
+}
 
 impl PlayerNotes {
+    pub fn pings(&self, userid: u64) -> &[MapNote] {
+        self.notes.get(&userid).map_or(&[], |n| &n.pings)
+    }
+
+    pub fn pings_mut(&mut self, userid: u64) -> &mut Vec<MapNote> {
+        &mut self.notes.entry(userid).or_default().pings
+    }
+
     pub fn points(&self, userid: u64) -> &[MapNote] {
-        self.0.get(&userid).map_or(&[], |n| &n.points)
+        self.notes.get(&userid).map_or(&[], |n| &n.points)
     }
 
     pub fn points_mut(&mut self, userid: u64) -> &mut Vec<MapNote> {
-        &mut self.0.entry(userid).or_default().points
+        &mut self.notes.entry(userid).or_default().points
     }
 }
 
@@ -43,7 +56,7 @@ pub fn userid(world: &World, e: Entity) -> Option<u64> {
 /// The player's `ServerCurrentDeathNote`.
 pub fn death_note(world: &World, e: Entity) -> Option<MapNote> {
     let id = userid(world, e)?;
-    world.get_resource::<PlayerNotes>()?.0.get(&id)?.death.clone()
+    world.get_resource::<PlayerNotes>()?.notes.get(&id)?.death.clone()
 }
 
 /// port: BasePlayer.Server_LogDeathMarker — the note (type 0) moved to `position` and sent
@@ -53,7 +66,7 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
     let Some(id) = userid(world, e) else { return };
     let note = {
         let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
-        let note = notes.0.entry(id).or_default().death.get_or_insert_default();
+        let note = notes.notes.entry(id).or_default().death.get_or_insert_default();
         note.world_position = Vector3 { x: position.x, y: position.y, z: position.z };
         note.clone()
     };
@@ -75,7 +88,9 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
 #[crate::probe::hit]
 pub fn clear(world: &mut World, e: Entity) {
     if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<PlayerNotes>()) {
-        m.0.remove(&id);
+        let n = m.notes.entry(id).or_default();
+        n.death = None;
+        n.points.clear();
     }
     crate::teams::update::team_update(world, e, false);
 }

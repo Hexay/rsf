@@ -99,6 +99,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::farming::admin::kill_all(world, player);
             None
         }
+        ("global", "sleep") if admin => {
+            crate::combat::commands::sleep(world, player);
+            None
+        }
         ("global", "entid") if admin => {
             super::admin_entity::entid(world, args);
             None
@@ -109,10 +113,21 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
         ("global", "respawn_sleepingbag_remove") => {
             crate::base::respawn::respawn_sleepingbag_remove(world, player, args)
         }
-        ("global" | "server", "combatlog" | "combatlog_outgoing") => combatlog(world, player, args, admin),
+        ("global", "respawn_sleepingbag_favourite") => {
+            crate::base::respawn::respawn_sleepingbag_favourite(world, player, args)
+        }
+        ("note", "update") => {
+            crate::item::note::update(world, player, args);
+            None
+        }
+        ("global" | "server", "combatlog" |"combatlog_outgoing") => combatlog(world, player, args, admin),
         ("relationshipmanager", sub) => crate::teams::console::run(world, player, sub, args, admin)?,
         ("inventory", "endloot") => {
             end_loot(world, player);
+            None
+        }
+        ("inventory", "lighttoggle") => {
+            crate::entity::lights::lighttoggle_sv(world, player);
             None
         }
         ("inventory", sub) if admin => super::give::run(world, player, sub, args).flatten(),

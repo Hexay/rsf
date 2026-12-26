@@ -104,12 +104,6 @@ pub fn mark_weapon_drawn_duration(world: &mut World, player: Entity, new_duratio
     }
 }
 
-/// port: BasePlayer.TickPings — every 0.5 s: resource pings, then expiring map pings.
-#[crate::probe::hit]
-pub fn tick_pings(_world: &mut World, _player: Entity) {
-    // TODO(exact): needs `lastTick`, BasePlayer.UpdateResourcePings and `State.pings` (map notes aren't modelled).
-}
-
 /// port: BasePlayer.HeldEntityServerTick
 #[crate::probe::hit]
 pub fn held_entity_server_tick(world: &mut World, player: Entity) {
@@ -126,7 +120,7 @@ pub fn held_entity_server_tick(world: &mut World, player: Entity) {
 pub fn server_update_player_tick_misc(world: &mut World, players: &[Entity]) {
     for &p in players {
         if !crate::npc::is(world, p) {
-            tick_pings(world, p);
+            crate::combat::pings::tick_pings(world, p);
         }
         held_entity_server_tick(world, p);
     }

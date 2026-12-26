@@ -68,7 +68,7 @@ fn private() -> pb::CodeLockPrivate {
 }
 
 fn team() -> pb::PlayerTeam {
-    let members = [FRIEND, MATE].map(|user_id| pb::PlayerTeamTeamMember { user_id, ..Default::default() });
+    let members = [FRIEND, MATE].map(|user_id| pb::PlayerTeamTeamMember { user_id, display_name: Some(format!("player{user_id}")), ..Default::default() });
     pb::PlayerTeam { team_id: 3, team_leader: FRIEND, members: members.into(), ..Default::default() }
 }
 

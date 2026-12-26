@@ -1,7 +1,6 @@
 //! The team commands (`relationshipmanager.*`: `trycreateteam` is a `ServerVar`, the rest
-//! `ServerUserVar`) and the manager's `TryCreateTeam` RPC. TODO: `promote` (the looked-at
-//! player: `GetLookingAtPlayer`'s 5 m raycast), `addtoteam`, `forceaddtoteam`, `fakeinvite`,
-//! `createAndAddToTeam`, `sleeptoggle`.
+//! `ServerUserVar`) and the manager's `TryCreateTeam` RPC. TODO: `addtoteam`, `forceaddtoteam`,
+//! `fakeinvite`, `createAndAddToTeam`, `sleeptoggle`.
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -13,12 +12,15 @@ use super::{
 use crate::console_args::Args;
 use crate::plugins::team_hooks as hooks;
 use crate::entity::bounds::position;
+use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex};
 
 /// `StringPool.Get("TryCreateTeam")`.
 const TRY_CREATE_TEAM: u32 = 2_865_758_366;
 /// `sendinvite`'s reach.
 const INVITE_DISTANCE: f32 = 7.0;
+/// `GetLookingAtPlayer`'s layers.
+const LOOK_MASK: i32 = 1_218_652_417;
 
 /// Runs `relationshipmanager.<sub>`; `None` when it is not one of these (or not the caller's to run).
 pub fn run(world: &mut World, player: Entity, sub: &str, args: &str, admin: bool) -> Option<Option<String>> {
@@ -31,6 +33,7 @@ pub fn run(world: &mut World, player: Entity, sub: &str, args: &str, admin: bool
             }
             try_create_team(world, player);
         }
+        "promote" => promote(world, player),
         "promote_id" => promote_id(world, player, a.get(0)),
         "leaveteam" => leave_team(world, player),
         "acceptinvite" => answer_invite(world, player, id(), true),
@@ -84,9 +87,33 @@ fn promote_id(world: &mut World, player: Entity, who: &str) {
     if team == 0 {
         return;
     }
-    let Some(other) = crate::admin::find_awake_or_sleeping(world, who) else {
+    if let Some(other) = crate::admin::find_awake_or_sleeping(world, who) {
+        promote_mate(world, player, team, other);
+    }
+}
+
+/// port: RelationshipManager.promote — the living teammate the leader looks at.
+#[crate::probe::hit]
+fn promote(world: &mut World, player: Entity) {
+    let team = current_team(world, player);
+    if team == 0 {
         return;
-    };
+    }
+    if let Some(other) = looking_at_player(world, player) {
+        promote_mate(world, player, team, other);
+    }
+}
+
+/// port: RelationshipManager.GetLookingAtPlayer
+#[crate::probe::hit]
+fn looking_at_player(world: &World, source: Entity) -> Option<Entity> {
+    let (from, dir) = crate::entity::player_eyes::head_ray(world, source);
+    let filter = rsf_physics::QueryFilter::mask(LOOK_MASK);
+    let hit = world.resource::<crate::physics::Physics>().world.raycast(from, dir, 5.0, &filter)?;
+    crate::entity::ext_port::raycast_hit_entity(world, hit.owner).filter(|&e| world.get::<Player>(e).is_some())
+}
+
+fn promote_mate(world: &mut World, player: Entity, team: u64, other: Entity) {
     if is_dead(world, other) || other == player || current_team(world, other) != team {
         return;
     }

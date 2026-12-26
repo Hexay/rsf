@@ -1,9 +1,9 @@
 //! What a held entity passes on to its own children (a gun's `ProjectileWeaponMod`s): its network
-//! group, and its `limitNetworking` starting or ending.
+//! group, its new parent, and its `limitNetworking` starting or ending.
 
 use bevy_ecs::prelude::*;
 
-use super::NetIndex;
+use super::{NetIndex, NetworkDirty};
 use super::groups::{SubscriberIndex, on_network_subscribers_enter, on_network_subscribers_leave, switch_group_then};
 use super::held::Held;
 use super::networkable_port::NetChildren;
@@ -31,6 +31,13 @@ pub fn switch_group(world: &mut World, e: Entity, group: u32) -> bool {
             switch_group(world, c, group);
         }
     })
+}
+
+/// `BaseEntity.SendChildrenNetworkUpdate`: their group already followed (`switch_group`).
+pub(super) fn send_children_network_update(world: &mut World, e: Entity) {
+    for c in all(world, e) {
+        world.entity_mut(c).insert(NetworkDirty);
+    }
 }
 
 /// port: BaseNetworkable.OnNetworkLimitStart — destroyed on the subscribers that may no longer see

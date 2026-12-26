@@ -77,6 +77,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
         if crate::guns::on_player_rpc(world, player, msg)?
             || crate::notify::on_player_rpc(world, player, msg)
             || on_player_rpc(world, player, msg)?
+            || crate::entity::player_actions::on_rpc(world, player, target, msg)?
         {
             return Ok(());
         }

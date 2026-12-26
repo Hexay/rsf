@@ -18,6 +18,8 @@ pub struct Wear {
     /// Has an `ItemModContainerArmorSlot` (its inserts' speed reductions add up).
     pub armor_slot: bool,
     pub equip_on_pickup: bool,
+    /// `emissive`: a head lamp (BasePlayer.LightToggle).
+    pub emissive: bool,
     /// `ItemModBackpack.containerVolumeWhenFilled`.
     pub backpack_filled_volume: Option<i32>,
 }
@@ -41,6 +43,7 @@ pub fn parse(components: &[Map<String, Value>]) -> Option<Wear> {
         movement,
         armor_slot: of(components, "ItemModContainerArmorSlot").is_some(),
         equip_on_pickup: b("equipOnPickup"),
+        emissive: b("emissive"),
         backpack_filled_volume: of(components, "ItemModBackpack").and_then(|c| c.get("containerVolumeWhenFilled")?.as_i64()).map(|v| v as i32),
     })
 }

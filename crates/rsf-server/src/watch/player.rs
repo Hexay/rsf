@@ -21,6 +21,18 @@ fn float(v: &serde_json::Value) -> Result<f32, String> {
 
 inventory::submit! {
     super::Field {
+        path: "blockHeldInputTimer",
+        read: |w, e| w.get::<Player>(e).map(|p| V::F32(p.gesture.block_held_input_timer)),
+        set: Some(|w, e, v| {
+            let t = float(v)?;
+            w.get_mut::<Player>(e).ok_or(crate::vector::fields::UNMODELLED)?.gesture.block_held_input_timer = t;
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    super::Field {
         path: "unHostileTime",
         read: |w, e| {
             let s = w.get::<crate::combat::state::CombatState>(e).map_or(0.0, |s| s.un_hostile);

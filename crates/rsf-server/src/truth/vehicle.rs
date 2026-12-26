@@ -43,6 +43,8 @@ pub struct VehicleFields {
     pub can_drink_while_mounted: bool,
     /// `BaseMountable.canWieldItems`.
     pub can_wield_items: bool,
+    /// `BaseMountable.allowedGestures == UpperBody`.
+    pub upper_body_gestures: bool,
     /// `ModularCarSeat.providesComfort`.
     pub provides_comfort: f32,
     /// `PlayerHelicopter.fuelGaugeMax` (0: not a PlayerHelicopter).
@@ -260,6 +262,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         has_rigid_body: v.get("rigidBody").is_some_and(|r| !r.is_null()),
         can_drink_while_mounted: v.get("canDrinkWhileMounted").and_then(Value::as_bool).unwrap_or(true),
         can_wield_items: v.get("canWieldItems").and_then(Value::as_bool).unwrap_or(true),
+        upper_body_gestures: v.get("allowedGestures").and_then(Value::as_str) == Some("UpperBody"),
         provides_comfort: v.get("providesComfort").and_then(Value::as_f64).unwrap_or(0.0) as f32,
         fuel_gauge_max: v.get("fuelGaugeMax").and_then(Value::as_f64).unwrap_or(0.0) as f32,
         mount_parent: match v.get("mountSyncType").and_then(Value::as_str) {

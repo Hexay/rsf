@@ -115,7 +115,7 @@ pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let stepped = crate::vehicle::hurt::physics_stepped(world);
     for (_, e) in doors(world) {
-        let Some(s) = world.get::<DoorState>(e).copied() else { continue };
+        let Some(s) = world.get::<DoorState>(e).cloned() else { continue };
         if s.push_enable_at.is_some_and(|t| t <= now) {
             if let Some(mut s) = world.get_mut::<DoorState>(e) {
                 s.push_enable_at = None;

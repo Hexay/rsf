@@ -118,7 +118,7 @@ impl HeldEnv for HeldWorld<'_> {
         {
             send_network_group_change(self.world, e);
         }
-        crate::entity::held::log_parent(self.world, e);
+        crate::entity::held::end_set_parent(self.world, e);
     }
 
     fn flags_changed(&mut self, h: &PortHeld, old: i32) {

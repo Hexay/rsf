@@ -218,7 +218,7 @@ pub fn add_schedules(world: &mut World) {
                 (crate::deployable::car_lift::platform::animate, invokes::run_late_invokes).chain(),
                 // an `Invoke`: InvokeHandler.LateUpdate every frame, not the 16 Hz Network pass
                 (crate::entity::group_pins::seed, network::update_network_groups).chain(),
-                crate::entity::server_fall::update,
+                (crate::entity::server_fall::update, crate::notify::gesture::late_update).chain(),
                 crate::events::bradley::late_update,
                 crate::entity::invoke_tick::late_update_handlers,
                 crate::vehicle::ram_attack::late_update,

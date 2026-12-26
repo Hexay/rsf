@@ -26,7 +26,10 @@ rows the last fields.tsv lacks (at most `NIGHTLY_FIELDS_MAX`, 20; all in fields.
 - `only ours` = a leak until shown otherwise; `vanilla` = the client misses it.
 - `late`: entities where the other side sent the viewer too few messages to reach the first filled one. A row that is all
   `late` is about the number of sends, not the field.
-- Not seen: a field both fill with different values, entities only one side sent, unpaired ids.
+- Not seen: entities only one side sent, unpaired ids, and a field both fill with different values. For the last,
+  `replay fields --values <run dir>` compares the n-th message with the n-th per entity and viewer; a `(sends)` row
+  means another number of them, so its entity's later pairs may be shifted. Clock-derived fields (`time`, cooldowns,
+  temperatures) are rows like any other; `by_id` counts values equal only once vanilla's ids are read as ours'.
 
 ## Each failure that wasn't failing last night (open quarantines skipped)
 | class | action |

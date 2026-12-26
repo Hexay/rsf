@@ -84,6 +84,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Opt
         take_container(world, wear),
         take_container(world, belt),
     ];
+    let undressed = !wear.items.is_empty();
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         for c in &mut inv.containers.0 {
             if !c.items.is_empty() {
@@ -92,6 +93,9 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Opt
             }
         }
         inv.active_item = 0;
+    }
+    if undressed {
+        crate::entity::player_inv_events::on_clothing_changed(world, player);
     }
     let at: crate::math::Vec3 = center_point(world, player).into();
     if spawn_throws(world, player) {
