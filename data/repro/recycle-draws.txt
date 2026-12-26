@@ -1,0 +1,88 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/probes-recycle-draws.toml`: every random draw of the recycler, of
+# a tier-1 bench's recycle bin, efficiency and prototype upgrades, and of a gutted fish (rand.jsonl). One bot, about 130 s.
+# Bonuses are rolled a fixed number of times: 60 low grade (10% each: none in 0.2% of runs), 20 bypasses (25% fail: none in 0.3%).
+god
+strict
+console inventory.clearinventory
+console inventory.resetbp
+flat -250 450 14
+clear 20
+animals 200
+stand 2
+# salmon: one of five things on top, no weights
+give -851988960 2
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+self PlayerInventory.ItemCmd uid:-851988960 str:Gut
+# recycler: at most six kinds come out (targeting computer, camera, high quality, tech parts, fragments, gunpowder): a full
+# output stops it
+spawn recycler_static 0 -249 449
+need recycler_static 9
+give -2139580305 1
+give -948291630 3
+give -1685290200 10
+give -1211166256 10
+give -132516482 1
+fill recycler_static -2139580305 1
+fill recycler_static -948291630 3
+fill recycler_static -1685290200 10
+fill recycler_static -1211166256 10
+fill recycler_static -132516482 1
+rpcs recycler_static StorageContainer.RPC_OpenLoot ""
+rpcb recycler_static Recycler.SVSwitch 1
+flag recycler_static 2 1
+console inventory.endloot
+# it goes on alone while the bench works
+give 1524187186 1
+place 1524187186 workbench1.deployed 3 -260 443
+need workbench1.deployed 9
+front workbench1.deployed 1.7
+give -180862419 1
+give -286541059 1
+give 1215602244 1
+give 798382300 1
+rpc workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+move -180862419 loot:2
+move -286541059 loot:3
+move 1215602244 loot:4
+move 798382300 loot:5
+console inventory.endloot
+give -932201673 1000
+give -932201673 1000
+give -932201673 1000
+# trailing 1 = bypass; the last ones again, silent when they were learned
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 150000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 090000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 3b0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 480000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 110000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 120000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 100000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 0d0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 0e0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 3d0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2e0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2d0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2f0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 040000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 2c0000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 050000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 060000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 360000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 370000000000000001
+rpcx workbench1.deployed Workbench.RPC_TechTreeUnlock 140000000000000001
+console inventory.unlockall
+# gunpowder and satchels are excluded from the extra item: bin draws only
+give -1938052175 180
+give -1581843485 120
+console craft.add -265876753 6
+give 1840822026 8
+give -369760990 2
+give 1414245522 2
+console craft.add -1878475007 2
+give -1018587433 180
+give -858312878 60
+console craft.add -946369541 60
+wait 54000
+rpc workbench1.deployed Workbench.RPC_OpenRecycleBin
+console inventory.endloot
+flag recycler_static 2 0
