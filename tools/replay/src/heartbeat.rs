@@ -6,6 +6,7 @@ pub mod survey;
 #[cfg(test)]
 mod tests;
 
+use rsf_server::clocks::grid::half_step;
 use serde_json::json;
 
 use crate::clock_ticks::{self, ClockTicks};
@@ -85,12 +86,7 @@ fn spread(bounds: &[Bound]) -> f64 {
     PERIOD - gap
 }
 
-/// Half the step of an f32 `Time.time`: the timer compares the double it was rounded from.
-fn half_step(t: f32) -> f64 {
-    f64::from(t.next_up() - t) / 2.0
-}
-
-/// A line's beat by the records on both sides of it. The timer runs before anything a frame records, so the
+/// A line's beat by the records on both sides of it, give or take [`half_step`]. The timer runs before anything a frame records, so the
 /// line's frame is the one of the next record, or an earlier one without records.
 fn by_records(stamped: &[(f64, f32)], t: f64, anchor: f64) -> Option<Bound> {
     let k = stamped.partition_point(|r| r.0 <= t);

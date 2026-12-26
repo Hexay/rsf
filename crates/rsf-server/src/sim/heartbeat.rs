@@ -32,10 +32,12 @@ impl Heartbeat {
         self.next
     }
 
-    /// When the beat due by `now` fell due. Beats missed in a long frame run once; the phase stays. Gotcha: a
-    /// recorded phase is a frame's start, which `now` misses by the f32 `Time.time`'s rounding.
-    pub fn due(&mut self, now: Duration) -> Option<Duration> {
-        let by = if self.pinned { now + crate::clocks::grid::REACH } else { now };
+    /// When the beat due by `now` fell due. Beats missed in a long frame run once; the phase stays. `frame`: the
+    /// recorded `Time.time` of the frame stepped at `now`, if one is known. Gotcha: Unity's timer compares the
+    /// double it was rounded from; any other step (a packet's) takes no later beat (mount-staletick 9502#35).
+    pub fn due(&mut self, now: Duration, frame: Option<f32>) -> Option<Duration> {
+        let rounding = frame.filter(|_| self.pinned).map_or(0.0, crate::clocks::grid::half_step);
+        let by = now + Duration::from_secs_f64(rounding);
         let at = self.next;
         if by < at {
             return None;

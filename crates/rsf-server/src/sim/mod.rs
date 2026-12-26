@@ -21,7 +21,7 @@ use crate::conn::{Connections, kick};
 use crate::entity::groups::{Groups, SubscriberIndex};
 use crate::entity::saved::{self, LoadReport};
 use crate::entity::visibility::VisibilityGrid;
-use crate::entity::{NetIds, NetIndex, global, trees};
+use crate::entity::{NetIds, NetIndex, global, inventory_tick, trees};
 use crate::net::{Inbox, NetCommand, NetEvent, Outbox};
 use crate::physics::Physics;
 use crate::schedule::{
@@ -65,6 +65,9 @@ pub struct Sim {
     network: FixedRate,
     housekeeping: FixedRate,
     pub heartbeat: Heartbeat,
+    /// The step the free clock's next frame counts from: the last one that was not only a recorded inventory
+    /// run's. Gotcha: counting from those too re-phases every later frame (docs/net/replay/SESSIONS.md § Frame grid).
+    free_from: Duration,
 }
 
 impl Sim {
@@ -229,6 +232,7 @@ impl Sim {
             network,
             housekeeping: FixedRate::new(HOUSEKEEPING_PERIOD, start),
             heartbeat: Heartbeat::new(start),
+            free_from: start,
         }
     }
 
@@ -237,6 +241,10 @@ impl Sim {
         self.report_overdue();
         if crate::clocks::grid::split(&self.world, now) {
             return self.split_step(now, events);
+        }
+        let only_a_run = events.is_empty() && now < self.free_from + frame_period(&self.world) && inventory_tick::next_due(&self.world) == Some(now);
+        if !only_a_run {
+            self.free_from = now;
         }
         let grid_dt = crate::clocks::grid::dt_at(&self.world, now);
         let grid_tt = crate::clocks::grid::time_of(&self.world, now).map(|t| t as f32);
@@ -250,7 +258,8 @@ impl Sim {
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
         self.heartbeat.follow_pins(&self.world);
-        self.world.insert_resource(crate::item::removes::HeartbeatDue(self.heartbeat.due(now).map(|at| at.as_secs_f32())));
+        let frame = grid_tt.or_else(|| inventory_tick::recorded_frame(&self.world));
+        self.world.insert_resource(crate::item::removes::HeartbeatDue(self.heartbeat.due(now, frame).map(|at| at.as_secs_f32())));
         let housekeeping = self.housekeeping.due(now);
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
@@ -317,7 +326,7 @@ impl Sim {
         if let Some(at) = crate::clocks::grid::next_after(&self.world, time.now) {
             return at;
         }
-        let frame = time.now + frame_period(&self.world);
+        let frame = self.free_from + frame_period(&self.world);
         self.deadlines().filter(|&(_, at)| !self.overdue(at)).fold(frame, |next, (_, at)| next.min(at))
     }
 
@@ -326,6 +335,7 @@ impl Sim {
             ("network", Some(self.network.next())),
             ("housekeeping", Some(self.housekeeping.next())),
             ("heartbeat", Some(self.heartbeat.next())),
+            ("inventory", inventory_tick::next_due(&self.world)),
             ("puppet", crate::animal::puppet::next_due(&self.world)),
             ("weapons", crate::weapons::next_due(&self.world)),
         ]

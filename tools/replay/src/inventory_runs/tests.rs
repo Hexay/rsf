@@ -49,6 +49,26 @@ fn a_line_without_a_wake_pins_nothing() {
     assert!(!ct.kinds.contains_key(KIND));
 }
 
+/// inv3-corpseuids-s8: `StartSleeping` cancels the invoke, though another player's lines go on on the same grid.
+#[test]
+fn a_wakes_runs_end_when_its_player_sleeps() {
+    let ((mut lines, long), (short_lines, short)) = (wake(2, 100, 0.1, 25.0), wake(1, 100, 0.1, 10.0));
+    lines.extend(short_lines);
+    lines.push(rec(SLEEP, 10.003, Some(1), ""));
+    assert_eq!(runs(&lines, &clocks()), Runs::All(BTreeMap::from([(1, short), (2, long)])));
+}
+
+/// deaths4-sleeperwound-s23: a sleeper's death wakes it too; dead, it writes no line until its respawn.
+#[test]
+fn a_sleeper_woken_by_its_death_has_no_runs() {
+    let (mut lines, ran) = wake(2, 100, 0.1, 25.0);
+    let woken = lines[0].t;
+    for f in [DEATH, WAKE] {
+        lines.push(Rec { t: woken, ..rec(f, 0.0, Some(1), "") });
+    }
+    assert_eq!(runs(&lines, &clocks()), Runs::All(BTreeMap::from([(2, ran)])));
+}
+
 /// Vanilla reads a frame's packets before its invokes.
 #[test]
 fn a_run_names_the_last_packet_read_before_it() {

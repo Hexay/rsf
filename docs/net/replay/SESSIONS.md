@@ -136,6 +136,8 @@ before that tap gets them from its probe lines:
   line often names no player;
 - each wake takes the repeat whose runs, by `InvokeHandlerBase.DoTick` over the recorded frames, all have a
   line, for as long as they do. The longest chain goes first and takes its lines away;
+- it ends at the player's next `StartSleeping` (it cancels the invoke) or `OnDied` line (a dead player's run
+  writes no line), so another player's lines on nearly the same grid are not taken for its own;
 - every line must belong to a wake, else nothing is pinned and the log says how many are left over.
 
 ## Order within a frame
@@ -143,10 +145,13 @@ before that tap gets them from its probe lines:
 Vanilla's frame: FixedUpdate, then Unity's own timers (`ServerMgr` starts `DoHeartbeat` by name, so it is one),
 then `ServerMgr.Update` with the packets (`Net.sv.Cycle`), then `InvokeHandlerBase.LateUpdate` with every
 `InvokeRepeating(Action)`, `InventoryUpdate` among them, in its list's order. A step of ours keeps it:
-- the beat goes before the step's packets, a recorded run after them, in the step of its frame's packets
-  (`ClockPins::run_due`: the frame's time plus `frame_lag`, or the last packet stamped before the run);
-- the free clock may have no step in a run's frame: the next step takes it before its packets
-  (`inventory_tick::run_overdue`).
+- the beat goes before the step's packets, never before those of a step that starts ahead of it. Only a step
+  that is a recorded frame (the grid's, a run's) takes one within that `Time.time`'s f32 rounding (`Heartbeat::due`);
+- a recorded run goes after the packets, in the step of its frame's packets (`ClockPins::run_due`: the frame's
+  time plus `frame_lag`, or the last packet stamped before the run);
+- on the free clock a recorded run has a step of its own (`inventory_tick::next_due`): what it sends reads that
+  frame's clock (the containers' temperature). The free frames after it keep their places (`Sim::free_from`). A
+  run no step took goes before the next step's packets (`run_overdue`).
 Runs of several players in one frame follow ours' subscriber order, not vanilla's list (TODO(exact)).
 
 ## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)

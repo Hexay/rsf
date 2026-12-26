@@ -45,8 +45,25 @@ pub fn run_due_updates(world: &mut World) {
     run_where(world, now, |at, recorded| at <= if recorded { now + rounding(now) } else { now });
 }
 
-/// Before the step's packets: the recorded runs due before both `limit` and the step's own time. The free
-/// clock had no step in their frame.
+fn recorded(world: &World) -> impl Iterator<Item = (f32, f32)> + '_ {
+    super::network::subscribers_in_order(world).into_iter().filter_map(|e| world.get::<PlayerInventory>(e).and_then(|i| Some((i.next_update?, i.next_run?))))
+}
+
+/// The next recorded run, a loop deadline (`Sim::next_deadline`): vanilla had a frame there, whose clock its
+/// temperature reads. Gotcha: past the rounding, so never a step before the packets it follows.
+pub fn next_due(world: &World) -> Option<std::time::Duration> {
+    let at = recorded(world).map(|(at, _)| at).filter(|at| at.is_finite()).min_by(f32::total_cmp)?.max(0.0);
+    Some(std::time::Duration::from_secs_f64(f64::from(at + rounding(at))))
+}
+
+/// The `Time.time` of the vanilla frame stepped now, when a recorded run is due in it.
+pub fn recorded_frame(world: &World) -> Option<f32> {
+    let now = world.resource::<SimTime>().seconds();
+    recorded(world).filter(|&(at, _)| at <= now + rounding(now)).map(|(_, frame)| frame).max_by(f32::total_cmp)
+}
+
+/// Before the step's packets: the recorded runs due before both `limit` and the step's own time, which no
+/// step took (one coarser than [`next_due`]).
 pub fn run_overdue(world: &mut World, limit: f32) {
     if world.contains_resource::<crate::determinism::start::StartFrame>() {
         return;

@@ -14,6 +14,8 @@ use crate::probes::Rec;
 const KIND: &str = "inventory";
 const RUN: &str = "PlayerInventory.ServerUpdate";
 const WAKE: &str = "BasePlayer.EndSleeping";
+const SLEEP: &str = "BasePlayer.StartSleeping";
+const DEATH: &str = "BasePlayer.OnDied";
 /// `InventoryUpdate`'s argument, 0.1f; every other caller passes 0.
 const DELTA: &str = "0x3dcccccd";
 /// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`.
@@ -61,13 +63,37 @@ impl Frames {
     }
 }
 
-/// The frames a wake's invoke ran in, by `InvokeHandlerBase.DoTick`, until one has no line left.
-fn chain(frames: &Frames, left: &[u32], wake: f32, repeat: f32) -> Vec<usize> {
+/// An `EndSleeping`, by the frame of the record before it, and the last frame its runs can have a line in.
+#[derive(Clone, Copy)]
+struct Wake {
+    user: u64,
+    own: usize,
+    last: usize,
+}
+
+/// The wakes that can have lines. `StartSleeping` cancels the invoke, and on a dead player it runs without
+/// reaching `ServerUpdate`; a respawn goes through `StartSleeping`.
+fn wakes(recs: &[Rec], frames: &Frames) -> Vec<Wake> {
+    let of = |user: u64| recs.iter().filter(move |r| r.user == Some(user) && (r.f == SLEEP || r.f == DEATH));
+    let wake = |r: &Rec| {
+        let user = r.user?;
+        let before = of(user).filter(|e| e.t <= r.t).max_by(|a, b| a.t.total_cmp(&b.t));
+        if before.is_some_and(|e| e.f == DEATH) {
+            return None;
+        }
+        let end = of(user).map(|e| e.t).filter(|&t| t > r.t).min_by(f64::total_cmp);
+        Some(Wake { user, own: frames.at(r.t)?, last: end.and_then(|t| frames.at(t)).unwrap_or(usize::MAX) })
+    };
+    recs.iter().filter(|r| r.f == WAKE).filter_map(wake).collect()
+}
+
+/// The frames a wake's invoke ran in, by `InvokeHandlerBase.DoTick`, until `last` or one has no line left.
+fn chain(frames: &Frames, left: &[u32], last: usize, wake: f32, repeat: f32) -> Vec<usize> {
     let mut due = wake + FIRST;
     let mut ran = Vec::new();
     loop {
         let f = frames.first_from(due);
-        if left.get(f).is_none_or(|&n| n == 0) {
+        if f > last || left.get(f).is_none_or(|&n| n == 0) {
             return ran;
         }
         ran.push(f);
@@ -75,18 +101,18 @@ fn chain(frames: &Frames, left: &[u32], wake: f32, repeat: f32) -> Vec<usize> {
     }
 }
 
-/// The longest chain of a wake seen in frame `own`; `None` when two different ones are longest.
+/// The longest chain of a wake; `None` when two different ones are longest.
 /// Gotcha: packets are read before the frame's first clock record, so the wake's own frame is
 /// `own` or the one after.
-fn longest(frames: &Frames, left: &[u32], own: usize) -> Option<Vec<usize>> {
+fn longest(frames: &Frames, left: &[u32], w: Wake) -> Option<Vec<usize>> {
     let mut best: Vec<usize> = Vec::new();
     let mut tie = false;
-    for &wake in frames.times.iter().skip(own).take(2) {
+    for &wake in frames.times.iter().skip(w.own).take(2) {
         // `time + repeat` rounds to this step, so repeats closer than it run alike.
         let step = (wake.next_up() - wake) / 4.0;
         let mut repeat = REPEATS.0;
         while repeat <= REPEATS.1 {
-            let ran = chain(frames, left, wake, repeat);
+            let ran = chain(frames, left, w.last, wake, repeat);
             if ran.len() > best.len() {
                 (best, tie) = (ran, false);
             } else if ran.len() == best.len() && ran != best {
@@ -119,18 +145,18 @@ fn runs(recs: &[Rec], clocks: &[clock_ticks::Rec]) -> Runs {
     if left.iter().all(|&n| n == 0) {
         return Runs::NoLine;
     }
-    let mut wakes: Vec<(u64, usize)> = recs.iter().filter(|r| r.f == WAKE).filter_map(|r| Some((r.user?, frames.at(r.t)?))).collect();
+    let mut wakes = wakes(recs, &frames);
     let mut found: BTreeMap<u64, Vec<f32>> = BTreeMap::new();
     loop {
-        let chains: Vec<_> = wakes.iter().map(|w| longest(&frames, &left, w.1)).collect();
+        let chains: Vec<_> = wakes.iter().map(|&w| longest(&frames, &left, w)).collect();
         let length = |c: &Option<Vec<usize>>| c.as_ref().map_or(0, Vec::len);
         let Some(k) = (0..chains.len()).max_by_key(|&k| length(&chains[k])).filter(|&k| length(&chains[k]) > 0) else {
             if let Some(k) = chains.iter().position(Option::is_none) {
-                return Runs::Ambiguous(wakes[k].0);
+                return Runs::Ambiguous(wakes[k].user);
             }
             break;
         };
-        let (user, _) = wakes.swap_remove(k);
+        let Wake { user, .. } = wakes.swap_remove(k);
         for f in chains.into_iter().nth(k).flatten().unwrap_or_default() {
             left[f] -= 1;
             found.entry(user).or_default().push(frames.times[f]);
