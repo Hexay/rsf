@@ -1,0 +1,49 @@
+note = "item menu: unwrap, upgrade, open, wrap, swap (r1 of itemmenu-i2)"
+source = "out/botfarm/itemmenu-i2/r1"
+area = "loot"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "feb648016a4c179062ba6d918f9a1f9565ccc343bdfd68fee6e582761c69a18c"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "48ae40a86c09212de15eeaf046282f91f2ee295e905737ad6f10b3ee0f875074"
+"tap.jsonl" = "3dd08cdf5731df77fb5daf7cab40ac548edd4b839c550e3302aab6eeaef4dc14"
+"vanilla.log" = "6055ea9705bd1612d8b7effd61d78b54a79c6fc3fc4a59a042954d61bd7b3796"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "bb144ce8223f15bd05f3d34ca0013c1f0caf6181d1ee10c7b21fdf2cba07ee4b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "19afe16b6ce03faa8b5713dabb1878fd88e93b762f50720b372da0d1dbd66979"
+"window.end.sav" = "dd2f293620766bd6c1a5c0e4681860e2c5e5dc34b57eff2fdc97593c316abe74"
+"window.navmesh" = "262cf1b901084a772f6b619ce3f4e64962e4486c00ca2eb2a083ea78848cc0bd"
+"window.sav" = "ceca25ff59c645cebb9779ac50faf9aa5dd26266562659a855a9ac1fa117f87e"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 10
+max_payload_diffs = 5
+absent = [
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy chainsaw.entity @ -: -",
+    "rpc itemcmd missing effect bronze_open @ -: -",
+    "rpc itemcmd missing effect cut_meat @ -: -",
+    "rpc itemcmd missing effect egg_upgrade @ -: -",
+    "rpc itemcmd missing effect gold_open @ -: -",
+    "rpc itemcmd missing effect loot_bag_upgrade @ -: -",
+    "rpc itemcmd missing effect silver_open @ -: -",
+    "rpc itemcmd missing effect unwrap @ -: -",
+    "rpc itemcmd missing effect wrap @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no container #",
+]
+causes = []
