@@ -14,7 +14,7 @@ fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<O
     Ok(find(&own, id).map(of))
 }
 
-/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position).
+/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position), `vec:<x>,<y>,<z>`.
 fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
     let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
     Ok(match kind {
@@ -24,11 +24,12 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
         "u32" => v.parse::<u32>().ok().map(|n| n.to_le_bytes().to_vec()),
         "bool" => Some(vec![u8::from(v == "1")]),
         "str" => Some([&(v.len() as u32).to_le_bytes(), v.as_bytes()].concat()),
-        "at" => {
+        "at" | "vec" => {
+            let xyz: Vec<f32> = v.split(',').filter_map(|s| s.parse().ok()).collect();
+            let [x, y, z] = xyz[..] else { return Ok(None) };
             let p = bot.view().pos;
-            let off: Vec<f32> = v.split(',').filter_map(|s| s.parse().ok()).collect();
-            let [x, y, z] = off[..] else { return Ok(None) };
-            Some([p.x + x, p.y + y, p.z + z].iter().flat_map(|f| f.to_le_bytes()).collect())
+            let v = if kind == "at" { [p.x + x, p.y + y, p.z + z] } else { [x, y, z] };
+            Some(v.iter().flat_map(|f| f.to_le_bytes()).collect())
         }
         _ => None,
     })
@@ -36,14 +37,24 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
 
 /// `self <Type.Method> <args…>`: an RPC on our own player.
 pub async fn rpc(bot: &mut Bot, method: &str, args: &[String]) -> Result<()> {
+    let own = bot.view().own_id;
+    call(bot, own, "self", method, args).await
+}
+
+/// `heldargs <itemid> <Type.Method> <args…>`: wields the item, then `self`'s RPC on its held entity.
+pub async fn held(bot: &mut Bot, itemid: i32, method: &str, args: &[String]) -> Result<()> {
+    let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "heldargs", "the item") };
+    call(bot, h.entity, "heldargs", method, args).await
+}
+
+async fn call(bot: &mut Bot, target: u64, step: &str, method: &str, args: &[String]) -> Result<()> {
     let mut bytes = Vec::new();
     for a in args {
-        let Some(b) = encode(bot, a)? else { return missing(bot, "self", a) };
+        let Some(b) = encode(bot, a)? else { return missing(bot, step, a) };
         bytes.extend(b);
     }
     let (ty, name) = method.split_once('.').unwrap_or(("", method));
-    let own = bot.view().own_id;
-    bot.rpc_named((ty, name, 0), own, bytes, json!(args), 700).await.map(drop)
+    bot.rpc_named((ty, name, 0), target, bytes, json!(args), 700).await.map(drop)
 }
 
 /// `say <command…>`: a console command whose `uid:<itemid>` words become our item's uid, `net:<prefab>` ones the

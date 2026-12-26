@@ -142,6 +142,7 @@ namespace Rsf.Truth
             o.Run("powergrid", PowergridDump.Powergrid);
             o.Run("powergridstages", PowergridDump.Stages);
             o.Run("powerlinespawns", PowergridDump.PowerlineSpawns);
+            o.Run("wallpaper", WallpaperDump.Settings);
             o.Run("monuments", MonumentDump.Monuments);
             o.Run("monumenttags", WorldBoundsDump.MonumentTags);
             o.Run("validbounds", WorldBoundsDump.ValidBoundsDump);
