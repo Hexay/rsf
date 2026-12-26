@@ -156,6 +156,7 @@ mod item_merge;
 mod item_physics;
 mod item_physics_hunt;
 mod item_physics_vanilla;
+mod physics_first;
 mod io_world;
 mod io_command_block;
 mod io_hopper;

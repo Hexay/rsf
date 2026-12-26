@@ -124,7 +124,13 @@ pub fn add_schedules(world: &mut World) {
                     crate::deployable::display::stash::trigger_step,
                 )
                     .chain(),
-                (crate::base::door_push::frame, crate::vehicle::track_step::before_messages).chain(),
+                (
+                    crate::base::door_push::frame,
+                    // the step's collision callbacks, after its trigger ones
+                    crate::item_physics::step_bodies.run_if(resource_exists::<StartFrame>),
+                    crate::vehicle::track_step::before_messages,
+                )
+                    .chain(),
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
             )
@@ -138,7 +144,12 @@ pub fn add_schedules(world: &mut World) {
             crate::base::frame,
             crate::building::block::placed_timers,
             (
-                (crate::vehicle::track_step::before_fixed, fixed_steps(), crate::vehicle::track_step::after_fixed)
+                (
+                    crate::vehicle::track_step::before_fixed,
+                    fixed_steps(),
+                    crate::vehicle::track_step::after_fixed,
+                    crate::item_physics::step_bodies,
+                )
                     .chain()
                     .run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
@@ -155,7 +166,6 @@ pub fn add_schedules(world: &mut World) {
             )
                 .chain(),
             inventory::run_due_updates.run_if(not(resource_exists::<StartFrame>)),
-            crate::item_physics::step_bodies,
             crate::combat::tick::combat_tick,
             crate::weapons::frame,
             (

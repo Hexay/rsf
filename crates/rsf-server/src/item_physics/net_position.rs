@@ -112,7 +112,7 @@ pub fn mark_carried(world: &mut World, root: Entity) {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LateTick;
 
-/// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
+/// Runs the ticks due this frame that no handler holds, in `InvokeHandler.LateUpdate`'s slot.
 pub fn run(world: &mut World) {
     run_due::<Without<LateTick>>(world);
 }
