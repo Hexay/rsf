@@ -8,6 +8,7 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use super::damage_fixture::player;
 use super::gun_mods::{GUN, LAMP, LIGHT, harness, move_item};
 use super::harness::*;
+use super::inventory::updates;
 use super::metabolism_fixture::{give, rpc};
 use super::saved::{entities, uid};
 use crate::base::flags::{ON, RESERVED5};
@@ -133,6 +134,20 @@ fn a_gun_put_away_leaves_its_owner_with_its_light() {
     let out = move_item(&mut l.h, gun, main, -1);
     let gone = |id| packets(&out, 1).iter().filter(|p| matches!(p, Packet::EntityDestroy(d) if d.id == id)).count();
     assert_eq!((gone(l.gun), gone(l.light)), (2, 2), "DestroyOnClient, then the old group's leave");
+}
+
+#[test]
+fn dying_with_clothes_on_sends_the_emptied_containers() {
+    let mut l = lit();
+    let (spare, _) = give(&mut l.h, 1, LIGHT, 1);
+    let me = player(&l.h, 1);
+    let main = l.h.sim.world().get::<PlayerInventory>(me).unwrap().containers.0[MAIN].uid;
+    move_item(&mut l.h, spare, main, -1);
+    let inv = l.h.sim.world().get::<PlayerInventory>(me).unwrap();
+    assert!(inv.containers.0[MAIN].find(spare).is_some(), "the spare light is in main");
+    let out = l.h.send(1, ConsoleCommandC2S("kill".into()).encode().unwrap());
+    let killed: Vec<_> = updates(&out, 1).iter().map(|u| (u.r#type, u.container[0].contents.len())).collect();
+    assert_eq!(killed, [(0, 0), (1, 0), (2, 0)], "main, belt, wear, emptied");
 }
 
 /// `time` of each snapshot of the entity `id` that `conn` got.
