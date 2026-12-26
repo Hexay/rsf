@@ -55,6 +55,8 @@ pub struct Missions {
     last_queue: f32,
     /// `Time.time` at `last_queue`, what the pins' clock maps through (realtime's steps don't invert).
     queued_at: f32,
+    /// `queued_at` of the queue before.
+    queued_before: f32,
 }
 
 impl Missions {
@@ -67,7 +69,17 @@ impl Missions {
     fn new(catalog: Vec<Candidate>) -> Option<Self> {
         // Gotcha: vanilla's server ran long before anyone joined, so the first request always
         // starts the queue; 0 (the C# default) would answer it from an empty table.
-        (!catalog.is_empty()).then(|| Self { catalog, world: None, states: Vec::new(), pending: Vec::new(), waiters: Vec::new(), last_queue: f32::NEG_INFINITY, queued_at: f32::NEG_INFINITY })
+        let never = f32::NEG_INFINITY;
+        (!catalog.is_empty()).then(|| Self {
+            catalog,
+            world: None,
+            states: Vec::new(),
+            pending: Vec::new(),
+            waiters: Vec::new(),
+            last_queue: never,
+            queued_at: never,
+            queued_before: never,
+        })
     }
 
     /// The world's providers (saved NPCs of a provider prefab, in net id order as the save spawns
@@ -125,7 +137,7 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
     let mut m = world.resource_mut::<Missions>();
     if now - m.last_queue > QUEUE_COOLDOWN {
         m.last_queue = now;
-        m.queued_at = time;
+        m.queued_before = std::mem::replace(&mut m.queued_at, time);
         if !m.waiters.contains(&player) {
             m.waiters.push(player);
         }
@@ -163,9 +175,11 @@ pub fn frame(world: &mut World) {
     if m.pending.is_empty() {
         return;
     }
-    let (waiters, started) = (m.waiters.clone(), m.queued_at);
-    if pinned_completion(world, &waiters, started).is_some_and(|at| now < at) {
-        return;
+    let (waiters, starts) = (m.waiters.clone(), (m.queued_before, m.queued_at));
+    match pinned_completion(world, &waiters, starts) {
+        Finish::At(at) if now < at => return,
+        Finish::Unheard => world.resource_mut::<Missions>().waiters.clear(),
+        _ => {}
     }
     finish_queue(world);
 }
@@ -218,16 +232,28 @@ fn pins_clock_at(world: &World, clock: f64, time: f32) -> f64 {
     clock - f64::from(crate::determinism::start::time(world) - time)
 }
 
+/// When the running queue finishes.
+enum Finish {
+    /// No replay: on the next frame.
+    Unpinned,
+    /// Vanilla's recorded finish, in `Time.time`.
+    At(f32),
+    /// Vanilla sent its waiters nothing: none was awake at its finish.
+    Unheard,
+}
+
 /// In a replay: when vanilla's queue finished (its 0.1 ms per frame budget is CPU time) — its first
-/// recorded send to a waiter within `QUEUE_COOLDOWN` of the start, before which no other queue
-/// starts; `None` when no waiter was awake to hear it. An answer at once is no finish: it comes
-/// from a queue already done. In `Time.time`: the pins' clock keeps its pace, and realtime's
-/// recorded steps jitter back by up to 0.12 s (pilot-s1-r2 answered at once).
-/// TODO(exact): a queue that runs longer than the cooldown ends unpinned.
-fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<f32> {
-    let clock = crate::populate::pinned::clock(world)?;
-    let pins = world.get_resource::<SpawnPins>()?;
-    let from = pins_clock_at(world, clock, started);
+/// recorded send to a waiter that is no answer at once. Queues start over `QUEUE_COOLDOWN` apart, so
+/// it lies between that long after the one before `(before, started)` and that long after this one
+/// (gotcha: it can precede ours by the replay's jitter, antihack3-utf8tp-s8). In `Time.time`: the pins'
+/// clock keeps its pace, and realtime's recorded steps jitter back by up to 0.12 s (pilot-s1-r2).
+/// TODO(exact): a queue that runs longer than the cooldown counts as unheard.
+fn pinned_completion(world: &World, waiters: &[Entity], (before, started): (f32, f32)) -> Finish {
+    let (Some(clock), Some(pins)) = (crate::populate::pinned::clock(world), world.get_resource::<SpawnPins>()) else {
+        return Finish::Unpinned;
+    };
+    let until = |start: f32| pins_clock_at(world, clock, start) + f64::from(QUEUE_COOLDOWN);
+    let (from, to) = (until(before), until(started));
     let now = crate::determinism::start::time(world);
     waiters
         .iter()
@@ -236,9 +262,9 @@ fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<
             let at_once = pins.notify.mission_at_once_of(p.userid);
             pins.notify.mission_sends_of(p.userid).iter().copied().filter(move |t| !at_once.contains(t))
         })
-        .filter(|&t| t >= from && t <= from + f64::from(QUEUE_COOLDOWN))
+        .filter(|&t| t > from && t <= to)
         .min_by(f64::total_cmp)
-        .map(|t| now + (t - clock) as f32 - 0.002)
+        .map_or(Finish::Unheard, |t| Finish::At(now + (t - clock) as f32 - 0.002))
 }
 
 /// port: BasePlayer.Server_SendValidMissionStates
