@@ -29,6 +29,7 @@ pub const REPLAY_UNREAD: &str = "data/replay-unread.txt";
 #[cfg(test)]
 pub const UNREAD_NAMERS: &[(&str, &str)] = &[
     ("crates/rsf-vectors/src/cli.rs", "`replay vectors` and the vectors bin"),
+    ("crates/rsf-server/src/vector/mod.rs", "`ServerPort::new`: only the vector and emit tests and the fastloop runner make one"),
     ("crates/rsf-server/src/vector/statics.rs", "the vector harness (`replay vectors`)"),
     ("tools/replay/src/probes_gen.rs", "`replay probes-gen`"),
     ("tools/replay/src/probes_vectors.rs", "`replay probes-gen --vectors`"),

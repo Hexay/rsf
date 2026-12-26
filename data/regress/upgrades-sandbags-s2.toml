@@ -1,0 +1,39 @@
+note = "sandbag barricades: placed, upgraded in place tier by tier, refusals (r2 of upgrades-u4)"
+source = "out/botfarm/upgrades-u4/r2"
+area = "build"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "38094eb20f10790b5e0324435acf5ebbf22c0b75df56682342478d9c3f0e18d3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "7bb14157b9c33bb72aef3d0d7a01ff21cf27955db34f19ea5fe26d11e5fec8b9"
+"tap.jsonl" = "6ef01673af21b6c0c4ae983b9d449f594148f101b4ec71a9f70e89664f1894d1"
+"vanilla.log" = "537a45af4816c37b4710d8955e56cc7baa8da1f834240ae6b99e510552ec4f73"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "31a11f8496c844f7cf8357a24a8ddf166ecc9ab71a0705b495511b2eed242562"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "05ac3616956d4c33f560344e6f66aff86cb190c80f625109e4ab2d736dbb32bb"
+"window.end.sav" = "bb74d911df70ce079afafa4bb5aaec104de80013bce8cc2adb945df353ebf588"
+"window.navmesh" = "eab5b691520c19d3c3db37d411239a86caf1aa38b430f3b49e30c574ee3e6430"
+"window.sav" = "e843f755c7dc19497031bf07aca4349a1bd8d6e9955971c5a20e0544bfe4b2e4"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 14
+max_payload_diffs = 1
+absent = [
+    "rpc doplace missing destroy barricade.sandbags @ building_planner.entity: DoPlace rejected: deployable mismatch",
+    "rpc doplace missing destroy barricade.sandbags.half @ building_planner.entity: DoPlace rejected: deployable mismatch",
+    "rpc doplace missing destroy barricade.sandbags.three.quarter @ building_planner.entity: DoPlace rejected: deployable mismatch",
+]
+causes = []

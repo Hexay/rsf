@@ -58,6 +58,7 @@ emit_table! {
     "BaseBoat.get_SkipBoatForcedUpdate" => emit_BaseBoat__get_SkipBoatForcedUpdate, this, ();
     "BaseCombatEntity.DoHitNotify" => emit_BaseCombatEntity__DoHitNotify, this, (a0 "info": Hit);
     "BaseCombatEntity.DoRepair" => emit_BaseCombatEntity__DoRepair, this, (a0 "player": Ref);
+    "BaseCombatEntity.GetDamageRepairCooldown" => emit_BaseCombatEntity__GetDamageRepairCooldown, this, ();
     "BaseCombatEntity.Heal" => emit_BaseCombatEntity__Heal, this, (a0 "amount": F32);
     "BaseCombatEntity.Health" => emit_BaseCombatEntity__Health, this, ();
     "BaseCombatEntity.InitializeHealth" => emit_BaseCombatEntity__InitializeHealth, this, (a0 "newhealth": F32, a1 "newmax": F32);
@@ -497,6 +498,7 @@ emit_table! {
     "DecayEntity.GetBuilding" => emit_DecayEntity__GetBuilding, this, ();
     "DecayEntity.GetEntityDecayDelay" => emit_DecayEntity__GetEntityDecayDelay, this, ();
     "DecayEntity.GetEntityDecayDuration" => emit_DecayEntity__GetEntityDecayDuration, this, ();
+    "DecayEntity.GetNearbyBuildingBlock" => emit_DecayEntity__GetNearbyBuildingBlock, this, ();
     "DecayEntity.PostInitShared" => emit_DecayEntity__PostInitShared, this, ();
     "DecayEntity.ResetState" => emit_DecayEntity__ResetState, this, ();
     "DecayEntity.StartBeingDemolishable" => emit_DecayEntity__StartBeingDemolishable, this, ();
@@ -533,7 +535,9 @@ emit_table! {
     "DiverPropulsionVehicle.Save" => emit_DiverPropulsionVehicle__Save, this, (a0 "info": Save);
     "DiverPropulsionVehicle.get_IsActive" => emit_DiverPropulsionVehicle__get_IsActive, this, ();
     "DiverPropulsionVehicle.get_PositionTickFixedTime" => emit_DiverPropulsionVehicle__get_PositionTickFixedTime, this, ();
+    "Door.CanUpgrade" => emit_Door__CanUpgrade, this, (a0 "player": Ref, a1 "upgradeItem": Ref);
     "Door.DoServerDestroy" => emit_Door__DoServerDestroy, this, ();
+    "Door.DoSimpleUpgrade" => emit_Door__DoSimpleUpgrade, this, (a0 "msg": Ref);
     "Door.ReparentDisabledExplosives" => emit_Door__ReparentDisabledExplosives, this, ();
     "Door.Save" => emit_Door__Save, this, (a0 "info": Save);
     "Door.UpdateColliderStates" => emit_Door__UpdateColliderStates, this, ();
@@ -638,6 +642,7 @@ emit_table! {
     "InvisibleVendingMachine.PlayerOpenLoot" => emit_InvisibleVendingMachine__PlayerOpenLoot, this, (a0 "player": Ref, a1 "panelToOpen": Ref, a2 "doPositionChecks": Bool);
     "InvisibleVendingMachine.PlayerStoppedLooting" => emit_InvisibleVendingMachine__PlayerStoppedLooting, this, (a0 "player": Ref);
     "InvisibleVendingMachine.SetAttachedNPC" => emit_InvisibleVendingMachine__SetAttachedNPC, this, (a0 "shopkeeper": Ref);
+    "Item.DoRepair" => emit_Item__DoRepair, this, (a0 "maxLossFraction": F32);
     "Item.GetItemVolume" => emit_Item__GetItemVolume, this, ();
     "Item.HasFlag" => emit_Item__HasFlag, this, (a0 "f": I32);
     "Item.IsBlueprint" => emit_Item__IsBlueprint, this, ();
@@ -668,6 +673,7 @@ emit_table! {
     "ItemMod.OnParentChanged" => emit_ItemMod__OnParentChanged, this, (a0 "item": Ref);
     "ItemMod.OnRemove" => emit_ItemMod__OnRemove, this, (a0 "item": Ref);
     "ItemMod.OnVirginItem" => emit_ItemMod__OnVirginItem, this, (a0 "item": Ref, a1 "creatingPlayer": Ref);
+    "ItemModAssociatedEntityMobile.ServerCommand" => emit_ItemModAssociatedEntityMobile__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModContainer.OnItemCreated" => emit_ItemModContainer__OnItemCreated, this, (a0 "item": Ref);
     "ItemModContainer.get_ForceAcceptItemCheck" => emit_ItemModContainer__get_ForceAcceptItemCheck, this, ();
     "ItemModContainerRads.OnItemAddedRemoved" => emit_ItemModContainerRads__OnItemAddedRemoved, this, (a0 "childItem": Ref, a1 "added": Bool, a2 "sourcePlayer": Ref);
@@ -675,8 +681,17 @@ emit_table! {
     "ItemModCookable.SubscribeCycleCooking" => emit_ItemModCookable__SubscribeCycleCooking, static, (a0 "item": Ref);
     "ItemModEntity.OnChanged" => emit_ItemModEntity__OnChanged, this, (a0 "item": Ref);
     "ItemModEntity.ParentToPlayer" => emit_ItemModEntity__ParentToPlayer, this, (a0 "item": Ref, a1 "ourEntity": Ref);
+    "ItemModOpenWrapped.ServerCommand" => emit_ItemModOpenWrapped__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModPager.ServerCommand" => emit_ItemModPager__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModReload.ServerCommand" => emit_ItemModReload__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModRepair.ServerCommand" => emit_ItemModRepair__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModSetFrequency.ServerCommand" => emit_ItemModSetFrequency__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModSign.get_ShouldAutoCreateEntity" => emit_ItemModSign__get_ShouldAutoCreateEntity, this, ();
+    "ItemModSwap.DoAction" => emit_ItemModSwap__DoAction, this, (a0 "item": Ref, a1 "player": Ref);
+    "ItemModUnwrap.ServerCommand" => emit_ItemModUnwrap__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
+    "ItemModUpgrade.ServerCommand" => emit_ItemModUpgrade__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModWearable.ConditionProtectionScale" => emit_ItemModWearable__ConditionProtectionScale, this, (a0 "item": Ref);
+    "ItemModWrap.ServerCommand" => emit_ItemModWrap__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemRestrictedWheelSwitch.AutoSaveSyncVars" => emit_ItemRestrictedWheelSwitch__AutoSaveSyncVars, this, (a0 "save": Save);
     "Jackhammer.SetEngineStatus" => emit_Jackhammer__SetEngineStatus, this, (a0 "on": Bool);
     "Jackhammer.SetHeld" => emit_Jackhammer__SetHeld, this, (a0 "bHeld": Bool);
@@ -702,6 +717,7 @@ emit_table! {
     "LootContainer.Save" => emit_LootContainer__Save, this, (a0 "info": Save);
     "LootContainer.StartLootRefreshCountdown" => emit_LootContainer__StartLootRefreshCountdown, this, (a0 "countdownLength": OptF32);
     "LootContainer.get_shouldRefreshContents" => emit_LootContainer__get_shouldRefreshContents, this, ();
+    "LootSpawn.SpawnIntoContainer" => emit_LootSpawn__SpawnIntoContainer, this, (a0 "container": Ref, a1 "ownership": Ref, a2 "fallbackContainer": Ref);
     "LootableCorpse.PreDropItems" => emit_LootableCorpse__PreDropItems, this, ();
     "MLRS.Save" => emit_MLRS__Save, this, (a0 "info": Save);
     "MLRS.get_HasAimingModule" => emit_MLRS__get_HasAimingModule, this, ();
@@ -718,6 +734,7 @@ emit_table! {
     "MiningQuarry.EngineSwitch" => emit_MiningQuarry__EngineSwitch, this, (a0 "isOn": Bool);
     "MiningQuarry.Save" => emit_MiningQuarry__Save, this, (a0 "info": Save);
     "MissionObjective.IsObjectiveValid" => emit_MissionObjective__IsObjectiveValid, this, (a0 "index": I32, a1 "instance": Ref);
+    "MobileInventoryEntity.SetSilentMode" => emit_MobileInventoryEntity__SetSilentMode, this, (a0 "wantsSilent": Bool);
     "ModularCar.GetMaxForwardSpeed" => emit_ModularCar__GetMaxForwardSpeed, this, ();
     "ModularCar.IsComplete" => emit_ModularCar__IsComplete, this, ();
     "ModularCar.ModuleHurt" => emit_ModularCar__ModuleHurt, this, (a0 "hurtModule": Ref, a1 "info": Hit);
@@ -820,6 +837,8 @@ emit_table! {
     "OrnateFrame.ShouldInvalidateCache" => emit_OrnateFrame__ShouldInvalidateCache, this, (a0 "id": U8);
     "OvergrazedArea.IsOvergrazed" => emit_OvergrazedArea__IsOvergrazed, static, (a0 "position": Vec3);
     "OvergrazedArea.MarkOvergrazed" => emit_OvergrazedArea__MarkOvergrazed, static, (a0 "position": Vec3);
+    "PagerEntity.SetOff" => emit_PagerEntity__SetOff, this, ();
+    "PagerEntity.SetSilentMode" => emit_PagerEntity__SetSilentMode, this, (a0 "wantsSilent": Bool);
     "Parachute.IsValidSAMTarget" => emit_Parachute__IsValidSAMTarget, this, (a0 "staticRespawn": Bool);
     "Parachute.PlayerMounted" => emit_Parachute__PlayerMounted, this, (a0 "player": Ref, a1 "seat": Ref);
     "Parachute.PlayerServerInput" => emit_Parachute__PlayerServerInput, this, (a0 "inputState": Ref, a1 "player": Ref);
@@ -855,6 +874,12 @@ emit_table! {
     "PatrolHelicopterAI.UpdateSpotlight" => emit_PatrolHelicopterAI__UpdateSpotlight, this, ();
     "PatrolHelicopterAI.UpdateWind" => emit_PatrolHelicopterAI__UpdateWind, this, ();
     "PhoneController.SetPhoneState" => emit_PhoneController__SetPhoneState, this, (a0 "state": I32);
+    "Planner.CanUpgradeInPlace" => emit_Planner__CanUpgradeInPlace, this, (a0 "player": Ref, a1 "replaced": Ref, a2 "upgrade": Ref);
+    "Planner.DoUpgrade" => emit_Planner__DoUpgrade, this, (a0 "player": Ref, a1 "replaced": Ref, a2 "component": Ref);
+    "Planner.GetUpgradeDeployable" => emit_Planner__GetUpgradeDeployable, static, (a0 "itemDeployable": Ref, a1 "target": Ref);
+    "Planner.OnConstructionBuilt" => emit_Planner__OnConstructionBuilt, this, (a0 "objEnt": Ref, a1 "dep": Ref, a2 "player": Ref, a3 "component": Ref, a4 "effectPosition": Vec3, a5 "effectNormal": Vec3);
+    "Planner.PassesSocketMods" => emit_Planner__PassesSocketMods, static, (a0 "construction": Ref, a1 "position": Vec3, a2 "rotation": Quat, a3 "replaced": Ref);
+    "Planner.PassesTierPlacement" => emit_Planner__PassesTierPlacement, this, (a0 "player": Ref, a1 "tier": Ref, a2 "position": Vec3, a3 "rotation": Quat, a4 "replaced": Ref);
     "PlanterBoxStatic.CreateStaticPlants" => emit_PlanterBoxStatic__CreateStaticPlants, this, ();
     "PlanterBoxStatic.OnDeepSeaSpawned" => emit_PlanterBoxStatic__OnDeepSeaSpawned, static, ();
     "PlanterBoxStatic.get_DeepSeaMode" => emit_PlanterBoxStatic__get_DeepSeaMode, this, ();
@@ -1138,12 +1163,19 @@ emit_table! {
     "Shield.OnFlagsChanged" => emit_Shield__OnFlagsChanged, this, (a0 "old": I32, a1 "next": I32);
     "ShutterFrame.ShouldInvalidateCache" => emit_ShutterFrame__ShouldInvalidateCache, this, (a0 "id": U8);
     "Signage.Save" => emit_Signage__Save, this, (a0 "info": Save);
+    "SimpleBuildingBlock.CanUpgrade" => emit_SimpleBuildingBlock__CanUpgrade, this, (a0 "player": Ref, a1 "upgradeItem": Ref);
+    "SimpleBuildingBlock.DoSimpleUpgrade" => emit_SimpleBuildingBlock__DoSimpleUpgrade, this, (a0 "msg": Ref);
     "SimpleLight.ResetIOState" => emit_SimpleLight__ResetIOState, this, ();
     "SimplePrivilege.Save" => emit_SimplePrivilege__Save, this, (a0 "info": Save);
     "SimpleShark.GetCurrentSpeed" => emit_SimpleShark__GetCurrentSpeed, this, ();
     "SimpleShark.IdleState.State_Weight" => emit_SimpleShark_IdleState__State_Weight, this, ();
     "SimpleShark.UpdateSpeed" => emit_SimpleShark__UpdateSpeed, this, (a0 "delta": F32);
     "SimpleShark.get_IsNpc" => emit_SimpleShark__get_IsNpc, this, ();
+    "SimpleUpgrade.CanAffordUpgrade" => emit_SimpleUpgrade__CanAffordUpgrade, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
+    "SimpleUpgrade.CanUpgrade" => emit_SimpleUpgrade__CanUpgrade, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
+    "SimpleUpgrade.DoUpgrade" => emit_SimpleUpgrade__DoUpgrade, static, (a0 "entity": Ref, a1 "player": Ref, a2 "upgradeItem": Ref);
+    "SimpleUpgrade.IsUpgradeBlocked" => emit_SimpleUpgrade__IsUpgradeBlocked, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
+    "SimpleUpgrade.PayForUpgrade" => emit_SimpleUpgrade__PayForUpgrade, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
     "SkyLantern.SelfDestroy" => emit_SkyLantern__SelfDestroy, this, ();
     "SleepingBag.CanUseNetworkCache" => emit_SleepingBag__CanUseNetworkCache, this, (a0 "connection": Ref);
     "SleepingBag.Load" => emit_SleepingBag__Load, this, (a0 "info": Ref);
@@ -1158,6 +1190,8 @@ emit_table! {
     "Spawnable.Save" => emit_Spawnable__Save, this, (a0 "info": Save);
     "SpiderWeb.Fresh" => emit_SpiderWeb__Fresh, this, ();
     "Splitter.OnCircuitChanged" => emit_Splitter__OnCircuitChanged, this, (a0 "forceUpdate": Bool);
+    "SprayCan.DoRedirectSwap" => emit_SprayCan__DoRedirectSwap, static, (a0 "entity": Ref, a1 "newResourcePath": Ref, a2 "targetSkinID": U64);
+    "SprayCan.GetItemDefinitionForEntity" => emit_SprayCan__GetItemDefinitionForEntity, static, (a0 "be": Ref, a1 "def": Ref out, a2 "useRedirect": Bool);
     "SprayCanColorChangeEntityComponent.SaveComponent" => emit_SprayCanColorChangeEntityComponent__SaveComponent, this, (a0 "info": Save);
     "Sprinkler.Save" => emit_Sprinkler__Save, this, (a0 "info": Save);
     "StabilityEntity.ParentForcesFullStability" => emit_StabilityEntity__ParentForcesFullStability, this, ();

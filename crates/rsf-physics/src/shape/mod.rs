@@ -19,6 +19,7 @@ use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::{TriMesh, overlap_sphere, raycast_convex, raycast_physx_sided, sweep_sphere_scene};
 use crate::narrow::cast::{ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
+use crate::narrow::obb_obb::intersect;
 use crate::narrow::sphere_box::sweep_sphere_box_scene;
 use crate::narrow::sphere_capsule::sweep_sphere_capsule_scene;
 
@@ -264,6 +265,9 @@ impl Geom {
     }
 
     pub fn overlaps(&self, volume: &Volume) -> bool {
+        if let (Volume::Box(query), Geom::Box(own)) = (volume, self) {
+            return intersect(query, own);
+        }
         if let Volume::Sphere { center, radius } = volume {
             if let Geom::Mesh { mesh, position, rotation, scale, convex: false } = self {
                 return overlap_sphere(mesh, *position, *rotation, *scale, *center, *radius);

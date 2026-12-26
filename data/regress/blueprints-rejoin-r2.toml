@@ -1,0 +1,34 @@
+note = "blueprints line: research table, workbench tech tree, experiment, study"
+source = "out/botfarm/blueprints-v2/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "96e78a7ea0da2af8f00c559be9bf3e4646576d4c511903a06dfa94184f55e55a"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f09f5f49f74cdea187494dd43e861b6a765318811ad2ed0ba084c6263afbe437"
+"tap.jsonl" = "c6df0422214a1934b55aad2a6a6ffac9128f62559b82d92aada350dffaab380e"
+"vanilla.log" = "85ce895f56f600003252a2fb1b92fb62cb011f601c814a23d5bfeb42b5fd093a"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "9ae46e2f6f1f29b649d9db21a6a14456eefb75d45bdf003cf71d939a9896305b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0ad8bbe4315bda3af9e46738eca2ac0b4465cecc0aa4143d40999b4ccc2dc814"
+"window.end.sav" = "75ea1c0faca47a0700e0804c0a2be37e732a46aa0f964387f5852b535c7a49d7"
+"window.navmesh" = "b7ca52316b0dffbcbe66cff9b3dc96ce102024ee9000b2dd1a1d55a118196485"
+"window.sav" = "2bf50ab47764b43de2c0562a3e7c2babb0cc724cbf660b879c856a739693e454"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 7
+max_payload_diffs = 6
+absent = []
+causes = []

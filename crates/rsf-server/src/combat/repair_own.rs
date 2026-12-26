@@ -56,10 +56,10 @@ pub fn dispatch(world: &World, e: Entity, info: &PrefabInfo) -> Own {
     }
 }
 
-/// port: BaseCombatEntity.GetDamageRepairCooldown (30; BatteringRamHead 0).
+/// port: BaseCombatEntity.GetDamageRepairCooldown (30; BatteringRamHead 0). TODO: ConstructableEntity's 5.
 #[crate::probe::hit]
-pub fn cooldown(info: &PrefabInfo) -> f32 {
-    if info.is("BatteringRamHead") { 0.0 } else { 30.0 }
+pub fn cooldown(world: &World, e: Entity) -> f32 {
+    if crate::deployable::ctx::is(world, e, "BatteringRamHead") { 0.0 } else { 30.0 }
 }
 
 /// port: BaseCombatEntity.RepairCostFraction (0.5; PlayerBoat 1) for a non-BuildingBlock.

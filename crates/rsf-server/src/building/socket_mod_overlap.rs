@@ -136,6 +136,8 @@ pub fn area_check(
             .any(|h| vis::entity_of(cx.world, h.owner) == Some(p))
     });
     if (!hits.is_empty()) != wants_inside {
+        let owners: Vec<_> = hits.iter().map(|h| (h.owner, h.layer)).collect();
+        tracing::debug!(target: "rsf_server::building", "AreaCheck inside {wants_inside} mask {layer_mask:#x} {b:?} of {:?} {:?} failed: {owners:?}", place.position, place.rotation);
         let e = construction_error(layer_mask, wants_inside).unwrap_or(errors::NOT_STABLE_ENOUGH);
         return fail(cx, m, e);
     }

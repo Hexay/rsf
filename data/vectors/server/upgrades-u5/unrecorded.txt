@@ -1,0 +1,42 @@
+# Cupboard: inferred, not shown. Vanilla refuses before IsUpgradeBlocked, and the cupboard was placed just before.
+SimpleBuildingBlock.DoSimpleUpgrade u5#671 # BuildingPrivlidge#29053: inferred, IsBuildingBlocked
+SimpleBuildingBlock.CanUpgrade u5#672 # BuildingPrivlidge#29053: inferred, IsBuildingBlocked
+SimpleUpgrade.CanUpgrade u5#673 # BuildingPrivlidge#29053: inferred, IsBuildingBlocked
+# The new wall's id; whatever comes after call 0 is not compared.
+SprayCan.DoRedirectSwap u5#53 # Network.Server.TakeUID#29035: the id counter
+SprayCan.DoRedirectSwap u5#1387 # Network.Server.TakeUID#29055: the id counter
+SprayCan.DoRedirectSwap u5#3080 # Network.Server.TakeUID#31114: the id counter
+# The foundation the call returns.
+DecayEntity.GetNearbyBuildingBlock u5#73 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#74 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#75 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#76 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#77 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#78 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#79 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#80 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#81 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#82 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#83 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#84 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#85 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#86 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#87 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#88 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#89 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#90 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#91 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#92 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#93 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#94 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#95 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#96 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#97 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#98 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#99 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#100 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#101 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#102 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#103 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#104 # BuildingBlock#29044
+DecayEntity.GetNearbyBuildingBlock u5#105 # BuildingBlock#29044

@@ -40,7 +40,7 @@ pub fn deploy_lock_packets(
     (s, ps)
 }
 
-fn code_args(code: &str, guest: bool) -> Vec<u8> {
+pub fn code_args(code: &str, guest: bool) -> Vec<u8> {
     let mut a = string_arg(code);
     a.push(u8::from(guest));
     a

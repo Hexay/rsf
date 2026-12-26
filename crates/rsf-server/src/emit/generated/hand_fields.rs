@@ -193,6 +193,13 @@ macro_rules! T_BaseCombatEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__GetDamageRepairCooldown(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseCombatEntity", "BatteringRamHead", "ConstructableEntity"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCombatEntity.GetDamageRepairCooldown", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__GetDamageRepairCooldown(cx, this)),
+            _ => rsf_emit::unbound("BaseCombatEntity.GetDamageRepairCooldown(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__Heal(&mut self, this: Self::R, amount_: f32) {
         match self.dispatch(this, &["BaseCombatEntity", "BasePlayer"]) {
             0 => rsf_emit::Core::routed(self, "BaseCombatEntity.Heal", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__Heal(cx, this, amount_)),
@@ -258,6 +265,8 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseCombatEntity__lastNotifyFrame(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseCombatEntity", "lastNotifyFrame") }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__pickup(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCombatEntity", "pickup") }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__repair(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCombatEntity", "repair") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__sendsHitNotification(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCombatEntity", "sendsHitNotification") }
@@ -289,6 +298,8 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     fn set_BaseCombatEntity__lastDealtDamageTo(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCombatEntity", "lastDealtDamageTo", v) }
     #[allow(non_snake_case)]
     fn set_BaseCombatEntity__lastNotifyFrame(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseCombatEntity", "lastNotifyFrame", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__pickup(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCombatEntity", "pickup", v) }
     #[allow(non_snake_case)]
     fn set_BaseCombatEntity__repair(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCombatEntity", "repair", v) }
     #[allow(non_snake_case)]
@@ -330,6 +341,13 @@ macro_rules! T_BaseEntity_generated { () => {
         match self.dispatch(this, &["BaseEntity"]) {
             0 => rsf_emit::Core::routed(self, "BaseEntity.FindBoneID", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__FindBoneID(cx, this, boneTransform_)),
             _ => rsf_emit::unbound("BaseEntity.FindBoneID(Transform): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__GetDropPosition(&mut self, this: Self::R) -> rsf_physics::Vec3 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer", "BoxStorage", "StorageContainer", "VendingMachine"]) {
+            1 => rsf_emit::Core::routed(self, "BasePlayer.GetDropPosition", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetDropPosition(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.GetDropPosition(): an override with no emitted body"),
         }
     }
     #[allow(non_snake_case)]
@@ -403,6 +421,8 @@ macro_rules! T_BaseEntity_generated { () => {
     }
     #[allow(non_snake_case)]
     fn BaseEntity__OnPositionalNetworkUpdate__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.OnPositionalNetworkUpdate", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__OnPositionalNetworkUpdate(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseEntity__PivotPoint(&mut self, this: Self::R) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "BaseEntity.PivotPoint", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__PivotPoint(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseEntity__RemoveFromTriggers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.RemoveFromTriggers", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__RemoveFromTriggers(cx, this)) }
     #[allow(non_snake_case)]
@@ -505,6 +525,8 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__set_Weight(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BaseEntity.set_Weight", Some(this), |cx| cx.part_set_of(this, "BaseEntity", "<Weight>k__BackingField", value_)) }
     #[allow(non_snake_case)]
+    fn BaseEntity__skinID(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BaseEntity", "skinID") }
+    #[allow(non_snake_case)]
     fn BaseEntity__triggers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "triggers") }
     #[allow(non_snake_case)]
     fn set_BaseEntity___forceUpdateTriggersCallback(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseEntity", "_forceUpdateTriggersCallback", v) }
@@ -538,6 +560,8 @@ macro_rules! T_BaseEntity_generated { () => {
     fn set_BaseEntity__oldPosLSFrame(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseEntity", "oldPosLSFrame", v) }
     #[allow(non_snake_case)]
     fn set_BaseEntity__saveList(&mut self, v: Self::R) { self.static_set("BaseEntity.saveList", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseEntity__skinID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BaseEntity", "skinID", v) }
     #[allow(non_snake_case)]
     fn set_BaseEntity__triggers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseEntity", "triggers", v) }
 }; }
@@ -1343,6 +1367,8 @@ macro_rules! T_DecayEntity_generated { () => {
     #[allow(non_snake_case)]
     fn DecayEntity__demolish_seconds(&mut self) -> i32 { self.static_get_or("DecayEntity.demolish_seconds", 600i32) }
     #[allow(non_snake_case)]
+    fn DecayEntity__timePlaced(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DecayEntity", "timePlaced") }
+    #[allow(non_snake_case)]
     fn set_DecayEntity__buildingID(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "DecayEntity", "buildingID", v) }
     #[allow(non_snake_case)]
     fn set_DecayEntity__canBeDemolished(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "DecayEntity", "canBeDemolished", v) }
@@ -1352,6 +1378,8 @@ macro_rules! T_DecayEntity_generated { () => {
     fn set_DecayEntity__decayTimer(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "decayTimer", v) }
     #[allow(non_snake_case)]
     fn set_DecayEntity__demolish_seconds(&mut self, v: i32) { self.static_set("DecayEntity.demolish_seconds", v) }
+    #[allow(non_snake_case)]
+    fn set_DecayEntity__timePlaced(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DecayEntity", "timePlaced", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_DeepSeaManager_generated { () => {
@@ -1516,11 +1544,15 @@ macro_rules! T_IOEntity_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
+    fn Item__DoRepair(&mut self, this: Self::R, maxLossFraction_: f32) { rsf_emit::Core::routed(self, "Item.DoRepair", Some(this), |cx| crate::emit::emitted::emit_Item__DoRepair(cx, this, maxLossFraction_)) }
+    #[allow(non_snake_case)]
     fn Item__GetItemVolume(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Item.GetItemVolume", Some(this), |cx| crate::emit::emitted::emit_Item__GetItemVolume(cx, this)) }
     #[allow(non_snake_case)]
     fn Item__HasFlag(&mut self, this: Self::R, f_: i32) -> bool { rsf_emit::Core::routed(self, "Item.HasFlag", Some(this), |cx| crate::emit::emitted::emit_Item__HasFlag(cx, this, f_)) }
     #[allow(non_snake_case)]
     fn Item__IsOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.IsOn", Some(this), |cx| crate::emit::emitted::emit_Item__IsOn(cx, this)) }
+    #[allow(non_snake_case)]
+    fn Item__SetFlag(&mut self, this: Self::R, f_: i32, b_: bool) { rsf_emit::Core::routed(self, "Item.SetFlag", Some(this), |cx| crate::emit::emitted::emit_Item__SetFlag(cx, this, f_, b_)) }
     #[allow(non_snake_case)]
     fn Item__amount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "amount") }
     #[allow(non_snake_case)]
@@ -1528,9 +1560,13 @@ macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
     fn Item__flags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "flags") }
     #[allow(non_snake_case)]
+    fn Item__get_conditionNormalized(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Item.get_conditionNormalized", Some(this), |cx| crate::emit::emitted::emit_Item__get_conditionNormalized(cx, this)) }
+    #[allow(non_snake_case)]
     fn Item__get_hasCondition(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.get_hasCondition", Some(this), |cx| crate::emit::emitted::emit_Item__get_hasCondition(cx, this)) }
     #[allow(non_snake_case)]
     fn Item__get_isBroken(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.get_isBroken", Some(this), |cx| crate::emit::emitted::emit_Item__get_isBroken(cx, this)) }
+    #[allow(non_snake_case)]
+    fn Item__instanceData(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "instanceData") }
     #[allow(non_snake_case)]
     fn Item__isServer(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Item", "isServer") }
     #[allow(non_snake_case)]
@@ -1547,6 +1583,8 @@ macro_rules! T_Item_generated { () => {
     fn set_Item__contents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "contents", v) }
     #[allow(non_snake_case)]
     fn set_Item__flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "flags", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__instanceData(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "instanceData", v) }
     #[allow(non_snake_case)]
     fn set_Item__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Item", "isServer", v) }
     #[allow(non_snake_case)]
@@ -1579,6 +1617,8 @@ macro_rules! T_ItemDefinition_generated { () => {
     #[allow(non_snake_case)]
     fn ItemDefinition__skins(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "skins") }
     #[allow(non_snake_case)]
+    fn ItemDefinition__spawnAsBlueprint(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemDefinition", "spawnAsBlueprint") }
+    #[allow(non_snake_case)]
     fn ItemDefinition__steamItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "steamItem") }
     #[allow(non_snake_case)]
     fn ItemDefinition__volume(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "volume") }
@@ -1601,6 +1641,8 @@ macro_rules! T_ItemDefinition_generated { () => {
     #[allow(non_snake_case)]
     fn set_ItemDefinition__skins(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "skins", v) }
     #[allow(non_snake_case)]
+    fn set_ItemDefinition__spawnAsBlueprint(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemDefinition", "spawnAsBlueprint", v) }
+    #[allow(non_snake_case)]
     fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__steamItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "steamItem", v) }
@@ -1609,6 +1651,8 @@ macro_rules! T_ItemDefinition_generated { () => {
 }; }
 #[allow(unused_macros)]
 macro_rules! T_ItemDefinition_Condition_generated { () => {
+    #[allow(non_snake_case)]
+    fn ItemDefinition_Condition__maintainMaxCondition(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemDefinition+Condition", "maintainMaxCondition") }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_Network_BaseNetwork_generated { () => {
@@ -1682,9 +1726,13 @@ macro_rules! T_StabilityEntity_generated { () => {
     #[allow(non_snake_case)]
     fn StabilityEntity__cachedStability(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "StabilityEntity", "cachedStability") }
     #[allow(non_snake_case)]
+    fn StabilityEntity__grounded(&mut self, this: Self::R) -> bool { self.part_get_of(this, "StabilityEntity", "grounded") }
+    #[allow(non_snake_case)]
     fn set_StabilityEntity__cachedDistanceFromGround(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "StabilityEntity", "cachedDistanceFromGround", v) }
     #[allow(non_snake_case)]
     fn set_StabilityEntity__cachedStability(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "StabilityEntity", "cachedStability", v) }
+    #[allow(non_snake_case)]
+    fn set_StabilityEntity__grounded(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "StabilityEntity", "grounded", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_StorageContainer_generated { () => {

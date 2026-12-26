@@ -58,8 +58,8 @@ pub enum DeployHit {
 /// port: DeployVolume.CheckFlags for the Prevent_Building colliders the overlap collides with
 /// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged, no `ColliderInfo`.
 #[crate::probe::hit]
-fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> {
-    if v.layers & PREVENT_BUILDING == 0 {
+fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume, mask: i32) -> Option<DeployHit> {
+    if v.layers & mask & PREVENT_BUILDING == 0 {
         return None;
     }
     let skip = |monument: &str| {
@@ -104,7 +104,7 @@ fn check_flags(
     // first turned 7 Harbor toasts into Not enough space) and players (rigidbodies) last
     // (bigmap-build2: vanilla named a box where ours named a player); between triggers and a
     // box's own Prevent_Building collider vanilla goes either way.
-    if let Some(hit) = check_triggers(cx, v, &vol) {
+    if let Some(hit) = check_triggers(cx, v, &vol, mask) {
         return Some(hit);
     }
     let (players, rest): (Vec<_>, Vec<_>) = vis::colliders(cx.phys, &vol, v.layers & mask)

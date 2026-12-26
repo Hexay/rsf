@@ -84,6 +84,44 @@ fn trace_records_an_armed_hit_fn_with_its_callers_and_leaves_the_probes_alone() 
     assert_eq!(&stack[..2], ["T.Mid", "T.Top"], "innermost caller first");
 }
 
+/// port: T.Whole's first half.
+#[hit]
+fn half(n: i32) {
+    leaf(1.0, n);
+}
+
+/// port: T.Whole(Single) — an overload.
+#[hit]
+fn whole_of(x: f32) {
+    let _ = x;
+}
+
+/// port: T.Whole
+#[hit]
+fn whole(n: i32) {
+    half(n);
+    whole_of(1.0);
+    if n > 0 {
+        whole(n - 1);
+    }
+}
+
+#[test]
+fn a_part_inside_its_whole_is_the_same_call_and_an_overload_or_recursion_is_not() {
+    let (w, _, ts) = world("", "[[probe]]\nfn = \"T.Whole\"\n[[probe]]\nfn = \"T.Leaf\"\n");
+    let trace = |run: &dyn Fn()| {
+        let before = lines(&ts).len();
+        {
+            let _s = scope(&w);
+            run();
+        }
+        rsf_server::probe::trace::flush(&w);
+        lines(&ts)[before..].iter().map(|r| format!("{}@{}", r["fn"].as_str().unwrap(), r["depth"])).collect::<Vec<_>>()
+    };
+    assert_eq!(trace(&|| whole(1)), ["T.Leaf@1", "T.Whole@1", "T.Leaf@2", "T.Whole@2", "T.Whole@1", "T.Whole@0"]);
+    assert_eq!(trace(&|| half(0)), ["T.Leaf@1", "T.Whole@0"], "a part on its own stands for the call");
+}
+
 #[test]
 fn when_filters_ent_time_frames_and_args() {
     let cfg = r#"

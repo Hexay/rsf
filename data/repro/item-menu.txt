@@ -1,0 +1,98 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/vector-probes/server/item-menu.toml`: item menu commands
+# (PlayerInventory.ItemCmd → ItemMod*.ServerCommand): unwrap, upgrade, wrap, open, refused ones, then with a full
+# inventory. item-menu-2.txt has the others.
+god
+flat -250 450 14
+wait 1500
+console inventory.clearinventory
+# unwrap: presents, loot bags, eggs
+console giveid -722241321 6
+self PlayerInventory.ItemCmd uid:-722241321 str:unwrap
+self PlayerInventory.ItemCmd uid:-722241321 str:unwrap
+self PlayerInventory.ItemCmd uid:-722241321 str:unwrap
+console giveid 756517185 3
+self PlayerInventory.ItemCmd uid:756517185 str:unwrap
+self PlayerInventory.ItemCmd uid:756517185 str:unwrap
+console giveid -1622660759 1
+self PlayerInventory.ItemCmd uid:-1622660759 str:unwrap
+console giveid 1319617282 2
+self PlayerInventory.ItemCmd uid:1319617282 str:unwrap
+self PlayerInventory.ItemCmd uid:1319617282 str:unwrap
+console giveid 1899610628 1
+self PlayerInventory.ItemCmd uid:1899610628 str:unwrap
+console giveid 479292118 1
+self PlayerInventory.ItemCmd uid:479292118 str:unwrap
+console inventory.clearinventory
+console giveid 844440409 1
+self PlayerInventory.ItemCmd uid:844440409 str:unwrap
+console giveid 1757265204 1
+self PlayerInventory.ItemCmd uid:1757265204 str:unwrap
+console giveid -1002156085 1
+self PlayerInventory.ItemCmd uid:-1002156085 str:unwrap
+console inventory.clearinventory
+# upgrade: part of a stack, all of it, one short, a stack that can never be enough
+console giveid -126305173 25
+self PlayerInventory.ItemCmd uid:-126305173 str:upgrade_item
+self PlayerInventory.ItemCmd uid:-126305173 str:upgrade_item
+self PlayerInventory.ItemCmd uid:-126305173 str:upgrade_item
+console giveid -722241321 10
+self PlayerInventory.ItemCmd uid:-722241321 str:upgrade_item
+console giveid -888153050 10
+self PlayerInventory.ItemCmd uid:-888153050 str:upgrade_item
+console giveid -143481979 21
+self PlayerInventory.ItemCmd uid:-143481979 str:upgrade_item
+console giveid 1668858301 5
+self PlayerInventory.ItemCmd uid:1668858301 str:upgrade_item
+# wrap: empty, then a stack in it, then opened
+console giveid 1094293920 1
+console giveid -2099697608 500
+self PlayerInventory.ItemCmd uid:1094293920 str:wrap
+move -2099697608 1094293920
+wait 500
+self PlayerInventory.ItemCmd uid:1094293920 str:wrap
+self PlayerInventory.ItemCmd uid:204970153 str:open
+# a command the item does not have
+self PlayerInventory.ItemCmd uid:-2099697608 str:unwrap
+self PlayerInventory.ItemCmd uid:-2099697608 str:reveal
+self PlayerInventory.ItemCmd uid:-2099697608 str:recycle_item
+console inventory.clearinventory
+# a full inventory: 24 main slots and 6 belt slots
+console giveid -126305173 25
+console giveid 1899610628 2
+console giveid 342438846 2
+console giveid 1094293920 1
+console giveid -2099697608 500
+move -2099697608 1094293920
+wait 500
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+console giveid 963906841 1
+self PlayerInventory.ItemCmd uid:-126305173 str:upgrade_item
+self PlayerInventory.ItemCmd uid:1899610628 str:unwrap
+self PlayerInventory.ItemCmd uid:342438846 str:Gut
+self PlayerInventory.ItemCmd uid:1094293920 str:wrap
+self PlayerInventory.ItemCmd uid:204970153 str:open
+wait 3000

@@ -22,6 +22,7 @@ mod script_ent;
 mod script_hold;
 mod script_loot;
 mod script_move;
+mod script_need;
 mod script_ride;
 mod script_self;
 mod script_throw;
