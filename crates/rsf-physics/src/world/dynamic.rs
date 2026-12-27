@@ -80,6 +80,8 @@ pub(crate) struct DynamicSet {
     inserted: u64,
     bodies: bodies::Bodies,
     tree: Option<super::pruner::StaticTree>,
+    /// The layers of every entity collider that ever joined `tree` (never shrinks).
+    tree_layers: i32,
     /// Tree members whose bounds changed since the last transform sync (`statics::flush_static_moves`).
     moves: Vec<u32>,
 }

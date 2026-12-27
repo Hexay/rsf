@@ -27,7 +27,7 @@ max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_payload_diffs = 184
+max_payload_diffs = 183
 absent = [
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: -",

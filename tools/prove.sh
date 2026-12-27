@@ -252,13 +252,13 @@ lint_head
 sum=("prove ${br} ${head:0:9} $vs" "${sum[@]}")
 if [ ${#block[@]} -gt 0 ]; then
   sum+=("ready to ship: no (${block[*]})")
-  # only trailers are missing: prove-rejudge.sh can judge these replays again once they are committed
-  if [ -n "$full" ] && [ -z "$remote" ] && [ ${#entries[@]} = "$(all | wc -l)" ] && ! printf '%s\n' "${block[@]}" | grep -qv '^wire '; then
+  # only trailers or prepush: prove-rejudge.sh can judge these replays again once they are fixed
+  if [ -n "$full" ] && [ -z "$remote" ] && [ ${#entries[@]} = "$(all | wc -l)" ] && ! printf '%s\n' "${block[@]}" | grep -qvE '^(wire |pp$)'; then
     { echo "head $head"; echo "tree $(git rev-parse "$head^{tree}")"; echo "base $base"; echo "compared $cmp"
       echo "entries ${#entries[@]}"; echo "ab $(realpath "$ab")"; printf '%s\n' "${block[@]}"; } >"$res/wire-only"
     { find "$(realpath "$ab")/b" -maxdepth 1 -name '*.sums'; realpath "$ab/b.regress.txt" "$res"/{wire-only,compare.txt,verdicts.tsv}
       find "$root/$res/bin" -type f; } | sort | xargs -d '\n' sha256sum >"$res/wire-only.sha256"
-    sum+=("commit the trailers, then tools/prove-rejudge.sh: no second replay")
+    sum+=("commit the trailers or a fix outside the replay's build inputs, then tools/prove-rejudge.sh: no second replay")
   fi
   end not-ready "$res/result.txt"
 fi
