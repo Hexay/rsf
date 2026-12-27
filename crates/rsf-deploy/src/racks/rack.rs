@@ -291,7 +291,7 @@ pub fn swap_player_weapon(env: &mut dyn RackEnv, r: &mut Rack, player: u64, mut 
     let best = r.best_placement(r.xy(cell), &c, rotation, Some(mounted));
     if best != -1 {
         env.remove_from_container(uid);
-        give_player_weapon(env, r, player, mount, belt, false, false);
+        give_player_weapon(env, r, player, mount, belt, false, true);
         mount_weapon(env, r, uid, player, best, rotation, false);
         env.do_removes();
         env.send_network_update_immediate(r.id);
