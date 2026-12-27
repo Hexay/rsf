@@ -182,7 +182,13 @@ pub fn add_schedules(world: &mut World) {
             crate::populate::pinned::frame,
             (
                 // ServerMgr.Update: FlameTurret, AutoTurret and GunTrap.BudgetedUpdate come before NpcManagers.Tick
-                (crate::deployable::turrets::flame::run_queue, crate::autoturret::update, crate::deployable::turrets::run_queue).chain(),
+                (
+                    crate::deployable::turrets::flame::run_queue,
+                    crate::autoturret::update,
+                    crate::deployable::turrets::run_queue,
+                    crate::weapons::fishing::run_queue,
+                )
+                    .chain(),
                 crate::npc::brain::navtiles::frame,
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,

@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
-use super::{fishing_rod, handcuffs, metal_detector};
+use super::{fishing, handcuffs, metal_detector};
 use crate::entity::rpc_server::RpcError;
 use crate::rpc_surface::dispatch;
 
@@ -17,8 +17,9 @@ fn handler(key: &str) -> Option<Handler> {
         "Handcuffs.RPC_ReqStartUnlockMiniGame" => handcuffs::req_start,
         "Handcuffs.RPC_ReqCancelUnlockMiniGame" => handcuffs::req_cancel,
         "Handcuffs.RPC_ReqCompleteUnlockMiniGame" => handcuffs::req_complete,
-        "BaseFishingRod.Server_RequestCast" => fishing_rod::request_cast,
-        "BaseFishingRod.Server_Cancel" => fishing_rod::cancel,
+        "BaseFishingRod.Server_RequestCast" => fishing::request_cast,
+        "BaseFishingRod.Server_Cancel" => fishing::cancel,
+        "BaseFishingRod.Server_OverfishingCheck" => fishing::overfished::overfishing_check,
         "PaintballGun.Server_PaintballColorChanged" => crate::guns::paintball::color_changed,
         "Shield.ServerToggleBlock" => crate::entity::shield::server_toggle_block,
         _ => return None,

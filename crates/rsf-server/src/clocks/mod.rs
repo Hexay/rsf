@@ -173,6 +173,7 @@ pub fn terrain_check_due(world: &World, user: u64) -> Option<bool> {
 pub fn frame(world: &mut World) {
     let now = now(world);
     let herd_pinned = world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.herd_recorded());
+    crate::weapons::fishing::overfished::expire_loaded(world, now.loaded);
     if !herd_pinned {
         crate::livestock::overgrazed::expire_loaded(world, now.loaded);
     }

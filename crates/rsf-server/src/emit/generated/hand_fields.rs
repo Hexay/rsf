@@ -1048,6 +1048,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__get_isStalled(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_isStalled", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_isStalled(cx, this)) }
     #[allow(non_snake_case)]
+    fn BasePlayer__get_serverInput(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BasePlayer.get_serverInput", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<serverInput>k__BackingField")) }
+    #[allow(non_snake_case)]
     fn BasePlayer__get_tickViewAngles(&mut self, this: Self::R) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "BasePlayer.get_tickViewAngles", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<tickViewAngles>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_timeSinceLastStall(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_timeSinceLastStall", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_timeSinceLastStall(cx, this)) }
@@ -1518,6 +1520,8 @@ macro_rules! T_HeldEntity_generated { () => {
     #[allow(non_snake_case)]
     fn HeldEntity__LightsOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "HeldEntity.LightsOn", Some(this), |cx| crate::emit::emitted::emit_HeldEntity__LightsOn(cx, this)) }
     #[allow(non_snake_case)]
+    fn HeldEntity__OnHeldChanged__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HeldEntity.OnHeldChanged", Some(this), |cx| crate::emit::emitted::emit_HeldEntity__OnHeldChanged(cx, this)) }
+    #[allow(non_snake_case)]
     fn HeldEntity__SetLightsOn__nv(&mut self, this: Self::R, isOn_: bool) { rsf_emit::Core::routed(self, "HeldEntity.SetLightsOn", Some(this), |cx| crate::emit::emitted::emit_HeldEntity__SetLightsOn(cx, this, isOn_)) }
     #[allow(non_snake_case)]
     fn HeldEntity__canBeUsedWithShield(&mut self, this: Self::R) -> bool { self.part_get_of(this, "HeldEntity", "canBeUsedWithShield") }
@@ -1629,6 +1633,8 @@ macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
     fn Item__isServer(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Item", "isServer") }
     #[allow(non_snake_case)]
+    fn Item__name(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "name") }
+    #[allow(non_snake_case)]
     fn Item__parent(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "parent") }
     #[allow(non_snake_case)]
     fn Item__position(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "position") }
@@ -1646,6 +1652,8 @@ macro_rules! T_Item_generated { () => {
     fn set_Item__instanceData(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "instanceData", v) }
     #[allow(non_snake_case)]
     fn set_Item__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Item", "isServer", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__name(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "name", v) }
     #[allow(non_snake_case)]
     fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
     #[allow(non_snake_case)]

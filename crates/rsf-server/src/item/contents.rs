@@ -10,13 +10,18 @@ use crate::truth::{ItemDefinition, ItemDefinitions};
 /// `ItemModContainerArmorSlot.RollChances`.
 const ROLL_CHANCES: [f32; 3] = [0.25, 0.1, 0.05];
 
-/// The `canAcceptItem` whitelist of `def`'s container, as itemids.
+/// What `canAcceptItem` lets into `def`'s container, as itemids; `ItemModBaitContainer.CanAcceptItem` asks for a
+/// `BaitValue` and never reads `validItemWhitelist`.
 pub fn whitelist(def: &ItemDefinition, defs: &ItemDefinitions) -> Vec<i32> {
-    def.container
-        .iter()
-        .flat_map(|c| &c.whitelist)
-        .filter_map(|n| defs.by_name(n).map(|d| d.itemid))
-        .collect()
+    let Some(c) = def.container.as_deref() else { return Vec::new() };
+    if c.bait {
+        return bait_items(defs);
+    }
+    c.whitelist.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect()
+}
+
+fn bait_items(defs: &ItemDefinitions) -> Vec<i32> {
+    defs.iter().filter(|d| d.bait).map(|d| d.itemid).collect()
 }
 
 /// port: ItemModContainer.CreateContents — `uid` is `GiveUID`'s.
@@ -40,7 +45,7 @@ pub fn create(def: &ItemDefinition, defs: &ItemDefinitions, capacity: i32, uid: 
 #[crate::probe::hit]
 fn allowed_items(c: &ContainerDef, defs: &ItemDefinitions) -> Vec<i32> {
     if c.bait {
-        return defs.iter().filter(|d| d.bait).map(|d| d.itemid).collect();
+        return bait_items(defs);
     }
     if !c.cassette_items.is_empty() {
         return c.cassette_items.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();

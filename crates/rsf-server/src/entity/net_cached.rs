@@ -41,6 +41,7 @@ pub struct Caches {
     pub(crate) duration_places: FxHashMap<Entity, (rsf_physics::Vec3, f32)>,
     /// Deployed metal detectors' state (`weapons::metal_detector`).
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
+    pub(crate) fishing: crate::weapons::fishing::Fishing,
     /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
     pub(crate) unlock_started: FxHashMap<Entity, f32>,
     /// `BaseEntity.Query.Server`; here for the same reason, locked so that a reader can seat the newly spawned.

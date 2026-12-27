@@ -174,8 +174,58 @@ impl T_BaseEntity_RPCMessage for crate::emit::bind::EcsCx<'_> {
     fn BaseEntity_RPCMessage__read(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity+RPCMessage", "read") }
 }
 impl T_BaseFishingRod for crate::emit::bind::EcsCx<'_> {
+    fn BaseFishingRod__FailedCast(&mut self, this: Self::R, reason_: i32) { rsf_emit::Core::routed(self, "BaseFishingRod.FailedCast", Some(this), |cx| crate::emit::emitted::emit_BaseFishingRod__FailedCast(cx, this, reason_)) }
+    fn BaseFishingRod__FishCatchDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseFishingRod", "FishCatchDistance") }
+    fn BaseFishingRod__FishingBobberRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "FishingBobberRef") }
+    fn BaseFishingRod__ForceFail(&mut self) -> bool { self.static_get_or("BaseFishingRod.ForceFail", false) }
+    fn BaseFishingRod__ForceSuccess(&mut self) -> bool { self.static_get_or("BaseFishingRod.ForceSuccess", false) }
+    fn BaseFishingRod__GetCurrentLure(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseFishingRod.GetCurrentLure", Some(this), |cx| crate::emit::emitted::emit_BaseFishingRod__GetCurrentLure(cx, this)) }
+    fn BaseFishingRod__GlobalStrainSpeedMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseFishingRod", "GlobalStrainSpeedMultiplier") }
+    fn BaseFishingRod__ImmediateHook(&mut self) -> bool { self.static_get_or("BaseFishingRod.ImmediateHook", false) }
+    fn BaseFishingRod__MaxCastDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseFishingRod", "MaxCastDistance") }
+    fn BaseFishingRod__catchTime(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "catchTime") }
     fn BaseFishingRod__currentBobber(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "currentBobber") }
+    fn BaseFishingRod__currentFishState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseFishingRod", "currentFishState") }
+    fn BaseFishingRod__currentFishTarget(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "currentFishTarget") }
+    fn BaseFishingRod__fishCatchDuration(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "fishCatchDuration") }
+    fn BaseFishingRod__fishableModifier(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "fishableModifier") }
+    fn BaseFishingRod__get_CurrentState(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseFishingRod.get_CurrentState", Some(this), |cx| cx.part_get_of(this, "BaseFishingRod", "<CurrentState>k__BackingField")) }
+    fn BaseFishingRod__inQueue(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseFishingRod", "inQueue") }
+    fn BaseFishingRod__lastFish(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "lastFish") }
+    fn BaseFishingRod__lastSightCheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "lastSightCheck") }
+    fn BaseFishingRod__lastStrainUpdate(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "lastStrainUpdate") }
+    fn BaseFishingRod__lureUsed(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "lureUsed") }
+    fn BaseFishingRod__nextFishStateChange(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "nextFishStateChange") }
+    fn BaseFishingRod__overfishedWarningPhrase(&mut self) -> Self::R { self.static_get("BaseFishingRod.overfishedWarningPhrase") }
+    fn BaseFishingRod__playerStartPosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "BaseFishingRod", "playerStartPosition") }
+    fn BaseFishingRod__set_CurrentState(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "BaseFishingRod.set_CurrentState", Some(this), |cx| cx.part_set_of(this, "BaseFishingRod", "<CurrentState>k__BackingField", value_)) }
+    fn BaseFishingRod__strainTimer(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseFishingRod", "strainTimer") }
+    fn BaseFishingRod__surfaceBody(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseFishingRod", "surfaceBody") }
+    fn BaseFishingRod__updateFishingRodQueue(&mut self) -> Self::R { self.static_get("BaseFishingRod.updateFishingRodQueue") }
+    fn set_BaseFishingRod__FishCatchDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseFishingRod", "FishCatchDistance", v) }
+    fn set_BaseFishingRod__FishingBobberRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "FishingBobberRef", v) }
+    fn set_BaseFishingRod__ForceFail(&mut self, v: bool) { self.static_set("BaseFishingRod.ForceFail", v) }
+    fn set_BaseFishingRod__ForceSuccess(&mut self, v: bool) { self.static_set("BaseFishingRod.ForceSuccess", v) }
+    fn set_BaseFishingRod__GlobalStrainSpeedMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseFishingRod", "GlobalStrainSpeedMultiplier", v) }
+    fn set_BaseFishingRod__ImmediateHook(&mut self, v: bool) { self.static_set("BaseFishingRod.ImmediateHook", v) }
+    fn set_BaseFishingRod__MaxCastDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseFishingRod", "MaxCastDistance", v) }
+    fn set_BaseFishingRod__catchTime(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "catchTime", v) }
     fn set_BaseFishingRod__currentBobber(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "currentBobber", v) }
+    fn set_BaseFishingRod__currentFishState(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseFishingRod", "currentFishState", v) }
+    fn set_BaseFishingRod__currentFishTarget(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "currentFishTarget", v) }
+    fn set_BaseFishingRod__fishCatchDuration(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "fishCatchDuration", v) }
+    fn set_BaseFishingRod__fishableModifier(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "fishableModifier", v) }
+    fn set_BaseFishingRod__inQueue(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseFishingRod", "inQueue", v) }
+    fn set_BaseFishingRod__lastFish(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "lastFish", v) }
+    fn set_BaseFishingRod__lastSightCheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "lastSightCheck", v) }
+    fn set_BaseFishingRod__lastStrainUpdate(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "lastStrainUpdate", v) }
+    fn set_BaseFishingRod__lureUsed(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "lureUsed", v) }
+    fn set_BaseFishingRod__nextFishStateChange(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "nextFishStateChange", v) }
+    fn set_BaseFishingRod__overfishedWarningPhrase(&mut self, v: Self::R) { self.static_set("BaseFishingRod.overfishedWarningPhrase", v) }
+    fn set_BaseFishingRod__playerStartPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "BaseFishingRod", "playerStartPosition", v) }
+    fn set_BaseFishingRod__strainTimer(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseFishingRod", "strainTimer", v) }
+    fn set_BaseFishingRod__surfaceBody(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseFishingRod", "surfaceBody", v) }
+    fn set_BaseFishingRod__updateFishingRodQueue(&mut self, v: Self::R) { self.static_set("BaseFishingRod.updateFishingRodQueue", v) }
 }
 impl T_BaseGameMode for crate::emit::bind::EcsCx<'_> {
     fn BaseGameMode__GetActiveGameMode(&mut self, serverside_: bool) -> Self::R { rsf_emit::Core::routed(self, "BaseGameMode.GetActiveGameMode", None, |cx| crate::emit::emitted::emit_BaseGameMode__GetActiveGameMode(cx, serverside_)) }
@@ -649,6 +699,10 @@ impl T_ConVar_DeepSea for crate::emit::bind::EcsCx<'_> {
     fn ConVar_DeepSea__debug_portal_spawnattempts(&mut self) -> bool { self.static_get_or("ConVar.DeepSea.debug_portal_spawnattempts", false) }
     fn set_ConVar_DeepSea__debug_portal_spawnattempts(&mut self, v: bool) { self.static_set("ConVar.DeepSea.debug_portal_spawnattempts", v) }
 }
+impl T_ConVar_Fishing for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Fishing__disableOverfishing(&mut self) -> bool { self.static_get_or("ConVar.Fishing.disableOverfishing", false) }
+    fn set_ConVar_Fishing__disableOverfishing(&mut self, v: bool) { self.static_set("ConVar.Fishing.disableOverfishing", v) }
+}
 impl T_ConVar_Global for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Global__MaxSpraysPerPlayer(&mut self) -> i32 { self.static_get_or("ConVar.Global.MaxSpraysPerPlayer", 40i32) }
     fn set_ConVar_Global__MaxSpraysPerPlayer(&mut self, v: i32) { self.static_set("ConVar.Global.MaxSpraysPerPlayer", v) }
@@ -955,9 +1009,44 @@ impl T_FileStorage for crate::emit::bind::EcsCx<'_> {
     fn FileStorage__server(&mut self) -> Self::R { self.static_get("FileStorage.server") }
     fn set_FileStorage__server(&mut self, v: Self::R) { self.static_set("FileStorage.server", v) }
 }
+impl T_FishLookup for crate::emit::bind::EcsCx<'_> {
+    fn FishLookup__AvailableFish(&mut self) -> Self::R { self.static_get("FishLookup.AvailableFish") }
+    fn FishLookup__BaitItems(&mut self) -> Self::R { self.static_get("FishLookup.BaitItems") }
+    fn FishLookup__JunkItems(&mut self) -> Self::R { self.static_get("FishLookup.JunkItems") }
+    fn FishLookup__lastShuffle(&mut self) -> Self::R { self.static_get("FishLookup.lastShuffle") }
+    fn set_FishLookup__AvailableFish(&mut self, v: Self::R) { self.static_set("FishLookup.AvailableFish", v) }
+    fn set_FishLookup__BaitItems(&mut self, v: Self::R) { self.static_set("FishLookup.BaitItems", v) }
+    fn set_FishLookup__JunkItems(&mut self, v: Self::R) { self.static_set("FishLookup.JunkItems", v) }
+    fn set_FishLookup__lastShuffle(&mut self, v: Self::R) { self.static_set("FishLookup.lastShuffle", v) }
+}
 impl T_FishMount for crate::emit::bind::EcsCx<'_> {
     fn FishMount__currentFishItemIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "FishMount", "currentFishItemIndex") }
     fn set_FishMount__currentFishItemIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "FishMount", "currentFishItemIndex", v) }
+}
+impl T_FishingBobber for crate::emit::bind::EcsCx<'_> {
+    fn FishingBobber__HorizontalMoveSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishingBobber", "HorizontalMoveSpeed") }
+    fn FishingBobber__InitialiseBobber(&mut self, this: Self::R, forPlayer_: Self::R, forBody_: Self::R, targetPos_: Vec3, maxDuration_: f32) { rsf_emit::Core::routed(self, "FishingBobber.InitialiseBobber", Some(this), |cx| crate::emit::emitted::emit_FishingBobber__InitialiseBobber(cx, this, forPlayer_, forBody_, targetPos_, maxDuration_)) }
+    fn FishingBobber__PullAwayMoveSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishingBobber", "PullAwayMoveSpeed") }
+    fn FishingBobber__ReelInMoveSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishingBobber", "ReelInMoveSpeed") }
+    fn FishingBobber__SidewaysInputForce(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishingBobber", "SidewaysInputForce") }
+    fn FishingBobber__bobberForcePingPong(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishingBobber", "bobberForcePingPong") }
+    fn FishingBobber__get_TireAmount(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "FishingBobber.get_TireAmount", Some(this), |cx| cx.part_get_of(this, "FishingBobber", "<TireAmount>k__BackingField")) }
+    fn FishingBobber__initialCastTime(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "FishingBobber", "initialCastTime") }
+    fn FishingBobber__initialDirection(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "FishingBobber", "initialDirection") }
+    fn FishingBobber__initialDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishingBobber", "initialDistance") }
+    fn FishingBobber__initialTargetPosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "FishingBobber", "initialTargetPosition") }
+    fn FishingBobber__set_TireAmount(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "FishingBobber.set_TireAmount", Some(this), |cx| cx.part_set_of(this, "FishingBobber", "<TireAmount>k__BackingField", value_)) }
+    fn FishingBobber__spawnPosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "FishingBobber", "spawnPosition") }
+    fn set_FishingBobber__HorizontalMoveSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishingBobber", "HorizontalMoveSpeed", v) }
+    fn set_FishingBobber__PullAwayMoveSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishingBobber", "PullAwayMoveSpeed", v) }
+    fn set_FishingBobber__ReelInMoveSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishingBobber", "ReelInMoveSpeed", v) }
+    fn set_FishingBobber__SidewaysInputForce(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishingBobber", "SidewaysInputForce", v) }
+    fn set_FishingBobber__bobberForcePingPong(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishingBobber", "bobberForcePingPong", v) }
+    fn set_FishingBobber__initialCastTime(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "FishingBobber", "initialCastTime", v) }
+    fn set_FishingBobber__initialDirection(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "FishingBobber", "initialDirection", v) }
+    fn set_FishingBobber__initialDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishingBobber", "initialDistance", v) }
+    fn set_FishingBobber__initialTargetPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "FishingBobber", "initialTargetPosition", v) }
+    fn set_FishingBobber__spawnPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "FishingBobber", "spawnPosition", v) }
 }
 impl T_GameManager for crate::emit::bind::EcsCx<'_> {
     fn GameManager__server(&mut self) -> Self::R { self.static_get("GameManager.server") }
@@ -1352,12 +1441,15 @@ impl T_ItemCrafter for crate::emit::bind::EcsCx<'_> {
 impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
     fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", None, |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
     fn ItemManager__EnablePooling(&mut self) -> bool { self.static_get_or("ItemManager.EnablePooling", true) }
+    fn ItemManager__Heartbeat(&mut self) { rsf_emit::Core::routed(self, "ItemManager.Heartbeat", None, |cx| crate::emit::emitted::emit_ItemManager__Heartbeat(cx)) }
     fn ItemManager__ItemRemoves(&mut self) -> Self::R { self.static_get("ItemManager.ItemRemoves") }
     fn ItemManager__defaultBlueprints(&mut self) -> Self::R { self.static_get("ItemManager.defaultBlueprints") }
     fn ItemManager__get_Items(&mut self) -> Self::R { rsf_emit::Core::routed(self, "ItemManager.get_Items", None, |cx| cx.static_get("ItemManager.<Items>k__BackingField")) }
+    fn ItemManager__itemList(&mut self) -> Self::R { self.static_get("ItemManager.itemList") }
     fn set_ItemManager__EnablePooling(&mut self, v: bool) { self.static_set("ItemManager.EnablePooling", v) }
     fn set_ItemManager__ItemRemoves(&mut self, v: Self::R) { self.static_set("ItemManager.ItemRemoves", v) }
     fn set_ItemManager__defaultBlueprints(&mut self, v: Self::R) { self.static_set("ItemManager.defaultBlueprints", v) }
+    fn set_ItemManager__itemList(&mut self, v: Self::R) { self.static_set("ItemManager.itemList", v) }
 }
 impl T_ItemManager_ItemLookup for crate::emit::bind::EcsCx<'_> {
     fn ItemManager_ItemLookup__Scrap(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemManager+ItemLookup", "Scrap") }
@@ -1388,6 +1480,10 @@ impl T_ItemModBackpack for crate::emit::bind::EcsCx<'_> {
     fn ItemModBackpack__containerVolumeWhenFilled(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModBackpack", "containerVolumeWhenFilled") }
     fn set_ItemModBackpack__containerVolumeWhenFilled(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemModBackpack", "containerVolumeWhenFilled", v) }
 }
+impl T_ItemModCompostable for crate::emit::bind::EcsCx<'_> {
+    fn ItemModCompostable__BaitValue(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModCompostable", "BaitValue") }
+    fn set_ItemModCompostable__BaitValue(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModCompostable", "BaitValue", v) }
+}
 impl T_ItemModConsumable for crate::emit::bind::EcsCx<'_> {
     fn ItemModConsumable__chickenCoopFood(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModConsumable", "chickenCoopFood") }
     fn set_ItemModConsumable__chickenCoopFood(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModConsumable", "chickenCoopFood", v) }
@@ -1406,6 +1502,22 @@ impl T_ItemModContainerArmorSlot for crate::emit::bind::EcsCx<'_> {
 impl T_ItemModDeployable for crate::emit::bind::EcsCx<'_> {
     fn ItemModDeployable__entityPrefab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModDeployable", "entityPrefab") }
     fn set_ItemModDeployable__entityPrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModDeployable", "entityPrefab", v) }
+}
+impl T_ItemModFishable for crate::emit::bind::EcsCx<'_> {
+    fn ItemModFishable__CanBeFished(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModFishable", "CanBeFished") }
+    fn ItemModFishable__CatchWaitTimeMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModFishable", "CatchWaitTimeMultiplier") }
+    fn ItemModFishable__IsJunk(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModFishable", "IsJunk") }
+    fn ItemModFishable__MoveMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModFishable", "MoveMultiplier") }
+    fn ItemModFishable__ReelInSpeedMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModFishable", "ReelInSpeedMultiplier") }
+    fn ItemModFishable__SteamStatName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModFishable", "SteamStatName") }
+    fn ItemModFishable__StrainModifier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModFishable", "StrainModifier") }
+    fn set_ItemModFishable__CanBeFished(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModFishable", "CanBeFished", v) }
+    fn set_ItemModFishable__CatchWaitTimeMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModFishable", "CatchWaitTimeMultiplier", v) }
+    fn set_ItemModFishable__IsJunk(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModFishable", "IsJunk", v) }
+    fn set_ItemModFishable__MoveMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModFishable", "MoveMultiplier", v) }
+    fn set_ItemModFishable__ReelInSpeedMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModFishable", "ReelInSpeedMultiplier", v) }
+    fn set_ItemModFishable__SteamStatName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModFishable", "SteamStatName", v) }
+    fn set_ItemModFishable__StrainModifier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModFishable", "StrainModifier", v) }
 }
 impl T_ItemModOpenWrapped for crate::emit::bind::EcsCx<'_> {
     fn ItemModOpenWrapped__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModOpenWrapped", "successEffect") }
@@ -1522,9 +1634,11 @@ impl T_ItemModWrap for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModWrap__wrappedDefinition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModWrap", "wrappedDefinition", v) }
 }
 impl T_ItemOwnershipPhrases for crate::emit::bind::EcsCx<'_> {
+    fn ItemOwnershipPhrases__Fishing(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.Fishing") }
     fn ItemOwnershipPhrases__LootedPhrase(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.LootedPhrase") }
     fn ItemOwnershipPhrases__UpgradeItem(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.UpgradeItem") }
     fn ItemOwnershipPhrases__Wrap(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.Wrap") }
+    fn set_ItemOwnershipPhrases__Fishing(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.Fishing", v) }
     fn set_ItemOwnershipPhrases__LootedPhrase(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.LootedPhrase", v) }
     fn set_ItemOwnershipPhrases__UpgradeItem(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.UpgradeItem", v) }
     fn set_ItemOwnershipPhrases__Wrap(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.Wrap", v) }

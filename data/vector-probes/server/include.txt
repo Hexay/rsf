@@ -100,6 +100,8 @@ ModularCarGarage.Server_RequestFuelExtract state lootingPlayers
 # The uid of what they make.
 ModularCarGarage.Server_RequestFuelExtract statics Network.Net.sv.lastValueGiven
 BaseModularVehicle.CreatePhysicalModuleEntity statics Network.Net.sv.lastValueGiven
+FishLookup.LoadFish statics FishLookup.AvailableFish.*.~ItemDefinition # the shuffled order, as item ids
+FishLookup.GetFish statics FishLookup.AvailableFish.*.~ItemDefinition
 ModularCar.ModuleHurt state rigidBody.PxLinDv
 ModularCar.ModuleHurt state rigidBody.PxAngDv
 ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order

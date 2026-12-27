@@ -1,0 +1,5 @@
+BaseFishingRod.GetCurrentLure r1#451 # the bench reports no return for `Option<Lure>`; vanilla's is the item's uid
+BaseFishingRod.GetCurrentLure r1#10477 # as r1#451
+BaseFishingRod.EvaluateFishingPosition r1#452 # the bench reports no return for `Result<(Vec3, Body), FailReason>`; vanilla's is a bool
+BaseFishingRod.EvaluateFishingPosition r1#10478 # as r1#452
+BaseFishingRod.EvaluateFishingPosition r1#11101 # as r1#452
