@@ -55,6 +55,10 @@ pub fn set_slot_amount(world: &mut World, item: &mut Item, amount: i32) {
 
 pub(crate) fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
     let Some(capacity) = capacity else { return };
+    let container = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.container.as_deref());
+    if container.is_some_and(|c| c.bait) {
+        crate::weapons::fishing::set_allowed_items(world);
+    }
     let uid = world.resource_mut::<NetIds>().take().0;
     let defs = world.resource::<ItemDefinitions>();
     let Some(def) = defs.get(item.itemid) else { return };

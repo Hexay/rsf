@@ -1,6 +1,5 @@
 //! `FishingBobber`: its flight from the rod to the water, and where the fish and the player drag it.
 //! Its Rigidbody and Buoyancy are PhysX's (`item_physics::physx::boat`); TODO(exact): without PhysX it rests at the target.
-//! TODO(exact): `BuoyancyPoint.Start`'s `Random.Range(0, 20)` is ours' own draw: no recording names it.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::remap_clamped;

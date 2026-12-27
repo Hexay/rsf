@@ -12,7 +12,7 @@ using Rsf.Truth;
 namespace Rsf.Tap
 {
     /// <summary>
-    /// RSF_TAP_BODYSTEPS=&lt;net id,…&gt;: those entities' PhysX bodies into bodysteps.jsonl (floats as f32 bits in hex).
+    /// RSF_TAP_BODYSTEPS=&lt;net id or type name,…&gt; (a type: its later spawns): those entities' PhysX bodies into bodysteps.jsonl (floats as f32 bits in hex).
     /// `spawn`: the transform as BaseNetworkable.Spawn returns. `body`: at the body's first FixedUpdate, its Rigidbody
     /// settings, its colliders (type, layer, material, trigger) and its PhysX shapes (PxShapes.Record words). `step`: at
     /// every FixedUpdate, before the scripts and the step, the transform and `core`, the 0x100 bytes of the actor's
@@ -23,6 +23,7 @@ namespace Rsf.Tap
     {
         private const int Core = 0x80, CoreBytes = 0x100;
         private static HashSet<ulong> _ids;
+        private static HashSet<string> _types;
         private static readonly SortedDictionary<ulong, (BaseEntity e, Rigidbody rb, long actor)> Live = new SortedDictionary<ulong, (BaseEntity, Rigidbody, long)>();
         private static readonly bool All = Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS_ALL") == "1";
         private static readonly HashSet<int> Others = new HashSet<int>();
@@ -32,17 +33,19 @@ namespace Rsf.Tap
         {
             var spec = Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS");
             if (string.IsNullOrEmpty(spec)) return;
-            _ids = new HashSet<ulong>(spec.Split(',').Select(s => ulong.Parse(s, CultureInfo.InvariantCulture)));
+            var names = spec.Split(',').ToLookup(s => ulong.TryParse(s, out _));
+            _ids = new HashSet<ulong>(names[true].Select(s => ulong.Parse(s, CultureInfo.InvariantCulture)));
+            _types = new HashSet<string>(names[false]);
             _out = new StreamWriter(Path.Combine(dir, "bodysteps.jsonl")) { AutoFlush = true };
             harmony.Patch(AccessTools.Method(typeof(BaseNetworkable), nameof(BaseNetworkable.Spawn)), postfix: new HarmonyMethod(typeof(BodyStepTap), nameof(SpawnPostfix)));
             harmony.Patch(AccessTools.Method(typeof(ServerMgr), "FixedUpdate"), prefix: new HarmonyMethod(typeof(BodyStepTap), nameof(StepPrefix)));
             Physics.ContactEvent += OnContact;
-            Debug.Log($"[rsf-tap] bodysteps: {_ids.Count} ids");
+            Debug.Log($"[rsf-tap] bodysteps: {_ids.Count} ids, {_types.Count} types");
         }
 
         private static void SpawnPostfix(BaseNetworkable __instance)
         {
-            if (__instance?.net == null || !_ids.Contains(__instance.net.ID.Value) || !(__instance is BaseEntity e)) return;
+            if (__instance?.net == null || !(_ids.Contains(__instance.net.ID.Value) || _types.Contains(__instance.GetType().Name)) || !(__instance is BaseEntity e)) return;
             var rb = e.GetComponent<Rigidbody>();
             _out.WriteLine(Head("spawn", e).Append(Transform(e)).Append(",\"rb\":").Append(rb == null ? "false" : "true").Append('}'));
             if (rb != null) Live[e.net.ID.Value] = (e, rb, 0);

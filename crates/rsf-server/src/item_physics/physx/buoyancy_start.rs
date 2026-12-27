@@ -9,19 +9,22 @@ use crate::vehicle::Vehicle;
 
 const START: &str = "BuoyancyPoint.Start";
 
-/// Each point's `randomOffset`, drawn in `start_order`.
-fn start(def: &Def, mut draw: impl FnMut() -> f32) -> Vec<f32> {
-    let mut offsets = vec![0.0; def.points.len()];
-    for &k in &def.start_order {
-        offsets[k] = draw();
-    }
-    offsets
+/// Each point's `randomOffset`, drawn in `start_order` as `e`'s prefab's recorded calls (tools/tap RandTap.cs `Owner`).
+fn start(world: &mut World, e: Entity, def: &Def, mut draw: impl FnMut(&mut World) -> f32) -> Vec<f32> {
+    let prefab = world.get::<Networkable>(e).map(|n| u64::from(n.prefab_id));
+    crate::rand::with_scope(world, prefab, |world| {
+        let mut offsets = vec![0.0; def.points.len()];
+        for &k in &def.start_order {
+            offsets[k] = draw(world);
+        }
+        offsets
+    })
 }
 
 /// A loaded boat's points start in the boot's stream, before the start frame reseeds it (a replay pins the boot's draws).
 pub(super) fn start_loaded(world: &mut World, e: Entity) {
     let Some(def) = of(world, e) else { return };
-    let offsets = start(def, || crate::rand::range(world, START, 0.0, 20.0));
+    let offsets = start(world, e, def, |w| crate::rand::range(w, START, 0.0, 20.0));
     if let Some(mut v) = world.get_mut::<Vehicle>(e) {
         v.buoyancy_offsets = offsets;
     }
@@ -51,7 +54,9 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, &'static Def, super::
             // TODO(exact): vanilla draws these off its real Random sequence; det scenarios should too (isolated stream here)
             // TODO(exact): a point listed twice in `points` is one component: vanilla draws for it once
             let loaded = world.get::<Vehicle>(e).map(|v| v.buoyancy_offsets.clone()).filter(|o| o.len() == def.points.len());
-            let random_offset = loaded.unwrap_or_else(|| start(def, || crate::rand::shared::isolated_range(world, "BuoyancyPoint", START, 0.0, 20.0)));
+            let random_offset = loaded.unwrap_or_else(|| {
+                start(world, e, def, |w| crate::rand::shared::isolated_or_recorded_range(w, "BuoyancyPoint", START, 0.0, 20.0))
+            });
             let st = Buoyancy {
                 scale: def.scale,
                 submerged: 0.0,

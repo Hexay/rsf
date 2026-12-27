@@ -204,21 +204,65 @@ fn a_cast_with_bait_flies_waits_and_hooks_something() {
     assert_ne!(a.flags(id) & HOOKED, 0);
 }
 
+/// One recorded call of `words` draws, and its generator after them.
+pub fn recorded_call(words: usize) -> ([u32; 8], crate::rand::UnityRandom) {
+    let mut g = crate::rand::UnityRandom::init_state(6);
+    let s0 = g.s;
+    for _ in 0..words {
+        g.value();
+    }
+    (std::array::from_fn(|i| if i < 4 { s0[i] } else { g.s[i - 4] }), g)
+}
+
 /// The fish's index, its chance and the wait are one recorded call of `Server_RequestCast`.
 #[test]
 fn a_replayed_cast_draws_all_from_its_recorded_call() {
     const CAST: &str = "BaseFishingRod.Server_RequestCast";
     let mut a = Angler::new();
-    let mut g = crate::rand::UnityRandom::init_state(5);
-    let s0 = g.s;
-    for _ in 0..3 {
-        g.value();
-    }
-    let call = std::array::from_fn(|i| if i < 4 { s0[i] } else { g.s[i - 4] });
+    let (call, g) = recorded_call(3);
     a.f.h.sim.world_mut().insert_resource(crate::rand::Draws::new([(CAST.to_owned(), vec![call])].into()));
     bobber(&a.cast(8.0));
     let draws = a.f.h.sim.world().resource::<crate::rand::Draws>();
     assert!(draws.sites[CAST].live.as_ref().is_none_or(|l| l.0.s == g.s), "all three words used");
+}
+
+/// `fish` after a `LoadFish` whose seed is `call`'s draw.
+fn shuffled(fish: &[i32], call: &[u32; 8]) -> Vec<i32> {
+    let seed = crate::rand::UnityRandom::from_state([call[0], call[1], call[2], call[3]]).range_int(0, 10_000);
+    let mut out = fish.to_vec();
+    crate::combat::drop_container::shuffle(&mut out, seed.cast_unsigned());
+    assert_ne!(out, fish, "a seed that moves nothing proves nothing");
+    out
+}
+
+/// `ItemModBaitContainer.SetAllowedItems` runs `LoadFish`: the first loads the fish, a later one shuffles them.
+#[test]
+fn a_rods_creation_shuffles_the_fish() {
+    const CREATE: &str = "ItemModBaitContainer.SetAllowedItems";
+    let mut a = Angler::new();
+    a.f.h.advance(Duration::from_secs(6));
+    let (call, _) = recorded_call(1);
+    a.f.h.sim.world_mut().insert_resource(crate::rand::Draws::new([(CREATE.to_owned(), vec![call])].into()));
+    let order = |a: &Angler| crate::weapons::fishing::fish_order(a.f.h.sim.world()).to_vec();
+    give(&mut a.f.h, 1, BAIT_ROD, 1);
+    let fish = [SKULL, SARDINE, HERRING, SHARK];
+    assert_eq!(order(&a), fish);
+    give(&mut a.f.h, 1, BAIT_ROD, 1);
+    assert_eq!(order(&a), shuffled(&fish, &call));
+}
+
+/// A replay's first `LoadFish` shuffles the order vanilla held at the window's start.
+#[test]
+fn a_replay_starts_from_the_recorded_fish_order() {
+    let mut a = Angler::new();
+    a.f.h.advance(Duration::from_secs(6));
+    let fish = vec![HERRING, SHARK, SKULL, SARDINE];
+    let w = a.f.h.sim.world_mut();
+    w.insert_resource(super::pins::load(&json!({"clock_ticks": {"fish_order": fish}}).to_string()));
+    let (call, _) = recorded_call(1);
+    w.insert_resource(crate::rand::Draws::new([("ItemModBaitContainer.SetAllowedItems".to_owned(), vec![call])].into()));
+    give(&mut a.f.h, 1, BAIT_ROD, 1);
+    assert_eq!(crate::weapons::fishing::fish_order(a.f.h.sim.world()), shuffled(&fish, &call));
 }
 
 #[test]

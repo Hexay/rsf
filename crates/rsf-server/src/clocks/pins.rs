@@ -253,6 +253,10 @@ pub struct ClockPins {
     /// order: (cell [x, z], Count, LastGrazed's Time.time bits) (tools/replay clock_ticks/graze.rs).
     #[serde(default)]
     pub overgraze_cell: Vec<([i32; 2], i32, u32)>,
+    /// At the window's start mark, `FishLookup.AvailableFish` (static, unsaved), itemids in array order
+    /// (tools/replay clock_ticks/fish.rs).
+    #[serde(default)]
+    pub fish_order: Vec<i32>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     #[serde(skip)]
