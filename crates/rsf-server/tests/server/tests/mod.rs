@@ -132,6 +132,7 @@ mod astar_vanilla;
 mod repair_vanilla;
 mod handshake;
 mod harness;
+mod fishing;
 mod held_tools;
 mod holster;
 mod sash;

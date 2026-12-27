@@ -77,6 +77,8 @@ fn run(world: &mut World) {
             Invoke::CraneUpdateParams => crate::vehicle::crane_params::update_params(world, e),
             Invoke::DetectLongRange => crate::weapons::metal_detector::detect_long_range(world, e),
             Invoke::SendNearestDistance => crate::weapons::metal_detector::send_nearest_distance(world, e),
+            Invoke::CatchProcess => crate::weapons::fishing::catch_process(world, e),
+            Invoke::ProcessInitialCast => crate::weapons::fishing::process_initial_cast(world, e),
             Invoke::ShieldBlockTick => crate::entity::shield::run_block_tick(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),

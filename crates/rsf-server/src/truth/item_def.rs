@@ -105,6 +105,8 @@ pub struct ItemDefinition {
     pub animal_equipment: Option<crate::truth::horse::AnimalEquipment>,
     /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
     pub bait: bool,
+    pub compostable: Option<crate::truth::fishable::Bait>,
+    pub fishable: Option<std::sync::Arc<crate::truth::fishable::Fishable>>,
     /// `ItemModFishable.FishMountIndex`.
     pub fish_mount_index: Option<i32>,
     /// `AlignWorldModelOnDrop`: its `WorldModelDropOffset` (Euler degrees).

@@ -127,6 +127,9 @@ pub enum Invoke {
     /// `BaseMetalDetector.DetectLongRange` / `SendNearestDistance`, repeating (`weapons::metal_detector`)
     DetectLongRange,
     SendNearestDistance,
+    /// `BaseFishingRod.CatchProcess` / `FishingBobber.ProcessInitialCast`, every frame (`weapons::fishing`)
+    CatchProcess,
+    ProcessInitialCast,
     /// `Shield.ShieldBlockTick`, every frame (`entity::shield`)
     ShieldBlockTick,
 }

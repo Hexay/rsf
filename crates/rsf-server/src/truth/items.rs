@@ -244,6 +244,8 @@ impl ItemDefinitions {
                     kind(c) == "ItemModCompostable"
                         && c.get("BaitValue").and_then(serde_json::Value::as_f64).is_some_and(|v| v > 0.0)
                 }),
+                compostable: super::fishable::component(&r.components, "ItemModCompostable"),
+                fishable: super::fishable::component(&r.components, "ItemModFishable").map(std::sync::Arc::new),
                 fish_mount_index: r
                     .components
                     .iter()

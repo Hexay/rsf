@@ -8,7 +8,7 @@ namespace Rsf.Truth
     /// scriptables.json: every ScriptableObject an entity prefab's fields reference (the entities.json walk), keyed by
     /// the reference entities.json writes (<c>Type:name</c>), with its own fields expanded, e.g.
     /// VendingMachine.predictionConfig <c>DeliveryDroneConfig:CobaltDeliveryDroneConfig</c>. Plus what no entity field
-    /// names: the recipes of a RecipeList, GestureCollection.Instance, its GestureConfigs and what decides their ownership.
+    /// names: the recipes of a RecipeList, GestureCollection.Instance, its GestureConfigs and what decides their ownership, FishLookup.
     /// A cut list, an unreadable field or a clash among the latter fails the dump, after the file is written.
     /// </summary>
     internal static class ScriptableDump
@@ -47,6 +47,7 @@ namespace Rsf.Truth
             foreach (var so in new List<ScriptableObject>(found.Values))
                 if (so is RecipeList recipes) Recipes(recipes, Add);
             Gestures(GestureCollection.Instance, Add);
+            Add(FishLookup.Instance);
             foreach (var key in clashes) problems.Add($"two objects named {key}");
 
             var tree = Out.Obj();
