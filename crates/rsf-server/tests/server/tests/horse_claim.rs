@@ -1,35 +1,43 @@
 //! `ridablehorse.setforsale` and `RidableHorse.SERVER_Claim` as a client sends them.
 
+use std::time::Duration;
+
 use bevy_ecs::prelude::*;
-use rsf_net::{ConsoleCommandC2S, Payload};
+use rsf_net::{ConsoleCommandC2S, Packet, Payload};
 use rsf_physics::library::{ColliderLibrary, Part, PartShape};
 use rsf_physics::{Vec3 as PVec3, v3};
 use serde_json::{Value, json};
 
 use super::car_lift_car::spawn;
 use super::damage_fixture::{player, truth_files};
-use super::harness::Harness;
+use super::harness::{Harness, packets};
 use super::metabolism_fixture::{give, rpc};
 use crate::base::flags::{self, RESERVED2, RESERVED9, RESERVED10};
 use crate::entity::Networkable;
 use crate::entity::bounds::eyes_position;
-use crate::entity::inventory::PlayerInventory;
+use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
 use crate::entity::player_eyes::head_forward;
 use crate::entity::player::{Player, flags as player_flags, model_flags};
 use crate::math::Vec3;
+use crate::net::NetCommand;
 use crate::sim::Content;
+use crate::sim::heartbeat::Heartbeat;
 use crate::vehicle::Mounted;
 use crate::vehicle::horse_claim::SERVER_CLAIM;
 
 const HORSE: u32 = 0x7600_0001;
 const SEAT: u32 = 0x7600_0002;
-const SINGLE: i32 = 760_001;
+pub(super) const HORSE_UPDATE: u32 = 0x7600_0003;
+pub(super) const SINGLE: i32 = 760_001;
 const DOUBLE: i32 = 760_002;
 const BAG: i32 = 760_003;
 const HORSE_PATH: &str = "assets/test/horse.prefab";
 
 fn content() -> Content {
     let mut files = truth_files();
+    let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
+    pool["byName"]["CLIENT_HorseUpdate"] = json!(HORSE_UPDATE);
+    files[0] = pool.to_string();
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let mut add = |id: u32, path: &str, chain: &[&str]| {
         let all = [chain, &["BaseMountable", "BaseCombatEntity", "BaseEntity"]].concat();
@@ -55,10 +63,10 @@ fn content() -> Content {
     Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(physics), ..Default::default() }
 }
 
-struct Stable {
-    h: Harness,
+pub(super) struct Stable {
+    pub h: Harness,
     me: Entity,
-    horse: Entity,
+    pub horse: Entity,
     seats: [Entity; 3],
 }
 
@@ -85,15 +93,15 @@ impl Stable {
         Self { h, me, horse, seats }
     }
 
-    fn for_sale() -> Self {
+    pub(super) fn for_sale() -> Self {
         let mut s = Self::new();
         s.h.send(1, ConsoleCommandC2S("ridablehorse.setforsale".into()).encode().unwrap());
         s
     }
 
-    fn claim(&mut self, token: i32) {
+    pub(super) fn claim(&mut self, token: i32) -> Vec<NetCommand> {
         let id = self.h.sim.world().get::<Networkable>(self.horse).unwrap().id.0;
-        self.h.send(1, rpc(id, SERVER_CLAIM, token.to_le_bytes().to_vec()));
+        self.h.send(1, rpc(id, SERVER_CLAIM, token.to_le_bytes().to_vec()))
     }
 
     /// For sale, single saddle, double saddle.
@@ -128,6 +136,23 @@ fn a_claim_with_a_saddle_buys_the_horse_and_mounts_the_buyer() {
         assert!(!s.has(uid), "the saddle is used");
         assert_eq!(s.seat(), Some(s.seats[seat]));
     }
+}
+
+/// `UseItem` → `ReduceItemOwnership` runs out of shares: `MarkDirty`, before `DoRemoves` marks it again.
+#[test]
+fn a_used_saddle_sends_its_container_at_once_and_at_the_heartbeat() {
+    let mut s = Stable::for_sale();
+    give(&mut s.h, 1, SINGLE, 1);
+    s.h.advance(Duration::from_millis(1500));
+    let now = s.h.now;
+    s.h.sim.heartbeat = Heartbeat::first_at(now + Duration::from_millis(600));
+    let mut sent = |out: Vec<NetCommand>| {
+        packets(&out, 1).iter().filter(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == UPDATED_ITEM_CONTAINER)).count()
+    };
+    let mut first = sent(s.claim(SINGLE));
+    first += (0..4).map(|_| sent(s.h.advance(Duration::from_millis(100)))).sum::<usize>();
+    let then: usize = (0..6).map(|_| sent(s.h.advance(Duration::from_millis(100)))).sum();
+    assert_eq!((first, then), (1, 1));
 }
 
 #[test]

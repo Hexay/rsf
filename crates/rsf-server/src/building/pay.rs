@@ -92,9 +92,12 @@ pub fn use_items(world: &mut World, player: Entity, uid: u64, n: i32) {
     let Some((holder, i)) = nested::holder_mut(top, uid).and_then(|h| h.find(uid).map(|i| (h, i))) else {
         return;
     };
-    if !use_up(&mut holder.items[i], n) {
-        holder.dirty |= n > 0;
-        top.dirty |= n > 0;
+    let owned = n > 0 && crate::item::take::ownership_marks_dirty(&holder.items[i], n);
+    let used_up = use_up(&mut holder.items[i], n);
+    let dirty = if used_up { owned } else { n > 0 };
+    holder.dirty |= dirty;
+    top.dirty |= dirty;
+    if !used_up {
         return;
     }
     crate::item::removes::remove_player_item(world, player, uid);
