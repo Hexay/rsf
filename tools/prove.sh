@@ -47,7 +47,7 @@ sum=() block=() pp_pid=
 end() {
   local l
   [ -z "$pp_pid" ] || wait "$pp_pid"
-  [ -f "$res/manifest" ] || [ ! -d "$res/bin" ] || tools/rm-out.sh "$res/bin" >/dev/null
+  [ -f "$res/manifest" ] || [ -f "$res/wire-only" ] || [ ! -d "$res/bin" ] || tools/rm-out.sh "$res/bin" >/dev/null
   l="$(date -Is) PROVE $1 $br $(git rev-parse --short=9 HEAD) [$(($(date +%s) - t0))s] ${*:2}"
   printf '%s\n' "${sum[@]}" "$l" | tee "$res/result.txt"
   echo "$l" >>out/prove.log
@@ -247,6 +247,14 @@ lint_head
 sum=("prove ${br} ${head:0:9} $vs" "${sum[@]}")
 if [ ${#block[@]} -gt 0 ]; then
   sum+=("ready to ship: no (${block[*]})")
+  # only trailers are missing: prove-rejudge.sh can judge these replays again once they are committed
+  if [ -n "$full" ] && [ -z "$remote" ] && [ ${#entries[@]} = "$(all | wc -l)" ] && ! printf '%s\n' "${block[@]}" | grep -qv '^wire '; then
+    { echo "head $head"; echo "tree $(git rev-parse "$head^{tree}")"; echo "base $base"; echo "compared $cmp"
+      echo "entries ${#entries[@]}"; echo "ab $(realpath "$ab")"; printf '%s\n' "${block[@]}"; } >"$res/wire-only"
+    { find "$(realpath "$ab")/b" -maxdepth 1 -name '*.sums'; realpath "$ab/b.regress.txt" "$res"/{wire-only,compare.txt,verdicts.tsv}
+      find "$root/$res/bin" -type f; } | sort | xargs -d '\n' sha256sum >"$res/wire-only.sha256"
+    sum+=("commit the trailers, then tools/prove-rejudge.sh: no second replay")
+  fi
   end not-ready "$res/result.txt"
 fi
 sum+=("ready to ship: yes")

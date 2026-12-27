@@ -49,7 +49,8 @@ echo "ab-bin $3" >>"$PROVE_REC"
 shift 3
 echo "ab-bytes $*" >>"$PROVE_REC"
 mkdir -p out/ab-runs/t/b
-for e in "$@"; do echo "PASS    $e    0/1 differ, 0 payload≠, 0 state≠ [1s] out/regress/$e/last-t"; done >out/ab-runs/t/b.regress.txt
+for e in "$@"; do [ "$e" = "$WIREFAIL" ] && { echo "FAIL    $e    1/1 differ, 0 payload≠, 0 state≠, 1 causes — WORSE: differ 1>0 [1s] out/regress/$e/last-t"; continue; }
+  echo "PASS    $e    0/1 differ, 0 payload≠, 0 state≠ [1s] out/regress/$e/last-t"; done >out/ab-runs/t/b.regress.txt
 for e in "$@"; do echo "ours.jsonl $(printf '%064d' 0)" >"out/ab-runs/t/b/$e.sums"; done
 for e in "$@"; do echo "same $e"; done
 echo "ab-bytes: done (out/ab-runs/t)"
@@ -228,6 +229,8 @@ check "fastgate: master moved off the replay's inputs: the proof is accepted" 0 
 pg checkout -q master && mkdir -p "$p/w/src" && echo code >"$p/w/src/x.rs" && pg add src && pg commit -q -m code && pg push -q origin master && pg checkout -q fix-a
 check "proof-accept: master moved a replay build input: falls back naming it" 2 bash -c "$(declare -f pam); p='$p' gc='$gc'; pam; r=\$?
   grep -q 'a replay build input differs from the proven head .*: src/x.rs' '$p/pa.out' && exit \$r"
+
+. "$wt/tools/prove-rejudge-test.sh"
 
 # baseline.sh harvest: a landing gate's verdicts and outputs count toward its commit's baseline; the rest is replayed
 pg checkout -q master && echo c3 >"$p/w/h.txt" && pg commit -q -am c3 && c3=$(pg rev-parse HEAD) && pg checkout -q fix-a
