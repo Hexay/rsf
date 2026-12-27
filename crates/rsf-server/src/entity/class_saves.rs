@@ -4,6 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{
     BaseMelee, BuildingPrivilegeRetro, BuildingPrivilegeRetroTool, Entity as ProtoEntity, FrankensteinTable, IOEntity, SimpleInt,
+    SimpleUID,
 };
 
 use super::components_port::components;
@@ -83,16 +84,11 @@ fn spray_can_color(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoE
     }
 }
 
-/// port: BaseFishingRod.Save — `currentBobber`
+/// port: BaseFishingRod.Save — `currentBobber`; a save's is dropped, as `Load` ignores it from disk.
 #[crate::probe::hit]
 fn fishing_rod(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     let bobber = crate::weapons::fishing::bobber_uid(world, e);
-    if bobber != 0 {
-        msg.simple_uid.get_or_insert_with(Default::default).uid = rsf_proto::generated::global::NetworkableId(bobber);
-    }
-    if msg.simple_uid.as_ref().is_some_and(|b| b.uid.0 == 0) {
-        msg.simple_uid = None;
-    }
+    msg.simple_uid = (bobber != 0).then(|| Box::new(SimpleUID { uid: rsf_proto::generated::global::NetworkableId(bobber) }));
 }
 
 /// port: BasePortal.Save — `targetID`, kept in the record (`spawn_group::dungeon_fresh` links a new one).

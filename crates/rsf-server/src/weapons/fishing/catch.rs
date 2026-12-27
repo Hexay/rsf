@@ -39,7 +39,11 @@ pub fn catch_process(world: &mut World, rod: Entity) {
     let r = rod_mut(world, rod);
     if !r.in_queue {
         r.in_queue = true;
-        fishing_mut(world).queue.push(rod);
+        // a recast clears `inQueue` of a rod still queued; `ObjectWorkQueue.Add` refuses it
+        let queue = &mut fishing_mut(world).queue;
+        if !queue.contains(&rod) {
+            queue.push(rod);
+        }
     }
 }
 

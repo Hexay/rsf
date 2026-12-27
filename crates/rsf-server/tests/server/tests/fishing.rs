@@ -17,6 +17,7 @@ use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::physics::Physics;
 use crate::sim::Content;
+use crate::world::layers::{BIOME_PLANES, BiomeMap, SPLAT_PLANES, SplatMap, TerrainLayers, TopologyMap};
 use crate::world::{HeightMap, WorldInfo};
 
 const ROD: i32 = 9003;
@@ -81,6 +82,13 @@ impl Angler {
         c.items.push(worms);
         crate::loot::nested::item_mut(&mut inv.containers, rod_item).unwrap().contents = Some(Box::new(c));
         w.resource_mut::<WorldInfo>().height = HeightMap::new(1000, 2, vec![16_219; 4]).unwrap();
+        w.insert_resource(TerrainLayers {
+            size: 1000.0,
+            topology: TopologyMap::new(2, vec![0; 4]).unwrap(),
+            biome: BiomeMap::new(2, vec![0; 4 * BIOME_PLANES]).unwrap(),
+            splat: SplatMap::new(2, vec![0; 4 * SPLAT_PLANES]).unwrap(),
+            water: None,
+        });
         let water = Collider {
             geom: Geom::Box(rsf_physics::Obb { center: v3(at.x, at.y - 1.5, at.z + 13.0), rotation: Quat::IDENTITY, half: v3(20.0, 1.0, 10.0) }),
             layer: 4,
@@ -88,7 +96,9 @@ impl Angler {
             px: None,
         };
         w.insert_resource(Physics { world: Arc::new(PhysicsWorld::new(None, vec![water])), ..Physics::empty() });
-        hold_a(&mut f, rod_item);
+        // only a changed view turns the body
+        let aim = tick_holding(&mut f.a, at, Vec3::new(5.0, 0.0, 0.0), 0, rod_item);
+        f.h.send(1, aim);
         f.h.advance(Duration::from_millis(500));
         Self { f, rod, rod_item }
     }
@@ -184,16 +194,18 @@ fn casts_too_close_or_on_land_are_refused() {
     assert_eq!(a.rod_state(), (100.0, 5));
 }
 
+/// `CatchProcess` queued the rod in the last LateUpdate; the RPC runs before this Update's queue, whose
+/// `CatchProcessBudgeted` then finds no bobber and cancels (and wears) once more.
 #[test]
 fn a_cancel_takes_the_bobber_back() {
     let mut a = Angler::new();
     let id = bobber(&a.cast(8.0));
-    a.wait(20);
+    assert_eq!(a.wait(20), []);
     let out = a.call("BaseFishingRod.Server_Cancel", vec![]);
-    assert_eq!(heard(&out), [reset(0)]);
+    assert_eq!(heard(&out), [reset(0), reset(0)]);
     assert_eq!(a.position(id), None);
     assert_eq!(a.flags(a.rod) & BUSY, 0);
-    assert_eq!(a.rod_state(), (98.0, 2));
+    assert_eq!(a.rod_state(), (96.0, 2));
     assert_eq!(a.wait(420), [], "no bite after a cancel");
 }
 
@@ -214,8 +226,9 @@ fn putting_the_rod_away_loses_the_line() {
     let mut a = Angler::new();
     let id = bobber(&a.cast(8.0));
     a.wait(20);
-    hold_a(&mut a.f, 0);
-    a.wait(4);
+    let mut out = heard(&hold_a(&mut a.f, 0));
+    out.extend(a.wait(4));
+    assert_eq!(out, [reset(3), reset(0)], "the queued rod cancels again, as after a cancel");
     assert_eq!(a.position(id), None);
-    assert_eq!(a.rod_state().0, 98.0);
+    assert_eq!(a.rod_state().0, 96.0);
 }

@@ -61,7 +61,10 @@ pub struct Bait {
 }
 
 /// The item's component of `class`, read as `T`.
-pub(super) fn component<T: serde::de::DeserializeOwned>(components: &[serde_json::Value], class: &str) -> Option<T> {
+pub(super) fn component<T: serde::de::DeserializeOwned>(
+    components: &[serde_json::Map<String, serde_json::Value>],
+    class: &str,
+) -> Option<T> {
     let c = components.iter().find(|c| c.get("$type").and_then(serde_json::Value::as_str) == Some(class))?;
-    serde_json::from_value(c.clone()).inspect_err(|e| tracing::error!("items.json: {class}: {e}")).ok()
+    serde_json::from_value(serde_json::Value::Object(c.clone())).inspect_err(|e| tracing::error!("items.json: {class}: {e}")).ok()
 }

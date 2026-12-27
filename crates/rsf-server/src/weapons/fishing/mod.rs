@@ -14,9 +14,8 @@ use rustc_hash::FxHashMap;
 
 use crate::base::flags::{BUSY, RESERVED1, RESERVED6, RESERVED7, RESERVED8};
 use crate::combat::player::body_forward;
-use crate::deployable::ctx::{Args, net_id, now, rpc_group};
+use crate::deployable::ctx::{Args, flags, net_id, now, rpc_group, set, set_local, update};
 use crate::entity::bounds::{position, world_frame};
-use crate::entity::flags_port::{FlagsUpdateMode, start_set_flags};
 use crate::entity::held::{owner_item_lose_condition, owner_player};
 use crate::entity::held_port::get_item;
 use crate::entity::invoke::Invoke;
@@ -146,9 +145,7 @@ fn cast(world: &mut World, player: Entity, rod: Entity, lure: Lure, pos: Vec3, b
     let r = rod_mut(world, rod);
     r.catch_time = at;
     r.player_start = start;
-    let scope = start_set_flags(world, rod, FlagsUpdateMode::SendNetworkUpdate);
-    scope.set(world, BUSY, true, false);
-    scope.dispose(world);
+    set(world, rod, BUSY, true);
     rod_mut(world, rod).state = CatchState::Waiting;
     invoke_repeating(world, rod, Invoke::CatchProcess, 0.0, 0.0);
     rod_mut(world, rod).in_queue = false;
@@ -193,28 +190,27 @@ pub fn cancel(world: &mut World, _: Entity, rod: Entity, _: &[u8]) -> Result<(),
 /// port: BaseFishingRod.Server_Cancel(FailReason) — TODO(exact): `ConditionLossOnSuccess` with the catch.
 #[crate::probe::hit]
 fn reset_line(world: &mut World, rod: Entity, reason: FailReason) {
-    let bobber = current_bobber(world, rod);
+    let old_flags = flags(world, rod);
     owner_item_lose_condition(world, rod, CONDITION_LOSS_ON_FAIL);
     // the wear can break the rod, which kills it
-    if world.get::<Networkable>(rod).is_some() {
-        let scope = start_set_flags(world, rod, FlagsUpdateMode::SendNetworkUpdate);
-        for flag in [BUSY, RESERVED6, RESERVED7, RESERVED8, RESERVED1] {
-            scope.set(world, flag, false, false);
-        }
+    let alive = world.get::<Networkable>(rod).is_some();
+    if alive {
+        set_local(world, rod, BUSY | RESERVED6 | RESERVED7 | RESERVED8 | RESERVED1, false);
         cancel_invoke(world, rod, Invoke::CatchProcess);
-        let r = rod_mut(world, rod);
-        r.state = CatchState::None;
-        if bobber.is_some() {
-            r.bobber = 0;
+    }
+    rod_mut(world, rod).state = CatchState::None;
+    if let Some(b) = current_bobber(world, rod) {
+        bobber::kill(world, b);
+        rod_mut(world, rod).bobber = 0;
+    }
+    if alive {
+        rpc_group(world, rod, "Client_ResetLine", Args::new().i32(reason as i32));
+        if flags(world, rod) != old_flags {
+            update(world, rod);
         }
-        scope.dispose(world);
     } else {
         fishing_mut(world).rods.remove(&rod);
     }
-    if let Some(b) = bobber {
-        bobber::kill(world, b);
-    }
-    rpc_group(world, rod, "Client_ResetLine", Args::new().i32(reason as i32));
 }
 
 /// port: BaseFishingRod.OnHeldChanged — after the base's.

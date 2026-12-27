@@ -1,5 +1,7 @@
 //! `FishingBobber`: its flight from the rod to the water.
-//! TODO(exact): its Rigidbody (gravity, `Buoyancy`) after the flight; ours rests at the target.
+//! TODO(exact): its Rigidbody and `Buoyancy.Cycle` after the flight (vanilla bobs: an `EntityPosition` each 0.1 s tick);
+//! ours rests at the target. `item_physics::physx::buoyancy_cycle` has the cycle, for boats only (`boat::held`).
+//! TODO(exact): `BuoyancyPoint.Start`'s `Random.Range(0, 20)` at the bobber's first frame.
 //! TODO: `ServerMovementUpdate` (the fight).
 
 use bevy_ecs::prelude::*;
