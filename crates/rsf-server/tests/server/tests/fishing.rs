@@ -21,6 +21,7 @@ use crate::world::layers::{BIOME_PLANES, BiomeMap, SPLAT_PLANES, SplatMap, Terra
 use crate::world::{HeightMap, WorldInfo};
 
 const ROD: i32 = 9003;
+const BAIT_ROD: i32 = 9004;
 const WORM: i32 = 9010;
 const SARDINE: i32 = 9011;
 const SHARK: i32 = 9012;
@@ -46,6 +47,8 @@ fn content() -> Content {
             "category": "Tool", "condition": {"enabled": max > 0.0, "max": max}, "components": [component]}));
     };
     item(ROD, "fishingrod.handmade", 1, 100.0, json!({"$type": "ItemModEntity", "entityPrefab": rod, "playerOnlyEntity": false}));
+    item(BAIT_ROD, "fishingrod.baited", 1, 0.0, json!({"$type": "ItemModBaitContainer", "capacity": 1, "maxStackSize": 20,
+        "containerFlags": "SingleType", "onlyAllowedContents": "Generic", "validItemWhitelist": ["item:fish.sardine"]}));
     item(WORM, "worm", 20, 0.0, json!({"$type": "ItemModCompostable", "BaitValue": 2.5, "MaxBaitStack": 3}));
     let fish = |min_bait: f32| {
         json!({"$type": "ItemModFishable", "CanBeFished": true, "Chance": 1.0, "RequiredTag": "-1",
@@ -219,6 +222,25 @@ fn turning_away_loses_the_line() {
     out.extend(a.wait(4));
     assert_eq!(out, [reset(1)]);
     assert_eq!(a.position(id), None);
+}
+
+#[test]
+fn a_rod_takes_bait_whatever_its_whitelist_names() {
+    let mut f = Fight::with(content());
+    let (rod, _) = give(&mut f.h, 1, BAIT_ROD, 1);
+    let (worms, _) = give(&mut f.h, 1, WORM, 5);
+    let (sardine, _) = give(&mut f.h, 1, SARDINE, 1);
+    let me = player(&f.h, 1);
+    let contents = |f: &mut Fight| {
+        let inv = f.h.sim.world_mut().get::<PlayerInventory>(me).unwrap();
+        let c = inv.containers.item(rod).unwrap().contents.clone().unwrap();
+        (c.uid, c.items.iter().map(|i| (i.itemid, i.amount)).collect::<Vec<_>>())
+    };
+    let (uid, _) = contents(&mut f);
+    super::gun_mods::move_item(&mut f.h, sardine, uid, -1);
+    assert_eq!(contents(&mut f).1, []);
+    super::gun_mods::move_item(&mut f.h, worms, uid, -1);
+    assert_eq!(contents(&mut f).1, [(WORM, 5)]);
 }
 
 #[test]
