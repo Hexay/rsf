@@ -23,8 +23,10 @@ const PATH_ENV: [&str; 5] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_C
 /// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid); the gate hold;
 /// tools/locked.sh's held locks (a wave's `ab-bytes.sh --seed` runs outside any hold, its A/Bs inside one: every seed missed);
 /// `RSF_LTO`, read only by rsf-server's build.rs (a wave builds and replays with it set, agents without);
-/// per-entry time limits (tools/ab-bytes.sh sets them, a wave's seed doesn't).
-const NEUTRAL: [&str; 7] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV, "RSF_HELD_LOCKS", "RSF_LTO", super::run::TIMEOUTS_ENV];
+/// per-entry time limits (tools/ab-bytes.sh sets them, a wave's seed doesn't); the tile cache's place (its tiles are what
+/// a build gives).
+const NEUTRAL: [&str; 8] =
+    ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV, "RSF_HELD_LOCKS", "RSF_LTO", super::run::TIMEOUTS_ENV, spawn::NAVTILES_ENV];
 /// data/ paths no replay opens, left out of the key (its header has the proof).
 const UNREAD: &str = "data/replay-unread.txt";
 /// Cached outcomes (about 2 kB each) kept per entry, newest first. Gotcha: agents replaying one entry again and again

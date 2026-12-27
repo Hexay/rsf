@@ -28,10 +28,15 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", out.join(OURS_END).display())),
         _ => {}
     }
+    if let Some(d) = flag(&flags, "navtiles") {
+        rsf_nav::build::cache::enable(Path::new(d)).map_err(|e| format!("--navtiles {d}: {e}"))?;
+    }
     let pins = boot::pins(store, &out)?;
     let server = format!("+rsf.pins {} {}", pins.display(), flag(&flags, "server").unwrap_or(""));
     let cfg = config(store, &out, &spec, need("map")?, flag(&flags, "colliders"), &server)?;
     drive(cfg, &spec, &out)?;
+    let [read, built, failed] = rsf_nav::build::cache::counts();
+    println!("det: navmesh tiles: {read} read, {built} built, {failed} failed");
     judge::write(store, &out, &spec)
 }
 
