@@ -168,6 +168,9 @@ use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::Subscribe
 
 use crate::server::LogSink;
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// The staging build's world (tools/map-sav.ps1); 25675327 sessions pass `out/m2/…` explicitly.
 const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
 const SAVE: &str = "out/m2-26139947/proceduralmap.1000.12345.289.sav";
