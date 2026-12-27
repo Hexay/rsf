@@ -1,7 +1,7 @@
 //! `WeaponRack.ReqSwapWeapon` from a client: the updates of the rack it sends.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bevy_ecs::prelude::Entity;
@@ -82,6 +82,10 @@ fn racked() -> Option<Racked> {
         eprintln!("skipped: no racks.json (task truth)");
         return None;
     }
+    Some(racked_in(truth))
+}
+
+fn racked_in(truth: PathBuf) -> Racked {
     let mut h = Harness::with_content(|c| c.truth = truth, content());
     h.join(1, 7);
     let me = player(&h, 1);
@@ -96,7 +100,19 @@ fn racked() -> Option<Racked> {
     crate::lifecycle::server_init(w, rack);
     let id = w.get::<Networkable>(rack).unwrap().id.0;
     h.advance(Duration::from_millis(1500));
-    Some(Racked { h, me, rack, id })
+    Racked { h, me, rack, id }
+}
+
+#[test]
+fn a_server_without_racks_json_leaves_the_next_ones_racks() {
+    let mut empty = racked_in("/nonexistent".into());
+    empty.hold(BLUNDERBUSS);
+    empty.updates("WeaponRack.ReqMountWeapon", CELL, 0);
+    assert!(empty.mounted().is_empty());
+    let Some(mut r) = racked() else { return };
+    r.hold(BLUNDERBUSS);
+    r.updates("WeaponRack.ReqMountWeapon", CELL, 0);
+    assert_eq!(r.mounted(), [BLUNDERBUSS]);
 }
 
 #[test]
