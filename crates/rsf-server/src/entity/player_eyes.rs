@@ -123,6 +123,12 @@ pub fn head_forward(world: &World, player: Entity) -> PVec3 {
     rotate(get_look_rotation(world, player), FORWARD)
 }
 
+/// port: PlayerEyes.HeadRight
+#[crate::probe::hit]
+pub fn head_right(world: &World, player: Entity) -> PVec3 {
+    rotate(get_look_rotation(world, player), crate::math::unity::builtins::right())
+}
+
 /// port: PlayerEyes.HeadRay — (origin, direction).
 #[crate::probe::hit]
 pub fn head_ray(world: &World, player: Entity) -> (PVec3, PVec3) {

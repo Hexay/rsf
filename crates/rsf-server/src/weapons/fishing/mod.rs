@@ -1,10 +1,12 @@
 //! `BaseFishingRod`: the cast, the wait for a bite and the ways a line is lost.
 //! Its state sits in `NetIndex`'s caches, as `weapons::metal_detector`'s.
-//! TODO(exact): the fight after the bite (`catch::process_budgeted`), `Server_OverfishingCheck`.
 
 mod bobber;
 mod catch;
+mod fight;
+mod land;
 mod lookup;
+pub mod overfished;
 mod position;
 
 use bevy_ecs::prelude::*;
@@ -30,10 +32,12 @@ pub use catch::{catch_process, run_queue};
 use lookup::Lure;
 
 pub const CATCH_PROCESS: &str = "BaseFishingRod.CatchProcess";
+pub const RESET_LINE: &str = "BaseFishingRod.ResetLine";
 pub const PROCESS_INITIAL_CAST: &str = "FishingBobber.ProcessInitialCast";
 
 const UP: Vec3 = v3(0.0, 1.0, 0.0);
 /// fishing_rod.entity's fields.
+const CONDITION_LOSS_ON_SUCCESS: f32 = 1.0;
 const CONDITION_LOSS_ON_FAIL: f32 = 2.0;
 const FISH_CATCH_DISTANCE: f32 = 1.0;
 const MAX_CAST_DISTANCE: f32 = 10.0;
@@ -44,7 +48,10 @@ const MAX_CAST_DISTANCE: f32 = 10.0;
 pub enum FailReason {
     UserRequested = 0,
     BadAngle = 1,
+    TensionBreak = 2,
     Unequipped = 3,
+    TimeOut = 4,
+    Success = 5,
     NoWaterFound = 6,
     Obstructed = 7,
     NoLure = 8,
@@ -61,6 +68,7 @@ enum CatchState {
     None,
     Waiting,
     Catching,
+    Caught,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -72,9 +80,16 @@ pub(crate) struct Rod {
     player_start: Vec3,
     /// `currentBobber.uid`.
     bobber: u64,
-    /// `lastFish`: the next cast never picks it.
+    /// `lastFish`, `fishableModifier` and `currentFishTarget`: the next cast never picks it.
     last_fish: Option<i32>,
     in_queue: bool,
+    /// `currentFishState` (`fight::fish_state`); outlives its line.
+    fish_state: i32,
+    /// `nextFishStateChange`, `fishCatchDuration` and `lastStrainUpdate` as `Time.time`.
+    next_change: f32,
+    hooked_at: f32,
+    strain_sent: f32,
+    strain: f32,
 }
 
 /// `BaseFishingRod`, `FishingBobber` and `FishLookup` state.
@@ -86,6 +101,8 @@ pub(crate) struct Fishing {
     queue: Vec<Entity>,
     /// `FishLookup.AvailableFish`
     available: Option<Vec<i32>>,
+    /// `BaseFishingRod.FishedSpots`: a cell's catches and the last one's `Time.time`.
+    spots: FxHashMap<(i32, i32), (i32, f32)>,
 }
 
 fn fishing_mut(world: &mut World) -> &mut Fishing {
@@ -110,7 +127,7 @@ fn current_bobber(world: &World, rod: Entity) -> Option<Entity> {
     crate::building::vis::entity_of(world, bobber_uid(world, rod))
 }
 
-/// port: BaseFishingRod.Server_RequestCast — TODO(exact): the `overfished_warning` toast.
+/// port: BaseFishingRod.Server_RequestCast
 #[crate::probe::hit]
 pub fn request_cast(world: &mut World, player: Entity, rod: Entity, args: &[u8]) -> Result<(), RpcError> {
     let p = NetReader::new(args).vector3().map_err(|_| RpcError::InHandler("Server_RequestCast"))?;
@@ -132,6 +149,9 @@ fn cast(world: &mut World, player: Entity, rod: Entity, lure: Lure, pos: Vec3, b
     let Some(bob) = bobber::spawn(world, player, from, forward, pos) else { return };
     let ignore = rod_of(world, rod).and_then(|r| r.last_fish);
     let bite = lookup::get_fish(world, from, body, lure, ignore);
+    if bite.overfished {
+        overfished::warn(world, player);
+    }
     use_lure(world, player, lure.uid, bite.used_lure);
     let uid = net_id(world, bob);
     let r = rod_mut(world, rod);
@@ -183,15 +203,24 @@ fn failed_cast(world: &mut World, rod: Entity, reason: FailReason) {
 /// port: BaseFishingRod.Server_Cancel(RPCMessage)
 #[crate::probe::hit]
 pub fn cancel(world: &mut World, _: Entity, rod: Entity, _: &[u8]) -> Result<(), RpcError> {
-    reset_line(world, rod, FailReason::UserRequested);
+    if !rod_of(world, rod).is_some_and(|r| r.state == CatchState::Caught) {
+        reset_line(world, rod, FailReason::UserRequested);
+    }
     Ok(())
 }
 
-/// port: BaseFishingRod.Server_Cancel(FailReason) — TODO(exact): `ConditionLossOnSuccess` with the catch.
+/// port: BaseFishingRod.ResetLine — 6 s after a catch, whatever the rod does by then.
+#[crate::probe::hit]
+pub fn reset_landed(world: &mut World, rod: Entity) {
+    reset_line(world, rod, FailReason::Success);
+}
+
+/// port: BaseFishingRod.Server_Cancel(FailReason)
 #[crate::probe::hit]
 fn reset_line(world: &mut World, rod: Entity, reason: FailReason) {
     let old_flags = flags(world, rod);
-    owner_item_lose_condition(world, rod, CONDITION_LOSS_ON_FAIL);
+    let wear = if reason == FailReason::Success { CONDITION_LOSS_ON_SUCCESS } else { CONDITION_LOSS_ON_FAIL };
+    owner_item_lose_condition(world, rod, wear);
     // the wear can break the rod, which kills it
     let alive = world.get::<Networkable>(rod).is_some();
     if alive {

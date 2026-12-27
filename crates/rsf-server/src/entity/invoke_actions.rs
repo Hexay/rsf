@@ -103,6 +103,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::weapons::metal_detector::SEND_NEAREST_DISTANCE => crate::weapons::metal_detector::send_nearest_distance(world, e),
         crate::weapons::fishing::CATCH_PROCESS => crate::weapons::fishing::catch_process(world, e),
         crate::weapons::fishing::PROCESS_INITIAL_CAST => crate::weapons::fishing::process_initial_cast(world, e),
+        crate::weapons::fishing::RESET_LINE => crate::weapons::fishing::reset_landed(world, e),
         super::shield::BLOCK_TICK => super::shield::run_block_tick(world, e),
         crate::weapons::chainsaw::ENGINE_TICK => crate::weapons::chainsaw::engine_tick(world, e),
         crate::weapons::chainsaw::ATTACK_TICK => crate::weapons::chainsaw::attack_tick(world, e),

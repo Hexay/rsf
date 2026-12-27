@@ -67,6 +67,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SendNearestDistance => Some(crate::weapons::metal_detector::SEND_NEAREST_DISTANCE),
         Invoke::CatchProcess => Some(crate::weapons::fishing::CATCH_PROCESS),
         Invoke::ProcessInitialCast => Some(crate::weapons::fishing::PROCESS_INITIAL_CAST),
+        Invoke::FishingResetLine => Some(crate::weapons::fishing::RESET_LINE),
         Invoke::ShieldBlockTick => Some(super::shield::BLOCK_TICK),
         Invoke::ChainsawEngineTick => Some(crate::weapons::chainsaw::ENGINE_TICK),
         Invoke::ChainsawAttackTick => Some(crate::weapons::chainsaw::ATTACK_TICK),

@@ -19,6 +19,7 @@ fn handler(key: &str) -> Option<Handler> {
         "Handcuffs.RPC_ReqCompleteUnlockMiniGame" => handcuffs::req_complete,
         "BaseFishingRod.Server_RequestCast" => fishing::request_cast,
         "BaseFishingRod.Server_Cancel" => fishing::cancel,
+        "BaseFishingRod.Server_OverfishingCheck" => fishing::overfished::overfishing_check,
         "PaintballGun.Server_PaintballColorChanged" => crate::guns::paintball::color_changed,
         "Shield.ServerToggleBlock" => crate::entity::shield::server_toggle_block,
         _ => return None,
