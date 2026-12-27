@@ -7,7 +7,8 @@ use rsf_ai::math::remap_clamped;
 use rsf_physics::Vec3;
 
 use super::catch::Line;
-use super::{CatchState, FailReason, MAX_CAST_DISTANCE, bobber, reset_line, rod_mut, rod_of};
+use super::land::land;
+use super::{CatchState, FISH_CATCH_DISTANCE, FailReason, MAX_CAST_DISTANCE, bobber, reset_line, rod_mut, rod_of};
 use crate::base::flags::{RESERVED1, RESERVED6, RESERVED7, RESERVED8};
 use crate::conn::convars::flag;
 use crate::deployable::ctx::{Args, flags, now, rpc_group, set_local, update};
@@ -100,7 +101,10 @@ fn fight_frame(world: &mut World, rod: Entity, line: &Line) -> Option<FailReason
     if strain > 7.0 || flag(world, "basefishingrod.forcefail", false) {
         return Some(FailReason::TensionBreak);
     }
-    // TODO: the catch, at `FishCatchDistance` or with `ForceSuccess`
+    if line.distance <= FISH_CATCH_DISTANCE || flag(world, "basefishingrod.forcesuccess", false) {
+        let target = rod_mut(world, rod).last_fish?;
+        land(world, rod, line, target);
+    }
     None
 }
 

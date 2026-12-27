@@ -1,10 +1,11 @@
 //! `BaseFishingRod`: the cast, the wait for a bite and the ways a line is lost.
 //! Its state sits in `NetIndex`'s caches, as `weapons::metal_detector`'s.
-//! TODO(exact): the catch, `Server_OverfishingCheck`.
+//! TODO(exact): overfishing (`Server_OverfishingCheck`, `FishArea`).
 
 mod bobber;
 mod catch;
 mod fight;
+mod land;
 mod lookup;
 mod position;
 
@@ -31,10 +32,12 @@ pub use catch::{catch_process, run_queue};
 use lookup::Lure;
 
 pub const CATCH_PROCESS: &str = "BaseFishingRod.CatchProcess";
+pub const RESET_LINE: &str = "BaseFishingRod.ResetLine";
 pub const PROCESS_INITIAL_CAST: &str = "FishingBobber.ProcessInitialCast";
 
 const UP: Vec3 = v3(0.0, 1.0, 0.0);
 /// fishing_rod.entity's fields.
+const CONDITION_LOSS_ON_SUCCESS: f32 = 1.0;
 const CONDITION_LOSS_ON_FAIL: f32 = 2.0;
 const FISH_CATCH_DISTANCE: f32 = 1.0;
 const MAX_CAST_DISTANCE: f32 = 10.0;
@@ -48,6 +51,7 @@ pub enum FailReason {
     TensionBreak = 2,
     Unequipped = 3,
     TimeOut = 4,
+    Success = 5,
     NoWaterFound = 6,
     Obstructed = 7,
     NoLure = 8,
@@ -64,6 +68,7 @@ enum CatchState {
     None,
     Waiting,
     Catching,
+    Caught,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -193,15 +198,24 @@ fn failed_cast(world: &mut World, rod: Entity, reason: FailReason) {
 /// port: BaseFishingRod.Server_Cancel(RPCMessage)
 #[crate::probe::hit]
 pub fn cancel(world: &mut World, _: Entity, rod: Entity, _: &[u8]) -> Result<(), RpcError> {
-    reset_line(world, rod, FailReason::UserRequested);
+    if !rod_of(world, rod).is_some_and(|r| r.state == CatchState::Caught) {
+        reset_line(world, rod, FailReason::UserRequested);
+    }
     Ok(())
 }
 
-/// port: BaseFishingRod.Server_Cancel(FailReason) — TODO(exact): `ConditionLossOnSuccess` with the catch.
+/// port: BaseFishingRod.ResetLine — 6 s after a catch, whatever the rod does by then.
+#[crate::probe::hit]
+pub fn reset_landed(world: &mut World, rod: Entity) {
+    reset_line(world, rod, FailReason::Success);
+}
+
+/// port: BaseFishingRod.Server_Cancel(FailReason)
 #[crate::probe::hit]
 fn reset_line(world: &mut World, rod: Entity, reason: FailReason) {
     let old_flags = flags(world, rod);
-    owner_item_lose_condition(world, rod, CONDITION_LOSS_ON_FAIL);
+    let wear = if reason == FailReason::Success { CONDITION_LOSS_ON_SUCCESS } else { CONDITION_LOSS_ON_FAIL };
+    owner_item_lose_condition(world, rod, wear);
     // the wear can break the rod, which kills it
     let alive = world.get::<Networkable>(rod).is_some();
     if alive {

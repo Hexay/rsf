@@ -9,7 +9,7 @@ const PULLING_LEFT: i32 = 0x4000;
 
 impl Angler {
     /// Casts 8 m out and waits for the bite; the bobber's id.
-    fn hook(&mut self) -> u64 {
+    pub fn hook(&mut self) -> u64 {
         let id = bobber(&self.cast(8.0));
         for _ in 0..420 {
             if self.wait(1).iter().any(|(name, _)| *name == "Client_HookedSomething") {
@@ -28,7 +28,7 @@ impl Angler {
     }
 
     /// Reels while the client shows the fish resting, lets go while it pulls, until `done` hears its end.
-    fn reel(&mut self, done: impl Fn(&Self, &Heard) -> bool) -> Heard {
+    pub fn reel(&mut self, done: impl Fn(&Self, &Heard) -> bool) -> Heard {
         let mut fish = 0;
         for _ in 0..2400 {
             let out = self.hold(if fish == 0 { BACKWARD } else { 0 });

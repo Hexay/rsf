@@ -130,6 +130,8 @@ pub enum Invoke {
     /// `BaseFishingRod.CatchProcess` / `FishingBobber.ProcessInitialCast`, every frame (`weapons::fishing`)
     CatchProcess,
     ProcessInitialCast,
+    /// `BaseFishingRod.ResetLine`, after a catch
+    FishingResetLine,
     /// `Shield.ShieldBlockTick`, every frame (`entity::shield`)
     ShieldBlockTick,
 }

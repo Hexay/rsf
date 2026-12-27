@@ -19,6 +19,7 @@ pub enum GiveReason {
     Generic = 0,
     ResourceHarvested = 1,
     PickedUp = 2,
+    Crafted = 3,
 }
 
 pub use crate::item_create::create;

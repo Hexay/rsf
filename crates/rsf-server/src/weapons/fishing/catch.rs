@@ -57,7 +57,7 @@ pub fn run_queue(world: &mut World) {
     }
 }
 
-/// port: BaseFishingRod.CatchProcessBudgeted — TODO(exact): the catch (`fight::fight_frame`).
+/// port: BaseFishingRod.CatchProcessBudgeted — TODO(exact): a `FallbackFish` on the line (`fight::fight_frame`).
 #[crate::probe::hit]
 fn process_budgeted(world: &mut World, rod: Entity) {
     rod_mut(world, rod).in_queue = false;
@@ -76,6 +76,8 @@ pub struct Line {
     pub bobber: Entity,
     /// The bobber's position.
     pub end: Vec3,
+    /// Flat, before this frame's movement.
+    pub distance: f32,
 }
 
 /// `CatchProcessBudgeted`'s checks before its state.
@@ -107,7 +109,7 @@ fn line(world: &mut World, rod: Entity) -> Result<Line, FailReason> {
     if distance_v(rod_mut(world, rod).player_start, at) > 1.0 {
         return Err(FailReason::PlayerMoved);
     }
-    Ok(Line { player, at, bobber, end: bob })
+    Ok(Line { player, at, bobber, end: bob, distance })
 }
 
 fn bite(world: &mut World, rod: Entity) {

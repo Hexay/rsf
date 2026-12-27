@@ -22,8 +22,11 @@ use crate::world::{HeightMap, WorldInfo};
 
 const ROD: i32 = 9003;
 const WORM: i32 = 9010;
-const SARDINE: i32 = 9011;
+pub const SARDINE: i32 = 9011;
 const SHARK: i32 = 9012;
+pub const HERRING: i32 = 9013;
+pub const SKULL: i32 = 9014;
+pub const OVERFISHED_PREFAB: u32 = 2_009_005;
 const ROD_PREFAB: u32 = 2_009_003;
 const BOBBER_PREFAB: u32 = 2_009_004;
 const CLIENT_RPCS: [&str; 5] =
@@ -40,6 +43,8 @@ fn content() -> Content {
         "typeChain": ["BaseFishingRod", "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop"}}));
     entities.push(json!({"prefabID": BOBBER_PREFAB, "path": "assets/prefabs/tools/fishing rod/bobber/bobber.entity.prefab",
         "type": "FishingBobber", "typeChain": ["FishingBobber", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 1000.0}}));
+    entities.push(json!({"prefabID": OVERFISHED_PREFAB, "path": "assets/prefabs/tools/fishing rod/overfishedarea.prefab",
+        "type": "OverfishedArea", "typeChain": ["OverfishedArea", "DepletedArea", "BaseEntity"], "fields": {}}));
     files[1] = Value::Array(entities).to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     let mut item = |id: i32, name: &str, stack: i32, max: f32, component: Value| {
@@ -48,15 +53,20 @@ fn content() -> Content {
     };
     item(ROD, "fishingrod.handmade", 1, 100.0, json!({"$type": "ItemModEntity", "entityPrefab": rod, "playerOnlyEntity": false}));
     item(WORM, "worm", 20, 0.0, json!({"$type": "ItemModCompostable", "BaitValue": 2.5, "MaxBaitStack": 3}));
+    item(SKULL, "skull.human", 1, 0.0, json!({"$type": "ItemModFishable", "CanBeFished": true, "IsJunk": true, "Chance": 0.2,
+        "RequiredTag": "-1", "CatchWaitTimeMultiplier": 0.3, "MaximumBaitLevel": 2.5, "StrainModifier": 0.0,
+        "MoveMultiplier": 0.0, "ReelInSpeedMultiplier": 4.0}));
     let fish = |min_bait: f32| {
         json!({"$type": "ItemModFishable", "CanBeFished": true, "Chance": 1.0, "RequiredTag": "-1",
             "CatchWaitTimeMultiplier": 1.0, "MinimumBaitLevel": min_bait,
             "StrainModifier": 0.8, "MoveMultiplier": 0.8, "ReelInSpeedMultiplier": 1.2, "SteamStatName": "caught_sardine"})
     };
     item(SARDINE, "fish.sardine", 10, 0.0, fish(0.0));
+    item(HERRING, "fish.herring", 10, 0.0, fish(0.0));
     item(SHARK, "fish.smallshark", 10, 0.0, fish(20.0));
     files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
+    truth.usernames = crate::truth::usernames::RandomUsernames::from_json(r#"{"RandomUsernames": ["Yorick"]}"#).unwrap();
     for (name, id) in CLIENT_RPCS.iter().zip(FIRST_RPC..) {
         truth.pool.insert(name, id);
     }
