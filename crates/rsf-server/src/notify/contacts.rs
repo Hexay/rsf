@@ -284,9 +284,12 @@ pub fn send_relationships_for(world: &mut World, player: Entity) {
     let (Some(userid), Some(rm)) = (world.get::<Player>(player).map(|p| p.userid), manager(world)) else {
         return;
     };
-    let now = crate::sim::real_time(world, crate::determinism::start::time(world));
+    let time = crate::determinism::start::time(world);
+    let now = crate::sim::real_time(world, time);
+    let n = world.resource_mut::<Contacts>().owner(userid).len();
+    let mut reads = super::contacts_clock::take_send_reads(world, userid, time, n).unwrap_or_default().into_iter();
     let mut c = world.resource_mut::<Contacts>();
-    let relations = c.owner(userid).iter().map(|r| r.to_proto(now)).collect();
+    let relations = c.owner(userid).iter().map(|r| r.to_proto(reads.next().unwrap_or(now))).collect();
     let msg = RelationshipManagerPlayerRelationships { player_id: userid, relations };
     match msg.to_bytes() {
         Ok(args) => super::rpc_to_player(world, rm, player, "CLIENT_RecieveLocalRelationships", args),

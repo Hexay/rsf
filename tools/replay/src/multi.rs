@@ -164,6 +164,8 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             }
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
             multi_pins::bound_by_later_uids(world);
+            let taken = crate::unseen_ids::taken(world, cx.spawns, g.origin(), base, cx.names);
+            pins["taken_ids"] = serde_json::json!(taken);
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
         let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin()));
         crate::silent_bites::pin(&mut pins, &all_clocks, rand, g.origin(), probed.as_deref());

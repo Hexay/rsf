@@ -69,7 +69,9 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     unseen root spawns (depth-0 `GameManager.CreateEntity` in `probe.jsonl`, e.g. a loot barrel
     respawning out of sight) are added as pins (`probe_spawns`), and so are unseen Gen2 animals
     (SpawnHandler's population tick) from the tap `spawn` record posed by their first `gen2_state`
-    (`tap_spawns`). Pinned, not ported: each
+    (`tap_spawns`). Unseen tunnel dwellers (`NPCSpawner.LateSpawn`, once the navmesh is built) are
+    not spawned, as no record has their pose or draws: only their ids are reserved (`unseen_ids`).
+    Pinned, not ported: each
     `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
     `NetIds::take_next_as`, which passes over ours' own takes when it steps back; reserved from
     the start, so ours' counter running ahead can't give it away), so whatever

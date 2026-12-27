@@ -8,10 +8,12 @@ use super::{fishing_mut, overfished};
 use crate::deep_sea::is_inside_deep_sea;
 use crate::item_physics::live_water::water_info;
 use crate::liquid::water::is_fresh_water;
-use crate::rand::{range, range_int};
+use crate::rand::{range_as, range_int_as};
 use crate::truth::ItemDefinitions;
 use crate::truth::fishable::{Bait, Fishable, tag};
 
+/// The recorded call these draws are in (tools/tap RandTap.cs); the other two name them in the census.
+pub const CAST: &str = "BaseFishingRod.Server_RequestCast";
 const GET_FISH: &str = "FishLookup.GetFish";
 const LOAD_FISH: &str = "FishLookup.LoadFish";
 
@@ -37,13 +39,14 @@ pub fn bait(world: &World, itemid: i32) -> Option<Bait> {
 }
 
 /// port: FishLookup.LoadFish — `lastShuffle` is never set, so every call but the first shuffles.
-/// TODO(exact): the bait container's and SurvivalFishTrap's calls, which shuffle the same static.
+/// TODO(exact): the bait container's call (a rod's creation) and SurvivalFishTrap's, which shuffle the same static; a
+/// replay starts from vanilla's order, which no save holds, so its first cast draws one word too few.
 #[crate::probe::hit]
 fn load_fish(world: &mut World) -> Vec<i32> {
     match fishing_mut(world).available.take() {
         Some(mut fish) => {
             if crate::deployable::ctx::now(world) > 5.0 {
-                let seed = range_int(world, LOAD_FISH, 0, 10_000);
+                let seed = range_int_as(world, CAST, LOAD_FISH, 0, 10_000);
                 crate::combat::drop_container::shuffle(&mut fish, seed.cast_unsigned());
             }
             fish
@@ -72,7 +75,7 @@ fn junk(world: &mut World) -> Bite {
     let items = world.resource::<ItemDefinitions>().iter();
     let all: Vec<i32> = items.filter(|d| d.fishable.as_deref().is_some_and(is_junk)).map(|d| d.itemid).collect();
     let n = i32::try_from(all.len()).unwrap_or(i32::MAX);
-    let fish = if n == 0 { None } else { usize::try_from(range_int(world, GET_FISH, 0, n)).ok().and_then(|i| all.get(i).copied()) };
+    let fish = if n == 0 { None } else { usize::try_from(range_int_as(world, CAST, GET_FISH, 0, n)).ok().and_then(|i| all.get(i).copied()) };
     Bite { fish, used_lure: 1, overfished: true }
 }
 
@@ -98,7 +101,7 @@ fn pick(world: &mut World, available: &[i32], pos: Vec3, body: Body, lure: Lure,
     if n == 0 {
         return Bite { fish: None, used_lure, overfished: false };
     }
-    let mut at = usize::try_from(range_int(world, GET_FISH, 0, i32::try_from(n).unwrap_or(i32::MAX))).unwrap_or(0);
+    let mut at = usize::try_from(range_int_as(world, CAST, GET_FISH, 0, i32::try_from(n).unwrap_or(i32::MAX))).unwrap_or(0);
     for _ in 0..n {
         at += 1;
         if at >= n {
@@ -106,7 +109,7 @@ fn pick(world: &mut World, available: &[i32], pos: Vec3, body: Body, lure: Lure,
         }
         let id = available[at];
         let Some(f) = world.resource::<ItemDefinitions>().get(id).and_then(|d| d.fishable.clone()) else { continue };
-        if ignore != Some(id) && bites(&f, level, water, depth) && range(world, GET_FISH, 0.0, 1.0) - level * 3.0 * 0.01 <= f.chance {
+        if ignore != Some(id) && bites(&f, level, water, depth) && range_as(world, CAST, GET_FISH, 0.0, 1.0) - level * 3.0 * 0.01 <= f.chance {
             return Bite { fish: Some(id), used_lure, overfished: false };
         }
     }

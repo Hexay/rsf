@@ -76,6 +76,19 @@ fn a_spawn_lines_id_waits_for_its_line() {
     assert_eq!([take(&mut world), take(&mut world)], [1040, 1041]);
 }
 
+/// accept-access-v2's 77 unseen tunnel dwellers: 24103 + 10 ids each, then the client's planner 24873.
+#[test]
+fn ids_of_spawns_ours_does_not_make_are_passed_over() {
+    let mut world = bevy_ecs::world::World::new();
+    world.insert_resource(taken(3).0);
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.stream.ids = serde_json::from_value(serde_json::json!({"taken_ids": [[1030, 10], [1040, 10]]})).unwrap();
+    world.insert_resource(pins);
+    crate::entity::id_pins::reserve_spawns(&mut world);
+    let mut ids = world.resource_mut::<NetIds>();
+    assert_eq!([ids.take().0, ids.take().0, ids.take().0], [1028, 1029, 1050]);
+}
+
 #[test]
 fn a_registered_id_is_passed_over_after_seal() {
     let (mut ids, _) = taken(1);
