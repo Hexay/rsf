@@ -1,0 +1,38 @@
+note = "accept-access-v2: door, lock, bag, turret, farm and rack commands vanilla accepts; heartbeat recorded. 5 payloads left: bag timers read twice in a frame, one unseen crate's ids"
+source = "out/botfarm/accept-access-v2/r1"
+area = "access"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "97a436b30a434d5ceabb8f9a68e35f2ec14e965cdb0abb176f22ae9b6a75a4b5"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "41ca85ffd833e96f6d03cfd263784e631467528c18bb4c92edca1b29c304bcbe"
+"tap.jsonl" = "87c54cf80c4fa512a620dffc98ced4d49e868c571863e5a52877cf084fae0b60"
+"vanilla.log" = "368bf3210bad7bd985dcdf14dafa9b36fb0b46fd8447dc50a2c92adc84be88c9"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "9306c2e882f0ea03d76167e81c1eaad007f21f210917ec6f635d333781a7d031"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6c66352f43b56e25d99498f7846956b3ad425b53c99303ee9bbb095b11080746"
+"window.end.sav" = "f7f81d0218ee4d5b8eb3c1cdc28598a00091d9470ed126dfe8a684f146b9057a"
+"window.navmesh" = "f5933c83616524410b4b2d62bf3ee193439b80a75fb73bc7862f6ac362a3d27b"
+"window.sav" = "f4becc777f32b869ebcdf0acb5352dd8d2e622a21a92cc379aead527d51a11cd"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 32
+max_payload_diffs = 5
+absent = []
+causes = []
