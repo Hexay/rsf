@@ -39,12 +39,13 @@ pub(super) fn items() -> Vec<Value> {
     ]
 }
 
-pub(super) fn prefabs() -> [(u32, &'static str, &'static str, Value); 3] {
+pub(super) fn prefabs() -> [(u32, &'static str, &'static str, Value); 4] {
     let table = |list: &str| json!({"startHealth": 200.0, "inventorySlots": 5, "allowedContents": "-1", "OnlyAcceptValidIngredients": true, "dropFromEyeLevel": true, "Recipes": list});
     [
         (REPAIR, "assets/test/repairbench.prefab", "RepairBench", json!({"startHealth": 200.0, "inventorySlots": 1, "maxConditionLostOnRepair": 0.2})),
         (MIXING, "assets/test/mixingtable.prefab", "MixingTable", table("RecipeList:Mix")),
         (COOKING, "assets/test/cookingworkbench.prefab", "CookingWorkbench", table("RecipeList:Cook")),
+        super::benches_recycler::prefab(),
     ]
 }
 

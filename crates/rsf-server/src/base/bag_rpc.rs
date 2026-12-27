@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
 
-use super::bag::{Bag, MAX_SLEEPING_BAGS, fields, find_for_player, is_public, notify_player};
+use super::bag::{Bag, fields, find_for_player, is_public, notify_player};
 use super::flags::{self, RESERVED3};
 use crate::entity::NetworkDirty;
 use crate::entity::player::Player;
@@ -69,21 +69,33 @@ fn player_of(world: &mut World, userid: u64) -> Option<Entity> {
 type Assign = Result<(i32, i32), Option<(i32, i32)>>;
 
 /// port: SleepingBag.CanAssignBed — `client.bagassignmode` is 0 (Allowed) for everyone, the map
-/// is on and fog of war off, so the limit is `max_sleeping_bags`.
+/// is on and fog of war off, so the limit is `max_sleeping_bags`; `None`: a negative one, no limit.
 #[crate::probe::hit]
-fn can_assign_bed(world: &World, target: u64, ignore: Option<Entity>) -> Assign {
-    let max = MAX_SLEEPING_BAGS;
+fn can_assign_bed(world: &World, target: u64, ignore: Option<Entity>) -> Option<Assign> {
+    let max = max_sleeping_bags(world);
+    if max < 0 {
+        return None;
+    }
     let mut n = 1;
     for b in find_for_player(world, target) {
         let counts = fields(world, b).is_some_and(|f| f.counts_towards_bag_limit);
         if Some(b) != ignore && counts {
             n += 1;
             if n > max {
-                return Err(Some((n, max)));
+                return Some(Err(Some((n, max))));
             }
         }
     }
-    Ok((n, max))
+    Some(Ok((n, max)))
+}
+
+fn max_sleeping_bags(world: &World) -> i32 {
+    crate::conn::convars::int(world, "server.max_sleeping_bags", 15)
+}
+
+/// The bag RPCs' check: only with a positive `max_sleeping_bags` (placing also has it at 0).
+fn rpc_limit(world: &World, target: u64, ignore: Option<Entity>) -> Option<Assign> {
+    if max_sleeping_bags(world) > 0 { can_assign_bed(world, target, ignore) } else { None }
 }
 
 /// port: SleepingBag.GetSleepingBagCount
@@ -105,11 +117,12 @@ pub fn can_build_bed(world: &mut World, player: Entity, prefab: u32) -> bool {
         return true;
     }
     match can_assign_bed(world, user(world, player), None) {
-        Ok((n, max)) => {
+        None => true,
+        Some(Ok((n, max))) => {
             super::toast_args(world, player, BLUE_LONG, BAG_LIMIT, &[n.to_string(), max.to_string()]);
             true
         }
-        Err(_) => {
+        Some(Err(_)) => {
             super::toast(world, player, RED_NORMAL, BAG_LIMIT_REACHED);
             false
         }
@@ -135,14 +148,15 @@ pub fn on_rpc(world: &mut World, player: Entity, bag: Entity, id: u32, args: &[u
             }
         }
         RPC_MAKE_BED if f.can_be_public && is_public(world, bag) && can => {
-            match can_assign_bed(world, me, Some(bag)) {
-                Ok((n, max)) => {
-                    let a = [n.to_string(), max.to_string()];
-                    super::toast_args(world, player, BLUE_LONG, BAG_LIMIT, &a);
-                    assign_to_user(world, bag, me, true);
+            match rpc_limit(world, me, Some(bag)) {
+                Some(Err(_)) => {
+                    super::toast(world, player, RED_NORMAL, CANNOT_MAKE_BED);
+                    return Ok(());
                 }
-                Err(_) => super::toast(world, player, RED_NORMAL, CANNOT_MAKE_BED),
+                Some(Ok((n, max))) => super::toast_args(world, player, BLUE_LONG, BAG_LIMIT, &[n.to_string(), max.to_string()]),
+                None => {}
             }
+            assign_to_user(world, bag, me, true);
         }
         RPC_SHOW_ON_COMPASS if can && deployer == me => set_shown_on_compass(world, bag, r.bool()?),
         _ => {}
@@ -181,16 +195,17 @@ fn assign_to_friend(world: &mut World, player: Entity, bag: Entity, target: u64)
         return;
     }
     let other = player_of(world, target);
-    match can_assign_bed(world, target, None) {
-        Err(Some(_)) => {
+    match rpc_limit(world, target, None) {
+        None => {}
+        Some(Err(Some(_))) => {
             match other.and_then(|o| world.get::<Player>(o).map(|p| p.name.clone())) {
                 None => super::toast(world, player, ERROR, CANNOT_ASSIGN_NO_PLAYER),
                 Some(name) => super::toast_args(world, player, ERROR, CANNOT_ASSIGN, &[name]),
             }
             return;
         }
-        Err(None) => return,
-        Ok((n, max)) => {
+        Some(Err(None)) => return,
+        Some(Ok((n, max))) => {
             if let Some(o) = other {
                 let a = [n.to_string(), max.to_string()];
                 super::toast_args(world, o, BLUE_LONG, ASSIGNED_BAG, &a);
@@ -213,12 +228,13 @@ fn make_public(world: &mut World, player: Entity, bag: Entity, public: bool) {
     flags::set(world, bag, RESERVED3, public);
     if !public {
         let me = user(world, player);
-        match can_assign_bed(world, me, Some(bag)) {
-            Ok((n, max)) => {
+        match rpc_limit(world, me, Some(bag)) {
+            None => {}
+            Some(Ok((n, max))) => {
                 let a = [n.to_string(), max.to_string()];
                 super::toast_args(world, player, BLUE_LONG, BAG_LIMIT, &a);
             }
-            Err(n) => {
+            Some(Err(n)) => {
                 let (n, max) = n.unwrap_or_default();
                 let a = [n.to_string(), max.to_string()];
                 super::toast_args(world, player, BLUE_LONG, CANNOT_MAKE_BED, &a);

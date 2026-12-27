@@ -22,6 +22,7 @@ pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired
         return false;
     }
     send_network_update_immediate(world, w);
+    crate::item::removes::do_removes(world);
     if let Some(owner) = owner_player(world, w) {
         inventory::server_update(world, owner);
     }
@@ -138,6 +139,19 @@ pub fn unload_ammo(world: &mut World, player: Entity, w: Entity) {
     set_ammo_count(world, w, 0);
     send_network_update_immediate(world, w);
     give_in_stacks(world, player, m);
+}
+
+/// port: BaseProjectile.CollectedForCrafting — `UnloadAmmo` for an item outside the player's inventory; whether it did.
+#[crate::probe::hit]
+pub fn collected_for_crafting(world: &mut World, player: Entity, w: Entity) -> bool {
+    let Some(m) = world.get::<Magazine>(w).copied().filter(|m| m.contents > 0) else { return false };
+    if !weapon_fields(world, w).is_some_and(|f| f.can_unload_ammo) {
+        return false;
+    }
+    set_ammo_count(world, w, 0);
+    send_network_update_immediate(world, w);
+    give_in_stacks(world, player, m);
+    true
 }
 
 /// port: Item.UnloadAmmo — of a player's item, before it is removed.

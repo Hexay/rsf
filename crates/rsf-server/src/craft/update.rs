@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::crafter::{CraftTask, ItemCrafter};
 use super::workbench;
 use crate::config::ServerConfig;
+use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::create_item;
 use crate::entity::player::{Player, flags};
@@ -44,8 +45,7 @@ pub fn float_arg(v: f32) -> String {
 
 /// port: ItemCrafter.ServerUpdate — a cancelled head is dropped with `note.craft_done uid 0`;
 /// an unstarted one starts (`note.craft_start uid duration amount`; an admin with
-/// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. Workbench
-/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1. A crafted one
+/// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. A crafted one
 /// ends with `owner.InvalidateNetworkCache()`.
 #[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
@@ -78,7 +78,10 @@ pub fn server_update(world: &mut World, player: Entity) {
     if head.end_time == 0.0 {
         let bench = workbench::cached_bench(world, player);
         let time = blueprint_time(world, &bp);
-        let duration = crate::plugins::route::scaled_duration(world, bp.itemid, level).unwrap_or_else(|| scaled_duration(&bp, time, level));
+        let mut duration = crate::plugins::route::scaled_duration(world, bp.itemid, level).unwrap_or_else(|| scaled_duration(&bp, time, level));
+        if let Some(b) = bench {
+            duration *= workbench_upgrades::craft_speed_multiplier(world, b, head.amount, head.num_crafted);
+        }
         let instant = world.resource::<ServerConfig>().craft_instant
             && world
                 .get::<Player>(player)
@@ -122,8 +125,8 @@ fn with_crafter(world: &mut World, player: Entity, f: impl FnOnce(&mut ItemCraft
 /// port: ItemCrafter.FinishCrafting — one item of `amountToCreate` (with its held entity),
 /// `ownership.crafted`, the ingredients for one craft used from the taken items (vanilla's
 /// `UseItem(num)` with the full remainder, kept), `note.craft_done uid 1 remaining`, then
-/// `GiveItem` with `note.inv itemid amount`, or dropped with `+amount`/`-amount` toasts. No
-/// skins, bench upgrades, achievements or missions.
+/// `GiveItem` with `note.inv itemid amount`, or dropped with `+amount`/`-amount` toasts. The bench's
+/// bonus items come before the ingredients go. No skins, achievements or missions.
 #[crate::probe::hit]
 fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut CraftTask) {
     task.amount -= 1;
@@ -148,6 +151,10 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
     }
     crate::item_create::virgin_spawn(world, &mut item, true);
     crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_CRAFTED);
+    if let Some(bench) = task.workbench.filter(|&b| world.get_entity(b).is_ok()) {
+        crate::deployable::farm::workbench_bonus::apply_upgrades(world, bench, &mut item);
+        crate::deployable::farm::workbench_bonus::give_bonus_items(world, bench, player, bp, task.amount + task.num_crafted, &item);
+    }
     for (ingredient, n) in bp.ingredients() {
         let mut need = n;
         for taken in task.taken.iter_mut() {
@@ -162,7 +169,11 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
             }
         }
     }
-    task.taken.retain(|i| i.amount != 0);
+    let (used_up, left): (Vec<_>, Vec<_>) = std::mem::take(&mut task.taken).into_iter().partition(|i| i.amount == 0);
+    task.taken = left;
+    for i in &used_up {
+        crate::building::pay::remove_item(world, i);
+    }
     let args = [task.task_uid, 1, task.amount].map(|v| v.to_string());
     command(world, player, "note.craft_done", &args);
     let t = crate::plugins::player_hooks::Task { itemid: bp.itemid, uid: task.task_uid, amount: task.amount, skin: task.skin_id };
@@ -183,9 +194,14 @@ fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32)
         None => {}
         Some(item) => {
             command(world, player, "note.inv", &toast(-item.amount));
-            let at = eyes_position(world, player).into();
-            let v = crate::item_physics::velocity::player_drop(world, player);
-            world_item::drop_moving(world, item, at, v);
+            drop_item(world, player, item);
         }
     }
+}
+
+/// `item.Drop(container.dropPosition, container.dropVelocity)` of a player's container.
+pub(crate) fn drop_item(world: &mut World, player: Entity, item: crate::item::Item) {
+    let at = eyes_position(world, player).into();
+    let v = crate::item_physics::velocity::player_drop(world, player);
+    world_item::drop_moving(world, item, at, v);
 }

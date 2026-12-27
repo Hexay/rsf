@@ -17,10 +17,8 @@ use crate::entity::save::SaveInfo;
 use crate::truth::Prefabs;
 use crate::truth::base_fields::BagFields;
 
-/// `server.respawnresetrange`, `server.max_sleeping_bags` (convars.json defaults); the
-/// `respawntimeadditionbag/bed` additions are 0.
+/// `server.respawnresetrange` (convars.json default); the `respawntimeadditionbag/bed` additions are 0.
 pub const RESPAWN_RESET_RANGE: f32 = 50.0;
-pub const MAX_SLEEPING_BAGS: i32 = 15;
 
 /// One bag's state (`deployerUserID`, `unlockTime`, `niceName`, …).
 #[derive(Component, Debug, Clone, PartialEq)]

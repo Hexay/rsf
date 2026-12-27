@@ -69,8 +69,7 @@ pub fn installed_upgrade_count(slots: Option<&[Option<i32>]>, upgrade_slot_count
     (2..required_inventory_slots(upgrade_slot_count) as usize).filter(|&i| slots.get(i).copied().flatten().is_some()).count() as i32
 }
 
-/// port: Workbench.SaveUpgrades — each upgrade slot's item id, 0 when empty.
-#[crate::probe::hit]
+/// Each upgrade slot's item id, 0 when empty (`workbench_upgrades::saved_ids`).
 pub fn save_upgrades(slots: &[Option<i32>], upgrade_slot_count: i32) -> Vec<i32> {
     (2..required_inventory_slots(upgrade_slot_count) as usize).map(|i| slots.get(i).copied().flatten().unwrap_or(0)).collect()
 }

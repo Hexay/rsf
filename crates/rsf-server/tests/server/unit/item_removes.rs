@@ -77,16 +77,46 @@ fn an_io_machine_that_uses_an_item_up_marks_nothing_dirty() {
     assert_eq!([fogger, crafts, from].map(|e| dirty(&mut world, e)), [true; 3], "out of the list");
 }
 
+/// `EntityFuelSystem.TryUseFuel` and `ItemBasedFlowRestrictor.TickDestroyPassthroughItem`: both only `UseItem`.
+#[test]
+fn the_last_fuel_and_a_spent_fuse_fill_their_container_until_the_heartbeat() {
+    use rsf_server::{io::fuse, vehicle::engine::fuel_env};
+    let mut world = World::new();
+    world.init_resource::<crate::entity::NetIndex>();
+    world.init_resource::<crate::truth::ItemDefinitions>();
+    let def = crate::truth::ItemDefinition { stackable: 1000, ..Default::default() };
+    let [tank, fusebox] = [1, 2].map(|uid| {
+        let mut c = ItemContainer::server_initialize(uid + 10, 1, 0, 0, Accept::Any);
+        c.items = vec![Item { position: 0, ..Item::new(uid, &def, 1, 0) }];
+        c.dirty = false;
+        world.spawn(LootInventory(c)).id()
+    });
+    let vehicle = world.spawn_empty().id();
+    let full = |w: &World| [tank, fusebox].map(|e| (w.get::<LootInventory>(e).unwrap().0.is_full(), w.get::<LootInventory>(e).unwrap().0.slot(0)));
+
+    assert!(fuel_env::use_item(&mut world, vehicle, tank, 1));
+    fuse::destroy_passthrough_item(&mut world, fusebox);
+    assert_eq!(full(&world), [(true, None); 2]);
+    assert!(!world.get::<LootInventory>(tank).unwrap().0.dirty, "Remove marks nothing");
+
+    heartbeat(&mut world);
+    assert_eq!(full(&world), [(false, None); 2]);
+    assert!(world.get::<LootInventory>(tank).unwrap().0.dirty);
+}
+
 #[test]
 fn the_heartbeat_marks_a_removed_items_container_dirty_once() {
     let mut world = World::new();
+    world.init_resource::<crate::entity::NetIndex>();
+    world.init_resource::<crate::truth::ItemDefinitions>();
     let mut ids = NetIds::default();
     let mut inv = PlayerInventory::server_init(&mut ids);
+    inv.containers.0[1].items = vec![Item { position: 0, ..Item::new(1, &crate::truth::ItemDefinition::default(), 1, 0) }];
     for c in &mut inv.containers.0 {
         c.dirty = false;
     }
     let p = world.spawn(inv).id();
-    queue(&mut world, p, 1);
+    remove_player_item(&mut world, p, 1);
     let dirty = |w: &World| w.get::<PlayerInventory>(p).unwrap().containers.0.each_ref().map(|c| c.dirty);
     assert_eq!(dirty(&world), [false; 3], "not before the heartbeat");
     heartbeat(&mut world);

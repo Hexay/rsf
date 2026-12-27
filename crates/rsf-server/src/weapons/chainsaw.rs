@@ -18,7 +18,7 @@ use crate::truth::chainsaw::ChainsawFields;
 
 #[path = "chainsaw_fuel.rs"]
 mod fuel;
-pub use fuel::{burn, do_reload, server_command};
+pub use fuel::{burn, collected_for_crafting, do_reload, server_command};
 #[path = "chainsaw_npc.rs"]
 mod npc;
 pub use npc::{delayed_stop_attack, server_npc_start, server_use, server_use_on_hit};

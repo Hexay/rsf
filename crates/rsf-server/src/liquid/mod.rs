@@ -23,6 +23,19 @@ fn is_vessel(world: &World, e: Entity) -> bool {
         .is_some_and(|p| p.is("BaseLiquidVessel"))
 }
 
+/// `MarkDirty` on vessel item `vessel`'s liquid, used up or not.
+fn contents_dirty(world: &mut World, owner: Entity, vessel: u64) {
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(owner)
+        && let Some((c, i)) = inv.containers.find(vessel)
+    {
+        let top = &mut inv.containers.0[c];
+        if let Some(contents) = top.items[i].contents.as_deref_mut() {
+            contents.dirty = true;
+        }
+        top.dirty = true;
+    }
+}
+
 fn rpc_id(world: &World, name: &str) -> u32 {
     world.resource::<StringPool>().get(name)
 }
@@ -56,7 +69,6 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         let active = world.get::<PlayerInventory>(player).map(|i| i.active_item);
         if owned && item.is_some() && item == active {
             drink(world, player, item.unwrap_or_default());
-            crate::entity::inventory::server_update(world, player);
         }
         return Ok(true);
     }

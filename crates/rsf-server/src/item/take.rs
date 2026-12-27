@@ -147,6 +147,7 @@ pub fn take(
         let scan: Vec<(u64, i32, i32, bool)> = c.0[k]
             .items
             .iter()
+            .filter(|i| i.is_valid())
             .map(|i| (i.uid, i.itemid, i.amount, i.is_broken()))
             .collect();
         for (uid, id, n, broken) in scan {

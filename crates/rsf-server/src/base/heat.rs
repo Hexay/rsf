@@ -41,7 +41,7 @@ pub fn attach(world: &mut World, e: Entity) {
             on,
         });
     }
-    if let Some((trigger_size, base_comfort, min_comfort_range, at)) = h.comfort {
+    if let Some((trigger_size, base_comfort, min_comfort_range, at)) = h.comfort.filter(|_| !upgrade_comfort(world, e)) {
         world.entity_mut(e).insert(ComfortTrigger {
             trigger_size,
             base_comfort,
@@ -58,6 +58,11 @@ fn switch_flag(world: &World, e: Entity) -> i32 {
     if crate::deployable::ctx::is(world, e, "SnowMachine") { RESERVED10 } else { ON }
 }
 
+/// A workbench's comfort follows its upgrades (`workbench_upgrades::refresh_comfort`), no flag.
+fn upgrade_comfort(world: &World, e: Entity) -> bool {
+    crate::deployable::ctx::is(world, e, "Workbench")
+}
+
 /// port: EntityFlag_Toggle.DoUpdate (flag On) — the triggers follow the flag.
 /// port: SnowMachine.EnableFogField — `tempTrigger.SetActive`.
 /// port: SnowMachine.FinishFogging
@@ -67,7 +72,9 @@ pub fn sync(world: &mut World, e: Entity) {
     if let Some(mut t) = world.get_mut::<TemperatureTrigger>(e) {
         t.on = on;
     }
-    if let Some(mut c) = world.get_mut::<ComfortTrigger>(e) {
+    if !upgrade_comfort(world, e)
+        && let Some(mut c) = world.get_mut::<ComfortTrigger>(e)
+    {
         c.on = on;
     }
 }

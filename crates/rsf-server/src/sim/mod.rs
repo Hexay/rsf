@@ -3,9 +3,11 @@
 //! back the commands, which makes every test a deterministic replay.
 
 mod clock;
+pub mod heartbeat;
 mod rng;
 
 pub use clock::{BootClock, RealTimeSkew, SimTime, pin_real_skew, real_skew, real_time, realtime, unscaled_time};
+use heartbeat::Heartbeat;
 pub use rng::{SIM_GAMMA, SimRng};
 
 use std::time::Duration;
@@ -61,7 +63,8 @@ pub struct Content {
 pub struct Sim {
     world: World,
     network: FixedRate,
-    pub housekeeping: FixedRate,
+    housekeeping: FixedRate,
+    pub heartbeat: Heartbeat,
 }
 
 impl Sim {
@@ -225,6 +228,7 @@ impl Sim {
             world,
             network,
             housekeeping: FixedRate::new(HOUSEKEEPING_PERIOD, start),
+            heartbeat: Heartbeat::new(start),
         }
     }
 
@@ -245,8 +249,9 @@ impl Sim {
         crate::determinism::spawnlog::set_frame(time.frame);
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
+        self.heartbeat.follow_pins(&self.world);
+        self.world.insert_resource(crate::item::removes::HeartbeatDue(self.heartbeat.due(now)));
         let housekeeping = self.housekeeping.due(now);
-        self.world.insert_resource(crate::item::removes::HeartbeatDue(housekeeping));
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
             self.world.run_schedule(Network);
@@ -320,6 +325,7 @@ impl Sim {
         [
             ("network", Some(self.network.next())),
             ("housekeeping", Some(self.housekeeping.next())),
+            ("heartbeat", Some(self.heartbeat.next())),
             ("puppet", crate::animal::puppet::next_due(&self.world)),
             ("weapons", crate::weapons::next_due(&self.world)),
         ]

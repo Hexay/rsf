@@ -22,6 +22,7 @@ pub mod metal_detector;
 pub mod radius_damage;
 pub mod server_projectile;
 pub mod server_projectile_port;
+mod fuel_back;
 mod start_contact;
 pub mod throw;
 pub mod thrown;

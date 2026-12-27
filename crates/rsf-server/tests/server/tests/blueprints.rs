@@ -24,6 +24,8 @@ pub(super) const SCRAP: i32 = -932_201_673;
 pub(super) const BOLT: i32 = 1_588_298_435;
 pub(super) const RESEARCH: u32 = 146_554_961;
 pub(super) const BENCH: u32 = 2_561_955_800;
+/// The spear's.
+pub(super) const RECYCLE_STAT: &str = "recycled_spears";
 
 fn node(id: i32, item: Option<&str>, group: &str, inputs: &[i32], outputs: &[i32]) -> serde_json::Value {
     json!({"id": id, "itemDef": item.map(|i| format!("item:{i}")), "groupName": group, "inputs": inputs, "outputs": outputs, "costOverride": -1})
@@ -67,7 +69,8 @@ pub(super) fn content(extra: &Extra) -> Content {
         BENCH,
         "assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab",
         "Workbench",
-        json!({"startHealth": 500.0, "inventorySlots": 12, "upgradeSlotCount": 10, "Workbenchlevel": 1, "techTrees": ["TechTreeData:Hard", "TechTreeData:T0"]}),
+        json!({"startHealth": 500.0, "inventorySlots": 12, "upgradeSlotCount": 10, "Workbenchlevel": 1, "techTrees": ["TechTreeData:Hard", "TechTreeData:T0"],
+            "cachedUpgradeVisualPoints": super::benches_upgrades::visual_points()}),
     );
     for (id, path, class, fields) in super::benches::prefabs() {
         add(id, path, class, fields);
@@ -77,7 +80,8 @@ pub(super) fn content(extra: &Extra) -> Content {
     let mut comps: serde_json::Value = serde_json::from_str(&files[2]).unwrap();
     let added = extra.prefabs.iter().map(|p| u32::try_from(p["prefabID"].as_u64().unwrap()).unwrap());
     for id in [RESEARCH, BENCH].into_iter().chain(super::benches::prefabs().map(|p| p.0)).chain(added) {
-        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "components": [],
+        let components = if id == BENCH { super::benches_upgrades::comfort_trigger() } else { json!([]) };
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": components,
             "bounds": {"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 1.0, "y": 0.5, "z": 0.5}}}));
     }
     files[2] = comps.to_string();
@@ -86,7 +90,10 @@ pub(super) fn content(extra: &Extra) -> Content {
         json!({"$itemid": id, "ingredients": [{"itemDef": "item:wood", "amount": 10.0}], "userCraftable": true, "isResearchable": true,
             "rarity": rarity, "time": 1.0, "amountToCreate": 1, "defaultBlueprint": false})
     };
-    let mut known = vec![bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon"), bp(BOLT, "Rare"), bp(super::benches::SPEAR, "Common")];
+    // not in the items' order, as blueprints.json isn't
+    let mut known = vec![bp(super::benches::SPEAR, "Common"), bp(BOLT, "Rare"), bp(HATCHET, "Common"), bp(PICKAXE, "Uncommon")];
+    known[0]["scrapFromRecycle"] = json!(5);
+    known[0]["RecycleStat"] = json!(RECYCLE_STAT);
     known.extend(extra.learnable.iter().map(|&id| bp(id, "Common")));
     let bps = json!({"blueprints": known, "defaultBlueprints": []});
     truth.blueprints = Blueprints::from_json(&bps.to_string(), &truth.items).unwrap();

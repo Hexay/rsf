@@ -180,6 +180,12 @@ pub fn add_point(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     s.length_used += used;
     store(world, e, s);
     crate::guns::ammo::use_item(world, player, uid, used);
+    // StringLights.UseItemAmount marks the item dirty before it removes it.
+    if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(player)
+        && let Some(c) = inv.containers.0.iter_mut().find(|c| c.items.iter().any(|i| i.uid == uid))
+    {
+        c.dirty |= used > 0;
+    }
     ctx::update(world, e);
     Ok(())
 }

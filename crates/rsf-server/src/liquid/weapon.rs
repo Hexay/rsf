@@ -221,9 +221,7 @@ fn do_splash(world: &mut World, owner: Entity, e: Entity, f: &LiquidWeaponFields
 fn lose_water(world: &mut World, owner: Entity, e: Entity, n: i32) {
     let Some((item, uid, _, _)) = contents(world, owner, e) else { return };
     crate::item_mod::use_content(world, owner, item, uid, n);
-    if let Some((c, _)) = world.get::<PlayerInventory>(owner).and_then(|i| i.containers.find(item)) {
-        crate::item::removes::queue(world, owner, c);
-    }
+    super::contents_dirty(world, owner, item);
     send_network_update_immediate(world, e);
 }
 

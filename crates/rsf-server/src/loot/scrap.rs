@@ -15,7 +15,7 @@ pub(super) fn generate_scrap(world: &mut World, t: &LootTable, c: &mut ItemConta
         return None;
     }
     let item = create(world, "scrap", t.scrap_amount)?;
-    place::move_or_rest(world, c, item)
+    place::move_or_rest(world, None, c, item)
 }
 
 /// GenerateScrap's `item.Drop(transform.position, GetInheritedDropVelocity())` for `e`'s scrap

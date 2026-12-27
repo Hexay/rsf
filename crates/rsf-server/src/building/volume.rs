@@ -220,23 +220,45 @@ fn reverse(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask
             if ov.layers & layer_bit == 0 {
                 continue;
             }
-            let hit = match &ov.shape {
-                VolumeShape::Obb { center, size } => {
-                    let op = opos + rot(oq, rot(ov.rotation, *center) + ov.position);
-                    obb_sized(op, *size, mul(oq, ov.rotation)).intersects(&test)
-                }
-                VolumeShape::Sphere { center, radius } => {
-                    let op = opos + rot(oq, rot(ov.rotation, *center) + ov.position);
-                    distance(op, test.closest_point(op)) <= *radius
-                }
-                _ => false,
-            };
-            if hit {
+            if reaches(ov, opos, oq, &test) {
                 return true;
             }
         }
     }
     false
+}
+
+/// `DeployVolumeOBB`/`DeployVolumeSphere.Check(Vector3,Quaternion,OBB,int)` past its layer test: `v` of
+/// an entity at `pos` meets `test`.
+fn reaches(v: &DeployVolume, pos: Vec3, q: Quat, test: &rsf_physics::vanilla::Obb) -> bool {
+    match &v.shape {
+        VolumeShape::Obb { center, size } => {
+            let p = pos + rot(q, rot(v.rotation, *center) + v.position);
+            obb_sized(p, *size, mul(q, v.rotation)).intersects(test)
+        }
+        VolumeShape::Sphere { center, radius } => {
+            let p = pos + rot(q, rot(v.rotation, *center) + v.position);
+            distance(p, test.closest_point(p)) <= *radius
+        }
+        _ => false,
+    }
+}
+
+/// A Prevent_Building volume of the placed `other` that applies to `placed` (not one evaluated only in
+/// monuments) reaches into `test`: Workbench.IsUpgradeBlockedByClearanceZoneInternal's loop body.
+pub fn prevents_building_in(world: &World, other: Entity, placed: u32, test: &rsf_physics::vanilla::Obb) -> bool {
+    let (Some(n), Some(tf), Some(defs)) =
+        (world.get::<Networkable>(other), world.get::<crate::entity::Transform>(other), world.get_resource::<super::BuildingDefs>())
+    else {
+        return false;
+    };
+    let q = crate::entity::bounds::rotation_of(world, other);
+    defs.get(n.prefab_id).is_some_and(|c| {
+        c.volumes
+            .iter()
+            .filter(|v| v.ignore & ONLY_PREVENT_IN_MONUMENTS == 0 && applies_to(v, Some(placed)) && v.layers & PREVENT_BUILDING != 0)
+            .any(|v| reaches(v, tf.position.into(), q, test))
+    })
 }
 
 /// port: DeployVolume.Check(Vector3,Quaternion,DeployVolume[],Int32) — any volume blocked.

@@ -242,7 +242,7 @@ pub(super) fn run_scenario_until(log: &str, dir: &std::path::Path, cfg: impl FnO
     w.insert_resource(crate::determinism::census::VanillaIds(vanilla_ids));
     install(w);
     // vanilla's 1 s ServerMgr.DoHeartbeat (ItemManager.DoRemoves) runs at whole start seconds
-    h.sim.housekeeping = crate::schedule::FixedRate::new(crate::schedule::HOUSEKEEPING_PERIOD, h.now + STEP);
+    h.sim.heartbeat = crate::sim::heartbeat::Heartbeat::first_at(h.now + STEP);
     let filter = std::env::var("RUST_LOG").unwrap_or_else(|_| "rsf_server::scenario=info,rsf_server::events=warn".into());
     let sub = tracing_subscriber::fmt().with_env_filter(filter).with_test_writer().with_ansi(false).finish();
     tracing::subscriber::with_default(sub, || {

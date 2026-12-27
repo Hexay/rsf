@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::layers::mask::SERVER_PLAYERS;
 use rsf_physics::{Obb, QueryFilter, Volume, quat, v3};
 
+use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
 use crate::entity::net_cached::{net_cached, with_query};
 use rustc_hash::FxHashSet;
@@ -74,6 +75,7 @@ pub fn trigger_obb(world: &World, bench: Entity) -> Option<Obb> {
         .components
         .workbench_trigger
         .unwrap_or_else(|| known_trigger(net.prefab_id));
+    let tb = workbench_upgrades::craft_trigger(world, bench, tb);
     let pos: rsf_physics::Vec3 = world.get::<Transform>(bench)?.position.into();
     let (rot, scale) = (rotation_of(world, bench), scale_of(world, bench));
     Some(Obb {
@@ -192,11 +194,18 @@ pub fn hold_in(world: &mut World, player: Entity, bench: Entity) {
     world.entity_mut(player).insert(st);
 }
 
+const CRAFT_LEVEL: &str = "BasePlayer.get_currentCraftLevel";
+
 /// port: BasePlayer.get_currentCraftLevel — the highest visible bench among the player's triggers,
-/// re-evaluated at most every `Random.Range(0.4, 0.5)` s. No bench upgrades are modelled, so
-/// equal levels keep the first bench (`InstalledUpgradeCount` 0).
+/// re-evaluated at most every `Random.Range(0.4, 0.5)` s; of equal levels the one with more upgrades.
 #[crate::probe::hit]
 pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
+    craft_level_in(world, player, CRAFT_LEVEL)
+}
+
+/// [`current_craft_level`] read inside the recorded call `site`, whose first draw is then the cache's.
+pub fn craft_level_in(world: &mut World, player: Entity, site: &'static str) -> f32 {
+    let site = if crate::rand::recorded(world, site) { site } else { CRAFT_LEVEL };
     let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
     if st.triggers.is_empty() && !crate::entity::player_triggers::in_other_trigger(world, player) {
         if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
@@ -209,9 +218,9 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
         return st.cached;
     }
     st.bench = None;
-    st.next_check = now + crate::rand::range(world, "BasePlayer.get_currentCraftLevel", 0.4, 0.5);
+    st.next_check = now + crate::rand::range_as(world, site, CRAFT_LEVEL, 0.4, 0.5);
     let eyes = eyes_position(world, player);
-    let mut level = 0.0f32;
+    let (mut level, mut upgrades) = (0.0f32, -1);
     for &bench in &st.triggers {
         let Some(l) = world
             .get_entity(bench)
@@ -223,8 +232,13 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
         if !guards::is_visible_from(world, bench, eyes, f32::INFINITY) {
             continue;
         }
-        if l as f32 > level {
-            level = l as f32;
+        let l = l as f32;
+        if l < level {
+            continue;
+        }
+        let count = workbench_upgrades::installed_upgrade_count(world, bench);
+        if l > level || count > upgrades {
+            (level, upgrades) = (l, count);
             st.bench = Some(bench);
         }
     }

@@ -21,7 +21,7 @@ const ITEM_DROP: &str = "assets/prefabs/misc/item drop/item_drop.prefab";
 pub const ITEM_DROP_BUOYANT: &str = "assets/prefabs/misc/item drop/item_drop_buoyant.prefab";
 pub const ITEM_DROP_BACKPACK: &str = "assets/prefabs/misc/item drop/item_drop_backpack.prefab";
 /// `ItemContainer.Flag.DroppedItemContainer`.
-const DROPPED_ITEM_CONTAINER: i32 = 0x400;
+pub(crate) const DROPPED_ITEM_CONTAINER: i32 = 0x400;
 /// `DroppedItemContainer.maxItemCount`.
 const MAX_ITEM_COUNT: i32 = 36;
 

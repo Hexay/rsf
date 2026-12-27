@@ -197,6 +197,7 @@ pub fn cancel_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
 }
 
 fn refund_item(world: &mut World, player: Entity, item: Item) {
+    let taken = item.clone();
     let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         let mv = Moving::Loose(item);
@@ -215,6 +216,10 @@ fn refund_item(world: &mut World, player: Entity, item: Item) {
         world_item::drop_moving(world, item, at, v);
         let args = [itemid.to_string(), (-amount).to_string()];
         command(world, player, "note.inv", &args);
+    } else if world.get::<PlayerInventory>(player).is_some_and(|inv| inv.containers.item(taken.uid).is_some()) {
+        crate::entity::held_parent::on_split_to_player(world, player, taken.uid);
+    } else {
+        crate::building::pay::remove_item(world, &taken);
     }
 }
 

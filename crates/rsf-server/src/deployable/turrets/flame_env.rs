@@ -29,14 +29,8 @@ impl FlameEnv for WorldEnv<'_> {
     fn use_fuel_item(&mut self, turret: u64, n: i32) {
         let Some(e) = crate::farming::entity_of(self.0, turret) else { return };
         let Some(i) = self.fuel_index(e) else { return };
-        let Some(mut inv) = self.0.get_mut::<LootInventory>(e) else { return };
-        let item = &mut inv.0.items[i];
-        let uid = item.uid;
-        let used_up = crate::item::take::use_item(item, n);
-        inv.0.dirty = true;
-        if used_up {
-            inv.0.remove(uid);
-        }
+        let Some(uid) = self.0.get::<LootInventory>(e).map(|inv| inv.0.items[i].uid) else { return };
+        crate::vehicle::engine::torpedo::use_storage_item_amount(self.0, e, uid, n);
     }
 
     fn queue_add(&mut self, turret: u64) {

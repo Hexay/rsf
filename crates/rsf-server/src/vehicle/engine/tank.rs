@@ -65,19 +65,13 @@ pub fn fuel_added(world: &mut World, e: Entity) {
     with_engine(world, e, |_, _| ());
 }
 
-/// A used-up fuel item leaves the tank, firing `OnFuelAddedRemoved`, only at the next
-/// `ItemManager.DoRemoves` (the 1 s heartbeat): `item::removes` then calls [`fuel_removed`].
-pub(super) fn defer_fuel_removal(world: &mut World, e: Entity, uid: u64) {
+/// port: EntityFuelSystem.OnFuelAddedRemoved for the used-up item `uid`, out of the tank only at
+/// `ItemManager.DoRemoves` (a DPV's callback also sends `CL_SetFuel`).
+#[crate::probe::hit]
+pub fn fuel_removed(world: &mut World, e: Entity, uid: u64) {
     if let Some(mut t) = world.get_mut::<TankUids>(e) {
         t.0.retain(|&u| u != uid);
     }
-    crate::item::removes::queue_fuel(world, e);
-}
-
-/// port: EntityFuelSystem.OnFuelAddedRemoved for a removal [`defer_fuel_removal`] held back (a
-/// DPV's callback also sends `CL_SetFuel`).
-#[crate::probe::hit]
-pub fn fuel_removed(world: &mut World, e: Entity) {
     let Some(mut en) = world.get_mut::<Engine>(e) else { return };
     rsf_vehicle::fuel::on_fuel_added_removed(&mut en.0.fuel);
     if en.0.kind == Kind::Dpv {

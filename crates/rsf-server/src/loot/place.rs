@@ -46,10 +46,11 @@ pub fn move_or_remove(world: &mut World, owner: Option<Entity>, c: &mut ItemCont
     moved
 }
 
-/// `MoveToContainer`, ungated: a fully stacked item is removed; what found no room comes back
-/// (vanilla's caller drops it).
-pub(crate) fn move_or_rest(world: &mut World, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    match place_in(world, c, item, &mut Gate::open()) {
+/// `MoveToContainer` (gated when `owner` is known): a fully stacked item is removed; what found no
+/// room comes back (vanilla's caller drops it).
+pub(crate) fn move_or_rest(world: &mut World, owner: Option<Entity>, c: &mut ItemContainer, item: Item) -> Option<Item> {
+    let mut gate = settle(world, owner, c, &item);
+    match place_in(world, c, item, &mut gate) {
         Placed::Inserted => None,
         Placed::Stacked(gone) => {
             crate::building::pay::remove_item(world, &gone);

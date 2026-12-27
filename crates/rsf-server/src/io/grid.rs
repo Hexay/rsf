@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 use rsf_io::powergrid::{self as pg, GridConvars};
 
 use super::IoState;
+use super::recycler_config::TypeConfig;
 use crate::deployable::ctx::{self, Args};
 use crate::entity::net_cached::with_query;
 use crate::entity::{Networkable, sync_vars};
@@ -25,8 +26,8 @@ pub struct Grid {
     pub conv: GridConvars,
     /// `PowergridStageConfig.stages[*].requiredFuses` (truth powergridstages.json).
     stages: Option<Vec<i32>>,
-    /// `RecyclerConfig`: (recyclerType, requiredPowergridStageToUse).
-    recyclers: Vec<(i32, i32)>,
+    /// `RecyclerConfig`.
+    recyclers: Vec<TypeConfig>,
     manager: Option<Entity>,
     previous_inserted: i32,
     has_ticked_once: bool,
@@ -54,19 +55,15 @@ impl Grid {
         self.manager = Some(m);
         self.last_deterioration = now;
     }
-
-    /// `RecyclerConfig.TryGetConfigForType(ty).requiredPowergridStageToUse`, 0 without one.
-    pub fn recycler_required_stage(&self, ty: i32) -> i32 {
-        self.recyclers.iter().find(|r| r.0 == ty).map_or(0, |r| r.1)
-    }
 }
 
-/// [`Grid::recycler_required_stage`] also before the grid installs (a fresh world's map
+/// `RecyclerConfig.TryGetConfigForType`, also before the grid installs (a fresh world's map
 /// recyclers spawn before PostServerLoad; `RecyclerConfig` is an asset, there already).
-pub fn recycler_required_stage(world: &World, ty: i32) -> i32 {
+pub fn recycler_config(world: &World, ty: i32) -> Option<TypeConfig> {
+    let find = |l: &[TypeConfig]| l.iter().find(|r| r.recycler_type == ty).copied();
     match world.get_resource::<Grid>() {
-        Some(g) => g.recycler_required_stage(ty),
-        None => load_config(world).1.iter().find(|r| r.0 == ty).map_or(0, |r| r.1),
+        Some(g) => find(&g.recyclers),
+        None => find(&load_config(world).1),
     }
 }
 
@@ -100,16 +97,12 @@ fn read_convars(world: &World) -> GridConvars {
 }
 
 /// truth powergridstages.json: the stages' fuse counts and the recycler types' stages.
-fn load_config(world: &World) -> (Option<Vec<i32>>, Vec<(i32, i32)>) {
+fn load_config(world: &World) -> (Option<Vec<i32>>, Vec<TypeConfig>) {
     let Some(dir) = world.get_resource::<crate::config::ServerConfig>().map(|c| c.truth.clone()) else { return (None, Vec::new()) };
     let text = std::fs::read_to_string(dir.join("powergridstages.json")).ok();
     let v: Option<serde_json::Value> = text.and_then(|t| serde_json::from_str(&t).ok());
-    let int = |x: &serde_json::Value, k: &str| x.get(k).and_then(|y| y.as_i64()).map(|y| y as i32);
     let stages = v.as_ref().and_then(|v| v.get("requiredFuses")?.as_array().map(|a| a.iter().filter_map(|x| x.as_i64().map(|x| x as i32)).collect()));
-    let recyclers = v
-        .as_ref()
-        .and_then(|v| v.get("recyclers")?.as_array().map(|a| a.iter().filter_map(|r| Some((int(r, "recyclerType")?, int(r, "requiredPowergridStageToUse")?))).collect()))
-        .unwrap_or_default();
+    let recyclers = v.as_ref().map(super::recycler_config::parse).unwrap_or_default();
     if stages.is_none() {
         tracing::warn!("powergrid: no powergridstages.json in the truth dir — the grid stays at stage 0");
     }

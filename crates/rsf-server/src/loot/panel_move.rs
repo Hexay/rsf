@@ -7,12 +7,15 @@ use rsf_plugins::{Hook, subscribed};
 
 use super::{Looting, clear, mark_dirty};
 use crate::entity::bounds::{distance, eyes_position};
-use crate::entity::inventory::{PlayerInventory, server_update};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::rpc_inventory::flush;
 use crate::building::errors::show_toast;
 use crate::entity::move_guards::may_take;
 use crate::entity::nested_loot;
 use crate::entity::nested_move::Move;
 use crate::entity::rpc_inventory::INVALID_CONTAINER;
+use crate::combat::drop_container::DROPPED_ITEM_CONTAINER;
+use crate::item::container_flags::CLOTHING;
 use crate::item::{Item, item_flags};
 use crate::item::moves::{MoveOpts, Moving};
 use crate::plugins::action_hooks::{MoveArgs, can_move_item};
@@ -57,12 +60,17 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     };
     let root_locked = c.is_locked();
     // PlayerLoot.FindItem: nested contents too (an item in a backpack inside the box).
-    let Some(holder) = nested::holder_mut(&mut c, uid) else {
+    let looted = match crate::loot::player_loot::opened_contents(world, player) {
+        Some(bin) => nested::container_mut(&mut c, bin),
+        None => Some(&mut c),
+    };
+    let Some(holder) = looted.and_then(|l| nested::holder_mut(l, uid)) else {
         return Ok(false);
     };
     let Some(mut item) = holder.find(uid).map(|i| holder.items[i].clone()) else {
         return Ok(false);
     };
+    let (from_blocked, dropped) = (holder.input_blocked(), holder.flags & DROPPED_ITEM_CONTAINER != 0);
     let locked = root_locked || holder.is_locked() || item.has_flag(item_flags::IS_LOCKED);
     let (from, max_stack) = (holder.uid, holder.max_stackable(&item).max(1));
     if slot < -1 || locked || !may_take(world, player, src, &item) {
@@ -73,10 +81,19 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     let to = world
         .get::<PlayerInventory>(player)
         .and_then(|inv| inv.containers.container_of_uid(container));
+    // A blocked container takes nothing back in a swap, but attire from a dropped bag swaps with what is worn.
+    let attire = dropped && world.resource::<ItemDefinitions>().get(item.itemid).is_some_and(|d| d.category == "Attire");
+    let worn = to.and_then(|t| Some(world.get::<PlayerInventory>(player)?.containers.0[t].flags & CLOTHING != 0)) == Some(true);
+    let allow_swap = !from_blocked || (attire && worn);
+    let opts = || MoveOpts { allow_swap, ..MoveOpts::default() };
     if container != 0 && to.is_none() {
-        let m = Move { uid, from, to: container, slot, amount: take };
+        if nested::container(&c, container).is_some_and(|t| t.input_blocked()) {
+            show_toast(world, player, super::super::deposit::DOESNT_ACCEPT_PLAYER_ITEMS, &[]);
+            return Ok(true);
+        }
+        let m =Move { uid, from, to: container, slot, amount: take };
         if nested_loot::run(world, player, src, &m, &item) {
-            server_update(world, player);
+            flush(world, player);
         } else {
             tracing::debug!(target: "rsf_server::validate", "MoveItem from loot: no container {container}");
             show_toast(world, player, INVALID_CONTAINER, &[]);
@@ -84,10 +101,11 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(true);
     }
     if left == 0
+        && allow_swap
         && let Some(to) = to
         && swap::from_loot(world, player, src, uid, to, slot)
     {
-        server_update(world, player);
+        flush(world, player);
         return Ok(true);
     }
     let orig = item.clone();
@@ -112,7 +130,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         Some(to) => crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
             let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
             let defs = w.resource::<ItemDefinitions>();
-            _ = cs.move_to_container_gated(defs, Moving::Loose(item.clone()), to, slot, MoveOpts::default(), gate);
+            _ = cs.move_to_container_gated(defs, Moving::Loose(item.clone()), to, slot, opts(), gate);
         }),
         None => crate::item::gate::Gate::open(),
     };
@@ -121,7 +139,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         let res = match to {
             Some(to) => inv
                 .containers
-                .move_to_container_gated(&defs, Moving::Loose(item), to, slot, MoveOpts::default(), &mut gate)
+                .move_to_container_gated(&defs, Moving::Loose(item), to, slot, opts(), &mut gate)
                 .map(|_| ()),
             None => inv.containers.give(&defs, item, None),
         };
@@ -148,7 +166,9 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
         crate::base::storage::after_take(world, src, &orig, whole);
     }
-    server_update(world, player);
+    if container == 0 || left > 0 || given > 0 {
+        flush(world, player);
+    }
     Ok(true)
 }
 

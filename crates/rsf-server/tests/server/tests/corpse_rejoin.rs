@@ -28,6 +28,32 @@ pub(super) fn kill_b(f: &mut Fight) {
     assert_eq!(w.get::<Player>(b).unwrap().lifestate, life::DEAD);
 }
 
+/// LootableCorpse.TakeFrom moves the used-up item along; BasePlayer's Strip then runs DoRemoves.
+#[test]
+fn a_dead_players_used_up_item_leaves_the_corpse_with_the_strip() {
+    let mut f = Fight::new();
+    let b = f.b();
+    let w = f.h.sim.world_mut();
+    let belt = crate::item::moves::BELT;
+    let used = w.get::<crate::entity::inventory::PlayerInventory>(b).unwrap().containers.0[belt].items[0].clone();
+    let main = crate::item::moves::MAIN;
+    let kept = crate::item::Item { uid: used.uid + 1000, held_entity: 0, position: 3, ..used.clone() };
+    let spent = crate::item::Item { uid: used.uid + 1001, held_entity: 0, position: 4, ..used };
+    let (kept_uid, spent_uid) = (kept.uid, spent.uid);
+    let mut inv = w.get_mut::<crate::entity::inventory::PlayerInventory>(b).unwrap();
+    inv.containers.0[main].items.extend([kept, spent]);
+    crate::item::removes::remove_player_item(w, b, spent_uid);
+    assert_eq!(w.resource::<crate::item::removes::ItemRemoves>().0.len(), 1);
+
+    kill_b(&mut f);
+    let w = f.h.sim.world_mut();
+    assert!(w.resource::<crate::item::removes::ItemRemoves>().0.is_empty());
+    let corpse = w.query::<&PlayerCorpse>().iter(w).next().expect("a corpse");
+    let uids: Vec<u64> = corpse.containers.iter().flat_map(|c| &c.items).map(|i| i.uid).collect();
+    assert!(uids.contains(&kept_uid), "{uids:?}");
+    assert!(!uids.contains(&spent_uid), "{uids:?}");
+}
+
 #[test]
 fn a_removed_corpse_drops_its_items_into_the_dead_players_backpack() {
     let mut f = Fight::new();
