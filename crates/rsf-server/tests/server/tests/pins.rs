@@ -43,9 +43,9 @@ fn recorded_inventory_runs_pin_the_next_run() {
     let [a, b] = [10.05f32, 10.151].map(f32::to_bits);
     let p = load(&format!(r#"{{"clock_ticks":{{"inventory":{{"11":[{{"tt":{a}}},{{"tt":{b}}}]}}}}}}"#));
     let c = &p.clocks;
-    let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.inventory_run_after(11, now).map(|r| r.map(|t| t.at())));
+    let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.next_inventory_run(11, None, now).map(|r| r.map(|t| t.at())));
     assert_eq!(runs, [Some(10.05), Some(10.151), Some(10.151), None].map(Some), "none past the last");
-    assert!(c.inventory_run_after(12, 0.0).is_none(), "no records of this player");
+    assert!(c.next_inventory_run(12, None, 0.0).is_none(), "no records of this player");
 }
 
 /// proj2-anchortie #87: the packet is stamped 0.16 ms into the frame whose invokes run after it.
@@ -77,6 +77,19 @@ fn off_the_grid_a_recorded_run_comes_when_vanilla_ran_it() {
     let due = |grid| f64::from(p.clocks.run_due(&p.clocks.inventory["11"][0], 5.0 - 100.0, grid)) - 5.0 - frame;
     assert!((due(false) - 0.0051).abs() < 2e-5, "{}", due(false));
     assert!((due(true) - 0.00116).abs() < 2e-5, "a grid step is a frame's start: {}", due(true));
+}
+
+/// io-fuelgen-s10 #21: the run of frame 10.5896 went out at 10.6561 + the packet delay, the next one's frame began at 10.6568.
+#[test]
+fn a_run_taken_late_in_its_frame_does_not_skip_the_next() {
+    let p = load(&format!(
+        r#"{{"clock_ticks":{{"inventory":{{"11":[{{"tt":{}}},{{"tt":{}}},{{"tt":{}}}]}}}}}}"#,
+        10.5896f32.to_bits(), 10.6568f32.to_bits(), 10.7628f32.to_bits()
+    ));
+    let next = |taken, now| p.clocks.next_inventory_run(11, taken, now).unwrap().map(|r| r.at());
+    assert_eq!(next(Some(10.5896), 10.6571), Some(10.6568));
+    assert_eq!(next(None, 10.6571), Some(10.7628));
+    assert_eq!(next(Some(10.7628), 10.7), None);
 }
 
 fn tod_world(fraction: f32, now: f32, delta: f32) -> World {

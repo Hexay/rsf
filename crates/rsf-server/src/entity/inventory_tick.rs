@@ -111,9 +111,8 @@ pub fn inventory_update(world: &mut World, e: Entity, frame: Option<f32>) {
 }
 
 /// The next run (sim seconds) and its recorded `Time.time`. With the capture's runs of this
-/// player (ClockTap `inventory`): the first after both vanilla's frame clock now
-/// (`frames::vanilla_now`, which recorded frames and these runs share) and the run just taken,
-/// moved onto the sim clock (`ClockPins::run_due`); none past the last. Else the observed run nearest `next` (within
+/// player (ClockTap `inventory`): the one after the run just taken, else after vanilla's frame clock
+/// now (`frames::vanilla_now`, which recorded frames and these runs share), moved onto the sim clock (`ClockPins::run_due`); none past the last. Else the observed run nearest `next` (within
 /// half a period: `inventory_ticks`); else `next`.
 fn pinned_tick(world: &World, player: Entity, now: f32, taken: Option<f32>, next: f32) -> (Option<f32>, Option<f32>) {
     let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
@@ -121,8 +120,7 @@ fn pinned_tick(world: &World, player: Entity, now: f32, taken: Option<f32>, next
     };
     let user = world.get::<Player>(player).map_or(0, |p| p.userid);
     let vanilla = crate::clocks::frames::vanilla_now(world).unwrap_or(f64::from(now));
-    let after = taken.map_or(vanilla as f32, |t| t.max(vanilla as f32));
-    if let Some(run) = pins.clocks.inventory_run_after(user, after) {
+    if let Some(run) = pins.clocks.next_inventory_run(user, taken, vanilla as f32) {
         let grid = crate::clocks::grid::steps(world);
         return (run.map(|r| pins.clocks.run_due(r, f64::from(now) - vanilla, grid)), run.map(|r| r.at()));
     }

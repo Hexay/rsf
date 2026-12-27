@@ -184,7 +184,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     repeat twice as spread); the server runs on it (else 0.1). It decides the containers' saved
     `temperature` (the last run's hour): held-loot-s39 went from 26–27 ulps to exact. A capture
     with ClockTap's `inventory` record (every run's `tt`, per SteamID; tools/tap
-    InventoryClockTap.cs) pins each run exactly instead (`ClockPins::inventory_run_after`).
+    InventoryClockTap.cs) pins each run exactly instead (`ClockPins::next_inventory_run`).
   - `impacts` (`impacts.rs` → `gather::stream_pins`): each fresh dropped item's spawn and its
     `PhysImpact` signals (time, argument); a dropped item of ours matching it (prefab, ±0.5 s,
     ≤ 1 m, or ≤ 4 m holding the same `itemid`: a spill's scatter) sends exactly those — its tumbles and pile-ups are no sphere's
