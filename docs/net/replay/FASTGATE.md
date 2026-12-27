@@ -14,8 +14,9 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
 4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. Seconds when the branch's own
    prepush passed the same tree, i.e. when it had merged the current master. It builds `replay` and `botfarm` only when
    the diff touches one of their inputs (`tools/replay_inputs.py touched`).
-5. Replay build, then `tools/replay_inputs.py outside`: a tracked file the compile read that step 4 doesn't count fails
-   the push (add it to the script). Then the det child (`tools/det-build.sh`).
+5. Replay build, skipped when a proof is accepted (its kept replay does steps 6-8), then `tools/replay_inputs.py outside`:
+   a tracked file the compile read that step 4 doesn't count fails the push (add it to the script; prove.sh runs the same
+   check on its build). Then the det child (`tools/det-build.sh`).
 6. Wire-replay sample: a ready full proof of this tree, or of one with the same replay inputs, stands in for it (§ Proof accepted);
    else every entry when the diff touches a risky path (§ Full set); else `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered), capped
@@ -61,7 +62,8 @@ One background job after committing: merges origin/master (as ship.sh), regenera
 with the gate's profile and copies it (and its `-physx` child) to `<stamp>/bin/`, then replays the branch side only from
 that copy, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every entry when the diff hits § Full
 set; `--capture <dir>` too), with `tools/prepush.sh` running beside the replays (its cargo builds into the same `target/`,
-hence the copy; mem-admit arbitrates its rustcs against the replays). It compares with the merge base's baseline, waits
+hence the copy; mem-admit arbitrates its rustcs against the replays; `PROVE_PREPUSH_PREFER=remote-only` runs it on
+buildbox). It compares with the merge base's baseline, waits
 for prepush and names each missing `Regress-Accept`, `Vector-Skip` or `Pin-Add` trailer. `progress.txt` says how long
 prepush ran and how long the proof waited for it. `bin/` is dropped unless a manifest keeps it. When
 the merge base has no ready baseline it compares with the newest master ancestor's that has one (`baseline.sh newest`)
@@ -105,7 +107,7 @@ replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's o
 finds every entry's outcome cached at the proof's end: a keyed input that moved during the proof would miss them all at
 the gate, so the summary says `no manifest, … not cached` instead. A full proof that is not ready only for missing
 `Regress-Accept` trailers writes `wire-only` and its hashes and keeps `bin/`: commit the trailers (`--allow-empty`) and run
-`tools/prove-rejudge.sh`, which checks tree, merge base, hashes and trailers and writes the manifest. At step 6 the gate runs
+`tools/prove-rejudge.sh`, which checks tree, merge base, hashes and trailers and writes the manifest. Before step 5 the gate runs
 `tools/proof-accept.sh check <tip>` in its checkout after the merge. The proof is the newest manifest of HEAD's tree, else
 (master or the branch moved since the proof, ship.sh re-merged) the newest one whose head HEAD contains and the tip
 doesn't. It holds when the hashes match, it was a ready full proof of as many entries (and sums) as here, no trial or
@@ -115,7 +117,7 @@ step 5 checks complete). Which master commit it compared against doesn't matter:
 Then the proof's replay runs `regress run --update --cached-only` over every entry: its outcomes come from the outcome
 cache under its own bytes (REGRESS.md § Outcome cache: binary, data and bakes keyed, so any data, entry or truth change
 since misses and falls back) and ratchet and are judged exactly as the gate's own replay's would be, in seconds. So what
-lands replays as replayed: the same build inputs (same toolchain files, same host) and the same keyed inputs. Accept trailers, wave-judge, ratchet, archive,
+lands replays as replayed: the same build inputs (same toolchain files, same host) and the same keyed inputs. Accept trailers and wave-judge's accepts are served from the same outcomes; ratchet, archive,
 vecstatus and the baseline (the proof's sums) follow as on any landing; the PASS line ends `proof-accepted
 <branch>/<stamp>`; `<run>/proof.txt` notes a tree accepted by its inputs. A proof that doesn't hold, or any entry not cached, runs the gate as usual and logs
 `PROOF-FALLBACK <branch> <sha>: <why>` (`<run>/proof.txt`). The nightly replays everything.

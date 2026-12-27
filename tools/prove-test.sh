@@ -31,6 +31,7 @@ printf '#!/bin/sh\n[ -z "$REGEN" ] || { echo gen >gen.txt; git add gen.txt; git 
 cat >"$p/w/tools/prepush.sh" <<'EOF'
 #!/bin/sh
 echo "prepush $*" >>"$PROVE_REC"
+echo "prefer $1 ${RBUILD_PREFER:-none} ${RBUILD_REMOTE_AHEAD:-none}" >>"$PROVE_REC"
 [ -z "$PP_RELINK" ] || echo relinked >target/sim/replay
 [ -z "$PP_FAIL" ] || [ "$1" = --trailers ] || { echo "prepush FAIL after 1 s"; exit 1; }
 EOF
@@ -84,8 +85,14 @@ done
 cat >"$p/bin/cargo" <<EOF
 #!/bin/sh
 [ "\$1" = metadata ] && { echo "{\"target_directory\":\"\$PWD/target\"}"; exit 0; }
+echo "cargo \$*" >>"\$PROVE_REC"
 mkdir -p target/sim && { echo '#!/bin/sh'; echo "C=\$(git rev-parse HEAD)"; tail -n +2 "$p/bin/replay-branch"; } >target/sim/replay && chmod +x target/sim/replay
 EOF
+# replay_inputs.py: the toy's replay build inputs are src/; `outside` fails while $PROVE_REC.uncounted exists
+printf '%s\n' 'import os, subprocess, sys' 'if sys.argv[1] == "touched":' \
+  '    d = subprocess.run(["git", "diff", "--name-only", sys.argv[2]], capture_output=True, text=True, check=True).stdout.split()' \
+  '    hit = [f for f in d if f.startswith("src/")]' '    hit and print(hit[0])' '    sys.exit(0 if hit else 3)' \
+  'if os.path.exists(os.environ["PROVE_REC"] + ".uncounted"): sys.exit("uncounted: y.txt")' >"$p/w/tools/replay_inputs.py"
 chmod +x "$p/w/tools/"*.sh "$p/bin/"*
 mkdir -p "$p/cap" && echo '{}' >"$p/cap/tap.jsonl"
 printf 'out/\ntarget/\n' >"$p/w/.gitignore" && echo base >"$p/w/f.txt"
@@ -152,14 +159,15 @@ check "prove: prepush runs beside the replays, which run a copy prepush's cargo 
   grep -qx 'ab-bytes: prepush running' '$PROVE_REC' && grep -q '^ab-bin $p/w/out/prove/fix-a/.*/bin/replay\$' '$PROVE_REC' && grep -q 'checks: .*prepush ok' '$p/out'"
 sleep 1 && prove PP_FAIL=1 -- --entries e1
 check "prove: a prepush failure beside the replays blocks and is named" 0 bash -c "$(declare -f said); p='$p'; said 'ready to ship: no (.*pp' 1 && said '  prepush: prepush FAIL' 1"
+check "prove: prepush builds where prepush.sh picks by default" 0 grep -qx 'prefer  none none' "$PROVE_REC"
+sleep 1 && prove PROVE_PREPUSH_PREFER=remote-only -- --entries e1
+check "prove: PROVE_PREPUSH_PREFER sends prepush alone to buildbox" 0 grep -qx 'prefer  remote-only 0' "$PROVE_REC"
+: >"$PROVE_REC.uncounted"; sleep 1 && prove -- --entries e1; rm -f "$PROVE_REC.uncounted"
+check "prove: a file the build read that replay_inputs.py doesn't count ends it unreplayed" 0 bash -c "$(declare -f said); p='$p'; said 'replay inputs: uncounted: y.txt' 1 && ! grep -q '^ab-bytes' '$PROVE_REC'"
 
 # a full proof the gate may accept (tools/proof-accept.sh, fastgate.sh); gate stubs in the toy first
-# replay_inputs.py: the toy's replay build inputs are src/
 printf '#!/bin/sh\nexit 0\n' >"$p/w/tools/emit-merge-regen.sh"
-printf '%s\n' 'import subprocess, sys' 'if sys.argv[1] == "touched":' \
-  '    d = subprocess.run(["git", "diff", "--name-only", sys.argv[2]], capture_output=True, text=True, check=True).stdout.split()' \
-  '    hit = [f for f in d if f.startswith("src/")]' '    hit and print(hit[0])' '    sys.exit(0 if hit else 3)' >"$p/w/tools/replay_inputs.py"
-printf '#!/bin/sh\necho "wave-judge: 0 fail(s) left"\n' >"$p/w/tools/wave-judge.sh"
+printf '#!/bin/sh\necho "wave-judge $*" >>"$PROVE_REC"\necho "wave-judge: 0 fail(s) left"\n' >"$p/w/tools/wave-judge.sh"
 chmod +x "$p/w/tools/"*.sh && pg add -A && pg commit -q -m 'gate stubs'
 sleep 1 && prove PP_RELINK=1 -- --full
 r=$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)
@@ -193,7 +201,10 @@ fgd() { : >"$PROVE_REC"; git -C "$gc" checkout -q -f --detach origin/master
 fgd
 check "fastgate: a matching proof is accepted: its cached outcomes ratchet, the gate's replay doesn't run" 0 bash -c "grep -q 'FASTGATE DRY fix-a' '$p/fg.out' &&
   grep -q '^proof-accepted: ' '$fr/select.txt' && grep -q 'regress run --update --cached-only' '$PROVE_REC' && ! grep -q 'regress run --update -j' '$PROVE_REC' && grep -q '^sums ' '$fr/proof'"
+check "fastgate: an accepted proof's kept replay judges and lands: nothing built" 0 bash -c "! grep -q '^cargo build' '$PROVE_REC' &&
+  grep -q '^wave-judge --bin .*/out/prove/fix-a/.*/bin/replay ' '$PROVE_REC'"
 sleep 1 && fgd CACHEMISS=1
+check "fastgate: a proof that falls back builds the gate's own replay" 0 bash -c "grep -q '^cargo build' '$PROVE_REC' && grep -q '^wave-judge --bin target/sim/replay ' '$PROVE_REC'"
 check "fastgate: a proof whose outcomes aren't cached falls back to the normal run, saying why" 0 bash -c "grep -q 'FASTGATE DRY fix-a' '$p/fg.out' &&
   ! grep -q proof-accepted '$fr/select.txt' && grep -q 'cached run exit 3' '$fr/proof.txt' && grep -q 'regress run --update -j' '$PROVE_REC' && [ ! -e '$fr/proof' ]"
 sleep 1 && prove RSF_REGRESS_FRAME_GRID=1 -- --full
