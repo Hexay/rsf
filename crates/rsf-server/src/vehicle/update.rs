@@ -126,12 +126,18 @@ fn inputs(world: &mut World, e: Entity) -> (u8, f32, bool) {
     (t.wrapping_add(b << 4), steer, handbrake)
 }
 
-/// The horse's `currentStamina` / `currentMaxStamina` as restored (field defaults 10).
+/// The horse's `currentStamina` / `currentMaxStamina` as restored, else the prefab's.
 fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
     world
         .get::<crate::entity::saved::Restored>(e)
         .and_then(|r| r.0.horse.as_deref())
-        .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
+        .map_or_else(
+            || {
+                let spawned = rsf_vehicle::horse::Horse::new(0);
+                (spawned.stamina, spawned.max_stamina)
+            },
+            |h| (h.stamina, h.max_stamina),
+        )
 }
 
 /// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden or

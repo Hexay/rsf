@@ -36,7 +36,7 @@ const HORSE_PATH: &str = "assets/test/horse.prefab";
 fn content() -> Content {
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
-    pool["byName"]["CLIENT_HorseUpdate"] = json!(HORSE_UPDATE);
+    pool["byName"]["client_horseupdate"] = json!(HORSE_UPDATE);
     files[0] = pool.to_string();
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let mut add = |id: u32, path: &str, chain: &[&str]| {
