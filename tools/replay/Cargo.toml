@@ -12,7 +12,6 @@ bevy_ecs ={ version = "0.20.0", default-features = false, features = ["std"] }
 bytes = "1.12.1"
 calldiff = { path = "../calldiff" }
 capdiff = { path = "../capdiff" }
-mimalloc = { version = "0.1.52", default-features = false }
 rsf-client = { path = "../../crates/rsf-client", default-features = false }
 rsf-nav = { path = "../../crates/rsf-nav" }
 rsf-net = { path = "../../crates/rsf-net" }
