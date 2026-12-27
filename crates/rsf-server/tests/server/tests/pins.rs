@@ -240,28 +240,42 @@ fn a_frameless_phase_also_fits_the_end_save() {
     assert!((u - (0.0026667 + 0.021) / 2.0).abs() < 2e-4, "{u}");
 }
 
-/// car2-damage: the snapshots allow 17 ms, the end save the first 0.5 of them.
-#[test]
-fn a_recorded_frames_phase_also_fits_the_end_save() {
+/// The phase pinned with a snapshot in frame 103 and the end save in frame 401, `n` frames recorded, and the phases the
+/// samples of recorded frames allow.
+fn end_save_phase(n: u32) -> (f64, f64, f64) {
     let mut world = tod_world(0.0, 100.0, 0.01);
     let phase = 0.020;
     // (phase + k·0.01) / STEP is 0.5 past a whole step for the snapshot, 0.9 for the end save.
     let (snap, end) = (103, 101 + 300);
-    let tts: Vec<u32> = (1..=700).map(|k| ((100.0 + f64::from(k) * 0.01) as f32).to_bits()).collect();
-    let at = |k: u32| tts[k as usize - 1];
+    let at = |k: u32| ((100.0 + f64::from(k) * 0.01) as f32).to_bits();
+    let tts: Vec<u32> = (1..=n).map(at).collect();
     let pins = load(&format!(
         r#"{{"clock_ticks":{{"frame_origin":100.0,"frames":{:?},"frame_tts":{tts:?},"frame_runs":[[0,{}]],
-            "save_rt":{{"1":[{{"tt":{},"fi":0}},{{"tt":{},"fi":{end}}}]}},
+            "save_rt":{{"1":[{{"tt":{},"fi":0}},{{"tt":{},"fi":{}}}]}},
             "tod_t":[[{},{}]],"engine_times":[[{},0]],"tod_end":[{},{}]}}}}"#,
-        vec![0.01f32.to_bits(); 700], tts[0], 100.0f32.to_bits(), at(end),
+        vec![0.01f32.to_bits(); n as usize], tts[0], 100.0f32.to_bits(), at(end), n.min(end),
         f64::from(snap) * 0.01, sample(&world, phase, f64::from(snap) * 0.01), at(snap), at(end), sample(&world, phase, f64::from(end) * 0.01)
     ));
     world.insert_resource(pins);
     world.insert_resource(LoadedAt { time: 100.0, ..Default::default() });
     let Phase::Pinned(f) = tod_phase::pin(&world, world.resource::<TodClock>()) else { panic!("not pinned") };
     let steps = |f: f64, k: u32| ((f + f64::from(k) * 0.01) / f64::from(STEP)) as u32;
-    let (lo, hi) = (0..333).map(|i| f64::from(i) * 1e-4).filter(|&f| [snap, end].iter().all(|&k| steps(f, k) == steps(phase, k))).fold((1.0f64, 0.0f64), |r, f| (r.0.min(f), r.1.max(f)));
-    assert!(hi - lo < 0.025 && (f64::from(f) - (lo + hi) / 2.0).abs() < 4e-4, "{f} in {lo}..{hi}");
+    let (lo, hi) = (0..333).map(|i| f64::from(i) * 1e-4).filter(|&f| [snap, end].iter().filter(|&&k| k <= n).all(|&k| steps(f, k) == steps(phase, k))).fold((1.0f64, 0.0f64), |r, f| (r.0.min(f), r.1.max(f)));
+    (f64::from(f), lo, hi)
+}
+
+/// car2-damage: the snapshots allow 17 ms, the end save the first 0.5 of them.
+#[test]
+fn a_recorded_frames_phase_also_fits_the_end_save() {
+    let (f, lo, hi) = end_save_phase(700);
+    assert!(hi - lo < 0.025 && (f - (lo + hi) / 2.0).abs() < 4e-4, "{f} in {lo}..{hi}");
+}
+
+/// ai10-critters-mt: the frame records stop 56 ms before the end save.
+#[test]
+fn an_end_save_past_the_recorded_frames_pins_no_phase() {
+    let (f, lo, hi) = end_save_phase(399);
+    assert!(hi - lo > 0.028 && (f - (lo + hi) / 2.0).abs() < 4e-4, "{f} in {lo}..{hi}");
 }
 
 #[test]
