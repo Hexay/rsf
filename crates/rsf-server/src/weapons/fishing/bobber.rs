@@ -66,7 +66,7 @@ pub fn spawn(world: &mut World, player: Entity, from: Vec3, forward: Vec3, to: V
     let e = crate::entity::spawn::create_entity_rotated(world, prefab, at, look_rotation(forward, UP))?;
     #[cfg(feature = "physx")]
     crate::item_physics::physx::boat::bobber_server_init(world, e);
-    net_position::start_synced(world, e);
+    net_position::start_synced_late(world, e);
     initialise(world, e, player, from, to);
     Some(e)
 }

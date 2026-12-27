@@ -226,16 +226,25 @@ fn a_replayed_cast_draws_all_from_its_recorded_call() {
     assert!(draws.sites[CAST].live.as_ref().is_none_or(|l| l.0.s == g.s), "all three words used");
 }
 
-/// The recorded bobber of the same cast names its net id, which keys its recorded position ticks.
+/// The recorded bobber of the same cast names its net id, which keys its position ticks' recorded jitter.
 #[test]
-fn a_replayed_bobber_takes_vanillas_id() {
+fn a_replayed_bobber_takes_vanillas_id_and_ticks() {
+    const TICK: &str = "DoTick/BaseEntity.NetworkPositionTick";
     let mut a = Angler::new();
     let id = bobber(&a.cast(8.0));
     let at = a.position(id).unwrap();
     let mut b = Angler::new();
     let pin = json!({"uid": 77_777, "prefab": BOBBER_PREFAB, "path": "bobber", "pos": [at.x, at.y, at.z], "rot": [0, 0, 0], "at": 1.0});
     b.f.h.sim.world_mut().insert_resource(super::pins::load(&json!({"world": [pin]}).to_string()));
+    let (call, _) = recorded_call(1);
+    let draws = crate::rand::Draws::tagged([(TICK.to_owned(), vec![call])].into(), &[(TICK.to_owned(), vec![77_777])].into());
+    let w = b.f.h.sim.world_mut();
+    w.insert_resource(draws);
+    // components.json's, which the fixture has not
+    w.resource_mut::<crate::truth::Prefabs>().get_mut(BOBBER_PREFAB).unwrap().position_tick = Some((0.1, false));
     assert_eq!(bobber(&b.cast(8.0)), 77_777);
+    b.f.h.advance(Duration::from_millis(150));
+    assert!(!b.f.h.sim.world().resource::<crate::rand::Draws>().tag_open(77_777), "the tick ran without its recorded jitter");
 }
 
 /// `fish` after a `LoadFish` whose seed is `call`'s draw.
