@@ -22,9 +22,9 @@ pub fn start_inventory_updates(world: &mut World, player: Entity, repeat: f32) {
     let now = world.resource::<SimTime>().seconds();
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
     let repeat = if pins.is_some() { INVENTORY_UPDATE_PERIOD } else { repeat };
-    let (first, run) = pinned_tick(world, player, now, None, now + INVENTORY_UPDATE_DELAY);
+    let first = pinned_tick(world, player, now, None, now + INVENTORY_UPDATE_DELAY);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-        (inv.next_update, inv.next_run) = (first, run);
+        first.store(&mut inv);
         inv.update_period = repeat;
     }
 }
@@ -86,18 +86,18 @@ fn rounding(now: f32) -> f32 {
 /// Runs each player's update whose (due time, comes from the recording) `take` accepts.
 fn run_where(world: &mut World, now: f32, take: impl Fn(f32, bool) -> bool) {
     for e in super::network::subscribers_in_order(world) {
-        let Some((at, run, repeat)) = world.get::<PlayerInventory>(e).and_then(|i| Some((i.next_update?, i.next_run, i.update_period))) else {
+        let Some((at, run, sent, repeat)) = world.get::<PlayerInventory>(e).and_then(|i| Some((i.next_update?, i.next_run, i.sent_frame, i.update_period))) else {
             continue;
         };
         if !take(at, run.is_some()) {
             continue;
         }
         // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
-        let (next, next_run) = pinned_tick(world, e, now, run, super::invoke_handler::reschedule(now, at, repeat));
+        let next = pinned_tick(world, e, now, run, super::invoke_handler::reschedule(now, at, repeat));
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-            (inv.next_update, inv.next_run) = (next, next_run);
+            next.store(&mut inv);
         }
-        inventory_update(world, e, run);
+        inventory_update(world, e, run.or(sent));
     }
 }
 
@@ -115,21 +115,37 @@ pub fn inventory_update(world: &mut World, e: Entity, frame: Option<f32>) {
     }
 }
 
-/// The next run (sim seconds) and its recorded `Time.time`. With the capture's runs of this
+/// A next run: `PlayerInventory`'s `next_update`, `next_run` and `sent_frame`.
+struct Next {
+    at: Option<f32>,
+    run: Option<f32>,
+    sent: Option<f32>,
+}
+
+impl Next {
+    fn store(self, inv: &mut PlayerInventory) {
+        (inv.next_update, inv.next_run, inv.sent_frame) = (self.at, self.run, self.sent);
+    }
+}
+
+/// The next run. With the capture's runs of this
 /// player (ClockTap `inventory`): the one after the run just taken, else after vanilla's frame clock
 /// now (`frames::vanilla_now`, which recorded frames and these runs share), moved onto the sim clock (`ClockPins::run_due`); none past the last. Else the observed run nearest `next` (within
 /// half a period: `inventory_ticks`); else `next`.
-fn pinned_tick(world: &World, player: Entity, now: f32, taken: Option<f32>, next: f32) -> (Option<f32>, Option<f32>) {
+fn pinned_tick(world: &World, player: Entity, now: f32, taken: Option<f32>, next: f32) -> Next {
+    let unpinned = Next { at: Some(next), run: None, sent: None };
     let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
-        return (Some(next), None);
+        return unpinned;
     };
     let user = world.get::<Player>(player).map_or(0, |p| p.userid);
     let vanilla = crate::clocks::frames::vanilla_now(world).unwrap_or(f64::from(now));
     if let Some(run) = pins.clocks.next_inventory_run(user, taken, vanilla as f32) {
         let grid = crate::clocks::grid::steps(world);
-        return (run.map(|r| pins.clocks.run_due(r, f64::from(now) - vanilla, grid)), run.map(|r| r.at()));
+        return Next { at: run.map(|r| pins.clocks.run_due(r, f64::from(now) - vanilla, grid)), run: run.map(|r| r.at()), sent: None };
     }
     let ticks = pins.inventory.ticks_of(user);
-    let tick = crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0);
-    (Some(tick.unwrap_or(next)), None)
+    match crate::populate::pinned::nearest_run(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0) {
+        Some((i, at)) => Next { at: Some(at), run: None, sent: pins.inventory.frame_of(user, i) },
+        None => unpinned,
+    }
 }

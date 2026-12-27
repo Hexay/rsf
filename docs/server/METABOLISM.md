@@ -46,7 +46,8 @@ PlayerInventory.cs (GetDropVelocity).
   (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). A capture's recorded
   InventoryUpdate runs (ClockTap `inventory`, `Time.time`) are due on the recorded frames' clock
   (`frames::vanilla_now`), not the sim clock (`entity::inventory_tick`), and read the hour of their own frame
-  (`tod_frame::hour_in_frame`), also when a step of ours has already moved the clock past it. The biome blend is Mono's
+  (`tod_frame::hour_in_frame`), also when a step of ours has already moved the clock past it. So does a run known only by
+  its send (`inventory_ticks_by_user`): its frame is the last clock record's before the send (`inventory_frames_by_user`). The biome blend is Mono's
   wide `Mathf.Lerp` (`lerp_exact`); the curve is UnityPlayer's segment cache as disassembled
   (`rsf_farm::curve`), wrap mode Loop (`evaluate_loop`; the bake drops the mode): exact on the
   truth `curves` oracle (staged out/truth-stage/gf22/curves, oracle only, nothing reads it) except

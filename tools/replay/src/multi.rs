@@ -208,6 +208,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         if tod_end.is_some() {
             ct.set("tod_end", serde_json::json!(tod_end));
         }
+        pins["inventory_frames_by_user"] = serde_json::json!(crate::inventory_runs::send_frames(&pins["inventory_ticks_by_user"], &all_clocks, g.origin()));
         let tod_steps = crate::clock_ticks::tod_steps(&all_clocks, recs, cx.wall.first().map_or(0.0, |w| w[1]));
         if !tod_steps.is_empty() {
             ct.set("tod_steps", serde_json::json!(tod_steps));

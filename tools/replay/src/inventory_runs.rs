@@ -63,6 +63,15 @@ impl Frames {
     }
 }
 
+/// Per observed run of `inventory_ticks_by_user` (sends, pins' clock from `origin`), the `Time.time` bits of the frame
+/// it went out in: the last clock record's before it.
+pub fn send_frames(ticks: &serde_json::Value, clocks: &[clock_ticks::Rec], origin: f64) -> BTreeMap<String, Vec<Option<u32>>> {
+    let frames = Frames::new(clocks);
+    let of = |t: &serde_json::Value| frames.at(origin + t.as_f64()?).map(|i| frames.times[i].to_bits());
+    let by_user = ticks.as_object().into_iter().flatten();
+    by_user.map(|(user, l)| (user.clone(), l.as_array().into_iter().flatten().map(of).collect())).collect()
+}
+
 /// An `EndSleeping`, by the frame of the record before it, and the last frame its runs can have a line in.
 #[derive(Clone, Copy)]
 struct Wake {

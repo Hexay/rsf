@@ -123,6 +123,30 @@ fn an_inventory_run_recorded_before_a_deadly_bite_goes_first() {
     }
 }
 
+/// ai12-hunt: a run known only by its send is due as before, and reads the hour of the frame that sent it.
+#[test]
+fn an_observed_inventory_run_keeps_the_frame_that_sent_it() {
+    use crate::entity::inventory::PlayerInventory;
+    let mut f = Fight::with(content());
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let user = w.get::<crate::entity::player::Player>(a).unwrap().userid;
+    let frame = 243.45f32;
+    let pins = format!(r#"{{"inventory_ticks_by_user":{{"{user}":[0.104]}},"inventory_frames_by_user":{{"{user}":[{}]}}}}"#, frame.to_bits());
+    w.insert_resource(super::pins::load(&pins));
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    let start = w.resource::<crate::sim::SimTime>().seconds();
+    w.get_mut::<PlayerInventory>(a).unwrap().next_update = Some(start);
+    let of = |f: &Fight| f.h.sim.world().get::<PlayerInventory>(a).map(|i| (i.next_update.unwrap() - start, i.next_run, i.sent_frame)).unwrap();
+    _ = f.wait(0.05);
+    let (due, run, sent) = of(&f);
+    assert!((due - 0.102).abs() < 1e-3, "{due}");
+    assert_eq!((run, sent), (None, Some(frame)));
+    _ = f.wait(0.1);
+    assert_eq!(of(&f).2, None, "the next one was not seen");
+}
+
 /// Only `TigerFSM`'s `State_DeadlyAttack` sounds its impact and pushes: 15 forward, 15 to the target's side, 3 up.
 #[test]
 fn a_pinned_panther_bite_sounds_and_pushes_the_player() {

@@ -265,6 +265,14 @@ fn a_recorded_frames_phase_also_fits_the_end_save() {
 }
 
 #[test]
+fn an_observed_run_names_the_frame_that_sent_it() {
+    let frame = 87.08f32;
+    let p = load(&format!(r#"{{"inventory_ticks_by_user":{{"11":[1.0,2.0]}},"inventory_frames_by_user":{{"11":[null,{}]}}}}"#, frame.to_bits()));
+    assert_eq!([0, 1, 2].map(|i| p.inventory.frame_of(11, i)), [None, Some(frame), None]);
+    assert_eq!(p.inventory.frame_of(12, 1), None);
+}
+
+#[test]
 fn pins_file_carries_world_and_gone() {
     let mut p = load(
         r#"{"spots":[{"node":1,"pos":[0,0,0],"rot":[0,0,0]}],
