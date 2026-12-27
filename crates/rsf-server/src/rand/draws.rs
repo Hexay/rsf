@@ -14,7 +14,8 @@ pub type Call = ([u32; 4], [u32; 4]);
 /// site without tags opens its calls in order.
 #[derive(Debug, Default)]
 pub struct Site {
-    pub(super) calls: VecDeque<(Call, u64)>,
+    /// Unopened calls by tag, never an empty queue: a boot's jitter site holds thousands, and every invoke asks.
+    pub(super) calls: HashMap<u64, VecDeque<Call>>,
     pub live: Option<(UnityRandom, [u32; 4], u64)>,
     /// Calls opened so far (the live one is `opened - 1`).
     pub(super) opened: usize,
@@ -79,13 +80,12 @@ impl Draws {
         let mut sites = HashMap::new();
         for (site, calls) in draws {
             let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
-            let calls = calls
-                .into_iter()
-                .enumerate()
-                .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
-                .collect();
+            let mut by_tag: HashMap<u64, VecDeque<Call>> = HashMap::new();
+            for (i, c) in calls.into_iter().enumerate() {
+                by_tag.entry(t.get(i).copied().unwrap_or(0)).or_default().push_back(([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]));
+            }
             let tagged = t.iter().any(|&x| x != 0);
-            if sites.insert(short_site(&site).to_owned(), Site { calls, live: None, opened: 0, tagged, labels: Vec::new() }).is_some() {
+            if sites.insert(short_site(&site).to_owned(), Site { calls: by_tag, live: None, opened: 0, tagged, labels: Vec::new() }).is_some() {
                 tracing::error!(target: "rsf_server::rand", "pins: {site}'s short key {} names two sites; one's calls are dropped", short_site(&site));
             }
         }
@@ -99,8 +99,8 @@ impl Draws {
             .sites
             .iter()
             .filter_map(|(k, s)| {
-                let calls: VecDeque<_> = s.calls.iter().filter(|c| c.1 == tag).copied().collect();
-                (!calls.is_empty()).then(|| (k.clone(), Site { calls, live: None, opened: 0, tagged: s.tagged, labels: Vec::new() }))
+                let calls = HashMap::from([(tag, s.calls.get(&tag)?.clone())]);
+                Some((k.clone(), Site { calls, live: None, opened: 0, tagged: s.tagged, labels: Vec::new() }))
             })
             .collect();
         Draws { sites, scope: tag, ..Draws::default() }
@@ -108,7 +108,7 @@ impl Draws {
 
     /// Whether a call tagged `tag` is still unopened.
     pub fn tag_open(&self, tag: u64) -> bool {
-        self.sites.values().any(|s| s.calls.iter().any(|c| c.1 == tag))
+        self.sites.values().any(|s| s.calls.contains_key(&tag))
     }
 
     /// The generator for `site`'s current call and that call's index, opening the next one (of
@@ -132,9 +132,12 @@ impl Draws {
             // no xorshift state is all zeros: the call stays live until its caller's next `enter`
             *end = [0; 4];
         } else if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
-            let i = if s.tagged { s.calls.iter().position(|c| c.1 == want)? } else { 0 };
-            let ((s0, s1), tag) = s.calls.remove(i)?;
-            s.live = Some((UnityRandom::from_state(s0), s1, tag));
+            let queue = s.calls.get_mut(&want)?;
+            let (s0, s1) = queue.pop_front()?;
+            if queue.is_empty() {
+                s.calls.remove(&want);
+            }
+            s.live = Some((UnityRandom::from_state(s0), s1, want));
             s.opened += 1;
             if self.label_site == site {
                 tracing::debug!(target: "subfill", "open {site} call {} for {}", s.opened - 1, self.label);
