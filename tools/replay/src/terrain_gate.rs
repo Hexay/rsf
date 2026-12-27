@@ -7,7 +7,7 @@
 //! Sources, first found: ClockTap's `terrain` records (one per due player per frame, before
 //! `ShouldIgnore`: exact); else vanilla's probes (`terrain_gate_fit`: every non-ignored check
 //! calls `AntiHack.TestInsideTerrain`, but only some carry their player; of the ignored ones only
-//! a player's first, `ignored_first`); else none (ours keeps
+//! a connection's first, `ignored_first`); else none (ours keeps
 //! its own frame phase).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -60,7 +60,7 @@ const INSIDE_TERRAIN: u64 = 10;
 /// The gate's checks off the probes: each top-level `TestInsideTerrain(pos)`; one directly after
 /// a top-level `ShouldIgnore(ply) == false` (its own seq − 1, or − 2 past `UsedAdminCheat`), or
 /// a hit directly before its `AddViolation(ply, InsideTerrain)` (seq + 1), is that player's.
-/// The rest are attributed by `fit`. Plus each player's `ignored_first`.
+/// The rest are attributed by `fit`. Plus each connection's `ignored_first`.
 fn from_probes(recs: &[probes::Rec], origin: f64) -> BTreeMap<String, Vec<f64>> {
     let top = |f: &str, r: &probes::Rec| r.f == f && r.depth == 0;
     let ignores: BTreeMap<u64, &probes::Rec> =
@@ -96,15 +96,21 @@ fn from_probes(recs: &[probes::Rec], origin: f64) -> BTreeMap<String, Vec<f64>> 
     out
 }
 
-/// `(userid, t)` of each player's first `ShouldIgnore` where the terrain check made it and it said
-/// true: that call starts an admin's exemption (`LastAdminCheatTime`). Later ignored ones are not
-/// told from `ValidateMoves`', which is top-level too but needs a tick, whose own call is nested.
-/// TODO(exact): a player who reconnects under the same net id has a second first check.
+/// `(userid, t)` of each connection's first `ShouldIgnore` where the terrain check made it and it
+/// said true: that call starts an admin's exemption (`LastAdminCheatTime`, which
+/// `OnPlayerAddedToCache` clears). Later ignored ones are not told from `ValidateMoves`', which is
+/// top-level too but needs a tick, whose own call is nested.
 fn ignored_first(recs: &[probes::Rec]) -> Vec<(u64, f64)> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for r in recs.iter().filter(|r| !r.capped) {
         let ply = match r.f.as_str() {
+            "AntiHack.OnPlayerAddedToCache" => {
+                if let Some(p) = r.v.get("player").and_then(Value::as_u64) {
+                    seen.remove(&p);
+                }
+                None
+            }
             SHOULD_IGNORE => r.v.get("ply").and_then(Value::as_u64),
             // The cap may have hidden the tick's own call.
             "BasePlayer.UpdatePositionFromTick" => r.ent,
@@ -177,6 +183,12 @@ mod tests {
             ignored(100.75, 41, 0, 44)?,
             rec(r#"{"t":100.5,"seq":50,"fn":"BasePlayer.UpdatePositionFromTick","ent":65,"user":45}"#)?,
             ignored(100.75, 60, 0, 45)?,
+            rec(r#"{"t":101.0,"seq":70,"fn":"AntiHack.OnPlayerAddedToCache","depth":4,"user":46,"v":{"player":66,"index":0}}"#)?,
+            ignored(101.25, 71, 0, 46)?,
+            ignored(101.5, 72, 4, 46)?,
+            rec(r#"{"t":102.0,"seq":80,"fn":"AntiHack.OnPlayerAddedToCache","depth":4,"user":46,"v":{"player":66,"index":0}}"#)?,
+            ignored(102.25, 81, 0, 46)?,
+            ignored(102.5, 82, 0, 46)?,
         ];
         assert!(checks(&[], Some(&first), 100.0).is_empty(), "no tested check: ours keeps its own phase");
         let out = checks(&[], Some(&[&tested[..], &first[..]].concat()), 100.0);
@@ -184,6 +196,7 @@ mod tests {
         assert!(!out.contains_key("44"), "a tick's call came first");
         assert!(!out.contains_key("45"), "a tick whose call the cap hid came first");
         assert_eq!(out["42"], vec![0.25]);
+        assert_eq!(out["46"], vec![1.25, 2.25], "a reconnect starts anew");
         Ok(())
     }
 }
