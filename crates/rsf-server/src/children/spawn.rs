@@ -299,8 +299,12 @@ fn kept_local_pos(world: &mut World, parent: Made, bone: u32, d: &ChildDef) -> P
 /// Types whose `Spawn` spawns its child at the world's origin and parents it afterwards.
 const SPAWN_THEN_PARENT: [&str; 3] = ["SlotMachine", "Lift", "ProceduralLift"];
 
-/// port: SlotMachine.Spawn, Lift.Spawn, ProceduralLift.Spawn — `CreateEntity` without a pose, `Spawn`, then
-/// `SetParent(this, bone)`: the child joins its cell at the origin and changes group.
+/// `CreateEntity` without a pose, `Spawn`, then `SetParent(this, bone)`: the child joins its cell at the origin
+/// and changes group.
+/// port: SlotMachine.Spawn
+/// port: Lift.Spawn
+/// port: ProceduralLift.Spawn
+#[crate::probe::hit]
 fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, root: Entity) -> Option<Made> {
     let origin = Made { e: root, pos: d.pos, rot: d.rot };
     let made = spawn_one(world, d, origin, None, root, false)?;
