@@ -226,6 +226,18 @@ fn a_replayed_cast_draws_all_from_its_recorded_call() {
     assert!(draws.sites[CAST].live.as_ref().is_none_or(|l| l.0.s == g.s), "all three words used");
 }
 
+/// The recorded bobber of the same cast names its net id, which keys its recorded position ticks.
+#[test]
+fn a_replayed_bobber_takes_vanillas_id() {
+    let mut a = Angler::new();
+    let id = bobber(&a.cast(8.0));
+    let at = a.position(id).unwrap();
+    let mut b = Angler::new();
+    let pin = json!({"uid": 77_777, "prefab": BOBBER_PREFAB, "path": "bobber", "pos": [at.x, at.y, at.z], "rot": [0, 0, 0], "at": 1.0});
+    b.f.h.sim.world_mut().insert_resource(super::pins::load(&json!({"world": [pin]}).to_string()));
+    assert_eq!(bobber(&b.cast(8.0)), 77_777);
+}
+
 /// `fish` after a `LoadFish` whose seed is `call`'s draw.
 fn shuffled(fish: &[i32], call: &[u32; 8]) -> Vec<i32> {
     let seed = crate::rand::UnityRandom::from_state([call[0], call[1], call[2], call[3]]).range_int(0, 10_000);
@@ -251,7 +263,7 @@ fn a_rods_creation_shuffles_the_fish() {
     assert_eq!(order(&a), shuffled(&fish, &call));
 }
 
-/// A replay's first `LoadFish` shuffles the order vanilla held at the window's start.
+/// A replay takes the order vanilla held at the window's start: ours' creations before it neither shuffle it nor draw.
 #[test]
 fn a_replay_starts_from_the_recorded_fish_order() {
     let mut a = Angler::new();
@@ -261,6 +273,10 @@ fn a_replay_starts_from_the_recorded_fish_order() {
     w.insert_resource(super::pins::load(&json!({"clock_ticks": {"fish_order": fish}}).to_string()));
     let (call, _) = recorded_call(1);
     w.insert_resource(crate::rand::Draws::new([("ItemModBaitContainer.SetAllowedItems".to_owned(), vec![call])].into()));
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    give(&mut a.f.h, 1, BAIT_ROD, 1);
+    crate::populate::pinned::start_clock(a.f.h.sim.world_mut());
+    assert_eq!(crate::weapons::fishing::fish_order(a.f.h.sim.world()), fish);
     give(&mut a.f.h, 1, BAIT_ROD, 1);
     assert_eq!(crate::weapons::fishing::fish_order(a.f.h.sim.world()), shuffled(&fish, &call));
 }
