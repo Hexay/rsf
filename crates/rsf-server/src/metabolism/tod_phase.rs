@@ -1,7 +1,7 @@
 //! `TOD_Time.timeFraction` at a replayed window's load: not saved, so pinned from the `dateTime`
 //! EnvSync networked during the window (`clock_ticks.tod`, every 5 s `UpdateNetwork`) — the
-//! phases whose run over vanilla's recorded frames gives every sample in its snapshot's own frame,
-//! narrowed by probed inventory temperature steps (`clock_ticks.tod_steps`) where recorded. Captures without recorded
+//! phases whose run over vanilla's recorded frames gives every sample in its snapshot's own frame, and
+//! the `dateTime` of vanilla's end save in its own (`clock_ticks.tod_end`), narrowed by probed inventory temperature steps (`clock_ticks.tod_steps`) where recorded. Captures without recorded
 //! frames (nor the save's `Time.time`) pin a head start instead (`by_time`), once the pins'
 //! clock starts: docs/server/METABOLISM.md § Environment.
 
@@ -100,9 +100,14 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
     let on_frames = on_frames(clocks);
     let slack = if on_frames.is_some() { 0 } else { SLACK };
     let samples = on_frames.unwrap_or_else(|| clocks.tod.iter().map(|&(k, v)| (k as usize, v)).collect());
-    let samples: Vec<(usize, i64)> = samples.into_iter().filter(|&(k, _)| k >= start + slack).collect();
+    let mut samples: Vec<(usize, i64)> = samples.into_iter().filter(|&(k, _)| k >= start + slack).collect();
     if samples.is_empty() {
         return None;
+    }
+    if slack == 0 {
+        // The save's own frame is the last one before it. Last: every earlier sample outranks it.
+        let end = clocks.tod_end.and_then(|(t, v)| Some((frame_index(world, f32::from_bits(t))?.checked_sub(1)?, v)));
+        samples.extend(end.filter(|e| samples.last().is_some_and(|s| s.0 < e.0)));
     }
     let length = day_length(world, c.day_length)?;
     let dts: Vec<f32> = clocks.frames.iter().map(|&d| f32::from_bits(d)).collect();
@@ -198,12 +203,15 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f
     let length = day_length(world, c.day_length)?;
     // TODO(exact): a sub-maximumDeltaTime skew rise (read jitter or a real loss: samples can't tell) moves the fit; inv2-sash-s28 end dateTime
     let lost = stalls(&clocks.tod_t, &clocks.engine_times, clocks.frame_origin.is_some());
-    let sent: Vec<(f64, i64)> = match by_snapshot(clocks).zip(clocks.frame_origin) {
-        Some((s, at)) => s.into_iter().map(|(t, v)| (origin + f64::from(t) - at - loaded, v)).collect(),
-        None => clocks.tod_t.iter().zip(&lost).map(|(&(t, v), &l)| (origin + t - LATENCY - loaded - l, v)).collect(),
+    let samples: Vec<(f64, i64)> = match by_snapshot(clocks).zip(clocks.frame_origin) {
+        Some((s, at)) => {
+            let end = clocks.tod_end.map(|(t, v)| (f32::from_bits(t), v));
+            // Gotcha: not the start save: the frame after it can add more `deltaTime` than `Time.time` (corpse2-ownerpair-s28).
+            s.into_iter().filter(|s| f64::from(s.0) > loaded).chain(end).map(|(t, v)| (origin + f64::from(t) - at - loaded, v)).collect()
+        }
+        None => clocks.tod_t.iter().zip(&lost).map(|(&(t, v), &l)| (origin + t - LATENCY - loaded - l, v)).filter(|&(e, _)| e > 0.0).collect(),
     };
-    let samples: Vec<(f64, i64)> = sent.into_iter().filter(|&(e, _)| e > 0.0).collect();
-    let end = samples.last()?.0 + 2.0;
+    let end = samples.iter().map(|s| s.0).max_by(f64::total_cmp)? + 2.0;
     let mut r = c.loaded.as_deref()?.clone();
     r.fraction = 0.0;
     let mut steps: HashMap<i64, f64> = HashMap::from([(r.binary(), 0.0)]);

@@ -27,7 +27,8 @@ PlayerInventory.cs (GetDropVelocity).
   ClockTap `tod_frac` (recorded at each disk save's `EnvSync.Save`, keyed by the saved dateTime),
   else from vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD
   timeFraction pinned"): a snapshot reads the clock after the `TOD_Time.Update` of the frame its own
-  `baseEntity.time` names (`clock_ticks.engine_times`), so each sample bounds the phase by one step, and the middle of
+  `baseEntity.time` names (`clock_ticks.engine_times`), so each sample bounds the phase by one step, as does the end save's
+  dateTime in the frame of its `harborCrane.time` (`clock_ticks.tod_end`; that dateTime is then no independent check), and the middle of
   what they all allow is taken. A sample on no recorded frame is only known to two frames: then the lowest phase. Probed captures narrow that range first with `clock_ticks.tod_steps`. Vanilla's
   `PlayerInventory.UpdateContainer` temperature moves in whole ToD steps, so the steps between one
   player's consecutive inventory ticks (the change ÷ the local per-step change; pairs matched by

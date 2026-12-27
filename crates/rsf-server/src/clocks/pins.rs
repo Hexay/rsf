@@ -236,6 +236,9 @@ pub struct ClockPins {
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
     pub tod_frac: Vec<(u32, i64)>,
+    /// Vanilla's end save: its `Time.time` (f32 bits) and the `dateTime` it saved (`tod_phase`).
+    #[serde(default)]
+    pub tod_end: Option<(u32, i64)>,
     /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
     #[serde(default)]
     pub draw_tags: HashMap<String, Vec<u64>>,

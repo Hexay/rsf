@@ -90,10 +90,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     if g.windowed {
         opts.extra.extend(save_gap::boot_args(start_clocks));
     }
+    let mut tod_end = None;
     let mut end_save = sel.save_end.map(|(vanilla, label)| {
         let label = label.map(str::to_owned).or_else(|| sel.to.map(|t| format!("save-{t}")));
         let mut es = end_save::EndSave::new(vanilla, cx.out, marks_, label, window);
         if let (Some(at), Ok(end)) = (es.at.filter(|_| g.windowed), rsf_server::world::sav::load(vanilla)) {
+            tod_end = save_gap::tod(&end.entities);
             let end = save_gap::clocks(&end.entities);
             es.preroll = save_gap::preroll(start_clocks, end, at - g.origin());
             es.real_skew = save_gap::real_skew(end);
@@ -203,6 +205,9 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
+        if tod_end.is_some() {
+            ct.set("tod_end", serde_json::json!(tod_end));
+        }
         let tod_steps = crate::clock_ticks::tod_steps(&all_clocks, recs, cx.wall.first().map_or(0.0, |w| w[1]));
         if !tod_steps.is_empty() {
             ct.set("tod_steps", serde_json::json!(tod_steps));

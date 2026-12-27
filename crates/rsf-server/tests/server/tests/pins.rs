@@ -219,6 +219,51 @@ fn a_recorded_frames_phase_comes_from_the_samples_own_frames() {
     assert!((f64::from(f) - (lo + hi) / 2.0).abs() < 4e-4, "{f} in {lo}..{hi}");
 }
 
+/// antihack3-vineterrain-s32: the snapshot alone allows a whole step.
+#[test]
+fn a_frameless_phase_also_fits_the_end_save() {
+    let mut world = tod_world(0.0, 2.0, 0.004);
+    let phase = 0.020;
+    // The end save is read 1 ms before a step's end: no phase over 21 ms.
+    let (snap, end) = (150.0 * f64::from(STEP) - 0.016 - phase, 300.0 * f64::from(STEP) - 0.001 - phase);
+    let bits = |e: f64| ((98.0 + e) as f32).to_bits();
+    let pins = load(&format!(
+        r#"{{"clock_ticks":{{"frame_origin":100.0,"tod_t":[[{},{}]],"engine_times":[[{},0]],"tod_end":[{},{}]}}}}"#,
+        snap - 2.0, sample(&world, phase, snap), bits(snap), bits(end), sample(&world, phase, end)
+    ));
+    world.insert_resource(pins);
+    world.insert_resource(LoadedAt { time: 0.0, ..Default::default() });
+    world.insert_resource(crate::animal::puppet::Puppets::default());
+    crate::animal::puppet::start_clock(&mut world);
+    let Phase::HeadStart(u, _) = tod_phase::pin(&world, world.resource::<TodClock>()) else { panic!("no head start") };
+    // The snapshot allows [2.7, 36) ms, the end save [-12.3, 21).
+    assert!((u - (0.0026667 + 0.021) / 2.0).abs() < 2e-4, "{u}");
+}
+
+/// car2-damage: the snapshots allow 17 ms, the end save the first 0.5 of them.
+#[test]
+fn a_recorded_frames_phase_also_fits_the_end_save() {
+    let mut world = tod_world(0.0, 100.0, 0.01);
+    let phase = 0.020;
+    // (phase + k·0.01) / STEP is 0.5 past a whole step for the snapshot, 0.9 for the end save.
+    let (snap, end) = (103, 101 + 300);
+    let tts: Vec<u32> = (1..=700).map(|k| ((100.0 + f64::from(k) * 0.01) as f32).to_bits()).collect();
+    let at = |k: u32| tts[k as usize - 1];
+    let pins = load(&format!(
+        r#"{{"clock_ticks":{{"frame_origin":100.0,"frames":{:?},"frame_tts":{tts:?},"frame_runs":[[0,{}]],
+            "save_rt":{{"1":[{{"tt":{},"fi":0}},{{"tt":{},"fi":{end}}}]}},
+            "tod_t":[[{},{}]],"engine_times":[[{},0]],"tod_end":[{},{}]}}}}"#,
+        vec![0.01f32.to_bits(); 700], tts[0], 100.0f32.to_bits(), at(end),
+        f64::from(snap) * 0.01, sample(&world, phase, f64::from(snap) * 0.01), at(snap), at(end), sample(&world, phase, f64::from(end) * 0.01)
+    ));
+    world.insert_resource(pins);
+    world.insert_resource(LoadedAt { time: 100.0, ..Default::default() });
+    let Phase::Pinned(f) = tod_phase::pin(&world, world.resource::<TodClock>()) else { panic!("not pinned") };
+    let steps = |f: f64, k: u32| ((f + f64::from(k) * 0.01) / f64::from(STEP)) as u32;
+    let (lo, hi) = (0..333).map(|i| f64::from(i) * 1e-4).filter(|&f| [snap, end].iter().all(|&k| steps(f, k) == steps(phase, k))).fold((1.0f64, 0.0f64), |r, f| (r.0.min(f), r.1.max(f)));
+    assert!(hi - lo < 0.025 && (f64::from(f) - (lo + hi) / 2.0).abs() < 4e-4, "{f} in {lo}..{hi}");
+}
+
 #[test]
 fn pins_file_carries_world_and_gone() {
     let mut p = load(
