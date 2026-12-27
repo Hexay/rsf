@@ -4,9 +4,12 @@
 //! the PreProcess pose and the attribute's serialized fields.
 
 use std::collections::{BTreeMap, HashMap};
+use std::ops::Range;
+use std::sync::{Arc, OnceLock};
 
 use rsf_physics::{Quat, Vec3, quat, v3};
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 use crate::Error;
 
@@ -30,14 +33,14 @@ pub struct Attr {
 }
 
 #[derive(bevy_ecs::prelude::Resource, Debug, Clone, Default)]
-pub struct PrefabAttributes(HashMap<u32, BTreeMap<String, Vec<Attr>>>);
+pub struct PrefabAttributes(HashMap<u32, Collection>);
 
 impl PrefabAttributes {
     /// port: PrefabAttribute.Library.Find(UInt32,Boolean) — the prefab's collection (`None`: an
     /// empty one; the dump is the preprocessed library, so `warmup` has nothing to do).
     #[crate::probe::hit]
     pub fn collection(&self, prefab_id: u32) -> Option<&BTreeMap<String, Vec<Attr>>> {
-        self.0.get(&prefab_id)
+        self.0.get(&prefab_id).map(Collection::get)
     }
 
     /// `Library.Find(prefabID).Find<T>()` with `T` = `indexed_type`: empty when the prefab has none.
@@ -56,19 +59,50 @@ impl PrefabAttributes {
     }
 
     pub fn from_json(text: &str) -> Result<Self, Error> {
-        let bad = |m: &str| format!("{FILE}: {m}");
-        let v: Value = serde_json::from_str(text).map_err(|e| bad(&e.to_string()))?;
-        let mut out = HashMap::new();
-        for p in v["prefabs"].as_array().ok_or_else(|| bad("no prefabs"))? {
-            let id = p["prefabID"].as_u64().ok_or_else(|| bad("prefab without prefabID"))? as u32;
-            let mut by_type = BTreeMap::new();
-            for (ty, list) in p["attributes"].as_object().ok_or_else(|| bad(&format!("{id}: no attributes")))? {
-                let attrs = list.as_array().ok_or_else(|| bad(&format!("{id}.{ty}: not a list")))?.iter().map(attr).collect();
-                by_type.insert(ty.clone(), attrs);
-            }
-            out.insert(id, by_type);
-        }
-        Ok(PrefabAttributes(out))
+        let file: File = serde_json::from_str(text).map_err(|e| format!("{FILE}: {e}"))?;
+        let kept: Arc<str> = text.into();
+        let range = |raw: &RawValue| {
+            let at = raw.get().as_ptr().addr() - text.as_ptr().addr();
+            at..at + raw.get().len()
+        };
+        let lazy = |p: Prefab| {
+            let ranges = p.attributes.into_iter().map(|(ty, list)| (ty, list.into_iter().map(range).collect())).collect();
+            (p.id as u32, Collection { text: kept.clone(), ranges, parsed: OnceLock::new() })
+        };
+        Ok(PrefabAttributes(file.prefabs.into_iter().map(lazy).collect()))
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct File<'a> {
+    #[serde(borrow)]
+    prefabs: Vec<Prefab<'a>>,
+}
+
+#[derive(serde::Deserialize)]
+struct Prefab<'a> {
+    #[serde(rename = "prefabID")]
+    id: u64,
+    #[serde(borrow)]
+    attributes: BTreeMap<String, Vec<&'a RawValue>>,
+}
+
+/// One prefab's collection, parsed on its first use: a run asks for few of the file's prefabs.
+#[derive(Debug, Clone)]
+struct Collection {
+    text: Arc<str>,
+    /// Each attribute's object in `text`, by indexed type.
+    ranges: BTreeMap<String, Vec<Range<usize>>>,
+    parsed: OnceLock<BTreeMap<String, Vec<Attr>>>,
+}
+
+impl Collection {
+    fn get(&self) -> &BTreeMap<String, Vec<Attr>> {
+        let parse = |r: &Range<usize>| match serde_json::from_str(&self.text[r.clone()]) {
+            Ok(v) => attr(v),
+            Err(e) => panic!("{FILE}: attribute at byte {}: {e}", r.start),
+        };
+        self.parsed.get_or_init(|| self.ranges.iter().map(|(ty, list)| (ty.clone(), list.iter().map(parse).collect())).collect())
     }
 }
 
@@ -93,7 +127,7 @@ fn rot(v: &Value) -> Quat {
     quat(f(v, "x"), f(v, "y"), f(v, "z"), f(v, "w"))
 }
 
-fn attr(a: &Value) -> Attr {
+fn attr(a: Value) -> Attr {
     let s = |k: &str| a[k].as_str().unwrap_or_default().to_owned();
     Attr {
         type_name: s("$type"),
@@ -105,6 +139,6 @@ fn attr(a: &Value) -> Attr {
         local_position: vec(&a["$localPosition"]),
         local_rotation: rot(&a["$localRotation"]),
         local_scale: vec(&a["$localScale"]),
-        fields: a.clone(),
+        fields: a,
     }
 }
