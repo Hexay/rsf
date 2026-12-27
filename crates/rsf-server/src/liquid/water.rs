@@ -19,12 +19,17 @@ const OCEAN_LEVEL: f32 = 0.0;
 /// port: WaterResource.SV_GetAtPoint — fresh water on river/lake topology, else salt water.
 #[crate::probe::hit]
 pub fn type_at(world: &World, pos: PVec3) -> Option<i32> {
-    let fresh = world
+    let name = if is_fresh_water(world, pos) { "water" } else { "water.salt" };
+    world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid)
+}
+
+/// port: WaterResource.IsFreshWater
+#[crate::probe::hit]
+pub fn is_fresh_water(world: &World, pos: PVec3) -> bool {
+    world
         .get_resource::<crate::populate::Spawner>()
         .map(|s| s.layers())
-        .is_some_and(|l| l.topology.topology(l.normalize(pos.x), l.normalize(pos.z)) & FRESH_TOPOLOGY != 0);
-    let name = if fresh { "water" } else { "water.salt" };
-    world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid)
+        .is_some_and(|l| l.topology.topology(l.normalize(pos.x), l.normalize(pos.z)) & FRESH_TOPOLOGY != 0)
 }
 
 /// port: WaterResource.Merge — radioactive wins, then salt; else the first.

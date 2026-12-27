@@ -83,9 +83,13 @@ fn spray_can_color(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoE
     }
 }
 
-/// port: BaseFishingRod.Save — `currentBobber`; TODO(exact): Server_RequestCast sets it.
+/// port: BaseFishingRod.Save — `currentBobber`
 #[crate::probe::hit]
-fn fishing_rod(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+fn fishing_rod(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+    let bobber = crate::weapons::fishing::bobber_uid(world, e);
+    if bobber != 0 {
+        msg.simple_uid.get_or_insert_with(Default::default).uid = rsf_proto::generated::global::NetworkableId(bobber);
+    }
     if msg.simple_uid.as_ref().is_some_and(|b| b.uid.0 == 0) {
         msg.simple_uid = None;
     }

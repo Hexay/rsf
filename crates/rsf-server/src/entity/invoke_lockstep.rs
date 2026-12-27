@@ -65,6 +65,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::BagPlayerNotify => Some(crate::base::bag::DELAYED_PLAYER_NOTIFY),
         Invoke::DetectLongRange => Some(crate::weapons::metal_detector::DETECT_LONG_RANGE),
         Invoke::SendNearestDistance => Some(crate::weapons::metal_detector::SEND_NEAREST_DISTANCE),
+        Invoke::CatchProcess => Some(crate::weapons::fishing::CATCH_PROCESS),
+        Invoke::ProcessInitialCast => Some(crate::weapons::fishing::PROCESS_INITIAL_CAST),
         Invoke::ShieldBlockTick => Some(super::shield::BLOCK_TICK),
         Invoke::ChainsawEngineTick => Some(crate::weapons::chainsaw::ENGINE_TICK),
         Invoke::ChainsawAttackTick => Some(crate::weapons::chainsaw::ATTACK_TICK),
@@ -85,7 +87,7 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::CheckRads => super::loot_rads::CHECK_PERIOD,
         Invoke::DetectLongRange => crate::weapons::metal_detector::DETECT_TICK,
         Invoke::SendNearestDistance => crate::weapons::metal_detector::NEAREST_TICK,
-        Invoke::ShieldBlockTick => 0.0,
+        Invoke::ShieldBlockTick | Invoke::CatchProcess | Invoke::ProcessInitialCast => 0.0,
         Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => crate::weapons::chainsaw::TICK,
         _ => -1.0,
     }
@@ -101,7 +103,9 @@ pub mod kill {
     pub const WATER_BALL: &str = "WaterBall.Extinguish";
     pub const HACKABLE_CRATE: &str = "HackableLockedCrate.DelayedDestroy";
     pub const STASH_DECAY: &str = "StashContainer.Decay";
-    pub(super) const ALL: [&str; 8] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE, STASH_DECAY];
+    pub const BOBBER_TIME_OUT: &str = "FishingBobber.TimeOutBobber";
+    pub(super) const ALL: [&str; 9] =
+        [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE, STASH_DECAY, BOBBER_TIME_OUT];
 }
 
 /// A delayed `Kill`'s handler method.

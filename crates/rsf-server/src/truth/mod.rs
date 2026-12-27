@@ -30,6 +30,7 @@ pub mod fields;
 pub mod tree_fields;
 pub mod repair_fields;
 pub mod fireball;
+pub mod fishable;
 pub mod firework;
 pub mod chainsaw;
 pub mod shield;
