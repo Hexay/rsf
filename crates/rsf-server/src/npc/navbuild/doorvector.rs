@@ -30,7 +30,7 @@ fn gates(world: &World, v: &Vector) -> Result<DoorGates, String> {
     let doors = DoorNav::load(&path).ok_or("doornav truth unreadable")?;
     let terrain = TerrainLayers { size: 0.0, height: vec![], height_res: 0, alpha: vec![], alpha_res: 0 };
     let statics = Index { items: vec![], tunnels: vec![], vols: Default::default() };
-    let mut g = DoorGates { inputs: Some(Arc::new(MapInputs { terrain, statics, doors })), ..Default::default() };
+    let mut g = DoorGates { inputs: Some(Arc::new(MapInputs { terrain, statics, doors, memo: Default::default() })), ..Default::default() };
     for id in v.pre.s.get(GRID).and_then(Value::as_array).ok_or("doorGrid not recorded")? {
         let e = net_entity(world, id)?.ok_or("a null door")?;
         if g.door(world, e).is_none() || !g.register_entry(world, e) {

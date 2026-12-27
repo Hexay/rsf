@@ -79,21 +79,45 @@ fn prefab_reach(lib: &ColliderLibrary, prefab: u32) -> f32 {
         .fold(0.0, f32::max)
 }
 
-/// Whether none of `e`'s parts can overlap `aabb` (see [`prefab_reach`]); false where the bound
-/// doesn't hold: a later destruction stage's meshes, dungeon cells, a non-uniform scale.
-fn out_of_reach(world: &World, e: Entity, root: &Trs, reach: f32, aabb: &Aabb) -> bool {
+/// An entity whose colliders a tile may hold, at its pose.
+pub struct Live {
+    e: Entity,
+    prefab: u32,
+    root: Trs,
+    /// A box round all its parts (see [`prefab_reach`]); `None` where the bound doesn't hold: a later destruction
+    /// stage's meshes, dungeon cells, a non-uniform scale.
+    within: Option<Aabb>,
+}
+
+/// Every such entity, by net id: one list serves all tiles collected while the world stands still.
+pub fn live(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary) -> Vec<Live> {
+    let mut q = world.query_filtered::<(Entity, &Networkable), (With<EntityColliders>, With<Transform>)>();
+    let mut ids: Vec<(u64, Entity, u32)> = q.iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
+    let prefabs = world.get_resource::<Prefabs>();
+    ids.sort_unstable_by_key(|x| x.0);
+    ids.into_iter()
+        .filter(|x| !skipped(prefabs, x.2))
+        .filter_map(|(_, e, prefab)| {
+            let root = root_of(world, e)?;
+            let within = within(world, e, &root, || inputs.memo.reach(prefab, || prefab_reach(lib, prefab)));
+            Some(Live { e, prefab, root, within })
+        })
+        .collect()
+}
+
+fn within(world: &World, e: Entity, root: &Trs, reach: impl FnOnce() -> f32) -> Option<Aabb> {
     let s = root.scale;
     if world.get::<ColliderStage>(e).is_some_and(|s| s.0 != 0)
         || world.get::<crate::spawn_group::dungeon_cells::DungeonCells>(e).is_some_and(|c| !c.0.is_empty())
         || s.x != s.y
         || s.x != s.z
     {
-        return false;
+        return None;
     }
     // margin over the posing's rounding at world coordinates
-    let r = reach * s.x.abs() * 1.001 + 0.1;
+    let r = reach() * s.x.abs() * 1.001 + 0.1;
     let c = [root.position.x, root.position.y, root.position.z];
-    !statics::overlaps(&(c.map(|v| v - r), c.map(|v| v + r)), aabb)
+    Some((c.map(|v| v - r), c.map(|v| v + r)))
 }
 
 fn entity_parts_at(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32, root: &Trs) -> Vec<(Item, [f32; 3])> {
@@ -132,24 +156,15 @@ fn pose(world: &World, e: Entity) -> rsf_nav::build::tile::Mat4 {
     root_of(world, e).map_or([[0.0; 4]; 4], |r| matrix::trs(&r))
 }
 
-/// Every live entity collider overlapping `aabb` (door rules applied, gate doors into `gates`),
+/// Every collider of `live` overlapping `aabb` (door rules applied, gate doors into `gates`),
 /// and whether one is a building block's.
-fn entities(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, out: &mut Vec<Item>, gates: &mut Vec<GateDoor>) -> bool {
-    let mut q = world.query_filtered::<(Entity, &Networkable), (With<EntityColliders>, With<Transform>)>();
-    let mut ids: Vec<(u64, Entity, u32)> = q.iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
+fn entities(world: &World, live: &[Live], inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, out: &mut Vec<Item>, gates: &mut Vec<GateDoor>) -> bool {
     let prefabs = world.get_resource::<Prefabs>();
-    ids.sort_unstable_by_key(|x| x.0);
     let (dn, mut hi) = (&inputs.doors, false);
-    let mut reach = std::collections::HashMap::new();
-    for (_, e, prefab) in ids.into_iter().filter(|x| !skipped(prefabs, x.2)) {
-        let Some(root) = root_of(world, e) else { continue };
-        let r = *reach.entry(prefab).or_insert_with(|| prefab_reach(lib, prefab));
-        if out_of_reach(world, e, &root, r, aabb) {
-            continue;
-        }
+    for &Live { e, prefab, ref root, .. } in live.iter().filter(|l| l.within.is_none_or(|b| statics::overlaps(&b, aabb))) {
         let before = out.len();
         let openable = npc_openable(world, e);
-        for (mut i, local) in entity_parts_at(world, lib, e, prefab, &root) {
+        for (mut i, local) in entity_parts_at(world, lib, e, prefab, root) {
             if !(statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, &i, aabb)) {
                 continue;
             }
@@ -167,15 +182,16 @@ fn entities(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary, aabb: 
 }
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.DoInitialWorkOnMainThread
-/// The sources of tile `aabb` (its expanded bounds); `force_hi` = `RustNavmesh.ForceHiRes`.
+/// The sources of tile `aabb` (its expanded bounds) among the map's and `live`'s (the world's now); `force_hi` =
+/// `RustNavmesh.ForceHiRes`.
 #[crate::probe::hit]
-pub fn collect(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
+pub fn collect(world: &mut World, live: &[Live], inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
     let idx = &inputs.statics;
     let touches = |i: &Item| statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, i, aabb);
-    let mut items: Vec<Item> = idx.items.iter().filter(|i| touches(i)).copied().collect();
+    let mut items = inputs.memo.statics(aabb, || idx.items.iter().filter(|i| touches(i)).copied().collect()).to_vec();
     let mut hi_res = force_hi || idx.in_tunnel(aabb) || items.iter().any(|i| i.hi_res);
     let mut gates = Vec::new();
-    hi_res |= entities(world, inputs, lib, aabb, &mut items, &mut gates);
+    hi_res |= entities(world, live, inputs, lib, aabb, &mut items, &mut gates);
     items.retain(|i| !i.hi_res);
     gates::collect_reaching(&inputs.doors, world, aabb, pose, &mut gates);
     Collected { items, hi_res, gates }

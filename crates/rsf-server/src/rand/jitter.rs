@@ -20,6 +20,6 @@ pub fn pinned(world: &mut World, method: &str, id: u64, r: f32) -> Option<f32> {
     let open = world
         .get_resource::<Draws>()
         .and_then(|d| d.sites.get(&site))
-        .is_some_and(|s| s.live.as_ref().is_some_and(|l| l.2 == id && l.0.s != l.1) || s.calls.iter().any(|c| c.1 == id));
+        .is_some_and(|s| s.live.as_ref().is_some_and(|l| l.2 == id && l.0.s != l.1) || s.calls.contains_key(&id));
     open.then(|| super::with_scope(world, Some(id), |w| super::range(w, &site, -r, r)))
 }

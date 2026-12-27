@@ -107,7 +107,7 @@ fn an_opened_door_turns_a_scientist_on_an_independent_navmesh() {
     doorflags::register(w, e);
     let terrain = TerrainLayers { size: 0.0, height: vec![], height_res: 0, alpha: vec![], alpha_res: 0 };
     let statics = Index { items: vec![], tunnels: vec![], vols: Default::default() };
-    doorflags::start(w, Arc::new(MapInputs { terrain, statics, doors: doors_nav }), None);
+    doorflags::start(w, Arc::new(MapInputs { terrain, statics, doors: doors_nav, memo: Default::default() }), None);
     doorflags::on_door_toggled(w, e);
 
     let (from, to) = (world_at([4.0, 0.0, LEAF_Z]), world_at([-4.0, 0.0, LEAF_Z]));

@@ -193,11 +193,11 @@ impl TileBuilder {
         }
     }
 
-    fn build(&self, world: &mut World, nav: &NavMesh, lib: &rsf_physics::library::ColliderLibrary, (n, t): NavTile) -> Result<Vec<u8>, Fail> {
+    fn build(&self, world: &mut World, live: &[collect::Live], nav: &NavMesh, lib: &rsf_physics::library::ColliderLibrary, (n, t): NavTile) -> Result<Vec<u8>, Fail> {
         let grid = self.grid(n);
         let b = grid.expand(grid.tile_bounds(t[0], t[1]));
         let force_hi = n.is_some_and(|i| self.ind.0[i].force_hi_res);
-        let got = collect::collect(world, &self.inputs, lib, &(b.min(), b.max()), force_hi);
+        let got = collect::collect(world, live, &self.inputs, lib, &(b.min(), b.max()), force_hi);
         let meshes: Vec<Option<Mesh<'_>>> = got
             .items
             .iter()
@@ -246,10 +246,11 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u6
             b.enqueue(nav, (None, t), shore, frame);
         }
     }
-    if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() {
+    if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned().filter(|_| !b.queue.is_empty()) {
         b.knobs.frame = frame as i64;
+        let live = collect::live(world, &b.inputs, &phys.library);
         for t in std::mem::take(&mut b.queue) {
-            let result = b.build(world, nav, &phys.library, t);
+            let result = b.build(world, &live, nav, &phys.library, t);
             let due = b.due.remove(&t).unwrap_or(frame);
             b.built.push(Built { tile: t, due, result });
         }
@@ -263,8 +264,9 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u6
 pub fn build_now(world: &mut World, nav: &NavMesh, ind: &mut [IndMesh], i: usize) -> Vec<NavTile> {
     let mut added = Vec::new();
     let (Some(b), Some(phys)) = (world.remove_resource::<TileBuilder>(), world.get_resource::<crate::physics::Physics>().cloned()) else { return added };
+    let live = collect::live(world, &b.inputs, &phys.library);
     for t in b.ind.0[i].tiles(i).collect::<Vec<_>>() {
-        let result = b.build(world, nav, &phys.library, t);
+        let result = b.build(world, &live, nav, &phys.library, t);
         if ind[i].land(t.1, result.as_deref().ok()) && result.is_ok() {
             added.push(t);
         }

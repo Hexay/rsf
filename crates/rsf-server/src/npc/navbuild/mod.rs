@@ -10,6 +10,7 @@ pub mod gates;
 pub mod hooks;
 pub mod indnav;
 pub mod matrix;
+pub mod memo;
 pub mod modvol;
 pub mod overlap;
 pub mod prune_order;
@@ -65,6 +66,7 @@ pub struct MapInputs {
     pub terrain: TerrainLayers,
     pub statics: statics::Index,
     pub doors: gates::DoorNav,
+    pub memo: memo::Memo,
 }
 
 /// The map's inputs (`None` without height/alpha layers); `modvol`/`doornav`: the world's truth
@@ -78,7 +80,7 @@ pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrar
     statics.items.retain(|i| !doors.is_world_door_part(i.centre(lib)));
     let ranked = tree.map_or(0, |t| prune_order::order(&mut statics.items, lib, t));
     tracing::info!("navbuild: {} static sources ({ranked} in pruner order), {} tunnel regions", statics.items.len(), statics.tunnels.len());
-    Some(MapInputs { terrain, statics, doors })
+    Some(MapInputs { terrain, statics, doors, memo: Default::default() })
 }
 
 /// Before the save's entities load: their rebuild requests queue for the builder.
