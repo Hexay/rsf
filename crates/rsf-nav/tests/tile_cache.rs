@@ -1,5 +1,7 @@
 //! The on-disk tile cache (`build::cache`). Its own binary: `enable` is process-wide.
 
+#![allow(clippy::unwrap_used)]
+
 use std::path::{Path, PathBuf};
 
 use rsf_nav::NavMesh;
