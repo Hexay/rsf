@@ -88,6 +88,11 @@ fn stepping(world: &World) -> Option<&FrameGrid> {
     world.get_resource::<FrameGrid>().filter(|g| g.step)
 }
 
+/// Whether the sim steps on the recorded frames only.
+pub fn steps(world: &World) -> bool {
+    stepping(world).is_some()
+}
+
 /// Whether the step now falls strictly between two of vanilla's frames no further apart than
 /// ours' free step: vanilla had no frame here, so an invoke due now ran in the later frame, after
 /// that frame's packets (deaths4-sleeperwound-s23: the kick, then the hurt tick). Hitch frames

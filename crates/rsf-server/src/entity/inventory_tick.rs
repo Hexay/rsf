@@ -49,8 +49,8 @@ fn recorded(world: &World) -> impl Iterator<Item = (f32, f32)> + '_ {
     super::network::subscribers_in_order(world).into_iter().filter_map(|e| world.get::<PlayerInventory>(e).and_then(|i| Some((i.next_update?, i.next_run?))))
 }
 
-/// The next recorded run, a loop deadline (`Sim::next_deadline`): vanilla had a frame there, whose clock its
-/// temperature reads. Gotcha: past the rounding, so never a step before the packets it follows.
+/// The next recorded run, a loop deadline (`Sim::next_deadline`), so it goes out when vanilla's did.
+/// Gotcha: past the rounding, so never a step before the packets it follows.
 pub fn next_due(world: &World) -> Option<std::time::Duration> {
     let at = recorded(world).map(|(at, _)| at).filter(|at| at.is_finite()).min_by(f32::total_cmp)?.max(0.0);
     Some(std::time::Duration::from_secs_f64(f64::from(at + rounding(at))))
@@ -92,16 +92,20 @@ fn run_where(world: &mut World, now: f32, take: impl Fn(f32, bool) -> bool) {
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
             (inv.next_update, inv.next_run) = (next, next_run);
         }
-        inventory_update(world, e);
+        inventory_update(world, e, run);
     }
 }
 
-/// port: BasePlayer.InventoryUpdate → PlayerInventory.ServerUpdate(0.1).
+/// port: BasePlayer.InventoryUpdate → PlayerInventory.ServerUpdate(0.1). `frame`: a recorded run's `Time.time`.
 #[crate::probe::hit]
-pub fn inventory_update(world: &mut World, e: Entity) {
+pub fn inventory_update(world: &mut World, e: Entity, frame: Option<f32>) {
+    use crate::metabolism::environment::{late_temperature, temperature_in_frame};
     let runs = world.get::<Player>(e).is_some_and(|p| p.owner.is_some() && p.lifestate == super::player::life::ALIVE);
     if runs {
-        let temperature = crate::metabolism::environment::late_temperature(world, e);
+        let temperature = match frame {
+            Some(frame) => temperature_in_frame(world, e, frame),
+            None => late_temperature(world, e),
+        };
         server_update_by(world, e, INVENTORY_UPDATE_PERIOD, temperature);
     }
 }
@@ -119,7 +123,8 @@ fn pinned_tick(world: &World, player: Entity, now: f32, taken: Option<f32>, next
     let vanilla = crate::clocks::frames::vanilla_now(world).unwrap_or(f64::from(now));
     let after = taken.map_or(vanilla as f32, |t| t.max(vanilla as f32));
     if let Some(run) = pins.clocks.inventory_run_after(user, after) {
-        return (run.map(|r| pins.clocks.run_due(r, f64::from(now) - vanilla)), run.map(|r| r.at()));
+        let grid = crate::clocks::grid::steps(world);
+        return (run.map(|r| pins.clocks.run_due(r, f64::from(now) - vanilla, grid)), run.map(|r| r.at()));
     }
     let ticks = pins.inventory.ticks_of(user);
     let tick = crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0);

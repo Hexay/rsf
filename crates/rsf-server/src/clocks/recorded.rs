@@ -31,10 +31,12 @@ impl ClockPins {
         Some(runs.get(runs.partition_point(|t| t.at() <= now)))
     }
 
-    /// When ours takes a recorded run, in sim seconds (`shift` = sim clock − vanilla's `Time.time`): with
-    /// its frame's packets, i.e. at the frame's time plus their delay, or with the last one read before it.
-    pub fn run_due(&self, run: &Tick, shift: f64) -> f32 {
-        let read = run.after.zip(self.frame_origin).map_or(f64::NEG_INFINITY, |(t, origin)| t + origin);
-        (f64::from(run.at()).max(read) + self.frame_lag + shift) as f32
+    /// When ours takes a recorded run, in sim seconds (`shift` = sim clock − vanilla's `Time.time`), delayed as
+    /// the packets are: when vanilla ran it, after all its frame's packets. On the frame `grid`, whose steps
+    /// are the frames' starts, at its frame's or with the last packet read before it.
+    pub fn run_due(&self, run: &Tick, shift: f64, grid: bool) -> f32 {
+        let since = if grid { run.after } else { run.ran.or(run.after) };
+        let since = since.zip(self.frame_origin).map_or(f64::NEG_INFINITY, |(t, origin)| t + origin);
+        (f64::from(run.at()).max(since) + self.frame_lag + shift) as f32
     }
 }

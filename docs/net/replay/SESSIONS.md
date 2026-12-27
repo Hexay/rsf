@@ -147,10 +147,10 @@ then `ServerMgr.Update` with the packets (`Net.sv.Cycle`), then `InvokeHandlerBa
 `InvokeRepeating(Action)`, `InventoryUpdate` among them, in its list's order. A step of ours keeps it:
 - the beat goes before the step's packets, never before those of a step that starts ahead of it. Only a step
   that is a recorded frame (the grid's, a run's) takes one within that `Time.time`'s f32 rounding (`Heartbeat::due`);
-- a recorded run goes after the packets, in the step of its frame's packets (`ClockPins::run_due`: the frame's
-  time plus `frame_lag`, or the last packet stamped before the run);
-- on the free clock a recorded run has a step of its own (`inventory_tick::next_due`): what it sends reads that
-  frame's clock (the containers' temperature). The free frames after it keep their places (`Sim::free_from`). A
+- a recorded run goes when vanilla ran it, plus `frame_lag` as the packets (`ClockPins::run_due`), so after all its
+  frame's packets; on the frame grid in its frame's step, or its last packet's;
+- on the free clock it has a step of its own there (`inventory_tick::next_due`). What it sends reads the clock
+  of its frame, not of the step (the containers' temperature: `tod::hour_in_frame`). The free frames after it keep their places (`Sim::free_from`). A
   run no step took goes before the next step's packets (`run_overdue`).
 Runs of several players in one frame follow ours' subscriber order, not vanilla's list (TODO(exact)).
 

@@ -1,4 +1,12 @@
+use std::time::Duration;
+
+use bevy_ecs::prelude::*;
+
+use crate::clocks::frames;
 use crate::gather::pins::SpawnPins;
+use crate::metabolism::tod::{self, STEP, TICKS_PER_DAY, TimeCurves, TodClock, hour_in_frame};
+use crate::persist::clocks::LoadedAt;
+use crate::sim::SimTime;
 
 /// `json` loaded through a pins file, as `+rsf.pins` does.
 pub(super) fn load(json: &str) -> SpawnPins {
@@ -49,9 +57,64 @@ fn a_recorded_run_comes_after_its_frames_packet_and_beat() {
     ));
     let runs = &p.clocks.inventory["11"];
     // Sim clock = pins' clock + 5 s; packets and the beat arrive 1 ms late.
-    let due = |i: usize| f64::from(p.clocks.run_due(&runs[i], 5.0 - 100.0)) - 5.0;
+    let due = |i: usize| f64::from(p.clocks.run_due(&runs[i], 5.0 - 100.0, true)) - 5.0;
     assert!((due(0) - frame - 0.001).abs() < 2e-5, "{}", due(0));
     assert!((due(1) - frame - 0.00116).abs() < 2e-5, "{}", due(1));
+}
+
+/// combat6-bites-s25 #138: vanilla's frame began at 1.4979 s, its update went out at 1.5021 s.
+#[test]
+fn off_the_grid_a_recorded_run_comes_when_vanilla_ran_it() {
+    let frame = 87.086f64;
+    let p = load(&format!(
+        r#"{{"clock_ticks":{{"frame_origin":100.0,"frame_lag":0.001,"inventory":{{"11":[{{"tt":{},"after":{},"ran":{}}}]}}}}}}"#,
+        ((100.0 + frame) as f32).to_bits(),
+        frame + 0.00016,
+        frame + 0.0041,
+    ));
+    let due = |grid| f64::from(p.clocks.run_due(&p.clocks.inventory["11"][0], 5.0 - 100.0, grid)) - 5.0 - frame;
+    assert!((due(false) - 0.0051).abs() < 2e-5, "{}", due(false));
+    assert!((due(true) - 0.00116).abs() < 2e-5, "a grid step is a frame's start: {}", due(true));
+}
+
+fn tod_world(fraction: f32, now: f32, delta: f32) -> World {
+    let mut world = World::new();
+    let mut c = TodClock::load(738_000 * TICKS_PER_DAY + TICKS_PER_DAY / 2, TimeCurves::new(&std::array::from_fn(|h| h as f32)), 80.0);
+    c.fraction = fraction;
+    world.insert_resource(c);
+    world.insert_resource(SimTime { now: Duration::from_secs_f32(now), delta, ..Default::default() });
+    world
+}
+
+/// The clock's hour after `dts`.
+fn hour_after(world: &World, dts: &[f32]) -> Option<f32> {
+    let mut c = world.resource::<TodClock>().clone();
+    dts.iter().for_each(|&dt| _ = c.frame(dt, 80.0));
+    Some(c.cycle.hour)
+}
+
+/// metab-respawn-s30: the run's step comes before any other of its frame, so the frame before is not handed out yet.
+#[test]
+fn a_recorded_run_reads_the_hour_of_its_own_frame() {
+    let mut world = tod_world(0.0, 10.0, 0.004);
+    let (at, dt) = (10.0f32.to_bits(), 0.034f32);
+    world.insert_resource(load(&format!(
+        r#"{{"clock_ticks":{{"frame_lag":0.001,"frames":[{0},{0},{0},{0}],"frame_runs":[[0,{at}]],"save_rt":{{"1":[{{"tt":{at},"fi":0}}]}}}}}}"#,
+        dt.to_bits()
+    )));
+    world.insert_resource(LoadedAt { time: 10.0, ..Default::default() });
+    assert_eq!(frames::take_due(&mut world), Some(vec![]));
+    assert_eq!(hour_in_frame(&world, 10.0), hour_after(&world, &[dt]));
+    assert_eq!(hour_in_frame(&world, 10.034), hour_after(&world, &[dt; 2]));
+    assert_ne!(hour_after(&world, &[dt]), hour_after(&world, &[dt; 2]));
+}
+
+#[test]
+fn without_recorded_frames_a_run_reads_the_hour_at_its_frames_time() {
+    let world = tod_world(STEP - 0.003, 10.004, 0.0042);
+    assert_eq!(hour_in_frame(&world, 10.003), hour_after(&world, &[0.0032]), "the step's part up to the frame");
+    assert_eq!(hour_in_frame(&world, 9.999), tod::hour(&world), "the clock is past the frame");
+    assert_ne!(hour_in_frame(&world, 10.003), tod::hour(&world));
 }
 
 #[test]

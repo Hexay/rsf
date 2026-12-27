@@ -197,7 +197,7 @@ fn stamps(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64) -> HashMap<u32
 }
 
 /// Sets `inventory` on `ct` when the capture has no records of its own and its lines give the runs; the
-/// tap's or the lines', each run gets the last of the packets `read` before it (pins' clock: [vanilla read it, the
+/// tap's or the lines', each run gets its own time and the last of the packets `read` before it (pins' clock: [vanilla read it, the
 /// replay sends it], ascending).
 pub fn pin(ct: &mut ClockTicks<'_>, recs: Option<&[Rec]>, clocks: &[clock_ticks::Rec], origin: f64, read: &[[f64; 2]]) {
     let recs = recs.unwrap_or_default();
@@ -212,6 +212,7 @@ pub fn pin(ct: &mut ClockTicks<'_>, recs: Option<&[Rec]>, clocks: &[clock_ticks:
     }
     for run in ct.kinds.get_mut(KIND).into_iter().flat_map(BTreeMap::values_mut).flatten() {
         run.after = read.partition_point(|p| p[0] <= run.t).checked_sub(1).map(|k| read[k][1]);
+        run.ran = Some(run.t);
     }
 }
 

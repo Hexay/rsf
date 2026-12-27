@@ -167,4 +167,7 @@ pub struct TickData {
     /// inventory: when the replay sends the last packet vanilla read before the run (pins' clock seconds).
     #[serde(default)]
     pub after: Option<f64>,
+    /// inventory: when vanilla ran it, a few ms into its frame (pins' clock seconds).
+    #[serde(default)]
+    pub ran: Option<f64>,
 }

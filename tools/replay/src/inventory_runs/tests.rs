@@ -78,6 +78,7 @@ fn a_run_names_the_last_packet_read_before_it() {
     pin(&mut ct, Some(&lines), &clocks(), 1000.0, &[[start + 0.0007, start + 0.0004], [start + 0.002; 2]]);
     let after: Vec<_> = ct.kinds[KIND][&1][2..5].iter().map(|t| t.after).collect();
     assert_eq!(after, [None, Some(start + 0.0004), Some(start + 0.002)]);
+    assert!(ct.kinds[KIND][&1].iter().all(|t| t.ran == Some(t.t)), "and its own time");
 }
 
 #[test]

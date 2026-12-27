@@ -58,6 +58,15 @@ pub fn current(world: &World) -> Option<f32> {
     f.frames.get(f.next).map(|&(_, dt)| dt)
 }
 
+/// The `deltaTime`s not handed out yet through the frame at `Time.time` `at`, its own included; `None`
+/// without recorded frames or past the last one.
+pub fn through(world: &World, at: f32) -> Option<Vec<f32>> {
+    let f = world.get_resource::<VanillaFrames>()?;
+    let lag = world.get_resource::<SpawnPins>()?.clocks.frame_lag;
+    let k = f.frames.partition_point(|&(end, _)| end - lag <= f64::from(at) + FRAME_REACH);
+    (k < f.frames.len()).then(|| f.frames.get(f.next..=k).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect()))
+}
+
 /// The `deltaTime`s of recorded frames not handed out yet that ran before vanilla's save at
 /// `time` (sim seconds; the end save comes a save gap after the last packet's frame).
 pub fn pending_before(world: &World, time: f32) -> Vec<f32> {
