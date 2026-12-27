@@ -27,7 +27,8 @@ Vanilla behaviour worth knowing (all reproduced):
   vanilla's, so a window replay checks each player when vanilla did (`rsf.pins`
   `clock_ticks.terrain_checks`, `clocks::terrain_check_due`): ClockTap's `terrain` records, else
   fitted from the probed `TestInsideTerrain`/`ShouldIgnore`/`AddViolation` calls (tools/replay
-  `terrain_gate_fit.rs`, an estimate), else ours' own phase. Live play keeps ours' own phase.
+  `terrain_gate_fit.rs`, an estimate) plus each player's first check when it was ignored
+  (`terrain_gate.rs`; it starts an admin's 2 s), else ours' own phase. Live play keeps ours' own phase.
 - A finalize runs noclip → speed → fly → tick overflow; the first failing check takes the player out
   of the pipeline. With `*_reject false` the result is `Same` (no move, no force), not `Valid`.
 - An Invalid finalize forces the client back with `ForcePositionToParentOffset(PlayerLocalPos)`,
