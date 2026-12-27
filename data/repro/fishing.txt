@@ -1,0 +1,38 @@
+# botfarm repro script (docs/net/REPRO.md): a fishing rod with worms at a bigmap lake, rally -92,-538. A cast left alone
+# past the bite and cancelled, a cast lost by turning away, a cast refused as too close, then a bite fought with the reel
+# and side keys. The fight is not ported: ours idles after the bite.
+strict
+give 1569882109 1
+give 1770475779 20
+teleport -92 -538
+spawn woodbox_deployed 0 -92 -535
+walk -92 -545
+move 1770475779 1569882109
+wield 1569882109
+wait 1500
+heldargs 1569882109 BaseFishingRod.Server_RequestCast vec:-92,7.08,-552
+wait 24000
+heldrpc 1569882109 BaseFishingRod.Server_Cancel 1500
+heldargs 1569882109 BaseFishingRod.Server_RequestCast vec:-92,7.08,-552
+wait 1500
+facing woodbox_deployed
+wait 1500
+walk -92 -542
+walk -92 -545
+heldargs 1569882109 BaseFishingRod.Server_RequestCast vec:-92,7.08,-548
+wait 1500
+heldargs 1569882109 BaseFishingRod.Server_RequestCast vec:-92,7.08,-552
+wait 21000
+press 4 1500
+wait 1000
+press 8 1000
+press 16 1000
+wait 1000
+press 4 1500
+wait 1000
+press 1024 1500
+wait 1000
+press 4 1500
+wait 1000
+press 4 8000
+wait 7000

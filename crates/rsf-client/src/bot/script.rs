@@ -106,6 +106,8 @@ pub enum Step {
     Wire(String, i32, String, i32, i32),
     /// `drive <prefab> <ms> [buttons]` (script_ent.rs).
     Drive(String, u64, i32),
+    /// `press <buttons> <ms>`: stands still with the `InputState` buttons held.
+    Press(i32, u64),
     /// `wield <itemid>` · `mount <prefab>` · `dismount` · `kill <prefab>` (script_hold.rs).
     Wield(i32),
     /// `heldrpc <itemid> <Type.Method> [ms]`: a no-arg RPC on the wielded item's entity, then `ms` (0) idle (script_hold.rs).
@@ -245,6 +247,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "wield" => Step::Wield(num(w.next(), line)?),
             "heldrpc" => Step::HeldRpc(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "press" => Step::Press(num(w.next(), line)?, num(w.next(), line)?),
             "meet" => Step::Meet(num(w.next(), line)?),
             "flag" => Step::Flag(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)? == "1"),
             "mount" => Step::Mount(word(w.next(), line)?),
@@ -348,6 +351,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Swipe(item, prefab) => script_ent::swipe(bot, *item, prefab).await,
         Step::Throw(item, prefab, scale) => super::script_throw::throw(bot, *item, prefab, *scale).await,
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
+        Step::Press(buttons, ms) => bot.hold_buttons(*buttons, *ms).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Ride(prefab, at, ms, speed) => super::script_ride::ride(bot, prefab, *at, *ms, *speed).await,
         Step::Wield(item) => super::script_hold::wield(bot, *item).await,
