@@ -121,7 +121,7 @@ impl PhysicsWorld {
             (statics && filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.overlaps(volume)).then_some(c.owner)
         };
         let mut stop = false;
-        tree.walk_overlap(test, |leaf| {
+        let mut visit = |leaf| {
             stop = match leaf {
                 Leaf::Terrain => terrain && found(ColliderRef::Terrain, 0),
                 Leaf::Static(i) => static_hit(i).is_some_and(|o| found(ColliderRef::Static(i), o)),
@@ -131,16 +131,21 @@ impl PhysicsWorld {
                 Leaf::Inner | Leaf::Skip => false,
             };
             stop
-        });
+        };
+        if statics || terrain || dynamic.tree_sees(filter.mask) {
+            tree.walk_overlap(test, &mut visit);
+        }
         if stop {
             return true;
         }
         // TODO(exact): statics the dump doesn't place sit somewhere in vanilla's tree, not after it.
-        self.static_bvh.query(&query, |i| {
-            if !stop && tree.outside[i as usize] && let Some(o) = static_hit(i) && test.admits(&self.statics[i as usize]) {
-                stop = found(ColliderRef::Static(i), o);
-            }
-        });
+        if statics {
+            self.static_bvh.query(&query, |i| {
+                if !stop && tree.outside[i as usize] && let Some(o) = static_hit(i) && test.admits(&self.statics[i as usize]) {
+                    stop = found(ColliderRef::Static(i), o);
+                }
+            });
+        }
         if stop {
             return true;
         }

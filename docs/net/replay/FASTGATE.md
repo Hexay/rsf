@@ -106,8 +106,9 @@ baseline, entries, host, remote, trial env, its ab-bytes dir) and `manifest.sha2
 replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's of that branch go). Only when that replay
 finds every entry's outcome cached at the proof's end: a keyed input that moved during the proof would miss them all at
 the gate, so the summary says `no manifest, … not cached` instead. A full proof that is not ready only for missing
-`Regress-Accept` trailers writes `wire-only` and its hashes and keeps `bin/`: commit the trailers (`--allow-empty`) and run
-`tools/prove-rejudge.sh`, which checks tree, merge base, hashes and trailers and writes the manifest. Before step 5 the gate runs
+`Regress-Accept` trailers or a failed prepush writes `wire-only` and its hashes and keeps `bin/`: commit the trailers
+(`--allow-empty`) or a fix that touches no replay build input, and run `tools/prove-rejudge.sh`, which checks inputs, merge
+base, hashes and trailers, runs prepush when it had failed or the tree differs, and writes the manifest. Before step 5 the gate runs
 `tools/proof-accept.sh check <tip>` in its checkout after the merge. The proof is the newest manifest of HEAD's tree, else
 (master or the branch moved since the proof, ship.sh re-merged) the newest one whose head HEAD contains and the tip
 doesn't. It holds when the hashes match, it was a ready full proof of as many entries (and sums) as here, no trial or

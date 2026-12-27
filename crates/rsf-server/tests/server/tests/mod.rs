@@ -108,6 +108,8 @@ mod npc_sci2_queue;
 mod npcs;
 mod explosive_fall;
 mod explosives;
+mod farm_draws;
+mod rack_swap;
 mod fish_mount;
 mod fresh_messages;
 mod fuzz;
