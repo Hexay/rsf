@@ -21,7 +21,7 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 23
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -166,18 +166,18 @@ absent = [
     "rpc onprojectilericochet extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_takelock missing destroy calfmale @ lock.code.a.pilot: -",
     "rpc rpc_wantsmount extra destroy calfmale @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra spawn slotmachinestorage @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
-    "ConsoleCommand extra spawn slotmachinestorage @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: RPC_StartClimb: not mounted",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",
     "rpc doplace missing rpc updateitem @ building_planner.entity: RPC_StartClimb: not mounted",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_assist missing update @ player: bite # → #: target not spawned",
     "rpc rpc_setskinmode extra rpc client_setjustattacked @ vendingmachine.deployed: bite # → #: target not spawned",

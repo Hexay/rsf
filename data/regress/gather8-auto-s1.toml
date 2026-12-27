@@ -26,7 +26,7 @@ console = false
 "window.sav" = "a623132a2a7d69dfa30d93df476d5cc00c80a938cad1c2866944246dece18916"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1139
@@ -54,13 +54,14 @@ absent = [
     "rpc sv_requestfile missing effect explosion_underwater_surface_medium @ metalshield.entity: -",
     "rpc sv_requestfile extra update @ cupboard.tool.deployed: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ tambourine.weapon: -",
 ]
 causes = [
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     'ConsoleCommand extra spawn goldframe.xxl @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ tambourine.weapon: -",
     "rpc dodeploy missing console gametip.showtoast_translated @ generic_deploy: fuelStoragePrefab loot RPC: no such child",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart extra rpc updateditemcontainer @ pedalbike: -",
     "rpc rpc_wantsdismount extra effect lock-code-deploy @ pedalbike: -",
     "rpc sv_requestfile extra effect lock-code-deploy @ cupboard.tool.deployed: -",
 ]

@@ -26,11 +26,11 @@ frame_grid = true
 "window.sav" = "f3840026c323abfd44bed4e039e7b2d4a9eff22268d6b222bc8358511aaa21ec"
 
 [expect]
-max_differ = 2
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 77
+max_state_diffs = 28
 max_payload_diffs = 34
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
@@ -40,8 +40,6 @@ absent = [
     "rpc rpc_openrecyclebin missing rpc rpc_openlootpanel @ workbench1.deployed: Workbench.RPC_OpenRecycleBin: no recycle bin upgrade",
     "rpc rpc_techtreeunlock missing rpc rpc_prototypefailed @ workbench1.deployed: Workbench.RPC_TechTreeUnlock: craft level, tutorial or bypass",
     "rpc rpc_techtreeunlock missing rpc unlockedblueprint @ workbench1.deployed: Workbench.RPC_TechTreeUnlock: craft level, tutorial or bypass",
-]
-causes = [
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc svswitch missing effect start @ recycler_static: -",
 ]
+causes = ["ConsoleCommand missing rpc updateditemcontainer @ -: -"]

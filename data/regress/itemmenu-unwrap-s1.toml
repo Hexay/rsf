@@ -30,7 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 10
-max_payload_diffs = 5
+max_payload_diffs = 0
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",

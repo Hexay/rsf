@@ -21,7 +21,7 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -243,6 +243,7 @@ absent = [
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc performancereport missing rpc updateditemcontainer @ -: -",
+    "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -257,7 +258,6 @@ causes = [
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_getlogs extra rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
 ]
 accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 6>0",

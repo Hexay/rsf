@@ -25,12 +25,12 @@ frame_grid = true
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 15
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 29
-max_state_diffs = 61
-max_payload_diffs = 87
+max_state_diffs = 55
+max_payload_diffs = 81
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
@@ -88,11 +88,12 @@ absent = [
     "rpc rpc_lead missing update @ cow: -",
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc sv_requestfile missing update @ cow: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc stopfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
 ]
 causes = [
     "ConsoleCommand extra position generic_world @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn generic_world @ -: -",
     "ConsoleCommand missing rpc cl_addpredatorhuntingplayer @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on woodbox_deployed with #.#m > #.#m in #.#s)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -103,7 +104,6 @@ causes = [
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",
-    "rpc stopfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
 accepted = [

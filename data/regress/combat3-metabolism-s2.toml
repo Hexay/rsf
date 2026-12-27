@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 7
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 32
@@ -223,6 +223,7 @@ causes = [
     "rpc moveitem missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc togglepilotlight missing rpc updateditemcontainer @ flamethrower.entity: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",
@@ -240,4 +241,5 @@ accepted = [
     "PopulateLoot spans in windows (37b7b4e5a): loot rolls unchanged in count (2); one keycard held entity more from a still-wrong container — let through: state≠ 904>903",
     "oilrig crates 23158/23711 now spawn at vanilla's ServerInit 4.117 s (probe), not at boot; their loot rolls at another RNG position, wrong on both sides (crate item fields 102→103, weapon entities missing/extra 5→6); +2 are keycards 23014/23035 at vanilla's uids with identical fields that statediff leaves unpaired (fix-pairscore scores A 902 / B 904) [fix-subs6] — let through: state≠ 908>904",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 894>893",
+    "#10 only: vanilla's beat is at 71.221 (probe.jsonl) and its send at 71.314, after the action at 71.119; the recording has no clock records, so ours' beat keeps its own phase and the same update falls before the action [stack-1227g] — let through: differ 8>7",
 ]

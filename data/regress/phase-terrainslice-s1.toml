@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 178
 max_state_diffs = 483
-max_payload_diffs = 109
+max_payload_diffs = 110
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -297,4 +297,5 @@ accepted = [
     "differ 51>50; cause back: rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [us: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3687 #52 18.973s rpc dodemolish | missing: -  extra: update(target) [fix-gatherfarm34-pin] — let through: differ 51>50; cause back: rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "per-entity pairing reveals hidden diffs — let through: payload≠ 111>110",
     "the judge's cancel order pairs one chat.add with a neighbouring action, same sends; frames now vanilla's [fix-wrong-actions-3] — let through: differ 23>21",
+    "four container temperatures one clock step off are now equal, one that was equal is a step behind: vanilla's EnvSync samples leave the phase open over 16 ms, the recording has no frame records [stack-1227g] — let through: payload≠ 110>109",
 ]

@@ -23,12 +23,12 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 20
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 254
-max_payload_diffs = 81
+max_state_diffs = 248
+max_payload_diffs = 64
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -180,9 +180,9 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",

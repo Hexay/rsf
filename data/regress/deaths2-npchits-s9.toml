@@ -28,8 +28,8 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 42
-max_payload_diffs = 46
+max_state_diffs = 36
+max_payload_diffs = 43
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: -",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',

@@ -22,12 +22,12 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 30
+max_differ = 29
 max_unmapped = 18
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 456
-max_payload_diffs = 87
+max_state_diffs = 453
+max_payload_diffs = 85
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -133,6 +133,7 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -146,7 +147,6 @@ causes = [
     "World missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: DoImmediateDemolish rejected: CanInteract",
     "rpc itemcmd missing rpc forcepositiontoparentoffset @ -: -",
-    "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy player @ -: -",
     "rpc moveitem missing destroy player @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",

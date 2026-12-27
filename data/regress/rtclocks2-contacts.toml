@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 70
-max_payload_diffs = 92
+max_state_diffs = 67
+max_payload_diffs = 88
 absent = [
     "rpc requestrespawninformation missing rpc client_recievelocalrelationships @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -110,10 +110,10 @@ absent = [
     "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
 ]
 causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc broadcastsignalfromclient extra spawn flamethrower_fireball @ flamethrower.entity: -",
     "rpc rpc_reqforcemountnearest extra destroy flamethrower_fireball @ player: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",

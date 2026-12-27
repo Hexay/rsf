@@ -23,12 +23,12 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 32
+max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 8
-max_state_diffs = 214
-max_payload_diffs = 103
+max_state_diffs = 211
+max_payload_diffs = 95
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -166,12 +166,13 @@ absent = [
     "rpc rpc_wantsmount missing destroy junkpile_b @ ballistagun.static.entity: RPC_WantsMount: seat taken",
     "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",
@@ -191,7 +192,6 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
     "rpc rpc_wantsmount missing destroy junkpile_d @ ballistagun.static.entity: -",
     "rpc rpc_wantsmount missing destroy junkpile_d @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",

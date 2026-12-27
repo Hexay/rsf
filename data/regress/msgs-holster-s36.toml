@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 23
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 217
-max_payload_diffs = 69
+max_payload_diffs = 67
 absent = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -84,10 +84,12 @@ absent = [
     "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "rpc pumpwater extra rpc updateditemcontainer @ watergun.entity: -",
+    "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
@@ -101,12 +103,10 @@ causes = [
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc pumpwater extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc rpc_lootplayer missing rpc updateitem @ player: -",
     "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
-    "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
 ]
 accepted = [

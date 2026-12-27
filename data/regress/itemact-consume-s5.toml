@@ -23,12 +23,12 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 15
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
 max_state_diffs = 139
-max_payload_diffs = 67
+max_payload_diffs = 57
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -120,6 +120,10 @@ absent = [
     "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc rpc_wantspush missing update @ catapult.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
+    "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
+    "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -129,10 +133,6 @@ causes = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
-    "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
-    "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantspush missing update @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart missing destroy @ ballistagun.entity: SERVER_ReloadStart: attribute guard",

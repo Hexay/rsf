@@ -31,7 +31,7 @@ max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 19
-max_payload_diffs = 35
+max_payload_diffs = 33
 absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",

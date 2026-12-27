@@ -23,12 +23,12 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 11
+max_differ = 9
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 128
-max_payload_diffs = 67
+max_state_diffs = 125
+max_payload_diffs = 63
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -99,6 +99,8 @@ absent = [
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
     "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
@@ -106,9 +108,7 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: SV_Drink refused at Vec# { x: -inf, y: -#.#, z: #e# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc removeselfauthorize missing update @ playerboat_privilege: RPC #: IsActiveItem failed",
     "rpc server_requesttrees extra spawn smallengine.deployed @ tree_manager: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",

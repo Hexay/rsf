@@ -27,8 +27,8 @@ max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 163
-max_payload_diffs = 78
+max_state_diffs = 157
+max_payload_diffs = 42
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",

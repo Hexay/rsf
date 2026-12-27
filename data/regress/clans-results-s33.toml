@@ -22,12 +22,12 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 6
+max_differ = 4
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 143
-max_payload_diffs = 70
+max_state_diffs = 140
+max_payload_diffs = 62
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -115,12 +115,12 @@ absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
 ]
 causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
-    "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_swaproles missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_SwapRoles: CallsPerSecond(#)",
 ]

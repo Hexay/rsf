@@ -1,0 +1,16 @@
+entry = "frames-mutate-r1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-27"
+
+[[seen]]
+when = "2026-12-27"
+kind = "internal"
+metric = "state≠"
+before = 279
+after = 280
+commit = "e49bbc4fd"
+wave = "20261227-174041-stack-1227g"
+branches = ["stack-1227g"]

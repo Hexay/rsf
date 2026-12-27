@@ -14,3 +14,13 @@ after = 23
 commit = "fe7c96da9"
 wave = "20261217-202810-replay-grid-exact"
 branches = ["replay-grid-exact"]
+
+[[seen]]
+when = "2026-12-27"
+kind = "internal"
+metric = "state≠"
+before = 22
+after = 23
+commit = "e49bbc4fd"
+wave = "20261227-174041-stack-1227g"
+branches = ["stack-1227g"]

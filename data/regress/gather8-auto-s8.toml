@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
 
 [expect]
-max_differ = 76
+max_differ = 75
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 333
@@ -51,6 +51,7 @@ absent = [
     "rpc dodemolish extra destroy woodenshield.entity @ spraylinedecal: -",
     "ConsoleCommand missing spawn woodenshield.entity @ -: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -99,7 +100,6 @@ causes = [
     "rpc reload missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc reload missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
     "rpc reload missing update @ pistol_revolver.entity: -",
-    "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc requestrespawninformation missing rpc client_bodyvelocity @ -: -",
     "rpc rpc_changecode missing spawn cowbell.weapon @ lock.code: -",
     "rpc rpc_pickupstart missing destroy cowbell.weapon @ 1module_rear_seats: -",

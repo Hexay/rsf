@@ -25,7 +25,7 @@ max_differ = 31
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 261
+max_state_diffs = 262
 max_payload_diffs = 98
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -259,4 +259,5 @@ accepted = [
     'PopulateLoot spans in windows (37b7b4e5a): same wrong trash pile, different contents — let through: state≠ 270>266; cause back: rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "differ 44, state≠ 268 (was 44, 263); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 268>263",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 269>267",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 262>261",
 ]

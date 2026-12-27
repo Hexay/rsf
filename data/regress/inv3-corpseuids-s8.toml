@@ -27,8 +27,8 @@ max_differ = 21
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 119
-max_payload_diffs = 102
+max_state_diffs = 114
+max_payload_diffs = 93
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
@@ -78,7 +78,6 @@ absent = [
     "rpc server_getinvitations missing console echo @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ simpleswitch_lightswitch: -",
     "rpc server_requestdata missing rpc updateditemcontainer @ simpleswitch_lightswitch: IOEntity.Server_RequestData: CallsPerSecond(#)",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: -",
     "ConsoleCommand missing destroy calf @ -: -",
     "ConsoleCommand missing destroy calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -144,6 +143,7 @@ absent = [
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -156,9 +156,9 @@ causes = [
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
@@ -172,4 +172,5 @@ accepted = [
     "+13 state is an idmap artifact: burst pairing now pairs 3 unowned chicken.corpse (uid 33332 both sides) that were extra/missing, so their pos/rot diffs count; master+tool2 alone = 319 (out/b15-diag) [fix-tool3m-pin] — let through: state≠ 317>306",
     "23 wrong as before; one chat.add pairs with a neighbouring action that was already wrong [fix-wrong-actions-3] — let through: cause back: ConsoleCommand missing console chat.add @ -: -",
     "the replay's clock, not the server: vanilla's request comes 2.940 s after the queue's start, inside the 3 s cooldown (BaseMission.PlayerRequestedValidStatesUpdate), and is answered; replayed it comes at 3.011 s and starts a queue; master answered only because it told waiters nobody told in vanilla [stack-1226b] — let through: differ 21>20",
+    "the same 21 actions differ as on master; #15 now sends one more of vanilla's items, which renames the cause of the pistol's missing spawn there [stack-1227g] — let through: cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

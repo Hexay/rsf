@@ -14,3 +14,13 @@ after = 109
 commit = "e18876b9c"
 wave = "nightly-seed-511a72df6"
 branches = ["exact-payload-1"]
+
+[[seen]]
+when = "2026-12-27"
+kind = "internal"
+metric = "state≠"
+before = 104
+after = 105
+commit = "e49bbc4fd"
+wave = "20261227-174041-stack-1227g"
+branches = ["stack-1227g"]

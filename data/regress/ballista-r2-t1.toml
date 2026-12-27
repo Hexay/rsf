@@ -27,12 +27,12 @@ frame_grid = true
 "window.sav" = "52860e3b83376cf21f3897459e7584bcbf573e731e0b07868218c7d25e88e569"
 
 [expect]
-max_differ = 7
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1838
 max_state_diffs = 87
-max_payload_diffs = 64
+max_payload_diffs = 63
 absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
@@ -51,12 +51,12 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: DoPlace rejected: movement antihack",
     "rpc moveitem missing destroy stag @ -: -",
     "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",

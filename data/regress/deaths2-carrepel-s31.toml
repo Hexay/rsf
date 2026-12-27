@@ -23,12 +23,12 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 67
+max_differ = 66
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 378
-max_payload_diffs = 48
+max_payload_diffs = 38
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -118,6 +118,7 @@ absent = [
     "ConsoleCommand missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
     "rpc doimmediatedemolish missing destroy rockets_attackheli @ rockets_attackheli: -",
     "rpc moveitem missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
+    "ConsoleCommand missing spawn biofuel_generator.stirmount @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect carcollisioneffect @ -: -",
@@ -149,7 +150,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn biofuel_generator.stirmount @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn compound_bow.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn mobileinventory.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

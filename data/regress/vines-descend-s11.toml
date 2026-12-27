@@ -28,8 +28,8 @@ max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 104
-max_payload_diffs = 94
+max_state_diffs = 105
+max_payload_diffs = 90
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -158,4 +158,5 @@ causes = [
 accepted = [
     "frame batching: the fuel_storage destroy cause at tree_manager regroups; 2 causes gone — let through: cause back: rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
     "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 98>97",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 105>104",
 ]

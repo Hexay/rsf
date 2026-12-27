@@ -24,12 +24,12 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 18
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 162
-max_payload_diffs = 64
+max_state_diffs = 159
+max_payload_diffs = 56
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -133,13 +133,13 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy bear @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy goldframe.xxl @ -: -",
     "ConsoleCommand missing effect drink_generic @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
