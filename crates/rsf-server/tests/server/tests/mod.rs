@@ -240,6 +240,7 @@ mod stability_timing;
 mod stability_vanilla;
 mod stall;
 mod teams;
+mod contacts_send;
 mod users_cfg;
 mod vanilla_world;
 mod visibility;
