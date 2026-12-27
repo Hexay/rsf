@@ -388,10 +388,15 @@ fn sent_at(t: f64, ev: &Event) -> f64 {
 }
 
 /// The due DoDamage pins, in `InvokeHandler.LateUpdate`'s slot (see `brain::land_due_bites`);
-/// `State_EatFood`'s corpse hurts stay in its tick.
+/// `State_EatFood`'s corpse hurts stay in its tick. Gotcha: a bite lands at its own stamp, an inventory run
+/// `frame_lag` after its: those vanilla ran before the bite go first (a death ends them).
 pub fn land_late_bites(world: &mut World) {
     let late = world.get_resource_mut::<Puppets>().map(|mut p| std::mem::take(&mut p.late)).unwrap_or_default();
+    let lag = world.get_resource::<SpawnPins>().map_or(0.0, |p| p.clocks.frame_lag);
     for b in late {
+        if let Some(start) = clock_start(world) {
+            crate::entity::inventory_tick::run_before(world, (start.as_secs_f64() + b.t + lag) as f32);
+        }
         super::bite::bite(world, &b);
     }
 }

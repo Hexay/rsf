@@ -58,13 +58,23 @@ pub fn current(world: &World) -> Option<f32> {
     f.frames.get(f.next).map(|&(_, dt)| dt)
 }
 
-/// The `deltaTime`s not handed out yet through the frame at `Time.time` `at`, its own included; `None`
-/// without recorded frames or past the last one.
-pub fn through(world: &World, at: f32) -> Option<Vec<f32>> {
+/// Where [`take_due`] stands against one frame: the `deltaTime`s not handed out yet through it, its own
+/// included, or how many frames after it were handed out.
+#[derive(Debug, Default, PartialEq)]
+pub struct Through {
+    pub pending: Vec<f32>,
+    pub past: usize,
+}
+
+/// [`Through`] of the frame at `Time.time` `at`; `None` without recorded frames or past the last one.
+pub fn through(world: &World, at: f32) -> Option<Through> {
     let f = world.get_resource::<VanillaFrames>()?;
     let lag = world.get_resource::<SpawnPins>()?.clocks.frame_lag;
     let k = f.frames.partition_point(|&(end, _)| end - lag <= f64::from(at) + FRAME_REACH);
-    (k < f.frames.len()).then(|| f.frames.get(f.next..=k).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect()))
+    (k < f.frames.len()).then(|| Through {
+        pending: f.frames.get(f.next..=k).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect()),
+        past: f.next.saturating_sub(k + 1),
+    })
 }
 
 /// The `deltaTime`s of recorded frames not handed out yet that ran before vanilla's save at

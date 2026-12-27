@@ -24,11 +24,14 @@ impl ClockPins {
         *self.needs_recorded.get_or_insert(self.recorded && !self.needs.is_empty())
     }
 
-    /// `user`'s first recorded `InventoryUpdate` run after `now` (vanilla's game clock): `None`
-    /// when the capture has none of theirs, `Some(None)` past their last.
-    pub fn inventory_run_after(&self, user: u64, now: f32) -> Option<Option<&Tick>> {
+    /// `user`'s recorded `InventoryUpdate` run after the one `taken` (its `Time.time`), or with none taken
+    /// the first after `now` (vanilla's game clock): `None` when the capture has none of theirs,
+    /// `Some(None)` past their last. Gotcha: a run taken late in a long frame can come after the next one's
+    /// frame began, so `now` must not choose between them.
+    pub fn next_inventory_run(&self, user: u64, taken: Option<f32>, now: f32) -> Option<Option<&Tick>> {
         let runs = self.inventory.get(&user.to_string())?;
-        Some(runs.get(runs.partition_point(|t| t.at() <= now)))
+        let after = taken.unwrap_or(now);
+        Some(runs.get(runs.partition_point(|t| t.at() <= after)))
     }
 
     /// When ours takes a recorded run, in sim seconds (`shift` = sim clock − vanilla's `Time.time`), delayed as

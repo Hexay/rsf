@@ -1,8 +1,7 @@
 //! `TOD_Time.timeFraction` at a replayed window's load: not saved, so pinned from the `dateTime`
 //! EnvSync networked during the window (`clock_ticks.tod`, every 5 s `UpdateNetwork`) — the
-//! first phase whose run over vanilla's recorded frames gives every sample, within a frame of its
-//! send (the invoke and TOD_Time.Update run in an unknown order), narrowed by probed inventory
-//! temperature steps (`clock_ticks.tod_steps`) where recorded. Captures without recorded
+//! phases whose run over vanilla's recorded frames gives every sample in its snapshot's own frame,
+//! narrowed by probed inventory temperature steps (`clock_ticks.tod_steps`) where recorded. Captures without recorded
 //! frames (nor the save's `Time.time`) pin a head start instead (`by_time`), once the pins'
 //! clock starts: docs/server/METABOLISM.md § Environment.
 
@@ -11,12 +10,13 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 
 use super::tod::{STEP, TodClock, day_length};
+use crate::clocks::pins::ClockPins;
 use crate::clocks::save_clock::frame_index;
 use crate::gather::pins::SpawnPins;
 
 /// Candidate phases per 1/30 s step.
 const PHASES: u32 = 256;
-/// Frames either side of a sample's frame its value may come from.
+/// Frames either side of a sample's frame its value may come from, when only its send time is known.
 const SLACK: usize = 2;
 /// A sample's capture stamp after its send (mean over build2-portal / deaths-woundroll-s15's
 /// recorded frames: 2.6 / 2.3 ms).
@@ -82,6 +82,7 @@ pub fn apply(c: &mut TodClock, phase: Phase, length: Option<f32>) {
     }
     c.phased = true;
     c.waited.clear();
+    c.past = Default::default();
 }
 
 /// The live clock's end-save dateTime. A late head start is vanilla's save delay (preroll counts
@@ -96,7 +97,10 @@ pub fn led(c: &TodClock, length: Option<f32>) -> i64 {
 fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
     let clocks = &world.get_resource::<SpawnPins>()?.clocks;
     let start = frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
-    let samples: Vec<(usize, i64)> = clocks.tod.iter().map(|&(k, v)| (k as usize, v)).filter(|&(k, _)| k >= start + SLACK).collect();
+    let on_frames = on_frames(clocks);
+    let slack = if on_frames.is_some() { 0 } else { SLACK };
+    let samples = on_frames.unwrap_or_else(|| clocks.tod.iter().map(|&(k, v)| (k as usize, v)).collect());
+    let samples: Vec<(usize, i64)> = samples.into_iter().filter(|&(k, _)| k >= start + slack).collect();
     if samples.is_empty() {
         return None;
     }
@@ -111,9 +115,9 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
             .iter()
             .take_while(|&&(k, v)| {
                 let mut seen = Vec::new();
-                // Before frame `next` the clock is past every earlier one: S(k − 1 − SLACK)..=S(k + SLACK).
-                while next <= (k + SLACK + 1).min(dts.len()) {
-                    if next + SLACK >= k {
+                // Before frame `next` the clock is past every earlier one: S(k) alone, else S(k − 1 − SLACK)..=S(k + SLACK).
+                while next <= (k + slack + 1).min(dts.len()) {
+                    if if slack == 0 { next == k + 1 } else { next + slack >= k } {
                         seen.push(r.binary());
                     }
                     if let Some(&dt) = dts.get(next) {
@@ -132,10 +136,24 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
     let span = |v: &[f32]| format!("[{:.5}, {:.5}] ({} of {PHASES})", v.first().copied().unwrap_or(0.0), v.last().copied().unwrap_or(0.0), v.len());
     tracing::info!("TOD timeFraction: dateTime agrees on {} ({n} of {} samples)", span(&agree), samples.len());
     let kept = narrow_by_steps(&clocks.tod_steps, &dts, start, base, length, &agree);
-    // Gotcha: the lowest agreeing phase, not the run's middle (measured worse on 4 of 6 entries).
-    let best = *kept.first()?;
+    // Gotcha: with SLACK the lowest agreeing phase, not the run's middle (measured worse on 4 of 6 entries).
+    let best = *kept.get(if slack == 0 { kept.len() / 2 } else { 0 })?;
     tracing::info!("TOD timeFraction pinned at {best} of {}", span(&kept));
     Some(best)
+}
+
+/// Each EnvSync sample as (its snapshot's `Time.time`, value), its own frame's `TOD_Time.Update` in (`BasePlayer.ServerCycle`
+/// sends it after); `None` when the two lists don't pair one to one or `Time.time` is on no clock of ours.
+fn by_snapshot(clocks: &ClockPins) -> Option<Vec<(f32, i64)>> {
+    let paired = clocks.frame_origin.is_some() && clocks.engine_times.len() == clocks.tod_t.len();
+    paired.then(|| clocks.engine_times.iter().zip(&clocks.tod_t).map(|(&(t, _), &(_, v))| (f32::from_bits(t), v)).collect())
+}
+
+/// [`by_snapshot`] as (index in `frames`, value); `None` unless every sample from the first frame on is on one.
+fn on_frames(clocks: &ClockPins) -> Option<Vec<(usize, i64)>> {
+    let tts: Vec<f32> = clocks.frame_tts.iter().map(|&t| f32::from_bits(t)).collect();
+    let first = *tts.first()?;
+    by_snapshot(clocks)?.into_iter().filter(|s| s.0 >= first).map(|(t, v)| Some((tts.binary_search_by(|x| x.total_cmp(&t)).ok()?, v))).collect()
 }
 
 /// The phases of `agree` most `tod_steps` pairs agree with: the ToD steps the clock takes between
@@ -171,7 +189,7 @@ fn narrow_by_steps(pairs: &[(u32, u32, i32)], dts: &[f32], start: usize, base: &
 }
 
 /// The head start `u` most samples agree on: a sample networked after `n` steps from the load,
-/// sent `e` s after it on the sim clock (`origin` + pins' time − LATENCY), needs
+/// `e` s after it on the sim clock (its [`by_snapshot`] time, else `origin` + pins' time − LATENCY), needs
 /// `n·STEP ≤ u + e < (n + 1)·STEP`. The middle of the best overlap. TOD_Time runs on `Time.deltaTime`,
 /// which loses vanilla's stalls: `e` drops each sample's stall time since the first (`stalls`).
 fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f32)>)> {
@@ -180,13 +198,11 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f
     let length = day_length(world, c.day_length)?;
     // TODO(exact): a sub-maximumDeltaTime skew rise (read jitter or a real loss: samples can't tell) moves the fit; inv2-sash-s28 end dateTime
     let lost = stalls(&clocks.tod_t, &clocks.engine_times, clocks.frame_origin.is_some());
-    let samples: Vec<(f64, i64)> = clocks
-        .tod_t
-        .iter()
-        .zip(&lost)
-        .map(|(&(t, v), &l)| (origin + t - LATENCY - loaded - l, v))
-        .filter(|&(e, _)| e > 0.0)
-        .collect();
+    let sent: Vec<(f64, i64)> = match by_snapshot(clocks).zip(clocks.frame_origin) {
+        Some((s, at)) => s.into_iter().map(|(t, v)| (origin + f64::from(t) - at - loaded, v)).collect(),
+        None => clocks.tod_t.iter().zip(&lost).map(|(&(t, v), &l)| (origin + t - LATENCY - loaded - l, v)).collect(),
+    };
+    let samples: Vec<(f64, i64)> = sent.into_iter().filter(|&(e, _)| e > 0.0).collect();
     let end = samples.last()?.0 + 2.0;
     let mut r = c.loaded.as_deref()?.clone();
     r.fraction = 0.0;
