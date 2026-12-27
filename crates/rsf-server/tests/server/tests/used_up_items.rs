@@ -140,6 +140,30 @@ fn a_recorded_run_has_a_step_of_its_own_and_leaves_the_free_frames_where_they_we
     assert_eq!((taken, b.h.sim.next_deadline()), (true, frame));
 }
 
+#[test]
+fn what_falls_due_by_a_recorded_run_waits_for_the_frame_after_it() {
+    let (mut b, others, _) = at_door();
+    b.h.step(Vec::new());
+    let (frame, clock) = (b.h.sim.next_deadline(), *b.h.sim.world().resource::<SimTime>());
+    let at = b.h.now + Duration::from_millis(2);
+    record_run(&mut b, at);
+    let player = b.player();
+    b.h.sim.world_mut().get_mut::<PlayerInventory>(player).unwrap().containers.0[BELT].dirty = true;
+    b.h.now = b.h.sim.next_deadline();
+    let beat = at - Duration::from_millis(1);
+    b.h.sim.heartbeat = Heartbeat::first_at(beat);
+    let out = b.h.step(Vec::new());
+    assert_eq!(belts(&packets(&out, 1)), [others], "the run itself went");
+    assert_eq!(b.h.sim.heartbeat.next(), beat, "the frame's timers were past");
+    let now = *b.h.sim.world().resource::<SimTime>();
+    assert_eq!((now.now, now.frame), (clock.now, clock.frame), "no frame of its own");
+    assert_eq!(b.h.sim.next_deadline(), frame, "the beat waits for the next frame");
+    b.h.now = frame;
+    b.h.step(Vec::new());
+    assert!(b.h.sim.heartbeat.next() > beat);
+    assert_eq!(b.h.sim.world().resource::<SimTime>().delta, (frame - clock.now).as_secs_f32(), "with its whole deltaTime");
+}
+
 fn used_up() -> Used {
     let (mut b, others, door) = at_door();
     let spare = b.give(FILLER, 1, MAIN).0;
