@@ -128,6 +128,7 @@ pub fn add_schedules(world: &mut World) {
                     crate::base::door_push::frame,
                     // the step's collision callbacks, after its trigger ones
                     crate::item_physics::step_bodies.run_if(resource_exists::<StartFrame>),
+                    crate::vehicle::track_pins::run_before_messages,
                     crate::vehicle::track_step::before_messages,
                 )
                     .chain(),

@@ -77,6 +77,45 @@ fn a_dismount_sees_the_pose_its_frames_step_gave() {
     assert!(forced < posed, "ForcePositionTo {forced}, the pose {posed}");
 }
 
+/// How many of a pinned ram's updates a player gets whose bad message comes 4 ms into the window (3 ms on the pins'
+/// clock), the update recorded at `at`; they come before the kick.
+fn ram_updates_before_a_kick(at: f64) -> usize {
+    let mut h = live();
+    let pos = Vec3::new(5.0, 1.0, 5.0);
+    let p = joined(&mut h);
+    let w = h.sim.world_mut();
+    let me = w.get::<Networkable>(p).unwrap().id.0;
+    let ram = spawn(w, ROWBOAT, pos);
+    w.get_mut::<crate::vehicle::Vehicle>(ram).unwrap().kind = crate::vehicle::Kind::BatteringRam;
+    let uid = w.get::<Networkable>(ram).unwrap().id.0;
+    h.advance(Duration::from_secs(1));
+    let mut pins = SpawnPins::default();
+    pins.clocks.frame_lag = 0.001;
+    pins.vehicles.vehicle_tracks = serde_json::from_value(serde_json::json!([{
+        "uid": uid, "prefab": ROWBOAT, "spawn": [pos.x, pos.y, pos.z], "steps": [], "updates": [at],
+    }]))
+    .unwrap();
+    let w = h.sim.world_mut();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+
+    h.advance(Duration::from_millis(1)); // the first frame hands the pins out
+    assert!(h.sim.world().get::<crate::vehicle::track_pins::UpdatePins>(ram).is_some());
+    h.now += Duration::from_millis(3);
+    let landed = RpcMessage { entity: me, name_id: crate::entity::rpc_server::ids::ON_PLAYER_LANDED, args: vec![1] };
+    let sent = h.send(1, landed.encode().unwrap());
+    assert_eq!(super::harness::kicked(&sent, 1).as_deref(), Some("RPC Error in OnPlayerLanded"));
+    packets(&sent, 1).iter().filter(|p| matches!(p, Packet::RpcMessage(r) if r.entity == uid)).count()
+}
+
+/// deaths4-sleeperwound-s23 4294#5: a ram's update 0.7 ms before the message that got the player kicked.
+#[test]
+fn a_pinned_update_of_an_earlier_frame_goes_before_the_message_that_kicks() {
+    assert_eq!(ram_updates_before_a_kick(0.002), 1);
+    assert_eq!(ram_updates_before_a_kick(0.0035), 0, "the message's own frame sends it after the kick");
+}
+
 /// Vanilla's FixedUpdates come before the frame's physics step: a boat past `IsFlipped`'s 0.175 throws its riders off one
 /// step after the one that rolled it (clocks5-hunt-s1-tt RHIB 29770: up.y 0.040 at 604.458 s, off at 604.519 s).
 #[test]

@@ -12,10 +12,35 @@ use crate::entity::net_cached::with_query;
 #[derive(Component, Debug, Clone, Default)]
 pub struct UpdatePins(pub(super) VecDeque<f64>);
 
+/// Before a step's packets: the pinned runs vanilla sent before those packets came. An invoke goes last in its
+/// frame, so such a run is an earlier frame's, whose kick or disconnect was still to come.
+pub fn run_before_messages(world: &mut World) {
+    if world.resource::<crate::net::Inbox>().0.is_empty() || world.contains_resource::<crate::determinism::start::StartFrame>() {
+        return;
+    }
+    let Some(t) = crate::populate::pinned::clock(world) else { return };
+    let lag = world.get_resource::<crate::gather::pins::SpawnPins>().map_or(0.0, |p| p.clocks.frame_lag);
+    let mut due: Vec<(u64, Entity, usize)> = updates_by(world, t - lag)
+        .into_iter()
+        .filter(|&(_, runs)| runs > 0)
+        .filter_map(|(e, runs)| Some((world.get::<crate::entity::Networkable>(e)?.id.0, e, runs)))
+        .collect();
+    due.sort_unstable();
+    for (_, e, runs) in due {
+        for _ in 0..runs {
+            super::update::update_clients(world, e);
+        }
+    }
+}
+
 /// The pinned vehicles' `UpdateClients` runs due now, consumed; vehicles without pins are not
 /// listed (they keep their invoke).
 pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
     let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
+    updates_by(world, t)
+}
+
+fn updates_by(world: &mut World, t: f64) -> Vec<(Entity, usize)> {
     with_query::<(Entity, &mut UpdatePins), (), _>(world, |q, world| {
         q.iter_mut(world)
             .map(|(e, mut u)| {
