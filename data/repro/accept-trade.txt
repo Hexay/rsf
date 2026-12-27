@@ -1,0 +1,143 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: weapon rack, vending machine, lights and shell by shell reloading
+# (bot 0), plants (bot 1), each taken by vanilla in two ways and refused once. `try`: no action stops another.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 20
+animals 200
+meet 1
+stand 2.2
+give 1545779598 1
+give 1588298435 1
+give 795371088 1
+give -41440462 1
+give -1685290200 40
+give -1539025626 1
+give 1714496074 1
+give -151838493 500
+teleport -260 440
+spawn weaponrack_tall.deployed 0 -260 436
+spawn vendingmachine.deployed 0 -254 436
+# entities spawned at a spot reach the bot late (elevator.txt)
+wait 3000
+# the rack: 10 x 15 cells, cell = 10 y + x, arguments cell and rotation. Mounted; the cells are taken; mounted upright
+try front weaponrack_tall.deployed 1.2
+try wield 1545779598
+try rpcx weaponrack_tall.deployed WeaponRack.ReqMountWeapon 3700000000000000
+try wield 1588298435
+try rpcx weaponrack_tall.deployed WeaponRack.ReqMountWeapon 3700000000000000
+try rpcx weaponrack_tall.deployed WeaponRack.ReqMountWeapon 3300000001000000
+# swapped lying, upright, with an empty cell
+try wield 795371088
+try rpcx weaponrack_tall.deployed WeaponRack.ReqSwapWeapon 3700000000000000
+try wield 1545779598
+try rpcx weaponrack_tall.deployed WeaponRack.ReqSwapWeapon 3300000001000000
+try wield 1588298435
+try rpcx weaponrack_tall.deployed WeaponRack.ReqSwapWeapon 8c00000000000000
+# taken with a weapon in hand, from an empty cell, with empty hands after a mount (SetActiveBeltSlot)
+try rpci weaponrack_tall.deployed WeaponRack.ReqTakeWeapon 55
+try rpci weaponrack_tall.deployed WeaponRack.ReqTakeWeapon 55
+try rpcx weaponrack_tall.deployed WeaponRack.ReqMountWeapon 3700000000000000
+try rpci weaponrack_tall.deployed WeaponRack.ReqTakeWeapon 51
+try rpci weaponrack_tall.deployed WeaponRack.ReqTakeWeapon 55
+# the machine: only from behind
+try front vendingmachine.deployed 1.2
+try rpc vendingmachine.deployed VendingMachine.RPC_OpenAdmin
+try rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 1
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+try front vendingmachine.deployed -1.2
+try rpc vendingmachine.deployed VendingMachine.RPC_OpenAdmin
+console inventory.endloot
+try fill vendingmachine.deployed -151838493 500
+# wood for scrap, a blueprint for scrap, amounts clamped, no such item, then up to seven and one too many (error toast)
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder 8eb9225c0100000037bb6fc8320000000100000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f63f420f0037bb6fc89f8601000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder 393000000100000037bb6fc8050000000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+# on the map and off it (the marker spawns and dies); the shop open with stock and orders
+try rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 1
+wait 1000
+try rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 0
+try rpc vendingmachine.deployed VendingMachine.RPC_OpenAdmin
+console inventory.endloot
+# lights: worn on and off, one not worn, an item we do not have
+teleport -260 446
+try move -1539025626 wear
+try self BasePlayer.ReqLightToggle uid:-1539025626
+try self BasePlayer.ReqLightToggle uid:-1539025626
+try self BasePlayer.ReqLightToggle uid:1714496074
+try self BasePlayer.ReqLightToggle i32:999999 i32:0
+# pump: reloadStartDuration 0.9, reloadFractionDuration 0.578, four shells of six: emptied, without a start (refused),
+# in time from empty, then the next reload too early (refused)
+try wield 795371088
+wait 1500
+try self PlayerInventory.ItemCmd uid:795371088 str:unload_ammo
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 500
+try heldrpc 795371088 BaseProjectile.StartReload 1100
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 650
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 650
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 650
+try heldrpc 795371088 BaseProjectile.Reload 1000
+try heldrpc 795371088 BaseProjectile.StartReload 200
+try heldrpc 795371088 BaseProjectile.ServerFractionalReloadInsert 1000
+# spas12: 1.03 and 0.488, filled up and one more insert into the full magazine
+try wield -41440462
+wait 1500
+try heldrpc -41440462 BaseProjectile.StartReload 1200
+try heldrpc -41440462 BaseProjectile.ServerFractionalReloadInsert 550
+try heldrpc -41440462 BaseProjectile.ServerFractionalReloadInsert 550
+try heldrpc -41440462 BaseProjectile.ServerFractionalReloadInsert 550
+try heldrpc -41440462 BaseProjectile.Reload 1000
+wait 1000
+as 1
+meet 1
+stand 1.5
+give 998894949 1
+give 998894949 1
+give -237809779 1
+give -237809779 1
+give -1511285251 1
+# all within growall's 6 m of the middle (-243, 448)
+teleport -243 448
+try place 998894949 corn.entity 3 -245 446
+try place 998894949 corn.entity 3 -241 446
+try place -237809779 hemp.entity 3 -245 450
+try place -237809779 hemp.entity 3 -241 450
+try place -1511285251 pumpkin.entity 3 -243 451
+# seeds hold nothing and are not dying: all three refused
+teleport -245.5 448
+try rpc hemp.entity GrowableEntity.RPC_TakeClone
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+try rpc corn.entity GrowableEntity.RPC_RemoveDying
+# Sapling: 0.25 of its yield, enough for clones
+teleport -243 448
+console growableentity.growall
+console growableentity.growall
+teleport -245.5 448
+try rpc hemp.entity GrowableEntity.RPC_TakeClone
+# Mature: 0.5; corn is dying after its one harvest (Ripe leads back to Mature, never to Dying)
+teleport -243 448
+console growableentity.growall
+console growableentity.growall
+teleport -245.5 448
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+try rpc corn.entity GrowableEntity.RPC_RemoveDying
+# Ripe: the pumpkin disappears with its harvest
+teleport -243 448
+console growableentity.growall
+console growableentity.growall
+teleport -243 449
+try rpc pumpkin.entity GrowableEntity.RPC_PickFruit
+teleport -240.5 448
+try rpc hemp.entity GrowableEntity.RPC_TakeClone
+try rpc corn.entity GrowableEntity.RPC_PickFruit
+try rpc corn.entity GrowableEntity.RPC_RemoveDying
+wait 1000
