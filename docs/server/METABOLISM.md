@@ -26,15 +26,16 @@ PlayerInventory.cs (GetDropVelocity).
   `tod_time`). `TOD_Time.timeFraction` (the carried sub-step) is not saved: replays pin it from
   ClockTap `tod_frac` (recorded at each disk save's `EnvSync.Save`, keyed by the saved dateTime),
   else from vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD
-  timeFraction pinned"): the lowest phase they all allow (often a wide range; the range's middle
-  measured worse). Probed captures narrow that range first with `clock_ticks.tod_steps`. Vanilla's
+  timeFraction pinned"): a snapshot reads the clock after the `TOD_Time.Update` of the frame its own
+  `baseEntity.time` names (`clock_ticks.engine_times`), so each sample bounds the phase by one step, and the middle of
+  what they all allow is taken. A sample on no recorded frame is only known to two frames: then the lowest phase. Probed captures narrow that range first with `clock_ticks.tod_steps`. Vanilla's
   `PlayerInventory.UpdateContainer` temperature moves in whole ToD steps, so the steps between one
   player's consecutive inventory ticks (the change ÷ the local per-step change; pairs matched by
   0.08–0.12 s spacing and near temperature, ambiguous ones dropped) must equal the steps the clock
   takes between those frames. The log prints both ranges, or says no steps were probed. With the true fraction every frame's hour equals vanilla's TOD_Time.Update
   probe. Captures without recorded frames (older botfarm hunts) pin a
-  head start instead: each sample's send time on the pins' clock (`clock_ticks.tod_t`, 2.5 ms
-  capture latency measured on frame captures) and its step count from the load bound the clock's
+  head start instead: each sample's snapshot time (without `frame_origin` its send time on the pins' clock,
+  `clock_ticks.tod_t`, 2.5 ms capture latency measured on frame captures) and its step count from the load bound the clock's
   offset; the best overlap is taken once the pins' clock starts and the frames run meanwhile are
   rerun (or skipped: `TodClock.hold`). Vanilla's end save runs a median 0.136 s after
   `save-end-<n>`, which `preroll` counts as load gap (research/gatherfarm-handover.md). That delay
@@ -43,7 +44,8 @@ PlayerInventory.cs (GetDropVelocity).
   `tod_phase::led`); end dateTime then equals the unpinned clock's. RunMetabolism and InventoryUpdate read the hour after the current frame's TOD step
   (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). A capture's recorded
   InventoryUpdate runs (ClockTap `inventory`, `Time.time`) are due on the recorded frames' clock
-  (`frames::vanilla_now`), not the sim clock (`entity::inventory_tick`). The biome blend is Mono's
+  (`frames::vanilla_now`), not the sim clock (`entity::inventory_tick`), and read the hour of their own frame
+  (`tod_frame::hour_in_frame`), also when a step of ours has already moved the clock past it. The biome blend is Mono's
   wide `Mathf.Lerp` (`lerp_exact`); the curve is UnityPlayer's segment cache as disassembled
   (`rsf_farm::curve`), wrap mode Loop (`evaluate_loop`; the bake drops the mode): exact on the
   truth `curves` oracle (staged out/truth-stage/gf22/curves, oracle only, nothing reads it) except

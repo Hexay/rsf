@@ -89,6 +89,7 @@ pub struct TodClock {
     /// Vanilla's stalls on a frameless capture: (sim seconds of the EnvSync sample that shows it, seconds of
     /// `Time.time` it lost), added to `hold` as each sample's time passes (`tod_phase::by_time`).
     pub(super) stalls: std::collections::VecDeque<(f64, f32)>,
+    pub(super) past: super::tod_frame::Past,
 }
 
 impl TodClock {
@@ -96,7 +97,7 @@ impl TodClock {
     #[crate::probe::hit]
     pub fn load(binary: i64, curves: TimeCurves, day_length: f32) -> Self {
         let cycle = Cycle::from_ticks(binary & TICKS_MASK);
-        let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false, waited: Vec::new(), hold: 0.0, save_lead: 0.0, stalls: Default::default() };
+        let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false, waited: Vec::new(), hold: 0.0, save_lead: 0.0, stalls: Default::default(), past: Default::default() };
         c.loaded = Some(Box::new(c.clone()));
         c
     }
@@ -191,7 +192,7 @@ pub fn update(world: &mut World) {
     if let Some(length) = day_length(world, baked) {
         let mut c = world.resource_mut::<TodClock>();
         for dt in dts {
-            minutes += c.advance(dt, length);
+            minutes += c.advance_kept(dt, length);
             if !c.phased {
                 c.waited.push(dt);
             }
@@ -213,22 +214,6 @@ pub fn late_hour(world: &World) -> Option<f32> {
     let length = day_length(world, c.day_length)?;
     let mut c = c.clone();
     c.frame(dt, length);
-    Some(c.cycle.hour)
-}
-
-/// `Cycle.Hour` as an invoke in vanilla's frame at `Time.time` `frame` reads it: the clock run on through
-/// that frame, whichever step of ours takes the invoke. TODO(exact): without recorded frames a step of ours
-/// between the frame's start and the invoke already moved the clock past it.
-pub fn hour_in_frame(world: &World, frame: f32) -> Option<f32> {
-    let c = world.get_resource::<TodClock>()?;
-    let length = day_length(world, c.day_length)?;
-    let dts = crate::clocks::frames::through(world, frame).unwrap_or_else(|| {
-        let time = world.resource::<crate::sim::SimTime>();
-        let since = crate::clocks::frames::vanilla_now(world).map(|v| f64::from(frame) - v + f64::from(time.delta));
-        since.filter(|&s| s > 0.0).map(|s| s as f32).into_iter().collect()
-    });
-    let mut c = c.clone();
-    dts.into_iter().for_each(|dt| _ = c.advance(dt, length));
     Some(c.cycle.hour)
 }
 
