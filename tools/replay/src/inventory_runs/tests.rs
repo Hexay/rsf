@@ -82,6 +82,14 @@ fn a_run_names_the_last_packet_read_before_it() {
 }
 
 #[test]
+fn a_send_belongs_to_the_frame_of_the_clock_record_before_it() {
+    let sent = send_frames(&json!({ "11": [-0.001, 0.0049, 0.0052], "12": [] }), &clocks(), 1000.0);
+    let times = |user: &str| sent[user].iter().map(|t| t.map(f32::from_bits)).collect::<Vec<_>>();
+    assert_eq!(times("11"), [None, Some(START), Some(START + 0.005)]);
+    assert!(times("12").is_empty());
+}
+
+#[test]
 fn the_taps_own_records_stay() {
     let (lines, _) = wake(1, 100, 0.0993, 25.0);
     let mut clocks = clocks();

@@ -27,7 +27,8 @@ PlayerInventory.cs (GetDropVelocity).
   ClockTap `tod_frac` (recorded at each disk save's `EnvSync.Save`, keyed by the saved dateTime),
   else from vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD
   timeFraction pinned"): a snapshot reads the clock after the `TOD_Time.Update` of the frame its own
-  `baseEntity.time` names (`clock_ticks.engine_times`), so each sample bounds the phase by one step, and the middle of
+  `baseEntity.time` names (`clock_ticks.engine_times`), so each sample bounds the phase by one step, as does the end save's
+  dateTime in the frame of its `harborCrane.time` (`clock_ticks.tod_end`; that dateTime is then no independent check), and the middle of
   what they all allow is taken. A sample on no recorded frame is only known to two frames: then the lowest phase. Probed captures narrow that range first with `clock_ticks.tod_steps`. Vanilla's
   `PlayerInventory.UpdateContainer` temperature moves in whole ToD steps, so the steps between one
   player's consecutive inventory ticks (the change ÷ the local per-step change; pairs matched by
@@ -45,7 +46,8 @@ PlayerInventory.cs (GetDropVelocity).
   (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). A capture's recorded
   InventoryUpdate runs (ClockTap `inventory`, `Time.time`) are due on the recorded frames' clock
   (`frames::vanilla_now`), not the sim clock (`entity::inventory_tick`), and read the hour of their own frame
-  (`tod_frame::hour_in_frame`), also when a step of ours has already moved the clock past it. The biome blend is Mono's
+  (`tod_frame::hour_in_frame`), also when a step of ours has already moved the clock past it. So does a run known only by
+  its send (`inventory_ticks_by_user`): its frame is the last clock record's before the send (`inventory_frames_by_user`). The biome blend is Mono's
   wide `Mathf.Lerp` (`lerp_exact`); the curve is UnityPlayer's segment cache as disassembled
   (`rsf_farm::curve`), wrap mode Loop (`evaluate_loop`; the bake drops the mode): exact on the
   truth `curves` oracle (staged out/truth-stage/gf22/curves, oracle only, nothing reads it) except
