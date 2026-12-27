@@ -1,8 +1,8 @@
 //! `frame_tts`: each recorded frame's vanilla `Time.time` (f32 bits). Unity keeps its clock in double
 //! (`Time.time` = f32(T_k), `deltaTime` = f32(T_k − T_{k−1})), so a run's f32 start plus an f64 sum of its dts
 //! misses vanilla's f32 by an ulp on many frames. A frame takes its own recorded `Time.time`; one without
-//! takes f32(T + s_k), T the double clock as the frames before it narrowed it, never a later one
-//! (docs/net/replay/SESSIONS.md § Frame grid).
+//! takes the middle of the range the frames before it leave the double clock (each dt rounded, so ± half its
+//! ulp), never a later one (docs/net/replay/SESSIONS.md § Frame grid).
 //!
 //! Own `Time.time`s: ClockTap records' `tt` (nearly every frame), client packets' `tt` and sends' `stt`, but
 //! not `Effect` sends (up to ±2 ulp off their frame) nor any at a whole fixed step (FixedUpdate stamps
@@ -62,36 +62,34 @@ pub fn frame_times(frames: &[u32], runs: &[[u32; 2]], seen: impl IntoIterator<It
             own[k].push(v);
         }
     }
-    // [lo, hi]: the run's double clock at its first frame
+    // [lo, hi]: the double clock at frame k
     let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
     let (mut owned, mut straddled, mut strays) = (0, 0, 0);
     let mut out = Vec::with_capacity(frames.len());
     for k in 0..frames.len() {
-        if first[k] {
-            // a run flushed at 1024 frames goes on from the one before; after a gap its start alone holds
-            let (a, b) = rounds_to(own[k][0]);
-            let carried = k.checked_sub(1).map_or((lo, hi), |p| (lo + s[p] + dt(k), hi + s[p] + dt(k)));
-            (lo, hi) = if carried.0.max(a) <= carried.1.min(b) { (carried.0.max(a), carried.1.min(b)) } else { (a, b) };
-        }
-        let sk = s[k];
-        let fits = |v: f32| {
+        // The recorded dt is itself rounded: taken as exact, a run's sum leaves the narrowed range and rules out true stamps.
+        let (short, long) = rounds_to(f32::from_bits(frames[k]));
+        (lo, hi) = (lo + short, hi + long);
+        let meet = |v: f32| {
             let (a, b) = rounds_to(v);
-            (a - sk).max(lo) <= (b - sk).min(hi)
+            Some((lo.max(a), hi.min(b))).filter(|r| r.0 <= r.1)
         };
-        let v = match own[k].iter().copied().find(|&v| fits(v)) {
-            Some(v) => {
-                let (a, b) = rounds_to(v);
-                (lo, hi) = (lo.max(a - sk), hi.min(b - sk));
+        // a run flushed at 1024 frames goes on from the one before; after a gap its start alone holds
+        let start = first[k].then(|| own[k][0]);
+        let found = own[k].iter().find_map(|&v| Some((v, meet(v)?))).or_else(|| start.map(|v| (v, rounds_to(v))));
+        let v = match found {
+            Some((v, range)) => {
+                (lo, hi) = range;
                 owned += 1;
                 v
             }
             None => {
                 strays += own[k].len();
-                if (lo + sk) as f32 != (hi + sk) as f32 {
+                if lo as f32 != hi as f32 {
                     // TODO(exact): no record of this frame, and the frames before leave its f32 open
                     straddled += 1;
                 }
-                ((lo + hi) / 2.0 + sk) as f32
+                ((lo + hi) / 2.0) as f32
             }
         };
         out.push(v.to_bits());
@@ -134,6 +132,29 @@ mod tests {
         let all = frame_times(&dts, &runs, tts.iter().copied());
         let early = frame_times(&dts, &runs, tts[..10].iter().copied());
         assert_eq!(all[..10], early[..10]);
+    }
+
+    #[test]
+    fn a_long_runs_rounded_dts_rule_out_no_true_stamp() {
+        // uneven frames of 3 to 20 ms, so the dts' roundings don't repeat
+        let mut t = vec![49.048_867_3_f64];
+        for k in 1..4000u32 {
+            t.push(t[t.len() - 1] + 0.003 + f64::from(k * 7919 % 1009) * 1.7e-5);
+        }
+        let dts: Vec<u32> = (0..t.len()).map(|k| if k == 0 { 0.009 } else { (t[k] - t[k - 1]) as f32 }.to_bits()).collect();
+        let tts: Vec<f32> = t.iter().map(|&x| x as f32).collect();
+        let runs: Vec<[u32; 2]> = (0..t.len()).step_by(1024).map(|k| [k as u32, tts[k].to_bits()]).collect();
+        let got = frame_times(&dts, &runs, tts.iter().copied());
+        assert_eq!(got, tts.iter().map(|t| t.to_bits()).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_run_after_a_gap_starts_at_its_own_time() {
+        let (dts, tts) = clock(133.364_474);
+        let late: Vec<f32> = tts[25..].iter().map(|t| t + 5.0).collect();
+        let runs = [[0, tts[0].to_bits()], [25, late[0].to_bits()]];
+        let got = frame_times(&dts, &runs, late.iter().copied());
+        assert_eq!(got[25..], late.iter().map(|t| t.to_bits()).collect::<Vec<_>>()[..]);
     }
 
     #[test]
