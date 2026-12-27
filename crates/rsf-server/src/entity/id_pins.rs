@@ -61,7 +61,10 @@ pub fn before_place(world: &mut World, prefab: u32, pos: [f32; 3]) {
         return;
     };
     pins.stream.ids.placed.push(uid);
-    world.resource_mut::<NetIds>().take_next_as(uid);
+    let mut ids = world.resource_mut::<NetIds>();
+    // reserved when the pin would be placed too (a barricade's snapshot): it then finds its uid taken
+    ids.unreserve(NetId(uid));
+    ids.take_next_as(uid);
 }
 
 /// Spawned only by systems ours doesn't run; `DepletedArea` (grazed grass) unless the herds'
