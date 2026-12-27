@@ -4,6 +4,7 @@
 //!   line takes it, whatever ours allocated before (reserved from the start: `reserve_spawns`).
 //! - `subfill_ids`: a fill's k-th spawn in SubFill call c takes the k-th uid vanilla's call c
 //!   spawned (`populate::fill`), even one reserved for its pin.
+//! - `taken_ids`: runs of ids vanilla gave unseen spawns ours doesn't make stay reserved.
 //! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
@@ -24,6 +25,9 @@ pub struct IdPins {
     /// Per recorded `DensitySpawnPopulation.SubFill` call, the uids of its spawns in uid order.
     #[serde(default)]
     subfill_ids: Vec<std::collections::VecDeque<u64>>,
+    /// `(first uid, count)` runs vanilla gave spawns ours doesn't make (tools/replay unseen_ids.rs).
+    #[serde(default)]
+    taken_ids: Vec<(u64, u64)>,
     /// Each id vanilla's stream snapshotted and its prefab ([`pinned_entity`]).
     #[serde(default, deserialize_with = "uid_keys")]
     net_prefabs: std::collections::HashMap<u64, u32>,
@@ -91,6 +95,7 @@ pub fn reserve_spawns(world: &mut World) {
     world.resource_scope(|world, mut pins: Mut<SpawnPins>| {
         let mut ids = world.resource_mut::<NetIds>();
         let by_line = &mut pins.stream.ids;
+        by_line.taken_ids.iter().flat_map(|&(first, n)| first..first + n).for_each(|u| ids.reserve(NetId(u)));
         for &(_, id) in &by_line.spawn_ids {
             if ids.free(NetId(id)) {
                 ids.reserve(NetId(id));
