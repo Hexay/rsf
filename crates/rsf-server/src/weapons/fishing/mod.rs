@@ -1,7 +1,7 @@
 //! `BaseFishingRod`: the cast, the wait for a bite and the ways a line is lost.
 //! Its state sits in `NetIndex`'s caches, as `weapons::metal_detector`'s.
 
-mod bobber;
+pub mod bobber;
 mod catch;
 mod fight;
 mod land;

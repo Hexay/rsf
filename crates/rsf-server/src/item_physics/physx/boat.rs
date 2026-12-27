@@ -18,6 +18,9 @@ use crate::item_physics::net_position;
 use crate::truth::Prefabs;
 use crate::vehicle::attached_modules::live_save;
 
+/// Floats as the boats do: one Rigidbody, one Buoyancy.
+const BOBBER: &str = "FishingBobber";
+
 /// The boat's Rigidbody (components.json) with `ServerInit`'s `centerOfMass`.
 #[derive(Debug, Clone, Copy)]
 pub struct BoatRb {
@@ -61,13 +64,15 @@ pub fn reparented_shapes(lib: &rsf_physics::library::ColliderLibrary, prefab: u3
 }
 
 /// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
-/// (`centreOfMassTransform`) with a dumped Rigidbody and that centre of mass.
+/// (`centreOfMassTransform`), or a fishing bobber, with a dumped Rigidbody and that centre of mass.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
     let com_field = if info.is("BaseBoat") {
         "centerOfMass"
     } else if info.is("BaseSubmarine") {
         "centreOfMassTransform"
+    } else if info.is(BOBBER) {
+        "centerOfMass"
     } else {
         return None;
     };
@@ -142,6 +147,46 @@ fn join(world: &mut World, e: Entity) {
     }
 }
 
+/// port: FishingBobber.ServerInit — its non-kinematic Rigidbody with `centerOfMass`; its `syncPosition` tick runs in frame
+/// time (the caller's).
+#[crate::probe::hit]
+pub fn bobber_server_init(world: &mut World, e: Entity) {
+    if super::enabled(world) && rigidbody(world, e).is_some() {
+        world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false });
+    }
+}
+
+/// Unity's transform sync before a step: a bobber's scripts assign its Transform, which teleports the body and keeps its
+/// velocity.
+pub(super) fn follow_bobbers(world: &mut World) {
+    let mut q = world.query::<(Entity, &PhysxBody)>();
+    let live: Vec<(Entity, u32)> = q
+        .iter(world)
+        .filter_map(|(e, b)| match *b {
+            PhysxBody::Live { id, .. } if crate::deployable::ctx::is(world, e, BOBBER) => Some((e, id)),
+            _ => None,
+        })
+        .collect();
+    let Some(s) = world.get_non_send::<super::Scene>() else { return };
+    let last: Vec<(Entity, super::actor_pose::Pose)> = live
+        .iter()
+        .map(|&(e, id)| {
+            let st = s.world.state(id);
+            let q = st.transform_q();
+            let turned = crate::math::unity::euler_angles(rsf_physics::quat(q[0], q[1], q[2], q[3]));
+            (e, (rsf_physics::v3(st.p[0], st.p[1], st.p[2]), turned))
+        })
+        .collect();
+    let moved = super::actor_pose::moved(world, &last);
+    for ((e, id), to) in live.into_iter().zip(moved) {
+        let Some((_, pose)) = to else { continue };
+        if let Some(mut s) = world.get_non_send_mut::<super::Scene>() {
+            s.world.set_body_pose(id, pose, true);
+        }
+        world.entity_mut(e).insert(PhysxBody::Live { id, asleep: false });
+    }
+}
+
 /// The boats PhysX holds.
 pub(super) fn bodies(world: &mut World) -> EntityHashSet {
     let mut q = world.query::<(Entity, &PhysxBody)>();
@@ -167,6 +212,9 @@ pub(super) fn position_ticks(world: &mut World) {
     let mut boats: Vec<(u64, Entity)> = bodies(world).into_iter().filter_map(|e| Some((world.get::<Networkable>(e)?.id.0, e))).collect();
     boats.sort_unstable();
     for (_, e) in boats {
+        if crate::deployable::ctx::is(world, e, BOBBER) {
+            continue;
+        }
         net_position::fixed_step(world, e);
     }
 }
