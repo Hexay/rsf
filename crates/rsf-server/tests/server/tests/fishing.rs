@@ -26,9 +26,10 @@ const SARDINE: i32 = 9011;
 const SHARK: i32 = 9012;
 const ROD_PREFAB: u32 = 2_009_003;
 const BOBBER_PREFAB: u32 = 2_009_004;
-const CLIENT_RPCS: [&str; 3] = ["Client_ResetLine", "Client_ReceiveCastPoint", "Client_HookedSomething"];
+const CLIENT_RPCS: [&str; 5] =
+    ["Client_ResetLine", "Client_ReceiveCastPoint", "Client_HookedSomething", "Client_UpdateFishState", "Client_OnCaughtFish"];
 const FIRST_RPC: u32 = 7_100_001;
-const BUSY: i32 = 0x2000;
+pub const BUSY: i32 = 0x2000;
 const HOOKED: i32 = 0x80;
 
 fn content() -> Content {
@@ -49,7 +50,8 @@ fn content() -> Content {
     item(WORM, "worm", 20, 0.0, json!({"$type": "ItemModCompostable", "BaitValue": 2.5, "MaxBaitStack": 3}));
     let fish = |min_bait: f32| {
         json!({"$type": "ItemModFishable", "CanBeFished": true, "Chance": 1.0, "RequiredTag": "-1",
-            "CatchWaitTimeMultiplier": 1.0, "MinimumBaitLevel": min_bait})
+            "CatchWaitTimeMultiplier": 1.0, "MinimumBaitLevel": min_bait,
+            "StrainModifier": 0.8, "MoveMultiplier": 0.8, "ReelInSpeedMultiplier": 1.2, "SteamStatName": "caught_sardine"})
     };
     item(SARDINE, "fish.sardine", 10, 0.0, fish(0.0));
     item(SHARK, "fish.smallshark", 10, 0.0, fish(20.0));
@@ -61,15 +63,18 @@ fn content() -> Content {
     Content { truth, ..Default::default() }
 }
 
-struct Angler {
-    f: Fight,
-    rod: u64,
-    rod_item: u64,
+/// What a client hears of its rod: the RPC and its arguments.
+pub type Heard = Vec<(&'static str, Vec<u8>)>;
+
+pub struct Angler {
+    pub f: Fight,
+    pub rod: u64,
+    pub rod_item: u64,
 }
 
 impl Angler {
     /// A holding a rod with five worms, facing +z where water 5 m deep starts 3 m away.
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut f = Fight::with(content());
         let (rod_item, rod) = give(&mut f.h, 1, ROD, 1);
         let me = player(&f.h, 1);
@@ -103,37 +108,37 @@ impl Angler {
         Self { f, rod, rod_item }
     }
 
-    fn call(&mut self, key: &str, args: Vec<u8>) -> Vec<NetCommand> {
+    pub fn call(&mut self, key: &str, args: Vec<u8>) -> Vec<NetCommand> {
         let decls = crate::rpc_surface::by_id();
         let id = *decls.iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
         self.f.h.send(1, rpc(self.rod, id, args))
     }
 
     /// `Server_RequestCast` at `z` metres ahead, on the water.
-    fn cast(&mut self, z: f32) -> Vec<(&'static str, Vec<u8>)> {
+    pub fn cast(&mut self, z: f32) -> Heard {
         let p = self.f.a_pos;
         let args = [p.x, p.y - 0.5, p.z + z].iter().flat_map(|v| v.to_le_bytes()).collect();
         heard(&self.call("BaseFishingRod.Server_RequestCast", args))
     }
 
     /// What A hears in `n` frames of 50 ms.
-    fn wait(&mut self, n: usize) -> Vec<(&'static str, Vec<u8>)> {
+    pub fn wait(&mut self, n: usize) -> Heard {
         (0..n).flat_map(|_| heard(&self.f.h.advance(Duration::from_millis(50)))).collect()
     }
 
-    fn flags(&self, id: u64) -> i32 {
+    pub fn flags(&self, id: u64) -> i32 {
         let w = self.f.h.sim.world();
         ctx::flags(w, w.resource::<NetIndex>().0[&NetId(id)])
     }
 
-    fn position(&self, id: u64) -> Option<Vec3> {
+    pub fn position(&self, id: u64) -> Option<Vec3> {
         let w = self.f.h.sim.world();
         let e = w.resource::<NetIndex>().0.get(&NetId(id)).copied()?;
         w.get::<crate::entity::Transform>(e).map(|t| t.position)
     }
 
     /// The rod's condition and the worms left on it.
-    fn rod_state(&self) -> (f32, i32) {
+    pub fn rod_state(&self) -> (f32, i32) {
         let w = self.f.h.sim.world();
         let inv = w.get::<PlayerInventory>(player(&self.f.h, 1)).unwrap();
         let rod = inv.containers.item(self.rod_item).unwrap();
@@ -141,7 +146,7 @@ impl Angler {
     }
 }
 
-fn heard(out: &[NetCommand]) -> Vec<(&'static str, Vec<u8>)> {
+pub fn heard(out: &[NetCommand]) -> Heard {
     packets(out, 1)
         .into_iter()
         .filter_map(|p| match p {
@@ -151,12 +156,12 @@ fn heard(out: &[NetCommand]) -> Vec<(&'static str, Vec<u8>)> {
         .collect()
 }
 
-fn reset(reason: i32) -> (&'static str, Vec<u8>) {
+pub fn reset(reason: i32) -> (&'static str, Vec<u8>) {
     ("Client_ResetLine", reason.to_le_bytes().to_vec())
 }
 
 /// The bobber's id in a cast's answer.
-fn bobber(out: &[(&'static str, Vec<u8>)]) -> u64 {
+pub fn bobber(out: &[(&'static str, Vec<u8>)]) -> u64 {
     let [("Client_ReceiveCastPoint", args)] = out else { panic!("{out:?}") };
     u64::from_le_bytes(args.as_slice().try_into().unwrap())
 }

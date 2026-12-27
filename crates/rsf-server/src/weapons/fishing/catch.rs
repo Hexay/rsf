@@ -3,8 +3,9 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
+use super::fight::fight;
 use super::position::line_of_sight;
-use super::{CatchState, FailReason, MAX_CAST_DISTANCE, current_bobber, fishing_mut, lookup, owner, reset_line, rod_mut, rod_of};
+use super::{CatchState, FailReason, MAX_CAST_DISTANCE, current_bobber, fishing_mut, lookup, owner, reset_line, rod_mut};
 use crate::base::flags::RESERVED1;
 use crate::deployable::ctx::{Args, now, rpc_group};
 use crate::entity::bounds::{eyes_position, position};
@@ -16,7 +17,7 @@ use crate::entity::{Networkable, player_eyes};
 use crate::math::unity::{angle_v, distance_v, normalized_v, sub_v};
 use crate::truth::ItemDefinitions;
 
-const SIGHT_MASK: i32 = 1_084_293_377;
+pub const SIGHT_MASK: i32 = 1_084_293_377;
 
 /// `Server_RequestCast`'s `catchTime`: seconds until the bite. Each step is a `TimeUntil` there and back.
 pub fn bite_delay(world: &mut World, lure: i32, fish: Option<i32>) -> f32 {
@@ -28,7 +29,7 @@ pub fn bite_delay(world: &mut World, lure: i32, fish: Option<i32>) -> f32 {
         .and_then(|f| world.resource::<ItemDefinitions>().get(f)?.fishable.as_ref().map(|f| f.catch_wait_time_multiplier))
         .unwrap_or(1.0);
     let bait = lookup::bait(world, lure).map_or(0.0, |b| b.bait_value);
-    let val = bait.clamp(0.0, 20.0) / 20.0 * 9.0 + 1.0;
+    let val = rsf_ai::math::remap_clamped(bait, 0.0, 20.0, 1.0, 10.0);
     (until(until(roll) * wait) - val).clamp(3.0, 20.0)
 }
 
@@ -56,24 +57,34 @@ pub fn run_queue(world: &mut World) {
     }
 }
 
-/// port: BaseFishingRod.CatchProcessBudgeted — up to the bite.
-/// TODO(exact): from the Catching state on (fish state, input, strain, the catch).
+/// port: BaseFishingRod.CatchProcessBudgeted — TODO(exact): the catch (`fight::fight_frame`).
 #[crate::probe::hit]
 fn process_budgeted(world: &mut World, rod: Entity) {
     rod_mut(world, rod).in_queue = false;
-    match line_lost(world, rod) {
-        Some(reason) => reset_line(world, rod, reason),
-        None => bite(world, rod),
+    match line(world, rod) {
+        Err(reason) => reset_line(world, rod, reason),
+        Ok(_) if rod_mut(world, rod).state == CatchState::Waiting => bite(world, rod),
+        Ok(line) => fight(world, rod, &line),
     }
 }
 
+/// A line that is still out.
+pub struct Line {
+    pub player: Entity,
+    /// The player's position.
+    pub at: Vec3,
+    pub bobber: Entity,
+    /// The bobber's position.
+    pub end: Vec3,
+}
+
 /// `CatchProcessBudgeted`'s checks before its state.
-fn line_lost(world: &mut World, rod: Entity) -> Option<FailReason> {
+fn line(world: &mut World, rod: Entity) -> Result<Line, FailReason> {
     let up = |w: &World, p: Entity| {
         !has_player_flag(w, p, SLEEPING) && !crate::combat::wounded::is_wounded(w, p) && !crate::combat::state::is_dead(w, p)
     };
     let (Some(player), Some(bobber)) = (owner(world, rod).filter(|&p| up(world, p)), current_bobber(world, rod)) else {
-        return Some(FailReason::UserRequested);
+        return Err(FailReason::UserRequested);
     };
     let at = position(world, player).unwrap_or_default();
     let bob = position(world, bobber).unwrap_or_default();
@@ -81,28 +92,35 @@ fn line_lost(world: &mut World, rod: Entity) -> Option<FailReason> {
     let angle = angle_v(normalized_v(sub_v(flat(bob), flat(at))), flat(player_eyes::head_forward(world, player)));
     let distance = distance_v(at, Vec3 { y: at.y, ..bob });
     if angle > if distance > 1.2 { 60.0 } else { 180.0 } {
-        return Some(FailReason::BadAngle);
+        return Err(FailReason::BadAngle);
     }
     let t = now(world);
     if distance > 1.2 && t - rod_mut(world, rod).last_sight_check > 0.4 {
         if !line_of_sight(world, eyes_position(world, player), bob, SIGHT_MASK) {
-            return Some(FailReason::Obstructed);
+            return Err(FailReason::Obstructed);
         }
         rod_mut(world, rod).last_sight_check = t;
     }
     if distance_v(at, bob) > MAX_CAST_DISTANCE * 2.0 {
-        return Some(FailReason::TooFarAway);
+        return Err(FailReason::TooFarAway);
     }
-    (distance_v(rod_mut(world, rod).player_start, at) > 1.0).then_some(FailReason::PlayerMoved)
+    if distance_v(rod_mut(world, rod).player_start, at) > 1.0 {
+        return Err(FailReason::PlayerMoved);
+    }
+    Ok(Line { player, at, bobber, end: bob })
 }
 
 fn bite(world: &mut World, rod: Entity) {
     let t = now(world);
-    if !rod_of(world, rod).is_some_and(|r| r.state == CatchState::Waiting && r.catch_time - t < 0.0) {
+    if rod_mut(world, rod).catch_time - t >= 0.0 {
         return;
     }
     rpc_group(world, rod, "Client_HookedSomething", Args::new());
-    rod_mut(world, rod).state = CatchState::Catching;
+    let r = rod_mut(world, rod);
+    r.state = CatchState::Catching;
+    r.next_change = t;
+    r.hooked_at = t;
+    r.strain = 0.0;
     if let Some(b) = current_bobber(world, rod) {
         let scope = start_set_flags(world, b, FlagsUpdateMode::SendNetworkUpdate);
         scope.set(world, RESERVED1, true, false);

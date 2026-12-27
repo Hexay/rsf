@@ -19,6 +19,12 @@ pub struct Fishable {
     #[serde(default)]
     pub is_junk: bool,
     #[serde(default)]
+    pub strain_modifier: f32,
+    #[serde(default)]
+    pub move_multiplier: f32,
+    #[serde(default)]
+    pub reel_in_speed_multiplier: f32,
+    #[serde(default)]
     pub catch_wait_time_multiplier: f32,
     #[serde(default)]
     pub minimum_bait_level: f32,

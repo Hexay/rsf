@@ -133,6 +133,7 @@ mod repair_vanilla;
 mod handshake;
 mod harness;
 mod fishing;
+mod fishing_fight;
 mod held_tools;
 mod holster;
 mod sash;

@@ -1,9 +1,10 @@
 //! `BaseFishingRod`: the cast, the wait for a bite and the ways a line is lost.
 //! Its state sits in `NetIndex`'s caches, as `weapons::metal_detector`'s.
-//! TODO(exact): the fight after the bite (`catch::process_budgeted`), `Server_OverfishingCheck`.
+//! TODO(exact): the catch, `Server_OverfishingCheck`.
 
 mod bobber;
 mod catch;
+mod fight;
 mod lookup;
 mod position;
 
@@ -44,7 +45,9 @@ const MAX_CAST_DISTANCE: f32 = 10.0;
 pub enum FailReason {
     UserRequested = 0,
     BadAngle = 1,
+    TensionBreak = 2,
     Unequipped = 3,
+    TimeOut = 4,
     NoWaterFound = 6,
     Obstructed = 7,
     NoLure = 8,
@@ -72,9 +75,16 @@ pub(crate) struct Rod {
     player_start: Vec3,
     /// `currentBobber.uid`.
     bobber: u64,
-    /// `lastFish`: the next cast never picks it.
+    /// `lastFish`, `fishableModifier` and `currentFishTarget`: the next cast never picks it.
     last_fish: Option<i32>,
     in_queue: bool,
+    /// `currentFishState` (`fight::fish_state`); outlives its line.
+    fish_state: i32,
+    /// `nextFishStateChange`, `fishCatchDuration` and `lastStrainUpdate` as `Time.time`.
+    next_change: f32,
+    hooked_at: f32,
+    strain_sent: f32,
+    strain: f32,
 }
 
 /// `BaseFishingRod`, `FishingBobber` and `FishLookup` state.

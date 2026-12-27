@@ -231,6 +231,13 @@ pub fn repeat(t: f32, length: f32) -> f32 {
     clamp((t as f64 - floor as f64 * length as f64) as f32, 0.0, length)
 }
 
+/// port: Mathf.PingPong
+#[cover]
+pub fn ping_pong(t: f32, length: f32) -> f32 {
+    let t = repeat(t, length * 2.0);
+    length - (t - length).abs()
+}
+
 /// port: Mathf.DeltaAngle
 #[cover]
 pub fn delta_angle(current: f32, target: f32) -> f32 {
