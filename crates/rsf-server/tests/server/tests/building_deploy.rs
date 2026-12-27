@@ -10,7 +10,7 @@ use super::building_harness::*;
 use crate::entity::{NetId, NetIndex};
 
 /// The terrain normal of the synthetic slope.
-fn slope_normal() -> Vec3 {
+pub(super) fn slope_normal() -> Vec3 {
     pv3(-0.05, 1.0, 0.0).normalize_or_zero()
 }
 
@@ -94,7 +94,7 @@ fn a_door_hangs_in_a_doorway() {
 }
 
 /// The fixture with farming on (truth's plants.json), `None` without the dump.
-fn farm_builder() -> Option<Builder> {
+pub(super) fn farm_builder() -> Option<Builder> {
     let plants = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/truth/26139947/plants.json");
     let Ok(plants) = rsf_farm::props::Plants::load(&plants) else {
         eprintln!("skipped: no plants.json (task truth)");
