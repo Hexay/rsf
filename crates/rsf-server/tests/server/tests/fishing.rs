@@ -204,6 +204,23 @@ fn a_cast_with_bait_flies_waits_and_hooks_something() {
     assert_ne!(a.flags(id) & HOOKED, 0);
 }
 
+/// The fish's index, its chance and the wait are one recorded call of `Server_RequestCast`.
+#[test]
+fn a_replayed_cast_draws_all_from_its_recorded_call() {
+    const CAST: &str = "BaseFishingRod.Server_RequestCast";
+    let mut a = Angler::new();
+    let mut g = crate::rand::UnityRandom::init_state(5);
+    let s0 = g.s;
+    for _ in 0..3 {
+        g.value();
+    }
+    let call = std::array::from_fn(|i| if i < 4 { s0[i] } else { g.s[i - 4] });
+    a.f.h.sim.world_mut().insert_resource(crate::rand::Draws::new([(CAST.to_owned(), vec![call])].into()));
+    bobber(&a.cast(8.0));
+    let draws = a.f.h.sim.world().resource::<crate::rand::Draws>();
+    assert!(draws.sites[CAST].live.as_ref().is_none_or(|l| l.0.s == g.s), "all three words used");
+}
+
 #[test]
 fn casts_too_close_or_on_land_are_refused() {
     let mut a = Angler::new();

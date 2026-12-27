@@ -24,7 +24,7 @@ pub fn bite_delay(world: &mut World, lure: i32, fish: Option<i32>) -> f32 {
     let t = now(world);
     let until = |v: f32| (t + v) - t;
     let immediate = crate::conn::convars::flag(world, "basefishingrod.immediatehook", false);
-    let roll = if immediate { 0.0 } else { crate::rand::range(world, "BaseFishingRod.Server_RequestCast", 10.0, 20.0) };
+    let roll = if immediate { 0.0 } else { crate::rand::range(world, lookup::CAST, 10.0, 20.0) };
     let wait = fish
         .and_then(|f| world.resource::<ItemDefinitions>().get(f)?.fishable.as_ref().map(|f| f.catch_wait_time_multiplier))
         .unwrap_or(1.0);
