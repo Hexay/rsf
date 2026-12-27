@@ -99,6 +99,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::farming::admin::kill_all(world, player);
             None
         }
+        ("ridablehorse", "setforsale") if admin => {
+            crate::vehicle::horse_claim::set_for_sale_command(world, player);
+            None
+        }
         ("global", "sleep") if admin => {
             crate::combat::commands::sleep(world, player);
             None
