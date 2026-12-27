@@ -1,0 +1,93 @@
+# botfarm repro script (docs/net/REPRO.md), rally -260,440: a boat bought from the fishing village's vendor, a horse claimed,
+# a sign painted and a wire cleared, each refused once and then taken by vanilla. `try`: no action stops another.
+# Server_ResponsePressed: speech node, response, two mission ids, an animal. BoatVendor's nodes: 0 intro, 1 pay_rowboat,
+# 3 buysuccess, 4 startbusy, 6 boatchoice.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 20
+animals 200
+stand 2.2
+# the horse: not for sale, no token, a token that is no saddle, then bought, ridden and left; claimed twice
+try spawn ridablehorse 3
+wait 1000
+try need ridablehorse 6
+try give 1559915778 1
+try facing ridablehorse
+try rpci ridablehorse RidableHorse.SERVER_Claim 1559915778
+try facing ridablehorse
+console ridablehorse.setforsale
+try flag ridablehorse 256 1
+try rpci ridablehorse RidableHorse.SERVER_Claim -1323101799
+try give -932201673 100
+try rpci ridablehorse RidableHorse.SERVER_Claim -932201673
+try rpci ridablehorse RidableHorse.SERVER_Claim 1559915778
+wait 1500
+press 2 2500
+dismount
+wait 1500
+try rpci ridablehorse RidableHorse.SERVER_Claim 1559915778
+try drive ridablehorse 2000
+wait 1000
+try kill ridablehorse
+# a sign: no such frame, no PNG, painted, painted anew, wiped
+teleport -254 440
+give 1542290441 1
+try place 1542290441 sign.post.single 3 -254 443
+try need sign.post.single 5
+try rpcx sign.post.single Signage.UpdateSign 010000004500000089504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+try rpcx sign.post.single Signage.UpdateSign 000000000400000001020304
+try rpcx sign.post.single Signage.UpdateSign 000000004500000089504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1000
+try rpcx sign.post.single Signage.UpdateSign 000000004500000089504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c636060f80f00010301000889c2ec0000000049454e44ae426082
+wait 1000
+try rpcx sign.post.single Signage.UpdateSign 0000000000000000
+wait 1000
+# a wire: an empty slot, cleared at the input for a new plug, wired again and cleared at the output
+teleport -260 446
+give -144417939 1
+spawn generator.small 0 -260 449
+spawn strobelight 0 -257 449
+wait 1000
+try rpch -144417939 WireTool.RPC_RequestClear strobelight 00000000010100
+try wire generator.small 0 strobelight 0
+wait 1000
+try rpch -144417939 WireTool.RPC_RequestClear strobelight 00000000010100
+wait 1000
+try wire generator.small 0 strobelight 0
+wait 1000
+try rpch -144417939 WireTool.RPC_RequestClear generator.small 00000000000000
+wait 1000
+# the boat vendor: his shop, asked again too soon, a response he has not, no scrap, a rowboat, busy, ended
+teleport -430 597
+wait 4000
+need boat_shopkeeper 40
+ride boat_shopkeeper 0 0 1.5 1500
+try rpc boat_shopkeeper NPCTalking.Server_BeginTalking
+try rpc boat_shopkeeper NPCTalking.Server_BeginTalking
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 000000000100000000000000000000000000000000000000
+wait 1000
+console inventory.endloot
+console inventory.clearinv
+wait 1000
+try rpc boat_shopkeeper NPCTalking.Server_BeginTalking
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 000000000900000000000000000000000000000000000000
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 000000000000000000000000000000000000000000000000
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 060000000000000000000000000000000000000000000000
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 010000000000000000000000000000000000000000000000
+give -932201673 200
+try rpc boat_shopkeeper NPCTalking.Server_BeginTalking
+wait 1500
+try rpc boat_shopkeeper NPCTalking.Server_BeginTalking
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 000000000000000000000000000000000000000000000000
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 060000000000000000000000000000000000000000000000
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 010000000000000000000000000000000000000000000000
+wait 2500
+try rpcx boat_shopkeeper NPCTalking.Server_ResponsePressed 030000000000000000000000000000000000000000000000
+wait 1000
+try rpc boat_shopkeeper NPCTalking.Server_BeginTalking
+wait 1000
+try rpc boat_shopkeeper NPCTalking.Server_EndTalking
+wait 3000
