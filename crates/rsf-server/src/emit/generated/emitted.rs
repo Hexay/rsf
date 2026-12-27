@@ -2277,11 +2277,329 @@ pub fn emit_BaseEntity__set_ServerRotation<C: Cx>(cx: &mut C, this: C::R, mut va
     return;
 }
 
+/// emit: BaseFishingRod.CatchProcess — `BaseFishingRod::CatchProcess()` (IL hash e8ea894743871cf8b9d8f1e89e1a0012)
+pub fn emit_BaseFishingRod__CatchProcess<C: Cx>(cx: &mut C, this: C::R) {
+    if !cx.BaseFishingRod__inQueue(this) {
+        cx.set_BaseFishingRod__inQueue(this, true);
+        { let t0 = cx.BaseFishingRod__updateFishingRodQueue(); cx.ObjectWorkQueue_BaseFishingRod__Add(t0, this) };
+    }
+    return;
+}
+
+/// emit: BaseFishingRod.CatchProcessBudgeted — `BaseFishingRod::CatchProcessBudgeted()` (IL hash 92b95d40f7ef87ab2ca5eebe54d5f8d9)
+pub fn emit_BaseFishingRod__CatchProcessBudgeted<C: Cx>(cx: &mut C, this: C::R) {
+    let mut component: C::R = C::null();
+    let mut fishingBobber: C::R = C::null();
+    let mut fishState: i32 = 0i32;
+    let mut flag: bool = false;
+    let mut flag2: bool = false;
+    let mut flag3: bool = false;
+    let mut flag4: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut flagsUpdateScope2: C::R = C::null();
+    let mut item: C::R = C::null();
+    let mut num: f64 = 0.0f64;
+    let mut num2: f32 = 0.0f32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut num42: f32 = 0.0f32;
+    let mut num43: f32 = 0.0f32;
+    let mut num5: f32 = 0.0f32;
+    let mut ownerPlayer: C::R = C::null();
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut value: f32 = 0.0f32;
+    flagsUpdateScope2 = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.set_BaseFishingRod__inQueue(this, false);
+            fishingBobber = { let t0 = cx.BaseFishingRod__currentBobber(this); cx.EntityRef_FishingBobber__Get(t0, true) };
+            ownerPlayer = cx.HeldEntity__GetOwnerPlayer(this);
+            if (cx.UnityEngine_Object__op_Equality(ownerPlayer, C::null()) || (cx.BasePlayer__IsSleeping(ownerPlayer) || (cx.BasePlayer__IsWounded(ownerPlayer) || (cx.BaseCombatEntity__IsDead(ownerPlayer) || cx.UnityEngine_Object__op_Equality(fishingBobber, C::null()))))) {
+                cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 0i32);
+                { exit0 = 1; break 's0; }
+            }
+            position = { let t1 = cx.UnityEngine_Component__get_transform(ownerPlayer); cx.UnityEngine_Transform__get_position(t1) };
+            num = (rsf_unity::unity::angle_v(rsf_unity::unity::normalized_v({ let mut t5 = rsf_unity::unity::sub_v({ let t3 = { let t2 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t2) }; let t4 = 0.0f32; emit_UnityEngine_Vector3Ex__WithY(cx, t3, t4) }, emit_UnityEngine_Vector3Ex__WithY(cx, position, 0.0f32)); t5 }), { let t7 = { let t6 = cx.BasePlayer__get_eyes(ownerPlayer); cx.PlayerEyes__HeadForward(t6) }; let t8 = 0.0f32; emit_UnityEngine_Vector3Ex__WithY(cx, t7, t8) }) as f64);
+            num2 = rsf_unity::unity::distance_v(position, { let t10 = { let t9 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t9) }; let t11 = position.y; emit_UnityEngine_Vector3Ex__WithY(cx, t10, t11) });
+            if (num > (if ((num2 as f64) > (1.2f32 as f64)) { (60.0f32 as f64) } else { (180.0f32 as f64) })) {
+                cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 1i32);
+                { exit0 = 2; break 's0; }
+            }
+            if (((num2 as f64) > (1.2f32 as f64)) && (({ let t12 = cx.BaseFishingRod__lastSightCheck(this); cx.TimeSince__op_Implicit__TimeSince(t12) } as f64) > (0.4f32 as f64))) {
+                if !{ let t15 = { let t13 = cx.BasePlayer__get_eyes(ownerPlayer); cx.PlayerEyes__get_position(t13) }; let t16 = { let t14 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t14) }; let t17 = 1084293377i32; let t18 = C::null(); cx.GamePhysics__LineOfSight__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_BaseEntity(t15, t16, t17, t18) } {
+                    cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 7i32);
+                    { exit0 = 3; break 's0; }
+                }
+                { let t19 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_BaseFishingRod__lastSightCheck(this, t19) };
+            }
+            if ((rsf_unity::unity::distance_v(position, { let t20 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t20) }) as f64) > ((cx.BaseFishingRod__MaxCastDistance(this) as f64) * (2.0f32 as f64))) {
+                cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 11i32);
+                { exit0 = 4; break 's0; }
+            }
+            if ((rsf_unity::unity::distance_v(cx.BaseFishingRod__playerStartPosition(this), position) as f64) > (1.0f32 as f64)) {
+                cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 12i32);
+                { exit0 = 5; break 's0; }
+            }
+            if (cx.BaseFishingRod__get_CurrentState(this) == 2i32) {
+                if (({ let t21 = cx.BaseFishingRod__catchTime(this); cx.TimeUntil__op_Implicit__TimeUntil(t21) } as f64) < (0.0f32 as f64)) {
+                    { let t23 = this; let t24 = { let t22 = cx.str("Client_HookedSomething"); cx.RpcTarget__NetworkGroup__System_String(t22) }; cx.BaseEntity__ClientRPC__RpcTarget(t23, t24) };
+                    cx.BaseFishingRod__set_CurrentState(this, 3i32);
+                    flagsUpdateScope = cx.BaseEntity__StartSetFlags(fishingBobber, 2i32);
+                    let mut exit1: u32 = 0;
+                    's1: {
+                        'c2: {
+                            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 128i32, true, false);
+                            break 'c2;
+                        }
+                    }
+                    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+                    { let t25 = cx.TimeUntil__op_Implicit__System_Single(0.0f32); cx.set_BaseFishingRod__nextFishStateChange(this, t25) };
+                    { let t26 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_BaseFishingRod__fishCatchDuration(this, t26) };
+                    cx.set_BaseFishingRod__strainTimer(this, 0.0f32);
+                }
+                { exit0 = 6; break 's0; }
+            }
+            fishState = cx.BaseFishingRod__currentFishState(this);
+            if (({ let t27 = cx.BaseFishingRod__nextFishStateChange(this); cx.TimeUntil__op_Implicit__TimeUntil(t27) } as f64) < (0.0f32 as f64)) {
+                num3 = { let t28 = cx.FishingBobber__get_TireAmount(fishingBobber); emit_Mathx__RemapValClamped(cx, t28, 0.0f32, 20.0f32, 0.0f32, 1.0f32) };
+                if (cx.BaseFishingRod__currentFishState(this) != 0) {
+                    cx.set_BaseFishingRod__currentFishState(this, 0i32);
+                    { let t30 = this; let t31 = { let t29 = (((cx.UnityEngine_Random__Range__System_Single_System_Single(2.0f32, 4.0f32) as f64) * ((num3 as f64) + (1.0f32 as f64))) as f32); cx.TimeUntil__op_Implicit__System_Single(t29) }; cx.set_BaseFishingRod__nextFishStateChange(t30, t31) };
+                } else {
+                    { let t33 = this; let t34 = { let t32 = (((cx.UnityEngine_Random__Range__System_Single_System_Single(3.0f32, 7.0f32) as f64) * ((1.0f32 as f64) - (num3 as f64))) as f32); cx.TimeUntil__op_Implicit__System_Single(t32) }; cx.set_BaseFishingRod__nextFishStateChange(t33, t34) };
+                    if (cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 100i32) < 50i32) {
+                        cx.set_BaseFishingRod__currentFishState(this, 1i32);
+                    } else {
+                        cx.set_BaseFishingRod__currentFishState(this, 2i32);
+                    }
+                    if ((cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 100i32) > 60i32) && ((rsf_unity::unity::distance_v({ let t35 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t35) }, { let t36 = cx.UnityEngine_Component__get_transform(ownerPlayer); cx.UnityEngine_Transform__get_position(t36) }) as f64) < ((cx.BaseFishingRod__MaxCastDistance(this) as f64) - (2.0f32 as f64)))) {
+                        let _ = { let t37 = cx.BaseFishingRod__currentFishState(this); let t38 = (t37 | 4i32); cx.set_BaseFishingRod__currentFishState(this, t38); t38 };
+                    }
+                }
+            }
+            if (({ let t39 = cx.BaseFishingRod__fishCatchDuration(this); cx.TimeSince__op_Implicit__TimeSince(t39) } as f64) > (120.0f32 as f64)) {
+                cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 4i32);
+                { exit0 = 7; break 's0; }
+            }
+            flag = { let t40 = cx.BasePlayer__get_serverInput(ownerPlayer); cx.InputState__IsDown(t40, 16i32) };
+            flag2 = { let t41 = cx.BasePlayer__get_serverInput(ownerPlayer); cx.InputState__IsDown(t41, 8i32) };
+            flag3 = { let t42 = cx.BasePlayer__get_serverInput(ownerPlayer); cx.BaseFishingRod__HasReelInInput(this, t42) };
+            if (flag2 & flag) {
+                flag2 = { flag = false; flag };
+            }
+            cx.BaseFishingRod__UpdateFlags(this, flag2, flag, flag3);
+            if (cx.BaseFishingRod__get_CurrentState(this) == 2i32) {
+                flag = { flag2 = { flag3 = false; flag3 }; flag2 };
+            }
+            if (flag2 && !{ let t45 = this; let t46 = rsf_unity::unity::builtins::neg_v({ let t43 = cx.BasePlayer__get_eyes(ownerPlayer); cx.PlayerEyes__HeadRight(t43) }); let t47 = { let t44 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t44) }; cx.BaseFishingRod__AllowPullInDirection(t45, t46, t47) }) {
+                flag2 = false;
+            }
+            if (flag && !{ let t50 = this; let t51 = { let t48 = cx.BasePlayer__get_eyes(ownerPlayer); cx.PlayerEyes__HeadRight(t48) }; let t52 = { let t49 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t49) }; cx.BaseFishingRod__AllowPullInDirection(t50, t51, t52) }) {
+                flag = false;
+            }
+            value = { let t53 = cx.BasePlayer__modifiers(ownerPlayer); cx.BaseModifiers_BasePlayer__GetValue(t53, 17i32, 1.0f32) };
+            todo!("emit: by-ref argument LdFlda");
+            flag4 = false;
+            num43 = 0.0f32;
+            if ((flag3 | flag2) | flag) {
+                flag4 = true;
+                num43 = 0.5f32;
+            }
+            if ((cx.BaseFishingRod__currentFishState(this) != 0) && flag4) {
+                if ({ let t54 = cx.BaseFishingRod__currentFishState(this); cx.FishStateExtensions__Contains(t54, 4i32) } & flag3) {
+                    num43 = 1.5f32;
+                } else {
+                    if (({ let t56 = cx.BaseFishingRod__currentFishState(this); cx.FishStateExtensions__Contains(t56, 1i32) } || { let t57 = cx.BaseFishingRod__currentFishState(this); cx.FishStateExtensions__Contains(t57, 2i32) }) & flag3) {
+                        num43 = 1.2f32;
+                    } else {
+                        if ({ let t58 = cx.BaseFishingRod__currentFishState(this); cx.FishStateExtensions__Contains(t58, 1i32) } & flag) {
+                            num43 = 0.8f32;
+                        } else {
+                            if ({ let t59 = cx.BaseFishingRod__currentFishState(this); cx.FishStateExtensions__Contains(t59, 2i32) } & flag2) {
+                                num43 = 0.8f32;
+                            }
+                        }
+                    }
+                }
+            }
+            if ((if flag3 { cx.BaseFishingRod__currentFishState(this) } else { 0i32 }) != 0) {
+                num43 = (((num43 as f64) + (1.0f32 as f64)) as f32);
+            }
+            num42 = (((num43 as f64) * (({ let t60 = cx.BaseFishingRod__fishableModifier(this); cx.ItemModFishable__StrainModifier(t60) } as f64) * (cx.BaseFishingRod__GlobalStrainSpeedMultiplier(this) as f64))) as f32);
+            num4 = (((num42 as f64) - (({ let t61 = cx.BasePlayer__modifiers(ownerPlayer); cx.BaseModifiers_BasePlayer__GetValue(t61, 17i32, 1.0f32) } as f64) - (1.0f32 as f64))) as f32);
+            if flag4 {
+                let _ = { let t62 = cx.BaseFishingRod__strainTimer(this); let t63 = (((t62 as f64) + ((cx.UnityEngine_Time__get_deltaTime() as f64) * (num4 as f64))) as f32); cx.set_BaseFishingRod__strainTimer(this, t63); t63 };
+            } else {
+                { let t64 = rsf_unity::mathf::move_towards(cx.BaseFishingRod__strainTimer(this), 0.0f32, (((cx.UnityEngine_Time__get_deltaTime() as f64) * (1.5f32 as f64)) as f32)); cx.set_BaseFishingRod__strainTimer(this, t64) };
+            }
+            num5 = (((cx.BaseFishingRod__strainTimer(this) as f64) / (6.0f32 as f64)) as f32);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope2, 128i32, (flag4 && ((num5 as f64) > (0.25f32 as f64))), false);
+            if ((({ let t65 = cx.BaseFishingRod__lastStrainUpdate(this); cx.TimeSince__op_Implicit__TimeSince(t65) } as f64) > (0.4f32 as f64)) || (fishState != cx.BaseFishingRod__currentFishState(this))) {
+                { let t67 = this; let t68 = { let t66 = cx.str("Client_UpdateFishState"); cx.RpcTarget__NetworkGroup__System_String(t66) }; let t69 = cx.BaseFishingRod__currentFishState(this); let t70 = num5; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32_System_Single(t67, t68, t69, t70) };
+                { let t71 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_BaseFishingRod__lastStrainUpdate(this, t71) };
+            }
+            if (((cx.BaseFishingRod__strainTimer(this) as f64) > (7.0f32 as f64)) || cx.BaseFishingRod__ForceFail()) {
+                cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 2i32);
+            } else {
+                if (!((num2 as f64) <= (cx.BaseFishingRod__FishCatchDistance(this) as f64)) && !cx.BaseFishingRod__ForceSuccess()) {
+                    { exit0 = 8; break 's0; }
+                }
+                cx.BaseFishingRod__set_CurrentState(this, 4i32);
+                if { let t72 = cx.BaseFishingRod__currentFishTarget(this); let t73 = C::null(); cx.UnityEngine_Object__op_Inequality(t72, t73) } {
+                    item = { let t74 = cx.BaseFishingRod__currentFishTarget(this); let t75 = ((0i32 as i64) as u64); let t76 = ((0i32 as i64) as u64); cx.ItemManager__Create(t74, 1i32, t75, true, t76) };
+                    let _ = { let t77 = cx.ItemOwnershipPhrases__Fishing(); cx.Item__SetItemOwnership__BasePlayer_Translate_Phrase(item, ownerPlayer, t77) };
+                    cx.BaseEntity__GiveItem(ownerPlayer, item, 3i32, 0i32);
+                    if { let t79 = { let t78 = cx.BaseFishingRod__currentFishTarget(this); cx.ItemDefinition__shortname(t78) }; let t80 = cx.str("skull.human"); cx.System_String__op_Equality(t79, t80) } {
+                        { let t82 = item; let t83 = { let t81 = cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 1000i32); cx.Facepunch_RandomUsernames__Get__System_Int32(t81) }; cx.set_Item__name(t82, t83) };
+                    }
+                    if (cx.Rust_GameInfo__get_HasAchievements() && !{ let t85 = { let t84 = cx.BaseFishingRod__fishableModifier(this); cx.ItemModFishable__SteamStatName(t84) }; cx.System_String__IsNullOrEmpty(t85) }) {
+                        { let t87 = cx.BasePlayer__stats(ownerPlayer); let t88 = { let t86 = cx.BaseFishingRod__fishableModifier(this); cx.ItemModFishable__SteamStatName(t86) }; let t89 = 1i32; let t90 = 1i32; cx.PlayerStatistics__Add(t87, t88, t89, t90) };
+                        { let t91 = cx.BasePlayer__stats(ownerPlayer); cx.PlayerStatistics__Save(t91, true) };
+                        { let t92 = cx.FishLookup__get_Instance(); cx.FishLookup__CheckCatchAllAchievement(t92, ownerPlayer) };
+                    }
+                    cx.Rust_Analytics_Azure__OnCaughtFish(ownerPlayer, item);
+                    if (!cx.ConVar_Fishing__disableOverfishing() && ({ let t93 = cx.BaseFishingRod__currentFishTarget(this); let t94 = &mut component; cx.UnityEngine_Component__TryGetComponent__Ref_ItemModFishable__ItemModFishable(t93, t94) } && !cx.ItemModFishable__IsJunk(component))) {
+                        { let t96 = this; let t97 = { let t95 = cx.UnityEngine_Component__get_transform(fishingBobber); cx.UnityEngine_Transform__get_position(t95) }; cx.BaseFishingRod__FishArea(t96, t97) };
+                    }
+                    { let t100 = this; let t101 = { let t98 = cx.str("Client_OnCaughtFish"); cx.RpcTarget__NetworkGroup__System_String(t98) }; let t102 = { let t99 = cx.BaseFishingRod__currentFishTarget(this); cx.ItemDefinition__itemid(t99) }; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t100, t101, t102) };
+                }
+                cx.BaseEntity__SignalBroadcast__BaseEntity_Signal_Network_Connection(ownerPlayer, 1i32, C::null());
+                { let t103 = cx.delegate(this, "BaseFishingRod.ResetLine"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t103, 6.0f32) };
+                cx.BaseNetworkable__Kill(fishingBobber, 0u8, true);
+                { let t104 = cx.BaseFishingRod__currentBobber(this); let t105 = C::null(); cx.EntityRef_FishingBobber__Set(t104, t105) };
+                { let t106 = cx.delegate(this, "BaseFishingRod.CatchProcess"); cx.FacepunchBehaviour__CancelInvoke(this, t106) };
+            }
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope2);
+    match exit0 {
+        1 => {
+            return;
+        }
+        2 => {
+            return;
+        }
+        3 => {
+            return;
+        }
+        4 => {
+            return;
+        }
+        5 => {
+            return;
+        }
+        6 => {
+            return;
+        }
+        7 => {
+            return;
+        }
+        8 => {
+            return;
+        }
+        _ => {}
+    }
+    return;
+}
+
+/// emit: BaseFishingRod.EvaluateFishingPosition — `BaseFishingRod::EvaluateFishingPosition(UnityEngine.Vector3&,BasePlayer,BaseFishingRod/FailReason&,WaterBody&)` (IL hash 35aaee04d93be977eb3d02f2a732b209)
+pub fn emit_BaseFishingRod__EvaluateFishingPosition<C: Cx>(cx: &mut C, this: C::R, pos: &mut Vec3, mut ply: C::R, reason: &mut i32, waterBody: &mut C::R) -> bool {
+    let mut hitInfo: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: f32 = 0.0f32;
+    let mut p: Vec3 = Vec3::ZERO;
+    let mut p2: Vec3 = Vec3::ZERO;
+    let mut p3: Vec3 = Vec3::ZERO;
+    let mut position: Vec3 = Vec3::ZERO;
+    num = (cx.GamePhysics__Trace(rsf_unity::unity::structs::ray(rsf_unity::unity::add_v((*pos), rsf_unity::unity::up()), rsf_unity::unity::builtins::down()), 0.0f32, &mut hitInfo, 1.5f32, 16i32, 0i32, C::null()) as i32);
+    if (num != 0) {
+        *waterBody = cx.RaycastHitEx__GetWaterBody(hitInfo);
+        { let mut s = (*pos); s.y = { let mut t0 = cx.UnityEngine_RaycastHit__get_point(hitInfo); t0.y }; *pos = s };
+    } else {
+        *waterBody = C::null();
+    }
+    if (num == 0i32) {
+        *reason = 6i32;
+        return false;
+    }
+    if ((rsf_unity::unity::distance_v({ let t2 = { let t1 = cx.UnityEngine_Component__get_transform(ply); cx.UnityEngine_Transform__get_position(t1) }; let t3 = (*pos).y; emit_UnityEngine_Vector3Ex__WithY(cx, t2, t3) }, (*pos)) as f64) < (5.0f32 as f64)) {
+        *reason = 10i32;
+        return false;
+    }
+    if !{ let t5 = { let t4 = cx.BasePlayer__get_eyes(ply); cx.PlayerEyes__get_position(t4) }; let t6 = (*pos); let t7 = 1218652417i32; let t8 = C::null(); cx.GamePhysics__LineOfSight__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_BaseEntity(t5, t6, t7, t8) } {
+        *reason = 7i32;
+        return false;
+    }
+    p = rsf_unity::unity::add_v((*pos), rsf_unity::unity::scale_v(rsf_unity::unity::up(), 2.0f32));
+    if !{ let t10 = { let t9 = cx.BasePlayer__get_eyes(ply); cx.PlayerEyes__get_position(t9) }; let t11 = p; let t12 = 1218652417i32; let t13 = C::null(); cx.GamePhysics__LineOfSight__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_BaseEntity(t10, t11, t12, t13) } {
+        *reason = 7i32;
+        return false;
+    }
+    position = { let t14 = cx.UnityEngine_Component__get_transform(ply); cx.UnityEngine_Transform__get_position(t14) };
+    { let mut s = position; s.y = (*pos).y; position = s };
+    num2 = rsf_unity::unity::distance_v((*pos), position);
+    p2 = rsf_unity::unity::add_v((*pos), rsf_unity::unity::scale_v(rsf_unity::unity::normalized_v({ let mut t15 = rsf_unity::unity::sub_v(position, (*pos)); t15 }), (((num2 as f64) - (cx.BaseFishingRod__FishCatchDistance(this) as f64)) as f32)));
+    if !cx.GamePhysics__LineOfSight__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_BaseEntity((*pos), p2, 1218652417i32, C::null()) {
+        *reason = 7i32;
+        return false;
+    }
+    if ((({ let t19 = rsf_unity::unity::vec::lerp_v((*pos), { let t17 = { let t16 = cx.UnityEngine_Component__get_transform(ply); cx.UnityEngine_Transform__get_position(t16) }; let t18 = (*pos).y; emit_UnityEngine_Vector3Ex__WithY(cx, t17, t18) }, 0.95f32); let t20 = true; let t21 = true; let t22 = C::null(); cx.WaterLevel__GetOverallWaterDepth(t19, t20, t21, t22) } as f64) < (0.1f32 as f64)) && (({ let mut t24 = { let t23 = cx.BasePlayer__get_eyes(ply); cx.PlayerEyes__get_position(t23) }; t24.y } as f64) > (0.0f32 as f64))) {
+        *reason = 9i32;
+        return false;
+    }
+    if (((cx.WaterLevel__GetOverallWaterDepth((*pos), true, true, C::null()) as f64) < (0.3f32 as f64)) && (({ let mut t26 = { let t25 = cx.BasePlayer__get_eyes(ply); cx.PlayerEyes__get_position(t25) }; t26.y } as f64) > (0.0f32 as f64))) {
+        *reason = 9i32;
+        return false;
+    }
+    p3 = rsf_unity::unity::move_towards_v({ let t28 = { let t27 = cx.UnityEngine_Component__get_transform(ply); cx.UnityEngine_Transform__get_position(t27) }; let t29 = (*pos).y; emit_UnityEngine_Vector3Ex__WithY(cx, t28, t29) }, (*pos), 1.0f32);
+    if !{ let t31 = { let t30 = cx.BasePlayer__get_eyes(ply); cx.PlayerEyes__get_position(t30) }; let t32 = p3; let t33 = 1218652417i32; let t34 = C::null(); cx.GamePhysics__LineOfSight__UnityEngine_Vector3_UnityEngine_Vector3_System_Int32_BaseEntity(t31, t32, t33, t34) } {
+        *reason = 7i32;
+        return false;
+    }
+    if cx.GamePhysics__CheckSphere__UnityEngine_Vector3_System_Single_System_Int32_UnityEngine_QueryTriggerInteraction((*pos), 0.25f32, 153092352i32, 0i32) {
+        *reason = 7i32;
+        return false;
+    }
+    *reason = 5i32;
+    return true;
+    unreachable!()
+}
+
+/// emit: BaseFishingRod.FailedCast — `BaseFishingRod::FailedCast(BaseFishingRod/FailReason)` (IL hash fee10d799b01ff1f89c39df91f2929bd)
+pub fn emit_BaseFishingRod__FailedCast<C: Cx>(cx: &mut C, this: C::R, mut reason: i32) {
+    cx.BaseFishingRod__set_CurrentState(this, 0i32);
+    { let t1 = this; let t2 = { let t0 = cx.str("Client_ResetLine"); cx.RpcTarget__NetworkGroup__System_String(t0) }; let t3 = reason; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t1, t2, t3) };
+    return;
+}
+
+/// emit: BaseFishingRod.GetCurrentLure — `BaseFishingRod::GetCurrentLure()` (IL hash e22910beb97a800ebd4081e6383b3233)
+pub fn emit_BaseFishingRod__GetCurrentLure<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    if (cx.BaseEntity__GetItem__0(this) == C::null()) {
+        return C::null();
+    }
+    if ({ let t0 = cx.BaseEntity__GetItem__0(this); cx.Item__contents(t0) } == C::null()) {
+        return C::null();
+    }
+    return { let t2 = { let t1 = cx.BaseEntity__GetItem__0(this); cx.Item__contents(t1) }; let t3 = 0i32; cx.ItemContainer__GetSlot(t2, t3) };
+    unreachable!()
+}
+
 /// emit: BaseFishingRod.Load — `BaseFishingRod::Load(BaseNetworkable/LoadInfo)` (IL hash 089b2ad9c877734ded480747d729762c)
 pub fn emit_BaseFishingRod__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.HeldEntity__Load__nv(this, info);
     if ((!cx.BaseNetworkable__get_isServer(this) || !cx.BaseNetworkable_LoadInfo__fromDisk(info)) && ({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t0) } != C::null())) {
         { let t3 = cx.BaseFishingRod__currentBobber(this); let t4 = { let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t1) }; cx.ProtoBuf_SimpleUID__uid(t2) }; cx.EntityRef_FishingBobber__set_uid(t3, t4) };
+    }
+    return;
+}
+
+/// emit: BaseFishingRod.OnHeldChanged — `BaseFishingRod::OnHeldChanged()` (IL hash 42189db30cfef1fa2748351f83d86cf2)
+pub fn emit_BaseFishingRod__OnHeldChanged<C: Cx>(cx: &mut C, this: C::R) {
+    cx.HeldEntity__OnHeldChanged__nv(this);
+    if (cx.BaseFishingRod__get_CurrentState(this) != 0) {
+        cx.BaseFishingRod__Server_Cancel__BaseFishingRod_FailReason(this, 3i32);
     }
     return;
 }
@@ -2292,6 +2610,71 @@ pub fn emit_BaseFishingRod__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) 
     if ({ let t0 = cx.BaseFishingRod__currentBobber(this); cx.EntityRef_FishingBobber__get_IsSet(t0) } && ({ let t1 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t1) } == C::null())) {
         { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); { let t3 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleUID(); cx.set_ProtoBuf_Entity__simpleUID(t2, t3) } };
         { let t5 = { let t4 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t4) }; { let t7 = t5; let t8 = { let t6 = cx.BaseFishingRod__currentBobber(this); cx.EntityRef_FishingBobber__get_uid(t6) }; cx.set_ProtoBuf_SimpleUID__uid(t7, t8) } };
+    }
+    return;
+}
+
+/// emit: BaseFishingRod.Server_RequestCast — `BaseFishingRod::Server_RequestCast(BaseEntity/RPCMessage)` (IL hash be6de92a9c2b9b96b878161e349defb4)
+pub fn emit_BaseFishingRod__Server_RequestCast<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut component: C::R = C::null();
+    let mut component2: C::R = C::null();
+    let mut currentLure: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut isOverfished: bool = false;
+    let mut ownerPlayer: C::R = C::null();
+    let mut ownerPlayer2: C::R = C::null();
+    let mut pos: Vec3 = Vec3::ZERO;
+    let mut reason: i32 = 0i32;
+    let mut usedLureAmount: i32 = 0i32;
+    let mut val: f32 = 0.0f32;
+    let mut val2: f32 = 0.0f32;
+    pos = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Vector3(t0) };
+    ownerPlayer = cx.HeldEntity__GetOwnerPlayer(this);
+    currentLure = cx.BaseFishingRod__GetCurrentLure(this);
+    if (currentLure == C::null()) {
+        cx.BaseFishingRod__FailedCast(this, 8i32);
+        return;
+    }
+    todo!("emit: by-ref argument LdFlda");
+    component = { let t10 = { let t5 = cx.BaseNetworkable__get_gameManager(this); let t6 = { let t1 = cx.BaseFishingRod__FishingBobberRef(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t1) }; let t7 = rsf_unity::unity::add_v(rsf_unity::unity::add_v({ let t2 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t2) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), 2.8f32)), rsf_unity::unity::scale_v({ let t3 = cx.BasePlayer__get_eyes(ownerPlayer); cx.PlayerEyes__BodyForward(t3) }, 1.8f32)); let t8 = { let t4 = cx.HeldEntity__GetOwnerPlayer(this); cx.BaseEntity__get_ServerRotation(t4) }; let t9 = true; cx.GameManager__CreateEntity(t5, t6, t7, t8, t9) }; cx.UnityEngine_Component__GetComponent__0__FishingBobber(t10) };
+    { let t13 = cx.UnityEngine_Component__get_transform(component); let t14 = { let t12 = { let t11 = cx.HeldEntity__GetOwnerPlayer(this); cx.BasePlayer__get_eyes(t11) }; cx.PlayerEyes__BodyForward(t12) }; cx.UnityEngine_Transform__set_forward(t13, t14) };
+    cx.BaseNetworkable__Spawn(component);
+    { let t15 = cx.BaseFishingRod__surfaceBody(this); cx.FishingBobber__InitialiseBobber(component, ownerPlayer, t15, pos, 150.0f32) };
+    usedLureAmount = 0i32;
+    isOverfished = false;
+    if { let t16 = cx.FishLookup__get_Instance(); let t17 = C::null(); cx.BaseScriptableObject__op_Inequality(t16, t17) } {
+        todo!("emit: by-ref argument LdFlda");
+    }
+    if isOverfished {
+        { let t19 = cx.BaseFishingRod__overfishedWarningPhrase(); let t20 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(ownerPlayer, 1i32, t19, false, t20) };
+    }
+    { let t21 = cx.Item__info(currentLure); cx.set_BaseFishingRod__lureUsed(this, t21) };
+    cx.Item__UseItem(currentLure, usedLureAmount);
+    { let t22 = cx.BaseFishingRod__fishableModifier(this); cx.set_BaseFishingRod__lastFish(this, t22) };
+    { let t23 = cx.BaseFishingRod__currentBobber(this); cx.EntityRef_FishingBobber__Set(t23, component) };
+    { let t26 = this; let t27 = { let t24 = cx.str("Client_ReceiveCastPoint"); cx.RpcTarget__NetworkGroup__System_String(t24) }; let t28 = { let t25 = cx.BaseNetworkable__net(component); cx.Network_Networkable__ID(t25) }; cx.BaseEntity__ClientRPC__RpcTarget_NetworkableId(t26, t27, t28) };
+    cx.BaseEntity__SignalBroadcast__BaseEntity_Signal_Network_Connection(ownerPlayer, 0i32, C::null());
+    { let t30 = this; let t31 = { let t29 = ((if cx.BaseFishingRod__ImmediateHook() { (0.0f32 as f64) } else { (cx.UnityEngine_Random__Range__System_Single_System_Single(10.0f32, 20.0f32) as f64) }) as f32); cx.TimeUntil__op_Implicit__System_Single(t29) }; cx.set_BaseFishingRod__catchTime(t30, t31) };
+    { let t35 = this; let t36 = { let t34 = ((({ let t32 = cx.BaseFishingRod__catchTime(this); cx.TimeUntil__op_Implicit__TimeUntil(t32) } as f64) * ({ let t33 = cx.BaseFishingRod__fishableModifier(this); cx.ItemModFishable__CatchWaitTimeMultiplier(t33) } as f64)) as f32); cx.TimeUntil__op_Implicit__System_Single(t34) }; cx.set_BaseFishingRod__catchTime(t35, t36) };
+    val2 = ((if { let t37 = cx.BaseFishingRod__lureUsed(this); let t38 = &mut component2; cx.UnityEngine_Component__TryGetComponent__Ref_ItemModCompostable__ItemModCompostable(t37, t38) } { (cx.ItemModCompostable__BaitValue(component2) as f64) } else { (0.0f32 as f64) }) as f32);
+    val = emit_Mathx__RemapValClamped(cx, val2, 0.0f32, 20.0f32, 1.0f32, 10.0f32);
+    { let t41 = this; let t42 = { let t40 = rsf_unity::mathf::clamp(((({ let t39 = cx.BaseFishingRod__catchTime(this); cx.TimeUntil__op_Implicit__TimeUntil(t39) } as f64) - (val as f64)) as f32), 3.0f32, 20.0f32); cx.TimeUntil__op_Implicit__System_Single(t40) }; cx.set_BaseFishingRod__catchTime(t41, t42) };
+    { let t44 = this; let t45 = { let t43 = cx.UnityEngine_Component__get_transform(ownerPlayer); cx.UnityEngine_Transform__get_position(t43) }; cx.set_BaseFishingRod__playerStartPosition(t44, t45) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    cx.BaseFishingRod__set_CurrentState(this, 2i32);
+    { let t46 = cx.delegate(this, "BaseFishingRod.CatchProcess"); cx.FacepunchBehaviour__InvokeRepeating(this, t46, 0.0f32, 0.0f32) };
+    cx.set_BaseFishingRod__inQueue(this, false);
+    ownerPlayer2 = cx.HeldEntity__GetOwnerPlayer(this);
+    if cx.UnityEngine_Object__op_Inequality(ownerPlayer2, C::null()) {
+        cx.Rust_Analytics_Azure__OnStartFish(ownerPlayer2, currentLure, pos);
     }
     return;
 }
@@ -9833,6 +10216,63 @@ pub fn emit_FireBall__Extinguish<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: FishLookup.LoadFish — `FishLookup::LoadFish()` (IL hash 017c2f1882d7f4ac4b3106eb7b879d8f)
+pub fn emit_FishLookup__LoadFish<C: Cx>(cx: &mut C) {
+    let mut component: C::R = C::null();
+    let mut component2: C::R = C::null();
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut obj: C::R = C::null();
+    let mut obj2: C::R = C::null();
+    let mut obj3: C::R = C::null();
+    if (cx.FishLookup__AvailableFish() != C::null()) {
+        if (({ let t0 = cx.FishLookup__lastShuffle(); cx.TimeSince__op_Implicit__TimeSince(t0) } as f64) > (5.0f32 as f64)) {
+            { let t1 = cx.FishLookup__AvailableFish(); let t2 = (cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 10000i32) as u32); cx.ArrayEx__Shuffle__Arr_ItemModFishable_System_UInt32__ItemModFishable(t1, t2) };
+        }
+        return;
+    }
+    obj = cx.Facepunch_Pool__Get__Generic_List_ItemModFishable();
+    obj2 = cx.Facepunch_Pool__Get__Generic_List_ItemDefinition();
+    obj3 = cx.Facepunch_Pool__Get__Generic_List_ItemModFishable();
+    enumerator = { let t3 = cx.ItemManager__itemList(); cx.Generic_List_ItemDefinition__GetEnumerator(t3) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_ItemDefinition__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_ItemDefinition__get_Current(enumerator);
+                    if cx.UnityEngine_Component__TryGetComponent__Ref_ItemModFishable__ItemModFishable(current, &mut component) {
+                        cx.Generic_List_ItemModFishable__Add(obj, component);
+                        if (cx.ItemModFishable__IsJunk(component) && cx.ItemModFishable__CanBeFished(component)) {
+                            cx.Generic_List_ItemModFishable__Add(obj3, component);
+                        }
+                    }
+                    if (cx.UnityEngine_Component__TryGetComponent__Ref_ItemModCompostable__ItemModCompostable(current, &mut component2) && ((cx.ItemModCompostable__BaitValue(component2) as f64) > (0.0f32 as f64))) {
+                        cx.Generic_List_ItemDefinition__Add(obj2, current);
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    { let t4 = cx.Generic_List_ItemModFishable__ToArray(obj); cx.set_FishLookup__AvailableFish(t4) };
+    { let t5 = cx.Generic_List_ItemModFishable__ToArray(obj3); cx.set_FishLookup__JunkItems(t5) };
+    { let t6 = cx.Generic_List_ItemDefinition__ToArray(obj2); cx.set_FishLookup__BaitItems(t6) };
+    cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_ItemModFishable__ItemModFishable(&mut obj);
+    cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_ItemModFishable__ItemModFishable(&mut obj3);
+    cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_ItemDefinition__ItemDefinition(&mut obj2);
+    return;
+}
+
 /// emit: FishMount.Save — `FishMount::Save(BaseNetworkable/SaveInfo)` (IL hash b363190a48721231705b734ce0b7f82d)
 pub fn emit_FishMount__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.StorageContainer__Save__nv(this, info);
@@ -9840,6 +10280,87 @@ pub fn emit_FishMount__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
         { let t1 = cx.BaseNetworkable_SaveInfo__msg(info); { let t2 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleInt(); cx.set_ProtoBuf_Entity__simpleInt(t1, t2) } };
     }
     { let t4 = { let t3 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleInt(t3) }; { let t5 = cx.FishMount__currentFishItemIndex(this); cx.set_ProtoBuf_SimpleInt__value(t4, t5) } };
+    return;
+}
+
+/// emit: FishingBobber.InitialiseBobber — `FishingBobber::InitialiseBobber(BasePlayer,WaterBody,UnityEngine.Vector3,System.Single)` (IL hash e4548d8041876834e7e794abe4953b74)
+pub fn emit_FishingBobber__InitialiseBobber<C: Cx>(cx: &mut C, this: C::R, mut forPlayer: C::R, mut forBody: C::R, mut targetPos: Vec3, mut maxDuration: f32) {
+    { let t3 = this; let t4 = { let t1 = { let t0 = cx.BasePlayer__get_eyes(forPlayer); cx.PlayerEyes__HeadForward(t0) }; let t2 = 0.0f32; emit_UnityEngine_Vector3Ex__WithY(cx, t1, t2) }; cx.set_FishingBobber__initialDirection(t3, t4) };
+    { let t6 = this; let t7 = { let t5 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t5) }; cx.set_FishingBobber__spawnPosition(t6, t7) };
+    cx.set_FishingBobber__initialTargetPosition(this, targetPos);
+    { let t8 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_FishingBobber__initialCastTime(this, t8) };
+    { let t12 = this; let t13 = rsf_unity::unity::distance_v(targetPos, { let t10 = { let t9 = cx.UnityEngine_Component__get_transform(forPlayer); cx.UnityEngine_Transform__get_position(t9) }; let t11 = targetPos.y; emit_UnityEngine_Vector3Ex__WithY(cx, t10, t11) }); cx.set_FishingBobber__initialDistance(t12, t13) };
+    { let t14 = cx.delegate(this, "FishingBobber.ProcessInitialCast"); cx.FacepunchBehaviour__InvokeRepeating(this, t14, 0.0f32, 0.0f32) };
+    { let t15 = cx.delegate(this, "FishingBobber.TimeOutBobber"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t15, maxDuration) };
+    return;
+}
+
+/// emit: FishingBobber.ProcessInitialCast — `FishingBobber::ProcessInitialCast()` (IL hash d37d9a7c1a27fbb27e4670ed66eaab33)
+pub fn emit_FishingBobber__ProcessInitialCast<C: Cx>(cx: &mut C, this: C::R) {
+    let mut num: f32 = 0.0f32;
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut t: f32 = 0.0f32;
+    let mut vector: Vec3 = Vec3::ZERO;
+    num = 0.8f32;
+    if (({ let t0 = cx.FishingBobber__initialCastTime(this); cx.TimeSince__op_Implicit__TimeSince(t0) } as f64) > (num as f64)) {
+        { let t1 = cx.UnityEngine_Component__get_transform(this); let t2 = cx.FishingBobber__initialTargetPosition(this); cx.UnityEngine_Transform__set_position(t1, t2) };
+        { let t3 = cx.delegate(this, "FishingBobber.ProcessInitialCast"); cx.FacepunchBehaviour__CancelInvoke(this, t3) };
+        return;
+    }
+    t = ((({ let t4 = cx.FishingBobber__initialCastTime(this); cx.TimeSince__op_Implicit__TimeSince(t4) } as f64) / (num as f64)) as f32);
+    vector = rsf_unity::unity::vec::lerp_v(cx.FishingBobber__spawnPosition(this), cx.FishingBobber__initialTargetPosition(this), 0.5f32);
+    let _ = { let t5 = vector.y; let t6 = (((t5 as f64) + (1.5f32 as f64)) as f32); { let mut s = vector; s.y = t6; vector = s }; t6 };
+    position = rsf_unity::unity::vec::lerp_v(rsf_unity::unity::vec::lerp_v(cx.FishingBobber__spawnPosition(this), vector, t), rsf_unity::unity::vec::lerp_v(vector, cx.FishingBobber__initialTargetPosition(this), t), t);
+    { let t7 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__set_position(t7, position) };
+    return;
+}
+
+/// emit: FishingBobber.ServerMovementUpdate — `FishingBobber::ServerMovementUpdate(System.Boolean,System.Boolean,System.Boolean,BaseFishingRod/FishState&,UnityEngine.Vector3,ItemModFishable,System.Single)` (IL hash c9b55b9c65c5e08e03f261781f748f57)
+pub fn emit_FishingBobber__ServerMovementUpdate<C: Cx>(cx: &mut C, this: C::R, mut inputLeft: bool, mut inputRight: bool, mut inputBack: bool, state: &mut i32, mut playerPos: Vec3, mut fishableModifier: C::R, mut playerStrengthModifier: f32) {
+    let mut normalized: Vec3 = Vec3::ZERO;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    normalized = rsf_unity::unity::normalized_v({ let mut t1 = rsf_unity::unity::sub_v(playerPos, { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) }); t1 });
+    vector = rsf_unity::unity::zero();
+    { let t2 = rsf_unity::mathf::clamp(rsf_unity::mathf::ping_pong(cx.UnityEngine_Time__get_time(), 2.0f32), 0.2f32, 2.0f32); cx.set_FishingBobber__bobberForcePingPong(this, t2) };
+    if cx.FishStateExtensions__Contains((*state), 1i32) {
+        vector = rsf_unity::unity::scale_v({ let t3 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_right(t3) }, ((((((cx.UnityEngine_Time__get_deltaTime() as f64) * (cx.FishingBobber__HorizontalMoveSpeed(this) as f64)) * (cx.FishingBobber__bobberForcePingPong(this) as f64)) * (cx.ItemModFishable__MoveMultiplier(fishableModifier) as f64)) * (if inputRight { (0.5f32 as f64) } else { (1.0f32 as f64) })) as f32));
+    }
+    if cx.FishStateExtensions__Contains((*state), 2i32) {
+        vector = rsf_unity::unity::scale_v(rsf_unity::unity::builtins::neg_v({ let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_right(t4) }), ((((((cx.UnityEngine_Time__get_deltaTime() as f64) * (cx.FishingBobber__HorizontalMoveSpeed(this) as f64)) * (cx.FishingBobber__bobberForcePingPong(this) as f64)) * (cx.ItemModFishable__MoveMultiplier(fishableModifier) as f64)) * (if inputLeft { (0.5f32 as f64) } else { (1.0f32 as f64) })) as f32));
+    }
+    if cx.FishStateExtensions__Contains((*state), 4i32) {
+        let _ = { let t5 = vector; let t6 = rsf_unity::unity::add_v(t5, rsf_unity::unity::scale_v(rsf_unity::unity::builtins::neg_v({ let t7 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t7) }), ((((((cx.UnityEngine_Time__get_deltaTime() as f64) * (cx.FishingBobber__PullAwayMoveSpeed(this) as f64)) * (cx.FishingBobber__bobberForcePingPong(this) as f64)) * (cx.ItemModFishable__MoveMultiplier(fishableModifier) as f64)) * (if inputBack { (0.5f32 as f64) } else { (1.0f32 as f64) })) as f32))); vector = t6; t6 };
+    }
+    if (inputLeft | inputRight) {
+        num = 0.8f32;
+        if ((inputLeft && ((*state) == 2i32)) || (inputRight && ((*state) == 1i32))) {
+            num = 1.25f32;
+        }
+        let _ = { let t8 = cx.FishingBobber__get_TireAmount(this); let t9 = (((t8 as f64) + ((cx.UnityEngine_Time__get_deltaTime() as f64) * (num as f64))) as f32); cx.FishingBobber__set_TireAmount(this, t9); t9 };
+    } else {
+        let _ = { let t10 = cx.FishingBobber__get_TireAmount(this); let t11 = (((t10 as f64) - ((cx.UnityEngine_Time__get_deltaTime() as f64) * (0.1f32 as f64))) as f32); cx.FishingBobber__set_TireAmount(this, t11); t11 };
+    }
+    if (inputLeft && !cx.FishStateExtensions__Contains((*state), 1i32)) {
+        let _ = { let t12 = vector; let t13 = rsf_unity::unity::add_v(t12, rsf_unity::unity::scale_v({ let t14 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_right(t14) }, ((((cx.UnityEngine_Time__get_deltaTime() as f64) * (cx.FishingBobber__SidewaysInputForce(this) as f64)) * (playerStrengthModifier as f64)) as f32))); vector = t13; t13 };
+    } else {
+        if (inputRight && !cx.FishStateExtensions__Contains((*state), 2i32)) {
+            let _ = { let t15 = vector; let t16 = rsf_unity::unity::add_v(t15, rsf_unity::unity::scale_v(rsf_unity::unity::builtins::neg_v({ let t17 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_right(t17) }), ((((cx.UnityEngine_Time__get_deltaTime() as f64) * (cx.FishingBobber__SidewaysInputForce(this) as f64)) * (playerStrengthModifier as f64)) as f32))); vector = t16; t16 };
+        }
+    }
+    if inputBack {
+        num2 = { let t18 = cx.FishingBobber__get_TireAmount(this); emit_Mathx__RemapValClamped(cx, t18, 0.0f32, 5.0f32, 1.0f32, 3.0f32) };
+        let _ = { let t19 = vector; let t20 = rsf_unity::unity::add_v(t19, rsf_unity::unity::scale_v(normalized, ((((((cx.FishingBobber__ReelInMoveSpeed(this) as f64) * (cx.ItemModFishable__ReelInSpeedMultiplier(fishableModifier) as f64)) * (num2 as f64)) * (cx.UnityEngine_Time__get_deltaTime() as f64)) * (playerStrengthModifier as f64)) as f32))); vector = t20; t20 };
+    }
+    { let t25 = cx.UnityEngine_Component__get_transform(this); let t26 = { let t23 = playerPos; let t24 = { let mut t22 = { let t21 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t21) }; t22.y }; emit_UnityEngine_Vector3Ex__WithY(cx, t23, t24) }; cx.UnityEngine_Transform__LookAt__UnityEngine_Vector3(t25, t26) };
+    vector2 = rsf_unity::unity::add_v({ let t27 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t27) }, vector);
+    if !cx.FishingBobber__IsDirectionValid(this, vector2, rsf_unity::unity::magnitude(vector), playerPos) {
+        *state = cx.FishStateExtensions__FlipHorizontal((*state));
+    } else {
+        { let t28 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__set_position(t28, vector2) };
+    }
     return;
 }
 
@@ -19269,6 +19790,12 @@ pub fn emit_ServerFileRequestQueue__Cycle<C: Cx>(cx: &mut C) {
     return;
 }
 
+/// emit: ServerMgr.DoHeartbeat — `ServerMgr::DoHeartbeat()` (IL hash 2aed4c2c05b64d0a74927e4c103f3dc9)
+pub fn emit_ServerMgr__DoHeartbeat<C: Cx>(cx: &mut C, this: C::R) {
+    cx.ItemManager__Heartbeat();
+    return;
+}
+
 /// emit: ServerMgr.DoTick — `ServerMgr::DoTick()` (IL hash 4aa8ce85889d20e1fc1a9e9ca4678932)
 pub fn emit_ServerMgr__DoTick<C: Cx>(cx: &mut C, this: C::R) {
     let mut connection: C::R = C::null();
@@ -23646,9 +24173,31 @@ pub fn emit_UnityEngine_Vector3Ex__WithY<C: Cx>(cx: &mut C, mut v: Vec3, mut y: 
     unreachable!()
 }
 
+/// emit: Mathx.RemapValClamped — `Mathx::RemapValClamped(System.Single,System.Single,System.Single,System.Single,System.Single)` (IL hash 09509157c32efe2a212b01091a5a4021)
+pub fn emit_Mathx__RemapValClamped<C: Cx>(cx: &mut C, mut val: f32, mut A: f32, mut B: f32, mut C: f32, mut D: f32) -> f32 {
+    let mut value: f32 = 0.0f32;
+    let mut value2: f32 = 0.0f32;
+    if ((A as f64) == (B as f64)) {
+        return emit_Mathx__fsel(cx, (((val as f64) - (B as f64)) as f32), D, C);
+    }
+    value2 = ((((val as f64) - (A as f64)) / ((B as f64) - (A as f64))) as f32);
+    value = rsf_unity::mathf::clamp(value2, 0.0f32, 1.0f32);
+    return (((C as f64) + (((D as f64) - (C as f64)) * (value as f64))) as f32);
+    unreachable!()
+}
+
 /// emit: UnityEngine.Vector3Ex.Direction — `UnityEngine.Vector3Ex::Direction(UnityEngine.Vector3,UnityEngine.Vector3)` (IL hash 5bef6484be41290c040e12417f91cde7)
 pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3, mut aimFrom: Vec3) -> Vec3 {
     return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(aimAt, aimFrom); t0 });
+    unreachable!()
+}
+
+/// emit: Mathx.fsel — `Mathx::fsel(System.Single,System.Single,System.Single)` (IL hash 4d31944b24847116fcbb1ebeb47cd677)
+pub fn emit_Mathx__fsel<C: Cx>(cx: &mut C, mut c: f32, mut x: f32, mut y: f32) -> f32 {
+    if ((c as f64) >= (0.0f32 as f64)) {
+        return x;
+    }
+    return y;
     unreachable!()
 }
 

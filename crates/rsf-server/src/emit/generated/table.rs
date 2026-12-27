@@ -136,8 +136,15 @@ emit_table! {
     "BaseEntity.set_OwnerID" => emit_BaseEntity__set_OwnerID, this, (a0 "value": U64);
     "BaseEntity.set_ServerPosition" => emit_BaseEntity__set_ServerPosition, this, (a0 "value": Vec3);
     "BaseEntity.set_ServerRotation" => emit_BaseEntity__set_ServerRotation, this, (a0 "value": Quat);
+    "BaseFishingRod.CatchProcess" => emit_BaseFishingRod__CatchProcess, this, ();
+    "BaseFishingRod.CatchProcessBudgeted" => emit_BaseFishingRod__CatchProcessBudgeted, this, ();
+    "BaseFishingRod.EvaluateFishingPosition" => emit_BaseFishingRod__EvaluateFishingPosition, this, (a0 "pos": Vec3 out, a1 "ply": Ref, a2 "reason": I32 out, a3 "waterBody": Ref out);
+    "BaseFishingRod.FailedCast" => emit_BaseFishingRod__FailedCast, this, (a0 "reason": I32);
+    "BaseFishingRod.GetCurrentLure" => emit_BaseFishingRod__GetCurrentLure, this, ();
     "BaseFishingRod.Load" => emit_BaseFishingRod__Load, this, (a0 "info": Ref);
+    "BaseFishingRod.OnHeldChanged" => emit_BaseFishingRod__OnHeldChanged, this, ();
     "BaseFishingRod.Save" => emit_BaseFishingRod__Save, this, (a0 "info": Save);
+    "BaseFishingRod.Server_RequestCast" => emit_BaseFishingRod__Server_RequestCast, this, (a0 "msg": Ref);
     "BaseGameMode.GetActiveGameMode" => emit_BaseGameMode__GetActiveGameMode, static, (a0 "serverside": Bool);
     "BaseGameMode.TryGetActiveGameMode" => emit_BaseGameMode__TryGetActiveGameMode, static, (a0 "serverside": Bool, a1 "gameMode": Ref out);
     "BaseHelicopter.DoServerDestroy" => emit_BaseHelicopter__DoServerDestroy, this, ();
@@ -587,7 +594,11 @@ emit_table! {
     "Facepunch.CardGames.CardGameController.get_ScrapItemID" => emit_CardGames_CardGameController__get_ScrapItemID, this, ();
     "Facepunch.CardGames.TexasHoldEmController.ClearLastAction" => emit_CardGames_TexasHoldEmController__ClearLastAction, this, ();
     "FireBall.Extinguish" => emit_FireBall__Extinguish, this, ();
+    "FishLookup.LoadFish" => emit_FishLookup__LoadFish, static, ();
     "FishMount.Save" => emit_FishMount__Save, this, (a0 "info": Save);
+    "FishingBobber.InitialiseBobber" => emit_FishingBobber__InitialiseBobber, this, (a0 "forPlayer": Ref, a1 "forBody": Ref, a2 "targetPos": Vec3, a3 "maxDuration": F32);
+    "FishingBobber.ProcessInitialCast" => emit_FishingBobber__ProcessInitialCast, this, ();
+    "FishingBobber.ServerMovementUpdate" => emit_FishingBobber__ServerMovementUpdate, this, (a0 "inputLeft": Bool, a1 "inputRight": Bool, a2 "inputBack": Bool, a3 "state": I32 out, a4 "playerPos": Vec3, a5 "fishableModifier": Ref, a6 "playerStrengthModifier": F32);
     "FlameThrower.OnHeldChanged" => emit_FlameThrower__OnHeldChanged, this, ();
     "FlameTurret.UpdateFlameTurretWorkQueue.ShouldAdd" => emit_FlameTurret_UpdateFlameTurretWorkQueue__ShouldAdd, this, (a0 "entity": Ref);
     "FluidSwitch.GetPassthroughAmount" => emit_FluidSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
@@ -1173,6 +1184,7 @@ emit_table! {
     "ScarecrowNPC.IsThreat" => emit_ScarecrowNPC__IsThreat, this, (a0 "entity": Ref);
     "ScarecrowNPC.StartHealth" => emit_ScarecrowNPC__StartHealth, this, ();
     "ServerFileRequestQueue.Cycle" => emit_ServerFileRequestQueue__Cycle, static, ();
+    "ServerMgr.DoHeartbeat" => emit_ServerMgr__DoHeartbeat, this, ();
     "ServerMgr.DoTick" => emit_ServerMgr__DoTick, this, ();
     "ServerMgr.OnReplicatedVarChanged" => emit_ServerMgr__OnReplicatedVarChanged, static, (a0 "fullName": Ref, a1 "value": Ref);
     "ServerProjectile.get_mask" => emit_ServerProjectile__get_mask, this, ();
@@ -1377,5 +1389,7 @@ emit_table! {
     "RidableHorse.get_IsForSale" => emit_RidableHorse__get_IsForSale, this, ();
     "UnityEngine.Vector3Ex.Magnitude2D" => emit_UnityEngine_Vector3Ex__Magnitude2D, static, (a0 "v": Vec3);
     "UnityEngine.Vector3Ex.WithY" => emit_UnityEngine_Vector3Ex__WithY, static, (a0 "v": Vec3, a1 "y": F32);
+    "Mathx.RemapValClamped" => emit_Mathx__RemapValClamped, static, (a0 "val": F32, a1 "A": F32, a2 "B": F32, a3 "C": F32, a4 "D": F32);
     "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
+    "Mathx.fsel" => emit_Mathx__fsel, static, (a0 "c": F32, a1 "x": F32, a2 "y": F32);
 }
