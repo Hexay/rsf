@@ -35,7 +35,7 @@ pub fn set_for_sale_command(world: &mut World, player: Entity) {
     }
 }
 
-/// port: RidableHorse.SetForSale
+/// port: RidableHorse.SetForSale()
 #[crate::probe::hit]
 pub fn set_for_sale(world: &mut World, horse: Entity) {
     flags::set_local(world, horse, RESERVED2, true);

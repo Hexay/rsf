@@ -146,7 +146,7 @@ fn a_used_saddle_sends_its_container_at_once_and_at_the_heartbeat() {
     s.h.advance(Duration::from_millis(1500));
     let now = s.h.now;
     s.h.sim.heartbeat = Heartbeat::first_at(now + Duration::from_millis(600));
-    let mut sent = |out: Vec<NetCommand>| {
+    let sent = |out: Vec<NetCommand>| {
         packets(&out, 1).iter().filter(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == UPDATED_ITEM_CONTAINER)).count()
     };
     let mut first = sent(s.claim(SINGLE));
