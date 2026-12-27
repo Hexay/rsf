@@ -106,7 +106,8 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
     }
     if slack == 0 {
         // The save's own frame is the last one before it. Last: every earlier sample outranks it.
-        let end = clocks.tod_end.and_then(|(t, v)| Some((frame_index(world, f32::from_bits(t))?.checked_sub(1)?, v)));
+        // Gotcha: a tap can stop some frames before the save; without the save's own frame its clock isn't known.
+        let end = clocks.tod_end.and_then(|(t, v)| Some((frame_index(world, f32::from_bits(t))?.checked_sub(1)?, v)).filter(|e| clocks.frame_tts.get(e.0) == Some(&t)));
         samples.extend(end.filter(|e| samples.last().is_some_and(|s| s.0 < e.0)));
     }
     let length = day_length(world, c.day_length)?;
