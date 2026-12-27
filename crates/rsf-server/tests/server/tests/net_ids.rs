@@ -53,6 +53,9 @@ fn a_doplace_takes_the_nearest_fresh_pin_of_its_prefab_once() {
     assert_eq!(place(&mut world, 0.01), 1050, "a taken pin is not matched again");
     assert_eq!(place(&mut world, 0.01), 1051, "no fresh pin left: the counter runs on");
     assert_eq!(place(&mut world, 3.0), 1052, "too far from any pin");
+    world.resource_mut::<SpawnPins>().world.push(pin(1080, 7, 5.0, Some(3.0)));
+    world.resource_mut::<NetIds>().reserve(NetId(1080));
+    assert_eq!(place(&mut world, 5.0), 1080, "reserved for a pin placed from its snapshot (a barricade): the client's own");
 }
 
 /// hunt-3 s13's lamb 34295: ours' counter was past it at its `entity.spawn` line.

@@ -2,7 +2,8 @@
 //! items as the ports read them, moves between a rack's or mannequin's inventory, a player's
 //! containers and a loose hand (`RemoveFromContainer`), held entities following.
 
-use std::sync::OnceLock;
+use std::path::PathBuf;
+use std::sync::Mutex;
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::env::Env;
@@ -174,17 +175,25 @@ impl Env for WorldEnv<'_> {
     }
 }
 
-/// racks.json of the server's truth dir, read once; empty without it (no item mounts).
+/// racks.json by truth dir, parsed once per process (leaked; tests share it).
+static LOADED: Mutex<Vec<(PathBuf, &'static RackTruth)>> = Mutex::new(Vec::new());
+
+/// racks.json of the server's truth dir; empty without it (no item mounts).
 pub fn truth(world: &World) -> &'static RackTruth {
-    static DB: OnceLock<RackTruth> = OnceLock::new();
-    DB.get_or_init(|| {
-        let path = world.resource::<crate::config::ServerConfig>().truth.join("racks.json");
-        match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()) {
-            Some(v) => defs::parse(&v),
-            None => {
-                tracing::warn!("racks: {} missing or unreadable (task truth) — weapon racks refuse every item", path.display());
-                RackTruth::default()
-            }
+    let dir = &world.resource::<crate::config::ServerConfig>().truth;
+    let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, t)) = loaded.iter().find(|(p, _)| p == dir) {
+        return t;
+    }
+    let path = dir.join("racks.json");
+    let parsed = match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()) {
+        Some(v) => defs::parse(&v),
+        None => {
+            tracing::warn!("racks: {} missing or unreadable (task truth) — weapon racks refuse every item", path.display());
+            RackTruth::default()
         }
-    })
+    };
+    let t: &'static RackTruth = Box::leak(Box::new(parsed));
+    loaded.push((dir.clone(), t));
+    t
 }

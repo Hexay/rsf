@@ -13,6 +13,7 @@ impl DynamicSet {
     /// A fresh copy of the world's tree; live entity colliders join it in slot order.
     pub(crate) fn set_static_tree(&mut self, tree: Option<StaticTree>) {
         self.tree = tree;
+        self.tree_layers = 0;
         self.moves.clear();
         for i in 0..self.slots.len() as u32 {
             if let Some(s) = self.slots[i as usize].as_mut() {
@@ -55,7 +56,13 @@ impl DynamicSet {
             && s.body.is_none()
         {
             s.proxy = Some(tree.add_entity(index, &s.collider, &s.aabb));
+            self.tree_layers |= crate::layers::bit(s.collider.layer);
         }
+    }
+
+    /// Whether the tree may hold an entity collider on a layer of `mask`.
+    pub(crate) fn tree_sees(&self, mask: i32) -> bool {
+        self.tree_layers & mask != 0
     }
 
     pub(super) fn leave_tree(&mut self, proxy: Option<i32>) {

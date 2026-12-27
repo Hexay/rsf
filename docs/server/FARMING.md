@@ -31,8 +31,8 @@ Server: `RunUpdate` on `InvokeRandomized(planttick, planttick, planttick × 0.1)
 `CalculateRainFactor` on `(20, 30, 15)` (`deployable::farm::Timer`), the queue drained every frame,
 the RPCs (pick/eat/clone/remove-dying and their `*All`, `RPC_RequestQualityUpdate`,
 `RPC_RequestSaturationUpdate`), `server.plant*` convars, save/load of `growableEntity` and the
-planter's `resource.stage`. Farm draws use one site, `GrowableEntity` (a pinned replay's Unity
-state, else the farm's own stream).
+planter's `resource.stage`. Farm draws use the farm's own stream; a replay's gene and dispenser
+draws run on vanilla's recorded states (`farming::recorded`).
 
 Server-side inputs and entry points:
 
