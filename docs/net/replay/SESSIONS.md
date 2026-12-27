@@ -149,7 +149,8 @@ then `ServerMgr.Update` with the packets (`Net.sv.Cycle`), then `InvokeHandlerBa
   that is a recorded frame (the grid's, a run's) takes one within that `Time.time`'s f32 rounding (`Heartbeat::due`);
 - a recorded run goes when vanilla ran it, plus `frame_lag` as the packets (`ClockPins::run_due`), so after all its
   frame's packets; on the frame grid in its frame's step, or its last packet's;
-- on the free clock it has a step of its own there (`inventory_tick::next_due`). What it sends reads the clock
+- on the free clock it has a step of its own there (`inventory_tick::next_due`, `Sim::run_step`), which runs nothing else: what
+  fell due since the frame's start (an invoke, a player's update, the beat) waits for the next frame. What it sends reads the clock
   of its frame, not of the step (the containers' temperature: `tod::hour_in_frame`). The free frames after it keep their places (`Sim::free_from`). A
   run no step took goes before the next step's packets (`run_overdue`).
 Runs of several players in one frame follow ours' subscriber order, not vanilla's list (TODO(exact)).
