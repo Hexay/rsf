@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 9
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -109,12 +109,12 @@ absent = [
     "rpc moveitem missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
 ]
 causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc broadcastsignalfromclient extra spawn flamethrower_fireball @ flamethrower.entity: -",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc rpc_reqforcemountnearest extra destroy flamethrower_fireball @ player: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc server_overfishingcheck extra spawn drone.deployed @ fishing_rod.entity: -",

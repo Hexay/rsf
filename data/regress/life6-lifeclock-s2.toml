@@ -71,9 +71,10 @@ absent = [
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy hammer.entity @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy hammer.entity @ -: -",
+    "ConsoleCommand extra destroy hammer.entity @ -: BuildingBlock.RPC_PickupWallpaperStart: CanInteract or ShouldDisplayPickupOption",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy paintballgun.entity @ -: -",

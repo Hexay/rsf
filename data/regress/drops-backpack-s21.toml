@@ -319,6 +319,8 @@ absent = [
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc setmode missing destroy mobileinventory.entity @ microphonestand.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing destroy mobileinventory.entity @ bandage.entity: -",
+    "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
@@ -332,12 +334,12 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "rpc changeitemskin missing rpc signalfromserverex @ spraycan.weapon: -",
-    "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
-    "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "rpc onplayerreported missing rpc signalfromserverex @ -: -",
     "rpc rpc_lead missing rpc signalfromserverex @ cow: player hurt: # type # health #.# [player #]",
     "rpc rpc_lock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ catapult.entity: player hurt: # type # health #.# [player #]",
