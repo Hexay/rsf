@@ -1,20 +1,24 @@
 //! `Item.UseItem` of a stack's last piece: its place in the belt stays taken until `ItemManager.DoRemoves`.
 
-use rsf_net::Packet;
+use std::time::Duration;
+
+use rsf_net::{Packet, Payload, RpcMessage};
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::UpdateItemContainer;
 
 use super::base_fixture::CODE_LOCK;
 use super::base_harness::*;
-use super::base_lock::deploy_lock_packets;
+use super::base_lock::{deploy_args, deploy_lock_packets};
 use super::building::id_of;
 use super::building_harness::*;
+use super::harness::packets;
 use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
 use crate::item::ItemContainer;
 use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::removes::{ItemRemoves, remove_player_item};
 use crate::item::save::save_container;
 use crate::sim::SimTime;
+use crate::sim::heartbeat::Heartbeat;
 
 const FILLER: &str = "door.hinged.wood";
 
@@ -63,7 +67,8 @@ struct Used {
     sent: Vec<Packet>,
 }
 
-fn used_up() -> Used {
+/// A player at a door, one place free in the belt: (the others' uids, the door).
+fn at_door() -> (Builder, Vec<u64>, u64) {
     let (mut b, f) = base(0.0, 0.0, 85);
     let (d, out) = door(&mut b, &f);
     stand(&mut b, 1, out);
@@ -72,11 +77,76 @@ fn used_up() -> Used {
         b.give(FILLER, 1, BELT);
     }
     let others = listed(&b, BELT);
+    (b, others, id_of(&d))
+}
+
+/// The player's inventory update as a recorded run due at `at`.
+fn record_run(b: &mut Builder, at: Duration) {
+    let player = b.player();
+    let mut inv = b.h.sim.world_mut().get_mut::<PlayerInventory>(player).unwrap();
+    (inv.next_update, inv.next_run) = (Some(at.as_secs_f32()), Some(at.as_secs_f32()));
+}
+
+/// One step that reads the lock's DoDeploy: what it sends.
+fn deploy_step(b: &mut Builder, held: u64, door: u64) -> Vec<Packet> {
+    let m = RpcMessage { entity: held, name_id: crate::base::deployer::DO_DEPLOY, args: deploy_args(door) };
+    let out = b.h.send(1, m.encode().unwrap());
+    packets(&out, 1)
+}
+
+#[test]
+fn one_step_runs_the_beat_then_its_packets_then_the_inventory_runs() {
+    let (mut b, others, door) = at_door();
+    let (_, held) = hold_item(&mut b, "lock.code");
+    let both_due = |b: &mut Builder| {
+        let now = b.h.now;
+        b.h.sim.heartbeat = Heartbeat::first_at(now);
+        record_run(b, now);
+    };
+    both_due(&mut b);
+    let ps = deploy_step(&mut b, held, door);
+    assert_eq!(queued(&b), 1, "the beat came before the packet that used the lock up");
+    assert_eq!(belts(&ps), std::slice::from_ref(&others), "the run came after it");
+    b.h.now += Duration::from_millis(10);
+    both_due(&mut b);
+    let out = b.h.step(Vec::new());
+    assert_eq!(queued(&b), 0);
+    assert_eq!(belts(&packets(&out, 1)), [others], "the run came after the beat");
+}
+
+#[test]
+fn a_recorded_run_no_step_took_goes_before_the_next_packets() {
+    let (mut b, _, door) = at_door();
+    let (_, held) = hold_item(&mut b, "lock.code");
+    let earlier = b.h.now - Duration::from_millis(5);
+    record_run(&mut b, earlier);
+    let ps = deploy_step(&mut b, held, door);
+    assert_eq!((queued(&b), belts(&ps)), (1, vec![]), "the lock's use waits for the run after");
+}
+
+#[test]
+fn a_recorded_run_has_a_step_of_its_own_and_leaves_the_free_frames_where_they_were() {
+    let (mut b, ..) = at_door();
+    b.h.step(Vec::new());
+    let frame = b.h.sim.next_deadline();
+    assert_eq!(frame, b.h.now + crate::sim::frame_period(b.h.sim.world()));
+    let at = b.h.now + Duration::from_millis(1);
+    record_run(&mut b, at);
+    let step = b.h.sim.next_deadline();
+    assert!(step.abs_diff(at) < Duration::from_micros(100), "{step:?} {at:?}");
+    b.h.now = step;
+    b.h.step(Vec::new());
+    let taken = b.h.sim.world().get::<PlayerInventory>(b.player()).unwrap().next_run.is_none();
+    assert_eq!((taken, b.h.sim.next_deadline()), (true, frame));
+}
+
+fn used_up() -> Used {
+    let (mut b, others, door) = at_door();
     let spare = b.give(FILLER, 1, MAIN).0;
     while to_heartbeat(&b) < 950 {
         advance(&mut b, 10);
     }
-    let (_, sent) = deploy_lock_packets(&mut b, "lock.code", CODE_LOCK, id_of(&d));
+    let (_, sent) = deploy_lock_packets(&mut b, "lock.code", CODE_LOCK, door);
     assert!(to_heartbeat(&b) > 300, "the heartbeat is still to come");
     let gone = listed(&b, BELT).into_iter().find(|u| !others.contains(u)).expect("the used-up lock is still listed");
     let c = container(&b, BELT);

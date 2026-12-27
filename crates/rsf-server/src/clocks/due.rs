@@ -13,7 +13,8 @@ pub struct Now {
 }
 
 impl Tick {
-    fn at(&self) -> f32 {
+    /// `tt`; a record without one lies before every other.
+    pub fn at(&self) -> f32 {
         self.tt.map_or(f32::NEG_INFINITY, f32::from_bits)
     }
 

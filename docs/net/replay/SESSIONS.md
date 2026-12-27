@@ -118,7 +118,8 @@ Used-up items leave their container at `ServerMgr.DoHeartbeat`, every 1 s from t
 the phase decides which side of a player's action the removal falls on. The replay pins vanilla's
 (`clock_ticks.heartbeat`; the server follows it once the window opens, `rsf_server::sim::heartbeat`):
 - only from `ServerMgr.DoHeartbeat` or `ItemManager.Heartbeat` lines in `probe.jsonl`. Each says a beat
-  fell due between the frame before and its own; all of them must share one phase;
+  fell due after the frame of the clock record before it and by the start of the next record's (else, by its
+  own time, between the frame before and its own); all of them must share one phase;
 - a single line pins too, logged as `1 line, not cross-checked`;
 - one line off the others' phase, no line, or no clock records: ours' own phase stays. Such a recording
   can differ where an action follows a used-up item within a second: a limit of the replay, not a
@@ -135,7 +136,23 @@ before that tap gets them from its probe lines:
   line often names no player;
 - each wake takes the repeat whose runs, by `InvokeHandlerBase.DoTick` over the recorded frames, all have a
   line, for as long as they do. The longest chain goes first and takes its lines away;
+- it ends at the player's next `StartSleeping` (it cancels the invoke) or `OnDied` line (a dead player's run
+  writes no line), so another player's lines on nearly the same grid are not taken for its own;
 - every line must belong to a wake, else nothing is pinned and the log says how many are left over.
+
+## Order within a frame
+
+Vanilla's frame: FixedUpdate, then Unity's own timers (`ServerMgr` starts `DoHeartbeat` by name, so it is one),
+then `ServerMgr.Update` with the packets (`Net.sv.Cycle`), then `InvokeHandlerBase.LateUpdate` with every
+`InvokeRepeating(Action)`, `InventoryUpdate` among them, in its list's order. A step of ours keeps it:
+- the beat goes before the step's packets, never before those of a step that starts ahead of it. Only a step
+  that is a recorded frame (the grid's, a run's) takes one within that `Time.time`'s f32 rounding (`Heartbeat::due`);
+- a recorded run goes when vanilla ran it, plus `frame_lag` as the packets (`ClockPins::run_due`), so after all its
+  frame's packets; on the frame grid in its frame's step, or its last packet's;
+- on the free clock it has a step of its own there (`inventory_tick::next_due`). What it sends reads the clock
+  of its frame, not of the step (the containers' temperature: `tod::hour_in_frame`). The free frames after it keep their places (`Sim::free_from`). A
+  run no step took goes before the next step's packets (`run_overdue`).
+Runs of several players in one frame follow ours' subscriber order, not vanilla's list (TODO(exact)).
 
 ## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)
 

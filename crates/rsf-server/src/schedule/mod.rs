@@ -131,6 +131,7 @@ pub fn add_schedules(world: &mut World) {
                     crate::vehicle::track_step::before_messages,
                 )
                     .chain(),
+                crate::item::removes::heartbeat_slot,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
             )
@@ -153,7 +154,6 @@ pub fn add_schedules(world: &mut World) {
                     .chain()
                     .run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
-                crate::item::removes::heartbeat_slot,
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
                 // BotColliderWorkQueue (lockstep only: replays' player RefreshColliderSize draws share its stream),
                 // then GrowableEntity.BudgetedUpdate

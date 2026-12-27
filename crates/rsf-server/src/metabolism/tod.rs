@@ -216,6 +216,22 @@ pub fn late_hour(world: &World) -> Option<f32> {
     Some(c.cycle.hour)
 }
 
+/// `Cycle.Hour` as an invoke in vanilla's frame at `Time.time` `frame` reads it: the clock run on through
+/// that frame, whichever step of ours takes the invoke. TODO(exact): without recorded frames a step of ours
+/// between the frame's start and the invoke already moved the clock past it.
+pub fn hour_in_frame(world: &World, frame: f32) -> Option<f32> {
+    let c = world.get_resource::<TodClock>()?;
+    let length = day_length(world, c.day_length)?;
+    let dts = crate::clocks::frames::through(world, frame).unwrap_or_else(|| {
+        let time = world.resource::<crate::sim::SimTime>();
+        let since = crate::clocks::frames::vanilla_now(world).map(|v| f64::from(frame) - v + f64::from(time.delta));
+        since.filter(|&s| s > 0.0).map(|s| s as f32).into_iter().collect()
+    });
+    let mut c = c.clone();
+    dts.into_iter().for_each(|dt| _ = c.advance(dt, length));
+    Some(c.cycle.hour)
+}
+
 /// port: EnvSync.Save's `dateTime` — on a replay's recorded frames, the loaded clock run over
 /// every frame vanilla ran before its save at `time` (the live clock's frames are shifted by the
 /// packet delay); else the live clock, run on by a pinned `save_lead`.

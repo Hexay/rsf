@@ -1,6 +1,6 @@
 //! Which of the capture's clock hooks recorded anything (older captures lack some).
 
-use super::pins::ClockPins;
+use super::pins::{ClockPins, Tick};
 
 impl ClockPins {
     /// HerdTap's records exist: they also pin the loaded overgrazed areas' expiry. Every window
@@ -26,9 +26,17 @@ impl ClockPins {
 
     /// `user`'s first recorded `InventoryUpdate` run after `now` (vanilla's game clock): `None`
     /// when the capture has none of theirs, `Some(None)` past their last.
-    pub fn inventory_run_after(&self, user: u64, now: f32) -> Option<Option<f32>> {
+    pub fn inventory_run_after(&self, user: u64, now: f32) -> Option<Option<&Tick>> {
         let runs = self.inventory.get(&user.to_string())?;
-        let at = |t: &super::pins::Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
-        Some(runs.get(runs.partition_point(|t| at(t) <= now)).map(at))
+        Some(runs.get(runs.partition_point(|t| t.at() <= now)))
+    }
+
+    /// When ours takes a recorded run, in sim seconds (`shift` = sim clock − vanilla's `Time.time`), delayed as
+    /// the packets are: when vanilla ran it, after all its frame's packets. On the frame `grid`, whose steps
+    /// are the frames' starts, at its frame's or with the last packet read before it.
+    pub fn run_due(&self, run: &Tick, shift: f64, grid: bool) -> f32 {
+        let since = if grid { run.after } else { run.ran.or(run.after) };
+        let since = since.zip(self.frame_origin).map_or(f64::NEG_INFINITY, |(t, origin)| t + origin);
+        (f64::from(run.at()).max(since) + self.frame_lag + shift) as f32
     }
 }

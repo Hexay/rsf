@@ -38,12 +38,20 @@ fn lines_with_a_clock_give_the_phase() {
 }
 
 #[test]
-fn lines_without_a_clock_are_placed_by_their_time() {
+fn lines_without_a_clock_are_placed_by_their_frame() {
     let lines: Vec<Rec> = (3..9).map(|k| line(ITEMS, f64::from(k) + BEAT + 0.002 + 0.001 * f64::from(k % 2), None)).collect();
     let (p, at) = pinned(&lines);
     assert!(off(at).abs() < 0.011, "{p:?}");
     let Phase::Lines { seen, .. } = &p else { panic!("{p:?}") };
-    assert!((seen.spread - 0.001).abs() < 1e-6, "{seen:?}");
+    assert!(seen.spread.abs() < 1e-6, "1 ms apart within their frames: {seen:?}");
+}
+
+/// gather8-auto-s8: the line stands before its frame's first record; its own time says a frame too few.
+#[test]
+fn a_beat_belongs_to_the_frame_of_the_next_record() {
+    let lines: Vec<Rec> = (3..9).map(|k| line(ITEMS, f64::from(k) + BEAT + 0.0095, None)).collect();
+    let Phase::Lines { at, width, .. } = phase(&lines, &clocks(), 100.0, Some(50.0)) else { panic!("no phase") };
+    assert!((width - 0.01).abs() < 1e-4 && (off(Some(at)) - 0.005).abs() < 1e-4, "{at} {width}");
 }
 
 #[test]

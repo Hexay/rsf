@@ -15,6 +15,11 @@ use crate::gather::pins::SpawnPins;
 /// stamps; vanilla's shortest frames are ~3.9 ms).
 pub const REACH: Duration = Duration::from_micros(500);
 
+/// Half the step of an f32 `Time.time`, seconds: how far off the double it was rounded from can lie.
+pub fn half_step(t: f32) -> f64 {
+    f64::from(t.next_up() - t) / 2.0
+}
+
 /// Each recorded frame as (its `Time.time`, its `deltaTime`): its `frame_tts` entry; without them a
 /// run's first frame at its `tt`, each later one the previous plus its own dt.
 pub fn recorded(c: &ClockPins) -> Vec<(f64, f32)> {
@@ -81,6 +86,11 @@ pub fn start(world: &mut World) {
 /// The stepping grid (`+rsf.framegrid 1`).
 fn stepping(world: &World) -> Option<&FrameGrid> {
     world.get_resource::<FrameGrid>().filter(|g| g.step)
+}
+
+/// Whether the sim steps on the recorded frames only.
+pub fn steps(world: &World) -> bool {
+    stepping(world).is_some()
 }
 
 /// Whether the step now falls strictly between two of vanilla's frames no further apart than

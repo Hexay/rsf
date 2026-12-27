@@ -6,6 +6,7 @@ pub mod survey;
 #[cfg(test)]
 mod tests;
 
+use rsf_server::clocks::grid::half_step;
 use serde_json::json;
 
 use crate::clock_ticks::{self, ClockTicks};
@@ -85,20 +86,42 @@ fn spread(bounds: &[Bound]) -> f64 {
     PERIOD - gap
 }
 
-/// The phase all beat lines share. A beat ran in its line's frame, so it fell due after the frame
-/// before. `ItemManager.Heartbeat` is `DoHeartbeat`'s whole body. Its only other caller is
+/// A line's beat by the records on both sides of it, give or take [`half_step`]. The timer runs before anything a frame records, so the
+/// line's frame is the one of the next record, or an earlier one without records.
+fn by_records(stamped: &[(f64, f32)], t: f64, anchor: f64) -> Option<Bound> {
+    let k = stamped.partition_point(|r| r.0 <= t);
+    let (&(_, before), &(_, own)) = (stamped.get(k.checked_sub(1)?)?, stamped.get(k)?);
+    (before < own).then(|| Bound { from: f64::from(before) - half_step(before) + anchor, to: f64::from(own) + half_step(own) + anchor })
+}
+
+/// The phase all beat lines share: by the records around each, or, where those leave none, by the lines' own
+/// times. `ItemManager.Heartbeat` is `DoHeartbeat`'s whole body. Its only other caller is
 /// `SaveRestore.ClearMapEntities`, reached only by `SaveRestore.Load`, which `ServerMgr` runs before
 /// it starts the timer; so no line before the recording's first frame is used.
-fn from_lines(recs: &[Rec], frames: &[f64], origin: f64, anchor: f64) -> Phase {
+fn from_lines(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64, anchor: f64) -> Phase {
+    // `frames` records are not stamped in their frame.
+    let mut stamped: Vec<(f64, f32)> = clocks.iter().filter(|r| r.clock != "frames").filter_map(|r| Some((r.t, f32::from_bits(r.tt?)))).filter(|r| r.1.is_finite()).collect();
+    stamped.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let unclocked = |r: &Rec| r.game_time().is_none();
+    let exact = shared(recs, |r| if unclocked(r) { by_records(&stamped, r.t, anchor) } else { None });
+    if matches!(exact, Phase::Lines { .. }) {
+        return exact;
+    }
+    let frames = frames(clocks, anchor);
+    shared(recs, |r| {
+        let stamp = r.game_time().map(|t| f64::from(t) + anchor);
+        let to = stamp.unwrap_or(r.t - origin);
+        Some(Bound { from: frame_before(&frames, to, stamp.is_some())?, to })
+    })
+}
+
+/// The phase the lines `bound` places share.
+fn shared(recs: &[Rec], bound: impl Fn(&Rec) -> Option<Bound>) -> Phase {
     let Some(name) = LINES.into_iter().find(|n| recs.iter().any(|r| r.f == *n)) else { return Phase::NoLine };
     let bounds: Vec<Bound> = recs
         .iter()
         .filter(|r| r.f == name)
-        .filter_map(|r| {
-            let stamp = r.game_time().map(|t| f64::from(t) + anchor);
-            let to = stamp.unwrap_or(r.t - origin);
-            Some(Bound { from: frame_before(frames, to, stamp.is_some())?, to })
-        })
+        .filter_map(bound)
         .filter(|b| b.to - b.from < PERIOD)
         .collect();
     let Some(first) = bounds.first() else { return Phase::Unusable };
@@ -135,7 +158,7 @@ impl std::fmt::Display for Phase {
 /// `origin` is the pins' clock's 0 on the capture's clock, `wall0` its first frame's time − `Time.time`.
 fn phase(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f64>) -> Phase {
     let Some(anchor) = wall0.map(|w| w - origin) else { return Phase::NoClocks };
-    from_lines(recs, &frames(clocks, anchor), origin, anchor)
+    from_lines(recs, clocks, origin, anchor)
 }
 
 /// Sets `heartbeat` on `ct` when the capture's lines give a phase; logs what it rests on.

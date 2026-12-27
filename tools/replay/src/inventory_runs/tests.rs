@@ -45,8 +45,40 @@ fn a_line_without_a_wake_pins_nothing() {
     lines.push(rec(RUN, 27.0, None, DELTA));
     assert_eq!(runs(&lines, &clocks()), Runs::Unexplained(1));
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(&lines), &clocks());
-    assert!(ct.extra("inventory").is_none());
+    pin(&mut ct, Some(&lines), &clocks(), 1000.0, &[]);
+    assert!(!ct.kinds.contains_key(KIND));
+}
+
+/// inv3-corpseuids-s8: `StartSleeping` cancels the invoke, though another player's lines go on on the same grid.
+#[test]
+fn a_wakes_runs_end_when_its_player_sleeps() {
+    let ((mut lines, long), (short_lines, short)) = (wake(2, 100, 0.1, 25.0), wake(1, 100, 0.1, 10.0));
+    lines.extend(short_lines);
+    lines.push(rec(SLEEP, 10.003, Some(1), ""));
+    assert_eq!(runs(&lines, &clocks()), Runs::All(BTreeMap::from([(1, short), (2, long)])));
+}
+
+/// deaths4-sleeperwound-s23: a sleeper's death wakes it too; dead, it writes no line until its respawn.
+#[test]
+fn a_sleeper_woken_by_its_death_has_no_runs() {
+    let (mut lines, ran) = wake(2, 100, 0.1, 25.0);
+    let woken = lines[0].t;
+    for f in [DEATH, WAKE] {
+        lines.push(Rec { t: woken, ..rec(f, 0.0, Some(1), "") });
+    }
+    assert_eq!(runs(&lines, &clocks()), Runs::All(BTreeMap::from([(2, ran)])));
+}
+
+/// Vanilla reads a frame's packets before its invokes.
+#[test]
+fn a_run_names_the_last_packet_read_before_it() {
+    let (lines, ran) = wake(1, 100, 0.0993, 25.0);
+    let start = f64::from(ran[3] - START);
+    let mut ct = clock_ticks::clock_ticks(&[], 0.0);
+    pin(&mut ct, Some(&lines), &clocks(), 1000.0, &[[start + 0.0007, start + 0.0004], [start + 0.002; 2]]);
+    let after: Vec<_> = ct.kinds[KIND][&1][2..5].iter().map(|t| t.after).collect();
+    assert_eq!(after, [None, Some(start + 0.0004), Some(start + 0.002)]);
+    assert!(ct.kinds[KIND][&1].iter().all(|t| t.ran == Some(t.t)), "and its own time");
 }
 
 #[test]
@@ -54,10 +86,10 @@ fn the_taps_own_records_stay() {
     let (lines, _) = wake(1, 100, 0.0993, 25.0);
     let mut clocks = clocks();
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(&lines), &clocks);
-    assert!(ct.extra("inventory").is_some());
-    clocks[7].clock = "inventory".into();
+    pin(&mut ct, Some(&lines), &clocks, 1000.0, &[]);
+    assert!(ct.kinds.contains_key(KIND));
+    clocks[7].clock = KIND.into();
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(&lines), &clocks);
-    assert!(ct.extra("inventory").is_none());
+    pin(&mut ct, Some(&lines), &clocks, 1000.0, &[]);
+    assert!(!ct.kinds.contains_key(KIND));
 }

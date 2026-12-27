@@ -30,14 +30,14 @@ pub fn deploy_lock_packets(
     target: u64,
 ) -> (rsf_proto::generated::protobuf::Entity, Vec<rsf_net::Packet>) {
     let (_, held) = hold_item(b, item);
-    let mut a = Vec::new();
-    for f in [0.0f32, 0.0, 0.0, 0.0, 0.0, 1.0] {
-        a.extend(f.to_le_bytes());
-    }
-    a.extend(target.to_le_bytes());
-    let ps = rpc(b, held, crate::base::deployer::DO_DEPLOY, a);
+    let ps = rpc(b, held, crate::base::deployer::DO_DEPLOY, deploy_args(target));
     let s = snapshot(&ps, prefab).unwrap_or_else(|| panic!("no {item}: {:?}", commands(&ps)));
     (s, ps)
+}
+
+pub fn deploy_args(target: u64) -> Vec<u8> {
+    let ray = [0.0f32, 0.0, 0.0, 0.0, 0.0, 1.0];
+    ray.iter().flat_map(|f| f.to_le_bytes()).chain(target.to_le_bytes()).collect()
 }
 
 pub fn code_args(code: &str, guest: bool) -> Vec<u8> {

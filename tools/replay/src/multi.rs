@@ -195,8 +195,11 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         crate::heartbeat::pin(&mut ct, recs, &all_clocks, g.origin(), cx.wall.first().map(|w| w[1]));
-        crate::inventory_runs::pin(&mut ct, recs, &all_clocks);
         let s = &g.merged.session;
+        let on_pins = |t: f64| s.start + t - g.origin();
+        let mut read: Vec<[f64; 2]> = s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ClientToServer).map(|p| [p.t, p.frame_t.unwrap_or(p.t)].map(on_pins)).collect();
+        read.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        crate::inventory_runs::pin(&mut ct, recs, &all_clocks, g.origin(), &read);
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
