@@ -65,11 +65,16 @@ pub fn recorded_frame(world: &World) -> Option<f32> {
 /// Before the step's packets: the recorded runs due before both `limit` and the step's own time, which no
 /// step took (one coarser than [`next_due`]).
 pub fn run_overdue(world: &mut World, limit: f32) {
+    let now = world.resource::<SimTime>().seconds();
+    run_before(world, limit.min(now - rounding(now)));
+}
+
+/// The recorded runs due before `limit`, sim seconds with the packets' delay, though it may lie past the step's own time.
+pub fn run_before(world: &mut World, limit: f32) {
     if world.contains_resource::<crate::determinism::start::StartFrame>() {
         return;
     }
     let now = world.resource::<SimTime>().seconds();
-    let limit = limit.min(now - rounding(now));
     run_where(world, now, |at, recorded| recorded && at < limit);
 }
 
