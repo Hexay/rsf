@@ -3,7 +3,7 @@
 # --baseline): out/baseline/<sha>/ = the fresh full regress of master commit <sha> with its archived replay
 # (tools/replay-at.sh), run in the detached worktree ../rf-baseline: regress.txt, table.tsv (every entry's `entry verdict
 # differ payload≠ state≠`, rundir-lib.sh regress_table), sums/<entry>.sums (ab-bytes.sh's compared outputs), commit, binary,
-# seconds; `from` names the ancestor it was copied from when only docs changed since; `gate` how many entries came from
+# seconds; `from` names the ancestor it was copied from when nothing the replays read changed since; `gate` how many entries came from
 # the landing gate's own run (harvest below). Built in .tmp-<sha>-<pid>, then renamed: a dir that exists is complete and
 # never changes. One build at a time (.build.lock); the replays run in BASELINE_CHUNK (40)-entry gate holds, so a waiting
 # gate waits one chunk at most.
@@ -79,6 +79,16 @@ same_as() {
   return 1
 }
 
+# same_build <sha> <checkout at sha>: that ancestor, when neither the replay's build inputs nor data/ changed since (the
+# gate's own test for another tree's proof, FASTGATE.md § Proof accepted); anything but its exit 3 means a real build
+same_build() {
+  local a
+  a=$(newest "$1^") && a=${a##*/} || return 1
+  git -C "$base" diff --quiet "$a" "$1" -- data || return 1
+  (cd "$2" && python3 -I "$here/replay_inputs.py" touched "$a" >/dev/null 2>&1)
+  [ $? = 3 ] && echo "$a"
+}
+
 # newest <sha>: the ready baseline of <sha> or of its newest first-parent ancestor
 newest() {
   local a
@@ -138,15 +148,18 @@ build() {
   t0=$(date +%s) tmp=$d/.tmp-$sha-$$
   # no half baseline: a build that ends early leaves nothing
   trap '[ -d "$tmp" ] && "$base/tools/rm-out.sh" "$tmp" >/dev/null; rm -f "$top/.building"' EXIT
-  if from=$(same_as "$sha"); then
+  wt=${BASELINE_WT:-$(dirname "$base")/rf-baseline}
+  if ! from=$(same_as "$sha"); then
+    [ -d "$wt" ] || (cd "$base" && tools/worktree-add.sh "$wt" --detach "$sha" >/dev/null) || { log "${sha:0:9} worktree $wt failed"; return 1; }
+    git -C "$wt" checkout -q -f --detach "$sha" || { log "${sha:0:9} checkout failed"; return 1; }
+    from=$(same_build "$sha" "$wt") || from=
+  fi
+  if [ -n "$from" ]; then
     cp -r --reflink=auto "$d/$from" "$tmp" && echo "$sha" >"$tmp/commit" && echo "$from" >"$tmp/from" && mv -T "$tmp" "$d/$sha" || return 1
-    log "${sha:0:9} copied from ${from:0:9} (only docs changed)"
+    log "${sha:0:9} copied from ${from:0:9} (nothing the replays read changed)"
     exec 8>&-
     return 0
   fi
-  wt=${BASELINE_WT:-$(dirname "$base")/rf-baseline}
-  [ -d "$wt" ] || (cd "$base" && tools/worktree-add.sh "$wt" --detach "$sha" >/dev/null) || { log "${sha:0:9} worktree $wt failed"; return 1; }
-  git -C "$wt" checkout -q -f --detach "$sha" || { log "${sha:0:9} checkout failed"; return 1; }
   mkdir -p "$tmp/sums" || return 1
   bin=$(cd "$wt" && tools/replay-at.sh "$sha" 2>"$tmp/replay-at.txt" | tail -n 1)
   [[ $bin == /* ]] || bin=$wt/$bin

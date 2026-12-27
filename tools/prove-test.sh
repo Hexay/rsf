@@ -233,7 +233,7 @@ check "proof-accept: master moved a replay build input: falls back naming it" 2 
 . "$wt/tools/prove-rejudge-test.sh"
 
 # baseline.sh harvest: a landing gate's verdicts and outputs count toward its commit's baseline; the rest is replayed
-pg checkout -q master && echo c3 >"$p/w/h.txt" && pg commit -q -am c3 && c3=$(pg rev-parse HEAD) && pg checkout -q fix-a
+pg checkout -q master && echo c3 >"$p/w/src/x.rs" && pg commit -q -am c3 && c3=$(pg rev-parse HEAD) && pg checkout -q fix-a
 gr=$p/w/out/fastgate/runs/20990101-000000-g && mkdir -p "$gr" && echo "$c3" >"$gr/head"
 for e in e1 e2; do mkdir -p "$p/w/out/regress/$e/last-g-1" && echo "{}" >"$p/w/out/regress/$e/last-g-1/report.json" && echo "o$e" >"$p/w/out/regress/$e/last-g-1/ours.jsonl"
   echo "PASS    $e    3/9 differ, 1 payload≠, 2 state≠ [1s] out/regress/$e/last-g-1"; done >"$gr/regress.txt"
@@ -242,7 +242,17 @@ echo "ERROR   e3    replay timed out" >>"$gr/regress.txt"
 check "baseline: the gate's run counts (verdicts, counts, sums); only what it didn't judge is replayed" 0 bash -c "grep -qx 'regress master regress run --fresh -j 7 e3' '$PROVE_REC' &&
   [ \$(grep -c '^regress ' '$PROVE_REC') = 1 ] && grep -qxP 'e1\tPASS\t3/9\t1\t2' '$bl/$c3/table.tsv' && [ \$(wc -l <'$bl/$c3/table.tsv') = 3 ] &&
   grep -q \"^ours.jsonl \$(echo oe1 | sha256sum | cut -c1-64)\$\" '$bl/$c3/sums/e1.sums' && grep -q '^2 of 3 entries' '$bl/$c3/gate' && [ ! -e '$bl/.gate-$c3' ]"
-pg checkout -q master && echo c4 >"$p/w/h.txt" && pg commit -q -am c4 && c4=$(pg rev-parse HEAD) && pg checkout -q fix-a
+# later <path>: a master commit changing that file, and its baseline built; its sha in $c
+later() { pg checkout -q master && mkdir -p "$(dirname "$p/w/$1")" && echo later >>"$p/w/$1" && pg add -A && pg commit -q -m later && c=$(pg rev-parse HEAD) && pg checkout -q fix-a
+  : >"$PROVE_REC"; (cd "$p/w" && tools/baseline.sh get "$c" >/dev/null 2>&1); }
+later tools/x.sh
+check "baseline: a commit the replays read nothing of copies its ancestor's: nothing replayed" 0 bash -c "! grep -q '^regress ' '$PROVE_REC' && grep -qx '$c3' '$bl/$c/from' && [ \"\$(cat '$bl/$c/commit')\" = $c ]"
+for f in src/x.rs data/regress/e1.toml; do
+  later "$f"
+  check "baseline: a commit changing $f is replayed" 0 bash -c "grep -q '^regress ' '$PROVE_REC' && [ ! -e '$bl/$c/from' ]"
+done
+unset -f later
+pg checkout -q master && echo c4 >"$p/w/src/x.rs" && pg commit -q -am c4 && c4=$(pg rev-parse HEAD) && pg checkout -q fix-a
 gr=$p/w/out/fastgate/runs/20990101-000001-g && mkdir -p "$gr/sums" && echo "$c4" >"$gr/head" && printf 'sums %s\n' "$gr/sums" >"$gr/proof"
 for e in e1 e2 e3; do echo "PASS    $e    0/1 differ, 0 payload≠, 0 state≠ [0.0s cached]"; echo "ours.jsonl $(printf '%064d' 7)" >"$gr/sums/$e.sums"; done >"$gr/regress.txt"
 : >"$PROVE_REC" && (cd "$p/w" && tools/baseline.sh harvest "$c4" && tools/baseline.sh get "$c4" >/dev/null 2>&1)
