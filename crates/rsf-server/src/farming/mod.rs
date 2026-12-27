@@ -13,6 +13,7 @@ pub mod fertilizer;
 mod invokes;
 pub mod parent;
 pub mod pins;
+mod recorded;
 pub mod rpc;
 pub mod save;
 pub mod static_planter;
@@ -103,7 +104,7 @@ fn with_farm_in<R>(world: &mut World, queue: bool, f: impl FnOnce(&mut Farm, &mu
     if let Some(SiteRng::Unity(g)) = &site {
         fm.rng.s = g.s;
     }
-    let out = f(&mut fm, &mut env::ServerEnv { world: &*world });
+    let out = recorded::with(world, &mut fm, |world, fm| f(fm, &mut env::ServerEnv { world }));
     match site {
         Some(SiteRng::Unity(mut g)) => {
             g.s = fm.rng.s;

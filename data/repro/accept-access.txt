@@ -1,0 +1,147 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: cupboard, turret, key lock, bags, bed and demolishing, each taken
+# by vanilla in two ways and refused once. Bot 0 builds and owns, bot 1 is first a stranger, then on the cupboard's list.
+# `try`: no action stops another.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 20
+animals 200
+meet 1
+stand 2.2
+give 1525520776 1
+give -151838493 2000
+give 200773292 1
+give -97956382 1
+give -2139580305 1
+give -850982208 1
+give -180129657 1
+give 866889860 1
+give -1273339005 1
+give -1754948969 1
+give -1754948969 1
+# two foundations, the turret and the cupboard stand on construction only (common-actions.txt)
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+try need foundation 5
+teleport -260 440
+place 1525520776 foundation 4 -260 436
+need foundation 5
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+try need wall.half 5
+teleport -263 436
+onto -97956382 cupboard.tool.deployed foundation
+need cupboard.tool.deployed
+teleport -254 440
+try onto -2139580305 autoturret_deployed foundation
+try need autoturret_deployed 5
+meet 2
+# bot 1 at cupboard and turret
+meet 3
+# the owner's turret: friend, friend again (refused), off the list, back on it, friend
+teleport -254 440
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 06fc8725ffff0f01
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 06fc8725ffff0f01
+try rpc autoturret_deployed AutoTurret.ClearList
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+# deploying the lock locks it: unlocked, already unlocked, locked, already locked
+teleport -260 440
+deploy -850982208 cupboard.tool.deployed
+try need lock.key 6
+try rpc lock.key KeyLock.RPC_Unlock
+try rpc lock.key KeyLock.RPC_Unlock
+try rpc lock.key KeyLock.RPC_Lock
+try rpc lock.key KeyLock.RPC_Lock
+# a key is crafted with the lock's code; bot 1 gets it out of the box
+try rpc lock.key KeyLock.RPC_CreateKey
+teleport -257 446
+place -180129657 woodbox_deployed 3 -257 443
+wait 6000
+try fill woodbox_deployed -1112793865
+meet 4
+# bot 1 at the lock, without and with the key
+meet 5
+# a block is a StabilityEntity, the barricade is not
+teleport -260 440
+try flag wall.half 256 1
+try rpc wall.half DecayEntity.DoDemolish
+teleport -254 446
+place 866889860 barricade.wood 3 -254 443
+try flag barricade.wood 256 1
+try rpc barricade.wood DecayEntity.DoDemolish
+# bags: given away under the limit (two toasts), no longer ours, given away without a limit (no toast)
+teleport -260 446
+try place -1754948969 sleepingbag_leather_deployed 3 -260 449
+try need sleepingbag_leather_deployed 5
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+try place -1754948969 sleepingbag_leather_deployed 3 -262.5 443.5
+teleport -263 441
+console server.max_sleeping_bags 0
+try need sleepingbag_leather_deployed 3.5
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+console server.max_sleeping_bags 15
+# a bag has canBePublic false, a bed true: refused, public, already public
+try rpcb sleepingbag_leather_deployed SleepingBag.RPC_MakePublic 1
+# a bed stands on construction only
+teleport -248 440
+give 1525520776 1
+try place 1525520776 foundation 4 -248 436
+teleport -248 440
+try onto -1273339005 bed_deployed foundation 3
+try need bed_deployed 5
+try rpcb bed_deployed SleepingBag.RPC_MakePublic 1
+try rpcb bed_deployed SleepingBag.RPC_MakePublic 1
+meet 6
+# bot 1 has made it private, so it is bot 1's: public again by one who may build here
+meet 7
+try rpcb bed_deployed SleepingBag.RPC_MakePublic 1
+wait 2000
+as 1
+meet 1
+stand 2.2
+teleport -246 446
+meet 2
+# a stranger: no right to build, so neither the turret nor the wall; the cupboard answers, on its list or not
+teleport -254 440
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+teleport -260 440
+try rpc wall.half DecayEntity.DoDemolish
+# behind the wall it is not visible, from the side it is
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+teleport -263 436
+try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+# now on the cupboard's list: on the turret's list, there already, a friend by one who does not own it
+teleport -254 440
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 05fc8725ffff0f01
+teleport -246 440
+meet 3
+meet 4
+# locked: neither the list nor the lock without the key, both with it
+teleport -263 436
+try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
+try rpc lock.key KeyLock.RPC_Unlock
+teleport -257 446
+try rpcs woodbox_deployed StorageContainer.RPC_OpenLoot ""
+try move -1112793865 main loot
+console inventory.endloot
+teleport -263 436
+try rpc lock.key KeyLock.RPC_Unlock
+try rpc lock.key KeyLock.RPC_Lock
+try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+teleport -246 440
+meet 5
+meet 6
+teleport -248 440
+try rpcb bed_deployed SleepingBag.RPC_MakePublic 0
+meet 7
+wait 4000

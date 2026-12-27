@@ -3,16 +3,19 @@
 use std::time::Duration;
 
 use rsf_net::{Packet, Payload, RpcMessage};
+use rsf_physics::v3 as pv3;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::UpdateItemContainer;
 
 use super::base_fixture::CODE_LOCK;
 use super::base_harness::*;
 use super::base_lock::{deploy_args, deploy_lock_packets};
-use super::building::id_of;
+use super::building::{aim, h, id_of};
+use super::building_deploy::{farm_builder, slope_normal};
+use super::building_fixture::HEMP;
 use super::building_harness::*;
 use super::harness::packets;
-use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
+use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER, update_active_item};
 use crate::item::ItemContainer;
 use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::removes::{ItemRemoves, remove_player_item};
@@ -184,6 +187,42 @@ fn a_full_belt_refuses_a_move_right_after_its_last_piece_was_used() {
     let ps = move_item(&mut b, 1, spare, belt, free, 1);
     assert!(listed(&b, MAIN).contains(&spare), "refused");
     assert_eq!((belts(&ps), queued(&b)), (vec![], 1), "a refused move flushes nothing");
+}
+
+/// accept-trade-v1's pumpkin seed: moved to the belt 0.78 s after a hemp seed was used up there, before the beat.
+#[test]
+fn a_seed_the_full_belt_refused_is_planted_only_after_the_heartbeat() {
+    let Some(mut b) = farm_builder() else { return };
+    let player = b.player();
+    while listed(&b, BELT).len() < 5 {
+        b.give(FILLER, 1, BELT);
+    }
+    let (used, held) = b.give("seed.hemp", 1, BELT);
+    let (seed, seed_held) = b.give("seed.hemp", 1, MAIN);
+    let belt = container(&b, BELT).uid;
+    let slot = container(&b, BELT).items.iter().position(|i| i.uid == used).unwrap() as i8;
+    update_active_item(b.h.sim.world_mut(), player, used);
+    while to_heartbeat(&b) < 950 {
+        advance(&mut b, 10);
+    }
+    let at = |b: &Builder, z| aim(b, HEMP, pv3(1.5, h(1.5), z), slope_normal(), 0.0);
+    let m = at(&b, -0.75);
+    b.place(held, &m);
+    assert_eq!(b.spawned(HEMP).len(), 1);
+
+    let m = at(&b, 0.75);
+    let move_and_place = |b: &mut Builder| {
+        move_item(b, 1, seed, belt, slot, 1);
+        update_active_item(b.h.sim.world_mut(), player, seed);
+        b.place(seed_held, &m)
+    };
+    let ps = move_and_place(&mut b);
+    assert!(to_heartbeat(&b) > 0 && queued(&b) == 1, "still before the beat");
+    assert_eq!((b.spawned(HEMP).len(), commands(&ps)), (1, vec![]), "IsActiveItem refuses without a word");
+
+    past_heartbeat(&mut b);
+    move_and_place(&mut b);
+    assert_eq!(b.spawned(HEMP).len(), 2);
 }
 
 #[test]
