@@ -99,17 +99,18 @@ wait 1000
 as 1
 meet 1
 stand 1.5
-give 998894949 1
-give 998894949 1
-give -237809779 1
-give -237809779 1
-give -1511285251 1
-# all within growall's 6 m of the middle (-243, 448)
+# one seed at a time: a stack of two splits on its way to the belt, and the held uid is then not the one in the belt.
+# All within growall's 6 m of the middle (-243, 448)
 teleport -243 448
+give 998894949 1
 try place 998894949 corn.entity 3 -245 446
+give 998894949 1
 try place 998894949 corn.entity 3 -241 446
-try place -237809779 hemp.entity 3 -245 450
+spawn hemp.entity 0 -245 450
+wait 1500
+give -237809779 1
 try place -237809779 hemp.entity 3 -241 450
+give -1511285251 1
 try place -1511285251 pumpkin.entity 3 -243 451
 # seeds hold nothing and are not dying: all three refused
 teleport -245.5 448

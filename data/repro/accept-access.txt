@@ -86,8 +86,12 @@ try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f0
 console server.max_sleeping_bags 15
 # a bag has canBePublic false, a bed true: refused, public, already public
 try rpcb sleepingbag_leather_deployed SleepingBag.RPC_MakePublic 1
-teleport -256 446
-try place -1273339005 bed_deployed 3 -256 449
+# a bed stands on construction only
+teleport -248 440
+give 1525520776 1
+try place 1525520776 foundation 4 -248 436
+teleport -248 440
+try onto -1273339005 bed_deployed foundation 3
 try need bed_deployed 5
 try rpcb bed_deployed SleepingBag.RPC_MakePublic 1
 try rpcb bed_deployed SleepingBag.RPC_MakePublic 1
@@ -106,10 +110,13 @@ teleport -254 440
 try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
 teleport -260 440
 try rpc wall.half DecayEntity.DoDemolish
+# behind the wall it is not visible, from the side it is
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+teleport -263 436
 try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
-try rpc cupboard.tool.deployed BuildingPrivlidge.AddAuthorize
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
 try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
-try rpc cupboard.tool.deployed BuildingPrivlidge.AddAuthorize
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
 # now on the cupboard's list: on the turret's list, there already, a friend by one who does not own it
 teleport -254 440
 try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
@@ -119,22 +126,22 @@ teleport -246 440
 meet 3
 meet 4
 # locked: neither the list nor the lock without the key, both with it
-teleport -260 440
+teleport -263 436
 try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
 try rpc lock.key KeyLock.RPC_Unlock
 teleport -257 446
 try rpcs woodbox_deployed StorageContainer.RPC_OpenLoot ""
 try move -1112793865 main loot
 console inventory.endloot
-teleport -260 440
+teleport -263 436
 try rpc lock.key KeyLock.RPC_Unlock
 try rpc lock.key KeyLock.RPC_Lock
 try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
-try rpc cupboard.tool.deployed BuildingPrivlidge.AddAuthorize
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
 teleport -246 440
 meet 5
 meet 6
-teleport -256 446
+teleport -248 440
 try rpcb bed_deployed SleepingBag.RPC_MakePublic 0
 meet 7
 wait 4000
