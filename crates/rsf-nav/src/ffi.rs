@@ -102,6 +102,8 @@ pub struct Api {
     pub dt_alloc: DtAlloc,
     pub corridor: CorridorApi,
     pub build: crate::build::ffi::BuildApi,
+    /// `build::cache::host_sum`; `None` with the tile cache off.
+    pub tile_host: Option<[u8; 32]>,
 }
 
 impl Api {
@@ -145,6 +147,7 @@ impl Api {
                 first_poly: sym!(CorridorFirstPoly, b"CorridorGetFirstPoly\0"),
             },
             build: crate::build::ffi::BuildApi::open(&l)?,
+            tile_host: crate::build::cache::host_sum(lib),
             _lib: l,
         })
     }

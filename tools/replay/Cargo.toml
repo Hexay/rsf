@@ -13,6 +13,7 @@ bytes = "1.12.1"
 calldiff = { path = "../calldiff" }
 capdiff = { path = "../capdiff" }
 rsf-client = { path = "../../crates/rsf-client", default-features = false }
+rsf-nav = { path = "../../crates/rsf-nav" }
 rsf-net = { path = "../../crates/rsf-net" }
 rsf-proto = { path = "../../crates/rsf-proto" }
 rsf-raknet = { path = "../../crates/rsf-raknet" }

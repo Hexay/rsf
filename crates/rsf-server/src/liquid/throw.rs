@@ -77,10 +77,7 @@ pub fn do_throw(world: &mut World, vessel: Entity, velocity: PVec3) {
         spawn_water_ball(world, prefab, point, velocity, WaterLoad { itemid, amount });
     }
     crate::item_mod::use_content(world, owner, item, uid, amount);
-    // Item.Remove queues the emptied stack: the heartbeat's DoRemoves dirties the container again.
-    if let Some((c, _)) = world.get::<PlayerInventory>(owner).and_then(|i| i.containers.find(item)) {
-        crate::item::removes::queue(world, owner, c);
-    }
+    super::contents_dirty(world, owner, item);
     send_network_update_immediate(world, vessel);
 }
 

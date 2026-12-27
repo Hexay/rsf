@@ -1,0 +1,2 @@
+# Inferred, not shown: the capture names no blocking entity, and the graph holds the bench alone.
+Workbench.IsUpgradeBlockedByClearanceZoneInternal r3#636 # vanilla true: Vis.Entities found an entity near the bench that is no node

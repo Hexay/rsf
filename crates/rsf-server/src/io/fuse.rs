@@ -155,7 +155,7 @@ pub fn destroy_passthrough_item(world: &mut World, e: Entity) {
     let Some(i) = inv.0.find(uid) else { return };
     let gone = crate::item::take::use_item(&mut inv.0.items[i], n);
     if gone {
-        inv.0.items.remove(i);
+        inv.0.items[i].set_removed();
     }
     inv.0.dirty = true;
     mark_looters(world, e);
@@ -168,6 +168,9 @@ pub fn destroy_passthrough_item(world: &mut World, e: Entity) {
 /// callback: refresh, Reserved1, MarkDirty.
 #[crate::probe::hit]
 pub fn item_removed(world: &mut World, e: Entity) {
+    if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
+        inv.0.items.retain(|i| i.is_valid());
+    }
     let Some(id) = super::node_id(world, e) else { return };
     let gear = matches!(world.resource::<IoState>().io.n(id).kind, Kind::FlowRestrictor { gear: Some(_), .. });
     refresh_passthrough_item_id(world, e, id, gear);

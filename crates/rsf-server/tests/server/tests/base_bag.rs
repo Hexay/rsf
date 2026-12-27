@@ -190,6 +190,39 @@ fn a_sleeper_falls_when_its_floor_is_destroyed() {
 }
 
 #[test]
+fn a_friend_at_max_sleeping_bags_gets_no_second_bag() {
+    const VARS: &str = r#"[{"fullName":"server.max_sleeping_bags","current":"1","type":"Int32","flags":["ServerAdmin"],"variable":true}]"#;
+    const FRIEND: u64 = 8;
+    let (mut b, f) = base(1.5, 0.0, 50);
+    b.h.sim.world_mut().insert_resource(crate::conn::convars::ConsoleVars::from_json(VARS).unwrap());
+    let give_away = |b: &mut Builder| {
+        let (bag, _) = deploy(b, &f, "sleepingbag", BAG, origin_offset());
+        let ps = rpc(b, id_of(&bag), crate::base::bag_rpc::ASSIGN_TO_FRIEND, FRIEND.to_le_bytes().to_vec());
+        let e = entity(b, id_of(&bag)).unwrap();
+        (b.h.sim.world().get::<crate::base::bag::Bag>(e).unwrap().deployer, commands(&ps), e)
+    };
+    let (owner, _, first) = give_away(&mut b);
+    assert_eq!(owner, FRIEND);
+    // out of the way of the second one, the friend's still
+    b.h.sim.world_mut().get_mut::<crate::entity::Transform>(first).unwrap().position.x += 50.0;
+    let (owner, toasts, _) = give_away(&mut b);
+    assert_eq!(owner, 7, "refused: it stays the deployer's");
+    assert!(toasts.iter().any(|c| c.contains("cannot_assign_bag_limit")), "{toasts:?}");
+}
+
+#[test]
+fn a_spawn_option_out_of_the_pool_carries_an_empty_nexus_zone() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bag, ps) = deploy(&mut b, &f, "sleepingbag", BAG, origin_offset());
+    let zones = |ps: &[Packet], b: &Builder| respawn_infos(ps, b).iter().map(|i| i.spawn_options[0].nexus_zone.clone()).collect::<Vec<_>>();
+    assert_eq!(zones(&ps, &b)[0], None, "the first one is new");
+    let player = b.player();
+    crate::entity::loading::send_respawn_options(b.h.sim.world_mut(), player);
+    let ps = advance(&mut b, 100);
+    assert_eq!(zones(&ps, &b).last(), Some(&Some(String::new())), "{}", id_of(&bag));
+}
+
+#[test]
 fn a_destroyed_bag_leaves_the_options() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let (bag, _) = deploy(&mut b, &f, "sleepingbag", BAG, origin_offset());

@@ -128,9 +128,11 @@ pub fn add_schedules(world: &mut World) {
                     crate::base::door_push::frame,
                     // the step's collision callbacks, after its trigger ones
                     crate::item_physics::step_bodies.run_if(resource_exists::<StartFrame>),
+                    crate::vehicle::track_pins::run_before_messages,
                     crate::vehicle::track_step::before_messages,
                 )
                     .chain(),
+                crate::item::removes::heartbeat_slot,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
             )
@@ -153,7 +155,6 @@ pub fn add_schedules(world: &mut World) {
                     .chain()
                     .run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
-                crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
                 // BotColliderWorkQueue (lockstep only: replays' player RefreshColliderSize draws share its stream),
                 // then GrowableEntity.BudgetedUpdate
@@ -265,7 +266,6 @@ pub fn add_schedules(world: &mut World) {
             housekeeping::kick_unresponsive,
             auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
-            crate::item::removes::heartbeat.run_if(not(resource_exists::<StartFrame>)),
             crate::populate::drain_despawned,
             crate::persist::save_regularly,
         )

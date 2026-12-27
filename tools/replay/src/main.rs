@@ -66,6 +66,8 @@ mod group;
 mod group_invokes;
 mod group_spawns;
 mod hack_ticks;
+mod heartbeat;
+mod inventory_runs;
 mod hit_health;
 mod plant_ticks;
 mod presence_sends;
@@ -187,6 +189,7 @@ fn main() -> ExitCode {
         Some("groups") => return groups::main(&args[1..]),
         Some("sendcounts") => return sendcounts::main(&args[1..]),
         Some("fields") => return fields::main(&args[1..]),
+        Some("heartbeat") => return heartbeat::survey::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("sav") => return sav::main(&args[1..]),

@@ -51,11 +51,7 @@ pub fn on_broken(world: &mut World, player: Entity, uid: u64) {
         if let Some(w) = held {
             crate::guns::load::item_unload_ammo(world, player, w);
         }
-        let root = world.get::<PlayerInventory>(player).and_then(|i| i.containers.0.iter().position(|c| nested::holds(c, uid)));
-        if let (Some(root), Some((item, _))) = (root, take(world, player, uid)) {
-            crate::building::pay::remove_item(world, &item);
-            crate::item::removes::queue(world, player, root);
-        }
+        crate::item::removes::remove_player_item(world, player, uid);
     } else if parent_flags & NO_BROKEN_ITEMS != 0 {
         leave_container(world, player, uid);
     }

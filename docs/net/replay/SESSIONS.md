@@ -112,6 +112,51 @@ unchanged (the gate's).
 A preconnected player missing from the window's save (e.g. the default save) rejoins as a new
 player and differs on its missing inventory.
 
+## Heartbeat phase (`tools/replay/src/heartbeat.rs`)
+
+Used-up items leave their container at `ServerMgr.DoHeartbeat`, every 1 s from the server's start, so
+the phase decides which side of a player's action the removal falls on. The replay pins vanilla's
+(`clock_ticks.heartbeat`; the server follows it once the window opens, `rsf_server::sim::heartbeat`):
+- only from `ServerMgr.DoHeartbeat` or `ItemManager.Heartbeat` lines in `probe.jsonl`. Each says a beat
+  fell due after the frame of the clock record before it and by the start of the next record's (else, by its
+  own time, between the frame before and its own); all of them must share one phase;
+- a single line pins too, logged as `1 line, not cross-checked`;
+- one line off the others' phase, no line, or no clock records: ours' own phase stays. Such a recording
+  can differ where an action follows a used-up item within a second: a limit of the replay, not a
+  server fault. To settle one, record again with an `ItemManager.Heartbeat` probe.
+Every run logs what the phase rests on (`heartbeat: …`); `replay heartbeat <tap.jsonl>…` prints the same per
+recording without a run.
+
+## Inventory runs (`tools/replay/src/inventory_runs.rs`)
+
+A changed container goes out at its player's next `BasePlayer.InventoryUpdate`, whose repeat is a draw per
+wake (`0.1 × Random.Range(0.99, 1.01)`). ClockTap records the runs (`clock_ticks.inventory`). A capture from
+before that tap gets them from its probe lines:
+- `BasePlayer.EndSleeping` starts the invoke, `PlayerInventory.ServerUpdate` with delta 0.1 is a run. The run's
+  line often names no player;
+- each wake takes the repeat whose runs, by `InvokeHandlerBase.DoTick` over the recorded frames, all have a
+  line, for as long as they do. The longest chain goes first and takes its lines away;
+- it ends at the player's next `StartSleeping` (it cancels the invoke) or `OnDied` line (a dead player's run
+  writes no line), so another player's lines on nearly the same grid are not taken for its own;
+- every line must belong to a wake, else nothing is pinned and the log says how many are left over.
+
+## Order within a frame
+
+Vanilla's frame: FixedUpdate, then Unity's own timers (`ServerMgr` starts `DoHeartbeat` by name, so it is one),
+then `ServerMgr.Update` with the packets (`Net.sv.Cycle`), then `InvokeHandlerBase.LateUpdate` with every
+`InvokeRepeating(Action)`, `InventoryUpdate` among them, in its list's order. A step of ours keeps it:
+- the beat goes before the step's packets, never before those of a step that starts ahead of it. Only a step
+  that is a recorded frame (the grid's, a run's) takes one within that `Time.time`'s f32 rounding (`Heartbeat::due`);
+- a recorded run goes when vanilla ran it, plus `frame_lag` as the packets (`ClockPins::run_due`), so after all its
+  frame's packets; on the frame grid in its frame's step, or its last packet's;
+- on the free clock it has a step of its own there (`inventory_tick::next_due`, `Sim::run_step`), which runs nothing else: what
+  fell due since the frame's start (an invoke, a player's update, the beat) waits for the next frame. What it sends reads the clock
+  of its frame, not of the step (the containers' temperature: `tod::hour_in_frame`). The free frames after it keep their places (`Sim::free_from`). A
+  run no step took goes before the next step's packets (`run_overdue`);
+- a pinned vehicle's recorded `UpdateClients` run goes in the step it falls due by, after the packets; one vanilla sent before
+  the step's packets goes ahead of them (`track_pins::run_before_messages`).
+Runs of several players in one frame follow ours' subscriber order, not vanilla's list (TODO(exact)).
+
 ## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)
 
 Ours' free clock steps 240 fps from the *previous* step plus every packet, pin and timer

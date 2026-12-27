@@ -4,11 +4,22 @@
 use bevy_ecs::prelude::*;
 
 use crate::entity::Networkable;
+use crate::entity::groups::Groups;
 
 /// port: BaseEntity.ServerInit (the overrides M2 simulates); a loading record's simulated state
 /// first (`persist::load`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
+    if let Some(mut g) = world.get_resource_mut::<Groups>() {
+        g.begin_server_init(e);
+    }
+    overrides(world, e);
+    if let Some(mut g) = world.get_resource_mut::<Groups>() {
+        g.end_server_init();
+    }
+}
+
+fn overrides(world: &mut World, e: Entity) {
     crate::persist::load::load_record(world, e);
     crate::persist::save_list::note_could_save(world, e);
     // Awake, before every ServerInit invoke

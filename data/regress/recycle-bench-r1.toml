@@ -1,0 +1,47 @@
+note = "recycle-v1: 20 tech tree unlocks and 68 finished crafts at an upgraded bench, recycle bin, recycler. frame_grid: a craft level check of the unlocks renews within 3 ms of its due time, which the free clock misses; on vanilla's frames all 20 unlocks draw as vanilla"
+source = "out/botfarm/recycle-v1/r1"
+area = "craft"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+frame_grid = true
+
+[files]
+"probe.jsonl" = "37bd0367be194f30486dbdcc0a556790cfc0b9e9f36b6d91cf1b67408e6e6979"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f1bef856fd50c0b7a19e397b6b34e4f36a0df0b08bc9bb1c829dc68abce8c2ff"
+"tap.jsonl" = "0fc0f2765f6454beda0c468abebef08c2b0df7ad587928112d87bb4c7821a4a3"
+"vanilla.log" = "56d1f1129003d28f6975c1c61c9242d2fe1917a71cd8d96c2f6101d687b3224e"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "e59b3c8b07ffb641a07ab7325299afff7bbf3990760f35d5ea559f90c0c19e8f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "10dc1ca7c21144f69cc7218554fa91b42b3661739151a21850e26cf929effd15"
+"window.end.sav" = "e71b284c4737267094c000400d0f198d735b1e8108df257c2e8727f20f004c82"
+"window.navmesh" = "cebede2623bbcec07db10cd95d3614a5589daab9362c441e940123d967ac8f96"
+"window.sav" = "f3840026c323abfd44bed4e039e7b2d4a9eff22268d6b222bc8358511aaa21ec"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 77
+max_payload_diffs = 34
+absent = [
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "rpc itemcmd missing note.inv @ -: -",
+    "rpc rpc_openrecyclebin missing rpc rpc_openlootpanel @ workbench1.deployed: Workbench.RPC_OpenRecycleBin: no recycle bin upgrade",
+    "rpc rpc_techtreeunlock missing rpc rpc_prototypefailed @ workbench1.deployed: Workbench.RPC_TechTreeUnlock: craft level, tutorial or bypass",
+    "rpc rpc_techtreeunlock missing rpc unlockedblueprint @ workbench1.deployed: Workbench.RPC_TechTreeUnlock: craft level, tutorial or bypass",
+]
+causes = [
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc svswitch missing effect start @ recycler_static: -",
+]

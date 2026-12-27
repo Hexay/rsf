@@ -21,7 +21,13 @@ pub fn clocks(entities: &[ProtoEntity]) -> Clocks {
     }
 }
 
-/// Seconds the window opens after the load: vanilla's clock between its two saves minus the
+/// Pins `clock_ticks.tod_end`: the save's `Time.time` (f32 bits) and `environment.dateTime`.
+pub fn tod(entities: &[ProtoEntity]) -> Option<(u32, i64)> {
+    let time = clocks(entities).time? as f32;
+    entities.iter().find_map(|e| e.environment.as_deref()).map(|env| (time.to_bits(), env.date_time))
+}
+
+/// Seconds the window opens after the load:vanilla's clock between its two saves minus the
 /// span ours covers between the window's origin and the save (`span`). `Time.time` when both
 /// saves carry it, else realtime (which runs ahead through frames longer than `maximumDeltaTime`).
 pub fn preroll(start: Clocks, end: Clocks, span: f64) -> Option<(f64, &'static str)> {
@@ -70,6 +76,14 @@ mod tests {
             environment: engine.map(|engine_time| Box::new(Environment { engine_time, ..Default::default() })),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_saves_sky_clock_goes_with_its_time() {
+        let mut env = rec(None, Some(381.25));
+        env.environment.iter_mut().for_each(|e| e.date_time = 7);
+        assert_eq!(tod(&[rec(Some(294.5), None), env.clone()]), Some((294.5f32.to_bits(), 7)));
+        assert_eq!(tod(&[env]), None, "on no Time.time");
     }
 
     #[test]

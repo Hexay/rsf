@@ -40,6 +40,7 @@
 "subfill_ids" = ["Server.TakeUID"]
 "inventory_ticks" = ["BasePlayer.InventoryUpdate"]
 "inventory_ticks_by_user" = ["BasePlayer.InventoryUpdate"]
+"inventory_frames_by_user" = ["BasePlayer.InventoryUpdate"]
 # teams / notify / metabolism / farming / io
 "team_updates_by_user" = ["BasePlayer.TeamUpdate"]
 "mission_sends_by_user" = ["BaseMission.UpdateMissionValidStateWorkQueue.RunJob"]
@@ -138,6 +139,7 @@
 "clock_ticks.tod_t" = ["TOD_Time.Update"]
 "clock_ticks.tod_frac" = ["EnvSync.Save", "TOD_Time.Update"]
 "clock_ticks.tod_steps" = ["TOD_Time.Update"]
+"clock_ticks.tod_end" = ["TOD_Time.Update"]
 "clock_ticks.engine_times" = ["EnvSync.Save"]
 
 [none]
@@ -160,6 +162,7 @@
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
 "thrown_bodies" = "W4 PhysX contact response not ported: thrown explosives from their first contact to rest, where the tap has their Client_BodyVelocity track"
 "fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"
+"clock_ticks.heartbeat" = "seeding, not a stand-in: the phase of ServerMgr.DoHeartbeat's 1 s repeat, set by the server's start, which no save holds; the beat and DoRemoves run as ours"
 "clock_ticks.fixed" = "Time.fixedTime at each window marker: the FixedUpdate grid's phase, engine loop timing"
 "game_lag" = "game time vanilla's hitches lost while bodies flew: engine timing"
 "hold_clock" = "replay control: the pins' clock waits for the replay's start mark"

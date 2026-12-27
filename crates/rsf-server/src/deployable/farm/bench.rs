@@ -1,9 +1,9 @@
 //! Workbenches (upgrade panel) and what the benches share; research tables, tech trees and
-//! experiments: `blueprints`. Not modelled: workbench upgrades and recycle bins.
+//! experiments: `blueprints`; installed upgrades: `workbench_upgrades`, their bonuses and the recycle bin: `workbench_bonus`.
 
 use bevy_ecs::prelude::*;
 
-use super::{Timer, timer};
+use super::{Timer, timer, workbench_upgrades};
 use crate::base::flags::ON;
 use crate::deployable::ctx::{self, Args, Rpc};
 use crate::entity::rpc_server::RpcError;
@@ -38,18 +38,17 @@ pub(crate) fn is_static(world: &World, e: Entity) -> bool {
 }
 
 /// Workbench.ServerInit on the live inventory: its slots raised to `RequiredInventorySlots`,
-/// `canAcceptItem = ItemFilter`. TODO(exact): `originalMaxHealth` and the trigger cache are not kept
-/// (only workbench upgrades read them, not modelled).
+/// `canAcceptItem = ItemFilter`. `originalMaxHealth` is the prefab's `startHealth` where it is read.
+/// The trigger cache is not kept: it is the prefab's, read where it is needed.
 pub fn workbench_server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "Workbench") {
         return;
     }
-    // `Workbench.upgradeSlotCount`'s field initializer
-    let upgrades = ctx::prefab(world, e).and_then(|p| p.consts.get("upgradeSlotCount")?.as_i64()).unwrap_or(4) as i32;
+    let (upgrades, accept) = (workbench_upgrades::upgrade_slot_count(world, e), workbench_upgrades::accept(world, e));
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let (slots, _) = super::workbench_port::server_init(inv.0.capacity, upgrades, 0.0, &mut Default::default(), None, None);
     inv.0.capacity = slots;
-    inv.0.accept = crate::item::container::Accept::Workbench;
+    inv.0.accept = accept;
 }
 
 /// port: Workbench.RPC_OpenUpgradeInventory — lootable, not static, `CanInteract` and
@@ -67,18 +66,11 @@ pub fn open_upgrade_inventory(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
     Ok(())
 }
 
-/// port: Workbench.RPC_SendTechTreeMultiplier — `RPC_TechTreeMultiplier(1)`: no upgrades.
+/// port: Workbench.RPC_SendTechTreeMultiplier
 #[crate::probe::hit]
 pub fn send_tech_tree_multiplier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    ctx::rpc_player(world, rpc.target, rpc.player, "RPC_TechTreeMultiplier", Args::new().f32(crate::blueprints::tech_tree::COST_MULTIPLIER));
-    Ok(())
-}
-
-/// port: Workbench.RPC_OpenRecycleBin — needs an installed recycle-bin upgrade; upgrades are not
-/// ported, so there is none.
-#[crate::probe::hit]
-pub fn open_recycle_bin(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    rpc.reject("no recycle bin upgrade");
+    let multiplier = workbench_upgrades::tech_tree_cost_multiplier(world, rpc.target);
+    ctx::rpc_player(world, rpc.target, rpc.player, "RPC_TechTreeMultiplier", Args::new().f32(multiplier));
     Ok(())
 }
 
@@ -103,9 +95,9 @@ fn research_post_server_load(world: &mut World, e: Entity) {
 }
 
 /// port: Workbench.PostServerLoad — an experiment saved in progress is dropped.
-/// TODO(exact): RebuildUpgradeCache and RefreshRuntimeUpgrades (upgrades are not modelled).
 #[crate::probe::hit]
 fn workbench_post_server_load(world: &mut World, e: Entity) {
     ctx::set(world, e, ON, false);
     set_locked(world, e, false);
+    workbench_upgrades::refresh_runtime_upgrades(world, e);
 }

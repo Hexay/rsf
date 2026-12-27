@@ -4263,6 +4263,7 @@ dependencies = [
  "calldiff",
  "capdiff",
  "rsf-client",
+ "rsf-nav",
  "rsf-net",
  "rsf-proto",
  "rsf-raknet",
@@ -4447,6 +4448,7 @@ name = "rsf-nav"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "blake3",
  "libloading",
  "rsf-unity",
  "rsf-vectors",

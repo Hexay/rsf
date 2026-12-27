@@ -15,14 +15,14 @@ pub struct SimTime {
     pub smooth: rsf_unity::time::SmoothDelta,
 }
 
-/// `Time.maximumDeltaTime` (Bootstrap.Init_Config).
-const MAX_DELTA: f32 = 0.125;
-
 impl SimTime {
+    /// `Time.maximumDeltaTime` (Bootstrap.Init_Config).
+    pub const MAX_DELTA: f32 = 0.125;
+
     /// The next frame's `deltaTime`. Gotcha: `delta` itself isn't capped (clocks/fixed.rs).
     pub fn set_delta(&mut self, delta: f32) {
         self.delta = delta;
-        self.smooth.advance(delta.min(MAX_DELTA));
+        self.smooth.advance(delta.min(Self::MAX_DELTA));
     }
 
     /// `Time.smoothDeltaTime`.

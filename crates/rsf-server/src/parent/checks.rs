@@ -1,7 +1,8 @@
 //! port: TriggerParent.ShouldParent and its physics checks for a player.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Geom, Obb, QueryFilter, Vec3 as PVec3, Volume};
+use rsf_physics::layers::{layer, mask::SERVER_PLAYERS};
+use rsf_physics::{ColliderRef, Geom, Obb, QueryFilter, Vec3 as PVec3, Volume};
 
 use crate::entity::player::Player;
 use crate::entity::player_flags;
@@ -46,6 +47,34 @@ fn is_inside(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> 
 
 fn entity_of(world: &World, owner: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(owner)).copied()
+}
+
+/// The players whose server colliders overlap a trigger interested in the player layer.
+pub(super) fn overlaps(world: &World, hosts: &[(u64, Entity)]) -> Vec<(Entity, Entity, usize)> {
+    let phys = world.resource::<Physics>().clone();
+    let mut out = Vec::new();
+    for &(_, host) in hosts {
+        for (i, t) in super::trigger::triggers(world, host).iter().enumerate() {
+            if t.interest_layers & (1 << layer::PLAYER_SERVER) == 0 {
+                continue;
+            }
+            let mut refs = Vec::new();
+            phys.world.trigger_overlap(&Volume::Box(obb(world, host, t, 0.0)), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
+            if t.mesh.is_some() && !refs.is_empty() {
+                let hull = shape(world, &phys, host, t);
+                refs.retain(|r| {
+                    let ColliderRef::Dynamic(h) = *r else { return false };
+                    hull.as_ref().zip(phys.world.dynamic(h)).is_some_and(|(hull, c)| hull.touches(&c.geom))
+                });
+            }
+            for owner in refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)) {
+                if let Some(p) = entity_of(world, owner) {
+                    out.push((p, host, i));
+                }
+            }
+        }
+    }
+    out
 }
 
 /// `BaseEntity.HasEntityInParents`: `e` is `host` or below it.

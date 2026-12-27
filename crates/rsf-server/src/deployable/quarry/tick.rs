@@ -26,14 +26,7 @@ impl QuarryEnv for WorldQuarry<'_> {
         let Some(c) = w.get::<Quarry>(self.e).and_then(|q| q.fuel_storage) else { return false };
         let barrel = w.get::<LootInventory>(c).and_then(|inv| inv.0.items.iter().find(|it| Some(it.itemid) == diesel && it.amount >= 1).map(|it| it.uid));
         let Some(uid) = barrel else { return false };
-        let n = crate::plugins::item_hooks::item_use_in(w, c, uid, 1);
-        let Some(mut inv) = w.get_mut::<LootInventory>(c) else { return false };
-        let Some(i) = inv.0.find(uid) else { return false };
-        // Item.Remove's DoRemoves delay is not modelled: a spent barrel leaves at once.
-        if crate::item::take::use_item(&mut inv.0.items[i], n) {
-            inv.0.items.remove(i);
-        }
-        inv.0.dirty = true;
+        crate::vehicle::engine::torpedo::use_storage_item(w, c, uid);
         true
     }
 

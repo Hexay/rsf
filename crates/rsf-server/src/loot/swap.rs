@@ -6,6 +6,7 @@ use crate::math::cast::MonoClamp;
 
 use super::panel::mark_dirty;
 use super::source;
+use crate::deployable::farm::workbench_upgrades;
 use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::give::split_item;
@@ -42,7 +43,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     let in_ok = world
         .get::<PlayerInventory>(player)
         .is_some_and(|inv| inv.containers.0[to].can_accept_item(world.resource::<ItemDefinitions>(), &item, slot));
-    if !back_ok || !in_ok {
+    if !back_ok || !in_ok || workbench_upgrades::blocked_by_clearance(world, src, occupant.itemid) {
         return true;
     }
     let into = world.get::<PlayerInventory>(player).map_or(0, |inv| inv.containers.0[to].uid);
@@ -63,6 +64,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     let Some(mut moved) = source::get_mut(world, src).and_then(|mut c| c.remove(uid)) else {
         return true;
     };
+    workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, item.position, false);
     let Some(mut out) = world.get_mut::<PlayerInventory>(player).and_then(|mut inv| inv.containers.0[to].remove(occupant.uid)) else {
         return true;
     };
@@ -79,6 +81,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
         _ = c.insert(out);
         c.dirty = true;
     }
+    workbench_upgrades::on_item_added_or_removed(world, src, occupant.itemid, item.position, true);
     if oven.is_some() {
         crate::base::storage::after_take(world, src, &item, true);
         crate::base::cook::on_added(world, src, out_uid);
@@ -192,18 +195,21 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
         c.remove(uid);
     }
     out.position = back_slot;
-    let out_uid = out.uid;
+    let (out_uid, out_id) = (out.uid, out.itemid);
     _ = c.insert(out);
     c.dirty = true;
     part.position = slot;
     let root = source::get(world, src).is_some_and(|c| c.uid == container);
     let owner = source::entity_owner(world, src).filter(|_| root);
     on_entered_loot(world, &mut part, owner);
-    if let Some(mut l) = source::get_mut(world, src)
-        && let Some(t) = super::nested::container_mut(&mut l, container)
-    {
-        t.remove(out_uid);
-        _ = t.insert(part);
+    home(world, &mut |t| _ = t.remove(out_uid));
+    if root {
+        workbench_upgrades::on_item_added_or_removed(world, src, out_id, slot, false);
+    }
+    let mut part = Some(part);
+    home(world, &mut |t| _ = part.take().map(|p| t.insert(p)));
+    if root {
+        workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, slot, true);
     }
     super::container_io::on_fuse_added_or_removed(world, src);
     on_given_to_player(world, player, out_uid);

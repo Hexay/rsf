@@ -3,9 +3,12 @@
 //! back the commands, which makes every test a deterministic replay.
 
 mod clock;
+pub mod heartbeat;
 mod rng;
+mod run_step;
 
 pub use clock::{BootClock, RealTimeSkew, SimTime, pin_real_skew, real_skew, real_time, realtime, unscaled_time};
+use heartbeat::Heartbeat;
 pub use rng::{SIM_GAMMA, SimRng};
 
 use std::time::Duration;
@@ -19,7 +22,7 @@ use crate::conn::{Connections, kick};
 use crate::entity::groups::{Groups, SubscriberIndex};
 use crate::entity::saved::{self, LoadReport};
 use crate::entity::visibility::VisibilityGrid;
-use crate::entity::{NetIds, NetIndex, global, trees};
+use crate::entity::{NetIds, NetIndex, global, inventory_tick, trees};
 use crate::net::{Inbox, NetCommand, NetEvent, Outbox};
 use crate::physics::Physics;
 use crate::schedule::{
@@ -61,7 +64,13 @@ pub struct Content {
 pub struct Sim {
     world: World,
     network: FixedRate,
-    pub housekeeping: FixedRate,
+    housekeeping: FixedRate,
+    pub heartbeat: Heartbeat,
+    /// The step the free clock's next frame counts from: the last one that was not only a recorded inventory
+    /// run's. Gotcha: counting from those too re-phases every later frame (docs/net/replay/SESSIONS.md § Frame grid).
+    free_from: Duration,
+    /// The last step's time, a recorded run's included (`SimTime` keeps the last frame's: `run_step`).
+    ran_to: Duration,
 }
 
 impl Sim {
@@ -225,6 +234,9 @@ impl Sim {
             world,
             network,
             housekeeping: FixedRate::new(HOUSEKEEPING_PERIOD, start),
+            heartbeat: Heartbeat::new(start),
+            free_from: start,
+            ran_to: start,
         }
     }
 
@@ -234,6 +246,10 @@ impl Sim {
         if crate::clocks::grid::split(&self.world, now) {
             return self.split_step(now, events);
         }
+        if events.is_empty() && self.only_a_run(now) {
+            return self.run_step(now);
+        }
+        (self.free_from, self.ran_to) = (now, now);
         let grid_dt = crate::clocks::grid::dt_at(&self.world, now);
         let grid_tt = crate::clocks::grid::time_of(&self.world, now).map(|t| t as f32);
         let mut time = self.world.resource_mut::<SimTime>();
@@ -245,8 +261,10 @@ impl Sim {
         crate::determinism::spawnlog::set_frame(time.frame);
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
+        self.heartbeat.follow_pins(&self.world);
+        let frame = grid_tt.or_else(|| inventory_tick::recorded_frame(&self.world));
+        self.world.insert_resource(crate::item::removes::HeartbeatDue(self.heartbeat.due(now, frame).map(|at| at.as_secs_f32())));
         let housekeeping = self.housekeeping.due(now);
-        self.world.insert_resource(crate::item::removes::HeartbeatDue(housekeeping));
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
             self.world.run_schedule(Network);
@@ -312,7 +330,7 @@ impl Sim {
         if let Some(at) = crate::clocks::grid::next_after(&self.world, time.now) {
             return at;
         }
-        let frame = time.now + frame_period(&self.world);
+        let frame = self.free_from + frame_period(&self.world);
         self.deadlines().filter(|&(_, at)| !self.overdue(at)).fold(frame, |next, (_, at)| next.min(at))
     }
 
@@ -320,6 +338,8 @@ impl Sim {
         [
             ("network", Some(self.network.next())),
             ("housekeeping", Some(self.housekeeping.next())),
+            ("heartbeat", Some(self.heartbeat.next())),
+            ("inventory", inventory_tick::next_due(&self.world)),
             ("puppet", crate::animal::puppet::next_due(&self.world)),
             ("weapons", crate::weapons::next_due(&self.world)),
         ]
@@ -330,12 +350,13 @@ impl Sim {
     /// At or before the step that last ran (see [`Sim::next_deadline`]).
     fn overdue(&self, at: Duration) -> bool {
         let time = self.world.resource::<SimTime>();
-        time.frame > 0 && at <= time.now
+        time.frame > 0 && at <= self.ran_to
     }
 
     fn report_overdue(&self) {
-        let last = self.world.resource::<SimTime>().now;
-        for (name, at) in self.deadlines().filter(|&(_, at)| self.overdue(at)) {
+        let time = self.world.resource::<SimTime>();
+        let last = time.now;
+        for (name, at) in self.deadlines().filter(|&(_, at)| time.frame > 0 && at <= last) {
             tracing::debug!(target: "rsf_server::validate", "deadline: {name} due {:.6}s, not after the step at {:.6}s: next frame", at.as_secs_f64(), last.as_secs_f64());
         }
     }

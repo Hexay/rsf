@@ -210,12 +210,12 @@ pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl
     type Found = ((i32, i32), u64, Entity, u32, [f32; 3]);
     let mut found: Vec<Found> = q
         .iter(world)
-        .filter(|(_, n, _)| dn.is_gate(n.prefab_id))
         .map(|(e, n, t)| {
             let p = [t.position.x, t.position.y, t.position.z];
             ((cell(p[0]), cell(p[2])), n.id.0, e, n.prefab_id, p)
         })
         .filter(|(c, ..)| (cell(lo[0])..=cell(hi[0])).contains(&c.0) && (cell(lo[2])..=cell(hi[2])).contains(&c.1))
+        .filter(|f| dn.is_gate(f.3))
         .collect();
     found.sort_unstable_by_key(|x| (x.0, x.1));
     for (_, _, e, prefab, p) in found {

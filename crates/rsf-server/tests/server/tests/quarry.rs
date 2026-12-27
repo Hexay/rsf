@@ -98,9 +98,10 @@ fn a_barrel_of_diesel_runs_the_mixed_table_one_tick_per_process_rate() {
     assert!(give(w, fuel, "diesel_barrel", 1));
     quarry::engine_switch(w, e, true);
     assert!(crate::deployable::ctx::has(w, e, ON) && crate::deployable::ctx::has(w, switch, ON));
-    assert!(amounts(w, fuel).is_empty(), "FuelCheck used the barrel");
+    assert_eq!(amounts(w, fuel), [("diesel_barrel".to_owned(), 0)], "FuelCheck used the barrel, listed until DoRemoves");
     h.advance(Duration::from_millis(5100));
     let w = h.sim.world();
+    assert!(amounts(w, fuel).is_empty());
     // 40 work: floor(40 / 0.3), floor(40 / 5), floor(40 / 7.5); not 75 (hq) nor the liquids.
     let want = [("stones", 133), ("metal.ore", 8), ("sulfur.ore", 5)].map(|(n, a)| (n.to_owned(), a));
     assert_eq!(amounts(w, hopper), want);

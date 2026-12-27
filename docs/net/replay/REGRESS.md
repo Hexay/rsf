@@ -64,6 +64,15 @@ cached sample would stand for every later run.
 - Gotcha: the key trusts the binary, not the commit. Anything that caches binaries per commit must hold a lock over
   checkout + build + copy (`tools/replay-at.sh` does).
 
+### Tile cache (`rsf-nav build/cache.rs`)
+
+A det child reads the navmesh tiles libRustNative built before from `out/navtiles/` (`det run --navtiles <dir>`; window
+replays build none, a server never turns it on). Key: every byte the native build gets (params, tile, bounds, triangles,
+areas, door volumes, knobs), the library, libm and the CPU's flags. The collect and the landing frame stay ours' own; only
+the native call is skipped. Files carry their own hash: a short or corrupt one is built again. Failed builds aren't
+stored. Each run drops the oldest tiles once the dir passes 2 GiB. The child's log ends `det: navmesh tiles: N read, N
+built, N failed`. `RSF_REGRESS_NAVTILES=<dir>|off` moves it or turns it off.
+
 ### Send counts (`sendcounts.rs`, `regress/sendcount.rs`)
 
 Each replayed entry also counts, for every entity idmap.json pairs, each S2C message type's deliveries over the

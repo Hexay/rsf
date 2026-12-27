@@ -49,10 +49,10 @@ pub fn get_root_parent_entity(world: &World, e: Entity) -> Entity {
     at
 }
 
-/// port: BaseNetworkable.IsFullySpawned — `isSpawned`: ours has `Networkable` from spawn to kill.
+/// port: BaseNetworkable.IsFullySpawned — `isSpawned`: ours has `Networkable` from spawn to kill, so less its ServerInit.
 #[crate::probe::hit]
 pub fn is_fully_spawned(world: &World, e: Entity) -> bool {
-    world.get::<Networkable>(e).is_some()
+    world.get::<Networkable>(e).is_some() && !world.get_resource::<super::groups::Groups>().is_some_and(|g| g.is_spawning(e))
 }
 
 /// port: BaseNetworkable.get_IsDestroyed — gone from the world, or killed (no `net`).

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use bevy_ecs::prelude::World;
+use bevy_ecs::prelude::{Entity, World};
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::PersistantPlayer;
 use serde_json::json;
@@ -98,7 +98,8 @@ pub fn is_item_researchable(world: &mut World, v: &Vector) -> Result<Option<Json
 pub fn scrap_for_research(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let mut cx = Cx::new(world, v);
     let (itemid, level) = (items::itemid_arg(&cx, "info")?, i32::from_probe(&mut cx, "workbenchLevel")?);
-    let (cost, tax) = super::tech_tree::scrap_for_research(world, itemid, level);
+    let bench = Option::<Entity>::from_probe(&mut cx, "workbench")?;
+    let (cost, tax) = super::tech_tree::scrap_for_research(world, itemid, level, bench);
     put_out("tax", V::from(tax));
     Ok(Some(cost.into()))
 }

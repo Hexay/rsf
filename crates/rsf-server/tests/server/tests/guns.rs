@@ -39,6 +39,27 @@ fn barrel(g: &mut Gunner, dx: f32) -> u64 {
     w.get::<Networkable>(e).unwrap().id.0
 }
 
+/// LootContainer.SpawnLoot runs ItemManager.DoRemoves, at the container's ServerInit and at a refresh.
+#[test]
+fn a_loot_containers_fill_carries_out_the_waiting_removals() {
+    use crate::item::removes::{ItemRemoves, Removal};
+    let mut g = gunner();
+    let wait = |g: &mut Gunner| {
+        let w = g.h.sim.world_mut();
+        let storage = w.spawn_empty().id();
+        w.get_resource_or_init::<ItemRemoves>().0.push(Removal::Loot(storage, 1));
+    };
+    let waiting = |g: &Gunner| g.h.sim.world().resource::<ItemRemoves>().0.len();
+    wait(&mut g);
+    let id = barrel(&mut g, 10.0);
+    assert_eq!(waiting(&g), 0, "ServerInit");
+    wait(&mut g);
+    let w = g.h.sim.world_mut();
+    let e = w.resource::<crate::entity::NetIndex>().0[&crate::entity::NetId(id)];
+    crate::loot::refresh::spawn_loot(w, e);
+    assert_eq!(waiting(&g), 0, "refresh");
+}
+
 /// The eye-level point `dx` m along +x (the barrel's near face at 9.617 m for `barrel(10)`).
 fn ahead(g: &Gunner, dx: f32, dy: f32) -> rsf_proto::generated::unityengine::Vector3 {
     let e = g.eyes();

@@ -214,6 +214,9 @@ pub struct ClockPins {
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,
+    /// A `ServerMgr.DoHeartbeat` of the recording on the pins' clock: its phase (`sim::heartbeat`).
+    #[serde(default)]
+    pub heartbeat: Option<f64>,
     /// EnvSync's networked `dateTime`: (index in `frames` of vanilla's frame then, value) (`tod_phase`).
     #[serde(default)]
     pub tod: Vec<(u32, i64)>,
@@ -233,6 +236,9 @@ pub struct ClockPins {
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
     pub tod_frac: Vec<(u32, i64)>,
+    /// Vanilla's end save: its `Time.time` (f32 bits) and the `dateTime` it saved (`tod_phase`).
+    #[serde(default)]
+    pub tod_end: Option<(u32, i64)>,
     /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
     #[serde(default)]
     pub draw_tags: HashMap<String, Vec<u64>>,

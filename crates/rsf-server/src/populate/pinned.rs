@@ -144,6 +144,11 @@ pub fn clock(world: &World) -> Option<f64> {
 /// The recorded run of a repeating invoke (`ticks`, pins' clock) nearest its own `next` (sim
 /// seconds) within `half` a period and still ahead, in sim seconds; `None` unpinned or none near.
 pub fn nearest_tick(world: &World, ticks: &[f64], next: f32, half: f32) -> Option<f32> {
+    nearest_run(world, ticks, next, half).map(|(_, at)| at)
+}
+
+/// [`nearest_tick`] with its index in `ticks`.
+pub fn nearest_run(world: &World, ticks: &[f64], next: f32, half: f32) -> Option<(usize, f32)> {
     let clock = clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
     let offset = now - clock;
@@ -152,10 +157,10 @@ pub fn nearest_tick(world: &World, ticks: &[f64], next: f32, half: f32) -> Optio
     [i.checked_sub(1), Some(i)]
         .into_iter()
         .flatten()
-        .filter_map(|j| ticks.get(j).copied())
-        .filter(|&t| (t - target).abs() <= f64::from(half) && t + offset > now)
-        .min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
-        .map(|t| (t + offset) as f32 - SEND_LAG)
+        .filter_map(|j| Some((j, *ticks.get(j)?)))
+        .filter(|&(_, t)| (t - target).abs() <= f64::from(half) && t + offset > now)
+        .min_by(|a, b| (a.1 - target).abs().total_cmp(&(b.1 - target).abs()))
+        .map(|(j, t)| (j, (t + offset) as f32 - SEND_LAG))
 }
 
 /// A recorded send trails its frame's start by about this much.

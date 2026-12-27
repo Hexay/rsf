@@ -27,6 +27,7 @@ pub mod colliders;
 pub mod class_saves;
 pub mod components_port;
 pub mod force_triggers;
+pub mod demo_snapshot;
 pub mod entity_tree_port;
 pub mod entity_updates;
 pub mod estimated;

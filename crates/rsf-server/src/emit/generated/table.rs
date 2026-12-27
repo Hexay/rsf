@@ -686,6 +686,7 @@ emit_table! {
     "ItemModAssociatedEntityMobile.ServerCommand" => emit_ItemModAssociatedEntityMobile__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModContainer.OnItemCreated" => emit_ItemModContainer__OnItemCreated, this, (a0 "item": Ref);
     "ItemModContainer.get_ForceAcceptItemCheck" => emit_ItemModContainer__get_ForceAcceptItemCheck, this, ();
+    "ItemModContainerArmorSlot.SetSlotAmount" => emit_ItemModContainerArmorSlot__SetSlotAmount, this, (a0 "item": Ref, a1 "amount": I32);
     "ItemModContainerRads.OnItemAddedRemoved" => emit_ItemModContainerRads__OnItemAddedRemoved, this, (a0 "childItem": Ref, a1 "added": Bool, a2 "sourcePlayer": Ref);
     "ItemModContainerRads.OnParentChanged" => emit_ItemModContainerRads__OnParentChanged, this, (a0 "item": Ref);
     "ItemModCookable.SubscribeCycleCooking" => emit_ItemModCookable__SubscribeCycleCooking, static, (a0 "item": Ref);
@@ -701,6 +702,9 @@ emit_table! {
     "ItemModUnwrap.ServerCommand" => emit_ItemModUnwrap__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModUpgrade.ServerCommand" => emit_ItemModUpgrade__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemModWearable.ConditionProtectionScale" => emit_ItemModWearable__ConditionProtectionScale, this, (a0 "item": Ref);
+    "ItemModWorkbenchDefensive.ApplyToCraftedItem" => emit_ItemModWorkbenchDefensive__ApplyToCraftedItem, this, (a0 "workbench": Ref, a1 "crafter": Ref, a2 "task": Ref, a3 "craftedItem": Ref, a4 "upgradeItem": Ref);
+    "ItemModWorkbenchRecycleBin.TryGiveBonusItem" => emit_ItemModWorkbenchRecycleBin__TryGiveBonusItem, this, (a0 "workbench": Ref, a1 "crafter": Ref, a2 "upgradeItem": Ref, a3 "bonusItem": Ref);
+    "ItemModWorkbenchUpgrade.CanInstallInWorkbench" => emit_ItemModWorkbenchUpgrade__CanInstallInWorkbench, this, (a0 "workbench": Ref, a1 "item": Ref, a2 "targetSlot": I32);
     "ItemModWrap.ServerCommand" => emit_ItemModWrap__ServerCommand, this, (a0 "item": Ref, a1 "command": Ref, a2 "player": Ref);
     "ItemRestrictedWheelSwitch.AutoSaveSyncVars" => emit_ItemRestrictedWheelSwitch__AutoSaveSyncVars, this, (a0 "save": Save);
     "Jackhammer.SetEngineStatus" => emit_Jackhammer__SetEngineStatus, this, (a0 "on": Bool);
@@ -952,6 +956,8 @@ emit_table! {
     "RadiationSphere.OnPuzzleReset" => emit_RadiationSphere__OnPuzzleReset, this, ();
     "ReactiveTarget.IsLowered" => emit_ReactiveTarget__IsLowered, this, ();
     "ReactiveTarget.IsRootEntity" => emit_ReactiveTarget__IsRootEntity, this, ();
+    "Recycler.HasRecyclable" => emit_Recycler__HasRecyclable, this, ();
+    "Recycler.StartRecycling" => emit_Recycler__StartRecycling, this, ();
     "RelationshipManager.SendRelationships" => emit_RelationshipManager__SendRelationships, this, ();
     "RemoteControlEntity.DestroyShared" => emit_RemoteControlEntity__DestroyShared, this, ();
     "RemoteControlEntity.InitShared" => emit_RemoteControlEntity__InitShared, this, ();
@@ -1187,6 +1193,7 @@ emit_table! {
     "SimpleUpgrade.IsUpgradeBlocked" => emit_SimpleUpgrade__IsUpgradeBlocked, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
     "SimpleUpgrade.PayForUpgrade" => emit_SimpleUpgrade__PayForUpgrade, static, (a0 "entity": Ref, a1 "upgradeItem": Ref, a2 "player": Ref);
     "SkyLantern.SelfDestroy" => emit_SkyLantern__SelfDestroy, this, ();
+    "SleepingBag.AssignToUser" => emit_SleepingBag__AssignToUser, this, (a0 "user": U64, a1 "sendNetworkUpdate": Bool);
     "SleepingBag.CanUseNetworkCache" => emit_SleepingBag__CanUseNetworkCache, this, (a0 "connection": Ref);
     "SleepingBag.Load" => emit_SleepingBag__Load, this, (a0 "info": Ref);
     "SleepingBag.get_favourite" => emit_SleepingBag__get_favourite, this, ();
@@ -1327,8 +1334,17 @@ emit_table! {
     "WaterTreatmentWaterTank.ShouldInvalidateCache" => emit_WaterTreatmentWaterTank__ShouldInvalidateCache, this, (a0 "id": U8);
     "WaterTreatmentWaterTank.set_Pressure" => emit_WaterTreatmentWaterTank__set_Pressure, this, (a0 "value": F32);
     "WildlifeHazard.get_IsNpc" => emit_WildlifeHazard__get_IsNpc, this, ();
+    "Workbench.ApplyUpgradesToCraftedItem" => emit_Workbench__ApplyUpgradesToCraftedItem, this, (a0 "crafter": Ref, a1 "task": Ref, a2 "craftedItem": Ref);
+    "Workbench.GetBypassCostMultiplier" => emit_Workbench__GetBypassCostMultiplier, this, ();
+    "Workbench.GetRecycleBinUpgradeItem" => emit_Workbench__GetRecycleBinUpgradeItem, this, ();
     "Workbench.GetScrapForExperiment" => emit_Workbench__GetScrapForExperiment, this, ();
+    "Workbench.GetTechTreeFailChance" => emit_Workbench__GetTechTreeFailChance, this, ();
     "Workbench.GetTechTreeForLevel" => emit_Workbench__GetTechTreeForLevel, this, (a0 "level": I32);
+    "Workbench.HasTechTreeBypassUpgrade" => emit_Workbench__HasTechTreeBypassUpgrade, this, ();
+    "Workbench.IsUpgradeBlockedByClearanceZoneInternal" => emit_Workbench__IsUpgradeBlockedByClearanceZoneInternal, this, (a0 "upgradeDef": Ref);
+    "Workbench.ItemFilter" => emit_Workbench__ItemFilter, this, (a0 "player": Ref, a1 "item": Ref, a2 "targetSlot": I32);
+    "Workbench.OnItemAddedOrRemoved" => emit_Workbench__OnItemAddedOrRemoved, this, (a0 "item": Ref, a1 "added": Bool, a2 "sourcePlayer": Ref);
+    "Workbench.OnUpgradeAddedOrRemoved" => emit_Workbench__OnUpgradeAddedOrRemoved, this, (a0 "item": Ref, a1 "added": Bool);
     "Workbench.RPC_TechTreeUnlock" => emit_Workbench__RPC_TechTreeUnlock, this, (a0 "msg": Ref);
     "Workbench.SaveUpgrades" => emit_Workbench__SaveUpgrades, this, (a0 "wbProto": Ref);
     "Workbench.ScrapForResearch" => emit_Workbench__ScrapForResearch, static, (a0 "info": Ref, a1 "workbenchLevel": I32, a2 "tax": I32 out, a3 "workbench": Ref);

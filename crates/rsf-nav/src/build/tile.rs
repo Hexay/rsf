@@ -1,10 +1,11 @@
 //! `BackgroundTileBuilder.DoWorkFromBackgroundThread`: a tile's terrain + source triangles through
 //! the native Recast chain to Detour tile bytes.
 
+use super::native::Job;
 use super::params::{BuildParams, BuildVolume, Grid};
 use super::terrain::{self, Layer, TerrainMeta};
 use crate::NavMesh;
-use crate::ffi::{Ptr, V3};
+use crate::ffi::V3;
 
 /// `BackgroundTileBuilder.boxTriangleIndices`.
 const BOX_TRIS: [i32; 36] = [7, 4, 3, 7, 6, 4, 4, 6, 5, 4, 5, 0, 4, 5, 1, 4, 1, 0, 5, 6, 2, 5, 2, 1, 6, 7, 3, 6, 3, 2, 0, 1, 3, 0, 3, 7];
@@ -121,18 +122,6 @@ fn fill_areas(areas: &mut Vec<u8>, index_count: usize, area: u8) {
     }
 }
 
-/// Frees a native build object on scope exit.
-struct Owned(Ptr, super::ffi::FreePtr);
-
-impl Drop for Owned {
-    fn drop(&mut self) {
-        if !self.0.is_null() {
-            // SAFETY: allocated by the matching Create* export, freed once.
-            unsafe { (self.1)(self.0) };
-        }
-    }
-}
-
 impl NavMesh {
     /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.DoWorkFromBackgroundThread
     /// Detour tile bytes for tile (tx, ty) from `terrain` and `sources` under `params` (the
@@ -203,40 +192,8 @@ impl NavMesh {
         if let Some(dir) = std::env::var_os("RSF_NAVGEO_DUMP") {
             let _ = super::geo::dump(dir.as_ref(), knobs.frame, params, tx, ty, b0, b1, &verts, &tris, &areas);
         }
-        let area_ptr = if unwalkable { areas.as_ptr() } else { std::ptr::null() };
-        // SAFETY: every pointer lives for its call; each Create* result is freed by its Owned.
-        unsafe {
-            (api.set_legacy)(u8::from(knobs.legacy));
-            let hf = Owned((api.heightfield)(params, verts.as_ptr(), verts.len() as i32, tris.as_ptr(), (tris.len() / 3) as i32, &b0, &b1, area_ptr), api.free_heightfield);
-            if hf.0.is_null() {
-                return Err(Fail::CreateHeightFieldError);
-            }
-            let vol = if volumes.is_empty() { std::ptr::null() } else { volumes.as_ptr() };
-            let chf = Owned((api.compact)(params, hf.0, vol, volumes.len() as i32), api.free_compact);
-            if chf.0.is_null() {
-                return Err(Fail::CreateCompactHeightFieldError);
-            }
-            let pm = Owned((api.polymesh)(params, chf.0), api.free_polymesh);
-            if pm.0.is_null() {
-                return Err(Fail::CreatePolymeshError);
-            }
-            let dm = if params.build_detail_mesh != 0 {
-                let d = Owned((api.detail)(params, pm.0, chf.0, knobs.detail_dist, knobs.detail_error), api.free_detail);
-                if d.0.is_null() {
-                    return Err(Fail::CreateDetailPolymeshError);
-                }
-                d
-            } else {
-                Owned(std::ptr::null_mut(), api.free_detail)
-            };
-            let mut n = 0;
-            let data = (api.nav_data)(params, tx, ty, pm.0, dm.0, &mut n);
-            if data.is_null() {
-                return Err(Fail::CreateAndAddNavDataError);
-            }
-            let out = std::slice::from_raw_parts(data.cast::<u8>(), n.max(0) as usize).to_vec();
-            (api.free_tile)(data);
-            Ok(out)
-        }
+        let areas = unwalkable.then_some(areas.as_slice());
+        let job = Job { params, tile: [tx, ty], min: b0, max: b1, verts: &verts, tris: &tris, areas, volumes, knobs };
+        super::cache::through(self.api.tile_host.as_ref(), &job, || super::native::run(api, &job))
     }
 }

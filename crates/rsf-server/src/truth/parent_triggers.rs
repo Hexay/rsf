@@ -6,6 +6,7 @@ use serde_json::Value;
 use rsf_physics::{Obb, Quat, Vec3};
 
 use super::vehicle_parts::{num, quat, vec3};
+use crate::entity::hierarchy_port::axis;
 
 /// `TriggerParent` and the subclasses that change its rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +51,9 @@ pub struct ParentTrigger {
     pub override_other_triggers: bool,
     pub check_for_obj_under_feet: bool,
     pub do_clipping_check: bool,
+    /// `TriggerMovementMask` and `EntityMovementMask` as `BaseEntity.Axis` bits: 0 re-checks every frame.
+    pub trigger_mask: i32,
+    pub entity_mask: i32,
     /// `TriggerParentElevator.IgnoreParentEntityColliders`.
     pub ignore_entity_colliders: bool,
     /// `associatedMountable`'s transform path, when set.
@@ -74,6 +78,12 @@ fn pivot_mode(v: Option<&Value>) -> bool {
         Some(Value::Number(n)) => n.as_i64() == Some(1),
         _ => false,
     }
+}
+
+/// A `BaseEntity.Axis` as the dump writes it, its name; absent on an exclusion, which nothing re-checks.
+fn axes(v: Option<&Value>) -> i32 {
+    let name = v.and_then(Value::as_str).unwrap_or("XYZ");
+    [('X', axis::X), ('Y', axis::Y), ('Z', axis::Z)].iter().filter(|(c, _)| name.contains(*c)).map(|(_, bit)| bit).sum()
 }
 
 /// `None` for a type that is not a `TriggerParent` or a trigger without a collider.
@@ -112,6 +122,8 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         override_other_triggers: flag(c, "overrideOtherTriggers", false),
         check_for_obj_under_feet: flag(c, "checkForObjUnderFeet", false),
         do_clipping_check: flag(c, "doClippingCheck", false),
+        trigger_mask: axes(c.get("TriggerMovementMask")),
+        entity_mask: axes(c.get("EntityMovementMask")),
         ignore_entity_colliders: kind == Kind::Elevator && flag(c, "IgnoreParentEntityColliders", false),
         associated_mountable: c.get("$associatedMountable").and_then(Value::as_str).map(str::to_owned),
     })

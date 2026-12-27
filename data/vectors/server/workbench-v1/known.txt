@@ -1,0 +1,6 @@
+# remainingTime: realtimeSinceStartup moves between the tap's `save_rt` and ItemCrafter.Save's own read, so the capture's
+# two saves give the untouched task's endTime a few float steps apart.
+Workbench.ApplyUpgradesToCraftedItem r1#129 # remainingTime, see above
+Workbench.ApplyUpgradesToCraftedItem r1#138 # same
+Workbench.ApplyUpgradesToCraftedItem r1#145 # same
+Workbench.ApplyUpgradesToCraftedItem r1#153 # same

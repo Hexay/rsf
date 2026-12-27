@@ -91,6 +91,62 @@ fn a_pinned_bite_hurts_the_player_with_its_direction() {
     assert_eq!(rpc_named(&out, &pool, "TakeDamageHit"), 1);
 }
 
+/// mortar-r3-t1: the player's last inventory run came 0.35 ms before the bite that killed them.
+#[test]
+fn an_inventory_run_recorded_before_a_deadly_bite_goes_first() {
+    use crate::entity::inventory::PlayerInventory;
+    for (ran, taken) in [(0.0002, true), (0.0009, false)] {
+        let mut f = Fight::with(content());
+        let (_, bear_id) = bear(&mut f);
+        let a = player(&f.h, 1);
+        let w = f.h.sim.world_mut();
+        let before = w.get::<crate::entity::player::Player>(a).unwrap().health;
+        let pins = format!(
+            r#"{{"clock_ticks":{{"frame_lag":0.001}},"animals":{{"pins":[{{"uid":{bear_id},"track":[]}}],"bites":[{{"t":0.0005,"attacker":{bear_id},"target":0,"damage":9000.0,"damage_type":{}}}]}}}}"#,
+            damage::BITE
+        );
+        w.insert_resource(super::pins::load(&pins));
+        crate::animal::puppet::init(w);
+        crate::animal::puppet::start_clock(w);
+        let start = w.resource::<crate::sim::SimTime>().now;
+        {
+            let mut inv = w.get_mut::<PlayerInventory>(a).unwrap();
+            let due = (start.as_secs_f64() + ran + 0.001) as f32;
+            (inv.next_update, inv.next_run) = (Some(due), Some(due));
+        }
+        w.resource_mut::<crate::sim::SimTime>().now = start + std::time::Duration::from_micros(600);
+        crate::animal::puppet::frame(w);
+        crate::animal::puppet::land_late_bites(w);
+        let health = w.get::<crate::entity::player::Player>(a).unwrap().health;
+        assert!(health < before, "the bite landed: {before} → {health}");
+        assert_eq!(w.get::<PlayerInventory>(a).unwrap().next_run.is_none(), taken, "ran at {ran}");
+    }
+}
+
+/// ai12-hunt: a run known only by its send is due as before, and reads the hour of the frame that sent it.
+#[test]
+fn an_observed_inventory_run_keeps_the_frame_that_sent_it() {
+    use crate::entity::inventory::PlayerInventory;
+    let mut f = Fight::with(content());
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let user = w.get::<crate::entity::player::Player>(a).unwrap().userid;
+    let frame = 243.45f32;
+    let pins = format!(r#"{{"inventory_ticks_by_user":{{"{user}":[0.104]}},"inventory_frames_by_user":{{"{user}":[{}]}}}}"#, frame.to_bits());
+    w.insert_resource(super::pins::load(&pins));
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    let start = w.resource::<crate::sim::SimTime>().seconds();
+    w.get_mut::<PlayerInventory>(a).unwrap().next_update = Some(start);
+    let of = |f: &Fight| f.h.sim.world().get::<PlayerInventory>(a).map(|i| (i.next_update.unwrap() - start, i.next_run, i.sent_frame)).unwrap();
+    _ = f.wait(0.05);
+    let (due, run, sent) = of(&f);
+    assert!((due - 0.102).abs() < 1e-3, "{due}");
+    assert_eq!((run, sent), (None, Some(frame)));
+    _ = f.wait(0.1);
+    assert_eq!(of(&f).2, None, "the next one was not seen");
+}
+
 /// Only `TigerFSM`'s `State_DeadlyAttack` sounds its impact and pushes: 15 forward, 15 to the target's side, 3 up.
 #[test]
 fn a_pinned_panther_bite_sounds_and_pushes_the_player() {

@@ -94,6 +94,12 @@ pub fn late_temperature(world: &mut World, e: Entity) -> f32 {
     temperature_at_hour(world, e, hour)
 }
 
+/// [`late_temperature`] in vanilla's frame at `Time.time` `frame`.
+pub fn temperature_in_frame(world: &mut World, e: Entity, frame: f32) -> f32 {
+    let hour = super::tod_frame::hour_in_frame(world, frame).or_else(|| super::tod::hour(world));
+    temperature_at_hour(world, e, hour)
+}
+
 fn temperature_at_hour(world: &mut World, e: Entity, hour: Option<f32>) -> f32 {
     let at = position(world, e);
     let mut temp = world

@@ -51,6 +51,7 @@ pub fn send_unparented(world: &mut World, player: Entity) {
 fn send_with(world: &mut World, player: Entity, r: Reparenting) {
     world.entity_mut(player).insert(r);
     send_network_update_immediate(world, player);
+    crate::entity::held_children::send_children_network_update_immediate(world, player);
     world.entity_mut(player).remove::<Reparenting>();
 }
 

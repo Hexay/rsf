@@ -6,10 +6,10 @@ use bevy_ecs::prelude::*;
 
 use crate::entity::flags_port::{is_locked, is_open, is_transferring};
 use super::{cook, oven};
-use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
+use crate::loot::deposit_place::{leave_with_player, source_after, split_part};
 use crate::truth::{ItemDefinitions, Prefabs};
 use crate::vehicle::mount::Mounted;
 
@@ -123,62 +123,16 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
     if !crate::plugins::item_hooks::accepts_into(world, src, &part, slot, Some(player)) {
         return true;
     }
-    let answer = crate::plugins::stack_hooks::item_split(world, player, &item, part.amount);
-    if part.amount < item.amount {
-        part = split(world, &item, part.amount, answer.as_ref());
-    }
-    let (moved, take) = (part.amount, part.amount);
+    let (part, kept) = split_part(world, player, &item, part.amount);
+    let (moved, none_left) = (part.amount, Item { amount: 0, ..part.clone() });
     let pid = crate::deployable::ctx::net_id(world, player);
-    let rest = match cook::move_into(world, src, part, slot, Some(pid)) {
-        Ok(()) => 0,
-        Err(i) => i.amount,
-    };
-    let placed = moved - rest;
-    if placed > 0 {
-        let after = crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, take, rest);
-        take_from_player(world, player, uid, item.amount - after);
+    let left = cook::move_into(world, src, part, slot, Some(pid)).err().unwrap_or(none_left);
+    if left.amount < moved {
+        let after = source_after(kept, left);
+        leave_with_player(world, player, uid, after.amount, after.ownership);
         crate::loot::panel::mark_dirty(world, player);
     }
     true
-}
-
-/// `Item.SplitItem`'s new item: `CreateByItemID` (fresh cook time and fuel, no flags), or a
-/// plugin's OnItemSplit item.
-fn split(world: &mut World, item: &Item, amount: i32, answer: Option<&crate::item::give::SplitAnswer>) -> Item {
-    let uid = world.resource_mut::<NetIds>().take().0;
-    if let Some(mut part) = answer.and_then(|a| a.part(world.resource::<ItemDefinitions>(), uid)) {
-        part.position = item.position;
-        return part;
-    }
-    match world.resource::<ItemDefinitions>().get(item.itemid) {
-        Some(d) => {
-            let mut i = Item::new(uid, d, amount, item.skin);
-            i.position = item.position;
-            crate::item::give::split_data(d, item, &mut i);
-            i
-        }
-        None => Item {
-            uid,
-            amount,
-            ..item.clone()
-        },
-    }
-}
-
-fn take_from_player(world: &mut World, player: Entity, uid: u64, n: i32) {
-    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-        return;
-    };
-    let Some((c, i)) = inv.containers.find(uid) else {
-        return;
-    };
-    let left = inv.containers.0[c].items[i].amount - n;
-    if left <= 0 {
-        let _ = inv.containers.0[c].remove(uid);
-    } else {
-        inv.containers.0[c].items[i].amount = left;
-        inv.containers.0[c].dirty = true;
-    }
 }
 
 /// An item about to leave an oven for the player (`split`: a new item split off): the removed
@@ -209,6 +163,7 @@ pub struct HasBeenLooted;
 /// flag, an oven's); a part split off — an oven's OnItemRemovedFromStack visual food count.
 pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
     if whole {
+        crate::deployable::farm::workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, item.position, false);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, false);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);

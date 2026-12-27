@@ -48,12 +48,6 @@ impl SplitAnswer {
         out.condition = self.condition.or(out.condition);
         Some(out)
     }
-
-    /// A loot move's source after its part was placed with `rest` left over (vanilla puts that
-    /// back on the source): `kept` + `rest`, `kept` = this answer's or vanilla's `amount - take`.
-    pub fn source_after(answer: Option<&Self>, amount: i32, take: i32, rest: i32) -> i32 {
-        answer.map_or(amount - take, |a| a.source_amount) + rest
-    }
 }
 
 /// port: Item.SplitItem on `src` — `n` off the stack as a new item (`new_uid`), ownership

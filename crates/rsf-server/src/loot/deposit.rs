@@ -3,22 +3,30 @@
 
 use bevy_ecs::prelude::*;
 
+use super::deposit_place::{leave_with_player, place, source_after, split_at_limit, split_part};
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
 use crate::deployable::ctx;
-use crate::entity::NetIds;
+use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::truth::ItemDefinitions;
 
+/// `PlayerInventoryErrors.DoesntAcceptPlayerItems`.
+pub(super) const DOESNT_ACCEPT_PLAYER_ITEMS: (&str, &str) = ("error_doesntacceptplayeritems", "Container does not accept player items!");
+
 /// port: PlayerLoot.FindContainer — the open loot source if `container` is its container or one
 /// nested in its items (a backpack's, a weapon's contents).
 #[crate::probe::hit]
 pub fn looted_container(world: &World, player: Entity, container: u64) -> Option<Entity> {
     let l = world.get::<Looting>(player)?;
+    if let Some(opened) = super::player_loot::opened_contents(world, player) {
+        let src = l.source?;
+        return source::get(world, src).and_then(|c| super::nested::container(super::nested::container(c, opened)?, container)).map(|_| src);
+    }
     let holds = |e: Entity| source::get(world, e).and_then(|c| super::nested::container(c, container)).is_some();
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
@@ -43,8 +51,9 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// TODO(exact): the ItemFilter overrides [`item_filter`] lacks.
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
-    let root = source::get(world, src).map(|c| c.uid);
     let named = container != 0;
+    let root = source::get(world, src).map(|c| c.uid);
+    let container = if named { container } else { super::player_loot::opened_contents(world, player).unwrap_or(0) };
     let container = if container == 0 { root.unwrap_or(0) } else { container };
     if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
         return;
@@ -70,6 +79,17 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     };
     if target.is_locked() {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: locked");
+        // without a named container vanilla only skips the locked ones
+        if named {
+            crate::building::errors::show_toast(world, player, crate::base::storage::CONTAINER_LOCKED, &[]);
+        }
+        return;
+    }
+    if target.input_blocked() {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no player items");
+        if named {
+            crate::building::errors::show_toast(world, player, DOESNT_ACCEPT_PLAYER_ITEMS, &[]);
+        }
         return;
     }
     let amount = if named { target.limit(amount) } else { amount };
@@ -79,6 +99,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         if slot == i32::MIN {
             tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no ideal slot for item {}", item.itemid);
             return;
+        }
+        if let (-1, crate::item::container::Accept::Workbench { .. }) = (slot, target.accept) {
+            slot = workbench_upgrades::first_free_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
         }
     }
     if slot == -1 {
@@ -95,6 +118,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     if closed
         || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         || (Some(container) == root && !(crate::deployable::display::vending_guard::can_accept_item(world, src, player) && item_filter(world, src, &item, slot)))
+        || (Some(container) == root && workbench_upgrades::blocked_by_clearance(world, src, item.itemid))
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
@@ -104,28 +128,17 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         push_out_conflicting(world, player, src, container, uid);
         return;
     }
-    let mut part = item.clone();
-    part.amount = amount.min(item.amount);
-    let answer = crate::plugins::stack_hooks::item_split(world, player, &item, part.amount);
-    if part.amount < item.amount {
-        part.uid = world.resource_mut::<NetIds>().take().0;
-        part.held_entity = 0;
-    }
-    if let Some(p) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), part.uid)) {
-        part = p;
-    }
+    let (mut part, kept) = split_part(world, player, &item, amount);
     let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
-        place(w.resource::<ItemDefinitions>(), &mut target.clone(), part.clone(), slot, gate);
+        place(w.resource::<ItemDefinitions>(), &mut target.clone(), &mut part.clone(), slot, gate);
     });
-    let placed = place(world.resource::<ItemDefinitions>(), target, part.clone(), slot, &mut gate);
-    if placed == 0 {
+    if place(world.resource::<ItemDefinitions>(), target, &mut part, slot, &mut gate) == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
     }
-    let after = split_at_limit(world, player, target, &item, &part, placed).unwrap_or_else(|| {
-        crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, part.amount, part.amount - placed)
-    });
-    take_from_player(world, player, uid, item.amount - after);
+    let at_limit = if kept.is_none() { split_at_limit(world, player, target, &item, &part) } else { None };
+    let kept = at_limit.unwrap_or_else(|| source_after(kept, part.clone()));
+    leave_with_player(world, player, uid, kept.amount, kept.ownership);
     source::set(world, src, loot);
     entered_box(world, src, uid);
     mark_dirty(world, player);
@@ -134,6 +147,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, true);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
+        workbench_upgrades::on_item_added_or_removed(world, src, part.itemid, slot, true);
         super::container_io::on_fuse_added_or_removed(world, src);
     }
     push_out_conflicting(world, player, src, container, uid);
@@ -157,6 +171,9 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
 fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
     if crate::base::locker::is_locker(world, src) {
         return slot == -1 || crate::base::locker::item_filter(world, item, slot);
+    }
+    if ctx::is(world, src, "Recycler") {
+        return crate::io::recycler::item_filter(world, src, item, slot);
     }
     !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)
 }
@@ -191,87 +208,4 @@ fn ideal_slot(world: &World, player: Entity, src: Entity, target: &crate::item::
         return Some(0);
     }
     (24..=27).find(|&s| target.slot(s).is_none())
-}
-
-/// How much of `part` goes in: into `slot`, onto a stack of it there; auto-placed (`slot` -1) onto the last
-/// stack with room, a remainder trying again (`MoveToContainer`'s `flag` retry), else the first free slot, which takes
-/// `maxStackSize` at most: the piece there still has `part`'s uid ([`split_at_limit`] renames it).
-/// `gate`: OnMaxStackable's answers.
-pub fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
-    let mut placed = 0;
-    loop {
-        let c: &crate::item::ItemContainer = loot;
-        let stack = c
-            .items
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| {
-                (slot == -1 || s.position == slot) && s.itemid == part.itemid && {
-                    let max = gate.max_stack(c, s);
-                    s.amount < max && s.can_stack(defs, max, &part)
-                }
-            })
-            .max_by_key(|(_, s)| s.position)
-            .map(|(i, _)| i);
-        let Some(i) = stack else { break };
-        let n = (gate.max_stack(loot, &loot.items[i]) - loot.items[i].amount).min(part.amount);
-        loot.items[i].amount += n;
-        loot.items[i].keep_shorter_times(defs, &part);
-        loot.dirty = true;
-        placed += n;
-        part.amount -= n;
-        if part.amount == 0 || slot != -1 {
-            return placed;
-        }
-    }
-    if loot.slot_taken(slot) {
-        return placed;
-    }
-    let n = loot.limit(part.amount);
-    part.amount = n;
-    // MoveToContainer without a slot: the first free one CanMoveTo accepts
-    part.position = match slot {
-        -1 => match (0..loot.capacity).find(|&i| loot.slot(i).is_none() && loot.can_accept_item(defs, &part, i)) {
-            Some(i) => i,
-            None => return placed,
-        },
-        s => s,
-    };
-    placed + if loot.insert(part).is_ok() { n } else { 0 }
-}
-
-/// `MoveToContainer`'s `SplitItem(maxStackSize)` of a whole `item` that `place` put in only partly: the piece becomes a
-/// new item, the rest stays the player's. `Some`: what is left of it; `None`: no such split.
-fn split_at_limit(world: &mut World, player: Entity, target: &mut crate::item::ItemContainer, item: &Item, part: &Item, placed: i32) -> Option<i32> {
-    if part.uid != item.uid || placed >= item.amount {
-        return None;
-    }
-    let i = target.find(item.uid)?;
-    let (n, position) = (target.items[i].amount, target.items[i].position);
-    let mut rest = Item { amount: item.amount - (placed - n), ..item.clone() };
-    let answer = crate::plugins::stack_hooks::item_split(world, player, &rest, n);
-    let uid = world.resource_mut::<NetIds>().take().0;
-    let piece = crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut rest, n, uid, answer.as_ref())?;
-    target.items[i] = Item { position, ..piece };
-    Some(rest.amount)
-}
-
-/// The placed amount leaves the player's stack.
-fn take_from_player(world: &mut World, player: Entity, uid: u64, n: i32) {
-    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-        return;
-    };
-    let Some(c) = inv.containers.0.iter_mut().find_map(|c| super::nested::holder_mut(c, uid)) else {
-        return;
-    };
-    let Some(i) = c.find(uid) else {
-        return;
-    };
-    let left = c.items[i].amount - n;
-    if left <= 0 {
-        let _: Option<Item> = c.remove(uid);
-    } else {
-        c.items[i].amount = left;
-        c.dirty = true;
-    }
 }

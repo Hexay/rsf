@@ -146,6 +146,65 @@ fn an_associated_mountable_exempts_its_own_and_the_worlds_colliders_from_the_cli
     assert!(!parented(true, |_, other| other), "another entity's");
 }
 
+/// combat6-fire-s28: a sleeper on a submarine (`parentSleepers` off) wakes in place and stays unparented.
+#[test]
+fn a_sleeper_waking_in_a_trigger_is_parented_once_it_or_the_trigger_moves() {
+    let inside = Vec3::new(5.0, 2.0, 5.0);
+    let woken = || {
+        let mut h = trains();
+        let mut cab = trigger("TriggerParentEnclosed", CAB, [0.0, 2.5, 0.0], [3.0, 4.0, 12.0]);
+        cab["parentSleepers"] = json!(false);
+        h.sim.world_mut().resource_mut::<Prefabs>().get_mut(WORKCART).unwrap().components.parent_triggers =
+            parent_triggers::parse(&cab).into_iter().collect();
+        let car = workcart(&mut h, CAR);
+        let p = joined(&mut h);
+        h.disconnect(1);
+        put(&mut h, p, inside);
+        stay(&mut h, 5);
+        assert_eq!((contacts(&h, p), parent(&h, p)), (1, None), "asleep");
+        crate::entity::player::end_sleeping(h.sim.world_mut(), p);
+        stay(&mut h, 5);
+        assert_eq!((contacts(&h, p), parent(&h, p)), (1, None), "awake, nothing moved");
+        (h, p, car)
+    };
+    let (mut h, p, car) = woken();
+    put(&mut h, p, Vec3::new(5.0, 2.0, 5.01));
+    stay(&mut h, 2);
+    assert_eq!(parent(&h, p), Some(car), "the player moved");
+    let (mut h, p, car) = woken();
+    h.sim.world_mut().get_mut::<Transform>(car).unwrap().position.z += 0.1;
+    stay(&mut h, 2);
+    assert_eq!(parent(&h, p), Some(car), "the trigger moved");
+    crate::entity::respawn::start_sleeping(h.sim.world_mut(), p);
+    assert_eq!(parent(&h, p), None, "StartSleeping's RemoveFromTriggers, `parentSleepers` off");
+    stay(&mut h, 5);
+    assert_eq!((contacts(&h, p), parent(&h, p)), (1, None), "asleep in it again");
+}
+
+/// combat6-fire-s28: a kicked player on a submarine (`parentSleepers` off) is unparented by OnDisconnected's StartSleeping.
+#[test]
+fn a_disconnect_in_a_trigger_that_parents_no_sleepers_unparents() {
+    let after = |sleepers: bool| {
+        let mut h = trains();
+        let mut cab = trigger("TriggerParentEnclosed", CAB, [0.0, 2.5, 0.0], [3.0, 4.0, 12.0]);
+        cab["parentSleepers"] = json!(sleepers);
+        h.sim.world_mut().resource_mut::<Prefabs>().get_mut(WORKCART).unwrap().components.parent_triggers =
+            parent_triggers::parse(&cab).into_iter().collect();
+        let car = workcart(&mut h, CAR);
+        let p = joined(&mut h);
+        crate::entity::player::end_sleeping(h.sim.world_mut(), p);
+        put(&mut h, p, Vec3::new(5.0, 2.0, 5.0));
+        stay(&mut h, 5);
+        assert_eq!(parent(&h, p), Some(car), "awake");
+        h.disconnect(1);
+        stay(&mut h, 1);
+        (parent(&h, p), car)
+    };
+    assert_eq!(after(false).0, None);
+    let (kept, car) = after(true);
+    assert_eq!(kept, Some(car), "OnEntityLeave keeps a sleeper of a trigger that parents them");
+}
+
 #[test]
 fn a_player_on_one_car_keeps_the_whole_train_until_asleep() {
     let mut h = trains();

@@ -5,7 +5,6 @@ use rsf_physics::Vec3 as PVec3;
 
 use super::player::info;
 use crate::base::flags::ON;
-use crate::building::pay::remove_item;
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::farm::bench::{loot_dirty, set_locked};
 use crate::deployable::farm::{Timer, timer};
@@ -99,18 +98,9 @@ fn produce(world: &mut World, e: Entity, target: i32) {
     let cost = scrap_for_experiment(world, e);
     let scrap = world.get::<LootInventory>(e).and_then(|i| i.0.slot(1).map(|s| i.0.items[s].clone()));
     let Some(scrap) = scrap.filter(|s| s.amount >= cost) else { return };
-    let mut used_up = None;
-    if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
-        if scrap.amount == cost {
-            used_up = inv.0.remove(scrap.uid);
-        } else if let Some(i) = inv.0.find(scrap.uid) {
-            inv.0.items[i].amount -= cost;
-        }
-        inv.0.dirty = true;
-    }
-    loot_dirty(world, e);
-    if let Some(item) = used_up {
-        remove_item(world, &item);
+    crate::vehicle::engine::torpedo::use_storage_item_amount(world, e, scrap.uid, cost);
+    if scrap.amount > cost {
+        loot_dirty(world, e);
     }
     let Some(base) = world.resource::<ItemDefinitions>().by_name("blueprintbase").map(|d| d.itemid) else { return };
     let Some(mut item) = crate::item_create::create(world, base, 1) else { return };

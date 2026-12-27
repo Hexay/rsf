@@ -127,14 +127,8 @@ impl GunTrapEnv for WorldEnv<'_> {
     /// `Item.UseItem(1)` on the trap's `index`th item, removed when used up.
     fn use_item(&mut self, trap: u64, index: usize) {
         let Some(e) = self.ent(trap) else { return };
-        let Some(mut inv) = self.0.get_mut::<LootInventory>(e) else { return };
-        let Some(item) = inv.0.items.get_mut(index) else { return };
-        let uid = item.uid;
-        let used_up = crate::item::take::use_item(item, 1);
-        inv.0.dirty = true;
-        if used_up {
-            inv.0.remove(uid);
-        }
+        let Some(uid) = self.0.get::<LootInventory>(e).and_then(|inv| inv.0.items.get(index)).map(|i| i.uid) else { return };
+        crate::vehicle::engine::torpedo::use_storage_item(self.0, e, uid);
     }
 
     fn base_server_init(&mut self, _trap: u64) {}

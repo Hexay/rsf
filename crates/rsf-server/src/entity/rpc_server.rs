@@ -26,6 +26,7 @@ pub mod ids {
     pub const SERVER_CLEAR_POINTS_OF_INTEREST: u32 = 310_453_544;
     pub const SERVER_REQUEST_LOOT_COUNTDOWNS: u32 = 2_844_621_823;
     pub const CLIENT_LOADING_COMPLETE: u32 = 3_782_818_894;
+    pub const SERVER_ON_CLIENT_DEMO_RECORDING_STATE_CHANGED: u32 = 2_895_394_689;
     pub const CLIENT_KEEP_CONNECTION_ALIVE: u32 = 935_768_323;
     pub const ON_PLAYER_LANDED: u32 = 1_998_170_713;
     pub const REQUEST_SERVER_EMOJI: u32 = 1_774_681_338;
@@ -141,6 +142,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
         }
         // TryDisableTransferProtectionOnLoaded: no Nexus transfers, never protected.
         ids::CLIENT_LOADING_COMPLETE => {}
+        ids::SERVER_ON_CLIENT_DEMO_RECORDING_STATE_CHANGED => super::demo_snapshot::on_client_demo_recording_state_changed(world, e, &msg.args)?,
         ids::CLIENT_KEEP_CONNECTION_ALIVE => {
             let now = super::attack::attack_time(world);
             if let Some(mut p) = world.get_mut::<Player>(e) {

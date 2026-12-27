@@ -27,6 +27,7 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 |---|---|
 | `TriggerBase` enter/leave in the physics step | `parent::trigger::frame`: the step's overlap of the trigger box with player server colliders (`hurt::physics_step_due`; the previous step's overlap, `hurt`'s gotcha) |
 | `TriggerParent.ShouldParent` / `RunOnTick` / `Parent` / `Unparent` / `FindSuitableParent` | `trigger.rs`; occupancy on `Player::parent_triggers` (no component, no resource: query-order gotcha) |
+| `InitialShouldParentChecks`' movement masks: a content is re-checked only when it or the trigger moved | `parent::moved` (a sleeper that wakes in place stays unparented) |
 | `TriggerParentEnclosed.IsInside` (TriggerPoint / PivotPoint, `Padding`) | `is_inside` |
 | `TriggerParentDelayedExit` (1 s, `PlayerCanReparent`) | `on_exit` / `run_on_tick` |
 | `TrainCar.AnyPlayersOnTrainCar`: a player in `platformParentTrigger.entityContents`, parented or not | `parent::contents::platform_has_player` (the field's path from fieldposes.json; sleepers and the dead are out) |
@@ -50,8 +51,7 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 - AntiHack: the hot air balloon's noclip exemption for 5 s after unparenting
   (`IsColliderBlocking`), the elevator-lift recheck, tick history in parent space.
 - Non-player entities (corpses, dropped items, deployables) are never trigger-parented; NPCs neither.
-- `TriggerParent.TickMode` 1's sleeping-trigger skip: every content is re-checked every frame.
-  That batched re-check uses the base clip test, so `TriggerParentElevator.IgnoreParentEntityColliders`
+- The batched re-check uses the base clip test, so `TriggerParentElevator.IgnoreParentEntityColliders`
   only matters on enter; a ride stays parented because the floors' shaft-top colliders are off
   below the top floor (`deployable/elevator/colliders.rs`).
 - Triggers a prefab adds at runtime (`PlayerBoat` blocks, `Lift`, `BaseVehicleModule`).

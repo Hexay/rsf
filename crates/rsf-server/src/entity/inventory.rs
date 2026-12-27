@@ -32,6 +32,8 @@ pub struct PlayerInventory {
     pub next_update: Option<f32>,
     /// That run's recorded `Time.time` (ClockTap `inventory`), when pinned to one.
     pub next_run: Option<f32>,
+    /// That run's frame (`Time.time`) when only its send was recorded: the hour it reads, not when it is due.
+    pub sent_frame: Option<f32>,
     /// The invoke's repeat for this wake.
     pub update_period: f32,
 }
@@ -53,6 +55,7 @@ impl PlayerInventory {
             active_item: 0,
             next_update: None,
             next_run: None,
+            sent_frame: None,
             update_period: INVENTORY_UPDATE_PERIOD,
         }
     }

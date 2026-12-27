@@ -9,6 +9,7 @@ use super::defs::Cost;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIds, NetIndex, kill};
 use crate::item::Item;
+use crate::loot::nested;
 use crate::item::take::{player_amount, player_take, splitter, use_item as use_up};
 use crate::truth::ItemDefinitions;
 
@@ -67,6 +68,9 @@ pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<
             }
         });
     });
+    if amount != 0 {
+        crate::item::removes::do_removes(world);
+    }
     collect
 }
 
@@ -75,29 +79,25 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64) {
     use_items(world, player, uid, 1);
 }
 
-/// port: Item.UseItem(int) on the player's item `uid` (`Remove` when used up).
+/// port: Item.UseItem(int) on the player's item `uid`, nested ones included (`Remove` when used up).
 #[crate::probe::hit]
 pub fn use_items(world: &mut World, player: Entity, uid: u64, n: i32) {
     let n = crate::plugins::item_hooks::item_use(world, player, uid, n);
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
-    let Some((c, i)) = inv.containers.find(uid) else {
+    let Some(top) = inv.containers.0.iter_mut().find(|c| nested::holds(c, uid)) else {
         return;
     };
-    let cont = &mut inv.containers.0[c];
-    cont.dirty = true;
-    if !use_up(&mut cont.items[i], n) {
-        return;
-    }
-    let Some(item) = cont.remove(uid) else {
+    let Some((holder, i)) = nested::holder_mut(top, uid).and_then(|h| h.find(uid).map(|i| (h, i))) else {
         return;
     };
-    if inv.active_item == uid {
-        inv.active_item = 0;
+    if !use_up(&mut holder.items[i], n) {
+        holder.dirty |= n > 0;
+        top.dirty |= n > 0;
+        return;
     }
-    remove_item(world, &item);
-    crate::item::removes::queue(world, player, c);
+    crate::item::removes::remove_player_item(world, player, uid);
 }
 
 /// port: Planner.CanAffordToPlace — deployables always (the item is the cost).

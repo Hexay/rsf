@@ -17,6 +17,11 @@ pub const WINDOW_NAVMESH: &str = "window.navmesh";
 /// `out/regress/<name>/coverage.json` from its newest plain replay (`tools/porttags select`).
 pub const COVERAGE: &str = "coverage.json";
 
+/// Built navmesh tiles every det child shares (docs/net/replay/REGRESS.md § Tile cache).
+const NAVTILES: &str = "out/navtiles";
+/// Another dir for [`NAVTILES`], or `off`.
+pub(super) const NAVTILES_ENV: &str = "RSF_REGRESS_NAVTILES";
+
 /// The run dir of `name`'s replay named with `tag` (`rundir.rs`).
 pub fn last(name: &str, tag: &str) -> PathBuf {
     entry::store(name).join(rundir::name(tag))
@@ -138,6 +143,10 @@ fn det_command(dir: &Path, e: &Entry, spec: &crate::det::Spec, last: &Path, serv
     }
     if let Some(c) = &e.replay.colliders {
         cmd.args(["--colliders", c]);
+    }
+    let tiles = std::env::var(NAVTILES_ENV).unwrap_or_else(|_| NAVTILES.into());
+    if tiles != "off" {
+        cmd.args(["--navtiles", &tiles]);
     }
     with_log(cmd, log)
 }
