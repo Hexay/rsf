@@ -1,12 +1,12 @@
 //! `BaseFishingRod`: the cast, the wait for a bite and the ways a line is lost.
 //! Its state sits in `NetIndex`'s caches, as `weapons::metal_detector`'s.
-//! TODO(exact): overfishing (`Server_OverfishingCheck`, `FishArea`).
 
 mod bobber;
 mod catch;
 mod fight;
 mod land;
 mod lookup;
+pub mod overfished;
 mod position;
 
 use bevy_ecs::prelude::*;
@@ -101,6 +101,8 @@ pub(crate) struct Fishing {
     queue: Vec<Entity>,
     /// `FishLookup.AvailableFish`
     available: Option<Vec<i32>>,
+    /// `BaseFishingRod.FishedSpots`: a cell's catches and the last one's `Time.time`.
+    spots: FxHashMap<(i32, i32), (i32, f32)>,
 }
 
 fn fishing_mut(world: &mut World) -> &mut Fishing {
@@ -125,7 +127,7 @@ fn current_bobber(world: &World, rod: Entity) -> Option<Entity> {
     crate::building::vis::entity_of(world, bobber_uid(world, rod))
 }
 
-/// port: BaseFishingRod.Server_RequestCast — TODO(exact): the `overfished_warning` toast.
+/// port: BaseFishingRod.Server_RequestCast
 #[crate::probe::hit]
 pub fn request_cast(world: &mut World, player: Entity, rod: Entity, args: &[u8]) -> Result<(), RpcError> {
     let p = NetReader::new(args).vector3().map_err(|_| RpcError::InHandler("Server_RequestCast"))?;
@@ -147,6 +149,9 @@ fn cast(world: &mut World, player: Entity, rod: Entity, lure: Lure, pos: Vec3, b
     let Some(bob) = bobber::spawn(world, player, from, forward, pos) else { return };
     let ignore = rod_of(world, rod).and_then(|r| r.last_fish);
     let bite = lookup::get_fish(world, from, body, lure, ignore);
+    if bite.overfished {
+        overfished::warn(world, player);
+    }
     use_lure(world, player, lure.uid, bite.used_lure);
     let uid = net_id(world, bob);
     let r = rod_mut(world, rod);

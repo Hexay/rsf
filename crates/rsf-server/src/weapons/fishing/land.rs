@@ -5,9 +5,11 @@
 use bevy_ecs::prelude::*;
 
 use super::catch::Line;
+use super::overfished::fish_area;
 use super::{CatchState, bobber, rod_mut};
 use crate::deployable::ctx::{Args, rpc_group};
 use crate::entity::NetIndex;
+use crate::entity::bounds::position;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::Invoke;
 use crate::entity::invoke_lockstep::{cancel, invoke};
@@ -25,6 +27,10 @@ const RESET_AFTER: f32 = 6.0;
 pub fn land(world: &mut World, rod: Entity, line: &Line, target: i32) {
     rod_mut(world, rod).state = CatchState::Caught;
     give(world, line.player, target);
+    let junk = world.resource::<ItemDefinitions>().get(target).and_then(|d| d.fishable.as_ref()).is_none_or(|f| f.is_junk);
+    if !junk && let Some(at) = position(world, line.bobber) {
+        fish_area(world, at);
+    }
     rpc_group(world, rod, "Client_OnCaughtFish", Args::new().i32(target));
     crate::entity::rpc::signal_broadcast_no_arg(world, line.player, SIGNAL_ALT_ATTACK, 0);
     invoke(world, rod, Invoke::FishingResetLine, RESET_AFTER);

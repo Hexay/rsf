@@ -20,7 +20,7 @@ impl Angler {
     }
 
     /// One 50 ms frame with `buttons` held.
-    fn hold(&mut self, buttons: i32) -> Heard {
+    pub fn hold(&mut self, buttons: i32) -> Heard {
         let t = tick_holding(&mut self.f.a, self.f.a_pos, Vec3::new(5.0, 0.0, 0.0), buttons, self.rod_item);
         let mut out = heard(&self.f.h.send(1, t));
         out.extend(self.wait(1));

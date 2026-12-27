@@ -135,6 +135,7 @@ mod harness;
 mod fishing;
 mod fishing_catch;
 mod fishing_fight;
+mod fishing_overfished;
 mod held_tools;
 mod holster;
 mod sash;
