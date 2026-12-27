@@ -34,6 +34,7 @@ impl T_Arr_UnityEngine_Rect for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_VehicleSpawner_SpawnPair for crate::emit::bind::EcsCx<'_> {}
+impl T_ArrayEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Assertions_Assert for crate::emit::bind::EcsCx<'_> {}
 impl T_Ballistics for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
@@ -134,6 +135,7 @@ impl T_FProceduralAnimation_LegsAnimator_Leg for crate::emit::bind::EcsCx<'_> {}
 impl T_Facepunch_ComponentExtensions for crate::emit::bind::EcsCx<'_> {}
 impl T_Facepunch_RCon for crate::emit::bind::EcsCx<'_> {}
 impl T_Facepunch_RandomUsernames for crate::emit::bind::EcsCx<'_> {}
+impl T_FishStateExtensions for crate::emit::bind::EcsCx<'_> {}
 impl T_FlameThrower for crate::emit::bind::EcsCx<'_> {}
 impl T_Fridge for crate::emit::bind::EcsCx<'_> {}
 impl T_GameObjectRef for crate::emit::bind::EcsCx<'_> {}
@@ -252,6 +254,7 @@ impl T_Generic_List_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemId for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemManager_ItemRemove for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ItemModFishable for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemModSetFrequency_ItemTime for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemModWorkbenchUpgrade for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemSlot for crate::emit::bind::EcsCx<'_> {}
@@ -369,6 +372,7 @@ impl T_Network_SendInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_TimeAverageValueLookup_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Nexus_NexusPlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectEx for crate::emit::bind::EcsCx<'_> {}
+impl T_ObjectWorkQueue_BaseFishingRod for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_FlameTurret for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_Gen2_Chicken for crate::emit::bind::EcsCx<'_> {}
@@ -407,6 +411,7 @@ impl T_RustLog for crate::emit::bind::EcsCx<'_> {}
 impl T_RustRelayFakePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_Rust_Analytics_Azure for crate::emit::bind::EcsCx<'_> {}
 impl T_Rust_DamageTypeEx for crate::emit::bind::EcsCx<'_> {}
+impl T_Rust_GameInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_SamSite_ISamSiteTarget for crate::emit::bind::EcsCx<'_> {}
 impl T_SeedRandom for crate::emit::bind::EcsCx<'_> {}
 impl T_SeekerTarget for crate::emit::bind::EcsCx<'_> {}
@@ -453,6 +458,7 @@ impl T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall for c
 impl T_Threading_Interlocked for crate::emit::bind::EcsCx<'_> {}
 impl T_TickInterpolatorCache for crate::emit::bind::EcsCx<'_> {}
 impl T_TimeSince for crate::emit::bind::EcsCx<'_> {}
+impl T_TimeUntil for crate::emit::bind::EcsCx<'_> {}
 impl T_TrainTrackSpline_ITrainTrackUser for crate::emit::bind::EcsCx<'_> {}
 impl T_TriggerComfort for crate::emit::bind::EcsCx<'_> {}
 impl T_TriggerNoRespawnZone for crate::emit::bind::EcsCx<'_> {}
