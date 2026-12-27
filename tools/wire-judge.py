@@ -24,7 +24,7 @@ from pathlib import Path
 INTERNAL = re.compile(r"^(state≠|probes≠) (\d+)>(\d+)$")
 METRIC = re.compile(r"^(\S+) (\d+)([<>])(\d+)$")
 LINE = re.compile(r"^(PASS|FAIL|ERROR|MISSING)\s+(\S+)\s*(.*)$")
-WORSE = re.compile(r" — WORSE: (.*?)(?: — | \[\d+(?:\.\d+)?s\]|$)")
+WORSE = re.compile(r" — WORSE: (.*?)(?: — | \[\d+(?:\.\d+)?s(?: cached)?\]|$)")
 
 
 def reasons_of(rest):

@@ -123,15 +123,20 @@ else
   bin=$root/target/sim/replay
   tools/det-build.sh "$PWD" "$bin" >>"$res/build.txt" 2>&1 || say "det child build failed: det entries will error"
   [ "$("$bin" --build-info 2>/dev/null | jq -r '"\(.commit) \(.dirty)"')" = "$head false" ] || end not-ready "the built replay isn't HEAD's clean build"
+  # the gate doesn't build when it accepts this proof, so its check of the input list runs here (FASTGATE.md step 5)
+  bdir=$(cargo metadata -q --format-version 1 --no-deps | jq -r '.build_directory // .target_directory')
+  python3 -I tools/replay_inputs.py outside "$bdir/sim" >"$res/replay-inputs.txt" 2>&1 ||
+    end not-ready "replay inputs: $(tail -n 1 "$res/replay-inputs.txt" | cut -c1-300)"
   # Gotcha: prepush's cargo builds into the same target/ while the replays run: they run a copy (det child: <exe>-physx)
   mkdir -p "$res/bin" && cp --reflink=auto "$bin" "$res/bin/replay" || end not-ready "copying the replay to $res/bin failed"
   for x in -physx -physx.failed; do [ ! -f "$bin$x" ] || cp --reflink=auto "$bin$x" "$res/bin/replay$x" || end not-ready "copying replay$x failed"; done
   bin=$root/$res/bin/replay
   say "built in $(($(date +%s) - tb))s"
 fi
-# prepush (build lock, heavy rustcs) beside the replays (gate lock); mem-admit arbitrates both
+# prepush (build lock, heavy rustcs) beside the replays (gate lock); mem-admit arbitrates both.
+# PROVE_PREPUSH_PREFER=remote-only: on buildbox, so its rustcs take none of the replays' cores or memory
 tp=$(date +%s)
-tools/prepush.sh >"$res/prepush.txt" 2>&1 </dev/null &
+env ${PROVE_PREPUSH_PREFER:+RBUILD_PREFER="$PROVE_PREPUSH_PREFER" RBUILD_REMOTE_AHEAD=0} tools/prepush.sh >"$res/prepush.txt" 2>&1 </dev/null &
 pp_pid=$!
 say "prepush started"
 

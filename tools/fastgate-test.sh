@@ -92,4 +92,12 @@ check "fastgate: a clock or judge change asks for the full set" 0 \
   test "$(full docs/x.md crates/rsf-server/src/clocks/due.rs tools/wave-judge.sh)" = "clocks, judge: crates/rsf-server/src/clocks/due.rs (+1 more)"
 check "fastgate: an RNG in any crate asks for the full set" 0 full crates/rsf-ai/src/rng.rs
 check "fastgate: a port fn change keeps the sample" 1 full crates/rsf-server/src/metabolism/food.rs tools/replay/src/sendcounts.rs
-unset -f fqx fg vg va lg full
+# an outcome served from the cache ends `[0.7s cached]`: its reasons are read as a replay's
+printf 'FAIL    a   0/1 differ, 3 state≠ — WORSE: state≠ 3>2 [0.7s%s] out/regress/a/last-x-1\n' '' >"$f/j1"
+printf 'FAIL    a   0/1 differ, 3 state≠ — WORSE: state≠ 3>2 [0.7s%s] out/regress/a/last-x-1\n' ' cached' >"$f/j2"
+printf 'FAIL    a   1/1 differ — WORSE: differ 1>0 [0.7s cached] out/regress/a/last-x-1\n' >"$f/j3"
+wv() { python3 -I "$wt/tools/wire-judge.py" verdicts "$1"; }
+check "wire-judge: a state-only rise is internal, replayed" 0 test "$(wv "$f/j1")" = "$(printf 'a\tFAIL\tinternal\tstate≠ 3>2')"
+check "wire-judge: a state-only rise is internal, cached" 0 test "$(wv "$f/j2")" = "$(printf 'a\tFAIL\tinternal\tstate≠ 3>2')"
+check "wire-judge: a cached differ is wire" 0 test "$(wv "$f/j3")" = "$(printf 'a\tFAIL\twire\tdiffer 1>0')"
+unset -f fqx fg vg va lg full wv

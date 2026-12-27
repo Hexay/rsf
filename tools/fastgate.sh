@@ -75,29 +75,17 @@ else
   mark building
   say "prepush"
   tools/prepush.sh >"$log/prepush.txt" 2>&1 || end FAIL "prepush: $(grep -m1 FAIL "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
-  say "build"
-  tools/locked.sh build nice -n 5 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
-    end FAIL "build ($log/build.txt)"
-  # prepush.sh skips replay's build by this list, so it must stay complete
-  bdir=$(cargo metadata -q --format-version 1 --no-deps | jq -r '.build_directory // .target_directory')
-  python3 -I tools/replay_inputs.py outside "$bdir/sim" >"$log/replay-inputs.txt" 2>&1 ||
-    end FAIL "replay inputs: $(tail -n 1 "$log/replay-inputs.txt" | cut -c1-300)"
-  tools/det-build.sh "$PWD" "$bin" >>"$log/build.txt" 2>&1 || say "det child build failed: det entries will error"
-  mark pending; rm -f "out/regress/.merge-building.$$"
-  tb=$(date +%s)
   all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
-  # per-entry seconds for the cap: the newest full regress
-  times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null |
-    while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
-  # a ready full proof of this tree against this tip stands in for the replays (FASTGATE.md § Proof accepted): its
-  # outcomes, cached under its kept replay's bytes, ratchet and are judged as a replay's would be
+  # a ready full proof of this tree against this tip stands in for the build and the replays (FASTGATE.md § Proof
+  # accepted): its outcomes, cached under its kept replay's bytes, ratchet and are judged as a replay's would be
   proof=
   if pr=$(tools/proof-accept.sh check "$base" 2>"$log/proof.txt"); then
     mapfile -t sample < <(all)
-    "$(sed -n 's/^bin //p' "$pr/manifest")" regress run --update --cached-only -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
+    pbin=$(sed -n 's/^bin //p' "$pr/manifest")
+    "$pbin" regress run --update --cached-only -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
     rc=$? got=$(grep -cE '^(PASS|FAIL|ERROR|MISSING) ' "$log/regress.txt")
     if [[ $rc == [01] ]] && [ "$got" = ${#sample[@]} ]; then
-      proof=${pr#out/prove/}
+      proof=${pr#out/prove/} bin=$pbin
       echo "proof-accepted: $pr" >"$log/select.txt"
       printf 'dir %s\nsums %s/b\n' "$pr" "$(sed -n 's/^ab //p' "$pr/manifest")" >"$log/proof"
     else
@@ -107,6 +95,21 @@ else
   fi
   [ -z "$proof" ] && [ -s "$log/proof.txt" ] && [ -z "$dry" ] &&
     echo "$(date -Is) PROOF-FALLBACK $br ${sha:0:9}: $(tail -n 1 "$log/proof.txt" | cut -c1-240)" >>out/fastgate/events.log
+  if [ -z "$proof" ]; then
+    say "build"
+    tools/locked.sh build nice -n 5 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
+      end FAIL "build ($log/build.txt)"
+    # prepush.sh skips replay's build by this list, so it must stay complete (an accepted proof checked its own build)
+    bdir=$(cargo metadata -q --format-version 1 --no-deps | jq -r '.build_directory // .target_directory')
+    python3 -I tools/replay_inputs.py outside "$bdir/sim" >"$log/replay-inputs.txt" 2>&1 ||
+      end FAIL "replay inputs: $(tail -n 1 "$log/replay-inputs.txt" | cut -c1-300)"
+    tools/det-build.sh "$PWD" "$bin" >>"$log/build.txt" 2>&1 || say "det child build failed: det entries will error"
+  fi
+  mark pending; rm -f "out/regress/.merge-building.$$"
+  tb=$(date +%s)
+  # per-entry seconds for the cap: the newest full regress
+  times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null |
+    while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
   if [ -n "$proof" ]; then
     :
   elif full=$(git diff --name-only "$base" HEAD | python3 -I tools/wire-judge.py full); then
