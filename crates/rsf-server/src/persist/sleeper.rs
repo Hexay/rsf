@@ -205,6 +205,11 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         crate::entity::scheduled_death::schedule(world, e, false);
         crate::entity::sleep_time::on_start_sleeping(world, e);
         crate::vehicle::dismount::on_start_sleeping(world, e);
+        if let Some(mut p) = world.get_mut::<Player>(e) {
+            p.set(flags::SLEEPING, true);
+        }
+        // RemovePlayerRigidbody → RemoveFromTriggers; the other triggers' part follows below
+        crate::parent::trigger::remove_from_triggers(world, e);
         crate::entity::server_fall::set_server_fall(world, e, true);
         crate::vehicle::hurt::remove_from_triggers(world, e);
     }

@@ -29,20 +29,52 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_all(world, root, false);
 }
 
-/// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`, `SpawnWaterStorage`, `SpawnOven`). BaseVehicle's
+/// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`, `SpawnWaterStorage`, `SpawnOven`, `CreatePrivilege`,
+/// `SpawnStirMount`, `SpawnLightSubEntities`, `SpawnFuelStorage`, `SpawnPreassignedModules`). BaseVehicle's
 /// seats come from `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
-const SERVER_INIT_SPAWNERS: [&str; 6] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame", "ElectricOven", "HitchTrough", "CookingWorkbench"];
+const SERVER_INIT_SPAWNERS: [&str; 11] = [
+    "ComputerStation",
+    "ShutterFrame",
+    "FlagTogglePhotoFrame",
+    "ElectricOven",
+    "HitchTrough",
+    "CookingWorkbench",
+    "SteeringWheel",
+    "BiofuelGenerator",
+    "WeaponRack",
+    "SatelliteControlComputer",
+    "ModularCar",
+];
+
+/// Which part of `BaseEntity.Spawn` makes the children.
+#[derive(Clone, Copy, PartialEq)]
+enum Phase {
+    /// `ServerInit`: they wait for the root's group
+    ServerInit,
+    /// `BroadcastOnParentSpawning` of a root that had a [`Phase::ServerInit`]
+    ParentSpawning,
+    /// everything, after the first update
+    After,
+}
+
+fn on_parent_spawning(d: &ChildDef) -> bool {
+    d.embedded && matches!(d.attach, Attach::Parent { index: 0, .. })
+}
 
 /// port: BaseNetworkable.Spawn from ServerInit's child spawns on: `root`'s template children and
 /// `first_update` (its `SendNetworkUpdateImmediate` and what follows it). For a type whose ServerInit
 /// spawns them they come first, groupless until the root's group reaches them (`UpdateNetworkGroup` →
 /// `OnNetworkGroupChange`), so the root's first snapshot carries their links and their own Spawn sends
-/// reach no one. Else [`spawn_for`] after `first_update`.
+/// reach no one; those nested in its prefab still follow. Else [`spawn_for`] after `first_update`.
 #[crate::probe::hit]
 pub fn spawn_with_first_update(world: &mut World, root: Entity, first_update: impl FnOnce(&mut World)) {
-    if SERVER_INIT_SPAWNERS.iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
+    // TODO(exact): a preset car's modules (`modular_preset::spawn_modules`) come in ServerInit too
+    let in_server_init = SERVER_INIT_SPAWNERS.iter().any(|t| crate::deployable::ctx::is(world, root, t)) && !crate::vehicle::modular_preset::has_preset(world, root);
+    if in_server_init {
         spawn_all(world, root, true);
         first_update(world);
+        // a child of one ServerInit made has no parent in this pass, so it is skipped
+        spawn_filtered_in(world, root, |d| !d.skip && (on_parent_spawning(d) || matches!(d.attach, Attach::Parent { index, .. } if index > 0)), Phase::ParentSpawning);
     } else {
         first_update(world);
         spawn_all(world, root, false);
@@ -58,7 +90,11 @@ fn spawn_all(world: &mut World, root: Entity, in_server_init: bool) {
     if ["HalloweenDungeon", "ProceduralDynamicDungeon"].iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
         return;
     }
-    spawn_filtered_in(world, root, |d| !d.skip, in_server_init);
+    if in_server_init {
+        spawn_filtered_in(world, root, |d| !d.skip && !on_parent_spawning(d), Phase::ServerInit);
+    } else {
+        spawn_filtered_in(world, root, |d| !d.skip, Phase::After);
+    }
     crate::deployable::quarry::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
     crate::base::oven_model::electric_server_init(world, root);
@@ -120,11 +156,12 @@ pub fn spawn_class(world: &mut World, root: Entity, class: &str) {
 }
 
 pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
-    spawn_filtered_in(world, root, keep, false);
+    spawn_filtered_in(world, root, keep, Phase::After);
 }
 
-/// `in_server_init`: see [`spawn_with_first_update`].
-fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool, in_server_init: bool) {
+/// `phase`: see [`spawn_with_first_update`].
+fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool, phase: Phase) {
+    let in_server_init = phase == Phase::ServerInit;
     let Some(prefab) = crate::entity::spawn::template_id(world, root) else {
         return;
     };
@@ -144,6 +181,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         preset && matches!(d.attach, Attach::Parent { index: 0, .. }) && world.resource::<Prefabs>().get(d.prefab).is_some_and(|p| p.is("BaseVehicleModule"))
     };
     let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
+    let then_parent = SPAWN_THEN_PARENT.iter().any(|t| crate::deployable::ctx::is(world, root, t));
     let mut top: Option<Entity> = None;
     for d in defs.iter() {
         if matches!(d.attach, Attach::Parent { index: 0, .. } | Attach::Loose)
@@ -181,7 +219,10 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
             Some(pos) => Made { e: root, pos, rot: d.rot },
             None => Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn },
         };
-        let m = spawn_one(world, d, at, parent, root, in_server_init);
+        let m = match parent {
+            Some((p, bone)) if p.e == root && !d.embedded && then_parent => spawn_then_parent(world, d, p, bone, root),
+            _ => spawn_one(world, d, at, parent, root, in_server_init),
+        };
         if let (Some((p, _)), Some(m)) = (parent, m) {
             crate::deployable::small::legacy_shelter::on_child_added(world, p.e, m.e);
         }
@@ -206,7 +247,9 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
             kids[index].push(j + 1);
         }
     }
-    for (m, k) in made.iter().zip(&kids) {
+    // the root keeps the links of its ServerInit's pass
+    let linked = usize::from(phase == Phase::ParentSpawning);
+    for (m, k) in made.iter().zip(&kids).skip(linked) {
         if let Some(m) = m {
             let k: Vec<Entity> = k.iter().filter_map(|&j| made[j].map(|c| c.e)).collect();
             crate::vehicle::spawned::link(world, m.e, &k);
@@ -251,6 +294,23 @@ fn kept_local_pos(world: &mut World, parent: Made, bone: u32, d: &ChildDef) -> P
             super::seat_pose::bone_seat_local(world, parent.e, p, bone, *offset).unwrap_or(d.pos)
         }
     }
+}
+
+/// Types whose `Spawn` spawns its child at the world's origin and parents it afterwards.
+const SPAWN_THEN_PARENT: [&str; 3] = ["SlotMachine", "Lift", "ProceduralLift"];
+
+/// `CreateEntity` without a pose, `Spawn`, then `SetParent(this, bone)`: the child joins its cell at the origin
+/// and changes group.
+/// port: SlotMachine.Spawn
+/// port: Lift.Spawn
+/// port: ProceduralLift.Spawn
+#[crate::probe::hit]
+fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, root: Entity) -> Option<Made> {
+    let origin = Made { e: root, pos: d.pos, rot: d.rot };
+    let made = spawn_one(world, d, origin, None, root, false)?;
+    super::parenting::set_parent(world, made.e, Some(parent.e), bone, false, false);
+    let t = world.get::<Transform>(made.e)?;
+    Some(Made { pos: t.position.into(), rot: crate::entity::bounds::rotation_of(world, made.e), ..made })
 }
 
 fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
@@ -302,6 +362,8 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         Some(p) => {
             world.entity_mut(e).insert(SpawnedBy(p.parent));
         }
+        // `spawn_then_parent`'s: parented right after, and parented children have no colliders
+        None if !matches!(d.attach, Attach::Loose) => {}
         None => {
             if d.dies_with_root {
                 world.entity_mut(e).insert(SpawnedBy(root));

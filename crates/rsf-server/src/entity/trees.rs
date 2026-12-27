@@ -22,6 +22,8 @@ pub const CLIENT_TREE_DESTROYED: u32 = 3_375_778_829;
 /// `TreeManager.CellSize`.
 const CELL_SIZE: f32 = 100.0;
 const MAX_GRID: i32 = 512;
+/// `server.maxpacketsize_globaltrees`' default.
+const MAX_PACKET_SIZE_GLOBAL_TREES: usize = 100;
 
 /// `TreeManager.OnTreeSpawned` registered it: a `TreeEntity`, or a `BushEntity` with
 /// `globalBillboard` (its default). The value is the registration order (`entities` ListHashSet).
@@ -103,28 +105,9 @@ pub fn init_tree_grid(world: &mut World) {
         pending: Vec::new(),
     };
     let mut lists = vec![TreeList::default(); (grid * grid) as usize];
-    let vis = world.resource::<VisibilityGrid>().clone();
-    let world_scale: std::collections::HashMap<NetId, f32> = world
-        .query::<(&Networkable, &super::bounds::EntityScale)>()
-        .iter(world)
-        .map(|(n, s)| (n.id, s.0.y))
-        .collect();
-    let mut q = world.query::<(&Billboard, &Networkable, &Transform, Option<&Restored>)>();
-    let mut trees: Vec<_> = q.iter(world).collect();
-    trees.sort_by_key(|(b, ..)| b.0);
-    for (_, net, tf, restored) in trees {
-        if net.group.is_some_and(|g| vis.is_restricted(g)) {
-            continue;
-        }
-        let (x, y) = tm.cell_of(tf.position);
-        let scale = world_scale.get(&net.id).copied().unwrap_or_else(|| {
-            restored
-                .and_then(|r| r.0.base_entity.as_deref())
-                .map(|b| b.scale.y)
-                .filter(|s| *s != 0.0)
-                .unwrap_or(1.0)
-        });
-        lists[(y * grid + x) as usize].trees.push(tree_record(net, tf.position, scale));
+    for (pos, tree) in billboards(world) {
+        let (x, y) = tm.cell_of(pos);
+        lists[(y * grid + x) as usize].trees.push(tree);
     }
     tm.cells = lists
         .into_iter()
@@ -136,6 +119,31 @@ pub fn init_tree_grid(world: &mut World) {
         .find(|n| n.prefab_id == TREE_MANAGER_PREFAB)
         .map(|n| n.id);
     world.insert_resource(tm);
+}
+
+/// `TreeManager.entities` in registration order, each where it stands with its record; none in a restricted group.
+fn billboards(world: &mut World) -> Vec<(Vec3, Tree)> {
+    let vis = world.resource::<VisibilityGrid>().clone();
+    let world_scale: std::collections::HashMap<NetId, f32> = world
+        .query::<(&Networkable, &super::bounds::EntityScale)>()
+        .iter(world)
+        .map(|(n, s)| (n.id, s.0.y))
+        .collect();
+    let mut q = world.query::<(&Billboard, &Networkable, &Transform, Option<&Restored>)>();
+    let mut trees: Vec<_> = q.iter(world).collect();
+    trees.sort_by_key(|(b, ..)| b.0);
+    let shown = trees.into_iter().filter(|(_, net, ..)| !net.group.is_some_and(|g| vis.is_restricted(g)));
+    let record = |(_, net, tf, restored): (&Billboard, &Networkable, &Transform, Option<&Restored>)| {
+        let scale = world_scale.get(&net.id).copied().unwrap_or_else(|| {
+            restored
+                .and_then(|r| r.0.base_entity.as_deref())
+                .map(|b| b.scale.y)
+                .filter(|s| *s != 0.0)
+                .unwrap_or(1.0)
+        });
+        (tf.position, tree_record(net, tf.position, scale))
+    };
+    shown.map(record).collect()
 }
 
 /// port: TreeManager.OnTreeDestroyed (TreeEntity/BushEntity.DoServerDestroy, after the
@@ -280,6 +288,15 @@ fn send_to_player(tm: &TreeManager, rec: &mut ToProcess, index: i32) -> Option<V
     rec.sent[index as usize] = true;
     rec.left -= 1;
     tm.cells[index as usize].clone()
+}
+
+/// port: TreeManager.SendSnapshot — every billboard in `entities`' order, `server.maxpacketsize_globaltrees` to a message.
+// TODO(exact): a tree spawned after the load has no registration order (u32::MAX), and ListHashSet.Remove's effect on it is not kept
+#[crate::probe::hit]
+pub fn send_snapshot(world: &mut World, player: Entity) {
+    let trees: Vec<Tree> = billboards(world).into_iter().map(|(_, t)| t).collect();
+    let lists = trees.chunks(MAX_PACKET_SIZE_GLOBAL_TREES).map(|c| TreeList { trees: c.to_vec() }.to_bytes().unwrap_or_default()).collect();
+    send_cells(world, player, lists);
 }
 
 /// `ClientRPC(RpcTarget.Player("CLIENT_ReceiveTrees", player), cell)` from the tree manager.

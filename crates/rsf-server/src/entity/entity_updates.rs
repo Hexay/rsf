@@ -55,6 +55,28 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     }
 }
 
+/// port: BasePlayer.SendEntityUpdate — the direct path (SendCompleteSnapshot), not the jobs one: the SnapshotQueue, then
+/// the update queue, up to `batch + 1` of each, every one ordered, one in both sent twice.
+/// inlines: BasePlayer.SendEntityUpdates(NetworkQueueList), BasePlayer.SendEntitySnapshot
+#[crate::probe::hit]
+pub fn send_entity_update(world: &mut World, viewer: Entity) {
+    let Some(batch) = world.get::<Player>(viewer).map(update_batch) else { return };
+    for pick in [snapshot_queue, update_queue] {
+        let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else { return };
+        let queue = pick(&mut sub);
+        let ids: Vec<NetId> = queue.iter().take(batch + 1).collect();
+        for &id in &ids {
+            queue.remove(id);
+        }
+        for id in ids {
+            let Some(&target) = world.resource::<NetIndex>().0.get(&id) else { continue };
+            if network_to(world, target, viewer) {
+                send_asked_snapshot(world, viewer, target, true);
+            }
+        }
+    }
+}
+
 /// `root`'s descendants in `viewer`'s update queue (queue order), taken out of it and kept if they
 /// still `ShouldNetworkTo` it: the rest of a chain whose root a pinned step sends
 /// (`puppet::deliver_held`). Gotcha: not the SnapshotQueue; a subscription batch sends children
