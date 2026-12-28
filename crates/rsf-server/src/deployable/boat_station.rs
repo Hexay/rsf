@@ -72,7 +72,8 @@ fn rpc_finish_building(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError
 }
 
 /// port: BoatBuildingStation.CanEnterEditMode — `EditEnabled` (server var, default) true.
-/// TODO(exact): `HasPlayerInsideNettingBlockerTrigger` (the netting triggers' contents) is false.
+/// TODO(exact): `HasPlayerInsideNettingBlockerTrigger` (the three `StationNettingPlayerTrigger*` boxes of components.json)
+/// is taken as false: ours lets a player beside the station edit where accept-boats-v4 has a refusal.
 #[crate::probe::hit]
 fn can_enter_edit_mode(world: &mut World, e: Entity, player: Entity, send_error_toasts: bool) -> bool {
     if is_on_edit_finish_cooldown(world, e) {
