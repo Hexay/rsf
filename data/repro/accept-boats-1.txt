@@ -16,25 +16,25 @@ console entity.spawn boatbuildingstation.deployed -900,0,-900 0,0,1
 wait 2000
 stand 4
 meet 1
-# edit mode off: no netting, refused
-console global.teleportpos -900,-0.65,-904.5
-wait 800
-try place -321247698 hull_square 4 -900 -908 -0.7
+# a new station is already in edit mode
 console global.teleportpos -901,0.2,-899.1
 wait 800
 rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
 wait 1000
+# at the netting's height the hull reaches the station's Prevent_Building box under it: refused
 console global.teleportpos -900,-0.65,-904.5
 wait 800
-place -321247698 hull_square 4 -900 -908 -0.7
+try place -321247698 hull_square 4 -900 -908 -0.7
+# a hull's own height: ocean level + 0.5 (OceanLevelYOffset)
+place -321247698 hull_square 4 -900 -908 0.5
 try need hull_square 12
 try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/1
 try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/3
 # half outside the build area, then beside the first one with no socket
 console global.teleportpos -894,-0.65,-908
 wait 800
-try place -321247698 hull_square 4 -891.4 -908 -0.7
-try place -321247698 hull_square 4 -897.5 -908 -0.7
+try place -321247698 hull_square 4 -891.4 -908 0.5
+try place -321247698 hull_square 4 -897.5 -908 0.5
 console global.teleportpos -900,-0.65,-904.5
 wait 800
 try socket -321247698 assets/prefabs/building%20boat/wall/wall.prefab hull_square hull_square/sockets/wall-female/2
