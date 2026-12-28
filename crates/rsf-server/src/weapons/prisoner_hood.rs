@@ -111,9 +111,9 @@ pub(super) fn take(world: &mut World, player: Entity, uid: u64) -> Option<Item> 
     Some(item)
 }
 
-fn try_move(world: &World, to: Entity, mv: Moving, container: usize, gate: &mut Gate) -> bool {
+fn try_move(world: &World, to: Entity, mv: Moving, (container, slot): (usize, i32), opts: MoveOpts, gate: &mut Gate) -> bool {
     world.get::<PlayerInventory>(to).is_some_and(|inv| {
-        let moved = inv.containers.clone().move_to_container_gated(world.resource::<ItemDefinitions>(), mv, container, -1, MoveOpts::default(), gate);
+        let moved = inv.containers.clone().move_to_container_gated(world.resource::<ItemDefinitions>(), mv, container, slot, opts, gate);
         matches!(moved, Ok(true))
     })
 }
@@ -124,15 +124,36 @@ pub(super) fn move_to_belt(world: &mut World, from: Entity, to: Entity, uid: u64
         return move_within(world, to, uid, BELT);
     }
     let Some(item) = world.get::<PlayerInventory>(from).and_then(|inv| inv.containers.item(uid)).cloned() else { return false };
-    let mut gate = settle_accept(world, Some(to), |w, gate| _ = try_move(w, to, Moving::Loose(item.clone()), BELT, gate));
-    if !try_move(world, to, Moving::Loose(item), BELT, &mut gate) {
+    let mut gate = settle_accept(world, Some(to), |w, gate| _ = try_move(w, to, Moving::Loose(item.clone()), (BELT, -1), MoveOpts::default(), gate));
+    if !try_move(world, to, Moving::Loose(item), (BELT, -1), MoveOpts::default(), &mut gate) {
         return false;
     }
     let Some(item) = take(world, from, uid) else { return false };
     let into = |cs: &mut crate::item::moves::Containers, defs: &ItemDefinitions, item| {
         cs.move_to_container_gated(defs, Moving::Loose(item), BELT, -1, MoveOpts::default(), &mut gate).map(|_| ())
     };
-    place(world, to, item, into).is_ok()
+    let moved = place(world, to, item, into).is_ok();
+    if moved {
+        on_belt_item_added(world, to, uid);
+    }
+    moved
+}
+
+/// port: PlayerInventory.OnBeltItemAddedOrRemoved — only the hood has `ItemModForceWearFromBelt`.
+/// TODO(exact): called for the cuffs and the hood alone, not for every way into a restrained player's belt.
+#[crate::probe::hit]
+fn on_belt_item_added(world: &mut World, player: Entity, uid: u64) {
+    let hood = world.get::<PlayerInventory>(player).and_then(|inv| inv.containers.item(uid)).is_some_and(|i| i.itemid == PRISONER_HOOD_ITEM_ID);
+    if !hood || !is_restrained(world, player) {
+        return;
+    }
+    let was_locked = set_wear_locked(world, player, false);
+    if !move_within(world, player, uid, WEAR) {
+        move_to_slot(world, player, uid, WEAR, 0, MoveOpts { allow_stack: false, ..Default::default() });
+    }
+    if was_locked {
+        set_wear_locked(world, player, true);
+    }
 }
 
 /// `item.MoveToContainer(containerMain)` within one player.
@@ -141,6 +162,10 @@ pub(super) fn move_to_main(world: &mut World, player: Entity, uid: u64) -> bool 
 }
 
 fn move_within(world: &mut World, player: Entity, uid: u64, to: usize) -> bool {
+    move_to_slot(world, player, uid, to, -1, MoveOpts::default())
+}
+
+fn move_to_slot(world: &mut World, player: Entity, uid: u64, to: usize, slot: i32, opts: MoveOpts) -> bool {
     let Some((from, held)) = world.get::<PlayerInventory>(player).and_then(|inv| {
         let (c, i) = inv.containers.find(uid)?;
         Some((c, inv.containers.0[c].items[i].held_entity))
@@ -148,11 +173,11 @@ fn move_within(world: &mut World, player: Entity, uid: u64, to: usize) -> bool {
         return false;
     };
     let mv = || Moving::In { container: from, uid };
-    let mut gate = settle_accept(world, Some(player), |w, gate| _ = try_move(w, player, mv(), to, gate));
+    let mut gate = settle_accept(world, Some(player), |w, gate| _ = try_move(w, player, mv(), (to, slot), opts, gate));
     let moved = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         world
             .get_mut::<PlayerInventory>(player)
-            .is_some_and(|mut inv| matches!(inv.containers.move_to_container_gated(&defs, mv(), to, -1, MoveOpts::default(), &mut gate), Ok(true)))
+            .is_some_and(|mut inv| matches!(inv.containers.move_to_container_gated(&defs, mv(), to, slot, opts, &mut gate), Ok(true)))
     });
     if !moved {
         return false;
@@ -162,7 +187,7 @@ fn move_within(world: &mut World, player: Entity, uid: u64, to: usize) -> bool {
     } else if let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(held)) {
         kill::kill(world, e);
     }
-    if from == WEAR {
+    if from == WEAR || to == WEAR {
         player_inv_events::on_clothing_changed(world, player);
     }
     true
