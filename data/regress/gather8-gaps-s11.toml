@@ -31,7 +31,7 @@ max_differ = 6
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 125
+max_state_diffs = 122
 max_payload_diffs = 48
 absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
@@ -59,13 +59,14 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc reqlighttoggleentity missing rpc updateditemcontainer @ -: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ chainsaw.entity: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
 causes = [
+    "ConsoleCommand extra effect bikecollisioneffect @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building boat/hull.triangle/hull.triangle.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy dartboard.mountable @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
 ]
 accepted = [

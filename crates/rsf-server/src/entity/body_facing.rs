@@ -59,10 +59,11 @@ pub fn movement_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
     crate::math::unity::rotate(yaw(rotation(world, e)), rsf_physics::v3(0.0, 0.0, 1.0))
 }
 
-/// port: PlayerEyes.NetworkUpdate's `bodyRotation = Quaternion.Euler(viewAngles)` (ServerFinalizePlayers);
+/// port: PlayerEyes.NetworkUpdate — with `Quaternion.Euler(viewAngles)` (ServerFinalizePlayers);
 /// `view` is vanilla's viewAngles (`player_pins::view_angles`).
 #[crate::probe::hit]
 pub fn network_update(p: &mut Player, view: crate::math::Vec3) {
+    super::player_eyes::set_view_offset(p);
     p.body_rotation = euler(view.x, view.y, view.z);
 }
 

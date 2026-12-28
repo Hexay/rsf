@@ -7,7 +7,7 @@ use capdiff::session::{self, Select};
 use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{MAP, SAVE, allow, decay_ticks, draws, frames, inject, inputs, life, loot_ticks, multi, plan, probe_report, probes_gen, report, server, warp, write};
+use crate::{MAP, SAVE, allow, decay_ticks, draws, flame_ticks, frames, inject, inputs, life, loot_ticks, multi, plan, probe_report, probes_gen, report, server, warp, write};
 
 /// Flags that take no value.
 const SWITCHES: [&str; 3] = ["fast", "console", "wide"];
@@ -76,7 +76,8 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
     }
     let loot = loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t));
     draws::tag_derived_loot(&mut rand, &loot);
-    clocks.extend([loot, decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
+    let flames = flame_ticks::derive(&a.capture, &clocks, |t| warp.at(t));
+    clocks.extend([loot, decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t)), flames].concat());
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let probes = probe_report::setup(&a.capture, a.get("probes"), &warp);

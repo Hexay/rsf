@@ -273,6 +273,7 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
         move_position(world, player, at);
     }
     rider_pose::face_anchor(world, player, seat);
+    crate::entity::player_eyes::on_mounted(world, player);
     send_network_update_immediate(world, player);
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
