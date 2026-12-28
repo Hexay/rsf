@@ -45,7 +45,7 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
             "lockToCustomerDuration": 600, "orderTimeout": 300, "config": "DeliveryDroneConfig:Drone"}}));
     entities.push(json!({"prefabID": DRONE, "path": "assets/test/drone.delivery.prefab", "type": "DeliveryDrone", "flags": 0,
         "typeChain": ["DeliveryDrone", "Drone", "RemoteControlEntity", "BaseCombatEntity", "BaseEntity"], "fields": drone_fields()}));
-    components.push(json!({"prefabID": DRONE, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "positionTickFixedTime": true, "positionTickRate": 0.1,
+    components.push(json!({"prefabID": DRONE, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "syncPosition": true, "positionTickFixedTime": true, "positionTickRate": 0.1,
         "components": [{"$active": false, "$path": "", "$type": "Rigidbody", "mass": "3f800000", "drag": "3f800000", "angularDrag": "3f800000",
             "collisionDetectionMode": "Continuous", "constraints": 0, "isKinematic": false, "useGravity": true}]}));
     entities.push(json!({"prefabID": MACHINE, "path": "assets/test/npcvending.prefab", "type": "NPCVendingMachine", "flags": 0,

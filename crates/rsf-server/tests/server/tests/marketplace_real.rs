@@ -12,8 +12,9 @@ use crate::entity::spawn::create_entity;
 use crate::math::Vec3;
 
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
+const STEP: Duration = Duration::from_micros(62_500);
 
-fn errand(physx: bool) {
+fn errand(physx: bool, dt: Duration) {
     let mut sim = super::player_water::boot_with(|c| {
         c.map = std::path::Path::new(OUT).join("m2-26139947-2000/proceduralmap.2000.2026.289.map");
         c.physx = physx;
@@ -38,11 +39,11 @@ fn errand(physx: bool) {
         let state = sim.world().get::<Restored>(d).unwrap().0.delivery_drone.as_ref().unwrap().state;
         if states.last() != Some(&state) {
             states.push(state);
-            println!("state {state} at {:.1} s, {at:?}", f64::from(frame) * 0.0625);
+            println!("state {state} at {:.1} s, {at:?}", (dt * frame).as_secs_f32());
         }
         frame += 1;
-        assert!(frame < 2400, "still in state {state} at {at:?}");
-        sim.step(Duration::from_micros(62_500) * (frame + 1), Vec::new());
+        assert!(dt * frame < Duration::from_secs(60), "still in state {state} at {at:?}");
+        sim.step(Duration::from_micros(62_500) + dt * frame, Vec::new());
     }
     assert_eq!(states, [1, 2, 3, 4, 5, 6, 7]);
     assert!(orders(sim.world()).is_empty(), "the order ended");
@@ -51,12 +52,18 @@ fn errand(physx: bool) {
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947 and out/physics/26139947"]
 fn a_drone_does_its_errand_on_the_free_body() {
-    errand(false);
+    errand(false, STEP);
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947 and out/physics/26139947"]
+fn a_drone_does_its_errand_with_many_frames_to_a_step() {
+    errand(false, STEP / 5);
 }
 
 #[cfg(feature = "physx")]
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947 and out/physics/26139947"]
 fn a_drone_does_its_errand_in_the_scene() {
-    errand(true);
+    errand(true, STEP);
 }

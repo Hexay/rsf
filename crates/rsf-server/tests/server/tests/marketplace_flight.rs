@@ -26,7 +26,10 @@ pub(super) struct Errand {
 
 impl Errand {
     pub fn new() -> Self {
-        let mut s = Shop::new(100);
+        Self::order(Shop::new(100))
+    }
+
+    fn order(mut s: Shop) -> Self {
         s.buy(1);
         let id = s.orders()[0];
         let drone = crate::farming::entity_of(s.w(), id).unwrap();
@@ -83,6 +86,26 @@ fn a_tower_in_the_way_is_flown_over() {
     }
     assert_eq!(e.state(), Some(PICK_UP));
     assert!(crossed > 0);
+}
+
+#[test]
+fn the_customer_sees_the_drone_rise() {
+    let mut s = Shop::new(100);
+    // the boot of a live server: vanilla's invoke handlers exist, though its clock runs free
+    crate::determinism::start::install_free(s.w());
+    let mut e = Errand::order(s);
+    let drone = e.drone;
+    let id = super::car_lift_car::id(e.s.w(), drone);
+    let mut sent = Vec::new();
+    for _ in 0..64 {
+        let cmds = e.s.f.wait(FRAME / 2.0);
+        sent.extend(super::harness::packets(&cmds, 1).into_iter().filter_map(|p| match p {
+            rsf_net::Packet::EntityPosition(m) if m.id == id => Some(m.position.y),
+            _ => None,
+        }));
+    }
+    assert!((28..=33).contains(&sent.len()), "one a fixed step over 2 s: {sent:?}");
+    assert_eq!(sent.last().copied(), Some(e.at(drone).y));
 }
 
 #[test]
