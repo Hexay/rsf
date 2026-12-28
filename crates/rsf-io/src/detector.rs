@@ -114,12 +114,11 @@ pub fn set_range(io: &mut Io, id: u64, value: i32) {
     })
 }
 
-/// port: HBHFSensor.SetConfig — include authorized (Reserved3) / others (Reserved4), then the range.
-pub fn set_config(io: &mut Io, id: u64, authed: bool, others: bool, range: i32) {
+/// HBHFSensor.SetConfig's flags: count authorized (Reserved3) / other players (Reserved4).
+pub fn set_filters(io: &mut Io, id: u64, authed: bool, others: bool) {
     io.flags_scope(id, Some(Send::Update), |io| {
         let n = io.m(id);
         n.set(crate::graph::RESERVED3, authed);
         n.set(crate::graph::RESERVED4, others);
     });
-    set_range(io, id, range);
 }
