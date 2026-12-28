@@ -92,10 +92,8 @@ pub(super) fn use_up(world: &mut World, w: Entity, always: bool) {
     if !spent && !always {
         return;
     }
-    let removed = world.get_mut::<PlayerInventory>(player).and_then(|mut inv| {
-        let (c, _) = inv.containers.find(uid)?;
-        inv.containers.0[c].remove(uid)
-    });
+    // Not by `find`: it passes over a spent item, which would then stay until the purge.
+    let removed = world.get_mut::<PlayerInventory>(player).and_then(|mut inv| inv.containers.0[c].remove(uid));
     if let Some(mut item) = removed {
         crate::entity::held_parent::on_left_player(world, &mut item);
     }

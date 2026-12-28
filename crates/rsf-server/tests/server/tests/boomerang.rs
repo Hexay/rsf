@@ -136,4 +136,7 @@ fn a_boomerang_put_away_in_flight_is_gone() {
     hold(&mut t.f, 0, FRAME);
     t.f.wait(FRAME);
     assert!(!t.has_item(), "used up by SetHeld");
+    let inv = t.f.h.sim.world().get::<PlayerInventory>(player(&t.f.h, 1)).unwrap();
+    let queued = inv.containers.0.iter().any(|c| crate::loot::nested::lists_removed(c, t.uid));
+    assert!(!queued, "SetParent(null) takes it out at once: the purge has nothing left to send");
 }
