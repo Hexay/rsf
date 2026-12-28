@@ -216,6 +216,7 @@ fn the_seated_player_deposits_scrap() {
 #[test]
 fn getting_up_takes_the_winnings_along() {
     let mut c = Casino::new(JACKPOT, 4);
+    c.call(DEPOSIT);
     c.call(SPIN);
     c.f.wait(2.7);
     assert_eq!((c.amount(1), c.scrap_carried()), (15, 0));
@@ -223,4 +224,5 @@ fn getting_up_takes_the_winnings_along() {
     crate::vehicle::dismount::dismount_player_lite(c.w(), a, machine);
     assert_eq!((c.amount(1), c.scrap_carried()), (0, 15));
     assert_eq!(c.amount(0), 2, "the stake stays");
+    assert!(c.w().get::<Looting>(a).is_none_or(|l| l.send_at.is_none()), "no UpdateLoot to who has no loot open");
 }
