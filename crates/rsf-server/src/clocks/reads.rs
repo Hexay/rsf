@@ -2,6 +2,8 @@
 //! tools/tap RealReadTap): the clock moves inside a frame, ours holds still. Without a record (live
 //! play, older captures) every read is `sim::realtime`.
 
+use std::collections::VecDeque;
+
 use bevy_ecs::prelude::*;
 
 use crate::gather::pins::SpawnPins;
@@ -15,11 +17,14 @@ pub const BAG_UNLOCK: &str = "SleepingBag.GetUnlockSeconds";
 /// The one wall clock read: its record holds the `uint` itself, not float bits.
 pub const LIFE_START: &str = "BasePlayer.LifeStoryStart";
 
+/// Wall clock milliseconds: the record holds the high and the low half.
+pub const CLAN_STAMP: &str = "ClanUtility.Timestamp";
+
 /// One tick's `realtimeSinceStartup - lastFlameTick`: the record holds the difference, not the reads (tools/replay `flame_ticks.rs`).
 pub const FLAME_TICK: &str = "FlameThrower.FlameTick";
 
 /// How far a recorded call may be from ours, in `Time.time` seconds, and still be it.
-const CALL_REACH: f32 = 1.0;
+pub const CALL_REACH: f32 = 1.0;
 
 /// One call's reads, in order.
 pub struct Reads {
@@ -51,6 +56,18 @@ pub fn life_start(world: &mut World, user: u64) -> u32 {
 /// The step of a player's next recorded `FlameTick`.
 pub fn flame_step(world: &mut World) -> Option<f32> {
     take(world, FLAME_TICK, 0)?.first().copied().map(f32::from_bits)
+}
+
+/// Every recorded `ClanUtility.Timestamp` in read order, (`Time.time`, Unix ms); `None` without one.
+pub fn clan_stamps(world: &World) -> Option<VecDeque<(f32, i64)>> {
+    let q = world.get_resource::<SpawnPins>()?.clocks.real_read.get("0")?;
+    let ms = |rts: &[u32]| Some(i64::from(*rts.first()?) << 32 | i64::from(*rts.get(1)?));
+    let all: VecDeque<_> = q
+        .iter()
+        .filter(|t| t.state.as_deref() == Some(CLAN_STAMP))
+        .filter_map(|t| Some((f32::from_bits(t.tt?), ms(&t.rts)?)))
+        .collect();
+    (!all.is_empty()).then_some(all)
 }
 
 fn take(world: &mut World, site: &str, key: u64) -> Option<Vec<u32>> {

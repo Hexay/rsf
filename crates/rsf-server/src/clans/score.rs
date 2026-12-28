@@ -50,6 +50,7 @@ impl Db {
     /// port: LocalClanDatabase.AppendScoreEvent — multiplier 1; other player, clan and args NULL.
     #[crate::probe::hit]
     pub fn append_score_event(&self, clan_id: i64, kind: i32, score: i32, steam_id: u64, ms: i64) -> DbResult<()> {
+        let ms = self.stamp(ms);
         self.begin()?;
         {
             let c = self.c();
