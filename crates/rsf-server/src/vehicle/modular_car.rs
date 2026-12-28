@@ -61,10 +61,13 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     }
     let uid = world.resource_mut::<NetIds>().take().0;
-    let modules = ItemContainer::server_initialize(uid, m.sockets, 0, 0, Accept::Any);
+    let mut modules = ItemContainer::server_initialize(uid, m.sockets, 0, 0, Accept::Any);
+    modules.max_stack_size = 1;
     let uid = world.resource_mut::<NetIds>().take().0;
     let mut chassis = ItemContainer::server_initialize(uid, 1, 0, 0, Accept::Any);
     let def = world.resource::<ItemDefinitions>().iter().find(|d| d.chassis_sockets == Some(m.sockets)).map(|d| d.itemid);
+    chassis.max_stack_size = 1;
+    chassis.allowed_items = def.into_iter().collect();
     if let Some(item) = create(world, def, 1) {
         let _ = chassis.insert(item);
     }

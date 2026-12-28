@@ -9,6 +9,7 @@ use crate::base::flags::{self, RESERVED9};
 use crate::entity::Networkable;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::{PlayerInventory, server_update};
+use crate::entity::net_cached::with_query;
 use crate::item::Item;
 use crate::loot::component_take::take_out;
 use crate::loot::panel::{self, Looting, mark_dirty};
@@ -150,6 +151,16 @@ pub fn selected(world: &mut World, player: Entity, lift: Entity, uid: u64) {
 pub fn deselected(world: &mut World, player: Entity, lift: Entity) {
     if loots(world, player, lift) && remove_container_at(world, player, MODULE_STORAGE) {
         send_immediate(world, player);
+    }
+}
+
+/// `Item.MarkDirty` of one of the car's items → its container's `onDirty` → each looter's `PlayerLoot.MarkDirty`.
+/// TODO(exact): several looters go in the order they opened the panel.
+pub(super) fn mark_editors(world: &mut World, car: Entity) {
+    let looters: Vec<Entity> = with_query::<Entity, With<Looting>, _>(world, |q, w| q.iter(w).collect());
+    let editors: Vec<Entity> = looters.into_iter().filter(|&p| edited_car(world, p) == Some(car)).collect();
+    for p in editors {
+        mark_dirty(world, p);
     }
 }
 

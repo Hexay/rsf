@@ -53,10 +53,11 @@ pub fn post_server_load(world: &mut World, car: Entity) {
     };
     rsf_vehicle::modular::give_uids(&mut env, &inv);
     let modules = env.containers[inv.module_container as usize].clone();
-    let chassis = env.containers[inv.chassis_container as usize].clone();
+    let mut chassis = env.containers[inv.chassis_container as usize].clone();
     let item_uid = id.and_then(|id| world.get_resource::<LoadedChassis>()?.0.get(&id).copied());
-    let defs = world.resource::<ItemDefinitions>();
-    let item = defs.iter().find(|d| d.chassis_sockets == Some(n)).zip(item_uid).map(|(d, uid)| Item::new(uid, d, 1, 0));
+    let def = world.resource::<ItemDefinitions>().iter().find(|d| d.chassis_sockets == Some(n));
+    chassis.allowed_items = def.iter().map(|d| d.itemid).collect();
+    let item = def.zip(item_uid).map(|(d, uid)| Item::new(uid, d, 1, 0));
     let mut ent = world.entity_mut(car);
     ent.insert(ModularInventory { modules, chassis, attached: Vec::new() });
     if let Some(item) = item {
