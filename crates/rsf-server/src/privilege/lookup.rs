@@ -114,9 +114,8 @@ pub fn obb_of(position: Vec3, rotation: Quat, bounds: Bounds) -> Obb {
 
 /// port: BasePlayer.IsBuildingBlockedByEntity(OBB,Boolean,Single,Boolean) — a shelter within 3 m
 /// of the box whose privilege does not list the player. Uncached, as every server caller's default.
-// TODO(exact): each check's IsBuildingBlockedByVehicle before it (entity/player_mount.rs).
 #[crate::probe::hit]
-pub fn is_building_blocked_by_entity(world: &World, player: Entity, obb: &Obb) -> bool {
+fn is_building_blocked_by_entity(world: &World, player: Entity, obb: &Obb) -> bool {
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return false };
     let radius = ENTITY_RADIUS + crate::building::geom::magnitude(obb.extents);
     crate::building::vis::entities(world, phys, obb.position, radius, rsf_physics::layers::mask::CONSTRUCTION)
@@ -124,6 +123,11 @@ pub fn is_building_blocked_by_entity(world: &World, player: Entity, obb: &Obb) -
         .filter(|&e| world_bounds(world, e).is_some_and(|b| obb.sqr_distance(&b).sqrt() <= ENTITY_RADIUS))
         .filter_map(|e| get_entity_building_privilege(world, e))
         .any(|p| !simple_privilege_is_authed(world, p, player))
+}
+
+/// `IsBuildingBlockedByVehicle`, then `IsBuildingBlockedByEntity`: each check's first two.
+fn blocked_by_another(world: &World, player: Entity, obb: &Obb) -> bool {
+    super::vehicle_privilege::is_building_blocked_by_vehicle(world, player, obb) || is_building_blocked_by_entity(world, player, obb)
 }
 
 /// port: BasePlayer.CanBuild(bool,float) (cached) — at the player's own bounds.
@@ -135,14 +139,14 @@ pub fn can_build(world: &World, player: Entity) -> bool {
 /// port: BasePlayer.CanBuild(OBB)
 #[crate::probe::hit]
 pub fn can_build_at(world: &World, player: Entity, obb: &Obb) -> bool {
-    !is_building_blocked_by_entity(world, player, obb)
+    !blocked_by_another(world, player,obb)
         && privilege_at(world, obb, None).is_none_or(|p| privilege_can_build(world, p, player))
 }
 
 /// port: BasePlayer.IsBuildingBlocked(OBB)
 #[crate::probe::hit]
 pub fn is_building_blocked_at(world: &World, player: Entity, obb: &Obb) -> bool {
-    is_building_blocked_by_entity(world, player, obb)
+    blocked_by_another(world, player,obb)
         || privilege_at(world, obb, None).is_some_and(|p| !privilege_can_build(world, p, player))
 }
 
@@ -156,7 +160,7 @@ pub fn is_building_authed(world: &World, player: Entity) -> bool {
 /// port: BasePlayer.IsBuildingAuthed(OBB) — false without a cupboard.
 #[crate::probe::hit]
 pub fn is_building_authed_at(world: &World, player: Entity, obb: &Obb) -> bool {
-    !is_building_blocked_by_entity(world, player, obb)
+    !blocked_by_another(world, player,obb)
         && privilege_at(world, obb, None).is_some_and(|p| privilege_can_build(world, p, player))
 }
 
@@ -165,7 +169,7 @@ pub fn is_building_authed_at(world: &World, player: Entity, obb: &Obb) -> bool {
 #[crate::probe::hit]
 pub fn is_near_enemy_base(world: &World, player: Entity) -> bool {
     let Some(obb) = player_obb(world, player) else { return false };
-    if is_building_blocked_by_entity(world, player, &obb) {
+    if blocked_by_another(world, player,&obb) {
         return true;
     }
     let Some(p) = privilege_at(world, &obb, None) else { return false };
@@ -177,7 +181,7 @@ pub fn is_near_enemy_base(world: &World, player: Entity) -> bool {
 /// no cupboard and no other's shelter there.
 #[crate::probe::hit]
 pub fn can_place_building_privilege(world: &World, player: Entity, obb: &Obb) -> bool {
-    !is_building_blocked_by_entity(world, player, obb) && privilege_at(world, obb, None).is_none()
+    !blocked_by_another(world, player,obb) && privilege_at(world, obb, None).is_none()
 }
 
 /// An entity's pose as `IsBuildingBlocked(transform.position, transform.rotation, bounds)` takes

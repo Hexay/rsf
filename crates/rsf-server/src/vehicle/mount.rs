@@ -133,7 +133,7 @@ fn rpc_wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<
 /// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
 /// (`BaseVehicle.AttemptMount`: the ideal free seat).
 #[crate::probe::hit]
-pub(super) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
+pub(crate) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
     if !crate::base::door::can_interact(world, player, false) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanInteract");
         return Ok(());
@@ -187,6 +187,10 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> 
 /// [`attempt_mount`] with vanilla's `doMountChecks`.
 pub(super) fn attempt_mount_with(world: &mut World, player: Entity, seat: Entity, do_mount_checks: bool) -> Result<(), RpcError> {
     if !super::waterwheel::attempt_mount(world, player, seat) {
+        return Ok(());
+    }
+    if crate::deployable::steering_wheel::refuses_mount(world, seat, player) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: SteeringWheel.AttemptMount");
         return Ok(());
     }
     if !crate::deployable::electric::computer::can_see_mount_anchor(world, player, seat) {

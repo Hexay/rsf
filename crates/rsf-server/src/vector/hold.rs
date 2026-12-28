@@ -16,6 +16,16 @@ use crate::persist::clocks::LoadedAt;
 use crate::sim::SimTime;
 use crate::vehicle::engine::Engine;
 
+/// Orders `records` as a save lists them, each parent before its children, else as they were: a vector's nodes start at
+/// `this`, and a restore links a child only to a parent already there.
+pub fn parents_first(records: &mut [ProtoEntity]) {
+    let uid = |r: &ProtoEntity| r.base_networkable.as_deref().map_or(0, |b| b.uid.0);
+    let parents: std::collections::HashMap<u64, u64> =
+        records.iter().map(|r| (uid(r), r.parent.as_deref().map_or(0, |p| p.uid.0))).collect();
+    let depth = |r: &ProtoEntity| std::iter::successors(parents.get(&uid(r)), |p| parents.get(p)).take(parents.len()).count();
+    records.sort_by_cached_key(depth);
+}
+
 /// The held entities a record's items name have taken their ids, though they have no node of their own.
 pub fn held_ids(world: &mut World, r: &ProtoEntity) {
     fn take(ids: &mut NetIds, c: &rsf_proto::generated::protobuf::ItemContainer) {

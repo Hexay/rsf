@@ -1,111 +1,130 @@
-# botfarm repro script (docs/net/REPRO.md), --bots 2, no god: a player boat built on a boat building station in open water.
+# botfarm repro script (docs/net/REPRO.md), --bots 2, no god: a player boat built on a boat building station in open water,
+# its wheel's lock and list, finished, hit, edited again, driven.
 # Station at (-900, 0, -900), unrotated: its deck is y 0.12, the netting y -0.7 from z -901.8 to -934.3, x +-8.75.
-# Station RPCs come from the deck's north edge, outside the build area. Each edit / finish / clear costs 5 s of cooldown.
+# Hulls at x -900 (the wheel's), -897 (sail), -903 (engine), z -908, their top at y 0.61; wheel and list RPCs want 3 m.
+# Station RPCs come from the deck's north edge, outside the build area: nobody may stand in it for an edit or a clear.
+# Each edit / finish / clear costs 5 s of cooldown.
 strict
 joined
 as 0
 give -321247698 1
 give -151838493 6000
-give -946369541 300
+give -946369541 400
 give 200773292 1
 give -1866909924 1
 give 405905095 1
+give -2115299615 1
+give 829641693 1
+give -1252059217 1
 console global.teleportpos -901,2,-899.1
-wait 1000
+wait 800
 console entity.spawn boatbuildingstation.deployed -900,0,-900 0,0,1
-wait 2000
+wait 1500
 stand 4
 meet 1
 # a new station is already in edit mode
-console global.teleportpos -901,0.2,-899.1
-wait 800
-rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
-wait 1000
-# at the netting's height the hull reaches the station's Prevent_Building box under it: refused
+console global.teleportpos -888,-0.65,-904.5
+wait 600
+# off the netting: refused
+try place -321247698 hull_square 4 -888 -908 0.5
 console global.teleportpos -900,-0.65,-904.5
-wait 800
-try place -321247698 hull_square 4 -900 -908 -0.7
+wait 600
 # a hull's own height: ocean level + 0.5 (OceanLevelYOffset)
 place -321247698 hull_square 4 -900 -908 0.5
 try need hull_square 12
-try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/1
-try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/3
-# the second hull, at (-897, -908)
+# the second hull, at (-897, -908), and the third, at (-903, -908)
 try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/4
-# half outside the build area, then beside the first one with no socket
-console global.teleportpos -894,-0.65,-908
-wait 800
-try place -321247698 hull_square 4 -891.4 -908 0.5
-try place -321247698 hull_square 4 -897.5 -908 0.5
-console global.teleportpos -900,-0.65,-904.5
-wait 800
-try socket -321247698 assets/prefabs/building%20boat/wall/wall.prefab hull_square hull_square/sockets/wall-female/2
-try socket -321247698 assets/prefabs/building%20boat/floor/floor.prefab wall wall/sockets/floor-female/1
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/2
 try socket -321247698 assets/prefabs/building%20boat/wall.low/wall.low.prefab hull_square hull_square/sockets/wall-female/4
-# blocks but no wheel: refused
-console global.teleportpos -901,0.2,-899.1
-wait 800
-rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+try onto -1866909924 steeringwheel.deployed hull_square
 meet 2
 meet 3
-console global.teleportpos -900,-0.65,-904.5
-wait 800
-try wield 200773292
-try rpc wall.low DecayEntity.DoDemolish
-wait 1000
-try onto -1866909924 steeringwheel.deployed hull_square
+# the wheel's lock: a code that is no code, then one
+console global.teleportpos -901,0.65,-906.9
+wait 600
+try rpcs steeringwheel.deployed SteeringWheel.RPC_RequestAddLock 12
+try rpcs steeringwheel.deployed SteeringWheel.RPC_RequestAddLock 1234
+console global.teleportpos -901,0.2,-899.1
+wait 600
 meet 4
 meet 5
-# a wheel but neither sail nor engine: refused
-console global.teleportpos -901,0.2,-899.1
-wait 800
-rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
-wait 500
+# the other player emptied the list: the owner needs the new code too
 console global.teleportpos -900,-0.65,-904.5
+wait 600
+try socket -321247698 assets/prefabs/building%20boat/wall.low/wall.low.prefab hull_square hull_square/sockets/wall-female/2
+console global.teleportpos -901,0.65,-906.9
+wait 600
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 5678
 wait 800
-# on the wheel's hull: refused; then on the second one
-try onto 405905095 sail.deployed hull_square
+try dismount
+wait 500
+# neither sail nor engine: refused
+console global.teleportpos -901,0.65,-906.9
+wait 600
+try rpc steeringwheel.deployed SteeringWheel.RequestFinishBuilding
 console global.teleportpos -896,-0.65,-904.5
-wait 800
+wait 600
 try onto 405905095 sail.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try onto -2115299615 smallengine.deployed hull_square
+console global.teleportpos -904,0.65,-906.9
+wait 600
+try rpc smallengine.deployed SmallEngine.RPC_OpenFuel
+wait 500
+try move -946369541 loot
+# a fourth hull at (-906, -908), the anchor on its edge towards the station: both hulls are turned
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/3
+console global.teleportpos -907,-0.65,-904.5
+wait 600
+try socket 829641693 anchor.deployed hull_square hull_square/sockets/anchor/4
 console global.teleportpos -901,0.2,-899.1
-wait 800
+wait 600
 rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
-wait 1500
-try need playerboat 40
-try beside sail.deployed
 wait 1000
-# raised by OnAddedToBoat: turned, lowered, turned in vain, raised, turned
-try rpc sail.deployed Sail.RotateSail
-wait 1500
-try rpc sail.deployed Sail.LowerSail
-wait 5000
-try rpc sail.deployed Sail.RotateSail
-wait 1500
-try rpc sail.deployed Sail.RaiseSail
-wait 5000
-try rpc sail.deployed Sail.RotateSail
-wait 1500
-# a sail is lowered only on a finished boat: edited and finished again with it down
-try rpc sail.deployed Sail.LowerSail
-wait 5000
+try need playerboat 40
+# hit: the boat takes it, the hull remembers its share. A boat this young has no damage cooldown
+console global.teleportpos -901,0.65,-906.9
+wait 1000
+try swing -1252059217 hull_square 2 at=-1.2,0.11,0.6
+try swing -1252059217 steeringwheel.deployed 1 centre
 console global.teleportpos -901,0.2,-899.1
-wait 1500
+wait 1000
+meet 6
+# the finished boat edited again: refused to the stranger, then done, and finished
+meet 7
+wait 5500
 try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
 wait 5500
 try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
-wait 5500
-try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
-wait 5500
-meet 6
-# the other player stands in the build area: refused, then clear
-try rpc boatbuildingstation.deployed BoatBuildingStation.ClearArea
-wait 6000
-meet 7
-meet 8
-try rpc boatbuildingstation.deployed BoatBuildingStation.ClearArea
+wait 1000
+try need playerboat 40
+# driven off: engine on, sail down
+console global.teleportpos -904,0.65,-906.9
+wait 800
+try rpc smallengine.deployed SmallEngine.TurnOn
+console global.teleportpos -896,0.65,-906.9
+wait 800
+try rpc sail.deployed Sail.RotateSail
 wait 1500
-meet 9
+console global.teleportpos -901,0.65,-906.9
+wait 800
+try mount steeringwheel.deployed
+wait 500
+try rpc sail.deployed Sail.LowerSail
+try press 2 4000
+try press 10 3000
+try press 18 3000
+try dismount
+wait 500
+try beside anchor.deployed
+wait 500
+try rpc anchor.deployed Anchor.LowerAnchor
+wait 6000
+try rpc anchor.deployed Anchor.RaiseAnchor
+wait 5000
 as 1
 give -321247698 1
 give -151838493 2000
@@ -114,32 +133,52 @@ give 200773292 1
 console global.teleportpos -899,2,-899.1
 stand 4
 meet 1
-meet 2
-# a stranger's demolish with no wheel placed: refused
 console global.teleportpos -898,-0.65,-904.5
-wait 800
-try wield 200773292
-try rpc wall.low DecayEntity.DoDemolish
-wait 1000
-meet 3
-meet 4
+wait 600
+meet 2
 # beside another player's wheel: refused
 try socket -321247698 assets/prefabs/building%20boat/wall.low/wall.low.prefab hull_square hull_square/sockets/wall-female/3
 try wield 200773292
-try rpc hull_square DecayEntity.DoDemolish
-wait 1000
+try rpc wall.low DecayEntity.DoDemolish
+wait 500
 console global.teleportpos -899,0.2,-899.1
-wait 800
+wait 600
 try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+console global.teleportpos -899,0.65,-906.9
+wait 600
+meet 3
+meet 4
+# wrong, then the code: seated and on the list
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 1111
+wait 500
+try rpc playerboat_privilege VehiclePrivilege.AddSelfAuthorize
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 1234
 wait 800
-meet 5
-# the owner's finish, sail and edit rounds outlast a meet's own patience
-wait 50000
-meet 6
-console global.teleportpos -894,-0.65,-906
-wait 1500
-meet 7
+try rpcs steeringwheel.deployed SteeringWheel.RPC_RequestNewCode 5678
+wait 500
+# the list, from the seat
+try rpc playerboat_privilege VehiclePrivilege.RemoveSelfAuthorize
+wait 300
+try rpc playerboat_privilege VehiclePrivilege.AddSelfAuthorize
+try dismount
+wait 500
+try socket -321247698 assets/prefabs/building%20boat/wall.low/wall.low.prefab hull_square hull_square/sockets/wall-female/3
+try wield 200773292
+try rpc wall.low DecayEntity.DoDemolish
+wait 500
+console global.teleportpos -899,0.65,-906.9
+wait 600
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 5678
+wait 800
+try rpc playerboat_privilege VehiclePrivilege.ClearList
+wait 500
+try dismount
+wait 500
 console global.teleportpos -899,0.2,-899.1
-wait 1500
-meet 8
-meet 9
+wait 600
+meet 5
+wait 20000
+meet 6
+try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+wait 300
+meet 7

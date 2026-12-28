@@ -21,6 +21,7 @@ pub mod privilege_port;
 pub mod rpc;
 pub mod save;
 pub mod upkeep;
+pub mod vehicle_privilege;
 
 use bevy_ecs::prelude::*;
 

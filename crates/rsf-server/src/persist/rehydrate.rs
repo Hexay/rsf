@@ -55,6 +55,7 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
         skin: be.skinid,
         stop_demolishable_at: None,
         stop_rotatable_at: None,
+        boat: Default::default(),
     });
     if c.is_building_block {
         let b = rec.building_block.as_deref().cloned().unwrap_or_default();

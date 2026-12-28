@@ -125,7 +125,9 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     crate::vehicle::engine::on_flags_changed(world, e, new);
     crate::vehicle::balloon_ground::on_flags_changed(world, e, new);
     crate::deployable::elevator::on_flags_changed(world, e, old, new);
-    crate::deployable::sail::on_flags_changed(world, e, old, new);
+    if crate::deployable::ctx::is(world, e, "Sail") {
+        crate::deployable::sail::on_flags_changed(world, e, old, new);
+    }
     crate::deployable::boat_netting::on_flags_changed(world, e, old, new);
     crate::deployable::car_lift::flags_changed(world, e, old, new);
     crate::deep_sea::on_flags_changed(world, e, old, new);

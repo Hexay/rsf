@@ -36,6 +36,7 @@ pub fn finish_building(world: &mut World, e: Entity, player: Option<Entity>) -> 
     if boat_station::is_on_edit_finish_cooldown(world, e) {
         return false;
     }
+    boat_station::set_cached_wheel(world, e, None);
     boat_station::start_cooldown(world, e);
     if !ctx::has(world, e, ON) {
         return true;

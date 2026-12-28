@@ -31,10 +31,9 @@ pub fn handle_mounted_on_load(world: &mut World, player: Entity) {
 
 /// port: BasePlayer.IsBuildingBlockedByVehicle(Boolean,Single,Boolean)
 #[crate::probe::hit]
-pub fn is_building_blocked_by_vehicle(_world: &World, _player: Entity, _cached: bool) -> bool {
-    // TODO(exact): needs BoatBuildingStation.GetForPlayer / BaseVehicle.GetChildPrivilege
-    // (VehiclePrivilege) and the cachedVehicleBuildingPrivilege* cache; none exist: never blocked.
-    false
+pub fn is_building_blocked_by_vehicle(world: &World, player: Entity, _cached: bool) -> bool {
+    super::bounds::world_bounds(world, player)
+        .is_some_and(|o| crate::privilege::vehicle_privilege::is_building_blocked_by_vehicle(world, player, &o))
 }
 
 /// port: BasePlayer.IsCraftingTutorialBlocked — outside the tutorial nothing is; inside, by
