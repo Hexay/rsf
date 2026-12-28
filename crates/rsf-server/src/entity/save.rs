@@ -255,6 +255,9 @@ pub fn should_network_to_native(world: &World, target: Entity, viewer: Entity) -
     if target == viewer {
         return true;
     }
+    if let Some(seen) = crate::deployable::market::drone_net::marker_reaches(world, target, viewer) {
+        return seen;
+    }
     let parent = world
         .get::<Held>(target)
         .and_then(|h| h.owner.map(|o| o.0))

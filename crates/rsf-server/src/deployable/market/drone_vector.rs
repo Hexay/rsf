@@ -95,6 +95,10 @@ flight_field!("avgTerrainHeight", |f| V::from(f.avg_terrain_height), |f, v| f.av
 flight_field!("isGrounded", |f| V::from(f.grounded), |f, v| f.grounded = value(v)?);
 flight_field!("_goToY", |f| f.go_to_y.map_or(V::Null, V::from), |f, v| f.go_to_y = if v.is_null() { None } else { Some(value(v)?) });
 flight_field!("_minimumYLock", |f| f.minimum_y_lock.map_or(V::Null, V::from), |f, v| f.minimum_y_lock = if v.is_null() { None } else { Some(value(v)?) });
+flight_field!("_stateGoalPosition", |f| f.state_goal.map_or(V::Null, V::from), |f, v| f.state_goal = if v.is_null() { None } else { Some(value(v)?) });
+flight_field!("_sinceLastStateChange", |f| V::from(f.state_change), |f, v| f.state_change = value(v)?);
+flight_field!("_sinceLastObstacleBlock", |f| V::from(f.obstacle_block), |f, v| f.obstacle_block = value(v)?);
+flight_field!("lastInputTime", |f| V::from(f.last_input), |f, v| f.last_input = value(v)?);
 flight_field!("_pickUpTicks", |f| V::from(f.pick_up_ticks), |f, v| f.pick_up_ticks = value(v)?);
 body_field!("body.linearVelocity", |b| b.lin_vel, lin_vel);
 body_field!("body.angularVelocity", |b| b.ang_vel, ang_vel);

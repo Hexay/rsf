@@ -17,12 +17,14 @@ declare -F benched >/dev/null || . "${self%/*}/remote-host-lib.sh"
 export PATH=$HOME/.cargo/bin:$PATH RUSTUP_TOOLCHAIN=1.99.0 CARGO_HOME=$R/.cargo SCCACHE_DIR=$R/sccache \
   SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G RSF_RUSTC_SLOT=remote \
   RSF_REMOTE_HEAVY=$R/heavy.lock RSF_REMOTE_HEAVY_LOG=$J/heavy.log
+job_runs() { flock -n -E 75 "$R/slot1.lock" true 2>/dev/null; [ $? = 75 ]; }
 mode=${1:-}
 shift
 case $mode in
 probe)
   benched && { echo "bench lock held" >&2; exit 74; }
-  short_of_memory && { echo "too little free memory" >&2; exit 74; }
+  # our own running job is what holds the memory: "up", callers wait for its slot instead of building at home
+  short_of_memory && ! job_runs && { echo "too little free memory" >&2; exit 74; }
   rustc -V >/dev/null 2>&1 || { echo "toolchain 1.99.0 missing" >&2; exit 74; }
   ;;
 start)
