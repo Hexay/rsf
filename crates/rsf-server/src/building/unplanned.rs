@@ -38,6 +38,7 @@ pub fn before_server_init(world: &mut World, e: Entity) {
         skin: 0,
         stop_demolishable_at: demolishable.then_some(now + demolish_seconds),
         stop_rotatable_at: None,
+        boat: Default::default(),
     });
     if let Some(b) = block {
         world.entity_mut(e).insert(b);

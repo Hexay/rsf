@@ -1,0 +1,157 @@
+//! `SteeringWheel` (SteeringWheel.cs:474-690): its deployment, record, code lock RPCs and the station finish it asks for.
+//! Its privilege's list: `privilege::vehicle_privilege`; the lock: [`super::boat_lock`].
+//! TODO(exact): `ServerSteeringRotation` beyond its spawn value, `RequestFinishBuildingFromWheel`, `RequestEditBoat`,
+//! `RequestDeployAndEditBoat`, `ReceiveClientRotation`, `CheckSeatClipping` while mounted.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use super::ctx::{self, Args, ReadOr, Rpc};
+use super::{Handler, boat_finish, boat_lock, boat_station};
+use crate::base::flags::LOCKED;
+use crate::entity::rpc_server::RpcError;
+use crate::entity::save::SaveInfo;
+use crate::entity::saved::Restored;
+use crate::privilege::cache_port::simple_privilege_is_authed;
+use crate::privilege::vehicle_privilege::{add_player, of_wheel};
+
+pub fn handler(key: &str) -> Option<Handler> {
+    match key {
+        "SteeringWheel.RPC_RequestAddLock" => Some(rpc_request_add_lock),
+        "SteeringWheel.RPC_TryMountWithKeycode" => Some(rpc_try_mount_with_keycode),
+        "SteeringWheel.RPC_RequestNewCode" => Some(rpc_request_new_code),
+        "SteeringWheel.RequestFinishBuilding" => Some(request_finish_building),
+        _ => None,
+    }
+}
+
+pub fn is_wheel(world: &World, e: Entity) -> bool {
+    ctx::is(world, e, "SteeringWheel")
+}
+
+/// port: SteeringWheel.ServerInit — a fresh one's `ServerSteeringRotation`; `CreatePrivilege` is `children::spawn`'s.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if !is_wheel(world, e) {
+        return;
+    }
+    if let Some(b) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_mut()) {
+        b.sync_vars = Some(vec![0; 4]);
+    }
+}
+
+/// port: SteeringWheel.OnDeployed — after the base's.
+#[crate::probe::hit]
+pub fn on_deployed(world: &mut World, wheel: Entity, player: Entity) {
+    if !is_wheel(world, wheel) {
+        return;
+    }
+    auth_player(world, wheel, player);
+    let at = crate::entity::bounds::position(world, wheel);
+    if let Some(station) = at.and_then(|p| boat_station::get_station_overlapping_position(world, p, 0.0)) {
+        boat_station::set_cached_wheel(world, station, Some(wheel));
+    }
+    ctx::rpc_player(world, wheel, player, "CLIENT_OnDeployed", Args::new());
+}
+
+/// port: SteeringWheel.IsAuthed
+#[crate::probe::hit]
+pub fn is_authed(world: &World, wheel: Entity, player: Entity) -> bool {
+    of_wheel(world, wheel).is_some_and(|p| simple_privilege_is_authed(world, p, player))
+}
+
+/// port: SteeringWheel.AuthPlayer
+#[crate::probe::hit]
+fn auth_player(world: &mut World, wheel: Entity, player: Entity) {
+    if let Some(p) = of_wheel(world, wheel)
+        && !simple_privilege_is_authed(world, p, player)
+    {
+        add_player(world, p, ctx::userid(world, player));
+        ctx::update(world, p);
+    }
+}
+
+/// port: SteeringWheel.Save — with `PlayerBoatLock.Save`: the code for the disk only.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    let code = boat_lock::code(world, e).to_owned();
+    // a message taken here is a pooled one: its code as the pool left it
+    let m = msg.steering_wheel.get_or_insert_with(|| {
+        let mut m = Box::<rsf_proto::generated::protobuf::SteeringWheel>::default();
+        m.lock_code = crate::entity::msg_pool::pooled_wheel_code(world);
+        m
+    });
+    m.has_lock = !code.is_empty();
+    if info.for_disk {
+        m.lock_code = Some(code);
+    }
+}
+
+/// port: SteeringWheel.AttemptMount — its refusals; `ParentBoat.IsDying` is never set here.
+#[crate::probe::hit]
+pub fn refuses_mount(world: &World, wheel: Entity, player: Entity) -> bool {
+    is_wheel(world, wheel) && (!boat_lock::has_lock_permission(world, wheel, player) || crate::vehicle::base_vehicle::is_flipped(world, wheel))
+}
+
+fn sync_locked(world: &mut World, wheel: Entity) {
+    let locked = boat_lock::has_a_lock(world, wheel);
+    ctx::set(world, wheel, LOCKED, locked);
+}
+
+/// port: SteeringWheel.PostServerLoad
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, e: Entity) {
+    if is_wheel(world, e) {
+        boat_lock::post_server_load(world, e);
+        sync_locked(world, e);
+    }
+}
+
+/// port: SteeringWheel.RPC_RequestAddLock
+#[crate::probe::hit]
+fn rpc_request_add_lock(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if boat_lock::has_a_lock(world, rpc.target) {
+        return Ok(());
+    }
+    let code = rpc.read().game_string(256).or_kick(rpc)?;
+    boat_lock::try_add_a_lock(world, rpc.target, &code, rpc.player);
+    sync_locked(world, rpc.target);
+    Ok(())
+}
+
+/// port: SteeringWheel.RPC_TryMountWithKeycode
+#[crate::probe::hit]
+fn rpc_try_mount_with_keycode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let code = rpc.read().game_string(256).or_kick(rpc)?;
+    if boat_lock::try_open_with_code(world, rpc.target, rpc.player, &code) {
+        auth_player(world, rpc.target, rpc.player);
+        crate::vehicle::mount::wants_mount(world, rpc.player, rpc.target)?;
+    }
+    Ok(())
+}
+
+/// port: SteeringWheel.RPC_RequestNewCode
+#[crate::probe::hit]
+fn rpc_request_new_code(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let (wheel, player) = (rpc.target, rpc.player);
+    if boat_lock::has_a_lock(world, wheel)
+        && crate::loot::pickup::can_interact(world, player)
+        && is_authed(world, wheel, player)
+        && crate::vehicle::mount::mounted_on(world, wheel) == Some(player)
+    {
+        let code = rpc.read().game_string(256).or_kick(rpc)?;
+        boat_lock::try_change_code(world, wheel, &code, player);
+    }
+    Ok(())
+}
+
+/// port: SteeringWheel.RequestFinishBuilding — without `CanPlayerBuild`, unlike the station's own.
+/// TODO(exact): `GetCurrentBoatBuildingStation` is the trigger the player is in; ours, the area over their position.
+#[crate::probe::hit]
+fn request_finish_building(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let at = crate::entity::bounds::position(world, rpc.player);
+    if let Some(station) = at.and_then(|p| boat_station::get_station_overlapping_position(world, p, 0.0)) {
+        boat_finish::finish_building(world, station, Some(rpc.player));
+    }
+    Ok(())
+}

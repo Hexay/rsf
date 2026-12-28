@@ -70,6 +70,8 @@ pub struct VehicleFields {
     pub crane: Option<crane_fields::CraneFields>,
     /// `BaseBoat.preventDecayIndoors` (false off a boat; the Tugboat's is false).
     pub prevent_decay_indoors: bool,
+    /// `BaseVehicle.HasBuildingPrivilege`
+    pub has_building_privilege: bool,
     /// `TrainCar.decayTimeMultiplier` (1 off a train).
     pub decay_time_multiplier: f32,
     /// `TrainCarUnloadable.wagonType` is Ore or Fuel.
@@ -299,6 +301,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         catapult: super::catapult::parse(v, chain),
         crane: crane_fields::parse(v, chain),
         prevent_decay_indoors: chain.iter().any(|c| c == "BaseBoat") && v.get("preventDecayIndoors").and_then(Value::as_bool).unwrap_or(true),
+        has_building_privilege: v.get("HasBuildingPrivilege").and_then(Value::as_bool).unwrap_or(false),
         decay_time_multiplier: v.get("decayTimeMultiplier").and_then(Value::as_f64).unwrap_or(1.0) as f32,
         ore_or_fuel_wagon: matches!(v.get("wagonType").and_then(Value::as_str), Some("Ore" | "Fuel")),
         hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
