@@ -1,11 +1,16 @@
 # Vector probes for the drone marketplace (docs/net/PROBES.md § Vectors): the terminal's orders and customer, the
-# marketplace's charge, the drone's Think and flight. The RPC bodies take an RPCMessage the probe can't record; two bots
-# order at a terminal instead (data/repro/marketplace.txt).
+# marketplace's charge, the drone's Think and flight. Two bots order at a terminal (data/repro/marketplace.txt).
+# A push shows only in the accumulators until the physics step: `GetAccumulatedForce/Torque` before and after the call are
+# the motors' output, the next call's `linearVelocity` and pose are the step's result.
 
 [[probe]]
 fn = "MarketTerminal.RegisterOrder"
 state = ["flags", "_customerSteamId", "_customerName", "_timeUntilCustomerExpiry", "_marketplace.uid", "pendingOrders",
-  "orderTimeout", "lockToCustomerDuration", "deliveryFeeAmount", "inventory.itemList", "inventory.capacity", "prefabID"]
+  "orderTimeout", "lockToCustomerDuration", "deliveryFeeAmount", "inventory.itemList", "inventory.capacity", "prefabID",
+  "transform.position", "transform.rotation", "parentEntity.uid"]
+graph = ["_marketplace.uid", "parentEntity.uid"]
+save = true
+clock = true
 invokes = true
 cap = 50
 
@@ -37,12 +42,20 @@ cap = 200
 [[probe]]
 fn = "Marketplace.ServerChargeTick"
 state = ["flags", "currentCharge", "lastChargeTickTime", "acceptingOrders", "hasAppliedAcceptingOrders",
-  "hasRestoredCharge", "__sync_ChargeFraction", "prefabID"]
+  "hasRestoredCharge", "__sync_ChargeFraction", "prefabID", "transform.position", "transform.rotation"]
+save = true
+clock = true
 invokes = true
 cap = 200
 
 [[probe]]
 fn = "Marketplace.SendDrone"
+like = "Marketplace.ServerChargeTick"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "Marketplace.ReturnDrone"
 like = "Marketplace.ServerChargeTick"
 cap = 50
 
@@ -50,18 +63,37 @@ cap = 50
 fn = "DeliveryDrone.Think"
 state = ["flags", "_state", "_sinceLastStateChange", "_stateGoalPosition", "_goToY", "_sinceLastObstacleBlock",
   "_minimumYLock", "_pickUpTicks", "targetPosition", "sourceMarketplace.uid", "sourceTerminal.uid",
-  "targetVendingMachine.uid", "transform.position", "transform.rotation", "body.linearVelocity", "prefabID"]
+  "targetVendingMachine.uid", "transform.position", "transform.rotation", "body.linearVelocity", "body.angularVelocity",
+  "stateTimeout", "targetPositionTolerance", "preferredCruiseHeight", "preferredHeightAboveObstacle",
+  "marginAbovePreferredHeight", "obstacleHeightLockDuration", "pickUpDelayInTicks", "prefabID"]
+graph = ["sourceMarketplace.uid", "sourceTerminal.uid", "targetVendingMachine.uid"]
+save = true
+clock = true
+invokes = true
 cap = 600
 
 [[probe]]
 fn = "Drone.Update_Server"
 state = ["flags", "targetPosition", "currentInput", "lastInputTime", "keepAboveTerrain", "transform.position",
   "transform.rotation", "body.linearVelocity", "prefabID"]
+statics = ["UnityEngine.Time.deltaTime"]
+save = true
+clock = true
 cap = 600
 
 [[probe]]
 fn = "Drone.FixedUpdate"
-state = ["flags", "targetPosition", "currentInput", "isGrounded", "lastCollision", "avgTerrainHeight", "transform.position",
-  "transform.rotation", "body.linearVelocity", "body.angularVelocity", "altitudeAcceleration", "movementAcceleration",
-  "yawSpeed", "uprightSpeed", "uprightPrediction", "uprightDot", "leanWeight", "leanMaxVelocity", "prefabID"]
-cap = 1200
+state = ["flags", "_health", "lifestate", "targetPosition", "currentInput", "isGrounded", "lastCollision", "lastGroundCheck",
+  "lastPlayerCheck", "avgTerrainHeight", "transform.position", "transform.rotation", "transform.localScale",
+  "body.position", "body.rotation", "body.linearVelocity", "body.angularVelocity", "body.GetAccumulatedForce()",
+  "body.GetAccumulatedTorque()", "body.isKinematic", "body.IsSleeping()", "body.mass", "body.linearDamping",
+  "body.angularDamping", "body.maxAngularVelocity", "body.useGravity", "body.centerOfMass", "body.inertiaTensor",
+  "body.inertiaTensorRotation", "altitudeAcceleration", "movementAcceleration", "yawSpeed", "uprightSpeed",
+  "uprightPrediction", "uprightDot", "leanWeight", "leanMaxVelocity", "enableGrounding", "killInWater", "killInTerrain",
+  "playerCheckRadius", "playerCheckInterval", "collisionDisableTime", "prefabID"]
+statics = ["UnityEngine.Time.deltaTime", "UnityEngine.Time.fixedDeltaTime", "UnityEngine.Physics.gravity",
+  "HotAirBalloon.serviceCeiling", "HotAirBalloon.minimumAltitudeTerrain", "Drone.altitudeSpeedOverride",
+  "Drone.movementSpeedOverride"]
+save = true
+clock = true
+cap = 1600

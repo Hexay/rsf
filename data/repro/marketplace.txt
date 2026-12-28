@@ -10,15 +10,15 @@ as 0
 flat -250 450 14
 clear 20
 animals 200
-give -151838493 1000
+give -1581843485 1000
 teleport -254 440
 spawn vendingmachine.deployed 0 -254 436
 wait 3000
 stand 2.2
 front vendingmachine.deployed -1.2
-fill vendingmachine.deployed -151838493 1000
-# 100 wood for 5 scrap, listed
-rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+fill vendingmachine.deployed -1581843485 1000
+# 100 sulfur for 5 scrap, listed; the bots' kit has none
+rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e3fbb6a16400000037bb6fc8050000000000000000000000000000000000000000
 rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 1
 meet 1
 as 1
@@ -31,27 +31,32 @@ spawn marketplace 0 -314 450
 wait 6000
 need marketterminal
 front marketterminal 1.5
+lacks -1581843485
 rpc marketterminal MarketTerminal.Server_TryOpenMarket
 wait 500
-rpca marketterminal MarketTerminal.Server_Purchase net:vendingmachine.deployed i32:0 i32:1
+rpca marketterminal MarketTerminal.Server_Purchase sent:vendingmachine.deployed i32:0 i32:1
 need drone.delivery
-# a second order for the same machine: refused
-try rpca marketterminal MarketTerminal.Server_Purchase net:vendingmachine.deployed i32:0 i32:1
-wait 60000
-lacks -151838493
+# a second order for the same machine: paid and handed over, but no second drone
+rpca marketterminal MarketTerminal.Server_Purchase sent:vendingmachine.deployed i32:0 i32:1
+# out, down, up and home take 40 s
+wait 48000
 rpc marketterminal StorageContainer.RPC_OpenLoot
 wait 500
-move -151838493 main loot
+move -1581843485 main loot
 wait 500
 console inventory.endloot
 # the machine goes while the drone flies to it: the drone turns back, the order still completes
-rpca marketterminal MarketTerminal.Server_Purchase net:vendingmachine.deployed i32:0 i32:2
+rpca marketterminal MarketTerminal.Server_Purchase sent:vendingmachine.deployed i32:0 i32:2
+need drone.delivery
 wait 5000
 meet 2
-wait 50000
+wait 30000
 rpc marketterminal StorageContainer.RPC_OpenLoot
+wait 500
+move -1581843485 main loot
 wait 1000
 as 0
+wait 48000
 meet 2
 kill vendingmachine.deployed
-wait 52000
+wait 33000
