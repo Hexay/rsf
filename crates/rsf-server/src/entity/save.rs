@@ -155,6 +155,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     crate::vehicle::engine::boat::save_balloon(world, e, time, &mut msg);
     crate::vehicle::shore_drift::save(world, e, time, &mut msg);
+    crate::vehicle::player_boat::save(world, e, info.for_disk, &mut msg);
     Some(msg)
 }
 

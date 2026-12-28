@@ -1,11 +1,12 @@
 //! `BoatBuildingStation`: the static stations deep sea islands spawn (truth `IsStatic`), a
 //! deployed station's edit mode, its `EditBoat` / `ClearArea` / `FinishBuilding` RPCs and
-//! cooldown, and a station's kill taking its build area. Not ported: finishing a boat, the wheel's privilege.
+//! cooldown, and a station's kill taking its build area. The finished boat: `boat_finish`. Not ported: the wheel's privilege.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
+use super::boat_finish::finish_building;
 use super::{Handler, Timer, ctx};
 use crate::base::flags::{BUSY, ON};
 use crate::entity::Transform;
@@ -21,7 +22,7 @@ const DEPLOYED_MASK: i32 = 2_097_408;
 /// `BoatBuildingBlock`s' layer (27, Vehicle_Large).
 const BLOCK_MASK: i32 = 134_217_728;
 /// `BoatBuildingStation.EditFinishUseInterval` (server var, default).
-const EDIT_FINISH_USE_INTERVAL: f32 = 5.0;
+pub const EDIT_FINISH_USE_INTERVAL: f32 = 5.0;
 /// `AutoClosePlayerCheckInterval` (server var, default): `InvokeRandomized(CheckAutoClose, i, i, i·0.1)`.
 const AUTO_CLOSE_INTERVAL: f32 = 150.0;
 const CHECK_AUTO_CLOSE: &str = "BoatBuildingStation.CheckAutoClose";
@@ -63,7 +64,7 @@ fn rpc_clear_area(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
 /// `CanPlayerBuild` is true without a steering wheel.
 #[crate::probe::hit]
 fn rpc_finish_building(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
-    finish_building(world, rpc.target);
+    finish_building(world, rpc.target, Some(rpc.player));
     Ok(())
 }
 
@@ -97,7 +98,7 @@ fn has_player_in_build_area(world: &mut World, e: Entity) -> bool {
 
 /// port: BoatBuildingStation.IsOnEditFinishCooldown — `GlobalEditFinishUseInterval` is 0.
 #[crate::probe::hit]
-fn is_on_edit_finish_cooldown(world: &World, e: Entity) -> bool {
+pub(super) fn is_on_edit_finish_cooldown(world: &World, e: Entity) -> bool {
     ctx::has(world, e, BUSY)
 }
 
@@ -115,7 +116,7 @@ fn enter_edit_mode(world: &mut World, e: Entity) {
 
 /// port: BoatBuildingStation.StartCooldown
 #[crate::probe::hit]
-fn start_cooldown(world: &mut World, e: Entity) {
+pub(super) fn start_cooldown(world: &mut World, e: Entity) {
     ctx::set(world, e, BUSY, true);
     ctx::invoke(world, e, Timer::BoatClearCooldown, EDIT_FINISH_USE_INTERVAL);
 }
@@ -135,13 +136,13 @@ fn start_auto_close_invoke(world: &mut World, e: Entity) {
 
 /// port: BoatBuildingStation.StopAutoCloseInvoke
 #[crate::probe::hit]
-fn stop_auto_close_invoke(world: &mut World, e: Entity) {
+pub(super) fn stop_auto_close_invoke(world: &mut World, e: Entity) {
     crate::entity::invoke_handler::cancel_invoke(world, e, CHECK_AUTO_CLOSE);
 }
 
 /// port: BoatBuildingStation.UnStickExplosives — children last to first.
 #[crate::probe::hit]
-fn un_stick_explosives(world: &mut World, e: Entity) {
+pub(super) fn un_stick_explosives(world: &mut World, e: Entity) {
     for c in stuck_explosives(world, e).into_iter().rev() {
         crate::weapons::explosive::stick::unstick(world, c);
     }
@@ -173,32 +174,12 @@ fn clear_area(world: &mut World, e: Entity) {
 }
 
 /// `GetEntitiesInBuildArea<BoatBuildingBlock>(BuildArea, 134217728)`.
-fn boat_blocks(world: &World, e: Entity) -> Vec<Entity> {
+pub(super) fn boat_blocks(world: &World, e: Entity) -> Vec<Entity> {
     let mut found = entities_in_build_area(world, e, BLOCK_MASK, 0.0);
     found.retain(|&b| ctx::is(world, b, "BoatBuildingBlock"));
     found
 }
 
-/// port: BoatBuildingStation.FinishBuilding(BasePlayer) — an empty area closes edit mode.
-/// TODO(exact): ValidBoat and CreateBoat: any boat is refused like an invalid one, and stays in edit mode;
-/// `WakeUpDroppedItemsInBuildArea`.
-#[crate::probe::hit]
-fn finish_building(world: &mut World, e: Entity) -> bool {
-    if is_on_edit_finish_cooldown(world, e) {
-        return false;
-    }
-    start_cooldown(world, e);
-    if !ctx::has(world, e, ON) {
-        return true;
-    }
-    let empty = boat_blocks(world, e).is_empty() && get_deployed_entities(world, e, 1.5).is_empty();
-    if empty {
-        ctx::set(world, e, ON, false);
-        stop_auto_close_invoke(world, e);
-    }
-    un_stick_explosives(world, e);
-    empty
-}
 /// The `BuildArea` child's local pose (identity rotation) and scale under the station root
 /// (vanilla `rsf.dumpnodes`, data/repro/boatstation-area.txt).
 const BUILD_AREA_POS: PVec3 = v3(0.0, 2.2, -18.14);
@@ -212,7 +193,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) || world.get_resource::<crate::stability::LoadingSave>().is_some() {
         return;
     }
-    if !ctx::prefab(world, e).is_some_and(|p| p.fields.base.boat_station_static) {
+    if !ctx::prefab(world, e).is_some_and(|p| p.fields.base.boat_station.as_ref().is_some_and(|s| s.is_static)) {
         enter_edit_mode(world, e);
         return;
     }
@@ -231,8 +212,10 @@ pub fn on_killed(world: &mut World, e: Entity) {
     if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) {
         return;
     }
-    // TODO(exact): FinishBuilding() — an On station builds its boat; an off one only stamps the
-    // interaction time and cooldown, moot on an entity being killed.
+    // an off station only stamps its interaction time and cooldown, moot on an entity being killed
+    if ctx::has(world, e, ON) {
+        finish_building(world, e, None);
+    }
     kill_all_boat_building_entities(world, e);
 }
 
