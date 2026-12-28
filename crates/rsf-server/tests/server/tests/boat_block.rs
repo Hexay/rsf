@@ -246,6 +246,9 @@ fn a_hull_with_wheel_and_sail_becomes_a_boat() {
     for (got, want) in [(size.x, 2.8), (size.y, 8.8), (size.z, 2.8)] {
         assert!((got - want).abs() < 1e-3, "{size:?}");
     }
+    let now = crate::determinism::start::time(w);
+    let unused = crate::vehicle::player_boat::time_since_last_used(w, boat, now).unwrap();
+    assert!(now > 6.0 && (0.0..1.0).contains(&unused), "counted from its spawn: {unused} at {now}");
     assert_eq!(ctx::flags(w, sail) & (BUSY | RESERVED3 | RESERVED13), BUSY | RESERVED3 | RESERVED13, "the sail comes up");
 }
 
