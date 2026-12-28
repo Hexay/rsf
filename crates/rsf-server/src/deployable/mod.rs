@@ -58,6 +58,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| small::pattern_firework::handler(key))
         .or_else(|| crate::building::wallpaper::pickup::handler(key))
         .or_else(|| (key == "BasePortal.RPC_UsePortal").then_some(crate::events::portal_use::rpc_use_portal as Handler))
+        .or_else(|| (key == "SleepingBagCamper.ServerClearBed").then_some(crate::base::bag_camper::server_clear_bed as Handler))
         .or_else(|| (key == "DigitSendCodeLock.OnDigitEntered").then_some(crate::base::digit_lock::on_digit_entered as Handler))
         .or_else(|| (key == "ElevatorLift.Server_RaiseLowerFloor").then_some(elevator::lift::rpc_raise_lower_floor as Handler))
         .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
@@ -133,10 +134,13 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     true
 }
 
-/// `OnInventoryDirty` of the storages that watch their contents, after a player's move.
+/// `OnInventoryDirty` / `OnItemAddedOrRemoved` of the storages that watch their contents, after a player's move or an
+/// item's removal.
 pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
     if ctx::is(world, storage, "SlotMachineStorage") {
         games::slot_machine::on_inventory_dirty(world, storage);
+    } else if ctx::is(world, storage, electric::torch_holder::CLASS) {
+        electric::torch_holder::on_item_added_or_removed(world, storage);
     }
 }
 
