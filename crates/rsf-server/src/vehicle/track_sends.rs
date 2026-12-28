@@ -29,6 +29,15 @@ pub fn on_dirty(mut world: DeferredWorld, ctx: HookContext) {
     }
 }
 
+/// `SendNetworkUpdateImmediate` stamps a tracked body too: it never inserts `NetworkDirty`
+/// (tapclock-loottags-s22's lead: a step 17 ms after SetLeading's own snapshot).
+pub fn on_immediate(world: &mut World, e: Entity) {
+    let Some(now) = world.get_resource::<SimTime>().map(SimTime::seconds) else { return };
+    if let Some(mut o) = world.get_mut::<OwnSend>(e) {
+        o.0 = Some(now);
+    }
+}
+
 /// A step's `SendNetworkUpdate`, unless ours' own send is the one it captured.
 pub fn step_send(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
