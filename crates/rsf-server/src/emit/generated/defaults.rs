@@ -19,6 +19,8 @@ impl T_Arr_ItemAmountRanged for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_ItemSkinDirectory_Skin for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_NPCTalking_NPCConversationResultAction for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_SlotMachinePayoutSettings_IndividualPayouts for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_SlotMachinePayoutSettings_PayoutInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_SocketMod for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_Socket_Base for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_Byte for crate::emit::bind::EcsCx<'_> {}
@@ -46,7 +48,6 @@ impl T_BaseNetworkable_EntityRealm for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseOven for crate::emit::bind::EcsCx<'_> {}
 impl T_BasePathNode for crate::emit::bind::EcsCx<'_> {}
 impl T_BasePlayer___c__DisplayClass47_0 for crate::emit::bind::EcsCx<'_> {}
-impl T_BaseTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseVehicle_Enumerable for crate::emit::bind::EcsCx<'_> {}
 impl T_BearTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_BoundsEx for crate::emit::bind::EcsCx<'_> {}
@@ -463,6 +464,7 @@ impl T_System_Func_ItemAmount_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_Socket_Base_System_Boolean for crate::emit::bind::EcsCx<'_> {}
 impl T_System_IDisposable for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Int32 for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Random for crate::emit::bind::EcsCx<'_> {}
 impl T_System_ReadOnlySpan_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_System_ReadOnlySpan_ModelState_Flag for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Single for crate::emit::bind::EcsCx<'_> {}
@@ -517,4 +519,5 @@ impl T_Vis for crate::emit::bind::EcsCx<'_> {}
 impl T_WaterResource for crate::emit::bind::EcsCx<'_> {}
 impl T_WaterTreatmentFlowRateBroadcast for crate::emit::bind::EcsCx<'_> {}
 impl T_WaterTypes for crate::emit::bind::EcsCx<'_> {}
+impl T_WireTool for crate::emit::bind::EcsCx<'_> {}
 impl T_WorldPositionGenerator_InputValuesIdentifierData for crate::emit::bind::EcsCx<'_> {}

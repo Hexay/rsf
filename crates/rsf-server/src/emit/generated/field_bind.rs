@@ -457,6 +457,15 @@ impl T_BaseScriptableObject for crate::emit::bind::EcsCx<'_> {
     fn BaseScriptableObject__op_Inequality(&mut self, a_: Self::R, b_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseScriptableObject.op_Inequality", None, |cx| crate::emit::emitted::emit_BaseScriptableObject__op_Inequality(cx, a_, b_)) }
     fn set_BaseScriptableObject__FilenameStringId(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseScriptableObject", "FilenameStringId", v) }
 }
+impl T_BaseTrap for crate::emit::bind::EcsCx<'_> {
+    fn BaseTrap__Arm(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BaseTrap", "BearTrap", "Landmine"]) {
+            1 => rsf_emit::Core::routed(self, "BearTrap.Arm", Some(this), |cx| crate::emit::emitted::emit_BearTrap__Arm(cx, this)),
+            2 => rsf_emit::Core::routed(self, "Landmine.Arm", Some(this), |cx| crate::emit::emitted::emit_Landmine__Arm(cx, this)),
+            _ => rsf_emit::unbound("BaseTrap.Arm(): an override with no emitted body"),
+        }
+    }
+}
 impl T_BaseVehicle_Enumerator for crate::emit::bind::EcsCx<'_> {
     fn BaseVehicle_Enumerator__get_Current(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseVehicle.Enumerator.get_Current", Some(this), |cx| cx.part_get_of(this, "BaseVehicle+Enumerator", "<Current>k__BackingField")) }
 }
@@ -1109,6 +1118,10 @@ impl T_FishingBobber for crate::emit::bind::EcsCx<'_> {
     fn set_FishingBobber__initialTargetPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "FishingBobber", "initialTargetPosition", v) }
     fn set_FishingBobber__spawnPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "FishingBobber", "spawnPosition", v) }
 }
+impl T_FreeableLootContainer for crate::emit::bind::EcsCx<'_> {
+    fn FreeableLootContainer__startUntieTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FreeableLootContainer", "startUntieTime") }
+    fn set_FreeableLootContainer__startUntieTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FreeableLootContainer", "startUntieTime", v) }
+}
 impl T_GameManager for crate::emit::bind::EcsCx<'_> {
     fn GameManager__server(&mut self) -> Self::R { self.static_get("GameManager.server") }
     fn set_GameManager__server(&mut self, v: Self::R) { self.static_set("GameManager.server", v) }
@@ -1272,12 +1285,14 @@ impl T_Handcuffs for crate::emit::bind::EcsCx<'_> {
     fn Handcuffs__SetLocked(&mut self, this: Self::R, flag_: bool, player_: Self::R, handcuffsItem_: Self::R) { rsf_emit::Core::routed(self, "Handcuffs.SetLocked", Some(this), |cx| crate::emit::emitted::emit_Handcuffs__SetLocked(cx, this, flag_, player_, handcuffsItem_)) }
     fn Handcuffs__UseDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Handcuffs", "UseDistance") }
     fn Handcuffs__lockEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Handcuffs", "lockEffect") }
+    fn Handcuffs__maxConditionRepairLossOnPush(&mut self) -> f32 { self.static_get_or("Handcuffs.maxConditionRepairLossOnPush", f32::from_bits(0x3ecccccd)) }
     fn Handcuffs__unlockStartTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Handcuffs", "unlockStartTime") }
     fn set_Handcuffs__BlockInventory(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Handcuffs", "BlockInventory", v) }
     fn set_Handcuffs__ConditionLossPerSecond(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Handcuffs", "ConditionLossPerSecond", v) }
     fn set_Handcuffs__PrisonerHoodItemID(&mut self, v: i32) { self.static_set("Handcuffs.PrisonerHoodItemID", v) }
     fn set_Handcuffs__UseDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Handcuffs", "UseDistance", v) }
     fn set_Handcuffs__lockEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Handcuffs", "lockEffect", v) }
+    fn set_Handcuffs__maxConditionRepairLossOnPush(&mut self, v: f32) { self.static_set("Handcuffs.maxConditionRepairLossOnPush", v) }
     fn set_Handcuffs__unlockStartTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Handcuffs", "unlockStartTime", v) }
 }
 impl T_HarborCrane for crate::emit::bind::EcsCx<'_> {
@@ -2760,6 +2775,62 @@ impl T_SleepingBag for crate::emit::bind::EcsCx<'_> {
     fn set_SleepingBag___showOnCompass_k__BackingField(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "SleepingBag", "<showOnCompass>k__BackingField", v) }
     fn set_SleepingBag__deployerUserID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "SleepingBag", "deployerUserID", v) }
     fn set_SleepingBag__niceName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SleepingBag", "niceName", v) }
+}
+impl T_SlotMachine for crate::emit::bind::EcsCx<'_> {
+    fn SlotMachine__CurrentSpinPlayer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachine", "CurrentSpinPlayer") }
+    fn SlotMachine__OnBettingScrapUpdated(&mut self, this: Self::R, amount_: i32) { rsf_emit::Core::routed(self, "SlotMachine.OnBettingScrapUpdated", Some(this), |cx| crate::emit::emitted::emit_SlotMachine__OnBettingScrapUpdated(cx, this, amount_)) }
+    fn SlotMachine__PayoutSettings(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachine", "PayoutSettings") }
+    fn SlotMachine__SpinDuration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SlotMachine", "SpinDuration") }
+    fn SlotMachine__SpinResult1(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachine", "SpinResult1") }
+    fn SlotMachine__SpinResult2(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachine", "SpinResult2") }
+    fn SlotMachine__SpinResult3(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachine", "SpinResult3") }
+    fn SlotMachine__SpinResultPrevious1(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachine", "SpinResultPrevious1") }
+    fn SlotMachine__SpinResultPrevious2(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachine", "SpinResultPrevious2") }
+    fn SlotMachine__SpinResultPrevious3(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachine", "SpinResultPrevious3") }
+    fn SlotMachine__SpinTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SlotMachine", "SpinTime") }
+    fn SlotMachine__StorageInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachine", "StorageInstance") }
+    fn SlotMachine__get_CurrentMultiplier(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "SlotMachine.get_CurrentMultiplier", Some(this), |cx| cx.part_get_of(this, "SlotMachine", "<CurrentMultiplier>k__BackingField")) }
+    fn set_SlotMachine__CurrentSpinPlayer(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachine", "CurrentSpinPlayer", v) }
+    fn set_SlotMachine__PayoutSettings(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachine", "PayoutSettings", v) }
+    fn set_SlotMachine__SpinDuration(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SlotMachine", "SpinDuration", v) }
+    fn set_SlotMachine__SpinResult1(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachine", "SpinResult1", v) }
+    fn set_SlotMachine__SpinResult2(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachine", "SpinResult2", v) }
+    fn set_SlotMachine__SpinResult3(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachine", "SpinResult3", v) }
+    fn set_SlotMachine__SpinResultPrevious1(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachine", "SpinResultPrevious1", v) }
+    fn set_SlotMachine__SpinResultPrevious2(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachine", "SpinResultPrevious2", v) }
+    fn set_SlotMachine__SpinResultPrevious3(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachine", "SpinResultPrevious3", v) }
+    fn set_SlotMachine__SpinTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SlotMachine", "SpinTime", v) }
+    fn set_SlotMachine__StorageInstance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachine", "StorageInstance", v) }
+}
+impl T_SlotMachinePayoutSettings for crate::emit::bind::EcsCx<'_> {
+    fn SlotMachinePayoutSettings__DefaultWinEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings", "DefaultWinEffect") }
+    fn SlotMachinePayoutSettings__FacePayouts(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings", "FacePayouts") }
+    fn SlotMachinePayoutSettings__Payouts(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings", "Payouts") }
+    fn SlotMachinePayoutSettings__SpinCost(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings", "SpinCost") }
+    fn SlotMachinePayoutSettings__TotalStops(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachinePayoutSettings", "TotalStops") }
+    fn SlotMachinePayoutSettings__VirtualFaces(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings", "VirtualFaces") }
+    fn set_SlotMachinePayoutSettings__DefaultWinEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachinePayoutSettings", "DefaultWinEffect", v) }
+    fn set_SlotMachinePayoutSettings__FacePayouts(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachinePayoutSettings", "FacePayouts", v) }
+    fn set_SlotMachinePayoutSettings__Payouts(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachinePayoutSettings", "Payouts", v) }
+    fn set_SlotMachinePayoutSettings__SpinCost(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachinePayoutSettings", "SpinCost", v) }
+    fn set_SlotMachinePayoutSettings__TotalStops(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachinePayoutSettings", "TotalStops", v) }
+    fn set_SlotMachinePayoutSettings__VirtualFaces(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SlotMachinePayoutSettings", "VirtualFaces", v) }
+}
+impl T_SlotMachinePayoutSettings_IndividualPayouts for crate::emit::bind::EcsCx<'_> {
+    fn SlotMachinePayoutSettings_IndividualPayouts__Item(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings+IndividualPayouts", "Item") }
+    fn SlotMachinePayoutSettings_IndividualPayouts__Result(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachinePayoutSettings+IndividualPayouts", "Result") }
+}
+impl T_SlotMachinePayoutSettings_PayoutInfo for crate::emit::bind::EcsCx<'_> {
+    fn SlotMachinePayoutSettings_PayoutInfo__Item(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings+PayoutInfo", "Item") }
+    fn SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SlotMachinePayoutSettings+PayoutInfo", "OverrideWinEffect") }
+    fn SlotMachinePayoutSettings_PayoutInfo__Result1(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachinePayoutSettings+PayoutInfo", "Result1") }
+    fn SlotMachinePayoutSettings_PayoutInfo__Result2(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachinePayoutSettings+PayoutInfo", "Result2") }
+    fn SlotMachinePayoutSettings_PayoutInfo__Result3(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachinePayoutSettings+PayoutInfo", "Result3") }
+}
+impl T_SlotMachineStorage for crate::emit::bind::EcsCx<'_> {
+    fn SlotMachineStorage__Amount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "SlotMachineStorage", "Amount") }
+    fn SlotMachineStorage__UpdateAmount(&mut self, this: Self::R, amount_: i32) { rsf_emit::Core::routed(self, "SlotMachineStorage.UpdateAmount", Some(this), |cx| crate::emit::emitted::emit_SlotMachineStorage__UpdateAmount(cx, this, amount_)) }
+    fn set_SlotMachineStorage__Amount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachineStorage", "Amount", v) }
 }
 impl T_SmokeGrenade for crate::emit::bind::EcsCx<'_> {
     fn SmokeGrenade__FinishUp(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SmokeGrenade.FinishUp", Some(this), |cx| crate::emit::emitted::emit_SmokeGrenade__FinishUp(cx, this)) }
