@@ -1,0 +1,38 @@
+note = "accept-talk-v1: a shopkeeper conversation with a purchase, a horse claimed, wires cleared, a sign painted. 6 wrong: the claimed horse's updates, the shopkeeper's wave"
+source = "out/botfarm/accept-talk-v1/r1"
+area = "access"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "80db36773a2aa08d0b336a5e927e66fb3b9ba6b293f22a5d700f7d0de44845a3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d03126811fa295f7384b511f2cee84bb9c75de45f1b8a1f335ba04fda91e3129"
+"tap.jsonl" = "4235b64b1e4eabaab556b450a174418e5735028835ae3a8d8dad86486de27fdd"
+"vanilla.log" = "06023c2b8dd792aa87ff0a788585e87247b7421d44be25414dbc6831caae8b26"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "df37baaf3010870d3a62c581f2816191c3dfbcaa4b948a848b85d4f5fd515946"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2354524bf627053543b2b36f0aeb3cf8f9471e48770ef9171aabee71c04ff62c"
+"window.end.sav" = "2c554a98e72520786acca898767f60af6742511046a84fdfaa7243fbf4314169"
+"window.navmesh" = "529ec9046ce6b26e512072ed3a5bc1d13e80191b7177a5809db0243856d58162"
+"window.sav" = "7f8eaa1d37251b2b9e1ce509ac5cf32c67233f7d2a31e007b2a587f60295c34f"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 44
+max_payload_diffs = 4
+absent = []
+causes = [
+    "ConsoleCommand missing rpc clientnotifyshopevent @ -: -",
+    "ConsoleCommand missing rpc clientnotifyshopevent @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]
