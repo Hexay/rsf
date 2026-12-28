@@ -21,7 +21,10 @@ pub fn print(r: &BakeReport, paths: &HashMap<u32, String>) {
         "biomes        {} BiomeVisuals switches (.biom sidecar), {} inactive-variant solids, {} other variant colliders left out, {} with EnvironmentVolumeOverrides",
         r.biome_switches, r.biome_parts, r.biome_skipped, r.biome_env_overrides
     );
-    println!("prevent       {} Prevent_Building colliders (triggers too), {} naming a monument", r.prevent_building, r.prevent_named);
+    println!(
+        "prevent       {} Prevent_Building colliders (triggers too), {} naming a monument, {} with ColliderInfo flags (.cinf sidecar)",
+        r.prevent_building, r.prevent_named, r.prevent_flagged
+    );
     println!(
         "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",
         r.skipped.inactive_objects, r.skipped.disabled, r.skipped.triggers, r.skipped.null_meshes, r.skipped.realmed

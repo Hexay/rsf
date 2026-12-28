@@ -105,8 +105,10 @@ fn prevent_building_triggers_follow_an_ignore_section() {
     assert_eq!(back.prevent(42), lib.prevent(42));
     assert_eq!(back.ignore_count(), 0);
     let mut placed = Vec::new();
+    let mut back = back;
+    back.set_prevent_flags(42, vec![0, 0x200]);
     back.instantiate_prevent(42, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, &mut placed);
-    assert_eq!(placed.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>(), ["Harbor", ""]);
+    assert_eq!(placed.iter().map(|(_, t)| (t.monument.as_str(), t.flags)).collect::<Vec<_>>(), [("Harbor", 0), ("", 0x200)]);
 }
 
 #[test]

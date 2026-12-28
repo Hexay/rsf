@@ -1,10 +1,11 @@
 //! `DeployVolume.Check`: the construction's volumes against the colliders already there and the
-//! map's Prevent_Building colliders (with their `PreventBuildingMonumentTag` monument), with
-//! `CheckFlags`' entity filters. Other collider metadata vanilla reads (`ColliderInfo` flags,
-//! `DeployVolumeIgnore` / `BlockPlacement` tags, `MonumentInfo` of solids) is not baked: every
-//! solid counts as untagged and outside monuments.
+//! map's Prevent_Building colliders (with their `PreventBuildingMonumentTag` monument and
+//! `ColliderInfo` flags), with `CheckFlags`' entity filters. Other collider metadata vanilla reads
+//! (solids' `ColliderInfo` flags and `MonumentInfo`, `DeployVolumeIgnore` / `BlockPlacement` tags)
+//! is not baked: every solid counts as untagged and outside monuments.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::library::PreventTag;
 use rsf_physics::{Quat, Vec3, Volume, v3};
 
 use super::defs::{Construction, DeployVolume, VolumeShape};
@@ -15,6 +16,10 @@ use crate::entity::Networkable;
 
 /// `ColliderInfo.Flags.OnlyEvaluatePreventBuildingInMonuments`.
 const ONLY_PREVENT_IN_MONUMENTS: i32 = 0x400;
+/// `ColliderInfo.Flags.OnlyBlockBuildingBlock`.
+const ONLY_BLOCK_BUILDING_BLOCK: i32 = 0x20;
+/// `ColliderInfo.Flags.OnlyBlockDeployables`.
+const ONLY_BLOCK_DEPLOYABLES: i32 = 0x200;
 /// `ColliderInfo.Flags.Monument`.
 const MONUMENT: i32 = 0x40;
 /// `Layers.Mask.Prevent_Building`.
@@ -56,23 +61,27 @@ pub enum DeployHit {
 }
 
 /// port: DeployVolume.CheckFlags for the Prevent_Building colliders the overlap collides with
-/// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged, no `ColliderInfo`.
+/// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged. `building_block`:
+/// `volume.IsBuildingBlock`.
 #[crate::probe::hit]
-fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume, mask: i32) -> Option<DeployHit> {
+fn check_triggers(cx: &Cx, v: &DeployVolume, building_block: bool, vol: &Volume, mask: i32) -> Option<DeployHit> {
     if v.layers & mask & PREVENT_BUILDING == 0 {
         return None;
     }
-    let skip = |monument: &str| {
-        let in_monument = !monument.is_empty();
-        (in_monument && v.ignore & MONUMENT != 0) || (!in_monument && v.ignore & ONLY_PREVENT_IN_MONUMENTS != 0)
+    let other_kind = if building_block { ONLY_BLOCK_DEPLOYABLES } else { ONLY_BLOCK_BUILDING_BLOCK };
+    let skip = |tag: &PreventTag| {
+        let in_monument = !tag.monument.is_empty();
+        tag.flags & (other_kind | v.ignore) != 0
+            || (in_monument && v.ignore & MONUMENT != 0)
+            || (!in_monument && v.ignore & ONLY_PREVENT_IN_MONUMENTS != 0)
     };
-    let map = cx.phys.world.prevent_building(vol).into_iter().find_map(|monument| {
-        (!skip(monument) && applies_to(v, None)).then(|| DeployHit::PreventBuilding(monument.to_owned()))
+    let map = cx.phys.world.prevent_building(vol).into_iter().find_map(|tag| {
+        (!skip(tag) && applies_to(v, None)).then(|| DeployHit::PreventBuilding(tag.monument.clone()))
     });
     map.or_else(|| {
-        super::entity_prevent::overlapping(cx.world, vol).into_iter().find_map(|(e, monument)| {
+        super::entity_prevent::overlapping(cx.world, vol).into_iter().find_map(|(e, tag)| {
             let prefab = cx.world.get::<Networkable>(e).map(|n| n.prefab_id);
-            (!skip(&monument) && applies_to(v, prefab)).then_some(DeployHit::EntityPrevent(e, monument))
+            (!skip(&tag) && applies_to(v, prefab)).then_some(DeployHit::EntityPrevent(e, tag.monument))
         })
     })
 }
@@ -88,7 +97,7 @@ pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
         center: pos,
         radius: 0.1,
     };
-    phys.world.prevent_building(&sphere).iter().any(|m| !m.is_empty())
+    phys.world.prevent_building(&sphere).iter().any(|t| !t.monument.is_empty())
 }
 
 /// port: DeployVolume.CheckFlags (no type filter; `ignored` is `ignoredEntity`).
@@ -96,6 +105,7 @@ pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
 fn check_flags(
     cx: &Cx,
     v: &DeployVolume,
+    building_block: bool,
     vol: Volume,
     mask: i32,
     ignored: Option<Entity>,
@@ -104,7 +114,7 @@ fn check_flags(
     // first turned 7 Harbor toasts into Not enough space) and players (rigidbodies) last
     // (bigmap-build2: vanilla named a box where ours named a player); between triggers and a
     // box's own Prevent_Building collider vanilla goes either way.
-    if let Some(hit) = check_triggers(cx, v, &vol, mask) {
+    if let Some(hit) = check_triggers(cx, v, building_block, &vol, mask) {
         return Some(hit);
     }
     let (players, rest): (Vec<_>, Vec<_>) = vis::colliders(cx.phys, &vol, v.layers & mask)
@@ -117,12 +127,7 @@ fn check_flags(
 }
 
 /// `CheckFlags`' loop over the colliders the overlap returned, in order.
-fn check_solids(
-    cx: &Cx,
-    v: &DeployVolume,
-    hits: Vec<vis::Hit>,
-    ignored: Option<Entity>,
-) -> Option<DeployHit> {
+fn check_solids(cx: &Cx, v: &DeployVolume, hits: Vec<vis::Hit>, ignored: Option<Entity>) -> Option<DeployHit> {
     for h in hits {
         let e = vis::entity_of(cx.world, h.owner);
         if ignored.is_some() && e == ignored {
@@ -188,7 +193,7 @@ fn check_one(
             return blocked.then_some(DeployHit::Volume);
         }
     };
-    check_flags(cx, v, vol, mask, ignored)
+    check_flags(cx, v, c.is_building_block, vol, mask, ignored)
 }
 
 /// port: DeployVolumeEntityBoundsReverse.Check(Vector3,Quaternion,OBB,int) — other placed entities' own volumes against
