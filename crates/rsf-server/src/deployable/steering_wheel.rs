@@ -30,7 +30,7 @@ pub fn is_wheel(world: &World, e: Entity) -> bool {
 }
 
 /// port: SteeringWheel.ServerInit — a fresh one's `ServerSteeringRotation`; `CreatePrivilege` is `children::spawn`'s.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::boat_vector::server_init_vector)]
 pub fn server_init(world: &mut World, e: Entity) {
     if !is_wheel(world, e) {
         return;

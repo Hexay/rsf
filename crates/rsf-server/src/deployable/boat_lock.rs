@@ -46,7 +46,7 @@ fn code_entry_blocked(world: &World, wheel: Entity, player: Entity) -> bool {
 }
 
 /// port: PlayerBoatLock.TrySetNewCode
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 fn try_set_new_code(world: &mut World, wheel: Entity, code: &str, player: Entity) -> bool {
     if code.encode_utf16().count() != 4 || !is_numeric(code) {
         return false;
@@ -79,7 +79,7 @@ pub fn try_change_code(world: &mut World, wheel: Entity, code: &str, player: Ent
 
 /// port: PlayerBoatLock.TryOpenWithCode — a wrong code shocks `(wrongCodes + 1) × 5`, warns past 5 and blocks entry at
 /// `codelock.maxfailedattempts` for `codelock.lockoutcooldown` s.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub fn try_open_with_code(world: &mut World, wheel: Entity, player: Entity, entered: &str) -> bool {
     if code_entry_blocked(world, wheel, player) {
         return false;
