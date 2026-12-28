@@ -1,0 +1,38 @@
+note = "everyday commands: boomerang, handcuffs, prisoner hood, map image, turret identifier, digit lock, short gesture kick"
+source = "out/botfarm/accept-everyday-v3/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "58286ab057b548f63f72f791eea6967675f808fd21eacd8323a68071b33bc611"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "094a0d18c156cc25ebe65249ab7e341983bc818e14cd7f4dac7b2ced990cc7de"
+"tap.jsonl" = "97978f81b6017782e1da124c85ce47582a46caf03bbcccbed84aeb01dedec04d"
+"vanilla.log" = "2a5f38683784cc868c5ccbc801e591cbd3dcad8079ec632ffc56c7a4bc7a85e9"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "6fe24564ca81ae7259a637a0d11e3e364929a76cdfe413b72b61a829dd532dcb"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4e3d696d16d188cb39a885a467e22cc768ac2f12d3c7694b3cc0d6647b0a903e"
+"window.end.sav" = "6b930fe77c28441ca7b77f4e965c99bde95f0518e949c21a6bb510239d170896"
+"window.navmesh" = "9652bc5fde5a5b8c59dfc4ae7f3926c407c0df808997e203ef76d24423db9845"
+"window.sav" = "df59c0c5dbd5e16b837d5f828bd75f0272f8876ca2e2702ffc70a8ffe6650a2c"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 40
+max_payload_diffs = 12
+absent = []
+causes = ["rpc clentitythrow missing position generic_world @ boomerang.entity: -"]
