@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::DeliveryDrone;
+use rsf_proto::generated::protobuf::{DeliveryDrone, Entity as ProtoEntity, SubEntityList};
 use rsf_unity::mathf;
 
 use super::{Timer, terminal, timer};
@@ -29,11 +29,11 @@ const TICK_RANDOM: f32 = 0.1;
 /// Vanilla's unsaved charge state of a [`CLASS`].
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct MarketCharge {
-    current: f32,
-    last_tick: f32,
-    accepting: bool,
-    applied: bool,
-    restored: bool,
+    pub(super) current: f32,
+    pub(super) last_tick: f32,
+    pub(super) accepting: bool,
+    pub(super) applied: bool,
+    pub(super) restored: bool,
 }
 
 fn grid_enabled(world: &World) -> bool {
@@ -74,6 +74,37 @@ pub fn server_init(world: &mut World, e: Entity) {
     let now = ctx::now(world);
     world.entity_mut(e).insert(MarketCharge { last_tick: now, ..Default::default() });
     ctx::invoke_randomized(world, e, timer(Timer::ServerChargeTick), TICK, TICK, TICK_RANDOM);
+}
+
+/// The terminals are the template's children, so its record here is what is left of `terminalEntities`.
+/// port: Marketplace.SpawnSubEntities
+/// TODO(exact): a loaded marketplace makes no missing terminal again and kills none too many.
+#[crate::probe::hit]
+pub fn children_spawned(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, CLASS) {
+        return;
+    }
+    let mut ids = Vec::new();
+    for t in terminals(world, e) {
+        terminal::setup(world, t, e);
+        ids.push(NetworkableId(ctx::net_id(world, t)));
+    }
+    if let Some(mut r) = world.get_mut::<Restored>(e) {
+        r.0.sub_entity_list = Some(Box::new(SubEntityList { sub_entity_ids: ids }));
+    }
+    refresh_terminal_power_flags(world, e);
+}
+
+fn terminals(world: &mut World, e: Entity) -> Vec<Entity> {
+    let mut all = crate::children::parented_children(world, e);
+    all.retain(|&t| ctx::is(world, t, terminal::CLASS));
+    all
+}
+
+/// port: Marketplace.Save — the list is there before its terminals are.
+#[crate::probe::hit]
+pub fn save(msg: &mut ProtoEntity) {
+    msg.sub_entity_list.get_or_insert_with(Default::default);
 }
 
 /// port: Marketplace.Server_CanAcceptOrder
@@ -153,10 +184,8 @@ fn set_accepting_orders(world: &mut World, e: Entity, accepting: bool) {
 #[crate::probe::hit]
 fn refresh_terminal_power_flags(world: &mut World, e: Entity) {
     let power = can_accept_order(world, e);
-    for t in crate::children::parented_children(world, e) {
-        if ctx::is(world, t, terminal::CLASS) {
-            terminal::set_marketplace_has_power(world, t, power);
-        }
+    for t in terminals(world, e) {
+        terminal::set_marketplace_has_power(world, t, power);
     }
 }
 
@@ -167,17 +196,17 @@ pub fn launch_point(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
 
 /// port: Marketplace.ReturnDrone
 #[crate::probe::hit]
-pub fn return_drone(world: &mut World, drone: Entity) {
-    let job = super::drone_state::errand(world, drone);
+pub fn return_drone(world: &mut World, _e: Entity, delivery_drone: Entity) {
+    let job = super::drone_state::errand(world, delivery_drone);
     if let Some(t) = super::drone_state::referred(world, job.terminal_id.0, terminal::CLASS) {
         terminal::complete_order(world, t, job.vending_machine_id.0);
     }
-    crate::entity::kill::kill(world, drone);
+    crate::entity::kill::kill(world, delivery_drone);
 }
 
 /// port: Marketplace.SendDrone
 #[crate::probe::hit]
-pub fn send_drone(world: &mut World, e: Entity, player: Entity, source: Entity, vm: Entity) -> Option<Entity> {
+pub fn send_drone(world: &mut World, e: Entity, player: Entity, source_terminal: Entity, vending_machine: Entity) -> Option<Entity> {
     let path = ctx::prefab(world, e)?.io.as_ref()?.get("deliveryDronePrefab")?.as_str()?;
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let (at, turn) = ctx::field_world_pose(world, e, "droneLaunchPoint")?;
@@ -187,7 +216,7 @@ pub fn send_drone(world: &mut World, e: Entity, player: Entity, source: Entity, 
     let drone = create_prefab_with(world, None, prefab, at, stored.euler, Vec3::new(1.0, 1.0, 1.0), (stored, owner))?;
     finish_entity(world, drone);
     let id = |w: &World, e| NetworkableId(ctx::net_id(w, e));
-    let errand = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source), vending_machine_id: id(world, vm), state: 0 };
+    let errand = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source_terminal), vending_machine_id: id(world, vending_machine), state: 0 };
     super::drone_state::setup(world, drone, errand);
     Some(drone)
 }

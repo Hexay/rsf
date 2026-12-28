@@ -28,7 +28,7 @@ pub enum Attach {
 /// Where a `SetParent(worldPositionStays)` child stood in the world before it.
 #[derive(Debug, Clone)]
 pub enum Reparent {
-    /// An embedded child: the nodes between it and its parent entity (root first) and its local pose
+    /// The nodes between it (or the point it was created at) and its parent entity (root first) and its local pose
     /// under the last.
     Nodes { via: Vec<Local>, local: Local },
     /// A seat on a bone: its `MountPointInfo.pos` (`seat_pose`).
@@ -55,7 +55,7 @@ pub struct ChildDef {
     /// Nested in the root's prefab: spawned after the root and parented after its first snapshot
     /// (`BaseEntity.OnParentSpawning`), which therefore has no parent but the local pose.
     pub embedded: bool,
-    /// An embedded child under non-entity nodes, or a seat on a bone: `SetParent(worldPositionStays)`
+    /// An embedded child under non-entity nodes, a seat on a bone or a marketplace's terminal: `SetParent(worldPositionStays)`
     /// re-derives its local position from the parent's spawn pose (children/spawn.rs `kept_local_pos`).
     pub reparent: Option<Reparent>,
     /// Its `Save(forDisk)`.
@@ -165,7 +165,18 @@ fn bone_seats(defs: &mut [ChildDef], root: &crate::truth::PrefabInfo, prefabs: &
     }
 }
 
+/// A marketplace's terminals are created at its `terminalPoints`, in order, and parented with `worldPositionStays`.
+fn terminal_points(defs: &mut [ChildDef], root: u32, prefabs: &Prefabs) {
+    for (d, p) in defs.iter_mut().zip(prefabs.field_poses.all(root, "terminalPoints")) {
+        d.reparent = p.as_ref().map(|p| {
+            let local = Local { position: p.position, rotation: p.rotation, scale: Vec3::ONE };
+            Reparent::Nodes { via: Vec::new(), local }
+        });
+    }
+}
+
 impl ChildTemplates {
+    /// Gotcha: reads `prefabs.field_poses`, so load that table first.
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
         let raw: Raw = serde_json::from_str(json).map_err(|e| format!("children.json: {e}"))?;
         let mut out = HashMap::new();
@@ -174,6 +185,7 @@ impl ChildTemplates {
             if let Some(root) = prefabs.get(p.prefab_id) {
                 bone_seats(&mut defs, root, prefabs);
             }
+            terminal_points(&mut defs, p.prefab_id, prefabs);
             if prefabs.get(p.prefab_id).is_some_and(|r| crate::deep_sea_markers::ROOTS.iter().any(|t| r.is(t))) {
                 defs.iter_mut().filter(|d| d.marker).for_each(|d| d.skip = true);
             }
