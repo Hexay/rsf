@@ -61,6 +61,10 @@ fn terminal_allows(world: &World, e: Entity, player: Entity) -> bool {
 #[crate::probe::hit]
 fn can_open_loot_panel(world: &mut World, e: Entity, player: Entity) -> bool {
     use crate::deployable::ctx::is;
+    // Mailbox.CanOpenLootPanel, asked before this, reaches the base only for the owner's panel
+    if crate::deployable::mailbox::is_visitor(world, e, player) {
+        return true;
+    }
     if is(world, e, "MarketTerminal") && !(terminal_allows(world, e, player) && super::flags::has(world, e, super::flags::RESERVED1)) {
         return false;
     }

@@ -5,6 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
 
+use super::defs::SlotDeployable;
 use super::lock::{Kind, LockState};
 use super::slots::{self, Child};
 use super::{code_lock::Code, flags::BaseFlags, key_lock};
@@ -49,6 +50,21 @@ fn deploy_target(world: &World, held: Entity) -> Option<(u64, u32)> {
     Some((uid, prefab))
 }
 
+/// The prefab's `Deployable`: extra.json's few, else prefabattributes.json's.
+fn deployable(world: &World, prefab: u32) -> Option<SlotDeployable> {
+    let prefabs = world.resource::<Prefabs>();
+    let path = prefabs.get(prefab)?.path.to_ascii_lowercase();
+    if let Some(d) = world.resource::<BuildingDefs>().extra.deployables.get(&path) {
+        return Some(d.clone());
+    }
+    let f = &prefabs.attributes.find_first(prefab, "Deployable")?.fields;
+    Some(SlotDeployable {
+        to_slot: f["toSlot"].as_bool()?,
+        slot: slots::by_name(f["slot"].as_str()?)?,
+        place_effect: f["placeEffect"].as_str().filter(|s| !s.is_empty()).map(str::to_owned),
+    })
+}
+
 /// port: Deployer.DoDeploy — `CanInteract`; the deployable (`GetDeployable`); `Ray`, `EntityID`.
 #[crate::probe::hit]
 fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> NetResult<()> {
@@ -60,13 +76,8 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
         tracing::debug!(target: "rsf_server::validate", "DoDeploy: held item has no deployable");
         return Ok(());
     };
-    let path = world
-        .resource::<Prefabs>()
-        .get(prefab)
-        .map(|p| p.path.to_ascii_lowercase())
-        .unwrap_or_default();
-    let Some(dep) = world.resource::<BuildingDefs>().extra.deployables.get(&path).cloned() else {
-        tracing::debug!(target: "rsf_server::validate", "DoDeploy: no extra.json deployable {path}");
+    let Some(dep) = deployable(world, prefab) else {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: no Deployable on prefab {prefab}");
         return Ok(());
     };
     let mut r = NetReader::new(args);

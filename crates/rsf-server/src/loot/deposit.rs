@@ -25,9 +25,9 @@ pub fn looted_container(world: &World, player: Entity, container: u64) -> Option
     let l = world.get::<Looting>(player)?;
     if let Some(opened) = super::player_loot::opened_contents(world, player) {
         let src = l.source?;
-        return source::get(world, src).and_then(|c| super::nested::container(super::nested::container(c, opened)?, container)).map(|_| src);
+        return source::get(world, player, src).and_then(|c| super::nested::container(super::nested::container(c, opened)?, container)).map(|_| src);
     }
-    let holds = |e: Entity| source::get(world, e).and_then(|c| super::nested::container(c, container)).is_some();
+    let holds = |e: Entity| source::get(world, player, e).and_then(|c| super::nested::container(c, container)).is_some();
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
 }
@@ -41,7 +41,7 @@ fn out_of_reach(world: &World, player: Entity, src: Entity) -> bool {
 /// The open loot panel's source, if it has a container.
 pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
     let src = world.get::<Looting>(player)?.source?;
-    source::get(world, src).is_some().then_some(src)
+    source::get(world, player, src).is_some().then_some(src)
 }
 
 /// port: Item.MoveToContainer into the looted container or one nested in it (`container`; 0: the
@@ -52,7 +52,7 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
     let named = container != 0;
-    let root = source::get(world, src).map(|c| c.uid);
+    let root = source::get(world, player, src).map(|c| c.uid);
     let container = if named { container } else { super::player_loot::opened_contents(world, player).unwrap_or(0) };
     let container = if container == 0 { root.unwrap_or(0) } else { container };
     if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
@@ -70,7 +70,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
-    let Some(mut loot) = source::get(world, src).cloned() else {
+    let Some(mut loot) = source::get(world, player, src).cloned() else {
         return;
     };
     let closed = super::nested::closed_backpack(&loot, world.resource::<ItemDefinitions>(), container);
@@ -139,8 +139,8 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     let at_limit = if kept.is_none() { split_at_limit(world, player, target, &item, &part) } else { None };
     let kept = at_limit.unwrap_or_else(|| source_after(kept, part.clone()));
     leave_with_player(world, player, uid, kept.amount, kept.ownership);
-    source::set(world, src, loot);
-    entered_box(world, src, uid);
+    source::set(world, player, src, loot);
+    entered_box(world, Some(player), src, uid);
     mark_dirty(world, player);
     if Some(container) == root {
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
@@ -156,7 +156,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
 /// Item.RemoveConflictingSlots of the player's `uid`, now in `src`'s `container` (a gun in a box).
 fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64) {
     let out = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut l = source::get_mut(world, src)?;
+        let mut l = source::get_mut(world, player, src)?;
         let holds = super::nested::container(&l, container)?;
         if holds.available_slots.is_empty() {
             return None;
@@ -164,7 +164,7 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
         Some(super::nested::take_conflicting(super::nested::container_mut(&mut l, container)?, &defs, uid))
     });
     super::nested::give_conflicting(world, player, out.unwrap_or_default());
-    box_mods_changed(world, src, container);
+    box_mods_changed(world, player, src, container);
 }
 
 /// The entity's ItemFilter for its own inventory. A locker's `slot` -1: a stack there has room, and its slot passed when it came.
@@ -174,6 +174,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
     }
     if ctx::is(world, src, "Recycler") {
         return crate::io::recycler::item_filter(world, src, item, slot);
+    }
+    if let Some(allowed) = crate::deployable::mailbox::item_filter(world, src, item.itemid) {
+        return allowed;
     }
     !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)
 }

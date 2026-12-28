@@ -88,6 +88,8 @@ pub struct ItemDefinition {
     pub despawn_multiplier: i32,
     /// `ItemModSound.effect` (`OnAttachToWeapon`, its only type).
     pub attach_effect: Option<String>,
+    /// `ItemModParachute.ParachuteVehiclePrefab`.
+    pub parachute: Option<String>,
     /// `ItemModEntity.defaultBone`.
     pub default_bone: Option<String>,
     /// An `ItemModAssociatedEntity` (`entity::associated`).

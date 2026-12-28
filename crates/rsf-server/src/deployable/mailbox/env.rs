@@ -107,7 +107,7 @@ impl MailboxEnv for WorldEnv<'_> {
 
     fn give_achievement(&mut self, player: u64, name: &str) {
         let Some(p) = self.ent(player) else { return };
-        ctx::rpc_player(self.0, p, p, "RecieveAchievement", ctx::Args::new().string(name));
+        crate::entity::player_state::give_achievement(self.0, p, name);
     }
 
     fn player_behind(&mut self, m: &Mailbox, player: u64) -> bool {
