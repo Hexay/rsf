@@ -75,6 +75,8 @@ pub fn assign_mission(world: &mut World, player: Entity, provider: u64, mission:
         return false;
     }
     let (Some(def), Some(points)) = (def(world, mission), mission_state::valid_points(world, provider, mission)) else { return false };
+    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
+    let points = crate::entity::player_pins::take_accepted_points(world, userid, mission).unwrap_or(points);
     let now = i64::from(crate::persist::epoch_now(world));
     let Some(m) = pm::of(world, player) else { return false };
     let known = m.accepted.iter().position(|a| a.mission_id == mission);
@@ -127,9 +129,15 @@ fn spawned_mission_entity(world: &mut World, player: Entity, i: usize, identifie
     let entry = def.entities.iter().find(|e| e.identifier == identifier)?;
     let at = inst.point(&entry.position)?;
     let prefab = world.resource::<crate::truth::Prefabs>().id_of(&entry.prefab)?;
-    let e = crate::entity::spawn::create_entity(world, prefab, at.into(), crate::math::Vec3::ZERO)?;
+    let uid = crate::populate::claim::claim(world, prefab, at.into()).map(crate::entity::NetId);
+    if let Some(uid) = uid {
+        world.resource_mut::<crate::entity::NetIds>().take_next_as(uid.0);
+    }
+    let scale = crate::math::Vec3::new(1.0, 1.0, 1.0);
+    let e = crate::entity::spawn::create_prefab_as(world, uid, prefab, at.into(), crate::math::Vec3::ZERO, scale)?;
     let id = ctx::net_id(world, e);
     instance_mut(world, player, i)?.spawned_mission_entities.push((identifier.to_owned(), id));
+    crate::entity::spawn::finish_entity(world, e);
     Some(id)
 }
 

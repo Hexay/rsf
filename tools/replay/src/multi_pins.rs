@@ -191,6 +191,7 @@ pub fn build(
     out["warm_caches"] = json!(crate::warm_caches::warm_caches(&g.merged));
     let (view, missions) = crate::player_state::player_state(&g.merged);
     (out["player_view_angles"], out["player_missions"]) = (json!(view), json!(missions));
+    out["accepted_missions"] = json!(crate::player_state::accepted_missions(&g.merged));
     out
 }
 
