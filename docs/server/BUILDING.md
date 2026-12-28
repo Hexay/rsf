@@ -188,7 +188,7 @@ upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocket
 `holdToPlaceDuration`, sleeping-bag limits, boats/deep sea/tutorial/creative branches, bones
 (`parentToBone`), ColliderInfo flags / tags / monument membership of solid colliders (DeployVolume
 and TerrainCheck treat every solid as untagged and outside monuments; Prevent_Building colliders
-carry their monument), `autoFindMonument` tags (oil rigs, underwater labs: untagged here),
+carry their monument and `ColliderInfo` flags), `autoFindMonument` tags (oil rigs, underwater labs: untagged here),
 `GetBlockedByErrorFromEntity` for NPCs and animals (no display names: Not enough space),
 pipe colliders ("Blocked by industrial piping"),
 runtime road meshes (not in physics: a box on a road fails its AreaChecks with Not stable enough

@@ -252,6 +252,35 @@ fn a_hull_with_wheel_and_sail_becomes_a_boat() {
     assert_eq!(ctx::flags(w, sail) & (BUSY | RESERVED3 | RESERVED13), BUSY | RESERVED3 | RESERVED13, "the sail comes up");
 }
 
+#[test]
+fn a_boat_block_is_demolished_by_its_owner_without_a_cupboard() {
+    /// Whether a hull at `SPOT` past its demolish window goes, on a finished boat or not.
+    fn demolished(owned: bool, finished: bool) -> bool {
+        let (mut b, station) = lab(true);
+        place(&mut b, SPOT);
+        let hull = b.spawned(HULL)[0].1;
+        if finished {
+            deploy(&mut b, WHEEL, -0.5, 90.0);
+            deploy(&mut b, SAIL, 0.5, 0.0);
+            call(&mut b, station, "BoatBuildingStation.FinishBuilding");
+            assert_eq!(b.spawned(BOAT).len(), 1);
+        }
+        let mut placed = b.h.sim.world_mut().get_mut::<crate::building::Placed>(hull).unwrap();
+        placed.flags = 0;
+        if !owned {
+            placed.owner = 1;
+        }
+        let entity = ctx::net_id(b.h.sim.world(), hull);
+        let rpc = rsf_net::RpcMessage { entity, name_id: crate::building::demolish::DO_DEMOLISH, args: vec![] };
+        b.h.send(1, rsf_net::Payload::encode(&rpc).unwrap());
+        b.h.advance(std::time::Duration::from_millis(200));
+        b.spawned(HULL).is_empty()
+    }
+    assert!(demolished(true, false));
+    assert!(!demolished(false, false), "a stranger's");
+    assert!(!demolished(true, true), "part of a finished boat");
+}
+
 /// The station's RPC past its edit cooldown.
 fn call(b: &mut Builder, station: Entity, key: &str) {
     b.h.advance(std::time::Duration::from_secs(6));

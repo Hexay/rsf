@@ -1,6 +1,6 @@
 //! The MonoBehaviours the prefab walk reads, recognised by their serialized fields (`m_Script` is
 //! resolved only to confirm a destroying component): `RealmedCollider`, the terrain-ignore
-//! volumes, `PreventBuildingMonumentTag`, `RandomDestroy`, `DestroyIfInMonumentNoBuildZone`,
+//! volumes, `PreventBuildingMonumentTag`, `ColliderInfo`, `RandomDestroy`, `DestroyIfInMonumentNoBuildZone`,
 //! `BaseEntity`.
 
 use rsf_assets::{AssetRef, Value};
@@ -91,6 +91,14 @@ impl TerrainVolume {
 pub(super) fn monument_tag(v: &Value<'_>) -> Option<Option<AssetRef>> {
     (own_fields(v) == ["AttachedMonument", "autoFindMonument"])
         .then(|| v.get("AttachedMonument").and_then(Value::as_asset_ref))
+}
+
+/// A `ColliderInfo`'s `flags`, its only serialized field.
+pub(super) fn collider_flags(v: &Value<'_>) -> Option<i32> {
+    if own_fields(v) != ["flags"] {
+        return None;
+    }
+    v.get("flags").and_then(Value::as_i64).map(|f| f as i32)
 }
 
 /// A destroying component (`destroy`) by its fields and script (`script` resolves `m_Script`,

@@ -84,8 +84,8 @@ pub(super) enum RawKind {
     /// A `TerrainCollisionTrigger` volume.
     TerrainIgnore,
     /// A Prevent_Building collider (a trigger, or a copy of a solid); its `PreventBuildingMonumentTag`'s monument display name
-    /// ("" without a tag or an attached monument).
-    PreventBuilding(String),
+    /// ("" without a tag or an attached monument) and its `ColliderInfo.flags`.
+    PreventBuilding(super::PreventTag),
     /// An enabled trigger collider (the `TRIG` sidecar, `library::triggers`).
     Trigger,
     /// A `WaterVisibilityTrigger`'s collider (the `.wvis` sidecar, `library::water_ignores`).
