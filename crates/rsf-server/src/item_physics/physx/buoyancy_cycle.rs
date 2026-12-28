@@ -18,7 +18,7 @@ use crate::world::water_volumes::{self, Volume};
 struct Instance {
     e: Entity,
     id: u32,
-    def: &'static Def,
+    def: std::sync::Arc<Def>,
     /// Points in world space (`FillPointData`).
     points: Vec<Vec3>,
     /// `rigidBody.worldCenterOfMass` (native 0xda5fe0: getGlobalPose and getCMassLocalPose, `rotate_native`) and mass.
@@ -116,7 +116,7 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
 /// `UpdateSubmergedState`'s underwater drag.
 #[crate::probe::hit]
 fn apply(world: &mut World, inst: &Instance, infos: &[WaterInfo], time: f32) {
-    let def = inst.def;
+    let def = &*inst.def;
     let Some(st) = world.get_non_send::<Scene>().and_then(|s| s.buoyancy.get(&inst.e).cloned()) else { return };
     let was_submerged = st.submerged > 0.0;
     let in_water = st.submerged > def.required_submerged_fraction;

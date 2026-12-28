@@ -191,6 +191,7 @@ pub(super) fn join(world: &mut World, (e, v, w, asleep, p): Waiting) {
                 world.entity_mut(e).insert(super::interp::Interp::at(p));
             }
             super::reference::record(world, e, p);
+            super::player_boat_step::joined(world, e, p);
         }
         Err(err) => {
             tracing::warn!("physx: {kind:?}: {err}: left where it is");

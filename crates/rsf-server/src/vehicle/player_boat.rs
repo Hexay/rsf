@@ -1,7 +1,6 @@
 //! A `PlayerBoat` made by a boat building station (PlayerBoat.cs:509-830, 949-966, 2050-2053): its spawn's invokes,
 //! `Init`, and its own part of the record. The engine-free rest: `rsf_vehicle::player_boat`.
-//! Its Rigidbody: `item_physics::physx::player_boat`. TODO(exact): `CalculateBuoyancy`, drag, sail and engine forces
-//! (until then the body sinks: the prefab's buoyancy points don't scale with its mass); the blocks' parent triggers and dismount points (`ParentBlockTriggers`);
+//! Its Rigidbody and its forces: `item_physics::physx::player_boat`, `player_boat_step`. TODO(exact): the blocks' parent triggers and dismount points (`ParentBlockTriggers`);
 //! `CalculateRepairCost`; `CheckForPlayersAboard`'s run (`PowerDown`).
 
 use bevy_ecs::prelude::*;

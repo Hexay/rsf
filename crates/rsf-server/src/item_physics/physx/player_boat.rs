@@ -1,8 +1,7 @@
 //! A finished `PlayerBoat`'s Rigidbody: `PlayerBoat.Init` parents blocks and deployables while it is kinematic, so
 //! their colliders join its actor with no mass update, then `isKinematic = false`, `CalculateMass` and
 //! `OnAnchoredChanged` run one each (UnityPlayer 0x15c2aa0) about `BaseBoat.ServerInit`'s centre of mass.
-//! TODO(exact): the join order is `children` depth first (the `SetParent` calls' order; Unity's own order inside one
-//! `SyncTransforms` is not measured); a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
+//! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): the tensor's last bits; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
 //! blocks lost after `Init` leave vanilla's mass as it was.
 
 use bevy_ecs::prelude::*;
@@ -29,7 +28,7 @@ fn finished(world: &World, e: Entity) -> bool {
     size.is_some_and(|x| x != 0.0)
 }
 
-fn children(world: &World, e: Entity) -> &[Entity] {
+pub(super) fn children(world: &World, e: Entity) -> &[Entity] {
     world.get::<NetChildren>(e).map_or(&[], |c| &c.0)
 }
 

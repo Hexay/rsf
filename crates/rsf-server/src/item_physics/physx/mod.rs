@@ -28,6 +28,10 @@ mod kinds;
 mod load_join;
 pub mod parachute;
 pub mod player_boat;
+mod player_boat_drag;
+mod player_boat_points;
+pub mod player_boat_sails;
+mod player_boat_step;
 mod rb_flags;
 mod reference;
 mod rides;
@@ -83,6 +87,12 @@ pub struct Scene {
     buoyancy_off: bevy_ecs::entity::EntityHashSet,
     /// Each submarine's hits since its last collision damage; here for the same reason.
     sub_hits: bevy_ecs::entity::EntityHashMap<sub_collision::Hits>,
+    /// Each held player boat's own Buoyancy and state; here for the same reason.
+    player_boats: bevy_ecs::entity::EntityHashMap<player_boat_step::Own>,
+    /// Each sail's `timeUntilLoweredRaised` as the time it stands for; here for the same reason.
+    sail_waits: bevy_ecs::entity::EntityHashMap<f32>,
+    /// Sails whose `ToggleColliders` never ran: both cloth colliders are active; here for the same reason.
+    fresh_sails: bevy_ecs::entity::EntityHashSet,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
@@ -125,6 +135,9 @@ fn init(world: &mut World) -> Result<(), String> {
         buoyancy: Default::default(),
         buoyancy_off: Default::default(),
         sub_hits: Default::default(),
+        player_boats: Default::default(),
+        sail_waits: Default::default(),
+        fresh_sails: Default::default(),
     });
     Ok(())
 }
