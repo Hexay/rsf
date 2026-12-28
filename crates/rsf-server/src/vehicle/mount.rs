@@ -64,6 +64,15 @@ impl Mounted {
     }
 }
 
+/// `seat` got another root with its rider on it: held in the new one's frame.
+pub(crate) fn reroot_rider(world: &mut World, seat: Entity) {
+    let Some(player) = mounted_on(world, seat) else { return };
+    let held = Mounted::new(world, seat, anchor_position(world, seat).into());
+    if let Some(mut m) = world.get_mut::<Mounted>(player) {
+        *m = held;
+    }
+}
+
 /// `BaseMountable._mounted`: the player on this seat.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Rider(pub Entity);
@@ -189,10 +198,14 @@ pub(super) fn attempt_mount_with(world: &mut World, player: Entity, seat: Entity
     if !super::waterwheel::attempt_mount(world, player, seat) {
         return Ok(());
     }
-    if crate::deployable::steering_wheel::refuses_mount(world, seat, player) {
-        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: SteeringWheel.AttemptMount");
-        return Ok(());
+    if crate::deployable::steering_wheel::is_wheel(world, seat) {
+        return crate::deployable::steering_wheel::attempt_mount(world, seat, player, do_mount_checks);
     }
+    base_attempt_mount(world, player, seat, do_mount_checks)
+}
+
+/// `BaseMountable.AttemptMount` itself, past the overrides.
+pub(crate) fn base_attempt_mount(world: &mut World, player: Entity, seat: Entity, do_mount_checks: bool) -> Result<(), RpcError> {
     if !crate::deployable::electric::computer::can_see_mount_anchor(world, player, seat) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanPlayerSeeMountAnchor");
         return Ok(());
@@ -262,7 +275,9 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
         return;
     }
     ensure_dismounted(world, player);
-    crate::parent::drop_for_mount(world, player);
+    if !super::mountable_port::should_reposition_per_frame(world, seat) {
+        crate::parent::drop_for_mount(world, player);
+    }
     let m = Mounted::new(world, seat, anchor);
     // the rider's rotation is its seat's from here on (`rider_pose::local_rotation`)
     world.entity_mut(player).insert(m).remove::<crate::entity::bounds::StoredRotation>();
@@ -317,8 +332,9 @@ fn npt_rider(world: &World, player: Entity) -> bool {
 /// stays the seat origin; an [`npt_rider`]'s moved transform is its own tick's `hasChanged`).
 pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     let now = world.resource::<SimTime>().seconds();
+    let ticked = crate::parent::moved_to(world, player, to.into());
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
-        ah.state.teleport(to.into());
+        ah.state.teleport(ticked);
     }
     let Some(mut tf) = world.get_mut::<Transform>(player) else { return };
     tf.position = to;
@@ -346,9 +362,12 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
 pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();
     flags::set(world, seat, BUSY, busy);
-    if let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat) {
+    if !super::dismount_pos::ignores_vehicle_parent(world, seat)
+        && let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat)
+    {
         vehicle_update_mount_flags(world, v);
     }
+    crate::deployable::steering_wheel::rider_changed(world, seat);
 }
 
 /// port: BaseVehicle.UpdateMountFlags — `InUse`, `Reserved11` (full), `Reserved17` (a driver).
