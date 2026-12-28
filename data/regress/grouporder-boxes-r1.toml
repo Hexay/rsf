@@ -26,11 +26,11 @@ console = false
 "window.sav" = "2221392a742bbd42ddaeb757b12cc9f98f69c361fcf3ea2c6063b7c8cd4458b5"
 
 [expect]
-max_differ = 4
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 24
 max_payload_diffs = 0
-absent = []
-causes = ["ConsoleCommand extra rpc updateditemcontainer @ -: -"]
+absent = ["ConsoleCommand extra rpc updateditemcontainer @ -: -"]
+causes = []

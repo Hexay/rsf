@@ -40,6 +40,7 @@ mod base_box;
 mod deposit_slots;
 mod base_door;
 mod everyday;
+mod flame_step;
 mod gesture_rps;
 mod gestures;
 mod base_door_groups;

@@ -25,7 +25,7 @@ console = false
 "window.sav" = "12a5376fe2752719c14eaf5abc01619eb64daf9e6a61920a8844f6ae27cd16a7"
 
 [expect]
-max_differ = 11
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -55,8 +55,6 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc rpc_openfuel missing rpc updateditemcontainer @ batteringram.entity: player hurt: # type # health # [player #]",
-]
-causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
@@ -64,5 +62,5 @@ causes = [
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc server_requestwaterclear missing rpc updateditemcontainer @ spray.decal: -",
-    "rpc sv_setsweetspotscanning extra rpc cl_updatenearest @ metal_detector.entity: -",
 ]
+causes = ["rpc sv_setsweetspotscanning extra rpc cl_updatenearest @ metal_detector.entity: -"]
