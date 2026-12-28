@@ -84,7 +84,7 @@ try place -582782051 beartrap 3 -252 449
 try need beartrap 5
 try wield 1540934679
 wait 1500
-try swing 1540934679 beartrap
+try swing 1540934679 beartrap 1 centre
 wait 1000
 try rpc beartrap BearTrap.RPC_Arm
 wait 1000
