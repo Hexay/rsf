@@ -46,7 +46,7 @@ fn records() -> Vec<Value> {
             HULL,
             HULL_PATH,
             &["BoatBuildingBlock", "BuildingBlock", "StabilityEntity", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-            json!({"ContributingHealth": 75.0, "Hull": true, "grounded": true}),
+            json!({"ContributingHealth": 75.0, "Hull": true, "Floor": true, "grounded": true}),
         ),
         entity(
             STATION,
@@ -59,7 +59,8 @@ fn records() -> Vec<Value> {
             BOAT,
             BOAT_PATH,
             &["PlayerBoat", "BaseBoat", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
-            json!({"startHealth": 400.0}),
+            json!({"startHealth": 400.0, "childMountableHandleDismountPoints": true, "clippingAndVisChecks": true, "checkVehicleClipping": true,
+                "clippingCheckRadius": 0.4, "clippingChecksLocation": "WholeBody", "clippingChecks": "OnMountOnly"}),
         ),
         entity(
             PRIVILEGE,
@@ -68,7 +69,8 @@ fn records() -> Vec<Value> {
             json!({"OnlyDriverCanModifyAuth": true, "SupportFriendListAdd": false}),
         ),
         entity(WHEEL, WHEEL_PATH,&["SteeringWheel", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
-            json!({"startHealth": 300.0, "pickup": {"enabled": true, "itemTarget": "item:steeringwheel.boat"}})),
+            json!({"startHealth": 300.0, "ignoreVehicleParent": true, "mountSyncType": "ParentAIOnly",
+                "clippingAndVisChecks": true, "clippingCheckRadius": 0.4, "clippingChecksLocation": "HeadOnly", "pickup":{"enabled": true, "itemTarget": "item:steeringwheel.boat"}})),
         entity(
             SAIL,
             SAIL_PATH,
@@ -148,7 +150,10 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": HULL, "bounds": hull, "components": []}));
         // off the pivot: the netting there is in the visibility mask
         let wheel = json!({"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.25, "y": 0.5, "z": 0.25}});
-        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": WHEEL, "bounds": wheel, "components": []}));
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": WHEEL, "bounds": wheel, "components": [
+            {"$type": "MountPoints", "dismountPositions": [{"x": 2.0, "y": 0.2, "z": 0.0}],
+                "eyePositionOverride": {"position": {"x": 0.0, "y": 1.4, "z": -0.7}, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}},
+                "mountAnchor": {"position": {"x": 0.0, "y": 0.0, "z": -0.7}, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}}]}));
         files[2] = comps.to_string();
         let mut items: Value = serde_json::from_str(&files[3]).unwrap();
         items.as_array_mut().unwrap().extend([deploying_item(7001, "steeringwheel.boat", WHEEL_PATH), deploying_item(7002, "sail", SAIL_PATH)]);

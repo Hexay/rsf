@@ -65,6 +65,7 @@ pub struct BoatBlockFields {
     pub hull: bool,
     /// `CachedLocalSnapCardinalDirections`, at most four.
     pub snap_directions: [Option<rsf_physics::Vec3>; 4],
+    pub floor: bool,
 }
 
 impl BoatBlockFields {
@@ -75,6 +76,7 @@ impl BoatBlockFields {
             contributing_health: v.get("ContributingHealth").and_then(Value::as_f64).unwrap_or(50.0) as f32,
             contributing_mass: v.get("ContributingMass").and_then(Value::as_f64).unwrap_or(100.0) as f32,
             hull: v.get("Hull").and_then(Value::as_bool).unwrap_or(false),
+            floor: v.get("Floor").and_then(Value::as_bool).unwrap_or(false),
         }
     }
 }

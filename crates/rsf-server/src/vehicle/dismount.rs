@@ -289,9 +289,14 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     crate::entity::player_model::send_model_state(world, player, true);
     vehicle_dismounted(world, player, seat);
     if let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(player).map(|n| n.id)) {
-        client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
-        let reset = world.resource::<StringPool>().get("ForceResetRotation");
-        rpc_to_group(world, player, reset, Vec::new());
+        if let Some(par) = crate::parent::of(world, player) {
+            let to = crate::parent::to_local(world, par.entity, res.into());
+            crate::entity::antihack::force_to_parent_offset(world, player, to);
+        } else {
+            client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
+            let reset = world.resource::<StringPool>().get("ForceResetRotation");
+            rpc_to_group(world, player, reset, Vec::new());
+        }
     }
     // a bot without a connection still leaves the vehicle's flags right
     refresh_seat(world, seat);

@@ -14,6 +14,7 @@ use crate::entity::Transform;
 use crate::entity::bounds::transform_rotation;
 use crate::entity::rpc_server::RpcError;
 use crate::events::cargo::sub_entities_port::get_parent_player_boat;
+use crate::vehicle::player_boat_edit;
 use crate::math::unity::transform::{Local, local, world_position, world_rotation};
 
 /// `BoatBuildingStation.ServerInit`'s lift: water surface (no waves, no volumes) + 0.57.
@@ -42,7 +43,7 @@ pub fn handler(key: &str) -> Option<Handler> {
 /// TODO(exact): `SetLastInteractionTime` (read only by the unported CheckAutoClose).
 #[crate::probe::hit]
 fn rpc_edit_boat(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
-    if can_enter_edit_mode(world, rpc.target) {
+    if can_enter_edit_mode(world, rpc.target, rpc.player, true) {
         enter_edit_mode(world, rpc.target);
     } else {
         start_cooldown(world, rpc.target);
@@ -70,15 +71,21 @@ fn rpc_finish_building(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError
     Ok(())
 }
 
-/// port: BoatBuildingStation.CanEnterEditMode — `EditEnabled` (default true); no player boats.
+/// port: BoatBuildingStation.CanEnterEditMode — `EditEnabled` (server var, default) true.
 /// TODO(exact): `HasPlayerInsideNettingBlockerTrigger` (the netting triggers' contents) is false.
 #[crate::probe::hit]
-fn can_enter_edit_mode(world: &mut World, e: Entity) -> bool {
+fn can_enter_edit_mode(world: &mut World, e: Entity, player: Entity, send_error_toasts: bool) -> bool {
     if is_on_edit_finish_cooldown(world, e) {
         return false;
     }
-    let vehicles = entities_in_build_area(world, e, -1, 0.0).into_iter().filter(|&v| ctx::is(world, v, "BaseVehicle")).count();
-    vehicles == 0
+    match player_boat_edit::vehicles_in_build_area(world, e, -1)[..] {
+        [] => true,
+        [boat] if ctx::is(world, boat, "PlayerBoat") => {
+            player_boat_edit::can_start_editing(world, boat, player, send_error_toasts)
+                && player_boat_edit::is_boat_fully_contained(world, e, boat)
+        }
+        _ => false,
+    }
 }
 
 /// port: BoatBuildingStation.CanClearArea
@@ -104,13 +111,14 @@ pub(super) fn is_on_edit_finish_cooldown(world: &World, e: Entity) -> bool {
     ctx::has(world, e, BUSY)
 }
 
-/// port: BoatBuildingStation.EnterEditMode — `ConvertPlayerBoatToConstruction` finds no boat.
+/// port: BoatBuildingStation.EnterEditMode
 #[crate::probe::hit]
 fn enter_edit_mode(world: &mut World, e: Entity) {
     if ctx::has(world, e, ON) {
         return;
     }
     start_cooldown(world, e);
+    player_boat_edit::convert_player_boat_to_construction(world, e);
     ctx::set(world, e, ON, true);
     start_auto_close_invoke(world, e);
     un_stick_explosives(world, e);
