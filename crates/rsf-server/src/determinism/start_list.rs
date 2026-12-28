@@ -33,6 +33,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RelationshipManager", crate::notify::contacts::SEND_RELATIONSHIPS, 0.0, 5.0, 0.0),
     ("DeepSeaManager", crate::deep_sea::SERVER_TICK, 5.0, 1.0, 0.0),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
+    ("Marketplace", "Marketplace.ServerChargeTick", 1.0, 1.0, 0.1),
+    ("DeliveryDrone", "DeliveryDrone.Think", 0.0, 0.5, 0.25),
     // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
     ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),
     // PostServerLoad (display::lockstep_install skips a BlockOrderRefreshOnLoad machine); Refill

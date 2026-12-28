@@ -26,6 +26,7 @@ mod impacts;
 pub mod interp;
 mod kinds;
 mod load_join;
+pub mod delivery_drone;
 pub mod parachute;
 pub mod player_boat;
 mod player_boat_drag;

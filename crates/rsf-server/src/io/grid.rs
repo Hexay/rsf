@@ -57,6 +57,11 @@ impl Grid {
     }
 }
 
+/// `PowergridManager.ServerInstance.Server_GetPowerPlantInsertedFuses()`, 0 without a manager.
+pub fn power_plant_fuses(world: &World) -> i32 {
+    world.get_resource::<Grid>().filter(|g| g.manager.is_some()).map_or(0, |g| pg::inserted_fuses(g.fuses.len(), &g.conv))
+}
+
 /// `RecyclerConfig.TryGetConfigForType`, also before the grid installs (a fresh world's map
 /// recyclers spawn before PostServerLoad; `RecyclerConfig` is an asset, there already).
 pub fn recycler_config(world: &World, ty: i32) -> Option<TypeConfig> {

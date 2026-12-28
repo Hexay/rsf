@@ -26,7 +26,7 @@ pub fn ignored_at(phys: &Physics, pos: Vec3) -> bool {
     phys.world.water_ignored(&Volume::Sphere { center: pos, radius: IGNORE_RADIUS })
 }
 
-/// The water lookups at one player's capsule.
+/// The water lookups at one player's capsule, or a point's sphere.
 struct PlayerWater<'a> {
     world: &'a World,
     phys: &'a Physics,
@@ -87,7 +87,18 @@ impl WaterQueries for PlayerWater<'_> {
     }
 }
 
-/// `GetParentEntity().BlocksWaterFor(player)`: a cargo ship always; a submarine only a rider it seats.
+/// `GetWaterInfoFromVolumes`' `Vis.Components` radius without an entity.
+const POINT_RADIUS: f32 = 0.1;
+
+/// port: WaterLevel.GetWaterOrTerrainSurface — waves and volumes, for no entity.
+#[crate::probe::hit]
+pub fn water_or_terrain_surface(world: &World, pos: Vec3) -> f32 {
+    let q = PlayerWater { world, phys: world.resource::<Physics>(), capsule: Volume::Sphere { center: pos, radius: POINT_RADIUS } };
+    let info = super::water_level_port::get_water_info(&q, pos, true, true, None);
+    rsf_unity::mathf::max(info.surface_level, info.terrain_height)
+}
+
+/// `GetParentEntity().BlocksWaterFor(player)`:a cargo ship always; a submarine only a rider it seats.
 fn parent_blocks(world: &World, player: Entity) -> bool {
     crate::children::parent_of(world, player).is_some_and(|p| crate::deployable::ctx::is(world, p, "CargoShip"))
 }

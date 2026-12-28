@@ -45,15 +45,6 @@ fn slot_machine_player_valid(world: &World, e: Entity, player: Entity) -> bool {
     seat.is_some() && seat == crate::children::parent_of(world, e)
 }
 
-/// port: MarketTerminal.CanPlayerInteract — no customer, an expired one, or the customer.
-#[crate::probe::hit]
-fn terminal_allows(world: &World, e: Entity, player: Entity) -> bool {
-    let Some(t) = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.market_terminal.as_deref()) else { return true };
-    // TODO(exact): counted from clock 0, where a save loads; a save loaded later would expire early.
-    let left = t.time_until_expiry - crate::determinism::start::time(world);
-    t.customer_steam_id == 0 || left <= 0.0 || super::lock::user(world, player) == t.customer_steam_id
-}
-
 /// port: StorageContainer.CanOpenLootPanel — `CanBeLooted`, then a lock's `OnTryToOpen` (Error
 /// "Container locked"), with the overrides' own conditions around it.
 /// port: MarketTerminal.CanOpenLootPanel
@@ -65,7 +56,7 @@ fn can_open_loot_panel(world: &mut World, e: Entity, player: Entity) -> bool {
     if crate::deployable::mailbox::is_visitor(world, e, player) {
         return true;
     }
-    if is(world, e, "MarketTerminal") && !(terminal_allows(world, e, player) && super::flags::has(world, e, super::flags::RESERVED1)) {
+    if is(world, e, "MarketTerminal") && !(crate::deployable::market::terminal::can_player_interact(world, e, player) && super::flags::has(world, e, super::flags::RESERVED1)) {
         return false;
     }
     if !can_be_looted(world, e, player) {

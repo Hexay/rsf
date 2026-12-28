@@ -1,0 +1,3 @@
+PhoneController.Server_AddSavedNumber r1#1061 # the bench can't set PhoneController.currentPlayerRef, so ours has no current user and refuses the caller
+WeaponRack.ReqUnloadWeapon r1#1131 # the racked gun is no node of the record, so the bench has no magazine to unload
+WireTool.RPC_CancelPendingWire r1#1052 # WireTool.validatedWireEntity/Slot (PendingWire) aren't registered as vector fields, so the bench can't compare them

@@ -67,6 +67,6 @@ pub fn str_or(world: &mut World, e: Entity, name: &str, default: &str) -> String
 }
 
 /// `paintableSources.Length`.
-pub fn paintable_sources(world: &mut World, e: Entity) -> usize {
-    field(world, e, "paintableSources").and_then(|v| v.as_array().map(Vec::len)).unwrap_or(0)
+pub fn paintable_sources(world: &World, e: Entity) -> usize {
+    crate::deployable::ctx::prefab(world, e).and_then(|p| p.fields.base.paintable_sources).unwrap_or(0)
 }

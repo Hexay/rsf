@@ -5,16 +5,21 @@ use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
 use rsf_physics::{QueryFilter, Volume};
 
+use super::base_vehicle::any_mounted;
 use super::mount;
 use crate::base::flags::{self, RESERVED2, RESERVED9, RESERVED10};
 use crate::deployable::ctx;
 use crate::emit::live::getters::horse_is_for_sale;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex};
+use crate::gather::give::{GiveReason, create, give_item};
+use crate::truth::ItemDefinitions;
 use crate::vector::RpcRead;
 
 /// `StringPool.Get("SERVER_Claim")` (RidableHorse.OnRpcMessage).
 pub const SERVER_CLAIM: u32 = 2_663_053_610;
+/// `StringPool.Get("SERVER_RequestSaddleSwap")`.
+pub const SERVER_REQUEST_SADDLE_SWAP: u32 = 294_213_070;
 
 /// port: RidableHorse.SetForSale(Arg) — every horse on the 5 m line from the caller's eyes.
 #[crate::probe::hit]
@@ -83,9 +88,41 @@ pub fn server_claim(world: &mut World, player: Entity, horse: Entity, rpc: RpcRe
     Ok(true)
 }
 
+/// port: RidableHorse.SERVER_RequestSaddleSwap (guard IsVisible(3)) — a saddle in the inventory goes on
+/// a claimed horse nobody rides, and the player gets the one it wore. `false`: no horse.
+#[crate::probe::hit]
+pub fn server_request_saddle_swap(world: &mut World, player: Entity, horse: Entity, rpc: RpcRead) -> Result<bool, RpcError> {
+    if !ctx::is(world, horse, "RidableHorse") {
+        return Ok(false);
+    }
+    let guard = crate::rpc_surface::Guard::IsVisible(3.0);
+    if !crate::rpc_surface::guards::test(world, player, horse, SERVER_REQUEST_SADDLE_SWAP, guard) {
+        return Ok(true);
+    }
+    let single = flags::has(world, horse, RESERVED9);
+    if horse_is_for_sale(world, horse) || !(single || flags::has(world, horse, RESERVED10)) || any_mounted(world, horse) {
+        tracing::debug!(target: "rsf_server::validate", "SERVER_RequestSaddleSwap: for sale, bare or ridden");
+        return Ok(true);
+    }
+    let token = NetReader::new(&rpc.0).i32().map_err(|_| RpcError::InHandler("SERVER_RequestSaddleSwap"))?;
+    let Some((uid, seats)) = saddle_token(world, player, token) else {
+        tracing::debug!(target: "rsf_server::validate", "SERVER_RequestSaddleSwap: no saddle {token}");
+        return Ok(true);
+    };
+    let worn = ctx::prefab(world, horse).and_then(|p| p.fields.base.purchase_tokens.get(usize::from(!single)).cloned());
+    set_seat_count(world, horse, seats);
+    crate::building::pay::use_item(world, player, uid);
+    let worn = worn.and_then(|name| world.resource::<ItemDefinitions>().by_name(&name).map(|d| d.itemid));
+    if let Some(saddle) = worn.and_then(|id| create(world, id, 1)) {
+        give_item(world, player, saddle, GiveReason::Generic);
+    }
+    crate::entity::network::send_network_update_immediate(world, horse);
+    Ok(true)
+}
+
 /// `GetPurchaseToken` that `ItemIsSaddle`: its uid and `GetSaddleItemSeatCount`.
 fn saddle_token(world: &World, player: Entity, itemid: i32) -> Option<(u64, i32)> {
     let item = crate::entity::player_inv_find::find_item_by_item_id(world, player, itemid)?;
-    let seats = world.resource::<crate::truth::ItemDefinitions>().get(item.itemid)?.animal_equipment?.saddle_seats;
+    let seats = world.resource::<ItemDefinitions>().get(item.itemid)?.animal_equipment?.saddle_seats;
     (seats > 0).then_some((item.uid, seats))
 }

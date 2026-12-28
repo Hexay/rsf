@@ -150,6 +150,8 @@ pub struct Machine {
     /// `maxCurrencyVolume`
     pub max_currency_volume: i32,
     pub npc: Option<Npc>,
+    /// The market terminal whose inventory a running drone order fills (`DoTransaction`'s `targetContainer`).
+    pub target: Option<u64>,
 }
 
 impl Machine {

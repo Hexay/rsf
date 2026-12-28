@@ -20,6 +20,7 @@ pub mod excavator;
 pub mod farm;
 pub mod games;
 pub mod mailbox;
+pub mod market;
 pub mod media;
 pub mod quarry;
 pub mod racks;
@@ -55,6 +56,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| racks::handler(key))
         .or_else(|| traps::handler(key))
         .or_else(|| mailbox::handler(key))
+        .or_else(|| market::handler(key))
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
         .or_else(|| boat_station::handler(key))
@@ -90,6 +92,7 @@ pub enum Timer {
     Elevator(elevator::lift::Timer),
     Sail(sail::Timer),
     PlayerBoat(crate::vehicle::player_boat_damage::Timer),
+    Market(market::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
     ExcavatorProduce,
     /// `FlameTurret.MovementUpdate` (repeating 0.1 s)
@@ -124,6 +127,7 @@ impl Timer {
             Self::Sail(t) => Some(t.method()),
             Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
+            Self::Market(t) => Some(t.method()),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
             Self::CheckWallpaper => Some(crate::building::wallpaper::loss::CHECK_WALLPAPER),
             _ => None,
@@ -142,6 +146,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(sail::Timer::ALL.map(Timer::Sail))
         .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
+        .chain(market::Timer::ALL.map(Timer::Market))
         .chain([Timer::FlameMovement, Timer::CheckWallpaper]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);
@@ -153,6 +158,8 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
 pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
     if ctx::is(world, storage, "SlotMachineStorage") {
         games::slot_machine::on_inventory_dirty(world, storage);
+    } else if ctx::is(world, storage, market::terminal::CLASS) {
+        market::terminal::on_item_added_or_removed(world, storage);
     } else if ctx::is(world, storage, electric::torch_holder::CLASS) {
         electric::torch_holder::on_item_added_or_removed(world, storage);
     }
@@ -165,6 +172,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Signs(t) => signs::run_timer(world, e, t),
         Timer::Media(t) => media::run_timer(world, e, t),
         Timer::Games(t) => games::run_timer(world, e, t),
+        Timer::Market(t) => market::run_timer(world, e, t),
         Timer::Farm(t) => farm::run_timer(world, e, t),
         Timer::Display(t) => display::run_timer(world, e, t),
         Timer::Racks(t) => racks::run_timer(world, e, t),
@@ -193,6 +201,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     signs::server_init(world, e);
     media::server_init(world, e);
     games::server_init(world, e);
+    market::server_init(world, e);
     farm::server_init(world, e);
     display::server_init(world, e);
     racks::server_init(world, e);
@@ -241,6 +250,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     signs::save(world, e, info, msg);
     media::save(world, e, info, msg);
     games::save(world, e, info, msg);
+    market::save(world, e, info, msg);
     farm::save(world, e, info, msg);
     display::save(world, e, info, msg);
     racks::save(world, e, info, msg);

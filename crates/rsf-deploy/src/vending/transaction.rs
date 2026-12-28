@@ -30,7 +30,7 @@ fn pays(m: &Machine, o: &super::SellOrder, s: &Stack) -> bool {
         && s.volume <= m.max_currency_volume
 }
 
-/// port: VendingMachine.DoTransaction (no target container: the buyer's own purchase) — false
+/// port: VendingMachine.DoTransaction (`targetContainer`: `Machine::target`'s) — false
 /// before anything moves when the index, distance (4 m), stock, era or currency fail.
 pub fn do_transaction(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, index: i32, transactions: i32) -> bool {
     let args = [("buyer", Value::from(buyer)), ("sellOrderId", Value::from(index)), ("numberOfTransactions", Value::from(transactions))];
@@ -39,7 +39,7 @@ pub fn do_transaction(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, ind
 
 fn transact(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, index: i32, transactions: i32) -> bool {
     let Some(o) = usize::try_from(index).ok().and_then(|i| m.orders.get(i)).cloned() else { return false };
-    if env.distance(buyer, m.id) > 4.0 {
+    if m.target.is_none() && env.distance(buyer, m.id) > 4.0 {
         return false;
     }
     if let Some(answer) = env.on_transaction(m.id, buyer, index, transactions) {

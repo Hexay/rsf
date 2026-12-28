@@ -190,6 +190,7 @@ fn fixed_step(world: &mut World) {
     }
     crate::vehicle::crane_colliders::animator_step(world);
     crate::deployable::car_lift::fixed_step(world);
+    crate::deployable::market::drone_step::fixed_step(world);
 }
 
 fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
