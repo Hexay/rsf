@@ -82,11 +82,6 @@ impl StateStore for Store {
     }
 }
 
-/// `path` lies in a Facepunch server's folder.
-fn in_install(path: &Path) -> bool {
-    std::path::absolute(path).is_ok_and(|p| p.ancestors().any(|dir| dir.join("RustDedicated_Data").is_dir()))
-}
-
 /// `rsf.playerstates <path|none>`, by default `player.states.289.db` beside the cfg dir; in memory inside a game install.
 pub fn init(world: &mut World) {
     let cfg = world.resource::<ServerConfig>();
@@ -94,11 +89,7 @@ pub fn init(world: &mut World) {
         Some(p) => p.clone(),
         None => cfg.cfg_dir.as_deref().and_then(Path::parent).map(|root| root.join("player.states.289.db")),
     };
-    let Some(path) = path else { return };
-    if in_install(&path) {
-        tracing::error!("player states stay in memory: {} lies in a game install", path.display());
-        return;
-    }
+    let Some(path) = crate::config::install::outside(path, "player states") else { return };
     let store = Store::open(&path).map_err(|e| tracing::error!("player states failed to open: {e}")).unwrap_or_default();
     if let Some(mut p) = world.get_resource_mut::<Persist>() {
         p.states.store = store;

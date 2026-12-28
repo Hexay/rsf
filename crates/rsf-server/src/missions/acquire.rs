@@ -7,7 +7,8 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
 
 /// port: PlayerInventory.OnItemAddedOrRemoved's mission event — in insert order, for main, belt and wear.
-/// TODO(exact): vanilla sends it inside the insert; ours after the message or at the frame's end.
+/// Vanilla raises it inside the insert. Gives, pickups, crafts and what is taken from loot call this right after
+/// theirs; TODO(exact): other inserts (a move within the inventory, lockers, racks) wait for the message's or frame's end.
 #[crate::probe::hit]
 pub fn on_items_added(world: &mut World) {
     let added = crate::item::container_log::take_added();
