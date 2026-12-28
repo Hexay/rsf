@@ -222,6 +222,36 @@ fn a_lowered_sail_drives_the_boat() {
     assert!((to.x - from.x).abs() < (to.z - from.z) / 4.0, "ahead: {from:?} to {to:?}");
 }
 
+impl Built {
+    /// `steering` for 5 s: the spin about y after it, and the steering then.
+    fn steered(&mut self, steering: f32) -> (f32, f32) {
+        self.sim.world_mut().resource_mut::<crate::conn::convars::ConsoleVars>().set("playerboat.powerdownonnoplayers", "false");
+        self.sim.world_mut().get_mut::<crate::vehicle::Vehicle>(self.boat).unwrap().boat_steering = steering;
+        self.run(80);
+        let w = self.sim.world();
+        (w.non_send::<Scene>().world.state(self.body()).w[1], crate::vehicle::player_boat_steering::of(w, self.boat))
+    }
+}
+
+/// `RudderTorque` alone, no sail down.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_turned_wheel_turns_the_boat() {
+    let mut b = Built::new(2);
+    let still = b.steered(0.0).0;
+    let (left, kept) = b.steered(1.0);
+    assert!(left < still - 0.01 && kept == 1.0, "against the steering: {still} to {left}");
+    let right = b.steered(-1.0).0;
+    assert!(right > still + 0.01, "{still} to {right}");
+}
+
+/// `BaseBoat.VehicleFixedUpdate`: no thrust and the rudder in its deadzone.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_wheel_hardly_turned_is_centred() {
+    assert_eq!(Built::new(2).steered(0.019).1, 0.0);
+}
+
 /// `ParentBlockTriggers` with the real skins: hull_square's 3 m box from its deck up.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]

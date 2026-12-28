@@ -2,7 +2,7 @@
 //! TODO(exact): engines add to both sums before the cap.
 
 use bevy_ecs::prelude::*;
-use rsf_unity::arr::{V3, add, arr, div, magnitude, normalized, scale, sqr_magnitude};
+use rsf_unity::arr::{V3, add, arr, div, dot, magnitude, normalized, scale, sqr_magnitude};
 use rsf_vehicle::player_boat::parts::Sail;
 use rsf_vehicle::player_boat::sails::{Pull, calc_sails_forces};
 
@@ -85,11 +85,12 @@ fn capped(force: V3, torque: V3, mass: f32) -> (V3, V3) {
     (out, scale(torque, ratio))
 }
 
-/// The sails' pull on the boat's body `id`.
-pub(super) fn push(world: &mut World, id: u32, pulls: &[Pull], mass: f32) {
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
+/// The sails' pull on the boat's body `id`; whether it is `reversing`: pushed, and not ahead.
+pub(super) fn push(world: &mut World, id: u32, pulls: &[Pull], mass: f32) -> bool {
+    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return false };
     let (st, com) = (s.world.state(id), s.world.mass_frame(id).com_pose);
-    let (force, torque) = calc_sails_forces(pulls, add([com[0], com[1], com[2]], st.p));
-    let (force, torque) = capped(force, torque, mass);
+    let (sum, torque) = calc_sails_forces(pulls, add([com[0], com[1], com[2]], st.p));
+    let (force, torque) = capped(sum, torque, mass);
     s.world.add_force_torque(id, force, torque, 0);
+    magnitude(sum) > 0.1 && dot(force, super::player_boat_speed::forward(&st)) <= 0.0
 }

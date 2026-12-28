@@ -32,6 +32,7 @@ pub mod player_boat;
 mod player_boat_drag;
 mod player_boat_points;
 pub mod player_boat_sails;
+mod player_boat_speed;
 pub mod player_boat_step;
 mod rb_flags;
 mod reference;

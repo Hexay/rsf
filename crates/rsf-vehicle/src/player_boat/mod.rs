@@ -1,10 +1,11 @@
 //! `PlayerBoat`'s engine-free parts (docs/server/VEHICLES.md § Player boats): the aboard check and
 //! power-down, thrust and `EngineOn`, the drag and max-velocity caches' update functions, decay.
-//! `CalcSailsForces` is in [`sails`]. `CalcEnginesForces`, `RudderTorque`, buoyancy and beaching are
+//! `CalcSailsForces` is in [`sails`], `RudderTorque` in [`rudder`]. `CalcEnginesForces`, buoyancy and beaching are
 //! the body's; triggers, water depth and shore distance are [`BoatEnv`] leaves.
 
 pub mod drag;
 pub mod parts;
+pub mod rudder;
 pub mod sails;
 
 use crate::env::{Env, traced};
@@ -162,17 +163,22 @@ pub fn calculate_desired_drag(env: &mut dyn BoatEnv, b: &PlayerBoat) -> f32 {
 /// shallow water and near the shore, over the three plane-fit points.
 pub fn calculate_adjusted_max_velocity(env: &mut dyn BoatEnv, b: &PlayerBoat) -> f32 {
     traced(env, "PlayerBoat.CalculateAdjustedMaxVelocity", Some(b.id), &[], |env| {
-        let mut depth = f32::MAX;
+        let mut depths = Vec::new();
         for &p in &b.plane_fit {
             let pos = Value::from(p.iter().map(|&x| f32_val(x)).collect::<Vec<_>>());
-            let d = traced(env, "WaterLevel.GetOverallWaterDepth", None, &[("pos", pos)], |env| env.overall_water_depth(p));
-            depth = depth.min(d);
+            depths.push(traced(env, "WaterLevel.GetOverallWaterDepth", None, &[("pos", pos)], |env| env.overall_water_depth(p)));
         }
-        let shore = b.plane_fit.iter().map(|&p| env.coarse_shore_distance(p)).fold(f32::MAX, f32::min);
-        let a = lerp(0.3, 1.0, inverse_lerp(20.0, 50.0, shore));
-        let c = lerp(0.3, 1.0, inverse_lerp(3.0, 7.0, depth));
-        (f64::from(b.cv.velocity_max) * f64::from(a.min(c))) as f32
+        let shores: Vec<f32> = b.plane_fit.iter().map(|&p| env.coarse_shore_distance(p)).collect();
+        max_velocity(b.cv.velocity_max, &depths, &shores)
     })
+}
+
+/// `CalculateAdjustedMaxVelocity` of what it read at the plane-fit points.
+pub fn max_velocity(velocity_max: f32, depths: &[f32], shores: &[f32]) -> f32 {
+    let least = |all: &[f32]| all.iter().copied().fold(f32::MAX, f32::min);
+    let a = lerp(0.3, 1.0, inverse_lerp(20.0, 50.0, least(shores)));
+    let b = lerp(0.3, 1.0, inverse_lerp(3.0, 7.0, least(depths)));
+    (f64::from(velocity_max) * f64::from(a.min(b))) as f32
 }
 
 /// port: PlayerBoat.BoatDecay (`InvokeRandomized(Random.Range(30, 60), 60, 6)` from ServerInit).

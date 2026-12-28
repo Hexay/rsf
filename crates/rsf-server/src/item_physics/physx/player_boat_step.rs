@@ -1,8 +1,8 @@
-//! A finished boat's `PlayerBoat.VehicleFixedUpdate`, before the step's Buoyancy: its sails, `BaseBoat`'s part, then its
-//! damping.
-//! TODO(exact): engines, rudder and steering, anchor, beaching (`HandleBeachedPushing`), a dying boat's sinking
-//! (`UpdateBuoyancy`), the `AntiHackVelocity` limit and its random refresh, passengers thrown off a flipped boat,
-//! `BuoyancySleep`'s kinematic boat, a sail's cloth collider that changes on a held boat (`ToggleColliders`: Unity takes the tensor again).
+//! A finished boat's `PlayerBoat.VehicleFixedUpdate`, before the step's Buoyancy: its sails and rudder, `BaseBoat`'s part,
+//! then its damping and speed limit.
+//! TODO(exact): engines, anchor, beaching (`HandleBeachedPushing`), a dying boat's sinking (`UpdateBuoyancy`), passengers
+//! thrown off a flipped boat, `BuoyancySleep`'s kinematic boat, a sail's cloth collider that changes on a held boat
+//! (`ToggleColliders`: Unity takes the tensor again).
 
 use std::sync::Arc;
 
@@ -11,22 +11,37 @@ use rsf_physics::Vec3;
 use rsf_unity::arr::{V3, vec3};
 use rsf_vehicle::boat::Boat;
 use rsf_vehicle::player_boat::drag::get_drag;
+use rsf_vehicle::player_boat::rudder::rudder_in_deadzone;
 
 use super::buoyancy_defs::Def;
-use super::{Scene, player_boat_points, player_boat_sails};
+use super::{Scene, player_boat_points, player_boat_sails, player_boat_speed as speed};
 use crate::entity::bounds::rotation_of;
 use crate::entity::saved::Restored;
+use crate::vehicle::player_boat_steering;
 
 /// `CalculateDesiredDrag` without thrust.
 const ADRIFT_DRAG: f32 = 1.5;
 /// `desiredDrag`'s `refreshCooldown` and `refreshRandomRange`.
 const DRAG_REFRESH: (f32, f32) = (1.0, 0.5);
 
-/// `TimeCachedValue<float>`: its value and when `cooldown` read 0.
-#[derive(Debug, Clone, Copy)]
-struct Cached {
-    value: f32,
-    zero: f32,
+/// `TimeCachedValue<float>`: its value and when `cooldown` read 0; `None` runs next.
+#[derive(Debug, Clone, Copy, Default)]
+struct TimeCached(Option<(f32, f32)>);
+
+impl TimeCached {
+    /// port: TimeCachedValue.Get — not forced.
+    fn get(&mut self, world: &mut World, now: f32, (cooldown, random): (f32, f32), update: impl FnOnce(&mut World) -> f32) -> f32 {
+        if let Some((value, zero)) = self.0
+            && now - zero < cooldown
+        {
+            return value;
+        }
+        // the generic `Get` is not censused: its draw is the Unity message's (as the kayak's)
+        let drawn = crate::rand::shared::isolated_or_recorded_range(world, "PlayerBoat", rsf_vehicle::kayak::DRAG_SITE, 0.0, random);
+        let value = update(world);
+        self.0 = Some((value, now + drawn));
+        value
+    }
 }
 
 /// What a boat keeps between steps.
@@ -34,7 +49,8 @@ struct Cached {
 struct State {
     /// `dragByAngle`: damping per direction of travel, and the step between them in degrees.
     drag_table: Option<(Vec<f32>, i32)>,
-    desired_drag: Option<Cached>,
+    desired_drag: TimeCached,
+    adjusted_velocity_max: TimeCached,
     /// `BaseBoat`'s `pidController`.
     base: Boat,
 }
@@ -64,7 +80,7 @@ pub fn force_desired_drag(world: &mut World, boat: Entity) {
     if let Some(mut s) = world.get_non_send_mut::<Scene>()
         && let Some(b) = s.player_boats.get_mut(&boat)
     {
-        b.step.desired_drag = None;
+        b.step.desired_drag = TimeCached(None);
     }
 }
 
@@ -77,15 +93,23 @@ pub fn drag_table(world: &World, e: Entity) -> Option<&[f32]> {
 /// port: PlayerBoat.VehicleFixedUpdate — of the boat's body `id` at fixed time `now`; see the module's TODOs.
 #[crate::probe::hit]
 pub(super) fn fixed_update(world: &mut World, e: Entity, id: u32, now: f32, mass: f32) {
+    let held = |s: &mut Scene| s.player_boats.get_mut(&e).map(|b| (std::mem::take(&mut b.step), b.plane_fit));
+    let Some((mut state, plane_fit)) = world.get_non_send_mut::<Scene>().and_then(|mut s| held(&mut s)) else { return };
+    let most = state.adjusted_velocity_max.get(world, now, speed::REFRESH, |world| speed::calculate_adjusted_max_velocity(world, id, plane_fit));
+    let too_fast = speed::too_fast(world, id, most);
     let pulls = player_boat_sails::pulls(world, e, now);
-    let engine_on = !pulls.is_empty();
-    if engine_on && in_water(world, e) {
-        player_boat_sails::push(world, id, &pulls, mass);
+    let thrust = !pulls.is_empty();
+    let engine_on = thrust || !rudder_in_deadzone(player_boat_steering::of(world, e));
+    if engine_on {
+        let reversing = !too_fast && in_water(world, e) && player_boat_sails::push(world, id, &pulls, mass);
+        speed::rudder(world, e, id, reversing, most);
+    } else {
+        player_boat_steering::centre(world, e);
     }
-    let Some(mut state) = world.get_non_send_mut::<Scene>().and_then(|mut s| Some(std::mem::take(&mut s.player_boats.get_mut(&e)?.step))) else { return };
     let dead = crate::combat::state::is_dead(world, e);
     super::boat_forces::fixed_update(world, e, &mut state.base, engine_on, dead);
-    let linear = desired_drag(world, id, &mut state, engine_on, now);
+    let table = state.drag_table.as_ref();
+    let linear = state.desired_drag.get(world, now, DRAG_REFRESH, |world| calculate_desired_drag(world, id, table, thrust));
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let angular = s.buoyancy.get(&e).map(|b| b.damping.1);
     if let Some(b) = s.player_boats.get_mut(&e) {
@@ -93,6 +117,9 @@ pub(super) fn fixed_update(world: &mut World, e: Entity, id: u32, now: f32, mass
     }
     if let Some(angular) = angular {
         super::buoyancy_defs::set_damping(&mut s, e, id, linear, angular);
+    }
+    if too_fast {
+        speed::limit(world, id, most);
     }
 }
 
@@ -102,26 +129,12 @@ fn in_water(world: &World, e: Entity) -> bool {
     s.buoyancy.get(&e).zip(s.player_boats.get(&e)).is_some_and(|(b, own)| b.submerged > own.def.required_submerged_fraction)
 }
 
-/// `desiredDrag.Get(false)`: `CalculateDesiredDrag` again once `cooldown` ran out.
 /// port: PlayerBoat.CalculateDesiredDrag
 #[crate::probe::hit]
-fn desired_drag(world: &mut World, id: u32, state: &mut State, thrust: bool, now: f32) -> f32 {
-    if let Some(c) = state.desired_drag
-        && now - c.zero < DRAG_REFRESH.0
-    {
-        return c.value;
-    }
-    // the generic `Get` is not censused: its draw is the Unity message's (as the kayak's)
-    let drawn = crate::rand::shared::isolated_or_recorded_range(world, "PlayerBoat", rsf_vehicle::kayak::DRAG_SITE, 0.0, DRAG_REFRESH.1);
-    let value = match world.get_non_send::<Scene>().map(|s| s.world.state(id)) {
-        Some(st) if thrust => {
-            let q = crate::math::unity::transform::store(rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]));
-            // `localToWorldMatrix.MultiplyVector` of a unit axis: that column
-            let [x, y, z, _] = rsf_unity::unity::matrix::trs(vec3(st.p), q, Vec3::ONE);
-            get_drag(state.drag_table.as_ref(), [x[2], y[2], z[2]], [x[1], y[1], z[1]], st.v)
-        }
-        _ => ADRIFT_DRAG,
-    };
-    state.desired_drag = Some(Cached { value, zero: now + drawn });
-    value
+fn calculate_desired_drag(world: &mut World, id: u32, table: Option<&(Vec<f32>, i32)>, thrust: bool) -> f32 {
+    let Some(st) = world.get_non_send::<Scene>().map(|s| s.world.state(id)).filter(|_| thrust) else { return ADRIFT_DRAG };
+    let q = crate::math::unity::transform::store(rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]));
+    // `localToWorldMatrix.MultiplyVector` of a unit axis: that column
+    let [x, y, z, _] = rsf_unity::unity::matrix::trs(vec3(st.p), q, Vec3::ONE);
+    get_drag(table, [x[2], y[2], z[2]], [x[1], y[1], z[1]], st.v)
 }
