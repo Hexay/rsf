@@ -1,7 +1,10 @@
-//! The drone marketplace: its terminals (`terminal`, `purchase`), charge and drones (`marketplace`).
-//! TODO(exact): the drone stands at its launch point (DeliveryDrone.Think, Drone.Update_Server and FixedUpdate are not
-//! ported), so an order ends by its 300 s expiry and never by `CompleteOrder`.
+//! The drone marketplace: its terminals (`terminal`, `purchase`), charge (`marketplace`) and drones: the errand (`drone`,
+//! `drone_route`), the motors (`drone_motors`) and the body they push (`drone_step`).
 
+pub mod drone;
+pub mod drone_motors;
+pub mod drone_route;
+pub mod drone_step;
 pub mod marketplace;
 pub mod purchase;
 pub mod terminal;
@@ -13,7 +16,7 @@ use super::{Handler, ctx};
 use crate::entity::save::SaveInfo;
 
 /// Classes whose raw fields these modules read (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 2] = [marketplace::CLASS, terminal::CLASS];
+pub const RAW_FIELD_TYPES: [&str; 3] = [marketplace::CLASS, terminal::CLASS, marketplace::DRONE];
 
 pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
@@ -29,15 +32,18 @@ pub enum Timer {
     CheckForExpiredOrders,
     /// `Marketplace.ServerChargeTick`
     ServerChargeTick,
+    /// `DeliveryDrone.Think`
+    Think,
 }
 
 impl Timer {
-    pub const ALL: [Self; 2] = [Self::CheckForExpiredOrders, Self::ServerChargeTick];
+    pub const ALL: [Self; 3] = [Self::CheckForExpiredOrders, Self::ServerChargeTick, Self::Think];
 
     pub fn method(self) -> &'static str {
         match self {
             Self::CheckForExpiredOrders => "MarketTerminal.CheckForExpiredOrders",
             Self::ServerChargeTick => "Marketplace.ServerChargeTick",
+            Self::Think => "DeliveryDrone.Think",
         }
     }
 }
@@ -50,6 +56,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::CheckForExpiredOrders => terminal::check_for_expired_orders(world, e),
         Timer::ServerChargeTick => marketplace::server_charge_tick(world, e),
+        Timer::Think => drone::think(world, e),
     }
 }
 
@@ -58,6 +65,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         marketplace::server_init(world, e);
     } else if ctx::is(world, e, terminal::CLASS) {
         terminal::server_init(world, e);
+    } else if ctx::is(world, e, marketplace::DRONE) {
+        drone::server_init(world, e);
     }
 }
 

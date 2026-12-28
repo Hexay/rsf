@@ -3,6 +3,8 @@
 use bevy_ecs::prelude::*;
 use rsf_deploy::vending::SellOrder;
 use rsf_net::Packet;
+use rsf_physics::library::{ColliderLibrary, Part, PartShape};
+use rsf_physics::v3;
 use serde_json::{Value, json};
 
 use super::car_lift_car::{id, spawn};
@@ -44,7 +46,10 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
             "onlyAcceptCategory": "All", "panelName": "generic", "deliveryFeeAmount": 20, "deliveryFeeCurrency": "item:scrap",
             "lockToCustomerDuration": 600, "orderTimeout": 300, "config": "DeliveryDroneConfig:Drone"}}));
     entities.push(json!({"prefabID": DRONE, "path": "assets/test/drone.delivery.prefab", "type": "DeliveryDrone", "flags": 0,
-        "typeChain": ["DeliveryDrone", "Drone", "RemoteControlEntity", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0}}));
+        "typeChain": ["DeliveryDrone", "Drone", "RemoteControlEntity", "BaseCombatEntity", "BaseEntity"], "fields": drone_fields()}));
+    components.push(json!({"prefabID": DRONE, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "positionTickFixedTime": true, "positionTickRate": 0.1,
+        "components": [{"$active": false, "$path": "", "$type": "Rigidbody", "mass": "3f800000", "drag": "3f800000", "angularDrag": "3f800000",
+            "collisionDetectionMode": "Continuous", "constraints": 0, "isKinematic": false, "useGravity": true}]}));
     entities.push(json!({"prefabID": MACHINE, "path": "assets/test/npcvending.prefab", "type": "NPCVendingMachine", "flags": 0,
         "typeChain": ["NPCVendingMachine", "VendingMachine", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 100.0, "inventorySlots": 30, "isLootable": true, "allowedContents": "0", "onlyAcceptCategory": "All"}}));
@@ -52,17 +57,31 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
         "typeChain": ["VendingMachineMapMarker", "MapMarker", "BaseEntity"], "fields": {}}));
 }
 
-struct Shop {
-    f: Fight,
-    a: Entity,
-    market: Entity,
-    terminal: Entity,
-    machine: Entity,
+/// drone.delivery.prefab's own values (entities.json).
+fn drone_fields() -> Value {
+    json!({"startHealth": 100000.0, "stateTimeout": 300.0, "targetPositionTolerance": 0.5, "preferredCruiseHeight": 15.0,
+        "preferredHeightAboveObstacle": 5.0, "marginAbovePreferredHeight": 3.0, "obstacleHeightLockDuration": 3.0, "pickUpDelayInTicks": 3,
+        "config": "DeliveryDroneConfig:Drone", "altitudeAcceleration": 15.0, "movementAcceleration": 35.0, "yawSpeed": 2.0,
+        "uprightSpeed": 2.0, "uprightPrediction": 0.15, "uprightDot": 0.5, "leanWeight": 0.33, "leanMaxVelocity": 5.0,
+        "hurtVelocityThreshold": 3.0, "hurtDamagePower": 3.0, "collisionDisableTime": 0.25})
+}
+
+fn drone_box() -> Part {
+    let shape = PartShape::Box { center: v3(0.0, 0.034, 0.0), size: v3(0.97, 0.27, 0.97) };
+    Part { layer: 15, exclude_layers: 0, chain: Vec::new(), shape }
+}
+
+pub(super) struct Shop {
+    pub f: Fight,
+    pub a: Entity,
+    pub market: Entity,
+    pub terminal: Entity,
+    pub machine: Entity,
 }
 
 impl Shop {
     /// A at a powered terminal with `scrap`; a shop 100 m off sells 30 scrap for 10 scrap.
-    fn new(scrap: i32) -> Self {
+    pub fn new(scrap: i32) -> Self {
         let mut content = content_with(add_prefabs);
         let config = json!({"DeliveryDroneConfig:Drone": {"halfExtents": {"x": 0.5, "y": 0.5, "z": 0.5}, "layerMask": 27328769,
             "maxDistanceFromVendingMachine": 1.0, "testHeight": 200.0, "vendingMachineOffset": {"x": 0.0, "y": 1.0, "z": 1.0}}});
@@ -72,6 +91,9 @@ impl Shop {
         let poses = json!({"prefabs": [{"path": "assets/test/marketplace.prefab", "prefabID": MARKET,
             "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"])}}]});
         content.truth.prefabs.field_poses = crate::truth::field_poses::FieldPoses::from_json(&poses.to_string()).unwrap().into();
+        let mut library = ColliderLibrary::default();
+        library.insert_prefab(DRONE, vec![drone_box()]);
+        content.physics = Some(crate::physics::Physics { library: library.into(), ..crate::physics::Physics::empty() });
         content.truth.pool.insert("Client_OpenMarket", OPEN_MARKET);
         content.truth.pool.insert("Client_ShowItemNotice", NOTICE);
         let mut f = Fight::with(content);
@@ -100,7 +122,7 @@ impl Shop {
         Self { f, a, market, terminal, machine }
     }
 
-    fn w(&mut self) -> &mut World {
+    pub fn w(&mut self) -> &mut World {
         self.f.h.sim.world_mut()
     }
 
@@ -109,7 +131,7 @@ impl Shop {
         packets(&call(&mut self.f, terminal, key, args), 1)
     }
 
-    fn buy(&mut self, n: i32) -> Vec<Packet> {
+    pub fn buy(&mut self, n: i32) -> Vec<Packet> {
         let vm = id(self.f.h.sim.world(), self.machine);
         let args = [&vm.to_le_bytes()[..], &0i32.to_le_bytes(), &n.to_le_bytes()].concat();
         self.call(PURCHASE, args)
@@ -124,12 +146,12 @@ impl Shop {
         get_amount(self.w(), a, SCRAP)
     }
 
-    fn goods(&mut self) -> i32 {
+    pub fn goods(&mut self) -> i32 {
         let t = self.terminal;
         self.w().get::<LootInventory>(t).unwrap().0.items.iter().map(|i| i.amount).sum()
     }
 
-    fn orders(&mut self) -> Vec<u64> {
+    pub fn orders(&mut self) -> Vec<u64> {
         self.terminal_state().orders.iter().map(|o| o.drone_id.0).collect()
     }
 
@@ -138,7 +160,7 @@ impl Shop {
         self.w().get::<Restored>(t).unwrap().0.market_terminal.as_deref().cloned().unwrap_or_default()
     }
 
-    fn claimable(&mut self) -> bool {
+    pub fn claimable(&mut self) -> bool {
         let t = self.terminal;
         flags::has(self.w(), t, RESERVED1)
     }
@@ -212,6 +234,10 @@ fn an_order_nobody_can_pay_or_that_has_no_power_changes_nothing() {
 #[test]
 fn an_expired_order_kills_its_drone_and_frees_the_goods_for_the_customer_alone() {
     let mut s = Shop::new(100);
+    let slow = json!([
+        {"fullName": "powergrid.enabled", "current": "False", "type": "Boolean", "flags": ["ServerAdmin"], "variable": true},
+        {"fullName": "drone.altitudespeedoverride", "current": "0.0001", "type": "Single", "flags": ["ServerAdmin"], "variable": true}]);
+    s.w().insert_resource(ConsoleVars::from_json(&slow.to_string()).unwrap());
     s.buy(1);
     let drone = s.orders()[0];
     for _ in 0..299 {

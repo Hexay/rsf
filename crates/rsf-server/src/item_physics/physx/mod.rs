@@ -26,6 +26,7 @@ mod impacts;
 pub mod interp;
 mod kinds;
 mod load_join;
+pub mod delivery_drone;
 pub mod parachute;
 mod rb_flags;
 mod reference;
@@ -205,6 +206,7 @@ pub fn simulate(world: &mut World, now: f32) {
     thrown::on_reports(world, &reports);
     sub_collision::on_reports(world, &reports);
     parachute::on_reports(world, &reports);
+    delivery_drone::on_reports(world, &reports);
     impacts::on_reports(world, &reports, now);
 }
 

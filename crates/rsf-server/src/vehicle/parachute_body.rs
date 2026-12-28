@@ -58,6 +58,22 @@ impl FreeBody {
         (g.p, g.q)
     }
 
+    /// `Rigidbody.angularVelocity`
+    pub fn angular_velocity(&self) -> Vec3 {
+        self.body.ang_vel
+    }
+
+    /// `AddForce(f, ForceMode.Acceleration)`
+    pub fn add_force_acceleration(&mut self, f: Vec3) {
+        self.body.lin_acc = self.body.lin_acc + f;
+    }
+
+    /// Stops where it is, its pending pushes dropped.
+    pub fn rest(&mut self) {
+        let b = &mut self.body;
+        (b.lin_vel, b.ang_vel, b.lin_acc, b.ang_acc) = (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
+    }
+
     /// The physics step after the FixedUpdate.
     pub fn step(&mut self, dt: f32) {
         self.body.apply_accumulated(dt);

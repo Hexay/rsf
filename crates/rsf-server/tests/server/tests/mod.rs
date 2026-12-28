@@ -224,6 +224,7 @@ mod io_wire;
 mod join;
 mod map_markers;
 mod marketplace;
+mod marketplace_flight;
 mod user_cmds;
 mod medical;
 mod metabolism;

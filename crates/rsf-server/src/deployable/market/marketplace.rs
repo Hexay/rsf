@@ -27,8 +27,6 @@ pub const DRONE: &str = "DeliveryDrone";
 const CHARGE_FRACTION: u8 = 0;
 const TICK: f32 = 1.0;
 const TICK_RANDOM: f32 = 0.1;
-/// `State.Takeoff`
-const TAKEOFF: i32 = 1;
 
 /// Vanilla's unsaved charge state of a [`CLASS`].
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -77,8 +75,7 @@ fn set_charge_fraction(world: &mut World, e: Entity, v: f32) {
 pub fn server_init(world: &mut World, e: Entity) {
     let now = ctx::now(world);
     world.entity_mut(e).insert(MarketCharge { last_tick: now, ..Default::default() });
-    let delay = TICK + crate::rand::range(world, "Marketplace.ServerInit", 0.0, TICK_RANDOM);
-    ctx::invoke_repeating(world, e, timer(Timer::ServerChargeTick), delay, TICK);
+    ctx::invoke_randomized(world, e, timer(Timer::ServerChargeTick), TICK, TICK, TICK_RANDOM);
 }
 
 /// port: Marketplace.Server_CanAcceptOrder
@@ -90,8 +87,7 @@ pub fn can_accept_order(world: &World, e: Entity) -> bool {
 /// port: Marketplace.ServerChargeTick — `InvokeRandomized(1, 1, 0.1)`.
 #[crate::probe::hit]
 pub fn server_charge_tick(world: &mut World, e: Entity) {
-    let repeat = TICK + crate::rand::range(world, "Marketplace.ServerInit", 0.0, TICK_RANDOM);
-    ctx::rearm(world, e, timer(Timer::ServerChargeTick), repeat);
+    ctx::rearm_randomized(world, e, timer(Timer::ServerChargeTick), TICK, ("Marketplace.ServerInit", TICK_RANDOM));
     let time = ctx::now(world);
     let Some(mut c) = world.get_mut::<MarketCharge>(e) else { return };
     let dt = time - c.last_tick;
@@ -166,22 +162,38 @@ fn refresh_terminal_power_flags(world: &mut World, e: Entity) {
     }
 }
 
+fn launch(world: &World, e: Entity) -> Option<(rsf_physics::Vec3, rsf_physics::Quat)> {
+    let launch = world.resource::<Prefabs>().field_poses.get(ctx::prefab(world, e)?.id, "droneLaunchPoint")?;
+    let mut chain = entity_chain(world, e);
+    chain.push(Local { position: launch.position, rotation: launch.rotation, scale: launch.lossy_scale });
+    Some((transform_point(&chain, rsf_physics::Vec3::ZERO), launch.rotation))
+}
+
+/// `droneLaunchPoint.position`
+pub fn launch_point(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
+    launch(world, e).map(|l| l.0)
+}
+
+/// port: Marketplace.ReturnDrone
+/// TODO: `CompleteOrder` on its terminal.
+#[crate::probe::hit]
+pub fn return_drone(world: &mut World, drone: Entity) {
+    crate::entity::kill::kill(world, drone);
+}
+
 /// port: Marketplace.SendDrone
 #[crate::probe::hit]
 pub fn send_drone(world: &mut World, e: Entity, player: Entity, source: Entity, vm: Entity) -> Option<Entity> {
-    let info = ctx::prefab(world, e)?;
-    let path = info.io.as_ref()?.get("deliveryDronePrefab")?.as_str()?;
-    let prefabs = world.resource::<Prefabs>();
-    let (prefab, launch) = (prefabs.id_of(path)?,prefabs.field_poses.get(info.id, "droneLaunchPoint")?.clone());
-    let mut chain = entity_chain(world, e);
-    chain.push(Local { position: launch.position, rotation: launch.rotation, scale: launch.lossy_scale });
-    let at: Vec3 = transform_point(&chain, rsf_physics::Vec3::ZERO).into();
-    let stored = StoredRotation::new(world_frame(world, e).1.mul_native(launch.rotation));
+    let path = ctx::prefab(world, e)?.io.as_ref()?.get("deliveryDronePrefab")?.as_str()?;
+    let prefab = world.resource::<Prefabs>().id_of(path)?;
+    let (at, turn) = launch(world, e)?;
+    let at: Vec3 = at.into();
+    let stored = StoredRotation::new(world_frame(world, e).1.mul_native(turn));
     let owner = OwnerId(ctx::userid(world, player));
     let drone = create_prefab_with(world, None, prefab, at, stored.euler, Vec3::new(1.0, 1.0, 1.0), (stored, owner))?;
     finish_entity(world, drone);
     let id = |w: &World, e| NetworkableId(ctx::net_id(w, e));
-    let setup = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source), vending_machine_id: id(world, vm), state: TAKEOFF };
-    world.get_mut::<Restored>(drone)?.0.delivery_drone = Some(Box::new(setup));
+    let errand = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source), vending_machine_id: id(world, vm), state: 0 };
+    super::drone::setup(world, drone, errand);
     Some(drone)
 }

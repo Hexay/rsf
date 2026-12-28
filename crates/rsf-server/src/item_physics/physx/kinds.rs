@@ -41,7 +41,7 @@ pub enum Kind {
     Boat { prefab: u32, rb: super::boat::BoatRb },
     /// A hackable crate's own Rigidbody; `off`: the bone whose colliders are inactive (0 = none, `laptop_off`).
     HackableCrate { prefab: u32, rb: RigidbodyDef, off: u32 },
-    /// An open parachute's own Rigidbody (`parachute`).
+    /// An open parachute's or a delivery drone's own Rigidbody (`parachute`, `delivery_drone`).
     Parachute { prefab: u32, rb: RigidbodyDef },
 }
 
@@ -72,7 +72,7 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if let Some(rb) = super::boat::held(world, e) {
         return Some(Kind::Boat { prefab, rb });
     }
-    if let Some(rb) = super::parachute::rigidbody(world, e) {
+    if let Some(rb) = super::parachute::rigidbody(world, e).or_else(|| super::delivery_drone::rigidbody(world, e)) {
         return Some(Kind::Parachute { prefab, rb });
     }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
