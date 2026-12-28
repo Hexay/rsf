@@ -6,9 +6,9 @@ use rsf_physics::library::{Part, PartShape};
 use rsf_physics::{Vec3, v3 as pv3};
 use serde_json::{Value, json};
 
-use super::boat_fixture::{ANCHOR, BLOCKERS, ENGINE, blockers, parts, poses};
+use super::boat_fixture::{ANCHOR, ANCHOR_DEF, BLOCKERS, ENGINE, ENGINE_DEF, blockers, deploying_item, part_bounds, parts, poses};
 use super::building::{aim, h};
-use super::building_fixture::{PLANNER_PATH, WOOD, content_patched};
+use super::building_fixture::{WOOD, content_patched};
 use super::building_harness::*;
 use super::harness::Harness;
 use crate::base::flags::{BUSY, ON};
@@ -82,11 +82,6 @@ fn records() -> Vec<Value> {
     ]
 }
 
-fn deploying_item(id: i64, name: &str, deploys: &str) -> Value {
-    json!({"itemid": id, "shortname": name, "displayName": name,"stackable": 1, "flags": "0", "itemType": "Generic", "condition": {"enabled": false, "max": 0.0},
-        "components": [{"$type": "ItemModEntity", "entityPrefab": PLANNER_PATH}, {"$type": "ItemModDeployable", "entityPrefab": deploys}]})
-}
-
 /// The hull's construction as `prefab`'s: a deployable that needs the netting and nothing else.
 fn deployable(hull: &Construction, prefab: u32, path: &str, class: &str) -> Construction {
     let mut c = hull.clone();
@@ -149,6 +144,7 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
         let bounds = json!({"center": {"x": 0.0, "y": 0.34, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.0}});
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": STATION, "bounds": bounds, "components": blockers(),
             "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}}));
+        comps["prefabs"].as_array_mut().unwrap().extend(part_bounds());
         let hull = json!({"center": {"x": 0.0, "y": -1.4, "z": 0.0}, "extents": {"x": 1.4, "y": 1.4, "z": 1.4}});
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": HULL, "bounds": hull, "components": []}));
         // off the pivot: the netting there is in the visibility mask
@@ -167,7 +163,7 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
     let src = source();
     c.building.constructions.extend(crate::building::load::defs(&src, &c.truth.items).constructions);
     let hull = c.building.constructions[&HULL].clone();
-    for (prefab, path, class) in [(WHEEL, WHEEL_PATH, "SteeringWheel"), (STATION, STATION_PATH, "BoatBuildingStation")] {
+    for (prefab, path, class) in [(WHEEL, WHEEL_PATH, "SteeringWheel"), (STATION, STATION_PATH, "BoatBuildingStation"), ENGINE_DEF, ANCHOR_DEF] {
         c.building.constructions.insert(prefab, std::sync::Arc::new(deployable(&hull, prefab, path, class)));
     }
     // the sail's lowest `SocketMod_SphereCheck`

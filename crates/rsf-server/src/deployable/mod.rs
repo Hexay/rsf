@@ -89,6 +89,7 @@ pub enum Timer {
     Traps(traps::Timer),
     Elevator(elevator::lift::Timer),
     Sail(sail::Timer),
+    PlayerBoat(crate::vehicle::player_boat_damage::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
     ExcavatorProduce,
     /// `FlameTurret.MovementUpdate` (repeating 0.1 s)
@@ -119,6 +120,7 @@ impl Timer {
             Self::Display(t) => t.method(),
             Self::Elevator(t) => Some(t.method()),
             Self::Sail(t) => Some(t.method()),
+            Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
             Self::CheckWallpaper => Some(crate::building::wallpaper::loss::CHECK_WALLPAPER),
@@ -136,6 +138,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(media::Timer::ALL.map(Timer::Media))
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
         .chain(sail::Timer::ALL.map(Timer::Sail))
+        .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
         .chain([Timer::FlameMovement, Timer::CheckWallpaper]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
@@ -166,6 +169,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Traps(t) => traps::run_timer(world, e, t),
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::Sail(t) => sail::run_timer(world, e, t),
+        Timer::PlayerBoat(t) => crate::vehicle::player_boat_damage::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
         Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),

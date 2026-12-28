@@ -86,6 +86,7 @@ pub mod parachute_flight;
 pub mod parachute_step;
 pub mod pins;
 pub mod player_boat;
+pub mod player_boat_damage;
 pub mod player_boat_edit;
 pub mod push;
 pub mod ragdoll;

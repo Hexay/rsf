@@ -292,7 +292,7 @@ pub fn hurt_decay(world: &mut World, e: Entity, amount: f32, attacker: Option<En
     let decay = crate::truth::fields::damage_type("Decay").unwrap_or(19);
     let mut info = crate::combat::hit::HitInfo::new_damage(attacker, e, decay, amount, at, Vec3::ZERO);
     info.use_protection = use_protection;
-    if crate::combat::structure::hurt(world, e, &mut info) == crate::combat::hurt::Outcome::Died {
-        crate::melee::on_died(world, e, &info);
+    if let Some(dead) = crate::combat::structure::hurt(world, e, &mut info).killed(e) {
+        crate::melee::on_died(world, dead, &info);
     }
 }
