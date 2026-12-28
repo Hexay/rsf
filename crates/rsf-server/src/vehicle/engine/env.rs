@@ -359,6 +359,11 @@ impl Env for WorldEnv<'_> {
         }
     }
 
+    fn end_lead_or_inputs(&mut self, ent: u64) -> Option<(f32, f32)> {
+        let (speed, dt) = (self.speed(ent), self.fixed_dt());
+        crate::vehicle::horse_lead::end_or_inputs(self.world, self.e, speed, dt)
+    }
+
     fn horse_body(&mut self, _ent: u64) -> rsf_vehicle::horse::Body {
         super::horse::body(self.world, self.e)
     }
