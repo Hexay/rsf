@@ -9,14 +9,24 @@ unsafe extern "C" {
     -> *mut c_void;
     fn rsfpx_joint_free(j: *mut c_void);
     fn rsfpx_joint_raw(j: *mut c_void, which: u32, out: *mut u32, n: u32) -> u32;
+    fn rsfpx_joint_set_id(j: *mut c_void, id: u32) -> u32;
 }
 
-/// A joint; released on drop (before its world).
-pub struct Joint(*mut c_void);
+/// A joint; released on drop, which must come before its world's and, once given an id, before a body of it leaves.
+pub struct Joint {
+    raw: *mut c_void,
+    /// The scene's own constraint id, while another is given.
+    own_id: Option<u32>,
+}
 
 impl Drop for Joint {
     fn drop(&mut self) {
-        unsafe { rsfpx_joint_free(self.0) }
+        unsafe {
+            if let Some(id) = self.own_id {
+                rsfpx_joint_set_id(self.raw, id);
+            }
+            rsfpx_joint_free(self.raw);
+        }
     }
 }
 
@@ -32,8 +42,16 @@ impl Joint {
     /// `n` raw words of the joint object, its PxConstraint or its D6JointData.
     pub fn raw(&self, which: Raw, n: usize) -> Vec<u32> {
         let mut out = vec![0u32; n];
-        unsafe { rsfpx_joint_raw(self.0, which as u32, out.as_mut_ptr(), n as u32) };
+        unsafe { rsfpx_joint_raw(self.raw, which as u32, out.as_mut_ptr(), n as u32) };
         out
+    }
+
+    /// The id its constraint is solved by (`given_ids`).
+    pub fn set_constraint_id(&mut self, id: u32) {
+        let was = unsafe { rsfpx_joint_set_id(self.raw, id) };
+        if was != u32::MAX {
+            self.own_id.get_or_insert(was);
+        }
     }
 }
 
@@ -54,6 +72,6 @@ impl World {
             let local: Vec<f32> = d.local.concat();
             rsfpx_d6_joint(self.0, a, b.unwrap_or(u32::MAX), local.as_ptr(), d.data.as_ptr(), d.data.len() as u32, u32::from(d.flags), d.break_force, d.break_torque)
         };
-        (!j.is_null()).then_some(Joint(j))
+        (!j.is_null()).then_some(Joint { raw: j, own_id: None })
     }
 }
