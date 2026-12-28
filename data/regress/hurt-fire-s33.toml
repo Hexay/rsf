@@ -27,7 +27,7 @@ max_differ = 13
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 643
-max_state_diffs = 84
+max_state_diffs = 83
 max_payload_diffs = 100
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
