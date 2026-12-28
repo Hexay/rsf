@@ -87,7 +87,7 @@ fn monument_volumes(map: &rsf_map::Map, library: &ColliderLibrary) -> Vec<(usize
         let (pos, rot, scale) = placement(p);
         let mut placed = Vec::new();
         library.instantiate_prevent(p.id, pos, rot, scale, &mut placed);
-        out.extend(placed.into_iter().filter(|(_, m)| !m.is_empty()).map(|(c, _)| (i, c)));
+        out.extend(placed.into_iter().filter(|(_, t)| !t.monument.is_empty()).map(|(c, _)| (i, c)));
     }
     out
 }

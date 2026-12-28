@@ -25,6 +25,7 @@ pub struct Node<'r> {
     /// `transform.localPosition` / `localRotation`.
     pub local: Pose,
     pub behaviours: Vec<(String, Located<'r>)>,
+    pub transform: Option<Located<'r>>,
 }
 
 fn mul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
@@ -89,12 +90,14 @@ pub fn walk<'r>(res: &'r Resolver<'_>, root: Located<'r>) -> io::Result<Vec<Node
         let mut local = IDENTITY;
         let mut kids = Vec::new();
         let mut behaviours = Vec::new();
+        let mut transform = None;
         for c in &go.components {
             let Some(comp) = res.resolve(at.section, *c)? else {
                 continue;
             };
             match comp.object.class_id {
                 CLASS_TRANSFORM => {
+                    transform = Some(comp);
                     let t: Transform = res.typed(comp).map_err(io::Error::other)?;
                     pose = parent_pose.child(&t);
                     local = IDENTITY.child(&t);
@@ -123,6 +126,7 @@ pub fn walk<'r>(res: &'r Resolver<'_>, root: Located<'r>) -> io::Result<Vec<Node
             layer: go.layer,
             pose,
             local,
+            transform,
             behaviours,
         });
         for k in kids.into_iter().rev() {
@@ -130,6 +134,12 @@ pub fn walk<'r>(res: &'r Resolver<'_>, root: Located<'r>) -> io::Result<Vec<Node
         }
     }
     Ok(out)
+}
+
+/// The root-space positions of `transforms`; `None` when one is not in the prefab.
+pub fn positions(nodes: &[Node<'_>], transforms: &[Option<Located<'_>>]) -> Option<Vec<[f32; 3]>> {
+    let node = |p: &Located<'_>| nodes.iter().find(|n| n.transform.is_some_and(|t| std::ptr::eq(t.object, p.object)));
+    transforms.iter().map(|p| Some(node(p.as_ref()?)?.pose.pos)).collect()
 }
 
 /// The pre-order range of `i`'s subtree (itself included).

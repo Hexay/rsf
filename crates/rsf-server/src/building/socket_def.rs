@@ -101,7 +101,9 @@ pub enum SocketKind {
     },
     Neighbour,
     Corner,
-    BoatBuildingNetting,
+    BoatBuildingNetting {
+        align_to_normal: bool,
+    },
 }
 
 impl SocketKind {
@@ -118,7 +120,7 @@ impl SocketKind {
             SocketKind::Stability { .. } => 7,
             SocketKind::Neighbour => 8,
             SocketKind::Corner => 9,
-            SocketKind::BoatBuildingNetting => 10,
+            SocketKind::BoatBuildingNetting { .. } => 10,
         }
     }
 
@@ -215,14 +217,12 @@ pub enum ModKind {
         layer_mask: i32,
         wants_collide: bool,
     },
-    /// `SocketMod_BuildingBlock` (`boat` = the `SocketMod_BoatBuildingNetting` override, which
-    /// looks for netting instead of blocks).
     BuildingBlock {
         radius: f32,
         layer_mask: i32,
         wants_collide: bool,
-        boat: bool,
     },
+    Boat(super::boat_socket::BoatMod),
     EntityCheck {
         radius: f32,
         layer_mask: i32,

@@ -81,6 +81,7 @@ pub fn diff(a: &ColliderLibrary, b: &ColliderLibrary) -> LibraryDiff {
         ("destroyers", plain(&a.destroyers, &b.destroyers)),
         ("reroots", plain(&a.reroots, &b.reroots)),
         ("root_scales", plain(&a.root_scales, &b.root_scales)),
+        ("prevent_flags", plain(&a.prevent_flags, &b.prevent_flags)),
         ("trigger parts", section(&a.triggers.parts, &b.triggers.parts, |x, y| same_parts(x, tam, y, tbm))),
         ("trigger destroyers", plain(&a.triggers.destroyers, &b.triggers.destroyers)),
     ];

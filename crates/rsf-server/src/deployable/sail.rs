@@ -1,6 +1,4 @@
 //! A player boat's `Sail`: raising and lowering it, its wind check and its two colliders (Sail.cs).
-//! TODO(exact): IBoatBuildingPiece.OnAddedToBoat's instant raise (no boat is finished here).
-
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{Part, PartShape};
 use rsf_physics::{Quat, Vec3, v3};
@@ -101,7 +99,7 @@ pub fn load(world: &mut World, e: Entity) {
 /// port: Sail.RaiseSail (guards IsVisible(3), CallsPerSecond(5)).
 #[crate::probe::hit]
 fn raise_sail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    raise(world, rpc.target, rpc.player);
+    raise(world, rpc.target, Some(rpc.player));
     Ok(())
 }
 
@@ -150,18 +148,18 @@ fn can_rotate(world: &mut World, e: Entity, player: Entity) -> bool {
 
 /// port: Sail.CanBeRaised
 #[crate::probe::hit]
-fn can_be_raised(world: &mut World, e: Entity, player: Entity) -> bool {
+fn can_be_raised(world: &mut World, e: Entity, player: Option<Entity>) -> bool {
     can_move(world, e, player) && ctx::has(world, e, LOWERED)
 }
 
 /// port: Sail.CanBeLowered
 #[crate::probe::hit]
 fn can_be_lowered(world: &mut World, e: Entity, player: Entity) -> bool {
-    can_move(world, e, player) && !ctx::has(world, e, LOWERED)
+    can_move(world, e, Some(player)) && !ctx::has(world, e, LOWERED)
 }
 
-fn can_move(world: &mut World, e: Entity, player: Entity) -> bool {
-    is_player_authed_on_child_entity(world, e, player, true) &&is_child_of_interactable_player_boat(world, e) && !is_busy(world, e)
+fn can_move(world: &mut World, e: Entity, player: Option<Entity>) -> bool {
+    player.is_none_or(|p| is_player_authed_on_child_entity(world, e, p, true)) && is_child_of_interactable_player_boat(world, e) && !is_busy(world, e)
 }
 
 /// port: PlayerBoat.IsChildOfInteractablePlayerBoat
@@ -170,9 +168,9 @@ pub fn is_child_of_interactable_player_boat(world: &World, e: Entity) -> bool {
     get_parent_player_boat(world, Some(e), false).is_some_and(|boat| !is_broken(world, boat))
 }
 
-/// port: Sail.Raise(BasePlayer, bool) — a player's (not `instant`), with WaitForRaise.
+/// port: Sail.Raise(BasePlayer, bool) — not `instant`, with WaitForRaise; no player: a boat just built.
 #[crate::probe::hit]
-fn raise(world: &mut World, e: Entity, player: Entity) {
+pub fn raise(world: &mut World, e: Entity, player: Option<Entity>) {
     if can_be_raised(world, e, player) {
         set_flags(world, e, &[(BUSY, true), (RAISING, true)]);
         wait(world, e, Timer::FullyRaised, "RaiseDuration");

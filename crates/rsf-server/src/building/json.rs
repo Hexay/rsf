@@ -51,6 +51,12 @@ pub fn vec3_of(j: &Json, key: &str) -> Vec3 {
 }
 
 /// `{x,y,z,w}`; identity when missing.
+/// `[x, y, z]`.
+pub fn vec3_list(j: &Json) -> Vec3 {
+    let c = |i: usize| j.get(i).and_then(Json::as_f64).unwrap_or(0.0) as f32;
+    rsf_physics::v3(c(0), c(1), c(2))
+}
+
 pub fn quat_of(j: &Json, key: &str) -> Quat {
     match j.get(key) {
         Some(o) if o.is_object() => quat(

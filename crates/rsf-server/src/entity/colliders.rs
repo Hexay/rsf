@@ -128,6 +128,10 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
         parts.extend(all.iter().filter(|p| keep(p)).filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
+    } else if let Some(keep) = crate::deployable::boat_netting::keep(world, e) {
+        let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+        let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
+        parts.extend(all.iter().filter(|p| keep(p)).filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(keep) = crate::deployable::sail::keep(world, e) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         let all = phys.library.prefab(net.prefab_id).unwrap_or_default();

@@ -107,6 +107,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::stability::save(world, e, info, &mut msg);
     }
     crate::building::save(world, e, &mut msg);
+    crate::building::block_port::save_boat_block(world, e, info.for_disk, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
     if crate::deployable::ctx::is(world, e, "ConstructableEntity") {
         crate::combat::repair_construct::save(world, e, info, &mut msg);
@@ -154,6 +155,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     crate::vehicle::engine::boat::save_balloon(world, e, time, &mut msg);
     crate::vehicle::shore_drift::save(world, e, time, &mut msg);
+    crate::vehicle::player_boat::save(world, e, info.for_disk, time, &mut msg);
     Some(msg)
 }
 

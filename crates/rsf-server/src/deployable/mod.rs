@@ -3,6 +3,8 @@
 //! surface.json, that declaration's guards run as the generated `OnRpcMessage` runs them, then
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
+pub mod boat_finish;
+pub mod boat_netting;
 pub mod boat_station;
 pub mod car_lift;
 pub mod ctx;
@@ -87,6 +89,10 @@ pub enum Timer {
     HiveUpdateTick,
     /// `BoatBuildingStation.ClearCooldown`
     BoatClearCooldown,
+    /// `PlayerBoat.StartDeployAndEditCoolDown`
+    BoatStartDeployAndEditCoolDown,
+    /// `PlayerBoat.ClearDeployAndEditCoolDown`
+    BoatClearDeployAndEditCoolDown,
     /// `BuildingBlock.CheckWallpaper`
     CheckWallpaper,
 }
@@ -142,6 +148,8 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
         Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),
         Timer::BoatClearCooldown => boat_station::clear_cooldown(world, e),
+        Timer::BoatStartDeployAndEditCoolDown => crate::vehicle::player_boat::start_deploy_and_edit_cool_down(world, e),
+        Timer::BoatClearDeployAndEditCoolDown => crate::vehicle::player_boat::clear_deploy_and_edit_cool_down(world, e),
         Timer::CheckWallpaper => crate::building::wallpaper::loss::check(world, e),
     }
 }
