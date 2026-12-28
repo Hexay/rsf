@@ -218,10 +218,17 @@ pub fn allow_player_instigated_dismount(_world: &World, _seat: Entity, _player: 
     true
 }
 
-/// port: BaseMountable.DirectlyMountable — true on BaseMountable. TODO(exact): overrides.
+/// port: BaseMountable.DirectlyMountable — and its overrides, by class.
 #[crate::probe::hit]
-pub fn directly_mountable(_world: &World, _seat: Entity) -> bool {
-    true
+pub fn directly_mountable(world: &World, seat: Entity) -> bool {
+    use crate::deployable::ctx::is;
+    if is(world, seat, "SteeringWheel") {
+        true
+    } else if is(world, seat, "BaseVehicleMountPoint") || is(world, seat, "BaseRagdoll") {
+        false
+    } else {
+        !is(world, seat, "BaseVehicle") || super::base_vehicle::is_vehicle_root(world, seat)
+    }
 }
 
 /// port: BaseMountable.GetDistanceFromMountAnchor

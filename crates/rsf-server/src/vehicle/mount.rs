@@ -130,8 +130,8 @@ fn rpc_wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<
     wants_mount(world, player, target)
 }
 
-/// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
-/// (`BaseVehicle.AttemptMount`: the ideal free seat).
+/// port: BaseMountable.WantsMount — a vehicle's mount point that isn't `DirectlyMountable` defers to its
+/// vehicle (`BaseVehicle.AttemptMount`: the ideal free seat).
 #[crate::probe::hit]
 pub(super) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
     if !crate::base::door::can_interact(world, player, false) {
@@ -141,7 +141,8 @@ pub(super) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> 
     if super::dpv::refuses_mount(world, player, target) {
         return Ok(());
     }
-    match super::vehicle_of(world, target) {
+    let vehicle = super::vehicle_of(world, target).filter(|&v| v == target || !super::mountable_port::directly_mountable(world, target));
+    match vehicle {
         Some(v) if !super::engine::car::seats(world, v).is_empty() => vehicle_attempt_mount(world, player, v),
         _ => attempt_mount(world, player, target),
     }

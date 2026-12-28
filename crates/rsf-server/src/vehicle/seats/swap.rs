@@ -27,13 +27,13 @@ pub fn try_move_player_to_seat(world: &mut World, player: Entity, seat: i32) {
     }
     let Some(mounted) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     let Some(vehicle) = vehicle_of(world, mounted) else { return };
-    swap_seats(world, vehicle, player, seat, now, false);
+    swap_seats(world, vehicle, player, seat, false);
 }
 
 /// port: BaseVehicle.SwapSeats — the next valid seat after the current one, or the clamped target; then
 /// `DismountPlayer(lite)`, `MountPlayer`, `MarkSwapSeat`. A forced restrained player never gets a driver's seat.
 #[crate::probe::hit]
-pub(in crate::vehicle) fn swap_seats(world: &mut World, vehicle: Entity, player: Entity, target: i32, now: f32, forced: bool) {
+pub(in crate::vehicle) fn swap_seats(world: &mut World, vehicle: Entity, player: Entity, target: i32, forced: bool) {
     // `CanSwapSeats`: off for `BaseCardGameEntity` only
     if (!forced && is_restrained(world, player)) || crate::deployable::ctx::is(world, vehicle, "BaseCardGameEntity") {
         return;
@@ -56,6 +56,7 @@ pub(in crate::vehicle) fn swap_seats(world: &mut World, vehicle: Entity, player:
     dismount::dismount_player_lite(world, player, seats[current]);
     let anchor = anchor_position(world, seats[to]).into();
     mount_player(world, player, seats[to], anchor);
+    let now = crate::determinism::start::time(world);
     world.entity_mut(player).insert(NextSeatSwap(now + 0.75));
 }
 
