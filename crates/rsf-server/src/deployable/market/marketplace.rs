@@ -13,14 +13,12 @@ use crate::base::flags::ON;
 use crate::conn::convars;
 use crate::deployable::ctx;
 use crate::deployable::signs::access::OwnerId;
-use crate::entity::bounds::{StoredRotation, world_frame};
+use crate::entity::bounds::StoredRotation;
 use crate::entity::saved::Restored;
 use crate::entity::spawn::{create_prefab_with, finish_entity};
 use crate::entity::sync_vars;
 use crate::math::Vec3;
-use crate::math::unity::transform::{Local, transform_point};
 use crate::truth::Prefabs;
-use crate::vehicle::ballista::pose::entity_chain;
 
 pub const CLASS: &str = "Marketplace";
 pub const DRONE: &str = "DeliveryDrone";
@@ -191,16 +189,9 @@ fn refresh_terminal_power_flags(world: &mut World, e: Entity) {
     }
 }
 
-fn launch(world: &World, e: Entity) -> Option<(rsf_physics::Vec3, rsf_physics::Quat)> {
-    let launch = world.resource::<Prefabs>().field_poses.get(ctx::prefab(world, e)?.id, "droneLaunchPoint")?;
-    let mut chain = entity_chain(world, e);
-    chain.push(Local { position: launch.position, rotation: launch.rotation, scale: launch.lossy_scale });
-    Some((transform_point(&chain, rsf_physics::Vec3::ZERO), launch.rotation))
-}
-
 /// `droneLaunchPoint.position`
 pub fn launch_point(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
-    launch(world, e).map(|l| l.0)
+    ctx::field_world_pose(world, e, "droneLaunchPoint").map(|l| l.0)
 }
 
 /// port: Marketplace.ReturnDrone
@@ -218,9 +209,9 @@ pub fn return_drone(world: &mut World, _e: Entity, delivery_drone: Entity) {
 pub fn send_drone(world: &mut World, e: Entity, player: Entity, source_terminal: Entity, vending_machine: Entity) -> Option<Entity> {
     let path = ctx::prefab(world, e)?.io.as_ref()?.get("deliveryDronePrefab")?.as_str()?;
     let prefab = world.resource::<Prefabs>().id_of(path)?;
-    let (at, turn) = launch(world, e)?;
+    let (at, turn) = ctx::field_world_pose(world, e, "droneLaunchPoint")?;
     let at: Vec3 = at.into();
-    let stored = StoredRotation::new(world_frame(world, e).1.mul_native(turn));
+    let stored = StoredRotation::new(turn);
     let owner = OwnerId(ctx::userid(world, player));
     let drone = create_prefab_with(world, None, prefab, at, stored.euler, Vec3::new(1.0, 1.0, 1.0), (stored, owner))?;
     finish_entity(world, drone);

@@ -116,6 +116,11 @@ impl ColliderLibrary {
         self.triggers.parts.get(&id).map_or(&[], Vec::as_slice)
     }
 
+    /// Prefab `id`'s triggers in a library built by hand, as `insert_prefab`'s solids.
+    pub fn insert_triggers(&mut self, id: u32, parts: Vec<Part>) {
+        self.triggers.parts.insert(id, parts);
+    }
+
     /// Prefab `id`'s mesh trigger with these mesh bounds (`center` and `rotation` in prefab space, `size` the
     /// mesh's own), placed for an entity at the pose `at`. Parts carry no names: the truth dump's collider is
     /// found by its geometry.

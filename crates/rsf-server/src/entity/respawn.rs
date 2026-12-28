@@ -94,6 +94,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         view_angles: Vec3::ZERO,
         tick_view_angles: Vec3::ZERO,
         transform_yaw: point.yaw,
+        turned: None,
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (the spawn point's).
         body_rotation: crate::math::unity::builtins::euler3(0.0, point.yaw, 0.0),
         view_offset: rsf_physics::Vec3::ZERO,
@@ -208,6 +209,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         return;
     };
     p.transform_yaw = point.yaw;
+    p.turned = None;
     p.last_tick_time = None;
     p.last_stall_time = 0.0;
     let userid = p.userid;

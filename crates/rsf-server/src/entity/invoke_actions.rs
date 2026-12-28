@@ -22,7 +22,6 @@ pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("MissionPoint.DropToGround", "TODO"),
     ("MonumentBlocker.DecayTick", "TODO: recorded runs only (clocks::queues)"),
     ("NPCPlayer.TickMovement", "TODO"),
-    ("PlayerBoat.CheckForPlayersAboard", "TODO"),
     ("RadiationSphere.UpdateRadiation", "nothing to set: its trigger is inactive in the prefab and RadiationLights empty (radiation_sphere)"),
     ("SimpleShark.CheckSleepState", "TODO"),
     ("VendingMachineMapMarker.TryUpdatePosition", "TODO"),
@@ -49,6 +48,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         || crate::deployable::sam::run_invoke(world, e, a.key.method)
         || crate::autoturret::run_invoke(world, e, a.key.method)
         || crate::vehicle::decay::run_method(world, e, a.key.method)
+        || crate::vehicle::player_boat_aboard::run_method(world, e, a.key.method)
         || crate::base::door_wounded::run_method(world, e, a.key.method)
         || crate::notify::gesture::run_method(world, e, a.key.method)
     {
