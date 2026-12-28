@@ -1,5 +1,5 @@
-# Vector probes for a moving PlayerBoat (docs/net/PROBES.md § Vectors): body, buoyancy, forces, drag, steering, anchor.
-# Drive it with a finished boat that has a sail, a fuelled small engine, a wheel and an anchor, a player at the wheel.
+# Vector probes for a moving PlayerBoat (docs/net/PROBES.md § Vectors): body, buoyancy, forces, drag, steering, anchor, swimmers.
+# Recorded together with boats.toml (PlayerBoat.Init is there), boat-wheel.toml and boat-parts.toml by data/repro/accept-boats-2.txt.
 
 [[probe]]
 fn = "PlayerBoat.CalculateMass"
@@ -28,17 +28,26 @@ cap = 40
 
 [[probe]]
 fn = "PlayerBoat.CalculateAdjustedMaxVelocity"
-state = ["planeFitPoints.*.position"]
+state = ["planeFitPoints.*.position", "transform.position", "transform.rotation"]
 ret = true
 cap = 20
 
 [[probe]]
+fn = "WaterLevel.GetOverallWaterDepth"
+args = ["pos", "waves", "volumes"]
+ret = true
+within = "PlayerBoat.CalculateAdjustedMaxVelocity"
+cap = 0
+
+# The body before and after every fixed step, 16 a second: the cap must not be hit.
+[[probe]]
 fn = "PlayerBoat.VehicleFixedUpdate"
 clock = true
-state = ["flags", "Anchored", "steering", "gasPedal", "steeringScale", "isBeached", "transform.position", "transform.rotation",
-  "rigidBody.position", "rigidBody.rotation", "rigidBody.linearVelocity", "rigidBody.angularVelocity", "rigidBody.linearDamping",
-  "rigidBody.angularDamping", "rigidBody.mass", "rigidBody.centerOfMass", "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation",
-  "rigidBody.isKinematic", "buoyancy.submergedFraction", "buoyancy.buoyancyScale"]
+state = ["flags", "Anchored", "steering", "gasPedal", "steeringScale", "isBeached", "calculatedMass", "transform.position",
+  "transform.rotation", "rigidBody.position", "rigidBody.rotation", "rigidBody.linearVelocity", "rigidBody.angularVelocity",
+  "rigidBody.linearDamping", "rigidBody.angularDamping", "rigidBody.mass", "rigidBody.centerOfMass", "rigidBody.inertiaTensor",
+  "rigidBody.inertiaTensorRotation", "rigidBody.isKinematic", "buoyancy.submergedFraction", "buoyancy.buoyancyScale",
+  "buoyancy.FlowForceDisabled", "driftDelayedUntil"]
 graph = ["children"]
 cap = 400
 
@@ -61,11 +70,39 @@ graph = ["children"]
 cap = 60
 
 [[probe]]
+fn = "PlayerBoat.RudderTorque"
+args = ["reversing"]
+state = ["steering", "steeringScale", "Anchored", "transform.rotation", "rigidBody.rotation", "rigidBody.linearVelocity",
+  "rigidBody.angularVelocity"]
+cap = 100
+
+[[probe]]
+fn = "PlayerBoat.AntiHackVelocity"
+ret = true
+cap = 200
+
+[[probe]]
 fn = "PlayerBoat.OnAnchoredChanged"
 clock = true
 state = ["Anchored", "calculatedMass", "rigidBody.mass", "buoyancy.FlowForceDisabled", "driftDelayedUntil"]
 graph = ["children"]
 cap = 10
+
+# Asleep on the water (`SetToKinematic`), and awake again.
+[[probe]]
+fn = "PlayerBoat.BuoyancySleep"
+args = ["inWater"]
+clock = true
+state = ["isBeached", "rigidBody.isKinematic", "rigidBody.linearVelocity", "rigidBody.angularVelocity", "buoyancy.submergedFraction"]
+ret = true
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.BuoyancyWake"
+clock = true
+state = ["rigidBody.isKinematic"]
+ret = true
+cap = 20
 
 [[probe]]
 fn = "Sail.get_CurrentThrust"
@@ -81,3 +118,86 @@ statics = ["SmallEngine.MaxThrustMultiplier"]
 state = ["flags", "maxThrust"]
 ret = true
 cap = 40
+
+# The blocks' scales: ServerInit is before the boat, SwitchToVehicle inside Init under it (the tensor's 1 ulp).
+[[probe]]
+fn = "BoatBuildingBlock.ServerInit"
+state = ["transform.localPosition", "transform.localRotation", "transform.localScale", "transform.lossyScale"]
+cap = 40
+
+[[probe]]
+fn = "BoatBuildingBlock.SwitchToVehicle"
+args = ["loading"]
+state = ["transform.localPosition", "transform.localRotation", "transform.localScale", "transform.lossyScale"]
+graph = ["parentEntity.uid"]
+cap = 40
+
+# The player afloat beside the hull. `parentSwimmers` is true and `TriggerMovementMask` XZ after Init: the watch shows it.
+[[probe]]
+fn = "TriggerParent.ShouldParent"
+args = ["ent", "bypassOtherTriggerCheck"]
+watch = ["parentSwimmers", "TriggerMovementMask", "triggerHeight", "transform.position", "transform.rotation"]
+clock = true
+state = ["transform.position", "swimmingState", "parentEntity.uid", "playerFlags"]
+ret = true
+cap = 60
+
+# A player who keeps the boat's tilt on the station's deck: accept-boats-v4 #73.
+[[probe]]
+fn = "TriggerParent.IsClipping"
+args = ["ent"]
+watch = ["doClippingCheck", "doExpensivePlayerClippingChecks", "associatedMountable", "transform.position", "transform.rotation"]
+clock = true
+state = ["transform.position", "transform.rotation", "transform.localPosition", "transform.localRotation", "bounds", "parentEntity.uid"]
+stack = true
+ret = true
+cap = 60
+
+[[probe]]
+fn = "TriggerParent.Unparent"
+args = ["ent"]
+watch = ["doClippingCheck", "associatedMountable", "transform.position", "transform.rotation"]
+clock = true
+state = ["transform.position", "transform.rotation", "transform.localPosition", "transform.localRotation", "bounds", "parentEntity.uid",
+  "lifestate"]
+stack = true
+cap = 60
+
+[[probe]]
+fn = "TriggerParentDelayedExit.OnEntityEnter"
+args = ["ent"]
+watch = ["parentSwimmers", "transform.position"]
+clock = true
+state = ["transform.position", "parentEntity.uid"]
+stack = true
+cap = 40
+
+[[probe]]
+fn = "TriggerParentDelayedExit.OnEntityLeave"
+args = ["ent"]
+watch = ["parentSwimmers", "transform.position"]
+clock = true
+state = ["transform.position", "parentEntity.uid", "IsForceUpdatingTriggers"]
+stack = true
+cap = 40
+
+[[probe]]
+fn = "BaseEntity.ForceUpdateTriggers"
+args = ["enter", "exit", "invoke"]
+clock = true
+state = ["transform.position", "parentEntity.uid"]
+stack = true
+cap = 40
+
+[[probe]]
+fn = "BasePlayer.IsSwimming"
+state = ["transform.position", "swimmingState", "playerCollider.height"]
+ret = true
+within = "TriggerParent.ShouldParent"
+cap = 60
+
+[[probe]]
+fn = "BasePlayer.WaterFactor"
+ret = true
+within = "BasePlayer.IsSwimming"
+cap = 60
