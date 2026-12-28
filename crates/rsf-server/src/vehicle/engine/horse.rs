@@ -46,12 +46,9 @@ pub struct Pin {
 pub fn server_init(world: &mut World, e: Entity) {
     let loaded = world.get::<SavedRecord>(e).is_some();
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
-    // a live snapshot's horse was mid-run (no ServerInit draws or invokes): a replay pins its
-    // updates; elsewhere (the vector bench) it keeps its saved model
+    // a live snapshot's horse was mid-run (no ServerInit draws or invokes): it keeps its saved model
     if loaded && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
-        if !crate::vehicle::pins::replaying(world) {
-            insert_engine(world, e, id, 0);
-        }
+        insert_engine(world, e, id, 0);
         return;
     }
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
@@ -60,13 +57,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         flags::set_local(world, e, flags::RESERVED9, true);
     }
     let decay = crate::rand::unpinned_range(world, SITE, 30.0, 60.0);
-    // a replay pins the body (`vehicle_tracks`) and the updates (`track::UpdatePins`): no model
-    // Gotcha: every sim holds a (default) SpawnPins; a replay is its pins' clock running.
-    if crate::vehicle::pins::replaying(world) {
-        return;
-    }
     insert_engine(world, e, id, breed);
-    if !world.contains_resource::<InvokeHandler>() {
+    // a replay pins the body (`vehicle_tracks`, read by [`body`]) and the updates (`track::UpdatePins`): no invokes
+    // Gotcha: every sim holds a (default) SpawnPins; a replay is its pins' clock running.
+    if crate::vehicle::pins::replaying(world) || !world.contains_resource::<InvokeHandler>() {
         return;
     }
     invoke_randomized(world, e, UPDATE, 0.0, 0.333, 0.1);
@@ -88,23 +82,22 @@ fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
     world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
 }
 
-/// port: RidableHorse.AttemptMount — a single saddle's seat is `mountPoints[0]`, a double's the
-/// driver's `[1]`, else the passenger's `[2]`; `Some(None)` without a saddle, `None` for anything
-/// but a horse (its mount checks and `IsRestrained` are not ported).
-#[crate::probe::hit]
-pub fn saddle(world: &mut World, e: Entity) -> Option<Option<Entity>> {
+/// RidableHorse.AttemptMount's seat (its checks: `horse_mount`): a single saddle's is `mountPoints[0]`,
+/// a double's the driver's `[1]`, else (taken, or a restrained player) the passenger's `[2]`;
+/// `Some(None)` without one, `None` for anything but a horse.
+pub fn saddle(world: &mut World, e: Entity, restrained: bool) -> Option<Option<Entity>> {
     if !crate::vehicle::prefab(world, e).is_some_and(|i| i.is("RidableHorse")) {
         return None;
     }
     let seats = super::car::seats(world, e);
-    if has_single_saddle(world, e) {
+    if has_single_saddle(world, e) && !restrained {
         return Some(seats.first().copied());
     }
     if !has_double_saddle(world, e) {
         return Some(None);
     }
     let driver = seats.get(1).is_some_and(|&s| crate::vehicle::mount::mounted_on(world, s).is_some());
-    Some(seats.get(if driver { 2 } else { 1 }).copied())
+    Some(seats.get(if driver || restrained { 2 } else { 1 }).copied())
 }
 
 /// port: RidableHorse.get_HasSingleSaddle — `Reserved9`.
@@ -136,12 +129,16 @@ fn topology(world: &World, x: f32, z: f32) -> i32 {
 }
 
 /// What the fixed step sees: the pinned body (sleep, spin, position before the step; rays, casts
-/// and the avoidance outcome of the step), else a resting body where it stands, its ground sampled (`horse_ground`).
+/// and the avoidance outcome of the step), else the body where it stands, its ground sampled (`horse_ground`), its
+/// sleep and speed a replay's tracked ones, at rest without a track.
+/// TODO(exact): `AutoAvoidObstacles`' casts and the stand check; a tracked body's spin.
 pub fn body(world: &World, e: Entity) -> Body {
     let (Some(before), Some(after)) = (pin(world, e, 0), pin(world, e, 1)) else {
         let p = crate::entity::bounds::world_frame(world, e).0;
         let (grounded, normal_variation, last_sample_hit) = super::horse_ground::sample(world, e).unwrap_or_default();
-        return Body { topology: topology(world, p.x, p.z), grounded, normal_variation, last_sample_hit, ..Default::default() };
+        let tracked = world.get::<crate::vehicle::track::Track>(e).is_some();
+        let (asleep, forward_speed) = if tracked { (crate::vehicle::track_pins::body_sleeping(world, e), crate::vehicle::hurt_tick::speed(world, e)) } else { (None, 0.0) };
+        return Body { asleep, forward_speed, topology: topology(world, p.x, p.z), grounded, normal_variation, last_sample_hit, ..Default::default() };
     };
     Body {
         asleep: Some(before.asleep),
