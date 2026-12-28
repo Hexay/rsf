@@ -1,0 +1,180 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, rally -260,440: everyday commands vanilla had only refused or
+# answered with silence, each accepted at least once. Bot 0 builds and owns, bot 1 is its teammate but not on the cupboard.
+# A second between two commands on one entity: the queued update then belongs to one of them. `try`: no action stops another.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 20
+animals 200
+stand 2.2
+console relationshipmanager.trycreateteam
+wait 1000
+try say relationshipmanager.sendinvite net:player
+meet 1
+give 1525520776 1
+give -151838493 2000
+give 200773292 1
+give -97956382 1
+give -2139580305 1
+give -850982208 1
+give -1273339005 1
+give -1754948969 1
+give -582782051 1
+give 1540934679 1
+give 1409529282 1
+give -144417939 1
+give -1539025626 1
+give 602628465 1
+give 1542290441 1
+give -1779183908 5
+# foundations for cupboard, turret and bed
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+teleport -260 440
+place 1525520776 foundation 4 -260 436
+need foundation 5
+try socket 1525520776 wall.half foundation foundation/sockets/wall-female/3
+teleport -248 440
+place 1525520776 foundation 4 -248 436
+teleport -263 436
+onto -97956382 cupboard.tool.deployed foundation
+need cupboard.tool.deployed
+teleport -254 440
+try onto -2139580305 autoturret_deployed foundation
+teleport -248 440
+try onto -1273339005 bed_deployed foundation 3
+try need bed_deployed 5
+try rpcb bed_deployed SleepingBag.RPC_MakePublic 1
+meet 2
+# bot 1 takes the bed
+teleport -254 440
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1000
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+wait 1000
+# the deployed key lock is locked
+teleport -260 440
+try deploy -850982208 cupboard.tool.deployed
+try need lock.key 6
+wait 500
+try rpc lock.key KeyLock.RPC_Unlock
+wait 1000
+try rpc lock.key KeyLock.RPC_Lock
+wait 1000
+try rpc wall.half DecayEntity.DoDemolish
+wait 500
+# a bag given to the teammate
+teleport -260 446
+try place -1754948969 sleepingbag_leather_deployed 3 -260 449
+try need sleepingbag_leather_deployed 5
+wait 500
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+wait 500
+# the sign painted: red pixel
+teleport -256 446
+try place 1542290441 sign.post.single 3 -256 449
+try need sign.post.single 5
+try rpcx sign.post.single Signage.UpdateSign 000000004500000089504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae4260
+wait 500
+# a trap is armed when placed; a spear springs it
+teleport -252 446
+try place -582782051 beartrap 3 -252 449
+try need beartrap 5
+try wield 1540934679
+wait 1500
+try swing 1540934679 beartrap 1 centre
+wait 1000
+try rpc beartrap BearTrap.RPC_Arm
+wait 1000
+try hurl 1540934679 sign.post.single 25
+# the timer on the generator, its wire recoloured
+spawn generator.small 0 -246 449
+spawn assets/prefabs/deployable/playerioents/timers/timer.prefab 0 -249 447.5
+teleport -247 446
+wait 2500
+try wire generator.small 0 timer 0
+wait 1500
+try rpch -144417939 WireTool.RPC_RequestChangeColor timer 000000000102000000
+wait 1000
+try rpc timer TimerSwitch.SVSwitch
+wait 1000
+# the machine is spawned broadcasting: off, on
+spawn vendingmachine.deployed 0 -243 440
+wait 2500
+try front vendingmachine.deployed -1.4
+try rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 0
+wait 1000
+try rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 1
+wait 1000
+# a door closer put on a door and taken off
+teleport -254 440
+give 1729120840 1
+try socket 1525520776 assets/prefabs/building%20core/wall.doorway/wall.doorway.prefab foundation foundation/sockets/wall-female/3
+try need wall.doorway 5
+try socket 1729120840 door.hinged.wood wall.doorway wall.doorway/sockets/doorway-female/2
+try need door.hinged.wood 5
+try deploy 1409529282 door.hinged.wood
+try need doorcloser 5
+wait 500
+try rpc doorcloser DoorCloser.RPC_Take
+wait 1000
+try move -1539025626 wear
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1000
+# the shop front's vendor stands at its -x side, the customer at +x; the trade follows 2 s after both accepted
+console entity.spawn wall.frame.shopfront.metal -248,4.48,443 0,0,1
+teleport -249.4 443
+meet 3
+wait 2500
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+try move -1779183908 loot
+meet 4
+try rpc wall.frame.shopfront.metal ShopFront.AcceptClicked
+meet 5
+wait 3500
+console inventory.endloot
+# the wear container's slot 7 is the backpack's
+try move 602628465 wear:7
+wait 500
+console global.teleportpos -243,80,444
+self BasePlayer.RequestParachuteDeploy
+wait 5000
+dismount
+wait 3000
+as 1
+stand 2.2
+teleport -246 446
+meet 1
+console relationshipmanager.acceptinvite 1
+teleport -248 443
+meet 2
+try need bed_deployed 5
+try rpc bed_deployed SleepingBag.RPC_MakeBed
+wait 1500
+# not on the cupboard's list: a stranger to the mailbox
+teleport -265 440
+spawn mailbox.deployed 0 -265 437
+wait 2500
+give 1414245162 1
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+try move 1414245162 loot
+wait 500
+try rpc mailbox.deployed Mailbox.RPC_Submit
+wait 1000
+console inventory.endloot
+teleport -246 446
+# a meet gives up after 35 s
+wait 25000
+meet 3
+teleport -246.6 443
+wait 2500
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+meet 4
+wait 1000
+try rpc wall.frame.shopfront.metal ShopFront.AcceptClicked
+meet 5
+wait 3500
+console inventory.endloot
+wait 3000

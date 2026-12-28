@@ -110,7 +110,8 @@ pub(crate) fn open_storage(world: &mut World, player: Entity, target: Entity, pa
     super::first_looter::on_start_being_looted(world, target, player);
     start_looting(world, player, target);
     set_open(world, target, true);
-    add_container(world, player, LootRef::Inventory(target));
+    let shown = crate::deployable::mailbox::looted_container(world, target, player);
+    add_container(world, player, shown);
     send_update(world, player);
     open_panel(world, player, panel.filter(|p| !p.is_empty()).unwrap_or(&s.panel_name));
     true
@@ -268,7 +269,7 @@ pub fn loot_tick(world: &mut World) {
                 show_toast(world, p, LOOTABLE_DOESNT_EXIST, &[]);
             }
             let gone = destroyed
-                || (super::source::get(world, src).is_none()
+                || (super::source::get(world, None, src).is_none()
                     && !crate::persist::sleeper_loot::can_be_looted(world, src, p)
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))

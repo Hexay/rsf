@@ -101,6 +101,8 @@ pub enum Step {
     /// `swipe <itemid> <prefab>` (script_ent.rs); `throw <itemid> <prefab> [scale]` (script_throw.rs; scale default 1).
     Swipe(i32, String),
     Throw(i32, String, f32),
+    /// `hurl <itemid> <prefab> <m/s>` (script_throw.rs).
+    Hurl(i32, String, f32),
     /// `wire|hose|pipe <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last
     /// field is the tool's itemid.
     Wire(String, i32, String, i32, i32),
@@ -173,6 +175,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "voice" => Step::Voice(num(w.next(), line)?),
             "swipe" => Step::Swipe(num(w.next(), line)?, word(w.next(), line)?),
             "throw" => Step::Throw(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1.0), |s| num(Some(s), line))?),
+            "hurl" => Step::Hurl(num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
             "swing" => {
                 let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
                 Step::Swing(item, short, n, script_ent::swing_aim(&w.collect::<Vec<_>>(), line)?)
@@ -350,6 +353,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Swing(item, prefab, n, how) => script_ent::swing(bot, *item, prefab, *n, how).await,
         Step::Swipe(item, prefab) => script_ent::swipe(bot, *item, prefab).await,
         Step::Throw(item, prefab, scale) => super::script_throw::throw(bot, *item, prefab, *scale).await,
+        Step::Hurl(item, prefab, speed) => super::script_throw::hurl(bot, *item, prefab, *speed).await,
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Press(buttons, ms) => bot.hold_buttons(*buttons, *ms).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,

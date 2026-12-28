@@ -37,6 +37,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     let run: Handler = match decl.method {
         "ReqLightToggle" => lights::req_light_toggle,
         "ReqLightToggleEntity" => lights::req_light_toggle_entity,
+        "RequestParachuteDeploy" => crate::vehicle::parachute_deploy::request_parachute_deploy,
         "Server_AddPing" => pings::add_ping,
         "Server_RemovePing" => pings::remove_ping,
         "RPC_ReqEquipHood" => |world, player, _| {

@@ -42,3 +42,27 @@ fn a_game_install_is_never_written_to() {
     assert!(!dir.join(FILE).exists());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The other files of `server/<identity>`, at their default places: blueprints, clans, and the users an admin command saves.
+#[test]
+fn blueprints_clans_and_users_stay_out_of_a_game_install_too() {
+    for (install, written) in [(false, true), (true, false)] {
+        let dir = root(if install { "all-install" } else { "all-own" });
+        if install {
+            std::fs::create_dir(dir.join("RustDedicated_Data")).unwrap();
+        }
+        let cfg = dir.join("server/id/cfg");
+        let mut h = Harness::with(|c| {
+            c.cfg_dir = Some(cfg.clone());
+            c.clans.enabled = true;
+        });
+        crate::console::run_file(h.sim.world_mut(), r#"moderatorid 76561190000000007 "someone" "a note""#);
+        crate::users::cfg::save(h.sim.world_mut());
+        drop(h);
+        let files = ["player.blueprints.18.db", "clans.289.db", FILE, "cfg/users.cfg", "cfg/bans.cfg"];
+        for f in files {
+            assert_eq!(dir.join("server/id").join(f).exists(), written, "{f}, install {install}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

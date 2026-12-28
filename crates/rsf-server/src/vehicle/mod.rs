@@ -75,6 +75,7 @@ mod mount_sync;
 pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod parachute;
+pub mod parachute_deploy;
 pub mod pins;
 pub mod push;
 pub mod ragdoll;

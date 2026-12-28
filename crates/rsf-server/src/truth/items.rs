@@ -233,6 +233,7 @@ impl ItemDefinitions {
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 attach_effect: mod_ref(&r.components, "ItemModSound", "effect"),
+                parachute: mod_ref(&r.components, "ItemModParachute", "ParachuteVehiclePrefab"),
                 default_bone: mod_ref(&r.components, "ItemModEntity", "defaultBone"),
                 workbench_upgrade: super::workbench_upgrade::parse(&r.components).map(Box::new),
                 associated: super::associated::parse(&r.components, prefabs),

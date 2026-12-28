@@ -124,6 +124,7 @@ pub fn place(
             None => Err(item),
         }
     })?;
+    crate::missions::acquire::on_items_added(world);
     let kept = world
         .get::<PlayerInventory>(player)
         .is_some_and(|inv| crate::loot::nested::item(&inv.containers, uid).is_some());

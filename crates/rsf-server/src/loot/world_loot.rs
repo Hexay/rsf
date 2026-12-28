@@ -55,8 +55,8 @@ pub(super) fn closed(world: &mut World, source: Entity) -> bool {
 
 /// Drops the `dirty` marks from before the looting: whoever set them has sent the item.
 fn settle(world: &mut World, target: Entity) {
-    if source::get(world, target).is_some_and(|c| c.dirty || c.unsent)
-        && let Some(mut c) = source::get_mut(world, target)
+    if source::get(world, None, target).is_some_and(|c| c.dirty || c.unsent)
+        && let Some(mut c) = source::get_mut(world, None, target)
     {
         nested::take_dirty(c.bypass_change_detection());
     }
