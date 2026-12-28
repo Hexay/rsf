@@ -229,7 +229,7 @@ impl Prefabs {
                     || crate::deployable::farm::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::deployable::games::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::deployable::market::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
-                    || r.type_name == crate::deployable::sail::CLASS)
+                    || [crate::deployable::sail::CLASS, crate::deployable::rentable::CLASS].contains(&r.type_name.as_str()))
                     .then(|| r.fields.as_object())
                     .flatten()
                     .map(|m| std::sync::Arc::new(m.clone())),

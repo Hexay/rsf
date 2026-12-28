@@ -9,6 +9,7 @@ use super::defs::Cost;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIds, NetIndex, kill};
 use crate::item::Item;
+use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::loot::nested;
 use crate::item::take::{player_amount, player_take, splitter, use_item as use_up};
 use crate::truth::ItemDefinitions;
@@ -72,6 +73,25 @@ pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<
         crate::item::removes::do_removes(world);
     }
     collect
+}
+
+/// port: PlayerInventory.UseAmount — `ItemContainer.UseAmount` on main, belt and wear, each from its last item.
+#[crate::probe::hit]
+pub fn use_amount(world: &mut World, player: Entity, itemid: i32, mut amount: i32) {
+    for c in [MAIN, BELT, WEAR] {
+        let found: Vec<(u64, i32)> = world
+            .get::<PlayerInventory>(player)
+            .map(|i| i.containers.0[c].items.iter().rev().filter(|i| i.itemid == itemid && i.amount > 0).map(|i| (i.uid, i.amount)).collect())
+            .unwrap_or_default();
+        for (uid, held) in found {
+            if amount <= 0 {
+                return;
+            }
+            let n = held.min(amount);
+            use_items(world, player, uid, n);
+            amount -= n;
+        }
+    }
 }
 
 /// `UseItem(1)`: see `use_items`.

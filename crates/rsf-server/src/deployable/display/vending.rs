@@ -21,7 +21,7 @@ use super::vending_save::container;
 use super::timer;
 
 /// `VendingMachine.customerPanel`.
-const CUSTOMER_PANEL: &str = "vendingmachine.customer";
+pub const CUSTOMER_PANEL: &str = "vendingmachine.customer";
 
 /// A vending machine's model (`rsf_deploy::vending`), `nameLastEditedBy` and
 /// `NPCVendingMachine.lastHourCheck` (`Time.time`).
@@ -156,7 +156,7 @@ pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// customer panel always opens, any other only for an admin; `StartLootingEntity`, `Open`
 /// (local), `SendImmediate`, `RPC_OpenLootPanel`, `SendNetworkUpdate`.
 #[crate::probe::hit]
-fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
+pub fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     send_sell_orders(world, vm, player);
     open_loot(world, vm, player, panel_name);
 }

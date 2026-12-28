@@ -235,6 +235,7 @@ mod marketplace_flight;
 mod marketplace_real;
 mod marketplace_spawn;
 mod marketplace_viewers;
+mod rentable_shop;
 mod user_cmds;
 mod medical;
 mod metabolism;
