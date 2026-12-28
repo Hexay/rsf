@@ -21,7 +21,7 @@ impl Default for BoomBox {
 }
 
 /// port: BoomBox.Load
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector_fields::load)]
 fn load(record: &ProtoEntity) -> Option<BoomBox> {
     let b = record.boom_box.as_deref()?;
     Some(BoomBox { radio_ip: b.radio_ip.clone().unwrap_or_default(), assigned_by: b.assigned_radio_by })
@@ -53,16 +53,14 @@ pub fn is_station_valid(world: &World, url: &str) -> bool {
 
 /// port: BoomBox.ParseServerUrlList — (name, url) of `boombox.serverurllist`: none when a url is
 /// missing, the first of two with one name. Vanilla's cache of the last list changes nothing.
-#[crate::probe::hit]
-fn parse_server_url_list(list: &str) -> Vec<(String, String)> {
+#[crate::probe::hit(vector = super::vector_fields::parse_list)]
+pub(super) fn parse_server_url_list(list: &str) -> Vec<(String, String)> {
     let parts: Vec<&str> = if list.is_empty() { Vec::new() } else { list.split(',').collect() };
     let mut out: Vec<(String, String)> = Vec::new();
-    if parts.len() % 2 != 0 {
-        return out;
-    }
-    for station in parts.chunks_exact(2) {
-        if !out.iter().any(|s| s.0 == station[0]) {
-            out.push((station[0].to_owned(), station[1].to_owned()));
+    let (stations, []) = parts.as_chunks::<2>() else { return out };
+    for [name, url] in stations {
+        if !out.iter().any(|s| s.0 == *name) {
+            out.push(((*name).to_owned(), (*url).to_owned()));
         }
     }
     out
