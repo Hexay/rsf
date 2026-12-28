@@ -130,6 +130,10 @@ pub enum Invoke {
     /// `BaseFishingRod.CatchProcess` / `FishingBobber.ProcessInitialCast`, every frame (`weapons::fishing`)
     CatchProcess,
     ProcessInitialCast,
+    /// `ThrownBoomerang`'s: the first two every frame, `LateRPC` once (`weapons::boomerang_flight`)
+    DoBoomerangMove,
+    CheckReturnToHand,
+    BoomerangLateRpc,
     /// `BaseFishingRod.ResetLine`, after a catch
     FishingResetLine,
     /// `Shield.ShieldBlockTick`, every frame (`entity::shield`)

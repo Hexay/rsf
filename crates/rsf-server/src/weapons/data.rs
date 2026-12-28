@@ -7,6 +7,8 @@ use std::collections::HashMap;
 use rsf_physics::Vec3 as PVec3;
 use serde_json::Value;
 
+use crate::combat::DamageTypes;
+
 /// `ServerProjectile` fields (C# initializers when absent).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ServerProjectileDef {
@@ -54,6 +56,30 @@ pub struct BodyDef {
     pub layer: Option<u32>,
     /// The root `Rigidbody` (a PhysX body's, `item_physics::physx`).
     pub rigidbody: Option<RigidbodyDef>,
+    pub boomerang: Option<BoomerangDef>,
+}
+
+/// A `ThrownBoomerangServerProjectile`'s own fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoomerangDef {
+    pub world_attack_radius: f32,
+    /// `damageTypes`, summed as `CalculateDamage` adds them.
+    pub damage: DamageTypes,
+}
+
+fn boomerang(p: &Value) -> Option<BoomerangDef> {
+    if p["serverProjectileType"].as_str() != Some("ThrownBoomerangServerProjectile") {
+        return None;
+    }
+    let sp = p.get("serverProjectile")?;
+    let mut damage = DamageTypes::default();
+    for d in sp["damageTypes"].as_array().into_iter().flatten() {
+        let kind = d["type"].as_u64().and_then(|t| usize::try_from(t).ok());
+        if let Some(slot) = kind.and_then(|t| damage.0.get_mut(t)) {
+            *slot += f(d, "amount").unwrap_or(0.0);
+        }
+    }
+    Some(BoomerangDef { world_attack_radius: f(sp, "worldAttackRadius").unwrap_or(0.0), damage })
 }
 
 /// A prefab `Rigidbody`'s serialized fields a dynamic body needs (implicit centre of mass and
@@ -78,6 +104,7 @@ impl Default for BodyDef {
             radius: 0.05,
             layer: None,
             rigidbody: None,
+            boomerang: None,
         }
     }
 }
@@ -114,7 +141,7 @@ pub fn parse(json: &str) -> Result<HashMap<u32, BodyDef>, String> {
         let Some(id) = p["prefabID"].as_u64() else {
             continue;
         };
-        let mut b = BodyDef { layer: p["layer"].as_u64().and_then(|l| u32::try_from(l).ok()).filter(|&l| l < 32), ..BodyDef::default() };
+        let mut b = BodyDef { layer: p["layer"].as_u64().and_then(|l| u32::try_from(l).ok()).filter(|&l| l < 32), boomerang: boomerang(p), ..BodyDef::default() };
         if let Some(sp) = p.get("serverProjectile") {
             let d = ServerProjectileDef::default();
             b.server_projectile = Some(ServerProjectileDef {

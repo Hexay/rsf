@@ -4,6 +4,9 @@
 //! explosives themselves (`explosive`, flying by `flight`).
 
 pub mod body_pins;
+pub mod boomerang;
+pub mod boomerang_flight;
+mod boomerang_hit;
 pub mod bow;
 pub mod chainsaw;
 pub mod chainsaw_state_port;
