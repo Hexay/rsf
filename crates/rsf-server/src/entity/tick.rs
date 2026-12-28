@@ -115,8 +115,14 @@ fn on_receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, was_player_s
         update_active_item(world, e, 0);
         return;
     }
-    // TODO IsRestrained → UpdateActiveItem(restraintItemId) (no restraints yet).
-    let active = if belt_can_hold_item(world, e) { tick.active_item.0 } else { 0 };
+    let restraint = player_flags::is_restrained(world, e)
+        .then(|| world.resource::<super::NetIndex>().1.restraint_items.get(&e).copied())
+        .flatten();
+    let active = match restraint {
+        Some(cuffs) => cuffs,
+        None if belt_can_hold_item(world, e) => tick.active_item.0,
+        None => 0,
+    };
     update_active_item(world, e, active);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;

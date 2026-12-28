@@ -115,6 +115,12 @@ pub(super) fn set_locked(world: &mut World, cuffs: Entity, owner: Entity, uid: u
         *flags = if flag { *flags | IS_ON } else { *flags & !IS_ON };
     }
     sash::set_player_flag(world, owner, player_flags::pf::IS_RESTRAINED, flag);
+    let restraints = &mut world.resource_mut::<NetIndex>().into_inner().1.restraint_items;
+    if flag {
+        restraints.insert(owner, uid);
+    } else {
+        restraints.remove(&owner);
+    }
     crate::notify::gesture::set_locked_by_restraint(world, owner, flag);
     to_player(world, cuffs, owner, "CL_SetLocked", Args::new().bool(flag));
 }

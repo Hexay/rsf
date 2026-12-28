@@ -187,6 +187,10 @@ fn cuffs_lock_a_wounded_player_within_reach() {
     assert_ne!(cuffs.flags & crate::item::item_flags::IS_ON, 0);
     assert!(theirs.0.iter().all(|c| c.flags & IS_LOCKED != 0));
     assert_eq!(crate::entity::player_belt::get_restraint_item(w, b), w.resource::<NetIndex>().0.get(&NetId(held)).copied());
+
+    f.wait(0.2);
+    let active = f.h.sim.world().get::<PlayerInventory>(b).unwrap().active_item;
+    assert_eq!(active, uid, "their ticks still name the rock");
 }
 
 #[test]
