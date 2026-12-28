@@ -27,6 +27,7 @@ pub mod interp;
 mod kinds;
 mod load_join;
 pub mod parachute;
+pub mod player_boat;
 mod rb_flags;
 mod reference;
 mod rides;

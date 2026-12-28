@@ -4,6 +4,7 @@
 use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
+use rsf_physx::statics::StaticActor;
 
 use super::kinds::{self, Kind};
 use super::{PhysxBody, Scene};
@@ -85,8 +86,8 @@ fn saved_candidates(world: &mut World) -> Vec<(Entity, rsf_physics::Vec3)> {
 /// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.
 type Pending = (Entity, Kind, [f32; 3], [f32; 3], bool, [f32; 3], rsf_physics::Quat);
 
-fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) -> Result<u32, String> {
-    let built = kinds::build(s, kind, p, [r.x, r.y, r.z, r.w], v, w)?;
+fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, carried: Vec<StaticActor>, rid: Option<u32>) -> Result<u32, String> {
+    let built = kinds::build(s, kind, carried, (p, [r.x, r.y, r.z, r.w]), v, w)?;
     super::ids::force(&mut s.world, rid);
     let id = s.world.add_dynamic_synced([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes(), &built.body, &built.sync)?;
     let com = (built.body.compute_mass == 2).then(|| [built.body.com_pose[0], built.body.com_pose[1], built.body.com_pose[2]]);
@@ -95,6 +96,9 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     }
     for &index in &built.detached {
         s.world.detach_shape(id, index);
+    }
+    for &mass in &built.masses {
+        s.world.unity_set_mass_about(id, mass, com.unwrap_or_default());
     }
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
@@ -168,7 +172,8 @@ pub(super) fn join(world: &mut World, (e, v, w, asleep, p): Waiting) {
         tracing::debug!(target: "physx_trace", "add uid {uid} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep} tracked {tracked}", pend.6);
     }
     let rid = super::ids::vanilla(world, e);
-    let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, rid)) else { return };
+    let carried = super::player_boat::carried_shapes(world, e, p, pend.6);
+    let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, carried, rid)) else { return };
     match added {
         Ok(id) => {
             if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
@@ -268,5 +273,8 @@ pub fn write_back(world: &mut World, now: f32) {
     }
     for e in moved {
         crate::entity::colliders::move_colliders(world, e);
+        if super::player_boat::is(world, e) {
+            crate::entity::root_pose::carry(world, e);
+        }
     }
 }
