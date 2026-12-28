@@ -26,6 +26,11 @@ struct Cmd {
     uid: u64,
 }
 
+/// `Item.DoRepair` on `player`'s item `uid`.
+pub fn repair_carried(world: &mut World, player: Entity, uid: u64, max_loss_fraction: f32) {
+    device::do_repair(world, Cmd { player, uid }, max_loss_fraction);
+}
+
 /// port: Item.ServerCommand — the menu mods, in `itemMods` order.
 #[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {

@@ -35,14 +35,15 @@ pub fn add_temp_speed_hack_budget(world: &mut World, player: Entity, total_dista
     }
 }
 
-/// port: BasePlayer.DoPush — `isRestrained` false (`RPC_DoPush`).
+/// port: BasePlayer.DoPush
 #[crate::probe::hit]
-pub fn do_push(world: &mut World, player: Entity, force: crate::math::Vec3) {
+pub fn do_push(world: &mut World, player: Entity, force: crate::math::Vec3, is_restrained: bool) {
     add_temp_speed_hack_budget(world, player, 5.0, 2.0);
     if let Some(mut a) = world.get_mut::<AntiHack>(player) {
         a.state.pause_tick_distance(2.0);
     }
-    crate::notify::rpc_to_player(world, player, player, "RPC_DoPush", crate::entity::rpc::vector_arg(force));
+    let name = if is_restrained { "RPC_DoRestrainedPush" } else { "RPC_DoPush" };
+    crate::notify::rpc_to_player(world, player, player, name, crate::entity::rpc::vector_arg(force));
 }
 
 /// port: BasePlayer.IsItemHoldRestricted — a hostile item in a safe zone, outside a combat zone.
