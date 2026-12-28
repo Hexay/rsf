@@ -75,6 +75,21 @@ fn a_submitted_letter_moves_from_the_input_into_the_storage() {
     assert_ne!(world_flags(&b, id) & ON, 0, "new mail");
 }
 
+/// `GameInfo.HasAchievements` is off on an unofficial server.
+#[test]
+fn a_submitted_note_sends_no_achievement() {
+    let (mut b, id, _) = mailbox();
+    let e = entity(&b, id).unwrap();
+    let w = b.h.sim.world_mut();
+    w.resource_mut::<StringPool>().insert("RecieveAchievement", 0x7100_0022);
+    let mut note = crate::gather::give::create(w, WOOD, 1).unwrap();
+    note.itemid = 1_414_245_162;
+    w.get_mut::<crate::base::mailbox::MailboxInput>(e).unwrap().0.insert(note).unwrap();
+    let ps = rpc_from(&mut b, 2, id, SUBMIT, Vec::new());
+    assert_eq!(effects(&ps, &b), [MAIL_DROP], "submitted");
+    assert!(rpcs(&ps, &b, "RecieveAchievement").is_empty());
+}
+
 #[test]
 fn a_visitor_takes_back_only_what_is_still_in_the_input() {
     let (mut b, id, _) = mailbox();
