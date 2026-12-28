@@ -1,5 +1,7 @@
-//! `RentableShop`: the shop a player rents (`open`), its four auto-saved sync vars (`vars`). `Flags.On` is "rented".
+//! `RentableShop`: the shop a player rents (`open`), its vending machine (`machine`), its four auto-saved sync vars
+//! (`vars`). `Flags.On` is "rented".
 
+pub mod machine;
 pub mod open;
 pub mod vars;
 
@@ -28,6 +30,16 @@ pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
         "RentableShop.Server_OpenStore" => open::open_store,
         "RentableShop.Server_Shop" => open::shop,
+        "RentableShop.Server_OpenStoreInventory" => machine::open_store_inventory,
+        "RentableShop.Server_OpenVendingAdmin" => machine::open_vending_admin,
+        "RentableShopVendingMachine.RPC_Broadcast" => machine::broadcast,
+        "RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance" => machine::add_sell_order,
+        "RentableShopVendingMachine.RPC_UpdateShopNameDistanceCheckOnly" => machine::update_shop_name,
+        "RentableShopVendingMachine.RPC_BuyItem" => machine::buy_item,
+        "RentableShopVendingMachine.RPC_RequestLongTermData" => machine::request_long_term_data,
+        "RentableShopVendingMachine.RPC_RequestPurchaseData" => machine::request_purchase_data,
+        "RentableShopVendingMachine.RPC_DeleteSellOrderDistanceCheckOnly" => machine::delete_sell_order,
+        "RentableShopVendingMachine.RPC_DeleteAllSellOrdersDistanceCheckOnly" => machine::delete_all_sell_orders,
         _ => return None,
     })
 }

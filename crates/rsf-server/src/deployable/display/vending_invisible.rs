@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::vending::Vending;
 use crate::base::flags::RESERVED11;
 use crate::deployable::ctx;
+use crate::notify::gesture;
 
 /// `cachedShopKeeper`'s net id, set by `SetAttachedNPC` (`entity::init_flags::attach_shopkeepers`)
 /// or `Load`.
@@ -71,10 +72,15 @@ fn notify_shopkeeper(world: &mut World, vm: Entity, event: ShopkeeperEvent) {
 #[crate::probe::hit]
 fn keeper_look_at(world: &mut World, vm: Entity, pos: rsf_physics::Vec3) {
     if let Some(k) = keeper(world, vm) {
-        let at = crate::entity::bounds::world_frame(world, k).0;
-        let dir = crate::math::unity::normalized_v(rsf_physics::v3(pos.x - at.x, 0.0, pos.z - at.z));
-        crate::npc::shopkeeper::set_aim_direction(world, k, dir);
+        aim_at(world, k, pos);
     }
+}
+
+/// `SetAimDirection(Direction2D(pos, keeper))`.
+fn aim_at(world: &mut World, k: Entity, pos: rsf_physics::Vec3) {
+    let at = crate::entity::bounds::world_frame(world, k).0;
+    let dir = crate::math::unity::normalized_v(rsf_physics::v3(pos.x - at.x, 0.0, pos.z - at.z));
+    crate::npc::shopkeeper::set_aim_direction(world, k, dir);
 }
 
 /// `PlayerOpenLoot`'s prelude: the keeper looks at the player, the Talk event, nothing purchased
@@ -93,9 +99,21 @@ pub fn on_stopped_looting(world: &mut World, vm: Entity) {
     notify_shopkeeper(world, vm, event);
 }
 
-/// `CompletePendingOrder`'s prelude: purchased, the SaleSuccess event. TODO `buyEffect`, the
-/// keeper's "victory" gesture and aim (gestures unported: `notify::gesture`).
+/// `CompletePendingOrder`'s prelude: `buyEffect`, the keeper's "victory" gesture and aim at the buyer, purchased,
+/// the SaleSuccess event.
 pub fn on_sale(world: &mut World, vm: Entity) {
+    if let Some(fx) = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("buyEffect")?.as_str().map(str::to_owned)) {
+        let at = crate::entity::bounds::world_frame(world, vm).0;
+        crate::combat::effects::run_at(world, &fx, at, rsf_physics::Vec3::UP, 0);
+    }
+    if let Some(k) = keeper(world, vm) {
+        gesture::start_by_name(world, k, "victory", gesture::Source::ServerAction, false);
+        let buyer = world.get::<Vending>(vm).and_then(|v| v.m.pending.player);
+        if let Some(p) = buyer.and_then(|b| crate::farming::entity_of(world, b)) {
+            let pos = crate::entity::bounds::world_frame(world, p).0;
+            aim_at(world, k, pos);
+        }
+    }
     world.entity_mut(vm).insert(Purchased(true));
     notify_shopkeeper(world, vm, ShopkeeperEvent::SaleSuccess);
 }

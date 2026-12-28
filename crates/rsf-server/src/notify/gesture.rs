@@ -71,6 +71,15 @@ pub fn start_by_id(world: &mut World, player: Entity, id: u32, source: Source, b
     }
 }
 
+/// port: BasePlayer.Server_StartGesture(String,GestureStartSource,Boolean)
+#[crate::probe::hit]
+pub fn start_by_name(world: &mut World, player: Entity, name: &str, source: Source, bypass_ownership: bool) {
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    if let Some(g) = prefabs.scriptables.gestures.convar_name_to_gesture(name).cloned() {
+        start(world, player, g, source, bypass_ownership);
+    }
+}
+
 /// port: BasePlayer.Server_StartGesture(GestureConfig,GestureStartSource,Boolean)
 /// TODO: `waved_at_players` (ShowNameTag) and `NotifyDanceStarted` (DanceAchievement), Steam stats only.
 #[crate::probe::hit]
