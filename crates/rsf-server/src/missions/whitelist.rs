@@ -22,7 +22,7 @@ fn users(world: &World, e: Entity) -> Vec<u64> {
 
 /// port: WhitelistLootContainer.Save
 #[crate::probe::hit]
-fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut proto::Entity) {
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut proto::Entity) {
     crate::entity::save_chain::base(world, e, info, msg, CLASS);
     if info.for_disk {
         msg.whitelist = Some(Box::new(proto::Whitelist { users: users(world, e) }));

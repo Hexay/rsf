@@ -109,7 +109,9 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     } else if !ctx::is(world, e, "ContainerIOEntity") {
         storage_box(world, e, msg);
     }
-    if flat(world, e, "LootContainer") {
+    if ctx::is(world, e, "WhitelistLootContainer") {
+        crate::missions::whitelist::save(world, e, info, msg);
+    } else if flat(world, e, "LootContainer") {
         crate::loot::refresh::save(world, e, info, msg);
     }
     crate::loot::fridge_disk::save(world, e, info, msg);
