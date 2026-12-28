@@ -163,6 +163,24 @@ impl PlayerModifiers {
         self.dirty = true;
     }
 
+    /// port: BaseModifiers.RemoveFromSource
+    #[crate::probe::hit]
+    pub fn remove_from_source(&mut self, source: i32) {
+        for i in (0..self.all.len()).rev() {
+            if self.all[i].source == source {
+                self.remove(i);
+            }
+        }
+    }
+
+    /// port: BaseModifiers.SetValue — a source's modifier added again with another value; nothing without one.
+    #[crate::probe::hit]
+    pub fn set_value(&mut self, source: i32, kind: i32, value: f32, god: bool) {
+        if let Some(m) = self.all.iter().find(|m| m.source == source && m.kind == kind).copied() {
+            self.add(Modifier { value, ..m }, god);
+        }
+    }
+
     /// port: BaseModifiers.RemoveAllExceptFromSource
     #[crate::probe::hit]
     pub fn remove_all_except_from_source(&mut self, source: i32) {

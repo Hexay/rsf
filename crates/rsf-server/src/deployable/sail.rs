@@ -1,6 +1,6 @@
 //! A player boat's `Sail`: raising and lowering it, its wind check and its two colliders (Sail.cs).
-//! TODO(exact): RotateSail (its `DeployVolume.Check` with the sail's own layer masked out), Load's instant raise
-//! of a sail from the disk and IBoatBuildingPiece.OnAddedToBoat's (no boat is finished here).
+//! TODO(exact): RotateSail (its `DeployVolume.Check` with the sail's own layer masked out) and
+//! IBoatBuildingPiece.OnAddedToBoat's instant raise (no boat is finished here).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{Part, PartShape};
@@ -87,6 +87,14 @@ pub fn server_init(world: &mut World, e: Entity) {
         invoke_handler::invoke_randomized(world, e, CACHE_IS_WIND_BLOCKED, initial, repeat, random);
     } else {
         ctx::invoke(world, e, timer(Timer::CacheIsWindBlocked), initial);
+    }
+}
+
+/// port: Sail.Load — from the disk raised at once (`Raise(null, instant: true)`).
+#[crate::probe::hit]
+pub fn load(world: &mut World, e: Entity) {
+    if ctx::is(world, e, CLASS) {
+        on_fully_raised(world, e);
     }
 }
 

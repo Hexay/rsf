@@ -71,6 +71,18 @@ fn the_can_refuses_the_far_side_silently_and_the_rest_with_a_toast() {
     assert_eq!(ask(seen, 0, true), (1, 0));
 }
 
+/// `ItemSkin.UnlockedByDefault`; a skin of another category's item is `FindSkin`'s 0.
+#[test]
+fn a_skin_everybody_has_goes_on_and_a_ceilings_leaves_a_wall_plain() {
+    let (mut s, can) = papered();
+    let seen = s.seen;
+    for (skin, id) in [(10_242, 10_242), (10_388, 0), (10_246, 10_246)] {
+        s.b.h.advance(Duration::from_millis(1200));
+        let ps = change(&mut s, can, seen, skin);
+        assert_eq!((s.rpcs(&ps, "client_reskinresult"), toasts(&ps), s.paper()[seen].id), (1, 0, id), "{skin}");
+    }
+}
+
 #[test]
 fn a_shelf_takes_a_colour_once_and_the_last_one_for_any_beyond_it() {
     let (mut s, can) = papered();
