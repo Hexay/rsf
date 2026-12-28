@@ -23,9 +23,13 @@ pub const CLIENT_RPCS: [&str; 5] =
     ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine", "RPC_DoRestrainedPush"];
 pub const FIRST_RPC: u32 = 7_000_001;
 
-fn content() -> Content {
+/// The held tools and what `more` adds to the prefabs and their components.
+pub fn content_with(more: impl FnOnce(&mut Vec<Value>, &mut Vec<Value>)) -> Content {
     let mut files = truth_files();
     let mut entities: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
+    let mut components: Value = serde_json::from_str(&files[2]).unwrap();
+    more(&mut entities, components["prefabs"].as_array_mut().unwrap());
+    files[2] = components.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     for (id, name, class) in [
         (DETECTOR, "metal.detector", "BaseMetalDetector"),
@@ -52,7 +56,11 @@ fn content() -> Content {
 
 /// A holding a new `itemid`: the item's uid and its held entity's id.
 pub fn holding(itemid: i32) -> (Fight, u64, u64) {
-    let mut f = Fight::with(content());
+    holding_in(content_with(|_, _| {}), itemid)
+}
+
+pub fn holding_in(content: Content, itemid: i32) -> (Fight, u64, u64) {
+    let mut f = Fight::with(content);
     let (uid, held) = give(&mut f.h, 1, itemid, 1);
     hold_a(&mut f, uid);
     (f, uid, held)
