@@ -26,8 +26,8 @@ use crate::notify::gesture::{SERVER_CANCEL_GESTURE, SERVER_START_GESTURE};
 use crate::truth::Prefabs;
 use crate::truth::scriptables::Scriptables;
 
-const STARTED: u32 = 7_100_201;
-const CANCELLED: u32 = 7_100_202;
+pub(super) const STARTED: u32 = 7_100_201;
+pub(super) const CANCELLED: u32 = 7_100_202;
 
 const NOD: u32 = 1;
 const HANDS_UP: u32 = 2;
@@ -37,6 +37,7 @@ const BOUGHT: u32 = 5;
 const SCENE: u32 = 6;
 const FULL_BODY: u32 = 7;
 const TOGETHER: u32 = 8;
+pub(super) const RPS: u32 = 9;
 
 fn config(id: u32, changes: &Value) -> Value {
     let mut g = json!({
@@ -61,6 +62,8 @@ fn scriptables() -> Scriptables {
         (SCENE, json!({"forceUnlock": false, "gestureType": "Cinematic"})),
         (FULL_BODY, json!({"playerModelLayer": "FullBody"})),
         (TOGETHER, json!({"animationType": "Loop", "hasMultiplayerInteraction": true})),
+        (RPS, json!({"convarName": "rps", "animationType": "Loop", "hasMultiplayerInteraction": true,
+            "actionType": "RockPaperScissors", "canDuckDuringGesture": true})),
     ];
     let mut o = json!({});
     let mut refs = Vec::new();
@@ -73,10 +76,10 @@ fn scriptables() -> Scriptables {
     Scriptables::from_json(&o.to_string()).unwrap()
 }
 
-struct Stage(Harness);
+pub(super) struct Stage(pub(super) Harness);
 
 impl Stage {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         steam_clients();
         let mut h = harness();
         let w = h.sim.world_mut();
@@ -94,12 +97,12 @@ impl Stage {
 
     /// What players 1 and 2 hear of player 1 starting `id`, 2.1 s after anything before: CallsPerSecond(1)
     /// blends in the previous second's count.
-    fn start(&mut self, id: u32) -> [Vec<u32>; 2] {
+    pub(super) fn start(&mut self, id: u32) -> [Vec<u32>; 2] {
         self.0.advance(Duration::from_millis(2100));
         heard(&self.call(SERVER_START_GESTURE, id.to_le_bytes().to_vec()), STARTED)
     }
 
-    fn me(&mut self) -> bevy_ecs::world::Mut<'_, Player> {
+    pub(super) fn me(&mut self) -> bevy_ecs::world::Mut<'_, Player> {
         let p = player(&self.0, 1);
         self.0.sim.world_mut().get_mut::<Player>(p).unwrap()
     }
@@ -115,7 +118,7 @@ impl Stage {
 }
 
 /// The `name` RPCs each player got: their gesture id, 0 without one.
-fn heard(out: &[NetCommand], name: u32) -> [Vec<u32>; 2] {
+pub(super) fn heard(out: &[NetCommand], name: u32) -> [Vec<u32>; 2] {
     [1, 2].map(|conn| {
         let ids = packets(out, conn).into_iter().filter_map(|p| match p {
             Packet::RpcMessage(r) if r.name_id == name => Some(r.args.first_chunk().map_or(0, |a| u32::from_le_bytes(*a))),
@@ -125,11 +128,11 @@ fn heard(out: &[NetCommand], name: u32) -> [Vec<u32>; 2] {
     })
 }
 
-fn both(id: u32) -> [Vec<u32>; 2] {
+pub(super) fn both(id: u32) -> [Vec<u32>; 2] {
     [vec![id], vec![id]]
 }
 
-const NOBODY: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
+pub(super) const NOBODY: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
 
 #[test]
 fn a_one_shot_is_heard_by_all_and_blocks_the_next_until_it_ends() {

@@ -206,6 +206,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
     for viewer in viewers {
         send_snapshot(world, viewer, e);
     }
+    crate::vehicle::track_sends::on_immediate(world, e);
     crate::deployable::signs::frame_io::on_send_network_update(world, e);
     crate::vehicle::car_body_detach::on_send_network_update(world, e);
 }
