@@ -67,6 +67,21 @@ fn a_sail_is_lowered_and_raised() {
     assert_eq!(moved(&mut l, e, RAISE), (BUSY | RESERVED13 | RESERVED3, 0));
 }
 
+/// Sail.Load's `Raise(null, instant: true)`: from the disk, not a running server's snapshot.
+#[test]
+fn a_sail_from_the_disk_comes_up_raised_whatever_it_was_doing() {
+    for (saved, live, up) in [(BUSY | RESERVED12, false, 0), (RESERVED3, false, 0), (RESERVED3, true, RESERVED3)] {
+        let (mut l, e, _) = aboard();
+        let w = l.c.h.sim.world_mut();
+        w.get_resource_or_init::<crate::gather::pins::SpawnPins>().live_save = live;
+        ctx::set(w, e, saved, true);
+        let rec = w.get::<Restored>(e).unwrap().0.clone();
+        w.entity_mut(e).insert(crate::persist::load::SavedRecord(Box::new(rec)));
+        crate::persist::load::post_load(w);
+        assert_eq!(ctx::flags(w, e) & MOVING, up, "{saved:#x} {live}");
+    }
+}
+
 #[test]
 fn a_moving_sail_takes_no_second_call() {
     let (mut l, e, _) = aboard();
