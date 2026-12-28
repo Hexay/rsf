@@ -37,7 +37,7 @@ fn content() -> Content {
         let all = [chain, &["BaseMountable", "BaseCombatEntity", "BaseEntity"]].concat();
         prefabs.push(json!({"prefabID": id, "path": path, "type": all[0], "typeChain": all, "fields": fields, "flags": 0}));
     };
-    add(CHUTE, CHUTE_PATH, &["Parachute", "BaseVehicle"], json!({"startHealth": 100.0, "ConditionLossPerUse": 0.2,
+    add(CHUTE, CHUTE_PATH, &["Parachute", "BaseVehicle"], json!({"startHealth": 100.0, "ConditionLossPerUse": 0.2, "HurtAmount": 80.0, "HurtDeployTime": 1.5,
         "DetachedParachute": UNPACKED_PATH, "mountPoints": [{"isDriver": true, "prefab": SEAT_PATH}]}));
     add(UNPACKED, UNPACKED_PATH, &["ParachuteUnpacked", "DecayEntity"], json!({"startHealth": 100.0}));
     add(SEAT, SEAT_PATH, &["ParachuteSeat", "BaseVehicleSeat", "BaseVehicleMountPoint"], json!({"startHealth": 100.0}));
@@ -55,7 +55,7 @@ fn content() -> Content {
 }
 
 /// A player `up` m above where it woke, wearing a parachute at `condition` of 100, who asks for it.
-fn deploy(up: f32, condition: f32) -> (Harness, Entity) {
+pub(super) fn deploy(up: f32, condition: f32) -> (Harness, Entity) {
     let mut h = Harness::with_content(|_| {}, content());
     h.join(1, 7);
     let me = player(&h, 1);
@@ -83,8 +83,12 @@ fn of_prefab(h: &mut Harness, prefab: u32) -> Vec<Entity> {
     w.query::<(Entity, &Networkable)>().iter(w).filter(|(_, n)| n.prefab_id == prefab).map(|(e, _)| e).collect()
 }
 
-fn chutes(h: &mut Harness) -> Vec<Entity> {
+pub(super) fn chutes(h: &mut Harness) -> Vec<Entity> {
     of_prefab(h, CHUTE)
+}
+
+pub(super) fn canopies(h: &mut Harness) -> Vec<Entity> {
+    of_prefab(h, UNPACKED)
 }
 
 /// The rider asks its seat to get off, `after` s from now.

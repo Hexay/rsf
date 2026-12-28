@@ -10,6 +10,7 @@ use rsf_physx::statics::StaticActor;
 use rsf_physx::{Body, Shape, body_flag};
 
 use super::Scene;
+use super::rb_flags::{ccd_flags, frozen_axes, lock_flags};
 use crate::combat::corpse_box::CorpseBox;
 use crate::entity::Networkable;
 use crate::truth::{Prefabs, StringPool};
@@ -40,6 +41,8 @@ pub enum Kind {
     Boat { prefab: u32, rb: super::boat::BoatRb },
     /// A hackable crate's own Rigidbody; `off`: the bone whose colliders are inactive (0 = none, `laptop_off`).
     HackableCrate { prefab: u32, rb: RigidbodyDef, off: u32 },
+    /// An open parachute's own Rigidbody (`parachute`).
+    Parachute { prefab: u32, rb: RigidbodyDef },
 }
 
 /// The crate's two server-side `EntityFlag_Toggle`s (components.json: Reserved1, then Reserved3) both `SetActive` its
@@ -68,6 +71,9 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     }
     if let Some(rb) = super::boat::held(world, e) {
         return Some(Kind::Boat { prefab, rb });
+    }
+    if let Some(rb) = super::parachute::rigidbody(world, e) {
+        return Some(Kind::Parachute { prefab, rb });
     }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
         return Some(Kind::Gib { prefab, index: g.index, group: g.group });
@@ -256,6 +262,14 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             }
             return Ok(Built { sync, detached, ..Built::constrained(actors, rb, v, w) });
         }
+        Kind::Parachute { prefab, rb } => {
+            let (parts, sync) = instantiated(s.cells.library(), prefab);
+            let actors = own_parts(&parts, p, q);
+            if actors.is_empty() {
+                return Err("no colliders".into());
+            }
+            return Ok(Built { reports: true, sync, ..Built::constrained(actors, rb, v, w) });
+        }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
             let (parts, sync) = instantiated(lib, prefab);
@@ -274,26 +288,4 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
         return Err("no colliders".into());
     }
     Ok(Built::new(actors, body))
-}
-
-/// `CollisionDetectionMode` → body flags, as the kinds above map theirs: ContinuousDynamic CCD,
-/// ContinuousSpeculative speculative CCD, Discrete none.
-fn ccd_flags(mode: u32) -> u32 {
-    match mode {
-        // TODO(exact): Continuous (1) taken as ContinuousDynamic; no explosive prefab uses it
-        1 | 2 => body_flag::ENABLE_CCD,
-        3 => body_flag::ENABLE_SPECULATIVE_CCD,
-        _ => 0,
-    }
-}
-
-/// `RigidbodyConstraints`' FreezePosition X/Y/Z (2/4/8) as PhysX's linear lock flags (1/2/4).
-/// TODO(exact): taken as the lock flags; no vanilla body with a frozen position was read
-fn lock_flags(constraints: u32) -> u8 {
-    ((constraints >> 1) & 7) as u8
-}
-
-/// `RigidbodyConstraints`' FreezeRotation X/Y/Z (16/32/64) as `rsf_physx::Body::frozen`.
-fn frozen_axes(constraints: u32) -> u32 {
-    (constraints >> 4) & 7
 }

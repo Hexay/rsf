@@ -8,6 +8,7 @@ pub mod contacts_rpc;
 pub mod contacts_save;
 mod contacts_seen;
 pub mod gesture;
+pub mod gesture_rps;
 pub mod gesture_rules;
 pub mod mission_instance_port;
 pub mod mission_point_port;
@@ -34,6 +35,7 @@ pub fn on_player_rpc(world: &mut World, player: Entity, msg: &RpcMessage) -> Res
     match msg.name_id {
         gesture::SERVER_START_GESTURE => gesture::rpc_start(world, player, &msg.args)?,
         gesture::SERVER_CANCEL_GESTURE => gesture::rpc_cancel(world, player),
+        gesture_rps::SELECTED_RPS_OPTION => gesture_rps::rpc_selected(world, player, &msg.args)?,
         missions::SERVER_REQUEST_VALID_MISSIONS_UPDATE => missions::rpc_request(world, player),
         _ => return Ok(false),
     }

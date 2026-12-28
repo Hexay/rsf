@@ -11,6 +11,8 @@ macro_rules! T_AutoTurret_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn AutoTurret__GetIdentifier(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "AutoTurret.GetIdentifier", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__GetIdentifier(cx, this)) }
+    #[allow(non_snake_case)]
     fn AutoTurret__GetMaxAngleForEngagement(&mut self, this: Self::R) -> f32 {
         match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
             1 => rsf_emit::Core::routed(self, "NPCAutoTurret.GetMaxAngleForEngagement", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__GetMaxAngleForEngagement(cx, this)),
@@ -63,6 +65,8 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__TargetTick(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AutoTurret.TargetTick", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__TargetTick(cx, this)) }
     #[allow(non_snake_case)]
+    fn AutoTurret__UpdateIdentifier(&mut self, this: Self::R, newID_: Self::R, clientSend_: bool) { rsf_emit::Core::routed(self, "AutoTurret.UpdateIdentifier", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__UpdateIdentifier(cx, this, newID_, clientSend_)) }
+    #[allow(non_snake_case)]
     fn AutoTurret__aimCone(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "AutoTurret", "aimCone") }
     #[allow(non_snake_case)]
     fn AutoTurret__aimDir(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "AutoTurret", "aimDir") }
@@ -102,6 +106,8 @@ macro_rules! T_AutoTurret_generated { () => {
     fn AutoTurret__nextVisCheck(&mut self, this: Self::R) -> f64 { self.part_get_of(this, "AutoTurret", "nextVisCheck") }
     #[allow(non_snake_case)]
     fn AutoTurret__peekIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "AutoTurret", "peekIndex") }
+    #[allow(non_snake_case)]
+    fn AutoTurret__rcIdentifier(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AutoTurret", "rcIdentifier") }
     #[allow(non_snake_case)]
     fn AutoTurret__set_lastShotTime(&mut self, this: Self::R, value_: f64) { rsf_emit::Core::routed(self, "AutoTurret.set_lastShotTime", Some(this), |cx| cx.part_set_of(this, "AutoTurret", "<lastShotTime>k__BackingField", value_)) }
     #[allow(non_snake_case)]
@@ -158,6 +164,8 @@ macro_rules! T_AutoTurret_generated { () => {
     fn set_AutoTurret__nextVisCheck(&mut self, this: Self::R, v: f64) { self.part_set_of(this, "AutoTurret", "nextVisCheck", v) }
     #[allow(non_snake_case)]
     fn set_AutoTurret__peekIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "AutoTurret", "peekIndex", v) }
+    #[allow(non_snake_case)]
+    fn set_AutoTurret__rcIdentifier(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "AutoTurret", "rcIdentifier", v) }
     #[allow(non_snake_case)]
     fn set_AutoTurret__shouldUpdateOnOutOfAmmo(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "AutoTurret", "shouldUpdateOnOutOfAmmo", v) }
     #[allow(non_snake_case)]
@@ -943,6 +951,10 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__ActivePlayerInd(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "ActivePlayerInd") }
     #[allow(non_snake_case)]
+    fn BasePlayer__ApplyWoundedStartTime(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BasePlayer.ApplyWoundedStartTime", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__ApplyWoundedStartTime(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__Belt(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "Belt") }
+    #[allow(non_snake_case)]
     fn BasePlayer__CalculateRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.CalculateRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__CalculateRecoveryChance(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__EndLooting(&mut self, this: Self::R) {
@@ -1037,6 +1049,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsReceivingSnapshot", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsReceivingSnapshot(cx, this)) }
     #[allow(non_snake_case)]
+    fn BasePlayer__get_IsRestrained(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsRestrained", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsRestrained(cx, this)) }
+    #[allow(non_snake_case)]
     fn BasePlayer__get_desyncTimeRaw(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_desyncTimeRaw", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<desyncTimeRaw>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_displayName(&mut self, this: Self::R) -> Self::R {
@@ -1092,6 +1106,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__protectionAgainstNPCs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "protectionAgainstNPCs") }
     #[allow(non_snake_case)]
+    fn BasePlayer__restraintItemId(&mut self, this: Self::R) -> Option<Self::R> { self.part_get_of(this, "BasePlayer", "restraintItemId") }
+    #[allow(non_snake_case)]
     fn BasePlayer__rpcHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "rpcHistory") }
     #[allow(non_snake_case)]
     fn BasePlayer__set_PlayHeavyLandingAnimation(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BasePlayer.set_PlayHeavyLandingAnimation", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<PlayHeavyLandingAnimation>k__BackingField", value_)) }
@@ -1123,6 +1139,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn BasePlayer__woundedDuration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BasePlayer", "woundedDuration") }
     #[allow(non_snake_case)]
     fn set_BasePlayer__ActivePlayerInd(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BasePlayer", "ActivePlayerInd", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__Belt(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "Belt", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__OcclusionFrameCache(&mut self, v: Self::R) { self.static_set("BasePlayer.OcclusionFrameCache", v) }
     #[allow(non_snake_case)]
@@ -1205,6 +1223,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__previousLifeStory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "previousLifeStory", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__protectionAgainstNPCs(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "protectionAgainstNPCs", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__restraintItemId(&mut self, this: Self::R, v: Option<Self::R>) { self.part_set_of(this, "BasePlayer", "restraintItemId", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__rpcHistory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "rpcHistory", v) }
     #[allow(non_snake_case)]

@@ -110,4 +110,10 @@ impl GestureCollection {
     pub fn id_to_gesture(&self, id: u32) -> Option<&Arc<GestureConfig>> {
         self.0.iter().find(|g| g.id == id)
     }
+
+    /// port: GestureCollection.GestureConvarNameToGesture
+    #[crate::probe::hit]
+    pub fn convar_name_to_gesture(&self, name: &str) -> Option<&Arc<GestureConfig>> {
+        self.0.iter().find(|g| g.convar_name == name)
+    }
 }

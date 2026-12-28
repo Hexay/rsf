@@ -37,6 +37,7 @@ pub struct Gesture {
     /// The two invokes without lockstep's handler.
     timeout_at: Option<f32>,
     monitoring: bool,
+    pub(super) rps: super::gesture_rps::Rps,
 }
 
 /// `GestureStartSource`.
@@ -73,7 +74,7 @@ pub fn start_by_id(world: &mut World, player: Entity, id: u32, source: Source, b
 /// port: BasePlayer.Server_StartGesture(GestureConfig,GestureStartSource,Boolean)
 /// TODO: `waved_at_players` (ShowNameTag) and `NotifyDanceStarted` (DanceAchievement), Steam stats only.
 #[crate::probe::hit]
-fn start(world: &mut World, player: Entity, g: Arc<GestureConfig>, source: Source, bypass_ownership: bool) {
+pub(super) fn start(world: &mut World, player: Entity, g: Arc<GestureConfig>, source: Source, bypass_ownership: bool) {
     let by_player = source == Source::Player;
     if g.hide_in_wheel && by_player && !crate::conn::convars::flag(world, "server.cinematic", false)
         || !bypass_ownership && by_player && !is_owned_by(world, player, &g)
@@ -164,7 +165,7 @@ pub fn run_method(world: &mut World, player: Entity, method: &str) -> bool {
     match method {
         TIMEOUT => timeout(world, player),
         MONITOR => monitor_looping(world, player),
-        _ => return false,
+        _ => return super::gesture_rps::run_method(world, player, method),
     }
     true
 }
@@ -180,7 +181,7 @@ pub fn late_update(world: &mut World) {
             q.iter(w)
                 .filter_map(|(e, p, n)| {
                     let over = p.gesture.timeout_at.is_some_and(|t| t <= now);
-                    (over || p.gesture.monitoring).then_some((n.id.0, e, over))
+                    (over || p.gesture.monitoring || p.gesture.rps.due(now)).then_some((n.id.0, e, over))
                 })
                 .collect()
         });
@@ -192,6 +193,7 @@ pub fn late_update(world: &mut World) {
         if world.get::<Player>(e).is_some_and(|p| p.gesture.monitoring) {
             monitor_looping(world, e);
         }
+        super::gesture_rps::run_due(world, e, now);
     }
 }
 
