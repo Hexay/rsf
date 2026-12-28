@@ -8,7 +8,7 @@ use super::lights;
 use super::rpc_server::RpcError;
 use crate::combat::pings;
 use crate::rpc_surface::dispatch;
-use crate::weapons::prisoner_hood;
+use crate::weapons::{prisoner_hood, restrained};
 
 type Handler = fn(&mut World, Entity, &mut NetReader) -> Result<(), RpcError>;
 
@@ -21,6 +21,10 @@ pub fn on_other_player_rpc(world: &mut World, player: Entity, target: Entity, ms
         "RPC_KeepAlive" => crate::combat::wound_recovery::rpc_keep_alive,
         "RPC_ReqEquipHood" => prisoner_hood::rpc_req_equip_hood,
         "RPC_ReqRemoveHood" => prisoner_hood::rpc_req_remove_hood,
+        "RPC_ReqRemoveCuffs" => restrained::rpc_req_remove_cuffs,
+        "RPC_ReqDoRestrainedPush" => restrained::rpc_req_do_restrained_push,
+        "RPC_ReqForceMountNearest" => crate::vehicle::force_mount::rpc_req_force_mount_nearest,
+        "RPC_ReqForceSwapSeat" => crate::vehicle::force_mount::rpc_req_force_swap_seat,
         _ => return Ok(false),
     };
     if dispatch::conditions(world, player, target, decl, msg)? {
