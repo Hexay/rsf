@@ -27,7 +27,7 @@ pub struct FreeBody {
 impl FreeBody {
     /// `prefab`'s Rigidbody of `mass` at `p`, `q`; `None` without colliders.
     /// TODO(exact): the Animator's clips on "Shared" and "Server" move the six canopy boxes, and with them the centre of
-    /// mass; rsf-assets has no AnimationClip reader, so they stay at the prefab's pose.
+    /// mass; here they stay at the prefab's pose (the clips: `rsf-assets-scan --animators`).
     pub fn new(lib: &ColliderLibrary, prefab: u32, mass: f32, p: Vec3, q: Quat) -> Option<FreeBody> {
         let root = Trs { position: p, rotation: q, scale: Vec3::ONE };
         let parts = lib.prefab(prefab)?;

@@ -141,6 +141,9 @@ fn try_give_item(world: &mut World, player: Entity, short: &str, container: usiz
     if given && held != 0 {
         held::set_owner_player(world, super::NetId(held), player);
     }
+    if given && container == moves::WEAR {
+        super::player_inv_events::on_clothing_changed(world, player);
+    }
 }
 
 /// port: ItemManager.CreateByName (`item_create::create`; a `playerOnlyEntity` gets its held

@@ -15,6 +15,9 @@ pub const BAG_UNLOCK: &str = "SleepingBag.GetUnlockSeconds";
 /// The one wall clock read: its record holds the `uint` itself, not float bits.
 pub const LIFE_START: &str = "BasePlayer.LifeStoryStart";
 
+/// One tick's `realtimeSinceStartup - lastFlameTick`: the record holds the difference, not the reads (tools/replay `flame_ticks.rs`).
+pub const FLAME_TICK: &str = "FlameThrower.FlameTick";
+
 /// How far a recorded call may be from ours, in `Time.time` seconds, and still be it.
 const CALL_REACH: f32 = 1.0;
 
@@ -43,6 +46,11 @@ pub fn call(world: &mut World, site: &str, key: u64) -> Reads {
 pub fn life_start(world: &mut World, user: u64) -> u32 {
     let read = take(world, LIFE_START, user).and_then(|r| r.first().copied());
     read.unwrap_or_else(|| crate::persist::epoch_now(world))
+}
+
+/// The step of a player's next recorded `FlameTick`.
+pub fn flame_step(world: &mut World) -> Option<f32> {
+    take(world, FLAME_TICK, 0)?.first().copied().map(f32::from_bits)
 }
 
 fn take(world: &mut World, site: &str, key: u64) -> Option<Vec<u32>> {

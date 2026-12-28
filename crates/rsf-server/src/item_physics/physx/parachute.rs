@@ -1,7 +1,7 @@
 //! An open `Parachute`'s Rigidbody as a PhysX body: `vehicle::parachute_flight` flies it, its touches are
 //! `Parachute.OnCollision`.
 //! TODO(exact): the Animator's clips on "Shared" and "Server" move the six canopy boxes (centre of mass, inertia,
-//! contacts); rsf-assets has no AnimationClip reader, so they stay at the prefab's pose.
+//! contacts); here they stay at the prefab's pose (the clips: `rsf-assets-scan --animators`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, quat, v3};
