@@ -30,6 +30,8 @@ place -321247698 hull_square 4 -900 -908 0.5
 try need hull_square 12
 try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/1
 try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/3
+# the second hull, at (-897, -908)
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/4
 # half outside the build area, then beside the first one with no socket
 console global.teleportpos -894,-0.65,-908
 wait 800
@@ -60,6 +62,10 @@ wait 800
 rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
 wait 500
 console global.teleportpos -900,-0.65,-904.5
+wait 800
+# on the wheel's hull: refused; then on the second one
+try onto 405905095 sail.deployed hull_square
+console global.teleportpos -896,-0.65,-904.5
 wait 800
 try onto 405905095 sail.deployed hull_square
 console global.teleportpos -901,0.2,-899.1
@@ -127,6 +133,8 @@ wait 800
 try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
 wait 800
 meet 5
+# the owner's finish, sail and edit rounds outlast a meet's own patience
+wait 50000
 meet 6
 console global.teleportpos -894,-0.65,-906
 wait 1500
