@@ -15,6 +15,7 @@ mod ballista_mortar;
 mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
+mod boat_block;
 mod building;
 mod car_attach;
 mod car_body;

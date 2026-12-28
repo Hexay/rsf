@@ -64,6 +64,9 @@ impl Cx<'_, '_> {
                 m.insert(format!("{key}Prefabs"), json!(ids));
             }
         }
+        if let Some(id) = v.get("LimitedEntityType").and_then(|r| self.prefab_id(from, r)) {
+            m.insert("LimitedEntityTypePrefab".into(), json!(id));
+        }
         if let Some(groups) = v.get("entityGroups").and_then(Value::as_array) {
             let lists: Vec<Vec<u32>> = groups
                 .iter()
@@ -80,6 +83,13 @@ impl Cx<'_, '_> {
                 .collect();
             m.insert("entityGroupPrefabs".into(), json!(lists));
         }
+    }
+
+    /// The objects a component's reference list `key` names, in order.
+    pub fn transforms(&self, at: Located<'_>, key: &str) -> Vec<Option<Located<'_>>> {
+        let Ok(v) = behaviour::fields(self.res, at) else { return Vec::new() };
+        let list = v.get(key).and_then(Value::as_array).unwrap_or_default();
+        list.iter().map(|r| self.resolve(at.section, r)).collect()
     }
 
     fn resolve(&self, from: SectionId, r: &Value<'_>) -> Option<Located<'_>> {

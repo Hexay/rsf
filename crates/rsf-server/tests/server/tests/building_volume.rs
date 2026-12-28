@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use rsf_physics::library::PreventTag;
 use rsf_physics::{Collider, Geom, Obb, Quat, Vec3, v3 as pv3};
 
 use super::building::{aim, h};
@@ -23,7 +24,7 @@ fn builder_with_prevent(zones: &[(f32, &str)]) -> Builder {
                 rotation: Quat::IDENTITY,
                 half: pv3(0.5, 2.0, 0.5),
             });
-            (Collider { geom, layer: 29, owner: 0, px: None }, name.to_owned())
+            (Collider { geom, layer: 29, owner: 0, px: None }, PreventTag { monument: name.to_owned(), flags: 0 })
         })
         .collect();
     Arc::get_mut(world).unwrap().set_prevent_building(volumes);
@@ -69,8 +70,8 @@ fn an_untagged_prevent_building_volume_is_not_enough_space() {
     );
 }
 
-#[test]
-fn an_entity_prevent_building_collider_is_not_enough_space() {
+/// A workbench deployed inside an entity with one Prevent_Building collider per `ColliderInfo` flags.
+fn workbench_in_entity(flags: &[i32]) -> (bool, Vec<String>) {
     use crate::entity::{NetId, Networkable, Transform};
     use rsf_physics::library::{Part, PartShape};
     const PORTAL: u32 = 1;
@@ -82,7 +83,9 @@ fn an_entity_prevent_building_collider_is_not_enough_space() {
         shape: PartShape::Sphere { center: pv3(0.0, 0.0, 0.0), radius: 2.0 },
     };
     let phys = c.physics.as_mut().unwrap();
-    Arc::get_mut(&mut phys.library).unwrap().set_prevent(PORTAL, vec![(sphere, String::new())]);
+    let library = Arc::get_mut(&mut phys.library).unwrap();
+    library.set_prevent(PORTAL, flags.iter().map(|_| (sphere.clone(), String::new())).collect());
+    library.set_prevent_flags(PORTAL, flags.to_vec());
     let mut b = Builder::new(Harness::with_content(
         |c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))),
         c,
@@ -90,9 +93,30 @@ fn an_entity_prevent_building_collider_is_not_enough_space() {
     let net = Networkable { id: NetId(999_999), prefab_id: PORTAL, group: None, creation_frame: 0 };
     let tf = Transform { position: crate::math::Vec3::new(3.0, h(3.0), 0.0), rotation: crate::math::Vec3::ZERO };
     b.h.sim.world_mut().spawn((net, tf));
-    let (spawned, cmds) = deploy_workbench(&mut b, 3.0);
+    deploy_workbench(&mut b, 3.0)
+}
+
+/// `ColliderInfo.Flags`.
+const ONLY_BLOCK_BUILDING_BLOCK: i32 = 0x20;
+const ONLY_BLOCK_DEPLOYABLES: i32 = 0x200;
+
+#[test]
+fn an_entity_prevent_building_collider_is_not_enough_space() {
+    let (spawned, cmds) = workbench_in_entity(&[0]);
     assert!(!spawned);
     assert!(cmds.contains(&toast("Not enough space", "error_notenoughspace")), "{cmds:?}");
+}
+
+#[test]
+fn a_deployable_passes_a_collider_that_only_blocks_building_blocks() {
+    let (spawned, cmds) = workbench_in_entity(&[ONLY_BLOCK_BUILDING_BLOCK]);
+    assert!(spawned, "{cmds:?}");
+    assert!(!workbench_in_entity(&[ONLY_BLOCK_DEPLOYABLES]).0);
+}
+
+#[test]
+fn a_skipped_collider_does_not_hide_the_next_one() {
+    assert!(!workbench_in_entity(&[ONLY_BLOCK_BUILDING_BLOCK, 0]).0);
 }
 
 #[test]

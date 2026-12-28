@@ -125,6 +125,9 @@ pub fn world_bounds(world: &World, e: Entity) -> Option<Obb> {
         b.center.y /= 2.0;
         b.extents.y /= 2.0;
     }
+    if let Some(sized) = world.get::<super::saved::Restored>(e).and_then(|r| crate::vehicle::player_boat::bounds(r.0.player_boat.as_deref()?)) {
+        b = sized;
+    }
     let (pos, rot) = world_frame(world, e);
     Some(Obb::new(pos, scale_of(world, e), rot, b))
 }

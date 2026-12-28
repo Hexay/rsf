@@ -16,6 +16,9 @@ fn can_demolish(world: &World, player: Entity, e: Entity) -> bool {
     let Some(p) = world.get::<Placed>(e) else {
         return false;
     };
+    if is_boat_block(world, e) {
+        return has_boat_demolish_privilege(world, player, e, p.owner);
+    }
     let supported = world.get::<Block>(e).is_some() || p.construction.can_be_demolished;
     let pve = world.resource::<crate::config::ServerConfig>().decay.pve;
     supported && (pve || p.flags & flags::DEMOLISH != 0) && has_demolish_privilege(world, player, e)
@@ -27,6 +30,19 @@ fn can_demolish(world: &World, player: Entity, e: Entity) -> bool {
 fn has_demolish_privilege(world: &World, player: Entity, e: Entity) -> bool {
     crate::privilege::lookup::entity_obb(world, e)
         .is_some_and(|o| crate::privilege::lookup::is_building_authed_at(world, player, &o))
+}
+
+/// A `BoatBuildingBlock`: its `IsDemolishable` is always true (`AlwaysDemolishable`).
+fn is_boat_block(world: &World, e: Entity) -> bool {
+    crate::deployable::ctx::prefab(world, e).is_some_and(|p| p.fields.base.boat_block.is_some())
+}
+
+/// port: BoatBuildingBlock.HasDemolishPrivilege — not on a finished boat; the block's owner.
+// TODO(exact): a player authed on the station's steering wheel (its privilege's list is unported).
+#[crate::probe::hit]
+fn has_boat_demolish_privilege(world: &World, player: Entity, e: Entity, owner: u64) -> bool {
+    let on_boat = crate::entity::networkable_port::get_parent_entity(world, e).is_some_and(|p| crate::deployable::ctx::is(world, p, "PlayerBoat"));
+    !on_boat && world.get::<crate::entity::player::Player>(player).is_some_and(|p| p.userid == owner)
 }
 
 /// port: DecayEntity.OnRpcMessage — both RPCs' `[RPC_Server.MaxDistance(3)]` gates the handler.

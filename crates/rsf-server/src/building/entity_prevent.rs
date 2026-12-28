@@ -3,6 +3,7 @@
 //! a stored component would move entities between archetypes and reorder other queries.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::library::PreventTag;
 use rsf_physics::{Geom, Obb, Volume};
 
 use crate::deployable::farm::workbench_bonus;
@@ -10,22 +11,22 @@ use crate::entity::bounds::{instantiate_rotation, scale_of};
 use crate::entity::{Networkable, Transform};
 use crate::physics::Physics;
 
-/// The entities whose Prevent_Building colliders `volume` overlaps, by net id, with the monument
-/// name of the first overlapping collider.
-pub fn overlapping(world: &World, volume: &Volume) -> Vec<(Entity, String)> {
+/// Every entity Prevent_Building collider `volume` overlaps with its tag, by net id, then in part
+/// order (a workbench's upgrade zones count once).
+pub fn overlapping(world: &World, volume: &Volume) -> Vec<(Entity, PreventTag)> {
     let Some(phys) = world.get_resource::<Physics>() else {
         return Vec::new();
     };
     let Some(mut q) = world.try_query::<(Entity, &Networkable, &Transform)>() else {
         return Vec::new();
     };
-    let mut hits: Vec<(u64, Entity, String)> = Vec::new();
+    let mut hits: Vec<(u64, Entity, PreventTag)> = Vec::new();
     let mut placed = Vec::new();
     for (e, n, tf) in q.iter(world) {
         if crate::deployable::ctx::is(world, e, "Workbench")
             && workbench_bonus::prevent_building_zones(world, e).iter().any(|z| Geom::Box(Obb { center: z.position, rotation: z.rotation, half: z.extents }).overlaps(volume))
         {
-            hits.push((n.id.0, e, String::new()));
+            hits.push((n.id.0, e, PreventTag::default()));
             continue;
         }
         if phys.library.prevent(n.prefab_id).is_empty() {
@@ -39,10 +40,8 @@ pub fn overlapping(world: &World, volume: &Volume) -> Vec<(Entity, String)> {
             scale_of(world, e),
             &mut placed,
         );
-        if let Some((_, m)) = placed.iter().find(|(c, _)| c.geom.overlaps(volume)) {
-            hits.push((n.id.0, e, m.clone()));
-        }
+        hits.extend(placed.drain(..).filter(|(c, _)| c.geom.overlaps(volume)).map(|(_, tag)| (n.id.0, e, tag)));
     }
-    hits.sort_unstable_by_key(|h| h.0);
-    hits.into_iter().map(|(_, e, m)| (e, m)).collect()
+    hits.sort_by_key(|h| h.0);
+    hits.into_iter().map(|(_, e, tag)| (e, tag)).collect()
 }

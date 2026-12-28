@@ -4,25 +4,26 @@
 
 use super::PhysicsWorld;
 use crate::bvh::Bvh;
+use crate::library::PreventTag;
 use crate::math::Aabb;
 use crate::shape::{Collider, Volume};
 
 #[derive(Default)]
 pub(super) struct PreventVolumes {
     volumes: Vec<Collider>,
-    monuments: Vec<String>,
+    tags: Vec<PreventTag>,
     bvh: Option<Bvh>,
 }
 
 impl PhysicsWorld {
-    /// Sets the Prevent_Building colliders, each with its monument name ("" for none).
-    pub fn set_prevent_building(&mut self, volumes: Vec<(Collider, String)>) {
-        let (volumes, monuments): (Vec<Collider>, Vec<String>) = volumes.into_iter().unzip();
+    /// Sets the Prevent_Building colliders, each with its tag.
+    pub fn set_prevent_building(&mut self, volumes: Vec<(Collider, PreventTag)>) {
+        let (volumes, tags): (Vec<Collider>, Vec<PreventTag>) = volumes.into_iter().unzip();
         let boxes: Vec<Aabb> = volumes.iter().map(|c| c.geom.aabb()).collect();
         self.prevent = PreventVolumes {
             bvh: (!boxes.is_empty()).then(|| Bvh::build(&boxes, 0.0)),
             volumes,
-            monuments,
+            tags,
         };
     }
 
@@ -30,9 +31,8 @@ impl PhysicsWorld {
         self.prevent.volumes.len()
     }
 
-    /// The Prevent_Building colliders `volume` overlaps, lowest index first: each one's monument
-    /// name ("" for none).
-    pub fn prevent_building(&self, volume: &Volume) -> Vec<&str> {
+    /// The tags of the Prevent_Building colliders `volume` overlaps, lowest index first.
+    pub fn prevent_building(&self, volume: &Volume) -> Vec<&PreventTag> {
         let p = &self.prevent;
         let Some(bvh) = &p.bvh else {
             return Vec::new();
@@ -44,6 +44,6 @@ impl PhysicsWorld {
             }
         });
         hits.sort_unstable();
-        hits.into_iter().map(|i| p.monuments[i].as_str()).collect()
+        hits.into_iter().map(|i| &p.tags[i]).collect()
     }
 }
