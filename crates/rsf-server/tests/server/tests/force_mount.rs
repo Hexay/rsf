@@ -166,6 +166,23 @@ fn who_knows_the_cars_code_moves_a_cuffed_player_inside() {
 }
 
 #[test]
+fn a_chair_that_is_a_vehicles_seat_is_the_one_mounted() {
+    let (mut f, _) = world();
+    let a = player(&f.h, 1);
+    let pos = f.a_pos;
+    let table = spawn(f.h.sim.world_mut(), TABLE, Vec3::new(pos.x, pos.y, pos.z + 1.2), None);
+    let mut chair = |ahead: f32| spawn(f.h.sim.world_mut(), CHAIR, Vec3::new(pos.x, pos.y, pos.z + ahead), Some(table));
+    let seats = [chair(-1.2), chair(1.2)];
+    for s in seats {
+        at(&mut f, s, "BaseMountable.RPC_WantsMount");
+        assert_eq!(seat(&f, a), Some(s));
+        crate::vehicle::dismount::dismount_player_lite(f.h.sim.world_mut(), a, s);
+        f.h.sim.world_mut().get_mut::<crate::entity::Transform>(a).unwrap().position = pos;
+        f.wait(0.5);
+    }
+}
+
+#[test]
 fn nobody_swaps_seats_at_a_card_table() {
     let (mut f, _) = world();
     let a = player(&f.h, 1);

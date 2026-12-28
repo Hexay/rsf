@@ -296,6 +296,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
             super::hold::no_container_uid(world, e, r);
             super::hold::pooled_token(world, e);
             super::hold::pedals(world, e, r);
+            super::hold::spinning(world, e, r);
         }
     }
     for n in &v.pre.nodes {

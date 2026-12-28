@@ -158,6 +158,14 @@ fn no_second_spin_while_the_reels_turn() {
 }
 
 #[test]
+fn an_admin_forces_a_payout() {
+    let mut c = Casino::new(LOSING, 10);
+    let vars = r#"[{"fullName":"slotmachine.forcepayoutindex","current":"1","type":"Int32","flags":["ServerAdmin"],"variable":true}]"#;
+    c.w().insert_resource(crate::conn::convars::ConsoleVars::from_json(vars).unwrap());
+    assert_eq!(heard(&c.call(SPIN), ON_SPIN), [[3, 3, 3]]);
+}
+
+#[test]
 fn the_multiplier_raises_cost_and_payout_and_face_bonuses_add() {
     let mut c = Casino::new(FRAGS, 10);
     c.multiply(9);
@@ -208,6 +216,7 @@ fn the_seated_player_deposits_scrap() {
 #[test]
 fn getting_up_takes_the_winnings_along() {
     let mut c = Casino::new(JACKPOT, 4);
+    c.call(DEPOSIT);
     c.call(SPIN);
     c.f.wait(2.7);
     assert_eq!((c.amount(1), c.scrap_carried()), (15, 0));
@@ -215,4 +224,5 @@ fn getting_up_takes_the_winnings_along() {
     crate::vehicle::dismount::dismount_player_lite(c.w(), a, machine);
     assert_eq!((c.amount(1), c.scrap_carried()), (0, 15));
     assert_eq!(c.amount(0), 2, "the stake stays");
+    assert!(c.w().get::<Looting>(a).is_none_or(|l| l.send_at.is_none()), "no UpdateLoot to who has no loot open");
 }

@@ -20,9 +20,14 @@ fn can_be_forced(world: &World, target: Entity) -> bool {
 }
 
 /// port: BasePlayer.RPC_ReqForceMountNearest
-/// port: BasePlayer.ForceRestrainedMountNearest
 #[crate::probe::hit]
 pub fn rpc_req_force_mount_nearest(world: &mut World, player: Entity, target: Entity) {
+    force_restrained_mount_nearest(world, target, player);
+}
+
+/// port: BasePlayer.ForceRestrainedMountNearest
+#[crate::probe::hit]
+fn force_restrained_mount_nearest(world: &mut World, target: Entity, forcing_player: Entity) {
     if world.get::<Mounted>(target).is_some() || !can_be_forced(world, target) {
         return;
     }
@@ -35,7 +40,7 @@ pub fn rpc_req_force_mount_nearest(world: &mut World, player: Entity, target: En
         if !forced_mount_allowed(world, seat, target) {
             continue;
         }
-        with_lock_access(world, seat, player, target, |world| {
+        with_lock_access(world, seat, forcing_player, target, |world| {
             let res = if is(world, seat, "BaseVehicle") {
                 mount::vehicle_attempt_mount(world, target, seat)
             } else {
@@ -54,20 +59,9 @@ pub fn rpc_req_force_mount_nearest(world: &mut World, player: Entity, target: En
 fn forced_mount_allowed(world: &World, seat: Entity, target: Entity) -> bool {
     prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.allow_force_mount_when_restrained)
         && vehicle_parent(world, seat).is_none()
-        && directly_mountable(world, seat)
+        && super::mountable_port::directly_mountable(world, seat)
         && distance(world, seat, eyes_position(world, target)) <= REACH
         && crate::entity::guards::is_visible(world, seat, target, REACH)
-}
-
-/// `DirectlyMountable()` by class.
-fn directly_mountable(world: &World, seat: Entity) -> bool {
-    if is(world, seat, "SteeringWheel") {
-        true
-    } else if is(world, seat, "BaseVehicleMountPoint") || is(world, seat, "BaseRagdoll") {
-        false
-    } else {
-        !is(world, seat, "BaseVehicle") || super::base_vehicle::is_vehicle_root(world, seat)
-    }
 }
 
 /// `run` with `target` on a locked car's whitelist when `player` is; one who wasn't on it leaves it after.
@@ -97,7 +91,6 @@ pub fn rpc_req_force_swap_seat(world: &mut World, player: Entity, target: Entity
     let vehicle = if is(world, seat, "BaseVehicle") { Some(seat) } else { vehicle_parent(world, seat) };
     let Some(vehicle) = vehicle else { return };
     with_lock_access(world, vehicle, player, target, |world| {
-        let now = crate::determinism::start::time(world);
-        seats::swap::swap_seats(world, vehicle, target, 0, now, true);
+        seats::swap::swap_seats(world, vehicle, target, 0, true);
     });
 }

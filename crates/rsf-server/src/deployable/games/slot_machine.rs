@@ -7,7 +7,7 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SlotMachine};
 use rsf_unity::dotnet_random::DotnetRandom;
 
-use super::slot_payout::{Settings, settings};
+use super::slot_payout::{Settings, Win, settings};
 use super::{Timer, timer};
 use crate::base::flags::{RESERVED1, RESERVED2};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
@@ -27,15 +27,15 @@ const WINNINGS: i32 = 1;
 /// What vanilla does not save: `CurrentSpinPlayer`, and the storage's `Amount`.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct SlotSpin {
-    player: Option<Entity>,
-    amount: i32,
+    pub(super) player: Option<Entity>,
+    pub(super) amount: i32,
 }
 
-fn state_mut(world: &mut World, machine: Entity) -> Option<Mut<'_, SlotMachine>> {
+pub(super) fn state_mut(world: &mut World, machine: Entity) -> Option<Mut<'_, SlotMachine>> {
     world.get_mut::<Restored>(machine)?.filter_map_unchanged(|r| r.0.slot_machine.as_deref_mut())
 }
 
-fn state(world: &World, machine: Entity) -> Option<&SlotMachine> {
+pub(super) fn state(world: &World, machine: Entity) -> Option<&SlotMachine> {
     world.get::<Restored>(machine)?.0.slot_machine.as_deref()
 }
 
@@ -159,7 +159,7 @@ pub fn rpc_spin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let left = pay(world, storage, cost);
     update_amount(world, storage, left);
     ctx::set(world, machine, RESERVED2, true);
-    let results = spin_results(world, &set);
+    let results = spin_results(world, machine, &set);
     let now = ctx::now(world);
     if let Some(mut s) = state_mut(world, machine) {
         (s.old_result1, s.old_result2, s.old_result3) = (s.new_result1, s.new_result2, s.new_result3);
@@ -188,27 +188,38 @@ fn pay(world: &mut World, storage: Entity, cost: i32) -> i32 {
 }
 
 /// port: SlotMachine.CalculateSpinResults
-/// TODO(exact): the admin convar `slotmachine.forcepayoutindex` is not read.
+/// TODO(exact): an index outside the payouts throws in vanilla.
 #[crate::probe::hit]
-fn spin_results(world: &mut World, set: &Settings) -> [i32; 3] {
-    [(); 3].map(|()| random_spin_result(world, set))
+fn spin_results(world: &mut World, machine: Entity, set: &Settings) -> [i32; 3] {
+    let forced = crate::conn::convars::int(world, "slotmachine.forcepayoutindex", -1);
+    if let Some(row) = set.forced_row(forced) {
+        return row;
+    }
+    [(); 3].map(|()| random_spin_result(world, machine))
 }
 
 /// port: SlotMachine.RandomSpinResult
 #[crate::probe::hit]
-fn random_spin_result(world: &mut World, set: &Settings) -> i32 {
+fn random_spin_result(world: &mut World, machine: Entity) -> i32 {
     let seed = crate::rand::range_int(world, "SlotMachine.RandomSpinResult", 0, 1000);
-    set.face_at(DotnetRandom::new(seed).next_range(0, set.total_stops))
+    settings(world, machine).map_or(0, |set| set.face_at(DotnetRandom::new(seed).next_range(0, set.total_stops)))
+}
+
+/// port: SlotMachine.CalculatePayout
+#[crate::probe::hit(vector = super::slot_vector::calculate_payout)]
+pub(super) fn calculate_payout(world: &World, machine: Entity) -> Option<Win> {
+    let s = state(world, machine)?;
+    settings(world, machine)?.payout([s.new_result1, s.new_result2, s.new_result3])
 }
 
 /// port: SlotMachine.CheckPayout
 #[crate::probe::hit]
 pub fn check_payout(world: &mut World, machine: Entity) {
     let mut held = false;
-    if let (Some(set), Some(s)) = (settings(world, machine), state(world, machine).cloned())
-        && let Some(win) = set.payout([s.new_result1, s.new_result2, s.new_result3])
+    if let Some(win) = calculate_payout(world, machine)
+        && let Some(set) = settings(world, machine)
     {
-        let won = (win.amount + win.bonus) * s.multiplier;
+        let won = (win.amount + win.bonus) * state(world, machine).map_or(1, |s| s.multiplier);
         if let Some(storage) = storage(world, machine) {
             add_winnings(world, storage, win.itemid, won);
         }

@@ -28,6 +28,10 @@ pub struct Freeable {
     start_untie_time: f32,
 }
 
+crate::part_fields!(Freeable {
+    "startUntieTime" => |f| f.start_untie_time;
+});
+
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "FreeableLootContainer") {
         return;

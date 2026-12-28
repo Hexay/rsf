@@ -1,0 +1,80 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-everyday-8.probes.toml`, rally -260,440:
+# bot 0: a turret's aim and its list, a bear trap, a spinner wheel, a wire's colour; bot 1: a chainsaw, a sunken crate untied.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give -144417939 1
+spawn autoturret_deployed 0 -250 452
+spawn beartrap 0 -256 446
+spawn spinner.wheel.deployed 0 -246 446
+spawn generator.small 0 -260 452
+spawn electric.flasherlight.deployed 0 -258 452
+teleport -250 450
+wait 2500
+meet 1
+try rpca autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1200
+try rpca autoturret_deployed AutoTurret.FlipAim
+wait 1200
+try rpcx autoturret_deployed AutoTurret.AssignToFriend 01fc8725ffff0f01
+wait 1200
+try rpca autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1200
+# no longer on its list: refused
+try rpca autoturret_deployed AutoTurret.FlipAim
+wait 1200
+teleport -256 443.8
+wait 1500
+try rpca beartrap BearTrap.RPC_Arm
+wait 1500
+try rpca beartrap BearTrap.RPC_Arm
+wait 1200
+teleport -246 444
+wait 1500
+try rpca spinner.wheel.deployed SpinnerWheel.RPC_AnyoneSpin bool:1
+wait 1500
+try rpca spinner.wheel.deployed SpinnerWheel.RPC_AnyoneSpin bool:0
+wait 1500
+teleport -259 450
+wait 1500
+try wire generator.small 0 electric.flasherlight.deployed 0
+wait 1500
+try heldargs -144417939 WireTool.RPC_RequestChangeColor net:generator.small i32:0 bool:0 i32:3
+wait 1500
+try heldargs -144417939 WireTool.RPC_RequestChangeColor net:electric.flasherlight.deployed i32:0 bool:1 i32:5
+wait 1500
+meet 2
+wait 1000
+as 1
+teleport -250 446
+give 1104520648 1
+give -946369541 100
+spawn crate_underwater_basic 0 -250 441
+wait 1500
+meet 1
+try wield 1104520648
+wait 1500
+try heldargs 1104520648 BaseEntity.BroadcastSignalFromClient i32:3 str:
+wait 4500
+try heldargs 1104520648 Chainsaw.DoReload
+wait 1500
+try heldargs 1104520648 Chainsaw.Server_StartEngine
+wait 1500
+try heldargs 1104520648 Chainsaw.Server_SetAttacking bool:1
+wait 1500
+try heldargs 1104520648 Chainsaw.Server_SetAttacking bool:0
+wait 1500
+try heldargs 1104520648 Chainsaw.Server_StopEngine
+wait 1500
+teleport -250 443
+wait 1500
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrateTimer
+wait 6000
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrate
+wait 4000
+meet 2
+wait 1000

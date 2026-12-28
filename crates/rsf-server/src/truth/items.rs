@@ -257,6 +257,11 @@ impl ItemDefinitions {
                     .iter()
                     .find(|c| kind(c) == "ItemModVehicleModule")
                     .and_then(|c| prefabs.id_of(c.get("entityPrefab")?.as_str()?)),
+                vehicle_module_name: r
+                    .components
+                    .iter()
+                    .find(|c| kind(c) == "ItemModVehicleModule")
+                    .and_then(|c| Some(c.get("$name")?.as_str()?.to_owned())),
                 engine_item: r.components.iter().find(|c| kind(c) == "ItemModEngineItem").and_then(|c| {
                     Some((c.get("engineItemType")?.as_str()?.to_owned(), c.get("tier")?.as_i64()? as i32))
                 }),

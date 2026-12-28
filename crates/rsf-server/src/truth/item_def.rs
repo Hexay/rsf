@@ -96,6 +96,8 @@ pub struct ItemDefinition {
     pub associated: Option<associated::AssociatedDef>,
     /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
     pub vehicle_module: Option<u32>,
+    /// `ItemModVehicleModule.name`: how a `ModularCarPresetConfig` names it.
+    pub vehicle_module_name: Option<String>,
     /// `ItemModEngineItem` (`engineItemType`, `tier`).
     pub engine_item: Option<(String, i32)>,
     /// `ItemModVehicleChassis.socketsTaken`.

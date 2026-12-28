@@ -74,6 +74,7 @@ pub mod modular_preset;
 pub mod mount;
 pub mod mountable_port;
 mod mount_anchor;
+mod mount_checks;
 mod mount_sync;
 pub mod mounted_weapon;
 pub mod npc_mount;

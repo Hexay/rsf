@@ -6,6 +6,7 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, Part, PartShape};
 use rsf_physics::{Quat, QueryFilter, Vec3 as PVec3, v3};
+use serde_json::json;
 
 use super::car_lift_car::{AT, CAR, Rig, TRUNK, TRUNK_ITEM, id, spawn};
 use super::car_lift_rpcs::{chassis, give, move_item, send};
@@ -14,7 +15,8 @@ use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::physics::game_overloads_port::line_of_sight;
 use crate::truth::Prefabs;
-use crate::truth::modular_car::CarSpawnSettings;
+use crate::truth::modular_car::parse;
+use crate::truth::scriptables::Scriptables;
 use crate::vehicle::attached_modules::attached;
 use crate::vehicle::conditionals::data::{Conditional, ModuleData, SocketSettings};
 use crate::vehicle::conditionals::ModuleConditionals;
@@ -127,10 +129,13 @@ fn modules_put_on_at_the_lift_move_with_the_car() {
 fn a_rolled_presets_modules_move_with_the_car() {
     let mut r = rig();
     let w = r.w();
-    let spawn_settings = CarSpawnSettings { configurations: 1, min_start_health: 0.5, max_start_health: 0.5, admin_tier: 0 };
+    let settings = json!({"spawnSettings": {"useSpawnSettings": true, "minStartHealthPercent": 0.5, "maxStartHealthPercent": 0.5,
+        "adminBonus": "None", "configurationOptions": ["ModularCarPresetConfig:Trunks"]}});
+    let trunk = "ItemModVehicleModule:trunk.item";
+    let presets = json!({"ModularCarPresetConfig:Trunks": {"socketItemDefs": [trunk, trunk, null, null]}});
     let mut prefabs = w.resource_mut::<Prefabs>();
-    prefabs.get_mut(CAR).unwrap().fields.base.modular.as_mut().unwrap().spawn = Some(spawn_settings);
-    w.resource_mut::<ModuleData>().presets.insert(CAR, vec![vec![Some(TRUNK), Some(TRUNK)]]);
+    prefabs.scriptables = Scriptables::from_json(&presets.to_string()).unwrap().into();
+    prefabs.get_mut(CAR).unwrap().fields.base.modular.as_mut().unwrap().spawn = parse(&settings, &["BaseModularVehicle".into()]).unwrap().spawn;
     let car = spawn(w, CAR, Vec3::new(AT.x - 30.0, AT.y, AT.z), None);
     if w.get::<PresetModules>(car).is_some() {
         crate::vehicle::modular_preset::spawn_modules(w, car);

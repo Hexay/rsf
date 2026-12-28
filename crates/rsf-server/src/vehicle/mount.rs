@@ -130,8 +130,8 @@ fn rpc_wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<
     wants_mount(world, player, target)
 }
 
-/// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
-/// (`BaseVehicle.AttemptMount`: the ideal free seat).
+/// port: BaseMountable.WantsMount — a vehicle's mount point that isn't `DirectlyMountable` defers to its
+/// vehicle (`BaseVehicle.AttemptMount`: the ideal free seat).
 #[crate::probe::hit]
 pub(crate) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
     if !crate::base::door::can_interact(world, player, false) {
@@ -141,7 +141,8 @@ pub(crate) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> 
     if super::dpv::refuses_mount(world, player, target) {
         return Ok(());
     }
-    match super::vehicle_of(world, target) {
+    let vehicle = super::vehicle_of(world, target).filter(|&v| v == target || !super::mountable_port::directly_mountable(world, target));
+    match vehicle {
         Some(v) if !super::engine::car::seats(world, v).is_empty() => vehicle_attempt_mount(world, player, v),
         _ => attempt_mount(world, player, target),
     }
@@ -176,9 +177,8 @@ pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity
     attempt_mount(world, player, seat)
 }
 
-/// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
-/// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
-/// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
+/// port: BaseMountable.AttemptMount — and a gun's `BallistaGun.AttemptMount` ground and seat-clip checks.
+/// Under a pin the seat's clipping, the worn clothes and `mount_checks` only log.
 #[crate::probe::hit]
 pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> Result<(), RpcError> {
     attempt_mount_with(world, player, seat, true)
@@ -226,9 +226,16 @@ pub(super) fn attempt_mount_with(world: &mut World, player: Entity, seat: Entity
             return Ok(());
         }
     }
-    // Unpinned it decides; a replay logs where ours refuses a mount vanilla made.
-    if do_mount_checks && !super::dismount_pos::has_valid_dismount_position(world, seat) && !matches!(pinned, Outcome::Reject) {
-        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: HasValidDismountPosition (pinned: {})", !unpinned);
+    // Unpinned they decide; a replay logs where ours refuses a mount vanilla made.
+    let refused = if super::mountable_port::clothing_blocks_mounting(world, seat, player) {
+        Some("ClothingBlocksMounting")
+    } else if do_mount_checks {
+        super::mount_checks::refusal(world, player, seat)
+    } else {
+        None
+    };
+    if let Some(check) = refused.filter(|_| !matches!(pinned, Outcome::Reject)) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: {check} (pinned: {})", !unpinned);
         if unpinned {
             return Ok(());
         }

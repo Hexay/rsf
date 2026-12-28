@@ -11,6 +11,7 @@ use crate::item::moves::{MoveOpts, Moving};
 use crate::loot::LootInventory;
 use crate::loot::deposit_place::{source_after, split_part};
 use crate::loot::panel::mark_dirty;
+use crate::loot::player_loot::is_looting;
 use crate::truth::ItemDefinitions;
 
 /// `item` (found in `src`) split to `amount` into the looter's `container` (or the ideal one);
@@ -49,7 +50,9 @@ pub fn take_out(
         crate::missions::acquire::on_items_added(world);
         crate::entity::held_parent::on_given_to_player(world, looter, moved);
     }
-    mark_dirty(world, looter);
+    if is_looting(world, looter) {
+        mark_dirty(world, looter);
+    }
     server_update(world, looter);
     true
 }
