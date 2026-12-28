@@ -133,7 +133,7 @@ pub fn start_lateral_curve(world: &mut World, e: Entity, acceleration: PVec3, du
 /// (`timeScale` 1), plus the lateral curve's acceleration while its time lasts.
 /// port: MortarServerProjectile.GetVelocityStep
 #[crate::probe::hit]
-fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDef) -> PVec3 {
+pub(super) fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDef) -> PVec3 {
     let gravity = GRAVITY * sp.gravity_modifier * FIXED_DT;
     if !sp.mortar {
         return gravity;
@@ -155,7 +155,10 @@ fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDe
 /// projectile; the caller's step clock stops at `impacted` (`Body::moving`).
 #[crate::probe::hit]
 pub(super) fn fixed_update(world: &mut World, e: Entity, b: Body, sp: ServerProjectileDef, pos: PVec3) {
-    projectile_step(world, e, b, sp, pos);
+    match b.def.boomerang {
+        Some(def) => super::boomerang_hit::do_movement(world, e, b, sp, def, pos),
+        None => projectile_step(world, e, b, sp, pos),
+    }
 }
 
 /// port: ServerProjectile.DoMovement (no swim, no AI filter): the velocity step,

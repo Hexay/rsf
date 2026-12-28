@@ -45,6 +45,11 @@ pub fn anchor_name(slot: i32) -> &'static str {
     }
 }
 
+/// `BaseEntity.Slot` by its enum name (`Count` is 8).
+pub fn by_name(name: &str) -> Option<i32> {
+    (0..COUNT as i32).find(|&s| anchor_name(s).eq_ignore_ascii_case(name)).or((name == "Count").then_some(COUNT as i32))
+}
+
 /// port: BaseEntity.HasSlot — the overrides of the types base life ports (Door, StorageContainer,
 /// BuildingPrivlidge, BaseOven).
 #[crate::probe::hit]
