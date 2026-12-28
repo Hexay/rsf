@@ -78,7 +78,7 @@ fn keeper_look_at(world: &mut World, vm: Entity, pos: rsf_physics::Vec3) {
 }
 
 /// `PlayerOpenLoot`'s prelude: the keeper looks at the player, the Talk event, nothing purchased
-/// yet. TODO `NPCShopKeeper.Greeting` (the wave and its aim) is unported.
+/// yet.
 pub fn on_open(world: &mut World, vm: Entity, player: Entity) {
     let pos = crate::entity::bounds::world_frame(world, player).0;
     keeper_look_at(world, vm, pos);

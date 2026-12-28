@@ -56,3 +56,16 @@ pub fn close_connections(world: &World, pos: Vec3, distance: f32) -> Vec<Entity>
 pub fn has_close_connections(world: &World, pos: Vec3, distance: f32) -> bool {
     near(world, pos, distance).next().is_some()
 }
+
+/// `group.subscribers`' players, in subscription order.
+pub fn group_players(world: &World, group: Option<u32>) -> Vec<Entity> {
+    let index = &world.resource::<SubscriberIndex>().0;
+    let Some(group) = group else { return Vec::new() };
+    world.resource::<Groups>().subscribers(group).iter().filter_map(|c| index.get(c).copied()).collect()
+}
+
+/// port: BaseNetworkable.HasCloseConnections(Group,Vector3,Single)
+#[crate::probe::hit]
+pub fn group_has_close_connections(world: &World, group: Option<u32>, pos: Vec3, distance: f32) -> bool {
+    group.is_some_and(|g| near_in(world, g, pos, distance).next().is_some())
+}

@@ -49,6 +49,7 @@ pub mod fire_projectile;
 pub mod heli_damage;
 pub mod horse_claim;
 pub mod horse_inventory;
+mod horse_mount;
 pub mod hurt;
 pub mod hurt_contents;
 pub mod hurt_ex;

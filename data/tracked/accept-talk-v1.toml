@@ -1,0 +1,16 @@
+entry = "accept-talk-v1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-28"
+
+[[seen]]
+when = "2026-12-28"
+kind = "internal"
+metric = "state≠"
+before = 44
+after = 45
+commit = "3ac9a882d"
+wave = "20261228-034153-stack-1228b"
+branches = ["stack-1228b"]

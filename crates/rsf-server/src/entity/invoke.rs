@@ -134,6 +134,8 @@ pub enum Invoke {
     FishingResetLine,
     /// `Shield.ShieldBlockTick`, every frame (`entity::shield`)
     ShieldBlockTick,
+    /// `NPCShopKeeper.Greeting`, repeating off lockstep's handler (`npc::shopkeeper`)
+    ShopkeeperGreeting,
 }
 
 impl Invoke {
