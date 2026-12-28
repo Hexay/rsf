@@ -6,6 +6,7 @@ use rsf_physics::library::{Part, PartShape};
 use rsf_physics::{Vec3, v3 as pv3};
 use serde_json::{Value, json};
 
+use super::boat_fixture::{ANCHOR, BLOCKERS, ENGINE, blockers, parts, poses};
 use super::building::{aim, h};
 use super::building_fixture::{PLANNER_PATH, WOOD, content_patched};
 use super::building_harness::*;
@@ -46,20 +47,22 @@ fn records() -> Vec<Value> {
             HULL,
             HULL_PATH,
             &["BoatBuildingBlock", "BuildingBlock", "StabilityEntity", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-            json!({"ContributingHealth": 75.0, "Hull": true, "grounded": true}),
+            json!({"ContributingHealth": 75.0, "Hull": true, "Floor": true, "grounded": true}),
         ),
         entity(
             STATION,
             STATION_PATH,
             &["BoatBuildingStation", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
             json!({"IsStatic": false, "startHealth": 500.0, "BoatPrefab": BOAT_PATH, "RequiredItems": ["item:steeringwheel.boat"],
-                "PropulsionItems": ["item:sail", "item:smallengine"]}),
+                "PropulsionItems": ["item:sail", "item:smallengine"], "StationNettingPlayerTriggers":
+                    BLOCKERS.map(|(name, ..)| format!("TriggerPlayer:{name}"))}),
         ),
         entity(
             BOAT,
             BOAT_PATH,
             &["PlayerBoat", "BaseBoat", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
-            json!({"startHealth": 400.0}),
+            json!({"startHealth": 400.0, "childMountableHandleDismountPoints": true, "clippingAndVisChecks": true, "checkVehicleClipping": true,
+                "clippingCheckRadius": 0.4, "clippingChecksLocation": "WholeBody", "clippingChecks": "OnMountOnly"}),
         ),
         entity(
             PRIVILEGE,
@@ -68,7 +71,8 @@ fn records() -> Vec<Value> {
             json!({"OnlyDriverCanModifyAuth": true, "SupportFriendListAdd": false}),
         ),
         entity(WHEEL, WHEEL_PATH,&["SteeringWheel", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
-            json!({"startHealth": 300.0, "pickup": {"enabled": true, "itemTarget": "item:steeringwheel.boat"}})),
+            json!({"startHealth": 300.0, "ignoreVehicleParent": true, "mountSyncType": "ParentAIOnly",
+                "clippingAndVisChecks": true, "clippingCheckRadius": 0.4, "clippingChecksLocation": "HeadOnly", "pickup":{"enabled": true, "itemTarget": "item:steeringwheel.boat"}})),
         entity(
             SAIL,
             SAIL_PATH,
@@ -135,7 +139,7 @@ fn source() -> BuildingSource {
 pub(super) fn lab(area: bool) -> (Builder, Entity) {
     let patch = |files: &mut [String]| {
         let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
-        e.extend(records());
+        e.extend(records().into_iter().chain(parts()));
         files[1] = Value::Array(e).to_string();
         let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
         pool["byName"][SKIN_PATH] = json!(SKIN);
@@ -143,18 +147,23 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
         files[0] = pool.to_string();
         let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
         let bounds = json!({"center": {"x": 0.0, "y": 0.34, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.0}});
-        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": STATION, "bounds": bounds, "components": []}));
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": STATION, "bounds": bounds, "components": blockers(),
+            "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}}));
         let hull = json!({"center": {"x": 0.0, "y": -1.4, "z": 0.0}, "extents": {"x": 1.4, "y": 1.4, "z": 1.4}});
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": HULL, "bounds": hull, "components": []}));
         // off the pivot: the netting there is in the visibility mask
         let wheel = json!({"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.25, "y": 0.5, "z": 0.25}});
-        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": WHEEL, "bounds": wheel, "components": []}));
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": WHEEL, "bounds": wheel, "components": [
+            {"$type": "MountPoints", "dismountPositions": [{"x": 2.0, "y": 0.2, "z": 0.0}],
+                "eyePositionOverride": {"position": {"x": 0.0, "y": 1.4, "z": -0.7}, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}},
+                "mountAnchor": {"position": {"x": 0.0, "y": 0.0, "z": -0.7}, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}}]}));
         files[2] = comps.to_string();
         let mut items: Value = serde_json::from_str(&files[3]).unwrap();
         items.as_array_mut().unwrap().extend([deploying_item(7001, "steeringwheel.boat", WHEEL_PATH), deploying_item(7002, "sail", SAIL_PATH)]);
         files[3] = items.to_string();
     };
     let mut c = content_patched(&[], patch);
+    c.truth.prefabs.field_poses = poses().into();
     let src = source();
     c.building.constructions.extend(crate::building::load::defs(&src, &c.truth.items).constructions);
     let hull = c.building.constructions[&HULL].clone();
@@ -188,7 +197,7 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
     let part = |layer: u8, center: Vec3, size: Vec3| Part { layer, exclude_layers: 0, chain: vec![], shape: PartShape::Box { center, size } };
     let library = std::sync::Arc::get_mut(&mut phys.library).unwrap();
     library.insert_prefab(STATION, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(2.0, 1.0, 2.0)), part(23, pv3(0.0, -0.7, -18.0), pv3(17.5, 0.002, 32.5))]);
-    for deployable in [WHEEL, SAIL] {
+    for deployable in [WHEEL, SAIL, ENGINE, ANCHOR] {
         library.insert_prefab(deployable, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(0.5, 1.0, 0.5))]);
     }
     library.insert_prefab(SKIN,vec![part(27, pv3(0.0, -1.4, 0.0), pv3(3.0, 2.8, 3.0))]);

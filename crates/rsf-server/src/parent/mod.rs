@@ -184,6 +184,16 @@ pub fn set_local(world: &mut World, player: Entity, local: PVec3) -> Option<PVec
     Some(pos)
 }
 
+/// A player put at the world position `to`: `localPosition` under its parent; returns it as the tick path holds it.
+pub fn moved_to(world: &mut World, player: Entity, to: PVec3) -> PVec3 {
+    let Some(par) = of(world, player) else { return to };
+    let local = to_local(world, par.entity, to);
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.parent = Some(Parent { local, ..par });
+    }
+    local
+}
+
 /// Per frame, after the parents moved: each parented player's world pose follows its parent
 /// (Unity's transform hierarchy); a parent gone is `OnParentRemoved` → `SetParent(null)`.
 pub fn follow(world: &mut World) {
