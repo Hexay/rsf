@@ -29,6 +29,7 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
             let id = nearest(bot, v).map(|n| n.id);
             id.and_then(|id| bot.client().ok()?.cache.get(id)?.phone_number).map(|n| n.to_le_bytes().to_vec())
         }
+        "net" if v == "self" => Some(bot.view().own_id.to_le_bytes().to_vec()),
         "net" => nearest(bot, v).map(|n| n.id.to_le_bytes().to_vec()),
         "to" => nearest(bot, v).map(|n| {
             let from = super::steps::eye(&bot.view());

@@ -7,9 +7,11 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, quat, v3};
 use rsf_physx::reports::{Actor, Report};
 use rsf_unity::arr::{arr, vec3};
+use rsf_unity::unity::euler_angles;
 
 use super::{PhysxBody, Scene, bodies, cells};
 use crate::entity::Networkable;
+use crate::entity::bounds::StoredRotation;
 use crate::truth::Prefabs;
 use crate::vehicle::parachute::{self, Collision};
 use crate::vehicle::parachute_flight::{FlightBody, Inputs, Tuning, vehicle_fixed_update};
@@ -62,14 +64,21 @@ pub fn fixed_update(world: &mut World, e: Entity, k: &Tuning, i: Inputs) {
     }
     let Some(&PhysxBody::Live { id, .. }) = world.get::<PhysxBody>(e) else { return };
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let q = s.world.state(id).transform_q();
-    let i = Inputs { transform: quat(q[0], q[1], q[2], q[3]), ..i };
     vehicle_fixed_update(&mut Actor3 { px: &mut s.world, id }, k, &i);
 }
 
-struct Actor3<'a> {
-    px: &'a mut rsf_physx::World,
-    id: u32,
+/// The step's rotation as `e`'s Transform holds it: a canopy box moved later rounds the actor's pose, not the Transform.
+pub(super) fn after_step(world: &mut World, e: Entity, q: Quat) {
+    if world.get::<parachute::Parachute>(e).is_some() {
+        // not `StoredRotation::new`: `transform_q` is normalized already, and a second time moves bits
+        world.entity_mut(e).insert(StoredRotation { q, euler: euler_angles(q).into() });
+    }
+}
+
+/// Body `id` of a PhysX scene as the flight's Rigidbody.
+pub struct Actor3<'a> {
+    pub px: &'a mut rsf_physx::World,
+    pub id: u32,
 }
 
 impl FlightBody for Actor3<'_> {

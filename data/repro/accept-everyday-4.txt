@@ -1,0 +1,54 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-everyday-4.probes.toml`, rally -260,440, with
+# RSF_TAP_BODYSTEPS=Parachute RSF_TAP_BODYSTEPS_SHAPES=1: parachute flights without god. The glide falls 1.35 m/s, 4.8 m/s ahead.
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give 602628465 1
+move 602628465 wear:7
+wait 1000
+meet 1
+# steered after the 3 s of the deploy clip, each way, both at once; then down onto the terrain by itself
+teleport -250 440
+console global.teleportpos -250,32,440
+self BasePlayer.RequestParachuteDeploy
+wait 4000
+try press 8 2000
+try press 16 2000
+try press 2 2000
+try press 4 2000
+try press 10 1500
+try press 20 1500
+wait 32000
+meet 2
+wait 1000
+as 1
+teleport -254 446
+give 602628465 1
+move 602628465 wear:7
+meet 1
+# a wall in the air, 20 m ahead: a hit long after the deploy
+console entity.spawn wall.external.high.stone -270,8,490 0,0,1
+wait 2500
+teleport -270 470
+try facing wall.external.high.stone
+console global.teleportpos -270,17,470
+wait 500
+self BasePlayer.RequestParachuteDeploy
+wait 9000
+teleport -262 446
+give 602628465 1
+try move 602628465 wear:7
+wait 1000
+# 4 m from the wall: a hit in the first 1.5 s
+teleport -270 470
+try facing wall.external.high.stone
+console global.teleportpos -270,11.3,486
+wait 500
+self BasePlayer.RequestParachuteDeploy
+wait 6000
+teleport -262 446
+meet 2
+wait 1000

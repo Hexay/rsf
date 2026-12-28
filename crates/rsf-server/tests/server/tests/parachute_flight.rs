@@ -2,23 +2,12 @@
 
 use rsf_physics::library::ColliderLibrary;
 use rsf_physics::{Quat, Vec3, v3};
-use serde_json::{Value, json};
 
 use crate::vehicle::parachute_flight::{FlightBody, Inputs, Tuning, remap_val_clamped, vehicle_fixed_update};
 
 const DT: f32 = 0.0625;
 
-/// entities.json's values.
-fn tuning() -> Tuning {
-    let v = json!({"DamageTester": 1.0, "ConstantForwardForce": 35.0, "ForwardForceMode": "VelocityChange", "TurnForceMode": "Acceleration",
-        "BackInputForceMultiplier": 0.6, "ForwardTiltAcceleration": 50.0, "TurnForce": 5.0, "UprightLerpForce": 25.0,
-        "TargetDrag": 5.0, "TargetAngularDrag": 1.5,
-        "DragCurve": [[0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]], "DragDamageCurve": [[0.0, 0.2, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]],
-        "MassDamageCurve": [[0.0, 100.0, 0.0, 0.0], [1.0, 1.0, -29.0, -29.0]],
-        "DamageHorizontalVelocityCurve": [[0.0, 5.0, 0.0, 15.0], [1.0, 20.0, 15.0, 0.0]]});
-    let Value::Object(m) = v else { unreachable!() };
-    Tuning::of(&m).unwrap()
-}
+include!("../../fixtures/parachute_tuning.rs");
 
 #[derive(Default)]
 struct Log {
