@@ -45,9 +45,7 @@ mod tests {
     #[test]
     fn an_unseen_scientists_mod_takes_two_ids() {
         let sp = |t: f64, uid: u64| Spawn { t, uid, prefab: 1, load: false, pop: None };
-        let equip = |t: f64, ent: u64| -> crate::draws::Rec {
-            serde_json::from_value(serde_json::json!({ "t": t, "site": EQUIP, "s0": [1, 2, 3, 4], "s1": [2, 3, 4, 5], "ent": ent })).unwrap()
-        };
+        let equip = |t: f64, ent: u64| crate::draws::Rec { t, site: EQUIP.into(), depth: 0, s0: [1, 2, 3, 4], s1: [2, 3, 4, 5], ent: Some(ent), tag: ent };
         let spawns = [sp(11.0, 206), sp(11.0004, 208), sp(11.0010, 210)];
         let rand = [equip(9.0, 100), equip(11.0002, 101), equip(11.0006, 102), equip(11.0012, 103)];
         let seen = [serde_json::json!({ "uid": 102 })];
