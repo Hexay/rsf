@@ -50,6 +50,7 @@ mod dismount_seat;
 pub mod dpv;
 pub mod engine;
 pub mod fire_projectile;
+pub mod force_mount;
 pub mod heli_damage;
 pub mod horse_claim;
 pub mod horse_inventory;
