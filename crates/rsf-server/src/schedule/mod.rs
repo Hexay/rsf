@@ -122,6 +122,7 @@ pub fn add_schedules(world: &mut World) {
                     crate::deployable::turrets::trigger_step,
                     crate::deployable::electric::tin_can_trigger::step,
                     crate::deployable::display::stash::trigger_step,
+                    crate::deployable::traps::trigger::step,
                 )
                     .chain(),
                 (

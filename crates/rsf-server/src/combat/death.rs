@@ -119,6 +119,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     crate::loot::panel::clear(world, e);
     add_life_stat(world, e, "deaths", 1);
     crate::parent::trigger::remove_from_triggers(world, e);
+    crate::deployable::traps::trigger::remove_from_triggers(world, e);
     crate::entity::colliders::remove_colliders(world, e);
     let was_wounded = flags_on_death & wounded::WOUNDED != 0;
     wounded::stop_wounded(world, e);
