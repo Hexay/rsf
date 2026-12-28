@@ -591,6 +591,7 @@ emit_table! {
     "Door.UpdateColliderStates" => emit_Door__UpdateColliderStates, this, ();
     "DoorManipulator.Init" => emit_DoorManipulator__Init, this, ();
     "Drone.CanBeLooted" => emit_Drone__CanBeLooted, this, (a0 "player": Ref);
+    "Drone.FixedUpdate" => emit_Drone__FixedUpdate, this, ();
     "Drone.SV_OpenStorage" => emit_Drone__SV_OpenStorage, this, (a0 "msg": Ref);
     "Drone.ShouldInheritNetworkGroup" => emit_Drone__ShouldInheritNetworkGroup, this, ();
     "Drone.get_PositionTickFixedTime" => emit_Drone__get_PositionTickFixedTime, this, ();
@@ -1494,5 +1495,6 @@ emit_table! {
     "UnityEngine.Vector3Ex.WithY" => emit_UnityEngine_Vector3Ex__WithY, static, (a0 "v": Vec3, a1 "y": F32);
     "Mathx.RemapValClamped" => emit_Mathx__RemapValClamped, static, (a0 "val": F32, a1 "A": F32, a2 "B": F32, a3 "C": F32, a4 "D": F32);
     "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
+    "UnityEngine.Vector3Ex.ToDirectionAndMagnitude" => emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude, static, (a0 "value": Vec3, a1 "direction": Vec3 out, a2 "magnitude": F32 out);
     "Mathx.fsel" => emit_Mathx__fsel, static, (a0 "c": F32, a1 "x": F32, a2 "y": F32);
 }

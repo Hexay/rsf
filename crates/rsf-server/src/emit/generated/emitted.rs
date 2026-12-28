@@ -10800,6 +10800,135 @@ pub fn emit_Drone__CanBeLooted<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) 
     unreachable!()
 }
 
+/// emit: Drone.FixedUpdate — `Drone::FixedUpdate()` (IL hash 009023b87616c4e0c219966f8fc9a48a)
+pub fn emit_Drone__FixedUpdate<C: Cx>(cx: &mut C, this: C::R) {
+    let mut b: f32 = 0.0f32;
+    let mut currentTimestamp: f64 = 0.0f64;
+    let mut direction: Vec3 = Vec3::ZERO;
+    let mut flag: bool = false;
+    let mut flag2: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut hitInfo: C::R = C::null();
+    let mut hitInfo2: C::R = C::null();
+    let mut magnitude: f32 = 0.0f32;
+    let mut normalized: Vec3 = Vec3::ZERO;
+    let mut num: f32 = 0.0f32;
+    let mut num2: i32 = 0i32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut num5: f64 = 0.0f64;
+    let mut num6: f32 = 0.0f32;
+    let mut obj: C::R = C::null();
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut serviceCeiling: f32 = 0.0f32;
+    let mut up: Vec3 = Vec3::ZERO;
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    let mut vector3: Vec3 = Vec3::ZERO;
+    let mut vector4: Vec3 = Vec3::ZERO;
+    let mut vector5: Vec3 = Vec3::ZERO;
+    let mut vector6: Vec3 = Vec3::ZERO;
+    let mut vector7: Vec3 = Vec3::ZERO;
+    let mut vector8: Vec3 = Vec3::ZERO;
+    let mut vector9: Vec3 = Vec3::ZERO;
+    if (!cx.BaseNetworkable__get_isServer(this) || cx.BaseCombatEntity__IsDead(this)) {
+        return;
+    }
+    position = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) };
+    if (cx.Drone__killInTerrain(this) && cx.AntiHack__TestInsideTerrain__UnityEngine_Vector3(position)) {
+        cx.BaseNetworkable__Kill(this, 0u8, true);
+        return;
+    }
+    if cx.Drone__killInWater(this) {
+        num = cx.BaseEntity__WaterFactor(this);
+        if ((num as f64) > (0.0f32 as f64)) {
+            if ((num as f64) > (0.99f32 as f64)) {
+                cx.BaseNetworkable__Kill(this, 0u8, true);
+            }
+            return;
+        }
+    }
+    if ((!cx.RemoteControlEntity__get_IsBeingControlled(this) && !cx.Drone__targetPosition(this).is_some()) || (cx.Drone__isGrounded(this) && (({ let t1 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__throttle(t1) } as f64) <= (0.0f32 as f64)))) {
+        if cx.BaseEntity__HasFlag(this, 256i32) {
+            cx.BaseEntity__SetFlagLocal(this, 256i32, false, false);
+            cx.BaseEntity__SendNetworkUpdate_Flags(this);
+        }
+        if (!{ let t2 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_isKinematic(t2) } && ({ let t3 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__IsSleeping(t3) } && (({ let t4 = cx.Drone__lastGroundCheck(this); cx.TimeSince__op_Implicit__TimeSince(t4) } as f64) >= ((cx.Drone__groundCheckInterval(this) as f64) * (8.0f32 as f64))))) {
+            { let t5 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_Drone__lastGroundCheck(this, t5) };
+            if ({ let t6 = cx.Drone__body(this); let t7 = rsf_unity::unity::builtins::down(); let t8 = &mut hitInfo; let t9 = cx.Drone__groundTraceDist(this); let t10 = 1i32; cx.UnityEngine_Rigidbody__SweepTest__UnityEngine_Vector3_Ref_UnityEngine_RaycastHit_System_Single_UnityEngine_QueryTriggerInteraction(t6, t7, t8, t9, t10) } && !{ let t11 = cx.UnityEngine_RaycastHit__get_rigidbody(hitInfo); cx.UnityEngine_Object__op_Implicit(t11) }) {
+                { let t12 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t12, true) };
+            }
+        }
+        return;
+    }
+    if (((cx.Drone__playerCheckRadius(this) as f64) > (0.0f32 as f64)) && ({ let t13 = cx.Drone__lastPlayerCheck(this); cx.RealTimeSinceEx__op_Implicit__RealTimeSinceEx(t13) } > (cx.Drone__playerCheckInterval(this) as f64))) {
+        { let t14 = cx.RealTimeSinceEx__op_Implicit__System_Double(0.0f64); cx.set_Drone__lastPlayerCheck(this, t14) };
+        obj = cx.Facepunch_Pool__Get__Generic_List_BasePlayer();
+        { let t15 = cx.Drone__playerCheckRadius(this); cx.Vis__Entities__UnityEngine_Vector3_System_Single_Generic_List_BasePlayer_System_Int32_UnityEngine_QueryTriggerInteraction__BasePlayer(position, t15, obj, 131072i32, 2i32) };
+        if (cx.Generic_List_BasePlayer__get_Count(obj) > 0i32) {
+            { let t16 = cx.Network_TimeEx__get_currentTimestamp(); cx.set_Drone__lastCollision(this, t16) };
+        }
+        cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_BasePlayer__BasePlayer(&mut obj);
+    }
+    currentTimestamp = cx.Network_TimeEx__get_currentTimestamp();
+    num2 = (((cx.Drone__lastCollision(this) > 0.0f64) && ((currentTimestamp - cx.Drone__lastCollision(this)) < (cx.Drone__collisionDisableTime(this) as f64))) as i32);
+    if cx.Drone__enableGrounding(this) {
+        if (({ let t17 = cx.Drone__lastGroundCheck(this); cx.TimeSince__op_Implicit__TimeSince(t17) } as f64) >= (cx.Drone__groundCheckInterval(this) as f64)) {
+            { let t18 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_Drone__lastGroundCheck(this, t18) };
+            flag = { let t19 = cx.Drone__body(this); let t20 = rsf_unity::unity::builtins::down(); let t21 = &mut hitInfo2; let t22 = cx.Drone__groundTraceDist(this); let t23 = 1i32; cx.UnityEngine_Rigidbody__SweepTest__UnityEngine_Vector3_Ref_UnityEngine_RaycastHit_System_Single_UnityEngine_QueryTriggerInteraction(t19, t20, t21, t22, t23) };
+            if (!flag && cx.Drone__isGrounded(this)) {
+                { let t25 = this; let t26 = { let t24 = (cx.Drone__playerCheckInterval(this) as f64); cx.RealTimeSinceEx__op_Implicit__System_Double(t24) }; cx.set_Drone__lastPlayerCheck(t25, t26) };
+            }
+            cx.set_Drone__isGrounded(this, flag);
+        }
+        if (cx.Drone__isGrounded(this) && { let t28 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__IsSleeping(t28) }) {
+            { let t29 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t29, true) };
+        }
+    } else {
+        cx.set_Drone__isGrounded(this, false);
+    }
+    vector = { let t31 = cx.UnityEngine_Component__get_transform(this); let t32 = { let t30 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__movement(t30) }; cx.UnityEngine_Transform__TransformDirection__UnityEngine_Vector3(t31, t32) };
+    { let t36 = { let t34 = { let t33 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_linearVelocity(t33) }; let t35 = 0.0f32; emit_UnityEngine_Vector3Ex__WithY(cx, t34, t35) }; let t37 = &mut direction; let t38 = &mut magnitude; emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude(cx, t36, t37, t38) };
+    num3 = rsf_unity::mathf::clamp01((((magnitude as f64) / (cx.Drone__leanMaxVelocity(this) as f64)) as f32));
+    vector2 = (if rsf_unity::mathf::approximately(rsf_unity::unity::sqr_magnitude(vector), 0.0f32) { rsf_unity::unity::builtins::scale_fv((((0.0f32 as f64) - (num3 as f64)) as f32), direction) } else { vector });
+    normalized = rsf_unity::unity::normalized_v({ let mut t39 = rsf_unity::unity::add_v(rsf_unity::unity::up(), rsf_unity::unity::scale_v(rsf_unity::unity::scale_v(vector2, cx.Drone__leanWeight(this)), num3)); t39 });
+    up = { let t40 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_up(t40) };
+    num4 = rsf_unity::mathf::max(rsf_unity::unity::dot_v(normalized, up), 0.0f32);
+    if ((num2 == 0i32) || cx.Drone__isGrounded(this)) {
+        vector3 = (if (cx.Drone__isGrounded(this) && (({ let t42 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__throttle(t42) } as f64) <= (0.0f32 as f64))) { rsf_unity::unity::zero() } else { rsf_unity::unity::scale_v(up, (((-1.0f32 as f64) * ({ let mut t41 = cx.UnityEngine_Physics__get_gravity(); t41.y } as f64)) as f32)) });
+        vector4 = (if cx.Drone__isGrounded(this) { rsf_unity::unity::zero() } else { rsf_unity::unity::scale_v(vector, ((if ((cx.Drone__movementSpeedOverride() as f64) > (0.0f32 as f64)) { (cx.Drone__movementSpeedOverride() as f64) } else { (cx.Drone__movementAcceleration(this) as f64) }) as f32)) });
+        serviceCeiling = cx.HotAirBalloon__serviceCeiling();
+        { let t44 = this; let t45 = { b = rsf_unity::mathf::max(cx.HotAirBalloon__minimumAltitudeTerrain(), { let t43 = cx.TerrainMeta__get_HeightMap(); cx.TerrainHeightMap__GetHeight__UnityEngine_Vector3(t43, position) }); rsf_unity::mathf::lerp(cx.Drone__avgTerrainHeight(this), b, cx.UnityEngine_Time__get_deltaTime()) }; cx.set_Drone__avgTerrainHeight(t44, t45) };
+        num5 = ((1.0f32 as f64) - (rsf_unity::mathf::inverse_lerp(((((cx.Drone__avgTerrainHeight(this) as f64) + (serviceCeiling as f64)) - (30.0f32 as f64)) as f32), (((cx.Drone__avgTerrainHeight(this) as f64) + (serviceCeiling as f64)) as f32), position.y) as f64));
+        vector5 = rsf_unity::unity::scale_v(up, ((({ let t46 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__throttle(t46) } as f64) * (if ((cx.Drone__altitudeSpeedOverride() as f64) > (0.0f32 as f64)) { (cx.Drone__altitudeSpeedOverride() as f64) } else { (cx.Drone__altitudeAcceleration(this) as f64) })) as f32));
+        vector6 = rsf_unity::unity::add_v(rsf_unity::unity::builtins::scale_fv((num5 as f32), rsf_unity::unity::add_v(vector3, vector5)), vector4);
+        { let t47 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t47, false) };
+        { let t48 = cx.Drone__body(this); let t49 = rsf_unity::unity::scale_v(vector6, num4); cx.UnityEngine_Rigidbody__AddForce__UnityEngine_Vector3_UnityEngine_ForceMode(t48, t49, 5i32) };
+    }
+    if ((num2 == 0i32) && !cx.Drone__isGrounded(this)) {
+        vector7 = { let t51 = cx.UnityEngine_Component__get_transform(this); let t52 = 0.0f32; let t53 = ((({ let t50 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__yaw(t50) } as f64) * (cx.Drone__yawSpeed(this) as f64)) as f32); let t54 = 0.0f32; cx.UnityEngine_Transform__TransformVector__System_Single_System_Single_System_Single(t51, t52, t53, t54) };
+        vector8 = rsf_unity::unity::scale_v(rsf_unity::unity::cross_v(rsf_unity::unity::rotate(rsf_unity::unity::euler(rsf_unity::unity::scale_v({ let t55 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_angularVelocity(t55) }, cx.Drone__uprightPrediction(this))), up), normalized), cx.Drone__uprightSpeed(this));
+        num6 = ((if ((num4 as f64) < (cx.Drone__uprightDot(this) as f64)) { (0.0f32 as f64) } else { (num4 as f64) }) as f32);
+        vector9 = rsf_unity::unity::add_v(rsf_unity::unity::scale_v(vector7, num4), rsf_unity::unity::scale_v(vector8, num6));
+        { let t56 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t56, false) };
+        { let t57 = cx.Drone__body(this); let t58 = rsf_unity::unity::scale_v(vector9, num4); cx.UnityEngine_Rigidbody__AddTorque__UnityEngine_Vector3_UnityEngine_ForceMode(t57, t58, 5i32) };
+    }
+    flag2 = (num2 == 0i32);
+    if (flag2 == cx.BaseEntity__HasFlag(this, 256i32)) {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 1i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 256i32, flag2, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
 /// emit: Drone.SV_OpenStorage — `Drone::SV_OpenStorage(BaseEntity/RPCMessage)` (IL hash 40fa3f5bf9177becc265929776b44f8b)
 pub fn emit_Drone__SV_OpenStorage<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
     let mut droneStorage: C::R = C::null();
@@ -26667,6 +26796,13 @@ pub fn emit_Mathx__RemapValClamped<C: Cx>(cx: &mut C, mut val: f32, mut A: f32, 
 pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3, mut aimFrom: Vec3) -> Vec3 {
     return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(aimAt, aimFrom); t0 });
     unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.ToDirectionAndMagnitude — `UnityEngine.Vector3Ex::ToDirectionAndMagnitude(UnityEngine.Vector3,UnityEngine.Vector3&,System.Single&)` (IL hash a05f49ff89bd7f3cfb9b8be927b6ba4b)
+pub fn emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude<C: Cx>(cx: &mut C, mut value: Vec3, direction: &mut Vec3, magnitude: &mut f32) {
+    *magnitude = rsf_unity::unity::magnitude(value);
+    *direction = (if (((*magnitude) as f64) > 0.0001f64) { rsf_unity::unity::div_v(value, (*magnitude)) } else { rsf_unity::unity::zero() });
+    return;
 }
 
 /// emit: Mathx.fsel — `Mathx::fsel(System.Single,System.Single,System.Single)` (IL hash 4d31944b24847116fcbb1ebeb47cd677)
