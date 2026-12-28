@@ -42,13 +42,15 @@ fn prefab_start_health(world: &World, e: Entity) -> f32 {
 /// the overrides of BasePlayer, BuildingBlock, ResourceEntity, HotAirBalloonEquipment (the parent
 /// balloon's), BaseVehicleModule/ModularCar (the item's `condition.max`) and HumanNPC/ScarecrowNPC
 /// (`startHealth`). HotAirBalloon's server side and BasePet's are the base one.
-/// TODO(exact): BoatBuildingBlock's `ContributingHealth` (unported: `_maxHealth`).
 #[crate::probe::hit]
 pub fn max_health(world: &World, e: Entity) -> f32 {
     if world.get::<Player>(e).is_some() {
         return crate::entity::player_held::max_health(world, e);
     }
     if world.get::<crate::building::block::Block>(e).is_some() {
+        if let Some(max) = crate::building::block_port::boat_max_health(world, e) {
+            return max;
+        }
         return crate::building::block_port::max_health(world, e);
     }
     let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);

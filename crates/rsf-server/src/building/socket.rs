@@ -30,7 +30,7 @@ fn compatible(c: &Construction, si: usize, target: &Target) -> bool {
 pub fn test_target(c: &Construction, si: usize, target: &Target) -> bool {
     let s = &c.sockets[si];
     match &s.kind {
-        SocketKind::Terrain { .. } | SocketKind::Free(_) | SocketKind::FreeSnappable(_) => {
+        SocketKind::Terrain { .. } | SocketKind::Free(_) | SocketKind::FreeSnappable(_) | SocketKind::BoatBuildingNetting { .. } => {
             target.on_terrain
         }
         SocketKind::Construction(_) | SocketKind::Elevator(_) => {
@@ -58,8 +58,7 @@ pub fn test_target(c: &Construction, si: usize, target: &Target) -> bool {
         SocketKind::SpecificFemale { .. } => target.socket.is_some(),
         SocketKind::Stability { .. }
         | SocketKind::Neighbour
-        | SocketKind::Corner
-        | SocketKind::BoatBuildingNetting => false,
+        | SocketKind::Corner => false,
     }
 }
 
@@ -266,7 +265,9 @@ pub fn do_placement(cx: &Cx, c: &Construction, si: usize, target: &Target) -> Pl
     match &s.kind {
         SocketKind::Terrain {
             align_to_normal, ..
-        } => terrain_placement(s, *align_to_normal, target),
+        }
+        // Socket_BoatBuildingNetting.DoPlacement has the terrain socket's body.
+        | SocketKind::BoatBuildingNetting { align_to_normal } => terrain_placement(s, *align_to_normal, target),
         // TODO: Socket_Free_Snappable's shift-held snapping (wall/corner/same-deployable) falls
         // back to the free placement, as vanilla does without shift.
         SocketKind::Free(f) | SocketKind::FreeSnappable(f) => free_placement(s, f, target),

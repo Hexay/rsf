@@ -75,7 +75,7 @@ pub fn can_player_use_wires(world: &World, player: Entity) -> bool {
     }
     let eyes = crate::entity::bounds::eyes_position(world, player);
     let sphere = rsf_physics::Volume::Sphere { center: eyes, radius: 0.1 };
-    let map: Vec<String> = world.get_resource::<crate::physics::Physics>().map_or_else(Vec::new, |p| p.world.prevent_building(&sphere).into_iter().map(str::to_owned).collect());
+    let map = world.get_resource::<crate::physics::Physics>().map_or_else(Vec::new, |p| p.world.prevent_building(&sphere));
     let entities = crate::building::entity_prevent::overlapping(world, &sphere);
     if map.is_empty() && entities.is_empty() {
         return true;

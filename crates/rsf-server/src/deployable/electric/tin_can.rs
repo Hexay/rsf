@@ -107,7 +107,7 @@ fn through_walls(world: &World, e: Entity, origin: Vec3, at: Vec3) -> bool {
 #[crate::probe::hit]
 fn in_valid_volume(world: &World, at: Vec3) -> bool {
     let sphere = Volume::Sphere { center: at, radius: 0.1 };
-    let map_free = world.get_resource::<Physics>().is_none_or(|p| p.world.prevent_building(&sphere).iter().all(|m| !m.is_empty()));
+    let map_free = world.get_resource::<Physics>().is_none_or(|p| p.world.prevent_building(&sphere).iter().all(|t| !t.monument.is_empty()));
     map_free && crate::building::entity_prevent::overlapping(world, &sphere).is_empty()
 }
 

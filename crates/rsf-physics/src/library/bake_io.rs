@@ -65,6 +65,8 @@ pub struct BakeReport {
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,
+    /// Those with `ColliderInfo` flags (the `.cinf` sidecar).
+    pub prevent_flagged: usize,
     /// `RandomDestroy`/`DestroyIfInMonumentNoBuildZone` components holding colliders.
     pub destroyers: usize,
     /// Distinct PhysicMaterials, and material references that did not resolve (default kept).
