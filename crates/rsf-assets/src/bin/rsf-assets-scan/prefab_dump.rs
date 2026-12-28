@@ -57,6 +57,10 @@ pub fn run(dir: &Path, prefab: &str, max_chars: usize) -> Result<(), Box<dyn Err
                     let Some(kt) = res.resolve(at.section, *k)? else {
                         continue;
                     };
+                    if kt.object.class_id != CLASS_TRANSFORM {
+                        println!("{:indent$}  UI child, class {}: not followed", "", kt.object.class_id, indent = depth * 2);
+                        continue;
+                    }
                     let kt: Transform = res.typed(kt)?;
                     if let Some(g) = res.resolve(at.section, kt.game_object)? {
                         kids.push((g, depth + 1));

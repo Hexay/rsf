@@ -35,6 +35,8 @@ pub struct VendingDefs {
     pub by_prefab: HashMap<u32, NpcDef>,
     /// Every `NPCVendingOrder` asset by name (a map entity's scene `vendingOrders`).
     named: HashMap<String, VendingOrders>,
+    /// `MarketTerminal._deliveryEligible` with the real time it was computed at (`market::purchase`).
+    pub delivery_eligible: Option<(f32, Vec<u64>)>,
 }
 
 /// `e`'s prefab's fields (defaults for a prefab truth lacks), with a map entity's scene-authored
@@ -136,5 +138,5 @@ pub fn load(world: &mut World, path: &std::path::Path) {
     }
     let names = all.as_object().into_iter().flat_map(|m| m.keys());
     let named = names.filter_map(|n| Some((n.clone(), orders(defs, all, n)?))).collect();
-    world.insert_resource(VendingDefs { by_prefab: out, named });
+    world.insert_resource(VendingDefs { by_prefab: out, named, delivery_eligible: None });
 }
