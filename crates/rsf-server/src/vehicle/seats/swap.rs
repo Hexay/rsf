@@ -1,11 +1,12 @@
 //! Seat swaps: `vehicle.swapseats` / `vehicle.swaptoseat` (`ConVar.vehicle.TryMovePlayerToSeat`)
-//! → `BaseVehicle.SwapSeats`. TODO: restraints, child vehicles' mount points.
+//! → `BaseVehicle.SwapSeats`. TODO: child vehicles' mount points.
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 use rsf_physics::v3;
 
 use crate::math::unity as u;
+use crate::entity::player_flags::is_restrained;
 use crate::vehicle::mount::{anchor_position, mount_player, mounted_on};
 use crate::vehicle::{Mounted, clipping, dismount, engine, prefab, vehicle_of};
 
@@ -26,17 +27,25 @@ pub fn try_move_player_to_seat(world: &mut World, player: Entity, seat: i32) {
     }
     let Some(mounted) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     let Some(vehicle) = vehicle_of(world, mounted) else { return };
-    swap_seats(world, vehicle, player, seat, now);
+    swap_seats(world, vehicle, player, seat, now, false);
 }
 
-/// port: BaseVehicle.SwapSeats (not forcing a restrained player) — the next valid seat after the
-/// current one, or the clamped target; then `DismountPlayer(lite)`, `MountPlayer`, `MarkSwapSeat`.
+/// port: BaseVehicle.SwapSeats — the next valid seat after the current one, or the clamped target; then
+/// `DismountPlayer(lite)`, `MountPlayer`, `MarkSwapSeat`. A forced restrained player never gets a driver's seat.
 #[crate::probe::hit]
-fn swap_seats(world: &mut World, vehicle: Entity, player: Entity, target: i32, now: f32) {
+pub(in crate::vehicle) fn swap_seats(world: &mut World, vehicle: Entity, player: Entity, target: i32, now: f32, forced: bool) {
+    // `CanSwapSeats`: off for `BaseCardGameEntity` only
+    if (!forced && is_restrained(world, player)) || crate::deployable::ctx::is(world, vehicle, "BaseCardGameEntity") {
+        return;
+    }
     let seats = engine::car::seats(world, vehicle);
     let Some(current) = seats.iter().position(|&s| mounted_on(world, s) == Some(player)) else { return };
     let n = seats.len();
-    let valid = |i: usize| valid_swap(world, vehicle, player, seats[i]) && horse_swap_valid(world, vehicle, i);
+    let valid = |i: usize| {
+        !(forced && engine::car::is_driver_seat(world, seats[i]))
+            && valid_swap(world, vehicle, player, seats[i])
+            && horse_swap_valid(world, vehicle, i)
+    };
     let to = if target == -1 {
         (1..=n).map(|i| (current + i) % n).find(|&i| valid(i))
     } else {

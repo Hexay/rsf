@@ -17,7 +17,11 @@ use rsf_net::Packet;
 
 /// A beside B, who wears A's locked cuffs (their item's uid) and holds them.
 fn cuffed() -> (Fight, Entity, u64) {
-    let (mut f, uid, held) = holding(CUFFS);
+    cuffed_in(holding(CUFFS))
+}
+
+/// [`cuffed`] in a fight where A holds the cuffs.
+pub fn cuffed_in((mut f, uid, held): (Fight, u64, u64)) -> (Fight, Entity, u64) {
     f.h.advance(Duration::from_secs(1));
     let b = player(&f.h, 2);
     crate::entity::sash::set_player_flag(f.h.sim.world_mut(), b, crate::combat::wounded::WOUNDED, true);
@@ -29,7 +33,7 @@ fn cuffed() -> (Fight, Entity, u64) {
     (f, b, uid)
 }
 
-fn at(f: &mut Fight, target: Entity, key: &str) -> Vec<NetCommand> {
+pub fn at(f: &mut Fight, target: Entity, key: &str) -> Vec<NetCommand> {
     let id = net_id(f.h.sim.world(), target);
     call(f, id, key, vec![])
 }

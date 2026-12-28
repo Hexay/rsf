@@ -88,6 +88,25 @@ pub fn has_lock_permission(world: &World, car: Entity, player: Entity) -> bool {
         || world.get::<Restored>(car).and_then(|r| r.0.modular_car.as_deref()).is_some_and(|m| m.whitelist_users.contains(&p.userid))
 }
 
+/// port: ModularCarCodeLock.TryAddPlayer
+#[crate::probe::port(ent = None, user = None)]
+pub fn try_add_player(world: &mut World, car: Entity, userid: u64) -> bool {
+    with_networked(world, car, |m| {
+        let new = !m.whitelist_users.contains(&userid);
+        if new {
+            m.whitelist_users.push(userid);
+        }
+        new
+    }) == Some(true)
+}
+
+/// port: ModularCarCodeLock.TryRemovePlayer
+#[crate::probe::port(ent = None, user = None)]
+pub fn try_remove_player(world: &mut World, car: Entity, userid: u64) -> bool {
+    let remove = |m: &mut ModularCar| m.whitelist_users.iter().position(|&u| u == userid).map(|i| m.whitelist_users.remove(i));
+    with_networked(world, car, remove).flatten().is_some()
+}
+
 /// port: ModularCarCodeLock.CodeEntryBlocked — without a lock every code is refused.
 #[crate::probe::hit]
 fn code_entry_blocked(world: &World, car: Entity, player: Entity) -> bool {
