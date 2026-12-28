@@ -82,10 +82,8 @@ impl ItemGraph {
                 return;
             }
             let n = shares[num].amount.min(amount);
-            if let Some(t) = target {
-                if let Some(to) = self.item_mut(t).ownership.as_mut() {
-                    shares[num].add_to(to, n);
-                }
+            if let Some(to) = target.and_then(|t| self.item_mut(t).ownership.as_mut()) {
+                shares[num].add_to(to, n);
             }
             amount -= n;
             shares[num].amount -= n;
