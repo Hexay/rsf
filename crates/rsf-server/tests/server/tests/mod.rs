@@ -141,6 +141,7 @@ mod fishing_overfished;
 mod boomerang;
 mod held_tools;
 mod holster;
+mod sail;
 mod sash;
 mod impact_effect_water;
 mod inventory;

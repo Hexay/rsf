@@ -226,7 +226,8 @@ impl Prefabs {
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
                 io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
-                    || crate::deployable::farm::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
+                    || crate::deployable::farm::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
+                    || r.type_name == crate::deployable::sail::CLASS)
                     .then(|| r.fields.as_object())
                     .flatten()
                     .map(|m| std::sync::Arc::new(m.clone())),
