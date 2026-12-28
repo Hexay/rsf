@@ -51,7 +51,7 @@ pub fn is_stalled(world: &mut World, player: Entity) -> bool {
 }
 
 /// port: BasePlayer.ApplyStallProtection
-/// TODO(exact): its callers, BasePortal.UsePortal (4 s) and SleepingBagCamper.PostPlayerSpawn (2 s), aren't ported.
+/// TODO(exact): its caller SleepingBagCamper.PostPlayerSpawn (2 s) isn't ported.
 #[crate::probe::hit]
 pub fn apply_stall_protection(world: &mut World, player: Entity, time: f32) {
     if let Some(mut p) = world.get_mut::<Player>(player) {
