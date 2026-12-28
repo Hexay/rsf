@@ -21,7 +21,7 @@ fn wide(v: f32) -> f64 {
     f64::from(v)
 }
 
-/// port: DeliveryDrone.<Think>g__GetMinimumHeight|37_1 — `offset` in the drone's own space.
+/// port: DeliveryDrone.Think.GetMinimumHeight — `offset` in the drone's own space.
 #[crate::probe::hit]
 pub fn minimum_height(world: &World, e: Entity, offset: Vec3) -> f32 {
     crate::world::player_water::water_or_terrain_surface(world, transform_point(&entity_chain(world, e), offset))
@@ -54,7 +54,7 @@ pub struct Heights {
     pub above_obstacle: f32,
 }
 
-/// port: DeliveryDrone.<Think>g__CalculatePreferredY|37_0 — the height to cruise at from `at` with `velocity`, and
+/// port: DeliveryDrone.Think.CalculatePreferredY — the height to cruise at from `at` with `velocity`, and
 /// whether something stands in the way there.
 #[crate::probe::hit]
 pub fn preferred_y(world: &World, e: Entity, c: &DroneConfig, k: &Heights, (at, velocity): (Vec3, Vec3)) -> (f32, bool) {
