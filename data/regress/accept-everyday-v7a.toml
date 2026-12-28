@@ -1,0 +1,38 @@
+note = "slot machine, forced mounts and seat swaps, sofa and card table seats, push, remove cuffs"
+source = "out/botfarm/accept-everyday-v7a/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "6f64d6fe61a5031813687705c419d1ee8d6f413866ebb988745022dd58693c99"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "7512138acc4164fae1a74519f0632debf42db4cc6c347b2dff2dbc82a70e3441"
+"tap.jsonl" = "25517e56e3327fac2ea3cee74f439aab02f65bb57900a28bd03c1431abccaac3"
+"vanilla.log" = "a3592e232030506915a481d9d7e9f277d743336c40088338219102edef9be339"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "c7522f90a4932fafc1d7a1e91abb6ca7a2f4f41961a885b279541629e11078bf"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "efb61b794ee26a335ffada9ab478e2274fa4186a49d1f00f5e404c41dd4ecaf4"
+"window.end.sav" = "157e59f5a19b9cb3fe5206bc40fd4ce80d1c6848effcd366f436f68c402bdd89"
+"window.navmesh" = "c2a9d3716469a40da0e321be08bc8a37f08f1cb15f789029bdfa74e6ae7bd2b8"
+"window.sav" = "8e1b4bb6ef5d65aad299561ae12026dc44481af27930a2ba35f56948818893c3"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 30
+max_payload_diffs = 2
+absent = []
+causes = []
