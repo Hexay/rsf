@@ -58,6 +58,7 @@ fn logged(what: &str, r: rusqlite::Result<usize>) {
 
 impl StateStore for Store {
     /// port: UserPersistance.GetPlayerState
+    #[crate::probe::hit]
     fn get_player_state(&self, player_id: u64) -> Option<Vec<u8>> {
         let sql = "SELECT state FROM data WHERE userid = ?1";
         let row = self.c()?.query_row(sql, [sid(player_id)], |r| r.get::<_, Option<Vec<u8>>>(0)).optional();
@@ -65,6 +66,7 @@ impl StateStore for Store {
     }
 
     /// port: UserPersistance.SetPlayerState
+    #[crate::probe::hit]
     fn set_player_state(&mut self, player_id: u64, state: Vec<u8>) {
         if let Some(c) = self.c() {
             logged("saving", c.execute("INSERT OR REPLACE INTO data ( userid, state ) VALUES ( ?1, ?2 )", params![sid(player_id), state]));
@@ -72,6 +74,7 @@ impl StateStore for Store {
     }
 
     /// port: UserPersistance.ResetPlayerState
+    #[crate::probe::hit]
     fn reset_player_state(&mut self, player_id: u64) {
         if let Some(c) = self.c() {
             logged("resetting", c.execute("DELETE FROM data WHERE userid = ?1", [sid(player_id)]));
