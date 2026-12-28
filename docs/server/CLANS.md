@@ -29,7 +29,7 @@ server opens the other's file.
 
 Timestamps (`ClanUtility.Timestamp`, Unix ms) come from the save clock (`Persist::epoch0` + sim
 time), so lockstep replays with `rsf.epoch` are reproducible. One op stamps every row with one
-value; vanilla reads the clock per statement (1–2 ms apart).
+value; vanilla reads the clock per statement (1–2 ms apart), and a replay takes its recorded reads (`Db::stamp`, docs/net/TAP-CLOCKS.md).
 
 ## RPCs
 

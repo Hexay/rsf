@@ -1,5 +1,5 @@
 //! Vending machines (`rsf_deploy::vending`), shop front trades; stashes and door closers. Market
-//! terminals and camper beds are not ported (docs/server/DEPLOYABLES.md); mannequins and weapon
+//! terminals are not ported (docs/server/DEPLOYABLES.md); camper beds are `base::bag_camper`, mannequins and weapon
 //! racks are `deployable::racks`, mailboxes `deployable::mailbox`.
 
 pub mod confetti;

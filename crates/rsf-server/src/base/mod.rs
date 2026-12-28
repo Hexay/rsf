@@ -3,6 +3,7 @@
 //! what is not ported: docs/server/BASE.md.
 
 pub mod bag;
+pub mod bag_camper;
 mod bag_fields;
 pub mod bag_load;
 pub mod bag_rpc;
@@ -174,6 +175,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     lock_save::code_lock(world, e, info, msg);
     lock_save::key_lock(world, e, info, msg);
     bag::save(world, e, info, msg);
+    bag_camper::save(world, e, info.for_disk, msg);
     if world.get::<oven::Oven>(e).is_some() {
         oven::save(world, e, info.for_disk, msg);
     }

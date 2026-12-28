@@ -145,6 +145,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     if Some(container) == root {
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
+        crate::deployable::on_inventory_dirty(world, src);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, true);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
         workbench_upgrades::on_item_added_or_removed(world, src, part.itemid, slot, true);
@@ -174,6 +175,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
     }
     if ctx::is(world, src, "Recycler") {
         return crate::io::recycler::item_filter(world, src, item, slot);
+    }
+    if ctx::is(world, src, crate::deployable::electric::torch_holder::CLASS) {
+        return crate::deployable::electric::torch_holder::item_filter(world, src, item.itemid);
     }
     if let Some(allowed) = crate::deployable::mailbox::item_filter(world, src, item.itemid) {
         return allowed;

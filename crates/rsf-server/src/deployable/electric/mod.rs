@@ -29,6 +29,7 @@ pub mod target_colliders;
 pub mod target_hit;
 pub mod tin_can;
 pub mod tin_can_trigger;
+pub mod torch_holder;
 mod turret;
 pub(crate) mod turret_rc;
 
@@ -79,6 +80,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "AppIOEntity.PairWithApp" => controls::pair_with_app,
         "AudioVisualisationEntity.ServerUpdateSettings" => controls::av_update_settings,
         "Candle.SetWantsOn" => lights::candle_set_wants_on,
+        "TorchDeployableLightSource.RequestTurnOnOff" => torch_holder::request_turn_on_off,
         "DigitalClock.RPC_SetAlarms" => clock::rpc_set_alarms,
         "SpookySpeaker.SetWantsOn" => lights::spooky_set_wants_on,
         "StrobeLight.SetStrobe" => lights::strobe_set,
@@ -145,15 +147,18 @@ pub enum Timer {
     ControlCheck,
     /// `Candle.Burn` off lockstep (`candle::BURN` on it)
     CandleBurn,
+    /// `TorchDeployableLightSource.TickTorchDurability` (repeating 1 s)
+    TorchDurability,
 }
 
 impl Timer {
-    pub const ALL: [Self; 2] = [Self::GatherStaticCameras, Self::ControlCheck];
+    pub const ALL: [Self; 3] = [Self::GatherStaticCameras, Self::ControlCheck, Self::TorchDurability];
 
     pub fn method(self) -> Option<&'static str> {
         Some(match self {
             Self::GatherStaticCameras => "ComputerStation.GatherStaticCameras",
             Self::ControlCheck => "ComputerStation.ControlCheck",
+            Self::TorchDurability => "TorchDeployableLightSource.TickTorchDurability",
             Self::SearchLightTick | Self::CandleBurn => return None,
         })
     }
@@ -165,6 +170,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::GatherStaticCameras => computer::gather_static_cameras(world, e),
         Timer::ControlCheck => computer::control_check(world, e),
         Timer::CandleBurn => candle::burn_timer(world, e),
+        Timer::TorchDurability => torch_holder::durability_timer(world, e),
     }
 }
 
