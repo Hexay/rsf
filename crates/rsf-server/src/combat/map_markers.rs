@@ -34,7 +34,7 @@ pub fn add_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), RpcEr
         crate::base::toast_args(world, e, BLUE_SHORT, MARKER_LIMIT, &[MAXIMUM_MAP_MARKERS.to_string()]);
         return Ok(());
     }
-    let mut note: MapNote = NetReader::new(args).game_proto(Limits::rpc())?;
+    let mut note = read_note(world, &mut NetReader::new(args))?;
     let points = points_of_interest(world, id);
     if note.label.as_deref() == Some("auto-name")
         && let Some(n) = find_unused_number_name(points, 100)
@@ -59,12 +59,23 @@ pub fn update_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), Rp
     if (points_of_interest(world, id).len() as i32) <= index {
         return Ok(());
     }
-    let mut note: MapNote = r.game_proto(Limits::rpc())?;
+    let mut note = read_note(world, &mut r)?;
     validate_map_note(&mut note);
+    // the message's own note (`using`), disposed on the throw below too
+    let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
+    notes.give_back(1);
     let i = usize::try_from(index).map_err(|_| RpcError::Read)?;
-    world.get_resource_or_insert_with(PlayerNotes::default).points_mut(id)[i] = note;
+    notes.points_mut(id)[i] = note;
     changed(world, e);
     Ok(())
+}
+
+/// `msg.read.Proto<MapNote>()`: read into a note of the pool, which a malformed message never gives back.
+fn read_note(world: &mut World, r: &mut NetReader) -> Result<MapNote, RpcError> {
+    let label = world.get_resource_or_insert_with(PlayerNotes::default).take_label();
+    let mut note: MapNote = r.game_proto(Limits::rpc())?;
+    note.label = note.label.or(label);
+    Ok(note)
 }
 
 /// port: BasePlayer.Server_RemovePointOfInterest
@@ -74,7 +85,9 @@ pub fn remove_point_of_interest(world: &mut World, e: Entity, args: &[u8]) -> Re
     let index = NetReader::new(args).i32()?;
     let Ok(i) = usize::try_from(index) else { return Ok(()) };
     if i < points_of_interest(world, id).len() {
-        world.get_resource_or_insert_with(PlayerNotes::default).points_mut(id).remove(i);
+        let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
+        notes.points_mut(id).remove(i);
+        notes.give_back(1);
         changed(world, e);
     }
     Ok(())
