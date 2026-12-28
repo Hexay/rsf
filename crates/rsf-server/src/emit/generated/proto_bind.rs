@@ -575,6 +575,10 @@ impl T_ProtoBuf_PersistentMissionEntityData for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PersistentMissionEntityData__entityID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PersistentMissionEntityData| &mut m.entity_id) }
     fn set_ProtoBuf_PersistentMissionEntityData__entityID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PersistentMissionEntityData| &mut m.entity_id, v) }
 }
+impl T_ProtoBuf_PhoneDirectory for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_PhoneDirectory__entries(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PhoneDirectory| &mut m.entries) }
+    fn set_ProtoBuf_PhoneDirectory__entries(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PhoneDirectory| &mut m.entries, v) }
+}
 impl T_ProtoBuf_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PlayerMetabolism__bleeding(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::PlayerMetabolism| &mut m.bleeding) }
     fn ProtoBuf_PlayerMetabolism__calories(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::PlayerMetabolism| &mut m.calories) }

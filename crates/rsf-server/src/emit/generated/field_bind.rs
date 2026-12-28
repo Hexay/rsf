@@ -62,6 +62,7 @@ impl T_AntiHack_PlayerState for crate::emit::bind::EcsCx<'_> {
 }
 impl T_AttackEntity for crate::emit::bind::EcsCx<'_> {
     fn AttackEntity__HasAttackCooldown(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "AttackEntity.HasAttackCooldown", Some(this), |cx| crate::emit::emitted::emit_AttackEntity__HasAttackCooldown(cx, this)) }
+    fn AttackEntity__VerifyClientRPC(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "AttackEntity.VerifyClientRPC", Some(this), |cx| crate::emit::emitted::emit_AttackEntity__VerifyClientRPC(cx, this, player_)) }
     fn AttackEntity__nextAttackTime(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AttackEntity", "nextAttackTime") }
     fn AttackEntity__repeatDelay(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "AttackEntity", "repeatDelay") }
     fn set_AttackEntity__nextAttackTime(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "AttackEntity", "nextAttackTime", v) }
@@ -423,6 +424,12 @@ impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
             _ => rsf_emit::unbound("BaseProjectile.ForceSendMagazine(SaveInfo): an override with no emitted body"),
         }
     }
+    fn BaseProjectile__OnReloadStarted(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BaseProjectile", "LockOnLauncher"]) {
+            0 => rsf_emit::Core::routed(self, "BaseProjectile.OnReloadStarted", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__OnReloadStarted(cx, this)),
+            _ => rsf_emit::unbound("BaseProjectile.OnReloadStarted(): an override with no emitted body"),
+        }
+    }
     fn BaseProjectile__Save__nv(&mut self, this: Self::R, info_: Self::R) { rsf_emit::Core::routed(self, "BaseProjectile.Save", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__Save(cx, this, info_)) }
     fn BaseProjectile__ShouldLightsBeOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseProjectile.ShouldLightsBeOn", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__ShouldLightsBeOn(cx, this)) }
     fn BaseProjectile__UpdateAttachmentsState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseProjectile.UpdateAttachmentsState", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__UpdateAttachmentsState(cx, this)) }
@@ -430,14 +437,20 @@ impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
     fn BaseProjectile__distanceScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "distanceScale") }
     fn BaseProjectile__farDamageScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "farDamageScale") }
     fn BaseProjectile__farDistanceScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "farDistanceScale") }
+    fn BaseProjectile__fractionalInsertCounter(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile", "fractionalInsertCounter") }
     fn BaseProjectile__modsChangedInitialized(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "modsChangedInitialized") }
     fn BaseProjectile__primaryMagazine(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseProjectile", "primaryMagazine") }
+    fn BaseProjectile__reloadFinished(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "reloadFinished") }
+    fn BaseProjectile__reloadStarted(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "reloadStarted") }
     fn set_BaseProjectile__damageScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "damageScale", v) }
     fn set_BaseProjectile__distanceScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "distanceScale", v) }
     fn set_BaseProjectile__farDamageScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "farDamageScale", v) }
     fn set_BaseProjectile__farDistanceScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "farDistanceScale", v) }
+    fn set_BaseProjectile__fractionalInsertCounter(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseProjectile", "fractionalInsertCounter", v) }
     fn set_BaseProjectile__modsChangedInitialized(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "modsChangedInitialized", v) }
     fn set_BaseProjectile__primaryMagazine(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseProjectile", "primaryMagazine", v) }
+    fn set_BaseProjectile__reloadFinished(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "reloadFinished", v) }
+    fn set_BaseProjectile__reloadStarted(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "reloadStarted", v) }
 }
 impl T_BaseProjectile_Magazine for crate::emit::bind::EcsCx<'_> {
     fn BaseProjectile_Magazine__ammoType(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseProjectile+Magazine", "ammoType") }
@@ -450,6 +463,7 @@ impl T_BaseProjectile_Magazine for crate::emit::bind::EcsCx<'_> {
     fn set_BaseProjectile_Magazine__definition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseProjectile+Magazine", "definition", v) }
 }
 impl T_BaseProjectile_Magazine_Definition for crate::emit::bind::EcsCx<'_> {
+    fn BaseProjectile_Magazine_Definition__ammoTypes(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile+Magazine+Definition", "ammoTypes") }
     fn BaseProjectile_Magazine_Definition__builtInSize(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile+Magazine+Definition", "builtInSize") }
 }
 impl T_BaseScriptableObject for crate::emit::bind::EcsCx<'_> {
@@ -484,6 +498,11 @@ impl T_Bike for crate::emit::bind::EcsCx<'_> {
     fn set_Bike__cachedFuelFraction(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Bike", "cachedFuelFraction", v) }
     fn set_Bike__hasSidecar(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Bike", "hasSidecar", v) }
 }
+impl T_BiofuelGenerator for crate::emit::bind::EcsCx<'_> {
+    fn BiofuelGenerator__get_StirMount(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BiofuelGenerator.get_StirMount", Some(this), |cx| cx.part_get_of(this, "BiofuelGenerator", "<StirMount>k__BackingField")) }
+    fn BiofuelGenerator__stirStartTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BiofuelGenerator", "stirStartTime") }
+    fn set_BiofuelGenerator__stirStartTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BiofuelGenerator", "stirStartTime", v) }
+}
 impl T_BoatAI for crate::emit::bind::EcsCx<'_> {
     fn BoatAI__get_BoatID(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoatAI.get_BoatID", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<BoatID>k__BackingField")) }
     fn BoatAI__get_GroupId(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BoatAI.get_GroupId", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<GroupId>k__BackingField")) }
@@ -513,6 +532,7 @@ impl T_BoatBuildingStation for crate::emit::bind::EcsCx<'_> {
 impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__AssignedRadioBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BoomBox", "AssignedRadioBy") }
     fn BoomBox__get_CurrentRadioIp(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoomBox.get_CurrentRadioIp", Some(this), |cx| cx.part_get_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField")) }
+    fn BoomBox__set_CurrentRadioIp(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "BoomBox.set_CurrentRadioIp", Some(this), |cx| cx.part_set_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField", value_)) }
     fn set_BoomBox__AssignedRadioBy(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BoomBox", "AssignedRadioBy", v) }
 }
 impl T_Boomerang for crate::emit::bind::EcsCx<'_> {
@@ -652,9 +672,26 @@ impl T_CargoShipContainer for crate::emit::bind::EcsCx<'_> {
     fn CargoShipContainer__SetTargeted(&mut self, this: Self::R, state_: bool) { rsf_emit::Core::routed(self, "CargoShipContainer.SetTargeted", Some(this), |cx| crate::emit::emitted::emit_CargoShipContainer__SetTargeted(cx, this, state_)) }
     fn CargoShipContainer__ToggleHurtCollider(&mut self, this: Self::R, state_: bool) { rsf_emit::Core::routed(self, "CargoShipContainer.ToggleHurtCollider", Some(this), |cx| crate::emit::emitted::emit_CargoShipContainer__ToggleHurtCollider(cx, this, state_)) }
 }
+impl T_CarvablePumpkin for crate::emit::bind::EcsCx<'_> {
+    fn CarvablePumpkin__paintableSources(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CarvablePumpkin", "paintableSources") }
+    fn CarvablePumpkin__textureIDs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CarvablePumpkin", "textureIDs") }
+    fn set_CarvablePumpkin__paintableSources(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CarvablePumpkin", "paintableSources", v) }
+    fn set_CarvablePumpkin__textureIDs(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CarvablePumpkin", "textureIDs", v) }
+}
 impl T_Chainsaw for crate::emit::bind::EcsCx<'_> {
     fn Chainsaw__ammo(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Chainsaw", "ammo") }
     fn set_Chainsaw__ammo(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Chainsaw", "ammo", v) }
+}
+impl T_ChickenCoop for crate::emit::bind::EcsCx<'_> {
+    fn ChickenCoop__Animals(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ChickenCoop", "Animals") }
+    fn ChickenCoop__ChickenHatchTimeMinutes(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ChickenCoop", "ChickenHatchTimeMinutes") }
+    fn ChickenCoop__MaxChickens(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ChickenCoop", "MaxChickens") }
+    fn set_ChickenCoop__Animals(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ChickenCoop", "Animals", v) }
+    fn set_ChickenCoop__ChickenHatchTimeMinutes(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ChickenCoop", "ChickenHatchTimeMinutes", v) }
+    fn set_ChickenCoop__MaxChickens(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ChickenCoop", "MaxChickens", v) }
+}
+impl T_ChickenCoop_AnimalStatus for crate::emit::bind::EcsCx<'_> {
+    fn ChickenCoop_AnimalStatus__TimeUntilHatch(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ChickenCoop+AnimalStatus", "TimeUntilHatch") }
 }
 impl T_ChristmasLights for crate::emit::bind::EcsCx<'_> {
     fn ChristmasLights__animationStyle(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ChristmasLights", "animationStyle") }
@@ -703,6 +740,10 @@ impl T_CommandBlock for crate::emit::bind::EcsCx<'_> {
 impl T_CompleteTrain for crate::emit::bind::EcsCx<'_> {
     fn CompleteTrain__get_LinedUpToUnload(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "CompleteTrain.get_LinedUpToUnload", Some(this), |cx| cx.part_get_of(this, "CompleteTrain", "<LinedUpToUnload>k__BackingField")) }
 }
+impl T_CompoundBowWeapon for crate::emit::bind::EcsCx<'_> {
+    fn CompoundBowWeapon__stringHoldTimeStart(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "stringHoldTimeStart") }
+    fn set_CompoundBowWeapon__stringHoldTimeStart(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "stringHoldTimeStart", v) }
+}
 impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
     fn ComputerStation__currentlyControllingEnt(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ComputerStation", "currentlyControllingEnt") }
     fn ComputerStation__isStatic(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ComputerStation", "isStatic") }
@@ -750,6 +791,10 @@ impl T_ConVar_Creative for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Creative__freeBuild(&mut self, v: bool) { self.static_set("ConVar.Creative.freeBuild", v) }
     fn set_ConVar_Creative__freePlacement(&mut self, v: bool) { self.static_set("ConVar.Creative.freePlacement", v) }
     fn set_ConVar_Creative__freeRepair(&mut self, v: bool) { self.static_set("ConVar.Creative.freeRepair", v) }
+}
+impl T_ConVar_Debugging for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Debugging__biofuel_stir_lock(&mut self) -> bool { self.static_get("ConVar.Debugging.biofuel_stir_lock") }
+    fn set_ConVar_Debugging__biofuel_stir_lock(&mut self, v: bool) { self.static_set("ConVar.Debugging.biofuel_stir_lock", v) }
 }
 impl T_ConVar_Decay for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Decay__scale(&mut self) -> f32 { self.static_get_or("ConVar.Decay.scale", f32::from_bits(0x3f800000)) }
@@ -1014,6 +1059,7 @@ impl T_Deployable for crate::emit::bind::EcsCx<'_> {
 }
 impl T_DeployableBoomBox for crate::emit::bind::EcsCx<'_> {
     fn DeployableBoomBox__ServerStaticInstances(&mut self) -> Self::R { self.static_get("DeployableBoomBox.ServerStaticInstances") }
+    fn DeployableBoomBox__get_Volume(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "DeployableBoomBox.get_Volume", Some(this), |cx| cx.part_get_of(this, "DeployableBoomBox", "<Volume>k__BackingField")) }
     fn set_DeployableBoomBox__ServerStaticInstances(&mut self, v: Self::R) { self.static_set("DeployableBoomBox.ServerStaticInstances", v) }
 }
 impl T_DigitSendCodeLock for crate::emit::bind::EcsCx<'_> {
@@ -1090,7 +1136,11 @@ impl T_FishLookup for crate::emit::bind::EcsCx<'_> {
     fn set_FishLookup__lastShuffle(&mut self, v: Self::R) { self.static_set("FishLookup.lastShuffle", v) }
 }
 impl T_FishMount for crate::emit::bind::EcsCx<'_> {
+    fn FishMount__FishInteractSound(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "FishMount", "FishInteractSound") }
+    fn FishMount__UseCooldown(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "FishMount", "UseCooldown") }
     fn FishMount__currentFishItemIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "FishMount", "currentFishItemIndex") }
+    fn set_FishMount__FishInteractSound(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "FishMount", "FishInteractSound", v) }
+    fn set_FishMount__UseCooldown(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "FishMount", "UseCooldown", v) }
     fn set_FishMount__currentFishItemIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "FishMount", "currentFishItemIndex", v) }
 }
 impl T_FishingBobber for crate::emit::bind::EcsCx<'_> {
@@ -1125,6 +1175,16 @@ impl T_FreeableLootContainer for crate::emit::bind::EcsCx<'_> {
 impl T_GameManager for crate::emit::bind::EcsCx<'_> {
     fn GameManager__server(&mut self) -> Self::R { self.static_get("GameManager.server") }
     fn set_GameManager__server(&mut self, v: Self::R) { self.static_set("GameManager.server", v) }
+}
+impl T_Gen2_Cow for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_Cow__MilkCooldown(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Cow", "MilkCooldown") }
+    fn Gen2_Cow__MilkDef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Cow", "MilkDef") }
+    fn Gen2_Cow__MilkEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Cow", "MilkEffect") }
+    fn Gen2_Cow__milkTimer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Cow", "milkTimer") }
+    fn set_Gen2_Cow__MilkCooldown(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Cow", "MilkCooldown", v) }
+    fn set_Gen2_Cow__MilkDef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Cow", "MilkDef", v) }
+    fn set_Gen2_Cow__MilkEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Cow", "MilkEffect", v) }
+    fn set_Gen2_Cow__milkTimer(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Cow", "milkTimer", v) }
 }
 impl T_Gen2_CritterAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_CritterAnimal__SetNetworkedFlag(&mut self, this: Self::R, flag_: i32, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.CritterAnimal.SetNetworkedFlag", Some(this), |cx| crate::emit::emitted::emit_Gen2_CritterAnimal__SetNetworkedFlag(cx, this, flag_, value_)) }
@@ -1170,6 +1230,7 @@ impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockAnimal__get_IsCurious(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsCurious", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<IsCurious>k__BackingField")) }
     fn Gen2_LivestockAnimal__get_IsDependent(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsDependent", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__get_IsDependent(cx, this)) }
     fn Gen2_LivestockAnimal__get_IsMale(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsMale", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<IsMale>k__BackingField")) }
+    fn Gen2_LivestockAnimal__get_LeadingPlayer(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_LeadingPlayer", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<LeadingPlayer>k__BackingField")) }
     fn Gen2_LivestockAnimal__grazingTrough(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "grazingTrough") }
     fn Gen2_LivestockAnimal__lastNeedsTick(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "lastNeedsTick") }
     fn Gen2_LivestockAnimal__needs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "needs") }
@@ -1177,6 +1238,7 @@ impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockAnimal__set_Generation(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_Generation", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<Generation>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_Genes(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_Genes", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<Genes>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_HeirNamed(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_HeirNamed", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<HeirNamed>k__BackingField", value_)) }
+    fn Gen2_LivestockAnimal__set_LeadingPlayer(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_LeadingPlayer", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<LeadingPlayer>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_LineStem(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_LineStem", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<LineStem>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_NameLocale(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_NameLocale", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<NameLocale>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__troughFullnessStored(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "troughFullnessStored") }
@@ -1266,7 +1328,13 @@ impl T_GroundVehicle for crate::emit::bind::EcsCx<'_> {
 }
 impl T_GrowableEntity for crate::emit::bind::EcsCx<'_> {
     fn GrowableEntity__Genes(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "GrowableEntity", "Genes") }
+    fn GrowableEntity__Properties(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "GrowableEntity", "Properties") }
+    fn GrowableEntity__RemoveDying(&mut self, this: Self::R, receiver_: Self::R) { rsf_emit::Core::routed(self, "GrowableEntity.RemoveDying", Some(this), |cx| crate::emit::emitted::emit_GrowableEntity__RemoveDying(cx, this, receiver_)) }
+    fn GrowableEntity__get_State(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "GrowableEntity.get_State", Some(this), |cx| cx.part_get_of(this, "GrowableEntity", "<State>k__BackingField")) }
+    fn GrowableEntity__harvests(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "GrowableEntity", "harvests") }
     fn set_GrowableEntity__Genes(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "GrowableEntity", "Genes", v) }
+    fn set_GrowableEntity__Properties(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "GrowableEntity", "Properties", v) }
+    fn set_GrowableEntity__harvests(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "GrowableEntity", "harvests", v) }
 }
 impl T_HalloweenDungeon for crate::emit::bind::EcsCx<'_> {
     fn HalloweenDungeon__dungeonInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HalloweenDungeon", "dungeonInstance") }
@@ -1414,6 +1482,7 @@ impl T_IOEntity_IORef for crate::emit::bind::EcsCx<'_> {
 impl T_IOEntity_IOSlot for crate::emit::bind::EcsCx<'_> {
     fn IOEntity_IOSlot__connectedTo(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity+IOSlot", "connectedTo") }
     fn IOEntity_IOSlot__connectedToSlot(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "IOEntity+IOSlot", "connectedToSlot") }
+    fn IOEntity_IOSlot__handlePosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "IOEntity+IOSlot", "handlePosition") }
     fn IOEntity_IOSlot__lineAnchors(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity+IOSlot", "lineAnchors") }
     fn IOEntity_IOSlot__linePoints(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity+IOSlot", "linePoints") }
     fn IOEntity_IOSlot__lineThickness(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "IOEntity+IOSlot", "lineThickness") }
@@ -1426,6 +1495,7 @@ impl T_IOEntity_IOSlot for crate::emit::bind::EcsCx<'_> {
     fn IOEntity_IOSlot__worldSpaceLineEndRotation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "IOEntity+IOSlot", "worldSpaceLineEndRotation") }
     fn set_IOEntity_IOSlot__connectedTo(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "IOEntity+IOSlot", "connectedTo", v) }
     fn set_IOEntity_IOSlot__connectedToSlot(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "IOEntity+IOSlot", "connectedToSlot", v) }
+    fn set_IOEntity_IOSlot__handlePosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "IOEntity+IOSlot", "handlePosition", v) }
     fn set_IOEntity_IOSlot__lineAnchors(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "IOEntity+IOSlot", "lineAnchors", v) }
     fn set_IOEntity_IOSlot__linePoints(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "IOEntity+IOSlot", "linePoints", v) }
     fn set_IOEntity_IOSlot__lineThickness(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "IOEntity+IOSlot", "lineThickness", v) }
@@ -1729,10 +1799,12 @@ impl T_ItemModWrap for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModWrap__wrappedDefinition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModWrap", "wrappedDefinition", v) }
 }
 impl T_ItemOwnershipPhrases for crate::emit::bind::EcsCx<'_> {
+    fn ItemOwnershipPhrases__Cloned(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.Cloned") }
     fn ItemOwnershipPhrases__Fishing(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.Fishing") }
     fn ItemOwnershipPhrases__LootedPhrase(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.LootedPhrase") }
     fn ItemOwnershipPhrases__UpgradeItem(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.UpgradeItem") }
     fn ItemOwnershipPhrases__Wrap(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.Wrap") }
+    fn set_ItemOwnershipPhrases__Cloned(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.Cloned", v) }
     fn set_ItemOwnershipPhrases__Fishing(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.Fishing", v) }
     fn set_ItemOwnershipPhrases__LootedPhrase(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.LootedPhrase", v) }
     fn set_ItemOwnershipPhrases__UpgradeItem(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.UpgradeItem", v) }
@@ -2295,6 +2367,10 @@ impl T_PhoneController for crate::emit::bind::EcsCx<'_> {
     fn set_PhoneController__currentPlayerRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PhoneController", "currentPlayerRef", v) }
     fn set_PhoneController__savedVoicemail(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PhoneController", "savedVoicemail", v) }
 }
+impl T_PhotoFrame for crate::emit::bind::EcsCx<'_> {
+    fn PhotoFrame___overlayTextureCrc(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "PhotoFrame", "_overlayTextureCrc") }
+    fn set_PhotoFrame___overlayTextureCrc(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "PhotoFrame", "_overlayTextureCrc", v) }
+}
 impl T_Planner for crate::emit::bind::EcsCx<'_> {
     fn Planner__CanUpgradeInPlace(&mut self, this: Self::R, player_: Self::R, replaced_: Self::R, upgrade_: Self::R) -> bool { rsf_emit::Core::routed(self, "Planner.CanUpgradeInPlace", Some(this), |cx| crate::emit::emitted::emit_Planner__CanUpgradeInPlace(cx, this, player_, replaced_, upgrade_)) }
     fn Planner__OnConstructionBuilt(&mut self, this: Self::R, objEnt_: Self::R, dep_: Self::R, player_: Self::R, component_: Self::R, effectPosition_: Vec3, effectNormal_: Vec3) { rsf_emit::Core::routed(self, "Planner.OnConstructionBuilt", Some(this), |cx| crate::emit::emitted::emit_Planner__OnConstructionBuilt(cx, this, objEnt_, dep_, player_, component_, effectPosition_, effectNormal_)) }
@@ -2306,6 +2382,22 @@ impl T_Planner for crate::emit::bind::EcsCx<'_> {
             _ => rsf_emit::unbound("Planner.PayForPlacement(BasePlayer, Construction): an override with no emitted body"),
         }
     }
+}
+impl T_PlantProperties for crate::emit::bind::EcsCx<'_> {
+    fn PlantProperties__BaseCloneCount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "PlantProperties", "BaseCloneCount") }
+    fn PlantProperties__CloneItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlantProperties", "CloneItem") }
+    fn PlantProperties__disappearAfterHarvest(&mut self, this: Self::R) -> bool { self.part_get_of(this, "PlantProperties", "disappearAfterHarvest") }
+    fn PlantProperties__maxHarvests(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "PlantProperties", "maxHarvests") }
+    fn PlantProperties__pickEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlantProperties", "pickEffect") }
+    fn PlantProperties__removeDyingEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlantProperties", "removeDyingEffect") }
+    fn PlantProperties__removeDyingItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlantProperties", "removeDyingItem") }
+    fn set_PlantProperties__BaseCloneCount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "PlantProperties", "BaseCloneCount", v) }
+    fn set_PlantProperties__CloneItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlantProperties", "CloneItem", v) }
+    fn set_PlantProperties__disappearAfterHarvest(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "PlantProperties", "disappearAfterHarvest", v) }
+    fn set_PlantProperties__maxHarvests(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "PlantProperties", "maxHarvests", v) }
+    fn set_PlantProperties__pickEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlantProperties", "pickEffect", v) }
+    fn set_PlantProperties__removeDyingEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlantProperties", "removeDyingEffect", v) }
+    fn set_PlantProperties__removeDyingItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlantProperties", "removeDyingItem", v) }
 }
 impl T_PlanterBox for crate::emit::bind::EcsCx<'_> {
     fn PlanterBox__soilSaturation(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "PlanterBox", "soilSaturation") }
@@ -2563,6 +2655,7 @@ impl T_RidableHorse for crate::emit::bind::EcsCx<'_> {
     fn RidableHorse__CanOpenStorage(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.CanOpenStorage", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__CanOpenStorage(cx, this, player_)) }
     fn RidableHorse__EquipmentUpdate(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "RidableHorse.EquipmentUpdate", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__EquipmentUpdate(cx, this)) }
     fn RidableHorse__GetSpeedFraction(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "RidableHorse.GetSpeedFraction", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__GetSpeedFraction(cx, this)) }
+    fn RidableHorse__PurchaseOptions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RidableHorse", "PurchaseOptions") }
     fn RidableHorse__avoidanceSteeringInput(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "RidableHorse", "avoidanceSteeringInput") }
     fn RidableHorse__currentGait(&mut self, this: Self::R) -> u8 { self.part_get_of(this, "RidableHorse", "currentGait") }
     fn RidableHorse__currentMaxStamina(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "RidableHorse", "currentMaxStamina") }
@@ -2581,6 +2674,7 @@ impl T_RidableHorse for crate::emit::bind::EcsCx<'_> {
     fn RidableHorse__storageInventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RidableHorse", "storageInventory") }
     fn RidableHorse__storagePanelName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RidableHorse", "storagePanelName") }
     fn RidableHorse__throttleInput(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "RidableHorse", "throttleInput") }
+    fn set_RidableHorse__PurchaseOptions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RidableHorse", "PurchaseOptions", v) }
     fn set_RidableHorse__avoidanceSteeringInput(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "RidableHorse", "avoidanceSteeringInput", v) }
     fn set_RidableHorse__currentGait(&mut self, this: Self::R, v: u8) { self.part_set_of(this, "RidableHorse", "currentGait", v) }
     fn set_RidableHorse__currentMaxStamina(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "RidableHorse", "currentMaxStamina", v) }
@@ -2597,6 +2691,9 @@ impl T_RidableHorse for crate::emit::bind::EcsCx<'_> {
     fn set_RidableHorse__storageInventory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RidableHorse", "storageInventory", v) }
     fn set_RidableHorse__storagePanelName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RidableHorse", "storagePanelName", v) }
     fn set_RidableHorse__throttleInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "RidableHorse", "throttleInput", v) }
+}
+impl T_RidableHorse_PurchaseOption for crate::emit::bind::EcsCx<'_> {
+    fn RidableHorse_PurchaseOption__tokenItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RidableHorse+PurchaseOption", "tokenItem") }
 }
 impl T_RoomOcclusionManager for crate::emit::bind::EcsCx<'_> {
     fn RoomOcclusionManager__PortalStateVersion(&mut self) -> i32 { self.static_get("RoomOcclusionManager.PortalStateVersion") }
@@ -2730,6 +2827,12 @@ impl T_ServerProjectile for crate::emit::bind::EcsCx<'_> {
 impl T_Shield for crate::emit::bind::EcsCx<'_> {
     fn Shield__serverWantsBlock(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Shield", "serverWantsBlock") }
     fn set_Shield__serverWantsBlock(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Shield", "serverWantsBlock", v) }
+}
+impl T_ShopFront for crate::emit::bind::EcsCx<'_> {
+    fn ShopFront__customerPlayer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ShopFront", "customerPlayer") }
+    fn ShopFront__vendorPlayer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ShopFront", "vendorPlayer") }
+    fn set_ShopFront__customerPlayer(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ShopFront", "customerPlayer", v) }
+    fn set_ShopFront__vendorPlayer(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ShopFront", "vendorPlayer", v) }
 }
 impl T_Signage for crate::emit::bind::EcsCx<'_> {
     fn Signage__editHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Signage", "editHistory") }
@@ -3342,6 +3445,16 @@ impl T_WaterTreatmentWaterTank for crate::emit::bind::EcsCx<'_> {
     fn set_WaterTreatmentWaterTank__FlowRatePerMinute(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "WaterTreatmentWaterTank", "FlowRatePerMinute", v) }
     fn set_WaterTreatmentWaterTank____sync_Pressure(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "WaterTreatmentWaterTank", "__sync_Pressure", v) }
     fn set_WaterTreatmentWaterTank__broadcaster(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WaterTreatmentWaterTank", "broadcaster", v) }
+}
+impl T_WeaponRackSlot for crate::emit::bind::EcsCx<'_> {
+    fn WeaponRackSlot__get_InventoryIndex(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "WeaponRackSlot.get_InventoryIndex", Some(this), |cx| cx.part_get_of(this, "WeaponRackSlot", "<InventoryIndex>k__BackingField")) }
+}
+impl T_WireTool for crate::emit::bind::EcsCx<'_> {
+    fn WireTool__set_validatedWireEntity(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "WireTool.set_validatedWireEntity", Some(this), |cx| cx.part_set_of(this, "WireTool", "<validatedWireEntity>k__BackingField", value_)) }
+    fn WireTool__set_validatedWireIsInput(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "WireTool.set_validatedWireIsInput", Some(this), |cx| cx.part_set_of(this, "WireTool", "<validatedWireIsInput>k__BackingField", value_)) }
+    fn WireTool__set_validatedWireSlot(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "WireTool.set_validatedWireSlot", Some(this), |cx| cx.part_set_of(this, "WireTool", "<validatedWireSlot>k__BackingField", value_)) }
+    fn WireTool__wireType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "WireTool", "wireType") }
+    fn set_WireTool__wireType(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "WireTool", "wireType", v) }
 }
 impl T_Workbench for crate::emit::bind::EcsCx<'_> {
     fn Workbench__GetBypassCostMultiplier(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Workbench.GetBypassCostMultiplier", Some(this), |cx| crate::emit::emitted::emit_Workbench__GetBypassCostMultiplier(cx, this)) }
