@@ -1,0 +1,22 @@
+# A finished player boat's Rigidbody (tools/tap ScenarioBoatBody.cs `rsf.dumpboatbody`): flat sea, open water. Two
+# square hulls, a triangle hull and a low wall of one building with a steering wheel and a sail become a boat, which
+# floats on the spot with pl1 at the wheel (nobody aboard powers it down), then sails. The build area is 18 x 33 m, so
+# u 0.1666667 is one 3 m hull: blocks that don't link are no single building and FinishBuilding refuses them.
+# TODO: these positions have not made a boat on vanilla yet (FinishBuilding must answer True).
+# Capture: SYSTEM=boat-motion PROBES=data/vector-probes/playerboat.toml FRAMES=1200 TAP_BIN=out/tap-bin/boat-motion
+# OUT=out/boat-motion/det RSF_DET_RANDLOG=1 VEC_OUT=out/boat-motion/det-vec tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawnat bbs "assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab" -112 0 -300 0
+40 rsf.bbsat h1 bbs "assets/prefabs/building boat/hull.square/hull_square.prefab" 0 0 0
+40 rsf.bbsat h2 bbs "assets/prefabs/building boat/hull.square/hull_square.prefab" 0.1666667 0 0 0 h1
+40 rsf.bbsat h3 bbs "assets/prefabs/building boat/hull.triangle/hull.triangle.prefab" 0 0 0.0454545 0 h1
+40 rsf.bbsat wl bbs "assets/prefabs/building boat/wall.low/wall.low.prefab" 0.0833333 0 0 90 h1
+40 rsf.bbsat whl bbs "assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab" 0.1666667 0 -0.02
+40 rsf.bbsat sl bbs "assets/prefabs/deployable/boatbuilding/sail/sail.deployed.prefab" 0 0 0
+40 rsf.bbsat pl1 bbs assets/prefabs/player/player.prefab 0.1666667 0 0.01
+240 rsf.call bbs FinishBuilding
+241 rsf.tag pb PlayerBoat
+242-1200/1 rsf.dumpboatbody
+260 rsf.call whl MountPlayer pl1
+640 rsf.call sl Lower pl1

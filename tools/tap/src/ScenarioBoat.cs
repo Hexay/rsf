@@ -6,10 +6,10 @@ namespace Rsf.Tap
 {
     /// <summary>
     /// Player boat scenarios (docs/server/VEHICLES.md § Player boats):
-    /// `rsf.bbsat <tag> <station> <prefab> <u> <v> <w> [yaw]` spawns an unparented piece at the station's
+    /// `rsf.bbsat <tag> <station> <prefab> <u> <v> <w> [yaw] [block tag]` spawns an unparented piece at the station's
     /// `BuildArea`-local (u, v, w) (±0.5 = its faces), yawed off the area; a building
     /// block gets a fresh building id (Planner.DoBuild's `AttachToBuilding`), so one block is a
-    /// singular building. `FinishBuilding` then makes the boat (`rsf.call <station> FinishBuilding`).
+    /// singular building, or joins `block tag`'s. `FinishBuilding` then makes the boat (`rsf.call <station> FinishBuilding`).
     /// `rsf.dumpboat` logs `[rsf-tap] pboat <tag> <flags> <steering> <cachedPlayersAboard>
     /// <approxTimestampNoPlayersAboard> <powerDownGraceExpireTimestamp> <health> <maxHealth>` per live
     /// tagged PlayerBoat, then ` <tag>=<flags>` per tagged Sail / SmallEngine.
@@ -35,7 +35,8 @@ namespace Rsf.Tap
             var e = GameManager.server.CreateEntity(arg.GetString(2), p, rot);
             if (e == null) { arg.ReplyWith("rsf.bbsat: no prefab " + arg.GetString(2)); return; }
             e.Spawn();
-            if (e is BuildingBlock b) b.AttachToBuilding(BuildingManager.server.NewBuildingID());
+            if (e is BuildingBlock b)
+                b.AttachToBuilding(Scenario.Find(arg.GetString(7)) is BuildingBlock with ? with.buildingID : BuildingManager.server.NewBuildingID());
             Scenario.Tags[arg.GetString(0)] = e;
             arg.ReplyWith($"rsf.bbsat {arg.GetString(0)} = {e.net.ID.Value} at {p.x:F3},{p.y:F3},{p.z:F3} area {area.position} {area.lossyScale}");
         }
