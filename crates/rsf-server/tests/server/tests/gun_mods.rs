@@ -90,6 +90,9 @@ pub(super) fn content() -> Content {
     let mut lamp = item(LAMP, "test.lamp", "0", json!([{"$type": "ItemModWearable", "emissive": true}]));
     lamp["category"] = json!("Attire");
     items.push(lamp);
+    let mut hood = item(crate::weapons::prisoner_hood::PRISONER_HOOD_ITEM_ID, "test.hood", "0", json!([{"$type": "ItemModWearable"}]));
+    hood["category"] = json!("Attire");
+    items.push(hood);
     files[1] = Value::Array(entities).to_string();
     files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();

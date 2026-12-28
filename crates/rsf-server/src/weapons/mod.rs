@@ -16,6 +16,7 @@ pub mod fishing;
 pub mod flight;
 pub mod flamethrower;
 pub mod handcuffs;
+pub mod prisoner_hood;
 pub mod jackhammer;
 pub mod launcher;
 pub mod metal_detector;
