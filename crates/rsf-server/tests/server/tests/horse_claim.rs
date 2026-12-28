@@ -28,6 +28,8 @@ use crate::vehicle::horse_claim::SERVER_CLAIM;
 const HORSE: u32 = 0x7600_0001;
 const SEAT: u32 = 0x7600_0002;
 pub(super) const HORSE_UPDATE: u32 = 0x7600_0003;
+pub(super) const START_LEADING: u32 = 0x7600_0005;
+pub(super) const STOP_LEADING: u32 = 0x7600_0006;
 pub(super) const SINGLE: i32 = 760_001;
 const DOUBLE: i32 = 760_002;
 const BAG: i32 = 760_003;
@@ -38,11 +40,18 @@ fn content() -> Content {
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
     pool["byName"]["client_horseupdate"] = json!(HORSE_UPDATE);
+    pool["byName"]["client_startleading"] = json!(START_LEADING);
+    pool["byName"]["client_stopleading"] = json!(STOP_LEADING);
     files[0] = pool.to_string();
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let mut add = |id: u32, path: &str, chain: &[&str]| {
         let all = [chain, &["BaseMountable", "BaseCombatEntity", "BaseEntity"]].concat();
-        list.push(json!({"prefabID": id, "path": path, "type": all[0], "typeChain": all, "fields": {"startHealth": 100.0}, "flags": 0}));
+        let mut fields = json!({"startHealth": 100.0});
+        if id == HORSE {
+            fields["maxMountDistance"] = json!(2.5);
+            fields["pullingPlayerModifiers"] = json!([{"duration": 0.0, "source": "Interaction", "type": "MoveSpeed", "value": 0.0}]);
+        }
+        list.push(json!({"prefabID": id, "path": path, "type": all[0], "typeChain": all, "fields": fields, "flags": 0}));
     };
     add(HORSE, HORSE_PATH, &["RidableHorse", "BaseVehicle"]);
     add(POST, "assets/test/post.prefab", &[]);
@@ -82,14 +91,14 @@ fn clipping_pose() -> Value {
 
 pub(super) struct Stable {
     pub h: Harness,
-    me: Entity,
+    pub me: Entity,
     pub horse: Entity,
     seats: [Entity; 3],
 }
 
 impl Stable {
     /// An admin looking at a wild horse 2 m ahead.
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let mut h = Harness::with_content(|_| {}, content());
         h.join(1, 7);
         let me = player(&h, 1);

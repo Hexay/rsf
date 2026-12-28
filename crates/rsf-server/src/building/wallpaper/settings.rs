@@ -12,9 +12,23 @@ use crate::building::json::{f32_of, i32_of, str_of};
 
 const FILE: &str = "wallpaper.json";
 
+/// The paper items' skins with `ItemSkin.UnlockedByDefault`, by category (build 26139947's bundles, `rsf-assets-scan
+/// --behaviour ItemSkin`; not in the truth dump). None has a workshop id: `FindSkin` gives the skin's own.
+const FREE_SKINS: [(&str, [i32; 3]); 3] =
+    [("Wall", [10_242, 10_243, 10_246]), ("Floor", [10_372, 10_384, 10_386]), ("Ceiling", [10_388, 10_401, 10_406])];
+
+/// port: PlayerBlueprints.CheckSkinOwnership for a paper's skin. TODO(exact): what a player's Steam inventory
+/// owns (`SteamInventory.Items`, `UnlockedViaSteamItem`) and a developer's `client.skins_access`.
+#[crate::probe::hit]
+pub fn check_skin_ownership(skin: i32) -> bool {
+    FREE_SKINS.iter().any(|(_, ids)| ids.contains(&skin))
+}
+
 /// `WallpaperSettings.WallpaperSetting` with its category.
 #[derive(Debug, Clone)]
 pub struct Setting {
+    /// `Wall`, `Floor` or `Ceiling`.
+    pub category: String,
     pub block: u32,
     /// `side`: bit 0 the soft side (0), bit 1 the hard side (1); -1 both.
     pub sides: i32,
@@ -53,6 +67,7 @@ impl WallpaperSettings {
         };
         let settings = j["settings"].as_array().into_iter().flatten().map(|s| {
             Ok(Setting {
+                category: str_of(s, "category"),
                 block: id(s, "blockPrefabId")?,
                 sides: i32_of(s, "side"),
                 construction: id(s, "constructionId")?,
@@ -69,6 +84,13 @@ impl WallpaperSettings {
     #[crate::probe::hit]
     pub fn matching(&self, block: u32, side: usize) -> Option<&Setting> {
         self.settings.iter().find(|s| s.block == block && s.sides & (1 << side) != 0)
+    }
+
+    /// `ItemDefinition.FindSkin` on the item of the block side's category: 0 for another item's skin.
+    pub fn find_skin(&self, block: u32, side: usize, skin: i32) -> u64 {
+        let category = self.matching(block, side).map(|s| s.category.as_str());
+        let listed = FREE_SKINS.iter().any(|(c, ids)| Some(*c) == category && ids.contains(&skin));
+        if listed { u64::from(skin.unsigned_abs()) } else { 0 }
     }
 
     /// port: WallpaperSettings.GetDeployable — side 0's, for either side.

@@ -1,0 +1,134 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, rally -260,440: everyday commands vanilla had only refused or
+# answered with silence, each accepted at least once: car lift, turret, arcade, phones, attack helicopter.
+# A second between two commands on one entity: the queued update then belongs to one of them.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+meet 1
+give 69511070 1000
+give 317398316 100
+give 479143914 10
+give -932201673 500
+give -144417939 1
+give -946369541 100
+# a powered lift with a car on it; the spawned car becomes a car_chassis_2module with two modules, one with an engine
+spawn electrical.modularcarlift.deployed 0 -242 440
+spawn generator.small 0 -236 440
+teleport -246.5 440
+wait 2500
+try wire generator.small 0 electrical.modularcarlift.deployed 0
+console entity.spawn 2module_car_spawned.entity -242,5.4,440
+wait 5000
+stand 3.6
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_OpenEditing
+wait 1500
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_SelectedLootItem looted:0
+wait 700
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_SelectedLootItem looted:1
+wait 700
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DeselectedLootItem
+wait 700
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RepairItem looted:0
+wait 1000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestAddLock str:1234
+wait 1000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestNewCode str:4321
+wait 1000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestRemoveLock
+wait 1000
+console inventory.endloot
+wait 2500
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuel
+wait 700
+console inventory.endloot
+# the booths need no power; bot 1 answers at the other one
+stand 1.5
+spawn phonebooth.static 0 -254 452
+teleport -254 449.5
+meet 2
+wait 2500
+try rpca phonebooth.static Telephone.SetCurrentUser
+wait 700
+try rpca phonebooth.static Telephone.UpdatePhoneName str:Booth
+wait 1000
+try rpca phonebooth.static Telephone.Server_AddSavedNumber phone:loud.phonebooth.static str:Loud
+wait 1000
+try rpca phonebooth.static Telephone.InitiateCall phone:loud.phonebooth.static
+wait 500
+meet 3
+meet 4
+try rpca phonebooth.static Telephone.ServerHangUp
+wait 1000
+meet 5
+# the pilot starts the engine and stays on the ground
+spawn attackhelicopter.entity 0 -262 456
+teleport -262 451
+wait 2500
+try fuel attackhelicopter.entity -946369541 100
+try mount attackhelicopter.entity
+meet 6
+press 2 300
+wait 6000
+meet 7
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:1
+wait 1000
+meet 8
+dismount
+wait 3000
+as 1
+meet 1
+teleport -262 440
+spawn autoturret_deployed 0 -265 440
+spawn chippyarcademachine 0 -262 446
+wait 2500
+try rpca autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1000
+try rpca autoturret_deployed AutoTurret.FlipAim
+wait 1000
+try rpca autoturret_deployed AutoTurret.Server_SetID str: str:TURRET1
+wait 1000
+try rpca autoturret_deployed AutoTurret.SERVER_Peacekeeper
+wait 1000
+try rpca autoturret_deployed AutoTurret.SERVER_AttackAll
+wait 1000
+try rpca autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1000
+try front chippyarcademachine 1.2
+wait 1000
+try mount chippyarcademachine
+wait 1500
+try rpca chippyarcademachine BaseArcadeMachine.RequestAddScore i32:17
+wait 1700
+try rpca chippyarcademachine BaseArcadeMachine.RequestAddScore i32:90
+wait 1700
+dismount
+wait 1000
+spawn loud.phonebooth.static 0 -258 452
+teleport -258 449.5
+wait 5000
+meet 2
+meet 3
+try rpca loud.phonebooth.static Telephone.AnswerPhone
+wait 1500
+meet 4
+wait 1500
+try rpca loud.phonebooth.static Telephone.ClearCurrentUser
+wait 1000
+meet 5
+teleport -264 451
+wait 6000
+meet 6
+try mount attackhelicopter.entity
+meet 7
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 1500
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 1000
+meet 8
+wait 1500
+dismount
+wait 3000

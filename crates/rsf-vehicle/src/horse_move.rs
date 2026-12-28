@@ -15,7 +15,8 @@ const GROUND_RATE: f32 = 0.05;
 /// `TerrainTopology` Road | Rail: `onIdealTerrain`.
 const IDEAL_TOPOLOGY: i32 = 0x80800;
 /// `Flags.Reserved12` (ragdolled), `Reserved10` (double saddle), `Reserved13` (swimming),
-/// `Reserved18` (sliding).
+/// `Reserved18` (sliding), `Reserved16` (led).
+const LEADING: i32 = crate::flags::RESERVED16;
 const RAGDOLL: i32 = 0x20_0000;
 const DOUBLE_SADDLE: i32 = 0x4_0000;
 const SWIMMING: i32 = 0x40_0000;
@@ -25,7 +26,7 @@ pub(crate) fn swimming(v: &Vehicle) -> bool {
     v.flags & SWIMMING != 0
 }
 
-/// port: RidableHorse.VehicleFixedUpdate (modifiers, leading, towing, dung, drowning and
+/// port: RidableHorse.VehicleFixedUpdate (modifiers, towing, dung, drowning and
 /// collision damage are not ported; `nextCollisionDamageTime` keeps its cadence).
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     if v.flags & RAGDOLL != 0 {
@@ -47,12 +48,19 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         }
         let mounted = env.any_mounted(v.id);
         let double = v.flags & DOUBLE_SADDLE != 0;
-        if (!double && !mounted) || (double && !env.has_driver(v.id)) {
+        if (!double && !mounted && v.flags & LEADING == 0) || (double && !env.has_driver(v.id)) {
             v.horse.throttle = 0.0;
             v.horse.steer = 0.0;
         }
-        // WakeUp with a rider
-        let asleep = body.asleep.unwrap_or(v.horse.asleep) && !mounted;
+        if v.flags & LEADING != 0 {
+            match env.end_lead_or_inputs(v.id) {
+                Some(inputs) => (v.horse.throttle, v.horse.steer) = inputs,
+                None => v.flags &= !LEADING,
+            }
+        }
+        let leading = v.flags & LEADING != 0;
+        // WakeUp with a rider or a leader
+        let asleep = body.asleep.unwrap_or(v.horse.asleep) && !mounted && !leading;
         v.horse.asleep = asleep;
         if asleep {
             v.horse.was_sleeping = true;
@@ -63,7 +71,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if h.was_sleeping || speed > 0.5 || body.angular_speed > 0.5 {
             h.last_moving = now;
         }
-        if !mounted && f64::from(now) > f64::from(h.last_moving) + 5.0 {
+        if !mounted && !leading && f64::from(now) > f64::from(h.last_moving) + 5.0 {
             h.asleep = true;
         } else {
             auto_avoid_obstacles(env, v, speed, &body);

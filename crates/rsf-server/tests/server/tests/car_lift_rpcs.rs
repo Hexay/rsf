@@ -308,6 +308,8 @@ fn editing_shows_the_modules_and_the_chassis_of_the_car_on_the_lift() {
     let l = r.w().get::<Looting>(me).cloned().unwrap();
     assert_eq!(l.source, Some(lift));
     assert_eq!(l.containers, [LootRef::Inventory(lift), LootRef::Modular(car, false), LootRef::Modular(car, true)]);
+    let inv = r.w().get::<ModularInventory>(car).cloned().unwrap();
+    assert_eq!((inv.modules.max_stack_size, inv.chassis.max_stack_size), (1, 1));
 }
 
 #[test]
@@ -343,7 +345,11 @@ fn a_damaged_module_is_repaired_for_a_fifth_of_its_missing_share() {
     give(&mut r, METAL, 9);
     assert_eq!(repair(&mut r), (100.0, 100.0, 9), "10 needed");
     give(&mut r, METAL, 9);
+    r.run(1.0);
+    let me = player(&r.h, 1);
+    assert!(r.w().get::<Looting>(me).unwrap().send_at.is_none());
     assert_eq!(repair(&mut r), (200.0, 200.0, 8));
+    assert!(r.w().get::<Looting>(me).unwrap().send_at.is_some(), "the panel is sent again");
     assert_eq!(repair(&mut r), (200.0, 200.0, 8), "nothing to repair");
 }
 

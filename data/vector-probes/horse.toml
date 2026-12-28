@@ -32,6 +32,44 @@ like = "RidableHorse.PlayerServerInput"
 watch = []
 cap = 40
 
+# Leading: a player on foot beside a saddled horse, SERVER_Lead(true), walk off, SERVER_Lead(false).
+[[probe]]
+fn = "RidableHorse.SetLeading"
+state = ["flags", "prefabID", "leadingPlayer.uid", "playerLeadingId", "lastPullerPosition"]
+graph = ["leadingPlayer.uid"]
+cap = 20
+
+[[probe]]
+fn = "RidableHorse.CanLead"
+like = "RidableHorse.SetLeading"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "RidableHorse.CanStopLead"
+like = "RidableHorse.SetLeading"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BaseMountable.NearMountPoint"
+state = ["flags", "prefabID"]
+ret = true
+cap = 20
+
+[[probe]]
+fn = "AIHorseInputProvider.GetMoveInput"
+state = ["stoppingDistance", "playerTransform.position", "horse.transform.position", "horse.transform.rotation"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "AIHorseInputProvider.GetSteerInput"
+state = ["stoppingDistance", "turnCooldownTimer", "currentSteerInput", "playerTransform.position",
+  "horse.transform.position", "horse.transform.rotation"]
+ret = true
+cap = 40
+
 [[probe]]
 fn = "BaseVehicle.IsDriver"
 ret = true

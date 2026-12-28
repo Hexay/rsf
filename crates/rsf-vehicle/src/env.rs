@@ -64,6 +64,10 @@ pub trait Env {
     fn horse_body(&mut self, _ent: u64) -> crate::horse::Body {
         crate::horse::Body::default()
     }
+    /// A led horse's `inputProvider` `(GetMoveInput, GetSteerInput)`; `None`: its leader is gone, the lead ended.
+    fn end_lead_or_inputs(&mut self, _ent: u64) -> Option<(f32, f32)> {
+        None
+    }
     /// `CLIENT_HorseUpdate(stamina, maxStamina, gait, inputs, normalVariation)` to the group.
     fn client_rpc_horse(&mut self, _ent: u64, _payload: (f32, f32, u8, u8, u8)) {}
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.

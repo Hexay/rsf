@@ -2,6 +2,7 @@
 //! by `EquipmentUpdate`; looted through [`loot`].
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, Horse};
 
 use rsf_vehicle::horse_parts::{self, InventoryDef};
@@ -94,7 +95,7 @@ pub fn equipment_update(world: &mut World, e: Entity) {
 }
 
 /// port: RidableHorse.SaveContainer (forDisk) — and of `Save`: `numStorageSlots` (= storage capacity),
-/// the model's stamina, breed and gait. TODO(exact): no `equipmentSpeedMod`, tow or lead ids; a horse
+/// the model's stamina, breed and gait, the leader's id. TODO(exact): no `equipmentSpeedMod` or tow id; a horse
 /// without a model (a replay's) keeps its record's.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
@@ -113,6 +114,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         (h.stamina, h.max_stamina, h.breed_index) = (m.stamina, m.max_stamina, m.breed);
         if !info.for_disk {
             h.gait = i32::from(m.gait);
+            h.player_leading_id = NetworkableId(world.get::<super::Vehicle>(e).map_or(0, |v| v.lead.id));
         }
         h.modifiers.get_or_insert_default();
     }

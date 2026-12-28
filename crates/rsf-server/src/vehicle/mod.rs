@@ -53,6 +53,7 @@ pub mod fire_projectile;
 pub mod heli_damage;
 pub mod horse_claim;
 pub mod horse_inventory;
+pub mod horse_lead;
 mod horse_mount;
 pub mod hurt;
 pub mod hurt_contents;
@@ -196,6 +197,8 @@ pub struct Vehicle {
     pub buoyancy_offsets: Vec<f32>,
     /// A train car's decay timer, here for the same reason.
     pub train_decay: engine::train_decay::TrainDecay,
+    /// A horse's leader, here for the same reason.
+    pub lead: horse_lead::HorseLead,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -232,7 +235,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");
