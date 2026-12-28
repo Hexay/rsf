@@ -20,6 +20,8 @@ use crate::vehicle::attached_modules::live_save;
 
 /// Floats as the boats do: one Rigidbody, one Buoyancy.
 const BOBBER: &str = "FishingBobber";
+/// A dropped parachute: the same.
+const CANOPY: &str = "ParachuteUnpacked";
 
 /// The boat's Rigidbody (components.json) with `ServerInit`'s `centerOfMass`.
 #[derive(Debug, Clone, Copy)]
@@ -64,7 +66,7 @@ pub fn reparented_shapes(lib: &rsf_physics::library::ColliderLibrary, prefab: u3
 }
 
 /// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
-/// (`centreOfMassTransform`), or a fishing bobber, with a dumped Rigidbody and that centre of mass.
+/// (`centreOfMassTransform`), a fishing bobber or a dropped canopy (`centreOfMassRoot`), with a dumped Rigidbody and that centre of mass.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
     let com_field = if info.is("BaseBoat") {
@@ -73,6 +75,8 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         "centreOfMassTransform"
     } else if info.is(BOBBER) {
         "centerOfMass"
+    } else if info.is(CANOPY) {
+        "centreOfMassRoot"
     } else {
         return None;
     };
@@ -156,6 +160,18 @@ pub fn bobber_server_init(world: &mut World, e: Entity) {
     }
 }
 
+/// port: ParachuteUnpacked.ServerInit — `centerOfMass` on its Rigidbody, launched at `v`; its `syncPosition` tick runs
+/// in frame time. False when PhysX doesn't take it.
+pub fn launch_canopy(world: &mut World, e: Entity, v: rsf_physics::Vec3) -> bool {
+    if !super::enabled(world) || rigidbody(world, e).is_none() {
+        return false;
+    }
+    super::launch_spinning(world, e, v, rsf_physics::Vec3::ZERO);
+    net_position::start_synced(world, e);
+    super::claim_reference(world, e);
+    true
+}
+
 /// Unity's transform sync before a step: a bobber's scripts assign its Transform, which teleports the body and keeps its
 /// velocity.
 pub(super) fn follow_bobbers(world: &mut World) {
@@ -212,7 +228,7 @@ pub(super) fn position_ticks(world: &mut World) {
     let mut boats: Vec<(u64, Entity)> = bodies(world).into_iter().filter_map(|e| Some((world.get::<Networkable>(e)?.id.0, e))).collect();
     boats.sort_unstable();
     for (_, e) in boats {
-        if crate::deployable::ctx::is(world, e, BOBBER) {
+        if [BOBBER, CANOPY].iter().any(|t| crate::deployable::ctx::is(world, e, t)) {
             continue;
         }
         net_position::fixed_step(world, e);

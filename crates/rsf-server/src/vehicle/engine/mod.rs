@@ -171,6 +171,7 @@ fn fixed_step(world: &mut World, dt: f32) {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
         crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
         pinned_wake::fixed_step(world, e, dt);
+        crate::vehicle::parachute_step::fixed_step(world, e);
     }
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
     for (_, e, kind) in mountables.into_iter().chain(balloons) {
