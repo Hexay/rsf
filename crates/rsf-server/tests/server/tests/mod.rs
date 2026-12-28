@@ -113,6 +113,7 @@ mod explosives;
 mod farm_draws;
 mod rack_swap;
 mod fish_mount;
+mod parachute_deploy;
 mod fresh_messages;
 mod fuzz;
 mod gather;
