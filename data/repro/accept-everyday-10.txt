@@ -1,0 +1,131 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-everyday-10.probes.toml`, rally -260,440:
+# bot 0: a horse's saddle, a snowmobile's fuel, a car opened with its code; bot 1: plants, a cow led, a
+# chicken coop's egg, a biofuel generator stirred.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give 1559915778 1
+give -1323101799 1
+give 69511070 1000
+give -946369541 100
+spawn ridablehorse 0 -258 456
+spawn snowmobile 0 -250 460
+spawn generator.small 0 -246 444
+spawn electrical.modularcarlift.deployed 0 -242 440
+teleport -256 453
+wait 2500
+meet 1
+# a spawned horse wears a single saddle and is not for sale; the second swap lacks its saddle
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:-1323101799
+wait 1500
+teleport -248 460
+wait 1000
+try mount snowmobile
+wait 1500
+try rpca snowmobile Snowmobile.RPC_OpenFuel
+wait 1500
+console inventory.endloot
+dismount
+wait 1500
+try wire generator.small 0 electrical.modularcarlift.deployed 0
+wait 1500
+console entity.spawn 2module_car_spawned.entity -242,5.4,440
+wait 4000
+try front electrical.modularcarlift.deployed 3
+wait 1500
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_OpenEditing
+wait 1500
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestAddLock str:1234
+wait 1500
+console inventory.endloot
+wait 1000
+# a wrong code first: refused, a shock for a mortal
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:9999
+wait 1200
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1500
+console inventory.endloot
+wait 700
+try rpca car_chassis_2module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1500
+dismount
+wait 1500
+as 1
+meet 1
+wait 2500
+say livestock.trusttolead 0
+give 1858828593 1
+give 998894949 2
+give -237809779 2
+spawn planter.small.deployed 0 -262 444
+spawn chickencoop.deployed 0 -266 452
+spawn cow 0 -268 442
+spawn biofuel_generator.deployed 0 -272 450
+teleport -262 446.5
+wait 2500
+try place 998894949 corn.entity 2 -262.6 444
+wait 700
+try place 998894949 corn.entity 2 -262 444
+wait 700
+try place -237809779 hemp.entity 2 -261.4 444
+wait 700
+try place -237809779 hemp.entity 2 -260.9 444
+wait 1500
+console growableentity.growall
+console growableentity.growall
+wait 1500
+try rpca hemp.entity GrowableEntity.RPC_TakeCloneAll
+wait 2000
+teleport -256.5 446.5
+wait 700
+try place 998894949 corn.entity 2 -256 446
+wait 700
+try place 998894949 corn.entity 2 -256 447.5
+wait 1500
+console growableentity.growall
+console growableentity.growall
+console growableentity.growall
+console growableentity.growall
+wait 1500
+try rpca corn.entity GrowableEntity.RPC_EatFruit
+wait 1500
+try rpca corn.entity GrowableEntity.RPC_RemoveDyingAll
+wait 2000
+try front chickencoop.deployed 2
+wait 1000
+try fill chickencoop.deployed 1858828593 1 0
+wait 1000
+try rpcs chickencoop.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try rpca chickencoop.deployed ChickenCoop.SubmitEggForHatching
+wait 1500
+# refused: one egg hatches already
+try rpca chickencoop.deployed ChickenCoop.SubmitEggForHatching
+wait 1200
+console inventory.endloot
+wait 700
+try beside cow
+wait 700
+try rpca cow LivestockAnimal.RPC_Lead bool:1
+wait 3000
+try rpca cow LivestockAnimal.RPC_Lead bool:0
+wait 1500
+try beside cow
+wait 500
+try rpca cow Cow.MilkCow
+wait 1500
+try front biofuel_generator.deployed 1.5
+wait 1000
+# start, complete after its 10 s, start again (refused: stirred), cancel (refused: not mounted)
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 9200
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:3
+wait 2000
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 2500
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:2
+wait 2000
