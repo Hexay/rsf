@@ -83,8 +83,9 @@ impl ItemGraph {
             }
             let n = shares[num].amount.min(amount);
             if let Some(t) = target {
-                let (u, r) = (shares[num].username.clone(), shares[num].reason.clone());
-                self.graph_add_ownership(t, &u, &r, n);
+                if let Some(to) = self.item_mut(t).ownership.as_mut() {
+                    shares[num].add_to(to, n);
+                }
             }
             amount -= n;
             shares[num].amount -= n;
@@ -94,17 +95,5 @@ impl ItemGraph {
         }
         self.item_mut(i).ownership = Some(shares);
         self.item_mark_dirty(i);
-    }
-
-    /// `Item.AddItemOwnership(string,string,int)` (ported as `item::Item::add_ownership`).
-    fn graph_add_ownership(&mut self, i: ItemRef, username: &str, reason: &str, mut amount: i32) {
-        let Some(shares) = self.item_mut(i).ownership.as_mut() else { return };
-        if let Some(s) = shares.iter_mut().find(|s| s.username == username && s.reason == reason) {
-            s.amount += amount;
-            amount = 0;
-        }
-        if amount > 0 {
-            shares.push(super::super::Ownership { username: username.into(), reason: reason.into(), amount });
-        }
     }
 }

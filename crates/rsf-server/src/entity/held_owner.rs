@@ -65,9 +65,9 @@ pub fn take_deployed_ownership(world: &mut World, e: Entity, planner: Entity) {
     if !combat {
         return;
     }
-    let Some(s) = owner_item_take_ownership(world, planner).filter(|s| !s.reason.is_empty()) else { return };
+    let Some(s) = owner_item_take_ownership(world, planner).filter(|s| s.reason.as_deref().is_some_and(|r| !r.is_empty())) else { return };
     if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
-        let o = rsf_proto::generated::protobuf::ItemOwnershipAmount { username: Some(s.username), reason: Some(s.reason), amount: s.amount };
+        let o = rsf_proto::generated::protobuf::ItemOwnershipAmount { username: s.username, reason: s.reason, amount: s.amount };
         r.0.ownership = Some(Box::new(o));
     }
 }

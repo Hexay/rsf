@@ -93,7 +93,7 @@ fn a_part_put_in_an_oven_takes_its_share_of_the_ownership_along() {
     let id = id_of(&fu);
     let ps = rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
     let uid = last_loot(&ps, &b).unwrap().containers[0].uid.0;
-    let share = |amount| Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount }]);
+    let share = |amount| Some(vec![Ownership { username: Some("a".into()), reason: Some("b".into()), amount }]);
     let player = b.player();
     let w = b.h.sim.world_mut();
     // an item tracks its owners only when it does not stack
