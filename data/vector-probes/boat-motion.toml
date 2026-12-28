@@ -146,21 +146,28 @@ cap = 60
 [[probe]]
 fn = "TriggerParent.IsClipping"
 args = ["ent"]
-watch = ["doClippingCheck", "doExpensivePlayerClippingChecks", "associatedMountable", "transform.position", "transform.rotation"]
+watch = ["name", "doClippingCheck", "doExpensivePlayerClippingChecks", "associatedMountable", "ent.transform.position",
+  "ent.transform.rotation", "ent.bounds.center", "ent.bounds.extents"]
 clock = true
 state = ["transform.position", "transform.rotation", "transform.localPosition", "transform.localRotation", "bounds", "parentEntity.uid"]
-stack = true
+stack = 6
 ret = true
 cap = 60
 
 [[probe]]
 fn = "TriggerParent.Unparent"
 args = ["ent"]
-watch = ["doClippingCheck", "associatedMountable", "transform.position", "transform.rotation"]
+watch = ["name", "doClippingCheck", "associatedMountable", "ent.transform.position", "ent.transform.rotation"]
 clock = true
 state = ["transform.position", "transform.rotation", "transform.localPosition", "transform.localRotation", "bounds", "parentEntity.uid",
   "lifestate"]
-stack = true
+stack = 6
+cap = 60
+
+[[probe]]
+fn = "BaseNetworkable.GetRootParentEntity"
+ret = true
+within = "TriggerParent.IsClipping"
 cap = 60
 
 [[probe]]
@@ -169,7 +176,7 @@ args = ["ent"]
 watch = ["parentSwimmers", "transform.position"]
 clock = true
 state = ["transform.position", "parentEntity.uid"]
-stack = true
+stack = 6
 cap = 40
 
 [[probe]]
@@ -178,7 +185,7 @@ args = ["ent"]
 watch = ["parentSwimmers", "transform.position"]
 clock = true
 state = ["transform.position", "parentEntity.uid", "IsForceUpdatingTriggers"]
-stack = true
+stack = 6
 cap = 40
 
 [[probe]]
@@ -186,7 +193,7 @@ fn = "BaseEntity.ForceUpdateTriggers"
 args = ["enter", "exit", "invoke"]
 clock = true
 state = ["transform.position", "parentEntity.uid"]
-stack = true
+stack = 6
 cap = 40
 
 [[probe]]
