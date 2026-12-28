@@ -19,13 +19,15 @@ use crate::item::Item;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
 use crate::math::Vec3;
+use crate::net::NetCommand;
 use crate::truth::scriptables::Scriptables;
 
-const MARKET: u32 = 0x7711_0001;
-const TERMINAL: u32 = 0x7711_0002;
-const DRONE: u32 = 0x7711_0003;
+pub(super) const MARKET: u32 = 0x7711_0001;
+pub(super) const TERMINAL: u32 = 0x7711_0002;
+pub(super) const DRONE: u32 = 0x7711_0003;
 const MACHINE: u32 = 0x7711_0004;
 const MARKER: u32 = 0x7711_0005;
+pub(super) const DRONE_MARKER: u32 = 0x7711_0006;
 const OPEN_MARKET: u32 = 0x7711_0101;
 const NOTICE: u32 = 0x7711_0102;
 const OPEN: &str = "MarketTerminal.Server_TryOpenMarket";
@@ -53,6 +55,10 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
         "fields": {"startHealth": 100.0, "inventorySlots": 30, "isLootable": true, "allowedContents": "0", "onlyAcceptCategory": "All"}}));
     entities.push(json!({"prefabID": MARKER, "path": "assets/test/vendingmarker.prefab", "type": "VendingMachineMapMarker", "flags": 0,
         "typeChain": ["VendingMachineMapMarker", "MapMarker", "BaseEntity"], "fields": {}}));
+    entities.push(json!({"prefabID": DRONE_MARKER, "path": "assets/test/deliverydronemarker.prefab", "type": "MapMarkerDeliveryDrone", "flags": 0,
+        "typeChain": ["MapMarkerDeliveryDrone", "MapMarker", "BaseEntity"], "fields": {}}));
+    components.push(json!({"prefabID": DRONE_MARKER, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": [], "globalBroadcast": "Default",
+        "globalNetworkBehavior": 0}));
 }
 
 /// drone.delivery.prefab's own values (entities.json).
@@ -80,7 +86,7 @@ pub(super) fn content() -> crate::sim::Content {
     let pose = |p: [&str; 3]| json!({"activeSelf": true, "localPosition": p, "localRotation": ["00000000", "00000000", "00000000", "3f800000"],
         "lossyScale": ["3f800000", "3f800000", "3f800000"], "path": "LaunchPosition", "type": "Transform"});
     let poses = json!({"prefabs": [{"path": "assets/test/marketplace.prefab", "prefabID": MARKET,
-        "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"])}}]});
+        "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"]), "terminalPoints": [pose(["3f874bc6", "3ffff972", "3f87381d"])]}}]});
     content.truth.prefabs.field_poses = crate::truth::field_poses::FieldPoses::from_json(&poses.to_string()).unwrap().into();
     content.truth.pool.insert("Client_OpenMarket", OPEN_MARKET);
     content.truth.pool.insert("Client_ShowItemNotice", NOTICE);
@@ -120,15 +126,20 @@ impl Shop {
         self.f.h.sim.world_mut()
     }
 
-    fn call(&mut self, key: &str, args: Vec<u8>) -> Vec<Packet> {
+    fn call(&mut self, key: &str, args: Vec<u8>) -> Vec<NetCommand> {
         let terminal = id(self.f.h.sim.world(), self.terminal);
-        packets(&call(&mut self.f, terminal, key, args), 1)
+        call(&mut self.f, terminal, key, args)
     }
 
-    pub fn buy(&mut self, n: i32) -> Vec<Packet> {
+    /// What everyone heard of the order.
+    pub fn buy_heard(&mut self, n: i32) -> Vec<NetCommand> {
         let vm = id(self.f.h.sim.world(), self.machine);
         let args = [&vm.to_le_bytes()[..], &0i32.to_le_bytes(), &n.to_le_bytes()].concat();
         self.call(PURCHASE, args)
+    }
+
+    pub fn buy(&mut self, n: i32) -> Vec<Packet> {
+        packets(&self.buy_heard(n), 1)
     }
 
     fn grid(&mut self, enabled: &str) {
@@ -170,7 +181,7 @@ fn heard(ps: &[Packet], rpc: u32) -> Vec<Vec<u8>> {
 #[test]
 fn opening_the_market_lists_the_shops_a_drone_reaches() {
     let mut s = Shop::new(0);
-    let ps = s.call(OPEN, vec![]);
+    let ps = packets(&s.call(OPEN, vec![]), 1);
     let lists = heard(&ps, OPEN_MARKET);
     assert_eq!(lists.len(), 1);
     assert!(!lists[0].is_empty(), "the far shop is in the list");
