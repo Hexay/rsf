@@ -31,8 +31,8 @@ max_differ = 75
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 333
-max_state_diffs = 346
-max_payload_diffs = 57
+max_state_diffs = 345
+max_payload_diffs = 55
 absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
