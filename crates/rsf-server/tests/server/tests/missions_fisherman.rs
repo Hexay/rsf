@@ -24,18 +24,35 @@ const FISHERMAN: u32 = 0x7600_0021;
 const TACKLE: u32 = 403_993_643;
 const TACKLE_ITEM: i32 = 7_600_001;
 const PRIZE: i32 = 7_600_002;
+/// The dump's rewards and their amounts, under the test's own item ids.
+const REWARDS: [(i32, &str, i32); 3] = [(7_600_003, "fishingrod.handmade", 1), (7_600_004, "grub", 15), (7_600_005, "harvestingtea", 1)];
+const BOX: u32 = 0x7600_0022;
+const BOX_PATH: &str = "assets/prefabs/missions/entities/tacklebox.prefab";
 const COMPLETE: u32 = 0x7600_0101;
 const FAILED: u32 = 0x7600_0102;
 const START: u32 = 0x7600_0103;
 const STATES: u32 = 0x7600_0104;
 
+fn out(file: &str) -> Option<String> {
+    std::fs::read_to_string(format!("{}/../../out/{file}", env!("CARGO_MANIFEST_DIR"))).ok()
+}
+
 fn truth(file: &str) -> Option<String> {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/truth/26139947/");
-    std::fs::read_to_string(format!("{dir}{file}")).ok()
+    out(&format!("truth/26139947/{file}"))
+}
+
+/// The mission's three rewards as dumped: the staged file until it is installed.
+fn dumped_rewards() -> Option<Value> {
+    let rewards = |json: String| {
+        let v: Value = serde_json::from_str(&json).unwrap();
+        let m = v["missions"].as_array().unwrap().iter().find(|m| m["$id"] == TACKLE).unwrap().clone();
+        Some(m["defaultRewardChoices"].clone()).filter(|c| c[0]["rewards"][0]["Item"].is_object())
+    };
+    truth("missions.json").and_then(rewards).or_else(|| out("truth-stage/missions-2/missions.json").and_then(rewards))
 }
 
 /// `reward`: the test's own item for each of the mission's; `None` leaves them as an old dump's `<depth>`.
-fn content(reward: Option<i32>) -> Option<Content> {
+fn content(reward: Option<i32>, generators: Value) -> Option<Content> {
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
     let names = [("client_missioncomplete", COMPLETE), ("client_receivemissionfailed", FAILED), ("client_startconversation", START)];
@@ -47,9 +64,21 @@ fn content(reward: Option<i32>) -> Option<Content> {
     let chain = ["NPCMissionProvider", "NPCTalking", "NPCShopKeeper", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"];
     let fields = json!({"startHealth": 100.0, "conversations": ["ConversationData:FishermanConversation"], "conversationResultActions": [], "maxConversationDistance": 5.0});
     list.push(json!({"prefabID": FISHERMAN, "path": "assets/test/fisherman.prefab", "type": chain[0], "typeChain": chain, "fields": fields, "flags": 0}));
+    let chain = ["WhitelistLootContainer", "LootContainer", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"];
+    let fields = json!({"startHealth": 250.0, "inventorySlots": 6, "isLootable": true, "panelName": "genericsmall"});
+    list.push(json!({"prefabID": BOX, "path": BOX_PATH, "type": chain[0], "typeChain": chain, "fields": fields, "flags": 0}));
     files[1] = Value::Array(list).to_string();
+    let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
+    let bounds = json!({"center": {"x": 0.0, "y": 0.6, "z": 0.0}, "extents": {"x": 0.4, "y": 0.6, "z": 0.4}});
+    comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": BOX, "components": [], "bounds": bounds}));
+    files[2] = comps.to_string();
+    let table = json!({"$name": "TackleSpawn", "$type": "LootSpawn", "items": [{"amount": 1.0, "maxAmount": 1.0, "itemDef": "item:fishing.tackle"}]});
+    let mut loot: Vec<Value> = serde_json::from_str(&files[6]).unwrap();
+    loot.push(json!({"prefab": BOX_PATH, "type": chain[0], "initialLootSpawn": true, "maxDefinitionsToSpawn": 1, "loot": {"lootDefinition": table}}));
+    files[6] = Value::Array(loot).to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
-    for (id, name, stack) in [(TACKLE_ITEM, "fishing.tackle", 1), (PRIZE, "test.prize", 100)] {
+    let own = [(TACKLE_ITEM, "fishing.tackle", 1), (PRIZE, "test.prize", 100)];
+    for (id, name, stack) in own.into_iter().chain(REWARDS.map(|(id, name, _)| (id, name, 100))) {
         items.push(json!({"itemid": id, "shortname": name, "stackable": stack, "category": "Misc", "flags": "0", "itemType": "Generic",
             "rarity": "None", "condition": {"enabled": false, "max": 0.0}, "components": []}));
     }
@@ -60,6 +89,7 @@ fn content(reward: Option<i32>) -> Option<Content> {
     for m in missions["missions"].as_array_mut().unwrap() {
         m["positionGenerators"] = json!([]);
         if m["$id"] == TACKLE {
+            m["positionGenerators"] = generators.clone();
             for r in m["defaultRewardChoices"][0]["rewards"].as_array_mut().unwrap() {
                 r["Item"] = reward.map_or(json!("<depth>"), |n| json!({"itemDef": "item:test.prize", "amount": n, "isBP": false}));
             }
@@ -83,7 +113,11 @@ impl Talk {
     }
 
     fn with(reward: Option<i32>, cfg: impl FnOnce(&mut ServerConfig)) -> Option<Self> {
-        let mut h = Harness::with_content(cfg, content(reward)?);
+        Self::on(content(reward, json!([]))?, cfg)
+    }
+
+    fn on(content: Content, cfg: impl FnOnce(&mut ServerConfig)) -> Option<Self> {
+        let mut h = Harness::with_content(cfg, content);
         h.ticking = true;
         h.join(1, 7);
         let me = player(&h, 1);
@@ -217,6 +251,61 @@ fn returning_the_tackle_completes_the_mission_and_gives_the_rewards() {
     assert!(rpc_args(&out, STATES).is_empty());
     t.accept();
     assert_eq!(t.saved().missions[0].mission_status, 4, "one hour of cooldown");
+}
+
+#[test]
+fn the_tackle_box_holds_the_tackle_and_opens_for_its_player_only() {
+    let Some(t) = Talk::new(None) else { return };
+    let at = t.h.sim.world().get::<Transform>(t.me).unwrap().position;
+    drop(t);
+    let dir = std::env::temp_dir().join(format!("rsf-mission-points-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let bits = [at.x, at.y, at.z - 1.0].map(|v| format!("{:08x}", v.to_bits()));
+    let points = json!({"missionPoints": [{"flags": 1, "owner": "", "position": bits}]});
+    std::fs::write(dir.join(format!("missionpoints.{}.{}.json", super::harness::SIZE, super::harness::SEED)), points.to_string()).unwrap();
+    let generator = json!([{"identifier": "movepos1", "positionType": "MissionPoint", "Flags": "EasyMonument", "ExclusionFlags": "0",
+        "relativeTo": "Provider", "minDistForMovePoint": 0.0, "maxDistForMovePoint": 150.0}]);
+    let mut t = Talk::on(content(None, generator).unwrap(), |c| c.truth = dir.clone()).unwrap();
+    t.accept();
+    let w = t.h.sim.world_mut();
+    let mut q = w.query::<(Entity, &crate::entity::Networkable)>();
+    let (e, id) = q.iter(w).find(|(_, n)| n.prefab_id == BOX).map(|(e, n)| (e, n.id.0)).unwrap();
+    let held: Vec<_> = w.get::<crate::loot::LootInventory>(e).unwrap().0.items.iter().map(|i| i.itemid).collect();
+    assert_eq!(held, [TACKLE_ITEM]);
+    let open = rsf_net::RpcMessage { entity: id, name_id: crate::loot::panel::RPC_OPEN_LOOT, args: Vec::new() }.encode().unwrap();
+    let me = t.me;
+    let looted = move |t: &Talk| t.h.sim.world().get::<crate::loot::panel::Looting>(me).and_then(|l| l.source);
+    let accepted = std::mem::take(&mut t.h.sim.world_mut().get_mut::<Player>(me).unwrap().missions.accepted);
+    let mut out = t.h.send(1, open.clone());
+    out.extend(t.h.advance_updates());
+    assert_eq!(looted(&t), None);
+    assert!(lines(&packets(&out, 1)).iter().any(|l| l.contains("whitelistcontainer.noloot")));
+    t.h.sim.world_mut().get_mut::<Player>(me).unwrap().missions.accepted = accepted;
+    t.h.advance(Duration::from_secs(1));
+    t.h.send(1, open);
+    assert_eq!(looted(&t), Some(e));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_dumped_rewards_are_a_rod_grubs_and_a_tea() {
+    let (Some(rewards), Some(mut content)) = (dumped_rewards(), content(None, json!([]))) else { return };
+    let mut missions: Value = serde_json::from_str(&truth("missions.json").unwrap()).unwrap();
+    for m in missions["missions"].as_array_mut().unwrap() {
+        m["positionGenerators"] = json!([]);
+        if m["$id"] == TACKLE {
+            m["defaultRewardChoices"] = rewards.clone();
+        }
+    }
+    let t = &mut content.truth;
+    t.missions = crate::truth::missions::MissionData::from_json(&missions.to_string(), &t.prefabs).unwrap();
+    t.missions.providers.insert(FISHERMAN, vec![TACKLE]);
+    let mut t = Talk::on(content, |_| {}).unwrap();
+    t.accept();
+    t.find_the_tackle();
+    let out = t.rpc(SERVER_BEGIN_TALKING, &[]);
+    assert_eq!(rpc_args(&out, COMPLETE), [TACKLE.to_le_bytes()]);
+    assert_eq!(REWARDS.map(|r| t.amount(r.0)), REWARDS.map(|r| r.2));
 }
 
 #[test]

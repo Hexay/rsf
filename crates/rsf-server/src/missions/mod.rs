@@ -7,6 +7,7 @@ pub mod objective;
 mod reward;
 pub mod save;
 mod speak_with;
+pub mod whitelist;
 
 use std::sync::Arc;
 
@@ -126,8 +127,7 @@ fn spawned_mission_entity(world: &mut World, player: Entity, i: usize, identifie
     let entry = def.entities.iter().find(|e| e.identifier == identifier)?;
     let at = inst.point(&entry.position)?;
     let prefab = world.resource::<crate::truth::Prefabs>().id_of(&entry.prefab)?;
-    let scale = crate::math::Vec3::new(1.0, 1.0, 1.0);
-    let e = crate::entity::spawn::spawn_prefab(world, prefab, at.into(), crate::math::Vec3::ZERO, scale)?;
+    let e = crate::entity::spawn::create_entity(world, prefab, at.into(), crate::math::Vec3::ZERO)?;
     let id = ctx::net_id(world, e);
     instance_mut(world, player, i)?.spawned_mission_entities.push((identifier.to_owned(), id));
     Some(id)

@@ -80,6 +80,9 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
     if crate::base::car_oven::is(world, target) {
         return crate::base::car_oven::player_open_loot(world, player, target);
     }
+    if !crate::missions::whitelist::may_open(world, target, player) {
+        return false;
+    }
     crate::blueprints::research::opening(world, player, target);
     let opened = open_storage(world, player, target, panel);
     if crate::deployable::ctx::is(world, target, "ShopFront") {
