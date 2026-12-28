@@ -61,12 +61,13 @@ namespace Rsf.Tap
             harmony.Patch(AccessTools.Method(typeof(LootContainer), "Save"), postfix: new HarmonyMethod(typeof(SaveClockTap), nameof(LootSavePostfix)));
             Debug.Log("[rsf-tap] save clocks: 4 methods patched");
             SeenClockTap.Arm(harmony);
+            RealReadTap.Arm(harmony);
             SubsClockTap.Arm(harmony);
             GatherClockTap.Arm(harmony);
         }
 
         /// The realtime the game reads: DetClock's when armed (its transpilers rewrite the game's reads).
-        private static float Realtime() => DetClock.StartFrame >= 0 ? DetClock.Realtime() : Time.realtimeSinceStartup;
+        internal static float Realtime() => DetClock.StartFrame >= 0 ? DetClock.Realtime() : Time.realtimeSinceStartup;
 
         private static FieldInfo _untilTime, _loading;
 

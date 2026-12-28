@@ -131,6 +131,9 @@
 "clock_ticks.set_seen" = ["RelationshipManager.SetSeen"]
 "clock_ticks.save_seen" = ["RelationshipManager.Save", "RelationshipManager.PlayerRelationshipInfo.ToProto"]
 "clock_ticks.send_seen" = ["RelationshipManager.PlayerRelationshipInfo.ToProto"]
+# realtimeSinceStartup reads by call: wall clock, not seedable (clocks/reads.rs)
+"clock_ticks.real_read" = ["PlayerTeam.get_teamLifetime", "RelationshipManager.CreateTeam", "SleepingBag.SetBagTimer",
+  "SleepingBag.GetUnlockSeconds", "SleepingBag.get_unlockSeconds"]
 "clock_ticks.until" = ["BasePlayer.Save"]
 "clock_ticks.until_user" = ["BasePlayer.Save"]
 "clock_ticks.body" = ["BasePlayer.GetDropVelocity", "PlayerInventory.GetDropVelocity", "BasePlayer.CreateCorpse"]

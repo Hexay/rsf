@@ -124,6 +124,20 @@ fn a_recorded_run_reads_the_hour_of_its_own_frame() {
     assert_ne!(hour_after(&world, &[dt]), hour_after(&world, &[dt; 2]));
 }
 
+/// RespawnAt reads `Epoch.Current` milliseconds after its frame began: the recorded read decides the second.
+#[test]
+fn a_replayed_life_is_born_at_its_recorded_second() {
+    let mut h = super::harness::Harness::new();
+    let tt = 0f32.to_bits();
+    h.sim.world_mut().insert_resource(load(&format!(
+        r#"{{"clock_ticks":{{"real_read":{{"7":[{{"tt":{tt},"state":"BasePlayer.LifeStoryStart","rts":[1798429374]}}]}}}}}}"#
+    )));
+    h.join(1, 7);
+    let e = crate::admin::active_players(h.sim.world())[0];
+    let p = h.sim.world().get::<crate::entity::player::Player>(e).unwrap();
+    assert_eq!(p.life_story.as_ref().unwrap().time_born, 1_798_429_374);
+}
+
 #[test]
 fn without_recorded_frames_a_run_reads_the_hour_at_its_frames_time() {
     let world = tod_world(STEP - 0.003, 10.004, 0.0042);

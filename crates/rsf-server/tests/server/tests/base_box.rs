@@ -19,6 +19,47 @@ fn main_uid(b: &Builder) -> u64 {
 }
 
 #[test]
+fn a_picked_up_box_keeps_the_share_it_was_placed_with() {
+    use rsf_proto::generated::protobuf::ItemOwnershipAmount;
+    let share = |reason: &str| ItemOwnershipAmount { username: Some("maker".into()), reason: Some(reason.into()), amount: 1 };
+    for (kept, want) in [(share("ownership.crafted"), ("maker", "ownership.crafted")), (share(""), ("player7", "ownership.pick_up"))] {
+        let (mut b, f) = base(1.5, 0.0, 50);
+        let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+        let e = entity(&b, id_of(&bx)).unwrap();
+        b.h.sim.world_mut().get_mut::<crate::entity::saved::Restored>(e).unwrap().0.ownership = Some(Box::new(kept));
+        hold_item(&mut b, "hammer");
+        rpc(&mut b, id_of(&bx), RPC_PICKUP_START, Vec::new());
+        let inv = b.h.sim.world().get::<PlayerInventory>(b.player()).unwrap();
+        let item = inv.containers.0.iter().flat_map(|c| &c.items).find(|i| i.itemid == BOX_ITEM && i.amount > 0).expect("picked up");
+        let shares = item.ownership.as_ref().expect("a stackable item");
+        assert_eq!((shares[0].username.as_str(), shares[0].reason.as_str(), shares.len()), (want.0, want.1, 1));
+    }
+}
+
+#[test]
+fn a_loot_containers_first_looter_owns_its_items() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    super::loot_refused::retype(&mut b, &["LootContainer"]);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let (id, e) = (id_of(&bx), entity(&b, id_of(&bx)).unwrap());
+    let stock = |b: &mut Builder| {
+        let w = b.h.sim.world_mut();
+        let hammer = crate::entity::inventory::create_item(w, "hammer").unwrap();
+        w.get_mut::<crate::loot::LootInventory>(e).unwrap().0.insert(hammer).unwrap();
+    };
+    let opened = |b: &mut Builder| {
+        let ps = rpc(b, id, RPC_OPEN_LOOT, Vec::new());
+        let items = last_loot(&ps, b).unwrap().containers[0].contents.clone();
+        items.iter().map(|i| i.ownership.iter().map(|o| (o.username.clone(), o.reason.clone())).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    let looted = vec![(Some("player7".to_owned()), Some("ownership.looted".to_owned()))];
+    stock(&mut b);
+    assert_eq!(opened(&mut b), [looted.clone()]);
+    stock(&mut b);
+    assert_eq!(opened(&mut b), [looted, Vec::new()], "only the first opening");
+}
+
+#[test]
 fn a_large_box_has_48_slots() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let (bx, _) = deploy(&mut b, &f, "box.wooden.large", LARGE_BOX, origin_offset());

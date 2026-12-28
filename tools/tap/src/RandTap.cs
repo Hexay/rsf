@@ -58,6 +58,8 @@ namespace Rsf.Tap
             "State_CircleDynamic.OnStateEnter", "State_Bark.OnStateEnter",
             "State_CrocCharge.Surprise", "State_CrocCharge.ResetSurprise",
             "ClawMarkSpawner.SpawnClawMarks", "Chicken.CheckEggDrop",
+            // a scientist's flashlight or lasersight
+            "ScientistNPC.EquipWeapon",
             // the NPC shot's spread and miss draws (sja/npcshots entries, too)
             "NpcShootingComponent.CalculateSpreadOffset", "NpcShootingComponent.CheckIfShouldMiss",
             "Rust.Ai.Gen2.LivestockAnimalFSM+State_ConsumeAtLocation.OnStateUpdate",
@@ -111,7 +113,7 @@ namespace Rsf.Tap
             // RSF_TAP_RAND_SITES: extra comma-separated sites (fresh-boot pins: EquipLoadout, StartHealth); `*` adds RandTapAll's
             var extra = (Environment.GetEnvironmentVariable("RSF_TAP_RAND_SITES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             var done = new HashSet<MethodBase>();
-            foreach (var site in Sites.Concat(extra.Where(s => s != RandTapAll.Wildcard)))
+            foreach (var site in Sites.Concat(extra.Where(s => s != RandTapAll.Wildcard)).Distinct())
             {
                 // a nested type is named by its full name (`Ns.Outer+Inner.Method`)
                 var dot = site.LastIndexOf('.');
@@ -164,10 +166,11 @@ namespace Rsf.Tap
             return e?.net?.ID.Value ?? 0;
         }
 
-        // The call's tag ("ent"): a Gen2 AI's animal, a BuoyancyPoint's entity prefab (its net id differs in ours).
+        // The call's tag ("ent"): a Gen2 AI's animal, a scientist, a BuoyancyPoint's entity prefab (its net id differs in ours).
         private static ulong Owner(MethodBase method, object instance) =>
             method.DeclaringType?.Namespace == "Rust.Ai.Gen2" ? Gen2Owner(instance)
             : instance is BuoyancyPoint p ? p.GetComponentInParent<BaseEntity>()?.prefabID ?? 0
+            : instance is ScientistNPC n ? n.net?.ID.Value ?? 0
             : 0;
 
         private static Exception Finalizer(Exception __exception, Random.State __state, MethodBase __originalMethod, object __instance)

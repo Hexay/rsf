@@ -89,6 +89,30 @@ fn only_a_reused_team_message_carries_the_empty_join_key() {
     assert_eq!((keys(&out, 1), keys(&out, 2)), (vec![Some(String::new())], vec![Some(String::new())]));
 }
 
+/// Once the capture holds every run, a due time without one is a run vanilla cancelled.
+#[test]
+fn a_replayed_team_update_without_a_recorded_run_stays_off() {
+    let heard = |recorded: bool| {
+        let mut h = two_players();
+        client(&mut h, 1, "relationshipmanager.trycreateteam");
+        let w = h.sim.world_mut();
+        let a = crate::teams::find_player(w, A).unwrap();
+        let at = w.get::<crate::entity::Transform>(a).unwrap().position;
+        h.wake(1, at);
+        let w = h.sim.world_mut();
+        assert!(!w.get::<crate::entity::player::Player>(a).unwrap().has(crate::entity::player::flags::SLEEPING));
+        let mut pins = crate::gather::pins::SpawnPins::default();
+        pins.teams = serde_json::from_value(serde_json::json!({ "team_runs_recorded": recorded, "team_updates_by_user": {} })).unwrap();
+        w.insert_resource(pins);
+        w.insert_resource(crate::populate::pinned::Delayed::default());
+        crate::populate::pinned::start_clock(w);
+        let out: Vec<NetCommand> = (0..140).flat_map(|_| h.advance(std::time::Duration::from_millis(100))).collect();
+        infos(&out, 1).len()
+    };
+    assert!(heard(false) > 2, "the sends alone: a run may have gone unheard");
+    assert_eq!(heard(true), 2, "DelayedTeamUpdate and the first run, 1 s after waking");
+}
+
 const MANAGER: [(u64, u32, &str); 1] = [(6105, RELATIONSHIP_MANAGER_PREFAB, "RelationshipManager")];
 const TRY_CREATE_TEAM: u32 = 2_865_758_366;
 
