@@ -51,9 +51,9 @@ pub fn save_item_with(item: &Item, include_contents: bool) -> ProtoItem {
             .iter()
             .flatten()
             .map(|o| ItemOwnershipAmount {
-                reason: Some(o.reason.clone()),
+                reason: o.reason.clone(),
                 amount: o.amount,
-                username: Some(o.username.clone()),
+                username: o.username.clone(),
             })
             .collect(),
         instance_data: item.instance_data.clone(),
@@ -83,8 +83,8 @@ pub fn load_item(p: &ProtoItem, defs: &ItemDefinitions) -> Option<Item> {
             p.ownership
                 .iter()
                 .map(|o| super::Ownership {
-                    username: o.username.clone().unwrap_or_default(),
-                    reason: o.reason.clone().unwrap_or_default(),
+                    username: o.username.clone(),
+                    reason: o.reason.clone(),
                     amount: o.amount,
                 })
                 .collect(),

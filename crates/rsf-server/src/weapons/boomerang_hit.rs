@@ -174,8 +174,7 @@ fn create_world_model(world: &mut World, e: Entity, info: &HitInfo, direction: V
         if let Some(c) = w.0.condition.as_mut() {
             c.0 = mathf::clamp(flight.condition, 0.0, c.1);
         }
-        let (user, reason) = flight.ownership.as_ref().map_or(("", ""), |o| (&o.username, &o.reason));
-        w.0.set_ownership(user, reason);
+        w.0.set_ownership_share(&flight.ownership.clone().unwrap_or_default());
     }
     let owner = crate::deployable::signs::access::owner(world, e);
     crate::entity::state_port::set_owner_id(world, dropped, owner);

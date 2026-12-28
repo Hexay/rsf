@@ -151,7 +151,7 @@ fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f:
     item.skin = world.get::<crate::building::Placed>(e).map_or(0, |pl| pl.skin);
     match world.get::<Restored>(e).and_then(|r| r.0.ownership.clone()) {
         Some(o) if o.reason.as_deref().is_some_and(|r| !r.is_empty()) => {
-            item.set_ownership(o.username.as_deref().unwrap_or_default(), o.reason.as_deref().unwrap_or_default());
+            item.set_ownership_share(&crate::item::Ownership { username: o.username, reason: o.reason, amount: o.amount });
         }
         _ => crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_PICKED_UP),
     }

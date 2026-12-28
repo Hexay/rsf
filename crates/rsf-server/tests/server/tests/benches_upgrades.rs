@@ -147,7 +147,7 @@ fn a_part_put_in_takes_its_share_of_the_ownership_along() {
     let (mut l, b) = lab();
     l.c.give(SALVAGE, 1, 0);
     let (uid, player) = (l.uid(SALVAGE), l.player);
-    let share = |amount| Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount }]);
+    let share = |amount| Some(vec![Ownership { username: Some("a".into()), reason: Some("b".into()), amount }]);
     let stack = |inv: &mut PlayerInventory| {
         let (c, i) = inv.containers.find(uid).unwrap();
         (inv.containers.0[c].items[i].amount, inv.containers.0[c].items[i].ownership) = (2, share(2));

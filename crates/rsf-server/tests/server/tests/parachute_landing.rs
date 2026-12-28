@@ -110,6 +110,18 @@ fn a_chute_steers_and_lands_in_the_scene() {
     steers_and_lands(true);
 }
 
+/// `transform.forward` pushes the chute: the quaternion of the last physics step, not its euler angles' round trip.
+#[cfg(feature = "physx")]
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947 and out/physics/26139947"]
+fn a_chute_in_the_scene_keeps_the_steps_quaternion() {
+    let (mut sim, e, _) = over_land(true, 25.0);
+    sim.world_mut().get_mut::<Parachute>(e).unwrap().lerped_input = [1.0, 0.0];
+    fly(&mut sim, 2, 5);
+    assert!(sim.world().get::<Transform>(e).unwrap().rotation.y > 0.0, "it turns");
+    assert!(crate::entity::bounds::held_rotation(sim.world(), e).is_some());
+}
+
 /// The canopy falls as other dropped bodies.
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947 and out/physics/26139947"]
