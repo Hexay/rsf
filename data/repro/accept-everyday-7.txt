@@ -1,0 +1,146 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-everyday-7.probes.toml`, rally -260,440:
+# bot 0 cuffs bot 1, pushes them, puts them into a chair, onto a sofa and a minicopter, swaps their seat, takes the cuffs
+# back; no seat swap for a cuffed player or at a card table; then bot 0 plays a slot machine.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give -839576748 1
+give -932201673 200
+spawn chair.deployed 0 -250 451.2
+spawn sofa.deployed 0 -258 450
+spawn minicopter.entity 0 -250 461
+spawn cardtable.deployed 0 -242 450
+spawn slotmachine 0 -258 440
+teleport -251.2 449.6
+meet 1
+meet 2
+# the surrendering player is cuffed
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 1500
+meet 3
+try rpc player BasePlayer.RPC_ReqDoRestrainedPush
+wait 1500
+# the chair is the only seat within 2 m; a push takes them off it
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1500
+try rpc player BasePlayer.RPC_ReqDoRestrainedPush
+wait 1500
+meet 4
+try front sofa.deployed 2.4
+wait 1500
+meet 5
+# onto the sofa's second seat, then its first; the third request finds them there already
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1500
+meet 6
+meet 7
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1500
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1500
+try rpc player BasePlayer.RPC_ReqDoRestrainedPush
+wait 1500
+meet 8
+teleport -252 463
+wait 1500
+meet 9
+# the passenger seat: the pilot's takes no cuffed player, neither by mounting nor by a swap
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1500
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1500
+try rpc player BasePlayer.RPC_ReqDoRestrainedPush
+wait 1500
+try rpc player BasePlayer.RPC_ReqRemoveCuffs
+wait 1500
+meet 10
+teleport -258 441.4
+wait 1500
+try front slotmachine 1
+wait 500
+try mount slotmachine
+wait 1500
+try rpc slotmachine SlotMachine.RPC_Deposit
+wait 1200
+try move -932201673 loot:0
+wait 1200
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:3
+wait 1200
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 700
+# refused while the reels turn
+try rpc slotmachine SlotMachine.RPC_Spin
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:5
+wait 6500
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 7200
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:9
+wait 1200
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 7200
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:1
+wait 1200
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 3500
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 3500
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 3500
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 3500
+# a jackpot: its effect holds the reels 4 s more
+say slotmachine.forcepayoutindex 0
+wait 700
+try rpc slotmachine SlotMachine.RPC_Spin
+wait 7200
+say slotmachine.forcepayoutindex -1
+wait 700
+dismount
+wait 2000
+as 1
+teleport -250 450
+wait 1500
+self BasePlayer.Server_StartGesture u32:2554489267
+wait 1500
+meet 1
+meet 2
+meet 3
+meet 4
+try front sofa.deployed 1.3
+wait 1500
+meet 5
+meet 6
+# cuffed, alone: refused
+say vehicle.swapseats
+wait 1500
+meet 7
+meet 8
+teleport -250.6 463
+wait 1500
+meet 9
+meet 10
+# free again
+try front sofa.deployed 1.3
+wait 1500
+try mount sofa.deployed
+wait 1500
+say vehicle.swapseats
+wait 1500
+say vehicle.swapseats
+wait 1500
+dismount
+wait 1500
+teleport -242 453
+wait 1500
+try front cardtableseat 0.8
+wait 700
+try mount cardtableseat
+wait 1500
+say vehicle.swapseats
+wait 1500
+dismount
+wait 1500
