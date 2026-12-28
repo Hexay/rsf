@@ -2,6 +2,8 @@
 //! its colliders stand, from its socket, its neighbours, its health and the car's lock.
 
 pub mod body_data;
+#[cfg(feature = "physx")]
+pub mod child_hinges;
 pub mod ride_bodies;
 pub mod camper;
 #[cfg(feature = "physx")]

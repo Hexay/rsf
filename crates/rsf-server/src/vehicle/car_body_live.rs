@@ -100,10 +100,10 @@ pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<
     Some((n.id.0, prefab.clone(), d.modules.get(&n.prefab_id).cloned()))
 }
 
-/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes and magnet cranes in physx mode (`create`).
+/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes, magnet cranes and rams in physx mode (`create`).
 fn lives(kind: rsf_vehicle::Kind) -> bool {
     use rsf_vehicle::Kind;
-    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane)
+    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram)
 }
 
 /// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
@@ -119,15 +119,21 @@ fn ride(world: &World, e: Entity) -> Option<&super::conditionals::ride_bodies::R
 /// entity outside carbodies.json adds none.
 /// TODO(exact): entities outside carbodies.json parented into a car (a camper's deployables) may carry colliders.
 fn append_owner(world: &World, body: &mut Body, body_chain: &[Trs], e: Entity) -> Result<(), String> {
-    let Some((id, prefab, def)) = data(world, e) else { return Ok(()) };
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return Ok(()) };
     let mut words = body.owners.iter().chain(body.detached.iter().map(|(_, o)| o));
     if words.any(|w| rsf_physics::rigid::shape_pose::owner(w).is_some_and(|o| o.entity == id)) {
         return Ok(());
     }
+    append_colliders(world, body, body_chain, e, None)
+}
+
+/// `e`'s own attached colliders on the child Rigidbody at `part` (None: on its root), one mass round each.
+pub(crate) fn append_colliders(world: &World, body: &mut Body, body_chain: &[Trs], e: Entity, part: Option<&str>) -> Result<(), String> {
+    let Some((id, prefab, def)) = data(world, e) else { return Ok(()) };
     let owner_chain = super::car_sync::chain(world, e);
-    // a collider under a child Rigidbody (a crane's magnet) is that body's
+    // a collider under a child Rigidbody (a crane's magnet, a ram's door) is that body's
     let child_bodies = ride(world, e).map_or(&[][..], |r| &r.child_bodies);
-    let own = |c: &BodyCollider| c.attached() && !child_bodies.iter().any(|b| under(&c.path, b));
+    let own = |c: &BodyCollider| c.attached() && part.map_or_else(|| !child_bodies.iter().any(|b| under(&c.path, b)), |p| under(&c.path, p));
     for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| own(c)) {
         let mut chain = owner_chain.clone();
         chain.extend(c.levels.iter().copied());
@@ -186,11 +192,13 @@ pub fn create(world: &mut World, car: Entity) {
         .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
         .and_then(|m| body.unity_set_mass(m))
         .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
-    let crane = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Crane);
+    let kind = world.get::<Engine>(car).map(|en| en.0.kind);
+    let (crane, ram) = (kind == Some(rsf_vehicle::Kind::Crane), kind == Some(rsf_vehicle::Kind::Ram));
     // TODO(exact): a bike's or trike's rounds aren't measured; a kinematic chassis runs none
-    let built = built.and_then(|()| if crane { body.unity_awake_from_load() } else { Ok(()) });
+    let built = built.and_then(|()| if crane || ram { body.unity_awake_from_load() } else { Ok(()) });
     let built = built.and_then(|()| match frame {
-        Some(f) if crane => crane_server_init(&mut body, &prefab, f.centre_of_mass),
+        Some(f) if crane => super::ride_server_init::crane(&mut body, &prefab, f.centre_of_mass),
+        Some(f) if ram => super::ride_server_init::ram(&mut body, &prefab, &chain, f.centre_of_mass),
         Some(f) => {
             body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
             body.set_mass_space_inertia_tensor(f.inertia);
@@ -206,34 +214,6 @@ pub fn create(world: &mut World, car: Entity) {
     change_mass(world, car, car, true);
     if modular {
         server_init(world, car);
-    }
-}
-
-/// The crane prefab's `MagnetCrane.OnTriggers`.
-const CRANE_ON_TRIGGERS: [&str; 3] = ["Server/PlayerHurtRearTrigger", "Server/PlayerRepelTrigger", "Server/PlayerHurtFrontTrigger"];
-const CRANE_FUEL_STORAGE: &str = "Server/fuel_storage";
-
-/// port: MagnetCrane.ServerInit's `centerOfMass = COM.localPosition` and `OnTriggers[i].SetActive(false)`, a detach and a
-/// mass round each; then BaseEntity.OnParentSpawning's SetParent of the embedded fuel storage, a round for its collider.
-/// TODO(exact): a loading save destroys that child and parents the saved one instead; an engine start brings the triggers back.
-#[crate::probe::hit]
-fn crane_server_init(body: &mut Body, prefab: &BodyPrefab, com: rsf_physics::Vec3) -> Result<(), String> {
-    use rsf_physics::rigid::shape_pose::owner;
-    body.unity_set_center_of_mass(com)?;
-    let at = |body: &Body, path: &str| {
-        let c = prefab.colliders.iter().find(|c| c.path == path)?;
-        body.owners.iter().position(|w| owner(w).is_some_and(|o| o.center == c.shape.center() && o.levels == c.levels))
-    };
-    for path in CRANE_ON_TRIGGERS {
-        if let Some(i) = at(body, path) {
-            body.shapes.swap_remove(i);
-            body.owners.swap_remove(i);
-            body.update_mass_distribution_com(body.unity_com)?;
-        }
-    }
-    match at(body, CRANE_FUEL_STORAGE) {
-        Some(_) => body.update_mass_distribution_com(body.unity_com),
-        None => Ok(()),
     }
 }
 

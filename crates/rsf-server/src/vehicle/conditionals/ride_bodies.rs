@@ -34,6 +34,8 @@ pub struct RideBody {
     pub child_bodies: Vec<String>,
     /// Its Joint components; None: a dump without the count.
     pub joints: Option<usize>,
+    #[cfg(feature = "physx")]
+    pub hinges: Vec<super::child_hinges::ChildHinge>,
 }
 
 impl RideBody {
@@ -42,7 +44,7 @@ impl RideBody {
     }
 }
 
-fn frame(live: &Value) -> Option<RideFrame> {
+pub(super) fn frame(live: &Value) -> Option<RideFrame> {
     let q = live.get("inertiaTensorRotation")?.as_array()?;
     let f = |k: &str| live.get(k).and_then(bits);
     let n = |k: &str| live.get(k).and_then(Value::as_u64).map(|x| x as u32);
@@ -84,7 +86,19 @@ pub fn load(world: &World, id_of: &dyn Fn(&str) -> Option<u32>) -> HashMap<u32, 
         if let Some(prefab) = prefabs.remove(&id) {
             let child_bodies = rec.pointer("/live/bodies").and_then(Value::as_object).map(|b| b.keys().cloned().collect()).unwrap_or_default();
             let joints = rec.get("joints").and_then(Value::as_u64).and_then(|n| usize::try_from(n).ok());
-            out.insert(id, RideBody { prefab, frame, child_bodies, joints });
+            #[cfg(feature = "physx")]
+            let hinges = super::child_hinges::read(rec);
+            out.insert(
+                id,
+                RideBody {
+                    prefab,
+                    frame,
+                    child_bodies,
+                    joints,
+                    #[cfg(feature = "physx")]
+                    hinges,
+                },
+            );
         }
     }
     out

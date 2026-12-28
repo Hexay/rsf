@@ -38,6 +38,14 @@ pub struct Inputs {
     pub bike: Option<BikeIcar>,
     /// `MagnetCrane.GetMaxDriveForce` for its own `GetAdjustedDriveForce` (no `IHandbrakeCar` either).
     pub crane: Option<f32>,
+    /// A ram's for `BaseSiegeWeapon.GetAdjustedDriveForce` (no `IHandbrakeCar` either).
+    pub ram: Option<RamForce>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct RamForce {
+    pub max: f32,
+    pub health_fraction: f32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -70,8 +78,7 @@ fn inputs(env: &mut WorldEnv, v: &Vehicle, bike: Option<rsf_vehicle::bike_port::
         since_last_push: super::push::since_last_push(env.world, env.e),
         mass: b.mass,
         center_of_mass: [b.cmass.p.x, b.cmass.p.y, b.cmass.p.z],
-        bike: None,
-        crane: None,
+        ..Inputs::default()
     }
 }
 
@@ -119,7 +126,7 @@ fn bike_inputs(env: &mut WorldEnv, v: &Vehicle, tune: rsf_vehicle::bike_port::Bi
         mass: b.mass,
         center_of_mass: [b.cmass.p.x, b.cmass.p.y, b.cmass.p.z],
         bike: Some(BikeIcar { tune, health_fraction, flags: v.flags, burnout: v.ride.burnout }),
-        crane: None,
+        ..Inputs::default()
     }
 }
 
@@ -128,14 +135,16 @@ fn bike_inputs(env: &mut WorldEnv, v: &Vehicle, tune: rsf_vehicle::bike_port::Bi
 pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let e = env.e;
     let Some(f) = fields(env.world, e) else { return };
-    let rear = if f.bike.is_some() { 1 } else { 2 };
+    // Bike's wheelRear, BatteringRam's `wheels[5]`, a car's wheelRL
+    let rear = if f.bike.is_some() { 1 } else if f.ram.is_some() { 5 } else { 2 };
     // MagnetCrane.GetWheelsMidPos is 0
     let Some(mid) = cars::with_car(env.world, e, |_, c| if f.crane_kw.is_some() { 0.0 } else { mid_wheel_pos(c, rear) }) else { return };
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
     let dt = crate::item_physics::FIXED_DT;
-    let inputs = match f.crane_kw {
-        Some(kw) => crane_inputs(env, v, kw),
-        None => inputs(env, v, f.bike),
+    let inputs = match (f.crane_kw, f.ram) {
+        (Some(kw), _) => crane_inputs(env, v, kw),
+        (None, Some(ram)) => super::ram_px::inputs(env, v, ram),
+        (None, None) => inputs(env, v, f.bike),
     };
     let wheels: Vec<CarWheel> = f.wheels.iter().map(|(w, _)| *w).collect();
     // CarPhysics' ctor stamps lastMovingTime with realtime; the sleep check reads Time.time
