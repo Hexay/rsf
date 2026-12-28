@@ -149,6 +149,9 @@ pub(super) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> 
 
 /// BaseVehicle.AttemptMount: the ideal free seat of a vehicle with seats.
 pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity) -> Result<(), RpcError> {
+    if crate::deployable::ctx::is(world, v, "RidableHorse") {
+        return super::horse_mount::attempt_mount(world, player, v, true);
+    }
     // `GetMounted() != null`
     if get_mounted(world, v).is_some() {
         return Ok(());
@@ -164,7 +167,7 @@ pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity
     }
     let chosen = match super::snowmobile::seat(world, v, player) {
         Some(s) => s,
-        None => super::engine::horse::saddle(world, v).unwrap_or_else(|| ideal_seat(world, v, player)),
+        None => ideal_seat(world, v, player),
     };
     let Some(seat) = chosen else {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");

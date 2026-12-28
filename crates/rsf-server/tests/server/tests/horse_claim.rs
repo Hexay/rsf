@@ -31,7 +31,8 @@ pub(super) const HORSE_UPDATE: u32 = 0x7600_0003;
 pub(super) const SINGLE: i32 = 760_001;
 const DOUBLE: i32 = 760_002;
 const BAG: i32 = 760_003;
-const HORSE_PATH: &str = "assets/test/horse.prefab";
+const POST: u32 = 0x7600_0004;
+const HORSE_PATH:&str = "assets/test/horse.prefab";
 
 fn content() -> Content {
     let mut files = truth_files();
@@ -44,7 +45,8 @@ fn content() -> Content {
         list.push(json!({"prefabID": id, "path": path, "type": all[0], "typeChain": all, "fields": {"startHealth": 100.0}, "flags": 0}));
     };
     add(HORSE, HORSE_PATH, &["RidableHorse", "BaseVehicle"]);
-    add(SEAT, "assets/test/horseseat.prefab", &["BaseVehicleSeat", "BaseVehicleMountPoint"]);
+    add(POST, "assets/test/post.prefab", &[]);
+    add(SEAT,"assets/test/horseseat.prefab", &["BaseVehicleSeat", "BaseVehicleMountPoint"]);
     files[1] = Value::Array(list).to_string();
     let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
     let bounds = json!({"center": {"x": 0.0, "y": 1.0, "z": 0.0}, "extents": {"x": 0.5, "y": 1.0, "z": 0.5}});
@@ -59,8 +61,23 @@ fn content() -> Content {
     let mut library = ColliderLibrary::default();
     let shape = PartShape::Box { center: v3(0.0, 1.0, 0.0), size: PVec3 { x: 1.0, y: 2.0, z: 1.0 } };
     library.insert_prefab(HORSE, vec![Part { layer: 13, exclude_layers: 0, chain: Vec::new(), shape }]);
+    let post = PartShape::Box { center: v3(0.0, 1.0, 0.0), size: PVec3 { x: 0.2, y: 2.0, z: 0.2 } };
+    library.insert_prefab(POST, vec![Part { layer: 21, exclude_layers: 0, chain: Vec::new(), shape: post }]);
     let physics = crate::physics::Physics { library: std::sync::Arc::new(library), ..crate::physics::Physics::empty() };
-    Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(physics), ..Default::default() }
+    let mut truth = crate::truth::parse(&files).unwrap();
+    truth.prefabs.field_poses = crate::truth::field_poses::FieldPoses::from_json(&clipping_pose().to_string()).unwrap().into();
+    Content { truth, physics: Some(physics), ..Default::default() }
+}
+
+/// A lying capsule 1 m up, 0.4 m thick to each side.
+fn clipping_pose() -> Value {
+    let bits = |f: f32| format!("{:08x}", f.to_bits());
+    let v = |x: f32, y: f32, z: f32| json!([bits(x), bits(y), bits(z)]);
+    json!({"prefabs": [{"prefabID": HORSE, "fields": {"clippingMountCheckCollider": {
+        "type": "CapsuleCollider", "collider": "CapsuleCollider", "path": "Body", "direction": 2, "center": v(0.0, 0.0, 0.0),
+        "radius": bits(0.4), "height": bits(1.7), "localPosition": v(0.0, 1.0, 0.0), "lossyScale": v(1.0, 1.0, 1.0),
+        "localRotation": [bits(0.0), bits(0.0), bits(0.0), bits(1.0)]
+    }}}]})
 }
 
 pub(super) struct Stable {
@@ -135,6 +152,34 @@ fn a_claim_with_a_saddle_buys_the_horse_and_mounts_the_buyer() {
         assert_eq!(s.state(), state);
         assert!(!s.has(uid), "the saddle is used");
         assert_eq!(s.seat(), Some(s.seats[seat]));
+    }
+}
+
+/// `RidableHorse.IsHorseClipping`: the claim still sells the horse.
+#[test]
+fn nobody_gets_on_a_horse_that_something_stands_in() {
+    // the post's near side is 0.1 closer: inside 90 % of the capsule's 0.4, then between that and 0.4
+    for (aside, seated) in [(0.45, false), (0.48, true)] {
+        let mut s = Stable::for_sale();
+        let w = s.h.sim.world_mut();
+        let mut at = w.get::<crate::entity::Transform>(s.horse).unwrap().position;
+        at.x += aside;
+        spawn(w, POST, at, None);
+        give(&mut s.h, 1, SINGLE, 1);
+        s.claim(SINGLE);
+        assert_eq!(s.state(), [false, true, false]);
+        assert_eq!(s.seat().is_some(), seated, "{aside}");
+    }
+}
+
+#[test]
+fn a_restrained_player_only_gets_the_passenger_seat() {
+    for (token, seat) in [(SINGLE, None), (DOUBLE, Some(2))] {
+        let mut s = Stable::for_sale();
+        s.h.sim.world_mut().get_mut::<Player>(s.me).unwrap().flags |= crate::entity::player_flags::pf::IS_RESTRAINED;
+        give(&mut s.h, 1, token, 1);
+        s.claim(token);
+        assert_eq!(s.seat(), seat.map(|i: usize| s.seats[i]));
     }
 }
 
