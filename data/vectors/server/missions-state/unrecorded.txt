@@ -1,2 +1,0 @@
-# playerStateManager's cache: the join's GetPlayerState (seq 390 of the same recording) had filled it before the call.
-BasePlayer.WipeMissions r1#393 # cached PlayerState of the user: ours reads the db here
