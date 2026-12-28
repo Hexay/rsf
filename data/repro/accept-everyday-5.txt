@@ -1,0 +1,107 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, rally -260,440: a clan's whole life with every edit accepted, then
+# the map markers, the contact note and a cancelled gesture. A new world: the clan is 1, its roles Leader 1 and Member 2.
+# The edits need no clan table here (clan.editsrequireclantable). First i32 of each clan command: the request's number.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+console clan.editsrequireclantable false
+meet 1
+wait 1000
+try rpca clan_manager ClanManager.Server_CreateClan i32:1 str:Everyday
+wait 1500
+try rpca clan_manager ClanManager.Server_GetClan i32:2
+wait 1000
+try rpca clan_manager ClanManager.Server_SetMotd i32:3 str:Welcome
+wait 1000
+try rpca clan_manager ClanManager.Server_SetColor i32:4 hex:ff8000ff
+wait 1000
+try rpca clan_manager ClanManager.Server_SetLogo i32:5 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1000
+try rpca clan_manager ClanManager.Server_CreateRole i32:6 str:Scout
+wait 1000
+try rpca clan_manager ClanManager.Server_CreateRole i32:7 str:Cook
+wait 1000
+# role 3 renamed, with motd, invite, notes, logs and score events
+try rpca clan_manager ClanManager.Server_UpdateRole i32:8 hex:08031a0653636f75747320013001500158016001
+wait 1000
+try rpca clan_manager ClanManager.Server_SwapRoles i32:9 i32:3 i32:4
+wait 1000
+try rpca clan_manager ClanManager.Server_Invite i32:10 hex:01fc8725ffff0f01
+wait 1000
+try rpca clan_manager ClanManager.Server_CancelInvite i32:11 hex:01fc8725ffff0f01
+wait 1000
+try rpca clan_manager ClanManager.Server_Invite i32:12 hex:01fc8725ffff0f01
+wait 1000
+meet 2
+# bot 1 declines
+meet 3
+try rpca clan_manager ClanManager.Server_Invite i32:13 hex:01fc8725ffff0f01
+wait 1000
+meet 4
+# bot 1 accepts
+meet 5
+try rpca clan_manager ClanManager.Server_SetPlayerRole i32:14 hex:01fc8725ffff0f01 i32:3
+wait 1000
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:15 hex:01fc8725ffff0f01 str:Builder
+wait 1000
+try rpca clan_manager ClanManager.Server_DeleteRole i32:16 i32:4
+wait 1000
+try rpca clan_manager ClanManager.Server_GetLogs i32:17
+wait 1000
+meet 6
+# bot 1 reads the clan and sets the message of the day as a scout
+meet 7
+try rpca clan_manager ClanManager.Server_Kick i32:18 hex:01fc8725ffff0f01
+wait 1500
+meet 8
+console relationshipmanager.trycreateteam
+wait 1500
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1200
+try self BasePlayer.Server_AddMarker hex:0801120f0d000048c315000000001d0000dc4318022002
+wait 1200
+try self BasePlayer.Server_AddMarker hex:0801120f0d000020c315000000001d0000dc4318032003
+wait 1200
+try self BasePlayer.Server_RemovePointOfInterest i32:1
+wait 1500
+try self BasePlayer.Server_ClearPointsOfInterest
+wait 1500
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1200
+try self BasePlayer.Server_ClearMapMarkers
+wait 1500
+try self BasePlayer.Server_StartGesture u32:478760625
+wait 1500
+try self BasePlayer.Server_CancelGesture
+wait 1500
+meet 9
+wait 2000
+as 1
+meet 1
+teleport -256 442
+meet 2
+wait 500
+try rpca clan_manager ClanManager.Server_CancelInvitation i32:1 hex:0100000000000000
+wait 1000
+meet 3
+meet 4
+wait 500
+try rpca clan_manager ClanManager.Server_AcceptInvitation i32:2 hex:0100000000000000
+wait 1500
+meet 5
+meet 6
+try rpca clan_manager ClanManager.Server_GetClan i32:3
+wait 1000
+try rpca clan_manager ClanManager.Server_SetMotd i32:4 str:Scouting
+wait 1000
+meet 7
+meet 8
+# the contact of bot 0 is known by now: they stood together the whole time
+try rpca relationship_manager RelationshipManager.SERVER_UpdatePlayerNote hex:00fc8725ffff0f01 str:neighbour
+wait 2500
+meet 9
+wait 2000

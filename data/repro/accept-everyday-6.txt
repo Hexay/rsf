@@ -1,0 +1,150 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, rally -260,440: a powered base with a tool cupboard, both bots
+# authorized. Bot 0: cupboard, camera and computer station; bot 1: lights, fog, sound, signs, balloon and camper car.
+# A second between two commands on one entity: the queued update then belongs to one of them.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give 1525520776 1
+give -151838493 5000
+give -97956382 1
+give 200773292 1
+give 1353298668 1
+spawn generator.small 0 -246 447
+spawn cctv_deployed 0 -250 446
+spawn computerstation.deployed 0 -246 442
+teleport -254 440
+wait 2500
+place 1525520776 foundation 4 -254 436
+wait 700
+try socket 1525520776 assets/prefabs/building%20core/wall.doorway/wall.doorway.prefab foundation foundation/sockets/wall-female/3
+wait 700
+try socket 1353298668 door.hinged.toptier wall.doorway wall.doorway/sockets/doorway-female/2
+wait 700
+onto -97956382 cupboard.tool.deployed foundation
+wait 1500
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+wait 1500
+try wire generator.small 0 cctv_deployed 0
+wait 500
+try wire generator.small 1 computerstation.ioent 0
+meet 1
+wait 1000
+wield 200773292
+wait 1500
+try rpca cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1500
+try front cctv_deployed 1.5
+wait 700
+try rpca cctv_deployed PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel
+wait 1000
+try rpca cctv_deployed PoweredRemoteControlEntity.Server_SetID str: str:CAM1
+wait 1200
+try rpca cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier str:CAM1 str:CAM2
+wait 1200
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1500
+try front computerstation.deployed 1.3
+wait 500
+try mount computerstation.deployed
+wait 1500
+try rpca computerstation.deployed ComputerStation.AddBookmark str:CAM2
+wait 1500
+try rpca computerstation.deployed ComputerStation.BeginControllingBookmark str:CAM2
+wait 2500
+try rpca computerstation.deployed ComputerStation.Server_DisconnectControl
+wait 1500
+try rpca computerstation.deployed ComputerStation.DeleteBookmark str:CAM2
+wait 1200
+try rpca computerstation.deployed ComputerStation.AdminForceAddBookmark str:CAM2
+wait 1200
+try rpca computerstation.deployed ComputerStation.AdminForceDeleteBookmark str:CAM2
+wait 1200
+try rpca computerstation.deployed ComputerStation.AdminForceAddBookmark str:CAM3
+wait 1200
+try rpca computerstation.deployed ComputerStation.AdminForceClearBookmarks
+wait 1200
+dismount
+wait 2000
+meet 2
+wait 1000
+as 1
+wait 2000
+teleport -262 446
+give -1989600732 1
+give 1542290441 1
+spawn fogmachine 0 -264 449
+spawn sign.neon.125x215.animated 0 -258 451
+spawn searchlight.deployed 0 -264 443
+spawn spookyspeaker 0 -261 443
+spawn microphonestand.deployed 0 -258 446
+spawn hotairballoon 0 -262 459
+console entity.spawn car_3mod_07 -242,4.2,399.84 0,0,1
+console entity.spawn electric.chandelier.deployed -255,8.4,446
+meet 1
+wait 1000
+try fill fogmachine -946369541 5
+wait 1000
+try rpca fogmachine FogMachine.SetFogOn
+wait 1500
+try rpca fogmachine FogMachine.SetFogOff
+wait 1500
+try rpca fogmachine FogMachine.SetMotionDetection bool:1
+wait 1500
+try rpca fogmachine FogMachine.SetMotionDetection bool:0
+wait 1500
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:1
+wait 1200
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:0
+wait 1200
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:1
+wait 1200
+# corners red, green, blue, white
+try rpca sign.neon.125x215.animated NeonSign.UpdateNeonColors i32:0 hex:0000803f00000000000000000000803f000000000000803f000000000000803f00000000000000000000803f0000803f0000803f0000803f0000803f0000803f
+wait 1200
+try mount microphonestand.deployed
+wait 1200
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:1
+wait 1200
+dismount
+wait 1200
+teleport -260 441
+wait 1000
+try place 1542290441 sign.post.single 3 -258 442
+wait 1000
+try rpca sign.post.single Signage.LockSign
+wait 1200
+try rpca sign.post.single Signage.UnLockSign
+wait 1200
+try rpca door.hinged.toptier Door.RPC_ToggleHatch
+wait 1200
+teleport -255 444.5
+wait 1000
+try rpca electric.chandelier.deployed Chandelier.SERVER_AdjustChandelierLength bool:0
+wait 1200
+try rpca electric.chandelier.deployed Chandelier.SERVER_AdjustChandelierLength bool:1
+wait 1200
+try rpca hotairballoon HotAirBalloon.RPC_ReqEquipItem i32:-1989600732
+wait 1500
+# the camper opens only to a player on one of its seats; the car stands where camper-loot.txt has it, on level ground
+teleport -236 400
+wait 2500
+try beside 2module_camper
+wait 1000
+try front modularcarpassengerseatsidewayleft 0.7
+wait 500
+try mount modularcarpassengerseatsidewayleft
+wait 1500
+try rpca 2module_camper VehicleModuleCamper.RPC_OpenLocker
+wait 1200
+console inventory.endloot
+wait 700
+try rpca 2module_camper VehicleModuleCamper.RPC_OpenStorage
+wait 1200
+console inventory.endloot
+wait 1000
+meet 2
+wait 1000

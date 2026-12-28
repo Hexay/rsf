@@ -16,7 +16,7 @@ impl Db {
         let a = |i: usize| args.get(i).map(String::as_str);
         self.c().execute(
             "INSERT INTO logs (clan_id, timestamp, event, arg1, arg2, arg3, arg4) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![clan_id, now, event, a(0), a(1), a(2), a(3)],
+            params![clan_id, self.stamp(now), event, a(0), a(1), a(2), a(3)],
         )?;
         Ok(())
     }
@@ -45,7 +45,7 @@ impl Db {
             "INSERT OR IGNORE INTO members (clan_id, user_id, role_id, joined, seen)
              SELECT ?1, ?2, MAX(r.role_id), ?3, ?3
              FROM (SELECT role_id FROM roles WHERE clan_id = ?1 ORDER BY rank DESC LIMIT 1) r",
-            params![clan_id, sid(steam_id), now],
+            params![clan_id, sid(steam_id), self.stamp(now)],
         )?;
         Ok(n > 0)
     }
@@ -55,7 +55,7 @@ impl Db {
     pub fn create_member(&self, clan_id: i64, steam_id: u64, role_id: i32, now: i64) -> DbResult<bool> {
         let n = self.c().execute(
             "INSERT INTO members (clan_id, user_id, role_id, joined, seen) VALUES (?1, ?2, ?3, ?4, ?4)",
-            params![clan_id, sid(steam_id), role_id, now],
+            params![clan_id, sid(steam_id), role_id, self.stamp(now)],
         )?;
         Ok(n > 0)
     }
@@ -95,7 +95,7 @@ impl Db {
     /// port: LocalClanDatabase.UpdateMemberLastSeen
     #[crate::probe::hit]
     pub fn update_member_seen(&self, clan_id: i64, steam_id: u64, now: i64) -> DbResult<bool> {
-        self.update_member("seen = ?1", &[&now], clan_id, steam_id)
+        self.update_member("seen = ?1", &[&self.stamp(now)], clan_id, steam_id)
     }
 
     /// port: LocalClanDatabase.UpdateMemberRole
@@ -107,7 +107,7 @@ impl Db {
     /// port: LocalClanDatabase.UpdateMemberNotes
     #[crate::probe::hit]
     pub fn update_member_notes(&self, clan_id: i64, steam_id: u64, notes: &str, now: i64) -> DbResult<bool> {
-        self.update_member("notes = ?1, notes_timestamp = ?2", &[&notes, &now], clan_id, steam_id)
+        self.update_member("notes = ?1, notes_timestamp = ?2", &[&notes, &self.stamp(now)], clan_id, steam_id)
     }
 
     /// port: LocalClanDatabase.DeleteMember

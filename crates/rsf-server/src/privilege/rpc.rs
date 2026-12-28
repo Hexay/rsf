@@ -124,7 +124,7 @@ fn holds_hammer(world: &World, player: Entity) -> bool {
 
 /// port: BuildingPrivlidge.RPC_Rotate — `CanBuild` while holding a hammer (no lock, storage
 /// adaptor or monitor exists here): turned to face back (`LookRotation(-forward, up)`),
-/// `SendNetworkUpdate`, the deployable's place effect.
+/// `SendNetworkUpdate`. No place effect: `Deployable` is a `PrefabAttribute`, so `GetComponent` finds none.
 #[crate::probe::hit]
 fn rotate(world: &mut World, player: Entity, target: Entity) {
     let locked = crate::base::slots::get_lock(world, target)
@@ -140,11 +140,4 @@ fn rotate(world: &mut World, player: Entity, target: Entity) {
     crate::entity::colliders::remove_colliders(world, target);
     crate::entity::colliders::add_colliders(world, target);
     world.entity_mut(target).insert(NetworkDirty);
-    let fx = world
-        .get::<crate::building::Placed>(target)
-        .and_then(|p| p.construction.deployable.as_ref())
-        .and_then(|d| d.place_effect.clone());
-    if let (Some(fx), Some(pos)) = (fx, crate::entity::bounds::position(world, target)) {
-        crate::combat::effects::run_at(world, &fx, pos, rsf_physics::v3(0.0, 1.0, 0.0), 0);
-    }
 }
