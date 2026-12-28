@@ -30,6 +30,7 @@ pub mod target_hit;
 pub mod tin_can;
 pub mod tin_can_trigger;
 mod turret;
+mod turret_rc;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
 pub use lights::ChandelierLength;
@@ -93,6 +94,9 @@ pub fn handler(key: &str) -> Option<Handler> {
         "AutoTurret.FlipAim" => turret::flip_aim,
         "AutoTurret.SERVER_Peacekeeper" => turret::peacekeeper,
         "AutoTurret.SERVER_AttackAll" => turret::attack_all,
+        "AutoTurret.Server_SetID" => turret_rc::server_set_id,
+        "AutoTurret.Server_AdminUpdateIdentifier" => turret_rc::admin_update_identifier,
+        "AutoTurret.SERVER_RequestOpenRCPanel" => turret_rc::request_open_rc_panel,
         "Detonator.SetPressed" => rf::detonator_set_pressed,
         "Detonator.ServerSetFrequency" => rf::detonator_set_frequency,
         "RFBroadcaster.ServerSetFrequency" => rf::broadcaster_set_frequency,
