@@ -62,7 +62,7 @@ pub fn sv_clothing_changed(world: &mut World, player: Entity) {
 
 /// port: BasePlayer.HasRespawnOptions
 #[crate::probe::hit]
-pub fn has_respawn_options(world: &World, player: Entity) -> bool {
+pub fn has_respawn_options(world: &mut World, player: Entity) -> bool {
     let Some(user) = world.get::<super::player::Player>(player).map(|p| p.userid) else { return false };
     !crate::base::respawn::spawn_options(world, user).is_empty()
 }

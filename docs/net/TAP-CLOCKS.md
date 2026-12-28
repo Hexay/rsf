@@ -73,6 +73,10 @@ snapshot passes not: `{"t","tt","clock":"subs","f","rt","prev","pass":[SteamIDâ€
 `prev` = the previous call's; `f` = frameCount). Not pinned: tools/replay
 `clock_ticks::realtime::{frame_realtimes, subscription_passes}`, `replay groups <dir> --passes`.
 Cost (bigmap, one bot, 300 s, ~245 fps): +303 KB on a 43.5 MB rand.jsonl (4.1 B/frame), `subs` 631 B.
+`RealReadTap.cs` (captures after 2026-12-28): `real_read`, the realtime reads (`rts`, in order) of one call of `state`:
+`BasePlayer.TeamUpdate` (its `teamLifetime`; `user` = receiver), `RelationshipManager.CreateTeam` (`user` 0),
+`SleepingBag.SetBagTimer` / `GetUnlockSeconds` (`user` = the player); at each mark, per team (`ent` = team id), its unsaved
+`PlayerTeam.teamStartTime` (`rt`). `rsf_server::clocks::reads` feeds them to ours' calls in order.
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
 `BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) â€” `entity::body_facing`;

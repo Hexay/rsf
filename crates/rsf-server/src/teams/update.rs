@@ -8,6 +8,7 @@ use rsf_proto::generated::protobuf::{PlayerTeam, PlayerTeamTeamMember};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::{MAX_TEAM_SIZE, current_team, find, find_player, teams, userid};
+use crate::clocks::reads;
 use crate::combat::state::PLAYER_MAX_HEALTH;
 use crate::deployable::ctx::Args;
 use crate::entity::player::{Player, flags};
@@ -92,7 +93,8 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let Some(team) = find(world, team_id).cloned() else {
         return;
     };
-    let now = crate::sim::realtime(world);
+    let user = userid(world, player);
+    let now = reads::call(world, reads::TEAM_SEND, user).read();
     let start = start_time(world, &team, now);
     let mut msg = PlayerTeam {
         team_id,
@@ -244,12 +246,16 @@ fn next_periodic(world: &mut World, e: Entity, at: f32, now: f32) -> f32 {
     }
 }
 
-/// `teamStartTime`. A team loaded from a replay's save (start 0: vanilla's isn't saved) is anchored
-/// once on vanilla's first `teamLifetime` in the window (`TeamPins::first_lifetime`), shifted by
-/// how far this send is from that one.
+/// `teamStartTime`. A team loaded from a replay's save (start 0: vanilla's isn't saved) has the one
+/// recorded at the start mark (`reads::team_start`); without that record it is anchored once on
+/// vanilla's first `teamLifetime` in the window (`TeamPins::first_lifetime`), shifted by how far
+/// this send is from that one.
 fn start_time(world: &mut World, team: &super::Team, now: f32) -> f32 {
     if team.start != 0.0 {
         return team.start;
+    }
+    if let Some(start) = reads::team_start(world, team.id) {
+        return start;
     }
     let Some(clock) = crate::populate::pinned::clock(world) else { return 0.0 };
     let Some([at, lifetime]) = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.teams.first_lifetime(team.id)) else {

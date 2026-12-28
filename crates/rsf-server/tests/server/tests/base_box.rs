@@ -19,6 +19,24 @@ fn main_uid(b: &Builder) -> u64 {
 }
 
 #[test]
+fn a_picked_up_box_keeps_the_share_it_was_placed_with() {
+    use rsf_proto::generated::protobuf::ItemOwnershipAmount;
+    let share = |reason: &str| ItemOwnershipAmount { username: Some("maker".into()), reason: Some(reason.into()), amount: 1 };
+    for (kept, want) in [(share("ownership.crafted"), ("maker", "ownership.crafted")), (share(""), ("player7", "ownership.pick_up"))] {
+        let (mut b, f) = base(1.5, 0.0, 50);
+        let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+        let e = entity(&b, id_of(&bx)).unwrap();
+        b.h.sim.world_mut().get_mut::<crate::entity::saved::Restored>(e).unwrap().0.ownership = Some(Box::new(kept));
+        hold_item(&mut b, "hammer");
+        rpc(&mut b, id_of(&bx), RPC_PICKUP_START, Vec::new());
+        let inv = b.h.sim.world().get::<PlayerInventory>(b.player()).unwrap();
+        let item = inv.containers.0.iter().flat_map(|c| &c.items).find(|i| i.itemid == BOX_ITEM && i.amount > 0).expect("picked up");
+        let shares = item.ownership.as_ref().expect("a stackable item");
+        assert_eq!((shares[0].username.as_str(), shares[0].reason.as_str(), shares.len()), (want.0, want.1, 1));
+    }
+}
+
+#[test]
 fn a_large_box_has_48_slots() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let (bx, _) = deploy(&mut b, &f, "box.wooden.large", LARGE_BOX, origin_offset());
