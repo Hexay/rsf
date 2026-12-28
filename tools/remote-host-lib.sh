@@ -18,9 +18,10 @@ short_of_memory() {
   awk -v need="${RBUILD_NEED_GB:-16}" '$1 == "MemAvailable:" {gb = $2 / 1048576} END {exit !(gb < need)}' "${RBUILD_MEMINFO:-/proc/meminfo}"
 }
 
-# stalled: every task waited for the disk over half the last minute (memory gone, code pages read back again and again).
+# stalled: memory nearly gone and every task waited for the disk over half the last minute: code pages are read back
+# again and again. Gotcha: the disk figure alone is over 50 % for hours from other users' crawlers, builds run fine.
 stalled() {
-  awk '$1 == "full" {split($3, a, "="); v = a[2]} END {exit !(v >= 50)}' "${RBUILD_IOPRESSURE:-/proc/pressure/io}" 2>/dev/null
+  RBUILD_NEED_GB=${RBUILD_STALL_GB:-4} short_of_memory && awk '$1 == "full" {split($3, a, "="); v = a[2]} END {exit !(v >= 50)}' "${RBUILD_IOPRESSURE:-/proc/pressure/io}" 2>/dev/null
 }
 
 # stall_watch <pgid> <rc file>: cancels the group after RBUILD_STALL_S (120) of `stalled` on end and writes 74 to
