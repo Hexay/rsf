@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::{ItemId, NetworkableId};
 use rsf_proto::generated::protobuf::{
-    Entity as ProtoEntity, HeldEntity as ProtoHeld, MapEntity as ProtoMapEntity, ParentInfo,
+    Entity as ProtoEntity, HeldEntity as ProtoHeld, ParentInfo,
 };
 
 pub use super::holster::Vis;
@@ -272,19 +272,15 @@ pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: HeldEntity.Save + BaseEntity.Save's flags/parent.
-/// port: MapEntity.Save — no `ImageUpdate` yet, so a new map's images stay 0; a loaded one keeps
-/// its record's (`Restored`).
+/// port: MapEntity.Save
 #[crate::probe::hit]
 pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let is_map = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .is_some_and(|p| p.is("MapEntity"));
-    if is_map && msg.map_entity.is_none() {
-        msg.map_entity = Some(Box::new(ProtoMapEntity {
-            fog_images: vec![0; 1],
-            paint_images: vec![0; 144],
-        }));
+    if is_map {
+        msg.map_entity = Some(Box::new(crate::weapons::map_images::images(world, e)));
     }
 }
 
