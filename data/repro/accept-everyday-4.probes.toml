@@ -1,0 +1,45 @@
+# The parachute of accept-everyday-4.txt. Per-step body state comes from RSF_TAP_BODYSTEPS: a Rigidbody getter in a probe could
+# sync transforms, so none is read here (docs/net/TAP.md).
+
+[[probe]]
+fn = "Parachute.PlayerMounted"
+watch = ["player.estimatedVelocity", "player.transform.position", "this.transform.position", "this.transform.rotation"]
+frame = true
+cap = 10
+
+[[probe]]
+fn = "Parachute.VehicleFixedUpdate"
+watch = ["this.mountTime", "this.lerpedInput", "this.healthFraction", "this.transform.rotation"]
+frame = true
+cap = 0
+
+[[probe]]
+fn = "Parachute.PlayerServerInput"
+watch = ["this.mountTime", "this.lerpedInput", "inputState.current.buttons"]
+frame = true
+cap = 0
+
+[[probe]]
+fn = "Parachute.OnCollision"
+args = []
+watch = ["this.mountTime", "collision.impulse", "collision.relativeVelocity"]
+frame = true
+cap = 40
+
+[[probe]]
+fn = "Parachute.DelayedDismount"
+watch = ["this.mountTime", "this.collisionImpulse", "this.collisionLocalPos", "this.collisionWorldNormal", "this.distanceTravelled", "this.transform.position"]
+frame = true
+cap = 10
+
+[[probe]]
+fn = "Parachute.PlayerDismounted"
+watch = ["this.mountTime", "this.collisionImpulse", "this.collisionDeath", "this.transform.position", "player.health"]
+frame = true
+cap = 10
+
+[[probe]]
+fn = "BaseCombatEntity.Hurt"
+watch = ["this.health", "info.damageTypes.types"]
+frame = true
+cap = 40
