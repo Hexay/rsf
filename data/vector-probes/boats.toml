@@ -83,6 +83,17 @@ like = "Sail.Raise"
 cap = 20
 
 [[probe]]
+fn = "Sail.RotateSail"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.CanRotate"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
+[[probe]]
 fn = "Sail.CanBeRaised"
 like = "Sail.Raise"
 ret = true
