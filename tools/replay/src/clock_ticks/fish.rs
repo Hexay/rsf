@@ -16,10 +16,8 @@ mod tests {
 
     #[test]
     fn the_start_marks_order() {
-        let line = |label: &str, fish: &str| -> Rec {
-            serde_json::from_str(&format!(r#"{{"t":1.0,"tt":1,"clock":"fish_order","label":"{label}","fish":{fish},"last":0}}"#)).unwrap()
-        };
-        let recs = [line("a", "[1,-2]"), line("b", "[-2,1]")];
+        let line = |label: &str, fish: &[i32]| Rec { clock: KIND.into(), label: Some(label.into()), fish: fish.to_vec(), ..Default::default() };
+        let recs = [line("a", &[1, -2]), line("b", &[-2, 1])];
         assert_eq!(at_mark(&recs, Some("b")), Some(vec![-2, 1]));
         assert_eq!(at_mark(&recs, Some("c")), None);
         assert_eq!(at_mark(&recs, None), None);
