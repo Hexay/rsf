@@ -133,6 +133,22 @@ pub fn set_range(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
+/// port: HBHFSensor.SetConfig → SetRange — the flags are set before the range is read, so a short
+/// message keeps them.
+#[crate::probe::hit]
+pub fn hbhf_set_config(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_build(world, rpc.player) {
+        return Ok(());
+    }
+    let mut r = rpc.read();
+    let (authed, others) = (r.bool().or_kick(rpc)?, r.bool().or_kick(rpc)?);
+    let Some(id) = crate::io::node_id(world, rpc.target) else { return Ok(()) };
+    crate::io::with_io(world, |io| rsf_io::detector::set_filters(io, id, authed, others));
+    let range = r.i32().or_kick(rpc)?;
+    crate::io::with_io(world, |io| rsf_io::detector::set_range(io, id, range));
+    Ok(())
+}
+
 /// port: IndustrialConveyor.SvSwitch → SetSwitch — as the electric switch's, also clearing
 /// `Reserved9`/`Reserved10`.
 #[crate::probe::hit]
