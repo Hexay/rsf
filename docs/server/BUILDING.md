@@ -184,7 +184,7 @@ resets the upkeep timer and dirties the building — see docs/server/PRIVILEGE.m
 `AllowBuildInsideMesh`; ported: the legacy ray and `TestIsBuildingInsideSomething`, `building/inside.rs`,
 vectors `data/vectors/server/inside-mesh/`), tiered deployable
 upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocketParent`),
-`Socket_Free_Snappable`'s shift snapping, `IPlacementDirectionProvider` snaps, `deployOffset`,
+`Socket_Free_Snappable`'s shift snapping, `deployOffset`,
 `holdToPlaceDuration`, sleeping-bag limits, boats/deep sea/tutorial/creative branches, bones
 (`parentToBone`), ColliderInfo flags / tags / monument membership of solid colliders (DeployVolume
 and TerrainCheck treat every solid as untagged and outside monuments; Prevent_Building colliders
