@@ -72,6 +72,28 @@ fn a_player_beside_the_horse_leads_it_and_lets_go() {
     assert_eq!((calls(&out), sent_leader(&s, &out), slowed(&s)), (vec![STOP_LEADING], Some(0), None));
 }
 
+/// tapclock-loottags-s22 #72: a recording's pinned step right after the lead is SetLeading's
+/// SendNetworkUpdateImmediate, not a second send.
+#[test]
+fn a_pinned_step_right_after_the_lead_is_its_own_snapshot() {
+    use crate::vehicle::track_sends::{OwnSend, step_send};
+    let mut s = Stable::new();
+    let id = |e| s.h.sim.world().get::<Networkable>(e).unwrap().id.0;
+    let (me, horse) = (id(s.me), id(s.horse));
+    s.h.advance(Duration::from_millis(2100));
+    s.h.advance_updates();
+    s.h.sim.world_mut().entity_mut(s.horse).insert(OwnSend::default());
+    let out = s.h.send(1, rpc(horse, SERVER_LEAD, vec![1]));
+    assert_eq!(sent_leader(&s, &out), Some(me));
+    let mut step = || {
+        step_send(s.h.sim.world_mut(), s.horse);
+        // a queued update leaves with the player's next batch
+        let out: Vec<_> = (0..10).flat_map(|_| s.h.advance(STEP)).collect();
+        sent_leader(&s, &out)
+    };
+    assert_eq!([step(), step()], [None, Some(me)], "the delivery, then a step of its own");
+}
+
 #[test]
 fn a_lead_is_refused_too_far_for_sale_or_towing() {
     let mut s = Stable::new();

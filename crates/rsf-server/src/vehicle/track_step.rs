@@ -66,7 +66,7 @@ fn poses(world: &mut World, pick: impl Fn(&Track) -> Option<Pose>) -> Vec<(Entit
 #[cfg(feature = "physx")]
 fn simulated(world: &World, e: Entity) -> bool {
     use crate::item_physics::physx;
-    physx::cars::start(world, e).is_some() || physx::boat::holds(world, e) || physx::holds_ride(world, e)
+    physx::cars::start(world, e).is_some() || physx::boat::holds(world, e) || physx::holds_ride(world, e) || physx::parachute::holds(world, e)
 }
 
 #[cfg(not(feature = "physx"))]

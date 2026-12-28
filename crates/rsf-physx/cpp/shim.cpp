@@ -256,6 +256,14 @@ void rsfpx_move_shape(RsfWorld* w, uint32_t id, uint32_t index, const float* pos
     unity_mass_update(a, com ? &c : nullptr, w->frozen[id]);
 }
 
+// port: Rigidbody.mass = m (0xda8d00): clamped, setMass, then the mass update, an unchanged mass too.
+void rsfpx_unity_set_mass(RsfWorld* w, uint32_t id, float mass) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    if (!a) return;
+    a->setMass(mass < 1e-7f ? 1e-7f : (mass > 1e9f ? 1e9f : mass));
+    unity_mass_update(a, nullptr, w->frozen[id]);
+}
+
 // port: Unity's OnDisable of a collider on a Rigidbody: body `id` loses shape `index`, then one mass update.
 void rsfpx_detach_shape(RsfWorld* w, uint32_t id, uint32_t index) {
     PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
