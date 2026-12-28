@@ -188,9 +188,13 @@ fn pay(world: &mut World, storage: Entity, cost: i32) -> i32 {
 }
 
 /// port: SlotMachine.CalculateSpinResults
-/// TODO(exact): the admin convar `slotmachine.forcepayoutindex` is not read.
+/// TODO(exact): an index outside the payouts throws in vanilla.
 #[crate::probe::hit]
 fn spin_results(world: &mut World, set: &Settings) -> [i32; 3] {
+    let forced = crate::conn::convars::int(world, "slotmachine.forcepayoutindex", -1);
+    if let Some(row) = set.forced_row(forced) {
+        return row;
+    }
     [(); 3].map(|()| random_spin_result(world, set))
 }
 

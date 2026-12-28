@@ -93,6 +93,11 @@ impl Settings {
         15
     }
 
+    /// The results of `Payouts[index]`.
+    pub fn forced_row(&self, index: i32) -> Option<[i32; 3]> {
+        self.payouts.get(usize::try_from(index).ok()?).map(|p| p.results)
+    }
+
     /// port: SlotMachine.CalculatePayout — a full row also pays the bonus of its faces.
     #[crate::probe::hit]
     pub fn payout(&self, results: [i32; 3]) -> Option<Win> {

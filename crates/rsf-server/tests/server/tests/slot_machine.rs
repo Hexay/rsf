@@ -158,6 +158,14 @@ fn no_second_spin_while_the_reels_turn() {
 }
 
 #[test]
+fn an_admin_forces_a_payout() {
+    let mut c = Casino::new(LOSING, 10);
+    let vars = r#"[{"fullName":"slotmachine.forcepayoutindex","current":"1","type":"Int32","flags":["ServerAdmin"],"variable":true}]"#;
+    c.w().insert_resource(crate::conn::convars::ConsoleVars::from_json(vars).unwrap());
+    assert_eq!(heard(&c.call(SPIN), ON_SPIN), [[3, 3, 3]]);
+}
+
+#[test]
 fn the_multiplier_raises_cost_and_payout_and_face_bonuses_add() {
     let mut c = Casino::new(FRAGS, 10);
     c.multiply(9);
