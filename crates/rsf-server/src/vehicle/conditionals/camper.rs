@@ -58,7 +58,7 @@ fn camper_post_conditional_refresh(world: &mut World, module: Entity) {
 
 /// `mountPoints[i].mountable` that live: the spawn's seats, else the loaded save's mount points
 /// (disk-only: `Restored` is the network form, without `baseVehicle`).
-fn mountables(world: &World, module: Entity) -> Vec<(i32, Entity)> {
+pub fn mountables(world: &World, module: Entity) -> Vec<(i32, Entity)> {
     if let Some(s) = world.get::<crate::vehicle::spawned::MountPointSeats>(module) {
         return s.0.iter().copied().filter(|&(_, e)| world.get_entity(e).is_ok()).collect();
     }

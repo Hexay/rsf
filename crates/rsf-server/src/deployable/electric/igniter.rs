@@ -46,6 +46,10 @@ pub fn ignite_in_range(world: &mut World, e: Entity, id: u64) {
         } else if ctx::is(world, t, "Candle") {
             ctx::set(world, t, ON, true);
             super::candle::update_invokes(world, t);
+        } else if ctx::is(world, t, super::torch_holder::CLASS) {
+            if super::torch_holder::can_ignite(world, t) {
+                super::torch_holder::try_toggle(world, t, true);
+            }
         } else if ctx::is(world, t, "ConfettiCannon") {
             crate::deployable::display::confetti::ignite(world, t);
         }

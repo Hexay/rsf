@@ -176,6 +176,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
     if ctx::is(world, src, "Recycler") {
         return crate::io::recycler::item_filter(world, src, item, slot);
     }
+    if ctx::is(world, src, crate::deployable::electric::torch_holder::CLASS) {
+        return crate::deployable::electric::torch_holder::item_filter(world, src, item.itemid);
+    }
     if let Some(allowed) = crate::deployable::mailbox::item_filter(world, src, item.itemid) {
         return allowed;
     }
