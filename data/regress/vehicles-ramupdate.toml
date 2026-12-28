@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 59
+max_differ = 58
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
@@ -395,6 +395,7 @@ absent = [
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_adminupdateidentifier missing rpc client_remotecancelledgesture @ ptz_cctv_deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -444,7 +445,6 @@ causes = [
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getclanmetadata extra rpc updateditemcontainer @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
-    "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
     "rpc server_stopnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc sv_setsweetspotscanning missing rpc client_setjustattacked @ metal_detector.entity: player hurt: # type # health # [player #]",
