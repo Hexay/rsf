@@ -87,7 +87,7 @@ to bounds centre in the output's space, full Euler rotation, a child under its p
 `data/repro/cctv-wired.txt`) · `drive <prefab> <ms> [buttons]` (mount the nearest, hold the
 `InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · `press <buttons> <ms>`
 (stands still with them held; `data/repro/fishing.txt`) · `ride <prefab> <x> <y> <z> <ms> [m/s]`
-(`script_ride.rs`: teleport to a point in its space, then tick there under the parent it gets, standing or
+(`script_ride.rs`: teleport to a point in its space, past 40 m to any the server sent, as `need` finds it, then tick there under the parent it gets, standing or
 walking to and fro; `data/repro/ship-ride.txt`) · held state
 (`script_hold.rs`): `wield <itemid>` (held until another step wields or holsters), `mount <prefab>`
 (seated on the nearest one until `dismount`; e.g. `data/repro/mlrs.txt`), `dismount`, `kill <prefab>`

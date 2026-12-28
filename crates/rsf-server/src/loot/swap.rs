@@ -87,6 +87,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
         crate::base::cook::on_added(world, src, out_uid);
     }
     super::container_io::on_fuse_added_or_removed(world, src);
+    crate::missions::acquire::on_items_added(world);
     on_given_to_player(world, player, uid);
     crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
     mark_dirty(world, player);

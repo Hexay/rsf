@@ -47,6 +47,8 @@ struct Before {
     pins: Option<crate::gather::pins::SpawnPins>,
     /// A static by userid, which captures share: a despawned shelter stays in its owner's list.
     shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
+    /// `playerStateManager`'s cache, by userid too: a state a vector loaded is in its player's later saves.
+    states: Option<crate::persist::player_states::PlayerStates>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
     /// `World.Seed`, which a vector's static sets.
@@ -79,6 +81,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         shelters: world.resource::<NetIndex>().1.shelters.clone(),
+        states: world.get_resource::<crate::persist::Persist>().map(|p| p.states.clone()),
         undo: Vec::new(),
         seed: world.get_resource::<crate::world::WorldInfo>().map(|w| w.seed),
         zones: take_recorded_zones(world, v),
@@ -447,6 +450,8 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
     super::hold::release(world);
+    // thread-local: the next vector's insert would send this one's to a container of the same uid
+    drop(crate::item::container_log::take_added());
     // a vector's `isRestoringFromSave` sets it; the booted bench has none
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::clocks::fixed::set_step(world, None);
@@ -457,6 +462,9 @@ fn restore(world: &mut World, before: Before) {
     super::world_size::restore(world);
     if let (Some(seed), Some(mut w)) = (before.seed, world.get_resource_mut::<crate::world::WorldInfo>()) {
         w.seed = seed;
+    }
+    if let (Some(s), Some(mut p)) = (before.states, world.get_resource_mut::<crate::persist::Persist>()) {
+        p.states = s;
     }
     if let Some(z) = before.zones {
         world.insert_resource(z);

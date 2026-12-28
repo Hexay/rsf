@@ -163,6 +163,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         }
         h.dirty = true;
         mark_dirty(world, player);
+        crate::missions::acquire::on_items_added(world);
         crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
         crate::base::storage::after_take(world, src, &orig, whole);
     }

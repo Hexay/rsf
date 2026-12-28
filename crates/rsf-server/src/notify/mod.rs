@@ -13,6 +13,7 @@ pub mod mission_instance_port;
 pub mod mission_point_port;
 pub mod mission_positions;
 pub mod mission_provider_port;
+pub mod mission_state;
 pub(crate) mod mission_vectors;
 pub mod missions;
 pub mod pins;
@@ -24,18 +25,19 @@ use rsf_net::RpcMessage;
 
 use crate::entity::Networkable;
 use crate::entity::player::Player;
+use crate::entity::rpc_server::RpcError;
 use crate::net::Outbox;
 
 /// The player RPCs of this module (`FromOwner`: the target is the sender's player); `false` when
 /// not one of them.
-pub fn on_player_rpc(world: &mut World, player: Entity, msg: &RpcMessage) -> bool {
+pub fn on_player_rpc(world: &mut World, player: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     match msg.name_id {
-        gesture::SERVER_START_GESTURE => gesture::rpc_start(world, player, &msg.args),
+        gesture::SERVER_START_GESTURE => gesture::rpc_start(world, player, &msg.args)?,
         gesture::SERVER_CANCEL_GESTURE => gesture::rpc_cancel(world, player),
         missions::SERVER_REQUEST_VALID_MISSIONS_UPDATE => missions::rpc_request(world, player),
-        _ => return false,
+        _ => return Ok(false),
     }
-    true
+    Ok(true)
 }
 
 /// `entity.ClientRPC(RpcTarget.Player(name, player), args)`: to `player`'s connection, if any.

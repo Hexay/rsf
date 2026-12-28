@@ -1,5 +1,5 @@
 //! `Handcuffs`' unlock minigame: its start, cancel and completion, and the wear of the time played.
-//! TODO(exact): locking a victim (`RPC_ReqLock`, `SV_HandcuffVictim`) and `SetLockedByRestraint`.
+//! TODO(exact): locking a victim (`RPC_ReqLock`, `SV_HandcuffVictim`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
@@ -114,6 +114,7 @@ fn unlock(world: &mut World, cuffs: Entity, owner: Entity, uid: u64) {
         inv.containers.0[c].items[i].flags &= !IS_ON;
     }
     sash::set_player_flag(world, owner, player_flags::pf::IS_RESTRAINED, false);
+    crate::notify::gesture::set_locked_by_restraint(world, owner, false);
     to_player(world, cuffs, owner, "CL_SetLocked", Args::new().bool(false));
 }
 

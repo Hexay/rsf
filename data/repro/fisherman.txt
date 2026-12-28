@@ -1,0 +1,51 @@
+# botfarm repro script (docs/net/REPRO.md), rally -430,597: the fisherman's tackle mission accepted, abandoned (his 300 s
+# cooldown then refuses it), and after `time.missiontimerscale` accepted again, the box looted, the tackle returned.
+# Server_ResponsePressed: speech node (3 missionone), response, two mission ids, an animal.
+god
+strict
+joined
+as 0
+stand 2.2
+wait 4000
+need missionprovider_fishing_a 60
+ride missionprovider_fishing_a 0 0 1.5 1500
+try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
+wait 1000
+try rpcx missionprovider_fishing_a NPCTalking.Server_ResponsePressed 030000000000000000000000000000000000000000000000
+wait 3000
+console player.abandonmission
+wait 2000
+try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
+wait 1000
+try rpcx missionprovider_fishing_a NPCTalking.Server_ResponsePressed 030000000000000000000000000000000000000000000000
+wait 1000
+console time.missiontimerscale 1000
+wait 2000
+try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
+wait 1000
+try rpcx missionprovider_fishing_a NPCTalking.Server_ResponsePressed 030000000000000000000000000000000000000000000000
+console time.missiontimerscale 1
+wait 2000
+need tacklebox 200
+ride tacklebox 0 0 1.5 1500
+wait 3000
+try rpc tacklebox StorageContainer.RPC_OpenLoot
+wait 1000
+try move -1707425764 main loot
+wait 1000
+console inventory.endloot
+wait 2000
+ride missionprovider_fishing_a 0 0 1.5 1500
+try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
+wait 2000
+try rpc missionprovider_fishing_a NPCTalking.Server_EndTalking
+console time.missiontimerscale 1000
+wait 5000
+try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
+wait 1000
+try rpcx missionprovider_fishing_a NPCTalking.Server_ResponsePressed 030000000000000000000000000000000000000000000000
+console time.missiontimerscale 1
+wait 2000
+template sleep
+joined
+wait 3000

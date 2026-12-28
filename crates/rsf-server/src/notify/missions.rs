@@ -13,6 +13,7 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{MissionAcceptState, MissionAcceptStatesList};
 
 use super::mission_positions::MissionWorld;
+use super::mission_state::{Candidate, State};
 use crate::entity::Networkable;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc_server::calls_per_second;
@@ -25,31 +26,15 @@ pub const SERVER_REQUEST_VALID_MISSIONS_UPDATE: u32 = 3_637_080_058;
 const QUEUE_COOLDOWN: f32 = 3.0;
 const PER_STATE_COOLDOWN: f32 = 3.0;
 
-#[derive(Debug, Clone, Copy)]
-struct State {
-    provider: u64,
-    mission: u32,
-    valid: bool,
-    updated: f32,
-}
-
-/// One provider's mission; `valid` when missions.json or a pin decides it.
-#[derive(Debug, Clone, Copy)]
-struct Candidate {
-    provider: u64,
-    mission: u32,
-    valid: Option<bool>,
-}
-
 /// `BaseMission`'s statics: `server_missionInstanceValidStates` (insertion order),
 /// `validStatesToProcess`, `playersRequestingValidStatesUpdate`, `lastServerValidMissionsUpdateTime`.
 #[derive(Resource, Debug, Clone)]
 pub struct Missions {
     /// Every provider's missions in `NPCTalking.serverMissionProviders` order.
-    catalog: Vec<Candidate>,
+    pub(super) catalog: Vec<Candidate>,
     /// Read from truth at the first mission that needs it.
-    world: Option<MissionWorld>,
-    states: Vec<State>,
+    pub(super) world: Option<MissionWorld>,
+    pub(super) states: Vec<State>,
     pending: Vec<usize>,
     waiters: Vec<Entity>,
     last_queue: f32,
@@ -102,6 +87,27 @@ impl Missions {
             .collect();
         Self::new(catalog)
     }
+
+    pub(super) fn store(&mut self, c: State) {
+        match self.states.iter_mut().find(|s| s.provider == c.provider && s.mission == c.mission) {
+            Some(s) => *s = c,
+            None => self.states.push(c),
+        }
+    }
+}
+
+fn load(world: &mut World) -> Option<Missions> {
+    let pins = world.get_resource::<SpawnPins>().map(|p| p.missions.clone()).unwrap_or_default();
+    Missions::from_world(world, &pins).or_else(|| Missions::from_pins(&pins))
+}
+
+/// The table, of `first` alone in a world without one.
+pub(super) fn ensure(world: &mut World, first: Candidate) {
+    if !world.contains_resource::<Missions>()
+        && let Some(m) = load(world).or_else(|| Missions::new(vec![first]))
+    {
+        world.insert_resource(m);
+    }
 }
 
 /// The RPC: rate-limited, then [`player_requested_update`].
@@ -118,11 +124,10 @@ pub fn rpc_request(world: &mut World, player: Entity) {
 pub fn player_requested_update(world: &mut World, player: Entity) {
     // TODO(exact): vanilla reads realtime live; no same-or-earlier record gives it within 0.4 ms (docs/net/replay/SESSIONS.md § Frame grid).
     let (now, time) = (crate::sim::realtime(world), crate::determinism::start::time(world));
-    if !world.contains_resource::<Missions>() {
-        let pins = world.get_resource::<SpawnPins>().map(|p| p.missions.clone()).unwrap_or_default();
-        if let Some(m) = Missions::from_world(world, &pins).or_else(|| Missions::from_pins(&pins)) {
-            world.insert_resource(m);
-        }
+    if !world.contains_resource::<Missions>()
+        && let Some(m) = load(world)
+    {
+        world.insert_resource(m);
     }
     let Some(m) = world.get_resource::<Missions>() else {
         return;
@@ -201,20 +206,22 @@ fn finish_queue(world: &mut World) {
     let states: Vec<State> = jobs
         .into_iter()
         .map(|(i, c)| {
-            // TODO(exact): a mission with a generator or objective not ported counts as valid
-            let valid = c.valid.unwrap_or_else(|| {
-                positions.get_or_insert_with(|| MissionWorld::load(world)).validate(world, i as u64, c.provider, c.mission).unwrap_or(true)
-            });
-            State { provider: c.provider, mission: c.mission, valid, updated }
+            let frame = Some(crate::determinism::start::frame_count(world));
+            let (valid, frame, points) = match c.valid {
+                Some(valid) => (valid, None, Vec::new()),
+                None => match positions.get_or_insert_with(|| MissionWorld::load(world)).validate(world, i as u64, c.provider, c.mission) {
+                    Some(found) => (found.is_some(), frame, found.unwrap_or_default()),
+                    // TODO(exact): a mission with a generator or objective not ported counts as valid
+                    None => (true, frame, Vec::new()),
+                },
+            };
+            State { provider: c.provider, mission: c.mission, valid, updated, frame, points }
         })
         .collect();
     let mut m = world.resource_mut::<Missions>();
     m.world = positions;
-    for c in states {
-        match m.states.iter_mut().find(|s| s.provider == c.provider && s.mission == c.mission) {
-            Some(s) => *s = c,
-            None => m.states.push(c),
-        }
+    for s in states {
+        m.store(s);
     }
     for p in std::mem::take(&mut m.waiters) {
         let ready = world

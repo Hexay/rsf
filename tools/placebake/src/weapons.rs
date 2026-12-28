@@ -49,13 +49,13 @@ fn root(cx: &Cx<'_, '_>, at: Located<'_>) -> Option<Json> {
     Some(out)
 }
 
-/// Every truth entity whose type chain has `TimedExplosive`, as found in the bundles.
+/// Every truth `TimedExplosive` and `ThrownBoomerang`, as found in the bundles.
 pub fn bake(cx: &Cx<'_, '_>, entities: &Json) -> (Json, Vec<String>) {
     let mut prefabs = Vec::new();
     let mut missing = Vec::new();
     for e in entities.as_array().into_iter().flatten() {
         let chain = e["typeChain"].as_array().into_iter().flatten();
-        if !chain.filter_map(Json::as_str).any(|t| t == "TimedExplosive") {
+        if !chain.filter_map(Json::as_str).any(|t| matches!(t, "TimedExplosive" | "ThrownBoomerang")) {
             continue;
         }
         let path = e["path"].as_str().unwrap_or_default().to_ascii_lowercase();

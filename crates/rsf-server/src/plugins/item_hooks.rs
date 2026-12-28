@@ -68,7 +68,7 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
     for _ in 0..16 {
         gate.take_max_seen();
         gate.take_stack_seen();
-        dry(world, &mut gate);
+        crate::item::container_log::dry(|| dry(world, &mut gate));
         let wear = gate.take_wear_asked();
         let stack = gate.take_stack_asked();
         let max = gate.take_max_asked();

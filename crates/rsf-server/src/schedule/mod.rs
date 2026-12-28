@@ -112,6 +112,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::warm_cache::install,
                 crate::item_physics::pose_sync::frame_start,
                 life_story::update.run_if(not(resource_exists::<StartFrame>)),
+                crate::missions::frame.run_if(not(resource_exists::<StartFrame>)),
                 crate::metabolism::tod::update,
                 fixed_steps().run_if(resource_exists::<StartFrame>),
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
@@ -136,6 +137,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::item::removes::heartbeat_slot,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
+                crate::missions::frame.run_if(resource_exists::<StartFrame>),
             )
                 .chain(),
             (auth::routine::advance, auth::auth_poll).chain(),
@@ -227,7 +229,7 @@ pub fn add_schedules(world: &mut World) {
             (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue, crate::vehicle::engine::train_signal::frame).chain(),
             (
                 // then BaseAIBrain.Start of what Update spawned (the tap's scenario): Unity's delayed Start, before coroutines
-                (crate::entity::holster::watch_holdables, crate::npc::brain::attach_spawned).chain(),
+                (crate::entity::holster::watch_holdables, crate::missions::acquire::on_items_added, crate::npc::brain::attach_spawned).chain(),
                 crate::populate::tick::mid_frame,
                 crate::spawn_group::tick::mid_frame,
                 crate::spawn_group::boat::mid_frame,

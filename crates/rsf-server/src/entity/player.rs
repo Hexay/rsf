@@ -66,8 +66,7 @@ pub struct Player {
     pub mouse_delta: crate::math::Vec3,
     /// `serverInput.current.aimAngles`.
     pub aim_angles: crate::math::Vec3,
-    /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
-    pub missions: bool,
+    pub missions: super::player_missions::PlayerMissions,
     /// `lifeStory`: set by RespawnAt, `None` while dead.
     pub life_story: Option<LifeStory>,
     /// `parentEntity` set by a `TriggerParent` (`crate::parent`); a seat's rider is `Mounted`.
@@ -201,6 +200,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
     p.set(flags::IS_ADMIN, who.auth_level != 0);
     let dead = p.lifestate == life::DEAD;
     crate::blueprints::player::load(world, e);
+    crate::persist::player_states::load(world, who.userid);
     let initial = crate::rand::unpinned_range(world, "BasePlayer.PlayerInit", 5.0, 10.0);
     let random = crate::rand::unpinned_range(world, "BasePlayer.PlayerInit", 0.0, 6.0);
     super::invoke_handler::invoke_randomized(world, e, "BasePlayer.StatSave", initial, 30.0, random);

@@ -269,6 +269,7 @@ emit_table! {
     "BasePlayer.LifeStoryUpdate" => emit_BasePlayer__LifeStoryUpdate__Ref_BasePlayer_PlayerServerStates_ReadOnly_System_Single, static, (a0 "playerStates": Ref out, a1 "deltaTime": F32);
     "BasePlayer.LifeStoryWorkQueue.RunJob" => emit_BasePlayer_LifeStoryWorkQueue__RunJob, this, (a0 "entity": Ref);
     "BasePlayer.LifeStoryWorkQueue.ShouldAdd" => emit_BasePlayer_LifeStoryWorkQueue__ShouldAdd, this, (a0 "entity": Ref);
+    "BasePlayer.LoadMissions" => emit_BasePlayer__LoadMissions, this, (a0 "loadedMissions": Ref);
     "BasePlayer.MarkWeaponDrawnDuration" => emit_BasePlayer__MarkWeaponDrawnDuration, this, (a0 "newDuration": F32);
     "BasePlayer.MaxHealth" => emit_BasePlayer__MaxHealth, this, ();
     "BasePlayer.OfflineMetabolism" => emit_BasePlayer__OfflineMetabolism, this, ();
@@ -280,6 +281,7 @@ emit_table! {
     "BasePlayer.ResetAntiHack" => emit_BasePlayer__ResetAntiHack, static, (a0 "player": Ref, a1 "playerStates": Ref, a2 "noclipStates": Ref, a3 "speedhackStates": Ref, a4 "flyhackStates": Ref);
     "BasePlayer.ResetWoundingVars" => emit_BasePlayer__ResetWoundingVars, this, ();
     "BasePlayer.SV_ClothingChanged" => emit_BasePlayer__SV_ClothingChanged, this, ();
+    "BasePlayer.SavePlayerState" => emit_BasePlayer__SavePlayerState, this, ();
     "BasePlayer.ScaleDamage" => emit_BasePlayer__ScaleDamage, this, (a0 "info": Hit);
     "BasePlayer.SendCargoPatrolPath" => emit_BasePlayer__SendCargoPatrolPath, this, ();
     "BasePlayer.SendDeathInformation" => emit_BasePlayer__SendDeathInformation, this, ();
@@ -302,8 +304,10 @@ emit_table! {
     "BasePlayer.UpdateClanLastSeen" => emit_BasePlayer__UpdateClanLastSeen, this, ();
     "BasePlayer.UpdateEstimatedVelocity" => emit_BasePlayer__UpdateEstimatedVelocity, this, (a0 "lastPos": Vec3, a1 "currentPos": Vec3, a2 "deltaTime": F32);
     "BasePlayer.UpdateMoveSpeedFromClothing" => emit_BasePlayer__UpdateMoveSpeedFromClothing, this, ();
+    "BasePlayer.UpdatePlayerStateMissionsData" => emit_BasePlayer__UpdatePlayerStateMissionsData, this, ();
     "BasePlayer.UpdateProtectionFromClothing" => emit_BasePlayer__UpdateProtectionFromClothing, this, ();
     "BasePlayer.WaterFactor" => emit_BasePlayer__WaterFactor__0, this, ();
+    "BasePlayer.WipeMissions" => emit_BasePlayer__WipeMissions, this, (a0 "saveImmediately": Bool);
     "BasePlayer.WoundInsteadOfDying" => emit_BasePlayer__WoundInsteadOfDying, this, (a0 "info": Hit);
     "BasePlayer.WoundedStartSharedCode" => emit_BasePlayer__WoundedStartSharedCode, this, (a0 "info": Hit);
     "BasePlayer.get_Connection" => emit_BasePlayer__get_Connection, this, ();
@@ -1302,6 +1306,8 @@ emit_table! {
     "TutorialIsland.IsTutorialNetworkGroup" => emit_TutorialIsland__IsTutorialNetworkGroup, static, (a0 "grp": U32);
     "UserPersistance.FetchFromDatabase" => emit_UserPersistance__FetchFromDatabase, this, (a0 "playerID": U64);
     "UserPersistance.GetPlayerInfo" => emit_UserPersistance__GetPlayerInfo, this, (a0 "playerID": U64);
+    "UserPersistance.GetPlayerState" => emit_UserPersistance__GetPlayerState, this, (a0 "playerID": U64);
+    "UserPersistance.SetPlayerState" => emit_UserPersistance__SetPlayerState, this, (a0 "playerID": U64, a1 "state": Ref);
     "VacuumBreather.PidQuaternionController.ComputeRequiredAngularAcceleration" => emit_VacuumBreather_PidQuaternionController__ComputeRequiredAngularAcceleration, this, (a0 "currentOrientation": Quat, a1 "desiredOrientation": Quat, a2 "currentAngularVelocity": Vec3, a3 "deltaTime": F32);
     "VacuumBreather.QuaternionExtensions.RequiredRotation" => emit_VacuumBreather_QuaternionExtensions__RequiredRotation, static, (a0 "from": Quat, a1 "to": Quat);
     "VehicleLiftOccupantTrigger.OnEntityEnter" => emit_VehicleLiftOccupantTrigger__OnEntityEnter, this, (a0 "ent": Ref);

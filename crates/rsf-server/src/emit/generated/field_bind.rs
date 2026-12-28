@@ -268,13 +268,23 @@ impl T_BaseMission for crate::emit::bind::EcsCx<'_> {
     fn BaseMission__missionValidStateWorkQueueCooldown(&mut self) -> f32 { self.static_get_or("BaseMission.missionValidStateWorkQueueCooldown", f32::from_bits(0x40400000)) }
     fn BaseMission__objectives(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission", "objectives") }
     fn BaseMission__playersRequestingValidStatesUpdate(&mut self) -> Self::R { self.static_get("BaseMission.playersRequestingValidStatesUpdate") }
+    fn BaseMission__spawnMissionEntityDefinitions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission", "spawnMissionEntityDefinitions") }
     fn BaseMission__validStatesToProcess(&mut self) -> Self::R { self.static_get("BaseMission.validStatesToProcess") }
     fn set_BaseMission__blockedPoints(&mut self, v: Self::R) { self.static_set("BaseMission.blockedPoints", v) }
     fn set_BaseMission__lastServerValidMissionsUpdateTime(&mut self, v: f32) { self.static_set("BaseMission.lastServerValidMissionsUpdateTime", v) }
     fn set_BaseMission__missionValidStateWorkQueueCooldown(&mut self, v: f32) { self.static_set("BaseMission.missionValidStateWorkQueueCooldown", v) }
     fn set_BaseMission__objectives(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission", "objectives", v) }
     fn set_BaseMission__playersRequestingValidStatesUpdate(&mut self, v: Self::R) { self.static_set("BaseMission.playersRequestingValidStatesUpdate", v) }
+    fn set_BaseMission__spawnMissionEntityDefinitions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission", "spawnMissionEntityDefinitions", v) }
     fn set_BaseMission__validStatesToProcess(&mut self, v: Self::R) { self.static_set("BaseMission.validStatesToProcess", v) }
+}
+impl T_BaseMission_MissionEntityEntry for crate::emit::bind::EcsCx<'_> {
+    fn BaseMission_MissionEntityEntry__cleanupOnMissionFailed(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionEntityEntry", "cleanupOnMissionFailed") }
+    fn BaseMission_MissionEntityEntry__cleanupOnMissionSuccess(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionEntityEntry", "cleanupOnMissionSuccess") }
+    fn BaseMission_MissionEntityEntry__identifier(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+MissionEntityEntry", "identifier") }
+    fn set_BaseMission_MissionEntityEntry__cleanupOnMissionFailed(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionEntityEntry", "cleanupOnMissionFailed", v) }
+    fn set_BaseMission_MissionEntityEntry__cleanupOnMissionSuccess(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionEntityEntry", "cleanupOnMissionSuccess", v) }
+    fn set_BaseMission_MissionEntityEntry__identifier(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+MissionEntityEntry", "identifier", v) }
 }
 impl T_BaseMission_MissionEventPayload for crate::emit::bind::EcsCx<'_> {
     fn BaseMission_MissionEventPayload__IntIdentifier(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+MissionEventPayload", "IntIdentifier") }
@@ -282,10 +292,44 @@ impl T_BaseMission_MissionEventPayload for crate::emit::bind::EcsCx<'_> {
     fn BaseMission_MissionEventPayload__WorldPosition(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "BaseMission+MissionEventPayload", "WorldPosition") }
 }
 impl T_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {
+    fn BaseMission_MissionInstance__endTimeUtcSeconds(&mut self, this: Self::R) -> i64 { self.part_get_of(this, "BaseMission+MissionInstance", "endTimeUtcSeconds") }
+    fn BaseMission_MissionInstance__hasDispensedRewards(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionInstance", "hasDispensedRewards") }
     fn BaseMission_MissionInstance__missionID(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "BaseMission+MissionInstance", "missionID") }
+    fn BaseMission_MissionInstance__missionPoints(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+MissionInstance", "missionPoints") }
+    fn BaseMission_MissionInstance__objectiveStatuses(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+MissionInstance", "objectiveStatuses") }
+    fn BaseMission_MissionInstance__persistentMissionEntities(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+MissionInstance", "persistentMissionEntities") }
+    fn BaseMission_MissionInstance__providerID(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+MissionInstance", "providerID") }
+    fn BaseMission_MissionInstance__spawnedMissionEntities(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+MissionInstance", "spawnedMissionEntities") }
+    fn BaseMission_MissionInstance__startTimeUtcSeconds(&mut self, this: Self::R) -> i64 { self.part_get_of(this, "BaseMission+MissionInstance", "startTimeUtcSeconds") }
     fn BaseMission_MissionInstance__status(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+MissionInstance", "status") }
+    fn set_BaseMission_MissionInstance__endTimeUtcSeconds(&mut self, this: Self::R, v: i64) { self.part_set_of(this, "BaseMission+MissionInstance", "endTimeUtcSeconds", v) }
+    fn set_BaseMission_MissionInstance__hasDispensedRewards(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionInstance", "hasDispensedRewards", v) }
     fn set_BaseMission_MissionInstance__missionID(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseMission+MissionInstance", "missionID", v) }
+    fn set_BaseMission_MissionInstance__missionPoints(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+MissionInstance", "missionPoints", v) }
+    fn set_BaseMission_MissionInstance__objectiveStatuses(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+MissionInstance", "objectiveStatuses", v) }
+    fn set_BaseMission_MissionInstance__persistentMissionEntities(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+MissionInstance", "persistentMissionEntities", v) }
+    fn set_BaseMission_MissionInstance__providerID(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+MissionInstance", "providerID", v) }
+    fn set_BaseMission_MissionInstance__spawnedMissionEntities(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+MissionInstance", "spawnedMissionEntities", v) }
+    fn set_BaseMission_MissionInstance__startTimeUtcSeconds(&mut self, this: Self::R, v: i64) { self.part_set_of(this, "BaseMission+MissionInstance", "startTimeUtcSeconds", v) }
     fn set_BaseMission_MissionInstance__status(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+MissionInstance", "status", v) }
+}
+impl T_BaseMission_MissionInstance_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {
+    fn BaseMission_MissionInstance_ObjectiveStatus__blockReset(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "blockReset") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__completed(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "completed") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__failed(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "failed") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__progressCurrent(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "progressCurrent") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__progressTarget(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "progressTarget") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__softCompleted(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "softCompleted") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__started(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "started") }
+    fn BaseMission_MissionInstance_ObjectiveStatus__worldLocation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "worldLocation") }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__blockReset(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "blockReset", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__completed(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "completed", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__failed(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "failed", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__progressCurrent(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "progressCurrent", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__progressTarget(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "progressTarget", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__softCompleted(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "softCompleted", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__started(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "started", v) }
+    fn set_BaseMission_MissionInstance_ObjectiveStatus__worldLocation(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "BaseMission+MissionInstance+ObjectiveStatus", "worldLocation", v) }
 }
 impl T_BaseMission_PositionGenerator for crate::emit::bind::EcsCx<'_> {
     fn BaseMission_PositionGenerator__ExclusionFlags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+PositionGenerator", "ExclusionFlags") }
@@ -301,6 +345,7 @@ impl T_BaseMission_PositionGenerator for crate::emit::bind::EcsCx<'_> {
     fn BaseMission_PositionGenerator__minDistForMovePoint_2x(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_2x") }
     fn BaseMission_PositionGenerator__minDistForMovePoint_sqr(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_sqr") }
     fn BaseMission_PositionGenerator__positionType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+PositionGenerator", "positionType") }
+    fn BaseMission_PositionGenerator__positionsAreExclusive(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+PositionGenerator", "positionsAreExclusive") }
     fn BaseMission_PositionGenerator__worldPositionGenerator(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+PositionGenerator", "worldPositionGenerator") }
     fn set_BaseMission_PositionGenerator__ExclusionFlags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+PositionGenerator", "ExclusionFlags", v) }
     fn set_BaseMission_PositionGenerator__Flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+PositionGenerator", "Flags", v) }
@@ -315,6 +360,7 @@ impl T_BaseMission_PositionGenerator for crate::emit::bind::EcsCx<'_> {
     fn set_BaseMission_PositionGenerator__minDistForMovePoint_2x(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_2x", v) }
     fn set_BaseMission_PositionGenerator__minDistForMovePoint_sqr(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_sqr", v) }
     fn set_BaseMission_PositionGenerator__positionType(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+PositionGenerator", "positionType", v) }
+    fn set_BaseMission_PositionGenerator__positionsAreExclusive(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+PositionGenerator", "positionsAreExclusive", v) }
     fn set_BaseMission_PositionGenerator__worldPositionGenerator(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+PositionGenerator", "worldPositionGenerator", v) }
 }
 impl T_BaseModifiers_BasePlayer for crate::emit::bind::EcsCx<'_> {
@@ -2581,6 +2627,10 @@ impl T_SamSite_SamTargetType for crate::emit::bind::EcsCx<'_> {
     fn set_SamSite_SamTargetType__speedMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SamSite+SamTargetType", "speedMultiplier", v) }
     fn set_SamSite_SamTargetType__timeBetweenBursts(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SamSite+SamTargetType", "timeBetweenBursts", v) }
 }
+impl T_SaveRestore for crate::emit::bind::EcsCx<'_> {
+    fn SaveRestore__SaveCreatedTime(&mut self) -> Self::R { self.static_get("SaveRestore.SaveCreatedTime") }
+    fn set_SaveRestore__SaveCreatedTime(&mut self, v: Self::R) { self.static_set("SaveRestore.SaveCreatedTime", v) }
+}
 impl T_ScarecrowNPC for crate::emit::bind::EcsCx<'_> {
     fn ScarecrowNPC__IsTarget(&mut self, this: Self::R, entity_: Self::R) -> bool { rsf_emit::Core::routed(self, "ScarecrowNPC.IsTarget", Some(this), |cx| crate::emit::emitted::emit_ScarecrowNPC__IsTarget(cx, this, entity_)) }
 }
@@ -2597,7 +2647,9 @@ impl T_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {
     fn set_ServerFileRequestQueue_ConnectionState__queue(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ServerFileRequestQueue+ConnectionState", "queue", v) }
 }
 impl T_ServerMgr for crate::emit::bind::EcsCx<'_> {
+    fn ServerMgr__playerStateManager(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ServerMgr", "playerStateManager") }
     fn ServerMgr__sinceLastPremiumRecheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ServerMgr", "sinceLastPremiumRecheck") }
+    fn set_ServerMgr__playerStateManager(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ServerMgr", "playerStateManager", v) }
     fn set_ServerMgr__sinceLastPremiumRecheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ServerMgr", "sinceLastPremiumRecheck", v) }
 }
 impl T_ServerProjectile for crate::emit::bind::EcsCx<'_> {
@@ -2632,6 +2684,10 @@ impl T_SimpleUpgrade for crate::emit::bind::EcsCx<'_> {
     fn SimpleUpgrade__CanUpgrade(&mut self, entity_: Self::R, upgradeItem_: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "SimpleUpgrade.CanUpgrade", None, |cx| crate::emit::emitted::emit_SimpleUpgrade__CanUpgrade(cx, entity_, upgradeItem_, player_)) }
     fn SimpleUpgrade__IsUpgradeBlocked(&mut self, entity_: Self::R, upgradeItem_: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "SimpleUpgrade.IsUpgradeBlocked", None, |cx| crate::emit::emitted::emit_SimpleUpgrade__IsUpgradeBlocked(cx, entity_, upgradeItem_, player_)) }
     fn SimpleUpgrade__PayForUpgrade(&mut self, entity_: Self::R, upgradeItem_: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "SimpleUpgrade.PayForUpgrade", None, |cx| crate::emit::emitted::emit_SimpleUpgrade__PayForUpgrade(cx, entity_, upgradeItem_, player_)) }
+}
+impl T_SingletonComponent_ServerMgr for crate::emit::bind::EcsCx<'_> {
+    fn SingletonComponent_ServerMgr__Instance(&mut self) -> Self::R { self.static_get("SingletonComponent`1[[ServerMgr]].Instance") }
+    fn set_SingletonComponent_ServerMgr__Instance(&mut self, v: Self::R) { self.static_set("SingletonComponent`1[[ServerMgr]].Instance", v) }
 }
 impl T_SingletonComponent_SmokeGrenadeManager for crate::emit::bind::EcsCx<'_> {
     fn SingletonComponent_SmokeGrenadeManager__Instance(&mut self) -> Self::R { self.static_get("SingletonComponent`1[[SmokeGrenadeManager]].Instance") }
@@ -2974,7 +3030,9 @@ impl T_Upkeep for crate::emit::bind::EcsCx<'_> {
 impl T_UserPersistance for crate::emit::bind::EcsCx<'_> {
     fn UserPersistance__FetchFromDatabase(&mut self, this: Self::R, playerID_: u64) -> Self::R { rsf_emit::Core::routed(self, "UserPersistance.FetchFromDatabase", Some(this), |cx| crate::emit::emitted::emit_UserPersistance__FetchFromDatabase(cx, this, playerID_)) }
     fn UserPersistance__blueprints(&mut self) -> Self::R { self.static_get("UserPersistance.blueprints") }
+    fn UserPersistance__playerState(&mut self) -> Self::R { self.static_get("UserPersistance.playerState") }
     fn set_UserPersistance__blueprints(&mut self, v: Self::R) { self.static_set("UserPersistance.blueprints", v) }
+    fn set_UserPersistance__playerState(&mut self, v: Self::R) { self.static_set("UserPersistance.playerState", v) }
 }
 impl T_VacuumBreather_QuaternionExtensions for crate::emit::bind::EcsCx<'_> {
     fn VacuumBreather_QuaternionExtensions__RequiredRotation(&mut self, from_: Quat, to_: Quat) -> Quat { rsf_emit::Core::routed(self, "VacuumBreather.QuaternionExtensions.RequiredRotation", None, |cx| crate::emit::emitted::emit_VacuumBreather_QuaternionExtensions__RequiredRotation(cx, from_, to_)) }
@@ -3148,6 +3206,7 @@ impl T_World for crate::emit::bind::EcsCx<'_> {
     fn World___Procedural_k__BackingField(&mut self) -> bool { self.static_get("World.<Procedural>k__BackingField") }
     fn World___Seed_k__BackingField(&mut self) -> u32 { self.static_get("World.<Seed>k__BackingField") }
     fn World___size(&mut self) -> u32 { self.static_get("World._size") }
+    fn World__get_Seed(&mut self) -> u32 { rsf_emit::Core::routed(self, "World.get_Seed", None, |cx| crate::emit::emitted::emit_World__get_Seed(cx)) }
     fn set_World___Procedural_k__BackingField(&mut self, v: bool) { self.static_set("World.<Procedural>k__BackingField", v) }
     fn set_World___Seed_k__BackingField(&mut self, v: u32) { self.static_set("World.<Seed>k__BackingField", v) }
     fn set_World___size(&mut self, v: u32) { self.static_set("World._size", v) }

@@ -6,6 +6,7 @@
 mod action;
 mod conditions;
 mod graph;
+mod mission;
 pub mod provider;
 pub mod scenario;
 mod vector;
@@ -63,9 +64,8 @@ fn can_talk_to(world: &World, player: Entity) -> bool {
     crate::entity::standing::is_on_ground(world, player) || crate::entity::standing::is_flying(world, player)
 }
 
-/// port: NPCTalking.Server_BeginTalking(BasePlayer) — TODO the mission branches (an active
-/// mission's completion node, `Server_SendCanAcceptMissionsFromProvider`): ours keeps no
-/// mission instances, so `flag` is false.
+/// port: NPCTalking.Server_BeginTalking(BasePlayer) — a mission this very conversation completed opens no
+/// speech node; TODO(exact): `ActionEventMissionCompletedNodeData.resultingNodeOptions` aren't dumped.
 #[crate::probe::port(this = npc, vector = vector::begin_talking)]
 pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
     let player = ply;
@@ -73,6 +73,9 @@ pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
         return;
     }
     cleanup_conversing_players(world, npc);
+    let active = mission::active(world, player);
+    mission::on_conversation_event(world, npc, player, 1.0);
+    let completed = active.is_some_and(|m| crate::entity::player_missions::has_completed_mission(world, player, m));
     let Some(conv) = provider::conversation_for(world, npc) else {
         return on_conversation_ended(world, npc, player);
     };
@@ -84,12 +87,16 @@ pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
     set_conversing(world, npc, list);
     set_active_talking_to_npc(world, player, npc);
     provider::update_flags(world, npc);
-    if conv.entry_resulting.trim().is_empty() {
+    let entry = if completed { "" } else { conv.entry_resulting.as_str() };
+    if entry.trim().is_empty() && !completed {
         return on_conversation_ended(world, npc, player);
     }
-    let index = graph::first_speech_node_from(world, player, npc, &conv, &conv.entry_resulting);
-    let states = graph::response_states(world, player, npc, conv.speech_node(index));
-    let mut args = Args::new().i32(provider::conversation_index(world, npc, &conv.shortname)).i32(index).bool(false).0;
+    let index = graph::first_speech_node_from(world, player, npc, &conv, entry);
+    let states = graph::response_states(world, player, npc, conv.speech_node(index).filter(|_| !completed));
+    if !completed {
+        mission::send_can_accept_missions(world, npc, player);
+    }
+    let mut args = Args::new().i32(provider::conversation_index(world, npc, &conv.shortname)).i32(index).bool(completed).0;
     args.extend(states);
     ctx::rpc_player(world, npc, player, "Client_StartConversation", Args(args));
 }
@@ -103,6 +110,7 @@ fn server_begin_talking(world: &mut World, npc: Entity, player: Entity, _msg: Rp
 /// port: NPCTalking.Server_OnConversationEnded
 #[crate::probe::port(this = npc)]
 pub fn on_conversation_ended(world: &mut World, npc: Entity, player: Entity) {
+    mission::on_conversation_event(world, npc, player, 0.0);
     let list = conversing(world, npc);
     if !list.contains(&player) {
         return;

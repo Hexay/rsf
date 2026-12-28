@@ -46,6 +46,7 @@ pub fn take_out(
     let rest = rest.unwrap_or(none_left);
     if rest.amount < take {
         settle(world, source_after(kept, rest));
+        crate::missions::acquire::on_items_added(world);
         crate::entity::held_parent::on_given_to_player(world, looter, moved);
     }
     mark_dirty(world, looter);
