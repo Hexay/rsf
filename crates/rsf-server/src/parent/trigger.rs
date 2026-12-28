@@ -34,11 +34,13 @@ pub struct Contacts {
     pub(super) old_local: super::moved::OldLocal,
 }
 
+/// The host prefab's own, or a `PlayerBoat`'s blocks' ([`super::boat_triggers`]).
 pub(crate) fn triggers(world: &World, host: Entity) -> &[ParentTrigger] {
-    world
-        .get::<Networkable>(host)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .map_or(&[], |p| &p.components.parent_triggers[..])
+    let Some(p) = world.get::<Networkable>(host).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return &[] };
+    if p.is("PlayerBoat") {
+        return world.get::<crate::vehicle::Vehicle>(host).map_or(&[], |v| &v.block_triggers);
+    }
+    &p.components.parent_triggers
 }
 
 fn trigger(world: &World, host: Entity, i: usize) -> Option<ParentTrigger> {
@@ -56,7 +58,7 @@ pub(crate) fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
             let prefabs = world.resource::<Prefabs>();
             let mut hosting = rustc_hash::FxHashMap::<u32, bool>::default();
             q.iter(world)
-                .filter(|(_, n)| *hosting.entry(n.prefab_id).or_insert_with(|| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.parent_triggers.is_empty())))
+                .filter(|(_, n)| *hosting.entry(n.prefab_id).or_insert_with(|| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.parent_triggers.is_empty() || p.is("PlayerBoat"))))
                 .map(|(e, n)| (n.id.0, e))
                 .collect()
         });

@@ -102,6 +102,8 @@ pub enum Timer {
     BoatStartDeployAndEditCoolDown,
     /// `PlayerBoat.ClearDeployAndEditCoolDown`
     BoatClearDeployAndEditCoolDown,
+    /// `PlayerBoat.CheckForPlayersAboard`
+    BoatCheckForPlayersAboard,
     /// `BuildingBlock.CheckWallpaper`
     CheckWallpaper,
 }
@@ -172,6 +174,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::WheelClearCodeEntryBlocked => boat_lock::clear_code_entry_blocked(world, e),
         Timer::BoatStartDeployAndEditCoolDown => crate::vehicle::player_boat::start_deploy_and_edit_cool_down(world, e),
         Timer::BoatClearDeployAndEditCoolDown => crate::vehicle::player_boat::clear_deploy_and_edit_cool_down(world, e),
+        Timer::BoatCheckForPlayersAboard => crate::vehicle::player_boat_aboard::run_timer(world, e),
         Timer::CheckWallpaper => crate::building::wallpaper::loss::check(world, e),
     }
 }

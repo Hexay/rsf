@@ -172,6 +172,7 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
         // Bootstrap's post-load passes over these records (lifecycle::init_restored runs them for a boot)
         crate::stability::init_restored(world, Some(&out));
         crate::building::skin::init_restored_conditionals(world, Some(&out));
+        crate::parent::boat_triggers::restore(world);
     }
     Ok(out)
 }

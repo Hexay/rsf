@@ -15,6 +15,7 @@ mod ballista_mortar;
 mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
+mod boat_aboard;
 mod boat_block;
 mod boat_drive;
 mod boat_edit;

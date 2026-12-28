@@ -25,8 +25,12 @@ pub(crate) fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) 
 /// The trigger's collider in world space: the box, or a mesh collider's hull (never its bounds).
 pub(crate) fn shape(world: &World, phys: &Physics, host: Entity, t: &ParentTrigger) -> Option<Geom> {
     let Some(size) = t.mesh else { return Some(Geom::Box(obb(world, host, t, 0.0))) };
-    let prefab = world.get::<Networkable>(host)?.prefab_id;
     let (pos, rot) = super::frame(world, host);
+    if let Some(m) = &t.under {
+        let at = (pos + rot.rotate(m.at.0), rot.mul_native(m.at.1));
+        return phys.library.mesh_trigger(m.skin, m.center, m.size, m.rotation, at);
+    }
+    let prefab = world.get::<Networkable>(host)?.prefab_id;
     phys.library.mesh_trigger(prefab, t.center, size, t.rotation, (pos, rot))
 }
 

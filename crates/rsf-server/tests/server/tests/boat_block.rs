@@ -46,7 +46,7 @@ fn records() -> Vec<Value> {
             HULL,
             HULL_PATH,
             &["BoatBuildingBlock", "BuildingBlock", "StabilityEntity", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-            json!({"ContributingHealth": 75.0, "Hull": true, "Floor": true, "grounded": true}),
+            json!({"ContributingHealth": 75.0, "Hull": true, "Floor": true, "ProvidesParentingTrigger": true, "grounded": true}),
         ),
         entity(
             STATION,
@@ -192,6 +192,8 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
     let phys = c.physics.as_mut().unwrap();
     let part = |layer: u8, center: Vec3, size: Vec3| Part { layer, exclude_layers: 0, chain: vec![], shape: PartShape::Box { center, size } };
     let library = std::sync::Arc::get_mut(&mut phys.library).unwrap();
+    // hull_square.wood's PlayerPush and TriggerParent
+    library.insert_triggers(SKIN, vec![part(18, pv3(0.0, -1.5, 0.0), pv3(2.6, 1.8, 2.6)), part(18, pv3(0.0, 1.5, 0.0), pv3(3.0, 3.0, 3.0))]);
     library.insert_prefab(STATION, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(2.0, 1.0, 2.0)), part(23, pv3(0.0, -0.7, -18.0), pv3(17.5, 0.002, 32.5))]);
     for deployable in [WHEEL, SAIL] {
         library.insert_prefab(deployable, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(0.5, 1.0, 0.5))]);

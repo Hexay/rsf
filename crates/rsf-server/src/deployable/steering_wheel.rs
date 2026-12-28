@@ -1,7 +1,8 @@
 //! `SteeringWheel` (SteeringWheel.cs:474-690): its deployment, record, code lock RPCs and the station finish it asks for.
 //! Its privilege's list: `privilege::vehicle_privilege`; the lock: [`super::boat_lock`].
-//! TODO(exact): `ServerSteeringRotation` beyond its spawn value, `RequestFinishBuildingFromWheel`, `RequestEditBoat`,
-//! `RequestDeployAndEditBoat`, `ReceiveClientRotation`, `CheckSeatClipping` while mounted.
+//! `ServerSteeringRotation` once turned: `vehicle::player_boat_steering`.
+//! TODO(exact): `RequestFinishBuildingFromWheel`, `RequestEditBoat`, `RequestDeployAndEditBoat`, `CheckSeatClipping`
+//! while mounted.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -20,6 +21,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "SteeringWheel.RPC_RequestAddLock" => Some(rpc_request_add_lock),
         "SteeringWheel.RPC_TryMountWithKeycode" => Some(rpc_try_mount_with_keycode),
         "SteeringWheel.RPC_RequestNewCode" => Some(rpc_request_new_code),
+        "SteeringWheel.ReceiveClientRotation" => Some(crate::vehicle::player_boat_steering::receive_client_rotation),
         "SteeringWheel.RequestFinishBuilding" => Some(request_finish_building),
         _ => None,
     }
@@ -35,12 +37,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !is_wheel(world, e) {
         return;
     }
-    reset_steering(world, e);
-}
-
-/// port: SteeringWheel.ResetSteering — `ServerSteeringRotation = 0`; the boat's `steering`: `player_boat_edit::power_down`.
-#[crate::probe::hit]
-pub fn reset_steering(world: &mut World, e: Entity) {
     if let Some(b) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_mut()) {
         b.sync_vars = Some(vec![0; 4]);
     }

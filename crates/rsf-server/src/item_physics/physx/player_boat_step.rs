@@ -2,8 +2,7 @@
 //! damping.
 //! TODO(exact): engines, rudder and steering, anchor, beaching (`HandleBeachedPushing`), a dying boat's sinking
 //! (`UpdateBuoyancy`), the `AntiHackVelocity` limit and its random refresh, passengers thrown off a flipped boat,
-//! `desiredDrag.ForceNextRun` after a power down, `BuoyancySleep`'s kinematic boat, a sail's cloth collider that
-//! changes on a held boat (`ToggleColliders`: Unity takes the tensor again).
+//! `BuoyancySleep`'s kinematic boat, a sail's cloth collider that changes on a held boat (`ToggleColliders`: Unity takes the tensor again).
 
 use std::sync::Arc;
 
@@ -57,6 +56,15 @@ pub(super) fn joined(world: &mut World, e: Entity, p: [f32; 3]) {
     tracing::debug!(target: "physx_trace", "boat {e:?} drag {drag_table:?}");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.player_boats.insert(e, Own { def: Arc::new(def), plane_fit, step: State { drag_table, ..State::default() } });
+    }
+}
+
+/// `desiredDrag.ForceNextRun()`: the next step takes it again.
+pub fn force_desired_drag(world: &mut World, boat: Entity) {
+    if let Some(mut s) = world.get_non_send_mut::<Scene>()
+        && let Some(b) = s.player_boats.get_mut(&boat)
+    {
+        b.step.desired_drag = None;
     }
 }
 
