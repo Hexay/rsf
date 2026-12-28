@@ -44,21 +44,22 @@ pub fn server_init(world: &mut World, e: Entity) {
     ctx::invoke(world, e, Timer::BoatStartDeployAndEditCoolDown, 0.0);
 }
 
-/// port: PlayerBoat.ResetTimeSinceUsed — the record's value counts on from the load ([`time_since_last_used`]).
+/// port: PlayerBoat.ResetTimeSinceUsed
 #[crate::probe::hit]
 fn reset_time_since_used(world: &mut World, e: Entity) {
-    let since_load = crate::determinism::start::time(world) - loaded_at(world);
-    record(world, e, |b| b.time_since_last_used = -since_load);
+    let now = crate::determinism::start::time(world);
+    if let Some(mut v) = world.get_mut::<super::Vehicle>(e) {
+        v.last_used_zero = Some(now);
+    }
 }
 
-fn loaded_at(world: &World) -> f32 {
-    world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time)
-}
-
-/// `timeSinceLastUsed`; `None` off a player boat.
-pub fn time_since_last_used(world: &World, e: Entity) -> Option<f32> {
+/// `timeSinceLastUsed` at `now`: since our reset, else as saved and counted on from the load; `None` off a player boat.
+pub fn time_since_last_used(world: &World, e: Entity, now: f32) -> Option<f32> {
+    if let Some(zero) = world.get::<super::Vehicle>(e).and_then(|v| v.last_used_zero) {
+        return Some(now - zero);
+    }
     let saved = world.get::<Restored>(e)?.0.player_boat.as_deref()?.time_since_last_used;
-    Some(saved + (crate::determinism::start::time(world) - loaded_at(world)))
+    Some(saved + world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| now - l.time))
 }
 
 /// port: PlayerBoat.StartDeployAndEditCoolDown — `GlobalEditFinishUseInterval` is 0.
@@ -157,8 +158,8 @@ pub fn bounds(b: &PlayerBoat) -> Option<rsf_physics::vanilla::Bounds> {
 
 /// port: PlayerBoat.Save — the record's, `timeSinceLastUsed` for the disk only.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, for_disk: bool, time: f32, msg: &mut ProtoEntity) {
     if let Some(b) = msg.player_boat.as_mut() {
-        b.time_since_last_used = if for_disk { time_since_last_used(world, e).unwrap_or(0.0) } else { 0.0 };
+        b.time_since_last_used = if for_disk { time_since_last_used(world, e, time).unwrap_or(0.0) } else { 0.0 };
     }
 }

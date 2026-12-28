@@ -136,7 +136,8 @@ fn submarine(world: &mut World, e: Entity) {
 /// TODO(exact): `ResetTimeSinceUsed` by a turned `SteeringWheel` (not ported: nothing steers one).
 #[crate::probe::hit]
 fn player_boat(world: &mut World, e: Entity) {
-    let Some(since) = super::player_boat::time_since_last_used(world, e) else { return };
+    let now = crate::determinism::start::time(world);
+    let Some(since) = super::player_boat::time_since_last_used(world, e, now) else { return };
     let minutes = convars::float(world, "playerboat.decayminutes", 720.0);
     let delay = convars::float(world, "playerboat.decaystartdelayminutes", 1440.0);
     let indoors = boat_decay::prevent_decay_indoors(world, e);
