@@ -267,6 +267,7 @@ mod player_states_path;
 mod shopkeeper_wave;
 mod sleeper;
 mod slot_machine;
+mod camper_beds;
 mod spawn;
 mod spawn_data;
 mod stability;
