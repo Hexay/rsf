@@ -205,6 +205,7 @@ fn refund_item(world: &mut World, player: Entity, item: Item) {
             .move_to_container(&defs, mv, MAIN, -1, MoveOpts::default())
             .err()
     });
+    crate::missions::acquire::on_items_added(world);
     if let Some(item) = rest {
         let (itemid, amount) = (item.itemid, item.amount);
         const SITE: &str = "ItemCrafter.CancelTask";

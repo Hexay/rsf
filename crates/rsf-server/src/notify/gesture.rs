@@ -12,7 +12,7 @@ use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomi
 use crate::entity::player::Player;
 use crate::entity::player_flags::pf::WAITING_FOR_GESTURE_INTERACTION;
 use crate::entity::rpc::rpc_to_group;
-use crate::entity::rpc_server::calls_per_second;
+use crate::entity::rpc_server::{RpcError, calls_per_second};
 use crate::entity::sash::set_player_flag;
 use crate::item::{ItemContainer, container_flags};
 use crate::truth::gestures::{Action, Animation, GestureConfig};
@@ -52,13 +52,13 @@ pub fn current(world: &World, player: Entity) -> Option<&Arc<GestureConfig>> {
 
 /// port: BasePlayer.Server_StartGesture(RPCMessage)
 #[crate::probe::hit]
-pub fn rpc_start(world: &mut World, player: Entity, args: &[u8]) {
+pub fn rpc_start(world: &mut World, player: Entity, args: &[u8]) -> Result<(), RpcError> {
     if !calls_per_second(world, player, SERVER_START_GESTURE, 1) || is_gesture_blocked(world, player) {
-        return;
+        return Ok(());
     }
-    if let Some(id) = args.first_chunk::<4>() {
-        start_by_id(world, player, u32::from_le_bytes(*id), Source::Player, false);
-    }
+    let id = args.first_chunk::<4>().ok_or(RpcError::InHandler("Server_StartGesture"))?;
+    start_by_id(world, player, u32::from_le_bytes(*id), Source::Player, false);
+    Ok(())
 }
 
 /// port: BasePlayer.Server_StartGesture(UInt32,GestureStartSource,Boolean)

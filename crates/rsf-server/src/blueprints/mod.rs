@@ -69,10 +69,11 @@ impl BlueprintConvars {
 
     /// The file, `None` for memory.
     fn path(&self, cfg_dir: Option<&Path>) -> Option<PathBuf> {
-        match &self.db {
+        let path = match &self.db {
             Some(p) => p.clone(),
             None => cfg_dir.and_then(Path::parent).map(|root| root.join("player.blueprints.18.db")),
-        }
+        };
+        crate::config::install::outside(path, "blueprints")
     }
 }
 

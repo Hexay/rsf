@@ -136,6 +136,29 @@ fn gone(f: &Fight, uid: u64, held: u64) -> bool {
 }
 
 #[test]
+fn breaking_the_cuffs_unlocks_the_inventory() {
+    use crate::item::container_flags::IS_LOCKED;
+    let (mut f, uid, held) = holding(CUFFS);
+    let a = player(&f.h, 1);
+    let locked = |f: &Fight| {
+        let inv = f.h.sim.world().get::<PlayerInventory>(a).unwrap();
+        inv.containers.0.iter().filter(|c| c.flags & IS_LOCKED != 0).count()
+    };
+    let w = f.h.sim.world_mut();
+    crate::entity::sash::set_player_flag(w, a, crate::entity::player_flags::pf::IS_RESTRAINED, true);
+    crate::notify::gesture::set_locked_by_restraint(w, a, true);
+    assert_eq!(locked(&f), 3);
+    f.h.advance(Duration::from_secs(1));
+    call(&mut f, held, "Handcuffs.RPC_ReqStartUnlockMiniGame", vec![]);
+    nearly_break(&mut f, uid);
+    f.h.advance(Duration::from_secs(1));
+    call(&mut f, held, "Handcuffs.RPC_ReqCompleteUnlockMiniGame", vec![]);
+    assert!(gone(&f, uid, held));
+    assert!(!crate::entity::player_flags::is_restrained(f.h.sim.world(), a));
+    assert_eq!(locked(&f), 0);
+}
+
+#[test]
 fn a_cancel_that_breaks_the_rod_sends_nothing_from_it() {
     let (mut f, uid, held) = holding(ROD);
     f.h.advance(Duration::from_secs(1));
