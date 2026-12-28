@@ -189,7 +189,12 @@ pub fn inherited_drop_velocity(world: &World, e: Entity) -> PVec3 {
     get_parent_entity(world, e).map_or(PVec3::ZERO, |p| crate::deployable::sam::velocity::world_velocity(world, p))
 }
 
-/// port: BaseEntity.OnSkinChanged — `skinID` takes the new one.
+/// `BaseEntity.skinID`
+pub fn skin_id(world: &World, e: Entity) -> u64 {
+    world.get::<Restored>(e).and_then(|r| r.0.base_entity.as_deref()).map_or(0, |b| b.skinid)
+}
+
+/// port: BaseEntity.OnSkinChanged —`skinID` takes the new one.
 #[crate::probe::hit]
 pub fn on_skin_changed(world: &mut World, e: Entity, old: u64, new: u64) {
     if old == new {
