@@ -1,0 +1,52 @@
+note = "building a boat: hulls, refusals, wheel, sail, finishing, editing it again, sailing off"
+source = "out/botfarm/accept-boats-v3/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "1ab0a20215778eaad757a227d2a506698e1b057db78275ba70c387c66ff735dd"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "338d2f796b8d6d81b4884c68956d4be286df0e20ffe96ba01d9e3e5f02f5844d"
+"tap.jsonl" = "4e57d3f21bb61c0ae32e48b25b05ee0e1de867f42ca637fd8cb4b84018363ba6"
+"vanilla.log" = "4b269f0d81efd036a71b180bc691097dda4f423996c2152cac2b7c76ebf5e06e"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "20f7435b41e37cbabcd67d169490b110fc7776aa8d9f54564cee3f9d3947d56d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "5a08bb654c9900676384b2e38a83471b8ebabd65c2326ea578ff3e0c7a2a50aa"
+"window.end.sav" = "b530ab40e384d02d97a09ffd8c2e40e8fe34c2cc0134a841a34ccfd37587b067"
+"window.navmesh" = "2d213e5a5805d13ad2d17bf838fa38efb4403684d43bb05a10ec7d76636e4f23"
+"window.sav" = "dd3780ccebe46e07eb7e3ad735c9f29d882237521368b257d2a81a1d12235b55"
+
+[expect]
+max_differ = 13
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 103
+max_payload_diffs = 7
+absent = []
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing console gametip.showtoast_translated @ boat_planner.entity: -",
+    "rpc doplace missing rpc client_ondeployed @ building_planner.entity: -",
+    "rpc editboat missing update @ boatbuildingstation.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc finishbuilding extra update @ boatbuildingstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc finishbuilding missing rpc client_domugshot @ boatbuildingstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
+    "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
+    "rpc moveitem missing rpc client_domugshot @ -: -",
+    "rpc rotatesail missing rpc setinheritedvelocity @ sail.deployed: -",
+    "rpc rotatesail missing rpc setinheritedvelocity @ sail.deployed: Sail.RotateSail: IsVisible(#.#)",
+]
