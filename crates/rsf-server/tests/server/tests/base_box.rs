@@ -54,7 +54,7 @@ fn a_loot_containers_first_looter_owns_its_items() {
     };
     let looted = vec![(Some("player7".to_owned()), Some("ownership.looted".to_owned()))];
     stock(&mut b);
-    assert_eq!(opened(&mut b), [looted.clone()]);
+    assert_eq!(opened(&mut b), std::slice::from_ref(&looted));
     stock(&mut b);
     assert_eq!(opened(&mut b), [looted, Vec::new()], "only the first opening");
 }
