@@ -101,6 +101,7 @@ fn spawn_all(world: &mut World, root: Entity, in_server_init: bool) {
         spawn_filtered_in(world, root, |d| !d.skip, Phase::After);
     }
     crate::deployable::quarry::children_spawned(world, root);
+    crate::deployable::market::marketplace::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
     crate::base::oven_model::electric_server_init(world, root);
     crate::deployable::signs::frame_io::link_io(world, root);

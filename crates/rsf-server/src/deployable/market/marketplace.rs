@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::DeliveryDrone;
+use rsf_proto::generated::protobuf::{DeliveryDrone, Entity as ProtoEntity, SubEntityList};
 use rsf_unity::mathf;
 
 use super::{Timer, terminal, timer};
@@ -76,6 +76,37 @@ pub fn server_init(world: &mut World, e: Entity) {
     let now = ctx::now(world);
     world.entity_mut(e).insert(MarketCharge { last_tick: now, ..Default::default() });
     ctx::invoke_randomized(world, e, timer(Timer::ServerChargeTick), TICK, TICK, TICK_RANDOM);
+}
+
+/// The terminals are the template's children, so its record here is what is left of `terminalEntities`.
+/// port: Marketplace.SpawnSubEntities
+/// TODO(exact): a loaded marketplace makes no missing terminal again and kills none too many.
+#[crate::probe::hit]
+pub fn children_spawned(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, CLASS) {
+        return;
+    }
+    let mut ids = Vec::new();
+    for t in terminals(world, e) {
+        terminal::setup(world, t, e);
+        ids.push(NetworkableId(ctx::net_id(world, t)));
+    }
+    if let Some(mut r) = world.get_mut::<Restored>(e) {
+        r.0.sub_entity_list = Some(Box::new(SubEntityList { sub_entity_ids: ids }));
+    }
+    refresh_terminal_power_flags(world, e);
+}
+
+fn terminals(world: &mut World, e: Entity) -> Vec<Entity> {
+    let mut all = crate::children::parented_children(world, e);
+    all.retain(|&t| ctx::is(world, t, terminal::CLASS));
+    all
+}
+
+/// port: Marketplace.Save — the list is there before its terminals are.
+#[crate::probe::hit]
+pub fn save(msg: &mut ProtoEntity) {
+    msg.sub_entity_list.get_or_insert_with(Default::default);
 }
 
 /// port: Marketplace.Server_CanAcceptOrder
@@ -155,10 +186,8 @@ fn set_accepting_orders(world: &mut World, e: Entity, accepting: bool) {
 #[crate::probe::hit]
 fn refresh_terminal_power_flags(world: &mut World, e: Entity) {
     let power = can_accept_order(world, e);
-    for t in crate::children::parented_children(world, e) {
-        if ctx::is(world, t, terminal::CLASS) {
-            terminal::set_marketplace_has_power(world, t, power);
-        }
+    for t in terminals(world, e) {
+        terminal::set_marketplace_has_power(world, t, power);
     }
 }
 

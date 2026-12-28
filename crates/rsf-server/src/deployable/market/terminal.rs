@@ -65,8 +65,19 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         // TODO(exact): vanilla starts no expiry check at load, so a loaded order waits for the next order's or its drone's
     } else {
+        // the template's record names the marketplace of the world it was dumped in
+        t.marketplace_id = NetworkableId(0);
         (t.customer_steam_id, t.customer_name, t.time_until_expiry) = (0, None, 0.0);
         t.orders.clear();
+    }
+}
+
+/// port: MarketTerminal.Setup
+#[crate::probe::hit]
+pub fn setup(world: &mut World, e: Entity, marketplace: Entity) {
+    let id = NetworkableId(ctx::net_id(world, marketplace));
+    if let Some(mut t) = state_mut(world, e) {
+        t.marketplace_id = id;
     }
 }
 

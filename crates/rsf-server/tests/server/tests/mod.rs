@@ -227,6 +227,7 @@ mod marketplace;
 mod marketplace_errand;
 mod marketplace_flight;
 mod marketplace_real;
+mod marketplace_spawn;
 mod user_cmds;
 mod medical;
 mod metabolism;
