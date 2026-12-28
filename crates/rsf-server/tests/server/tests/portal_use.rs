@@ -79,6 +79,16 @@ fn a_dungeon_portal_leads_to_the_exit_point_and_starts_its_clock() {
 }
 
 #[test]
+fn a_dungeon_collapses_by_the_lifetime_convar() {
+    const VARS: &str = r#"[{"fullName":"halloweendungeon.lifetime","current":"1000","type":"Single","flags":["ServerAdmin"],"variable":true}]"#;
+    let (mut l, e) = lab(DUNGEON);
+    let w = l.c.h.sim.world_mut();
+    w.insert_resource(crate::conn::convars::ConsoleVars::from_json(VARS).unwrap());
+    portal::set_io(w, e, |io| io.generic_float1 = 500.0);
+    near(moved(&mut l, e), [40.0, 3.5]);
+}
+
+#[test]
 fn a_collapsing_dungeon_keeps_the_player_out() {
     let (mut l, e) = lab(DUNGEON);
     portal::set_io(l.c.h.sim.world_mut(), e, |io| io.generic_float1 = 500.0);
