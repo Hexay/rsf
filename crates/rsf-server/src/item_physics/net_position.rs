@@ -60,6 +60,15 @@ pub fn start_synced(world: &mut World, e: Entity) {
     }
 }
 
+/// [`start_synced`] with the `Random.Range` jitter and on vanilla's clock ([`run_late`]).
+pub fn start_synced_late(world: &mut World, e: Entity) {
+    start_synced(world, e);
+    let now = crate::clocks::vanilla::time(world) as f32;
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
+    t.next = now + t.rate;
+    world.entity_mut(e).insert(LateTick);
+}
+
 /// `BaseEntity.ServerInit`'s `ToggleNetworkPositionTick` state for an animal given a brain: it
 /// starts past the stop tail (`changed` comes from its first move, [`mark_changed`]). The caller
 /// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
@@ -107,7 +116,7 @@ pub fn mark_carried(world: &mut World, root: Entity) {
     }
 }
 
-/// A brain-driven animal's tick: it runs in `InvokeHandler.LateUpdate`'s slot ([`run_late`]),
+/// A brain-driven animal's tick, or a bobber's: it runs in `InvokeHandler.LateUpdate`'s slot ([`run_late`]),
 /// after Update moved the agent, so it sends this frame's pose.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LateTick;

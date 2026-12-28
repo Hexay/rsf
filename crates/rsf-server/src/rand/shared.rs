@@ -251,6 +251,11 @@ pub fn isolated_range(world: &mut World, ty: &'static str, site: &str, min: f32,
     super::unpinned_range(world, site, min, max)
 }
 
+/// [`isolated_range`] of a site the tap records: off lockstep it takes the recorded call.
+pub fn isolated_or_recorded_range(world: &mut World, ty: &'static str, site: &str, min: f32, max: f32) -> f32 {
+    if world.contains_resource::<Shared>() { isolated_range(world, ty, site, min, max) } else { super::range(world, site, min, max) }
+}
+
 /// C#'s `(int)(float)`: an out-of-range product (phase rounded to 1) is int.MinValue.
 fn isolate_key(ty: &str) -> i32 {
     crate::math::cast::f32_i32(crate::determinism::start::phase(ty) * 2_147_483_648.0)
