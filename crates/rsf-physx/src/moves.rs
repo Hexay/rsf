@@ -97,7 +97,9 @@ mod tests {
         let body = |mass| Body { body_flags: 0, mass, compute_mass: 1, lin_vel: [1.0, -2.0, 3.0], ..Body::kinematic() };
         let at = |x| [x, 50.0, 0.0, 0.0, 0.0, 0.0, 1.0];
         let light = w.add_dynamic(at(0.0), &shapes, &body(1.0)).unwrap();
-        let heavy = w.add_dynamic(at(30.0), &shapes, &body(30.0)).unwrap();
+        // Unity's mass update reads the mass back through PhysX's inverse
+        let read_back = 1.0 / (1.0 / 30.0f32);
+        let heavy = w.add_dynamic(at(30.0), &shapes, &body(read_back)).unwrap();
         let (before, made) = (w.mass_frame(light), w.mass_frame(heavy));
         w.unity_set_mass(light, 30.0);
         let after = w.mass_frame(light);
