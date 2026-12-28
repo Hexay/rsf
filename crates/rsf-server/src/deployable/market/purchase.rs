@@ -96,7 +96,8 @@ fn slots_required(world: &World, vm: Entity, index: usize, n: i32) -> Option<i32
     Some(if stackable <= 1 { want } else { want / stackable })
 }
 
-/// port: CheckItem.CanFitSimple
+/// port: CheckItem.CanFitSimple(ItemContainer,int)
+#[crate::probe::hit]
 fn can_fit_simple(world: &World, e: Entity, slots: i32) -> bool {
     let Some(LootInventory(c)) = world.get(e) else { return false };
     !c.is_full() && c.capacity - i32::try_from(c.items.len()).unwrap_or(i32::MAX) >= slots
