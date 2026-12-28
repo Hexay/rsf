@@ -11,6 +11,17 @@ use crate::rpc_surface::dispatch;
 
 type Handler = fn(&mut World, Entity, &mut NetReader) -> Result<(), RpcError>;
 
+/// What a client does to another player (`target`); `false` when the call is none of these.
+pub fn on_other_player_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    let Some(decl) = dispatch::decl_for(world, target, msg.name_id).filter(|d| d.key == "BasePlayer.RPC_KeepAlive") else {
+        return Ok(false);
+    };
+    if dispatch::conditions(world, player, target, decl, msg)? {
+        crate::combat::wound_recovery::rpc_keep_alive(world, player, target);
+    }
+    Ok(true)
+}
+
 /// `false` when the call is none of these.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     let Some(decl) = dispatch::decl_for(world, target, msg.name_id).filter(|d| d.class == "BasePlayer") else {

@@ -371,6 +371,7 @@ fn networkable_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs:
     crate::npc::navbuild::hooks::on_kill(&mut world, ctx.entity);
     crate::animal::brain::queue::on_kill(&mut world, ctx.entity);
     global::drop_spawning(&mut world, ctx.entity);
+    crate::loot::first_looter::on_removed(&mut world, ctx.entity);
     crate::persist::save_list::on_remove(world, ctx);
 }
 

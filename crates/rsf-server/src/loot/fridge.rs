@@ -227,9 +227,6 @@ pub fn can_be_looted(world: &World, e: Entity) -> bool {
     !(f & RESERVED10 != 0 && f & RESERVED8 == 0)
 }
 
-/// `ItemOwnershipPhrases.LootedPhrase`.
-const LOOTED: &str = "ownership.looted";
-
 /// port: RespawnableLootFridge.OnStartBeingLooted — opened since the full spawn; the first looter
 /// takes the items' ownership; then BaseEntity's (`true`). Ours has no invisible players.
 #[crate::probe::hit]
@@ -249,15 +246,8 @@ fn take_first_looter(world: &mut World, e: Entity, player: Entity) {
             f.first_looter = userid;
         }
     });
-    if !first {
-        return;
-    }
-    let Some(mut items) = world.get_mut::<LootInventory>(e).map(|mut l| std::mem::take(&mut l.0.items)) else { return };
-    for item in &mut items {
-        crate::item_create::set_ownership_by(world, item, player, LOOTED);
-    }
-    if let Some(mut l) = world.get_mut::<LootInventory>(e) {
-        l.0.items = items;
+    if first {
+        super::first_looter::own_items(world, e, player);
     }
 }
 

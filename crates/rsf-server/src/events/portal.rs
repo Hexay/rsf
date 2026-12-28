@@ -40,7 +40,12 @@ pub fn link(world: &mut World, portal: Entity, target: Entity) {
     store(world, portal, &l);
 }
 
-fn stored(world: &World, e: Entity) -> PortalLink {
+/// `HalloweenDungeon.secondsUsed`.
+pub fn seconds_used(world: &World, e: Entity) -> f32 {
+    io(world, e).map_or(0.0, |io| io.generic_float1)
+}
+
+pub(super) fn stored(world: &World, e: Entity) -> PortalLink {
     let id = io(world, e).map_or(0, |io| io.generic_ent_ref1.0);
     PortalLink { target_portal: None, target_id: (id != 0).then_some(NetId(id)) }
 }

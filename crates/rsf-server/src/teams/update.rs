@@ -230,20 +230,25 @@ pub fn frame(world: &mut World) {
             continue;
         }
         let next = next_periodic(world, e, at, now);
-        edit_invokes(world, e, |i| i.periodic = Some(next));
+        edit_invokes(world, e, |i| i.periodic = next);
         team_update(world, e, false);
     }
 }
 
 /// `InvokeHandlerBase.DoTick`'s next run of a randomized repeat — or, in a replay, vanilla's
-/// recorded run within the random's reach (pins `team_updates_by_user`).
-fn next_periodic(world: &mut World, e: Entity, at: f32, now: f32) -> f32 {
+/// recorded run within the random's reach (pins `team_updates_by_user`), `None` when it was cancelled first.
+fn next_periodic(world: &mut World, e: Entity, at: f32, now: f32) -> Option<f32> {
     let late = (now - at) % PERIOD;
     let nominal = now + PERIOD - late;
     match pinned_run(world, e, nominal) {
-        Some(pinned) => pinned.unwrap_or(nominal),
-        None => nominal + crate::rand::range(world, "BasePlayer.TeamUpdate.invoke", -PERIOD_RANDOM, PERIOD_RANDOM),
+        Some(None) if runs_recorded(world) => None,
+        Some(pinned) => Some(pinned.unwrap_or(nominal)),
+        None => Some(nominal + crate::rand::range(world, "BasePlayer.TeamUpdate.invoke", -PERIOD_RANDOM, PERIOD_RANDOM)),
     }
+}
+
+fn runs_recorded(world: &World) -> bool {
+    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.teams.team_runs_recorded)
 }
 
 /// `teamStartTime`. A team loaded from a replay's save (start 0: vanilla's isn't saved) has the one

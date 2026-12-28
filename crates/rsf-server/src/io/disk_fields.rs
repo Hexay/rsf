@@ -23,6 +23,7 @@ pub fn load_kind(world: &World, e: Entity, kind: &mut Kind) {
         Kind::WheelSwitch(w) => wheel_switch_load(r, w),
         Kind::Tank(x) => x.pressure = super::tank::saved_pressure(world, e),
         Kind::Sprinkler(s) => sprinkler_load(world, r, s),
+        Kind::Liquid(x) => super::well::load(r, x),
         _ => {}
     }
 }

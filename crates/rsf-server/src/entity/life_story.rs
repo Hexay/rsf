@@ -93,6 +93,8 @@ pub struct TimeCategory {
     in_category: i32,
     /// Recorded presence sends applied so far ([`presence_pins`]).
     presence_applied: usize,
+    /// See [`credit_before_finalize`].
+    credited: usize,
 }
 
 impl TimeCategory {
@@ -142,29 +144,40 @@ pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
 #[crate::probe::hit]
 pub fn update(world: &mut World) {
     let recorded = crate::clocks::frames::take_due(world);
-    let dts = recorded.clone().unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
+    let Some(dts) = recorded else {
+        let dt = world.resource::<crate::sim::SimTime>().delta;
+        subscribers_in_order(world).into_iter().for_each(|e| tick(world, e, dt));
+        return;
+    };
+    let first = crate::clocks::frames::next_due(world) - dts.len();
     for e in subscribers_in_order(world) {
-        for &dt in &dts {
-            frame(world, e, dt, recorded.is_some());
+        for (k, &dt) in (first..).zip(&dts) {
+            if k >= credited(world, e) {
+                tick(world, e, dt);
+            }
+            if world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
+                update_time_category(world, e);
+            }
         }
     }
 }
 
-/// [`update`]'s frames for `e` alone that ours' finalize already ran (`clocks::frames::started_pending`):
-/// vanilla's ServerUpdateParallel runs LifeStoryUpdate before FinalizeTickParallel, so a life the
-/// finalize ends (terrain kill) has that frame's `deltaTime`. The dead life takes no frame twice.
-pub fn credit_finalized(world: &mut World, e: Entity) {
-    for dt in crate::clocks::frames::started_pending(world) {
-        frame(world, e, dt, true);
+/// [`update`]'s recorded frames for `e` alone whose finalize ours is about to run (`clocks::frames::started_pending`):
+/// vanilla's ServerUpdateParallel runs LifeStoryUpdate before FinalizeTickParallel, so they count with the speed
+/// and model state before their ticks, and in a life the finalize ends (terrain kill). Their `RunQueue` stays [`update`]'s.
+pub fn credit_before_finalize(world: &mut World, e: Entity) {
+    let (dts, to) = crate::clocks::frames::started_pending(world, credited(world, e));
+    for &dt in &dts {
+        tick(world, e, dt);
+    }
+    if let Some(mut c) = world.get_mut::<TimeCategory>(e).filter(|_| !dts.is_empty()) {
+        c.credited = to;
     }
 }
 
-/// One of [`update`]'s frames for `e`; a recorded frame also runs its `RunQueue`.
-fn frame(world: &mut World, e: Entity, dt: f32, recorded: bool) {
-    tick(world, e, dt);
-    if recorded && world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
-        update_time_category(world, e);
-    }
+/// The first recorded frame `e`'s life has not counted ahead of [`update`].
+fn credited(world: &World, e: Entity) -> usize {
+    world.get::<TimeCategory>(e).map_or(0, |c| c.credited)
 }
 
 /// One frame of [`update`] for `e`.
@@ -245,12 +258,14 @@ fn credit(s: &mut LifeStory, in_category: i32, dt: f32, move_speed: f32, (sleepi
             *seconds += dt;
         }
     }
+    // Mono evaluates `+= moveSpeed * deltaTime` in double, one rounding
+    let further = |meters: f32| (f64::from(meters) + f64::from(move_speed) * f64::from(dt)) as f32;
     if sleeping {
         s.seconds_sleeping += dt;
     } else if running {
-        s.meters_run += move_speed * dt;
+        s.meters_run = further(s.meters_run);
     } else {
-        s.meters_walked += move_speed * dt;
+        s.meters_walked = further(s.meters_walked);
     }
 }
 
@@ -262,7 +277,8 @@ pub fn at_save(world: &World, e: Entity, s: &LifeStory, time: f32) -> LifeStory 
     let speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { super::estimated::get(world, e).speed } else { 0.0 };
     let state = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
     let in_category = time_category(world, e).in_category;
-    for dt in crate::clocks::frames::pending_before(world, time) {
+    let ahead = credited(world, e).saturating_sub(crate::clocks::frames::next_due(world));
+    for dt in crate::clocks::frames::pending_before(world, time).into_iter().skip(ahead) {
         credit(&mut s, in_category, dt, speed, state);
     }
     s

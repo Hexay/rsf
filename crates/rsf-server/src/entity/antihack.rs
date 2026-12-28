@@ -194,6 +194,7 @@ pub fn antihack_frame(world: &mut World) {
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         let cast_before = ah.state.noclip.force_cast_time;
         if ah.state.pending && !loading {
+            super::life_story::credit_before_finalize(world, e);
             super::player_model::check_model_state(world, e, cfg.modelstate && ah.state.triggered(now));
         }
         let outcome = finalizing.then(|| {
@@ -257,7 +258,7 @@ pub fn antihack_frame(world: &mut World) {
             super::antihack_log::inside_terrain(&t.inside);
             if t.kill {
                 tracing::debug!(target: "rsf_server::validate", "AntiHack: inside terrain (terrain_kill) at {pos:?} [player {id}]");
-                super::life_story::credit_finalized(world, e);
+                super::life_story::credit_before_finalize(world, e);
                 crate::combat::commands::suicide(world, e);
             }
         }

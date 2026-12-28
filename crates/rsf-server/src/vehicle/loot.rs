@@ -1,6 +1,6 @@
 //! Vehicle loot RPCs: each opens one of the vehicle's child storages through
 //! `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`). `IsSafe` (a vendor-bought
-//! vehicle inside its safe area) is not ported: no vehicle here carries a safe area.
+//! vehicle inside its safe area) is checked for the attack helicopter only. TODO: the other types.
 
 use bevy_ecs::prelude::*;
 
@@ -17,6 +17,7 @@ use crate::truth::{PrefabInfo, Prefabs, StringPool};
 enum Rpc {
     Fuel,
     Storage,
+    Turret,
     ItemStorage,
     TorpedoStorage,
     Ammo,
@@ -27,6 +28,7 @@ fn rpc_of(world: &World, name: u32) -> Option<Rpc> {
     [
         ("RPC_OpenFuel", Rpc::Fuel),
         ("RPC_OpenStorage", Rpc::Storage),
+        ("RPC_OpenTurret", Rpc::Turret),
         ("RPC_OpenItemStorage", Rpc::ItemStorage),
         ("RPC_OpenTorpedoStorage", Rpc::TorpedoStorage),
         ("SERVER_OpenAmmo", Rpc::Ammo),
@@ -50,6 +52,7 @@ fn handler(info: &PrefabInfo, rpc: Rpc) -> Option<(&'static str, Guard)> {
             Some(("fuelStoragePrefab", Free))
         }
         Rpc::Storage if is("AttackHelicopter") => Some(("rocketStoragePrefab", Visible(3.0))),
+        Rpc::Turret if is("AttackHelicopter") => Some(("turretStoragePrefab", Visible(3.0))),
         Rpc::Storage if is("PlayerHelicopterWithFlares") => Some(("flareStoragePrefab", Visible(6.0))),
         Rpc::ItemStorage if is("Snowmobile") || is("BaseSubmarine") => Some(("itemStoragePrefab", Distance(3.0))),
         Rpc::TorpedoStorage if is("BaseSubmarine") => Some(("torpedoStoragePrefab", Distance(3.0))),
@@ -101,6 +104,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
 /// (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
 /// nobody, `PlayerHelicopterWithFlares` off and unmounted, `AttackHelicopter` unmounted, the
 /// submarine torpedo storage mounted.
+/// port: AttackHelicopter.RPC_OpenTurret
 /// port: Catapult.CanBeLooted
 #[crate::probe::hit]
 fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehicle: Entity) -> bool {
@@ -113,7 +117,10 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
     match rpc {
         Rpc::Fuel if info.is("Snowmobile") || info.is("MotorRowboat") => driver_of(world, vehicle) == Some(player),
         Rpc::Fuel if info.is("PlayerHelicopter") => free_or_me(driver_of(world, vehicle)),
-        Rpc::Storage if info.is("AttackHelicopter") => !mounted && free_or_me(driver_of(world, vehicle)),
+        Rpc::Storage | Rpc::Turret if info.is("AttackHelicopter") => {
+            use super::base_vehicle::owner;
+            !mounted && (!owner::is_safe(world, vehicle) || owner::creator(world, vehicle) == Some(player)) && free_or_me(driver_of(world, vehicle))
+        }
         Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && free_or_me(driver_of(world, vehicle)),
         Rpc::TorpedoStorage => mounted_here,
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),

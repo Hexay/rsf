@@ -242,6 +242,23 @@ fn an_assist_from_another_player_stops_the_wounding() {
     assert!(!f.h.sim.world().get::<Player>(b).unwrap().has(WOUNDED));
 }
 
+/// BasePlayer.RPC_KeepAlive: another player adds 10 s to the wound's time; the downed one cannot.
+#[test]
+fn keeping_a_downed_player_alive_prolongs_the_wound() {
+    let mut f = Fight::new();
+    let b = f.b();
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 5.0;
+    f.swing(SPINE2, 1.2);
+    f.h.sim.world_mut().get_mut::<crate::combat::state::CombatState>(b).unwrap().wounding.duration = 4.0;
+    let duration = |f: &Fight| f.h.sim.world().get::<crate::combat::state::CombatState>(b).unwrap().wounding.duration;
+    let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == "BasePlayer.RPC_KeepAlive")).unwrap().0;
+    let keep = || rsf_net::RpcMessage { entity: B_ID, name_id, args: Vec::new() }.encode().unwrap();
+    f.h.send(2, keep());
+    assert_eq!(duration(&f), 4.0);
+    f.h.send(1, keep());
+    assert!((10.0..14.0).contains(&duration(&f)), "{}", duration(&f));
+}
+
 /// AttackEntity.VerifyClientAttack, shared with guns: a second swing inside the repeat delay is
 /// a CooldownHack with the time left, and a downed attacker's swing is refused.
 #[test]

@@ -102,6 +102,7 @@ pub struct CollectibleFields {
 pub struct StorageFields {
     pub is_lootable: bool,
     pub inventory_slots: i32,
+    pub max_stack_size: i32,
     pub allowed_contents: i32,
     pub panel_name: String,
     pub loot_definition: Option<String>,
@@ -118,6 +119,8 @@ pub struct StorageFields {
     pub drop_position: [f32; 3],
     pub allow_sorting: bool,
     pub bee_swarm_prefab: Option<String>,
+    /// `clanScoreEventForFirstLooter` = LootedEliteCrate (every other prefab has Invalid).
+    pub scores_elite_crate: bool,
 }
 
 impl StorageFields {
@@ -271,6 +274,7 @@ impl Fields {
         let storage = is("StorageContainer").then(|| StorageFields {
             is_lootable: b(v, "isLootable", true),
             inventory_slots: f(v, "inventorySlots", 6.0) as i32,
+            max_stack_size: f(v, "maxStackSize", 0.0) as i32,
             allowed_contents: s(v, "allowedContents").map_or(0, |t| super::item_container::contents_type(&t)),
             panel_name: s(v, "panelName").unwrap_or_else(|| "generic".into()),
             loot_definition: s(v, "lootDefinition").map(|p| ref_name(&p).to_owned()),
@@ -284,6 +288,7 @@ impl Fields {
             sends_hit_notification: b(v, "sendsHitNotification", false), sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
             drop_position: ["x", "y", "z"].map(|k| v.get("dropPosition").map_or(0.0, |d| f(d, k, 0.0))),
             allow_sorting: b(v, "allowSorting", false), bee_swarm_prefab: s(v, "beeSwarmPrefab"),
+            scores_elite_crate: s(v, "clanScoreEventForFirstLooter").as_deref() == Some("LootedEliteCrate"),
         });
         let combat = (is("BaseCombatEntity") || is("BaseMelee")).then(|| {
             let rot = |k: &str| v.get("debrisRotationOffset").map_or(0.0, |o| f(o, k, 0.0));

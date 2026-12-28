@@ -12,6 +12,8 @@ pub const TEAM_SEND: &str = "BasePlayer.TeamUpdate";
 pub const TEAM_START: &str = "PlayerTeam.teamStartTime";
 pub const BAG_TIMER: &str = "SleepingBag.SetBagTimer";
 pub const BAG_UNLOCK: &str = "SleepingBag.GetUnlockSeconds";
+/// The one wall clock read: its record holds the `uint` itself, not float bits.
+pub const LIFE_START: &str = "BasePlayer.LifeStoryStart";
 
 /// How far a recorded call may be from ours, in `Time.time` seconds, and still be it.
 const CALL_REACH: f32 = 1.0;
@@ -32,17 +34,24 @@ impl Reads {
 
 /// Takes `site`'s next recorded call for `key` (the player's SteamID; 0 = the site has none).
 pub fn call(world: &mut World, site: &str, key: u64) -> Reads {
-    let recorded = take(world, site, key).unwrap_or_default();
+    let recorded: Vec<f32> = take(world, site, key).unwrap_or_default().into_iter().map(f32::from_bits).collect();
     Reads { recorded: recorded.into_iter(), last: crate::sim::realtime(world) }
 }
 
-fn take(world: &mut World, site: &str, key: u64) -> Option<Vec<f32>> {
+/// `Epoch.Current` as LifeStoryStart read it for the player: whole seconds, milliseconds into its frame.
+// TODO(exact): a capture without the record takes the frame's own second (real-clocks-v1: the join ran over a second's edge)
+pub fn life_start(world: &mut World, user: u64) -> u32 {
+    let read = take(world, LIFE_START, user).and_then(|r| r.first().copied());
+    read.unwrap_or_else(|| crate::persist::epoch_now(world))
+}
+
+fn take(world: &mut World, site: &str, key: u64) -> Option<Vec<u32>> {
     let now = crate::determinism::start::time(world);
     let mut pins = world.get_resource_mut::<SpawnPins>()?;
     let q = pins.clocks.real_read.get_mut(&key.to_string())?;
     let near = |tt: Option<u32>| tt.is_some_and(|b| (f32::from_bits(b) - now).abs() <= CALL_REACH);
     let i = q.iter().position(|t| t.state.as_deref() == Some(site) && near(t.tt))?;
-    Some(q.remove(i)?.rts.iter().map(|&b| f32::from_bits(b)).collect())
+    Some(q.remove(i)?.rts.clone())
 }
 
 /// A loaded team's `teamStartTime` (unsaved), as a mark found it.

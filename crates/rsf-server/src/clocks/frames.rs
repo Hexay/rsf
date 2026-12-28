@@ -127,12 +127,18 @@ pub fn take_started(world: &mut World) -> Option<Vec<f32>> {
     Some(f.frames[from..to].iter().map(|&(_, dt)| dt).collect())
 }
 
-/// The `deltaTime`s [`take_started`] handed out and [`take_due`] not yet: the frames whose player
-/// finalize ours has run this step, ahead of their `ServerCycle` crediting.
-pub fn started_pending(world: &World) -> Vec<f32> {
-    let Some(f) = world.get_resource::<VanillaFrames>() else { return Vec::new() };
+/// The `deltaTime`s [`take_started`] handed out and [`take_due`] not yet, from frame `done` on (the frames
+/// whose player finalize ours runs this step), and the frame after them.
+pub fn started_pending(world: &World, done: usize) -> (Vec<f32>, usize) {
+    let Some(f) = world.get_resource::<VanillaFrames>() else { return (Vec::new(), done) };
     let to = f.started.unwrap_or(f.next).min(f.frames.len());
-    f.frames.get(f.next..to).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect())
+    let dts = f.frames.get(f.next.max(done)..to).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect());
+    (dts, to.max(done))
+}
+
+/// The first frame [`take_due`] has not handed out.
+pub fn next_due(world: &World) -> usize {
+    world.get_resource::<VanillaFrames>().map_or(0, |f| f.next)
 }
 
 fn init(world: &mut World) {

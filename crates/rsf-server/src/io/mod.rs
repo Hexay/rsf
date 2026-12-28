@@ -27,6 +27,7 @@ mod load_class;
 pub mod map_wires;
 pub mod powergrid;
 pub mod purifier;
+pub mod well;
 pub mod queues;
 pub mod recycler;
 pub mod recycler_config;
