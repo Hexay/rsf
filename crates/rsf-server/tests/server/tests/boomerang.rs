@@ -129,6 +129,26 @@ fn a_boomerang_that_hits_a_player_wears_and_leaves_the_hand() {
 }
 
 #[test]
+fn a_boomerang_without_a_share_drops_with_a_nameless_one() {
+    let mut t = ready();
+    let (a, uid) = (player(&t.f.h, 1), t.uid);
+    let mut inv = t.f.h.sim.world_mut().get_mut::<PlayerInventory>(a).unwrap();
+    let (c, i) = inv.containers.find(uid).unwrap();
+    inv.containers.0[c].items[i].ownership = Some(Vec::new());
+    t.send([1.0, 0.0, 0.0]);
+    for _ in 0..3 {
+        t.f.wait(FRAME);
+    }
+    let w = t.f.h.sim.world_mut();
+    let item = w.query::<&WorldItem>().iter(w).find(|i| i.0.itemid == BOOMERANG).expect("dropped").0.clone();
+    let saved = crate::item::save::save_item(&item);
+    let shares: Vec<_> = saved.ownership.iter().map(|o| (o.username.as_deref(), o.reason.as_deref(), o.amount)).collect();
+    assert_eq!(shares, [(None, None, 1)], "TakeOwnershipShare's default(ItemOwnershipShare): null, not empty, strings");
+    let again = crate::item::save::load_item(&saved, w.resource::<crate::truth::ItemDefinitions>()).unwrap();
+    assert_eq!(crate::item::save::save_item(&again).ownership, saved.ownership, "null survives a load");
+}
+
+#[test]
 fn a_boomerang_put_away_in_flight_is_gone() {
     let mut t = ready();
     t.send([0.0, 0.0, -1.0]);

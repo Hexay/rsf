@@ -138,7 +138,7 @@ fn a_part_taken_from_a_sleeper_takes_its_share_of_the_ownership_along() {
     h.wake(1, at);
     h.disconnect(2);
     h.advance(Duration::from_millis(1500));
-    let share = |amount| Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount }]);
+    let share = |amount| Some(vec![Ownership { username: Some("a".into()), reason: Some("b".into()), amount }]);
     let (looter, sleeper) = (player(&h, A_ID).unwrap(), player(&h, B_ID).unwrap());
     let mut inv = h.sim.world_mut().get_mut::<PlayerInventory>(sleeper).unwrap();
     let (c, i) = inv.containers.find(B_ID + 4).unwrap();
