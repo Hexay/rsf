@@ -78,6 +78,8 @@ Cost (bigmap, one bot, 300 s, ~245 fps): +303 KB on a 43.5 MB rand.jsonl (4.1 B/
 `SleepingBag.SetBagTimer` / `GetUnlockSeconds` (`user` = the player); `BasePlayer.LifeStoryStart`'s `Epoch.Current`
 (`rts` = the uint `timeBorn`, not float bits); at each mark, per team (`ent` = team id), its unsaved
 `PlayerTeam.teamStartTime` (`rt`). `rsf_server::clocks::reads` feeds them to ours' calls in order.
+`FlameThrower.FlameTick` needs no tap: tools/replay `flame_ticks.rs` reads its step off the probe log's `Item.LoseCondition`
+(a capture whose probes leave that function out has none, and ours' own clock runs).
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
 `BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) — `entity::body_facing`;
