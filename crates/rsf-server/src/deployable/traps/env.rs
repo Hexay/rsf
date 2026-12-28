@@ -63,8 +63,12 @@ impl TrapEnv for WorldEnv<'_> {
     }
 
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32) {
-        if let Some((e, timer)) = self.timer(ent, method) {
-            ctx::invoke(self.0, e, timer, delay);
+        let Some((e, timer)) = self.timer(ent, method) else { return };
+        let step = self.0.get_resource::<crate::clocks::fixed::FixedSteps>().and_then(|s| s.now);
+        match step.filter(|_| !crate::entity::invoke_lockstep::on_handler(self.0)) {
+            // a trigger callback's `Time.time` is the step's, not the frame's
+            Some(now) => crate::entity::invoke::schedule_from(self.0, e, crate::entity::invoke::Invoke::Deployable(timer), now, delay),
+            None => ctx::invoke(self.0, e, timer, delay),
         }
     }
 

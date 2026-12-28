@@ -94,6 +94,7 @@ mod payload_uids;
 mod phases;
 mod npc_throws;
 mod npcs;
+mod own_traps;
 mod pins;
 mod plan;
 mod probe_bites;
