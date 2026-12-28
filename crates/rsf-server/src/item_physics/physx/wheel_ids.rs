@@ -2,8 +2,8 @@
 //! of four, so every vehicle takes and frees its ids here as Unity's events do, simulated or not (rules and evidence:
 //! research/vehicles/wheelcollider.md § Constraint ids). At the boot save's load the entities come in file order, their
 //! children's colliders after all of them; later ones in net id order.
-//! TODO(exact): a vehicle the truth lists no wheels for (BradleyAPC, Snowmobile) holds none, nor does BatteringRam
-//! (its door builds before its own wheels), nor MagnetCrane and Motorbike_Sidecar without `joints` in the truth.
+//! TODO(exact): a vehicle the truth lists no wheels for (BradleyAPC, Snowmobile) holds none, nor do BatteringRam,
+//! MagnetCrane and Motorbike_Sidecar without `joints` in the truth.
 
 use std::collections::HashMap;
 
@@ -24,6 +24,8 @@ pub struct Rig {
     pub wheels: usize,
     pub child_wheels: Vec<usize>,
     pub joints: usize,
+    /// A ram's door builds before the ram, which then never holds the door's wheels.
+    pub child_first: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -47,8 +49,10 @@ impl WheelIds {
     /// Its activation: every wheel starts on the root's Rigidbody, a child Rigidbody then takes its own, and the
     /// joints come last.
     pub fn enter(&mut self, e: Entity, uid: u64, rig: Rig) {
-        let root = self.pool.build(rig.wheels);
+        let own = rig.wheels - if rig.child_first { rig.child_wheels.iter().sum() } else { 0 };
+        let before = (!rig.child_first).then(|| self.pool.build(own));
         let children = rig.child_wheels.iter().map(|&n| self.pool.build(n)).collect();
+        let root = before.unwrap_or_else(|| self.pool.build(own));
         let joints = (0..rig.joints).map(|_| self.pool.draw()).collect();
         self.held.insert(e, Held { uid, rig, root, children, joints, aggregate: false });
     }
@@ -119,14 +123,15 @@ fn rig(d: &ModuleData, prefab: u32, has_sidecar: bool) -> Option<Rig> {
     }
     let r = d.rides.get(&prefab).filter(|r| r.joints.is_some() || !has_sidecar)?;
     let child_wheels = r.child_bodies.iter().map(|b| wheels(&r.prefab, &format!("{b}/"))).filter(|&n| n > 0).collect();
-    Some(Rig { wheels: wheels(&r.prefab, ""), child_wheels, joints: r.joints.unwrap_or(0) }).filter(|r| r.wheels > 0)
+    Some(Rig { wheels: wheels(&r.prefab, ""), child_wheels, joints: r.joints.unwrap_or(0), child_first: false }).filter(|r| r.wheels > 0)
 }
 
 fn vehicles(world: &mut World) -> Vec<(u64, Entity, Rig)> {
     let mut q = world.query::<(Entity, &Networkable, &Engine)>();
     let Some(d) = world.get_resource::<ModuleData>() else { return Vec::new() };
     let has_sidecar = |e| crate::vehicle::car_px::fields(world, e).and_then(|f| f.bike).is_some_and(|b| b.has_sidecar);
-    let mut out: Vec<_> = q.iter(world).filter(|v| v.2.0.kind != Kind::Ram).filter_map(|(e, n, _)| Some((n.id.0, e, rig(d, n.prefab_id, has_sidecar(e))?))).collect();
+    let rig = |e, prefab, kind| Some(Rig { child_first: kind == Kind::Ram, ..rig(d, prefab, has_sidecar(e) || kind == Kind::Ram)? });
+    let mut out: Vec<_> = q.iter(world).filter_map(|(e, n, en)| Some((n.id.0, e, rig(e, n.prefab_id, en.0.kind)?))).collect();
     out.sort_unstable_by_key(|v| v.0);
     out
 }
