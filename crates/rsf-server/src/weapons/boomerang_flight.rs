@@ -1,5 +1,6 @@
 //! `ThrownBoomerang`: straight out for `secondsUntilStartArc` (`ServerProjectile`, `boomerang_hit`), then
 //! along an arc back to the thrower, every frame, until it is caught.
+//! TODO(exact): `GetNetworkTime` is `Time.fixedTime`; `flight::moved` stamps its positions `Time.time`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
