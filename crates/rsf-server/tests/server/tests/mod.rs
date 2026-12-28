@@ -177,6 +177,7 @@ mod physics_first;
 mod io_world;
 mod io_command_block;
 mod io_hbhf_config;
+mod io_water_well;
 mod io_hopper;
 mod event_world;
 mod event_world_compare;
