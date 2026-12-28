@@ -13,7 +13,6 @@ use crate::combat::health_port::{health_fraction, is_dead};
 use crate::conn::convars;
 use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::invoke_lockstep::on_handler;
-use crate::entity::saved::Restored;
 use crate::persist::load::SavedRecord;
 use crate::privilege::outside::is_outside;
 
@@ -137,10 +136,7 @@ fn submarine(world: &mut World, e: Entity) {
 /// TODO(exact): `ResetTimeSinceUsed` by a turned `SteeringWheel` (not ported: nothing steers one).
 #[crate::probe::hit]
 fn player_boat(world: &mut World, e: Entity) {
-    let now = crate::determinism::start::time(world);
-    let saved = world.get::<Restored>(e).and_then(|r| r.0.player_boat.as_deref()).map(|b| b.time_since_last_used);
-    let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time);
-    let Some(since) = saved.map(|s| s + (now - loaded)) else { return };
+    let Some(since) = super::player_boat::time_since_last_used(world, e) else { return };
     let minutes = convars::float(world, "playerboat.decayminutes", 720.0);
     let delay = convars::float(world, "playerboat.decaystartdelayminutes", 1440.0);
     let indoors = boat_decay::prevent_decay_indoors(world, e);

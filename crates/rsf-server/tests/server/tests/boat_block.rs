@@ -19,6 +19,12 @@ const STATION: u32 = 75_540_915;
 const HULL_PATH: &str = "assets/prefabs/building boat/hull.square/hull_square.prefab";
 const SKIN: u32 = 2_522_272_794;
 const SKIN_PATH: &str = "assets/prefabs/building boat/hull.square/hull_square.wood.prefab";
+const BOAT: u32 = 2_179_628_445;
+const BOAT_PATH: &str = "assets/prefabs/boat/playerboat.prefab";
+const WHEEL: u32 = 1_346_716_961;
+const WHEEL_PATH: &str = "assets/test/steeringwheel.prefab";
+const SAIL: u32 = 0x7200_0041;
+const SAIL_PATH: &str = "assets/test/sail.prefab";
 /// Where the station stands: beside the player, who is just outside its build area.
 const AT: Vec3 = pv3(0.0, 6.2, 1.5);
 const NETTING_Y: f32 = 6.2 - 0.7;
@@ -39,9 +45,28 @@ fn records() -> Vec<Value> {
             STATION,
             "assets/test/station.prefab",
             &["BoatBuildingStation", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-            json!({"IsStatic": false, "startHealth": 500.0}),
+            json!({"IsStatic": false, "startHealth": 500.0, "BoatPrefab": BOAT_PATH, "RequiredItems": ["item:steeringwheel.boat"],
+                "PropulsionItems": ["item:sail", "item:smallengine"]}),
+        ),
+        entity(
+            BOAT,
+            BOAT_PATH,
+            &["PlayerBoat", "BaseBoat", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
+            json!({"startHealth": 400.0}),
+        ),
+        entity(WHEEL, WHEEL_PATH, &["SteeringWheel", "BaseMountable", "BaseCombatEntity", "BaseEntity"], json!({"startHealth": 300.0})),
+        entity(
+            SAIL,
+            SAIL_PATH,
+            &["Sail", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
+            json!({"startHealth": 300.0, "RaiseDuration": 2.5, "LowerDuration": 2.5}),
         ),
     ]
+}
+
+fn deploying_item(id: i64, name: &str, deploys: &str) -> Value {
+    json!({"itemid": id, "shortname": name, "stackable": 1, "flags": "0", "itemType": "Generic", "condition": {"enabled": false, "max": 0.0},
+        "components": [{"$type": "ItemModDeployable", "entityPrefab": deploys}]})
 }
 
 fn source() -> BuildingSource {
@@ -91,7 +116,12 @@ fn lab(area: bool) -> (Builder, Entity) {
         let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
         let bounds = json!({"center": {"x": 0.0, "y": 0.34, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.0}});
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": STATION, "bounds": bounds, "components": []}));
+        let hull = json!({"center": {"x": 0.0, "y": -1.4, "z": 0.0}, "extents": {"x": 1.4, "y": 1.4, "z": 1.4}});
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": HULL, "bounds": hull, "components": []}));
         files[2] = comps.to_string();
+        let mut items: Value = serde_json::from_str(&files[3]).unwrap();
+        items.as_array_mut().unwrap().extend([deploying_item(7001, "steeringwheel.boat", WHEEL_PATH), deploying_item(7002, "sail", SAIL_PATH)]);
+        files[3] = items.to_string();
     };
     let mut c = content_patched(&[], patch);
     let src = source();
@@ -102,7 +132,10 @@ fn lab(area: bool) -> (Builder, Entity) {
     let part = |layer: u8, center: Vec3, size: Vec3| Part { layer, exclude_layers: 0, chain: vec![], shape: PartShape::Box { center, size } };
     let library = std::sync::Arc::get_mut(&mut phys.library).unwrap();
     library.insert_prefab(STATION, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(2.0, 1.0, 2.0)), part(23, pv3(0.0, -0.7, -18.0), pv3(17.5, 0.002, 32.5))]);
-    library.insert_prefab(SKIN, vec![part(27, pv3(0.0, -1.4, 0.0), pv3(3.0, 2.8, 3.0))]);
+    for deployable in [WHEEL, SAIL] {
+        library.insert_prefab(deployable, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(0.5, 1.0, 0.5))]);
+    }
+    library.insert_prefab(SKIN,vec![part(27, pv3(0.0, -1.4, 0.0), pv3(3.0, 2.8, 3.0))]);
     let mut b = Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), c));
     b.give_main("wood", 700);
     let w = b.h.sim.world_mut();
@@ -163,6 +196,57 @@ fn a_station_with_a_hull_stays_in_edit_mode_until_it_is_cleared() {
     assert!(b.spawned(HULL).is_empty());
     call(&mut b, station, "BoatBuildingStation.FinishBuilding");
     assert!(!ctx::has(b.h.sim.world(), station, ON));
+}
+
+/// `prefab` on the hull at `SPOT`, turned by `yaw`.
+fn deploy(b: &mut Builder, prefab: u32, x: f32, yaw: f32) -> Entity {
+    let at = pv3(SPOT.x + x, SPOT.y + 0.1, SPOT.z);
+    crate::entity::spawn::create_entity(b.h.sim.world_mut(), prefab, at.into(), crate::math::Vec3::new(0.0, yaw, 0.0)).unwrap()
+}
+
+#[test]
+fn a_boat_without_propulsion_is_refused() {
+    let (mut b, station) = lab(true);
+    place(&mut b, SPOT);
+    deploy(&mut b, WHEEL, -0.5, 90.0);
+    call(&mut b, station, "BoatBuildingStation.FinishBuilding");
+    assert!(ctx::has(b.h.sim.world(), station, ON));
+    assert!(b.spawned(BOAT).is_empty());
+}
+
+#[test]
+fn a_hull_with_wheel_and_sail_becomes_a_boat() {
+    use crate::base::flags::{RESERVED3, RESERVED13};
+    let (mut b, station) = lab(true);
+    place(&mut b, SPOT);
+    let hull = b.spawned(HULL)[0].1;
+    let wheel = deploy(&mut b, WHEEL, -0.5, 90.0);
+    let sail = deploy(&mut b, SAIL, 0.5, 0.0);
+    ctx::set(b.h.sim.world_mut(), sail, RESERVED3, true);
+    let before = crate::entity::bounds::position(b.h.sim.world(), hull).unwrap();
+    call(&mut b, station, "BoatBuildingStation.FinishBuilding");
+
+    let boats = b.spawned(BOAT);
+    let w = b.h.sim.world();
+    assert!(!ctx::has(w, station, ON), "left edit mode");
+    assert_eq!(boats.len(), 1);
+    let boat = boats[0].1;
+    for part in [hull, wheel, sail] {
+        assert_eq!(crate::children::parent_of(w, part), Some(boat));
+    }
+    assert!((crate::entity::bounds::position(w, hull).unwrap() - before).length() < 1e-3, "the hull stays where it was built");
+    let at = w.get::<crate::entity::Transform>(boat).unwrap();
+    assert_eq!(at.position.y, 0.0, "Env.oceanlevel");
+    assert!((at.rotation.y - 90.0).abs() < 1e-3, "the wheel's heading: {:?}", at.rotation);
+    assert_eq!(crate::combat::health_port::get_health(w, boat), 75.0, "its blocks' health");
+    let player = crate::admin::active_players(b.h.sim.world_mut())[0];
+    let w = b.h.sim.world();
+    assert_eq!(crate::deployable::signs::access::owner(w, boat), w.get::<crate::entity::player::Player>(player).unwrap().userid);
+    let size = &w.get::<crate::entity::saved::Restored>(boat).unwrap().0.player_boat.as_deref().unwrap().size;
+    for (got, want) in [(size.x, 2.8), (size.y, 8.8), (size.z, 2.8)] {
+        assert!((got - want).abs() < 1e-3, "{size:?}");
+    }
+    assert_eq!(ctx::flags(w, sail) & (BUSY | RESERVED3 | RESERVED13), BUSY | RESERVED3 | RESERVED13, "the sail comes up");
 }
 
 /// The station's RPC past its edit cooldown.

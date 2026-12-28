@@ -189,6 +189,51 @@ fn = "BoatBuildingBlock.MaxHealth"
 ret = true
 cap = 20
 
+# FinishBuilding's boat (deployable::boat_finish, vehicle::player_boat): refused without a wheel, without propulsion; valid
+[[probe]]
+fn = "BoatBuildingStation.ValidBoat"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BoatBuildingStation.IsSingularBuilding"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BoatBuildingStation.HasRequiredItem"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BoatBuildingStation.CalculateBoatForward"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.GetOBBExtents"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.OnCreatedAtBBS"
+state = ["lastEditLocalPos", "lastEditLocalRot"]
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.Init"
+state = ["flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot"]
+graph = ["children"]
+rng = true
+invokes = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.StartDeployAndEditCoolDown"
+state = ["flags"]
+invokes = true
+cap = 10
+
 [[probe]]
 fn = "BaseVehicle.HasDriver"
 ret = true
