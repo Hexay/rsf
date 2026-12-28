@@ -16,13 +16,23 @@ use crate::vehicle::Vehicle;
 const INTEREST_LAYERS: i32 = -2_147_350_016;
 
 /// port: PlayerBoat.ParentBlockTriggers — of `boat`'s blocks, parented to it already.
-/// TODO(exact): in accept-boats-v3 vanilla parents a player afloat beside a hull at 163.6 s, ours does not;
-/// `dismountPositions`; `TriggerHurtNotChild.SetSourceEntity`.
+/// TODO(exact): `dismountPositions`; `TriggerHurtNotChild.SetSourceEntity`.
 #[crate::probe::hit]
 pub fn parent_block_triggers(world: &mut World, boat: Entity, blocks: &[Entity]) {
     let all: Vec<ParentTrigger> = blocks.iter().filter_map(|&b| of_block(world, b)).collect();
     if let Some(mut v) = world.get_mut::<Vehicle>(boat) {
         v.block_triggers = all;
+    }
+}
+
+/// `SetShouldTriggersParentSwimmers` and `SetTriggersMovementMask`: `Init` lets the triggers parent swimmers and wakes
+/// them on X and Z only, `OnDied` undoes both.
+pub fn set_parents_swimmers(world: &mut World, boat: Entity, on: bool) {
+    let mask = if on { axis::X | axis::Z } else { axis::X | axis::Y | axis::Z };
+    if let Some(mut v) = world.get_mut::<Vehicle>(boat) {
+        for t in &mut v.block_triggers {
+            (t.parent_swimmers, t.trigger_mask) = (on, mask);
+        }
     }
 }
 
@@ -36,6 +46,7 @@ pub fn restore(world: &mut World) {
         let kids = world.get::<crate::entity::networkable_port::NetChildren>(boat).map(|c| c.0.clone()).unwrap_or_default();
         let blocks: Vec<Entity> = kids.into_iter().filter(|&c| ctx::is(world, c, "BoatBuildingBlock")).collect();
         parent_block_triggers(world, boat, &blocks);
+        set_parents_swimmers(world, boat, true);
     }
 }
 

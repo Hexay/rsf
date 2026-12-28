@@ -1,7 +1,6 @@
 //! Damage to a finished `PlayerBoat`: its blocks and deployables pass their hits on to it (PlayerBoat.cs:1550-1657,
 //! BoatBuildingBlock.cs:331-347), and what its death does before it sinks.
-//! TODO(exact): `buoyancyScale *= 0.6`, `SetShouldTriggersParentSwimmers`, `SetTriggersMovementMask` (the boat's body and
-//! its parent triggers); `timeSinceLastCannonAttack` with BOAT_CANNON_HIT; `DisconnectAll` of the boat's IOEntities.
+//! TODO(exact): `buoyancyScale *= 0.6` (the boat's body); `timeSinceLastCannonAttack` with BOAT_CANNON_HIT; `DisconnectAll` of the boat's IOEntities.
 
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
@@ -118,6 +117,7 @@ pub fn on_died(world: &mut World, e: Entity) -> bool {
     }
     super::player_boat_edit::power_down(world, e);
     ctx::set(world, e, BROKEN, true);
+    crate::parent::boat_triggers::set_parents_swimmers(world, e, false);
     invoke(world, e, Timer::DestroyFlaggedItemsOnDeath, WRECK_DELAY);
     invoke(world, e, Timer::EnableDestructibleWreck, WRECK_DELAY);
     crate::combat::repair_enabled::disable(world, e);

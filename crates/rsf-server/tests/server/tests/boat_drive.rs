@@ -49,9 +49,7 @@ fn a_rider_let_off_inside_a_parent_trigger_is_told_its_place_under_the_parent() 
     assert!(crate::parent::of(w, player).is_none());
     let deck = super::train_platform::trigger("TriggerParent", "deck", [0.0, 6.0, 0.0], [12.0, 12.0, 12.0]);
     let own = crate::truth::parent_triggers::parse(&deck).unwrap();
-    w.resource_mut::<crate::truth::Prefabs>().get_mut(BOAT).unwrap().components.parent_triggers = vec![own];
-    // the trigger hosts are listed anew only when an entity came or went
-    deploy(&mut b, SAIL, 6.0, 0.0);
+    w.get_mut::<crate::vehicle::Vehicle>(boat).unwrap().block_triggers = vec![own];
 
     let w = b.h.sim.world();
     let m =rsf_net::RpcMessage { entity: ctx::net_id(w, wheel), name_id: RPC_WANTS_DISMOUNT, args: vec![] };
