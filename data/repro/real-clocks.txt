@@ -1,0 +1,114 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, rally -260,440: the messages that carry a realtimeSinceStartup
+# read (docs/net/TAP-CLOCKS.md): team updates over two teams' lives, bag timers at a place, a respawn and a death.
+# Fresh world: the first team is 1, the second 2. No `god`: bot 0 dies twice. A bag is ready 25 s after its use, not 300.
+strict
+joined
+as 0
+flat -250 450 14
+clear 20
+animals 200
+stand 2.2
+console server.respawntimeadditionbag -275
+give -1754948969 1
+give -1754948969 1
+give -1754948969 1
+give -1754948969 1
+teleport -260 440
+place -1754948969 sleepingbag_leather_deployed 3 -260 443
+need sleepingbag_leather_deployed 5
+try rpcs sleepingbag_leather_deployed SleepingBag.Rename Home
+meet 1
+# team 1: invited, accepted, promoted and back, a teammate's bag, kicked, invited and refused, invited and accepted
+console relationshipmanager.trycreateteam
+wait 1500
+try say relationshipmanager.sendinvite net:player
+meet 2
+meet 3
+try say relationshipmanager.promote_id 76561190000000001
+wait 1000
+meet 4
+meet 5
+try place -1754948969 sleepingbag_leather_deployed 3 -263 442
+teleport -263.5 440
+try rpcx sleepingbag_leather_deployed SleepingBag.AssignToFriend 01fc8725ffff0f01
+teleport -260 440
+wait 1500
+try say relationshipmanager.kickmember 76561190000000001
+wait 1500
+try say relationshipmanager.sendinvite net:player
+meet 6
+meet 7
+try say relationshipmanager.sendinvite net:player
+meet 8
+meet 9
+# team 1 ends with its last member; team 2 is bot 1's
+console relationshipmanager.leaveteam
+wait 1000
+meet 10
+meet 11
+console relationshipmanager.acceptinvite 2
+wait 1000
+# two bags within 50 m, one farther
+try place -1754948969 sleepingbag_leather_deployed 3 -257 443
+teleport -260 440
+console kill
+wait 3000
+try say respawn_sleepingbag net:sleepingbag_leather_deployed
+wait 1500
+wake
+flat -340 450 14
+give -1754948969 1
+try place -1754948969 sleepingbag_leather_deployed 3
+try need sleepingbag_leather_deployed 5
+teleport -250 448
+spawn assets/bundled/prefabs/radtown/crate_normal.prefab 2
+wait 1500
+open
+wait 1500
+console inventory.endloot
+teleport -244 444
+spawn assets/bundled/prefabs/radtown/crate_normal_2.prefab 2
+wait 1500
+open
+wait 1500
+console inventory.endloot
+teleport -260 440
+wait 13000
+console kill
+wait 3000
+try say respawn_sleepingbag net:sleepingbag_leather_deployed
+wait 1500
+wake
+teleport -260 440
+give 200773292 1
+wield 200773292
+try rpc sleepingbag_leather_deployed BaseCombatEntity.RPC_PickupStart
+wait 4000
+as 1
+stand 2.2
+teleport -257 439
+meet 1
+meet 2
+console relationshipmanager.acceptinvite 1
+wait 1500
+meet 3
+meet 4
+try say relationshipmanager.promote_id 76561190000000000
+wait 1000
+meet 5
+meet 6
+console relationshipmanager.rejectinvite 1
+wait 500
+meet 7
+meet 8
+console relationshipmanager.acceptinvite 1
+wait 1500
+console relationshipmanager.leaveteam
+wait 1000
+console relationshipmanager.trycreateteam
+wait 1000
+meet 9
+meet 10
+try say relationshipmanager.sendinvite net:player
+meet 11
+wait 65000

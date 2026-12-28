@@ -131,13 +131,25 @@ fn a_dead_player_respawns_at_a_ready_bag_which_then_cools_down() {
     // PostPlayerSpawn's options go out before SetBagTimer restarts the timer, as vanilla's.
     let infos = respawn_infos(&ps, &b);
     assert_eq!(infos.last().unwrap().spawn_options[0].unlock_seconds, 0.0);
-    let now = crate::base::respawn::spawn_options(b.h.sim.world(), 7);
+    let now = crate::base::respawn::spawn_options(b.h.sim.world_mut(), 7);
     assert!((299.0..=300.0).contains(&now[0].unlock_seconds), "reused: 300 s again");
 
     // Unassigning drops it from the options; a corpse-less bag stays in the world.
     let ps = console(&mut b, &format!("respawn_sleepingbag_remove {id}"));
     assert!(respawn_infos(&ps, &b).last().unwrap().spawn_options.is_empty());
     assert!(entity(&b, id).is_some());
+}
+
+#[test]
+fn the_bag_addition_shortens_a_bags_timer_and_no_beds() {
+    const VARS: &str = r#"[{"fullName":"server.respawntimeadditionbag","current":"-275","type":"Single","flags":["ServerAdmin"],"variable":true}]"#;
+    for (item, prefab, want) in [("sleepingbag", BAG, 25.0), ("bed", BED, 120.0)] {
+        let (mut b, f) = base(1.5, 0.0, 50);
+        b.h.sim.world_mut().insert_resource(crate::conn::convars::ConsoleVars::from_json(VARS).unwrap());
+        let (_, ps) = deploy(&mut b, &f, item, prefab, origin_offset());
+        let s = respawn_infos(&ps, &b).last().unwrap().spawn_options[0].unlock_seconds;
+        assert!((want - 1.0..=want).contains(&s), "{item}: {s}");
+    }
 }
 
 #[test]

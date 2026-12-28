@@ -201,6 +201,8 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
             Kind::Dpv => return rsf_vehicle::dpv::fixed_update(env, v),
             Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
             Kind::Horse => return rsf_vehicle::horse::fixed_update(env, v),
+            #[cfg(feature = "physx")]
+            Kind::Ram if crate::item_physics::physx::cars::state(env.world, env.e).is_some() => return crate::vehicle::ram_px::fixed_update(env, v),
             Kind::Ram => return rsf_vehicle::ram::fixed_update(env, v),
             Kind::Train => {
                 rsf_vehicle::train::fixed_update(env, v);

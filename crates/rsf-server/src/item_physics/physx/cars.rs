@@ -5,12 +5,12 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::rigid::closest::Pose;
-use rsf_physx::vehicle::{Vehicle, WheelOut, WheelRay};
-use rsf_unity::unity::wheel::steer_radians;
+use rsf_physx::vehicle::{Vehicle, WheelOut};
 
 use super::car_shapes::{ShapeChange, WheelRig, actor_shapes, shape_change, solid,vehicle_wheels, wheel_rigs};
-use super::{Scene, actor_pose, car_trace};
+use super::{Scene, actor_pose, car_door, car_trace};
 use crate::entity::{Networkable, Transform};
+use crate::vehicle::conditionals::ride_bodies::RideFrame;
 use crate::vehicle::engine::Engine;
 
 /// One simulated car.
@@ -38,10 +38,17 @@ pub struct CarPx {
     /// `rigidBody.isKinematic` (a car lift holds it).
     pub kinematic: bool,
     /// Its constraints' ids as last given (`wheel_ids`).
-    ids: Vec<u32>,
+    pub(super) ids: Vec<u32>,
+    /// A ram's; the last of `rigs`, `hits`, `controls`, `enabled` and `sprung` are its wheels'.
+    pub door: Option<car_door::Door>,
 }
 
 impl CarPx {
+    /// How many wheels its own Rigidbody carries.
+    pub(super) fn root_wheels(&self) -> usize {
+        self.rigs.len() - self.door.as_ref().map_or(0, |d| d.veh.wheels())
+    }
+
     /// eFORCE, as `PxRigidBodyExt::addForceAtPos` splits it.
     pub fn add_force(&self, px: &mut rsf_physx::World, force: [f32; 3], torque: [f32; 3]) {
         if car_trace::on() {
@@ -50,8 +57,11 @@ impl CarPx {
         px.add_force_torque(self.id, force, torque, 0);
     }
 
-    /// Gotcha: its vehicle first (`Vehicle::set_constraint_ids`).
+    /// Gotcha: its joint and vehicle first (`Vehicle::set_constraint_ids`).
     pub(super) fn leave(self, px: &mut rsf_physx::World) {
+        if let Some(d) = self.door {
+            d.leave(px);
+        }
         drop(self.veh);
         px.remove_dynamic(self.id);
     }
@@ -59,7 +69,7 @@ impl CarPx {
 
 fn is_car(world: &World, e: Entity) -> bool {
     use rsf_vehicle::Kind;
-    let kind_ok = |k| matches!(k, Kind::ModularCar | Kind::Crane) || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
+    let kind_ok = |k| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram) || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
     world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
 }
@@ -71,7 +81,7 @@ pub fn wanted(world: &mut World) -> Vec<Entity> {
     all.into_iter().filter(|&e| is_car(world, e)).collect()
 }
 
-fn pose7(p: Pose) -> [f32; 7] {
+pub(super) fn pose7(p: Pose) -> [f32; 7] {
     [p.p.x, p.p.y, p.p.z, p.q.x, p.q.y, p.q.z, p.q.w]
 }
 
@@ -97,9 +107,10 @@ pub fn store_mass(world: &mut World, e: Entity, body: &rsf_physics::rigid::body:
         }
         px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass));
         // the wheels' query filters stay, so no mask
-        let Some(wheels) = vehicle_wheels(&chain, &c.rigs, body.cmass.p, body.physx_mass(), 0) else { return };
+        let root = c.root_wheels();
+        let Some(wheels) = vehicle_wheels(&chain, &c.rigs[..root], body.cmass.p, body.physx_mass(), 0) else { return };
         c.veh.reset_sprung_masses(&wheels);
-        c.sprung = wheels.iter().map(|w| w.sprung_mass).collect();
+        c.sprung.splice(..root, wheels.iter().map(|w| w.sprung_mass));
         if car_trace::on() {
             car_trace::setup(c.uid, &wheels);
         }
@@ -168,23 +179,10 @@ pub fn move_shapes(world: &mut World, e: Entity, moved: &[(usize, Pose)]) {
     });
 }
 
-pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {
-    let body = world.get::<Engine>(e).ok_or("no engine")?.0.car.body.clone();
-    let info = crate::vehicle::car_px::fields(world, e).ok_or("no car fields")?;
-    let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id).ok_or("no networkable")?;
-    let d = world.get_resource::<crate::vehicle::conditionals::data::ModuleData>().ok_or("no module data")?;
-    let ride = d.rides.get(&prefab).map(|r| (r.prefab.clone(), r.frame));
-    let bp = d.bodies.get(&prefab).cloned().or_else(|| ride.as_ref().map(|r| r.0.clone())).ok_or("no carbodies entry")?;
-    let names: Vec<&str> = info.wheels.iter().map(|(_, n)| n.as_str()).collect();
-    let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
-    let car_shapes = actor_shapes(world, e, &body);
-    let shapes = car_shapes.shapes();
-    let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
-    let mask = s.collides[usize::from(rigs[0].layer) & 31];
-    let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.physx_mass(), mask).ok_or("sprung masses")?;
+/// `body` as a PhysX body; `frame`: its Rigidbody as vehiclebodies.json read it. TODO(exact): cars' are the constants here.
+pub(super) fn px_body(body: &rsf_physics::rigid::body::Body, frame: Option<&RideFrame>) -> rsf_physx::Body {
     let inertia = body.inertia();
-    let mut px_body = rsf_physx::Body {
+    let mut out = rsf_physx::Body {
         mass: body.physx_mass(),
         inertia: [inertia.x, inertia.y, inertia.z],
         com_pose: pose7(body.cmass),
@@ -196,27 +194,65 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
         pos_iters: 3,
         vel_iters: 1,
         body_flags: 0,
-        lin_vel: v,
-        ang_vel: w,
         wake_counter: 0.4,
         ..rsf_physx::Body::kinematic()
     };
-    // a bike's Rigidbody as vehiclebodies.json read it; TODO(exact): cars' are the constants above
-    if let Some((_, f)) = ride {
-        (px_body.linear_damping, px_body.angular_damping, px_body.sleep_threshold) = (f.drag, f.angular_drag, f.sleep_threshold);
-        (px_body.max_angular_velocity, px_body.pos_iters, px_body.vel_iters) = (f.max_angular_velocity, f.pos_iters, f.vel_iters);
+    if let Some(f) = frame {
+        (out.linear_damping, out.angular_damping, out.sleep_threshold) = (f.drag, f.angular_drag, f.sleep_threshold);
+        (out.max_angular_velocity, out.pos_iters, out.vel_iters) = (f.max_angular_velocity, f.pos_iters, f.vel_iters);
     }
-    let id = s.world.add_dynamic(pose7(body.global_pose()), &shapes, &px_body)?;
-    s.world.set_body2world(id, qp7(body.body2world), Some(qp7(body.cmass)));
-    s.world.set_inverse_mass(id, body.inv_mass, [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z]);
+    out
+}
+
+/// `body`'s actor, on its raw frames.
+pub(super) fn add_body(px: &mut rsf_physx::World, body: &rsf_physics::rigid::body::Body, shapes: &[rsf_physx::Shape], px_body: &rsf_physx::Body) -> Result<u32, String> {
+    let id = px.add_dynamic(pose7(body.global_pose()), shapes, px_body)?;
+    px.set_body2world(id, qp7(body.body2world), Some(qp7(body.cmass)));
+    px.set_inverse_mass(id, body.inv_mass, [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z]);
+    Ok(id)
+}
+
+pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {
+    let body = world.get::<Engine>(e).ok_or("no engine")?.0.car.body.clone();
+    let info = crate::vehicle::car_px::fields(world, e).ok_or("no car fields")?;
+    let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id).ok_or("no networkable")?;
+    let d = world.get_resource::<crate::vehicle::conditionals::data::ModuleData>().ok_or("no module data")?;
+    let ride = d.rides.get(&prefab).map(|r| (r.prefab.clone(), r.frame));
+    let hinge = d.rides.get(&prefab).filter(|_| info.ram.is_some()).and_then(|r| r.hinges.first().cloned());
+    let bp = d.bodies.get(&prefab).cloned().or_else(|| ride.as_ref().map(|r| r.0.clone())).ok_or("no carbodies entry")?;
+    let names: Vec<&str> = info.wheels.iter().map(|(_, n)| n.as_str()).collect();
+    let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
+    let root = hinge.as_ref().and_then(|h| rigs.iter().position(|r| car_door::carries(h, r))).unwrap_or(rigs.len());
+    let car_shapes = actor_shapes(world, e, &body);
+    let shapes = car_shapes.shapes();
+    let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
+    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
+    let mask = s.collides[usize::from(rigs[0].layer) & 31];
+    let wheels = vehicle_wheels(&chain, &rigs[..root], body.cmass.p, body.physx_mass(), mask).ok_or("sprung masses")?;
+    let px_body = rsf_physx::Body { lin_vel: v, ang_vel: w, ..px_body(&body, ride.as_ref().map(|r| &r.1)) };
+    let id = add_body(&mut s.world, &body, &shapes, &px_body)?;
     if asleep {
         s.world.sleep(id);
     }
-    let n = wheels.len();
-    let sprung = wheels.iter().map(|w| w.sprung_mass).collect();
+    let n = rigs.len();
+    let mut sprung: Vec<f32> = wheels.iter().map(|w| w.sprung_mass).collect();
     let Some(veh) = s.world.vehicle(id, &wheels, 0, 0) else {
         s.world.remove_dynamic(id);
         return Err("vehicle setup failed".into());
+    };
+    let door = match hinge.map(|h| car_door::add(world, e, id, &h, &rigs[root..], asleep)) {
+        Some(Err(why)) => {
+            drop(veh);
+            if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+                s.world.remove_dynamic(id);
+            }
+            return Err(why);
+        }
+        Some(Ok((door, own))) => {
+            sprung.extend(own);
+            Some(door)
+        }
+        None => None,
     };
     let pose: (rsf_physics::Vec3, rsf_physics::Vec3) = world.get::<Transform>(e).map(|t| (t.position.into(), t.rotation.into())).unwrap_or_default();
     let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
@@ -226,7 +262,7 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
         car_trace::setup(uid, &wheels);
         car_trace::shapes(uid, &body);
     }
-    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false, ids: Vec::new() });
+    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false, ids: Vec::new(), door });
     if crate::vehicle::modular_car::lift_hold::is_kinematic(world, e) {
         super::car_hold::set_kinematic(world, e, true);
     }
@@ -240,53 +276,15 @@ pub fn follow_transforms(world: &mut World) {
     let moved = actor_pose::moved(world, &actors);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cars, .. } = &mut *s;
+    let mut doors = Vec::new();
     for (c, m) in cars.iter_mut().zip(moved) {
         if let Some((pose, at)) = m {
             px.set_body_pose(c.id, at, !c.kinematic);
             c.pose = pose;
+            doors.extend(c.door.is_some().then_some(c.e));
         }
     }
-}
-
-/// A suspension ray's terrain hit as vanilla's static pruner reaches it: the height field rounds the hit by the ray's
-/// length, which the colliders tested before it shorten. The scene's own pruner tests them in another order.
-fn terrain_hit(physics: &rsf_physics::PhysicsWorld, r: &WheelRay) -> Option<([f32; 3], [f32; 3])> {
-    if r.on_terrain == 0 {
-        return None;
-    }
-    let v = |a: [f32; 3]| rsf_physics::v3(a[0], a[1], a[2]);
-    let filter = rsf_physics::QueryFilter::mask(r.layer_mask.cast_signed());
-    let h = physics.raycast_terrain_in_order(v(r.start), v(r.dir), r.length, &filter)?;
-    Some(([h.point.x, h.point.y, h.point.z], [h.normal.x, h.normal.y, h.normal.z]))
-}
-
-/// Each car's suspension raycasts and PxVehicleUpdates (Unity's, before the scene simulates).
-pub fn vehicle_updates(world: &mut World, dt: f32) {
-    let physics = world.get_resource::<crate::physics::Physics>().map(|p| p.world.clone());
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Scene { world: px, cars, wheel_ids, .. } = &mut *s;
-    for c in cars.iter_mut() {
-        if let Some(ids) = wheel_ids.root(c.e).filter(|&ids| ids != c.ids) {
-            c.veh.set_constraint_ids(ids);
-            c.ids = ids.to_vec();
-        }
-        if c.kinematic || !c.enabled.iter().any(|&on| on) {
-            c.hits.iter_mut().for_each(|h| h.in_air = 1);
-            continue;
-        }
-        let rad: Vec<(f32, f32, f32)> = c.controls.iter().map(|&(m, b, st)| (m, b, steer_radians(st))).collect();
-        c.veh.controls(&rad);
-        if car_trace::on() {
-            car_trace::before(c.uid, px, c.id);
-        }
-        let rays = px.vehicle_raycast(&mut c.veh);
-        let ground: Vec<_> = rays.iter().map(|r| physics.as_deref().and_then(|p| terrain_hit(p, r))).collect();
-        let (vel, out) = px.vehicle_update(&mut c.veh, dt, [0.0, -9.81, 0.0], Some(&ground));
-        if car_trace::on() {
-            car_trace::after(c.uid, &mut c.veh, &vel, &out);
-        }
-        c.hits = out;
-    }
+    doors.into_iter().for_each(|e| car_door::follow_transform(world, e));
 }
 
 /// Awake cars' poses into their Transforms and `Car::body`.
@@ -311,6 +309,7 @@ pub fn write_back(world: &mut World) {
         {
             s.cars[i].pose = pose;
         }
+        car_door::write_back(world, e);
     }
 }
 

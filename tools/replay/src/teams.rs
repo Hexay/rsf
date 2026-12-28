@@ -57,6 +57,16 @@ fn pending_team(args: &[u8]) -> Option<u64> {
     Some(u64::from_le_bytes(args.get(at..at + 8)?.try_into().ok()?))
 }
 
+/// When each player's `TeamUpdate` invoke ran, by net id, seconds after `origin`: its period draw, made in a
+/// run without a team too, and not by a command's update. `None` in captures without the site.
+pub fn invoke_runs(rand: &[crate::draws::Rec], origin: f64) -> Option<BTreeMap<u64, Vec<f64>>> {
+    let mut out: BTreeMap<u64, Vec<f64>> = BTreeMap::new();
+    for r in rand.iter().filter(|r| r.site == "DoTick/BasePlayer.TeamUpdate") {
+        out.entry(r.ent?).or_default().push(r.t - origin);
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 /// Seconds after the life's FinishLoading of each `CLIENT_ReceiveTeamInfo` to the player.
 pub fn team_updates(plan: &Plan, life: &Life, names: &Names) -> Vec<f64> {
     let own = plan.session.own_id;
@@ -70,4 +80,17 @@ pub fn team_updates(plan: &Plan, life: &Life, names: &Names) -> Vec<f64> {
         })
         .map(|p| p.t - life.finish_loading)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invoke_runs_are_the_period_draws_by_player() {
+        let rec = |t: f64, site: &str, ent: u64| crate::draws::Rec { t, site: site.into(), depth: 0, s0: [1; 4], s1: [2; 4], ent: Some(ent), tag: 0 };
+        let rand = [rec(11.0, "DoTick/BasePlayer.TeamUpdate", 7), rec(12.0, "DoTick/BaseAnimal.Tick", 7), rec(15.5, "DoTick/BasePlayer.TeamUpdate", 7)];
+        assert_eq!(invoke_runs(&rand, 10.0), Some(BTreeMap::from([(7, vec![1.0, 5.5])])));
+        assert_eq!(invoke_runs(&rand[1..2], 10.0), None);
+    }
 }

@@ -59,15 +59,38 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
 
 /// port: BatteringRam.VehicleFixedUpdate — BaseVehicle's `Reserved7`, BaseSiegeWeapon's terrain
 /// check, `CheckEngineState`, inputs cleared without a driver or engine, the fuel burn while on.
-/// The door joint and `CarPhysics` are physics.
+/// A ram in the PhysX scene runs the parts with its physics between them (rsf-server vehicle/ram_px.rs).
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     crate::base::stationary_scope(env, v, false);
     crate::terrain::fixed_update(env, v);
+    engine_check(env, v);
+    burn_fuel(env, v);
+}
+
+/// `CheckEngineState`, then the inputs of a ram without a driver or engine.
+pub fn engine_check(env: &mut dyn Env, v: &mut Vehicle) {
     engine::check_engine_state(env, v);
     if !has_driver(env, v.id) || v.flags & flags::ON == 0 {
         v.ride.throttle = 0.0;
         v.ride.steer = 0.0;
     }
+}
+
+/// port: BaseSiegeWeapon.GetPerformanceFraction
+pub fn performance_fraction(health_fraction: f32) -> f32 {
+    lerp(0.5, 1.0, crate::math::inverse_lerp(0.25, 0.5, health_fraction))
+}
+
+/// port: BaseSiegeWeapon.GetAdjustedDriveForce
+pub fn adjusted_drive_force(max_drive_force: f32, health_fraction: f32, abs_speed: f32, top_speed: f32) -> f32 {
+    let w = f64::from;
+    let x = (1.0 - w(abs_speed) / w(top_speed)) as f32;
+    let num = crate::module_engine::biased_lerp(x, lerp(0.3, 0.75, performance_fraction(health_fraction)));
+    (w(max_drive_force) * w(num)) as f32
+}
+
+/// The end of VehicleFixedUpdate: TickFuel while on.
+pub fn burn_fuel(env: &mut dyn Env, v: &mut Vehicle) {
     if engine::state(v) == EngineState::On {
         let rate = lerp(v.ride.idle_fuel_per_sec, v.ride.max_fuel_per_sec, throttle_input(v).abs());
         engine::tick_fuel(env, v, rate);

@@ -51,7 +51,8 @@ pub fn equip_weapon(world: &mut World, npc: Entity) {
     if !is_type(world, npc, "ScientistNPC") || item.contents.is_none() {
         return;
     }
-    let flashlight = crate::rand::range_int(world, "ScientistNPC.EquipWeapon", 0, 3) == 0;
+    let scope = draw_scope(world, npc);
+    let flashlight = crate::rand::with_scope(world, scope, |w| crate::rand::range_int(w, "ScientistNPC.EquipWeapon", 0, 3)) == 0;
     let added = add_mod(world, &mut item, if flashlight { "weapon.mod.flashlight" } else { "weapon.mod.lasersight" });
     put_back(world, npc, item);
     if flashlight {
@@ -65,6 +66,12 @@ pub fn equip_weapon(world: &mut World, npc: Entity) {
         light_toggle(world, npc, true);
         world.entity_mut(npc).insert(LightsOn(true));
     }
+}
+
+/// The NPC's own recorded call (tools/tap RandTap `Owner`); a capture without the tag has the untagged ones.
+fn draw_scope(world: &World, npc: Entity) -> Option<u64> {
+    let id = world.get::<Networkable>(npc)?.id.0;
+    world.get_resource::<crate::rand::Draws>()?.tag_open(id).then_some(id)
 }
 
 fn put_back(world: &mut World, npc: Entity, item: Item) {

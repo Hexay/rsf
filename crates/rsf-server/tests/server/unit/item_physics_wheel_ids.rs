@@ -6,7 +6,7 @@ fn rig(wheels: usize) -> Rig {
 }
 
 fn sidecar() -> Rig {
-    Rig { wheels: 3, child_wheels: vec![1], joints: 1 }
+    Rig { wheels: 3, child_wheels: vec![1], joints: 1, child_first: false }
 }
 
 fn ids(rigs: &[Rig]) -> (WheelIds, Vec<Entity>) {
@@ -50,6 +50,19 @@ fn a_sidecar_keeps_its_joint_and_wakes_with_its_wheels_apart() {
     w.step_done();
     w.wheels(e[0], true);
     assert_eq!((w.root(e[0]), w.children(e[0]), w.joints(e[0])), (Some(&[2][..]), &[vec![1]][..], &[3][..]));
+}
+
+/// tools/tap cids of ramland-6: with 5 8 6 4 0 free (first to last) and 11 ids in use, the door takes 5, the ram draws 8,
+/// then 6, then keeps 4 0, and the joint is a fresh 11.
+#[test]
+fn a_rams_door_draws_before_its_own_wheels_and_the_joint_last() {
+    let (mut w, e) = ids(&vec![rig(1); 11]);
+    for i in [0, 4, 6, 8, 5] {
+        w.leave(e[i]);
+    }
+    w.step_done();
+    w.enter(e[0], 4665, Rig { wheels: 8, child_wheels: vec![2], joints: 1, child_first: true });
+    assert_eq!((w.children(e[0]), w.root(e[0]), w.joints(e[0])), (&[vec![5]][..], Some(&[4, 0][..]), &[11][..]));
 }
 
 #[test]
