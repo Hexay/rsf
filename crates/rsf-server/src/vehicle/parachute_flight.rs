@@ -89,6 +89,7 @@ fn mul(a: f32, b: f32) -> f32 {
 }
 
 /// port: Mathx.RemapValClamped (`a != b` here)
+#[crate::probe::hit]
 pub fn remap_val_clamped(val: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     let [v, a, b] = [val, a, b].map(f64::from);
     let t = clamp(((v - a) / (b - a)) as f32, 0.0, 1.0);

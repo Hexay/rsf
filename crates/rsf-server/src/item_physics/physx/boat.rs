@@ -162,6 +162,7 @@ pub fn bobber_server_init(world: &mut World, e: Entity) {
 
 /// port: ParachuteUnpacked.ServerInit — `centerOfMass` on its Rigidbody, launched at `v`; its `syncPosition` tick runs
 /// in frame time. False when PhysX doesn't take it.
+#[crate::probe::hit]
 pub fn launch_canopy(world: &mut World, e: Entity, v: rsf_physics::Vec3) -> bool {
     if !super::enabled(world) || rigidbody(world, e).is_none() {
         return false;
