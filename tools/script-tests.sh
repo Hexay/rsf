@@ -10,6 +10,9 @@ d=$(cd "$1" && pwd)/toy
 rm -rf "${d:?}" && mkdir -p "$d" || exit 2
 # a toy without its own .git must not resolve to the checkout the scratch dir is in
 export GIT_CEILING_DIRECTORIES=${d%/toy}
+# a toy's disk-guard once dropped the real caches: its scratch dir was on a tmpfs with 11 GB free (2026-12-28)
+export RSF_CARGO_CACHE=$d-cache
+[ "$(df -P -BG "$d" | awk 'NR == 2 {print $4 + 0}')" -ge 20 ] || { echo "$d: needs 20 GB free for the disk guard's cases" >&2; exit 2; }
 bad=0
 check() { # check <case> <want rc> <cmd…>
   local name=$1 want=$2 rc out; shift 2
@@ -588,7 +591,7 @@ rm -f "$m/tools/remote-build.sh" "$m/out/.rbuild.state"
 fb=$d-bin; mkdir -p "$fb"
 printf '#!/bin/sh\nv=$DF_AFTER; [ -e "$DF_MARK" ] && v=$DF_FREE\nprintf "F 1G-blocks Used Available Capacity Mounted\\nfake 100 0 %%s 0%%%% /\\n" "$v"\n' >"$fb/df"
 chmod +x "$fb/df"
-export DF_MARK=$m/out/area/old-runs RSF_CARGO_CACHE=$d-cache
+export DF_MARK=$m/out/area/old-runs
 rm -rf "${RSF_CARGO_CACHE:?}"; mkdir -p "$RSF_CARGO_CACHE"
 old() { mkdir -p "$DF_MARK" && touch -d '2 days ago' "$DF_MARK"; }
 dg() { # dg <free> <after> <lock|guard threshold> → locked.sh <lock> true, or disk-guard.sh <threshold>
