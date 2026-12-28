@@ -258,7 +258,7 @@ pub(super) fn land_effect(world: &mut World, e: Entity, x: Effect) {
         }
         Effect::Push { player, force } => {
             if let Some(p) = entity(world, player) {
-                crate::entity::player_misc::do_push(world, p, crate::math::Vec3 { x: force[0], y: force[1], z: force[2] });
+                crate::entity::player_misc::do_push(world, p, crate::math::Vec3 { x: force[0], y: force[1], z: force[2] }, false);
             }
         }
         Effect::Rpc { name } => {

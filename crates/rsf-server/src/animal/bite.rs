@@ -73,7 +73,7 @@ fn deadly_attack_landed(world: &mut World, a: Entity, t: Entity) {
     let q = [q.x, q.y, q.z, q.w];
     let (right, forward) = (rsf_ai::math::rotate(q, [1.0, 0.0, 0.0]), rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]));
     let [x, y, z] = rsf_ai::fsm::states::predator::deadly_push(at(a), right, forward, at(t));
-    crate::entity::player_misc::do_push(world, t, crate::math::Vec3 { x, y, z });
+    crate::entity::player_misc::do_push(world, t, crate::math::Vec3 { x, y, z }, false);
 }
 
 /// A livestock attacker with `herd_blow` records: `livestock::kick` lands its blows, so its probed
