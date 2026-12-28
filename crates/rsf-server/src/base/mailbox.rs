@@ -16,11 +16,11 @@ pub struct MailboxInput(pub ItemContainer);
 /// loaded one's from its record (`Mailbox.Load`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let slot_count = world
-        .get::<crate::entity::Networkable>(e)
-        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
-        .and_then(|i| i.fields.base.mailbox.as_ref().map(|m| m.input_slot_count));
-    let Some(slot_count) = slot_count else { return };
+    let Some(info) = crate::deployable::ctx::prefab(world, e) else { return };
+    let Some(slot_count) = info.fields.base.mailbox.as_ref().map(|m| m.input_slot_count) else { return };
+    let limits = info.fields.storage.as_ref().map(|s| (s.contents_type(), s.max_stack_size));
+    let only = info.fields.base.storage_allowed_item[0].as_deref();
+    let only = only.and_then(|n| world.resource::<crate::truth::ItemDefinitions>().by_name(n)).map(|d| d.itemid);
     if world.get::<MailboxInput>(e).is_some() {
         return;
     }
@@ -34,7 +34,12 @@ pub fn server_init(world: &mut World, e: Entity) {
             } else {
                 world.resource_mut::<crate::entity::NetIds>().take().0
             };
-            ItemContainer::server_initialize(uid, slot_count, 0, 0, Accept::Any)
+            let mut c = ItemContainer::server_initialize(uid, slot_count, 0, 0, Accept::Any);
+            c.allowed_items = only.into_iter().collect();
+            if let Some((contents, max_stack)) = limits {
+                (c.allowed_contents, c.max_stack_size) = (contents, max_stack);
+            }
+            c
         }
     };
     world.entity_mut(e).insert(MailboxInput(c));

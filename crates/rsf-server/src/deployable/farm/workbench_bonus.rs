@@ -100,7 +100,7 @@ pub(super) fn into_bin(world: &mut World, bench: Entity, uid: u64, item: Item) -
         c.0.items[i].contents = Some(bin);
     }
     if kept && held != 0 {
-        crate::entity::nested_loot::entered_box(world, bench, id);
+        crate::entity::nested_loot::entered_box(world, None, bench, id);
     }
     rest
 }

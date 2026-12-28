@@ -256,6 +256,8 @@ mod stability_vanilla;
 mod stall;
 mod teams;
 mod contacts_send;
+mod deploy_slot;
+mod mailbox_visitor;
 mod real_reads;
 mod users_cfg;
 mod vanilla_world;
