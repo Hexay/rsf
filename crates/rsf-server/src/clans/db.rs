@@ -3,6 +3,7 @@
 //! so ids, list order and the file itself match; members and logs: `db_members`; roles, score and
 //! the schema: `db_roles`.
 
+use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
@@ -24,9 +25,17 @@ pub fn constraint(e: &rusqlite::Error) -> Option<i32> {
     }
 }
 
-/// The connection (`Database`); a `Mutex` only so the resource is `Sync` — the sim thread alone
-/// uses it.
-pub struct Db(Mutex<Connection>);
+/// The connection (`Database`) and vanilla's recorded stamps; each a `Mutex` only so the resource is `Sync` —
+/// the sim thread alone uses them.
+pub struct Db(Mutex<Connection>, Mutex<Stamps>);
+
+/// Vanilla's `ClanUtility.Timestamp` reads of a replayed window: (`Time.time`, Unix ms), in order. Empty in live play.
+#[derive(Default)]
+pub struct Stamps {
+    pub recorded: Option<VecDeque<(f32, i64)>>,
+    /// `Time.time` of the running op.
+    pub time: f32,
+}
 
 impl std::fmt::Debug for Db {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -73,7 +82,21 @@ impl Db {
     fn init(c: Connection) -> DbResult<Self> {
         c.execute_batch("PRAGMA foreign_keys = ON;")?;
         super::db_roles::create_tables(&c)?;
-        Ok(Self(Mutex::new(c)))
+        Ok(Self(Mutex::new(c), Mutex::default()))
+    }
+
+    pub fn stamps(&self) -> MutexGuard<'_, Stamps> {
+        self.1.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// port: ClanUtility.Timestamp — read once per statement: vanilla's own value where recorded, else `now`.
+    #[crate::probe::hit]
+    pub(super) fn stamp(&self, now: i64) -> i64 {
+        let mut s = self.stamps();
+        let time = s.time;
+        let Some(q) = s.recorded.as_mut() else { return now };
+        let i = q.iter().position(|(t, _)| (t - time).abs() <= crate::clocks::reads::CALL_REACH);
+        i.and_then(|i| q.remove(i)).map_or(now, |(_, ms)| ms)
     }
 
     pub fn c(&self) -> MutexGuard<'_, Connection> {
@@ -99,7 +122,7 @@ impl Db {
         let normalized: String = name.to_lowercase().nfkc().collect();
         let id: i64 = self.c().query_row(
             "INSERT INTO clans (name, name_normalized, created, creator) VALUES (?1, ?2, ?3, ?4) RETURNING clan_id",
-            params![name, normalized, now, sid(creator)],
+            params![name, normalized, self.stamp(now), sid(creator)],
             |r| r.get(0),
         )?;
         Ok((id > 0).then_some(id))
@@ -141,13 +164,13 @@ impl Db {
     /// port: LocalClanDatabase.UpdateClanMotd
     #[crate::probe::hit]
     pub fn update_motd(&self, clan_id: i64, motd: &str, author: u64, now: i64) -> DbResult<bool> {
-        self.update_clan("motd = ?1, motd_timestamp = ?2, motd_author = ?3", &[&motd, &now, &sid(author)], clan_id)
+        self.update_clan("motd = ?1, motd_timestamp = ?2, motd_author = ?3", &[&motd, &self.stamp(now), &sid(author)], clan_id)
     }
 
     /// port: LocalClanDatabase.UpdateClanLogo
     #[crate::probe::hit]
     pub fn update_logo(&self, clan_id: i64, logo: &[u8], now: i64) -> DbResult<bool> {
-        self.update_clan("logo = ?1, logo_timestamp = ?2", &[&logo, &now], clan_id)
+        self.update_clan("logo = ?1, logo_timestamp = ?2", &[&logo, &self.stamp(now)], clan_id)
     }
 
     /// port: LocalClanDatabase.UpdateClanColor
@@ -160,7 +183,7 @@ impl Db {
     #[crate::probe::hit]
     pub fn delete_clan(&self, clan_id: i64, now: i64) -> DbResult<bool> {
         self.begin()?;
-        if !self.update_clan("deleted = ?1", &[&now], clan_id)? {
+        if !self.update_clan("deleted = ?1", &[&self.stamp(now)], clan_id)? {
             self.rollback();
             return Ok(false);
         }
@@ -195,7 +218,7 @@ impl Db {
         let n = self.c().execute(
             "INSERT OR IGNORE INTO invites (clan_id, user_id, recruiter, timestamp)
              SELECT ?1, ?2, ?3, ?4 FROM (SELECT 1) WHERE NOT EXISTS (SELECT * FROM members m WHERE m.user_id = ?2)",
-            params![clan_id, sid(steam_id), sid(recruiter), now],
+            params![clan_id, sid(steam_id), sid(recruiter), self.stamp(now)],
         )?;
         Ok(n > 0)
     }

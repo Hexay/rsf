@@ -49,6 +49,20 @@ fn names_are_normalized_and_checked() {
 }
 
 #[test]
+fn each_statement_takes_vanillas_next_recorded_stamp() {
+    let mut b = backend();
+    let recorded = [(1.0, 1_000), (5.0, 5_003), (5.0, 5_004), (5.0, 5_006), (90.0, 90_000)];
+    *b.db.stamps() = crate::clans::db::Stamps { recorded: Some(recorded.into()), time: 5.1 };
+    assert_eq!(b.create(A, "Wolves", at(7)).unwrap(), Ok(1));
+    let c = b.clan(1).unwrap();
+    assert_eq!((c.data.created, c.members[0].joined), (5_003, 5_004), "the record of another call is left alone");
+    assert_eq!(b.db.read_logs(1, 10).unwrap()[0].timestamp, 5_006);
+    b.db.stamps().time = 20.0;
+    assert_eq!(b.set_motd(1, "hi", A, at(8)).unwrap(), Success);
+    assert_eq!(b.clan(1).unwrap().data.motd_timestamp, 8, "none recorded near: our own clock");
+}
+
+#[test]
 fn a_clan_is_founded_with_leader_and_member_roles() {
     let mut b = backend();
     assert_eq!(b.create(A, "Wolves", at(5)).unwrap(), Ok(1));
@@ -153,6 +167,16 @@ fn rpcs_answer_with_action_results() {
     assert!(results(&out).is_empty() && kicked(&out, 1).is_none(), "a short read is logged, not kicked");
     assert_eq!(results(&call(&mut h, SWAP_ROLES, swap())).len(), 1, "the third call this second");
     assert!(results(&call(&mut h, SWAP_ROLES, swap())).is_empty(), "CallsPerSecond(3)");
+}
+
+#[test]
+fn edits_need_no_clan_table_once_the_convar_is_off() {
+    let mut h = with_manager();
+    call(&mut h, CREATE_CLAN, create_args(1, "Wolves"));
+    assert!(crate::clans::set_convar(h.sim.world_mut(), "clan.editsrequireclantable", "false"));
+    let swap = crate::deployable::ctx::Args::new().i32(3).i32(2).i32(3).0;
+    let r = results(&call(&mut h, SWAP_ROLES, swap));
+    assert_eq!((r[0].request_id, r[0].result), (3, NotFound as i32), "past the table check: there is no role 3");
 }
 
 fn clan_chat(out: &[NetCommand]) -> Vec<String> {
