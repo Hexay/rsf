@@ -1,0 +1,13 @@
+DeliveryDrone.Think marketplace-v1#1088 # CalculatePreferredY's 1000 m BoxCast hits 4.5 mm lower than vanilla's; box_cast isn't bit-exact (docs/physics/PHYSICS.md), the collider it hits isn't known yet
+DeliveryDrone.Think marketplace-v1#826 # _sinceLastStateChange is realtimeSinceStartup read during the call, the vector has it at entry
+# Stock: the bench's load recounts sellOrders[].inStock; in the capture FullUpdate was still pending after the purchase.
+DeliveryDrone.Think marketplace-v1#13 # stock
+MarketTerminal.RegisterOrder marketplace-v1#105 # stock
+Marketplace.SendDrone marketplace-v1#10 # stock
+Marketplace.SendDrone marketplace-v1#10087 # stock
+MarketTerminal.CompleteOrder marketplace-v1#10067 # pendingOrders: its elements are $unrecorded, so the field isn't modelled; the save's orders are compared
+MarketTerminal.CompleteOrder marketplace-v1#13021 # pendingOrders: its elements are $unrecorded, so the field isn't modelled; the save's orders are compared
+# Power grid: the scene ran with powergrid.enabled 0, a convar the capture didn't record; the bench has its default, on.
+Marketplace.ServerChargeTick marketplace-v1#0 # power grid
+Marketplace.ServerChargeTick marketplace-v1#1 # power grid
+Marketplace.ServerChargeTick marketplace-v1#2 # power grid

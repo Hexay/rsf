@@ -27,7 +27,7 @@ pub fn state(world: &World, e: Entity) -> Option<&MarketTerminal> {
     world.get::<Restored>(e)?.0.market_terminal.as_deref()
 }
 
-fn state_mut(world: &mut World, e: Entity) -> Option<Mut<'_, MarketTerminal>> {
+pub(super) fn state_mut(world: &mut World, e: Entity) -> Option<Mut<'_, MarketTerminal>> {
     world.get_mut::<Restored>(e)?.filter_map_unchanged(|r| r.0.market_terminal.as_deref_mut())
 }
 
@@ -65,8 +65,19 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         // TODO(exact): vanilla starts no expiry check at load, so a loaded order waits for the next order's or its drone's
     } else {
+        // the template's record names the marketplace of the world it was dumped in
+        t.marketplace_id = NetworkableId(0);
         (t.customer_steam_id, t.customer_name, t.time_until_expiry) = (0, None, 0.0);
         t.orders.clear();
+    }
+}
+
+/// port: MarketTerminal.Setup
+#[crate::probe::hit]
+pub fn setup(world: &mut World, e: Entity, marketplace: Entity) {
+    let id = NetworkableId(ctx::net_id(world, marketplace));
+    if let Some(mut t) = state_mut(world, e) {
+        t.marketplace_id = id;
     }
 }
 
@@ -104,13 +115,13 @@ fn has_pending_order_for(world: &World, e: Entity, vm: u64) -> bool {
 
 /// port: MarketTerminal.RegisterOrder
 #[crate::probe::hit]
-pub fn register_order(world: &mut World, e: Entity, player: Entity, vm: Entity) {
-    let vending_machine_id = ctx::net_id(world, vm);
+pub fn register_order(world: &mut World, e: Entity, player: Entity, vending_machine: Entity) {
+    let vending_machine_id = ctx::net_id(world, vending_machine);
     if has_pending_order_for(world, e, vending_machine_id) {
         return;
     }
     let Some(market) = marketplace_of(world, e) else { return };
-    let Some(drone) = marketplace::send_drone(world, market, player, e, vm) else {
+    let Some(drone) = marketplace::send_drone(world, market, player, e, vending_machine) else {
         tracing::error!("marketplace: failed to spawn delivery drone");
         return;
     };
@@ -129,9 +140,9 @@ pub fn register_order(world: &mut World, e: Entity, player: Entity, vm: Entity) 
 
 /// port: MarketTerminal.CompleteOrder
 #[crate::probe::hit]
-pub fn complete_order(world: &mut World, e: Entity, vm: u64) {
+pub fn complete_order(world: &mut World, e: Entity, vending_machine_id: u64) {
     let Some(mut t) = state_mut(world, e) else { return };
-    let Some(i) = t.orders.iter().position(|o| o.vending_machine_id.0 == vm) else {
+    let Some(i) = t.orders.iter().position(|o| o.vending_machine_id.0 == vending_machine_id) else {
         tracing::error!("Completed market order that doesn't exist?");
         return;
     };
@@ -210,13 +221,13 @@ fn clear_restriction(world: &mut World, e: Entity) {
 
 /// port: MarketTerminal.UpdateHasItems
 #[crate::probe::hit]
-fn update_has_items(world: &mut World, e: Entity, send: bool) {
+fn update_has_items(world: &mut World, e: Entity, send_network_update: bool) {
     let Some(LootInventory(c)) = world.get(e) else { return };
     let (items, full) = (!c.items.is_empty(), c.is_full());
     let pending = state(world, e).is_some_and(|t| !t.orders.is_empty());
     let mut changed = ctx::set_local(world, e, HAS_ITEMS, items && !pending);
     changed |= ctx::set_local(world, e, INVENTORY_FULL, full);
-    if send && changed {
+    if send_network_update && changed {
         ctx::update(world, e);
     }
     if !items && !pending {

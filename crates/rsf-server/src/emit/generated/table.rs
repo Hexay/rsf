@@ -570,6 +570,7 @@ emit_table! {
     "DeepSeaManager.ShouldInvalidateCache" => emit_DeepSeaManager__ShouldInvalidateCache, this, (a0 "id": U8);
     "DeepSeaManager.TestPortalSpawnLocations" => emit_DeepSeaManager__TestPortalSpawnLocations, this, (a0 "startPos": Vec3, a1 "endPos": Vec3, a2 "radius": F32, a3 "spawnPos": Vec3 out);
     "DeepSeaManager.get_TimeToWipe" => emit_DeepSeaManager__get_TimeToWipe, this, ();
+    "DeliveryDrone.Think" => emit_DeliveryDrone__Think, this, ();
     "DensitySpawnPopulation.GetSpawnPosOverride" => emit_DensitySpawnPopulation__GetSpawnPosOverride, this, (a0 "prefab": Ref, a1 "newPos": Vec3 out, a2 "newRot": Quat out);
     "DepletedArea.KillMe" => emit_DepletedArea__KillMe, this, ();
     "DeployableBoomBox.Server_UpdateVolume" => emit_DeployableBoomBox__Server_UpdateVolume, this, (a0 "msg": Ref);
@@ -594,6 +595,7 @@ emit_table! {
     "Drone.FixedUpdate" => emit_Drone__FixedUpdate, this, ();
     "Drone.SV_OpenStorage" => emit_Drone__SV_OpenStorage, this, (a0 "msg": Ref);
     "Drone.ShouldInheritNetworkGroup" => emit_Drone__ShouldInheritNetworkGroup, this, ();
+    "Drone.Update_Server" => emit_Drone__Update_Server, this, ();
     "Drone.get_PositionTickFixedTime" => emit_Drone__get_PositionTickFixedTime, this, ();
     "DroppedItem.DroppedItemUnderwaterQueue.RunJob" => emit_DroppedItem_DroppedItemUnderwaterQueue__RunJob, this, (a0 "entity": Ref);
     "DroppedItem.OnPositionalNetworkUpdate" => emit_DroppedItem__OnPositionalNetworkUpdate, this, ();
@@ -796,6 +798,15 @@ emit_table! {
     "Mannequin.OnInventoryFirstCreated" => emit_Mannequin__OnInventoryFirstCreated, this, (a0 "container": Ref);
     "MapEntity.ImageUpdate" => emit_MapEntity__ImageUpdate, this, (a0 "msg": Ref);
     "MapMarkerExplosion.DelayedDestroy" => emit_MapMarkerExplosion__DelayedDestroy, this, ();
+    "MarketTerminal.CheckForExpiredOrders" => emit_MarketTerminal__CheckForExpiredOrders, this, ();
+    "MarketTerminal.ClearRestriction" => emit_MarketTerminal__ClearRestriction, this, ();
+    "MarketTerminal.CompleteOrder" => emit_MarketTerminal__CompleteOrder, this, (a0 "vendingMachineId": Ref);
+    "MarketTerminal.RegisterOrder" => emit_MarketTerminal__RegisterOrder, this, (a0 "player": Ref, a1 "vendingMachine": Ref);
+    "MarketTerminal.RestrictToPlayer" => emit_MarketTerminal__RestrictToPlayer, this, (a0 "player": Ref);
+    "MarketTerminal.UpdateHasItems" => emit_MarketTerminal__UpdateHasItems, this, (a0 "sendNetworkUpdate": Bool);
+    "Marketplace.ReturnDrone" => emit_Marketplace__ReturnDrone, this, (a0 "deliveryDrone": Ref);
+    "Marketplace.SendDrone" => emit_Marketplace__SendDrone, this, (a0 "player": Ref, a1 "sourceTerminal": Ref, a2 "vendingMachine": Ref);
+    "Marketplace.ServerChargeTick" => emit_Marketplace__ServerChargeTick, this, ();
     "MetabolismAttribute.get_greatFraction" => emit_MetabolismAttribute__get_greatFraction, this, ();
     "MetalDetectorSource.ResetTimeout" => emit_MetalDetectorSource__ResetTimeout, this, ();
     "MetalDetectorSource.ServerInit" => emit_MetalDetectorSource__ServerInit, this, ();
@@ -1496,5 +1507,7 @@ emit_table! {
     "Mathx.RemapValClamped" => emit_Mathx__RemapValClamped, static, (a0 "val": F32, a1 "A": F32, a2 "B": F32, a3 "C": F32, a4 "D": F32);
     "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
     "UnityEngine.Vector3Ex.ToDirectionAndMagnitude" => emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude, static, (a0 "value": Vec3, a1 "direction": Vec3 out, a2 "magnitude": F32 out);
+    "UnityEngine.Vector3Ex.XZ2D" => emit_UnityEngine_Vector3Ex__XZ2D, unrunnable, (a0 "v": Vec3);
+    "UnityEngine.Vector3Ex.XZ3D" => emit_UnityEngine_Vector3Ex__XZ3D__UnityEngine_Vector2, unrunnable, (a0 "v": Unsupported);
     "Mathx.fsel" => emit_Mathx__fsel, static, (a0 "c": F32, a1 "x": F32, a2 "y": F32);
 }

@@ -220,9 +220,6 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     let mut truth = parse(&texts)?;
     truth.blueprints = blueprints::Blueprints::from_json(&read("blueprints.json")?, &truth.items)?;
     truth.decay = crate::privilege::DecayDefs::from_json(&read("decay.json")?, &truth.pool)?;
-    if let Ok(text) = read("children.json") {
-        truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
-    }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
     truth.prefabs.monument_triggers = triggers::MonumentTriggers::from_json(&read(triggers::MONUMENT_FILE)?)?.into();
     truth.prefabs.monument_zones = monument_zones::MonumentZones::from_json(&read(monument_zones::FILE)?)?.into();
@@ -254,6 +251,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
         truth.missions.world_generators = position_generators::assets(&text)?;
     }
     optional_tables::load(&mut truth, |name| read(name).ok())?;
+    if let Ok(text) = read("children.json") {
+        truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
+    }
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
