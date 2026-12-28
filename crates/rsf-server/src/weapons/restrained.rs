@@ -18,17 +18,18 @@ pub fn rpc_req_remove_cuffs(world: &mut World, player: Entity, target: Entity) {
         return;
     }
     if let Some(cuffs) = handcuffs::held_cuffs(world, target) {
-        unlock_and_return_to_player(world, cuffs, target, player);
+        unlock_and_return_to_player(world, cuffs, player);
     }
 }
 
 /// port: Handcuffs.UnlockAndReturnToPlayer
 #[crate::probe::hit]
-fn unlock_and_return_to_player(world: &mut World, cuffs: Entity, owner: Entity, return_to: Entity) {
+fn unlock_and_return_to_player(world: &mut World, cuffs: Entity, return_to_player: Entity) {
+    let Some(owner) = crate::entity::held_port::get_owner_player(world, cuffs) else { return };
     let Some(uid) = world.get::<Held>(cuffs).map(|h| h.item_uid) else { return };
     handcuffs::set_locked(world, cuffs, owner, uid, false);
     if let Some(item) = super::prisoner_hood::take(world, owner, uid) {
-        give_item(world, return_to, item, GiveReason::Generic);
+        give_item(world, return_to_player, item, GiveReason::Generic);
     }
 }
 

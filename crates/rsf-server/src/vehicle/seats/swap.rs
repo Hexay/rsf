@@ -6,13 +6,18 @@ use crate::math::cast::MonoClamp;
 use rsf_physics::v3;
 
 use crate::math::unity as u;
+use crate::entity::player::Player;
 use crate::entity::player_flags::is_restrained;
 use crate::vehicle::mount::{anchor_position, mount_player, mounted_on};
 use crate::vehicle::{Mounted, clipping, dismount, engine, prefab, vehicle_of};
 
 /// `BasePlayer.nextSeatSwapTime`.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Default)]
 pub struct NextSeatSwap(pub f32);
+
+crate::default_fields!(NextSeatSwap, Player {
+    "nextSeatSwapTime" => |n| n.0;
+});
 
 /// `BaseVehicle.IsSeatVisible`'s default mask.
 const VIS_MASK: i32 = 1_218_511_105;

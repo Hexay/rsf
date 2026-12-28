@@ -25,6 +25,7 @@ pub mod pool_table_rpc_port;
 pub mod pool_tick_port;
 pub mod slot_machine;
 mod slot_payout;
+mod slot_vector;
 mod spinner;
 pub mod spinner_port;
 mod tables;
