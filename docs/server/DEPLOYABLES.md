@@ -184,7 +184,8 @@ token, InvisibleVendingMachine manifest and `canRefreshOrders`; `vending_defs.rs
   `decayEntity`/`ioEntity` (non-construction spawns get neither), IOEntity slot names, reinstalled
   weapons' held entities, spawn height ulps; bot players' health/metabolism/flags.
 - Drone marketplace: `deployable::market` (terminal, charge, the delivery drone's errand and flight).
-- Deferred: RentableShop, InvisibleVendingMachine
+- Rentable shop: `deployable::rentable` (renting, its sync vars, the customers' panel).
+- Deferred: a rentable shop's stock and prices, rent, takeover, closing and break-in, InvisibleVendingMachine
   `CheckSellOrderRefresh`, blueprints (no `blueprintTarget` on server items), item volume
   (assumed 0), deep-sea pricing bypass, the stats panels (`SV_Request*Data` answer empty),
   `CanAcceptItem`/`CanMoveFrom` callbacks and `AutoSaveSyncVars`, ShopFront `PlayerOpenLoot` /
