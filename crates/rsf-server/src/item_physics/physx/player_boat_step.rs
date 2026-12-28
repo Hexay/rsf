@@ -60,6 +60,12 @@ pub(super) fn joined(world: &mut World, e: Entity, p: [f32; 3]) {
     }
 }
 
+/// A held boat's `dragByAngle.dragByDirectionOfTravel`.
+pub fn drag_table(world: &World, e: Entity) -> Option<&[f32]> {
+    let (table, _) = world.get_non_send::<Scene>()?.player_boats.get(&e)?.step.drag_table.as_ref()?;
+    Some(table)
+}
+
 /// port: PlayerBoat.VehicleFixedUpdate — of the boat's body `id` at fixed time `now`; see the module's TODOs.
 #[crate::probe::hit]
 pub(super) fn fixed_update(world: &mut World, e: Entity, id: u32, now: f32, mass: f32) {

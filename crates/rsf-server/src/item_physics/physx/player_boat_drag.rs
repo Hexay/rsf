@@ -1,6 +1,6 @@
 //! `PlayerBoat.DragByAngle.Init`: how much hull a boat shows in each of eight directions, by sphere casts over a plane
 //! before it, as a damping per direction of travel (`rsf_vehicle::player_boat::drag::get_drag` reads it).
-//! TODO(exact): each cast keeps at most 24 hits, `GamePhysics.VerifySpheres`.
+//! TODO(exact): the table is 4 to 5 ulps off along the captured boat (test `a_boats_hull_drags_as_vanillas_did`); each cast keeps at most 24 hits, `GamePhysics.VerifySpheres`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::{Bounds, Obb, rotate_managed};
