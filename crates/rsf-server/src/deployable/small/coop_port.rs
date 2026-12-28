@@ -1,5 +1,5 @@
 //! `ChickenCoop`'s work queue, init and save (ChickenCoop.cs:13-34, 152-201, 281-330). Live coop
-//! code is `deployable::farm::coop`. Breadth pass: unwired.
+//! code is `deployable::farm::coop`, which uses the status and save; the rest is unwired.
 
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{ChickenCoop as ProtoChickenCoop, ChickenStatus};
