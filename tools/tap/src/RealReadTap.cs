@@ -13,6 +13,7 @@ namespace Rsf.Tap
     /// rand.jsonl beside ClockTap's records: {"t","tt","clock":"real_read","user","state":"Type.Method","rts":[bits]}
     /// per call that read. BasePlayer.TeamUpdate's teamLifetime (user = the receiver),
     /// RelationshipManager.CreateTeam (user 0), SleepingBag.SetBagTimer and GetUnlockSeconds (user = the player).
+    /// BasePlayer.LifeStoryStart's one read is Epoch.Current: `rts` holds the uint timeBorn itself (user = the player, no NPCs).
     /// At a mark, each team's unsaved teamStartTime: {…,"ent":team id,"state":"PlayerTeam.teamStartTime","rt"}.
     /// Consumed by rsf_server::clocks::reads.
     /// </summary>
@@ -31,6 +32,7 @@ namespace Rsf.Tap
             harmony.Patch(SetBagTimer, prefix: open, postfix: new HarmonyMethod(self, nameof(TimerPostfix)), transpiler: reads);
             harmony.Patch(GetUnlockSeconds, prefix: open, postfix: new HarmonyMethod(self, nameof(UnlockPostfix)), transpiler: reads);
             harmony.Patch(UnlockSeconds, transpiler: reads);
+            harmony.Patch(LifeStoryStart, postfix: new HarmonyMethod(self, nameof(LifePostfix)));
             Debug.Log("[rsf-tap] realtime reads armed");
         }
 
@@ -38,6 +40,14 @@ namespace Rsf.Tap
         internal static MethodInfo SetBagTimer => AccessTools.Method(typeof(SleepingBag), "SetBagTimer");
         internal static MethodInfo GetUnlockSeconds => AccessTools.Method(typeof(SleepingBag), "GetUnlockSeconds");
         internal static MethodInfo UnlockSeconds => AccessTools.PropertyGetter(typeof(SleepingBag), "unlockSeconds");
+
+        internal static MethodInfo LifeStoryStart => AccessTools.Method(typeof(BasePlayer), "LifeStoryStart");
+
+        private static void LifePostfix(BasePlayer __instance)
+        {
+            if (RandTap.OnMain && !__instance.IsNpc)
+                Record("BasePlayer.LifeStoryStart", __instance.userID.Get(), new[] { __instance.lifeStory.timeBorn });
+        }
 
         /// Every live team at a mark (static state no save holds).
         public static void Mark()

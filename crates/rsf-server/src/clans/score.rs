@@ -15,6 +15,8 @@ use crate::entity::player::Player;
 pub const ENABLE_WATER_TREATMENT_PLANT: (i32, i32) = (15, 3);
 /// `ClanScoreEventType.DestroyedBradley` and `clan.scorefordestroyingbradley` (50).
 pub const DESTROYED_BRADLEY: (i32, i32) = (7, 50);
+/// `ClanScoreEventType.LootedEliteCrate` and `clan.scoreforlootingelitecrate` (5).
+pub const LOOTED_ELITE_CRATE: (i32, i32) = (10, 5);
 
 /// `BasePlayer.IsBot`.
 const BOT_USERID_BELOW: u64 = 10_000_000;

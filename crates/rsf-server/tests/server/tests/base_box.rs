@@ -37,6 +37,29 @@ fn a_picked_up_box_keeps_the_share_it_was_placed_with() {
 }
 
 #[test]
+fn a_loot_containers_first_looter_owns_its_items() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    super::loot_refused::retype(&mut b, &["LootContainer"]);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let (id, e) = (id_of(&bx), entity(&b, id_of(&bx)).unwrap());
+    let stock = |b: &mut Builder| {
+        let w = b.h.sim.world_mut();
+        let hammer = crate::entity::inventory::create_item(w, "hammer").unwrap();
+        w.get_mut::<crate::loot::LootInventory>(e).unwrap().0.insert(hammer).unwrap();
+    };
+    let opened = |b: &mut Builder| {
+        let ps = rpc(b, id, RPC_OPEN_LOOT, Vec::new());
+        let items = last_loot(&ps, b).unwrap().containers[0].contents.clone();
+        items.iter().map(|i| i.ownership.iter().map(|o| (o.username.clone(), o.reason.clone())).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    let looted = vec![(Some("player7".to_owned()), Some("ownership.looted".to_owned()))];
+    stock(&mut b);
+    assert_eq!(opened(&mut b), std::slice::from_ref(&looted));
+    stock(&mut b);
+    assert_eq!(opened(&mut b), [looted, Vec::new()], "only the first opening");
+}
+
+#[test]
 fn a_large_box_has_48_slots() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let (bx, _) = deploy(&mut b, &f, "box.wooden.large", LARGE_BOX, origin_offset());

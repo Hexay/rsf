@@ -53,9 +53,10 @@ pub(crate) fn apply_npc_loot(world: &mut World, prefab: u32, c: &mut ItemContain
     }
 }
 
-/// `LootFill` per entity prefab: its `StorageContainer`'s prefab and its loot.
+/// `LootFill` per entity prefab: its `StorageContainer`'s prefab and its loot; and each
+/// `LootContainer`'s `FirstLooterId` (looked up by entity only, never walked).
 #[derive(Resource, Debug, Default)]
-pub struct LootFills(HashMap<u32, (u32, LootTable)>);
+pub struct LootFills(HashMap<u32, (u32, LootTable)>, pub(super) HashMap<Entity, u64>);
 
 /// Reads truth `lootfill.json`; without it no prefab has a `LootFill`.
 pub fn load(world: &mut World) {
@@ -75,7 +76,7 @@ fn parse(json: &str, prefabs: &Prefabs) -> Result<LootFills, String> {
     let mut tables = LootTables::from_json(json, prefabs).map_err(|e| e.to_string())?.0;
     let id = |r: &Value, k: &str| r.get(k).and_then(Value::as_str).and_then(|p| prefabs.id_of(p));
     let fills = rows.iter().filter_map(|r| Some((id(r, "prefab")?, id(r, "storage")?)));
-    Ok(LootFills(fills.filter_map(|(p, s)| Some((p, (s, tables.remove(&p)?)))).collect()))
+    Ok(LootFills(fills.filter_map(|(p, s)| Some((p, (s, tables.remove(&p)?)))).collect(), HashMap::new()))
 }
 
 /// port: LootFill.FillLoot — `Invoke(DelayFill, 5)` on an entity whose prefab has one.
@@ -108,7 +109,7 @@ pub fn delay_fill(world: &mut World, e: Entity) {
 }
 
 /// port: LootContainer.PopulateLoot on a spawned loot container — onto what it holds (a plugin's
-/// call; `refresh::spawn_loot` clears it first). clears `HasBeenLooted`; `FirstLooterId` is not kept.
+/// call; `refresh::spawn_loot` clears it first). clears `HasBeenLooted` and `FirstLooterId`.
 #[crate::probe::hit]
 pub fn populate_loot(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
@@ -116,6 +117,7 @@ pub fn populate_loot(world: &mut World, e: Entity) {
     let rest = super::spawn_loot(world, prefab, &mut c);
     super::drop_overflow(world, e, rest);
     world.entity_mut(e).remove::<crate::base::storage::HasBeenLooted>();
+    super::first_looter::clear(world, e);
     c.dirty = true;
     world.entity_mut(e).insert(LootInventory(c));
 }
