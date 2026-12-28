@@ -240,6 +240,7 @@ mod schedule;
 mod server_projectile;
 mod shield;
 mod missions_fisherman;
+mod player_states_path;
 mod shopkeeper_wave;
 mod sleeper;
 mod spawn;
