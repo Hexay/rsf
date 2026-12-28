@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
+use rsf_physx::joints::Raw;
 
 use crate::item_physics::physx::Scene;
 use crate::math::Vec3;
@@ -13,8 +14,8 @@ const RAM: &str = "assets/content/vehicles/siegeweapons/batteringram/batteringra
 /// Unrotated, 3.3 m above the ground it lands on.
 const SPAWN: [u32; 7] = [0x4150_0000, 0x418f_f921, 0xc2f6_0000, 0, 0, 0, 0x3f80_0000];
 
-/// The ram's and its door's global pose (q, p) before each fixed step: at rest, then falling.
-const FALL: [[[u32; 7]; 2]; 5] = [
+/// The ram's and its door's global pose (q, p) before each fixed step: at rest, falling, then on the ground.
+const FALL: [[[u32; 7]; 2]; 6] = [
     [
         [0xb36c_0000, 0xb38e_0000, 0x3432_0000, 0x3f80_0082, 0x414f_ff0e, 0x418f_f922, 0xc2f6_0035],
         [0x3f35_04f4, 0, 0, 0x3f35_04f4, 0x4150_0000, 0x4199_d651, 0xc2fc_f021],
@@ -34,6 +35,10 @@ const FALL: [[[u32; 7]; 2]; 5] = [
     [
         [0xb36c_0000, 0xb39e_0000, 0x342e_0000, 0x3f80_0000, 0x414f_ff0a, 0x418d_00ac, 0xc2f6_0034],
         [0x3f35_005d, 0x336f_d9db, 0x3431_7ffe, 0x3f35_0989, 0x414f_ff0a, 0x4196_dddc, 0xc2fc_f055],
+    ],
+    [
+        [0x3c3d_97aa, 0xba5c_d330, 0xbc8a_42c6, 0x3f7f_f242, 0x414f_8ecf, 0x418c_66a9, 0xc2f6_0a04],
+        [0x3f34_e0cf, 0xbc4d_469d, 0xbc39_cba9, 0x3f35_1bd7, 0x4150_5129, 0x4196_e7fd, 0xc2fc_ebaa],
     ],
 ];
 
@@ -76,6 +81,32 @@ fn a_ram_starts_where_its_mass_rounds_leave_it() {
     assert_eq!(got, FALL[0], "{got:08x?}");
 }
 
+/// The door's tensor, centre of mass and hinge once its first mass round ran: the tap's `it`, `cmass`, `jobj` (both
+/// joint frames) and `joint d6` (c2b).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_rams_door_has_vanillas_mass_and_hinge() {
+    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let w = sim.world_mut();
+    let e = ram_at_spawn(w);
+    crate::item_physics::physx::cars_before_fixed_update(w);
+    let s = w.non_send::<Scene>();
+    let c = s.cars.iter().find(|c| c.e == e).expect("not in the scene");
+    let door = c.door.as_ref().expect("no door");
+    let m = s.world.mass_frame(door.id);
+    assert_eq!(m.inertia.map(f32::to_bits), [0x41df_a155, 0x42ad_d9a2, 0x426d_fe7e]);
+    assert_eq!(m.com_pose.map(f32::to_bits), [0, 0xbd2f_7800, 0xbf7a_c4d0, 0xb4e4_af03, 0, 0, 0x3f80_0000]);
+    let object = door.joint.raw(Raw::Object, 48);
+    let frames = [0x3f80_0000, 0, 0, 0, 0, 0x3080_0000, 0x3c23_d801, 0xbf35_04f3, 0x8000_0000, 0, 0x3f35_04f3, 0, 0x3f9c_8b50, 0xc05e_0420];
+    assert!(object.windows(14).any(|w| w == frames), "{object:08x?}");
+    let c2b = &door.joint.raw(Raw::Data, 18)[4..];
+    let vanilla = [
+        0x3f80_0000, 0, 0, 0xb4e4_af03, 0, 0x3d2f_771e, 0x3f7d_5431, 0xbf0e_7fb6, 0xbdbe_7bc6, 0xbc5f_8c44, 0x3f53_4ec4, 0x3ec4_ed31, 0x3fd5_a4af,
+        0xc042_9974,
+    ];
+    assert_eq!(c2b, vanilla, "{c2b:08x?}");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_ram_falls_with_its_door_as_vanillas() {
@@ -90,11 +121,9 @@ fn a_ram_falls_with_its_door_as_vanillas() {
             got.push(now);
         }
     }
-    // TODO(exact): the door's pose is left out: its rotation is off from step 1 on, cause not found (rsf-physx hinge.rs
-    // `frames` is 1 ulp off, the door's shape order differs)
+    // TODO(exact): step 6, the first after touching the ground, parts from vanilla's
     for (step, (ours, vanilla)) in got.iter().zip(&FALL).enumerate() {
-        println!("{step} door ours {:08x?} vanilla {:08x?}", ours[1], vanilla[1]);
-        assert_eq!(ours[0], vanilla[0], "step {step}: {:08x?}", ours[0]);
+        assert_eq!(ours, vanilla, "step {step}: {ours:08x?}");
     }
     let (_, door) = crate::vehicle::ram_px::wheel_and_door(sim.world(), e).expect("the scene has not moved it");
     assert!(door != 90.0, "the door has not swung");

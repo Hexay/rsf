@@ -1,8 +1,11 @@
 //! Unity's HingeJoint as the PxD6Joint it makes of it: X is the twist axis, everything else is locked
 //! (docs: research/vehicles/wheelcollider.md § Hinge). Its data words are checked against a ram's live joint.
 
-use rsf_physics::Vec3;
-use rsf_unity::unity::transform::{Local, inverse_transform_point, local, local_for_world, transform_point, world_position, world_rotation};
+use rsf_physics::{Vec3, v3};
+use rsf_unity::unity::normalized_v;
+use rsf_unity::unity::transform::{
+    Local, inverse_transform_direction, inverse_transform_point, local, transform_direction, transform_point, world_position, world_rotation,
+};
 
 use crate::joints::D6;
 
@@ -28,19 +31,40 @@ pub struct Hinge {
     pub break_torque: f32,
 }
 
+/// `PxQuat(PxMat33)`, `c` the columns.
+fn basis_rotation(c: [Vec3; 3]) -> [f32; 4] {
+    let [a, b, c] = c;
+    let (t, q) = if c.z < 0.0 {
+        if a.x > b.y {
+            let t = 1.0 + a.x - b.y - c.z;
+            (t, [t, a.y + b.x, c.x + a.z, b.z - c.y])
+        } else {
+            let t = 1.0 - a.x + b.y - c.z;
+            (t, [a.y + b.x, t, b.z + c.y, c.x - a.z])
+        }
+    } else if a.x < -b.y {
+        let t = 1.0 - a.x - b.y + c.z;
+        (t, [c.x + a.z, b.z + c.y, t, a.y - b.x])
+    } else {
+        let t = 1.0 + a.x + b.y + c.z;
+        (t, [b.z - c.y, c.x - a.z, a.y - b.x, t])
+    };
+    q.map(|v| v * (0.5 / t.sqrt()))
+}
+
 impl Hinge {
     /// The joint between `body` (its transform chain) and the connected body's `other`, made where they stand: the
     /// connected anchor is configured from the world anchor, so both frames keep its rounding.
-    /// TODO(exact): the other body's frame rotation is 1 ulp off (3f3504f4, Unity 3f3504f3); the anchors are read off one
-    /// ram, unrotated. A dump of `jobj` for turned rams settles both.
+    /// TODO(exact): checked against one ram's words, unrotated; a dump of `jobj` for a turned one settles the roundings.
     pub fn frames(&self, body: &[Local], other: &[Local]) -> [[f32; 7]; 2] {
         let at = transform_point(body, self.anchor);
         // from the body's own actor pose, which holds its rounded world position
         let actor = [local(world_position(body), world_rotation(body))];
         let (p0, p1) = (inverse_transform_point(&actor, at), inverse_transform_point(other, at));
-        // the body seen from the other, times a half turn about X, with the sign that makes w positive
-        let q = local_for_world(other, world_rotation(body));
-        let q1 = if q.x > 0.0 { [-q.w, -q.z, q.y, q.x] } else { [q.w, q.z, -q.y, -q.x] };
+        // the axis and the normal (−Y) seen from the other body, as a basis [inferred: unit vectors, PhysX's conversion]
+        let seen = |v: Vec3| normalized_v(inverse_transform_direction(other, transform_direction(&actor, v)));
+        let (x, y) = (seen(v3(1.0, 0.0, 0.0)), seen(v3(0.0, -1.0, 0.0)));
+        let q1 = basis_rotation([x, y, x.cross(y)]);
         [[1.0, 0.0, 0.0, 0.0, p0.x, p0.y, p0.z], [q1[0], q1[1], q1[2], q1[3], p1.x, p1.y, p1.z]]
     }
 
@@ -78,7 +102,7 @@ impl Hinge {
 
 #[cfg(test)]
 mod tests {
-    use rsf_physics::{quat, v3};
+    use rsf_physics::quat;
 
     use super::*;
 
@@ -157,9 +181,23 @@ mod tests {
         let car = [local(v([0x4150_0000, 0x418f_f921, 0xc2f6_0000]), quat(0.0, 0.0, 0.0, 1.0))];
         let s = f32::from_bits(0x3f35_04f4);
         let door = [car[0], local(v([0, 0x3f9d_d2fa, 0xc05e_0420]), quat(s, 0.0, 0.0, s))];
-        // TODO(exact): the second rotation is left out: Unity has bf3504f3 80000000 0 3f3504f3, see `frames`
         let bits = ram().frames(&door, &car).map(|f| f.map(f32::to_bits));
         assert_eq!(bits[0], [0x3f80_0000, 0, 0, 0, 0, 0x3080_0000, 0x3c23_d801], "{bits:08x?}");
-        assert_eq!(bits[1][4..], [0, 0x3f9c_8b50, 0xc05e_0420], "{bits:08x?}");
+        assert_eq!(bits[1], [0xbf35_04f3, 0x8000_0000, 0, 0x3f35_04f3, 0, 0x3f9c_8b50, 0xc05e_0420], "{bits:08x?}");
+    }
+
+    /// The frames belong to the two bodies: turning the ram, its door with it, leaves them where they were.
+    #[test]
+    fn a_turned_ram_has_the_same_hinge_frames() {
+        let s = f32::from_bits(0x3f35_04f4);
+        let frames = |turn| {
+            let car = [local(v3(13.0, 18.0, -123.0), turn)];
+            ram().frames(&[car[0], local(v3(0.0, 1.233, -3.469), quat(s, 0.0, 0.0, s))], &car)
+        };
+        let flat = frames(quat(0.0, 0.0, 0.0, 1.0));
+        // 40 degrees about Y, then 10 about X
+        let turned = frames(quat(0.081_9, 0.340_7, -0.029_8, 0.936_1));
+        let off = flat.iter().flatten().zip(turned.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        assert!(off < 1e-3, "{flat:?} {turned:?}");
     }
 }

@@ -29,7 +29,12 @@ PxD6Joint* rsfpx_d6_joint(RsfWorld* w, uint32_t a, uint32_t b, const float* loca
     PxD6Joint* j = PxD6JointCreate(*w->physics, a0, f0, a1, f1);
     if (!j) return nullptr;
     auto* ext = static_cast<Ext::D6Joint*>(j);
-    // data without the derived frames (hinge.rs) keeps the ones stock made from `local`
+    // stock normalizes the frames; Unity's live joint holds them as given (tap ramland-6, `jobj`)
+    ext->mLocalPose[0] = f0;
+    ext->mLocalPose[1] = f1;
+    ext->mData->c2b[0] = ext->getCom(a0).transformInv(f0);
+    ext->mData->c2b[1] = ext->getCom(a1).transformInv(f1);
+    // data without the derived frames (hinge.rs) keeps the ones made from `local`
     const PxTransform c2b[2] = {ext->mData->c2b[0], ext->mData->c2b[1]};
     std::memcpy(ext->mData, data, n * 4);
     if (ext->mData->c2b[0].q.magnitudeSquared() == 0.0f) std::memcpy(ext->mData->c2b, c2b, sizeof(c2b));

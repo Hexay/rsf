@@ -17,7 +17,7 @@ use crate::vehicle::conditionals::child_hinges::ChildHinge;
 pub struct Door {
     pub id: u32,
     pub veh: Vehicle,
-    joint: Joint,
+    pub joint: Joint,
     /// Its GameObject's local poses below the ram, the last one the physics'.
     pub levels: Vec<Local>,
     kinematic: bool,

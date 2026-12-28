@@ -222,8 +222,9 @@ Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene'
 - Actor 0 is the hinge's body, actor 1 the connected one. The frame is the axis turned half round X, so limits swap
   sign: upper = −min, lower = −max. The spring is the twist drive, an acceleration.
 - The anchors come through the world position when the joint is made, so they keep its rounding (0.01 → 0.0100002).
-- Open: frame 1's rotation comes out 1 ulp off Unity's (3f3504f4, not 3f3504f3).
-- Assumed: a turned ram's frames, and the words with `useSpring` off (`BatteringRam.OpenDoor`). Neither is in a capture.
+- Frame 1's rotation is `PxQuat(PxMat33)` of the hinge's axis, its −Y and their cross as unit vectors seen from the
+  connected body. Unity's joint holds it as given; stock normalizes it (joints.cpp writes it back).
+- Assumed: the roundings of a turned ram's frames, and the words with `useSpring` off (`BatteringRam.OpenDoor`). Neither is in a capture.
 - `BatteringRam.DoorAngle` is the door Transform's `localEulerAngles.x`, not `HingeJoint.angle`.
 
 ## Ram server plan (data/tracked/ram-physics.toml)
