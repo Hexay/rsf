@@ -64,6 +64,7 @@ state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "Bo
 graph = ["children", "parentEntity.uid"]
 clock = true
 invokes = true
+save = true # the bench parents the boat's parts from it
 overrides = true
 cap = 20
 
@@ -219,12 +220,14 @@ cap = 10
 
 [[probe]]
 fn = "PlayerBoat.OnCreatedAtBBS"
-state = ["lastEditLocalPos", "lastEditLocalRot"]
+state = ["prefabID", "transform.position", "transform.rotation", "lastEditLocalPos", "lastEditLocalRot"]
+save = true
 cap = 10
 
 [[probe]]
 fn = "PlayerBoat.Init"
-state = ["flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot"]
+save = true
+state = ["prefabID", "flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot"]
 graph = ["children"]
 rng = true
 invokes = true
@@ -232,13 +235,15 @@ cap = 10
 
 [[probe]]
 fn = "PlayerBoat.StartDeployAndEditCoolDown"
-state = ["flags"]
+save = true
+state = ["prefabID", "flags"]
 invokes = true
 cap = 10
 
 [[probe]]
 fn = "SteeringWheel.OnDeployed"
-state = ["children", "flags", "authorizedPlayers", "cachedSteeringWheel"]
+save = true
+state = ["prefabID", "children", "flags", "authorizedPlayers", "cachedSteeringWheel"]
 graph = ["children"]
 roots = ["BoatBuildingStation.bbsPerPlayer"]
 cap = 10
@@ -246,14 +251,16 @@ cap = 10
 [[probe]]
 fn = "BoatBuildingStation.CanPlayerBuild"
 ret = true
-state = ["cachedSteeringWheel", "Privilege", "authorizedPlayers"]
+save = true
+state = ["prefabID", "cachedSteeringWheel", "Privilege", "authorizedPlayers"]
 graph = ["cachedSteeringWheel", "Privilege"]
 cap = 20
 
 [[probe]]
 fn = "BoatBuildingStation.CanPlayerDemolish"
 ret = true
-state = ["cachedSteeringWheel", "Privilege", "authorizedPlayers"]
+save = true
+state = ["prefabID", "cachedSteeringWheel", "Privilege", "authorizedPlayers"]
 graph = ["cachedSteeringWheel", "Privilege"]
 cap = 20
 
@@ -274,13 +281,15 @@ cap = 10
 [[probe]]
 fn = "VehiclePrivilege.CanModifyAuth"
 ret = true
-state = ["authorizedPlayers", "parentEntity.uid"]
+save = true
+state = ["prefabID", "authorizedPlayers", "parentEntity.uid"]
 graph = ["parentEntity.uid"]
 cap = 20
 
 [[probe]]
 fn = "VehiclePrivilege.RemoveSelfAuthorize"
-state = ["authorizedPlayers", "parentEntity.uid"]
+save = true
+state = ["prefabID", "authorizedPlayers", "parentEntity.uid"]
 graph = ["parentEntity.uid"]
 cap = 10
 

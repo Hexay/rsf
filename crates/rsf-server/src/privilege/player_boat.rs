@@ -1,5 +1,5 @@
-//! Who may use a finished `PlayerBoat`'s parts (PlayerBoat.cs:470-507). Nothing here builds, locks or authorizes a
-//! boat: its wheel's code and its privilege's list are the restored records'.
+//! Who may use a finished `PlayerBoat`'s parts (PlayerBoat.cs:470-507): the wheel's code (`deployable::boat_lock`)
+//! and its privilege's list (`vehicle_privilege`).
 
 use bevy_ecs::prelude::*;
 
@@ -17,13 +17,13 @@ pub fn is_player_authed_on_child_entity(world: &mut World, entity: Entity, playe
 
 /// port: PlayerBoat.IsPlayerAuthed
 #[crate::probe::hit]
-fn is_player_authed(world: &mut World, boat: Entity, player: Entity, authed_if_no_priv_or_lock: bool) -> bool {
-    let Some(wheel) = child_of_type(world, boat, "SteeringWheel") else { return authed_if_no_priv_or_lock };
+fn is_player_authed(world: &mut World, boat: Entity, player: Entity, authed_if_no_prive_or_lock: bool) -> bool {
+    let Some(wheel) = child_of_type(world, boat, "SteeringWheel") else { return authed_if_no_prive_or_lock };
     let wheel_record = world.get::<Restored>(wheel).and_then(|r| r.0.steering_wheel.as_ref());
     let locked = wheel_record.and_then(|w| w.lock_code.as_deref()).is_some_and(|code| !code.is_empty());
     match child_of_type(world, wheel, "PlayerBoatPrivilege") {
         Some(privilege) if locked => simple_privilege_is_authed(world, privilege, player),
-        _ => authed_if_no_priv_or_lock,
+        _ => authed_if_no_prive_or_lock,
     }
 }
 
