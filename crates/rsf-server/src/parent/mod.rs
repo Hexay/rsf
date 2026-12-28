@@ -8,6 +8,7 @@ pub mod boat_triggers;
 pub(crate) mod checks;
 pub(crate) mod contents;
 mod moved;
+pub mod rotation;
 pub mod trigger;
 
 use bevy_ecs::prelude::*;
@@ -21,13 +22,14 @@ use crate::entity::player::{Player, life, update_network_group};
 use crate::entity::{Networkable, Transform, colliders};
 use crate::sim::SimTime;
 
-/// `BaseEntity.parentEntity` of a player and its `transform.localPosition`.
+/// `BaseEntity.parentEntity` of a player and its `transform.localPosition` and `localRotation`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Parent {
     pub entity: Entity,
     /// The parent's net id (`parentEntity.uid`).
     pub uid: u64,
     pub local: PVec3,
+    pub turn: Quat,
 }
 
 /// The parent's `localToWorldMatrix` as a pose (scale is not modelled).
@@ -97,6 +99,9 @@ pub fn on_parent_removed(world: &mut World, player: Entity) {
 /// the change (riders are not parented to their seat here, `vehicle::Mounted`).
 pub fn drop_for_mount(world: &mut World, player: Entity) {
     change_parent(world, player, None);
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.turned = None;
+    }
 }
 
 /// The parent swap itself; false when nothing changed.
@@ -106,10 +111,12 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
         return false;
     }
     let Some(pos) = world.get::<Transform>(player).map(|t| PVec3::from(t.position)) else { return false };
+    let rot = crate::entity::bounds::rotation_of(world, player);
     let next = new.map(|e| Parent {
         entity: e,
         uid: world.get::<Networkable>(e).map_or(0, |n| n.id.0),
         local: to_local(world, e, pos),
+        turn: rotation::local_under(world, e, rot),
     });
     tracing::debug!(
         "SetParent player {:?}: {:?} -> {:?}",
@@ -121,6 +128,7 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
     crate::entity::body_facing::transform_state(world, player, old.map(|p| p.entity), new);
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.parent = next;
+        p.turned = Some(rot);
     }
     crate::children::links::relink(world, player, old.map(|p| p.entity), new);
     true
@@ -170,9 +178,7 @@ fn clip_dismount(world: &mut World, player: Entity, mountable: Entity) {
         return;
     };
     crate::vehicle::mount::move_position(world, player, to.into());
-    if let Some(mut p) = world.get_mut::<Player>(player) {
-        p.transform_yaw = 0.0;
-    }
+    rotation::reset(world, player);
     send_network_update_immediate(world, player);
     ctx::rpc_player(world, player, player, "ForcePositionTo", ctx::Args::new().vec3([to.x, to.y, to.z]));
 }

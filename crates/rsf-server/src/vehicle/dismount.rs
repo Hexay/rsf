@@ -279,10 +279,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     pause_antihack(world, player, res);
     leave_seat(world, player, seat);
     world.entity_mut(player).insert(NetworkDirty);
-    if let Some(mut p) = world.get_mut::<Player>(player) {
-        // transform.rotation = LookRotation(forward, up)
-        p.transform_yaw = 0.0;
-    }
+    crate::parent::rotation::reset(world, player);
     crate::entity::player_pins::override_view_angles(world, player, Vec3::ZERO);
     move_position(world, player, res);
     // `MovePosition`'s own, and DismountPlayer's after it

@@ -48,6 +48,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         view_angles: Vec3::ZERO,
         tick_view_angles: Vec3::ZERO,
         transform_yaw: rot.y,
+        turned: None,
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (Load's `Euler(rot)`).
         body_rotation: crate::math::unity::builtins::euler3(rot.x, rot.y, rot.z),
         view_offset: rsf_physics::Vec3::ZERO,
