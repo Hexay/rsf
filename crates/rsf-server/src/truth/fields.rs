@@ -175,6 +175,7 @@ pub struct Fields {
     pub projectile: Option<super::projectile::WeaponFields>,
     /// Thrown / explosive weapon fields (`truth::weapon`).
     pub weapon: super::weapon::WeaponPrefab,
+    pub boomerang: Option<super::boomerang::BoomerangFields>,
     /// Doors, locks, bags, ovens, pickup (`truth::base_fields`).
     pub base: super::base_fields::BaseFields,
     pub medical: Option<super::medical::MedicalFields>,
@@ -318,6 +319,7 @@ impl Fields {
             repair: super::repair_fields::parse(v),
             projectile: super::projectile::weapon(v, chain),
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
+            boomerang: super::boomerang::parse(v, chain),
             base: super::base_fields::BaseFields::parse(v, chain),
             medical: super::medical::parse(v, chain),
             fireball: super::fireball::parse(v, chain),

@@ -29,7 +29,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     }
     match decl.key {
         "Food.Consume" => food_consume(world, target),
-        "BaseMelee.CLEntityThrow" => crate::weapons::throw::cl_entity_throw(world, player, target),
+        "BaseMelee.CLEntityThrow" => crate::weapons::throw::cl_entity_throw(world, player, target, &msg.args)?,
         "BaseLiquidVessel.ThrowContents" => crate::liquid::throw::throw_contents(world, target),
         "LiquidContainer.SVDrink" => crate::liquid::water::sv_drink_container(world, player, target),
         _ => crate::liquid::water::sv_drink(world, player, target, &msg.args)?,

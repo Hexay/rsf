@@ -84,9 +84,10 @@ fn chainsaw_ready(world: &World, weapon: Entity) -> bool {
 }
 
 /// port: AttackEntity.VerifyClientAttack — `VerifyClientRPC`, then no attack cooldown.
+/// port: Boomerang.VerifyClientAttack
 #[crate::probe::hit]
 pub fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bool {
-    if !chainsaw_ready(world, weapon) {
+    if !chainsaw_ready(world, weapon) || crate::weapons::boomerang::has_thrown(world, weapon) {
         return false;
     }
     if !verify_client_rpc(world, player, weapon) {

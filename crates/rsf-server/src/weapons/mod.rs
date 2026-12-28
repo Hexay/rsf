@@ -4,6 +4,9 @@
 //! explosives themselves (`explosive`, flying by `flight`).
 
 pub mod body_pins;
+pub mod boomerang;
+pub mod boomerang_flight;
+mod boomerang_hit;
 pub mod bow;
 pub mod chainsaw;
 pub mod chainsaw_state_port;
@@ -16,8 +19,10 @@ pub mod fishing;
 pub mod flight;
 pub mod flamethrower;
 pub mod handcuffs;
+pub mod prisoner_hood;
 pub mod jackhammer;
 pub mod launcher;
+pub mod map_images;
 pub mod metal_detector;
 pub mod radius_damage;
 pub mod server_projectile;
@@ -88,6 +93,7 @@ pub fn on_weapon_rpc(
                     .map_err(|_| RpcError::InHandler("DoDrop"))?;
             }
         }
+        map_images::IMAGE_UPDATE if is("MapEntity") => map_images::image_update(world, player, target, msg)?,
         launcher::SV_LAUNCH if is("BaseLauncher") => {
             if active(world, player, target, "SV_Launch") {
                 launcher::sv_launch(world, player, target, &msg.args)

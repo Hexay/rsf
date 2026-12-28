@@ -32,6 +32,7 @@ pub fn save(world: &World, e: Entity, id: u64, n: &Node, info: SaveInfo, io: &mu
             if let Some(v) = x.catcher.as_ref().and_then(|_| rsf_io::oil::save_generic_float1(graph, id, info.for_disk)) {
                 io.generic_float1 = v;
             }
+            super::well::save(graph, id, msg);
             if x.pool {
                 paddling_pool_save(graph, id, msg);
             }

@@ -42,8 +42,11 @@ pub struct Caches {
     /// Deployed metal detectors' state (`weapons::metal_detector`).
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
     pub(crate) fishing: crate::weapons::fishing::Fishing,
+    pub(crate) boomerangs: crate::weapons::boomerang::Boomerangs,
     /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
     pub(crate) unlock_started: FxHashMap<Entity, f32>,
+    /// `MapEntity.fogImages` and `paintImages` of the maps drawn on since the start (`weapons::map_images`).
+    pub(crate) map_images: FxHashMap<Entity, Box<rsf_proto::generated::protobuf::MapEntity>>,
     /// `BaseEntity.Query.Server`; here for the same reason, locked so that a reader can seat the newly spawned.
     pub(super) tree: std::sync::Mutex<super::entity_tree_port::EntityTree>,
 }

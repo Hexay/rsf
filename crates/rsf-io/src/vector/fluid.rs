@@ -66,6 +66,12 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
                 p.amount_per_pump = i(v, "AmountPerPump").unwrap_or(p.amount_per_pump);
                 p.power_consumption = i(v, "PowerConsumption").unwrap_or(p.power_consumption);
             }
+            if let Some(w) = x.well.as_mut() {
+                w.calories_per_pump = f(v, "caloriesPerPump").unwrap_or(w.calories_per_pump);
+                w.pressure_per_pump = f(v, "pressurePerPump").unwrap_or(w.pressure_per_pump);
+                w.water_per_pump = i(v, "waterPerPump").unwrap_or(w.water_per_pump);
+                w.current_pressure = f(v, "currentPressure").unwrap_or(0.0);
+            }
             if let Some(p) = x.purifier.as_mut() {
                 p.fresh_water = short(v, "freshWater.shortname").unwrap_or(std::mem::take(&mut p.fresh_water));
                 p.water_to_process_per_minute = i(v, "waterToProcessPerMinute").unwrap_or(p.water_to_process_per_minute);

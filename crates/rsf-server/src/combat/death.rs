@@ -40,7 +40,7 @@ fn drop_item(world: &mut World, e: Entity, (container, uid): (usize, u64), posit
 }
 
 /// port: PlayerBelt.DropActive — the shield in use, then the active item, dropped at `position` moving
-/// at `velocity`; `svActiveItemID` cleared. TODO(exact): a thrown boomerang.
+/// at `velocity` (a thrown boomerang is only used up); `svActiveItemID` cleared.
 #[crate::probe::hit]
 pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, velocity: rsf_physics::Vec3) {
     let shield = try_get_active_shield(world, e).and_then(|s| world.get::<Held>(s)).map(|h| h.item_uid);
@@ -53,7 +53,7 @@ pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, ve
     else {
         return;
     };
-    if crate::plugins::interact_hooks::player_drop_active_item(world, e, uid) {
+    if crate::weapons::boomerang::drop_active(world, e) || crate::plugins::interact_hooks::player_drop_active_item(world, e, uid) {
         return;
     }
     if !drop_item(world, e, (BELT, uid), position, velocity) {
