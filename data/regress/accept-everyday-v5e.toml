@@ -1,0 +1,38 @@
+note = "clan life, map markers, a gesture"
+source = "out/botfarm/accept-everyday-v5e/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "fd9933581c0745bc344a4c1af8a6a9540112ec8fe5fbda9005962aecd7a80255"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "215462183631e7eab3a6160c82f0e1ac427714ed5fc512bf9e93bfd05b18b5ea"
+"tap.jsonl" = "332e695cd7865c17c3ececbf1be79a5b9b78c8a6da4eed2e7c29ee939fefb1a2"
+"vanilla.log" = "19d1874e61f9dc15f4fb6a4e057828d967a09d895f92f26dcbd2a023aed34cf3"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "2f5361e0a0c01ed65310a75e458fa42a610c88bc17b2ad069b56787f7fa8f2f9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e8af756343c09f101a7b4e5232bb9c9f6c3a774898e5e4dfaadf9039f5b077cd"
+"window.end.sav" = "42a07fc519e0e694f4326bd6a8113ec1e3eaef796b820189163edb07bac492ee"
+"window.navmesh" = "6b50696ac298b4c5548504cd6f450ed91d323be0321e8c47798909a80fc6bfa8"
+"window.sav" = "52214552910faa92fe4cb15095c5817e80f6698a98b2a5119771fc9a137a200e"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 37
+max_payload_diffs = 0
+absent = []
+causes = ["rpc server_setmotd missing rpc client_currentclanchanged @ clan_manager: -"]
