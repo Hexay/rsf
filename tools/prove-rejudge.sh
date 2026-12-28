@@ -25,7 +25,7 @@ fi
 grep -qx pp "$res/wire-only" && pp=1
 git fetch -q origin || no "fetch failed"
 [ "$(git merge-base HEAD origin/master)" = "$base" ] || no "the merge base moved since the proof"
-grep -qF " $root/$res/wire-only" "$res/wire-only.sha256" && bad=$(sha256sum --quiet -c "$res/wire-only.sha256" 2>&1 | head -n 1) && [ -z "$bad" ] ||
+grep -qF " $(realpath "$res/wire-only")" "$res/wire-only.sha256" && bad=$(sha256sum --quiet -c "$res/wire-only.sha256" 2>&1 | head -n 1) && [ -z "$bad" ] ||
   no "result files changed or missing: ${bad:-wire-only not hashed}"
 say() { echo "$*" | tee -a "$res/result.txt"; }
 end() {

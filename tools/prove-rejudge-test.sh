@@ -1,5 +1,7 @@
 # tools/prove-rejudge.sh on prove-test.sh's toy, which sources this (needs its $p, $gc, pg, prove, said, pa).
 cp "$wt/tools/prove-rejudge.sh" "$p/w/tools/" && pg add -A && pg commit -q -m rejudge
+# as in a worktree: out/ is a link to the shared one
+mv "$p/w/out" "$p/shared-out" && ln -s "$p/shared-out" "$p/w/out"
 rejudge() { : >"$PROVE_REC"; (cd "$p/w" && PATH="$p/bin:$PATH" tools/prove-rejudge.sh >"$p/out" 2>&1); }
 sleep 1 && prove CRASH=branch PP_FAIL=1 -- --full --capture "$p/cap"
 check "rejudge: a proof that failed on more than trailers and prepush can't be judged again" 2 rejudge
