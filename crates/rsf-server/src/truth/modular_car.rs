@@ -6,9 +6,8 @@ use serde_json::Value;
 /// `ModularCar.SpawnSettings`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CarSpawnSettings {
-    /// `configurationOptions.Length` (the presets themselves are not dumped: the car's template
-    /// children are the one preset's modules).
-    pub configurations: i32,
+    /// `configurationOptions`: references into scriptables.json (`ModularCarPresetConfig:<name>`).
+    pub configurations: Vec<String>,
     pub min_start_health: f32,
     pub max_start_health: f32,
     /// `adminBonus`: T1..T3PlusFuel as 1..3, None 0.
@@ -54,7 +53,11 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
     let spawn = v.get("spawnSettings").filter(|s| s.get("useSpawnSettings").and_then(Value::as_bool) == Some(true)).map(|s| {
         let f = |k: &str| s.get(k).and_then(Value::as_f64).unwrap_or(1.0) as f32;
         CarSpawnSettings {
-            configurations: s.get("configurationOptions").and_then(Value::as_array).map_or(0, |a| a.len() as i32),
+            configurations: s
+                .get("configurationOptions")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().map(|o| o.as_str().unwrap_or_default().to_owned()).collect())
+                .unwrap_or_default(),
             min_start_health: f("minStartHealthPercent"),
             max_start_health: f("maxStartHealthPercent"),
             admin_tier: match s.get("adminBonus").and_then(Value::as_str) {

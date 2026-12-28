@@ -91,7 +91,7 @@ fn content() -> Content {
     for (itemid, name) in [(COCKPIT_ITEM, "cockpit"), (ENGINE_ITEM, "engine"), (TRUNK_ITEM, "trunk")] {
         items.push(json!({"itemid": itemid, "shortname": format!("vehicle.test.{name}"), "stackable": 1, "category": "Component",
             "condition": {"enabled": true, "max": 200.0, "repairable": true},
-            "components": [{"$type": "ItemModVehicleModule", "entityPrefab": format!("assets/test/{name}.prefab"), "socketsTaken": 1}]}));
+            "components": [{"$name": format!("{name}.item"), "$type": "ItemModVehicleModule", "entityPrefab": format!("assets/test/{name}.prefab"), "socketsTaken": 1}]}));
     }
     files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();

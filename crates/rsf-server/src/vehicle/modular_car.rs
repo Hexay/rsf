@@ -19,7 +19,6 @@ use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::persist::load::SavedRecord;
 use crate::truth::modular_car::ModularFields;
-use crate::vehicle::conditionals::data::ModuleData;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 const SPAWN_ROLLS: &str = "ModularCar.SpawnPreassignedModules";
@@ -72,11 +71,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         let _ = chassis.insert(item);
     }
     world.entity_mut(e).insert(ModularInventory { modules, chassis, attached: Vec::new() });
-    let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return schedule_decay(world, e) };
-    let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
-    let car = crate::entity::spawn::template_id(world, e);
-    let preset = world.get_resource::<ModuleData>().zip(car).and_then(|(d, c)| d.presets.get(&c)?.get(roll as usize).cloned());
-    match preset {
+    let Some(s) = m.spawn.filter(|s| !s.configurations.is_empty()) else { return schedule_decay(world, e) };
+    let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations.len() as i32);
+    match s.configurations.get(roll as usize).and_then(|c| super::modular_preset::modules(world, c)) {
         // its modules spawn with the car's children, then `after_preset`
         Some(p) => {
             world.entity_mut(e).insert(PresetModules(p));
