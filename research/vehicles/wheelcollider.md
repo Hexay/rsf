@@ -215,17 +215,26 @@ Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene'
   PxVehicle; a sidecar's hinge body is a second one, joined to the first by the hinge. Its RigidSim id is a reserved one (`World::reserve_rigid_id`): the vehicle's id is its kinematic actor's, and PhysX reads
   RigidSim ids for shape pairs and queries only.
 
-## Ram server plan (parked 2026-12-13, data/tracked/ram-physics.toml)
+## Hinge
 
-Parked by main: 3–4 days for no live payload≠ movement (breadth before exact). Resume in this order:
-1. Ram truth (body, door child body, `hinges`): exact-ram-1's VehicleBodyDump, into shared out/truth via the gate.
-2. D6 joint words: Unity turns the HingeJoint into a PxD6Joint natively; extract its D6JointData words per prefab as
-   a truth constant (like carbodies), not a capture (spike: `World::d6_joint`, RamJointTap `joint d6`).
-3. Server: ram actor + 6-wheel vehicle, door actor + 2-wheel vehicle, the joint, in physx/cars.rs, in Unity's
-   activation order (§ Solve order, per entity).
-4. CarPhysics for the siege ICar, BatteringRam.VehicleFixedUpdate's door sleep/kinematic follow, DriveWheelVelocity
-   and DoorAngle (HingeJoint.angle, native: still to derive) into vehicle/update.rs `ram_wheel_and_door`.
-5. Stand-ins, then pin det ram-land and check our `World::constraints` against ramland-6 cids with no seeding.
+`rsf_physx::hinge`: the PxD6Joint words Unity makes of a HingeJoint, from its serialized fields (vehiclebodies.json
+`hinges`). Every word but pointers and the derived c2b equals a ram's live joint (tap ramland-6).
+- Actor 0 is the hinge's body, actor 1 the connected one. The frame is the axis turned half round X, so limits swap
+  sign: upper = −min, lower = −max. The spring is the twist drive, an acceleration.
+- The anchors come through the world position when the joint is made, so they keep its rounding (0.01 → 0.0100002).
+- Frame 1's rotation is `PxQuat(PxMat33)` of the hinge's axis, its −Y and their cross as unit vectors seen from the
+  connected body. Unity's joint holds it as given; stock normalizes it (joints.cpp writes it back).
+- Assumed: the roundings of a turned ram's frames, and the words with `useSpring` off (`BatteringRam.OpenDoor`). Neither is in a capture.
+- `BatteringRam.DoorAngle` is the door Transform's `localEulerAngles.x`, not `HingeJoint.angle`.
+
+## Ram server plan (data/tracked/ram-physics.toml)
+
+There: the truth (vehiclebodies.json), the joint (§ Hinge), its constraint ids (`wheel_ids`), CarPhysics' settings and
+wheels (`truth::car_fields`). The server does not simulate the ram yet. Left, in this order:
+1. Ram actor + 6-wheel vehicle, door actor + 2-wheel vehicle, the joint, in physx/cars.rs.
+2. CarPhysics for the siege ICar (8 wheels, the last two the door's), BatteringRam.VehicleFixedUpdate's door sleep and
+   kinematic follow, DriveWheelVelocity and DoorAngle into vehicle/update.rs `ram_wheel_and_door`.
+3. Pin det ram-land and check our `World::constraints` against ramland-6 cids with no seeding.
 
 Stand-ins: § Constraint ids.
 Without the trike and horses the ram blocks would draw (0, 7): reversed solve order, about 26 exact steps lost.

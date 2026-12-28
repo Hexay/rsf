@@ -24,12 +24,12 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 105
-max_payload_diffs = 90
+max_state_diffs = 101
+max_payload_diffs = 80
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -144,6 +144,7 @@ absent = [
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
@@ -151,7 +152,6 @@ causes = [
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
-    "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: -",
     "rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
 ]

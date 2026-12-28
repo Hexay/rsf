@@ -61,7 +61,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         buttons: (0, 0),
         mouse_delta: crate::math::Vec3::ZERO,
         aim_angles: crate::math::Vec3::ZERO,
-        missions: false,
+        missions: Default::default(),
         life_story: None,
         parent: None,
         parent_triggers: Default::default(),
@@ -223,6 +223,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     world.entity_mut(e).insert(NetworkDirty).remove::<crate::entity::loading::FogSent>();
     crate::entity::colliders::refresh_player_collider(world, e);
+    crate::missions::player_disconnected(world, e);
     crate::npc::talking::end_active_conversation(world, e);
     true
 }

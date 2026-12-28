@@ -6,14 +6,32 @@ use rsf_net::Vector3;
 
 use super::agent::Bot;
 use super::script_ent::{missing, nearest};
+use super::view::Near;
 use crate::client::Client;
 use crate::error::Result;
 use crate::movement::{TICK_INTERVAL, buttons};
 
 const LEG_MS: u64 = 2000;
 
+/// [`nearest`], else the nearest unparented one the server sent us, however far.
+pub(super) fn nearest_sent(bot: &mut Bot, short: &str) -> Option<Near> {
+    if let Some(n) = nearest(bot, short) {
+        return Some(n);
+    }
+    let from = bot.view().pos;
+    let sent: Vec<_> = bot.client().ok()?.cache.iter().map(|e| (e.id, e.prefab_id, e.pos.clone(), e.flags, e.parent)).collect();
+    let t = &bot.sh.truth;
+    let named = sent.into_iter().filter(|e| e.4 == 0 && t.short(e.1).eq_ignore_ascii_case(short));
+    named
+        .map(|(id, prefab, pos, flags, parent)| {
+            let dist = ((pos.x - from.x).powi(2) + (pos.y - from.y).powi(2) + (pos.z - from.z).powi(2)).sqrt();
+            Near { id, prefab, pos, flags, dist, parent, player: None }
+        })
+        .min_by(|a, b| a.dist.total_cmp(&b.dist))
+}
+
 pub async fn ride(bot: &mut Bot, short: &str, at: [f32; 3], ms: u64, speed: f32) -> Result<()> {
-    let Some(n) = nearest(bot, short) else { return missing(bot, "ride", short) };
+    let Some(n) = nearest_sent(bot, short) else { return missing(bot, "ride", short) };
     let Some(yaw) = bot.client()?.cache.get(n.id).map(|e| e.rot.y) else { return missing(bot, "ride", "rotation") };
     let (s, k) = yaw.to_radians().sin_cos();
     let (x, z) = (at[0] * k + at[2] * s, at[2] * k - at[0] * s);

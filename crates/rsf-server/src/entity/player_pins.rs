@@ -3,6 +3,7 @@
 //! earlier sessions that neither the save nor ours' replay of the window sets.
 //! - viewAngles: a player's last tick before the window. GetNetworkRotation sends it and its eyes
 //!   face it until its first tick in the window turns it (`PreWindowView`).
+//! - `accepted_missions` is no such state: the points of the missions accepted in the window.
 //! - PlayerState.missions: `playerStateManager` (per userid: an MRU cache over the UserPersistance
 //!   DB, not captured) holds them from an earlier session's EnterGame; BasePlayer.Save sends the
 //!   cached ones to their owner from PlayerInit on.
@@ -26,6 +27,9 @@ pub struct PlayerStatePins {
     /// userid → its first owner snapshot's `missions`, when that one, before EnterGame, had them.
     #[serde(default, rename = "player_missions", deserialize_with = "missions")]
     missions: HashMap<u64, Missions>,
+    /// userid → the instances it accepted in the window, in order.
+    #[serde(default, rename = "accepted_missions", deserialize_with = "missions")]
+    accepted: HashMap<u64, Missions>,
 }
 
 // Gotcha: under Full's #[serde(flatten)] JSON keys stay strings (see entity::warm_cache).
@@ -92,6 +96,16 @@ pub fn override_view_angles(world: &mut World, e: Entity, v: Vec3) {
     if let Some(mut p) = ent.get_mut::<Player>() {
         p.view_angles = v;
     }
+}
+
+/// The points vanilla drew for the user's next acceptance of `mission` (`PositionGenerator`'s draws aren't
+/// recorded): used once.
+pub fn take_accepted_points(world: &mut World, userid: u64, mission: u32) -> Option<Vec<(String, rsf_physics::Vec3)>> {
+    let mut pins = world.get_resource_mut::<crate::gather::pins::SpawnPins>()?;
+    let list = &mut pins.players.accepted.get_mut(&userid)?.missions;
+    let i = list.iter().position(|m| m.mission_id == mission)?;
+    let points = list.remove(i).instance_data?.mission_points;
+    Some(points.into_iter().map(|p| (p.identifier.unwrap_or_default(), rsf_physics::v3(p.location.x, p.location.y, p.location.z))).collect())
 }
 
 /// `PlayerStateManager.GetCached(userID).missions` held from before the window, if pinned.

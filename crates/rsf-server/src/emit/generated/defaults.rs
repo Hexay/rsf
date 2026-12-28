@@ -51,6 +51,8 @@ impl T_BaseVehicle_Enumerable for crate::emit::bind::EcsCx<'_> {}
 impl T_BearTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_BoatBuildingStation for crate::emit::bind::EcsCx<'_> {}
 impl T_BoundsEx for crate::emit::bind::EcsCx<'_> {}
+impl T_BufferList_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {}
+impl T_BufferList_BaseMission_MissionInstance_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BasePlayer_OcclusionPlayerPair for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_UnityEngine_Rect for crate::emit::bind::EcsCx<'_> {}
 impl T_BuildingManager_Building for crate::emit::bind::EcsCx<'_> {}
@@ -157,9 +159,13 @@ impl T_Generic_Dictionary_BaseVehicleModule_System_Action for crate::emit::bind:
 impl T_Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_Enumerator_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_Enumerator_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_UInt64_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
@@ -182,6 +188,8 @@ impl T_Generic_IEnumerable_TechTreeData for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_IEnumerator_TechTreeData for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_KeyValuePair_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_KeyValuePair_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedListNode_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedList_Enumerator_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedList_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
@@ -274,6 +282,11 @@ impl T_Generic_List_ProtoBuf_HarborCrane_QueuedMove for crate::emit::bind::EcsCx
 impl T_Generic_List_ProtoBuf_IOEntity_IOConnection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_LightString_StringPoint for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_MissionEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_MissionInstance for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_MissionPoint for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_PersistentMissionEntityData for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_PlayerNameID for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_VectorList for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_VendingMachine_SellOrder for crate::emit::bind::EcsCx<'_> {}
@@ -338,6 +351,7 @@ impl T_LegacyShelterDoor for crate::emit::bind::EcsCx<'_> {}
 impl T_Linq_Enumerable for crate::emit::bind::EcsCx<'_> {}
 impl T_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_ListEx for crate::emit::bind::EcsCx<'_> {}
+impl T_ListHashSet_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_ListHashSet_BaseMission_MissionIdentifierData for crate::emit::bind::EcsCx<'_> {}
 impl T_ListHashSet_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ListHashSet_DeepSeaFloatingCity for crate::emit::bind::EcsCx<'_> {}
@@ -354,6 +368,9 @@ impl T_ListHashSet_SprayCanSpray for crate::emit::bind::EcsCx<'_> {}
 impl T_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_LivestockVendor for crate::emit::bind::EcsCx<'_> {}
 impl T_MagnetSnap for crate::emit::bind::EcsCx<'_> {}
+impl T_Math_Epoch for crate::emit::bind::EcsCx<'_> {}
+impl T_MissionEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_MissionManifest for crate::emit::bind::EcsCx<'_> {}
 impl T_MissionPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_MobilePhone for crate::emit::bind::EcsCx<'_> {}
 impl T_Model for crate::emit::bind::EcsCx<'_> {}
@@ -390,6 +407,7 @@ impl T_PlayerBoatLock for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerHelicopter for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerInventory_ICanMoveFrom for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerModifiers for crate::emit::bind::EcsCx<'_> {}
+impl T_PlayerStateManager for crate::emit::bind::EcsCx<'_> {}
 impl T_PoolPhysics_Engine for crate::emit::bind::EcsCx<'_> {}
 impl T_PoolableEx for crate::emit::bind::EcsCx<'_> {}
 impl T_PrefabAttribute_Library for crate::emit::bind::EcsCx<'_> {}
@@ -436,6 +454,7 @@ impl T_System_DateTime for crate::emit::bind::EcsCx<'_> {}
 impl T_System_DateTimeOffset for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Delegate for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Exception for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Func_BaseMission_MissionEntityEntry_System_String for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_BasePlayer_Item_System_Int32_System_Boolean for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_ItemAmount_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_Socket_Base_System_Boolean for crate::emit::bind::EcsCx<'_> {}

@@ -62,6 +62,18 @@ pub(crate) fn send_unrouted(world: &mut World, path: &str, mut fx: EffectData, a
     }
 }
 
+/// port: EffectNetwork.Send(Effect,Connection)
+#[crate::probe::hit]
+pub fn send_to_player(world: &mut World, path: &str, mut fx: EffectData, player: Entity) {
+    fx.pooledstringid = world.resource::<StringPool>().get(path);
+    let conn = world.get::<crate::entity::player::Player>(player).and_then(|p| p.owner);
+    if fx.pooledstringid != 0
+        && let (Some(conn), Some(data)) = (conn, encode(&Effect(fx)))
+    {
+        world.resource_mut::<Outbox>().send(conn, data, SendInfo::RELIABLE);
+    }
+}
+
 /// port: Effect.server.Run(string,Vector3,Vector3,Connection,bool,List,int,Type)
 #[crate::probe::hit]
 pub fn run_at(world: &mut World, path: &str, pos: PVec3, normal: PVec3, source: u64) {

@@ -1,10 +1,12 @@
-//! The server's `rsf.pins` `player_view_angles` and `player_missions` (rsf_server::entity::player_pins):
-//! players' state from before the window, read off vanilla's first snapshots of them.
+//! The server's `rsf.pins` `player_view_angles`, `player_missions` and `accepted_missions`
+//! (rsf_server::entity::player_pins): players' state from before the window, read off vanilla's first
+//! snapshots of them, and the points drawn for the missions accepted in it.
 
 use std::collections::{BTreeMap, HashSet};
 
 use base64::Engine;
 use rsf_net::{Direction, Packet};
+use rsf_proto::generated::protobuf::Missions;
 
 use crate::plan::Plan;
 
@@ -31,4 +33,25 @@ pub fn player_state(plan: &Plan) -> (BTreeMap<u64, [f32; 3]>, BTreeMap<u64, Stri
         }
     }
     (view, missions)
+}
+
+/// userid → base64 `Missions` of the mission instances its owner snapshots first showed after the
+/// first one: each acceptance of the window, in order, with the points vanilla drew for it.
+pub fn accepted_missions(plan: &Plan) -> BTreeMap<u64, String> {
+    let mut known: BTreeMap<u64, HashSet<(u32, i64)>> = BTreeMap::new();
+    let mut accepted: BTreeMap<u64, Missions> = BTreeMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        let Some(Packet::Entities(msg)) = p.packet() else { continue };
+        let Some(bp) = msg.entity.base_player.as_ref().filter(|b| b.metabolism.is_some()) else { continue };
+        let first = !known.contains_key(&bp.userid);
+        let seen = known.entry(bp.userid).or_default();
+        for m in bp.missions.iter().flat_map(|m| &m.missions) {
+            let start = m.instance_data.as_ref().map_or(0, |d| d.start_time_utc_seconds);
+            if seen.insert((m.mission_id, start)) && !first {
+                accepted.entry(bp.userid).or_default().missions.push(m.clone());
+            }
+        }
+    }
+    let encoded = |m: Missions| rsf_proto::Message::to_bytes(&m).ok().map(|b| base64::engine::general_purpose::STANDARD.encode(b));
+    accepted.into_iter().filter_map(|(user, m)| Some((user, encoded(m)?))).collect()
 }

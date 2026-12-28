@@ -15,7 +15,7 @@ const CRANE: &str = "assets/content/vehicles/crane_magnet/magnetcrane.entity.pre
 /// det-critters' MagnetCrane 22170 at its spawn (position, rotation).
 const SPAWN: [u32; 7] = [0xc2cf_4658, 0x4255_452e, 0x42fe_1df8, 0x3234_fd84, 0x3f75_4925, 0x3158_4e2d, 0x3e92_92b7];
 
-fn place(w: &mut World, e: Entity, pose: [u32; 7]) {
+pub(super) fn place(w: &mut World, e: Entity, pose: [u32; 7]) {
     let [px, py, pz, x, y, z, qw] = pose.map(f32::from_bits);
     let held = crate::entity::bounds::StoredRotation::new(rsf_physics::quat(x, y, z, qw));
     w.entity_mut(e).insert((crate::entity::Transform { position: Vec3::new(px, py, pz), rotation: held.euler }, held));

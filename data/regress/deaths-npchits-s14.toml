@@ -27,7 +27,7 @@ max_differ = 46
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1679
-max_state_diffs = 45
+max_state_diffs = 44
 max_payload_diffs = 38
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

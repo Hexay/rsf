@@ -23,12 +23,12 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 9
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 421
-max_payload_diffs = 94
+max_state_diffs = 420
+max_payload_diffs = 91
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -59,6 +59,7 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
@@ -69,7 +70,6 @@ causes = [
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_attackall missing rpc client_receiveaimdir @ autoturret_deployed: RPC # rejected: MaxDistance(#)",
-    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 accepted = [
     "frame batching: rpc_wantsmount lands in its vanilla frame; client_recievelocalrelationships at cardtable.deployed falls outside its window — let through: differ 27>26; state≠ 471>470; cause back: rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -",

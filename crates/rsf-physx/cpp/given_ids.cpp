@@ -99,6 +99,12 @@ void rsfpx_vehicle_pass(RsfWorld* w, uint32_t vehicle_body, uint32_t id) {
     }
 }
 
+// The joint's constraint takes ID `id`; returns the one it had (UINT32_MAX: a body of it is out of the scene).
+uint32_t rsfpx_joint_set_id(PxJoint* j, uint32_t id) {
+    Sc::ConstraintSim* s = sim_of(j->getConstraint());
+    return s ? swap_index(s, id) : UINT32_MAX;
+}
+
 // `other` UINT32_MAX: the world.
 void* rsfpx_row_new(RsfWorld* w, uint32_t body, uint32_t other, uint32_t id) {
     const auto live = [&](uint32_t b) { return b < w->bodies.size() && w->bodies[b]; };

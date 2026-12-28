@@ -6,6 +6,7 @@ use serde_json::json;
 use super::agent::Bot;
 use super::observe::Outcome;
 use super::script_ent::{missing, nearest, swing};
+use super::script_ride::nearest_sent;
 use super::templates::Aim;
 use crate::error::Result;
 
@@ -17,7 +18,7 @@ const MEET_TRIES: u32 = 200;
 /// `need <prefab> [within]`: one stands within `within` m of us, given 2 s to appear.
 pub async fn need(bot: &mut Bot, short: &str, within: f32) -> Result<()> {
     for _ in 0..NEED_TRIES {
-        if nearest(bot, short).is_some_and(|n| n.dist <= within) {
+        if nearest_sent(bot, short).is_some_and(|n| n.dist <= within) {
             return Ok(());
         }
         bot.idle(NEED_GAP).await?;

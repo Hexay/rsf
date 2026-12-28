@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 5
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -101,12 +101,12 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc rpc_openloot extra rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra spawn timer @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = [

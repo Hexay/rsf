@@ -1,4 +1,4 @@
-//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra`, `MagnetCrane`'s and `wheels` (`CarPhysics`,
+//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra`, `MagnetCrane`'s and `BatteringRam`'s `wheels` (`CarPhysics`,
 //! vehicle/car_px.rs).
 
 use rsf_vehicle::car_physics::{CarWheel, Settings};
@@ -13,6 +13,14 @@ pub struct CarFields {
     pub bike: Option<rsf_vehicle::bike_port::BikeTune>,
     /// A MagnetCrane's `engineKW`.
     pub crane_kw: Option<i32>,
+    pub ram: Option<RamIcar>,
+}
+
+/// A BatteringRam's `engine.engineKW` and `maxForwardSpeed`; its last two wheels are the door's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RamIcar {
+    pub engine_kw: i32,
+    pub max_forward_speed: f32,
 }
 
 fn bike_tune(v: &Value, settings: &Settings) -> rsf_vehicle::bike_port::BikeTune {
@@ -43,11 +51,11 @@ fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// `None` off a `ModularCar`, `Bike` or `MagnetCrane`.
+/// `None` off a `ModularCar`, `Bike`, `MagnetCrane` or `BatteringRam`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
-    let bike = chain.iter().any(|c| c == "Bike");
-    let crane = chain.iter().any(|c| c == "MagnetCrane");
-    if !bike && !crane && !chain.iter().any(|c| c == "ModularCar") {
+    let is = |class: &str| chain.iter().any(|c| c == class);
+    let (bike, crane, ram) = (is("Bike"), is("MagnetCrane"), is("BatteringRam"));
+    if !bike && !crane && !ram && !is("ModularCar") {
         return None;
     }
     let s = v.get("carSettings")?;
@@ -87,7 +95,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         Some((CarWheel { steer_wheel: b(w, "steerWheel"), power_wheel: b(w, "powerWheel"), tyre_friction: f(w, "tyreFriction") }, collider))
     };
     let wheel = |k: &str| read(v.get(k)?);
-    let wheels = if crane {
+    let wheels = if crane || ram {
         v.get("wheels")?.as_array()?.iter().map(read).collect::<Option<Vec<_>>>()?
     } else if bike {
         // Bike.GetWheels: wheelExtra only with its WheelCollider (rsf_vehicle::bike_port::get_wheels)
@@ -98,6 +106,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         ["wheelFL", "wheelFR", "wheelRL", "wheelRR"].iter().map(|k| wheel(k)).collect::<Option<Vec<_>>>()?
     };
     let bike = bike.then(|| bike_tune(v, &settings));
-    let crane_kw = crane.then(|| v.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32);
-    Some(CarFields { settings, wheels, bike, crane_kw })
+    let kw = |v: &Value| v.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32;
+    let ram = ram.then(|| RamIcar { engine_kw: v.get("engine").map_or(0, kw), max_forward_speed: f(v, "maxForwardSpeed") });
+    Some(CarFields { settings, wheels, bike, crane_kw: crane.then(|| kw(v)), ram })
 }

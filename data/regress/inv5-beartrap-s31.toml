@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b887bbcea6b30024a86c0d02ec97b600d303053a92d515a7b0110fbb191ee2fa"
 
 [expect]
-max_differ = 24
+max_differ = 23
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 84
+max_state_diffs = 79
 max_payload_diffs = 460
 absent = [
     "ConsoleCommand extra position generic_world @ -: -",
@@ -102,6 +102,7 @@ absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc serverfractionalreloadinsert missing rpc forceresetrotation @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -122,7 +123,6 @@ causes = [
     "rpc rpc_openloot missing rpc client_setjustattacked @ fuel_storage_attackheli: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.shockbyte.deployed: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
     "rpc server_notifywoundedclose missing destroy cupboard.tool.shockbyte.deployed @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
-    "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile extra rpc client_batteringramupdate @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ boomboxportable.weapon: -",
     "rpc togglefiremode missing spawn murderer_corpse @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",

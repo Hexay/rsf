@@ -14,3 +14,13 @@ after = 38
 commit = "a73d930a4"
 wave = "20261217-150717-exact-f102-buoy"
 branches = ["exact-f102-buoy"]
+
+[[seen]]
+when = "2026-12-28"
+kind = "internal"
+metric = "state≠"
+before = 36
+after = 37
+commit = "84b4539f5"
+wave = "20261228-060707-stack-1228d"
+branches = ["stack-1228d"]
