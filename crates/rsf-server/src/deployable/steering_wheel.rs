@@ -8,7 +8,7 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::ctx::{self, Args, ReadOr, Rpc};
 use super::{Handler, boat_finish, boat_lock, boat_station};
-use crate::base::flags::LOCKED;
+use crate::base::flags::{LOCKED, RESERVED17};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
@@ -35,6 +35,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !is_wheel(world, e) {
         return;
     }
+    reset_steering(world, e);
+}
+
+/// port: SteeringWheel.ResetSteering — `ServerSteeringRotation = 0`; the boat's `steering`: `player_boat_edit::power_down`.
+#[crate::probe::hit]
+pub fn reset_steering(world: &mut World, e: Entity) {
     if let Some(b) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_mut()) {
         b.sync_vars = Some(vec![0; 4]);
     }
@@ -87,10 +93,27 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
 }
 
-/// port: SteeringWheel.AttemptMount — its refusals; `ParentBoat.IsDying` is never set here.
+/// port: SteeringWheel.AttemptMount — TODO(exact): `ParentBoat.IsDying` is never set here.
 #[crate::probe::hit]
-pub fn refuses_mount(world: &World, wheel: Entity, player: Entity) -> bool {
-    is_wheel(world, wheel) && (!boat_lock::has_lock_permission(world, wheel, player) || crate::vehicle::base_vehicle::is_flipped(world, wheel))
+pub fn attempt_mount(world: &mut World, wheel: Entity, player: Entity, do_mount_checks: bool) -> Result<(), RpcError> {
+    if !boat_lock::has_lock_permission(world, wheel, player) || crate::vehicle::base_vehicle::is_flipped(world, wheel) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: SteeringWheel.AttemptMount");
+        return Ok(());
+    }
+    crate::vehicle::mount::base_attempt_mount(world, player, wheel, do_mount_checks)
+}
+
+/// port: SteeringWheel.OnPlayerMounted
+/// port: SteeringWheel.OnPlayerDismounted — both after the base's: the boat has a driver, or none.
+#[crate::probe::hit]
+pub fn rider_changed(world: &mut World, wheel: Entity) {
+    if !is_wheel(world, wheel) {
+        return;
+    }
+    let driven = crate::vehicle::mount::mounted_on(world, wheel).is_some();
+    if let Some(boat) = crate::events::cargo::sub_entities_port::get_parent_player_boat(world, Some(wheel), false) {
+        ctx::set(world, boat, RESERVED17, driven);
+    }
 }
 
 fn sync_locked(world: &mut World, wheel: Entity) {

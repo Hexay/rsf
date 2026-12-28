@@ -1,7 +1,7 @@
 //! A mounted player's pose as vanilla holds it (`BaseMountable.MountPlayer`, `MountedPlayerSync`):
 //! a `Parent` seat's rider is the seat's child at its origin (identity rotation); a
-//! `RepositionPerFrame` rider stays unparented with the mount anchor's world rotation. Ours keeps
-//! every rider unparented (`Mounted`) and answers the saves from here.
+//! `RepositionPerFrame` rider keeps the parent it stood on, if any, with the mount anchor's rotation. Ours
+//! parents no rider to its seat (`Mounted`) and answers the saves from here.
 
 use bevy_ecs::prelude::*;
 
@@ -83,5 +83,9 @@ pub fn local_rotation(world: &World, player: Entity) -> Option<Vec3> {
     }
     // not `held_rotation`: a loaded rider's `RestoredEuler` is older than its seat's pose
     let q = world.get::<crate::entity::bounds::StoredRotation>(player).map_or_else(|| anchor_rotation(world, seat), |s| s.q);
+    // a player who sat down aboard is still the vessel's child
+    let q = crate::parent::of(world, player).map_or(q, |par| {
+        crate::math::unity::mul(crate::math::unity::inverse(crate::parent::frame(world, par.entity).1), q)
+    });
     Some(crate::math::unity::euler_angles(q).into())
 }

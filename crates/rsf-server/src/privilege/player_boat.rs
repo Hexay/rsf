@@ -17,7 +17,7 @@ pub fn is_player_authed_on_child_entity(world: &mut World, entity: Entity, playe
 
 /// port: PlayerBoat.IsPlayerAuthed
 #[crate::probe::hit]
-fn is_player_authed(world: &mut World, boat: Entity, player: Entity, authed_if_no_prive_or_lock: bool) -> bool {
+pub fn is_player_authed(world: &mut World, boat: Entity, player: Entity, authed_if_no_prive_or_lock: bool) -> bool {
     let Some(wheel) = child_of_type(world, boat, "SteeringWheel") else { return authed_if_no_prive_or_lock };
     let wheel_record = world.get::<Restored>(wheel).and_then(|r| r.0.steering_wheel.as_ref());
     let locked = wheel_record.and_then(|w| w.lock_code.as_deref()).is_some_and(|code| !code.is_empty());
