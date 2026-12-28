@@ -145,7 +145,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if let Some(b) = crate::autoturret::brain(world, e) {
         msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
     }
-    // rcEntity on disk only, a pooled message; the identifier is the loaded record's (no RC rename is ported)
+    // rcEntity on disk only, a pooled message; the identifier is the record's (`electric::turret_rc`)
     if !info.for_disk {
         msg.rc_entity = None;
     } else if crate::deployable::ctx::is(world, e, "AutoTurret") {
