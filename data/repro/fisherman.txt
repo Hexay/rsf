@@ -29,7 +29,7 @@ wait 2000
 need tacklebox 200
 ride tacklebox 0 0 1.5 1500
 wait 3000
-try open tacklebox
+try rpc tacklebox StorageContainer.RPC_OpenLoot
 wait 1000
 try move -1707425764 main loot
 wait 1000
@@ -39,4 +39,13 @@ ride missionprovider_fishing_a 0 0 1.5 1500
 try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
 wait 2000
 try rpc missionprovider_fishing_a NPCTalking.Server_EndTalking
+console time.missiontimerscale 1000
+wait 5000
+try rpc missionprovider_fishing_a NPCTalking.Server_BeginTalking
+wait 1000
+try rpcx missionprovider_fishing_a NPCTalking.Server_ResponsePressed 030000000000000000000000000000000000000000000000
+console time.missiontimerscale 1
+wait 2000
+template sleep
+joined
 wait 3000
