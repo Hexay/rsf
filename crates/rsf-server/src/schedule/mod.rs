@@ -112,6 +112,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::warm_cache::install,
                 crate::item_physics::pose_sync::frame_start,
                 life_story::update.run_if(not(resource_exists::<StartFrame>)),
+                crate::missions::frame.run_if(not(resource_exists::<StartFrame>)),
                 crate::metabolism::tod::update,
                 fixed_steps().run_if(resource_exists::<StartFrame>),
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
@@ -135,6 +136,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::item::removes::heartbeat_slot,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
+                crate::missions::frame.run_if(resource_exists::<StartFrame>),
             )
                 .chain(),
             (auth::routine::advance, auth::auth_poll).chain(),

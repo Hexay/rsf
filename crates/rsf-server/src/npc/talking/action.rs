@@ -18,6 +18,7 @@ pub struct ActionPlayer(pub Entity);
 /// `lastActionPlayer`.
 #[crate::probe::port(this = npc, player = player)]
 pub fn on_conversation_action(world: &mut World, npc: Entity, player: Entity, action: &str) {
+    super::mission::on_conversation_action(world, npc, player, action);
     if action == "openvending"
         && let Some(vm) = crate::npc::shopkeeper::get_vending_machine(world, npc)
         && crate::math::unity::distance_v(world_position(world, player), world_position(world, npc)) < 5.0

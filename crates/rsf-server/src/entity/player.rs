@@ -66,8 +66,7 @@ pub struct Player {
     pub mouse_delta: crate::math::Vec3,
     /// `serverInput.current.aimAngles`.
     pub aim_angles: crate::math::Vec3,
-    /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
-    pub missions: bool,
+    pub missions: super::player_missions::PlayerMissions,
     /// `lifeStory`: set by RespawnAt, `None` while dead.
     pub life_story: Option<LifeStory>,
     /// `parentEntity` set by a `TriggerParent` (`crate::parent`); a seat's rider is `Mounted`.

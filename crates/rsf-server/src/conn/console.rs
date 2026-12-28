@@ -58,6 +58,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             teleportpos(world, player, args);
             None
         }
+        ("player", "abandonmission") => {
+            crate::missions::abandon_active_mission(world, player);
+            None
+        }
         ("vehicle", "swapseats") => {
             crate::vehicle::swap::try_move_player_to_seat(world, player, -1);
             None

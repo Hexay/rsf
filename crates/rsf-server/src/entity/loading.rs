@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
-use rsf_proto::generated::protobuf::RespawnInformation;
+use rsf_proto::generated::protobuf::{Missions, RespawnInformation};
 
 use super::groups::Subscriber;
 use super::player::{Player, flags};
@@ -81,7 +81,8 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
             return;
         };
         p.set(flags::RECEIVING_SNAPSHOT, false);
-        p.missions = true;
+        // TODO(exact): LoadMissions of a `PlayerState` read from disk; a returning sleeper keeps its own.
+        p.missions.saved.get_or_insert_with(|| Box::new(Missions { active_mission: -1, ..Default::default() }));
         let fwd = p.transform_forward();
         let send_fog = world.get::<FogSent>(e).is_none();
         world.entity_mut(e).insert((super::NetworkDirty, FogSent));

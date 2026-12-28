@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::{ItemId, ModelState, NetworkableId};
 use rsf_proto::generated::protobuf::{
-    BaseCombat, BasePlayer, Entity as ProtoEntity, Missions, PlayerMetabolism, PlayerModifiers,
+    BaseCombat, BasePlayer, Entity as ProtoEntity, PlayerMetabolism, PlayerModifiers,
 };
 
 use super::inventory::PlayerInventory;
@@ -126,13 +126,7 @@ fn save_base_player(
     if owner {
         bp.metabolism = Some(Box::new(save_metabolism(p)));
         bp.modifiers = Some(Box::new(PlayerModifiers::default()));
-        // A wiped `PlayerState.missions` (EnterGame): no active mission.
-        bp.missions = p.missions.then(|| {
-            Box::new(Missions {
-                active_mission: -1,
-                ..Default::default()
-            })
-        });
+        bp.missions = p.missions.saved.clone();
     } else {
         bp.player_flags &= !(flags::IS_ADMIN | flags::IS_DEVELOPER);
         if let Some(c) = msg.base_combat.as_mut().filter(|_| !viewer_admin) {

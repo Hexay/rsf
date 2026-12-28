@@ -6,6 +6,7 @@
 mod action;
 mod conditions;
 mod graph;
+mod mission;
 pub mod provider;
 pub mod scenario;
 mod vector;
@@ -63,9 +64,8 @@ fn can_talk_to(world: &World, player: Entity) -> bool {
     crate::entity::standing::is_on_ground(world, player) || crate::entity::standing::is_flying(world, player)
 }
 
-/// port: NPCTalking.Server_BeginTalking(BasePlayer) — TODO the mission branches (an active
-/// mission's completion node, `Server_SendCanAcceptMissionsFromProvider`): ours keeps no
-/// mission instances, so `flag` is false.
+/// port: NPCTalking.Server_BeginTalking(BasePlayer) — TODO(exact): `flag`, a mission this very
+/// conversation completed (`ActionEventMissionCompletedNodeData`): none completes yet.
 #[crate::probe::port(this = npc, vector = vector::begin_talking)]
 pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
     let player = ply;
@@ -73,6 +73,7 @@ pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
         return;
     }
     cleanup_conversing_players(world, npc);
+    mission::on_conversation_event(world, npc, player, 1.0);
     let Some(conv) = provider::conversation_for(world, npc) else {
         return on_conversation_ended(world, npc, player);
     };
@@ -89,6 +90,7 @@ pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
     }
     let index = graph::first_speech_node_from(world, player, npc, &conv, &conv.entry_resulting);
     let states = graph::response_states(world, player, npc, conv.speech_node(index));
+    mission::send_can_accept_missions(world, npc, player);
     let mut args = Args::new().i32(provider::conversation_index(world, npc, &conv.shortname)).i32(index).bool(false).0;
     args.extend(states);
     ctx::rpc_player(world, npc, player, "Client_StartConversation", Args(args));
@@ -103,6 +105,7 @@ fn server_begin_talking(world: &mut World, npc: Entity, player: Entity, _msg: Rp
 /// port: NPCTalking.Server_OnConversationEnded
 #[crate::probe::port(this = npc)]
 pub fn on_conversation_ended(world: &mut World, npc: Entity, player: Entity) {
+    mission::on_conversation_event(world, npc, player, 0.0);
     let list = conversing(world, npc);
     if !list.contains(&player) {
         return;
