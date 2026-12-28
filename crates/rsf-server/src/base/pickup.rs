@@ -9,6 +9,7 @@ use crate::combat::hurt::Combat;
 use crate::entity::held::Held;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
+use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable, kill, rpc};
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::loot::LootInventory;
@@ -121,9 +122,9 @@ fn cannot_complete(world: &mut World, e: Entity, p: &PrefabInfo, f: &PickupField
     None
 }
 
-/// port: BaseCombatEntity.RPC_PickupStart — the item (`itemCount`, skin, `ownership.pick_up`,
-/// condition from health), `GiveItem(PickedUp)`, `OnPickedUp` (storage hands its items over),
-/// `Kill()`. The entity's own `ItemOwnership` is not carried from its item (TODO).
+/// port: BaseCombatEntity.RPC_PickupStart — the item (`itemCount`, skin, the entity's `ItemOwnership`
+/// or `ownership.pick_up`, condition from health), `GiveItem(PickedUp)`, `OnPickedUp` (storage hands
+/// its items over), `Kill()`.
 #[crate::probe::hit]
 fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f: &PickupFields) {
     if !crate::loot::pickup::can_interact(world, player) || !should_display(world, player, e, p, f) {
@@ -148,7 +149,12 @@ fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f:
         return;
     };
     item.skin = world.get::<crate::building::Placed>(e).map_or(0, |pl| pl.skin);
-    crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_PICKED_UP);
+    match world.get::<Restored>(e).and_then(|r| r.0.ownership.clone()) {
+        Some(o) if o.reason.as_deref().is_some_and(|r| !r.is_empty()) => {
+            item.set_ownership(o.username.as_deref().unwrap_or_default(), o.reason.as_deref().unwrap_or_default());
+        }
+        _ => crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_PICKED_UP),
+    }
     if f.set_condition_from_health
         && let Some((c, max)) = item.condition.as_mut()
     {
