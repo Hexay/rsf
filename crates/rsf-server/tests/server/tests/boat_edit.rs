@@ -1,16 +1,21 @@
 //! A finished boat back in edit mode through its station's `EditBoat`, and who may not.
 
 use super::boat_block::{BOAT, PRIVILEGE, call};
-use super::boat_drive::{Finished, finished};
+use super::boat_drive::{Finished, finished, rpc};
 use super::boat_wheel::become_user;
 use super::building_harness::Builder;
 use bevy_ecs::prelude::Entity;
+use rsf_net::Packet;
 
-use crate::base::flags::ON;
+use crate::base::flags::{BUSY, ON};
 use crate::combat::health_port::{get_health, set_health};
 use crate::deployable::ctx;
+use crate::entity::antihack::FORCE_POSITION_TO;
+use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::Player;
 use crate::entity::saved::Restored;
+use crate::net::ConnId;
+use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
 
 #[test]
 fn a_finished_boat_is_edited_again() {
@@ -43,6 +48,36 @@ fn a_finished_boat_is_edited_again() {
     call(&mut b, station, "BoatBuildingStation.FinishBuilding");
     assert_eq!(b.spawned(BOAT).len(), 1, "and finished once more");
 }
+
+/// accept-boats-v6, ConvertPlayerBoatToConstruction r1#81171: still in `_mounted` after OrphanChildEntities, out after the Kill.
+#[test]
+fn an_edit_puts_the_rider_off_the_wheel_before_the_boat_is_gone() {
+    let Finished { mut b, station, boat, wheel, .. } = finished();
+    let rider = b.player();
+    rpc(&mut b, wheel, RPC_WANTS_MOUNT);
+    assert_eq!(mounted_on(b.h.sim.world(), wheel), Some(rider));
+    let gone = ctx::net_id(b.h.sim.world(), boat);
+
+    b.h.join(2, 8);
+    let w = b.h.sim.world_mut();
+    let editor = w.resource::<SubscriberIndex>().0[&ConnId(2)];
+    let deck = crate::entity::bounds::position(w, station).unwrap() + DECK;
+    b.h.wake(2, deck.into());
+    b.h.advance(std::time::Duration::from_secs(6));
+    crate::entity::antihack::teleport(b.h.sim.world_mut(), editor, deck.into());
+    let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == "BoatBuildingStation.EditBoat")).unwrap().0;
+    let m = rsf_net::RpcMessage { entity: ctx::net_id(b.h.sim.world(), station), name_id, args: vec![] };
+    let mut sent = b.h.send(2, rsf_net::Payload::encode(&m).unwrap());
+    sent.extend(b.h.advance(std::time::Duration::from_millis(200)));
+
+    let w = b.h.sim.world();
+    assert!(ctx::has(w, station, ON), "in edit mode");
+    assert_eq!(mounted_on(w, wheel), None, "off the wheel");
+    assert!(!ctx::has(w, wheel, BUSY), "which is free again");
+    let ps = super::harness::packets(&sent, 1);
+    let told = ps.iter().position(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == FORCE_POSITION_TO));
+    let destroyed = ps.iter().position(|p| matches!(p, Packet::EntityDestroy(d) if d.id == gone));
+    assert!(told.is_some() && told < destroyed, "{told:?} {destroyed:?}");}
 
 #[test]
 fn a_locked_boat_is_not_edited_by_a_stranger() {
