@@ -1,6 +1,6 @@
 # Vector probes for the drone marketplace (docs/net/PROBES.md § Vectors): the terminal's orders and customer, the
 # marketplace's charge, the drone's Think and flight. The RPC bodies take an RPCMessage the probe can't record; two bots
-# order at a terminal instead. The drone probes come first of all: nothing in ours flies it yet.
+# order at a terminal instead (data/repro/marketplace.txt).
 
 [[probe]]
 fn = "MarketTerminal.RegisterOrder"

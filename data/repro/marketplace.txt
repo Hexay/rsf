@@ -1,0 +1,57 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, `run --probes data/vector-probes/marketplace.toml`: a drone
+# marketplace. Bot 0 keeps a vending machine, bot 1 orders at a terminal, waits for the drone and takes the goods; then an
+# order whose machine goes while the drone is on its way.
+# The marketplace is spawned by the admin (no dumped map has one) and brings its eight terminals; no power grid, so it
+# takes orders without fuses. Machine and marketplace stand 60 m apart under open sky.
+strict
+joined
+console powergrid.enabled 0
+as 0
+flat -250 450 14
+clear 20
+animals 200
+give -151838493 1000
+teleport -254 440
+spawn vendingmachine.deployed 0 -254 436
+wait 3000
+stand 2.2
+front vendingmachine.deployed -1.2
+fill vendingmachine.deployed -151838493 1000
+# 100 wood for 5 scrap, listed
+rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+rpcb vendingmachine.deployed VendingMachine.RPC_Broadcast 1
+meet 1
+as 1
+meet 1
+give -932201673 200
+teleport -314 440
+clear 20
+spawn marketplace 0 -314 450
+# the terminals' 5 s shop list and the marketplace's first charge tick
+wait 6000
+need marketterminal
+front marketterminal 1.5
+rpc marketterminal MarketTerminal.Server_TryOpenMarket
+wait 500
+rpca marketterminal MarketTerminal.Server_Purchase net:vendingmachine.deployed i32:0 i32:1
+need drone.delivery
+# a second order for the same machine: refused
+try rpca marketterminal MarketTerminal.Server_Purchase net:vendingmachine.deployed i32:0 i32:1
+wait 60000
+lacks -151838493
+rpc marketterminal StorageContainer.RPC_OpenLoot
+wait 500
+move -151838493 main loot
+wait 500
+console inventory.endloot
+# the machine goes while the drone flies to it: the drone turns back, the order still completes
+rpca marketterminal MarketTerminal.Server_Purchase net:vendingmachine.deployed i32:0 i32:2
+wait 5000
+meet 2
+wait 50000
+rpc marketterminal StorageContainer.RPC_OpenLoot
+wait 1000
+as 0
+meet 2
+kill vendingmachine.deployed
+wait 52000
