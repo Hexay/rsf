@@ -86,8 +86,8 @@ fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTr
         return parent(world, player, c.host);
     }
     super::unparent(world, player);
-    if let Some(m) = t.filter(|t| t.do_clipping_check).and_then(|t| associated(world, host, t))
-        && is_clipping(world, player, Some(m), false)
+    if let Some((m, t)) = t.filter(|t| t.do_clipping_check).and_then(|t| Some((associated(world, host, t)?, t)))
+        && is_clipping(world, player, Some(m), false, t.expensive_clipping)
     {
         super::clip_dismount(world, player, m);
     }
@@ -96,9 +96,9 @@ fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTr
 /// port: BaseEntity.FindSuitableParent — the first trigger the player is in that would take it, the current
 /// parent's own other triggers included (the excavator's core → its arms), a waiting leave not (`LeaveTrigger` ran).
 #[crate::probe::hit]
-fn find_suitable_parent(world: &World, player: Entity) -> Option<Contact> {
-    let p = world.get::<Player>(player)?;
-    p.parent_triggers.inside.iter().filter(|c| c.left.is_none()).copied().find(|c| {
+fn find_suitable_parent(world: &mut World, player: Entity) -> Option<Contact> {
+    let inside = world.get::<Player>(player)?.parent_triggers.inside.clone();
+    inside.into_iter().filter(|c| c.left.is_none()).find(|c| {
         trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
     })
 }

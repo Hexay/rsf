@@ -14,6 +14,7 @@ use crate::vehicle::player_boat_steering as steering;
 
 struct Aboard {
     b: Builder,
+    station: Entity,
     boat: Entity,
     hull: Entity,
     wheel: Entity,
@@ -32,7 +33,7 @@ fn finished() -> Aboard {
     call(&mut b, station, "BoatBuildingStation.FinishBuilding");
     let boat = b.spawned(BOAT)[0].1;
     b.h.advance(Duration::from_secs(4));
-    Aboard { b, boat, hull, wheel, sail, player }
+    Aboard { b, station, boat, hull, wheel, sail, player }
 }
 
 impl Aboard {
@@ -125,6 +126,30 @@ fn a_carried_player_turns_with_the_boat_and_stays_turned_once_let_off() {
     w.get_mut::<crate::entity::player::Player>(a.player).unwrap().tick_view_angles.y += 10.0;
     crate::entity::body_facing::finalize_view(w, a.player, 0.0);
     assert!(turned(w).z > 0.999, "ServerFinalizePlayers: Quaternion.identity");
+}
+
+/// accept-boats-v4 #73: the bounds of a player teleported onto the station touch it, the player's own capsule does not.
+#[test]
+fn a_boat_kills_who_it_lets_go_only_in_what_the_player_itself_is_stuck_in() {
+    let lives = |off: rsf_physics::Vec3| {
+        let mut a = finished();
+        let w = a.b.h.sim.world_mut();
+        let deck = crate::entity::bounds::position(w, a.hull).unwrap();
+        crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, deck.y, deck.z + 1.2));
+        assert_eq!(crate::parent::of(w, a.player).map(|p| p.entity), Some(a.boat));
+        let to = rsf_physics::v3(deck.x + 30.0, deck.y, deck.z + 30.0);
+        w.resource::<crate::physics::Physics>().world.add_dynamic(rsf_physics::Collider {
+            geom: rsf_physics::Geom::Sphere { center: to + off, radius: 0.02 },
+            layer: 8,
+            owner: ctx::net_id(w, a.station),
+            px: None,
+        });
+        crate::entity::antihack::teleport(w, a.player, to.into());
+        assert_eq!(crate::parent::of(w, a.player), None);
+        w.get::<crate::entity::player::Player>(a.player).unwrap().lifestate == crate::entity::player::life::ALIVE
+    };
+    assert!(!lives(rsf_physics::v3(0.0, 0.6, 0.0)), "IsClipping, no dismount position: KillPlayerDelayed");
+    assert!(lives(rsf_physics::v3(0.47, 1.7, 0.47)), "doExpensivePlayerClippingChecks: TestNoClipping at the TriggerPoint");
 }
 
 #[test]

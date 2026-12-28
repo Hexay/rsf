@@ -69,6 +69,8 @@ pub struct ParentTrigger {
     pub override_other_triggers: bool,
     pub check_for_obj_under_feet: bool,
     pub do_clipping_check: bool,
+    /// `doExpensivePlayerClippingChecks`
+    pub expensive_clipping: bool,
     /// `TriggerMovementMask` and `EntityMovementMask` as `BaseEntity.Axis` bits: 0 re-checks every frame.
     pub trigger_mask: i32,
     pub entity_mask: i32,
@@ -141,6 +143,7 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         override_other_triggers: flag(c, "overrideOtherTriggers", false),
         check_for_obj_under_feet: flag(c, "checkForObjUnderFeet", false),
         do_clipping_check: flag(c, "doClippingCheck", false),
+        expensive_clipping: flag(c, "doExpensivePlayerClippingChecks", false),
         trigger_mask: axes(c.get("TriggerMovementMask")),
         entity_mask: axes(c.get("EntityMovementMask")),
         ignore_entity_colliders: kind == Kind::Elevator && flag(c, "IgnoreParentEntityColliders", false),

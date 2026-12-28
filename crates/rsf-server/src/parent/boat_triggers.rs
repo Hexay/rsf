@@ -98,6 +98,7 @@ fn of_block(world: &World, block: Entity) -> Option<ParentTrigger> {
         override_other_triggers: false,
         check_for_obj_under_feet: !is("/wall.doorway.prefab") && !is("/wall.window.prefab"),
         do_clipping_check: !is("/stair.prefab"),
+        expensive_clipping: true,
         trigger_mask: axis::X | axis::Y | axis::Z,
         entity_mask: axis::X | axis::Y | axis::Z,
         ignore_entity_colliders: false,

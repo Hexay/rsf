@@ -158,7 +158,7 @@ fn failure(world: &mut World, m: Entity, dis: PVec3) -> Option<&'static str> {
     let env = crate::entity::antihack_env::ServerEnv::snapshot(world);
     let radius = rsf_antihack::PLAYER_RADIUS - cfg.noclip_margin_dismount;
     let end = dis + rsf_antihack::noclip::noclip_offset();
-    rsf_antihack::dismount::test_no_clipping_dismount(&game, &env, start, end, radius, cfg.noclip_backtracking, ignore, skip_vehicles)
+    rsf_antihack::dismount::test_no_clipping_ignoring(&game, &env, start, end, radius, cfg.noclip_backtracking, ignore, true, skip_vehicles)
         .map(|_| "noclip")
 }
 
