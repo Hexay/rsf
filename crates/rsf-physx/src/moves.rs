@@ -15,6 +15,7 @@ unsafe extern "C" {
     fn rsfpx_set_velocity(w: *mut c_void, id: u32, v: *const f32, av: *const f32);
     fn rsfpx_add_force_torque(w: *mut c_void, id: u32, f: *const f32, t: *const f32, mode: u32);
     fn rsfpx_set_damping(w: *mut c_void, id: u32, linear: f32, angular: f32);
+    fn rsfpx_unity_set_mass(w: *mut c_void, id: u32, mass: f32);
     fn rsfpx_sleep(w: *mut c_void, id: u32);
     fn rsfpx_wake(w: *mut c_void, id: u32);
 }
@@ -60,12 +61,17 @@ impl World {
         unsafe { rsfpx_add_velocity_change(self.0, id, dv.as_ptr()) }
     }
 
-    /// `PxRigidDynamic::putToSleep` (`Rigidbody.Sleep`).
+    /// `Rigidbody.mass = m` of a body with an automatic centre of mass and tensor: both are taken again from its shapes.
+    pub fn unity_set_mass(&mut self, id: u32, mass: f32) {
+        unsafe { rsfpx_unity_set_mass(self.0, id, mass) }
+    }
+
     /// `Rigidbody.linearDamping` / `angularDamping`.
     pub fn set_damping(&mut self, id: u32, linear: f32, angular: f32) {
         unsafe { rsfpx_set_damping(self.0, id, linear, angular) }
     }
 
+    /// `PxRigidDynamic::putToSleep` (`Rigidbody.Sleep`).
     pub fn sleep(&mut self, id: u32) {
         unsafe { rsfpx_sleep(self.0, id) }
     }
@@ -73,5 +79,33 @@ impl World {
     /// `PxRigidDynamic::wakeUp` (`Rigidbody.WakeUp`).
     pub fn wake(&mut self, id: u32) {
         unsafe { rsfpx_wake(self.0, id) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::dropped::scene_cfg;
+    use crate::{Body, Shape, World};
+
+    #[test]
+    fn a_new_mass_takes_the_tensor_again_from_the_shapes_and_keeps_the_motion() {
+        let _one = crate::one_world();
+        let mut w = World::new(&scene_cfg([u32::MAX; 32])).unwrap();
+        let mut high = Shape::new(Shape::BOX, 1.7, 0.5, 1.855);
+        high.pose[1] = 8.4;
+        let shapes = [Shape::new(Shape::BOX, 0.7, 1.25, 0.7), high];
+        let body = |mass| Body { body_flags: 0, mass, compute_mass: 1, lin_vel: [1.0, -2.0, 3.0], ..Body::kinematic() };
+        let at = |x| [x, 50.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+        let light = w.add_dynamic(at(0.0), &shapes, &body(1.0)).unwrap();
+        let heavy = w.add_dynamic(at(30.0), &shapes, &body(30.0)).unwrap();
+        let (before, made) = (w.mass_frame(light), w.mass_frame(heavy));
+        w.unity_set_mass(light, 30.0);
+        let after = w.mass_frame(light);
+        assert_ne!(before.inertia, after.inertia);
+        // the centre of mass's bits depend on where the actor stands
+        assert_eq!((after.mass, after.inertia), (made.mass, made.inertia));
+        assert_eq!(w.state(light).v, [1.0, -2.0, 3.0]);
+        w.unity_set_mass(light, 0.0);
+        assert!(w.mass_frame(light).mass > 0.0, "clamped, never massless");
     }
 }
