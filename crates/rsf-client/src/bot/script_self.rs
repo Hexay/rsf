@@ -15,7 +15,8 @@ fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<O
 }
 
 /// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position), `vec:<x>,<y>,<z>`,
-/// `looted:<n>` (uid of the open loot's n-th item, from 0), `phone:<prefab>` (the nearest such phone's number).
+/// `looted:<n>` (uid of the open loot's n-th item, from 0), `phone:<prefab>` (the nearest such phone's number), `net:<prefab>` (its
+/// id), `to:<prefab>` (unit vector from our eyes to 1 m above it), `hex:<raw>`, `bytes:<hex>` (with its length in front).
 fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
     let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
     Ok(match kind {
@@ -28,6 +29,15 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
             let id = nearest(bot, v).map(|n| n.id);
             id.and_then(|id| bot.client().ok()?.cache.get(id)?.phone_number).map(|n| n.to_le_bytes().to_vec())
         }
+        "net" => nearest(bot, v).map(|n| n.id.to_le_bytes().to_vec()),
+        "to" => nearest(bot, v).map(|n| {
+            let from = super::steps::eye(&bot.view());
+            let (x, y, z) = (n.pos.x - from.x, n.pos.y + 1.0 - from.y, n.pos.z - from.z);
+            let len = (x * x + y * y + z * z).sqrt().max(1e-6);
+            [x / len, y / len, z / len].iter().flat_map(|f| f.to_le_bytes()).collect()
+        }),
+        "hex" => bytes_of(v),
+        "bytes" => bytes_of(v).map(|b| [&(b.len() as u32).to_le_bytes(), &b[..]].concat()),
         "bool" => Some(vec![u8::from(v == "1")]),
         "str" => Some([&(v.len() as u32).to_le_bytes(), v.as_bytes()].concat()),
         "at" | "vec" => {
@@ -39,6 +49,10 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
         }
         _ => None,
     })
+}
+
+fn bytes_of(hex: &str) -> Option<Vec<u8>> {
+    (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok()).collect()
 }
 
 /// `self <Type.Method> <args…>`: an RPC on our own player.

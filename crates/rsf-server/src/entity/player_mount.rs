@@ -37,16 +37,6 @@ pub fn is_building_blocked_by_vehicle(_world: &World, _player: Entity, _cached: 
     false
 }
 
-/// port: PlayerInventory.OnBeltItemAddedOrRemoved — an added force-wear item moves to the wear
-/// container (unlocked for the move).
-#[crate::probe::hit]
-pub fn on_belt_item_added_or_removed(_world: &mut World, _player: Entity, added: bool) {
-    if !added {
-        return;
-    }
-    // TODO(exact): needs ItemModForceWearFromBelt (IfPlayerRestrained) and Item.MoveToContainer(wear).
-}
-
 /// port: BasePlayer.IsCraftingTutorialBlocked — outside the tutorial nothing is; inside, by
 /// `tutorialAllowance`. Returns (blocked, forceUnlock).
 #[crate::probe::hit]

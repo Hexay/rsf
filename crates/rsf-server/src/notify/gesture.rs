@@ -216,7 +216,7 @@ pub fn set_locked_by_restraint(world: &mut World, player: Entity, locked: bool) 
 }
 
 /// `ItemContainer.SetLocked(locked, lockSubItems: true)`.
-fn lock_with_sub_items(c: &mut ItemContainer, locked: bool) {
+pub fn lock_with_sub_items(c: &mut ItemContainer, locked: bool) {
     set_locked(c, locked);
     for contents in c.items.iter_mut().filter_map(|i| i.contents.as_deref_mut()) {
         set_locked(contents, locked);

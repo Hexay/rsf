@@ -205,6 +205,7 @@ pub fn unparent(world: &mut World, e: Entity) {
 /// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
 /// back to the hand bone, limitNetworking, Disabled); `SendNetworkUpdate`. Holding keeps the
 /// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand. The owner's shield follows.
+/// port: Boomerang.SetHeld
 #[crate::probe::hit]
 pub fn set_held(world: &mut World, e: Entity, held: bool) {
     let was_held = super::held_port::is_deployed(world, e);

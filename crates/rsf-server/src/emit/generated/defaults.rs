@@ -87,6 +87,7 @@ impl T_ColliderInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_CombatLog for crate::emit::bind::EcsCx<'_> {}
 impl T_CompanionServer_Server for crate::emit::bind::EcsCx<'_> {}
 impl T_ConVar_Env for crate::emit::bind::EcsCx<'_> {}
+impl T_ConVar_Inventory for crate::emit::bind::EcsCx<'_> {}
 impl T_Concurrent_ConcurrentQueue_IO_MemoryStream for crate::emit::bind::EcsCx<'_> {}
 impl T_ConnectionQueue for crate::emit::bind::EcsCx<'_> {}
 impl T_ConsoleNetwork for crate::emit::bind::EcsCx<'_> {}
@@ -137,6 +138,7 @@ impl T_FProceduralAnimation_LegsAnimator_Leg for crate::emit::bind::EcsCx<'_> {}
 impl T_Facepunch_ComponentExtensions for crate::emit::bind::EcsCx<'_> {}
 impl T_Facepunch_RCon for crate::emit::bind::EcsCx<'_> {}
 impl T_Facepunch_RandomUsernames for crate::emit::bind::EcsCx<'_> {}
+impl T_FakePhysicsRope for crate::emit::bind::EcsCx<'_> {}
 impl T_FishStateExtensions for crate::emit::bind::EcsCx<'_> {}
 impl T_FlameThrower for crate::emit::bind::EcsCx<'_> {}
 impl T_Fridge for crate::emit::bind::EcsCx<'_> {}
@@ -402,6 +404,7 @@ impl T_PersistentObjectWorkQueue_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_PersistentObjectWorkQueue_GunTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_PersistentObjectWorkQueue_SwimmingNPC for crate::emit::bind::EcsCx<'_> {}
 impl T_PhotoFrame for crate::emit::bind::EcsCx<'_> {}
+impl T_PlayerBelt for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerBoat for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerBoatLock for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerHelicopter for crate::emit::bind::EcsCx<'_> {}
@@ -475,6 +478,7 @@ impl T_TerrainMap for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainTexturing for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall for crate::emit::bind::EcsCx<'_> {}
 impl T_Threading_Interlocked for crate::emit::bind::EcsCx<'_> {}
+impl T_ThrownBoomerangServerProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_TickInterpolatorCache for crate::emit::bind::EcsCx<'_> {}
 impl T_TimeSince for crate::emit::bind::EcsCx<'_> {}
 impl T_TimeUntil for crate::emit::bind::EcsCx<'_> {}
