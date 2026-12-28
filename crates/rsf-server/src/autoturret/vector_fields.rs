@@ -7,6 +7,7 @@ use bevy_ecs::prelude::{Entity, World};
 
 use super::{Brain, scan, with_brain};
 use crate::clocks::sentry::geom;
+use crate::deployable::electric::turret_rc;
 use crate::probe::{V, inventory};
 use crate::vector::{FromValue, Json};
 
@@ -72,6 +73,19 @@ inventory::submit! {
         path: "authDirty",
         read: |w, e| brain(w, e).map(|b| V::Bool(scan::auth_dirty(w, e, b))),
         set: Some(|w, e, v| set_with(w, e, v, |w, b, x: bool| scan::set_auth_dirty(w, e, b, x))),
+    }
+}
+
+fn set_rc_identifier(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
+    let id = v.as_str().ok_or_else(|| format!("rcIdentifier: not a string: {v}"))?;
+    if turret_rc::identifier(w, e) == id || turret_rc::store(w, e, id) { Ok(()) } else { Err("rcIdentifier: no record".into()) }
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "rcIdentifier",
+        read: |w, e| brain(w, e).map(|_| V::Str(turret_rc::identifier(w, e))),
+        set: Some(set_rc_identifier),
     }
 }
 

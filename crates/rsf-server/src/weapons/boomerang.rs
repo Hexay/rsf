@@ -38,6 +38,12 @@ pub(super) fn active(world: &World, player: Entity) -> Option<(Item, Option<Enti
 /// port: Boomerang.SetHasThrown
 #[crate::probe::hit]
 pub fn set_has_thrown(world: &mut World, w: Entity, thrown: bool) {
+    mark_thrown(world, w, thrown);
+    ctx::rpc_group(world, w, "RPC_Caught", Args::new().bool(thrown));
+}
+
+/// The `hasThrown` write alone.
+pub(super) fn mark_thrown(world: &mut World, w: Entity, thrown: bool) {
     let mut held = std::mem::take(&mut state(world).thrown);
     held.retain(|&e| world.get::<Held>(e).is_some());
     if thrown {
@@ -46,7 +52,6 @@ pub fn set_has_thrown(world: &mut World, w: Entity, thrown: bool) {
         held.remove(&w);
     }
     state(world).thrown = held;
-    ctx::rpc_group(world, w, "RPC_Caught", Args::new().bool(thrown));
 }
 
 /// port: Boomerang.OnEntityThrow
@@ -62,8 +67,7 @@ pub fn on_entity_throw(world: &mut World, w: Entity, thrown: Entity) {
     }
 }
 
-/// port: Boomerang.SetHeld — after the base's: put away while it flies, the item is gone.
-#[crate::probe::hit]
+/// `Boomerang.SetHeld` after its base (`held::set_held`): put away while it flies, the item is gone.
 pub fn set_held(world: &mut World, w: Entity) {
     if has_thrown(world, w) {
         use_up(world, w, false);

@@ -33,6 +33,7 @@ mod start_contact;
 pub mod throw;
 pub mod thrown;
 mod tools;
+mod vector_fields;
 pub mod world_object;
 pub mod world_projectile;
 
