@@ -269,6 +269,7 @@ mod missions_fixture;
 mod player_states_path;
 mod shopkeeper_wave;
 mod sleeper;
+mod slot_machine;
 mod spawn;
 mod spawn_data;
 mod stability;

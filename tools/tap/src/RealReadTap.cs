@@ -14,6 +14,7 @@ namespace Rsf.Tap
     /// per call that read. BasePlayer.TeamUpdate's teamLifetime (user = the receiver),
     /// RelationshipManager.CreateTeam (user 0), SleepingBag.SetBagTimer and GetUnlockSeconds (user = the player).
     /// BasePlayer.LifeStoryStart's one read is Epoch.Current: `rts` holds the uint timeBorn itself (user = the player, no NPCs).
+    /// ClanUtility.Timestamp's milliseconds (user 0): `rts` holds the high and the low half.
     /// At a mark, each team's unsaved teamStartTime: {…,"ent":team id,"state":"PlayerTeam.teamStartTime","rt"}.
     /// Consumed by rsf_server::clocks::reads.
     /// </summary>
@@ -33,6 +34,7 @@ namespace Rsf.Tap
             harmony.Patch(GetUnlockSeconds, prefix: open, postfix: new HarmonyMethod(self, nameof(UnlockPostfix)), transpiler: reads);
             harmony.Patch(UnlockSeconds, transpiler: reads);
             harmony.Patch(LifeStoryStart, postfix: new HarmonyMethod(self, nameof(LifePostfix)));
+            harmony.Patch(ClanTimestamp, postfix: new HarmonyMethod(self, nameof(ClanPostfix)));
             Debug.Log("[rsf-tap] realtime reads armed");
         }
 
@@ -42,6 +44,13 @@ namespace Rsf.Tap
         internal static MethodInfo UnlockSeconds => AccessTools.PropertyGetter(typeof(SleepingBag), "unlockSeconds");
 
         internal static MethodInfo LifeStoryStart => AccessTools.Method(typeof(BasePlayer), "LifeStoryStart");
+
+        internal static MethodInfo ClanTimestamp => AccessTools.Method(typeof(ClanUtility), nameof(ClanUtility.Timestamp));
+
+        private static void ClanPostfix(long __result)
+        {
+            if (RandTap.OnMain) Record("ClanUtility.Timestamp", 0, new[] { (uint)(__result >> 32), (uint)__result });
+        }
 
         private static void LifePostfix(BasePlayer __instance)
         {

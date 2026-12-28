@@ -76,7 +76,8 @@ Cost (bigmap, one bot, 300 s, ~245 fps): +303 KB on a 43.5 MB rand.jsonl (4.1 B/
 `RealReadTap.cs` (captures after 2026-12-28): `real_read`, the realtime reads (`rts`, in order) of one call of `state`:
 `BasePlayer.TeamUpdate` (its `teamLifetime`; `user` = receiver), `RelationshipManager.CreateTeam` (`user` 0),
 `SleepingBag.SetBagTimer` / `GetUnlockSeconds` (`user` = the player); `BasePlayer.LifeStoryStart`'s `Epoch.Current`
-(`rts` = the uint `timeBorn`, not float bits); at each mark, per team (`ent` = team id), its unsaved
+(`rts` = the uint `timeBorn`, not float bits); `ClanUtility.Timestamp` (`user` 0, `rts` = the milliseconds' high and low half,
+`clans::db::Db::stamp`); at each mark, per team (`ent` = team id), its unsaved
 `PlayerTeam.teamStartTime` (`rt`). `rsf_server::clocks::reads` feeds them to ours' calls in order.
 `FlameThrower.FlameTick` needs no tap: tools/replay `flame_ticks.rs` reads its step off the probe log's `Item.LoseCondition`
 (a capture whose probes leave that function out has none, and ours' own clock runs).

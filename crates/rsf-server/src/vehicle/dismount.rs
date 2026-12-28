@@ -258,6 +258,7 @@ pub fn dismount_player_lite(world: &mut World, player: Entity, seat: Entity) {
     vehicle_dismounted(world, player, seat);
     refresh_seat(world, seat);
     crate::plugins::action_hooks::dismounted(world, seat, player);
+    crate::deployable::games::on_player_dismounted(world, seat, player);
 }
 
 /// port: BaseMountable.DismountPlayer — to the dismount point (`dismount_point`; none: killed in
@@ -273,7 +274,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
         invalid_dismount(world, player, seat);
         crate::plugins::action_hooks::dismounted(world, seat, player);
         super::ragdoll::on_player_dismounted(world, seat, player);
-        return crate::deployable::games::pool_player_dismounted(world, seat, player);
+        return crate::deployable::games::on_player_dismounted(world, seat, player);
     };
     pause_antihack(world, player, res);
     leave_seat(world, player, seat);
@@ -297,5 +298,5 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     crate::plugins::action_hooks::dismounted(world, seat, player);
     // vanilla's OnPlayerDismounted runs after ForcePositionTo; these overrides kill the seat
     super::ragdoll::on_player_dismounted(world, seat, player);
-    crate::deployable::games::pool_player_dismounted(world, seat, player);
+    crate::deployable::games::on_player_dismounted(world, seat, player);
 }
