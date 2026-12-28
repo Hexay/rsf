@@ -180,6 +180,8 @@ mod io_hbhf_config;
 mod io_water_well;
 mod digit_lock;
 mod portal_use;
+mod prisoner_hood;
+mod map_images;
 mod io_hopper;
 mod event_world;
 mod event_world_compare;

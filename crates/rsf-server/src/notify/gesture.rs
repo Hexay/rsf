@@ -221,7 +221,8 @@ fn lock_with_sub_items(c: &mut ItemContainer, locked: bool) {
     }
 }
 
-fn set_locked(c: &mut ItemContainer, locked: bool) {
+/// `ItemContainer.SetLocked(locked)`.
+pub(crate) fn set_locked(c: &mut ItemContainer, locked: bool) {
     let flag = container_flags::IS_LOCKED;
     c.flags = if locked { c.flags | flag } else { c.flags & !flag };
     c.dirty = true;

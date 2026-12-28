@@ -131,6 +131,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::deployable::signs::reset_sync_vars(world, e);
     // TerminateOnServer's InvalidateNetworkCache
     super::net_cache::invalidate(world, e);
+    world.resource_mut::<super::NetIndex>().1.map_images.remove(&e);
     super::invoke_tick::destroy_object(world, e);
 }
 
