@@ -112,7 +112,7 @@ fn lower_sail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: Sail.RotateSail (guards IsVisible(3), CallsPerSecond(5)).
+/// port: Sail.RotateSail(RPCMessage) (guards IsVisible(3), CallsPerSecond(5)).
 #[crate::probe::hit]
 fn rotate_sail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
