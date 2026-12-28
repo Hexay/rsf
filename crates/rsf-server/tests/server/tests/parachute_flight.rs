@@ -132,12 +132,11 @@ fn bits(s: &str) -> f32 {
     f32::from_bits(u32::from_str_radix(s, 16).unwrap())
 }
 
-/// The recorded glide by ours alone, no recorded track: its rider's `estimatedVelocity` isn't in the capture, so
-/// `RSF_CHUTE_V` gives it ("x,y,z"). Prints each step's difference; `physx` names the body.
+/// The recorded glide by ours alone, no recorded track, from rest (its rider's `estimatedVelocity` isn't in the
+/// capture; the first step's move leaves under 1 mm/s for it). Prints each step's difference; `physx` names the body.
 fn glide(physx: bool) {
     use crate::entity::Transform;
     use crate::vehicle::parachute::Parachute;
-    let v: Vec<f32> = std::env::var("RSF_CHUTE_V").unwrap().split(',').map(|x| x.parse().unwrap()).collect();
     let mut sim = super::player_water::boot_with(|c| {
         c.map = std::path::Path::new(OUT).join("m2-26139947-2000/proceduralmap.2000.2026.289.map");
         c.physx = physx;
@@ -149,7 +148,7 @@ fn glide(physx: bool) {
     // its spawn message's pose: the rider looked down
     let facing = crate::math::Vec3::new(bits("420cde88"), bits("42b40000"), 0.0);
     let e = crate::entity::spawn::create_entity(w, prefab, crate::math::Vec3::new(-243.0, 80.0, 444.0), facing).unwrap();
-    crate::vehicle::parachute_step::set_linear_velocity(w, e, v3(v[0], v[1], v[2]));
+    crate::vehicle::parachute_step::set_linear_velocity(w, e, v3(0.0, 0.0, 0.0));
     let text = std::fs::read_to_string(std::path::Path::new(OUT).join(POSES)).unwrap();
     let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split(' ').collect()).collect();
     let first: f32 = rows[0][1].parse().unwrap();
@@ -170,14 +169,14 @@ fn glide(physx: bool) {
 }
 
 #[test]
-#[ignore = "needs out/m2-26139947-2000, truth, physics, the recorded poses and RSF_CHUTE_V"]
+#[ignore = "needs out/m2-26139947-2000, truth, physics and the recorded poses"]
 fn the_recorded_glide_on_the_free_body() {
     glide(false);
 }
 
 #[cfg(feature = "physx")]
 #[test]
-#[ignore = "needs out/m2-26139947-2000, truth, physics, the recorded poses and RSF_CHUTE_V"]
+#[ignore = "needs out/m2-26139947-2000, truth, physics and the recorded poses"]
 fn the_recorded_glide_on_the_physx_body() {
     glide(true);
 }

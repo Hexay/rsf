@@ -90,14 +90,9 @@ pub fn fixed_step(world: &mut World, e: Entity) {
     }
     let Some(info) = ctx::prefab(world, e) else { return };
     let (Some(tuning), rate) = (info.io.as_ref().and_then(|f| Tuning::of(f)), info.position_tick.map(|t| t.0)) else { return };
-    if let Some(rate) = rate {
-        if world.get::<net_position::PositionTick>(e).is_none() {
-            net_position::start_fixed_step(world, e, rate);
-        }
-        // the tick's first run is one rate after ServerInit, in whose frame the rider got on
-        if mount_time(world, e) >= rate {
-            net_position::fixed_step(world, e);
-        }
+    // sent by `net_position::run_fixed_late`
+    if let Some(rate) = rate.filter(|_| world.get::<net_position::PositionTick>(e).is_none()) {
+        net_position::start_fixed_step(world, e, rate);
     }
     let i = Inputs {
         mount_time: mount_time(world, e),
