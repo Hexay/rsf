@@ -16,6 +16,11 @@ save = true
 cap = 10
 
 [[probe]]
+fn = "SmallEngine.Save"
+like = "SmallEngine.TurnOn"
+cap = 30
+
+[[probe]]
 fn = "SmallEngine.TurnOff"
 like = "SmallEngine.TurnOn"
 cap = 10
