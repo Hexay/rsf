@@ -90,6 +90,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     crate::missions::acquire::on_items_added(world);
     on_given_to_player(world, player, uid);
     crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
+    crate::deployable::on_inventory_dirty(world, src);
     mark_dirty(world, player);
     true
 }
@@ -216,6 +217,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     on_given_to_player(world, player, out_uid);
     if root {
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
+        crate::deployable::on_inventory_dirty(world, src);
     }
     mark_dirty(world, player);
     true

@@ -309,6 +309,7 @@ fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, r
     let origin = Made { e: root, pos: d.pos, rot: d.rot };
     let made = spawn_one(world, d, origin, None, root, false)?;
     super::parenting::set_parent(world, made.e, Some(parent.e), bone, false, false);
+    crate::deployable::games::slot_machine::set_storage(world, parent.e, made.e);
     let t = world.get::<Transform>(made.e)?;
     Some(Made { pos: t.position.into(), rot: crate::entity::bounds::rotation_of(world, made.e), ..made })
 }

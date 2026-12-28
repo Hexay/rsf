@@ -19,6 +19,7 @@ const DETECTOR: i32 = 9001;
 pub const CUFFS: i32 = 9002;
 const ROD: i32 = 9003;
 const TORCH: i32 = 9004;
+pub const SCRAP: i32 = 9005;
 pub const CLIENT_RPCS: [&str; 5] =
     ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine", "RPC_DoRestrainedPush"];
 pub const FIRST_RPC: u32 = 7_000_001;
@@ -45,6 +46,8 @@ pub fn content_with(more: impl FnOnce(&mut Vec<Value>, &mut Vec<Value>)) -> Cont
             "category": "Tool", "condition": {"enabled": true, "max": 100.0},
             "components": [{"$type": "ItemModEntity", "entityPrefab": path, "playerOnlyEntity": false}]}));
     }
+    items.push(json!({"itemid": SCRAP, "shortname": "scrap", "displayName": "Scrap", "stackable": 1000, "flags": "0",
+        "itemType": "Generic", "category": "Resources"}));
     files[1] = Value::Array(entities).to_string();
     files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
