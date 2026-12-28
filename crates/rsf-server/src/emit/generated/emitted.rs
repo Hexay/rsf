@@ -10514,6 +10514,161 @@ pub fn emit_DeepSeaManager__get_TimeToWipe<C: Cx>(cx: &mut C, this: C::R) -> f32
     unreachable!()
 }
 
+/// emit: DeliveryDrone.Think — `DeliveryDrone::Think()` (IL hash 735413e9c8a1002244806e207d874aac)
+pub fn emit_DeliveryDrone__Think<C: Cx>(cx: &mut C, this: C::R) {
+    let currentPosition: std::rc::Rc<std::cell::Cell<Vec3>> = std::rc::Rc::new(std::cell::Cell::new(Vec3::ZERO));
+    let mut descendPosition: Vec3 = Vec3::ZERO;
+    let mut descendPosition2: Vec3 = Vec3::ZERO;
+    let mut entity: C::R = C::null();
+    let mut entity2: C::R = C::null();
+    let mut isBlocked2: bool = false;
+    let mut isBlocked3: bool = false;
+    let marketplace: std::rc::Rc<std::cell::Cell<C::R>> = std::rc::Rc::new(std::cell::Cell::new(C::null()));
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut num3: f32 = 0.0f32;
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut waitPosition: Vec3 = Vec3::ZERO;
+    let mut waitPosition2: Vec3 = Vec3::ZERO;
+    if (({ let t0 = cx.DeliveryDrone___sinceLastStateChange(this); cx.RealTimeSince__op_Implicit__RealTimeSince(t0) } as f64) > (cx.DeliveryDrone__stateTimeout(this) as f64)) {
+        { let t1 = cx.str("Delivery drone hasn't change state in too long, killing"); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t1, this) };
+        cx.DeliveryDrone__ForceRemove(this);
+        return;
+    }
+    todo!("emit: by-ref argument LdLoca");
+    if (!{ let t2 = cx.DeliveryDrone__targetVendingMachine(this); let t3 = true; let t4 = &mut entity2; cx.EntityRef_VendingMachine__TryGet(t2, t3, t4) } && (cx.DeliveryDrone___state(this) <= 5i32)) {
+        cx.DeliveryDrone___Think_g__SetState_24_7(6i32);
+    }
+    currentPosition.set({ let t5 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t5) });
+    num = cx.DeliveryDrone___Think_g__GetMinimumHeight_24_1(rsf_unity::unity::zero());
+    if cx.DeliveryDrone___goToY(this).is_some() {
+        if !cx.DeliveryDrone___Think_g__IsAtGoToY_24_6() {
+            { let t8 = this; let t9 = Some({ let t6 = currentPosition.get(); let t7 = cx.DeliveryDrone___goToY(this).expect("vanilla throws: System.InvalidOperationException"); emit_UnityEngine_Vector3Ex__WithY(cx, t6, t7) }); cx.set_Drone__targetPosition(t8, t9) };
+            return;
+        }
+        cx.set_DeliveryDrone___goToY(this, None);
+        { let t10 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_DeliveryDrone___sinceLastObstacleBlock(this, t10) };
+        { let t12 = this; let t13 = Some({ let mut t11 = currentPosition.get(); t11.y }); cx.set_DeliveryDrone___minimumYLock(t12, t13) };
+    }
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                match cx.DeliveryDrone___state(this) {
+                    1i32 => {
+                        { c1_bb = 7; continue 'c1; }
+                    }
+                    2i32 => {
+                        { c1_bb = 3; continue 'c1; }
+                    }
+                    3i32 => {
+                        { c1_bb = 5; continue 'c1; }
+                    }
+                    4i32 => {
+                        { c1_bb = 8; continue 'c1; }
+                    }
+                    5i32 => {
+                        { c1_bb = 6; continue 'c1; }
+                    }
+                    6i32 => {
+                        { c1_bb = 4; continue 'c1; }
+                    }
+                    7i32 => {
+                        { c1_bb = 2; continue 'c1; }
+                    }
+                    _ => {
+                        { c1_bb = 1; continue 'c1; }
+                    }
+                }
+            }
+            1 => {
+                cx.DeliveryDrone__ForceRemove(this);
+                break 'c1;
+            }
+            2 => {
+                { let t14 = cx.DeliveryDrone___Think_g__LandingPosition_24_2(); cx.DeliveryDrone___Think_g__SetGoalPosition_24_3(t14) };
+                if cx.DeliveryDrone___Think_g__IsAtGoalPosition_24_4() {
+                    cx.Marketplace__ReturnDrone(marketplace.get(), this);
+                    cx.DeliveryDrone___Think_g__SetState_24_7(0i32);
+                }
+                break 'c1;
+            }
+            3 => {
+                num2 = cx.DeliveryDrone___Think_g__CalculatePreferredY_24_0(&mut isBlocked2);
+                if (isBlocked2 && (({ let mut t15 = currentPosition.get(); t15.y } as f64) < (num2 as f64))) {
+                    { let t16 = (((num2 as f64) + (cx.DeliveryDrone__marginAbovePreferredHeight(this) as f64)) as f32); cx.DeliveryDrone___Think_g__SetGoToY_24_5(t16) };
+                    return;
+                }
+                { let t17 = cx.DeliveryDrone__config(this); let t18 = entity2; let t19 = (((num2 as f64) + (cx.DeliveryDrone__marginAbovePreferredHeight(this) as f64)) as f32); let t20 = &mut waitPosition; let t21 = &mut descendPosition; cx.DeliveryDroneConfig__FindDescentPoints(t17, t18, t19, t20, t21) };
+                cx.DeliveryDrone___Think_g__SetGoalPosition_24_3(descendPosition);
+                if cx.DeliveryDrone___Think_g__IsAtGoalPosition_24_4() {
+                    cx.DeliveryDrone___Think_g__SetState_24_7(3i32);
+                }
+                break 'c1;
+            }
+            4 => {
+                num3 = cx.DeliveryDrone___Think_g__CalculatePreferredY_24_0(&mut isBlocked3);
+                if (isBlocked3 && (({ let mut t22 = currentPosition.get(); t22.y } as f64) < (num3 as f64))) {
+                    { let t23 = (((num3 as f64) + (cx.DeliveryDrone__marginAbovePreferredHeight(this) as f64)) as f32); cx.DeliveryDrone___Think_g__SetGoToY_24_5(t23) };
+                    return;
+                }
+                vector = cx.DeliveryDrone___Think_g__LandingPosition_24_2();
+                if ((rsf_unity::unity::vec::distance_2d(currentPosition.get(), vector) as f64) < (30.0f32 as f64)) {
+                    { let mut s = vector; s.y = rsf_unity::mathf::max(vector.y, (((num3 as f64) + (cx.DeliveryDrone__marginAbovePreferredHeight(this) as f64)) as f32)); vector = s };
+                } else {
+                    { let mut s = vector; s.y = (((num3 as f64) + (cx.DeliveryDrone__marginAbovePreferredHeight(this) as f64)) as f32); vector = s };
+                }
+                cx.DeliveryDrone___Think_g__SetGoalPosition_24_3(vector);
+                if cx.DeliveryDrone___Think_g__IsAtGoalPosition_24_4() {
+                    cx.DeliveryDrone___Think_g__SetState_24_7(7i32);
+                }
+                break 'c1;
+            }
+            5 => {
+                { let t25 = cx.DeliveryDrone__config(this); let t26 = entity2; let t27 = { let mut t24 = currentPosition.get(); t24.y }; let t28 = &mut waitPosition2; let t29 = &mut waitPosition; cx.DeliveryDroneConfig__FindDescentPoints(t25, t26, t27, t28, t29) };
+                cx.DeliveryDrone___Think_g__SetGoalPosition_24_3(waitPosition2);
+                if cx.DeliveryDrone___Think_g__IsAtGoalPosition_24_4() {
+                    cx.DeliveryDrone___Think_g__SetState_24_7(4i32);
+                }
+                break 'c1;
+            }
+            6 => {
+                { let t30 = cx.DeliveryDrone__config(this); let t31 = entity2; let t32 = (((num as f64) + (cx.DeliveryDrone__preferredCruiseHeight(this) as f64)) as f32); let t33 = &mut waitPosition; let t34 = &mut descendPosition2; cx.DeliveryDroneConfig__FindDescentPoints(t30, t31, t32, t33, t34) };
+                cx.DeliveryDrone___Think_g__SetGoalPosition_24_3(descendPosition2);
+                if cx.DeliveryDrone___Think_g__IsAtGoalPosition_24_4() {
+                    cx.DeliveryDrone___Think_g__SetState_24_7(6i32);
+                }
+                break 'c1;
+            }
+            7 => {
+                { let t37 = rsf_unity::unity::add_v({ let t36 = { let t35 = marketplace.get(); cx.Marketplace__droneLaunchPoint(t35) }; cx.UnityEngine_Transform__get_position(t36) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), 15.0f32)); cx.DeliveryDrone___Think_g__SetGoalPosition_24_3(t37) };
+                if cx.DeliveryDrone___Think_g__IsAtGoalPosition_24_4() {
+                    cx.DeliveryDrone___Think_g__SetState_24_7(2i32);
+                }
+                break 'c1;
+            }
+            8 => {
+                let _ = { let t38 = cx.DeliveryDrone___pickUpTicks(this); let t39 = t38.wrapping_add(1i32); cx.set_DeliveryDrone___pickUpTicks(this, t39); t39 };
+                if (cx.DeliveryDrone___pickUpTicks(this) >= cx.DeliveryDrone__pickUpDelayInTicks(this)) {
+                    cx.DeliveryDrone___Think_g__SetState_24_7(5i32);
+                }
+                break 'c1;
+            }
+            _ => unreachable!(),
+        }
+    }
+    if cx.DeliveryDrone___minimumYLock(this).is_some() {
+        if (({ let t40 = cx.DeliveryDrone___sinceLastObstacleBlock(this); cx.TimeSince__op_Implicit__TimeSince(t40) } as f64) > (cx.DeliveryDrone__obstacleHeightLockDuration(this) as f64)) {
+            cx.set_DeliveryDrone___minimumYLock(this, None);
+        } else {
+            if (cx.Drone__targetPosition(this).is_some() && (({ let mut t41 = cx.Drone__targetPosition(this).expect("vanilla throws: System.InvalidOperationException"); t41.y } as f64) < (cx.DeliveryDrone___minimumYLock(this).expect("vanilla throws: System.InvalidOperationException") as f64))) {
+                { let t44 = this; let t45 = Some({ let t42 = cx.Drone__targetPosition(this).expect("vanilla throws: System.InvalidOperationException"); let t43 = cx.DeliveryDrone___minimumYLock(this).expect("vanilla throws: System.InvalidOperationException"); emit_UnityEngine_Vector3Ex__WithY(cx, t42, t43) }); cx.set_Drone__targetPosition(t44, t45) };
+            }
+        }
+    }
+    return;
+}
+
 /// emit: DensitySpawnPopulation.GetSpawnPosOverride — `DensitySpawnPopulation::GetSpawnPosOverride(Prefab`1<Spawnable>,UnityEngine.Vector3&,UnityEngine.Quaternion&)` (IL hash d45488425718e2060af26d9d1234242b)
 pub fn emit_DensitySpawnPopulation__GetSpawnPosOverride<C: Cx>(cx: &mut C, this: C::R, mut prefab: C::R, newPos: &mut Vec3, newRot: &mut Quat) -> bool {
     return true;
@@ -10945,6 +11100,66 @@ pub fn emit_Drone__SV_OpenStorage<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) 
 pub fn emit_Drone__ShouldInheritNetworkGroup<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return false;
     unreachable!()
+}
+
+/// emit: Drone.Update_Server — `Drone::Update_Server()` (IL hash 50424401f26050cdb2bcf7827214dcd0)
+pub fn emit_Drone__Update_Server<C: Cx>(cx: &mut C, this: C::R) {
+    let mut direction: Vec3 = Vec3::ZERO;
+    let mut droneStorage: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut height: f32 = 0.0f32;
+    let mut magnitude: f32 = 0.0f32;
+    let mut num: f32 = 0.0f32;
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut v: Vec3 = Vec3::ZERO;
+    let mut vector: Vec2 = Vec2::ZERO;
+    let mut vector2: Vec2 = Vec2::ZERO;
+    let mut y: f32 = 0.0f32;
+    let mut y2: f32 = 0.0f32;
+    if (!cx.BaseNetworkable__get_isServer(this) || cx.BaseCombatEntity__IsDead(this)) {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            if { let t0 = cx.Drone__storageDrop(this); cx.EntityRef_DroneStorage__get_IsSet(t0) } {
+                droneStorage = { let t1 = cx.Drone__storageDrop(this); cx.EntityRef_DroneStorage__Get(t1, true) };
+                { let t3 = flagsUpdateScope; let t4 = 512i32; let t5 = !{ let t2 = cx.StorageContainer__get_inventory(droneStorage); cx.ItemContainer__IsEmpty(t2) }; let t6 = false; cx.BaseEntity_FlagsUpdateScope__Set(t3, t4, t5, t6) };
+                cx.DroneStorage__UpdateFlags(droneStorage);
+            }
+            if cx.RemoteControlEntity__get_IsBeingControlled(this) {
+                { let t7 = cx.BaseCombatEntity__IsHostile(this); cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 1024i32, t7, false) };
+            }
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    if (cx.RemoteControlEntity__get_IsBeingControlled(this) || !cx.Drone__targetPosition(this).is_some()) {
+        return;
+    }
+    position = { let t8 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t8) };
+    height = { let t9 = cx.TerrainMeta__get_HeightMap(); cx.TerrainHeightMap__GetHeight__UnityEngine_Vector3(t9, position) };
+    v = rsf_unity::unity::sub_v(cx.Drone__targetPosition(this).expect("vanilla throws: System.InvalidOperationException"), rsf_unity::unity::scale_v({ let t10 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_linearVelocity(t10) }, 0.5f32));
+    if cx.Drone__keepAboveTerrain(this) {
+        { let mut s = v; s.y = rsf_unity::mathf::max(v.y, (((height as f64) + (1.0f32 as f64)) as f32)); v = s };
+    }
+    vector = emit_UnityEngine_Vector3Ex__XZ2D(cx, v);
+    vector2 = emit_UnityEngine_Vector3Ex__XZ2D(cx, position);
+    { let t11 = emit_UnityEngine_Vector3Ex__XZ3D__UnityEngine_Vector2(cx, rsf_unity::unity::vector2::sub2(vector, vector2)); let t12 = &mut direction; let t13 = &mut magnitude; emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude(cx, t11, t12, t13) };
+    { let t14 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__Reset(t14) };
+    { let t15 = cx.UnityEngine_Time__get_time(); cx.set_Drone__lastInputTime(this, t15) };
+    if (((position.y as f64) - (height as f64)) > (1.0f32 as f64)) {
+        num = rsf_unity::mathf::clamp01(magnitude);
+        { let s = { let t18 = cx.Drone__currentInput(this); let t19 = rsf_unity::unity::scale_v({ let t17 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__InverseTransformVector__UnityEngine_Vector3(t17, direction) }, num); cx.set_Drone_DroneInputState__movement(t18, t19) }; cx.set_Drone__currentInput(this, s) };
+        if ((magnitude as f64) > (0.5f32 as f64)) {
+            y = { let mut t22 = rsf_unity::unity::euler_angles({ let mut t21 = { let t20 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t20) }; t21 }); t22.y };
+            y2 = { let mut t24 = rsf_unity::unity::euler_angles({ let mut t23 = rsf_unity::unity::native::from_to_rotation_q(rsf_unity::unity::builtins::forward(), direction); t23 }); t24.y };
+            { let s = { let t26 = cx.Drone__currentInput(this); let t27 = rsf_unity::mathf::clamp((((rsf_unity::mathf::lerp_angle(y, y2, cx.UnityEngine_Time__get_deltaTime()) as f64) - (y as f64)) as f32), -2.0f32, 2.0f32); cx.set_Drone_DroneInputState__yaw(t26, t27) }; cx.set_Drone__currentInput(this, s) };
+        }
+    }
+    { let s = { let t29 = cx.Drone__currentInput(this); let t30 = rsf_unity::mathf::clamp((((v.y as f64) - (position.y as f64)) as f32), -1.0f32, 1.0f32); cx.set_Drone_DroneInputState__throttle(t29, t30) }; cx.set_Drone__currentInput(this, s) };
+    return;
 }
 
 /// emit: Drone.get_PositionTickFixedTime — `Drone::get_PositionTickFixedTime()` (IL hash d45488425718e2060af26d9d1234242b)
@@ -14601,6 +14816,239 @@ pub fn emit_MapEntity__ImageUpdate<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R)
 /// emit: MapMarkerExplosion.DelayedDestroy — `MapMarkerExplosion::DelayedDestroy()` (IL hash 3c59ca03af438e74164325e3227f66a3)
 pub fn emit_MapMarkerExplosion__DelayedDestroy<C: Cx>(cx: &mut C, this: C::R) {
     cx.BaseNetworkable__Kill(this, 0u8, true);
+    return;
+}
+
+/// emit: MarketTerminal.CheckForExpiredOrders — `MarketTerminal::CheckForExpiredOrders()` (IL hash 5b4432394c7f7c09aa653c3c4d32033f)
+pub fn emit_MarketTerminal__CheckForExpiredOrders<C: Cx>(cx: &mut C, this: C::R) {
+    let mut entity: C::R = C::null();
+    let mut flag: bool = false;
+    let mut i: i32 = 0i32;
+    let mut num: Option<f32> = None;
+    let mut pendingOrder: C::R = C::null();
+    if ((cx.MarketTerminal__pendingOrders(this) != C::null()) && ({ let t0 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__get_Count(t0) } > 0i32)) {
+        flag = false;
+        num = None;
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < { let t1 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__get_Count(t1) }) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    pendingOrder = { let t2 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__get_Item(t2, i) };
+                    if ((cx.ProtoBuf_MarketTerminal_PendingOrder__timeUntilExpiry(pendingOrder) as f64) <= (0.0f32 as f64)) {
+                        if { let t5 = { let mut t4 = { let t3 = cx.ProtoBuf_MarketTerminal_PendingOrder__droneId(pendingOrder); cx.EntityRef_DeliveryDrone__new__NetworkableId(t3) }; t4 }; let t6 = true; let t7 = &mut entity; cx.EntityRef_DeliveryDrone__TryGet(t5, t6, t7) } {
+                            { let t8 = cx.str("Delivery timed out waiting for drone (too slow speed?)"); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t8, this) };
+                            cx.BaseNetworkable__Kill(entity, 0u8, true);
+                        } else {
+                            { let t9 = cx.str("Delivery timed out waiting for drone, and the drone seems to have been destroyed?"); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t9, this) };
+                        }
+                        { let t10 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__RemoveAt(t10, i) };
+                        i = i.wrapping_sub(1i32);
+                        flag = true;
+                    } else {
+                        if (!num.is_some() || ((cx.ProtoBuf_MarketTerminal_PendingOrder__timeUntilExpiry(pendingOrder) as f64) < (num.expect("vanilla throws: System.InvalidOperationException") as f64))) {
+                            num = Some(cx.ProtoBuf_MarketTerminal_PendingOrder__timeUntilExpiry(pendingOrder));
+                        }
+                    }
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        if flag {
+            cx.MarketTerminal__UpdateHasItems(this, false);
+            cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+        }
+        if num.is_some() {
+            { let t11 = cx.MarketTerminal___checkForExpiredOrdersCached(this); let t12 = num.expect("vanilla throws: System.InvalidOperationException"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t11, t12) };
+        }
+    } else {
+        { let t13 = cx.MarketTerminal___checkForExpiredOrdersCached(this); cx.FacepunchBehaviour__CancelInvoke(this, t13) };
+    }
+    return;
+}
+
+/// emit: MarketTerminal.ClearRestriction — `MarketTerminal::ClearRestriction()` (IL hash d82270625ab25d237a11d92354017f65)
+pub fn emit_MarketTerminal__ClearRestriction<C: Cx>(cx: &mut C, this: C::R) {
+    if ((cx.MarketTerminal___customerSteamId(this) as i64) != 0i64) {
+        cx.set_MarketTerminal___customerSteamId(this, ((0i32 as i64) as u64));
+        cx.set_MarketTerminal___customerName(this, C::null());
+        { let t0 = cx.TimeUntil__op_Implicit__System_Single(0.0f32); cx.set_MarketTerminal___timeUntilCustomerExpiry(this, t0) };
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+    }
+    return;
+}
+
+/// emit: MarketTerminal.CompleteOrder — `MarketTerminal::CompleteOrder(NetworkableId)` (IL hash 20ee5450c10ca3996d0f074edfe53bb1)
+pub fn emit_MarketTerminal__CompleteOrder<C: Cx>(cx: &mut C, this: C::R, mut vendingMachineId: C::R) {
+    let mut num: i32 = 0i32;
+    if (cx.MarketTerminal__pendingOrders(this) != C::null()) {
+        num = { let t1 = cx.MarketTerminal__pendingOrders(this); let t2 = { let t0: Box<dyn FnMut(&mut C, C::R) -> C::R> = Box::new(move |cx: &mut C, mut o: C::R| -> C::R {
+    return cx.ProtoBuf_MarketTerminal_PendingOrder__vendingMachineId(o);
+    unreachable!()
+}); cx.System_Func_ProtoBuf_MarketTerminal_PendingOrder_NetworkableId__closure(t0) }; let t3 = vendingMachineId; let t4 = C::null(); cx.Extend_List__FindIndexWith__ProtoBuf_MarketTerminal_PendingOrder_NetworkableId(t1, t2, t3, t4) };
+        if (num < 0i32) {
+            { let t5 = cx.str("Completed market order that doesn't exist?"); cx.UnityEngine_Debug__LogError__System_Object(t5) };
+            return;
+        }
+        { let t7 = { let t6 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__get_Item(t6, num) }; cx.ProtoBuf_MarketTerminal_PendingOrder__Dispose(t7) };
+        { let t8 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__RemoveAt(t8, num) };
+        cx.MarketTerminal__CheckForExpiredOrders(this);
+        cx.MarketTerminal__UpdateHasItems(this, false);
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+    }
+    return;
+}
+
+/// emit: MarketTerminal.RegisterOrder — `MarketTerminal::RegisterOrder(BasePlayer,VendingMachine)` (IL hash 057d92d6978225e44cf23abb23ae974b)
+pub fn emit_MarketTerminal__RegisterOrder<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut vendingMachine: C::R) {
+    let mut droneId: C::R = C::null();
+    let mut entity: C::R = C::null();
+    let mut pendingOrder: C::R = C::null();
+    if (cx.MarketTerminal__pendingOrders(this) == C::null()) {
+        { let t0 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_MarketTerminal_PendingOrder(); cx.set_MarketTerminal__pendingOrders(this, t0) };
+    }
+    if { let t2 = this; let t3 = { let t1 = cx.BaseNetworkable__net(vendingMachine); cx.Network_Networkable__ID(t1) }; cx.MarketTerminal__HasPendingOrderFor(t2, t3) } {
+        return;
+    }
+    if !{ let t4 = cx.MarketTerminal___marketplace(this); let t5 = true; let t6 = &mut entity; cx.EntityRef_Marketplace__TryGet(t4, t5, t6) } {
+        { let t7 = cx.str("Marketplace is not set"); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t7, this) };
+        return;
+    }
+    droneId = cx.Marketplace__SendDrone(entity, player, this, vendingMachine);
+    if !cx.NetworkableId__get_IsValid(droneId) {
+        { let t8 = cx.str("Failed to spawn delivery drone"); cx.UnityEngine_Debug__LogError__System_Object(t8) };
+        return;
+    }
+    pendingOrder = cx.Facepunch_Pool__Get__ProtoBuf_MarketTerminal_PendingOrder();
+    { let t10 = pendingOrder; let t11 = { let t9 = cx.BaseNetworkable__net(vendingMachine); cx.Network_Networkable__ID(t9) }; cx.set_ProtoBuf_MarketTerminal_PendingOrder__vendingMachineId(t10, t11) };
+    { let t12 = (((cx.MarketTerminal__orderTimeout(this) as i64) as u64) as f32); cx.set_ProtoBuf_MarketTerminal_PendingOrder__timeUntilExpiry(pendingOrder, t12) };
+    cx.set_ProtoBuf_MarketTerminal_PendingOrder__droneId(pendingOrder, droneId);
+    { let t13 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__Add(t13, pendingOrder) };
+    cx.MarketTerminal__CheckForExpiredOrders(this);
+    cx.MarketTerminal__UpdateHasItems(this, false);
+    cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+    return;
+}
+
+/// emit: MarketTerminal.RestrictToPlayer — `MarketTerminal::RestrictToPlayer(BasePlayer)` (IL hash d24b6097115d9a824160b3aca9af5712)
+pub fn emit_MarketTerminal__RestrictToPlayer<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    if ((cx.MarketTerminal___customerSteamId(this) as i64) != ({ let t0 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t0) } as i64)) {
+        if ((cx.MarketTerminal___customerSteamId(this) as i64) != 0i64) {
+            { let t1 = cx.str("Overwriting player restriction! It should be cleared first."); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t1, this) };
+        }
+        { let t3 = this; let t4 = { let t2 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t2) }; cx.set_MarketTerminal___customerSteamId(t3, t4) };
+        { let t5 = cx.BasePlayer__get_displayName(player); cx.set_MarketTerminal___customerName(this, t5) };
+        { let t7 = this; let t8 = { let t6 = (((cx.MarketTerminal__lockToCustomerDuration(this) as i64) as u64) as f32); cx.TimeUntil__op_Implicit__System_Single(t6) }; cx.set_MarketTerminal___timeUntilCustomerExpiry(t7, t8) };
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+    } else {
+        { let t10 = this; let t11 = { let t9 = (((cx.MarketTerminal__lockToCustomerDuration(this) as i64) as u64) as f32); cx.TimeUntil__op_Implicit__System_Single(t9) }; cx.set_MarketTerminal___timeUntilCustomerExpiry(t10, t11) };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    { let t13 = this; let t14 = { let t12 = cx.str("Client_CloseMarketUI"); cx.RpcTarget__NetworkGroup__System_String(t12) }; let t15 = cx.MarketTerminal___customerSteamId(this); cx.BaseEntity__ClientRPC__RpcTarget_System_UInt64(t13, t14, t15) };
+    cx.MarketTerminal__RemoveAnyLooters(this);
+    if cx.BaseEntity__IsOpen(this) {
+        { let t16 = cx.str("Market terminal's inventory is still open after removing looters!"); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t16, this) };
+    }
+    return;
+}
+
+/// emit: MarketTerminal.UpdateHasItems — `MarketTerminal::UpdateHasItems(System.Boolean)` (IL hash 343ab8ef6a1526a83d8c42085cb0a5ce)
+pub fn emit_MarketTerminal__UpdateHasItems<C: Cx>(cx: &mut C, this: C::R, mut sendNetworkUpdate: bool) {
+    let mut flag: bool = false;
+    let mut flag2: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    if !cx.Rust_Application__isLoadingSave() {
+        flag = ({ let t1 = { let t0 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__itemList(t0) }; cx.Generic_List_Item__get_Count(t1) } > 0i32);
+        flag2 = ((cx.MarketTerminal__pendingOrders(this) != C::null()) && ({ let t2 = cx.MarketTerminal__pendingOrders(this); cx.Generic_List_ProtoBuf_MarketTerminal_PendingOrder__get_Count(t2) } != 0i32));
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, (if sendNetworkUpdate { 2i32 } else { 0i32 }));
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 128i32, (flag && !flag2), false);
+                { let t4 = flagsUpdateScope; let t5 = 512i32; let t6 = { let t3 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__IsFull(t3, false) }; let t7 = false; cx.BaseEntity_FlagsUpdateScope__Set(t4, t5, t6, t7) };
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        if (!flag && !flag2) {
+            cx.MarketTerminal__ClearRestriction(this);
+        }
+    }
+    return;
+}
+
+/// emit: Marketplace.ReturnDrone — `Marketplace::ReturnDrone(DeliveryDrone)` (IL hash aaf85af2efef01e4638ea9c1a6cf8206)
+pub fn emit_Marketplace__ReturnDrone<C: Cx>(cx: &mut C, this: C::R, mut deliveryDrone: C::R) {
+    let mut entity: C::R = C::null();
+    if { let t0 = cx.DeliveryDrone__sourceTerminal(deliveryDrone); let t1 = true; let t2 = &mut entity; cx.EntityRef_MarketTerminal__TryGet(t0, t1, t2) } {
+        { let t4 = entity; let t5 = { let t3 = cx.DeliveryDrone__targetVendingMachine(deliveryDrone); cx.EntityRef_VendingMachine__get_uid(t3) }; cx.MarketTerminal__CompleteOrder(t4, t5) };
+    }
+    cx.BaseNetworkable__Kill(deliveryDrone, 0u8, true);
+    return;
+}
+
+/// emit: Marketplace.SendDrone — `Marketplace::SendDrone(BasePlayer,MarketTerminal,VendingMachine)` (IL hash cca2dac3af665afaa0fe178c6559017a)
+pub fn emit_Marketplace__SendDrone<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut sourceTerminal: C::R, mut vendingMachine: C::R) -> C::R {
+    let mut baseEntity: C::R = C::null();
+    let mut deliveryDrone: C::R = C::null();
+    if (cx.UnityEngine_Object__op_Equality(sourceTerminal, C::null()) || cx.UnityEngine_Object__op_Equality(vendingMachine, C::null())) {
+        return cx.default_of("NetworkableId");
+    }
+    baseEntity = { let t4 = cx.GameManager__server(); let t5 = ('n1: { { let t1 = { let t0 = cx.Marketplace__deliveryDronePrefab(this); if t0 == C::null() { break 'n1 C::null(); } t0 }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t1) } }); let t6 = { let t2 = cx.Marketplace__droneLaunchPoint(this); cx.UnityEngine_Transform__get_position(t2) }; let t7 = { let t3 = cx.Marketplace__droneLaunchPoint(this); cx.UnityEngine_Transform__get_rotation(t3) }; let t8 = true; cx.GameManager__CreateEntity(t4, t5, t6, t7, t8) };
+    if !{ deliveryDrone = cx.isinst(baseEntity, "DeliveryDrone"); deliveryDrone != C::null() } {
+        cx.BaseNetworkable__Kill(baseEntity, 0u8, true);
+        return cx.default_of("NetworkableId");
+    }
+    { let t10 = deliveryDrone; let t11 = { let t9 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t9) }; cx.BaseEntity__set_OwnerID(t10, t11) };
+    cx.BaseNetworkable__Spawn(deliveryDrone);
+    cx.DeliveryDrone__Setup(deliveryDrone, this, sourceTerminal, vendingMachine);
+    return { let t12 = cx.BaseNetworkable__net(deliveryDrone); cx.Network_Networkable__ID(t12) };
+    unreachable!()
+}
+
+/// emit: Marketplace.ServerChargeTick — `Marketplace::ServerChargeTick()` (IL hash ec604b0bc212d40db7e80e803502e819)
+pub fn emit_Marketplace__ServerChargeTick<C: Cx>(cx: &mut C, this: C::R) {
+    let mut num: f32 = 0.0f32;
+    let mut time: f32 = 0.0f32;
+    let mut timeWarning: C::R = C::null();
+    timeWarning = { let t0 = cx.str("Marketplace.ServerChargeTick"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            time = cx.UnityEngine_Time__get_time();
+            num = (((time as f64) - (cx.Marketplace__lastChargeTickTime(this) as f64)) as f32);
+            cx.set_Marketplace__lastChargeTickTime(this, time);
+            if (cx.Rust_Application__isServerStarted() && !cx.Rust_Application__isLoadingSave()) {
+                cx.Marketplace__Server_RestoreCharge(this);
+                if !cx.Powergrid__enabled() {
+                    cx.Marketplace__Server_SetAcceptingOrders(this, true);
+                    { exit0 = 1; break 's0; }
+                }
+                { let t1 = rsf_unity::mathf::clamp((((cx.Marketplace__currentCharge(this) as f64) + ((cx.Marketplace__Server_GetChargeRate(this) as f64) * (num as f64))) as f32), 0.0f32, cx.Marketplace__GetChargeCapacity()); cx.set_Marketplace__currentCharge(this, t1) };
+                cx.Marketplace__Server_RefreshChargeState(this);
+            }
+            break 'c1;
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    match exit0 {
+        1 => {
+            return;
+        }
+        _ => {}
+    }
     return;
 }
 
@@ -26803,6 +27251,18 @@ pub fn emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude<C: Cx>(cx: &mut C, mu
     *magnitude = rsf_unity::unity::magnitude(value);
     *direction = (if (((*magnitude) as f64) > 0.0001f64) { rsf_unity::unity::div_v(value, (*magnitude)) } else { rsf_unity::unity::zero() });
     return;
+}
+
+/// emit: UnityEngine.Vector3Ex.XZ2D — `UnityEngine.Vector3Ex::XZ2D(UnityEngine.Vector3)` (IL hash cefc0fcce30875d2eb26d63da5dbb610)
+pub fn emit_UnityEngine_Vector3Ex__XZ2D<C: Cx>(cx: &mut C, mut v: Vec3) -> Vec2 {
+    return rsf_unity::unity::structs::vec2(v.x, v.z);
+    unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.XZ3D — `UnityEngine.Vector3Ex::XZ3D(UnityEngine.Vector2)` (IL hash 6bee5279409389c6b98939814dac24f3)
+pub fn emit_UnityEngine_Vector3Ex__XZ3D__UnityEngine_Vector2<C: Cx>(cx: &mut C, mut v: Vec2) -> Vec3 {
+    return rsf_physics::v3(v.x, 0.0f32, v.y);
+    unreachable!()
 }
 
 /// emit: Mathx.fsel — `Mathx::fsel(System.Single,System.Single,System.Single)` (IL hash 4d31944b24847116fcbb1ebeb47cd677)

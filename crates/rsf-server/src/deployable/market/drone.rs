@@ -199,6 +199,7 @@ impl Thought<'_> {
         self.state = next;
         self.f.state_change = crate::sim::realtime(self.world);
         self.f.pick_up_ticks = 0;
+        self.f.state_goal = None;
         self.f.go_to_y = None;
         if let Some(job) = self.world.get_mut::<Restored>(self.e).as_mut().and_then(|r| r.0.delivery_drone.as_mut()) {
             job.state = next;
@@ -220,7 +221,7 @@ impl Thought<'_> {
 #[crate::probe::hit]
 fn force_remove(world: &mut World, e: Entity) {
     match referred(world, errand(world, e).marketplace_id.0, marketplace::CLASS) {
-        Some(_) => marketplace::return_drone(world, e),
+        Some(m) => marketplace::return_drone(world, m, e),
         None => crate::entity::kill::kill(world, e),
     }
 }

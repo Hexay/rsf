@@ -29,6 +29,7 @@ pub mod state {
 pub struct DeliveryFlight {
     /// `_sinceLastStateChange`'s real time. Gotcha: 0 until the first change after a load, as vanilla's default RealTimeSince.
     pub state_change: f32,
+    pub state_goal: Option<Vec3>,
     pub go_to_y: Option<f32>,
     /// `_sinceLastObstacleBlock`'s time
     pub obstacle_block: f32,
@@ -36,6 +37,7 @@ pub struct DeliveryFlight {
     pub pick_up_ticks: i32,
     pub target: Option<Vec3>,
     pub input: Input,
+    pub last_input: f32,
     pub avg_terrain_height: f32,
     pub grounded: bool,
     /// The Rigidbody without a PhysX scene.
@@ -46,6 +48,8 @@ impl Default for DeliveryFlight {
     fn default() -> Self {
         Self {
             state_change: 0.0,
+            state_goal: None,
+            last_input: 0.0,
             go_to_y: None,
             obstacle_block: 0.0,
             minimum_y_lock: None,
@@ -60,9 +64,10 @@ impl Default for DeliveryFlight {
 }
 
 impl DeliveryFlight {
-    /// `SetGoalPosition`; `_stateGoalPosition` is only read right after it, so it has no field here.
+    /// `SetGoalPosition`
     pub fn set_target(&mut self, p: Vec3) {
         self.go_to_y = None;
+        self.state_goal = Some(p);
         self.target = Some(p);
     }
 

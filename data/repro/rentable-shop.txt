@@ -1,0 +1,102 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: a rentable shop. Bot 0 rents, stocks and prices it, bot 1 buys,
+# breaks in and takes it over; a second shop is refused; the rent runs out; an owner closes and gets the goods back.
+# The shops are spawned by the admin (no dumped map has apartments_complex_1). Sulfur is banned in them: wood is sold.
+# rentableshop.processrenttick is vanilla's own command: it makes the hourly rent due now.
+strict
+joined
+console apartment.breakinseconds 3
+as 0
+flat -250 450 14
+clear 20
+animals 200
+teleport -254 440
+spawn rentable_shop_a 0 -254 436
+spawn rentable_shop_b 0 -234 436
+give -932201673 1000
+give -151838493 1000
+wait 1500
+stand 2.2
+front rentable_shop_a 2.2
+rpc rentable_shop_a RentableShop.Server_OpenStore
+need shopkeeper_vm_rentableshop
+wait 1500
+rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
+wait 500
+move -151838493 loot
+wait 500
+console inventory.endloot
+rpc rentable_shop_a RentableShop.Server_OpenVendingAdmin
+rpcs shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_UpdateShopNameDistanceCheckOnly Woodshop
+rpcx shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+rpcx shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance e320f3f63200000037bb6fc8030000000000000000000000000000000000000000
+rpci shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_DeleteSellOrderDistanceCheckOnly 1
+wait 500
+console inventory.endloot
+# one shop per player
+front rentable_shop_b 2.2
+rpc rentable_shop_b RentableShop.Server_OpenStore
+wait 500
+meet 1
+as 1
+meet 1
+give -932201673 1000
+front rentable_shop_a 2.2
+rpc rentable_shop_a RentableShop.Server_Shop
+wait 500
+rpca shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_BuyItem i32:0 i32:1
+wait 1500
+console inventory.endloot
+# not the owner: refused
+rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
+# still protected from a takeover: refused
+rpc rentable_shop_a RentableShop.Server_OpenStore
+# apartment.master_key
+give 1664052604 1
+wait 500
+wield 1664052604
+# RPCProgressBarState: Start, Complete
+rpci rentable_shop_a RentableShop.BreakIn 1
+wait 3500
+rpci rentable_shop_a RentableShop.BreakIn 3
+wait 1200
+rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
+wait 500
+move -151838493 main loot
+wait 500
+console inventory.endloot
+meet 2
+as 0
+meet 2
+front rentable_shop_a 2.2
+rpca shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_RequestPurchaseData i32:0 i32:0
+rpc shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_RequestLongTermData
+rpc shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_DeleteAllSellOrdersDistanceCheckOnly
+# the rent is paid from the machine's scrap
+console rentableshop.processrenttick
+wait 1000
+console rentableshop.protectionfromtakeoverhours 0
+wait 500
+meet 3
+as 1
+meet 3
+# the takeover, at the higher price
+rpc rentable_shop_a RentableShop.Server_OpenStore
+wait 1500
+rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
+wait 500
+move -932201673 main loot
+wait 500
+console inventory.endloot
+# no scrap left in the machine: the rent closes the shop
+console rentableshop.processrenttick
+wait 1000
+meet 4
+as 0
+meet 4
+rpc rentable_shop_a RentableShop.Server_RetrieveAllStoredItems
+wait 1200
+# rented again and closed by its owner
+rpc rentable_shop_a RentableShop.Server_OpenStore
+wait 1500
+rpc rentable_shop_a RentableShop.Server_CloseStore
+wait 1500

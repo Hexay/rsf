@@ -38,6 +38,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_LootableCorpse(&mut self) -> H { self.new_msg::<P::LootableCorpse>() }
     fn Facepunch_Pool__Get__ProtoBuf_MLRS(&mut self) -> H { self.new_msg::<P::MLRS>() }
     fn Facepunch_Pool__Get__ProtoBuf_Magazine(&mut self) -> H { self.new_msg::<P::Magazine>() }
+    fn Facepunch_Pool__Get__ProtoBuf_MarketTerminal_PendingOrder(&mut self) -> H { self.new_msg::<P::MarketTerminalPendingOrder>() }
     fn Facepunch_Pool__Get__ProtoBuf_MiningQuarry(&mut self) -> H { self.new_msg::<P::MiningQuarry>() }
     fn Facepunch_Pool__Get__ProtoBuf_MissionEntity(&mut self) -> H { self.new_msg::<P::MissionEntity>() }
     fn Facepunch_Pool__Get__ProtoBuf_MissionInstance(&mut self) -> H { self.new_msg::<P::MissionInstance>() }
@@ -466,6 +467,14 @@ impl T_ProtoBuf_MLRS for crate::emit::bind::EcsCx<'_> {
 impl T_ProtoBuf_Magazine for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Magazine__contents(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::Magazine| &mut m.contents) }
     fn set_ProtoBuf_Magazine__contents(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::Magazine| &mut m.contents, v) }
+}
+impl T_ProtoBuf_MarketTerminal_PendingOrder for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_MarketTerminal_PendingOrder__droneId(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MarketTerminalPendingOrder| &mut m.drone_id) }
+    fn ProtoBuf_MarketTerminal_PendingOrder__timeUntilExpiry(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::MarketTerminalPendingOrder| &mut m.time_until_expiry) }
+    fn ProtoBuf_MarketTerminal_PendingOrder__vendingMachineId(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MarketTerminalPendingOrder| &mut m.vending_machine_id) }
+    fn set_ProtoBuf_MarketTerminal_PendingOrder__droneId(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MarketTerminalPendingOrder| &mut m.drone_id, v) }
+    fn set_ProtoBuf_MarketTerminal_PendingOrder__timeUntilExpiry(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::MarketTerminalPendingOrder| &mut m.time_until_expiry, v) }
+    fn set_ProtoBuf_MarketTerminal_PendingOrder__vendingMachineId(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MarketTerminalPendingOrder| &mut m.vending_machine_id, v) }
 }
 impl T_ProtoBuf_MiningQuarry for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_MiningQuarry__extractor(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MiningQuarry| &mut m.extractor) }

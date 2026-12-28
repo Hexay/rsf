@@ -97,10 +97,12 @@ impl T_ConversationData_BranchNodeData for crate::emit::bind::EcsCx<'_> {}
 impl T_DDrawCommand for crate::emit::bind::EcsCx<'_> {}
 impl T_DamageProperties for crate::emit::bind::EcsCx<'_> {}
 impl T_Decay for crate::emit::bind::EcsCx<'_> {}
+impl T_DeliveryDroneConfig for crate::emit::bind::EcsCx<'_> {}
 impl T_Detonator for crate::emit::bind::EcsCx<'_> {}
 impl T_DisplayingBoxStorage for crate::emit::bind::EcsCx<'_> {}
 impl T_DiverPropulsionVehicle for crate::emit::bind::EcsCx<'_> {}
 impl T_DoorManipulator for crate::emit::bind::EcsCx<'_> {}
+impl T_DroneStorage for crate::emit::bind::EcsCx<'_> {}
 impl T_DroppedItem for crate::emit::bind::EcsCx<'_> {}
 impl T_DynamicDungeon for crate::emit::bind::EcsCx<'_> {}
 impl T_EACServer for crate::emit::bind::EcsCx<'_> {}
@@ -119,6 +121,7 @@ impl T_EntityRef_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_BasePortal for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_CargoShip for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_CargoShipContainer for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_DeliveryDrone for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_Door for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_DroneStorage for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_ElevatorLift for crate::emit::bind::EcsCx<'_> {}
@@ -126,11 +129,14 @@ impl T_EntityRef_FishingBobber for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_HelicopterFlares for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_IOEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_Locker for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_MarketTerminal for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_Marketplace for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_ProceduralDynamicDungeon for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_RepairableVehiclePad for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_StorageContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_VehicleSpawner for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_VendingMachine for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_WaterWheelMountable for crate::emit::bind::EcsCx<'_> {}
 impl T_EnvironmentManager for crate::emit::bind::EcsCx<'_> {}
 impl T_Extend_List for crate::emit::bind::EcsCx<'_> {}
@@ -289,6 +295,7 @@ impl T_Generic_List_ProtoBuf_HarborCrane_QueuedMove for crate::emit::bind::EcsCx
 impl T_Generic_List_ProtoBuf_IOEntity_IOConnection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_LightString_StringPoint for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_MarketTerminal_PendingOrder for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_MissionEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_MissionInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_MissionPoint for crate::emit::bind::EcsCx<'_> {}
@@ -428,6 +435,7 @@ impl T_Radiation for crate::emit::bind::EcsCx<'_> {}
 impl T_RadiationSphere for crate::emit::bind::EcsCx<'_> {}
 impl T_RandomItemDispenser for crate::emit::bind::EcsCx<'_> {}
 impl T_RaycastHitEx for crate::emit::bind::EcsCx<'_> {}
+impl T_RealTimeSince for crate::emit::bind::EcsCx<'_> {}
 impl T_RealTimeSinceEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Reflection_MemberInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_RepairBench for crate::emit::bind::EcsCx<'_> {}
@@ -470,6 +478,7 @@ impl T_System_Exception for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_BaseMission_MissionEntityEntry_System_String for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_BasePlayer_Item_System_Int32_System_Boolean for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_ItemAmount_System_Single for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Func_ProtoBuf_MarketTerminal_PendingOrder_NetworkableId for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_Socket_Base_System_Boolean for crate::emit::bind::EcsCx<'_> {}
 impl T_System_IDisposable for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Int32 for crate::emit::bind::EcsCx<'_> {}

@@ -88,11 +88,11 @@ pub fn frame(world: &mut World) {
 /// port: Drone.Update_Server
 #[crate::probe::hit]
 pub fn update_server(world: &mut World, e: Entity) {
-    let dt = crate::determinism::start::delta(world);
+    let (dt, now) = (crate::determinism::start::delta(world), ctx::now(world));
     let (Some(at), Some(target)) = (position(world, e), world.get::<DeliveryFlight>(e).and_then(|f| f.target)) else { return };
     let input = steer(target, linear_velocity(world, e), (at, rotation_of(world, e)), terrain(world, at), dt);
     if let Some(mut f) = world.get_mut::<DeliveryFlight>(e) {
-        f.input = input;
+        (f.input, f.last_input) = (input, now);
     }
 }
 

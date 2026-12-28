@@ -1039,6 +1039,38 @@ impl T_DeepSeaManager_WipeStep for crate::emit::bind::EcsCx<'_> {
     fn DeepSeaManager_WipeStep__timeLeft(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeepSeaManager+WipeStep", "timeLeft") }
     fn DeepSeaManager_WipeStep__triggerFloatingCityAlarm(&mut self, this: Self::R) -> bool { self.part_get_of(this, "DeepSeaManager+WipeStep", "triggerFloatingCityAlarm") }
 }
+impl T_DeliveryDrone for crate::emit::bind::EcsCx<'_> {
+    fn DeliveryDrone___goToY(&mut self, this: Self::R) -> Option<f32> { self.part_get_of(this, "DeliveryDrone", "_goToY") }
+    fn DeliveryDrone___minimumYLock(&mut self, this: Self::R) -> Option<f32> { self.part_get_of(this, "DeliveryDrone", "_minimumYLock") }
+    fn DeliveryDrone___pickUpTicks(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "DeliveryDrone", "_pickUpTicks") }
+    fn DeliveryDrone___sinceLastObstacleBlock(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeliveryDrone", "_sinceLastObstacleBlock") }
+    fn DeliveryDrone___sinceLastStateChange(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeliveryDrone", "_sinceLastStateChange") }
+    fn DeliveryDrone___state(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "DeliveryDrone", "_state") }
+    fn DeliveryDrone__config(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeliveryDrone", "config") }
+    fn DeliveryDrone__marginAbovePreferredHeight(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeliveryDrone", "marginAbovePreferredHeight") }
+    fn DeliveryDrone__obstacleHeightLockDuration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeliveryDrone", "obstacleHeightLockDuration") }
+    fn DeliveryDrone__pickUpDelayInTicks(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "DeliveryDrone", "pickUpDelayInTicks") }
+    fn DeliveryDrone__preferredCruiseHeight(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeliveryDrone", "preferredCruiseHeight") }
+    fn DeliveryDrone__sourceMarketplace(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeliveryDrone", "sourceMarketplace") }
+    fn DeliveryDrone__sourceTerminal(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeliveryDrone", "sourceTerminal") }
+    fn DeliveryDrone__stateTimeout(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeliveryDrone", "stateTimeout") }
+    fn DeliveryDrone__targetVendingMachine(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeliveryDrone", "targetVendingMachine") }
+    fn set_DeliveryDrone___goToY(&mut self, this: Self::R, v: Option<f32>) { self.part_set_of(this, "DeliveryDrone", "_goToY", v) }
+    fn set_DeliveryDrone___minimumYLock(&mut self, this: Self::R, v: Option<f32>) { self.part_set_of(this, "DeliveryDrone", "_minimumYLock", v) }
+    fn set_DeliveryDrone___pickUpTicks(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "DeliveryDrone", "_pickUpTicks", v) }
+    fn set_DeliveryDrone___sinceLastObstacleBlock(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeliveryDrone", "_sinceLastObstacleBlock", v) }
+    fn set_DeliveryDrone___sinceLastStateChange(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeliveryDrone", "_sinceLastStateChange", v) }
+    fn set_DeliveryDrone___state(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "DeliveryDrone", "_state", v) }
+    fn set_DeliveryDrone__config(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeliveryDrone", "config", v) }
+    fn set_DeliveryDrone__marginAbovePreferredHeight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DeliveryDrone", "marginAbovePreferredHeight", v) }
+    fn set_DeliveryDrone__obstacleHeightLockDuration(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DeliveryDrone", "obstacleHeightLockDuration", v) }
+    fn set_DeliveryDrone__pickUpDelayInTicks(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "DeliveryDrone", "pickUpDelayInTicks", v) }
+    fn set_DeliveryDrone__preferredCruiseHeight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DeliveryDrone", "preferredCruiseHeight", v) }
+    fn set_DeliveryDrone__sourceMarketplace(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeliveryDrone", "sourceMarketplace", v) }
+    fn set_DeliveryDrone__sourceTerminal(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeliveryDrone", "sourceTerminal", v) }
+    fn set_DeliveryDrone__stateTimeout(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DeliveryDrone", "stateTimeout", v) }
+    fn set_DeliveryDrone__targetVendingMachine(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeliveryDrone", "targetVendingMachine", v) }
+}
 impl T_Demo_Reader for crate::emit::bind::EcsCx<'_> {
     fn Demo_Reader__get_Active(&mut self) -> Self::R { rsf_emit::Core::routed(self, "Rust.Demo.Reader.get_Active", None, |cx| cx.static_get("Rust.Demo.Reader.<Active>k__BackingField")) }
 }
@@ -1087,10 +1119,12 @@ impl T_Drone for crate::emit::bind::EcsCx<'_> {
     fn Drone__groundCheckInterval(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "groundCheckInterval") }
     fn Drone__groundTraceDist(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "groundTraceDist") }
     fn Drone__isGrounded(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "isGrounded") }
+    fn Drone__keepAboveTerrain(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "keepAboveTerrain") }
     fn Drone__killInTerrain(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "killInTerrain") }
     fn Drone__killInWater(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "killInWater") }
     fn Drone__lastCollision(&mut self, this: Self::R) -> f64 { self.part_get_of(this, "Drone", "lastCollision") }
     fn Drone__lastGroundCheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "lastGroundCheck") }
+    fn Drone__lastInputTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "lastInputTime") }
     fn Drone__lastPlayerCheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "lastPlayerCheck") }
     fn Drone__leanMaxVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "leanMaxVelocity") }
     fn Drone__leanWeight(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "leanWeight") }
@@ -1114,10 +1148,12 @@ impl T_Drone for crate::emit::bind::EcsCx<'_> {
     fn set_Drone__groundCheckInterval(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "groundCheckInterval", v) }
     fn set_Drone__groundTraceDist(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "groundTraceDist", v) }
     fn set_Drone__isGrounded(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "isGrounded", v) }
+    fn set_Drone__keepAboveTerrain(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "keepAboveTerrain", v) }
     fn set_Drone__killInTerrain(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "killInTerrain", v) }
     fn set_Drone__killInWater(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "killInWater", v) }
     fn set_Drone__lastCollision(&mut self, this: Self::R, v: f64) { self.part_set_of(this, "Drone", "lastCollision", v) }
     fn set_Drone__lastGroundCheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "lastGroundCheck", v) }
+    fn set_Drone__lastInputTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "lastInputTime", v) }
     fn set_Drone__lastPlayerCheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "lastPlayerCheck", v) }
     fn set_Drone__leanMaxVelocity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "leanMaxVelocity", v) }
     fn set_Drone__leanWeight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "leanWeight", v) }
@@ -2004,6 +2040,40 @@ impl T_MapEntity for crate::emit::bind::EcsCx<'_> {
     fn set_MapEntity__fogImages(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MapEntity", "fogImages", v) }
     fn set_MapEntity__paintImages(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MapEntity", "paintImages", v) }
 }
+impl T_MarketTerminal for crate::emit::bind::EcsCx<'_> {
+    fn MarketTerminal__CheckForExpiredOrders(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "MarketTerminal.CheckForExpiredOrders", Some(this), |cx| crate::emit::emitted::emit_MarketTerminal__CheckForExpiredOrders(cx, this)) }
+    fn MarketTerminal__ClearRestriction(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "MarketTerminal.ClearRestriction", Some(this), |cx| crate::emit::emitted::emit_MarketTerminal__ClearRestriction(cx, this)) }
+    fn MarketTerminal__CompleteOrder(&mut self, this: Self::R, vendingMachineId_: Self::R) { rsf_emit::Core::routed(self, "MarketTerminal.CompleteOrder", Some(this), |cx| crate::emit::emitted::emit_MarketTerminal__CompleteOrder(cx, this, vendingMachineId_)) }
+    fn MarketTerminal__UpdateHasItems(&mut self, this: Self::R, sendNetworkUpdate_: bool) { rsf_emit::Core::routed(self, "MarketTerminal.UpdateHasItems", Some(this), |cx| crate::emit::emitted::emit_MarketTerminal__UpdateHasItems(cx, this, sendNetworkUpdate_)) }
+    fn MarketTerminal___checkForExpiredOrdersCached(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MarketTerminal", "_checkForExpiredOrdersCached") }
+    fn MarketTerminal___customerName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MarketTerminal", "_customerName") }
+    fn MarketTerminal___customerSteamId(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "MarketTerminal", "_customerSteamId") }
+    fn MarketTerminal___marketplace(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MarketTerminal", "_marketplace") }
+    fn MarketTerminal___timeUntilCustomerExpiry(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MarketTerminal", "_timeUntilCustomerExpiry") }
+    fn MarketTerminal__lockToCustomerDuration(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "MarketTerminal", "lockToCustomerDuration") }
+    fn MarketTerminal__orderTimeout(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "MarketTerminal", "orderTimeout") }
+    fn MarketTerminal__pendingOrders(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MarketTerminal", "pendingOrders") }
+    fn set_MarketTerminal___checkForExpiredOrdersCached(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MarketTerminal", "_checkForExpiredOrdersCached", v) }
+    fn set_MarketTerminal___customerName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MarketTerminal", "_customerName", v) }
+    fn set_MarketTerminal___customerSteamId(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "MarketTerminal", "_customerSteamId", v) }
+    fn set_MarketTerminal___marketplace(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MarketTerminal", "_marketplace", v) }
+    fn set_MarketTerminal___timeUntilCustomerExpiry(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MarketTerminal", "_timeUntilCustomerExpiry", v) }
+    fn set_MarketTerminal__lockToCustomerDuration(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "MarketTerminal", "lockToCustomerDuration", v) }
+    fn set_MarketTerminal__orderTimeout(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "MarketTerminal", "orderTimeout", v) }
+    fn set_MarketTerminal__pendingOrders(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MarketTerminal", "pendingOrders", v) }
+}
+impl T_Marketplace for crate::emit::bind::EcsCx<'_> {
+    fn Marketplace__ReturnDrone(&mut self, this: Self::R, deliveryDrone_: Self::R) { rsf_emit::Core::routed(self, "Marketplace.ReturnDrone", Some(this), |cx| crate::emit::emitted::emit_Marketplace__ReturnDrone(cx, this, deliveryDrone_)) }
+    fn Marketplace__SendDrone(&mut self, this: Self::R, player_: Self::R, sourceTerminal_: Self::R, vendingMachine_: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Marketplace.SendDrone", Some(this), |cx| crate::emit::emitted::emit_Marketplace__SendDrone(cx, this, player_, sourceTerminal_, vendingMachine_)) }
+    fn Marketplace__currentCharge(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Marketplace", "currentCharge") }
+    fn Marketplace__deliveryDronePrefab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Marketplace", "deliveryDronePrefab") }
+    fn Marketplace__droneLaunchPoint(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Marketplace", "droneLaunchPoint") }
+    fn Marketplace__lastChargeTickTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Marketplace", "lastChargeTickTime") }
+    fn set_Marketplace__currentCharge(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Marketplace", "currentCharge", v) }
+    fn set_Marketplace__deliveryDronePrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Marketplace", "deliveryDronePrefab", v) }
+    fn set_Marketplace__droneLaunchPoint(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Marketplace", "droneLaunchPoint", v) }
+    fn set_Marketplace__lastChargeTickTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Marketplace", "lastChargeTickTime", v) }
+}
 impl T_MetabolismAttribute for crate::emit::bind::EcsCx<'_> {
     fn MetabolismAttribute__value(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "value") }
     fn set_MetabolismAttribute__value(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MetabolismAttribute", "value", v) }
@@ -2594,6 +2664,10 @@ impl T_PointTarget for crate::emit::bind::EcsCx<'_> {
 impl T_PoolTableGameController for crate::emit::bind::EcsCx<'_> {
     fn PoolTableGameController__get_State(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "PoolTableGameController.get_State", Some(this), |cx| cx.part_get_of(this, "PoolTableGameController", "<State>k__BackingField")) }
 }
+impl T_Powergrid for crate::emit::bind::EcsCx<'_> {
+    fn Powergrid__enabled(&mut self) -> bool { self.static_get_or("Powergrid.enabled", true) }
+    fn set_Powergrid__enabled(&mut self, v: bool) { self.static_set("Powergrid.enabled", v) }
+}
 impl T_PowergridManager for crate::emit::bind::EcsCx<'_> {
     fn PowergridManager__insertedFuses(&mut self) -> Self::R { self.static_get("PowergridManager.insertedFuses") }
     fn set_PowergridManager__insertedFuses(&mut self, v: Self::R) { self.static_set("PowergridManager.insertedFuses", v) }
@@ -2763,8 +2837,10 @@ impl T_RoomOcclusionManager for crate::emit::bind::EcsCx<'_> {
 impl T_Rust_Application for crate::emit::bind::EcsCx<'_> {
     fn Rust_Application__isLoading(&mut self) -> bool { self.static_get("Rust.Application.isLoading") }
     fn Rust_Application__isLoadingSave(&mut self) -> bool { self.static_get("Rust.Application.isLoadingSave") }
+    fn Rust_Application__isServerStarted(&mut self) -> bool { self.static_get("Rust.Application.isServerStarted") }
     fn set_Rust_Application__isLoading(&mut self, v: bool) { self.static_set("Rust.Application.isLoading", v) }
     fn set_Rust_Application__isLoadingSave(&mut self, v: bool) { self.static_set("Rust.Application.isLoadingSave", v) }
+    fn set_Rust_Application__isServerStarted(&mut self, v: bool) { self.static_set("Rust.Application.isServerStarted", v) }
 }
 impl T_Rust_DamageTypeList for crate::emit::bind::EcsCx<'_> {
     fn Rust_DamageTypeList__Scale(&mut self, this: Self::R, index_: i32, amount_: f32) { rsf_emit::Core::routed(self, "Rust.DamageTypeList.Scale", Some(this), |cx| crate::emit::emitted::emit_Rust_DamageTypeList__Scale(cx, this, index_, amount_)) }

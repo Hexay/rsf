@@ -96,6 +96,8 @@ pub fn current(world: &World, e: Entity) -> Option<Sign> {
     };
     s.flags = ctx::flags(world, e);
     s.owner_id = access::owner(world, e);
+    let shop = crate::children::parent_of(world, e).filter(|&p| ctx::is(world, p, crate::deployable::rentable::CLASS));
+    s.rentable_shop_owner = shop.map(|p| crate::deployable::rentable::vars::owner(world, p));
     let vars = world.get::<Restored>(e).and_then(|r| r.0.base_entity.as_deref()?.sync_vars.as_deref());
     super::sync::read_vars(&mut WorldEnv(world), &mut s, vars);
     // the bytes write null as ""

@@ -35,9 +35,10 @@ pub fn spawn_in_server_init(world: &mut World, root: Entity) {
 }
 
 /// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`, `SpawnWaterStorage`, `SpawnOven`, `CreatePrivilege`,
-/// `SpawnStirMount`, `SpawnLightSubEntities`, `SpawnFuelStorage`, `SpawnPreassignedModules`). BaseVehicle's
+/// `SpawnStirMount`, `SpawnLightSubEntities`, `SpawnFuelStorage`, `SpawnPreassignedModules`, `CreateMapMarker`). BaseVehicle's
 /// seats come from `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
-const SERVER_INIT_SPAWNERS: [&str; 11] = [
+const SERVER_INIT_SPAWNERS: [&str; 12] = [
+    "DeliveryDrone",
     "ComputerStation",
     "ShutterFrame",
     "FlagTogglePhotoFrame",
@@ -101,6 +102,7 @@ fn spawn_all(world: &mut World, root: Entity, in_server_init: bool) {
         spawn_filtered_in(world, root, |d| !d.skip, Phase::After);
     }
     crate::deployable::quarry::children_spawned(world, root);
+    crate::deployable::market::marketplace::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
     crate::base::oven_model::electric_server_init(world, root);
     crate::deployable::signs::frame_io::link_io(world, root);
@@ -265,13 +267,14 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
     }
 }
 
-/// port: BaseNetworkable.OnNetworkGroupChange — the groupless children of `made[i]` join `group`, each
+/// port: BaseNetworkable.OnNetworkGroupChange — the children of `made[i]` (a drone's global marker too) join `group`, each
 /// before its own children and queued to the viewers after them (Networkable.SwitchGroup's order).
 #[crate::probe::hit]
 fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], i: usize, group: u32) {
     for &j in &kids[i] {
         let Some(m) = made[j] else { continue };
-        if world.get::<Networkable>(m.e).is_some_and(|n| n.group.is_none()) {
+        let global = world.get::<crate::entity::groups::GlobalBroadcast>(m.e).is_some();
+        if world.get::<Networkable>(m.e).is_some_and(|n| n.group.is_none() || global) {
             let group = if crate::entity::regroup::inherits_network_group(world, m.e) { group } else { crate::entity::regroup::grid_group(world, m.e) };
             switch_group_then(world, m.e, group, |w| inherit_group(w, made, kids, j, group));
         }
@@ -302,13 +305,14 @@ fn kept_local_pos(world: &mut World, parent: Made, bone: u32, d: &ChildDef) -> P
 }
 
 /// Types whose `Spawn` spawns its child at the world's origin and parents it afterwards.
-const SPAWN_THEN_PARENT: [&str; 3] = ["SlotMachine", "Lift", "ProceduralLift"];
+const SPAWN_THEN_PARENT: [&str; 4] = ["SlotMachine", "Lift", "ProceduralLift", "DeliveryDrone"];
 
 /// `CreateEntity` without a pose, `Spawn`, then `SetParent(this, bone)`: the child joins its cell at the origin
 /// and changes group.
 /// port: SlotMachine.Spawn
 /// port: Lift.Spawn
 /// port: ProceduralLift.Spawn
+/// port: DeliveryDrone.CreateMapMarker
 #[crate::probe::hit]
 fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, root: Entity) -> Option<Made> {
     let origin = Made { e: root, pos: d.pos, rot: d.rot };
@@ -345,8 +349,8 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     } else {
         world.spawn((net, tf, restored, crate::persist::save_list::Unsaved)).id()
     };
-    // CookingWorkbench.SpawnOven's `OwnerID = base.OwnerID`
-    if crate::deployable::ctx::is(world, root, "CookingWorkbench") {
+    // CookingWorkbench.SpawnOven's and CreateMapMarker's `OwnerID = base.OwnerID`
+    if ["CookingWorkbench", "DeliveryDrone"].iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
         let owner = access::owner(world, root);
         access::set_owner(world, e, owner);
     }
