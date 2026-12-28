@@ -22,6 +22,7 @@ pub fn on_other_player_rpc(world: &mut World, player: Entity, target: Entity, ms
         "RPC_ReqEquipHood" => prisoner_hood::rpc_req_equip_hood,
         "RPC_ReqRemoveHood" => prisoner_hood::rpc_req_remove_hood,
         "RPC_ReqRemoveCuffs" => restrained::rpc_req_remove_cuffs,
+        "RPC_ReqDoRestrainedPush" => restrained::rpc_req_do_restrained_push,
         _ => return Ok(false),
     };
     if dispatch::conditions(world, player, target, decl, msg)? {

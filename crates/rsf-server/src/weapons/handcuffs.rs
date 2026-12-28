@@ -35,7 +35,7 @@ pub fn req_start(world: &mut World, player: Entity, cuffs: Entity, _: &[u8]) -> 
     if crate::combat::state::is_dead(world, player) || crate::combat::wounded::is_wounded(world, player) {
         return Ok(());
     }
-    interrupt_unlock_mini_game(world, cuffs);
+    interrupt_unlock_mini_game(world, cuffs, false);
     let at = now(world);
     started(world).insert(cuffs, at);
     to_player(world, cuffs, player, "CL_StartUnlockMiniGame", Args::new());
@@ -46,7 +46,7 @@ pub fn req_start(world: &mut World, player: Entity, cuffs: Entity, _: &[u8]) -> 
 /// port: Handcuffs.SV_CancelUnlockMiniGame
 #[crate::probe::hit]
 pub fn req_cancel(world: &mut World, _: Entity, cuffs: Entity, _: &[u8]) -> Result<(), RpcError> {
-    interrupt_unlock_mini_game(world, cuffs);
+    interrupt_unlock_mini_game(world, cuffs, false);
     Ok(())
 }
 
@@ -54,21 +54,32 @@ pub fn req_cancel(world: &mut World, _: Entity, cuffs: Entity, _: &[u8]) -> Resu
 /// port: Handcuffs.SV_ReqCompleteUnlockMiniGame
 #[crate::probe::hit]
 pub fn req_complete(world: &mut World, player: Entity, cuffs: Entity, _: &[u8]) -> Result<(), RpcError> {
-    interrupt_unlock_mini_game(world, cuffs);
+    interrupt_unlock_mini_game(world, cuffs, false);
     crate::combat::effects::run_on(world, ESCAPE_EFFECT, player, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);
     Ok(())
 }
 
-/// port: Handcuffs.InterruptUnlockMiniGame — not pushed or damaged (only a restrained player is).
+/// port: Handcuffs.InterruptUnlockMiniGame
 #[crate::probe::hit]
-fn interrupt_unlock_mini_game(world: &mut World, cuffs: Entity) {
-    if let Some(at) = started(world).remove(&cuffs) {
+pub(super) fn interrupt_unlock_mini_game(world: &mut World, cuffs: Entity, was_pushed_or_damaged: bool) {
+    if let Some(at) = started(world).remove(&cuffs)
+        && !was_pushed_or_damaged
+    {
         let elapsed = now(world) - at;
         modify_condition_for_elapsed_time(world, cuffs, elapsed);
     }
     if let Some(owner) = owner_player(world, cuffs) {
-        to_player(world, cuffs, owner, "CL_CancelUnlockMiniGame", Args::new().f32(0.0));
+        let reason = if was_pushed_or_damaged { 2.0 } else { 0.0 };
+        to_player(world, cuffs, owner, "CL_CancelUnlockMiniGame", Args::new().f32(reason));
     }
+}
+
+/// port: Handcuffs.RepairOnPush
+#[crate::probe::hit]
+pub(super) fn repair_on_push(world: &mut World, cuffs: Entity) {
+    let (Some(owner), Some(uid)) = (owner_player(world, cuffs), world.get::<Held>(cuffs).map(|h| h.item_uid)) else { return };
+    let max_loss = crate::conn::convars::float(world, "handcuffs.maxconditionrepairlossonpush", 0.4);
+    crate::item_menu::repair_carried(world, owner, uid, max_loss);
 }
 
 /// port: Handcuffs.ModifyConditionForElapsedTime

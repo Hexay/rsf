@@ -19,8 +19,9 @@ const DETECTOR: i32 = 9001;
 pub const CUFFS: i32 = 9002;
 const ROD: i32 = 9003;
 const TORCH: i32 = 9004;
-const CLIENT_RPCS: [&str; 4] = ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine"];
-const FIRST_RPC: u32 = 7_000_001;
+pub const CLIENT_RPCS: [&str; 5] =
+    ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine", "RPC_DoRestrainedPush"];
+pub const FIRST_RPC: u32 = 7_000_001;
 
 fn content() -> Content {
     let mut files = truth_files();
