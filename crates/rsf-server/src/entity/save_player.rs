@@ -62,17 +62,14 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
 }
 
 /// port: BasePlayer.Save — `reputation` (BasePlayer.Load's, then UpdateReputations'); the owner's
-/// `persistantData` (`blueprints::player::cached`); the owner's cached `missions` from before the
-/// window when pinned (`player_pins`).
+/// `persistantData` (`blueprints::player::cached`) and cached `missions` (`persist::player_states`).
 #[crate::probe::hit(host = true)]
 fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
     bp.reputation = world.get::<crate::notify::relationship_port::Reputation>(e).map_or(0, |r| r.value);
     bp.shelter_count = crate::deployable::small::legacy_shelter::count(world, p.userid);
     if !info.for_disk && p.owner == Some(info.for_connection) {
         bp.persistant_data = crate::blueprints::player::cached(world, e).cloned().map(Box::new);
-        if let Some(m) = super::player_pins::cached_missions(world, p.userid) {
-            bp.missions = Some(Box::new(m));
-        }
+        bp.missions = crate::persist::player_states::cached_missions(world, p.userid).cloned().map(Box::new);
     }
 }
 
@@ -126,7 +123,6 @@ fn save_base_player(
     if owner {
         bp.metabolism = Some(Box::new(save_metabolism(p)));
         bp.modifiers = Some(Box::new(PlayerModifiers::default()));
-        bp.missions = p.missions.saved.clone();
     } else {
         bp.player_flags &= !(flags::IS_ADMIN | flags::IS_DEVELOPER);
         if let Some(c) = msg.base_combat.as_mut().filter(|_| !viewer_admin) {

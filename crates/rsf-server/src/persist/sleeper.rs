@@ -223,8 +223,8 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     world.entity_mut(e).insert(NetworkDirty).remove::<crate::entity::loading::FogSent>();
     crate::entity::colliders::refresh_player_collider(world, e);
-    crate::npc::talking::end_active_conversation(world, e);
     crate::missions::player_disconnected(world, e);
+    crate::npc::talking::end_active_conversation(world, e);
     true
 }
 

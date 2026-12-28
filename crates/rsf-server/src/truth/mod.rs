@@ -58,6 +58,7 @@ pub mod loot;
 pub mod medical;
 pub mod quarry;
 pub mod mission_objectives;
+pub mod mission_rewards;
 pub mod missions;
 pub mod monument_zones;
 pub mod npc_zones;

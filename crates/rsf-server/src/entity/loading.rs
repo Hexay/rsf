@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
-use rsf_proto::generated::protobuf::{Missions, RespawnInformation};
+use rsf_proto::generated::protobuf::RespawnInformation;
 
 use super::groups::Subscriber;
 use super::player::{Player, flags};
@@ -61,9 +61,8 @@ pub fn send_respawn_options(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.EnterGame — once the snapshot queue is empty (EAC is always authenticated on
-/// an insecure server). Player state is always stale in M1 (no saved PlayerState), so missions
-/// are wiped (`active_mission` -1 from now on) and the fog lists reset to zeros
-/// (`OnFogOfWarStale`); `server.deepseafogofwar` is on by default, so they are sent — once per
+/// an insecure server). Missions are loaded or wiped (`missions::load`); the fog lists are always
+/// zeros (TODO(exact): kept in PlayerState); `server.deepseafogofwar` is on by default, so they are sent — once per
 /// connection (`hasSentFogOfWar`: a respawn's EnterGame sends none). Then the mission valid
 /// states (`notify::missions`). No pet: `CLIENT_SetPetPrefabID(0, 0)`. Runs at the player's
 /// update (`admission`); the flag change goes out with its viewers' next updates.
@@ -81,8 +80,6 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
             return;
         };
         p.set(flags::RECEIVING_SNAPSHOT, false);
-        // TODO(exact): LoadMissions of a `PlayerState` read from disk; a returning sleeper keeps its own.
-        p.missions.saved.get_or_insert_with(|| Box::new(Missions { active_mission: -1, ..Default::default() }));
         let fwd = p.transform_forward();
         let send_fog = world.get::<FogSent>(e).is_none();
         world.entity_mut(e).insert((super::NetworkDirty, FogSent));
@@ -96,6 +93,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         crate::teams::update::on_enter_game(world, e);
         crate::populate::rejoin::on_enter_game(world, e);
         crate::metabolism::pins::take_sent(world, e);
+        crate::missions::load::on_enter_game(world, e);
         crate::notify::missions::player_requested_update(world, e);
         crate::combat::state::send_hostile_on_enter_game(world, e);
         let mut out = world.resource_mut::<Outbox>();

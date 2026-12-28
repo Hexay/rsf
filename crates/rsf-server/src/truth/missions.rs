@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use super::Prefabs;
 use super::mission_objectives::{self as objectives, EntityDef, ObjectiveDef};
+use super::mission_rewards::Reward;
 use super::position_generators::{self, PositionGenerator, WorldGeneratorDef};
 use crate::Error;
 use crate::notify::mission_instance_port::MissionStatus;
@@ -42,6 +43,11 @@ pub struct MissionDef {
     pub silent: bool,
     pub accept_effect: String,
     pub failed_effect: String,
+    pub victory_effect: String,
+    /// `missionName.english`.
+    pub name: String,
+    /// `GetRewardChoices()`.
+    pub rewards: Vec<Vec<Reward>>,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -119,6 +125,9 @@ impl MissionData {
                     silent: objectives::flag(m, "completeSilently"),
                     accept_effect: objectives::text(m, "acceptEffect"),
                     failed_effect: objectives::text(m, "failedEffect"),
+                    victory_effect: objectives::text(m, "victoryEffect"),
+                    name: objectives::text(m, "missionName"),
+                    rewards: super::mission_rewards::choices(m),
                 };
                 Ok((id, Arc::new(def)))
             })

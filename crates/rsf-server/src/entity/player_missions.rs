@@ -1,9 +1,8 @@
-//! BasePlayer's accepted missions, a field of `Player`: the list, the active index, and
-//! `PlayerState.missions` as the owner's snapshot carries it. The mission's own logic is `crate::missions`.
+//! BasePlayer's accepted missions, a field of `Player`: the list and the active index.
+//! `PlayerState.missions` is `persist::player_states`', the mission's own logic `crate::missions`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
-use rsf_proto::generated::protobuf;
 
 use super::player::Player;
 use crate::notify::mission_instance_port::{MissionInstance, MissionStatus};
@@ -26,20 +25,18 @@ pub struct MissionEventPayload {
     pub world_position: PVec3,
 }
 
-/// `acceptedMissions`, `_activeMissionIndex`, `_missionsDirty`, `timeSinceServerMissionThink`,
-/// `PlayerState.missions`.
+/// `acceptedMissions`, `_activeMissionIndex`, `_missionsDirty`, `timeSinceServerMissionThink`.
 #[derive(Debug, Clone)]
 pub struct PlayerMissions {
     pub accepted: Vec<MissionInstance>,
     pub active_index: i32,
     pub dirty: bool,
     pub time_since_think: f32,
-    pub saved: Option<Box<protobuf::Missions>>,
 }
 
 impl Default for PlayerMissions {
     fn default() -> Self {
-        Self { accepted: Vec::new(), active_index: -1, dirty: false, time_since_think: 0.0, saved: None }
+        Self { accepted: Vec::new(), active_index: -1, dirty: false, time_since_think: 0.0 }
     }
 }
 
@@ -181,8 +178,9 @@ pub fn save_missions_if_dirty(world: &mut World, player: Entity) {
         return;
     }
     let saved = crate::missions::save::player_state_missions(world, player);
+    let Some(userid) = world.get::<Player>(player).map(|p| p.userid) else { return };
+    crate::persist::player_states::set_missions(world, userid, saved);
     if let Some(m) = of_mut(world, player) {
-        m.saved = Some(Box::new(saved));
         m.dirty = false;
     }
     world.entity_mut(player).insert(super::NetworkDirty);

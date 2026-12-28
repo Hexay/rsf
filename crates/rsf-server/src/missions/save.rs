@@ -13,7 +13,7 @@ fn vector(v: PVec3) -> Vector3 {
     Vector3 { x: v.x, y: v.y, z: v.z }
 }
 
-fn alive(world: &World, id: u64) -> bool {
+pub(super) fn alive(world: &World, id: u64) -> bool {
     world.resource::<crate::entity::NetIndex>().0.contains_key(&crate::entity::NetId(id))
 }
 

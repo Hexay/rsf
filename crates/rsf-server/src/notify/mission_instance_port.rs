@@ -27,6 +27,14 @@ impl MissionStatus {
             .find(|s| format!("{s:?}") == name)
             .unwrap_or_default()
     }
+
+    /// The saved `(uint)status`.
+    pub fn from_number(n: u32) -> Self {
+        [Self::Active, Self::Accomplished, Self::Failed, Self::Completed, Self::Pending]
+            .into_iter()
+            .find(|&s| s as u32 == n)
+            .unwrap_or_default()
+    }
 }
 
 /// `MissionInstance.ObjectiveStatus`; `since_last_think` is the `RealTimeSince` stamp.

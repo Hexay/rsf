@@ -19,20 +19,20 @@ fn update(world: &mut World, player: Entity, i: usize, o: usize, change: impl Fn
     }
 }
 
-fn itemid(world: &World, shortname: &str) -> Option<i32> {
+pub(super) fn itemid(world: &World, shortname: &str) -> Option<i32> {
     world.resource::<ItemDefinitions>().by_name(shortname).map(|d| d.itemid)
 }
 
 /// port: MissionObjective.IsCompleted — or failed.
 #[crate::probe::hit]
-fn is_completed(world: &World, player: Entity, i: usize, o: usize) -> bool {
+pub(super) fn is_completed(world: &World, player: Entity, i: usize, o: usize) -> bool {
     let s = status(world, player, i, o);
     s.completed || s.failed
 }
 
 /// port: MissionObjective.CanProgress
 #[crate::probe::hit]
-fn can_progress(world: &World, player: Entity, i: usize, o: usize, def: &MissionDef) -> bool {
+pub(super) fn can_progress(world: &World, player: Entity, i: usize, o: usize, def: &MissionDef) -> bool {
     !def.objectives[o].only_if_started || status(world, player, i, o).started
 }
 
@@ -147,7 +147,7 @@ fn reset_objective(world: &mut World, player: Entity, i: usize, o: usize, reset_
 
 /// port: MissionObjective.CompleteObjective — with BaseMission.OnObjectiveCompleted.
 #[crate::probe::hit]
-fn complete_objective(world: &mut World, player: Entity, i: usize, o: usize, def: &MissionDef) {
+pub(super) fn complete_objective(world: &mut World, player: Entity, i: usize, o: usize, def: &MissionDef) {
     if is_completed(world, player, i, o) {
         return;
     }
@@ -162,8 +162,7 @@ fn complete_objective(world: &mut World, player: Entity, i: usize, o: usize, def
     pm::missions_dirty(world, player, true);
 }
 
-/// port: MissionObjective.ProcessMissionEvent — AcquireItem's; TODO(exact): SpeakWith's (needs
-/// HasSpaceForMissionRewards, whose reward items aren't dumped).
+/// port: MissionObjective.ProcessMissionEvent — AcquireItem's and SpeakWith's.
 #[allow(clippy::too_many_arguments)]
 #[crate::probe::hit]
 pub(super) fn process_mission_event(
@@ -176,6 +175,7 @@ pub(super) fn process_mission_event(
     payload: &MissionEventPayload,
     amount: f32,
 ) {
+    super::speak_with::process_mission_event(world, player, i, o, def, kind, payload, amount);
     let ObjectiveKind::AcquireItem { item, amount: target, allow_stack, can_reset, .. } = &def.objectives[o].kind else { return };
     let heard = kind == pm::event::ACQUIRE_ITEM || (kind == pm::event::ACQUIRE_ITEM_STACK && *allow_stack);
     if !heard || is_completed(world, player, i, o) || !can_progress(world, player, i, o, def) || itemid(world, item) != Some(payload.int_identifier) {

@@ -1,8 +1,12 @@
 //! `BaseMission` on one player's accepted mission: assigned, started, thought once a second, failed.
 //! An instance is `(player, index in acceptedMissions)`; its objectives are `objective`'s.
 
+pub mod acquire;
+pub mod load;
 pub mod objective;
+mod reward;
 pub mod save;
+mod speak_with;
 
 use std::sync::Arc;
 
@@ -176,19 +180,34 @@ fn server_think(world: &mut World, player: Entity, i: usize) {
     }
 }
 
-/// port: BaseMission.CheckObjectives — TODO(exact): MissionSuccess once every required objective is
-/// completed (its rewards aren't dumped: `defaultRewardChoices`' items).
+/// port: BaseMission.CheckObjectives
 #[crate::probe::hit]
 fn check_objectives(world: &mut World, player: Entity, i: usize, def: &MissionDef) {
     let Some(inst) = instance(world, player, i).filter(|m| m.status == MissionStatus::Active) else { return };
-    if inst.objective_statuses.iter().zip(&def.objectives).any(|(s, o)| s.failed && o.required) {
-        mission_failed(world, player, i, FailReason::ObjectiveFailed);
+    let statuses = inst.objective_statuses.clone();
+    let mut done = true;
+    for (s, _) in statuses.iter().zip(&def.objectives).filter(|(_, o)| o.required) {
+        if s.failed {
+            // Gotcha: vanilla only breaks: with every earlier one completed the mission also succeeds.
+            mission_failed(world, player, i, FailReason::ObjectiveFailed);
+            break;
+        }
+        done &= s.completed;
+    }
+    if done {
+        reward::mission_success(world, player, i, def);
     }
 }
 
 /// port: BaseMission.MissionFailed
 #[crate::probe::hit]
 pub fn mission_failed(world: &mut World, player: Entity, i: usize, reason: FailReason) {
+    fail_unsaved(world, player, i, reason);
+    pm::missions_dirty(world, player, true);
+}
+
+/// `MissionFailed` with `saveImmediately` false; the caller marks the missions dirty.
+fn fail_unsaved(world: &mut World, player: Entity, i: usize, reason: FailReason) {
     let Some(def) = def_of(world, player, i) else { return };
     if !def.silent {
         let id = instance(world, player, i).map_or(0, |m| m.mission_id);
@@ -202,7 +221,6 @@ pub fn mission_failed(world: &mut World, player: Entity, i: usize, reason: FailR
         m.status = MissionStatus::Failed;
     }
     mission_ended(world, player, i, &def);
-    pm::missions_dirty(world, player, true);
 }
 
 /// port: BaseMission.MissionEnded — and MissionEntity.MissionEnded; TODO(exact): IMissionEntityListener.MissionEnded.

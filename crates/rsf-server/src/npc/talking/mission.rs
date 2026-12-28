@@ -23,6 +23,12 @@ fn all_missions(world: &World, npc: Entity) -> Option<(u64, Vec<u32>)> {
     Some((ctx::net_id(world, npc), missions))
 }
 
+/// The player's mission in status Active.
+pub(super) fn active(world: &World, player: Entity) -> Option<u32> {
+    let m = pm::get_active_mission_instance(world, player)?;
+    (m.status == crate::notify::mission_instance_port::MissionStatus::Active).then_some(m.mission_id)
+}
+
 /// port: NPCMissionProvider.Server_OnConversationStarted — amount 1; Server_OnConversationEnded's is 0.
 #[crate::probe::hit]
 pub(super) fn on_conversation_event(world: &mut World, npc: Entity, player: Entity, amount: f32) {

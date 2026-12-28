@@ -228,7 +228,7 @@ pub fn add_schedules(world: &mut World) {
             (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue, crate::vehicle::engine::train_signal::frame).chain(),
             (
                 // then BaseAIBrain.Start of what Update spawned (the tap's scenario): Unity's delayed Start, before coroutines
-                (crate::entity::holster::watch_holdables, crate::npc::brain::attach_spawned).chain(),
+                (crate::entity::holster::watch_holdables, crate::missions::acquire::on_items_added, crate::npc::brain::attach_spawned).chain(),
                 crate::populate::tick::mid_frame,
                 crate::spawn_group::tick::mid_frame,
                 crate::spawn_group::boat::mid_frame,

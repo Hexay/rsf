@@ -3,6 +3,8 @@
 
 use serde_json::Value;
 
+use super::mission_rewards::Reward;
+
 /// The objective types whose behaviour ours ports, with the asset's fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ObjectiveKind {
@@ -23,6 +25,8 @@ pub struct ObjectiveDef {
     pub after: Vec<usize>,
     pub auto_complete: Vec<usize>,
     pub required_entities: Vec<String>,
+    /// Each with `isIncremental`.
+    pub bonus_rewards: Vec<(Reward, bool)>,
 }
 
 /// `BaseMission.MissionEntityEntry`.
@@ -50,7 +54,7 @@ pub(super) fn number(v: &Value, k: &str) -> f32 {
     v.get(k).and_then(Value::as_f64).unwrap_or_default() as f32
 }
 
-fn rows<'a>(v: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
+pub(super) fn rows<'a>(v: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
     v.get(k).and_then(Value::as_array).into_iter().flatten()
 }
 
@@ -101,6 +105,7 @@ pub(super) fn objectives(m: &Value) -> Vec<ObjectiveDef> {
             after: indices(e, "startAfterCompletedObjectives"),
             auto_complete: indices(e, "autoCompleteOtherObjectives"),
             required_entities: rows(e, "requiredEntities").filter_map(Value::as_str).map(str::to_owned).collect(),
+            bonus_rewards: super::mission_rewards::bonus(e),
         })
         .collect()
 }
