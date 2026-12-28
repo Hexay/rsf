@@ -157,7 +157,7 @@ mod tests {
         let car = [local(v([0x4150_0000, 0x418f_f921, 0xc2f6_0000]), quat(0.0, 0.0, 0.0, 1.0))];
         let s = f32::from_bits(0x3f35_04f4);
         let door = [car[0], local(v([0, 0x3f9d_d2fa, 0xc05e_0420]), quat(s, 0.0, 0.0, s))];
-        // the second rotation is left out: Unity has bf3504f3 80000000 0 3f3504f3, see `frames`
+        // TODO(exact): the second rotation is left out: Unity has bf3504f3 80000000 0 3f3504f3, see `frames`
         let bits = ram().frames(&door, &car).map(|f| f.map(f32::to_bits));
         assert_eq!(bits[0], [0x3f80_0000, 0, 0, 0, 0, 0x3080_0000, 0x3c23_d801], "{bits:08x?}");
         assert_eq!(bits[1][4..], [0, 0x3f9c_8b50, 0xc05e_0420], "{bits:08x?}");
