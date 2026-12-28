@@ -54,6 +54,13 @@ wait 1000
 try onto -1866909924 steeringwheel.deployed hull_square
 meet 4
 meet 5
+# a wheel but neither sail nor engine: refused
+console global.teleportpos -901,0.2,-899.1
+wait 800
+rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 500
+console global.teleportpos -900,-0.65,-904.5
+wait 800
 try onto 405905095 sail.deployed hull_square
 console global.teleportpos -901,0.2,-899.1
 wait 800
@@ -73,10 +80,17 @@ try rpc sail.deployed Sail.RaiseSail
 wait 5000
 try rpc sail.deployed Sail.RotateSail
 wait 1500
+# a sail is lowered only on a finished boat: edited and finished again with it down
+try rpc sail.deployed Sail.LowerSail
+wait 5000
 console global.teleportpos -901,0.2,-899.1
 wait 1500
 try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
-wait 6000
+wait 5500
+try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 5500
+try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+wait 5500
 meet 6
 # the other player stands in the build area: refused, then clear
 try rpc boatbuildingstation.deployed BoatBuildingStation.ClearArea
@@ -84,8 +98,6 @@ wait 6000
 meet 7
 meet 8
 try rpc boatbuildingstation.deployed BoatBuildingStation.ClearArea
-wait 6000
-try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
 wait 1500
 meet 9
 as 1
