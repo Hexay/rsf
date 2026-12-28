@@ -7,7 +7,6 @@ use bevy_ecs::world::DeferredWorld;
 use super::LootInventory;
 use super::fill::LootFills;
 use crate::deployable::ctx;
-use crate::truth::Prefabs;
 
 /// `ItemOwnershipPhrases.LootedPhrase`.
 const LOOTED: &str = "ownership.looted";
