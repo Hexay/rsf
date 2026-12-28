@@ -233,6 +233,7 @@ mod marketplace;
 mod marketplace_errand;
 mod marketplace_flight;
 mod marketplace_real;
+mod rentable_shop;
 mod user_cmds;
 mod medical;
 mod metabolism;

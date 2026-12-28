@@ -9,6 +9,7 @@ use crate::entity::NetIds;
 use crate::entity::inventory::PlayerInventory;
 use crate::farming::entity_of;
 use crate::item::gate::Gate;
+use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
@@ -76,6 +77,42 @@ pub fn stock_gate(world: &mut World, e: Entity, item: &Item) -> Gate {
             let _ = move_into_gated(&mut inv.0.clone(), w.resource::<ItemDefinitions>(), item.clone(), gate);
         }
     })
+}
+
+/// port: PlayerInventory.MoveItemsIntoContainer — into machine `vm`'s inventory.
+#[crate::probe::hit]
+pub fn move_items_into_container(world: &mut World, player: Entity, itemid: i32, mut amount: i32, vm: Entity) {
+    let (buyer, m) = (crate::deployable::ctx::net_id(world, player), crate::deployable::ctx::net_id(world, vm));
+    for c in [MAIN, BELT, WEAR] {
+        let found: Vec<(u64, i32)> = world
+            .get::<PlayerInventory>(player)
+            .map(|i| i.containers.0[c].items.iter().filter(|i| i.itemid == itemid).map(|i| (i.uid, i.amount)).collect())
+            .unwrap_or_default();
+        for (uid, held) in found {
+            if amount <= 0 {
+                return;
+            }
+            let n = held.min(amount);
+            let mut env = WorldEnv(world);
+            let Some(item) = env.take_from_player(buyer, uid, n, n == held) else { continue };
+            let mut gate = env.stock_gate(m, &item);
+            match env.with_stock(m, |c, defs| move_into_gated(c, defs, item, &mut gate)) {
+                Some(Err(back)) => take_back(world, player, c, uid, back),
+                _ => amount -= n,
+            }
+        }
+    }
+}
+
+/// An item the machine refused: onto the stack it was split from, else whole into its old slot.
+fn take_back(world: &mut World, player: Entity, container: usize, from: u64, back: Item) {
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else { return };
+    let c = &mut inv.containers.0[container];
+    c.dirty = true;
+    match c.find(from) {
+        Some(i) => c.items[i].amount += back.amount,
+        None => drop(c.insert(back)),
+    }
 }
 
 impl WorldEnv<'_> {

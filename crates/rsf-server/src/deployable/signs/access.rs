@@ -26,6 +26,14 @@ pub fn set_owner(world: &mut World, e: Entity, id: u64) {
     }
 }
 
+/// port: Signage.LockSign(BasePlayer)
+#[crate::probe::hit]
+pub fn lock_for(world: &mut World, sign: Entity, user: u64) {
+    super::super::ctx::set_local(world, sign, crate::base::flags::LOCKED, true);
+    set_owner(world, sign, user);
+    super::super::ctx::update(world, sign);
+}
+
 pub fn is_admin(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.has(pflags::IS_ADMIN) || p.has(pflags::IS_DEVELOPER))
 }
