@@ -23,6 +23,8 @@ pub mod pool_spline_port;
 pub mod pool_table_port;
 pub mod pool_table_rpc_port;
 pub mod pool_tick_port;
+pub mod slot_machine;
+mod slot_payout;
 mod spinner;
 pub mod spinner_port;
 mod tables;
@@ -37,6 +39,9 @@ pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
         "SpinnerWheel.RPC_Spin" => spinner::rpc_spin,
         "SpinnerWheel.RPC_AnyoneSpin" => spinner::rpc_anyone_spin,
+        "SlotMachine.RPC_Spin" => slot_machine::rpc_spin,
+        "SlotMachine.RPC_Deposit" => slot_machine::rpc_deposit,
+        "SlotMachine.Server_RequestMultiplierChange" => slot_machine::request_multiplier_change,
         "RustigeEgg.RPC_Spin" => spinner::egg_spin,
         "RustigeEgg.RPC_Open" => spinner::egg_open,
         "DartsGameBoard.RPC_StartSinglePlayerGame" => darts::start_single,
@@ -83,7 +88,26 @@ pub enum Timer {
     PoolDismountAll,
     /// `Pooltable.SendNetworkUpdateImmediate`
     PoolUpdateNow,
+    /// `SlotMachine.CheckPayout`
+    SlotCheckPayout,
+    /// `SlotMachine.DelayedSpinningReset`
+    SlotSpinningReset,
 }
+
+impl Timer {
+    pub const LOCKSTEP: [Self; 2] = [Self::SlotCheckPayout, Self::SlotSpinningReset];
+
+    pub fn method(self) -> Option<&'static str> {
+        match self {
+            Self::SlotCheckPayout => Some("SlotMachine.CheckPayout"),
+            Self::SlotSpinningReset => Some("SlotMachine.DelayedSpinningReset"),
+            _ => None,
+        }
+    }
+}
+
+/// Classes whose raw fields these modules read (`PrefabInfo::io`).
+pub const RAW_FIELD_TYPES: [&str; 1] = ["SlotMachine"];
 
 fn timer(t: Timer) -> super::Timer {
     super::Timer::Games(t)
@@ -97,16 +121,23 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::PoolPhysics => pool::physics_tick(world, e),
         Timer::PoolDismountAll => pool::dismount_all_timer(world, e),
         Timer::PoolUpdateNow => pool::update_now_timer(world, e),
+        Timer::SlotCheckPayout => slot_machine::check_payout(world, e),
+        Timer::SlotSpinningReset => slot_machine::delayed_spinning_reset(world, e),
     }
 }
 
 pub fn server_init(world: &mut World, e: Entity) {
+    slot_machine::server_init(world, e);
     pool::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     pool::save(world, e, info, msg);
     arcade::save(world, e, msg);
+    slot_machine::save(world, e, msg);
 }
 
-pub use pool::on_player_dismounted as pool_player_dismounted;
+pub fn on_player_dismounted(world: &mut World, seat: Entity, player: Entity) {
+    pool::on_player_dismounted(world, seat, player);
+    slot_machine::on_player_dismounted(world, seat, player);
+}
