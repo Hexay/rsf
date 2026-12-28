@@ -42,7 +42,7 @@ pub fn can_be_looted(world: &World, e: Entity, player: Entity) -> bool {
 #[crate::probe::hit]
 fn slot_machine_player_valid(world: &World, e: Entity, player: Entity) -> bool {
     let seat = world.get::<Mounted>(player).map(|m| m.seat);
-    seat.is_some() && seat == super::slots::parent_of(world, e)
+    seat.is_some() && seat == crate::children::parent_of(world, e)
 }
 
 /// port: MarketTerminal.CanPlayerInteract — no customer, an expired one, or the customer.
@@ -166,6 +166,7 @@ pub struct HasBeenLooted;
 /// After `item` left a looted container: `whole` — OnItemAddedOrRemoved(false) (a mailbox's full
 /// flag, an oven's); a part split off — an oven's OnItemRemovedFromStack visual food count.
 pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
+    crate::deployable::on_inventory_dirty(world, src);
     if whole {
         crate::deployable::farm::workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, item.position, false);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, false);
