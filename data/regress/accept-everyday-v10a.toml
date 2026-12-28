@@ -1,0 +1,42 @@
+note = "saddle swap, snowmobile and car codes, plants, coop egg, cow, biofuel, car lift"
+source = "out/botfarm/accept-everyday-v10a/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "cbc9e7feca14b5e0f2387f92386ebb310dd16a4d8912602415d61038e75360a2"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5cfb1294bdf9e2284e4560e93534629e96ecb22b06ab5b1cc1b2d54b92499900"
+"tap.jsonl" = "0b1522e1ab2ba28bfda4b46bafdc661867bfeb86002576fcbdbe7d79519e8011"
+"vanilla.log" = "97e859d11951db0f6917c393b33d3db828279664088d4eb4fe28722ac9885df6"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "19c02c22813276fa60e25629394bc0e48d74a6003546efa961d3bc9539162ed6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "728ccc746e6e79cd7151fa42c19dba7bc25daf13ed36d64871f15e2f7980f434"
+"window.end.sav" = "f5a7e7213c7795e822cd89378152d27f52a3fb1c52dae33dd3eb16c58a766ef3"
+"window.navmesh" = "ba8b15042d8c2dc6b8808f7ff61055bc318a85724590921a7c7031d91cceae6d"
+"window.sav" = "dc73b3b7e3e6de138908e5c11747b652ba4b88d14a0aa85e9c0ae5b52c03c97f"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 51
+max_payload_diffs = 13
+absent = []
+causes = [
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "rpc rpc_openediting missing rpc rpc_openlootpanel @ electrical.modularcarlift.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_stir missing rpc client_setjustattacked @ biofuel_generator.deployed: -",
+]
