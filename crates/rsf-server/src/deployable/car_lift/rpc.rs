@@ -57,6 +57,7 @@ fn repair_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         Some(item) if edit::is_chassis(world, &item) || edit::module_prefab(world, &item).is_some() => {
             if crate::combat::repair::pay_item_repair(world, rpc.player, &item) {
                 edit::repaired(world, car, uid);
+                loot::mark_editors(world, car);
                 crate::combat::effects::run_on(world, "assets/bundled/prefabs/fx/repairbench/itemrepair.prefab", rpc.target, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);
             }
             effect(world, rpc.target, "repairEffect");

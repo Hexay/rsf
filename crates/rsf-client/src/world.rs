@@ -36,6 +36,7 @@ pub struct CachedEntity {
     pub health: Option<f32>,
     /// A siege gun's `ballistaGun.aimDir`.
     pub aim_dir: Option<Vector3>,
+    pub phone_number: Option<i32>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -146,6 +147,7 @@ impl EntityCache {
                 player,
                 health: combat.map(|c| c.health),
                 aim_dir: e.ballista_gun.as_deref().map(|g| g.aim_dir.clone()),
+                phone_number: e.telephone.as_deref().map(|t| t.phone_number),
             },
         );
     }
