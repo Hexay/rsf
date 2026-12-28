@@ -1,0 +1,38 @@
+note = "a parachute flight forward and back; the boat, wallpaper and gesture steps are refused"
+source = "out/botfarm/accept-everyday-v4b/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "4c3b2c48baf74a2d25b82f1f30d00c0f747f1d0228f63460f3a3a0f8d9a2c916"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "8d8e4ba037fcde02746d9c0328fb2b7060c40b9c89adb4428b120be61e77a956"
+"tap.jsonl" = "4903caed272c8dcd423f5f28e39b50ffd5d74080210881dde7f6952dc8cf6e1e"
+"vanilla.log" = "9fc1d7939af3d9bebb028a70d1c2f26b7a7867d0e4090bdfe142c14adffcf5f7"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "d7857c6ee909530479f194325a87c295daaf758526709b51af8767c9d8d85a00"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "fb4ddd6bfb3de7ebc1d68e596a1cf4366e37b53638580f1989a1637becfaffa6"
+"window.end.sav" = "3b007186857c3ccae20a8f7e1a2422a2b0a6e79acde4dbd1a0eb38c3c537d7f3"
+"window.navmesh" = "398770cca9c19f1c0c395ca2521aae750359ea035b69e942aaf81d02a116c610"
+"window.sav" = "38f6aadaca583f3beaa0c3d7b238fb7e87c6fc075bf359f98ad2673751c92c84"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 38
+max_payload_diffs = 0
+absent = []
+causes = []

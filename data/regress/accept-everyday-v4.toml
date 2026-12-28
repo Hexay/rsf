@@ -1,0 +1,41 @@
+note = "parachute flights without god: steering, braking, landings, a hit before 1.5 s"
+source = "out/botfarm/accept-everyday-v4/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "05c676991acce59b3e88fac5e308f084be2fd147ddf1588dc9d914733b60d32d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "08d96cc95196e2d7af61054178946bbd77b493b97a19783574ad82637a3101d3"
+"tap.jsonl" = "5761cb2ff125d3287fa2cb657952671d61e5465e5c36deaca1dbd7860a17cffc"
+"vanilla.log" = "593f1f64a4662c610d9a2670404cad324ec9fae2a3265e238135efda50cb6744"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "bac5b6b017629d35baa598fa8cf6a94895e8b3ce887ad4a2bd9fcfbe53507528"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "548f526e57ae910c8b6798a6cf06de489af38d90c149e1dc82455ae34c3da133"
+"window.end.sav" = "78b570450b82b0b366caf5960a729096fab34768100209f2e5589d13db6933a1"
+"window.navmesh" = "f7848496ab1e0ab8e1072dadde9a2b1e7ee32a47cfb444ceae5b7224c699fea2"
+"window.sav" = "c77b4539174afdc1f9c5c3a6ffdf99d6de7a2f820c10d62708c5fee679c5f6d3"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 65
+max_payload_diffs = 0
+absent = []
+causes = [
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "rpc requestparachutedeploy missing destroy parachute @ -: -",
+]
