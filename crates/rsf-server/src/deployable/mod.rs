@@ -53,6 +53,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| car_lift::rpc::handler(key))
         .or_else(|| small::pattern_firework::handler(key))
         .or_else(|| crate::building::wallpaper::pickup::handler(key))
+        .or_else(|| (key == "DigitSendCodeLock.OnDigitEntered").then_some(crate::base::digit_lock::on_digit_entered as Handler))
         .or_else(|| (key == "ElevatorLift.Server_RaiseLowerFloor").then_some(elevator::lift::rpc_raise_lower_floor as Handler))
         .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
         .or_else(|| (key == "FreeableLootContainer.RPC_FreeCrateTimer").then_some(crate::loot::freeable::rpc_free_crate_timer as Handler))
