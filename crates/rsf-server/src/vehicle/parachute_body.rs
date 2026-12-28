@@ -61,6 +61,14 @@ impl FreeBody {
         Some(FreeBody { body, linear: 0.0, angular: 0.0 })
     }
 
+    pub fn rigid(&self) -> &Body {
+        &self.body
+    }
+
+    pub fn rigid_mut(&mut self) -> &mut Body {
+        &mut self.body
+    }
+
     pub fn pose(&self) -> (Vec3, Quat) {
         let g = self.body.global_pose();
         (g.p, g.q)

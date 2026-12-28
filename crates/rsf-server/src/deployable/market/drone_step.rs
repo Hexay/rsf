@@ -80,13 +80,19 @@ pub fn linear_velocity(world: &World, e: Entity) -> Vec3 {
 
 /// Every drone's Update, after the frame's physics and before its invokes.
 pub fn frame(world: &mut World) {
-    let dt = crate::determinism::start::delta(world);
     for e in drones(world) {
-        let (Some(at), Some(target)) = (position(world, e), world.get::<DeliveryFlight>(e).and_then(|f| f.target)) else { continue };
-        let input = steer(target, linear_velocity(world, e), (at, rotation_of(world, e)), terrain(world, at), dt);
-        if let Some(mut f) = world.get_mut::<DeliveryFlight>(e) {
-            f.input = input;
-        }
+        update_server(world, e);
+    }
+}
+
+/// port: Drone.Update_Server
+#[crate::probe::hit]
+pub fn update_server(world: &mut World, e: Entity) {
+    let dt = crate::determinism::start::delta(world);
+    let (Some(at), Some(target)) = (position(world, e), world.get::<DeliveryFlight>(e).and_then(|f| f.target)) else { return };
+    let input = steer(target, linear_velocity(world, e), (at, rotation_of(world, e)), terrain(world, at), dt);
+    if let Some(mut f) = world.get_mut::<DeliveryFlight>(e) {
+        f.input = input;
     }
 }
 
@@ -107,7 +113,8 @@ pub fn fixed_step(world: &mut World) {
     }
 }
 
-/// `Drone.FixedUpdate` on `body`.
+/// port: Drone.FixedUpdate — on `body`.
+#[crate::probe::hit(vector = super::drone_vector::fixed_update)]
 pub fn fixed_update(world: &mut World, e: Entity, body: &mut impl DroneBody) {
     let Some(k) = motors(world, e) else { return };
     let (Some(at), q) = (position(world, e), rotation_of(world, e)) else { return };
@@ -126,7 +133,7 @@ pub fn fixed_update(world: &mut World, e: Entity, body: &mut impl DroneBody) {
 }
 
 /// Built where the drone stands; `None` without its Rigidbody.
-fn build(world: &World, e: Entity) -> Option<Box<FreeBody>> {
+pub(super) fn build(world: &World, e: Entity) -> Option<Box<FreeBody>> {
     let rb = ctx::prefab(world, e)?.components.root_body()?;
     let mut body = FreeBody::bare(rb.mass?, position(world, e)?, rotation_of(world, e))?;
     body.set_damping(rb.drag?, rb.angular_drag?);

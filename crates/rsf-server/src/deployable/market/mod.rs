@@ -6,6 +6,7 @@ pub mod drone_motors;
 pub mod drone_route;
 pub mod drone_state;
 pub mod drone_step;
+mod drone_vector;
 pub mod marketplace;
 pub mod purchase;
 pub mod terminal;

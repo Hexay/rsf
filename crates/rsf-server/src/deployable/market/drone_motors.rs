@@ -5,7 +5,7 @@
 use rsf_physics::{Quat, Vec3, v3};
 use rsf_unity::mathf;
 use rsf_unity::unity::native::from_to_rotation_q;
-use rsf_unity::unity::transform::{Local, inverse_transform_direction, local, transform_direction};
+use rsf_unity::unity::transform::{Local, inverse_transform_direction, transform_direction};
 use rsf_unity::unity::{self, add_v, magnitude, scale_v, sub_v};
 
 /// `-1f * Physics.gravity.y`
@@ -55,11 +55,12 @@ pub fn to_direction_and_magnitude(v: Vec3) -> (Vec3, f32) {
     (if wide(m) > 0.0001 { unity::div_v(v, m) } else { Vec3::ZERO }, m)
 }
 
-fn node((p, q): (Vec3, Quat)) -> [Local; 1] {
-    [local(p, q)]
+/// Gotcha: `q` is the transform's own, not `local(p, q)`: storing it a second time moves its last bits.
+fn node((position, rotation): (Vec3, Quat)) -> [Local; 1] {
+    [Local { position, rotation, scale: Vec3::ONE }]
 }
 
-/// port: Drone.Update_Server — the input from the pose toward `target`, over ground at `height`, in a frame of `dt`.
+/// port: Drone.Update_Server's input: the one from the pose toward `target`, over ground at `height`, in a frame of `dt`.
 #[crate::probe::hit]
 pub fn steer(target: Vec3, velocity: Vec3, (at, q): (Vec3, Quat), height: f32, dt: f32) -> Input {
     let goal = sub_v(target, scale_v(velocity, 0.5));
@@ -77,7 +78,7 @@ pub fn steer(target: Vec3, velocity: Vec3, (at, q): (Vec3, Quat), height: f32, d
     input
 }
 
-/// port: Drone.FixedUpdate — the motors' part.
+/// port: Drone.FixedUpdate's motors
 #[crate::probe::hit]
 pub fn push(body: &mut impl DroneBody, k: &Motors, i: &Input, pose: (Vec3, Quat), avg_terrain: &mut f32, (terrain, dt): (f32, f32)) {
     let node = node(pose);
