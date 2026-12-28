@@ -68,7 +68,7 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
         m.calories.value = calories;
         m.hydration.value = hydration;
     }
-    let now = crate::persist::epoch_now(world);
+    let now = crate::clocks::reads::life_start(world, userid.unwrap_or(0));
     if let Some(mut p) = world.get_mut::<Player>(e)
         && let Some(s) = p.life_story.as_mut()
     {
@@ -99,11 +99,11 @@ impl RespawnId {
 /// port: BasePlayer.SendRespawnOptions' message — the bags (`base::respawn`) and shelters, no
 /// Nexus; a dead player's previous life and `fadeIn` (died within 5 s).
 #[crate::probe::hit]
-pub fn respawn_information(world: &World, e: Entity) -> RespawnInformation {
+pub fn respawn_information(world: &mut World, e: Entity) -> RespawnInformation {
     let mut msg = RespawnInformation::default();
-    if let Some(p) = world.get::<Player>(e) {
-        msg.spawn_options = crate::base::respawn::spawn_options(world, p.userid);
-        msg.shelter_positions = crate::deployable::small::legacy_shelter::positions(world, p.userid);
+    if let Some(user) = world.get::<Player>(e).map(|p| p.userid) {
+        msg.spawn_options = crate::base::respawn::spawn_options(world, user);
+        msg.shelter_positions = crate::deployable::small::legacy_shelter::positions(world, user);
     }
     if world
         .get::<Player>(e)

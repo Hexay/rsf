@@ -44,6 +44,7 @@
 "inventory_frames_by_user" = ["BasePlayer.InventoryUpdate"]
 # teams / notify / metabolism / farming / io
 "team_updates_by_user" = ["BasePlayer.TeamUpdate"]
+"team_runs_recorded" = ["BasePlayer.TeamUpdate"]
 "mission_sends_by_user" = ["BaseMission.UpdateMissionValidStateWorkQueue.RunJob"]
 "mission_at_once_by_user" = ["BaseMission.UpdateMissionValidStateWorkQueue.RunJob"]
 "contacts_sends" = ["RelationshipManager.SendRelationships"]
@@ -131,6 +132,9 @@
 "clock_ticks.set_seen" = ["RelationshipManager.SetSeen"]
 "clock_ticks.save_seen" = ["RelationshipManager.Save", "RelationshipManager.PlayerRelationshipInfo.ToProto"]
 "clock_ticks.send_seen" = ["RelationshipManager.PlayerRelationshipInfo.ToProto"]
+# realtimeSinceStartup reads by call: wall clock, not seedable (clocks/reads.rs)
+"clock_ticks.real_read" = ["BasePlayer.LifeStoryStart", "PlayerTeam.get_teamLifetime", "RelationshipManager.CreateTeam", "SleepingBag.SetBagTimer",
+  "SleepingBag.GetUnlockSeconds", "SleepingBag.get_unlockSeconds"]
 "clock_ticks.until" = ["BasePlayer.Save"]
 "clock_ticks.until_user" = ["BasePlayer.Save"]
 "clock_ticks.body" = ["BasePlayer.GetDropVelocity", "PlayerInventory.GetDropVelocity", "BasePlayer.CreateCorpse"]

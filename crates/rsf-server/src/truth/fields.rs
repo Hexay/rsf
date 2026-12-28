@@ -119,6 +119,8 @@ pub struct StorageFields {
     pub drop_position: [f32; 3],
     pub allow_sorting: bool,
     pub bee_swarm_prefab: Option<String>,
+    /// `clanScoreEventForFirstLooter` = LootedEliteCrate (every other prefab has Invalid).
+    pub scores_elite_crate: bool,
 }
 
 impl StorageFields {
@@ -286,6 +288,7 @@ impl Fields {
             sends_hit_notification: b(v, "sendsHitNotification", false), sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
             drop_position: ["x", "y", "z"].map(|k| v.get("dropPosition").map_or(0.0, |d| f(d, k, 0.0))),
             allow_sorting: b(v, "allowSorting", false), bee_swarm_prefab: s(v, "beeSwarmPrefab"),
+            scores_elite_crate: s(v, "clanScoreEventForFirstLooter").as_deref() == Some("LootedEliteCrate"),
         });
         let combat = (is("BaseCombatEntity") || is("BaseMelee")).then(|| {
             let rot = |k: &str| v.get("debrisRotationOffset").map_or(0.0, |o| f(o, k, 0.0));

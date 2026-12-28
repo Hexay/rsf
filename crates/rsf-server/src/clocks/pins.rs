@@ -178,6 +178,8 @@ pub struct ClockPins {
     /// The same reads of each `SendRelationshipsFor`, by the player's SteamID.
     #[serde(default)]
     pub send_seen: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub real_read: HashMap<String, VecDeque<Tick>>, // see clocks::reads
     /// Per SteamID at each marker: `lastPlayerVisibility` as (other SteamID, `Time.time` bits)
     /// `pairs` (`occlusion::seed`).
     #[serde(default)]

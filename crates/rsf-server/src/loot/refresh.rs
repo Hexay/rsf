@@ -204,6 +204,7 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
     let scope = draw_scope(world, e);
     let rest = crate::rand::with_scope(world, scope, |w| super::spawn_loot(w, prefab, &mut c));
     super::drop_overflow(world, e, rest);
+    super::first_looter::clear(world, e);
     // Vanilla's spoil jobs key on its uids: only an item-for-item match takes them over.
     if c.items.iter().map(|i| i.itemid).eq(vanilla.iter().map(|v| v.1)) {
         let pairs: Vec<(u64, u64)> = vanilla.iter().zip(&c.items).map(|(v, i)| (v.0, i.uid)).collect();

@@ -34,10 +34,11 @@ fn respawn_state(world: &World, b: Entity) -> RespawnState {
 /// port: BasePlayer.GetRespawnOptionsForPlayer — each of the player's bags (no static respawn
 /// areas, tutorials, deep sea or mobile bags).
 #[crate::probe::hit]
-pub fn spawn_options(world: &World, userid: u64) -> Vec<SpawnOptions> {
+pub fn spawn_options(world: &mut World, userid: u64) -> Vec<SpawnOptions> {
     let mut options: Vec<SpawnOptions> = find_for_player(world, userid)
         .into_iter()
         .filter_map(|b| {
+            let unlock_seconds = unlock_seconds(world, b, userid);
             let (bg, f, n) = (world.get::<Bag>(b)?, bag::fields(world, b)?, world.get::<Networkable>(b)?);
             let p = position(world, b)?;
             Some(SpawnOptions {
@@ -45,7 +46,7 @@ pub fn spawn_options(world: &World, userid: u64) -> Vec<SpawnOptions> {
                 name: Some(bg.nice_name.clone()),
                 world_position: rsf_proto::generated::unityengine::Vector3 { x: p.x, y: p.y, z: p.z },
                 r#type: RespawnType(if f.is_static { 5 } else { f.respawn_type }),
-                unlock_seconds: unlock_seconds(world, b, userid),
+                unlock_seconds,
                 respawn_state: respawn_state(world, b),
                 corpse: flags::has(world, b, RESERVED14),
                 show_on_compass: bg.show_on_compass,

@@ -47,6 +47,40 @@ fn a_saved_wound_concludes_at_its_pinned_end() {
     assert!(!f.h.sim.world().get::<Player>(b).unwrap().has(WOUNDED), "recovered or dead at 3 s");
 }
 
+/// ServerUpdateParallel: LifeStoryUpdate, then FinalizeTickParallel. The frame whose tick stops a
+/// walk still counts at the walk's speed, once.
+#[test]
+fn a_recorded_frame_walks_at_the_speed_before_its_own_tick() {
+    use super::harness::{Harness, tick};
+    use crate::math::Vec3;
+    use std::time::Duration;
+    let mut h = Harness::new();
+    h.join(1, 7);
+    let e = crate::admin::active_players(h.sim.world())[0];
+    let at = h.sim.world().get::<crate::entity::Transform>(e).unwrap().position;
+    let (mut s, _) = h.wake(1, at);
+    h.advance(Duration::from_millis(100));
+    let w = h.sim.world_mut();
+    let now = w.resource::<crate::sim::SimTime>().seconds();
+    let (tt, dt) = (now.to_bits(), 0.1f32.to_bits());
+    w.insert_resource(pins(&format!(
+        r#"{{"clock_ticks":{{"frames":[{dt},{dt},{dt},{dt}],"frame_runs":[[0,{tt}]],"save_rt":{{"1":[{{"tt":{tt},"fi":0}}]}}}}}}"#
+    )));
+    w.insert_resource(crate::persist::clocks::LoadedAt { time: now, ..Default::default() });
+    w.remove_resource::<crate::clocks::frames::VanillaFrames>();
+    crate::entity::estimated::store(w, e, |v| v.speed = 2.0);
+    let mut p = w.get_mut::<Player>(e).unwrap();
+    p.model_state.flags |= crate::entity::player::model_flags::ON_GROUND;
+    let life = |h: &Harness| h.sim.world().get::<Player>(e).unwrap().life_story.clone().unwrap();
+    let before = life(&h);
+    h.send(1, tick(&mut s, at, Vec3::ZERO));
+    h.advance(Duration::from_millis(101));
+    let after = life(&h);
+    assert!((after.meters_walked - before.meters_walked - 0.2).abs() < 1e-5, "{} m", after.meters_walked - before.meters_walked);
+    h.advance(Duration::from_millis(200));
+    assert!((life(&h).seconds_alive - before.seconds_alive - 0.3).abs() < 1e-5, "the three ended frames, once each: {}", life(&h).seconds_alive - before.seconds_alive);
+}
+
 /// LifeStoryUpdate counts frames of a connected life only, from the frame after RespawnAt's; the
 /// wilderness from the frame after the category is set; asleep until woken; nothing while
 /// disconnected.
