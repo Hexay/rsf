@@ -13,6 +13,7 @@ use crate::base::flags::{self, RESERVED1, RESERVED4};
 use crate::building::pay::get_amount;
 use crate::conn::convars::ConsoleVars;
 use crate::deployable::display::vending::Vending;
+use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
 use crate::item::Item;
 use crate::loot::LootInventory;
@@ -173,6 +174,23 @@ fn an_order_takes_fee_and_price_and_locks_the_goods_until_the_drone_is_done() {
     assert_eq!(at.y, base.y + 4.0, "launched from the launch point");
     assert_eq!(s.terminal_state().customer_steam_id, 7);
     assert!(!s.claimable(), "an order is pending");
+}
+
+#[test]
+fn the_drones_errand_is_saved_but_never_sent() {
+    let mut s = Shop::new(100);
+    s.buy(1);
+    let drone = s.orders()[0];
+    let e = crate::farming::entity_of(s.w(), drone).unwrap();
+    let errand = |s: &mut Shop, info: SaveInfo| {
+        let mut msg = s.w().get::<Restored>(e).unwrap().0.clone();
+        crate::deployable::save(s.w(), e, info, &mut msg);
+        msg.delivery_drone.map(|d| d.vending_machine_id.0)
+    };
+    let vm = id(s.f.h.sim.world(), s.machine);
+    let disk = SaveInfo::disk(0.0, 0);
+    assert_eq!(errand(&mut s, disk), Some(vm));
+    assert_eq!(errand(&mut s, SaveInfo { for_disk: false, ..disk }), None);
 }
 
 #[test]

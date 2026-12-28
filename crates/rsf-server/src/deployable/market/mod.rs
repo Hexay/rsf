@@ -64,5 +64,8 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if ctx::is(world, e, terminal::CLASS) {
         terminal::save(world, e, info, msg);
+    } else if !info.for_disk && ctx::is(world, e, marketplace::DRONE) {
+        // DeliveryDrone.Save writes it forDisk only
+        msg.delivery_drone = None;
     }
 }
