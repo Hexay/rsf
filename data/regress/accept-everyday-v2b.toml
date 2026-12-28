@@ -1,0 +1,42 @@
+note = "everyday commands: auto turret, arcade, car lift and car lock, telephone, attack helicopter turret"
+source = "out/botfarm/accept-everyday-v2b/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "bd2590bef53c9b5a4ba0600acc0d9c7fa182d0e5d863e75587ab9d6bd673340d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bcd51517dc4f8fc6b6334028ee95b637a0bc8c8e9c2cac06deae00bd1281b0a6"
+"tap.jsonl" = "c60b01323ef7a280fee0d9c12c97c27293552383df38eb50a3791194d7f1c788"
+"vanilla.log" = "1b8b13b600212301cc10fec5f8d3597764d0fc1e7c2dd3011eede92930120624"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "0300e33a395d263194d3b6c1af4fd0548f9fc5e8c61ba5c23dbda947c7d467fe"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f38076837d4a3b6d09a04cc8428e2e23cb4640e88b00ee9ce0662f55f0d51b87"
+"window.end.sav" = "2d4467efac2c28bde90c22fac1182b80e7665fb450fb292dd0907faa0dac8468"
+"window.navmesh" = "69343c2f6f98e2e73d21a8348e34d57a83f8d6154b9190f9736013ef7b21726f"
+"window.sav" = "7c93d89b79363b2202f423f53a0451d6857176cebf5fef42af17edd6d15f799b"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 51
+max_payload_diffs = 4
+absent = []
+causes = [
+    "rpc rpc_closegunnerview extra update @ attackhelicopter.entity: -",
+    "rpc rpc_opengunnerview extra rpc rpcrotation @ attackhelicopter.entity: -",
+    "rpc rpc_setrocketammotype missing update @ attackhelicopter.entity: RPC_SetRocketAmmoType: attribute guard",
+]

@@ -45,10 +45,13 @@ impl rsf_deploy::env::Env for CamEnv<'_> {
     }
 }
 
-/// port: RemoteControlEntity.FindByID — over the installed cameras.
+/// port: RemoteControlEntity.FindByID — over the installed cameras and the turrets (installed from InitShared on).
+/// TODO(exact): drones.
 #[crate::probe::hit]
-fn find_by_id(world: &World, id: &str) -> bool {
-    world.try_query::<&Camera>().is_some_and(|mut q| q.iter(world).any(|c| c.installed && c.identifier == id))
+pub(super) fn find_by_id(world: &World, id: &str) -> bool {
+    let camera = world.try_query::<&Camera>().is_some_and(|mut q| q.iter(world).any(|c| c.installed && c.identifier == id));
+    let turrets = world.try_query_filtered::<Entity, With<crate::io::turret::TurretAuth>>();
+    camera || turrets.is_some_and(|mut q| q.iter(world).any(|e| super::turret_rc::identifier(world, e) == id))
 }
 
 fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::Value> {

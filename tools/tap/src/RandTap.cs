@@ -47,7 +47,7 @@ namespace Rsf.Tap
             "BallistaGun.ServerInit", "AutoTurret.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
             "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
             "BaseCorpse.SetupRigidBody", "EngineStorage.OnModuleDamaged", "ModularCar.PropagateDamageToModules",
-            "MotorRowboat.ServerInit",
+            "MotorRowboat.ServerInit", "ModularCar.SpawnPreassignedModules", "TelephoneManager.GetUnusedTelephoneNumber",
             "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
             "State_AnimalMontageLoop.OnStateUpdate",

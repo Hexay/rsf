@@ -102,7 +102,7 @@ so IO `MarkDirty` queues are not modelled.
 | `farm/` | Growable pick/eat/clone/remove-dying (+ `*All`) and PlanterBox saturation (`crate::farming`, docs/server/FARMING.md), ChickenCoop stats, sun check (`SunSampler` from bones.json, CanSee) and egg production, FarmableAnimal rename/pet and needs (`farm/animal.rs`: TickHappiness decay, sleep flag, eat/drink from coop slots 1/2, eggs, heal/hurt; a restored chicken's tick phase and timers are unsaved and start as on a load; a replay pins a seen one's tick phase, FARMING.md § Pins), Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; repair bench, recipes as guarded no-ops | hatching, chicken movement, experiment/research results, recipes, tech tree, repair costs |
 | `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer (hide, and the nearby players' look that digs it up: `stash`), DoorCloser.RPC_Take | MarketTerminal |
 | `racks/` | WeaponRack mount/take/take-all/swap/unload/load-ammo, Mannequin poses/swap/ClearEquipping, HitchTrough.Save on `rsf_deploy::racks` (§ Racks) | loot-panel moves into racks, hitching |
-| `traps/` | BearTrap.RPC_Arm, Landmine.RPC_Disarm, ServerInit, invokes, OnAttacked/OnDied, Save on `rsf_deploy::traps` (§ Traps) | the trigger volume, seismic sensors |
+| `traps/` | BearTrap.RPC_Arm, Landmine.RPC_Disarm, ServerInit, invokes, OnAttacked/OnDied, Save on `rsf_deploy::traps` (§ Traps); `trigger.rs`: who enters | PhysX's order of several entering in one step |
 | `mailbox/` | Mailbox/DropBox/ApartmentMailbox RPC_Submit, the full flag, owner panel, PlayerStoppedLooting, ApartmentMailbox.Save on `rsf_deploy::mailbox` (§ Mailboxes) | a visitor's InputContainer session, apartment rooms |
 
 Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail` without a
@@ -231,7 +231,9 @@ draws `Random.Range(0.1, 0.3)` for an `Explode` the `Kill` then cancels; `OnDied
 that draw; `RPC_Disarm` by anyone but the trigger player: 15 % (`Random.Range(0, 100)`) it goes
 off, else the `trap.landmine` item (PickedUp) and `Kill`; `Save`: `landmine.triggeredID`, network
 only). Server side `deployable/traps/`: `with_trap` builds the model from flags and `TrapState`
-(inserted only once a field is set), hooks in `melee::on_attacked` / `melee::on_died`.
+(inserted only once a field is set), hooks in `melee::on_attacked` / `melee::on_died`. `trigger::step`
+(`BaseTrapTrigger`) runs at each physics step. No trap and no animal has a Rigidbody, and PhysX pairs no
+two statics: awake players spring a trap, animals and sleepers don't.
 
 - Vectors: `data/vector-probes/traps.toml` + `data/scenarios/traps.txt`; capture
   `SYSTEM=traps FRAMES=420 tools/vectors-run.sh`. The callee probes (BaseEntity.OnAttacked

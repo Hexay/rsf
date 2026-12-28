@@ -4,7 +4,7 @@ use rsf_proto::generated::protobuf::{Item, ItemContainer};
 use serde_json::json;
 
 use super::agent::Bot;
-use super::script_ent::{missing, nearest};
+use super::script_ent::{approach, missing, nearest};
 use super::script_move::find;
 use crate::error::Result;
 
@@ -14,7 +14,8 @@ fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<O
     Ok(find(&own, id).map(of))
 }
 
-/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position), `vec:<x>,<y>,<z>`.
+/// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position), `vec:<x>,<y>,<z>`,
+/// `looted:<n>` (uid of the open loot's n-th item, from 0), `phone:<prefab>` (the nearest such phone's number).
 fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
     let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
     Ok(match kind {
@@ -22,6 +23,11 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
         "held" => own_item(bot, v, |i| i.held_entity.0)?.map(|u| u.to_le_bytes().to_vec()),
         "i32" => v.parse::<i32>().ok().map(|n| n.to_le_bytes().to_vec()),
         "u32" => v.parse::<u32>().ok().map(|n| n.to_le_bytes().to_vec()),
+        "looted" => v.parse().ok().and_then(|n: usize| bot.view().loot_items.get(n).map(|i| i.0.to_le_bytes().to_vec())),
+        "phone" => {
+            let id = nearest(bot, v).map(|n| n.id);
+            id.and_then(|id| bot.client().ok()?.cache.get(id)?.phone_number).map(|n| n.to_le_bytes().to_vec())
+        }
         "bool" => Some(vec![u8::from(v == "1")]),
         "str" => Some([&(v.len() as u32).to_le_bytes(), v.as_bytes()].concat()),
         "at" | "vec" => {
@@ -45,6 +51,15 @@ pub async fn rpc(bot: &mut Bot, method: &str, args: &[String]) -> Result<()> {
 pub async fn held(bot: &mut Bot, itemid: i32, method: &str, args: &[String]) -> Result<()> {
     let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "heldargs", "the item") };
     call(bot, h.entity, "heldargs", method, args).await
+}
+
+/// `rpca <prefab> <Type.Method> <args…>`: walks up to the nearest one, unless seated, then `self`'s RPC on it.
+pub async fn on_prefab(bot: &mut Bot, prefab: &str, method: &str, args: &[String]) -> Result<()> {
+    let Some(n) = nearest(bot, prefab) else { return missing(bot, "rpca", prefab) };
+    if bot.view().mounted == 0 && n.dist < super::view::NEARBY {
+        approach(bot, &n).await?;
+    }
+    call(bot, n.id, "rpca", method, args).await
 }
 
 async fn call(bot: &mut Bot, target: u64, step: &str, method: &str, args: &[String]) -> Result<()> {
