@@ -159,6 +159,41 @@ fn breaking_the_cuffs_unlocks_the_inventory() {
 }
 
 #[test]
+fn cuffs_lock_a_wounded_player_within_reach() {
+    use crate::entity::player_flags::is_restrained;
+    use crate::item::{container_flags::IS_LOCKED, moves::BELT};
+    let (mut f, uid, held) = holding(CUFFS);
+    f.h.advance(Duration::from_secs(1));
+    let (a, b) = (player(&f.h, 1), player(&f.h, 2));
+    let victim = crate::deployable::ctx::net_id(f.h.sim.world(), b).to_le_bytes().to_vec();
+    let lock = |f: &mut Fight| call(f, held, "Handcuffs.RPC_ReqLock", victim.clone());
+
+    lock(&mut f);
+    assert!(!is_restrained(f.h.sim.world(), b), "neither surrendering nor wounded");
+
+    crate::entity::sash::set_player_flag(f.h.sim.world_mut(), b, crate::combat::wounded::WOUNDED, true);
+    let near = f.b_pos;
+    crate::entity::antihack::teleport(f.h.sim.world_mut(), b, crate::math::Vec3::new(near.x + 1.0, near.y, near.z));
+    lock(&mut f);
+    assert!(!is_restrained(f.h.sim.world(), b), "2 m away");
+
+    crate::entity::antihack::teleport(f.h.sim.world_mut(), b, near);
+    lock(&mut f);
+    let w = f.h.sim.world();
+    assert!(is_restrained(w, b));
+    assert!(w.get::<PlayerInventory>(a).unwrap().containers.item(uid).is_none());
+    let theirs = &w.get::<PlayerInventory>(b).unwrap().containers;
+    let cuffs = theirs.0[BELT].items.iter().find(|i| i.uid == uid).expect("in the victim's belt");
+    assert_ne!(cuffs.flags & crate::item::item_flags::IS_ON, 0);
+    assert!(theirs.0.iter().all(|c| c.flags & IS_LOCKED != 0));
+    assert_eq!(crate::entity::player_belt::get_restraint_item(w, b), w.resource::<NetIndex>().0.get(&NetId(held)).copied());
+
+    f.wait(0.2);
+    let active = f.h.sim.world().get::<PlayerInventory>(b).unwrap().active_item;
+    assert_eq!(active, uid, "their ticks still name the rock");
+}
+
+#[test]
 fn a_cancel_that_breaks_the_rod_sends_nothing_from_it() {
     let (mut f, uid, held) = holding(ROD);
     f.h.advance(Duration::from_secs(1));

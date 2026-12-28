@@ -144,6 +144,8 @@ fn id_offsets(rpc: &str) -> &'static [usize] {
         "itemcmd" => &[0],
         // the item's uid; the held entity's or its mod's net id
         "reqlighttoggle" | "reqlighttoggleentity" => &[0],
+        // Handcuffs: the victim's net id
+        "rpc_reqlock" => &[0],
         // Ray origin, Ray direction (2 × Vector3), EntityID
         "dodeploy" => &[24],
         // bool relative, Vector3, NetworkableId
