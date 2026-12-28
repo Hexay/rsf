@@ -297,17 +297,13 @@ crate::probe::inventory::submit! {
 }
 
 /// `PlayerEyes.position`: mounted, the seat's eye; else `pos + rotation × (EyeOffset +
-/// viewOffset)`, the view offset lerped to `DuckOffset` by the model's ducking.
+/// viewOffset)`.
 pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
     if let Some(eye) = world_mounted_position(world, player) {
         return eye;
     }
-    let duck = world
-        .get::<Player>(player)
-        .map_or(0.0, |p| p.model_state.ducking);
-    let y = EYE_OFFSET.y + -0.6 * duck;
     let pos = position(world, player).unwrap_or_default();
-    pos + rotation_of(world, player).rotate(rsf_physics::v3(0.0, y, 0.0))
+    pos + rotation_of(world, player).rotate(EYE_OFFSET + super::player_eyes::view_offset(world, player))
 }
 
 /// `IsPlayerVisibleToUs`' eye: `eyes.worldStandingPosition` (`pos + EyeOffset`, unrotated, unlike

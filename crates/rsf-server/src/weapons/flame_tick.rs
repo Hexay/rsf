@@ -31,10 +31,13 @@ pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     schedule(world, w, Invoke::FlameTick, next);
     let now = crate::sim::realtime(world);
     let Some(mut s) = world.get_mut::<FlameThrower>(w) else { return };
-    let dt = now - s.last_flame_tick;
+    let own = now - s.last_flame_tick;
     s.last_flame_tick = now;
     let (Some(owner), Some(f)) = (owner_player(world, w), fields(world, w)) else { return };
     let npc = crate::npc::is(world, owner);
+    // the record is the step the tick's item wore by, which an NPC's or an endless one never does
+    let recorded = if npc || infinite(world, w) { None } else { crate::clocks::reads::flame_step(world) };
+    let dt = recorded.unwrap_or(own);
     crate::animal::brain::fire::move_entity(world, w);
     reduce_ammo(world, w, &f, dt);
     world.entity_mut(w).insert(NetworkDirty);

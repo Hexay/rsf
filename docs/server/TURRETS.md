@@ -4,7 +4,8 @@
 recorded ticks (`rsf.pins` `clock_ticks`, docs/server/PERSISTENCE.md). `clocks/sentry/`: the
 `NPCAutoTurret` sentries (bandit camp, outpost, barge) also target and fire. Replays only. Live
 (no recorded ticks), every turret, sentries included, runs the `autoturret/` brain (§ Live
-sentries).
+sentries). A replay's idle aim is exact only on `turret` records (docs/net/TAP-CLOCKS.md): a capture
+without them holds neither the ticks' `dt` nor the retargets' draws, so its `CLIENT_ReceiveAimDir` can't match.
 
 ## Sentry targeting (`clocks/sentry/`)
 
