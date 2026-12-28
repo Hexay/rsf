@@ -1,17 +1,24 @@
 //! port: ConversationData.ConversationCondition — the condition types ours' providers reach.
-//! TODO the mission, apartment, livestock and food-toll types: their providers are not
-//! `provider::ported`, so they read false here.
+//! TODO the apartment, livestock and food-toll types: their providers are not `provider::ported`,
+//! so they read false here.
 
 use bevy_ecs::prelude::*;
 
-use super::provider;
+use super::{mission, provider};
+use crate::entity::player_missions as pm;
 use crate::truth::conversations::Condition;
 
 /// `ConditionType` values.
 const HAS_HEALTH: i32 = 1;
 const HAS_SCRAP: i32 = 2;
 const PROVIDER_BUSY: i32 = 3;
+const MISSION_COMPLETE: i32 = 4;
+const MISSION_ATTEMPTED: i32 = 5;
+const CAN_ACCEPT_MISSION: i32 = 6;
 const CONVAR: i32 = 7;
+const MISSION_AVAILABLE: i32 = 8;
+const ANY_MISSION_ACTIVE: i32 = 9;
+const RECENTLY_COMPLETED_MISSION: i32 = 10;
 const IS_NPC_IN_DEEP_SEA: i32 = 12;
 const VEHICLE_PAD_REPAIRED: i32 = 26;
 
@@ -34,6 +41,12 @@ pub fn passes(world: &mut World, player: Entity, npc: Entity, c: &Condition) -> 
         HAS_SCRAP => i64::from(scrap(world, player)) >= i64::from(c.amount),
         HAS_HEALTH => crate::combat::state::health(world, player) >= c.amount as f32,
         PROVIDER_BUSY => provider::provider_busy(world, npc),
+        MISSION_COMPLETE => pm::has_completed_mission(world, player, c.mission.unwrap_or_default()),
+        MISSION_ATTEMPTED => pm::has_attempted_mission(world, player, c.mission.unwrap_or_default()),
+        CAN_ACCEPT_MISSION => mission::can_accept(world, npc, player, c.mission),
+        MISSION_AVAILABLE => mission::has_mission_available(world, npc, player),
+        ANY_MISSION_ACTIVE => pm::is_any_mission_active(world, player),
+        RECENTLY_COMPLETED_MISSION => mission::recently_completed(world, npc, player),
         CONVAR => npc_convar(world, &c.string),
         IS_NPC_IN_DEEP_SEA => crate::deep_sea::instance(world).is_some() && crate::deep_sea::is_entity_inside_deep_sea(world, npc),
         VEHICLE_PAD_REPAIRED => provider::is_pad_usable(world, npc),

@@ -14,7 +14,8 @@ namespace Rsf.Truth
     {
         public static void Missions(Out o)
         {
-            var ser = new Ser(maxDepth: 4);
+            // 6: a reward's ItemAmount is two levels below its choice
+            var ser = new Ser(maxDepth: 6);
             var missions = new List<object>();
             foreach (var r in MissionManifest.Get().missionList ?? new ScriptableObjectRef[0])
             {

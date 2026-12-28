@@ -33,7 +33,7 @@ pub struct MissionWorld {
     /// A dive site's `MissionPoint.Flags`.
     dive_site_flags: Option<i32>,
     labs: Vec<PVec3>,
-    blocked: BlockedPoints,
+    pub(super) blocked: BlockedPoints,
     pub(super) samplers: HashMap<String, Option<WorldSampler>>,
 }
 
@@ -94,17 +94,17 @@ impl MissionWorld {
     }
 
     /// `BaseMission.Server_UpdateMissionValidState`'s position generators — whether each of `mission`'s
-    /// finds a position for `provider`; `None` when one isn't ported, its data is missing or an
-    /// objective reads the world too. `handle` = the mission's catalog index.
-    pub fn validate(&mut self, world: &mut World, handle: u64, provider: u64, mission: u32) -> Option<bool> {
+    /// finds a position for `provider`, and those points; outer `None` when one isn't ported, its data
+    /// is missing or an objective reads the world too. `handle` = the mission's catalog index.
+    pub fn validate(&mut self, world: &mut World, handle: u64, provider: u64, mission: u32) -> Option<Option<Vec<(String, PVec3)>>> {
         let def = world.get_resource::<MissionData>()?.missions.get(&mission)?;
         let (generators, world_objectives) = (def.generators.clone(), def.world_objectives);
         remove_position_blockers(&mut self.blocked, handle);
-        let mut found: HashMap<&str, PVec3> = HashMap::new();
+        let mut found: Vec<(String, PVec3)> = Vec::new();
         for g in &generators {
             let near = match &g.relative_to {
                 RelativeTo::Provider => Some(provider_position(world, provider)?),
-                RelativeTo::Position(p) => found.get(p.as_str()).copied(),
+                RelativeTo::Position(p) => found.iter().find(|(k, _)| k == p).map(|f| f.1),
                 RelativeTo::Player => None,
             };
             let at = match near {
@@ -113,14 +113,14 @@ impl MissionWorld {
             };
             let Some(at) = at else {
                 remove_position_blockers(&mut self.blocked, handle);
-                return Some(false);
+                return Some(None);
             };
-            found.insert(&g.identifier, at);
+            found.push((g.identifier.clone(), at));
             if g.exclusive {
                 self.blocked.0.entry(handle).or_default().push(at);
             }
         }
-        (!world_objectives).then_some(true)
+        (!world_objectives).then_some(Some(found))
     }
 
     /// port: BaseMission.PositionGenerator.TryGetPosition — outer `None`: a type not ported.
@@ -169,7 +169,7 @@ pub(super) fn sampler(world: &World, name: &str) -> Option<WorldSampler> {
 }
 
 /// `IMissionProvider.ProviderPosition`: the NPC's transform.
-fn provider_position(world: &World, id: u64) -> Option<PVec3> {
+pub(crate) fn provider_position(world: &World, id: u64) -> Option<PVec3> {
     let e = *world.get_resource::<NetIndex>()?.0.get(&NetId(id))?;
     world.get::<Transform>(e).map(|t| t.position.into())
 }

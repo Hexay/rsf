@@ -20,6 +20,7 @@ pub fn on_network_message(world: &mut World) {
                 let since = world.increment_change_tick();
                 route(world, conn, &data);
                 crate::entity::holster::watch_touched(world, since);
+                crate::missions::acquire::on_items_added(world);
             }
             NetEvent::Disconnected { conn, reason } => on_disconnected(world, conn, &reason),
         }

@@ -12,6 +12,7 @@ pub mod disk;
 pub mod held_saving;
 pub mod load;
 pub mod player_disk;
+pub mod player_states;
 pub mod rehydrate;
 pub mod save_list;
 pub mod sleeper;
@@ -50,6 +51,7 @@ pub struct Persist {
     /// `IsBirthday`'s statics. Here, not a resource of their own: see entity/net_cached.rs.
     pub birthday: crate::entity::player_inv_find::BirthdayCheck,
     pub blueprints: crate::blueprints::State,
+    pub states: player_states::PlayerStates,
 }
 
 impl Persist {
@@ -157,6 +159,7 @@ pub fn save_now(world: &mut World) -> bool {
     };
     cache_audit::run(world);
     boot_cache::warm_up(world);
+    player_states::save_player_states(world);
     let (bytes, n) = write::to_bytes(world);
     match write::write_file(path, &bytes, p.backups) {
         Ok(()) => {
