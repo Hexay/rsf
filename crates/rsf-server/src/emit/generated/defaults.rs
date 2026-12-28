@@ -49,7 +49,6 @@ impl T_BasePlayer___c__DisplayClass47_0 for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseVehicle_Enumerable for crate::emit::bind::EcsCx<'_> {}
 impl T_BearTrap for crate::emit::bind::EcsCx<'_> {}
-impl T_BoatBuildingStation for crate::emit::bind::EcsCx<'_> {}
 impl T_BoundsEx for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BaseMission_MissionInstance_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {}
@@ -200,6 +199,7 @@ impl T_Generic_List_BaseArcadeMachine_ScoreEntry for crate::emit::bind::EcsCx<'_
 impl T_Generic_List_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BasePathNode for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BasePlayer for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_BaseVehicle for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BaseVehicleModule for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BaseVehicle_MountPointInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BuildingBlock for crate::emit::bind::EcsCx<'_> {}
@@ -217,6 +217,7 @@ impl T_Generic_List_ElevatorStatic for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_EntityComponentBase for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BasePlayer for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_BaseVehicle for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BaseVehicleModule for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ClanChangeTracker_ChatMessageEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent for crate::emit::bind::EcsCx<'_> {}
@@ -405,7 +406,6 @@ impl T_PersistentObjectWorkQueue_GunTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_PersistentObjectWorkQueue_SwimmingNPC for crate::emit::bind::EcsCx<'_> {}
 impl T_PhotoFrame for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerBelt for crate::emit::bind::EcsCx<'_> {}
-impl T_PlayerBoat for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerBoatLock for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerHelicopter for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerInventory_ICanMoveFrom for crate::emit::bind::EcsCx<'_> {}

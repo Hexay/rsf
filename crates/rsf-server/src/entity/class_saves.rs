@@ -38,6 +38,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("LockOnLauncher", lock_on_launcher),
     ("PatternFirework", pattern_firework),
     ("SimplePrivilege", simple_privilege),
+    ("SteeringWheel", crate::deployable::steering_wheel::save),
     ("WantedPoster", wanted_poster),
 ];
 
@@ -185,11 +186,11 @@ fn pattern_firework(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEn
 
 /// port: SimplePrivilege.Save — `authorizedPlayers` is the record's `users`.
 #[crate::probe::hit]
-fn simple_privilege(_world: &World, _e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+fn simple_privilege(world: &World, _e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     super::sync_vars::auto_save(info, msg);
     let users = msg.building_privilege.take().map_or_else(Vec::new, |p| p.users);
     let p = msg.building_privilege.insert(Default::default());
-    p.users = users;
+    p.users = super::msg_pool::pooled_name_ids(world, users.iter().map(|u| u.userid));
 }
 
 /// port: WantedPoster.Save — crc, id and name are the record's (`signs::signage::update_poster`).

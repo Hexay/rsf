@@ -1,0 +1,46 @@
+note = "a boat's wheel: code lock, authorise, a stranger refused; editing a finished boat again, damage, anchor"
+source = "out/botfarm/accept-boats-v4/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "64b4afac98189df205aa389e0951d791257e794a8cc229f58cd70f5743c0e172"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6a9ef87b255e81a748209a6e70fc6a5cfdfa60641c5e3d02ba48b9a1b2eea715"
+"tap.jsonl" = "ce3c3ef383f666b20488b2f479d620e334e72782cfc1192fbac5f04d468efb2d"
+"vanilla.log" = "af6409dfa983284e8979dfca9105a374b430f32b93b07a0341dadc48da900f9b"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "06fd190285601ef8d96c2bedf34f803b3ade2779ef5be300b6122c2b9456457b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "74414445670b3f925a2aba6acd1caa5964790954f1c54d3a75feceb45450da81"
+"window.end.sav" = "60f4bb8d047ccad0079c5a56667f5119b2a6b14e18b1204f0c2994653adf796a"
+"window.navmesh" = "f1308bfd2386fddd271628e9db7595deb0a08bef18468f019e7ca3194217cbf5"
+"window.sav" = "f013c09a79b3073882f33489665704a93efa04489f545306acb0a81fe149f734"
+
+[expect]
+max_differ = 12
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 76
+max_payload_diffs = 10
+absent = []
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "rpc editboat missing update @ boatbuildingstation.deployed: -",
+    "rpc playerattack missing rpc client_setjustattacked @ hull_square: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: -#.#, y: #.#, z: -#.# })))",
+    "rpc playerattack missing rpc client_setjustattacked @ steeringwheel.deployed: AntiHack EffectHack: Tried to run an impact effect outside of entity 'steeringwheel.deployed' bounds by #.#m",
+    "rpc rpc_wantsdismount extra rpc forcepositionto @ steeringwheel.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+]

@@ -4,8 +4,11 @@
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
 pub mod boat_finish;
+pub mod boat_lock;
 pub mod boat_netting;
 pub mod boat_station;
+pub mod boat_station_wheel;
+mod boat_vector;
 pub mod car_lift;
 pub mod ctx;
 
@@ -26,6 +29,7 @@ pub mod sculpture_update_port;
 pub mod signs;
 pub mod sky_lantern_port;
 pub mod small;
+pub mod steering_wheel;
 pub mod traps;
 pub mod turrets;
 
@@ -53,6 +57,8 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
         .or_else(|| boat_station::handler(key))
+        .or_else(|| steering_wheel::handler(key))
+        .or_else(|| crate::privilege::vehicle_privilege::handler(key))
         .or_else(|| sail::handler(key))
         .or_else(|| car_lift::rpc::handler(key))
         .or_else(|| small::pattern_firework::handler(key))
@@ -90,6 +96,8 @@ pub enum Timer {
     HiveUpdateTick,
     /// `BoatBuildingStation.ClearCooldown`
     BoatClearCooldown,
+    /// `PlayerBoatLock.ClearCodeEntryBlocked`
+    WheelClearCodeEntryBlocked,
     /// `PlayerBoat.StartDeployAndEditCoolDown`
     BoatStartDeployAndEditCoolDown,
     /// `PlayerBoat.ClearDeployAndEditCoolDown`
@@ -161,6 +169,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
         Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),
         Timer::BoatClearCooldown => boat_station::clear_cooldown(world, e),
+        Timer::WheelClearCodeEntryBlocked => boat_lock::clear_code_entry_blocked(world, e),
         Timer::BoatStartDeployAndEditCoolDown => crate::vehicle::player_boat::start_deploy_and_edit_cool_down(world, e),
         Timer::BoatClearDeployAndEditCoolDown => crate::vehicle::player_boat::clear_deploy_and_edit_cool_down(world, e),
         Timer::CheckWallpaper => crate::building::wallpaper::loss::check(world, e),
@@ -185,6 +194,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
     boat_station::server_init(world, e);
+    if world.get_resource::<crate::stability::LoadingSave>().is_none() {
+        steering_wheel::server_init(world, e);
+    }
     sail::server_init(world, e);
     sam::server_init(world, e);
     turrets::server_init(world, e);

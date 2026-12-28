@@ -5,12 +5,14 @@ use rsf_physics::layers::mask;
 use rsf_physics::{Vec3, Volume};
 
 use super::Cx;
+use super::blocked_by::blocked_by_error;
 use super::defs::Bounds;
 use super::errors::{self, Phrase};
 use super::geom::{mul, obb, obb_volume, rot};
 use super::socket_def::SocketModDef;
 use super::target::Placement;
 use super::vis;
+use super::volume::DeployHit;
 
 /// `Layers.Mask.Vehicle_Large`.
 const VEHICLE_LARGE: i32 = 134_217_728;
@@ -98,14 +100,19 @@ pub fn sphere_check(
             })
             .collect();
         tracing::debug!(target: "rsf_server::building", "SphereCheck r {radius} mask {layer_mask:#x} at {center:?} failed: {owners:?}");
-        let e = construction_error(layer_mask, wants_collide).unwrap_or(
-            if !wants_collide && require_monument {
-                errors::CANT_PLACE_ON_MONUMENT
-            } else {
-                errors::NOT_STABLE_ENOUGH
-            },
-        );
-        return fail(cx, m, e);
+        if let Some(e) = construction_error(layer_mask, wants_collide) {
+            return fail(cx, m, e);
+        }
+        if !wants_collide && require_monument {
+            return fail(cx, m, errors::CANT_PLACE_ON_MONUMENT);
+        }
+        // the first named one, in our overlap order
+        let named = hits.into_iter().filter(|_| !wants_collide).find_map(|h| blocked_by_error(cx, &DeployHit::Collider(h)));
+        fail(cx, m, errors::NOT_STABLE_ENOUGH);
+        if let Some(text) = named.filter(|n| !n.is_empty() && m.failed_phrase.is_none()) {
+            cx.error.set_owned(String::new(), text);
+        }
+        return false;
     }
     let applies = !ignore_large_vehicle && wants_collide && layer_mask & VEHICLE_LARGE == 0;
     large_vehicle_ok(cx, m, place, applies)

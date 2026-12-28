@@ -133,6 +133,7 @@ pub fn do_build(
         crate::entity::held::take_deployed_ownership(world, e, b.planner);
         crate::io::splash_targets::register(world, e);
         crate::vehicle::siege_explosive::on_deployed(world, e, player);
+        crate::deployable::steering_wheel::on_deployed(world, e, player);
         crate::deployable::elevator::on_deployed(world, e, player);
         crate::deployable::electric::tin_can::on_deployed(world, e, player);
         crate::deployable::electric::string_lights::on_deployed(world, e, player);
