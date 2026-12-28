@@ -59,6 +59,13 @@ pub fn is_despawn_eligable(world: &World, v: Entity) -> bool {
     spawn_time == -1.0 || spawn_time + 300.0 < crate::autoturret::realtime(world) as f32
 }
 
+/// port: BaseVehicle.IsSafe — owner-locked and still inside its safe area.
+#[crate::probe::hit]
+pub fn is_safe(world: &World, v: Entity) -> bool {
+    let Some(o) = world.get::<OwnerEntry>(v) else { return false };
+    only_owner_accessible(world, v) && crate::math::unity::distance_v(o.safe_origin, crate::entity::bounds::world_frame(world, v).0) <= o.safe_radius
+}
+
 /// port: BaseVehicle.VehicleFixedUpdate's safe-area part — an owner-locked vehicle outside its
 /// safe area loses its owner entry.
 #[crate::probe::hit]

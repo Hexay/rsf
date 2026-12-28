@@ -63,6 +63,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "CardReader.ServerCardSwiped" => card_reader::server_card_swiped,
         "SeismicSensor.RPC_SetRange" => controls::set_range,
         "HBHFSensor.SetConfig" => controls::hbhf_set_config,
+        "WaterWell.RPC_Pump" => crate::io::well::rpc_pump,
         "FuelGenerator.RPC_EngineSwitch" => devices::engine_switch,
         "ReactiveTarget.RPC_Reset" => devices::reactive_reset,
         "ReactiveTarget.RPC_Lower" => devices::reactive_lower,

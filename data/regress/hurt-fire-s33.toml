@@ -27,8 +27,8 @@ max_differ = 16
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 644
-max_state_diffs = 88
-max_payload_diffs = 101
+max_state_diffs = 87
+max_payload_diffs = 100
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",

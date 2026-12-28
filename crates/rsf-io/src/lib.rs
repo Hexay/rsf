@@ -85,6 +85,7 @@ pub mod trace;
 pub mod turret;
 pub mod vector;
 pub mod virt;
+pub mod well;
 pub mod wheel;
 pub mod windmill;
 pub mod workq;

@@ -29,8 +29,8 @@ max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 101
-max_payload_diffs = 48
+max_state_diffs = 98
+max_payload_diffs = 46
 absent = [
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",

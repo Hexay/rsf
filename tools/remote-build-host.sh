@@ -7,7 +7,7 @@
 # while it lives), and a job with no client attached for RBUILD_ORPHAN_S cancels itself, so a SIGKILLed client,
 # a "job lost" fallback or an unreachable box leaves no build running (2026-11-27: two orphaned replay builds
 # overlapped another build and buildbox stopped answering ssh). Bench locks: tools/remote-host-lib.sh.
-# Exit 74 = unusable (bench lock held, toolchain missing, all slots busy, job lost).
+# Exit 74 = unusable (bench lock held, too little free memory, toolchain missing, all slots busy, job lost).
 set -uo pipefail
 self=$(realpath "$0")
 R=$HOME/rsf-build
@@ -22,6 +22,7 @@ shift
 case $mode in
 probe)
   benched && { echo "bench lock held" >&2; exit 74; }
+  short_of_memory && { echo "too little free memory" >&2; exit 74; }
   rustc -V >/dev/null 2>&1 || { echo "toolchain 1.99.0 missing" >&2; exit 74; }
   ;;
 start)
@@ -32,6 +33,7 @@ start)
   # REMOTE_SLOTS can't raise it
   slots=1
   benched && { echo "bench lock held" >&2; exit 74; }
+  short_of_memory && { echo "too little free memory" >&2; exit 74; }
   mkdir -p "$J"
   cd "$dir" || exit 74
   touch .
@@ -81,9 +83,13 @@ job)
   echo "$cpid" >"$J/$id.cpid"
   orphan_watch "$cpid" "$J/$id.attach" remote-build-host 9>&- &
   watch=$!
+  stall_watch "$cpid" "$J/$id.stalled" 9>&- &
+  watch="$watch $!"
   wait "$cpid"
   rc=$?
-  kill "$watch" 2>/dev/null
+  [ -s "$J/$id.stalled" ] && rc=74
+  # shellcheck disable=SC2086
+  kill $watch 2>/dev/null
   wait
   # the target dir: target/, or <dir>/target/ for a separate workspace (crates/rsf-physx, tools/mono-oracle via --manifest-path)
   t=$(grep -o "\"executable\":\"$PWD/[^\"]*\"" "$J/$id.json" 2>/dev/null | head -n 1 |

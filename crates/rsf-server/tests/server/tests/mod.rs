@@ -178,6 +178,9 @@ mod physics_first;
 mod io_world;
 mod io_command_block;
 mod io_hbhf_config;
+mod io_water_well;
+mod digit_lock;
+mod portal_use;
 mod io_hopper;
 mod event_world;
 mod event_world_compare;
@@ -192,6 +195,8 @@ mod physx_boats;
 mod fishing_water;
 #[cfg(feature = "physx")]
 mod physx_crane;
+#[cfg(feature = "physx")]
+mod physx_ram;
 #[cfg(feature = "physx")]
 mod loaded_bodies;
 mod mover_colliders;

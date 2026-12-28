@@ -8,6 +8,7 @@ pub mod bag_load;
 pub mod bag_rpc;
 pub mod car_oven;
 pub mod code_lock;
+pub mod digit_lock;
 pub mod cook;
 pub mod defs;
 pub mod deployer;

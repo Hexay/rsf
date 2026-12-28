@@ -23,7 +23,7 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 12
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -154,6 +154,7 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestdata extra rpc client_receiveadditionaldata @ timer: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -167,7 +168,6 @@ causes = [
     "rpc rpc_lead extra destroy chicken @ cow: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.deployed: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
-    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 accepted = [
     "window uid sequence now vanilla (s16: first drop 34364 as vanilla, master 34628): id-order-dependent moves; s16 draws identical (randdiff), SteeringWheel deploy now fails IsVisible; s30 a calf destroy missing — let through: differ 99>87",
