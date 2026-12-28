@@ -57,6 +57,8 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
         "typeChain": ["VendingMachineMapMarker", "MapMarker", "BaseEntity"], "fields": {}}));
     entities.push(json!({"prefabID": DRONE_MARKER, "path": "assets/test/deliverydronemarker.prefab", "type": "MapMarkerDeliveryDrone", "flags": 0,
         "typeChain": ["MapMarkerDeliveryDrone", "MapMarker", "BaseEntity"], "fields": {}}));
+    components.push(json!({"prefabID": DRONE_MARKER, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": [], "globalBroadcast": "Default",
+        "globalNetworkBehavior": 0}));
 }
 
 /// drone.delivery.prefab's own values (entities.json).

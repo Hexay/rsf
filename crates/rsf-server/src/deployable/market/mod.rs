@@ -70,6 +70,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         terminal::server_init(world, e);
     } else if ctx::is(world, e, marketplace::DRONE) {
         drone_state::server_init(world, e);
+    } else if ctx::is(world, e, drone_net::MARKER) {
+        drone_net::marker_server_init(world, e);
     }
 }
 

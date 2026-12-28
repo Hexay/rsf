@@ -79,6 +79,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
                 world.entity_mut(e).insert(BonePose(at));
             }
             match world.get::<Networkable>(p).and_then(|n| n.group) {
+                _ if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_some() => crate::entity::regroup::global_group(world, e),
                 Some(g) if crate::entity::regroup::inherits_network_group(world, e) => g,
                 _ => crate::entity::regroup::grid_group(world, e),
             }

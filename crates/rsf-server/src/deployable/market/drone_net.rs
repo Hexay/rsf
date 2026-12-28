@@ -3,8 +3,25 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Drone, Entity as ProtoEntity, OwnerInfo};
 
+use crate::deployable::ctx;
 use crate::deployable::signs::access::owner;
 use crate::entity::save::SaveInfo;
+use crate::entity::saved::LimitNetworking;
+
+pub const MARKER: &str = "MapMarkerDeliveryDrone";
+
+/// port: MapMarkerDeliveryDrone.ServerInit
+#[crate::probe::hit]
+pub fn marker_server_init(world: &mut World, e: Entity) {
+    world.entity_mut(e).insert(LimitNetworking);
+}
+
+/// None: `e` is no [`MARKER`].
+/// port: MapMarkerDeliveryDrone.ShouldNetworkTo
+#[crate::probe::hit]
+pub fn marker_reaches(world: &World, e: Entity, viewer: Entity) -> Option<bool> {
+    ctx::is(world, e, MARKER).then(|| ctx::userid(world, viewer) == owner(world, e))
+}
 
 /// `DeliveryDrone.Save` writes the errand on disk only, `BaseEntity.Save` the owner to every viewer (`ShouldNetworkOwnerInfo`).
 /// port: Drone.Save — `pitch` is a pilot's, who a delivery drone never has.
