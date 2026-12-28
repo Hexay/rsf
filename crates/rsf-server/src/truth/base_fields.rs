@@ -104,6 +104,7 @@ pub struct BaseFields {
     /// `BoatBuildingStation`'s own fields.
     pub boat_station: Option<super::boat_fields::StationFields>,
     pub boat_block: Option<super::boat_fields::BoatBlockFields>,
+    pub wheel: Option<super::boat_fields::WheelFields>,
     /// `BoxStorage.HopperMountType == Barrel`.
     pub hopper_barrel_mount: bool,
     /// `HackableLockedCrate.shouldDecay` false (the oil rigs' and ghost ship's crates).
@@ -296,6 +297,7 @@ impl BaseFields {
             block_looting: b(v, "blockLooting", false),
             boat_station: is("BoatBuildingStation").then(|| super::boat_fields::StationFields::parse(v)),
             boat_block: is("BoatBuildingBlock").then(|| super::boat_fields::BoatBlockFields::parse(v)),
+            wheel: is("SteeringWheel").then(|| super::boat_fields::WheelFields::parse(v)),
             hopper_barrel_mount: is("BoxStorage") && s(v, "HopperMountType").as_deref() == Some("Barrel"),
             hackable_no_decay: is("HackableLockedCrate") && !b(v, "shouldDecay", true),
             held_shield: is("HeldEntity").then(|| b(v, "canBeUsedWithShield", false)),

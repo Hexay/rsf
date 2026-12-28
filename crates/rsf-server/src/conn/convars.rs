@@ -259,6 +259,7 @@ pub(super) fn apply(world: &mut World, name: &str, value: &str) {
         || crate::loot::hackable::set_convar(world, name, value)
         || crate::populate::plugin::set_population_convar(world, name, value)
         || crate::io::treatment_cmd::set_convar(world, name, value)
+        || crate::clans::set_convar(world, name, value)
     {
         return;
     }

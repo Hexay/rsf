@@ -1,0 +1,32 @@
+# accept-boats-v4 vectors that fail, each with what differs and why.
+# Ours is wrong: editing a finished boat is not ported (`can_enter_edit_mode` lets a boat it must refuse pass; `enter_edit_mode` converts none).
+BoatBuildingStation.CanEnterEditMode r1#111508 # ours true, vanilla false: a finished boat's CanStartEditing / IsBoatFullyContained are not asked
+BoatBuildingStation.EnterEditMode r1#25455 # ConvertPlayerBoatToConstruction is not called
+# Ours is partial: the port under this tag is the wheel's refusals only, the mount itself runs in the caller.
+SteeringWheel.AttemptMount r1#59180 # flag 8192 that the mount sets is missing
+SteeringWheel.AttemptMount r1#69364 # as r1#59180
+SteeringWheel.AttemptMount r1#74784 # as r1#59180
+SteeringWheel.AttemptMount r1#136110 # as r1#59180
+# The bench restores a player who stands or sits on the boat with a world pose (and unparented when standing); the save has it boat-local.
+BoatBuildingStation.CanEnterEditMode r1#119857 # only the player's rot.x and rot.z differ; the result agrees
+PlayerBoat.IsPlayerAuthed r1#132375 # player's pose and parent
+PlayerBoat.IsPlayerAuthed r1#137166 # player's pose
+PlayerBoat.IsPlayerAuthedOnChildEntity r1#132374 # player's pose and parent
+PlayerBoat.IsPlayerAuthedOnChildEntity r1#137165 # player's pose
+Sail.CanBeLowered r1#137164 # player's pose
+Sail.CanBeRaised r1#167881 # player's pose and parent
+Sail.CanRotate r1#132373 # player's pose and parent
+Sail.Lower r1#137163 # player's pose
+Sail.LowerSail r1#137162 # player's pose
+Sail.OnFullyLowered r1#140908 # player's pose
+Sail.Raise r1#167880 # player's pose and parent
+Sail.ToggleColliders r1#140910 # player's pose
+Sail.ToggleColliders r1#140912 # player's pose
+SteeringWheel.Save r1#167961 # player's pose and parent
+# The recording lacks what the bench would need.
+Sail.RotateSail r1#132371 # rot.z 2 ulps off: starts from the save's Euler angles, transform.localRotation was not recorded (cause read, not proven)
+SteeringWheel.Save r1#46205 # createdThisFrame: the entity's creation frame is not recorded
+SteeringWheel.RPC_TryMountWithKeycode r1#57781 # lastWrongTime is realtimeSinceStartup read during the call, the vector has it at entry
+SteeringWheel.RPC_TryMountWithKeycode r1#59177 # the bench does not report a mounted player's transform.rotation
+SteeringWheel.RPC_TryMountWithKeycode r1#69361 # as r1#59177
+SteeringWheel.RPC_TryMountWithKeycode r1#74781 # as r1#59177

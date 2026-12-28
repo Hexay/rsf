@@ -138,8 +138,28 @@ pub fn init(world: &mut World) {
     player::load_for_sleepers(world);
 }
 
-/// The clock ops stamp with: `UtcNow` in ms, from the save clock (`rsf.epoch` in replays).
+/// `clan.editsrequireclantable` on a running server; `clan.enabled` and `clan.maxmembercount` are read at boot only.
+pub fn set_convar(world: &mut World, name: &str, value: &str) -> bool {
+    if name != "clan.editsrequireclantable" {
+        return false;
+    }
+    if let Some(mut c) = world.get_resource_mut::<Clans>()
+        && let Err(e) = c.convars.set(name, value)
+    {
+        tracing::debug!("{name} {value}: {e}");
+    }
+    true
+}
+
+/// The clock ops stamp with: `UtcNow` in ms, from the save clock (`rsf.epoch` in replays); `Db::stamp` prefers vanilla's recorded reads.
 pub fn now(world: &World) -> Now {
+    if let Some(c) = world.get_resource::<Clans>() {
+        let mut s = c.backend.db.stamps();
+        s.time = crate::determinism::start::time(world);
+        if s.recorded.is_none() {
+            s.recorded = crate::clocks::reads::clan_stamps(world);
+        }
+    }
     let sim = world.resource::<SimTime>().seconds();
     let unix = world.get_resource::<crate::persist::Persist>().map_or_else(wall_clock, |p| p.epoch0 + f64::from(sim));
     Now { ms: (unix * 1000.0) as i64, real: crate::sim::realtime(world) } // as-ok: wall clock

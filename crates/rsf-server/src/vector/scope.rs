@@ -277,7 +277,8 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
         Some(r) => Some(Ok(r.clone())),
         None => n.save.as_deref().map(decode),
     };
-    let records = v.pre.nodes.iter().chain(&v.around).filter_map(save).collect::<Result<Vec<_>, _>>()?;
+    let mut records = v.pre.nodes.iter().chain(&v.around).filter_map(save).collect::<Result<Vec<_>, _>>()?;
+    super::hold::parents_first(&mut records);
     HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
@@ -343,7 +344,8 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
     // vehicle's root, keep the load's parent-local `localRotation = Quaternion.Euler(rot)`
     // (unwinding the world one is ulps off). TODO: other restored children (a crane's container,
     // a saddle on a bone) still hold the world one, which their own readers rely on.
-    let root_seat = crate::children::parent_bone_of(world, e).is_some_and(|(_, bone)| bone == 0) && is_mountable(world, e);
+    let root_seat = crate::children::parent_bone_of(world, e)
+        .is_some_and(|(p, bone)| bone == 0 && (is_mountable(world, e) || crate::deployable::ctx::is(world, p, "PlayerBoat")));
     let q = if crate::vehicle::car_pose_vector::local_child(world, e) || root_seat {
         // a module's socket quaternion, which its Euler rebuilds ulps off
         let local = n.v.get("transform.localRotation").and_then(<rsf_physics::Quat as super::FromValue>::from_value);

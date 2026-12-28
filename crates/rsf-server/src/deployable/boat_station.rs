@@ -1,12 +1,13 @@
 //! `BoatBuildingStation`: the static stations deep sea islands spawn (truth `IsStatic`), a
 //! deployed station's edit mode, its `EditBoat` / `ClearArea` / `FinishBuilding` RPCs and
-//! cooldown, and a station's kill taking its build area. The finished boat: `boat_finish`. Not ported: the wheel's privilege.
+//! cooldown, and a station's kill taking its build area. The finished boat: `boat_finish`; its wheel: `boat_station_wheel`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use super::boat_finish::finish_building;
+pub use super::boat_station_wheel::{can_player_build, get_for_player, get_station_overlapping_position, set_cached_wheel};
 use super::{Handler, Timer, ctx};
 use crate::base::flags::{BUSY, ON};
 use crate::entity::Transform;
@@ -20,7 +21,7 @@ const SURFACE_OFFSET: f32 = 0.57;
 /// `GetDeployedEntities`' `Vis.Entities` layers: Deployed | Construction.
 const DEPLOYED_MASK: i32 = 2_097_408;
 /// `BoatBuildingBlock`s' layer (27, Vehicle_Large).
-const BLOCK_MASK: i32 = 134_217_728;
+pub const BLOCK_MASK: i32 = 134_217_728;
 /// `BoatBuildingStation.EditFinishUseInterval` (server var, default).
 pub const EDIT_FINISH_USE_INTERVAL: f32 = 5.0;
 /// `AutoClosePlayerCheckInterval` (server var, default): `InvokeRandomized(CheckAutoClose, i, i, i·0.1)`.
@@ -52,7 +53,7 @@ fn rpc_edit_boat(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
 /// port: BoatBuildingStation.ClearArea(RPCMessage) (guards IsVisible(3), CallsPerSecond(1)).
 #[crate::probe::hit]
 fn rpc_clear_area(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
-    if can_clear_area(world, rpc.target) {
+    if can_clear_area(world, rpc.target, rpc.player) {
         clear_area(world, rpc.target);
     } else {
         start_cooldown(world, rpc.target);
@@ -60,11 +61,12 @@ fn rpc_clear_area(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: BoatBuildingStation.FinishBuilding(RPCMessage) (guards IsVisible(3), CallsPerSecond(3)):
-/// `CanPlayerBuild` is true without a steering wheel.
+/// port: BoatBuildingStation.FinishBuilding(RPCMessage) (guards IsVisible(3), CallsPerSecond(3)).
 #[crate::probe::hit]
 fn rpc_finish_building(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
-    finish_building(world, rpc.target, Some(rpc.player));
+    if can_player_build(world, rpc.target, rpc.player) {
+        finish_building(world, rpc.target, Some(rpc.player));
+    }
     Ok(())
 }
 
@@ -79,10 +81,10 @@ fn can_enter_edit_mode(world: &mut World, e: Entity) -> bool {
     vehicles == 0
 }
 
-/// port: BoatBuildingStation.CanClearArea — `CanPlayerBuild` is true without a steering wheel.
+/// port: BoatBuildingStation.CanClearArea
 #[crate::probe::hit]
-fn can_clear_area(world: &mut World, e: Entity) -> bool {
-    !is_on_edit_finish_cooldown(world, e) && !has_player_in_build_area(world, e)
+fn can_clear_area(world: &mut World, e: Entity, player: Entity) -> bool {
+    !is_on_edit_finish_cooldown(world, e) && can_player_build(world, e, player) &&!has_player_in_build_area(world, e)
 }
 
 /// port: BoatBuildingStation.HasPlayerInBuildArea — TODO(exact): `BoatBuildingAreaTrigger`'s

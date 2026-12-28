@@ -21,7 +21,7 @@ use crate::net::ConnId;
 use crate::sim::Content;
 use crate::testing::synthetic::{BARREL, HEMP};
 
-fn def(prefab: u32, attach: Attach, dies: bool) -> ChildDef {
+pub(super) fn def(prefab: u32, attach: Attach, dies: bool) -> ChildDef {
     ChildDef {
         prefab,
         attach,

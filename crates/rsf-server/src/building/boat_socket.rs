@@ -103,7 +103,7 @@ fn overlapping(cx: &Cx, center: Vec3, radius: f32, filter: &QueryFilter) -> Vec<
 }
 
 /// The stations whose build area trigger is within `radius` (`Vis.Components<TriggerBoatBuildingArea>`).
-fn stations_near(cx: &Cx, p: Vec3, radius: f32) -> Vec<Entity> {
+pub fn stations_near(cx: &Cx, p: Vec3, radius: f32) -> Vec<Entity> {
     let filter = QueryFilter::mask(TRIGGER).with_triggers();
     // The station's other triggers on the layer are filtered by the area itself.
     overlapping(cx, p, radius, &filter)

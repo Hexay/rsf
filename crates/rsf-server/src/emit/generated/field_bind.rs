@@ -497,6 +497,10 @@ impl T_BoatAICoordination for crate::emit::bind::EcsCx<'_> {
 impl T_BoatAI_OrbitState for crate::emit::bind::EcsCx<'_> {
     fn BoatAI_OrbitState__GetPointOnCircle(&mut self, this: Self::R, centre_: Vec3, radius_: f32, radAngle_: f32) -> Vec3 { rsf_emit::Core::routed(self, "BoatAI.OrbitState.GetPointOnCircle", Some(this), |cx| crate::emit::emitted::emit_BoatAI_OrbitState__GetPointOnCircle(cx, this, centre_, radius_, radAngle_)) }
 }
+impl T_BoatBuildingStation for crate::emit::bind::EcsCx<'_> {
+    fn BoatBuildingStation__EditFinishUseInterval(&mut self) -> f32 { self.static_get_or("BoatBuildingStation.EditFinishUseInterval", f32::from_bits(0x40a00000)) }
+    fn set_BoatBuildingStation__EditFinishUseInterval(&mut self, v: f32) { self.static_set("BoatBuildingStation.EditFinishUseInterval", v) }
+}
 impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__AssignedRadioBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BoomBox", "AssignedRadioBy") }
     fn BoomBox__get_CurrentRadioIp(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoomBox.get_CurrentRadioIp", Some(this), |cx| cx.part_get_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField")) }
@@ -2314,6 +2318,12 @@ impl T_PlayerBlueprints for crate::emit::bind::EcsCx<'_> {
     fn PlayerBlueprints__steamInventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerBlueprints", "steamInventory") }
     fn set_PlayerBlueprints__steamInventory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerBlueprints", "steamInventory", v) }
 }
+impl T_PlayerBoat for crate::emit::bind::EcsCx<'_> {
+    fn PlayerBoat__EditEnabled(&mut self) -> bool { self.static_get_or("PlayerBoat.EditEnabled", true) }
+    fn PlayerBoat__IsPlayerAuthed(&mut self, this: Self::R, player_: Self::R, authedIfNoPriveOrLock_: bool) -> bool { rsf_emit::Core::routed(self, "PlayerBoat.IsPlayerAuthed", Some(this), |cx| crate::emit::emitted::emit_PlayerBoat__IsPlayerAuthed(cx, this, player_, authedIfNoPriveOrLock_)) }
+    fn PlayerBoat__IsPlayerAuthedOnChildEntity(&mut self, entity_: Self::R, player_: Self::R, authedIfNoPrivOrLock_: bool) -> bool { rsf_emit::Core::routed(self, "PlayerBoat.IsPlayerAuthedOnChildEntity", None, |cx| crate::emit::emitted::emit_PlayerBoat__IsPlayerAuthedOnChildEntity(cx, entity_, player_, authedIfNoPrivOrLock_)) }
+    fn set_PlayerBoat__EditEnabled(&mut self, v: bool) { self.static_set("PlayerBoat.EditEnabled", v) }
+}
 impl T_PlayerCorpse for crate::emit::bind::EcsCx<'_> {
     fn PlayerCorpse__get_CorpseRagdollScript(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerCorpse.get_CorpseRagdollScript", Some(this), |cx| cx.part_get_of(this, "PlayerCorpse", "<CorpseRagdollScript>k__BackingField")) }
 }
@@ -2592,7 +2602,14 @@ impl T_Safety_Check for crate::emit::bind::EcsCx<'_> {
     fn Safety_Check__EntityValid(&mut self, entity_: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Safety.Check.EntityValid", None, |cx| crate::emit::emitted::emit_Safety_Check__EntityValid(cx, entity_)) }
 }
 impl T_Sail for crate::emit::bind::EcsCx<'_> {
+    fn Sail__CanBeLowered(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "Sail.CanBeLowered", Some(this), |cx| crate::emit::emitted::emit_Sail__CanBeLowered(cx, this, player_)) }
+    fn Sail__CanBeRaised(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "Sail.CanBeRaised", Some(this), |cx| crate::emit::emitted::emit_Sail__CanBeRaised(cx, this, player_)) }
+    fn Sail__Lower(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "Sail.Lower", Some(this), |cx| crate::emit::emitted::emit_Sail__Lower(cx, this, player_)) }
+    fn Sail__LoweredCollider(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Sail", "LoweredCollider") }
+    fn Sail__RaisedCollider(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Sail", "RaisedCollider") }
     fn Sail__ResetFlags(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "Sail.ResetFlags", Some(this), |cx| crate::emit::emitted::emit_Sail__ResetFlags(cx, this)) }
+    fn set_Sail__LoweredCollider(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Sail", "LoweredCollider", v) }
+    fn set_Sail__RaisedCollider(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Sail", "RaisedCollider", v) }
 }
 impl T_SamSite for crate::emit::bind::EcsCx<'_> {
     fn SamSite__ClearTarget(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SamSite.ClearTarget", Some(this), |cx| crate::emit::emitted::emit_SamSite__ClearTarget(cx, this)) }
@@ -2829,8 +2846,14 @@ impl T_SteamInventoryItem for crate::emit::bind::EcsCx<'_> {
     fn set_SteamInventoryItem__UnlockedViaSteamItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SteamInventoryItem", "UnlockedViaSteamItem", v) }
 }
 impl T_SteeringWheel for crate::emit::bind::EcsCx<'_> {
+    fn SteeringWheel__AuthPlayer(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "SteeringWheel.AuthPlayer", Some(this), |cx| crate::emit::emitted::emit_SteeringWheel__AuthPlayer(cx, this, player_)) }
+    fn SteeringWheel__IsAuthed(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "SteeringWheel.IsAuthed", Some(this), |cx| crate::emit::emitted::emit_SteeringWheel__IsAuthed(cx, this, player_)) }
+    fn SteeringWheel__ParentBoat(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SteeringWheel", "ParentBoat") }
+    fn SteeringWheel__Privilege(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SteeringWheel", "Privilege") }
     fn SteeringWheel__get_BoatLock(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "SteeringWheel.get_BoatLock", Some(this), |cx| cx.part_get_of(this, "SteeringWheel", "<BoatLock>k__BackingField")) }
     fn SteeringWheel__set_ServerSteeringRotation(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "SteeringWheel.set_ServerSteeringRotation", Some(this), |cx| cx.part_set_of(this, "SteeringWheel", "<ServerSteeringRotation>k__BackingField", value_)) }
+    fn set_SteeringWheel__ParentBoat(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SteeringWheel", "ParentBoat", v) }
+    fn set_SteeringWheel__Privilege(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SteeringWheel", "Privilege", v) }
 }
 impl T_StringLights for crate::emit::bind::EcsCx<'_> {
     fn StringLights__Save__nv(&mut self, this: Self::R, info_: Self::R) { rsf_emit::Core::routed(self, "StringLights.Save", Some(this), |cx| crate::emit::emitted::emit_StringLights__Save(cx, this, info_)) }
@@ -3139,6 +3162,12 @@ impl T_VehicleModuleSeating for crate::emit::bind::EcsCx<'_> {
         }
     }
     fn VehicleModuleSeating__IsOnThisModule__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleModuleSeating.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleSeating__IsOnThisModule(cx, this, player_)) }
+}
+impl T_VehiclePrivilege for crate::emit::bind::EcsCx<'_> {
+    fn VehiclePrivilege__CanModifyAuth(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehiclePrivilege.CanModifyAuth", Some(this), |cx| crate::emit::emitted::emit_VehiclePrivilege__CanModifyAuth(cx, this, player_)) }
+    fn VehiclePrivilege__IsDriver(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehiclePrivilege.IsDriver", Some(this), |cx| crate::emit::emitted::emit_VehiclePrivilege__IsDriver(cx, this, player_)) }
+    fn VehiclePrivilege__OnlyDriverCanModifyAuth(&mut self, this: Self::R) -> bool { self.part_get_of(this, "VehiclePrivilege", "OnlyDriverCanModifyAuth") }
+    fn set_VehiclePrivilege__OnlyDriverCanModifyAuth(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "VehiclePrivilege", "OnlyDriverCanModifyAuth", v) }
 }
 impl T_VehicleSpawner for crate::emit::bind::EcsCx<'_> {
     fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }
