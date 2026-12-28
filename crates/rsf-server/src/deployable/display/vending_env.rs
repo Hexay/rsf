@@ -10,6 +10,7 @@ use super::vending::Vending;
 use super::vending_items::{SoldPart, move_into_gated, stack_of};
 use super::{Timer, timer, vending_marker};
 use crate::deployable::ctx::{self, Args};
+use crate::deployable::rentable::machine;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::Transform;
 use crate::item::moves::{BELT, MAIN};
@@ -18,6 +19,9 @@ use crate::truth::ItemDefinitions;
 
 /// The draws' site (the census keys a draw by its innermost probed method).
 const DRAW_SITE: &str = "NPCVendingMachine.InstallFromVendingOrders";
+
+/// `ItemOwnershipPhrases.VendorSale`
+const VENDOR_SALE: &str = "ownership.vendor_purchase";
 
 pub struct WorldEnv<'w>(pub &'w mut World);
 
@@ -206,20 +210,26 @@ impl VendingEnv for WorldEnv<'_> {
 
     fn take_currency(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
         let Some(item) = self.take_from_player(buyer, uid, n, whole) else { return };
-        let npc = m.npc.is_some();
+        let destroyed = m.npc.is_some() && !self.entity(m.id).is_some_and(|vm| machine::is_shop_machine(self.0, vm));
         let mut gate = self.stock_gate(m.id, &item);
         let itemid = item.itemid;
-        let left = self.with_stock(m.id, |c, defs| {
+        let taken = self.with_stock(m.id, |c, defs| {
             let id = item.uid;
-            let _ = move_into_gated(c, defs, item, &mut gate);
+            if let Err(refused) = move_into_gated(c, defs, item, &mut gate) {
+                return (refused.amount, Some(refused));
+            }
             // 0: merged into another stack
             let left = c.find(id).map_or(0, |i| c.items[i].amount);
-            if npc {
+            if destroyed {
                 c.remove(id);
             }
-            left
+            (left, None)
         });
-        self.notice(m, buyer, itemid, left.unwrap_or(0).wrapping_neg(), false);
+        let (left, refused) = taken.unwrap_or_default();
+        if let Some(refused) = refused.filter(|_| !destroyed) {
+            self.drop_at_machine(m.id, refused);
+        }
+        self.notice(m, buyer, itemid, left.wrapping_neg(), false);
     }
 
     fn give_sold(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
@@ -227,12 +237,16 @@ impl VendingEnv for WorldEnv<'_> {
             Some(SoldPart(part)) => Some(part),
             None => self.sold_part(m.id, uid, n, whole),
         };
-        let Some(item) = item else { return };
+        let Some(mut item) = item else { return };
         if let Some(terminal) = m.target.and_then(|t| self.entity(t)) {
             let itemid = item.itemid;
             let left = crate::deployable::market::terminal::take_in(self.0, terminal, item);
             self.notice(m, buyer, itemid, left, true);
         } else if let Some(p) = self.entity(buyer) {
+            // NPCVendingMachine.GiveSoldItem
+            if m.npc.is_some() {
+                crate::item_create::set_ownership_by(self.0, &mut item, p, VENDOR_SALE);
+            }
             self.give_to_player(p, item);
         }
     }
