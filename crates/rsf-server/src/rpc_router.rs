@@ -94,6 +94,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
         || crate::privilege::on_rpc(world, player, target, msg).map_err(RpcError::InHandler)?
         || crate::vehicle::on_rpc(world, player, target, msg)?
         || crate::deployable::on_rpc(world, player, target, msg)?
+        || crate::entity::player_actions::on_other_player_rpc(world, player, target, msg)?
         || crate::admin::paste::on_rpc(world, player, target, msg)?
         || crate::teams::console::on_rpc(world, player, target, msg)
         || crate::notify::contacts_rpc::on_rpc(world, player, target, msg)?

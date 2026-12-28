@@ -35,6 +35,29 @@ pub(super) fn send_wounded_information(world: &mut World, e: Entity) {
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
+/// port: BasePlayer.RPC_KeepAlive — someone else holds the wounded `target` up.
+#[crate::probe::hit]
+pub fn rpc_keep_alive(world: &mut World, player: Entity, target: Entity) {
+    if crate::base::door::can_interact(world, player, false) && player != target && super::wounded::is_wounded(world, target) {
+        prolong_wounding(world, target, 10.0);
+    }
+}
+
+/// port: BasePlayer.ProlongWounding
+#[crate::probe::hit]
+fn prolong_wounding(world: &mut World, e: Entity, delay: f32) {
+    use crate::math::mathf::{max, min};
+    if crate::entity::player_flags::is_restrained(world, e) {
+        return;
+    }
+    let since = super::wounded::since_wounded(world, e);
+    if let Some(mut s) = world.get_mut::<CombatState>(e) {
+        let d = s.wounding.duration;
+        s.wounding.duration = max(d, min(since + delay, d + delay));
+    }
+    send_wounded_information(world, e);
+}
+
 /// port: BasePlayer.GetRecoveryChance — 1 with a large medkit in the belt (not after a fall).
 #[crate::probe::hit]
 fn get_recovery_chance(world: &World, e: Entity) -> f32 {
