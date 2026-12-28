@@ -443,6 +443,8 @@ emit_table! {
     "BoatBuildingStation.EnterEditMode" => emit_BoatBuildingStation__EnterEditMode, this, ();
     "BoatBuildingStation.GetForPlayer" => emit_BoatBuildingStation__GetForPlayer, static, (a0 "player": Ref);
     "BoatBuildingStation.OnFlagsChanged" => emit_BoatBuildingStation__OnFlagsChanged, this, (a0 "old": I32, a1 "next": I32);
+    "BoomBox.Load" => emit_BoomBox__Load, this, (a0 "info": Ref);
+    "BoomBox.ParseServerUrlList" => emit_BoomBox__ParseServerUrlList, static, ();
     "BoomBox.Save" => emit_BoomBox__Save, this, (a0 "info": Save);
     "BoomBox.Server_UpdateRadioIP" => emit_BoomBox__Server_UpdateRadioIP, this, (a0 "msg": Ref);
     "Boomerang.OnEntityThrow" => emit_Boomerang__OnEntityThrow, this, (a0 "ent": Ref);

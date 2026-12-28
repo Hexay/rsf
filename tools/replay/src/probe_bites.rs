@@ -11,11 +11,11 @@ use crate::animals::{BITE, Bite};
 use crate::probes::{Rec, player_users};
 
 /// `DamageType.Generic`.
-const GENERIC: usize = 0;
+pub const GENERIC: usize = 0;
 /// `DamageType.Blunt`.
 const BLUNT: usize = 11;
 /// `State_EatFood.damageToCorpsesPerLoop`.
-const EAT_DAMAGE: f32 = 2.5;
+pub const EAT_DAMAGE: f32 = 2.5;
 
 /// Whether the capture probed `HitInfo.Init` at all; older probe sets (siege-wire) didn't, and
 /// their wire bites must stay.

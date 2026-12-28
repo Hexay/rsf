@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_deploy::vending::{Condition, Stack, on_inventory_dirty};
 
 use super::vending_env::WorldEnv;
+use crate::deployable::ctx;
 use crate::entity::NetIds;
 use crate::entity::inventory::PlayerInventory;
 use crate::farming::entity_of;
@@ -46,6 +47,9 @@ pub fn move_into(c: &mut ItemContainer, defs: &ItemDefinitions, item: Item) -> R
 
 /// [`move_into`] with OnMaxStackable's answers ([`WorldEnv::stock_gate`]).
 pub fn move_into_gated(c: &mut ItemContainer, defs: &ItemDefinitions, mut item: Item, gate: &mut Gate) -> Result<(), Item> {
+    if c.blacklist.contains(&item.itemid) {
+        return Err(item);
+    }
     loop {
         let cr: &ItemContainer = c;
         let fits = |s: &&Item, gate: &mut Gate| s.itemid == item.itemid && {
@@ -178,12 +182,20 @@ impl WorldEnv<'_> {
                 c.remove(uid)
             } else {
                 let i = c.find(uid)?;
-                c.items[i].amount -= n;
-                let def = defs.get(c.items[i].itemid)?;
-                Some(Item::new(new_uid, def, n, c.items[i].skin))
+                crate::item::give::split_item(defs, &mut c.items[i], n, new_uid, None)
             }
         })
         .flatten()
+    }
+
+    /// `Item.Drop(inventory.dropPosition, Vector3.zero)`: VendingMachine.GetDropPosition, its `localDropPosition`.
+    pub(super) fn drop_at_machine(&mut self, m: u64, item: Item) {
+        let Some(vm) = self.entity(m) else { return };
+        let local = ctx::prefab(self.0, vm).and_then(|p| p.io.as_ref()?.get("localDropPosition").cloned()).unwrap_or_default();
+        let [x, y, z] = ["x", "y", "z"].map(|k| local.get(k).and_then(serde_json::Value::as_f64).unwrap_or(0.0) as f32);
+        let chain = crate::vehicle::ballista::pose::entity_chain(self.0, vm);
+        let at = crate::math::unity::transform::transform_point(&chain, rsf_physics::v3(x, y, z));
+        crate::entity::world_item::drop_moving(self.0, item, at.into(), rsf_physics::Vec3::ZERO);
     }
 
     /// The machine's stack `uid`, left in place.

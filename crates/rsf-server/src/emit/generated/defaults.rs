@@ -173,6 +173,7 @@ impl T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionSt
 impl T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_System_String_System_String for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_UInt64_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}

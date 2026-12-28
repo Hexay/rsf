@@ -29,10 +29,12 @@ pub fn run(dir: &Path, prefab: &str, max_chars: usize) -> Result<(), Box<dyn Err
     while let Some((at, depth)) = stack.pop() {
         let go: GameObject = res.typed(at)?;
         println!(
-            "{:indent$}{} @{}{}",
+            "{:indent$}{} @{} layer {} tag {}{}",
             "",
             go.name,
             at.object.path_id,
+            go.layer,
+            go.tag,
             if go.is_active { "" } else { " [inactive]" },
             indent = depth * 2
         );

@@ -55,7 +55,7 @@ pub use map_entities::{NestedEntity, PAIR_DISTANCE, Pair, PairReport};
 pub use names::read_stringpool;
 pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
 pub use place::static_capsule_axis;
-pub use prevent::PreventTag;
+pub use prevent::{ColliderMarks, PreventTag};
 pub use target_poses::TargetPoses;
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
@@ -130,8 +130,8 @@ pub struct ColliderLibrary {
     ignores: HashMap<u32, Vec<Part>>,
     /// Per prefab, its Prevent_Building colliders with their monument names (`prevent`).
     prevent: HashMap<u32, Vec<(Part, String)>>,
-    /// Their `ColliderInfo.flags`, index for index, from the `.cinf` sidecar (`prevent`).
-    prevent_flags: HashMap<u32, Vec<i32>>,
+    /// Their marks, index for index, from the `.cinf` and `.iwck` sidecars (`prevent`).
+    prevent_marks: HashMap<u32, Vec<ColliderMarks>>,
     /// Distinct PhysicMaterials; `part_materials` and `WorldPart::material` index it.
     materials: Vec<PhysMaterial>,
     /// Per prefab, each part's material (`actors::NO_MATERIAL`: the default one).

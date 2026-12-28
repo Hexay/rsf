@@ -204,7 +204,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         destroyers: s.destroyers,
         seeds: s.seeds,
         reroots: s.reroots,
-        prevent_flags: Default::default(),
+        prevent_marks: Default::default(),
         triggers: Default::default(),
         water: Default::default(),
         creation: Default::default(),

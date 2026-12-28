@@ -105,3 +105,78 @@ cap = 50
 fn = "PlayerInventory.MoveItemsIntoContainer"
 like = "PlayerInventory.UseAmount"
 cap = 50
+
+[[probe]]
+fn = "RentableShop.Server_OpenStoreInventory"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.Server_OpenVendingAdmin"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.ServerInit"
+state = ["flags", "shopName", "nameLastEditedBy", "sellOrders", "purchaseHistory", "uniqueCustomers", "inventory.itemList",
+  "inventory.capacity", "parentEntity.uid"]
+save = true
+clock = true
+cap = 20
+
+[[probe]]
+fn = "RentableShopVendingMachine.get_ParentRentableShop"
+like = "RentableShopVendingMachine.ServerInit"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.CanPlayerAdmin"
+like = "RentableShopVendingMachine.ServerInit"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "RentableShopVendingMachine.TakeCurrencyItem"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_UpdateShopNameDistanceCheckOnly"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_BuyItem"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_RequestPurchaseData"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_RequestLongTermData"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_DeleteSellOrderDistanceCheckOnly"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "RentableShopVendingMachine.RPC_DeleteAllSellOrdersDistanceCheckOnly"
+like = "RentableShopVendingMachine.ServerInit"
+cap = 50
+
+[[probe]]
+fn = "BasePlayer.Server_StartGesture(String,GestureStartSource,Boolean)"
+state = ["flags", "prefabID"]
+cap = 50

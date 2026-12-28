@@ -74,6 +74,8 @@ pub struct ItemContainer {
     pub allow_items_to_increase_to_max_stack_size: bool,
     /// An item container's `canAcceptItem` whitelist (`ItemModContainer.validItemWhitelist`).
     pub whitelist: Vec<i32>,
+    /// `blockedItems` itemids (`SetBlacklist`).
+    pub blacklist: Vec<i32>,
 }
 
 impl ItemContainer {
@@ -102,6 +104,7 @@ impl ItemContainer {
             available_slots: Vec::new(),
             allow_items_to_increase_to_max_stack_size: false,
             whitelist: Vec::new(),
+            blacklist: Vec::new(),
         }
     }
 
@@ -163,8 +166,8 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.CanAcceptItem — the callback and contents type, an item container's
-    /// whitelist and `onlyAllowedItems`, the attachment slots (`availableSlots`), the item's volume
-    /// (only a filled backpack has one). No blockedItems.
+    /// whitelist, `onlyAllowedItems` and `blockedItems`, the attachment slots (`availableSlots`), the item's volume
+    /// (only a filled backpack has one).
     #[crate::probe::hit]
     pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
         self.can_accept_item_with(defs, item, target, None)
@@ -189,6 +192,7 @@ impl ItemContainer {
         if self.accept != Accept::Mixing && !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
             || !self.has_slots_for(defs, item)
             || !self.allowed_items.is_empty() && !self.allowed_items.contains(&item.itemid)
+            || self.blacklist.contains(&item.itemid)
         {
             return false;
         }
