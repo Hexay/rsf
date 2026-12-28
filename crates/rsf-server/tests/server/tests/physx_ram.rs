@@ -90,8 +90,8 @@ fn a_ram_falls_with_its_door_as_vanillas() {
             got.push(now);
         }
     }
-    // TODO(exact): the door's own pose is left out: it turns a few ulp off from step 1 on, as the joint's second frame is
-    // 1 ulp off (rsf-physx hinge.rs `frames`)
+    // TODO(exact): the door's pose is left out: its rotation is off from step 1 on, cause not found (rsf-physx hinge.rs
+    // `frames` is 1 ulp off, the door's shape order differs)
     for (step, (ours, vanilla)) in got.iter().zip(&FALL).enumerate() {
         println!("{step} door ours {:08x?} vanilla {:08x?}", ours[1], vanilla[1]);
         assert_eq!(ours[0], vanilla[0], "step {step}: {:08x?}", ours[0]);
