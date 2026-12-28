@@ -16,6 +16,7 @@ use crate::entity::saved::Restored;
 use crate::entity::spawn::{create_prefab_with, finish_entity};
 use crate::math::Vec3;
 use crate::truth::Prefabs;
+use crate::weapons::world_object::Parented;
 
 /// `marketTerminal { marketplaceId: 7310 }`: the template's record is of the world it was dumped in.
 const DUMPED: &str = "820503188e39";
@@ -49,4 +50,11 @@ fn a_spawned_marketplace_and_its_terminals_name_each_other() {
     assert_eq!(saved(w, t).market_terminal.unwrap().marketplace_id.0, id(w, m));
     assert_eq!(saved(w, m).sub_entity_list.map(|l| l.sub_entity_ids), Some(vec![NetworkableId(id(w, t))]));
     assert!(flags::has(w, t, RESERVED4), "SpawnSubEntities passes the power on");
+}
+
+#[test]
+fn a_terminals_place_goes_through_the_world_and_back() {
+    let (mut s, _, t) = market();
+    let p = s.w().get::<Parented>(t).unwrap().local_pos;
+    assert_eq!([p.x, p.y, p.z].map(f32::to_bits), [0x3f87_4c00, 0x3fff_f974, 0x3f87_3800]);
 }

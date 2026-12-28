@@ -84,7 +84,7 @@ pub(super) fn content() -> crate::sim::Content {
     let pose = |p: [&str; 3]| json!({"activeSelf": true, "localPosition": p, "localRotation": ["00000000", "00000000", "00000000", "3f800000"],
         "lossyScale": ["3f800000", "3f800000", "3f800000"], "path": "LaunchPosition", "type": "Transform"});
     let poses = json!({"prefabs": [{"path": "assets/test/marketplace.prefab", "prefabID": MARKET,
-        "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"])}}]});
+        "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"]), "terminalPoints": [pose(["3f874bc6", "3ffff972", "3f87381d"])]}}]});
     content.truth.prefabs.field_poses = crate::truth::field_poses::FieldPoses::from_json(&poses.to_string()).unwrap().into();
     content.truth.pool.insert("Client_OpenMarket", OPEN_MARKET);
     content.truth.pool.insert("Client_ShowItemNotice", NOTICE);
