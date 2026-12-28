@@ -239,6 +239,7 @@ mod fuse_box_real;
 mod schedule;
 mod server_projectile;
 mod shield;
+mod missions_acquire;
 mod missions_box;
 mod missions_fisherman;
 mod missions_fixture;

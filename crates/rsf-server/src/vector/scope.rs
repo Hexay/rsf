@@ -450,6 +450,8 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
     super::hold::release(world);
+    // thread-local: the next vector's insert would send this one's to a container of the same uid
+    drop(crate::item::container_log::take_added());
     // a vector's `isRestoringFromSave` sets it; the booted bench has none
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::clocks::fixed::set_step(world, None);
