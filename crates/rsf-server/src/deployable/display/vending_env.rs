@@ -45,6 +45,15 @@ pub fn with_machine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn Ven
     Some(r)
 }
 
+impl WorldEnv<'_> {
+    /// `onCurrencyRemoved` / `onItemPurchased`, which only a drone order passes.
+    fn notice(&mut self, m: &Machine, buyer: u64, itemid: i32, amount: i32, bought: bool) {
+        if let (Some(t), Some(p)) = (m.target.and_then(|t| self.entity(t)), self.entity(buyer)) {
+            crate::deployable::market::purchase::show_item_notice(self.0, t, p, itemid, amount, bought);
+        }
+    }
+}
+
 impl Env for WorldEnv<'_> {
     fn can_build(&mut self, player: u64) -> bool {
         self.entity(player).is_some_and(|p| crate::privilege::lookup::can_build(self.0, p))
@@ -199,13 +208,18 @@ impl VendingEnv for WorldEnv<'_> {
         let Some(item) = self.take_from_player(buyer, uid, n, whole) else { return };
         let npc = m.npc.is_some();
         let mut gate = self.stock_gate(m.id, &item);
-        self.with_stock(m.id, |c, defs| {
+        let itemid = item.itemid;
+        let left = self.with_stock(m.id, |c, defs| {
             let id = item.uid;
             let _ = move_into_gated(c, defs, item, &mut gate);
+            // 0: merged into another stack
+            let left = c.find(id).map_or(0, |i| c.items[i].amount);
             if npc {
                 c.remove(id);
             }
+            left
         });
+        self.notice(m, buyer, itemid, left.unwrap_or(0).wrapping_neg(), false);
     }
 
     fn give_sold(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
@@ -213,7 +227,12 @@ impl VendingEnv for WorldEnv<'_> {
             Some(SoldPart(part)) => Some(part),
             None => self.sold_part(m.id, uid, n, whole),
         };
-        if let (Some(item), Some(p)) = (item, self.entity(buyer)) {
+        let Some(item) = item else { return };
+        if let Some(terminal) = m.target.and_then(|t| self.entity(t)) {
+            let itemid = item.itemid;
+            let left = crate::deployable::market::terminal::take_in(self.0, terminal, item);
+            self.notice(m, buyer, itemid, left, true);
+        } else if let Some(p) = self.entity(buyer) {
             self.give_to_player(p, item);
         }
     }

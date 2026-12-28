@@ -221,6 +221,7 @@ mod vehicle_world;
 mod io_wire;
 mod join;
 mod map_markers;
+mod marketplace;
 mod user_cmds;
 mod medical;
 mod metabolism;

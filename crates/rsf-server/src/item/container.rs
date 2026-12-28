@@ -36,6 +36,8 @@ pub enum Accept {
     Crafter,
     /// `Beehive.ItemFilter`: slot 0 `allowedItem`, other slots `allowedItem2`, unslotted any.
     Beehive { slot0: i32, rest: i32 },
+    /// `MarketTerminal.ItemFilter`: nothing from another container (an order's goods come by `market::terminal::take_in`).
+    Never,
     /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot (`fixed`: `Static`, none).
     Workbench { level: i32, upgrade_slots: i32, fixed: bool },
     /// `ResearchTable.ItemFilter`: only scrap into slot 1.
@@ -215,6 +217,7 @@ impl ItemContainer {
             }
             Accept::Biofuel { waste, fuel } => rsf_io::biofuel::accepts(&waste, fuel, item.itemid, def.biofuel, target),
             Accept::Crafter => !(0..=3).contains(&target) || item.instance_data.as_ref().is_some_and(|d| d.blueprint_target != 0),
+            Accept::Never => false,
             Accept::Beehive { slot0, rest } => match target {
                 0 => item.itemid == slot0,
                 t if t > 0 => item.itemid == rest,
