@@ -27,7 +27,7 @@ max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2679
-max_state_diffs = 124
+max_state_diffs = 121
 max_payload_diffs = 58
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

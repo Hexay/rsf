@@ -952,6 +952,8 @@ macro_rules! T_BasePlayer_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BasePlayer__GetActiveMissionIndex(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BasePlayer.GetActiveMissionIndex", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetActiveMissionIndex(cx, this)) }
+    #[allow(non_snake_case)]
     fn BasePlayer__GetActiveShield(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BasePlayer.GetActiveShield", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetActiveShield(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__GetInjureState(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BasePlayer.GetInjureState", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetInjureState(cx, this)) }
@@ -987,7 +989,11 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer___displayName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "_displayName") }
     #[allow(non_snake_case)]
+    fn BasePlayer___playerStateDirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BasePlayer", "_playerStateDirty") }
+    #[allow(non_snake_case)]
     fn BasePlayer___requestingReputationUpdate_k__BackingField(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BasePlayer", "<requestingReputationUpdate>k__BackingField") }
+    #[allow(non_snake_case)]
+    fn BasePlayer__acceptedMissions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "acceptedMissions") }
     #[allow(non_snake_case)]
     fn BasePlayer__activePlayerList(&mut self) -> Self::R { self.static_get("BasePlayer.activePlayerList") }
     #[allow(non_snake_case)]
@@ -1130,7 +1136,11 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn set_BasePlayer___displayName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "_displayName", v) }
     #[allow(non_snake_case)]
+    fn set_BasePlayer___playerStateDirty(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BasePlayer", "_playerStateDirty", v) }
+    #[allow(non_snake_case)]
     fn set_BasePlayer___requestingReputationUpdate_k__BackingField(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BasePlayer", "<requestingReputationUpdate>k__BackingField", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__acceptedMissions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "acceptedMissions", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__activePlayerList(&mut self, v: Self::R) { self.static_set("BasePlayer.activePlayerList", v) }
     #[allow(non_snake_case)]

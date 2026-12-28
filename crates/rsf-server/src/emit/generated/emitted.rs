@@ -4959,6 +4959,245 @@ pub fn emit_BasePlayer_LifeStoryWorkQueue__ShouldAdd<C: Cx>(cx: &mut C, this: C:
     unreachable!()
 }
 
+/// emit: BasePlayer.LoadMissions — `BasePlayer::LoadMissions(ProtoBuf.Missions)` (IL hash e6861ab42092adf82b04ecdd469ece87)
+pub fn emit_BasePlayer__LoadMissions<C: Cx>(cx: &mut C, this: C::R, mut loadedMissions: C::R) {
+    let mut component: C::R = C::null();
+    let mut count: i32 = 0i32;
+    let mut entity: C::R = C::null();
+    let mut entity2: C::R = C::null();
+    let mut flag: bool = false;
+    let mut i: i32 = 0i32;
+    let mut I_0: C::R = C::null();
+    let mut identifier: C::R = C::null();
+    let mut instance: C::R = C::null();
+    let mut instanceData: C::R = C::null();
+    let mut j: i32 = 0i32;
+    let mut k: i32 = 0i32;
+    let mut l: i32 = 0i32;
+    let mut location: Vec3 = Vec3::ZERO;
+    let mut m: i32 = 0i32;
+    let mut mission: C::R = C::null();
+    let mut mission2: C::R = C::null();
+    let mut missionEntity: C::R = C::null();
+    let mut missionEntity2: C::R = C::null();
+    let mut missionEntityEntry: C::R = C::null();
+    let mut missionInstance: C::R = C::null();
+    let mut missionInstance2: C::R = C::null();
+    let mut missionPoint: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut obj: C::R = C::null();
+    let mut objectiveStatus: C::R = C::null();
+    let mut objectiveStatus2: C::R = C::null();
+    let mut persistentMissionEntityData: C::R = C::null();
+    let mut positionGenerator: C::R = C::null();
+    if ({ let t0 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Count(t0) } > 0i32) {
+        num = { let t1 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Count(t1) }.wrapping_sub(1i32);
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (num >= 0i32) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    obj = { let t2 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Item(t2, num) };
+                    if (obj != C::null()) {
+                        cx.Facepunch_Pool__Free__Ref_BaseMission_MissionInstance__BaseMission_MissionInstance(&mut obj);
+                    }
+                    num = num.wrapping_sub(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    { let t3 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__Clear(t3) };
+    flag = true;
+    if ((loadedMissions != C::null()) && ((cx.ProtoBuf_Missions__missions(loadedMissions) != C::null()) && ({ let t4 = cx.ProtoBuf_Missions__missions(loadedMissions); cx.Generic_List_ProtoBuf_MissionInstance__get_Count(t4) } > 0i32))) {
+        i = 0i32;
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if (i < { let t5 = cx.ProtoBuf_Missions__missions(loadedMissions); cx.Generic_List_ProtoBuf_MissionInstance__get_Count(t5) }) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    missionInstance = { let t6 = cx.ProtoBuf_Missions__missions(loadedMissions); cx.Generic_List_ProtoBuf_MissionInstance__get_Item(t6, i) };
+                    if !{ let t7 = cx.ProtoBuf_MissionInstance__missionID(missionInstance); let t8 = &mut mission; cx.MissionManifest__TryGetFromID(t7, t8) } {
+                        flag = false;
+                        { c2_bb = 2; continue 'c2; }
+                    }
+                    missionInstance2 = cx.Facepunch_Pool__Get__BaseMission_MissionInstance();
+                    { let t9 = cx.ProtoBuf_MissionInstance__missionID(missionInstance); cx.set_BaseMission_MissionInstance__missionID(missionInstance2, t9) };
+                    { let t10 = (cx.ProtoBuf_MissionInstance__missionStatus(missionInstance) as i32); cx.set_BaseMission_MissionInstance__status(missionInstance2, t10) };
+                    instanceData = cx.ProtoBuf_MissionInstance__instanceData(missionInstance);
+                    if (instanceData != C::null()) {
+                        { let t11 = cx.ProtoBuf_MissionInstanceData__providerID(instanceData); cx.set_BaseMission_MissionInstance__providerID(missionInstance2, t11) };
+                        { let t12 = cx.ProtoBuf_MissionInstanceData__startTimeUtcSeconds(instanceData); cx.set_BaseMission_MissionInstance__startTimeUtcSeconds(missionInstance2, t12) };
+                        { let t13 = cx.ProtoBuf_MissionInstanceData__endTimeUtcSeconds(instanceData); cx.set_BaseMission_MissionInstance__endTimeUtcSeconds(missionInstance2, t13) };
+                        { let t14 = cx.ProtoBuf_MissionInstanceData__hasDispensedRewards(instanceData); cx.set_BaseMission_MissionInstance__hasDispensedRewards(missionInstance2, t14) };
+                        if (cx.BaseNetworkable__get_isServer(this) && (cx.ProtoBuf_MissionInstanceData__missionPoints(instanceData) != C::null())) {
+                            j = 0i32;
+                            let mut c3_bb: u32 = 0;
+                            'c3: loop {
+                                match c3_bb {
+                                    0 => {
+                                        if (j < { let t15 = cx.ProtoBuf_MissionInstanceData__missionPoints(instanceData); cx.Generic_List_ProtoBuf_MissionPoint__get_Count(t15) }) {
+                                            { c3_bb = 1; continue 'c3; }
+                                        } else {
+                                            break 'c3;
+                                        }
+                                    }
+                                    1 => {
+                                        missionPoint = { let t16 = cx.ProtoBuf_MissionInstanceData__missionPoints(instanceData); cx.Generic_List_ProtoBuf_MissionPoint__get_Item(t16, j) };
+                                        identifier = cx.ProtoBuf_MissionPoint__identifier(missionPoint);
+                                        location = cx.ProtoBuf_MissionPoint__location(missionPoint);
+                                        { let t17 = cx.BaseMission_MissionInstance__missionPoints(missionInstance2); cx.Generic_Dictionary_System_String_UnityEngine_Vector3__Add(t17, identifier, location) };
+                                        if (cx.BaseMission_MissionInstance__IsActive(missionInstance2) && (cx.BaseMission__TryGetPositionGenerator(mission, identifier, &mut positionGenerator) && cx.BaseMission_PositionGenerator__positionsAreExclusive(positionGenerator))) {
+                                            cx.BaseMission__AddPositionBlocker(missionInstance2, location);
+                                        }
+                                        { c3_bb = 2; continue 'c3; }
+                                    }
+                                    2 => {
+                                        j = j.wrapping_add(1i32);
+                                        { c3_bb = 0; continue 'c3; }
+                                    }
+                                    _ => unreachable!(),
+                                }
+                            }
+                        }
+                        count = { let t18 = cx.ProtoBuf_MissionInstanceData__objectiveStatuses(instanceData); cx.Generic_List_ProtoBuf_ObjectiveStatus__get_Count(t18) };
+                        num2 = { let t19 = cx.BaseMission__objectives(mission); cx.len(t19) };
+                        if (cx.BaseNetworkable__get_isServer(this) && (count != num2)) {
+                            { let t26 = { let t24 = cx.str("Loaded mission instance data for mission {0} contains data for {1} objectives but mission has {2} objectives. Loaded mission points: {3}"); let t25 = { I_0 = cx.new_arr("System.Object", 4i32); { let t20 = cx.UnityEngine_Object__get_name(mission); cx.Arr_System_Object__set(I_0, 0i32, t20) }; { let t21 = cx.box_("System.Int32", count); cx.Arr_System_Object__set(I_0, 1i32, t21) }; { let t22 = cx.box_("System.Int32", num2); cx.Arr_System_Object__set(I_0, 2i32, t22) }; { let t23 = cx.BasePlayer__GenerateMissionPointsDataDebug(this, instanceData); cx.Arr_System_Object__set(I_0, 3i32, t23) }; I_0 }; cx.System_String__Format__System_String_Arr_System_Object(t24, t25) }; let t27 = mission; cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t26, t27) };
+                        }
+                        k = 0i32;
+                        let mut c4_bb: u32 = 0;
+                        'c4: loop {
+                            match c4_bb {
+                                0 => {
+                                    if (k < count) {
+                                        { c4_bb = 1; continue 'c4; }
+                                    } else {
+                                        break 'c4;
+                                    }
+                                }
+                                1 => {
+                                    objectiveStatus = { let t28 = cx.ProtoBuf_MissionInstanceData__objectiveStatuses(instanceData); cx.Generic_List_ProtoBuf_ObjectiveStatus__get_Item(t28, k) };
+                                    objectiveStatus2 = cx.Facepunch_Pool__Get__BaseMission_MissionInstance_ObjectiveStatus();
+                                    { let t29 = cx.ProtoBuf_ObjectiveStatus__started(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__started(objectiveStatus2, t29) };
+                                    { let t30 = cx.ProtoBuf_ObjectiveStatus__softCompleted(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__softCompleted(objectiveStatus2, t30) };
+                                    { let t31 = cx.ProtoBuf_ObjectiveStatus__blockReset(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__blockReset(objectiveStatus2, t31) };
+                                    { let t32 = cx.ProtoBuf_ObjectiveStatus__completed(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__completed(objectiveStatus2, t32) };
+                                    { let t33 = cx.ProtoBuf_ObjectiveStatus__failed(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__failed(objectiveStatus2, t33) };
+                                    { let t34 = cx.ProtoBuf_ObjectiveStatus__progressTarget(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__progressTarget(objectiveStatus2, t34) };
+                                    { let t35 = cx.ProtoBuf_ObjectiveStatus__progressCurrent(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__progressCurrent(objectiveStatus2, t35) };
+                                    { let t36 = cx.ProtoBuf_ObjectiveStatus__worldLocation(objectiveStatus); cx.set_BaseMission_MissionInstance_ObjectiveStatus__worldLocation(objectiveStatus2, t36) };
+                                    { let t37 = cx.BaseMission_MissionInstance__objectiveStatuses(missionInstance2); cx.BufferList_BaseMission_MissionInstance_ObjectiveStatus__Add(t37, objectiveStatus2) };
+                                    { c4_bb = 2; continue 'c4; }
+                                }
+                                2 => {
+                                    k = k.wrapping_add(1i32);
+                                    { c4_bb = 0; continue 'c4; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        if cx.BaseNetworkable__get_isServer(this) {
+                            if (cx.ProtoBuf_MissionInstanceData__missionEntities(instanceData) != C::null()) {
+                                { let t38 = cx.BaseMission_MissionInstance__spawnedMissionEntities(missionInstance2); cx.Generic_Dictionary_System_String_MissionEntity__Clear(t38) };
+                                mission2 = cx.BaseMission_MissionInstance__GetMission(missionInstance2);
+                                l = 0i32;
+                                let mut c5_bb: u32 = 0;
+                                'c5: loop {
+                                    match c5_bb {
+                                        0 => {
+                                            if (l < { let t39 = cx.ProtoBuf_MissionInstanceData__missionEntities(instanceData); cx.Generic_List_ProtoBuf_MissionEntity__get_Count(t39) }) {
+                                                { c5_bb = 1; continue 'c5; }
+                                            } else {
+                                                break 'c5;
+                                            }
+                                        }
+                                        1 => {
+                                            missionEntity = { let t40 = cx.ProtoBuf_MissionInstanceData__missionEntities(instanceData); cx.Generic_List_ProtoBuf_MissionEntity__get_Item(t40, l) };
+                                            missionEntity2 = C::null();
+                                            if { let t41 = cx.BaseNetworkable__serverEntities(); let t42 = cx.ProtoBuf_MissionEntity__entityID(missionEntity); let t43 = &mut entity; cx.BaseNetworkable_EntityRealm__TryGetEntity__NetworkableId_Ref_BaseEntity(t41, t42, t43) } {
+                                                missionEntity2 = (if { let t45 = cx.UnityEngine_Component__get_gameObject(entity); let t46 = &mut component; cx.UnityEngine_GameObject__TryGetComponent__Ref_MissionEntity__MissionEntity(t45, t46) } { component } else { { let t44 = cx.UnityEngine_Component__get_gameObject(entity); cx.UnityEngine_GameObject__AddComponent__0__MissionEntity(t44) } });
+                                                missionEntityEntry = (if cx.BaseScriptableObject__op_Inequality(mission2, C::null()) { { let t48 = cx.BaseMission__spawnMissionEntityDefinitions(mission2); let t49 = { let t47: Box<dyn FnMut(&mut C, C::R) -> C::R> = Box::new(move |cx: &mut C, mut ed: C::R| -> C::R {
+    return cx.BaseMission_MissionEntityEntry__identifier(ed);
+    unreachable!()
+}); cx.System_Func_BaseMission_MissionEntityEntry_System_String__closure(t47) }; let t50 = cx.ProtoBuf_MissionEntity__identifier(missionEntity); let t51 = C::null(); cx.Extend_List__FindWith__BaseMission_MissionEntityEntry_System_String(t48, t49, t50, t51) } } else { C::null() });
+                                                { let t58 = missionEntity2; let t59 = this; let t60 = missionInstance2; let t61 = cx.ProtoBuf_MissionEntity__identifier(missionEntity); let t62 = ((match ('n7: { Some({ let t53 = { let t52 = missionEntityEntry; if t52 == C::null() { break 'n7 None; } t52 }; cx.BaseMission_MissionEntityEntry__cleanupOnMissionSuccess(t53) }) }) { Some(t54) => (t54 as i32), None => 1i32 }) != 0); let t63 = ((match ('n8: { Some({ let t56 = { let t55 = missionEntityEntry; if t55 == C::null() { break 'n8 None; } t55 }; cx.BaseMission_MissionEntityEntry__cleanupOnMissionFailed(t56) }) }) { Some(t57) => (t57 as i32), None => 1i32 }) != 0); cx.MissionEntity__Setup(t58, t59, t60, t61, t62, t63) };
+                                            }
+                                            { let t64 = cx.BaseMission_MissionInstance__spawnedMissionEntities(missionInstance2); let t65 = cx.ProtoBuf_MissionEntity__identifier(missionEntity); cx.Generic_Dictionary_System_String_MissionEntity__Add(t64, t65, missionEntity2) };
+                                            { c5_bb = 2; continue 'c5; }
+                                        }
+                                        2 => {
+                                            l = l.wrapping_add(1i32);
+                                            { c5_bb = 0; continue 'c5; }
+                                        }
+                                        _ => unreachable!(),
+                                    }
+                                }
+                            }
+                            if (cx.ProtoBuf_MissionInstanceData__persistentMissionEntities(instanceData) != C::null()) {
+                                { let t66 = cx.BaseMission_MissionInstance__persistentMissionEntities(missionInstance2); cx.ListHashSet_BaseEntity__Clear(t66) };
+                                m = 0i32;
+                                let mut c9_bb: u32 = 0;
+                                'c9: loop {
+                                    match c9_bb {
+                                        0 => {
+                                            if (m < { let t67 = cx.ProtoBuf_MissionInstanceData__persistentMissionEntities(instanceData); cx.Generic_List_ProtoBuf_PersistentMissionEntityData__get_Count(t67) }) {
+                                                { c9_bb = 1; continue 'c9; }
+                                            } else {
+                                                break 'c9;
+                                            }
+                                        }
+                                        1 => {
+                                            persistentMissionEntityData = { let t68 = cx.ProtoBuf_MissionInstanceData__persistentMissionEntities(instanceData); cx.Generic_List_ProtoBuf_PersistentMissionEntityData__get_Item(t68, m) };
+                                            if { let t69 = cx.BaseNetworkable__serverEntities(); let t70 = cx.ProtoBuf_PersistentMissionEntityData__entityID(persistentMissionEntityData); let t71 = &mut entity2; cx.BaseNetworkable_EntityRealm__TryGetEntity__NetworkableId_Ref_BaseEntity(t69, t70, t71) } {
+                                                let _ = { let t72 = cx.BaseMission_MissionInstance__persistentMissionEntities(missionInstance2); cx.ListHashSet_BaseEntity__TryAdd(t72, entity2) };
+                                            }
+                                            { c9_bb = 2; continue 'c9; }
+                                        }
+                                        2 => {
+                                            m = m.wrapping_add(1i32);
+                                            { c9_bb = 0; continue 'c9; }
+                                        }
+                                        _ => unreachable!(),
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    { let t73 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__Add(t73, missionInstance2) };
+                    { c2_bb = 2; continue 'c2; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    } else {
+        flag = false;
+    }
+    { let t74 = (if flag { cx.ProtoBuf_Missions__activeMission(loadedMissions) } else { (-1i32) }); cx.BasePlayer__SetActiveMissionIndex(this, t74) };
+    if (cx.BaseNetworkable__get_isServer(this) && cx.BasePlayer__TryGetActiveMissionInstance(this, &mut instance)) {
+        cx.BaseMission_MissionInstance__PostServerLoad(instance, this);
+    }
+    return;
+}
+
 /// emit: BasePlayer.MarkWeaponDrawnDuration — `BasePlayer::MarkWeaponDrawnDuration(System.Single)` (IL hash 8f8baeed41c4af8ce5874f328ac7e880)
 pub fn emit_BasePlayer__MarkWeaponDrawnDuration<C: Cx>(cx: &mut C, this: C::R, mut newDuration: f32) {
     let mut f: f32 = 0.0f32;
@@ -5062,6 +5301,18 @@ pub fn emit_BasePlayer__ResetWoundingVars<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_BasePlayer__SV_ClothingChanged<C: Cx>(cx: &mut C, this: C::R) {
     cx.BasePlayer__UpdateProtectionFromClothing(this);
     cx.BasePlayer__UpdateMoveSpeedFromClothing(this);
+    return;
+}
+
+/// emit: BasePlayer.SavePlayerState — `BasePlayer::SavePlayerState()` (IL hash 2d27a1cea2f46604cb89c976d68c2d01)
+pub fn emit_BasePlayer__SavePlayerState<C: Cx>(cx: &mut C, this: C::R) {
+    if cx.BasePlayer___playerStateDirty(this) {
+        cx.set_BasePlayer___playerStateDirty(this, false);
+        { let t0 = cx.BasePlayer__get_State(this); cx.set_ProtoBuf_PlayerState__protocol(t0, 289i32) };
+        { let t1 = cx.BasePlayer__get_State(this); { let t2 = cx.World__get_Seed(); cx.set_ProtoBuf_PlayerState__seed(t1, t2) } };
+        { let t3 = cx.BasePlayer__get_State(this); { let t5 = t3; let t6 = { let t4 = cx.SaveRestore__SaveCreatedTime(); cx.Math_Epoch__FromDateTime(t4) }; cx.set_ProtoBuf_PlayerState__saveCreatedTime(t5, t6) } };
+        { let t9 = { let t7 = cx.SingletonComponent_ServerMgr__Instance(); cx.ServerMgr__playerStateManager(t7) }; let t10 = { let t8 = cx.BasePlayer__userID(this); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t8) }; cx.PlayerStateManager__Save(t9, t10) };
+    }
     return;
 }
 
@@ -5650,6 +5901,213 @@ pub fn emit_BasePlayer__UpdateMoveSpeedFromClothing<C: Cx>(cx: &mut C, this: C::
     return;
 }
 
+/// emit: BasePlayer.UpdatePlayerStateMissionsData — `BasePlayer::UpdatePlayerStateMissionsData()` (IL hash edb8bd8a89b91ecd8dc66a0560d46884)
+pub fn emit_BasePlayer__UpdatePlayerStateMissionsData<C: Cx>(cx: &mut C, this: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut baseEntity2: C::R = C::null();
+    let mut count: i32 = 0i32;
+    let mut current: C::R = C::null();
+    let mut current2: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut enumerator2: C::R = C::null();
+    let mut flag: bool = false;
+    let mut flag2: bool = false;
+    let mut i: i32 = 0i32;
+    let mut I_0: C::R = C::null();
+    let mut j: i32 = 0i32;
+    let mut k: i32 = 0i32;
+    let mut mission: C::R = C::null();
+    let mut missionEntity: C::R = C::null();
+    let mut missionInstance: C::R = C::null();
+    let mut missionInstance2: C::R = C::null();
+    let mut missionInstanceData: C::R = C::null();
+    let mut missionPoint: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut objectiveStatus: C::R = C::null();
+    let mut objectiveStatus2: C::R = C::null();
+    let mut persistentMissionEntityData: C::R = C::null();
+    ('n1: { { let t2 = { let t1 = { let t0 = cx.BasePlayer__get_State(this); cx.ProtoBuf_PlayerState__missions(t0) }; if t1 == C::null() { break 'n1 (); } t1 }; cx.ProtoBuf_Missions__Dispose(t2) }; });
+    { let t3 = cx.BasePlayer__get_State(this); { let t4 = cx.Facepunch_Pool__Get__ProtoBuf_Missions(); cx.set_ProtoBuf_PlayerState__missions(t3, t4) } };
+    { let t6 = { let t5 = cx.BasePlayer__get_State(this); cx.ProtoBuf_PlayerState__missions(t5) }; { let t7 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_MissionInstance(); cx.set_ProtoBuf_Missions__missions(t6, t7) } };
+    num = cx.BasePlayer__GetActiveMissionIndex(this);
+    i = 0i32;
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i < { let t8 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Count(t8) }) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                missionInstance = { let t9 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Item(t9, i) };
+                mission = C::null();
+                flag = ((missionInstance != C::null()) && { let t12 = cx.BaseMission_MissionInstance__missionID(missionInstance); let t13 = &mut mission; cx.MissionManifest__TryGetFromID(t12, t13) });
+                flag2 = (((if (missionInstance != C::null()) { cx.BaseMission_MissionInstance__status(missionInstance) } else { 0i32 }) != 0) && (cx.BaseMission_MissionInstance__status(missionInstance) != 5i32));
+                if ((missionInstance == C::null()) || (!flag || !flag2)) {
+                    if (missionInstance == C::null()) {
+                        { let t17 = { let t14 = cx.str("Null mission instance at index {0} on player {1}"); let t15 = cx.box_("System.Int32", i); let t16 = cx.UnityEngine_Object__get_name(this); cx.System_String__Format__System_String_System_Object_System_Object(t14, t15, t16) }; let t18 = this; cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t17, t18) };
+                    } else {
+                        if !flag {
+                            { let t25 = { let t21 = cx.str("Failed to find a mission for instance ID {0} at index {1} on player {2}"); let t22 = { let t19 = "System.UInt32"; let t20 = cx.BaseMission_MissionInstance__missionID(missionInstance); cx.box_(t19, t20) }; let t23 = cx.box_("System.Int32", i); let t24 = cx.UnityEngine_Object__get_name(this); cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t21, t22, t23, t24) }; let t26 = this; cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t25, t26) };
+                        }
+                        if !flag2 {
+                            { let t41 = { let t39 = cx.str("Mission for instance ID {0} at index {1} on player {2} has invalid status: {3}"); let t40 = { I_0 = cx.new_arr("System.Object", 4i32); { let t29 = I_0; let t30 = 0i32; let t31 = { let t27 = "System.UInt32"; let t28 = cx.BaseMission_MissionInstance__missionID(missionInstance); cx.box_(t27, t28) }; cx.Arr_System_Object__set(t29, t30, t31) }; { let t32 = cx.box_("System.Int32", i); cx.Arr_System_Object__set(I_0, 1i32, t32) }; { let t33 = cx.UnityEngine_Object__get_name(this); cx.Arr_System_Object__set(I_0, 2i32, t33) }; { let t36 = I_0; let t37 = 3i32; let t38 = { let t34 = "BaseMission+MissionStatus"; let t35 = cx.BaseMission_MissionInstance__status(missionInstance); cx.box_(t34, t35) }; cx.Arr_System_Object__set(t36, t37, t38) }; I_0 }; cx.System_String__Format__System_String_Arr_System_Object(t39, t40) }; let t42 = this; cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t41, t42) };
+                        }
+                    }
+                    if ((num != (-1i32)) && (i == num)) {
+                        num = (-1i32);
+                    }
+                    { c2_bb = 2; continue 'c2; }
+                }
+                missionInstance2 = cx.Facepunch_Pool__Get__ProtoBuf_MissionInstance();
+                { let t43 = cx.BaseMission_MissionInstance__missionID(missionInstance); cx.set_ProtoBuf_MissionInstance__missionID(missionInstance2, t43) };
+                { let t44 = (cx.BaseMission_MissionInstance__status(missionInstance) as u32); cx.set_ProtoBuf_MissionInstance__missionStatus(missionInstance2, t44) };
+                missionInstanceData = cx.Facepunch_Pool__Get__ProtoBuf_MissionInstanceData();
+                { let t45 = cx.BaseMission_MissionInstance__providerID(missionInstance); cx.set_ProtoBuf_MissionInstanceData__providerID(missionInstanceData, t45) };
+                { let t46 = cx.BaseMission_MissionInstance__startTimeUtcSeconds(missionInstance); cx.set_ProtoBuf_MissionInstanceData__startTimeUtcSeconds(missionInstanceData, t46) };
+                { let t47 = cx.BaseMission_MissionInstance__endTimeUtcSeconds(missionInstance); cx.set_ProtoBuf_MissionInstanceData__endTimeUtcSeconds(missionInstanceData, t47) };
+                { let t48 = cx.BaseMission_MissionInstance__hasDispensedRewards(missionInstance); cx.set_ProtoBuf_MissionInstanceData__hasDispensedRewards(missionInstanceData, t48) };
+                { let t49 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_MissionPoint(); cx.set_ProtoBuf_MissionInstanceData__missionPoints(missionInstanceData, t49) };
+                enumerator = { let t50 = cx.BaseMission_MissionInstance__missionPoints(missionInstance); cx.Generic_Dictionary_System_String_UnityEngine_Vector3__GetEnumerator(t50) };
+                'c3: {
+                    let mut c4_bb: u32 = 0;
+                    'c4: loop {
+                        match c4_bb {
+                            0 => {
+                                if cx.Generic_Dictionary_Enumerator_System_String_UnityEngine_Vector3__MoveNext(enumerator) {
+                                    { c4_bb = 1; continue 'c4; }
+                                } else {
+                                    break 'c4;
+                                }
+                            }
+                            1 => {
+                                current = cx.Generic_Dictionary_Enumerator_System_String_UnityEngine_Vector3__get_Current(enumerator);
+                                missionPoint = cx.Facepunch_Pool__Get__ProtoBuf_MissionPoint();
+                                { let t51 = cx.Generic_KeyValuePair_System_String_UnityEngine_Vector3__get_Key(current); cx.set_ProtoBuf_MissionPoint__identifier(missionPoint, t51) };
+                                { let t52 = cx.Generic_KeyValuePair_System_String_UnityEngine_Vector3__get_Value(current); cx.set_ProtoBuf_MissionPoint__location(missionPoint, t52) };
+                                { let t53 = cx.ProtoBuf_MissionInstanceData__missionPoints(missionInstanceData); cx.Generic_List_ProtoBuf_MissionPoint__Add(t53, missionPoint) };
+                                { c4_bb = 0; continue 'c4; }
+                            }
+                            _ => unreachable!(),
+                        }
+                    }
+                    break 'c3;
+                }
+                { let t54 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_ObjectiveStatus(); cx.set_ProtoBuf_MissionInstanceData__objectiveStatuses(missionInstanceData, t54) };
+                count = { let t55 = cx.BaseMission_MissionInstance__objectiveStatuses(missionInstance); cx.BufferList_BaseMission_MissionInstance_ObjectiveStatus__get_Count(t55) };
+                num2 = { let t56 = cx.BaseMission__objectives(mission); cx.len(t56) };
+                if (count != num2) {
+                    { let t61 = { let t57 = cx.str("Mission instance for mission {0} contains data for {1} objectives but mission has {2} objectives"); let t58 = cx.UnityEngine_Object__get_name(mission); let t59 = cx.box_("System.Int32", count); let t60 = cx.box_("System.Int32", num2); cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t57, t58, t59, t60) }; let t62 = mission; cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t61, t62) };
+                }
+                j = 0i32;
+                let mut c5_bb: u32 = 0;
+                'c5: loop {
+                    match c5_bb {
+                        0 => {
+                            if (j < count) {
+                                { c5_bb = 1; continue 'c5; }
+                            } else {
+                                break 'c5;
+                            }
+                        }
+                        1 => {
+                            objectiveStatus = { let t63 = cx.BaseMission_MissionInstance__objectiveStatuses(missionInstance); cx.BufferList_BaseMission_MissionInstance_ObjectiveStatus__get_Item(t63, j) };
+                            objectiveStatus2 = cx.Facepunch_Pool__Get__ProtoBuf_ObjectiveStatus();
+                            { let t64 = cx.BaseMission_MissionInstance_ObjectiveStatus__softCompleted(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__softCompleted(objectiveStatus2, t64) };
+                            { let t65 = cx.BaseMission_MissionInstance_ObjectiveStatus__blockReset(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__blockReset(objectiveStatus2, t65) };
+                            { let t66 = cx.BaseMission_MissionInstance_ObjectiveStatus__completed(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__completed(objectiveStatus2, t66) };
+                            { let t67 = cx.BaseMission_MissionInstance_ObjectiveStatus__failed(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__failed(objectiveStatus2, t67) };
+                            { let t68 = cx.BaseMission_MissionInstance_ObjectiveStatus__started(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__started(objectiveStatus2, t68) };
+                            { let t69 = cx.BaseMission_MissionInstance_ObjectiveStatus__progressCurrent(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__progressCurrent(objectiveStatus2, t69) };
+                            { let t70 = cx.BaseMission_MissionInstance_ObjectiveStatus__progressTarget(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__progressTarget(objectiveStatus2, t70) };
+                            { let t71 = cx.BaseMission_MissionInstance_ObjectiveStatus__worldLocation(objectiveStatus); cx.set_ProtoBuf_ObjectiveStatus__worldLocation(objectiveStatus2, t71) };
+                            { let t72 = cx.ProtoBuf_MissionInstanceData__objectiveStatuses(missionInstanceData); cx.Generic_List_ProtoBuf_ObjectiveStatus__Add(t72, objectiveStatus2) };
+                            { c5_bb = 2; continue 'c5; }
+                        }
+                        2 => {
+                            j = j.wrapping_add(1i32);
+                            { c5_bb = 0; continue 'c5; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                { let t73 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_MissionEntity(); cx.set_ProtoBuf_MissionInstanceData__missionEntities(missionInstanceData, t73) };
+                enumerator2 = { let t74 = cx.BaseMission_MissionInstance__spawnedMissionEntities(missionInstance); cx.Generic_Dictionary_System_String_MissionEntity__GetEnumerator(t74) };
+                'c6: {
+                    let mut c7_bb: u32 = 0;
+                    'c7: loop {
+                        match c7_bb {
+                            0 => {
+                                if cx.Generic_Dictionary_Enumerator_System_String_MissionEntity__MoveNext(enumerator2) {
+                                    { c7_bb = 1; continue 'c7; }
+                                } else {
+                                    break 'c7;
+                                }
+                            }
+                            1 => {
+                                current2 = cx.Generic_Dictionary_Enumerator_System_String_MissionEntity__get_Current(enumerator2);
+                                baseEntity = (if { let t76 = cx.Generic_KeyValuePair_System_String_MissionEntity__get_Value(current2); let t77 = C::null(); cx.UnityEngine_Object__op_Inequality(t76, t77) } { { let t75 = cx.Generic_KeyValuePair_System_String_MissionEntity__get_Value(current2); cx.MissionEntity__GetEntity(t75) } } else { C::null() });
+                                if cx.BaseNetworkableEx__IsValid(baseEntity) {
+                                    missionEntity = cx.Facepunch_Pool__Get__ProtoBuf_MissionEntity();
+                                    { let t78 = cx.Generic_KeyValuePair_System_String_MissionEntity__get_Key(current2); cx.set_ProtoBuf_MissionEntity__identifier(missionEntity, t78) };
+                                    { let t80 = missionEntity; let t81 = { let t79 = cx.BaseNetworkable__net(baseEntity); cx.Network_Networkable__ID(t79) }; cx.set_ProtoBuf_MissionEntity__entityID(t80, t81) };
+                                    { let t82 = cx.ProtoBuf_MissionInstanceData__missionEntities(missionInstanceData); cx.Generic_List_ProtoBuf_MissionEntity__Add(t82, missionEntity) };
+                                }
+                                { c7_bb = 0; continue 'c7; }
+                            }
+                            _ => unreachable!(),
+                        }
+                    }
+                    break 'c6;
+                }
+                { let t83 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_PersistentMissionEntityData(); cx.set_ProtoBuf_MissionInstanceData__persistentMissionEntities(missionInstanceData, t83) };
+                k = 0i32;
+                let mut c8_bb: u32 = 0;
+                'c8: loop {
+                    match c8_bb {
+                        0 => {
+                            if (k < { let t84 = cx.BaseMission_MissionInstance__persistentMissionEntities(missionInstance); cx.ListHashSet_BaseEntity__get_Count(t84) }) {
+                                { c8_bb = 1; continue 'c8; }
+                            } else {
+                                break 'c8;
+                            }
+                        }
+                        1 => {
+                            baseEntity2 = { let t85 = cx.BaseMission_MissionInstance__persistentMissionEntities(missionInstance); cx.ListHashSet_BaseEntity__get_Item(t85, k) };
+                            if cx.BaseNetworkableEx__IsValid(baseEntity2) {
+                                persistentMissionEntityData = cx.Facepunch_Pool__Get__ProtoBuf_PersistentMissionEntityData();
+                                { let t87 = persistentMissionEntityData; let t88 = { let t86 = cx.BaseNetworkable__net(baseEntity2); cx.Network_Networkable__ID(t86) }; cx.set_ProtoBuf_PersistentMissionEntityData__entityID(t87, t88) };
+                                { let t89 = cx.ProtoBuf_MissionInstanceData__persistentMissionEntities(missionInstanceData); cx.Generic_List_ProtoBuf_PersistentMissionEntityData__Add(t89, persistentMissionEntityData) };
+                            }
+                            { c8_bb = 2; continue 'c8; }
+                        }
+                        2 => {
+                            k = k.wrapping_add(1i32);
+                            { c8_bb = 0; continue 'c8; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                cx.set_ProtoBuf_MissionInstance__instanceData(missionInstance2, missionInstanceData);
+                { let t92 = { let t91 = { let t90 = cx.BasePlayer__get_State(this); cx.ProtoBuf_PlayerState__missions(t90) }; cx.ProtoBuf_Missions__missions(t91) }; let t93 = missionInstance2; cx.Generic_List_ProtoBuf_MissionInstance__Add(t92, t93) };
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    { let t95 = { let t94 = cx.BasePlayer__get_State(this); cx.ProtoBuf_PlayerState__missions(t94) }; cx.set_ProtoBuf_Missions__activeMission(t95, num) };
+    cx.BasePlayer__DirtyPlayerState(this);
+    return;
+}
+
 /// emit: BasePlayer.UpdateProtectionFromClothing — `BasePlayer::UpdateProtectionFromClothing()` (IL hash 9deab26d615277b4b2338e11a6b6cd84)
 pub fn emit_BasePlayer__UpdateProtectionFromClothing<C: Cx>(cx: &mut C, this: C::R) {
     let mut i: i32 = 0i32;
@@ -5746,6 +6204,39 @@ pub fn emit_BasePlayer__WaterFactor__0<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     let mut info: C::R = C::null();
     return cx.BasePlayer__WaterFactor__Ref_WaterLevel_WaterInfo(this, &mut info);
     unreachable!()
+}
+
+/// emit: BasePlayer.WipeMissions — `BasePlayer::WipeMissions(System.Boolean)` (IL hash 40beea98ecb57e49ffd0e1fc17772029)
+pub fn emit_BasePlayer__WipeMissions<C: Cx>(cx: &mut C, this: C::R, mut saveImmediately: bool) {
+    let mut num: i32 = 0i32;
+    let mut obj: C::R = C::null();
+    num = { let t0 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Count(t0) }.wrapping_sub(1i32);
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (num >= 0i32) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                obj = { let t1 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__get_Item(t1, num) };
+                if (obj != C::null()) {
+                    { let t2 = cx.BaseMission_MissionInstance__GetMission(obj); cx.BaseMission__MissionFailed(t2, obj, this, 2i32, false) };
+                    cx.Facepunch_Pool__Free__Ref_BaseMission_MissionInstance__BaseMission_MissionInstance(&mut obj);
+                }
+                num = num.wrapping_sub(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    { let t3 = cx.BasePlayer__acceptedMissions(this); cx.BufferList_BaseMission_MissionInstance__Clear(t3) };
+    cx.BasePlayer__SetActiveMissionIndex(this, (-1i32));
+    cx.BasePlayer__MissionsDirty(this, saveImmediately);
+    return;
 }
 
 /// emit: BasePlayer.WoundInsteadOfDying — `BasePlayer::WoundInsteadOfDying(HitInfo)` (IL hash 1f6d0ff6bc335fc1dbcccb2273bba091)
@@ -22026,6 +22517,23 @@ pub fn emit_UserPersistance__GetPlayerInfo<C: Cx>(cx: &mut C, this: C::R, mut pl
     }
     return persistantPlayer;
     unreachable!()
+}
+
+/// emit: UserPersistance.GetPlayerState — `UserPersistance::GetPlayerState(System.UInt64)` (IL hash 14367eaa8a00aef2619b344be96b352a)
+pub fn emit_UserPersistance__GetPlayerState<C: Cx>(cx: &mut C, this: C::R, mut playerID: u64) -> C::R {
+    if ((playerID as i64) == 0i64) {
+        return C::null();
+    }
+    return { let t0 = cx.UserPersistance__playerState(); let t1 = cx.str("SELECT state FROM data WHERE userid = ?"); let t2 = playerID; cx.Sqlite_Database__Query__System_String_System_UInt64__Arr_System_Byte_System_UInt64(t0, t1, t2) };
+    unreachable!()
+}
+
+/// emit: UserPersistance.SetPlayerState — `UserPersistance::SetPlayerState(System.UInt64,System.Byte[])` (IL hash 39a8b09f0e13d0f34a91fc494f13bf0c)
+pub fn emit_UserPersistance__SetPlayerState<C: Cx>(cx: &mut C, this: C::R, mut playerID: u64, mut state: C::R) {
+    if (((playerID as i64) != 0i64) && (state != C::null())) {
+        { let t0 = cx.UserPersistance__playerState(); let t1 = cx.str("INSERT OR REPLACE INTO data ( userid, state ) VALUES ( ?, ? )"); cx.Sqlite_Database__Execute__System_String_System_UInt64_Arr_System_Byte__System_UInt64_Arr_System_Byte(t0, t1, playerID, state) };
+    }
+    return;
 }
 
 /// emit: VacuumBreather.PidQuaternionController.ComputeRequiredAngularAcceleration — `VacuumBreather.PidQuaternionController::ComputeRequiredAngularAcceleration(UnityEngine.Quaternion,UnityEngine.Quaternion,UnityEngine.Vector3,System.Single)` (IL hash f3bb26568a21d208641dfc5d9dc1cd0b)

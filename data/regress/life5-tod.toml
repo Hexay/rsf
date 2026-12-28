@@ -27,7 +27,7 @@ max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 248
+max_state_diffs = 244
 max_payload_diffs = 64
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",

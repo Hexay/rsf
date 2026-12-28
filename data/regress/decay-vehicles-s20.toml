@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -111,13 +111,13 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
 causes = [
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
-    "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]

@@ -13,6 +13,30 @@ benched() {
   return 1
 }
 
+# short_of_memory: less available than one job's peak (16 GB): the job would swap and take 10x as long (2026-12-28).
+short_of_memory() {
+  awk -v need="${RBUILD_NEED_GB:-16}" '$1 == "MemAvailable:" {gb = $2 / 1048576} END {exit !(gb < need)}' "${RBUILD_MEMINFO:-/proc/meminfo}"
+}
+
+# stalled: every task waited for the disk over half the last minute (memory gone, code pages read back again and again).
+stalled() {
+  awk '$1 == "full" {split($3, a, "="); v = a[2]} END {exit !(v >= 50)}' "${RBUILD_IOPRESSURE:-/proc/pressure/io}" 2>/dev/null
+}
+
+# stall_watch <pgid> <rc file>: cancels the group after RBUILD_STALL_S (120) of `stalled` on end and writes 74 to
+# <rc file>, so the client builds elsewhere: a 6-minute compile had run 33 min (2026-12-28). Run it in the background.
+stall_watch() {
+  local n=0
+  while sleep 2; do
+    if stalled; then n=$((n + 2)); else n=0; fi
+    [ "$n" -lt "${RBUILD_STALL_S:-120}" ] && continue
+    echo "machine stalled for $n s: cancelling"
+    echo 74 >"$2"
+    kill -TERM -- -"$1"
+    break
+  done
+}
+
 # orphan_watch <pgid> <attach file> <log tag>: SIGSTOPs the group while benched; cancels it once no client has held
 # a shared flock on <attach file> for RBUILD_ORPHAN_S (120: ServerAlive 45 s + 3 reattaches). Run it in the background.
 orphan_watch() {

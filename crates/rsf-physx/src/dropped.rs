@@ -93,6 +93,8 @@ pub fn unity_body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: 
         let body = [root];
         let words = match primitive(pp.part.shape) {
             (Some(prim), center) => shape_words(prim, false, &chain, center, &body),
+            // TODO(exact): a scaled mesh of a boat or item keeps `body_parts`' pose and scale: Unity's words are only taped for a ram
+            (None, _) if pp.part.chain.iter().any(|l| l.scale != Vec3::ONE) => continue,
             (None, _) => convex_shape_words(false, &chain, &[], &body),
         };
         let Ok(w) = words else { continue };

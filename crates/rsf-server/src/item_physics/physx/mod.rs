@@ -14,6 +14,8 @@ mod buoyancy_start;
 pub mod car_shapes;
 pub(crate) mod car_trace;
 pub mod car_hold;
+pub mod car_door;
+mod car_update;
 pub mod cars;
 mod cells;
 mod contact_trace;
@@ -183,7 +185,7 @@ pub fn simulate(world: &mut World, now: f32) {
     cars::follow_transforms(world);
     rides::follow_transforms(world);
     wheel_stand_ins::update(world, super::FIXED_DT);
-    cars::vehicle_updates(world, super::FIXED_DT);
+    car_update::vehicle_updates(world, super::FIXED_DT);
     buoyancy_defs::vehicle_drag(world, now);
     buoyancy_cycle::cycle(world, now);
     crate::vehicle::crane_body::write_animator_nodes(world);

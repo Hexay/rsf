@@ -12,7 +12,10 @@ printf '#!/bin/sh\nexit 0\n' >"$h/bin/sccache"
 chmod +x "$h/bin/cargo" "$h/bin/sccache"
 : >"$h/src/co.files"
 J=$h/home/rsf-build/jobs
-hs() { HOME=$h/home PATH=$h/bin:$PATH RBUILD_ORPHAN_S=4 bash "$wt/tools/remote-build-host.sh" "$@"; }
+# the host's memory and disk stalls come from toy files: enough memory and no stall unless a test says otherwise
+for g in 4 40; do echo "MemAvailable: $((g * 1048576)) kB" >"$h/mem$g"; done
+for p in 10 80; do printf 'some avg10=0.00 avg60=90.00 total=0\nfull avg10=0.00 avg60=%s.00 total=0\n' $p >"$h/io$p"; done
+hs() { HOME=$h/home PATH=$h/bin:$PATH RBUILD_ORPHAN_S=4 RBUILD_STALL_S=4 RBUILD_MEMINFO=$h/mem${MEM:-40} RBUILD_IOPRESSURE=$h/io${IO:-10} bash "$wt/tools/remote-build-host.sh" "$@"; }
 start() { local id=$1; shift; STUB_S=$1 hs start "$id" "$h/src/co" c0 false "$2" build; }
 # one host slot: the last job's shell holds it a moment past its rc file
 next() { within 5 flock -n "$h/home/rsf-build/slot1.lock" true && start "$@"; }
@@ -67,6 +70,14 @@ inc=$(cd "$wt" && git grep -lF '/out/emit/rsf-io/traits.rs' -- '*.rs' | head -n 
 [ -n "$inc" ] && [ -e "$wt/out/emit/rsf-io/traits.rs" ] &&
   check "remote-build: an out/ file the build include!s is synced" 0 \
     grep -q ' emit/rsf-io/traits\.rs' <(cd "$wt" && RBUILD_DRY_ARGS=1 tools/remote-build.sh build -p rsf-io | grep '^data: ')
+
+low_start() { MEM=4 start m1 300 2; }
+check "remote-build-host: no job with less free memory than one needs" 74 low_start
+IO=80 next t1 300 2 && attach t1
+waiter_rc t1; wrc=$?
+check "remote-build-host: a job on a stalled host is cancelled and ends with 74" 0 test "$wrc" = 74
+check "remote-build-host: ...its cargo is gone" 0 within 5 cargo_gone t1
+kill "$(cat "$h/t1.holder")" 2>/dev/null
 
 next s1 300 5 && attach s1
 check "remote-build-host: 1 job however many slots the client asks for" 74 start s2 300 5

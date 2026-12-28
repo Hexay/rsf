@@ -10,8 +10,8 @@ opened = "2026-12-13"
 # physics @9/10/14 (this item): inv5-beartrap-s31 402, deaths4-sleeperwound-s23 326, combat3-metabolism-s2 5 = 733.
 # send time @1 (vehicles2-ramleave, oracle recapture): vehicles-ramupdate 126, combat3-metabolism-s2 130,
 # proj-water-s4 52, inv5-beartrap-s31 32, deaths4-sleeperwound-s23 19 = 359.
-# The 733 stay capture-limited after the port: those rams are awake at load and the save holds pose only
-# (no velocities, wheel or joint state). The approved one-time constraint-id seed at load does not close them.
+# Most of these rams start at wheel 0 / door 90, as spawned: their wheels and door settle from the prefab's state, so
+# the missing velocities in a save don't limit them. The scene's constraint ids at their start stay unknown.
 
 [[seen]]
 when = "2026-12-13"
