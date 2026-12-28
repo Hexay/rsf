@@ -94,7 +94,10 @@ pub fn fixed_step(world: &mut World, e: Entity) {
         if world.get::<net_position::PositionTick>(e).is_none() {
             net_position::start_fixed_step(world, e, rate);
         }
-        net_position::fixed_step(world, e);
+        // the tick's first run is one rate after ServerInit, in whose frame the rider got on
+        if mount_time(world, e) >= rate {
+            net_position::fixed_step(world, e);
+        }
     }
     let i = Inputs {
         mount_time: mount_time(world, e),

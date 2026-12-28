@@ -146,7 +146,9 @@ fn glide(physx: bool) {
     sim.step(step, Vec::new());
     let w = sim.world_mut();
     let prefab = w.resource::<crate::truth::Prefabs>().id_of("assets/prefabs/misc/parachute/parachute.prefab").unwrap();
-    let e = crate::entity::spawn::create_entity(w, prefab, crate::math::Vec3::new(-243.0, 80.0, 444.0), crate::math::Vec3::new(0.0, 90.0, 0.0)).unwrap();
+    // its spawn message's pose: the rider looked down
+    let facing = crate::math::Vec3::new(bits("420cde88"), bits("42b40000"), 0.0);
+    let e = crate::entity::spawn::create_entity(w, prefab, crate::math::Vec3::new(-243.0, 80.0, 444.0), facing).unwrap();
     crate::vehicle::parachute_step::set_linear_velocity(w, e, v3(v[0], v[1], v[2]));
     let text = std::fs::read_to_string(std::path::Path::new(OUT).join(POSES)).unwrap();
     let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split(' ').collect()).collect();
