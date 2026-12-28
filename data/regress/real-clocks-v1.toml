@@ -1,0 +1,38 @@
+note = "team, bag and respawn clocks, scientist weapon mods"
+source = "out/botfarm/real-clocks-v1/r1"
+area = "clocks"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "2e39e772f9b191e87b7adb8cc579b1b59f9b7b4cbfdbf34e365ed6f6c937a2d9"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "27d4f504ace53f87217a62b120b240ac82e2de6a4bdf527da54188d1a03334c2"
+"tap.jsonl" = "20e72f7748cccddb8ebbc9bdc3cd9118cb48d10a047b3b8d43edf901034d61b4"
+"vanilla.log" = "38d1b6e22c9f917d9f5effad05b43360bd9b47211fcdbdf943aee989995da2cb"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "a6aaed33458322a28dc6dc6f9727343005f85463e4de1192fb62545e93576325"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "029c2a1a8f482f1e9b94c2c6768cc42fbda3531c96ebf0677d105a436509e59d"
+"window.end.sav" = "a76718f4829a8b893a52e1667b283eb12bce960ea307babd1a46d805d32fada3"
+"window.navmesh" = "62c074fd72769fbc8bca6d20772df63062180398cc1e25fb0fccb7831ff5657a"
+"window.sav" = "6d6a4f46f846c8f27c3272e70c8476f71caeb6e87198453c3c10533f531aa843"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 44
+max_payload_diffs = 4
+absent = []
+causes = []
