@@ -178,6 +178,11 @@ pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity
 /// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
 #[crate::probe::hit]
 pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> Result<(), RpcError> {
+    attempt_mount_with(world, player, seat, true)
+}
+
+/// [`attempt_mount`] with vanilla's `doMountChecks`.
+pub(super) fn attempt_mount_with(world: &mut World, player: Entity, seat: Entity, do_mount_checks: bool) -> Result<(), RpcError> {
     if !super::waterwheel::attempt_mount(world, player, seat) {
         return Ok(());
     }
@@ -215,7 +220,7 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> 
         }
     }
     // Unpinned it decides; a replay logs where ours refuses a mount vanilla made.
-    if !super::dismount_pos::has_valid_dismount_position(world, seat) && !matches!(pinned, Outcome::Reject) {
+    if do_mount_checks && !super::dismount_pos::has_valid_dismount_position(world, seat) && !matches!(pinned, Outcome::Reject) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: HasValidDismountPosition (pinned: {})", !unpinned);
         if unpinned {
             return Ok(());
