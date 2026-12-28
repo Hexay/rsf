@@ -1,15 +1,13 @@
-//! A delivery drone's Rigidbody as a PhysX body: `deployable::market::drone_step` flies it, its touches are
-//! `Drone.OnCollisionEnter`.
+//! A delivery drone's Rigidbody as a PhysX body: `deployable::market::drone_step` flies it. It has no collider.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
-use rsf_physx::reports::{Actor, Report};
-use rsf_unity::arr::{arr, magnitude, vec3};
+use rsf_unity::arr::{arr, vec3};
 
+use super::Scene;
 use super::parachute::{Actor3, joined, root_rigidbody};
-use super::{PhysxBody, Scene};
-use crate::deployable::market::drone::DeliveryFlight;
 use crate::deployable::market::drone_motors::DroneBody;
+use crate::deployable::market::drone_state::DeliveryFlight;
 use crate::deployable::market::drone_step;
 use crate::weapons::data::RigidbodyDef;
 
@@ -79,23 +77,5 @@ pub fn fixed_update(world: &mut World, e: Entity) {
     }
     if let Some(t) = p.torque {
         actor.spin(t);
-    }
-}
-
-/// Each touch a drone's body began, in PhysX's order.
-/// TODO(exact): `OnCollisionStay` keeps the motors off while it lasts; the reports hold only new touches.
-pub(super) fn on_reports(world: &mut World, reports: &[Report]) {
-    if reports.is_empty() {
-        return;
-    }
-    let mut q = world.query_filtered::<(Entity, &PhysxBody), With<DeliveryFlight>>();
-    let ids: Vec<(u32, Entity)> = q.iter(world).filter_map(|(e, b)| if let PhysxBody::Live { id, .. } = *b { Some((id, e)) } else { None }).collect();
-    for r in reports {
-        for actor in [r.a.0, r.b.0] {
-            let Actor::Dynamic(id) = actor else { continue };
-            if let Some(d) = ids.iter().find(|d| d.0 == id) {
-                drone_step::on_collision_enter(world, d.1, magnitude(r.relative_velocity));
-            }
-        }
     }
 }

@@ -1,9 +1,10 @@
 //! The drone marketplace: its terminals (`terminal`, `purchase`), charge (`marketplace`) and drones: the errand (`drone`,
-//! `drone_route`), the motors (`drone_motors`) and the body they push (`drone_step`).
+//! `drone_state`, `drone_route`), the motors (`drone_motors`) and the body they push (`drone_step`).
 
 pub mod drone;
 pub mod drone_motors;
 pub mod drone_route;
+pub mod drone_state;
 pub mod drone_step;
 pub mod marketplace;
 pub mod purchase;
@@ -66,7 +67,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     } else if ctx::is(world, e, terminal::CLASS) {
         terminal::server_init(world, e);
     } else if ctx::is(world, e, marketplace::DRONE) {
-        drone::server_init(world, e);
+        drone_state::server_init(world, e);
     }
 }
 

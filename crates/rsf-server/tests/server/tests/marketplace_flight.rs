@@ -17,7 +17,7 @@ const ASCEND: i32 = 5;
 pub(super) const RETURN: i32 = 6;
 pub(super) const LANDING: i32 = 7;
 /// One fixed step a frame.
-const FRAME: f32 = 0.0625;
+pub(super) const FRAME: f32 = 0.0625;
 
 pub(super) struct Errand {
     pub s: Shop,
@@ -58,6 +58,31 @@ impl Errand {
         }
         seen
     }
+}
+
+#[test]
+fn a_tower_in_the_way_is_flown_over() {
+    let mut e = Errand::new();
+    let (pad, top) = (e.at(e.drone), 90.0);
+    let tower = ([pad.x + 50.0, top / 2.0, pad.z], [12.0, top, 40.0]);
+    let mut physics = super::ballista_fixture::ground(pad, -100.0, &[tower]);
+    physics.library = e.s.w().resource::<crate::physics::Physics>().library.clone();
+    e.s.w().insert_resource(physics);
+    let drone = e.drone;
+    let mut crossed = 0;
+    for _ in 0..2400 {
+        if e.state() == Some(PICK_UP) {
+            break;
+        }
+        let at = e.at(drone);
+        if (at.x - tower.0[0]).abs() < 6.0 {
+            crossed += 1;
+            assert!(at.y > top, "through the tower at {at:?}");
+        }
+        e.s.f.wait(FRAME);
+    }
+    assert_eq!(e.state(), Some(PICK_UP));
+    assert!(crossed > 0);
 }
 
 #[test]

@@ -127,6 +127,20 @@ pub fn register_order(world: &mut World, e: Entity, player: Entity, vm: Entity) 
     ctx::update_now(world, e);
 }
 
+/// port: MarketTerminal.CompleteOrder
+#[crate::probe::hit]
+pub fn complete_order(world: &mut World, e: Entity, vm: u64) {
+    let Some(mut t) = state_mut(world, e) else { return };
+    let Some(i) = t.orders.iter().position(|o| o.vending_machine_id.0 == vm) else {
+        tracing::error!("Completed market order that doesn't exist?");
+        return;
+    };
+    t.orders.remove(i);
+    check_for_expired_orders(world, e);
+    update_has_items(world, e, false);
+    ctx::update_now(world, e);
+}
+
 /// port: MarketTerminal.CheckForExpiredOrders
 #[crate::probe::hit]
 pub fn check_for_expired_orders(world: &mut World, e: Entity) {

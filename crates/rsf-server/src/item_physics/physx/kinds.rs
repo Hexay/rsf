@@ -41,8 +41,10 @@ pub enum Kind {
     Boat { prefab: u32, rb: super::boat::BoatRb },
     /// A hackable crate's own Rigidbody; `off`: the bone whose colliders are inactive (0 = none, `laptop_off`).
     HackableCrate { prefab: u32, rb: RigidbodyDef, off: u32 },
-    /// An open parachute's or a delivery drone's own Rigidbody (`parachute`, `delivery_drone`).
+    /// An open parachute's own Rigidbody (`parachute`).
     Parachute { prefab: u32, rb: RigidbodyDef },
+    /// A delivery drone's Rigidbody, which has no collider (`delivery_drone`).
+    Bare(RigidbodyDef),
 }
 
 /// The crate's two server-side `EntityFlag_Toggle`s (components.json: Reserved1, then Reserved3) both `SetActive` its
@@ -72,9 +74,11 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if let Some(rb) = super::boat::held(world, e) {
         return Some(Kind::Boat { prefab, rb });
     }
-    if let Some(rb) = super::parachute::rigidbody(world, e).or_else(|| super::delivery_drone::rigidbody(world, e)) {
+    if let Some(rb) = super::parachute::rigidbody(world, e) {
         return Some(Kind::Parachute { prefab, rb });
     }
+    let bare = super::delivery_drone::rigidbody(world, e).map(Kind::Bare);
+    if bare.is_some() { return bare }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
         return Some(Kind::Gib { prefab, index: g.index, group: g.group });
     }
@@ -269,6 +273,11 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
                 return Err("no colliders".into());
             }
             return Ok(Built { reports: true, sync, ..Built::constrained(actors, rb, v, w) });
+        }
+        Kind::Bare(rb) => {
+            // Unity's mass distribution without a shape: tensor (1, 1, 1) about the origin, as `rigidbody` starts out
+            let built = Built::constrained(Vec::new(), rb, v, w);
+            return Ok(Built { body: Body { compute_mass: 0, ..built.body }, ..built });
         }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();

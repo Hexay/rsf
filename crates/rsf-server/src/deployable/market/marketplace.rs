@@ -175,9 +175,12 @@ pub fn launch_point(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
 }
 
 /// port: Marketplace.ReturnDrone
-/// TODO: `CompleteOrder` on its terminal.
 #[crate::probe::hit]
 pub fn return_drone(world: &mut World, drone: Entity) {
+    let job = super::drone_state::errand(world, drone);
+    if let Some(t) = super::drone_state::referred(world, job.terminal_id.0, terminal::CLASS) {
+        terminal::complete_order(world, t, job.vending_machine_id.0);
+    }
     crate::entity::kill::kill(world, drone);
 }
 
@@ -194,6 +197,6 @@ pub fn send_drone(world: &mut World, e: Entity, player: Entity, source: Entity, 
     finish_entity(world, drone);
     let id = |w: &World, e| NetworkableId(ctx::net_id(w, e));
     let errand = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source), vending_machine_id: id(world, vm), state: 0 };
-    super::drone::setup(world, drone, errand);
+    super::drone_state::setup(world, drone, errand);
     Some(drone)
 }

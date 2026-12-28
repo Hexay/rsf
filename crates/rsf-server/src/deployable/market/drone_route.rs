@@ -5,8 +5,8 @@ use rsf_physics::{Quat, QueryFilter, Vec3, v3};
 use rsf_unity::unity::{self, native::from_to_rotation_q, transform::transform_point};
 use rsf_unity::mathf;
 
-use super::drone::with_y;
 use super::drone_motors::to_direction_and_magnitude;
+use super::drone_state::with_y;
 use crate::deployable::display::vending_drone::DroneConfig;
 use crate::entity::bounds::rotation_of;
 use crate::physics::Physics;

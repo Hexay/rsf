@@ -53,6 +53,14 @@ impl FreeBody {
         Some(FreeBody { body, linear: 0.0, angular: 0.0 })
     }
 
+    /// A Rigidbody of `mass` at `p`, `q` without a collider (a delivery drone's).
+    pub fn bare(mass: f32, p: Vec3, q: Quat) -> Option<FreeBody> {
+        let mut body = Body::default();
+        body.set_global_pose(Pose { p, q });
+        body.unity_set_mass(mass).ok()?;
+        Some(FreeBody { body, linear: 0.0, angular: 0.0 })
+    }
+
     pub fn pose(&self) -> (Vec3, Quat) {
         let g = self.body.global_pose();
         (g.p, g.q)
@@ -66,12 +74,6 @@ impl FreeBody {
     /// `AddForce(f, ForceMode.Acceleration)`
     pub fn add_force_acceleration(&mut self, f: Vec3) {
         self.body.lin_acc = self.body.lin_acc + f;
-    }
-
-    /// Stops where it is, its pending pushes dropped.
-    pub fn rest(&mut self) {
-        let b = &mut self.body;
-        (b.lin_vel, b.ang_vel, b.lin_acc, b.ang_acc) = (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
     }
 
     /// The physics step after the FixedUpdate.

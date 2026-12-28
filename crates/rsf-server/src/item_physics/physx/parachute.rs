@@ -82,7 +82,7 @@ pub fn fixed_update(world: &mut World, e: Entity, k: &Tuning, i: Inputs) {
 
 /// The step's rotation as `e`'s Transform holds it: a canopy box moved later rounds the actor's pose, not the Transform.
 pub(super) fn after_step(world: &mut World, e: Entity, q: Quat) {
-    if world.get::<parachute::Parachute>(e).is_some() || world.get::<crate::deployable::market::drone::DeliveryFlight>(e).is_some() {
+    if world.get::<parachute::Parachute>(e).is_some() || world.get::<crate::deployable::market::drone_state::DeliveryFlight>(e).is_some() {
         // not `StoredRotation::new`: `transform_q` is normalized already, and a second time moves bits
         world.entity_mut(e).insert(StoredRotation { q, euler: euler_angles(q).into() });
     }

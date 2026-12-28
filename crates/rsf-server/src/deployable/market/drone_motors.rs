@@ -1,5 +1,6 @@
 //! A drone's motors: the input toward its target (`steer`, each frame) and the forces it gives (`push`, each fixed step).
-//! Read of `Drone` for the delivery drone's prefab: no grounding, no kill in water or terrain, no player check, no pilot.
+//! Read of `Drone` for the delivery drone's prefab: no grounding, no kill in water or terrain, no player check, no pilot,
+//! and no collider, so no collision ever stops the motors (`lastCollision`) or hurts it.
 
 use rsf_physics::{Quat, Vec3, v3};
 use rsf_unity::mathf;
@@ -76,12 +77,9 @@ pub fn steer(target: Vec3, velocity: Vec3, (at, q): (Vec3, Quat), height: f32, d
     input
 }
 
-/// port: Drone.FixedUpdate — the motors' part, off for `collisionDisableTime` after a touch (`stopped`).
+/// port: Drone.FixedUpdate — the motors' part.
 #[crate::probe::hit]
-pub fn push(body: &mut impl DroneBody, k: &Motors, i: &Input, pose: (Vec3, Quat), avg_terrain: &mut f32, (terrain, dt): (f32, f32), stopped: bool) {
-    if stopped {
-        return;
-    }
+pub fn push(body: &mut impl DroneBody, k: &Motors, i: &Input, pose: (Vec3, Quat), avg_terrain: &mut f32, (terrain, dt): (f32, f32)) {
     let node = node(pose);
     let movement = transform_direction(&node, i.movement);
     let velocity = body.linear_velocity();

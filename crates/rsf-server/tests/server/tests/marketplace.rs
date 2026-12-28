@@ -3,8 +3,6 @@
 use bevy_ecs::prelude::*;
 use rsf_deploy::vending::SellOrder;
 use rsf_net::Packet;
-use rsf_physics::library::{ColliderLibrary, Part, PartShape};
-use rsf_physics::v3;
 use serde_json::{Value, json};
 
 use super::car_lift_car::{id, spawn};
@@ -62,13 +60,8 @@ fn drone_fields() -> Value {
     json!({"startHealth": 100000.0, "stateTimeout": 300.0, "targetPositionTolerance": 0.5, "preferredCruiseHeight": 15.0,
         "preferredHeightAboveObstacle": 5.0, "marginAbovePreferredHeight": 3.0, "obstacleHeightLockDuration": 3.0, "pickUpDelayInTicks": 3,
         "config": "DeliveryDroneConfig:Drone", "altitudeAcceleration": 15.0, "movementAcceleration": 35.0, "yawSpeed": 2.0,
-        "uprightSpeed": 2.0, "uprightPrediction": 0.15, "uprightDot": 0.5, "leanWeight": 0.33, "leanMaxVelocity": 5.0,
-        "hurtVelocityThreshold": 3.0, "hurtDamagePower": 3.0, "collisionDisableTime": 0.25})
-}
-
-fn drone_box() -> Part {
-    let shape = PartShape::Box { center: v3(0.0, 0.034, 0.0), size: v3(0.97, 0.27, 0.97) };
-    Part { layer: 15, exclude_layers: 0, chain: Vec::new(), shape }
+        "uprightSpeed": 2.0, "uprightPrediction": 0.15, "uprightDot": 0.5, "leanWeight": 0.33,
+        "leanMaxVelocity": 5.0})
 }
 
 pub(super) struct Shop {
@@ -79,24 +72,25 @@ pub(super) struct Shop {
     pub machine: Entity,
 }
 
+pub(super) fn content() -> crate::sim::Content {
+    let mut content = content_with(add_prefabs);
+    let config = json!({"DeliveryDroneConfig:Drone": {"halfExtents": {"x": 0.5, "y": 0.5, "z": 0.5}, "layerMask": 27328769,
+        "maxDistanceFromVendingMachine": 1.0, "testHeight": 200.0, "vendingMachineOffset": {"x": 0.0, "y": 1.0, "z": 1.0}}});
+    content.truth.prefabs.scriptables = Scriptables::from_json(&config.to_string()).unwrap().into();
+    let pose = |p: [&str; 3]| json!({"activeSelf": true, "localPosition": p, "localRotation": ["00000000", "00000000", "00000000", "3f800000"],
+        "lossyScale": ["3f800000", "3f800000", "3f800000"], "path": "LaunchPosition", "type": "Transform"});
+    let poses = json!({"prefabs": [{"path": "assets/test/marketplace.prefab", "prefabID": MARKET,
+        "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"])}}]});
+    content.truth.prefabs.field_poses = crate::truth::field_poses::FieldPoses::from_json(&poses.to_string()).unwrap().into();
+    content.truth.pool.insert("Client_OpenMarket", OPEN_MARKET);
+    content.truth.pool.insert("Client_ShowItemNotice", NOTICE);
+    content
+}
+
 impl Shop {
     /// A at a powered terminal with `scrap`; a shop 100 m off sells 30 scrap for 10 scrap.
     pub fn new(scrap: i32) -> Self {
-        let mut content = content_with(add_prefabs);
-        let config = json!({"DeliveryDroneConfig:Drone": {"halfExtents": {"x": 0.5, "y": 0.5, "z": 0.5}, "layerMask": 27328769,
-            "maxDistanceFromVendingMachine": 1.0, "testHeight": 200.0, "vendingMachineOffset": {"x": 0.0, "y": 1.0, "z": 1.0}}});
-        content.truth.prefabs.scriptables = Scriptables::from_json(&config.to_string()).unwrap().into();
-        let pose = |p: [&str; 3]| json!({"activeSelf": true, "localPosition": p, "localRotation": ["00000000", "00000000", "00000000", "3f800000"],
-            "lossyScale": ["3f800000", "3f800000", "3f800000"], "path": "LaunchPosition", "type": "Transform"});
-        let poses = json!({"prefabs": [{"path": "assets/test/marketplace.prefab", "prefabID": MARKET,
-            "fields": {"droneLaunchPoint": pose(["00000000", "40800000", "00000000"])}}]});
-        content.truth.prefabs.field_poses = crate::truth::field_poses::FieldPoses::from_json(&poses.to_string()).unwrap().into();
-        let mut library = ColliderLibrary::default();
-        library.insert_prefab(DRONE, vec![drone_box()]);
-        content.physics = Some(crate::physics::Physics { library: library.into(), ..crate::physics::Physics::empty() });
-        content.truth.pool.insert("Client_OpenMarket", OPEN_MARKET);
-        content.truth.pool.insert("Client_ShowItemNotice", NOTICE);
-        let mut f = Fight::with(content);
+        let mut f = Fight::with(content());
         let a = player(&f.h, 1);
         let p = f.a_pos;
         let w = f.h.sim.world_mut();
