@@ -1,0 +1,225 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-everyday-9.probes.toml`, rally -260,440:
+# bot 0: painted and lit deployables, a vending machine from behind, a powered boom box, a sleeping bag; bot 1: weapons,
+# hand-held devices, a weapon rack, a dropped backpack. At the end both trade at a shop front and one calls it off.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give 795236088 1
+give -587989372 1
+give -1754948969 1
+give -144417939 1
+give -932201673 50
+give -151838493 500
+spawn torchholder.deployed 0 -250 454
+spawn fishtrophy.deployed 0 -247 454
+spawn photoframe.landscape 0 -244 454
+spawn carvable.pumpkin 0 -241 454
+spawn wantedposter.deployed 0 -238 454
+spawn vendingmachine.deployed 0 -250 444
+spawn generator.small 0 -244 444
+spawn boombox.deployed 0 -241 444
+spawn weaponrack_tall.deployed 0 -258 454
+teleport -250 451
+wait 2500
+meet 1
+try say boombox.serverurllist rsf,http://127.0.0.1/a
+wait 700
+try front torchholder.deployed 1.3
+wait 700
+try fill torchholder.deployed 795236088 1
+wait 1000
+console inventory.endloot
+wait 700
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:1
+wait 2600
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:0
+wait 1200
+try front fishtrophy.deployed 1.3
+wait 700
+try fill fishtrophy.deployed -587989372 1
+wait 1000
+console inventory.endloot
+wait 700
+try rpca fishtrophy.deployed FishMount.UseFish
+wait 700
+# refused: still busy
+try rpca fishtrophy.deployed FishMount.UseFish
+wait 1500
+try front photoframe.landscape 1.5
+wait 700
+# a 1x1 PNG
+try rpca photoframe.landscape PhotoFrame.UpdateSign bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1500
+try front carvable.pumpkin 1.5
+wait 700
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1200
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1200
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1200
+try front wantedposter.deployed 1.5
+wait 700
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:01fc8725ffff0f01 str:Wanted bytes:
+wait 1500
+# the machine is administered from behind
+try front vendingmachine.deployed -1.2
+wait 700
+try rpc vendingmachine.deployed VendingMachine.RPC_OpenAdmin
+wait 700
+console inventory.endloot
+wait 700
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
+wait 1200
+try rpcx vendingmachine.deployed VendingMachine.RPC_AddSellOrder 8eb9225c0100000037bb6fc8320000000000000000000000000000000000000000
+wait 1200
+try rpca vendingmachine.deployed VendingMachine.RPC_MoveSellOrder i32:0 i32:1
+wait 1200
+# refused: no third order
+try rpca vendingmachine.deployed VendingMachine.RPC_MoveSellOrder i32:0 i32:2
+wait 1200
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:1
+wait 1200
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:0
+wait 1200
+try front boombox.deployed 1.5
+wait 700
+try heldargs -144417939 WireTool.RPC_WireStarted net:generator.small i32:0 bool:0
+wait 1200
+try heldargs -144417939 WireTool.RPC_CancelPendingWire
+wait 1200
+try wire generator.small 0 boombox.deployed 0
+wait 1500
+try front boombox.deployed 1.5
+wait 700
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateRadioIP str:http://127.0.0.1/a
+wait 1200
+try rpca boombox.deployed DeployableBoomBox.ServerTogglePlay hex:01
+wait 1200
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:0
+wait 1200
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:1
+wait 1200
+try rpca boombox.deployed DeployableBoomBox.ServerTogglePlay hex:00
+wait 1200
+teleport -246 448
+wait 1000
+try place -1754948969 sleepingbag_leather_deployed 2
+wait 1500
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:0
+wait 1200
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1500
+# the shop front's vendor stands at its -x side, the customer at +x
+console entity.spawn wall.frame.shopfront.metal -248,4.48,458 0,0,1
+teleport -249.4 458
+meet 2
+wait 2500
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 700
+try move -151838493 loot
+meet 3
+wait 1000
+try rpc wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 700
+try rpc wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1500
+meet 4
+console inventory.endloot
+wait 1500
+as 1
+meet 1
+wait 2500
+give 649912614 1
+give 785728077 60
+give -1691396643 30
+give 1443579727 1
+give -1234735557 20
+give 884424049 1
+give 576509618 1
+give -1530414568 1
+give -20045316 1
+give -196667575 1
+give 2068884361 1
+give -907422733 1
+teleport -254 448
+wait 1500
+try wield 649912614
+wait 1500
+try heldargs 649912614 BaseProjectile.SwitchAmmoTo i32:-1691396643
+wait 1500
+try heldargs 649912614 BaseProjectile.StartReload
+wait 2700
+try heldargs 649912614 BaseProjectile.Reload
+wait 1500
+try heldargs 1443579727 BowWeapon.BowReload
+wait 1500
+try heldargs 884424049 CompoundBowWeapon.RPC_StringHoldStatus bool:1
+wait 1200
+try heldargs 884424049 CompoundBowWeapon.RPC_StringHoldStatus bool:0
+wait 1200
+try heldargs 576509618 HeldBoomBox.Server_UpdateRadioIP str:http://127.0.0.1/a
+wait 1200
+try heldargs 576509618 HeldBoomBox.ServerTogglePlay hex:01
+wait 2600
+try heldargs 576509618 HeldBoomBox.ServerTogglePlay hex:00
+wait 1200
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 1200
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:00
+wait 1200
+try heldargs -20045316 MobilePhone.SetCurrentUser
+wait 1200
+try heldargs -20045316 MobilePhone.UpdatePhoneName str:Everyday
+wait 1200
+try heldargs -20045316 MobilePhone.Server_AddSavedNumber i32:12345678 str:Bob
+wait 1200
+try heldargs -20045316 MobilePhone.ClearCurrentUser
+wait 1200
+try wield -196667575
+wait 1200
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1200
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1200
+try self BasePlayer.SelectedRPSOption i32:1
+wait 700
+try self BasePlayer.RequestRespawnInformation
+wait 1200
+try drop 2068884361 1
+wait 2500
+try rpca generic_world WorldItem.RPC_OpenLoot
+wait 1200
+console inventory.endloot
+wait 700
+try rpca generic_world WorldItem.PickupTimer
+wait 1200
+try rpca generic_world WorldItem.Pickup
+wait 1200
+try front weaponrack_tall.deployed 1.2
+wait 700
+try wield 649912614
+wait 1200
+try rpca weaponrack_tall.deployed WeaponRack.ReqMountWeapon i32:55 i32:0
+wait 1200
+try rpca weaponrack_tall.deployed WeaponRack.ReqUnloadWeapon i32:55
+wait 1200
+try rpca weaponrack_tall.deployed WeaponRack.LoadWeaponAmmo i32:55 i32:785728077
+wait 1200
+try move -907422733 wear
+wait 1200
+try rpca weaponrack_tall.deployed WeaponRack.ReqMountBackSlot i32:0 i32:0
+wait 1500
+teleport -246.6 458
+meet 2
+wait 3500
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 700
+meet 3
+meet 4
+console inventory.endloot
+wait 1500
