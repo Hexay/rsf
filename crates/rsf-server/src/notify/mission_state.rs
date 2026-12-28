@@ -104,7 +104,7 @@ pub fn block(world: &mut World, old: Option<u64>, def: &MissionDef, points: &[(S
     .unwrap_or_default()
 }
 
-/// port: BaseMission.RemovePositionBlockers
+/// `remove_position_blockers` of an accepted mission.
 pub fn unblock(world: &mut World, handle: u64) {
     if handle >= ACCEPTED {
         positions(world, |_, w| remove_position_blockers(&mut w.blocked, handle));
