@@ -41,3 +41,4 @@ check "proof-accept: the rejudged proof stands for the tree with the trailers" 0
 echo changed >>"$p/w/src/fix.rs" && pg commit -q -am changed
 check "rejudge: another replay build input: refused" 2 rejudge
 unset -f rejudge
+rm "$p/w/out" && mv "$p/shared-out" "$p/w/out"
