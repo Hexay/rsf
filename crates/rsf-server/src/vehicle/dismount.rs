@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::dismount_pos::{MAX_DISMOUNT_DISTANCE, get_dismount_position, has_valid_dismount_position};
+use super::dismount_seat::{refresh_seat, vehicle_dismounted};
 use super::mount::{Mounted, Rider, mounted_on, move_position, update_mount_flags};
 use super::pins::{Outcome, outcome};
 use crate::entity::antihack::FORCE_POSITION_TO;
@@ -58,14 +59,15 @@ fn attempt_dismount(world: &mut World, player: Entity, seat: Entity, pinned: Opt
     true
 }
 
-/// `AllowPlayerInstigatedDismount` (virtual): BaseRagdoll's is false. TODO(exact): Parachute's
-/// (`mountTime < 1.5` → false) is not ported: it allows.
+/// `AllowPlayerInstigatedDismount` (virtual): BaseRagdoll's is false, a Parachute's for its first 1.5 s.
 fn allows_player_dismount(world: &World, e: Entity, player: Entity) -> bool {
     if super::prefab(world, e).is_some_and(|i| i.is("BaseRagdoll")) {
         return false;
     }
-    let overridden = super::prefab(world, e).is_some_and(|i| i.is("Parachute"));
-    overridden || super::mountable_port::allow_player_instigated_dismount(world, e, player)
+    if super::parachute::is(world, e) && super::parachute::mount_time(world, e) < 1.5 {
+        return false;
+    }
+    super::mountable_port::allow_player_instigated_dismount(world, e, player)
 }
 
 /// The dismount point vanilla recorded for this player now; `None` unpinned or unrecorded.
@@ -113,15 +115,8 @@ fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
         client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
     }
     crate::combat::commands::suicide(world, player);
-    arcade_dismounted(world, player, seat);
-    update_mount_flags(world, seat);
-    world.entity_mut(seat).insert(NetworkDirty);
-}
-
-fn arcade_dismounted(world: &mut World, player: Entity, seat: Entity) {
-    if let Some(v) = super::base_vehicle::vehicle_parent(world, seat) {
-        crate::deployable::games::arcade::player_dismounted(world, v, player);
-    }
+    vehicle_dismounted(world, player, seat);
+    refresh_seat(world, seat);
 }
 
 fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
@@ -231,9 +226,11 @@ pub(super) fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat
         if let Some(v) = super::base_vehicle::vehicle_parent(world, m.seat) {
             super::base_vehicle::player_dismounted(world, v, player);
         }
-        arcade_dismounted(world, player, m.seat);
-        update_mount_flags(world, m.seat);
-        super::ballista::on_dismounted(world, m.seat);
+        vehicle_dismounted(world, player, m.seat);
+        if world.get_entity(m.seat).is_ok() {
+            update_mount_flags(world, m.seat);
+            super::ballista::on_dismounted(world, m.seat);
+        }
     }
 }
 
@@ -258,8 +255,8 @@ pub fn dismount_player_lite(world: &mut World, player: Entity, seat: Entity) {
     leave_seat(world, player, seat);
     pause_dismount_object(world, player);
     world.entity_mut(player).insert(NetworkDirty);
-    update_mount_flags(world, seat);
-    world.entity_mut(seat).insert(NetworkDirty);
+    vehicle_dismounted(world, player, seat);
+    refresh_seat(world, seat);
     crate::plugins::action_hooks::dismounted(world, seat, player);
 }
 
@@ -289,15 +286,14 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     move_position(world, player, res);
     send_network_update_immediate(world, player);
     crate::entity::player_model::send_model_state(world, player, true);
-    arcade_dismounted(world, player, seat);
+    vehicle_dismounted(world, player, seat);
     if let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(player).map(|n| n.id)) {
         client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
         let reset = world.resource::<StringPool>().get("ForceResetRotation");
         rpc_to_group(world, player, reset, Vec::new());
     }
     // a bot without a connection still leaves the vehicle's flags right
-    update_mount_flags(world, seat);
-    world.entity_mut(seat).insert(NetworkDirty);
+    refresh_seat(world, seat);
     crate::plugins::action_hooks::dismounted(world, seat, player);
     // vanilla's OnPlayerDismounted runs after ForcePositionTo; these overrides kill the seat
     super::ragdoll::on_player_dismounted(world, seat, player);

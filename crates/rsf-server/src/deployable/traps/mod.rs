@@ -1,9 +1,10 @@
 //! Bear traps and landmines on `rsf_deploy::traps` (docs/server/DEPLOYABLES.md § Traps): ServerInit,
 //! `RPC_Arm` / `RPC_Disarm`, the invokes, the bear trap's `OnAttacked` and the landmine's `OnDied`
-//! hooks, Save. The trigger volume is not ported: `ObjectEntered` / `OnEmpty` run from `+rsf.scenario`.
+//! hooks, Save. `ObjectEntered` / `OnEmpty` run from the trigger volume (`trigger`) and `+rsf.scenario`.
 
 mod env;
 pub mod scenario;
+pub mod trigger;
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::traps::{self, Kind, Trap};

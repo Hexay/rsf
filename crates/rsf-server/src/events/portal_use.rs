@@ -48,7 +48,12 @@ fn use_dungeon_portal(world: &mut World, e: Entity, player: Entity) {
 
 /// `GetLifetime`: `halloweendungeon.lifetime`, XmasDungeon's `xmasdungeon.xmaslifetime`.
 fn lifetime(world: &World, e: Entity) -> f32 {
-    if ctx::is(world, e, "XmasDungeon") { XMAS_LIFETIME } else { DungeonConVars::default().lifetime }
+    let (var, default) = if ctx::is(world, e, "XmasDungeon") {
+        ("xmasdungeon.xmaslifetime", XMAS_LIFETIME)
+    } else {
+        ("halloweendungeon.lifetime", DungeonConVars::default().lifetime)
+    };
+    crate::conn::convars::float(world, var, default)
 }
 const XMAS_LIFETIME: f32 = 1200.0;
 
