@@ -139,7 +139,7 @@ pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         if let Some(s) = share
             && let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e)
         {
-            r.0.ownership = Some(Box::new(ItemOwnershipAmount { username: Some(s.username), reason: Some(s.reason), amount: s.amount }));
+            r.0.ownership = Some(Box::new(ItemOwnershipAmount { username: s.username, reason: s.reason, amount: s.amount }));
         }
         super::decal::on_deployed(world, e, rpc.player);
         crate::lifecycle::server_init(world, e);

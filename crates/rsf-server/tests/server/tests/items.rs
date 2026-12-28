@@ -217,6 +217,6 @@ fn ownership_is_tracked_for_unstackables_only() {
         "stackables: off by default"
     );
     let share = a.take_ownership_share().unwrap();
-    assert_eq!((share.reason.as_str(), share.amount), (OWNERSHIP_BORN, 0), "returned decremented");
+    assert_eq!((share.reason.as_deref(), share.amount), (Some(OWNERSHIP_BORN), 0), "returned decremented");
     assert!(a.ownership.as_ref().unwrap().is_empty() && a.take_ownership_share().is_none());
 }

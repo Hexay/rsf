@@ -32,7 +32,7 @@ fn a_picked_up_box_keeps_the_share_it_was_placed_with() {
         let inv = b.h.sim.world().get::<PlayerInventory>(b.player()).unwrap();
         let item = inv.containers.0.iter().flat_map(|c| &c.items).find(|i| i.itemid == BOX_ITEM && i.amount > 0).expect("picked up");
         let shares = item.ownership.as_ref().expect("a stackable item");
-        assert_eq!((shares[0].username.as_str(), shares[0].reason.as_str(), shares.len()), (want.0, want.1, 1));
+        assert_eq!((shares[0].username.as_deref(), shares[0].reason.as_deref(), shares.len()), (Some(want.0), Some(want.1), 1));
     }
 }
 
