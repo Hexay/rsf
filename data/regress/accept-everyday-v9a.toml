@@ -1,0 +1,44 @@
+note = "signs, posters, boom boxes, bow and ammo, racks, vending, shop front, wires, phone"
+source = "out/botfarm/accept-everyday-v9a/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "2793ccddef92d41a7cdb1008d70ee43474eea73969a9f798e95113444b67639d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "84f79aee9f0957454f0c7211aa3b988ba04a5be41298a5d7d16f4da7ef06b06e"
+"tap.jsonl" = "b6121e00525026ba19e33b3eb8ead3f69f1e4c5ca36988425bc3227704e5d073"
+"vanilla.log" = "04f652f525175fd0e0c42bad2f42d7f8b6b87fb96b6bee55c0ef83156db364c3"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "257d3e5f1220f81436373197e6c108141c5c873d716389dd67b8b73a38776ade"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "dbe8c2f42a35bbdb8a7308091fb7886ee5743a4a557307fe349859d5ab21e9a7"
+"window.end.sav" = "f4ab1ed2006360023208dc5fd0f1c3f27e9e8af7f6771f2ec11bb222d72aeeb0"
+"window.navmesh" = "2098817a77361fb8a52fb3edc43445ca6a0911d672c60b8cfb715f2d338bca3d"
+"window.sav" = "60fb77fc06b50e474cdb1e6bbbcadf67e89646aa1defca868005548cc5f52228"
+
+[expect]
+max_differ = 6
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 24
+max_payload_diffs = 9
+absent = []
+causes = [
+    "rpc rpc_addsellorder missing rpc onradioipchanged @ vendingmachine.deployed: -",
+    "rpc server_addsavednumber missing rpc onradioipchanged @ mobilephone.weapon: -",
+    "rpc server_toggleplaying missing update @ cassetterecorder.weapon: -",
+    "rpc server_updateradioip missing rpc onradioipchanged @ boombox.deployed: -",
+    "rpc server_updateradioip missing rpc onradioipchanged @ boomboxportable.weapon: -",
+]

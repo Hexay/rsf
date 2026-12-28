@@ -677,6 +677,14 @@ macro_rules! T_BaseMountable_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseMountable__AttemptMount(&mut self, this: Self::R, player_: Self::R, doMountChecks_: bool) {
+        match self.dispatch(this, &["BallistaGun", "BaseMountable", "BaseSubmarine", "BaseVehicle", "Bike", "CH47HelicopterAIController", "Cannon", "Catapult", "ComputerStation", "DiverPropulsionVehicle", "RidableHorse", "SatelliteControlComputer", "Snowmobile", "SteeringWheel", "SwingSeat", "TrainEngine", "WaterWheelMountable"]) {
+            5 => rsf_emit::Core::routed(self, "CH47HelicopterAIController.AttemptMount", Some(this), |cx| crate::emit::emitted::emit_CH47HelicopterAIController__AttemptMount(cx, this, player_, doMountChecks_)),
+            13 => rsf_emit::Core::routed(self, "SteeringWheel.AttemptMount", Some(this), |cx| crate::emit::emitted::emit_SteeringWheel__AttemptMount(cx, this, player_, doMountChecks_)),
+            _ => rsf_emit::unbound("BaseMountable.AttemptMount(BasePlayer, Boolean): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseMountable__DismountAllPlayers(&mut self, this: Self::R) {
         match self.dispatch(this, &["BaseMountable", "BaseVehicle", "CH47HelicopterAIController", "PlayerBoat"]) {
             0 => rsf_emit::Core::routed(self, "BaseMountable.DismountAllPlayers", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__DismountAllPlayers(cx, this)),
@@ -1115,6 +1123,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__rpcHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "rpcHistory") }
     #[allow(non_snake_case)]
+    fn BasePlayer__selectedRpsOption(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "selectedRpsOption") }
+    #[allow(non_snake_case)]
     fn BasePlayer__set_PlayHeavyLandingAnimation(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BasePlayer.set_PlayHeavyLandingAnimation", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<PlayHeavyLandingAnimation>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeClamped", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__set_desyncTimeClamped(cx, this, value_)) }
@@ -1232,6 +1242,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__restraintItemId(&mut self, this: Self::R, v: Option<Self::R>) { self.part_set_of(this, "BasePlayer", "restraintItemId", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__rpcHistory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "rpcHistory", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__selectedRpsOption(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BasePlayer", "selectedRpsOption", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__stallProtectionTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BasePlayer", "stallProtectionTime", v) }
     #[allow(non_snake_case)]

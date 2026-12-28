@@ -91,6 +91,8 @@ pub struct BaseFields {
     pub static_planter: Option<(Vec<String>, bool, f32)>,
     /// `Signage` / `CarvablePumpkin.paintableSources.Length` (no prefab sets `RequiredHeldEntity`).
     pub paintable_sources: Option<usize>,
+    /// `RidableHorse.PurchaseOptions`' `tokenItem`s (shortnames): the single saddle, the double one.
+    pub purchase_tokens: Vec<String>,
     /// `WeaponRack`: `Type` (Board 0 / Stand 1), `Capacity`, `GridCellCountX/Y`, `CustomRackType`.
     pub weapon_rack: Option<[i32; 5]>,
     /// `Mannequin.AvailablePoses.Length`.
@@ -280,6 +282,11 @@ impl BaseFields {
             }),
             paintable_sources: (is("Signage") || is("CarvablePumpkin"))
                 .then(|| v.get("paintableSources").and_then(Value::as_array).map_or(0, Vec::len)),
+            purchase_tokens: v
+                .get("PurchaseOptions")
+                .and_then(Value::as_array)
+                .map(|o| o.iter().filter_map(|p| item(p, "tokenItem")).collect())
+                .unwrap_or_default(),
             weapon_rack: is("WeaponRack").then(|| {
                 let n = |k: &str, d: f32| f(v, k, d) as i32;
                 let stand = s(v, "Type").as_deref() == Some("Stand");

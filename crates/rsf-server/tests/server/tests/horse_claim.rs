@@ -23,7 +23,7 @@ use crate::net::NetCommand;
 use crate::sim::Content;
 use crate::sim::heartbeat::Heartbeat;
 use crate::vehicle::Mounted;
-use crate::vehicle::horse_claim::SERVER_CLAIM;
+use crate::vehicle::horse_claim::{SERVER_CLAIM, SERVER_REQUEST_SADDLE_SWAP};
 
 const HORSE: u32 = 0x7600_0001;
 const SEAT: u32 = 0x7600_0002;
@@ -48,6 +48,7 @@ fn content() -> Content {
         let all = [chain, &["BaseMountable", "BaseCombatEntity", "BaseEntity"]].concat();
         let mut fields = json!({"startHealth": 100.0});
         if id == HORSE {
+            fields["PurchaseOptions"] = json!([{"tokenItem": "item:horse.test.Saddle"}, {"tokenItem": "item:horse.test.SaddleDouble"}]);
             fields["maxMountDistance"] = json!(2.5);
             fields["pullingPlayerModifiers"] = json!([{"duration": 0.0, "source": "Interaction", "type": "MoveSpeed", "value": 0.0}]);
         }
@@ -130,6 +131,16 @@ impl Stable {
         self.h.send(1, rpc(id, SERVER_CLAIM, token.to_le_bytes().to_vec()))
     }
 
+    fn swap(&mut self, token: i32) -> Vec<NetCommand> {
+        let id = self.h.sim.world().get::<Networkable>(self.horse).unwrap().id.0;
+        self.h.send(1, rpc(id, SERVER_REQUEST_SADDLE_SWAP, token.to_le_bytes().to_vec()))
+    }
+
+    fn count(&self, itemid: i32) -> i32 {
+        let inv = self.h.sim.world().get::<PlayerInventory>(self.me).unwrap();
+        inv.containers.0.iter().flat_map(|c| &c.items).filter(|i| i.itemid == itemid).map(|i| i.amount).sum()
+    }
+
     /// For sale, single saddle, double saddle.
     fn state(&self) -> [bool; 3] {
         [RESERVED2, RESERVED9, RESERVED10].map(|f| flags::has(self.h.sim.world(), self.horse, f))
@@ -162,6 +173,31 @@ fn a_claim_with_a_saddle_buys_the_horse_and_mounts_the_buyer() {
         assert!(!s.has(uid), "the saddle is used");
         assert_eq!(s.seat(), Some(s.seats[seat]));
     }
+}
+
+#[test]
+fn a_saddle_swap_puts_the_other_saddle_on_and_gives_the_old_one_back() {
+    let mut s = Stable::new();
+    give(&mut s.h, 1, DOUBLE, 1);
+    s.swap(BAG);
+    s.swap(SINGLE);
+    assert_eq!((s.state(), s.count(DOUBLE)), ([false, true, false], 1), "neither a bag nor a saddle we lack");
+    s.swap(DOUBLE);
+    assert_eq!((s.state(), s.count(DOUBLE), s.count(SINGLE)), ([false, false, true], 0, 1));
+    s.swap(SINGLE);
+    assert_eq!((s.state(), s.count(DOUBLE), s.count(SINGLE)), ([false, true, false], 1, 0));
+}
+
+#[test]
+fn a_horse_for_sale_or_ridden_keeps_its_saddle() {
+    let mut s = Stable::for_sale();
+    give(&mut s.h, 1, DOUBLE, 1);
+    s.swap(DOUBLE);
+    assert_eq!((s.state(), s.count(DOUBLE)), ([true, false, false], 1));
+    give(&mut s.h, 1, SINGLE, 1);
+    s.claim(SINGLE);
+    s.swap(DOUBLE);
+    assert_eq!((s.state(), s.count(DOUBLE)), ([false, true, false], 1));
 }
 
 /// `RidableHorse.IsHorseClipping`: the claim still sells the horse.
