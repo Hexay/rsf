@@ -22,6 +22,22 @@ pub enum Kind {
     Exclusion,
 }
 
+/// The mesh trigger of a skin that stands under its host at `at`: its collider in the skin's space.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SkinMesh {
+    pub skin: u32,
+    pub center: Vec3,
+    /// `sharedMesh.bounds.size`
+    pub size: Vec3,
+    pub rotation: Quat,
+    pub at: (Vec3, Quat),
+}
+
+/// A trigger collider's `bounds.size.y` under an upright host.
+pub fn upright_height(center: Vec3, size: Vec3, rotation: Quat) -> f32 {
+    Obb { center, rotation, half: size * 0.5 }.axes().iter().zip([size.x, size.y, size.z]).map(|(a, s)| (a.y * s).abs()).sum()
+}
+
 /// One parenting trigger with its collider as a box (a mesh collider: its mesh's bounds, posed).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParentTrigger {
@@ -36,6 +52,8 @@ pub struct ParentTrigger {
     /// A mesh collider's unscaled `sharedMesh.bounds.size`, by which `parent::checks::shape` finds its hull.
     /// `None` from an older dump, whose box above is empty.
     pub mesh: Option<Vec3>,
+    /// A player boat's trigger with a mesh: whose prefab holds it.
+    pub under: Option<SkinMesh>,
     /// `TriggerParent.triggerHeight`: the collider's world `bounds.size.y`.
     /// TODO(exact): vanilla takes it in Awake, at the spawn pitch and roll; this is the upright host's
     pub height: f32,
@@ -51,6 +69,8 @@ pub struct ParentTrigger {
     pub override_other_triggers: bool,
     pub check_for_obj_under_feet: bool,
     pub do_clipping_check: bool,
+    /// `doExpensivePlayerClippingChecks`
+    pub expensive_clipping: bool,
     /// `TriggerMovementMask` and `EntityMovementMask` as `BaseEntity.Axis` bits: 0 re-checks every frame.
     pub trigger_mask: i32,
     pub entity_mask: i32,
@@ -112,7 +132,8 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         size,
         rotation,
         mesh,
-        height: Obb { center, rotation, half: size * 0.5 }.axes().iter().zip([size.x, size.y, size.z]).map(|(a, s)| (a.y * s).abs()).sum(),
+        under: None,
+        height: upright_height(center, size, rotation),
         ignore_if_on_ladder: flag(c, "IgnoreIfOnLadder", false),
         padding: num(c, "Padding").unwrap_or(0.0),
         pivot_point: pivot_mode(c.get("intersectionMode")),
@@ -122,6 +143,7 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         override_other_triggers: flag(c, "overrideOtherTriggers", false),
         check_for_obj_under_feet: flag(c, "checkForObjUnderFeet", false),
         do_clipping_check: flag(c, "doClippingCheck", false),
+        expensive_clipping: flag(c, "doExpensivePlayerClippingChecks", false),
         trigger_mask: axes(c.get("TriggerMovementMask")),
         entity_mask: axes(c.get("EntityMovementMask")),
         ignore_entity_colliders: kind == Kind::Elevator && flag(c, "IgnoreParentEntityColliders", false),

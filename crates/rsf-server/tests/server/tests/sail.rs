@@ -49,10 +49,12 @@ fn child(l: &mut Lab, e: Entity, parent: Entity) {
     set_parent(l.c.h.sim.world_mut(), e, Some(parent), 0, true, false);
 }
 
+/// The sail on a driven boat: one with nobody aboard raises it by itself.
 fn aboard() -> (Lab, Entity, Entity) {
     let (mut l, e) = lab();
     let boat = l.spawn(BOAT, 3.0);
     child(&mut l, e, boat);
+    ctx::set(l.c.h.sim.world_mut(), boat, crate::base::flags::RESERVED17, true);
     (l, e, boat)
 }
 

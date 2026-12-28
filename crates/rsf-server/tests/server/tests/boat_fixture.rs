@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use super::building_fixture::PLANNER_PATH;
 use crate::truth::field_poses::FieldPoses;
 
 pub(super) const ENGINE: u32 = 0x7200_0042;
@@ -9,6 +10,14 @@ pub(super) const ENGINE: u32 = 0x7200_0042;
 pub(super) const ENGINE_FUEL: u32 = 0x7200_0043;
 pub(super) const ANCHOR: u32 = 0x7200_0044;
 const FUEL_PATH: &str = "assets/test/engine_fuel.prefab";
+/// Their constructions: prefab, path, class.
+pub(super) const ENGINE_DEF: (u32, &str, &str) = (ENGINE, "assets/test/smallengine.prefab", "SmallEngine");
+pub(super) const ANCHOR_DEF: (u32, &str, &str) = (ANCHOR, "assets/test/anchor.prefab", "Anchor");
+
+pub(super) fn deploying_item(id: i64, name: &str, deploys: &str) -> Value {
+    json!({"itemid": id, "shortname": name, "displayName": name,"stackable": 1, "flags": "0", "itemType": "Generic", "condition": {"enabled": false, "max": 0.0},
+        "components": [{"$type": "ItemModEntity", "entityPrefab": PLANNER_PATH}, {"$type": "ItemModDeployable", "entityPrefab": deploys}]})
+}
 
 /// `StationNettingPlayerTriggers`: name, centre, size, the first's z scale.
 pub(super) const BLOCKERS: [(&str, [f32; 3], [f32; 3], f32); 3] = [
@@ -27,6 +36,20 @@ pub(super) fn blockers() -> Vec<Value> {
                 "rotation": rotation, "lossyScale": scale}]})
     };
     BLOCKERS.map(record).to_vec()
+}
+
+/// The components.json records of [`parts`]: bounds alone.
+pub(super) fn part_bounds() -> [Value; 3] {
+    let xyz = |v: [f32; 3]| json!({"x": v[0], "y": v[1], "z": v[2]});
+    let record = |(id, center, extents): (u32, [f32; 3], [f32; 3])| {
+        json!({"prefabID": id, "bounds": {"center": xyz(center), "extents": xyz(extents)}, "components": []})
+    };
+    [
+        (ENGINE, [0.0, 0.8, 0.0], [0.4, 0.8, 0.65]),
+        (ENGINE_FUEL, [0.0, 0.0, 0.0], [0.289_233_12, 0.164_748_36, 0.176_467_93]),
+        (ANCHOR, [0.0, 0.892_130_73, 0.24], [0.8, 0.892_130_73, 1.3]),
+    ]
+    .map(record)
 }
 
 pub(super) fn parts() -> [Value; 3] {

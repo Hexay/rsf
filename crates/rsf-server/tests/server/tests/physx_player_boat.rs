@@ -214,11 +214,26 @@ fn a_lowered_sail_drives_the_boat() {
     let mut b = Built::new(2);
     b.run(240);
     let from = b.position(b.boat);
+    b.sim.world_mut().resource_mut::<crate::conn::convars::ConsoleVars>().set("playerboat.powerdownonnoplayers", "false");
     crate::deployable::ctx::set(b.sim.world_mut(), b.sail, crate::base::flags::RESERVED3, true);
     b.run(160);
     let to = b.position(b.boat);
     assert!(to.z - from.z > 8.0, "sailed from {from:?} to {to:?}");
     assert!((to.x - from.x).abs() < (to.z - from.z) / 4.0, "ahead: {from:?} to {to:?}");
+}
+
+/// `ParentBlockTriggers` with the real skins: hull_square's 3 m box from its deck up.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn each_hull_brings_its_parent_trigger() {
+    let b = Built::new(2);
+    let triggers = &b.sim.world().get::<crate::vehicle::Vehicle>(b.boat).unwrap().block_triggers;
+    let boxes: Vec<_> = triggers.iter().map(|t| (t.center, t.size, t.mesh)).collect();
+    let near = |a: Vec3, b: rsf_physics::Vec3| (rsf_physics::Vec3::from(a) - b).length() < 1e-3;
+    assert_eq!(boxes.len(), 2, "{boxes:?}");
+    for (x, (center, size, mesh)) in [-1.5f32, 1.5].into_iter().zip(boxes) {
+        assert!(near(Vec3::new(x, 1.5, 0.0), center) && near(Vec3::new(3.0, 3.0, 3.0), size) && mesh.is_none(), "{center:?} {size:?}");
+    }
 }
 
 /// `CalculateMass`: 100 a hull, at least 1000; `BaseBoat.ServerInit`'s centre of mass, the hulls' own tensor.

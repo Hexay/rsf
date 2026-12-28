@@ -27,7 +27,7 @@ const UNDER: Vec3 = CAR;
 const LADDER: Vec3 = Vec3::new(1.0, 1.0, 5.0);
 const AWAY: Vec3 = Vec3::new(5.0, 1.0, 60.0);
 
-fn trigger(ty: &str, path: &str, center: [f32; 3], size: [f32; 3]) -> Value {
+pub(super) fn trigger(ty: &str, path: &str, center: [f32; 3], size: [f32; 3]) -> Value {
     let v = |a: [f32; 3]| json!({"x": a[0], "y": a[1], "z": a[2]});
     json!({"$type": ty, "$path": path, "$interestLayers": 1 << 17, "parentSleepers": true, "Padding": 0.0, "intersectionMode": "PivotPoint",
         "$colliders": [{"$type": "BoxCollider", "center": v(center), "size": v(size), "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}]})

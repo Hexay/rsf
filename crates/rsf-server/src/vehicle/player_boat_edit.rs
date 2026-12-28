@@ -1,12 +1,12 @@
 //! A finished `PlayerBoat` going back into a boat building station's edit mode (PlayerBoat.cs:706-716, 821-882,
 //! 2199-2239, BoatBuildingStation.cs:593-627, 1021-1040): who may, and its blocks and deployables set free again.
-//! TODO(exact): `SwitchToConstruction` (the blocks' parent triggers are not ported).
+//! `SwitchToConstruction`: the blocks' parent triggers go with the boat (`parent::boat_triggers`).
 
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::ON;
 use crate::combat::health_port::{get_health, set_health};
-use crate::deployable::{boat_station, ctx, sail, steering_wheel};
+use crate::deployable::{boat_station, ctx, sail};
 use crate::entity::bounds::{transform_rotation, world_bounds, world_frame};
 use crate::entity::saved::Restored;
 
@@ -40,9 +40,12 @@ pub fn vehicles_in_build_area(world: &World, station: Entity, mask: i32) -> Vec<
     out
 }
 
-/// port: PlayerBoat.CanStartEditing — TODO(exact): `IsDying` (sinking) is never set here.
+/// port: PlayerBoat.CanStartEditing
 #[crate::probe::hit]
 pub fn can_start_editing(world: &mut World, boat: Entity, player: Entity, send_error_toasts: bool) -> bool {
+    if super::player_boat_damage::is_dying(world, boat) {
+        return false;
+    }
     let refusal = if super::base_vehicle::local_velocity_server(world, boat).length() >= MAX_EDIT_VELOCITY {
         TOO_FAST
     } else if is_on_damaged_cool_down(world, boat) {
@@ -105,7 +108,7 @@ fn level(world: &mut World, boat: Entity) {
     crate::children::parenting::set_pose(world, boat, to, crate::math::unity::builtins::euler3(0.0, yaw, 0.0));
 }
 
-/// port: PlayerBoat.PowerDown — `force`. TODO(exact): `ParentBoat.steering`, read by the boat's motion.
+/// port: PlayerBoat.PowerDown — `force`; `PowerdownOnNoPlayers` is the caller's test.
 #[crate::probe::hit]
 pub fn power_down(world: &mut World, boat: Entity) {
     for s in parts(world, boat, "Sail") {
@@ -114,8 +117,10 @@ pub fn power_down(world: &mut World, boat: Entity) {
     for e in parts(world, boat, "SmallEngine") {
         ctx::set(world, e, ON, false);
     }
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::player_boat_step::force_desired_drag(world, boat);
     for w in parts(world, boat, "SteeringWheel") {
-        steering_wheel::reset_steering(world, w);
+        super::player_boat_steering::reset(world, w);
     }
 }
 

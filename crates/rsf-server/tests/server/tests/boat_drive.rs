@@ -37,6 +37,30 @@ fn rpc(b: &mut Builder, e: Entity, name_id: u32) {
     b.h.advance(Duration::from_millis(200));
 }
 
+/// BaseMountable.cs:804-818: triggers first, then the client is told. accept-boats-v4 #83 has the offset under the boat.
+#[test]
+fn a_rider_let_off_inside_a_parent_trigger_is_told_its_place_under_the_parent() {
+    use crate::entity::antihack::{FORCE_POSITION_TO, FORCE_POSITION_TO_PARENT_OFFSET};
+    let Finished { mut b, boat, wheel, .. } = finished();
+    let player = b.player();
+    rpc(&mut b, wheel, RPC_WANTS_MOUNT);
+    let w = b.h.sim.world_mut();
+    assert_eq!(mounted_on(w, wheel), Some(player));
+    assert!(crate::parent::of(w, player).is_none());
+    let deck = super::train_platform::trigger("TriggerParent", "deck", [0.0, 6.0, 0.0], [12.0, 12.0, 12.0]);
+    let own = crate::truth::parent_triggers::parse(&deck).unwrap();
+    w.get_mut::<crate::vehicle::Vehicle>(boat).unwrap().block_triggers = vec![own];
+
+    let w = b.h.sim.world();
+    let m =rsf_net::RpcMessage { entity: ctx::net_id(w, wheel), name_id: RPC_WANTS_DISMOUNT, args: vec![] };
+    let ps = super::harness::packets(&b.h.send(1, rsf_net::Payload::encode(&m).unwrap()), 1);
+    let w = b.h.sim.world();
+    assert_eq!(mounted_on(w, wheel), None);
+    assert_eq!(crate::parent::of(w, player).map(|p| p.entity), Some(boat));
+    let sent = |id: u32| ps.iter().filter(|p| matches!(p, rsf_net::Packet::RpcMessage(r) if r.name_id == id)).count();
+    assert_eq!((sent(FORCE_POSITION_TO), sent(FORCE_POSITION_TO_PARENT_OFFSET)), (0, 1));
+}
+
 #[test]
 fn a_player_takes_and_leaves_the_wheel_of_a_finished_boat() {
     let Finished { mut b, boat, wheel, .. } = finished();
