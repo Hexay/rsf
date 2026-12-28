@@ -40,9 +40,12 @@ pub fn vehicles_in_build_area(world: &World, station: Entity, mask: i32) -> Vec<
     out
 }
 
-/// port: PlayerBoat.CanStartEditing — TODO(exact): `IsDying` (sinking) is never set here.
+/// port: PlayerBoat.CanStartEditing
 #[crate::probe::hit]
 pub fn can_start_editing(world: &mut World, boat: Entity, player: Entity, send_error_toasts: bool) -> bool {
+    if super::player_boat_damage::is_dying(world, boat) {
+        return false;
+    }
     let refusal = if super::base_vehicle::local_velocity_server(world, boat).length() >= MAX_EDIT_VELOCITY {
         TOO_FAST
     } else if is_on_damaged_cool_down(world, boat) {

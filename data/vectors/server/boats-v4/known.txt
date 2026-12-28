@@ -1,6 +1,6 @@
 # accept-boats-v4 vectors that fail, each with what differs and why.
-# The recording has no node for the boat in the build area, so ours finds none and allows it.
-BoatBuildingStation.CanEnterEditMode r1#111508 # ours true, vanilla false (a stranger at a locked boat)
+# Ours is wrong: `HasPlayerInsideNettingBlockerTrigger` is not ported. Likely, not proven: vanilla refused before IsPlayerAuthed, without a toast.
+BoatBuildingStation.CanEnterEditMode r1#111508 # ours true, vanilla false; the recording has no node for the boat either
 # The mount agrees; the bench has no reader for a mounted player's `transform.rotation`.
 SteeringWheel.AttemptMount r1#59180 # only the player's transform.rotation, not modelled
 SteeringWheel.AttemptMount r1#69364 # as r1#59180

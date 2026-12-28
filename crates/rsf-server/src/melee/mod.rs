@@ -288,7 +288,10 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if world.get::<crate::events::bradley::Bradley>(e).is_some() {
         return crate::events::bradley::on_died(world, e, info);
     }
-    if crate::deployable::traps::on_died(world, e) || crate::vehicle::boat_load::on_died(world, e) {
+    if crate::deployable::traps::on_died(world, e)
+        || crate::vehicle::boat_load::on_died(world, e)
+        || crate::vehicle::player_boat_damage::on_died(world, e)
+    {
         return;
     }
     if crate::animal::is(world, e) {

@@ -77,11 +77,11 @@ pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
 /// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0
 /// (the health setter's `BaseVehicleModule.OnHealthChanged` is `conditionals::on_health_changed`).
 #[crate::probe::hit]
-fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) -> bool {
+fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo, scale: impl FnOnce(&mut World, &mut HitInfo)) -> bool {
     if is_dead(world, module) || crate::entity::flags_port::is_transfer_protected(world, module) {
         return false;
     }
-    crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i))
+    crate::combat::hurt::base_hurt(world, module, info, scale)
 }
 
 /// port: BaseVehicle.Hurt — rsf_vehicle `vehicle_hurt` over `engine::mount_env` (`DoExplosionForce` pushes only a
@@ -89,13 +89,18 @@ fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) -> bo
 /// empty). Callers: a module's base Hurt, and `combat::structure::hurt` for every other BaseVehicle.
 #[crate::probe::hit]
 pub fn base_vehicle_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
+    base_vehicle_hurt_as(world, e, info, |w, i| crate::combat::structure::scale_damage(w, e, i))
+}
+
+/// [`base_vehicle_hurt`] with `scale` for its `ScaleDamage`.
+pub(super) fn base_vehicle_hurt_as(world: &mut World, e: Entity, info: &mut HitInfo, scale: impl FnOnce(&mut World, &mut HitInfo)) -> bool {
     let cfg = super::prefab(world, e).and_then(|p| p.fields.vehicle.as_ref().map(|v| v.explosion_force));
     let Some(cfg) = cfg else { unimplemented!("BaseVehicle.Hurt off a BaseVehicle prefab") };
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return false };
     let (types, _, _, pos) = hit_of(world, info);
     let mut base = false;
     rsf_vehicle::mountable::vehicle_hurt(&mut super::engine::env::WorldEnv::new(world, e), id, cfg, &types, pos, |_| base = true);
-    base && module_base_hurt(world, e, info)
+    base && module_base_hurt(world, e, info, scale)
 }
 
 /// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies.
