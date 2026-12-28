@@ -45,6 +45,8 @@ pub struct Caches {
     pub(crate) boomerangs: crate::weapons::boomerang::Boomerangs,
     /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
     pub(crate) unlock_started: FxHashMap<Entity, f32>,
+    /// `BasePlayer.restraintItemId`: the locked cuffs' uid by player; not saved, as in vanilla.
+    pub(crate) restraint_items: FxHashMap<Entity, u64>,
     /// `MapEntity.fogImages` and `paintImages` of the maps drawn on since the start (`weapons::map_images`).
     pub(crate) map_images: FxHashMap<Entity, Box<rsf_proto::generated::protobuf::MapEntity>>,
     /// `BaseEntity.Query.Server`; here for the same reason, locked so that a reader can seat the newly spawned.

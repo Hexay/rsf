@@ -502,6 +502,11 @@ impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__get_CurrentRadioIp(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoomBox.get_CurrentRadioIp", Some(this), |cx| cx.part_get_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField")) }
     fn set_BoomBox__AssignedRadioBy(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BoomBox", "AssignedRadioBy", v) }
 }
+impl T_Boomerang for crate::emit::bind::EcsCx<'_> {
+    fn Boomerang__SetHasThrown(&mut self, this: Self::R, thrown_: bool) { rsf_emit::Core::routed(self, "Boomerang.SetHasThrown", Some(this), |cx| crate::emit::emitted::emit_Boomerang__SetHasThrown(cx, this, thrown_)) }
+    fn Boomerang__hasThrown(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Boomerang", "hasThrown") }
+    fn set_Boomerang__hasThrown(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Boomerang", "hasThrown", v) }
+}
 impl T_BradleyAPC for crate::emit::bind::EcsCx<'_> {
     fn BradleyAPC__centerOfMass(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BradleyAPC", "centerOfMass") }
     fn BradleyAPC__currentPath(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BradleyAPC", "currentPath") }
@@ -976,6 +981,9 @@ impl T_DeepSeaManager_WipeStep for crate::emit::bind::EcsCx<'_> {
     fn DeepSeaManager_WipeStep__timeLeft(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeepSeaManager+WipeStep", "timeLeft") }
     fn DeepSeaManager_WipeStep__triggerFloatingCityAlarm(&mut self, this: Self::R) -> bool { self.part_get_of(this, "DeepSeaManager+WipeStep", "triggerFloatingCityAlarm") }
 }
+impl T_Demo_Reader for crate::emit::bind::EcsCx<'_> {
+    fn Demo_Reader__get_Active(&mut self) -> Self::R { rsf_emit::Core::routed(self, "Rust.Demo.Reader.get_Active", None, |cx| cx.static_get("Rust.Demo.Reader.<Active>k__BackingField")) }
+}
 impl T_DeployVolume for crate::emit::bind::EcsCx<'_> {
     fn DeployVolume__get_LastDeployHit(&mut self) -> Self::R { rsf_emit::Core::routed(self, "DeployVolume.get_LastDeployHit", None, |cx| cx.static_get("DeployVolume.<LastDeployHit>k__BackingField")) }
     fn DeployVolume__ignore(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "DeployVolume", "ignore") }
@@ -994,6 +1002,9 @@ impl T_Deployable for crate::emit::bind::EcsCx<'_> {
 impl T_DeployableBoomBox for crate::emit::bind::EcsCx<'_> {
     fn DeployableBoomBox__ServerStaticInstances(&mut self) -> Self::R { self.static_get("DeployableBoomBox.ServerStaticInstances") }
     fn set_DeployableBoomBox__ServerStaticInstances(&mut self, v: Self::R) { self.static_set("DeployableBoomBox.ServerStaticInstances", v) }
+}
+impl T_DigitSendCodeLock for crate::emit::bind::EcsCx<'_> {
+    fn DigitSendCodeLock__set_digitsInputted(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "DigitSendCodeLock.set_digitsInputted", Some(this), |cx| cx.part_set_of(this, "DigitSendCodeLock", "<digitsInputted>k__BackingField", value_)) }
 }
 impl T_Door for crate::emit::bind::EcsCx<'_> {
     fn Door__CanUpgrade(&mut self, this: Self::R, player_: Self::R, upgradeItem_: Self::R) -> bool { rsf_emit::Core::routed(self, "Door.CanUpgrade", Some(this), |cx| crate::emit::emitted::emit_Door__CanUpgrade(cx, this, player_, upgradeItem_)) }
@@ -1249,6 +1260,21 @@ impl T_HalloweenDungeon for crate::emit::bind::EcsCx<'_> {
     fn set_HalloweenDungeon__dungeonPrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HalloweenDungeon", "dungeonPrefab", v) }
     fn set_HalloweenDungeon__secondsUsed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HalloweenDungeon", "secondsUsed", v) }
     fn set_HalloweenDungeon__timeAlive(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HalloweenDungeon", "timeAlive", v) }
+}
+impl T_Handcuffs for crate::emit::bind::EcsCx<'_> {
+    fn Handcuffs__BlockInventory(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Handcuffs", "BlockInventory") }
+    fn Handcuffs__ConditionLossPerSecond(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Handcuffs", "ConditionLossPerSecond") }
+    fn Handcuffs__PrisonerHoodItemID(&mut self) -> i32 { self.static_get("Handcuffs.PrisonerHoodItemID") }
+    fn Handcuffs__SetLocked(&mut self, this: Self::R, flag_: bool, player_: Self::R, handcuffsItem_: Self::R) { rsf_emit::Core::routed(self, "Handcuffs.SetLocked", Some(this), |cx| crate::emit::emitted::emit_Handcuffs__SetLocked(cx, this, flag_, player_, handcuffsItem_)) }
+    fn Handcuffs__UseDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Handcuffs", "UseDistance") }
+    fn Handcuffs__lockEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Handcuffs", "lockEffect") }
+    fn Handcuffs__unlockStartTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Handcuffs", "unlockStartTime") }
+    fn set_Handcuffs__BlockInventory(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Handcuffs", "BlockInventory", v) }
+    fn set_Handcuffs__ConditionLossPerSecond(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Handcuffs", "ConditionLossPerSecond", v) }
+    fn set_Handcuffs__PrisonerHoodItemID(&mut self, v: i32) { self.static_set("Handcuffs.PrisonerHoodItemID", v) }
+    fn set_Handcuffs__UseDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Handcuffs", "UseDistance", v) }
+    fn set_Handcuffs__lockEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Handcuffs", "lockEffect", v) }
+    fn set_Handcuffs__unlockStartTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Handcuffs", "unlockStartTime", v) }
 }
 impl T_HarborCrane for crate::emit::bind::EcsCx<'_> {
     fn HarborCrane__ArmRoot(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCrane", "ArmRoot") }
@@ -1565,6 +1591,10 @@ impl T_ItemModFishable for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModFishable__SteamStatName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModFishable", "SteamStatName", v) }
     fn set_ItemModFishable__StrainModifier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModFishable", "StrainModifier", v) }
 }
+impl T_ItemModForceWearFromBelt for crate::emit::bind::EcsCx<'_> {
+    fn ItemModForceWearFromBelt__IfPlayerRestrained(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModForceWearFromBelt", "IfPlayerRestrained") }
+    fn set_ItemModForceWearFromBelt__IfPlayerRestrained(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModForceWearFromBelt", "IfPlayerRestrained", v) }
+}
 impl T_ItemModOpenWrapped for crate::emit::bind::EcsCx<'_> {
     fn ItemModOpenWrapped__successEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemModOpenWrapped", "successEffect") }
     fn set_ItemModOpenWrapped__successEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModOpenWrapped", "successEffect", v) }
@@ -1815,6 +1845,12 @@ impl T_MagnetCrane for crate::emit::bind::EcsCx<'_> {
     fn set_MagnetCrane__yawInput(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "yawInput", v) }
     fn set_MagnetCrane__yawMove(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "yawMove", v) }
     fn set_MagnetCrane__yawState(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MagnetCrane", "yawState", v) }
+}
+impl T_MapEntity for crate::emit::bind::EcsCx<'_> {
+    fn MapEntity__fogImages(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MapEntity", "fogImages") }
+    fn MapEntity__paintImages(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MapEntity", "paintImages") }
+    fn set_MapEntity__fogImages(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MapEntity", "fogImages", v) }
+    fn set_MapEntity__paintImages(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MapEntity", "paintImages", v) }
 }
 impl T_MetabolismAttribute for crate::emit::bind::EcsCx<'_> {
     fn MetabolismAttribute__value(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "value") }
@@ -2305,6 +2341,9 @@ impl T_PlayerHelicopterWithFlares for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerHelicopterWithFlares__flaresInstance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerHelicopterWithFlares", "flaresInstance", v) }
 }
 impl T_PlayerInventory for crate::emit::bind::EcsCx<'_> {
+    fn PlayerInventory__GetEquippedPrisonerHoodItem(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerInventory.GetEquippedPrisonerHoodItem", Some(this), |cx| crate::emit::emitted::emit_PlayerInventory__GetEquippedPrisonerHoodItem(cx, this)) }
+    fn PlayerInventory__GetUsableHoodItem(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerInventory.GetUsableHoodItem", Some(this), |cx| crate::emit::emitted::emit_PlayerInventory__GetUsableHoodItem(cx, this)) }
+    fn PlayerInventory__SetLockedByRestraint(&mut self, this: Self::R, flag_: bool) { rsf_emit::Core::routed(self, "PlayerInventory.SetLockedByRestraint", Some(this), |cx| crate::emit::emitted::emit_PlayerInventory__SetLockedByRestraint(cx, this, flag_)) }
     fn PlayerInventory__containerBelt(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerInventory", "containerBelt") }
     fn PlayerInventory__containerMain(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerInventory", "containerMain") }
     fn PlayerInventory__containerWear(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerInventory", "containerWear") }
@@ -2895,6 +2934,36 @@ impl T_TerrainPath for crate::emit::bind::EcsCx<'_> {
     fn set_TerrainPath__DungeonBaseEntrances(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "DungeonBaseEntrances", v) }
     fn set_TerrainPath__Monuments(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "Monuments", v) }
     fn set_TerrainPath__OceanPatrolFar(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "OceanPatrolFar", v) }
+}
+impl T_ThrownBoomerang for crate::emit::bind::EcsCx<'_> {
+    fn ThrownBoomerang__Condition(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ThrownBoomerang", "Condition") }
+    fn ThrownBoomerang__calculated(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ThrownBoomerang", "calculated") }
+    fn ThrownBoomerang__creatorPlayer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ThrownBoomerang", "creatorPlayer") }
+    fn ThrownBoomerang__endLocation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ThrownBoomerang", "endLocation") }
+    fn ThrownBoomerang__gravityVelocity(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ThrownBoomerang", "gravityVelocity") }
+    fn ThrownBoomerang__lastMoveDirection(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ThrownBoomerang", "lastMoveDirection") }
+    fn ThrownBoomerang__lerpSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ThrownBoomerang", "lerpSpeed") }
+    fn ThrownBoomerang__midLocation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ThrownBoomerang", "midLocation") }
+    fn ThrownBoomerang__originEntityItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ThrownBoomerang", "originEntityItem") }
+    fn ThrownBoomerang__projectile(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ThrownBoomerang", "projectile") }
+    fn ThrownBoomerang__returnTimer(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ThrownBoomerang", "returnTimer") }
+    fn ThrownBoomerang__spawnLocation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ThrownBoomerang", "spawnLocation") }
+    fn ThrownBoomerang__startLocation(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ThrownBoomerang", "startLocation") }
+    fn ThrownBoomerang__timeToReturnOnArc(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ThrownBoomerang", "timeToReturnOnArc") }
+    fn set_ThrownBoomerang__Condition(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ThrownBoomerang", "Condition", v) }
+    fn set_ThrownBoomerang__calculated(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ThrownBoomerang", "calculated", v) }
+    fn set_ThrownBoomerang__creatorPlayer(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ThrownBoomerang", "creatorPlayer", v) }
+    fn set_ThrownBoomerang__endLocation(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ThrownBoomerang", "endLocation", v) }
+    fn set_ThrownBoomerang__gravityVelocity(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ThrownBoomerang", "gravityVelocity", v) }
+    fn set_ThrownBoomerang__lastMoveDirection(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ThrownBoomerang", "lastMoveDirection", v) }
+    fn set_ThrownBoomerang__lerpSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ThrownBoomerang", "lerpSpeed", v) }
+    fn set_ThrownBoomerang__midLocation(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ThrownBoomerang", "midLocation", v) }
+    fn set_ThrownBoomerang__originEntityItem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ThrownBoomerang", "originEntityItem", v) }
+    fn set_ThrownBoomerang__projectile(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ThrownBoomerang", "projectile", v) }
+    fn set_ThrownBoomerang__returnTimer(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ThrownBoomerang", "returnTimer", v) }
+    fn set_ThrownBoomerang__spawnLocation(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ThrownBoomerang", "spawnLocation", v) }
+    fn set_ThrownBoomerang__startLocation(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ThrownBoomerang", "startLocation", v) }
+    fn set_ThrownBoomerang__timeToReturnOnArc(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ThrownBoomerang", "timeToReturnOnArc", v) }
 }
 impl T_TimedExplosive for crate::emit::bind::EcsCx<'_> {
     fn TimedExplosive__DoStick(&mut self, this: Self::R, position_: Vec3, normal_: Vec3, ent_: Self::R, collider_: Self::R) { rsf_emit::Core::routed(self, "TimedExplosive.DoStick", Some(this), |cx| crate::emit::emitted::emit_TimedExplosive__DoStick(cx, this, position_, normal_, ent_, collider_)) }

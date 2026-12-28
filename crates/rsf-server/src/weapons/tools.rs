@@ -14,6 +14,7 @@ fn handler(key: &str) -> Option<Handler> {
     Some(match key {
         "BaseMetalDetector.RPC_RequestFlag" => metal_detector::request_flag,
         "BaseMetalDetector.SV_SetSweetspotScanning" => metal_detector::set_sweetspot_scanning,
+        "Handcuffs.RPC_ReqLock" => super::handcuff_victim::req_lock,
         "Handcuffs.RPC_ReqStartUnlockMiniGame" => handcuffs::req_start,
         "Handcuffs.RPC_ReqCancelUnlockMiniGame" => handcuffs::req_cancel,
         "Handcuffs.RPC_ReqCompleteUnlockMiniGame" => handcuffs::req_complete,

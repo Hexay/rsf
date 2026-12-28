@@ -122,7 +122,7 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
         return hammer_attack_shared(world, weapon, melee, info);
     }
     if prefab_is(world, weapon, "Handcuffs") {
-        return handcuffs_attack_shared(world, info);
+        return crate::weapons::handcuff_victim::attack_shared(world, weapon, info.hit_entity);
     }
     if let Some(owner) = owner_player(world, weapon)
         && crate::plugins::action_hooks::player_attack(world, owner, info)
@@ -156,15 +156,6 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
     let owner = owner_player(world, weapon);
     start_attack_cooldown(world, weapon, owner, melee.repeat_delay);
     crate::weapons::chainsaw::do_attack_shared(world, weapon, info.hit_material);
-}
-
-/// port: Handcuffs.DoAttackShared — no damage, effects, condition loss or attack cooldown: only
-/// `SV_HandcuffVictim` on a hit player. TODO that (restraints are not ported).
-#[crate::probe::hit]
-fn handcuffs_attack_shared(world: &World, info: &HitInfo) {
-    if info.hit_entity.is_some_and(|t| world.get::<Player>(t).is_some()) {
-        tracing::debug!(target: "rsf_server::validate", "Handcuffs: SV_HandcuffVictim is not ported");
-    }
 }
 
 fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
