@@ -22,6 +22,8 @@ pub struct VehicleFields {
     pub mount_points: Vec<MountPoint>,
     /// `BaseMountable.maxMountDistance`.
     pub max_mount_distance: f32,
+    /// `BaseMountable.mountLOSVertOffset`, with `checkPlayerLosOnMount` only.
+    pub mount_los: Option<f32>,
     /// `Bike.poweredBy == Human` (`CanSprint`).
     pub can_sprint: bool,
     /// `Bike.sidecarPhysicsHinge != null` (`hasSidecar`).
@@ -251,6 +253,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
     Some(VehicleFields {
         mount_points,
         max_mount_distance: v.get("maxMountDistance").and_then(Value::as_f64).unwrap_or(1.5) as f32,
+        mount_los: (v.get("checkPlayerLosOnMount").and_then(Value::as_bool) == Some(true))
+            .then(|| v.get("mountLOSVertOffset").and_then(Value::as_f64).unwrap_or(0.5) as f32),
         can_sprint: v.get("poweredBy").and_then(Value::as_str) == Some("Human"),
         has_sidecar: v.get("sidecarPhysicsHinge").is_some_and(|s| !s.is_null()),
         storages: v

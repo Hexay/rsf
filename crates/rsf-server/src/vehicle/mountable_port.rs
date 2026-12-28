@@ -224,11 +224,10 @@ pub fn directly_mountable(_world: &World, _seat: Entity) -> bool {
     true
 }
 
-/// port: BaseMountable.GetDistanceFromMountAnchor — TODO(exact): Mono's `Vector3.Distance` widening.
+/// port: BaseMountable.GetDistanceFromMountAnchor
 #[crate::probe::hit]
 pub fn get_distance_from_mount_anchor(world: &World, seat: Entity, player: Entity) -> f32 {
-    let d = world_frame(world, player).0 - super::mount::anchor_position(world, seat);
-    (d.x * d.x + d.y * d.y + d.z * d.z).sqrt()
+    crate::math::unity::distance_v(world_frame(world, player).0, super::mount::anchor_position(world, seat))
 }
 
 /// port: BaseMountable.OnDied — riders off. TODO(exact): then `BaseCombatEntity.OnDied` (the caller's).
