@@ -155,6 +155,41 @@ ret = true
 cap = 20
 
 [[probe]]
+fn = "SocketMod_BoatBuildingBlock.Contained"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "SocketMod_BoatBuildingBlockHeight.ValidPlacementHeight"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "SocketMod_BoatBuildingEntityLimit.IsBelowLimit"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "SocketMod_BoatBuildingNetting.GetContained"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "SocketMod_BoatBuildingNettingPoint.IsOnBoatBuildingNetting"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "DeployVolumeRequireBoatBuildingVolume.Check"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BoatBuildingBlock.MaxHealth"
+ret = true
+cap = 20
+
+[[probe]]
 fn = "BaseVehicle.HasDriver"
 ret = true
 cap = 0

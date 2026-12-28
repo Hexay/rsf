@@ -107,6 +107,27 @@ pub fn current_grade(world: &World, e: Entity) -> Option<&ConstructionGrade> {
     g
 }
 
+/// port: BoatBuildingBlock.Save — disk only. `damageTaken` moves only on a finished boat (`RecordDamageTaken`,
+/// unported), so it is the restored record's.
+#[crate::probe::hit]
+pub fn save_boat_block(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
+    if !for_disk || boat_max_health(world, e).is_none() {
+        return;
+    }
+    let restored = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.boat_building_block.as_ref());
+    let damage_taken = restored.map_or(0.0, |b| b.damage_taken);
+    msg.boat_building_block = Some(Box::new(rsf_proto::generated::protobuf::BoatBuildingBlock { damage_taken }));
+}
+
+/// port: BoatBuildingBlock.MaxHealth — `maxHealthOverride`, else its `ContributingHealth`; `None` off a boat block.
+#[crate::probe::hit]
+pub fn boat_max_health(world: &World, e: Entity) -> Option<f32> {
+    let id = world.get::<crate::entity::Networkable>(e)?.prefab_id;
+    let own = world.resource::<crate::truth::Prefabs>().get(id)?.fields.base.boat_block?.contributing_health;
+    let over = crate::combat::max_health::max_health_override(world, e);
+    Some(if over > 0.0 { over } else { own })
+}
+
 /// port: BuildingBlock.MaxHealth — `maxHealthOverride`, else the grade's.
 #[crate::probe::hit]
 pub fn max_health(world: &World, e: Entity) -> f32 {

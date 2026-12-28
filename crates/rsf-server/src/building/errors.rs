@@ -78,6 +78,10 @@ pub const CANT_PLACE_ON_NETTING: Phrase = (
     "error_placement_no_netting",
     "Can't be placed on boat building netting",
 );
+pub const MUST_PLACE_ON_BOAT: Phrase = ("error_wantsboat", "Must be placed on a player boat in edit mode");
+pub const CANNOT_PLACE_ON_BOAT: Phrase = ("error_no_boat", "Cannot be placed on boats");
+pub const REQUIRES_HULL: Phrase = ("error_requiresHull", "Must be placed on the boat hull");
+pub const BOAT_ENTITY_LIMIT: Phrase = ("error_boatbuilding_entity_limit", "Cannot deploy any more of this item.");
 pub const SKIN_NOT_OWNED: Phrase = ("error_skinnotowned", "Skin not owned");
 pub const CANT_UPGRADE_RECENTLY_DAMAGED: Phrase = (
     "error_upgraderecentlydamaged",

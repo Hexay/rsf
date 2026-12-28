@@ -153,6 +153,10 @@ fn init_health(
         None => start,
     };
     let mut health = max * condition.unwrap_or(1.0);
+    // port: BoatBuildingBlock.ServerInit's SetMaxHealth(ContributingHealth) and SetHealthToMax
+    if let Some(max) = super::block_port::boat_max_health(world, e) {
+        health = max;
+    }
     if world.get::<crate::farming::Growable>(e).is_some() {
         health = crate::farming::SEED_HEALTH;
     }

@@ -3,6 +3,7 @@
 //! surface.json, that declaration's guards run as the generated `OnRpcMessage` runs them, then
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
+pub mod boat_netting;
 pub mod boat_station;
 pub mod car_lift;
 pub mod ctx;

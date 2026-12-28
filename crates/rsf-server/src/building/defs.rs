@@ -96,6 +96,9 @@ pub enum VolumeShape {
     EntityBounds,
     /// `DeployVolumeEntityBoundsReverse`: other entities' volumes against our bounds.
     EntityBoundsReverse,
+    /// `DeployVolumeRequireBoatBuildingVolume` with its points' root-space positions (`None`: a bake without
+    /// them, which blocks everywhere).
+    BoatBuildArea { points: Option<Vec<Vec3>> },
 }
 
 #[derive(Debug, Clone, PartialEq)]

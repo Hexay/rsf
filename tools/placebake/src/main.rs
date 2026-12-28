@@ -242,7 +242,11 @@ fn prefab(cx: &Cx<'_, '_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Json {
                 s["mods"] = json!(socket_mods(cx, nodes, i));
                 sockets.push(s);
             } else if ty.starts_with("DeployVolume") {
-                volumes.push(attr(cx, ty, n, *at));
+                let mut v = attr(cx, ty, n, *at);
+                if ty == "DeployVolumeRequireBoatBuildingVolume" {
+                    v["fields"]["PointPositions"] = json!(walk::positions(nodes, &cx.transforms(*at, "Points")));
+                }
+                volumes.push(v);
             } else if ty == "BuildingProximity" {
                 proximities.push(pose(&n.pose));
             } else if ty == "DeployShell" {

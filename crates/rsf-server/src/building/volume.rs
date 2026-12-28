@@ -183,6 +183,10 @@ fn check_one(
         VolumeShape::EntityBoundsReverse => {
             return reverse(cx, c, v, pos, q, mask).then_some(DeployHit::Volume);
         }
+        VolumeShape::BoatBuildArea { points } => {
+            let blocked = points.as_ref().is_none_or(|p| super::boat_socket::outside_build_area(cx, p, pos, q));
+            return blocked.then_some(DeployHit::Volume);
+        }
     };
     check_flags(cx, v, vol, mask, ignored)
 }

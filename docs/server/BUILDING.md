@@ -86,6 +86,14 @@ or a swap (`entity/held_parent.rs`, OnParentChanged), killed on drop or deposit.
 (TC, workbench) gets its inventory at `ServerInit` (`loot::server_init`); the TC opens with
 `RPC_OpenLootPanel("toolcupboard")` + `UpdateLoot` and takes MoveItem deposits (`loot/deposit.rs`).
 
+## Boat building blocks
+
+`boat_socket.rs`: the netting socket's mods, the build area volume and the boat-block mods. A station's
+netting collider and its build area trigger decide where a block goes; the netting is there only in edit mode
+(`deployable/boat_netting.rs`). A block's health is its `ContributingHealth`. placement.json needs
+placebake's `PointPositions` and `LimitedEntityTypePrefab`: without the first, every block with a build area
+volume is refused. Not ported: finishing a boat, the steering wheel's privilege (who may build), block decay.
+
 ## Hammer (W4)
 
 `hammer.rs` (BuildingBlock) and `demolish.rs` (DecayEntity), routed in `rpc_router`. None checks

@@ -10,6 +10,22 @@ pub struct BoatFields {
     pub correction: Correction,
 }
 
+/// `BoatBuildingBlock`'s own fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoatBlockFields {
+    pub contributing_health: f32,
+    pub hull: bool,
+}
+
+impl BoatBlockFields {
+    pub(super) fn parse(v: &Value) -> Self {
+        Self {
+            contributing_health: v.get("ContributingHealth").and_then(Value::as_f64).unwrap_or(50.0) as f32,
+            hull: v.get("Hull").and_then(Value::as_bool).unwrap_or(false),
+        }
+    }
+}
+
 pub(super) fn parse(v: &Value, chain: &[String]) -> Option<BoatFields> {
     if !chain.iter().any(|c| c == "BaseBoat") {
         return None;

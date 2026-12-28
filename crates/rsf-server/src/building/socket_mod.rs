@@ -41,8 +41,8 @@ fn in_water(cx: &Cx, p: Vec3) -> bool {
     p.y <= 0.0 && p.y >= cx.phys.world.terrain_height(p.x, p.z) - 1.0
 }
 
-/// port: SocketMod.DoCheck and its overrides. `Attraction` has none; `Other` (road, boat
-/// building…) passes: those mods sit on prefabs placement does not cover yet.
+/// port: SocketMod.DoCheck and its overrides. `Attraction` has none; `Other` (road,
+/// anchor…) passes: those mods sit on prefabs placement does not cover yet.
 #[crate::probe::hit]
 fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Placement) -> bool {
     let m = &mods[i];
@@ -147,20 +147,13 @@ fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Pl
             radius,
             layer_mask,
             wants_collide,
-            boat,
         } => {
-            // Boat netting (SocketMod_BoatBuildingNetting) has no entities yet: never contained.
-            let contained = !*boat
-                && vis::entities(cx.world, cx.phys, at(m, place), *radius, *layer_mask)
-                    .into_iter()
-                    .any(|e| cx.world.get::<super::block::Block>(e).is_some());
-            let e = match (*boat, *wants_collide) {
-                (true, true) => errors::MUST_PLACE_ON_NETTING,
-                (true, false) => errors::CANT_PLACE_ON_NETTING,
-                _ => errors::MUST_PLACE_ON_CONSTRUCTION,
-            };
-            contained == *wants_collide || fail(cx, m, e)
+            let contained = vis::entities(cx.world, cx.phys, at(m, place), *radius, *layer_mask)
+                .into_iter()
+                .any(|e| cx.world.get::<super::block::Block>(e).is_some());
+            contained == *wants_collide || fail(cx, m, errors::MUST_PLACE_ON_CONSTRUCTION)
         }
+        ModKind::Boat(b) => b.check(cx, m, place),
         ModKind::EntityCheck {
             radius,
             layer_mask,
