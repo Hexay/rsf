@@ -37,7 +37,7 @@ fn calls(out: &[NetCommand]) -> Vec<u32> {
 fn sent_leader(s: &Stable, out: &[NetCommand]) -> Option<u64> {
     let id = s.h.sim.world().get::<Networkable>(s.horse).unwrap().id.0;
     let of = |p: &Packet| if let Packet::Entities(e) = p { Some(e.entity.clone()) } else { None };
-    let mine = packets(out, 1).iter().filter_map(of).filter(|e| e.base_networkable.as_ref().is_some_and(|b| b.uid.0 == id)).next_back()?;
+    let mine = packets(out, 1).iter().filter_map(of).rfind(|e| e.base_networkable.as_ref().is_some_and(|b| b.uid.0 == id))?;
     Some(mine.horse?.player_leading_id.0)
 }
 
