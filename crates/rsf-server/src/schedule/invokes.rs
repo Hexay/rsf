@@ -80,6 +80,7 @@ fn run(world: &mut World) {
             Invoke::CatchProcess => crate::weapons::fishing::catch_process(world, e),
             Invoke::ProcessInitialCast => crate::weapons::fishing::process_initial_cast(world, e),
             Invoke::FishingResetLine => crate::weapons::fishing::reset_landed(world, e),
+            Invoke::ShopkeeperGreeting => crate::npc::shopkeeper::greeting_invoke(world, e),
             Invoke::ShieldBlockTick => crate::entity::shield::run_block_tick(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),

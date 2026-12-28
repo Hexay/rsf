@@ -3,6 +3,9 @@
 
 use bevy_ecs::prelude::*;
 
+use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke_lockstep;
+
 /// `NPCShopKeeper.invisibleVendingMachineRef`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct VendingRef(pub Entity);
@@ -33,11 +36,19 @@ crate::probe::inventory::submit! {
 }
 
 pub const GREETING: &str = "NPCShopKeeper.Greeting";
+const GREETING_REPEAT: f32 = 5.0;
 const SERVER_INIT: &str = "NPCShopKeeper.ServerInit";
 
-/// ServerInit's drawn `Greeting` invoke: (initial, random); its repeat is 5.
+/// What ServerInit leaves for `Greeting`: its drawn invoke (its repeat is 5) and the state it reads.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct GreetingInvoke(pub f32, pub f32);
+pub struct Greeter {
+    initial: f32,
+    random: f32,
+    /// `initialFacingDir`.
+    facing: rsf_physics::Vec3,
+    /// `lastWavedAtPlayer`, by net id.
+    last_waved_at: Option<u64>,
+}
 
 #[crate::probe::hit]
 /// port: NPCShopKeeper.ServerInit's tail — `InvokeRandomized(Greeting, Random.Range(5f, 10f), 5f,
@@ -45,30 +56,89 @@ pub struct GreetingInvoke(pub f32, pub f32);
 /// recorded ServerInit call. TODO(exact): a fresh world's keepers (map spawn) don't draw it.
 pub fn server_init_greeting(world: &mut World, keeper: Entity) {
     let initial = crate::rand::range(world, SERVER_INIT, 5.0, 10.0);
-    let random = crate::rand::range(world, SERVER_INIT, 0.0, 2.0);
+    let drawn = crate::rand::range(world, SERVER_INIT, 0.0, 2.0);
+    let random = invoke_lockstep::saved_random(world, keeper, GREETING).unwrap_or(drawn);
     crate::rand::end_call(world, SERVER_INIT);
-    world.entity_mut(keeper).insert(GreetingInvoke(initial, random));
+    // `transform.rotation`, a parented keeper's `localRotation`: both are the transform's own
+    let facing = crate::entity::bounds::transform_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    world.entity_mut(keeper).insert(Greeter { initial, random, facing, last_waved_at: None });
+    if invoke_lockstep::on_handler(world) {
+        return;
+    }
+    // a window save's keeper was mid-run: its recorded due, none in a recording without them
+    let mid_run = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if let Some(delay) = invoke_lockstep::saved_delay(world, keeper, GREETING).or((!mid_run).then_some(initial)) {
+        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, delay);
+    }
+}
+
+/// `Greeting` off lockstep's handler, its next run as `InvokeHandlerBase.DoTick` sets it.
+pub fn greeting_invoke(world: &mut World, keeper: Entity) {
+    let Some(&Greeter { random, .. }) = world.get::<Greeter>(keeper) else { return };
+    // the start frame's list took it over (`greeting_rows`)
+    if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        return;
+    }
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let due = invoke::fired_at(world, keeper, Invoke::ShopkeeperGreeting).unwrap_or(now);
+    let id = crate::deployable::ctx::net_id(world, keeper);
+    let jitter = match crate::rand::jitter::pinned(world, GREETING, id, random) {
+        Some(j) => j,
+        // TODO(exact): past the recorded draws ours' own stream stands in
+        None => crate::rand::unpinned_range(world, GREETING, -random, random),
+    };
+    let next = crate::entity::invoke_tick::reschedule(now, due, GREETING_REPEAT) + jitter;
+    invoke::schedule_from(world, keeper, Invoke::ShopkeeperGreeting, next, 0.0);
+    greeting(world, keeper);
 }
 
 /// Every keeper's ServerInit `Greeting` invoke as lockstep start-list rows.
 pub fn greeting_rows(world: &mut World) -> Vec<crate::determinism::boot_queue::Row> {
-    let keepers: Vec<(Entity, u64, GreetingInvoke)> =
-        world.query::<(Entity, &crate::entity::Networkable, &GreetingInvoke)>().iter(world).map(|(e, n, g)| (e, n.id.0, *g)).collect();
+    let keepers: Vec<(Entity, u64, Greeter)> =
+        world.query::<(Entity, &crate::entity::Networkable, &Greeter)>().iter(world).map(|(e, n, g)| (e, n.id.0, *g)).collect();
     let world: &World = world;
     keepers
         .into_iter()
-        .filter_map(|(e, id, GreetingInvoke(initial, random))| {
+        .filter_map(|(e, id, Greeter { initial, random, .. })| {
             let key = crate::entity::invoke_handler::Key::named(e, GREETING);
-            crate::determinism::boot_queue::row(world, crate::entity::invoke_handler::InvokeAction { key, id, initial, repeat: 5.0, random })
+            crate::determinism::boot_queue::row(world, crate::entity::invoke_handler::InvokeAction { key, id, initial, repeat: GREETING_REPEAT, random })
         })
         .collect()
 }
 
-/// The `Greeting` invoke: its early out only (no draws), false when no connection is within
-/// 10 m. TODO(exact): vanilla's check is the keeper's net group's; the wave itself
-/// (`deployable::small::npc_vending_port::greeting`; needs the keeper's `lastWavedAtPlayer`).
-pub fn greeting(world: &World, keeper: Entity) -> bool {
-    world.get::<crate::entity::Transform>(keeper).is_some_and(|t| crate::entity::close_connections::has_close_connections(world, t.position, 10.0))
+const WAVE: i32 = 4;
+
+/// The `Greeting` invoke's body over the keeper's group
+/// (`deployable::small::npc_vending_port::greeting` decides).
+pub fn greeting(world: &mut World, keeper: Entity) {
+    use crate::deployable::small::npc_vending_port::{GreetCandidate, greeting};
+    use crate::entity::{bounds, close_connections, guards};
+    let Some(&Greeter { facing, last_waved_at, .. }) = world.get::<Greeter>(keeper) else { return };
+    let group = world.get::<crate::entity::Networkable>(keeper).and_then(|n| n.group);
+    let at = bounds::world_frame(world, keeper).0;
+    let close = close_connections::group_has_close_connections(world, group, at.into(), 10.0);
+    if !close {
+        return;
+    }
+    let eyes = bounds::eyes_position(world, keeper);
+    let subscribers: Vec<GreetCandidate> = close_connections::group_players(world, group)
+        .into_iter()
+        .map(|p| GreetCandidate {
+            id: crate::deployable::ctx::net_id(world, p),
+            distance: bounds::distance(world, p, at),
+            eligible: p != keeper && !super::is(world, p),
+            visible: guards::is_visible_from(world, p, eyes, f32::INFINITY),
+            eyes: bounds::eyes_position(world, p),
+        })
+        .collect();
+    let Some(r) = greeting(Some(eyes), close, &subscribers, last_waved_at, facing) else { return };
+    if r.waved_at.is_some() {
+        notify_event(world, keeper, WAVE);
+    }
+    set_aim_direction(world, keeper, r.aim);
+    if let Some(mut g) = world.get_mut::<Greeter>(keeper) {
+        g.last_waved_at = r.last_waved_at;
+    }
 }
 
 /// port: NPCShopKeeper.NotifyEvent — `ClientNotifyShopEvent(event)` to the network group.
