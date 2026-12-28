@@ -1,0 +1,41 @@
+note = "marketplace terminal order, the drone's flight, pick-up and delivery"
+source = "out/botfarm/accept-marketplace-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "0269745c58c2cc521b2b5463c2a8dc04ca84032ea8d7885fdad79eef9fc0ae6d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b9b48f75a59fbdab16ac2f943abe75d18868478c5b6783338cf3dba81cc8e01c"
+"tap.jsonl" = "27a202960ce022aeb603913d66f086e8161647ebb33fe74c5fe89b47c16ed9f5"
+"vanilla.log" = "5decb2a8e9f9dbf7c3974144f6b2165bcfa0a5118f9802dced4e514316ad579a"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "d8548730227995c41564ea59b6f8fc8dabeff195ca9e1cb760c03731f5c000bc"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9b6b0b30c0bf1fbab8526659e2720c697b4190f5a93c462c9e9f6858b70f0ae6"
+"window.end.sav" = "6b4e5497c153a2cf96ab89c499ab32b3fb25ae34c25a01fc857fffa8e6cc912f"
+"window.navmesh" = "d595076dc90867d18523a3e091f555bab4eb56f93b37aa1b4e771c171d07b0fd"
+"window.sav" = "84326d6c7f725a4813f497e31a14a5e7008d4d2aaf75820becf6ba8051adf7ca"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 79
+max_payload_diffs = 4
+absent = []
+causes = [
+    "rpc server_purchase extra spawn deliverydronemarker @ marketterminal: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/marketplace/marketplace.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_purchase extra spawn deliverydronemarker @ marketterminal: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+]

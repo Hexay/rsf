@@ -16,7 +16,7 @@ fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<O
 
 /// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position), `vec:<x>,<y>,<z>`,
 /// `looted:<n>` (uid of the open loot's n-th item, from 0), `phone:<prefab>` (the nearest such phone's number), `net:<prefab>` (its
-/// id), `to:<prefab>` (unit vector from our eyes to 1 m above it), `hex:<raw>`, `bytes:<hex>` (with its length in front).
+/// id), `sent:<prefab>` (the newest such one's id, however far), `to:<prefab>` (unit vector from our eyes to 1 m above it), `hex:<raw>`, `bytes:<hex>` (with its length in front).
 fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
     let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
     Ok(match kind {
@@ -31,6 +31,11 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
         }
         "net" if v == "self" => Some(bot.view().own_id.to_le_bytes().to_vec()),
         "net" => nearest(bot, v).map(|n| n.id.to_le_bytes().to_vec()),
+        "sent" => {
+            let sent: Vec<_> = bot.client()?.cache.iter().map(|e| (e.id, e.prefab_id)).collect();
+            let of = sent.into_iter().filter(|e| bot.sh.truth.short(e.1).eq_ignore_ascii_case(v));
+            of.map(|e| e.0).max().map(|id| id.to_le_bytes().to_vec())
+        }
         "to" => nearest(bot, v).map(|n| {
             let from = super::steps::eye(&bot.view());
             let (x, y, z) = (n.pos.x - from.x, n.pos.y + 1.0 - from.y, n.pos.z - from.z);

@@ -397,6 +397,7 @@ impl T_Network_NetRead for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetWrite for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_SendInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_TimeAverageValueLookup_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
+impl T_Network_TimeEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Nexus_NexusPlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectEx for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_BaseFishingRod for crate::emit::bind::EcsCx<'_> {}

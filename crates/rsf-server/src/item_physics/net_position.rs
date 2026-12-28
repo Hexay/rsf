@@ -257,7 +257,7 @@ pub fn run_fixed_late(world: &mut World) {
 /// One fixed step's run of [`start_fixed_step`]'s tick; lockstep's fixed-time handler runs it in LateUpdate instead.
 /// TODO(exact): `InvokeRepeatingFixedTime` taken as once per step (vanilla's RHIB at rate 0.05 sends one per step)
 pub fn fixed_step(world: &mut World, e: Entity) {
-    if crate::entity::invoke_fixed::ticks(world, e) {
+    if on_handler(world, e) {
         return;
     }
     let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };

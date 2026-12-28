@@ -1077,8 +1077,65 @@ impl T_Door for crate::emit::bind::EcsCx<'_> {
     fn set_Door__isSecurityDoor(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "isSecurityDoor", v) }
 }
 impl T_Drone for crate::emit::bind::EcsCx<'_> {
+    fn Drone__altitudeAcceleration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "altitudeAcceleration") }
+    fn Drone__altitudeSpeedOverride(&mut self) -> f32 { self.static_get_or("Drone.altitudeSpeedOverride", f32::from_bits(0x00000000)) }
+    fn Drone__avgTerrainHeight(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "avgTerrainHeight") }
+    fn Drone__body(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "body") }
+    fn Drone__collisionDisableTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "collisionDisableTime") }
+    fn Drone__currentInput(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "currentInput") }
+    fn Drone__enableGrounding(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "enableGrounding") }
+    fn Drone__groundCheckInterval(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "groundCheckInterval") }
+    fn Drone__groundTraceDist(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "groundTraceDist") }
+    fn Drone__isGrounded(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "isGrounded") }
+    fn Drone__killInTerrain(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "killInTerrain") }
+    fn Drone__killInWater(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Drone", "killInWater") }
+    fn Drone__lastCollision(&mut self, this: Self::R) -> f64 { self.part_get_of(this, "Drone", "lastCollision") }
+    fn Drone__lastGroundCheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "lastGroundCheck") }
+    fn Drone__lastPlayerCheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "lastPlayerCheck") }
+    fn Drone__leanMaxVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "leanMaxVelocity") }
+    fn Drone__leanWeight(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "leanWeight") }
+    fn Drone__movementAcceleration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "movementAcceleration") }
+    fn Drone__movementSpeedOverride(&mut self) -> f32 { self.static_get_or("Drone.movementSpeedOverride", f32::from_bits(0x00000000)) }
+    fn Drone__playerCheckInterval(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "playerCheckInterval") }
+    fn Drone__playerCheckRadius(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "playerCheckRadius") }
     fn Drone__storageDrop(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "storageDrop") }
+    fn Drone__targetPosition(&mut self, this: Self::R) -> Option<Vec3> { self.part_get_of(this, "Drone", "targetPosition") }
+    fn Drone__uprightDot(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "uprightDot") }
+    fn Drone__uprightPrediction(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "uprightPrediction") }
+    fn Drone__uprightSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "uprightSpeed") }
+    fn Drone__yawSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "yawSpeed") }
+    fn set_Drone__altitudeAcceleration(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "altitudeAcceleration", v) }
+    fn set_Drone__altitudeSpeedOverride(&mut self, v: f32) { self.static_set("Drone.altitudeSpeedOverride", v) }
+    fn set_Drone__avgTerrainHeight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "avgTerrainHeight", v) }
+    fn set_Drone__body(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "body", v) }
+    fn set_Drone__collisionDisableTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "collisionDisableTime", v) }
+    fn set_Drone__currentInput(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "currentInput", v) }
+    fn set_Drone__enableGrounding(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "enableGrounding", v) }
+    fn set_Drone__groundCheckInterval(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "groundCheckInterval", v) }
+    fn set_Drone__groundTraceDist(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "groundTraceDist", v) }
+    fn set_Drone__isGrounded(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "isGrounded", v) }
+    fn set_Drone__killInTerrain(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "killInTerrain", v) }
+    fn set_Drone__killInWater(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Drone", "killInWater", v) }
+    fn set_Drone__lastCollision(&mut self, this: Self::R, v: f64) { self.part_set_of(this, "Drone", "lastCollision", v) }
+    fn set_Drone__lastGroundCheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "lastGroundCheck", v) }
+    fn set_Drone__lastPlayerCheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "lastPlayerCheck", v) }
+    fn set_Drone__leanMaxVelocity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "leanMaxVelocity", v) }
+    fn set_Drone__leanWeight(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "leanWeight", v) }
+    fn set_Drone__movementAcceleration(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "movementAcceleration", v) }
+    fn set_Drone__movementSpeedOverride(&mut self, v: f32) { self.static_set("Drone.movementSpeedOverride", v) }
+    fn set_Drone__playerCheckInterval(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "playerCheckInterval", v) }
+    fn set_Drone__playerCheckRadius(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "playerCheckRadius", v) }
     fn set_Drone__storageDrop(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "storageDrop", v) }
+    fn set_Drone__targetPosition(&mut self, this: Self::R, v: Option<Vec3>) { self.part_set_of(this, "Drone", "targetPosition", v) }
+    fn set_Drone__uprightDot(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "uprightDot", v) }
+    fn set_Drone__uprightPrediction(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "uprightPrediction", v) }
+    fn set_Drone__uprightSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "uprightSpeed", v) }
+    fn set_Drone__yawSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Drone", "yawSpeed", v) }
+}
+impl T_Drone_DroneInputState for crate::emit::bind::EcsCx<'_> {
+    fn Drone_DroneInputState__movement(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "Drone+DroneInputState", "movement") }
+    fn Drone_DroneInputState__throttle(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone+DroneInputState", "throttle") }
+    fn Drone_DroneInputState__yaw(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone+DroneInputState", "yaw") }
 }
 impl T_DroppedItemContainer for crate::emit::bind::EcsCx<'_> {
     fn DroppedItemContainer__ItemBasedDespawn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "DroppedItemContainer", "ItemBasedDespawn") }
@@ -1457,13 +1514,17 @@ impl T_HotAirBalloon for crate::emit::bind::EcsCx<'_> {
     fn HotAirBalloon__NextUpgradeTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HotAirBalloon", "NextUpgradeTime") }
     fn HotAirBalloon__fuelSystem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HotAirBalloon", "fuelSystem") }
     fn HotAirBalloon__inflationLevel(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HotAirBalloon", "inflationLevel") }
+    fn HotAirBalloon__minimumAltitudeTerrain(&mut self) -> f32 { self.static_get_or("HotAirBalloon.minimumAltitudeTerrain", f32::from_bits(0x41c80000)) }
     fn HotAirBalloon__myRigidbody(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HotAirBalloon", "myRigidbody") }
+    fn HotAirBalloon__serviceCeiling(&mut self) -> f32 { self.static_get_or("HotAirBalloon.serviceCeiling", f32::from_bits(0x432f0000)) }
     fn HotAirBalloon__sinceLastBlast(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HotAirBalloon", "sinceLastBlast") }
     fn HotAirBalloon__storageUnitInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HotAirBalloon", "storageUnitInstance") }
     fn set_HotAirBalloon__NextUpgradeTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HotAirBalloon", "NextUpgradeTime", v) }
     fn set_HotAirBalloon__fuelSystem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HotAirBalloon", "fuelSystem", v) }
     fn set_HotAirBalloon__inflationLevel(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HotAirBalloon", "inflationLevel", v) }
+    fn set_HotAirBalloon__minimumAltitudeTerrain(&mut self, v: f32) { self.static_set("HotAirBalloon.minimumAltitudeTerrain", v) }
     fn set_HotAirBalloon__myRigidbody(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HotAirBalloon", "myRigidbody", v) }
+    fn set_HotAirBalloon__serviceCeiling(&mut self, v: f32) { self.static_set("HotAirBalloon.serviceCeiling", v) }
     fn set_HotAirBalloon__sinceLastBlast(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HotAirBalloon", "sinceLastBlast", v) }
     fn set_HotAirBalloon__storageUnitInstance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HotAirBalloon", "storageUnitInstance", v) }
 }

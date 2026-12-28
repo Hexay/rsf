@@ -229,6 +229,14 @@ pub fn rearm(world: &mut World, e: Entity, timer: Timer, repeat: f32) {
     crate::entity::invoke_lockstep::rearm(world, e, Invoke::Deployable(timer), repeat);
 }
 
+pub fn invoke_randomized(world: &mut World, e: Entity, timer: Timer, delay: f32, repeat: f32, random: f32) {
+    crate::entity::invoke_lockstep::invoke_randomized(world, e, Invoke::Deployable(timer), delay, repeat, random);
+}
+
+pub fn rearm_randomized(world: &mut World, e: Entity, timer: Timer, repeat: f32, jitter: (&str, f32)) {
+    crate::entity::invoke_lockstep::rearm_randomized(world, e, Invoke::Deployable(timer), repeat, jitter);
+}
+
 pub fn cancel(world: &mut World, e: Entity, timer: Timer) {
     crate::entity::invoke_lockstep::cancel(world, e, Invoke::Deployable(timer));
 }
