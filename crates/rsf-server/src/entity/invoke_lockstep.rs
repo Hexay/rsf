@@ -68,6 +68,9 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::CatchProcess => Some(crate::weapons::fishing::CATCH_PROCESS),
         Invoke::ProcessInitialCast => Some(crate::weapons::fishing::PROCESS_INITIAL_CAST),
         Invoke::FishingResetLine => Some(crate::weapons::fishing::RESET_LINE),
+        Invoke::DoBoomerangMove => Some(crate::weapons::boomerang_flight::DO_BOOMERANG_MOVE),
+        Invoke::CheckReturnToHand => Some(crate::weapons::boomerang_flight::CHECK_RETURN_TO_HAND),
+        Invoke::BoomerangLateRpc => Some(crate::weapons::boomerang_flight::LATE_RPC),
         Invoke::ShieldBlockTick => Some(super::shield::BLOCK_TICK),
         Invoke::ChainsawEngineTick => Some(crate::weapons::chainsaw::ENGINE_TICK),
         Invoke::ChainsawAttackTick => Some(crate::weapons::chainsaw::ATTACK_TICK),
@@ -89,6 +92,7 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::DetectLongRange => crate::weapons::metal_detector::DETECT_TICK,
         Invoke::SendNearestDistance => crate::weapons::metal_detector::NEAREST_TICK,
         Invoke::ShieldBlockTick | Invoke::CatchProcess | Invoke::ProcessInitialCast => 0.0,
+        Invoke::DoBoomerangMove | Invoke::CheckReturnToHand => 0.0,
         Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => crate::weapons::chainsaw::TICK,
         _ => -1.0,
     }

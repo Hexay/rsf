@@ -200,9 +200,13 @@ pub fn server_use(world: &mut World, e: Entity) {
 }
 
 /// port: HeldEntity.ServerUse(HeldEntityServerUseParams) — the class's override (empty on HeldEntity).
-/// TODO(exact): BaseLauncher's ServerProjectile path, Boomerang, MedicalTool, InstrumentTool.
+/// TODO(exact): BaseLauncher's ServerProjectile path, MedicalTool, InstrumentTool.
+/// port: Boomerang.ServerUse
 #[crate::probe::hit]
 pub fn server_use_with(world: &mut World, e: Entity, p: &UseParams, pose: UsePose) {
+    if crate::weapons::boomerang::has_thrown(world, e) {
+        return;
+    }
     let Some(prefab) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return };
     let (flame, melee, projectile) = (prefab.is("FlameThrower"), prefab.is("BaseMelee"), prefab.is("BaseProjectile"));
     let chainsaw = prefab.is("Chainsaw");

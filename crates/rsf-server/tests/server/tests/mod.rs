@@ -138,6 +138,7 @@ mod fishing;
 mod fishing_catch;
 mod fishing_fight;
 mod fishing_overfished;
+mod boomerang;
 mod held_tools;
 mod holster;
 mod sash;
