@@ -41,6 +41,7 @@ pub struct Liquid {
     pub pump: Option<crate::pump::Pump>,
     pub catcher: Option<crate::catcher::Catcher>,
     pub purifier: Option<crate::purifier::Purifier>,
+    pub well: Option<crate::well::Well>,
     /// `inventory.onlyAllowedItems` (`onlyAllowedItem` shortname).
     pub only_allowed: Option<String>,
     /// The inventory changed since the host last mirrored it.
@@ -73,6 +74,7 @@ impl Default for Liquid {
             pump: None,
             catcher: None,
             purifier: None,
+            well: None,
             only_allowed: None,
             dirty: false,
             pool: false,
@@ -203,10 +205,12 @@ pub fn remove_item(io: &mut Io, id: u64) {
     }
 }
 
-/// The node's own `OnItemAddedOrRemoved` (a pool's and a crude tank's run LiquidContainer's first).
+/// The node's own `OnItemAddedOrRemoved` (a pool's, a well's and a crude tank's run LiquidContainer's first).
 fn item_added_or_removed(io: &mut Io, id: u64, added: bool) {
     if l(io, id).pool {
         crate::pool::on_item_added_or_removed(io, id, added);
+    } else if l(io, id).well.is_some() {
+        crate::well::on_item_added_or_removed(io, id, added);
     } else if crate::crude::is_crude(io, id) {
         crate::crude::on_item_added_or_removed(io, id, added);
     } else {

@@ -102,6 +102,7 @@ pub struct CollectibleFields {
 pub struct StorageFields {
     pub is_lootable: bool,
     pub inventory_slots: i32,
+    pub max_stack_size: i32,
     pub allowed_contents: i32,
     pub panel_name: String,
     pub loot_definition: Option<String>,
@@ -273,6 +274,7 @@ impl Fields {
         let storage = is("StorageContainer").then(|| StorageFields {
             is_lootable: b(v, "isLootable", true),
             inventory_slots: f(v, "inventorySlots", 6.0) as i32,
+            max_stack_size: f(v, "maxStackSize", 0.0) as i32,
             allowed_contents: s(v, "allowedContents").map_or(0, |t| super::item_container::contents_type(&t)),
             panel_name: s(v, "panelName").unwrap_or_else(|| "generic".into()),
             loot_definition: s(v, "lootDefinition").map(|p| ref_name(&p).to_owned()),
