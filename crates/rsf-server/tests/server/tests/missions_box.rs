@@ -4,11 +4,13 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Whitelist;
 use serde_json::json;
 
 use super::missions_fixture::*;
 use crate::entity::player::Player;
 use crate::entity::save::{SaveInfo, save};
+use crate::entity::saved::Restored;
 use crate::entity::{Networkable, Transform};
 use crate::loot::panel::{Looting, RPC_OPEN_LOOT};
 
@@ -60,6 +62,22 @@ fn the_tackle_box_holds_the_tackle_and_opens_for_its_player_only() {
     t.h.advance(Duration::from_secs(1));
     t.rpc_on(e, RPC_OPEN_LOOT, &[]);
     assert_eq!(looted(t), Some(e));
+}
+
+/// WhitelistLootContainer.Load: the save's users are on the list, whatever missions there are now.
+#[test]
+fn a_loaded_box_opens_for_the_users_it_was_saved_with() {
+    let Some(mut f) = found("loaded") else { return };
+    let (me, e, t) = (f.t.me, f.e, &mut f.t);
+    let w = t.h.sim.world_mut();
+    let mut p = w.get_mut::<Player>(me).unwrap();
+    p.missions.accepted.clear();
+    let userid = p.userid;
+    let mut record = w.get::<Restored>(e).map(|r| r.0.clone()).unwrap_or_default();
+    record.whitelist = Some(Box::new(Whitelist { users: vec![userid] }));
+    w.entity_mut(e).insert(Restored(record));
+    t.rpc_on(e, RPC_OPEN_LOOT, &[]);
+    assert_eq!(t.h.sim.world().get::<Looting>(me).and_then(|l| l.source), Some(e));
 }
 
 #[test]
