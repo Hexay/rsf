@@ -32,9 +32,9 @@ max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 64
+max_state_diffs = 63
 max_payload_diffs = 2
-absent = []
+absent = ["rpc rpc_wantsdismount missing destroy parachute @ parachuteseat: -"]
 causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc acceptclicked missing rpc client_setjustattacked @ wall.frame.shopfront.metal: -",
@@ -42,5 +42,5 @@ causes = [
     "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: -",
     "rpc moveitem missing rpc client_setjustattacked @ -: -",
     "rpc rpc_openloot missing rpc client_setjustattacked @ wall.frame.shopfront.metal: -",
-    "rpc rpc_wantsdismount missing destroy parachute @ parachuteseat: -",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ parachuteseat: -",
 ]

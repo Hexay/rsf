@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 58
+max_differ = 54
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
@@ -396,6 +396,10 @@ absent = [
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_adminupdateidentifier missing rpc client_remotecancelledgesture @ ptz_cctv_deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
+    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
+    "rpc sv_setsweetspotscanning missing rpc client_setjustattacked @ metal_detector.entity: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -409,7 +413,6 @@ causes = [
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -427,14 +430,12 @@ causes = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electrical.branch.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ torchholder.deployed: -",
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
-    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc signalfromserverex @ player: -",
     "rpc playerattack missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ hosetool.entity: -",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",
@@ -447,7 +448,6 @@ causes = [
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_stopnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc sv_setsweetspotscanning missing rpc client_setjustattacked @ metal_detector.entity: player hurt: # type # health # [player #]",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
 ]
 accepted = [
