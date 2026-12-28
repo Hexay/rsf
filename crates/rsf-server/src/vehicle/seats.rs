@@ -20,10 +20,10 @@ pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
     super::mount::mounted_on(world, seat) == Some(player)
 }
 
-/// The vehicle's mount points (its seats), in net id order.
+/// The vehicle's mount points (its seats), in net id order; a boat's wheel is mounted by itself, no mount point.
 pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
     let mut seats = crate::children::parented_children(world, vehicle);
-    seats.retain(|&e| e != vehicle && prefab(world, e).is_some_and(|i| i.is("BaseMountable")));
+    seats.retain(|&e| e != vehicle && prefab(world, e).is_some_and(|i| i.is("BaseMountable") && !i.is("SteeringWheel")));
     seats
 }
 

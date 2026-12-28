@@ -26,7 +26,7 @@ max_differ = 4
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 139
+max_state_diffs = 138
 max_payload_diffs = 62
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -117,10 +117,11 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
+    "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
 ]
 causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
-    "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
+    "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: SERVER_RequestSaddleSwap: no saddle -#",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_swaproles missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_SwapRoles: CallsPerSecond(#)",
 ]

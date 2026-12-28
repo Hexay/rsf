@@ -76,6 +76,11 @@ pub(super) fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_phys
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
+/// `ForcePositionToParentOffset` to a parented player: `local` under its parent.
+pub fn force_to_parent_offset(world: &mut World, e: Entity, local: rsf_physics::Vec3) {
+    force(world, e, ForceRpc::PositionToParentOffset, local);
+}
+
 /// AntiHack's clock: every stamp it keeps (violations, admin cheat, in air) is `realtimeSinceStartup`.
 pub fn clock(world: &World) -> f32 {
     crate::sim::realtime(world)

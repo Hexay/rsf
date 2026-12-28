@@ -262,6 +262,15 @@ pub fn emit_AutoTurret__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut co
     unreachable!()
 }
 
+/// emit: AutoTurret.FlipAim — `AutoTurret::FlipAim(BaseEntity/RPCMessage)` (IL hash 4e66dab247d6163f73d464527539c756)
+pub fn emit_AutoTurret__FlipAim<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if (!cx.AutoTurret__IsOnline(this) && ({ let t0 = cx.BaseEntity_RPCMessage__player(rpc); cx.AutoTurret__IsAuthed__BasePlayer(this, t0) } && !cx.AutoTurret__booting(this))) {
+        { let t3 = cx.UnityEngine_Component__get_transform(this); let t4 = rsf_unity::unity::native::look_rotation(rsf_unity::unity::builtins::neg_v({ let t1 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t1) }), { let t2 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_up(t2) }); cx.UnityEngine_Transform__set_rotation(t3, t4) };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
 /// emit: AutoTurret.GetIdentifier — `AutoTurret::GetIdentifier()` (IL hash 92163366c0d02ed7bc3487737b7c2252)
 pub fn emit_AutoTurret__GetIdentifier<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     return cx.AutoTurret__rcIdentifier(this);
@@ -5338,6 +5347,14 @@ pub fn emit_BasePlayer__RemovePlayerRigidbody<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BasePlayer.ReqLightToggleEntity — `BasePlayer::ReqLightToggleEntity(BaseEntity/RPCMessage)` (IL hash 2af604c88c1382c9c38a9f9f4a1ec55d)
+pub fn emit_BasePlayer__ReqLightToggleEntity<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut itemUID: u64 = 0u64;
+    itemUID = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__UInt64(t0) };
+    cx.BasePlayer__LightToggleEntity(this, itemUID);
+    return;
+}
+
 /// emit: BasePlayer.ResetAntiHack — `BasePlayer::ResetAntiHack(BasePlayer,Unity.Collections.NativeArray`1<AntiHack/PlayerState>,Unity.Collections.NativeArray`1<AntiHack/PlayerNoclipState>,Unity.Collections.NativeArray`1<AntiHack/PlayerSpeedhackState>,Unity.Collections.NativeArray`1<AntiHack/PlayerFlyhackState>)` (IL hash 52eb6cc98b2b95659e7b23f059f569ef)
 pub fn emit_BasePlayer__ResetAntiHack<C: Cx>(cx: &mut C, mut player: C::R, mut playerStates: C::R, mut noclipStates: C::R, mut speedhackStates: C::R, mut flyhackStates: C::R) {
     if (cx.BasePlayer__ActivePlayerInd(player) != (-1i32)) {
@@ -5424,6 +5441,12 @@ pub fn emit_BasePlayer__ScaleDamage<C: Cx>(cx: &mut C, this: C::R, mut info: C::
         let _ = { let t37 = cx.HitInfo__damageTypes(info); cx.Rust_DamageTypeList__Total(t37) };
         { let t38 = cx.HitInfo__damageTypes(info); let t39 = cx.ConVar_Server__pveBulletDamageMultiplier(); cx.Rust_DamageTypeList__Scale(t38, 9i32, t39) };
     }
+    return;
+}
+
+/// emit: BasePlayer.SelectedRPSOption — `BasePlayer::SelectedRPSOption(BaseEntity/RPCMessage)` (IL hash bc09be726cd78c423959f36385c56039)
+pub fn emit_BasePlayer__SelectedRPSOption<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    { let t1 = this; let t2 = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) }; cx.set_BasePlayer__selectedRpsOption(t1, t2) };
     return;
 }
 
@@ -6793,6 +6816,58 @@ pub fn emit_BaseProjectile__ShouldLightsBeOn<C: Cx>(cx: &mut C, this: C::R) -> b
     unreachable!()
 }
 
+/// emit: BaseProjectile.StartReload — `BaseProjectile::StartReload(BaseEntity/RPCMessage)` (IL hash fa8f7f25ddb8ae32b4a5fbb18c94aba5)
+pub fn emit_BaseProjectile__StartReload<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if !cx.AttackEntity__VerifyClientRPC(this, player) {
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+        cx.set_BaseProjectile__reloadStarted(this, false);
+        cx.set_BaseProjectile__reloadFinished(this, false);
+        return;
+    }
+    cx.set_BaseProjectile__reloadFinished(this, false);
+    cx.set_BaseProjectile__reloadStarted(this, true);
+    cx.set_BaseProjectile__fractionalInsertCounter(this, 0i32);
+    if cx.BaseProjectile__get_CanRefundAmmo(this) {
+        { let t0 = cx.BasePlayer__get_inventory(player); cx.BaseProjectile__SwitchAmmoTypesIfNeeded(this, t0) };
+    }
+    cx.BaseProjectile__OnReloadStarted(this);
+    { let t1 = cx.BaseProjectile__GetReloadDuration(this); cx.BaseProjectile__StartReloadCooldown(this, t1) };
+    return;
+}
+
+/// emit: BaseProjectile.SwitchAmmoTo — `BaseProjectile::SwitchAmmoTo(BaseEntity/RPCMessage)` (IL hash b158cd4d41c72aa65e60897c8eef81dc)
+pub fn emit_BaseProjectile__SwitchAmmoTo<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut component: C::R = C::null();
+    let mut itemDefinition: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut ownerPlayer: C::R = C::null();
+    if !cx.HeldEntity__TryGetOwnerPlayer(this, &mut ownerPlayer) {
+        return;
+    }
+    num = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) };
+    if (num == { let t2 = { let t1 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__ammoType(t1) }; cx.ItemDefinition__itemid(t2) }) {
+        return;
+    }
+    itemDefinition = cx.ItemManager__FindItemDefinition__System_Int32(num);
+    if cx.UnityEngine_Object__op_Equality(itemDefinition, C::null()) {
+        return;
+    }
+    component = cx.UnityEngine_Component__GetComponent__0__ItemModProjectile(itemDefinition);
+    if (cx.UnityEngine_Object__op_Implicit(component) && { let t9 = component; let t10 = { let t7 = cx.BaseProjectile__primaryMagazine(this); { let t8 = cx.BaseProjectile_Magazine__definition(t7); cx.BaseProjectile_Magazine_Definition__ammoTypes(t8) } }; cx.ItemModProjectile__IsAmmo(t9, t10) }) {
+        if ({ let t11 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__contents(t11) } > 0i32) {
+            { let t19 = ownerPlayer; let t20 = { let t15 = { let t13 = { let t12 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__ammoType(t12) }; cx.ItemDefinition__itemid(t13) }; let t16 = { let t14 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__contents(t14) }; let t17 = ((0i32 as i64) as u64); let t18 = ((0i32 as i64) as u64); cx.ItemManager__CreateByItemID(t15, t16, t17, t18) }; let t21 = 0i32; let t22 = 0i32; cx.BaseEntity__GiveItem(t19, t20, t21, t22) };
+            cx.BaseProjectile__SetAmmoCount(this, 0i32);
+        }
+        { let t23 = cx.BaseProjectile__primaryMagazine(this); cx.set_BaseProjectile_Magazine__ammoType(t23, itemDefinition) };
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+        cx.ItemManager__DoRemoves(false);
+        { let t24 = cx.BasePlayer__get_inventory(ownerPlayer); cx.PlayerInventory__ServerUpdate(t24, 0.0f32) };
+    }
+    return;
+}
+
 /// emit: BaseProjectile.UpdateAttachmentsState — `BaseProjectile::UpdateAttachmentsState()` (IL hash cc2e92e64b4f0bfef8e87ea0d041a455)
 pub fn emit_BaseProjectile__UpdateAttachmentsState<C: Cx>(cx: &mut C, this: C::R) {
     let mut b: bool = false;
@@ -7290,6 +7365,69 @@ pub fn emit_BaseVehicle__SpawnSubEntities<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BaseVehicle.SwapSeats — `BaseVehicle::SwapSeats(BasePlayer,System.Int32,System.Boolean)` (IL hash 16ceb2bee5b353517271f6935c7c83a5)
+pub fn emit_BaseVehicle__SwapSeats<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut targetSeat: i32, mut forcingRestrainedPlayer: bool) {
+    let mut baseMountable: C::R = C::null();
+    let currentSeatIndex: std::rc::Rc<std::cell::Cell<i32>> = std::rc::Rc::new(std::cell::Cell::new(0i32));
+    let mut i: i32 = 0i32;
+    let mut mountable: C::R = C::null();
+    let mut mountPoint: C::R = C::null();
+    let mut mountPoint2: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    if (!cx.BaseVehicle__HasMountPoints(this) || !cx.BaseVehicle__get_CanSwapSeats(this)) {
+        return;
+    }
+    currentSeatIndex.set(cx.BaseVehicle__GetPlayerSeat(this, player));
+    if (currentSeatIndex.get() == (-1i32)) {
+        return;
+    }
+    mountable = { let t0 = cx.BaseVehicle__GetMountPoint(this, currentSeatIndex.get()); cx.BaseVehicle_MountPointInfo__mountable(t0) };
+    baseMountable = C::null();
+    if (targetSeat == (-1i32)) {
+        num = cx.BaseVehicle__NumSwappableSeats(this);
+        i = 1i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i <= num) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    num2 = (currentSeatIndex.get().wrapping_add(i) % num);
+                    mountPoint = cx.BaseVehicle__GetMountPoint(this, num2);
+                    if cx.BaseVehicle___SwapSeats_g__IsValidSwap_88_0(mountPoint, num2) {
+                        baseMountable = cx.BaseVehicle_MountPointInfo__mountable(mountPoint);
+                        break 'c1;
+                    }
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    } else {
+        targetSeat = rsf_unity::mathf::clamp_int(targetSeat, 0i32, cx.BaseVehicle__NumSwappableSeats(this));
+        mountPoint2 = cx.BaseVehicle__GetMountPoint(this, targetSeat);
+        if cx.BaseVehicle___SwapSeats_g__IsValidSwap_88_0(mountPoint2, targetSeat) {
+            baseMountable = cx.BaseVehicle_MountPointInfo__mountable(mountPoint2);
+        }
+    }
+    if (cx.UnityEngine_Object__op_Inequality(baseMountable, C::null()) && cx.UnityEngine_Object__op_Inequality(baseMountable, mountable)) {
+        cx.BaseMountable__DismountPlayer(mountable, player, true);
+        cx.BaseMountable__MountPlayer(baseMountable, player);
+        cx.BasePlayer__MarkSwapSeat(player);
+    }
+    return;
+}
+
 /// emit: BaseVehicle.UpdateMountFlags — `BaseVehicle::UpdateMountFlags()` (IL hash f3abd923bb1aedc70ed0f2dc5c2feeba)
 pub fn emit_BaseVehicle__UpdateMountFlags<C: Cx>(cx: &mut C, this: C::R) {
     let mut baseVehicle: C::R = C::null();
@@ -7519,6 +7657,14 @@ pub fn emit_BearTrap__Arm<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BearTrap.RPC_Arm — `BearTrap::RPC_Arm(BaseEntity/RPCMessage)` (IL hash 0aa2e845a777367b01a6be96171a9edf)
+pub fn emit_BearTrap__RPC_Arm<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if !cx.BearTrap__Armed(this) {
+        cx.BaseTrap__Arm(this);
+    }
+    return;
+}
+
 /// emit: Beehive.StopHive — `Beehive::StopHive()` (IL hash a91c9bcdcb857ece8812f771d99d79e3)
 pub fn emit_Beehive__StopHive<C: Cx>(cx: &mut C, this: C::R) {
     if { let t0 = cx.delegate(this, "Beehive.UpdateGrowthRate"); cx.FacepunchBehaviour__IsInvoking(this, t0) } {
@@ -7631,6 +7777,60 @@ pub fn emit_Bike__set_IsSprinting<C: Cx>(cx: &mut C, this: C::R, mut value: bool
             }
         }
         cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    }
+    return;
+}
+
+/// emit: BiofuelGenerator.Stir — `BiofuelGenerator::Stir(BasePlayer,GameMenu.RPCProgressBarState)` (IL hash 7945c80d08c702cd239201a7fb903550)
+pub fn emit_BiofuelGenerator__Stir<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut state: i32) {
+    if ((state != 1i32) && cx.ConVar_Debugging__biofuel_stir_lock()) {
+        return;
+    }
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                match state {
+                    1i32 => {
+                        { c1_bb = 3; continue 'c1; }
+                    }
+                    3i32 => {
+                        { c1_bb = 2; continue 'c1; }
+                    }
+                    2i32 => {
+                        { c1_bb = 1; continue 'c1; }
+                    }
+                    _ => {
+                        break 'c1;
+                    }
+                }
+            }
+            1 => {
+                if ({ let t3 = cx.BiofuelGenerator__get_StirMount(this); let t4 = C::null(); cx.UnityEngine_Object__op_Inequality(t3, t4) } && { let t6 = { let t5 = cx.BiofuelGenerator__get_StirMount(this); cx.BaseMountable__GetMounted(t5) }; let t7 = player; cx.UnityEngine_Object__op_Equality(t6, t7) }) {
+                    cx.BiofuelGenerator__SetStirred(this, false);
+                    { let t8 = cx.BiofuelGenerator__get_StirMount(this); cx.BaseMountable__DismountPlayer(t8, player, false) };
+                }
+                break 'c1;
+            }
+            2 => {
+                if (!{ let t9 = cx.BiofuelGenerator__get_StirMount(this); let t10 = C::null(); cx.UnityEngine_Object__op_Equality(t9, t10) } && (!{ let t12 = { let t11 = cx.BiofuelGenerator__get_StirMount(this); cx.BaseMountable__GetMounted(t11) }; let t13 = player; cx.UnityEngine_Object__op_Inequality(t12, t13) } && !((rsf_unity::mathf::abs(((((cx.BiofuelGenerator__stirStartTime(this) as f64) + (10.0f32 as f64)) - (cx.UnityEngine_Time__get_realtimeSinceStartup() as f64)) as f32)) as f64) > (cx.ConVar_AntiHack__rpc_timer_forgiveness() as f64)))) {
+                    cx.BiofuelGenerator__SetStirred(this, true);
+                    { let t14 = cx.BiofuelGenerator__get_StirMount(this); cx.BaseMountable__DismountPlayer(t14, player, false) };
+                }
+                break 'c1;
+            }
+            3 => {
+                if (cx.BasePlayer__CanInteract__0(player) && cx.BiofuelGenerator__CanStir(this, player)) {
+                    { let t15 = cx.UnityEngine_Time__get_realtimeSinceStartup(); cx.set_BiofuelGenerator__stirStartTime(this, t15) };
+                    { let t16 = cx.BiofuelGenerator__get_StirMount(this); cx.BaseMountable__AttemptMount(t16, player, true) };
+                    if { let t18 = { let t17 = cx.BiofuelGenerator__get_StirMount(this); cx.BaseMountable__GetMounted(t17) }; let t19 = player; cx.UnityEngine_Object__op_Equality(t18, t19) } {
+                        { let t20 = cx.delegate(this, "BiofuelGenerator.UpdateStirCharge"); cx.FacepunchBehaviour__InvokeRepeating(this, t20, 0.0f32, 0.1f32) };
+                    }
+                }
+                break 'c1;
+            }
+            _ => unreachable!(),
+        }
     }
     return;
 }
@@ -7877,6 +8077,25 @@ pub fn emit_BoomBox__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     return;
 }
 
+/// emit: BoomBox.Server_UpdateRadioIP — `BoomBox::Server_UpdateRadioIP(BaseEntity/RPCMessage)` (IL hash 0997549997e0def1566bbdcfc80b79f3)
+pub fn emit_BoomBox__Server_UpdateRadioIP<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut assignedRadioBy: u64 = 0u64;
+    let mut text: C::R = C::null();
+    text = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t0, 256i32, false) };
+    if cx.BoomBox__IsStationValid(text) {
+        if { let t1 = cx.BaseEntity_RPCMessage__player(msg); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } {
+            assignedRadioBy = { let t4 = { let t3 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__userID(t3) }; cx.EncryptedValue_System_UInt64__Get(t4) };
+            cx.set_BoomBox__AssignedRadioBy(this, assignedRadioBy);
+        }
+        cx.BoomBox__set_CurrentRadioIp(this, text);
+        { let t6 = cx.EntityComponent_BaseEntity__get_baseEntity(this); let t7 = { let t5 = cx.str("OnRadioIPChanged"); cx.RpcTarget__NetworkGroup__System_String(t5) }; let t8 = cx.BoomBox__get_CurrentRadioIp(this); cx.BaseEntity__ClientRPC__RpcTarget_System_String(t6, t7, t8) };
+        if cx.BoomBox__IsOn(this) {
+            cx.BoomBox__ServerTogglePlay__System_Boolean(this, false);
+        }
+    }
+    return;
+}
+
 /// emit: Boomerang.OnEntityThrow — `Boomerang::OnEntityThrow(BaseEntity)` (IL hash 2c16ae6627382526742417e671c96290)
 pub fn emit_Boomerang__OnEntityThrow<C: Cx>(cx: &mut C, this: C::R, mut ent: C::R) {
     let mut ownerItem: C::R = C::null();
@@ -7929,6 +8148,16 @@ pub fn emit_BoundsEx__InnerDistToEdge2D<C: Cx>(cx: &mut C, mut b: Bounds, mut po
     b2 = rsf_unity::mathf::abs((((point.z as f64) - ({ let mut t3 = rsf_unity::unity::structs::bounds_max(b); t3.z } as f64)) as f32));
     return rsf_unity::mathf::min((a as f32), rsf_unity::mathf::min(a2, rsf_unity::mathf::min(a3, b2)));
     unreachable!()
+}
+
+/// emit: BowWeapon.BowReload — `BowWeapon::BowReload(BaseEntity/RPCMessage)` (IL hash 7722b0ccfa70ea4b369ef710896b4526)
+pub fn emit_BowWeapon__BowReload<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut ownerPlayer: C::R = C::null();
+    ownerPlayer = cx.HeldEntity__GetOwnerPlayer(this);
+    if cx.UnityEngine_Object__op_Inequality(ownerPlayer, C::null()) {
+        let _ = { let t0 = cx.BasePlayer__get_inventory(ownerPlayer); let t1 = (-1i32); cx.BaseProjectile__TryReloadMagazine(this, t0, t1, true) };
+    }
+    return;
 }
 
 /// emit: BradleyAPC.ApplyBrakes — `BradleyAPC::ApplyBrakes(System.Single)` (IL hash 11a93c7e65a6981e95a71210351902b6)
@@ -8923,6 +9152,52 @@ pub fn emit_CargoShipContainer__ToggleHurtCollider<C: Cx>(cx: &mut C, this: C::R
     return;
 }
 
+/// emit: CarvablePumpkin.UnLockSign — `CarvablePumpkin::UnLockSign(BaseEntity/RPCMessage)` (IL hash 486839cb21528ff27e4230e1a08854ab)
+pub fn emit_CarvablePumpkin__UnLockSign<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t1) } && { let t2 = cx.BaseEntity_RPCMessage__player(msg); cx.CarvablePumpkin__CanUnlockSign(this, t2) }) {
+        cx.BaseEntity__SetFlagLocal(this, 16i32, false, false);
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
+/// emit: CarvablePumpkin.UpdateSign — `CarvablePumpkin::UpdateSign(BaseEntity/RPCMessage)` (IL hash 6c129739e7872ef7bb2eec6b458770f2)
+pub fn emit_CarvablePumpkin__UpdateSign<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut array: C::R = C::null();
+    let mut num: i32 = 0i32;
+    if ({ let t0 = cx.BaseEntity_RPCMessage__player(msg); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } || !{ let t2 = cx.BaseEntity_RPCMessage__player(msg); cx.CarvablePumpkin__CanUpdateSign(this, t2) }) {
+        return;
+    }
+    num = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t3) };
+    if ((num < 0i32) || (num >= { let t4 = cx.CarvablePumpkin__paintableSources(this); cx.len(t4) })) {
+        return;
+    }
+    array = { let t5 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__BytesWithSize__System_UInt32_System_Boolean(t5, 10485760u32, false) };
+    if (({ let t6 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__get_Unread(t6) } > 0i32) && ({ let t7 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t7) } && !{ let t8 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__get_IsAdmin(t8) })) {
+        { let t11 = { let t9 = cx.str("{0} tried to upload a sign from a file but they aren't admin, ignoring"); let t10 = cx.BaseEntity_RPCMessage__player(msg); cx.System_String__Format__System_String_System_Object(t9, t10) }; cx.UnityEngine_Debug__LogWarning__System_Object(t11) };
+        return;
+    }
+    cx.CarvablePumpkin__EnsureInitialized(this);
+    if (array == C::null()) {
+        if ({ let t12 = cx.CarvablePumpkin__textureIDs(this); cx.Arr_System_UInt32__get(t12, num) } != 0) {
+            { let t15 = cx.FileStorage__server(); let t16 = { let t13 = cx.CarvablePumpkin__textureIDs(this); cx.Arr_System_UInt32__get(t13, num) }; let t17 = 0i32; let t18 = { let t14 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t14) }; let t19 = (num as u32); cx.FileStorage__RemoveExact(t15, t16, t17, t18, t19) };
+        }
+        { let t20 = cx.CarvablePumpkin__textureIDs(this); cx.Arr_System_UInt32__set(t20, num, 0u32) };
+    } else {
+        if !cx.ImageProcessing__IsValidPNG__Arr_System_Byte_System_Int32_System_Int32(array, 1024i32, 1024i32) {
+            return;
+        }
+        if ({ let t21 = cx.CarvablePumpkin__textureIDs(this); cx.Arr_System_UInt32__get(t21, num) } != 0) {
+            { let t24 = cx.FileStorage__server(); let t25 = { let t22 = cx.CarvablePumpkin__textureIDs(this); cx.Arr_System_UInt32__get(t22, num) }; let t26 = 0i32; let t27 = { let t23 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t23) }; let t28 = (num as u32); cx.FileStorage__RemoveExact(t24, t25, t26, t27, t28) };
+        }
+        { let t29 = cx.CarvablePumpkin__textureIDs(this); { let t36 = t29; let t37 = num; let t38 = { let t31 = cx.FileStorage__server(); let t32 = array; let t33 = 0i32; let t34 = { let t30 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t30) }; let t35 = (num as u32); cx.FileStorage__Store(t31, t32, t33, t34, t35) }; cx.Arr_System_UInt32__set(t36, t37, t38) } };
+        { let t39 = cx.BaseEntity_RPCMessage__player(msg); let t40 = cx.str("pumpkin"); let t41 = cx.len(array); cx.Rust_Analytics_Azure__OnUGCCreated(t39, this, t40, t41, num) };
+    }
+    { let t42 = cx.BaseEntity_RPCMessage__player(msg); cx.CarvablePumpkin__LogEdit(this, t42) };
+    cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    return;
+}
+
 /// emit: Chainsaw.Save — `Chainsaw::Save(BaseNetworkable/SaveInfo)` (IL hash 3a970c79208d58941a8e53c04fadebae)
 pub fn emit_Chainsaw__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.BaseMelee__Save__nv(this, info);
@@ -8951,6 +9226,36 @@ pub fn emit_Chandelier__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
 /// emit: ChickenCoop.ChickenCoopWorkQueue.RunJob — `ChickenCoop/ChickenCoopWorkQueue::RunJob(ChickenCoop)` (IL hash d1c5b2e301565d85b5549374184fec91)
 pub fn emit_ChickenCoop_ChickenCoopWorkQueue__RunJob<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) {
     cx.ChickenCoop__QueuedWorkJob(entity);
+    return;
+}
+
+/// emit: ChickenCoop.SubmitEggForHatching — `ChickenCoop::SubmitEggForHatching(BaseEntity/RPCMessage)` (IL hash 2bf2658a07245499df3026edf664108f)
+pub fn emit_ChickenCoop__SubmitEggForHatching<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut I_0: C::R = C::null();
+    let mut slot: C::R = C::null();
+    if (cx.BaseEntity__HasFlag(this, 512i32) || cx.BaseEntity__HasFlag(this, 128i32)) {
+        return;
+    }
+    slot = { let t0 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t0, 0i32) };
+    if ((slot != C::null()) && (!{ let t1 = cx.Item__info(slot); let t2 = cx.ChickenCoop__get_EggDef(); cx.UnityEngine_Object__op_Inequality(t1, t2) } && !{ let t6 = { let t5 = { let t4 = { let t3 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__get_inventory(t3) }; cx.PlayerInventory__loot(t4) }; cx.PlayerLoot__entitySource(t5) }; let t7 = this; cx.UnityEngine_Object__op_Inequality(t6, t7) })) {
+        cx.Item__UseItem(slot, 1i32);
+        { let t11 = cx.ChickenCoop__Animals(this); let t12 = { I_0 = cx.default_of("ChickenCoop+AnimalStatus"); { let s = { let t9 = I_0; let t10 = { let t8 = (((cx.ChickenCoop__ChickenHatchTimeMinutes(this) as f64) * (60.0f32 as f64)) as f32); cx.TimeUntil__op_Implicit__System_Single(t8) }; cx.set_ChickenCoop_AnimalStatus__TimeUntilHatch(t9, t10) }; I_0 = s }; I_0 }; cx.Generic_List_ChickenCoop_AnimalStatus__Add(t11, t12) };
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 128i32, true, false);
+                { let t14 = flagsUpdateScope; let t15 = 512i32; let t16 = ({ let t13 = cx.ChickenCoop__Animals(this); cx.Generic_List_ChickenCoop_AnimalStatus__get_Count(t13) } >= cx.ChickenCoop__MaxChickens(this)); let t17 = false; cx.BaseEntity_FlagsUpdateScope__Set(t14, t15, t16, t17) };
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        if !{ let t18 = cx.delegate(this, "ChickenCoop.CheckEggHatchState"); cx.FacepunchBehaviour__IsInvoking(this, t18) } {
+            { let t19 = cx.delegate(this, "ChickenCoop.CheckEggHatchState"); cx.FacepunchBehaviour__InvokeRepeating(this, t19, 10.0f32, 10.0f32) };
+        }
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
     return;
 }
 
@@ -9182,6 +9487,16 @@ pub fn emit_CommandBlock__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
 pub fn emit_CompleteTrain__get_IsLinedUpToUnload<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return (cx.CompleteTrain__get_LinedUpToUnload(this) >= 0i32);
     unreachable!()
+}
+
+/// emit: CompoundBowWeapon.RPC_StringHoldStatus — `CompoundBowWeapon::RPC_StringHoldStatus(BaseEntity/RPCMessage)` (IL hash bb3b68dc70887e5fc95ac4972b267d16)
+pub fn emit_CompoundBowWeapon__RPC_StringHoldStatus<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t0) } {
+        { let t1 = cx.UnityEngine_Time__get_time(); cx.set_CompoundBowWeapon__stringHoldTimeStart(this, t1) };
+    } else {
+        cx.set_CompoundBowWeapon__stringHoldTimeStart(this, 0.0f32);
+    }
+    return;
 }
 
 /// emit: ComputerStation.Save — `ComputerStation::Save(BaseNetworkable/SaveInfo)` (IL hash beb525d10aa636b2516efdad5ae041ec)
@@ -10211,6 +10526,18 @@ pub fn emit_DepletedArea__KillMe<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: DeployableBoomBox.Server_UpdateVolume — `DeployableBoomBox::Server_UpdateVolume(BaseEntity/RPCMessage)` (IL hash 5ca56f0193f2fb402d396c60f9cece82)
+pub fn emit_DeployableBoomBox__Server_UpdateVolume<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flag: bool = false;
+    let mut num: f32 = 0.0f32;
+    if cx.BaseEntity__IsOn(this) {
+        flag = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t0) };
+        num = (((cx.DeployableBoomBox__get_Volume(this) as f64) + (if flag { (0.2f32 as f64) } else { (-0.2f32 as f64) })) as f32);
+        todo!("emit: unported Unity built-in Mathf.Round(Single)");
+    }
+    return;
+}
+
 /// emit: Detonator.SetHeld — `Detonator::SetHeld(System.Boolean)` (IL hash 4ba714bb8dba9f36762fea438933fab0)
 pub fn emit_Detonator__SetHeld<C: Cx>(cx: &mut C, this: C::R, mut bHeld: bool) {
     if !bHeld {
@@ -10471,6 +10798,135 @@ pub fn emit_Drone__CanBeLooted<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) 
     }
     return cx.BaseEntity__CanBeLooted__nv(this, player);
     unreachable!()
+}
+
+/// emit: Drone.FixedUpdate — `Drone::FixedUpdate()` (IL hash 009023b87616c4e0c219966f8fc9a48a)
+pub fn emit_Drone__FixedUpdate<C: Cx>(cx: &mut C, this: C::R) {
+    let mut b: f32 = 0.0f32;
+    let mut currentTimestamp: f64 = 0.0f64;
+    let mut direction: Vec3 = Vec3::ZERO;
+    let mut flag: bool = false;
+    let mut flag2: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut hitInfo: C::R = C::null();
+    let mut hitInfo2: C::R = C::null();
+    let mut magnitude: f32 = 0.0f32;
+    let mut normalized: Vec3 = Vec3::ZERO;
+    let mut num: f32 = 0.0f32;
+    let mut num2: i32 = 0i32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut num5: f64 = 0.0f64;
+    let mut num6: f32 = 0.0f32;
+    let mut obj: C::R = C::null();
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut serviceCeiling: f32 = 0.0f32;
+    let mut up: Vec3 = Vec3::ZERO;
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    let mut vector3: Vec3 = Vec3::ZERO;
+    let mut vector4: Vec3 = Vec3::ZERO;
+    let mut vector5: Vec3 = Vec3::ZERO;
+    let mut vector6: Vec3 = Vec3::ZERO;
+    let mut vector7: Vec3 = Vec3::ZERO;
+    let mut vector8: Vec3 = Vec3::ZERO;
+    let mut vector9: Vec3 = Vec3::ZERO;
+    if (!cx.BaseNetworkable__get_isServer(this) || cx.BaseCombatEntity__IsDead(this)) {
+        return;
+    }
+    position = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) };
+    if (cx.Drone__killInTerrain(this) && cx.AntiHack__TestInsideTerrain__UnityEngine_Vector3(position)) {
+        cx.BaseNetworkable__Kill(this, 0u8, true);
+        return;
+    }
+    if cx.Drone__killInWater(this) {
+        num = cx.BaseEntity__WaterFactor(this);
+        if ((num as f64) > (0.0f32 as f64)) {
+            if ((num as f64) > (0.99f32 as f64)) {
+                cx.BaseNetworkable__Kill(this, 0u8, true);
+            }
+            return;
+        }
+    }
+    if ((!cx.RemoteControlEntity__get_IsBeingControlled(this) && !cx.Drone__targetPosition(this).is_some()) || (cx.Drone__isGrounded(this) && (({ let t1 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__throttle(t1) } as f64) <= (0.0f32 as f64)))) {
+        if cx.BaseEntity__HasFlag(this, 256i32) {
+            cx.BaseEntity__SetFlagLocal(this, 256i32, false, false);
+            cx.BaseEntity__SendNetworkUpdate_Flags(this);
+        }
+        if (!{ let t2 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_isKinematic(t2) } && ({ let t3 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__IsSleeping(t3) } && (({ let t4 = cx.Drone__lastGroundCheck(this); cx.TimeSince__op_Implicit__TimeSince(t4) } as f64) >= ((cx.Drone__groundCheckInterval(this) as f64) * (8.0f32 as f64))))) {
+            { let t5 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_Drone__lastGroundCheck(this, t5) };
+            if ({ let t6 = cx.Drone__body(this); let t7 = rsf_unity::unity::builtins::down(); let t8 = &mut hitInfo; let t9 = cx.Drone__groundTraceDist(this); let t10 = 1i32; cx.UnityEngine_Rigidbody__SweepTest__UnityEngine_Vector3_Ref_UnityEngine_RaycastHit_System_Single_UnityEngine_QueryTriggerInteraction(t6, t7, t8, t9, t10) } && !{ let t11 = cx.UnityEngine_RaycastHit__get_rigidbody(hitInfo); cx.UnityEngine_Object__op_Implicit(t11) }) {
+                { let t12 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t12, true) };
+            }
+        }
+        return;
+    }
+    if (((cx.Drone__playerCheckRadius(this) as f64) > (0.0f32 as f64)) && ({ let t13 = cx.Drone__lastPlayerCheck(this); cx.RealTimeSinceEx__op_Implicit__RealTimeSinceEx(t13) } > (cx.Drone__playerCheckInterval(this) as f64))) {
+        { let t14 = cx.RealTimeSinceEx__op_Implicit__System_Double(0.0f64); cx.set_Drone__lastPlayerCheck(this, t14) };
+        obj = cx.Facepunch_Pool__Get__Generic_List_BasePlayer();
+        { let t15 = cx.Drone__playerCheckRadius(this); cx.Vis__Entities__UnityEngine_Vector3_System_Single_Generic_List_BasePlayer_System_Int32_UnityEngine_QueryTriggerInteraction__BasePlayer(position, t15, obj, 131072i32, 2i32) };
+        if (cx.Generic_List_BasePlayer__get_Count(obj) > 0i32) {
+            { let t16 = cx.Network_TimeEx__get_currentTimestamp(); cx.set_Drone__lastCollision(this, t16) };
+        }
+        cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_BasePlayer__BasePlayer(&mut obj);
+    }
+    currentTimestamp = cx.Network_TimeEx__get_currentTimestamp();
+    num2 = (((cx.Drone__lastCollision(this) > 0.0f64) && ((currentTimestamp - cx.Drone__lastCollision(this)) < (cx.Drone__collisionDisableTime(this) as f64))) as i32);
+    if cx.Drone__enableGrounding(this) {
+        if (({ let t17 = cx.Drone__lastGroundCheck(this); cx.TimeSince__op_Implicit__TimeSince(t17) } as f64) >= (cx.Drone__groundCheckInterval(this) as f64)) {
+            { let t18 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_Drone__lastGroundCheck(this, t18) };
+            flag = { let t19 = cx.Drone__body(this); let t20 = rsf_unity::unity::builtins::down(); let t21 = &mut hitInfo2; let t22 = cx.Drone__groundTraceDist(this); let t23 = 1i32; cx.UnityEngine_Rigidbody__SweepTest__UnityEngine_Vector3_Ref_UnityEngine_RaycastHit_System_Single_UnityEngine_QueryTriggerInteraction(t19, t20, t21, t22, t23) };
+            if (!flag && cx.Drone__isGrounded(this)) {
+                { let t25 = this; let t26 = { let t24 = (cx.Drone__playerCheckInterval(this) as f64); cx.RealTimeSinceEx__op_Implicit__System_Double(t24) }; cx.set_Drone__lastPlayerCheck(t25, t26) };
+            }
+            cx.set_Drone__isGrounded(this, flag);
+        }
+        if (cx.Drone__isGrounded(this) && { let t28 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__IsSleeping(t28) }) {
+            { let t29 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t29, true) };
+        }
+    } else {
+        cx.set_Drone__isGrounded(this, false);
+    }
+    vector = { let t31 = cx.UnityEngine_Component__get_transform(this); let t32 = { let t30 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__movement(t30) }; cx.UnityEngine_Transform__TransformDirection__UnityEngine_Vector3(t31, t32) };
+    { let t36 = { let t34 = { let t33 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_linearVelocity(t33) }; let t35 = 0.0f32; emit_UnityEngine_Vector3Ex__WithY(cx, t34, t35) }; let t37 = &mut direction; let t38 = &mut magnitude; emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude(cx, t36, t37, t38) };
+    num3 = rsf_unity::mathf::clamp01((((magnitude as f64) / (cx.Drone__leanMaxVelocity(this) as f64)) as f32));
+    vector2 = (if rsf_unity::mathf::approximately(rsf_unity::unity::sqr_magnitude(vector), 0.0f32) { rsf_unity::unity::builtins::scale_fv((((0.0f32 as f64) - (num3 as f64)) as f32), direction) } else { vector });
+    normalized = rsf_unity::unity::normalized_v({ let mut t39 = rsf_unity::unity::add_v(rsf_unity::unity::up(), rsf_unity::unity::scale_v(rsf_unity::unity::scale_v(vector2, cx.Drone__leanWeight(this)), num3)); t39 });
+    up = { let t40 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_up(t40) };
+    num4 = rsf_unity::mathf::max(rsf_unity::unity::dot_v(normalized, up), 0.0f32);
+    if ((num2 == 0i32) || cx.Drone__isGrounded(this)) {
+        vector3 = (if (cx.Drone__isGrounded(this) && (({ let t42 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__throttle(t42) } as f64) <= (0.0f32 as f64))) { rsf_unity::unity::zero() } else { rsf_unity::unity::scale_v(up, (((-1.0f32 as f64) * ({ let mut t41 = cx.UnityEngine_Physics__get_gravity(); t41.y } as f64)) as f32)) });
+        vector4 = (if cx.Drone__isGrounded(this) { rsf_unity::unity::zero() } else { rsf_unity::unity::scale_v(vector, ((if ((cx.Drone__movementSpeedOverride() as f64) > (0.0f32 as f64)) { (cx.Drone__movementSpeedOverride() as f64) } else { (cx.Drone__movementAcceleration(this) as f64) }) as f32)) });
+        serviceCeiling = cx.HotAirBalloon__serviceCeiling();
+        { let t44 = this; let t45 = { b = rsf_unity::mathf::max(cx.HotAirBalloon__minimumAltitudeTerrain(), { let t43 = cx.TerrainMeta__get_HeightMap(); cx.TerrainHeightMap__GetHeight__UnityEngine_Vector3(t43, position) }); rsf_unity::mathf::lerp(cx.Drone__avgTerrainHeight(this), b, cx.UnityEngine_Time__get_deltaTime()) }; cx.set_Drone__avgTerrainHeight(t44, t45) };
+        num5 = ((1.0f32 as f64) - (rsf_unity::mathf::inverse_lerp(((((cx.Drone__avgTerrainHeight(this) as f64) + (serviceCeiling as f64)) - (30.0f32 as f64)) as f32), (((cx.Drone__avgTerrainHeight(this) as f64) + (serviceCeiling as f64)) as f32), position.y) as f64));
+        vector5 = rsf_unity::unity::scale_v(up, ((({ let t46 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__throttle(t46) } as f64) * (if ((cx.Drone__altitudeSpeedOverride() as f64) > (0.0f32 as f64)) { (cx.Drone__altitudeSpeedOverride() as f64) } else { (cx.Drone__altitudeAcceleration(this) as f64) })) as f32));
+        vector6 = rsf_unity::unity::add_v(rsf_unity::unity::builtins::scale_fv((num5 as f32), rsf_unity::unity::add_v(vector3, vector5)), vector4);
+        { let t47 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t47, false) };
+        { let t48 = cx.Drone__body(this); let t49 = rsf_unity::unity::scale_v(vector6, num4); cx.UnityEngine_Rigidbody__AddForce__UnityEngine_Vector3_UnityEngine_ForceMode(t48, t49, 5i32) };
+    }
+    if ((num2 == 0i32) && !cx.Drone__isGrounded(this)) {
+        vector7 = { let t51 = cx.UnityEngine_Component__get_transform(this); let t52 = 0.0f32; let t53 = ((({ let t50 = cx.Drone__currentInput(this); cx.Drone_DroneInputState__yaw(t50) } as f64) * (cx.Drone__yawSpeed(this) as f64)) as f32); let t54 = 0.0f32; cx.UnityEngine_Transform__TransformVector__System_Single_System_Single_System_Single(t51, t52, t53, t54) };
+        vector8 = rsf_unity::unity::scale_v(rsf_unity::unity::cross_v(rsf_unity::unity::rotate(rsf_unity::unity::euler(rsf_unity::unity::scale_v({ let t55 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__get_angularVelocity(t55) }, cx.Drone__uprightPrediction(this))), up), normalized), cx.Drone__uprightSpeed(this));
+        num6 = ((if ((num4 as f64) < (cx.Drone__uprightDot(this) as f64)) { (0.0f32 as f64) } else { (num4 as f64) }) as f32);
+        vector9 = rsf_unity::unity::add_v(rsf_unity::unity::scale_v(vector7, num4), rsf_unity::unity::scale_v(vector8, num6));
+        { let t56 = cx.Drone__body(this); cx.UnityEngine_Rigidbody__set_isKinematic(t56, false) };
+        { let t57 = cx.Drone__body(this); let t58 = rsf_unity::unity::scale_v(vector9, num4); cx.UnityEngine_Rigidbody__AddTorque__UnityEngine_Vector3_UnityEngine_ForceMode(t57, t58, 5i32) };
+    }
+    flag2 = (num2 == 0i32);
+    if (flag2 == cx.BaseEntity__HasFlag(this, 256i32)) {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 1i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 256i32, flag2, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
 }
 
 /// emit: Drone.SV_OpenStorage — `Drone::SV_OpenStorage(BaseEntity/RPCMessage)` (IL hash 40fa3f5bf9177becc265929776b44f8b)
@@ -10973,6 +11429,26 @@ pub fn emit_FishMount__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     return;
 }
 
+/// emit: FishMount.UseFish — `FishMount::UseFish(BaseEntity/RPCMessage)` (IL hash 145ceb1bc8f35b7c8fc376f7dcf4f461)
+pub fn emit_FishMount__UseFish<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if (cx.BaseEntity__HasFlag(this, 128i32) && !cx.BaseEntity__IsBusy(this)) {
+        { let t2 = { let t0 = cx.FishMount__FishInteractSound(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t0) }; let t3 = { let t1 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t1) }; let t4 = Vec3::ZERO; let t5 = C::null(); let t6 = false; let t7 = C::null(); let t8 = 0i32; let t9 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t2, t3, t4, t5, t6, t7, t8, t9) };
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        { let t10 = cx.delegate(this, "FishMount.ClearBusy"); let t11 = cx.FishMount__UseCooldown(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t10, t11) };
+        { let t13 = this; let t14 = { let t12 = cx.str("PlayAnimation"); cx.RpcTarget__NetworkGroup__System_String(t12) }; cx.BaseEntity__ClientRPC__RpcTarget(t13, t14) };
+    }
+    return;
+}
+
 /// emit: FishingBobber.InitialiseBobber — `FishingBobber::InitialiseBobber(BasePlayer,WaterBody,UnityEngine.Vector3,System.Single)` (IL hash e4548d8041876834e7e794abe4953b74)
 pub fn emit_FishingBobber__InitialiseBobber<C: Cx>(cx: &mut C, this: C::R, mut forPlayer: C::R, mut forBody: C::R, mut targetPos: Vec3, mut maxDuration: f32) {
     { let t3 = this; let t4 = { let t1 = { let t0 = cx.BasePlayer__get_eyes(forPlayer); cx.PlayerEyes__HeadForward(t0) }; let t2 = 0.0f32; emit_UnityEngine_Vector3Ex__WithY(cx, t1, t2) }; cx.set_FishingBobber__initialDirection(t3, t4) };
@@ -11120,6 +11596,24 @@ pub fn emit_FrankensteinTable__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::
     return;
 }
 
+/// emit: FreeableLootContainer.RPC_FreeCrate — `FreeableLootContainer::RPC_FreeCrate(BaseEntity/RPCMessage)` (IL hash 7e66587c15b5d90cadcc8c6bae7f00fb)
+pub fn emit_FreeableLootContainer__RPC_FreeCrate<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    if (cx.FreeableLootContainer__IsTiedDown(this) && !((rsf_unity::mathf::abs(((((cx.FreeableLootContainer__startUntieTime(this) as f64) + (6.0f32 as f64)) - (cx.UnityEngine_Time__get_realtimeSinceStartup() as f64)) as f32)) as f64) > (cx.ConVar_AntiHack__rpc_timer_forgiveness() as f64))) {
+        player = cx.BaseEntity_RPCMessage__player(msg);
+        cx.FreeableLootContainer__Release(this, player);
+    }
+    return;
+}
+
+/// emit: FreeableLootContainer.RPC_FreeCrateTimer — `FreeableLootContainer::RPC_FreeCrateTimer(BaseEntity/RPCMessage)` (IL hash 853819b79dde67f92c5387007214560e)
+pub fn emit_FreeableLootContainer__RPC_FreeCrateTimer<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if cx.FreeableLootContainer__IsTiedDown(this) {
+        { let t0 = cx.UnityEngine_Time__get_realtimeSinceStartup(); cx.set_FreeableLootContainer__startUntieTime(this, t0) };
+    }
+    return;
+}
+
 /// emit: GamePhysics.TraceRealm — `GamePhysics::TraceRealm(GamePhysics/Realm,UnityEngine.Ray,System.Single,UnityEngine.RaycastHit&,System.Single,System.Int32,UnityEngine.QueryTriggerInteraction,BaseEntity)` (IL hash 4dc2ab8ba503b432e4d81acb52408537)
 pub fn emit_GamePhysics__TraceRealm<C: Cx>(cx: &mut C, mut realm: i32, mut ray: Ray, mut radius: f32, hitInfo: &mut C::R, mut maxDistance: f32, mut layerMask: i32, mut triggerInteraction: i32, mut ignoreEntity: C::R) -> bool {
     let mut hitInfo2: C::R = C::null();
@@ -11163,6 +11657,95 @@ pub fn emit_GroundVehicle__get_LightsAreOn<C: Cx>(cx: &mut C, this: C::R) -> boo
     unreachable!()
 }
 
+/// emit: GrowableEntity.PickFruit — `GrowableEntity::PickFruit(BasePlayer,System.Boolean)` (IL hash cbad81f5b11dcae078cf5152bd121280)
+pub fn emit_GrowableEntity__PickFruit<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut eat: bool) {
+    let mut randomItemDispenser: C::R = C::null();
+    if !cx.GrowableEntity__CanPick(this, player) {
+        return;
+    }
+    let _ = { let t0 = cx.GrowableEntity__harvests(this); let t1 = t0.wrapping_add(1i32); cx.set_GrowableEntity__harvests(this, t1); t1 };
+    { let t2 = cx.GrowableEntity__get_CurrentPickAmount(this); cx.GrowableEntity__GiveFruit__BasePlayer_System_Int32_System_Boolean(this, player, t2, eat) };
+    randomItemDispenser = { let t3 = cx.PrefabAttribute__server(); let t4 = cx.BaseNetworkable__prefabID(this); cx.PrefabAttribute_Library__Find__System_UInt32__RandomItemDispenser(t3, t4) };
+    if cx.PrefabAttribute__op_Inequality(randomItemDispenser, C::null()) {
+        { let t6 = randomItemDispenser; let t7 = player; let t8 = { let t5 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t5) }; cx.RandomItemDispenser__DistributeItems(t6, t7, t8) };
+    }
+    cx.GrowableEntity__ResetSeason(this);
+    if { let t10 = { let t9 = cx.GrowableEntity__Properties(this); cx.PlantProperties__pickEffect(t9) }; cx.ResourceRef_UnityEngine_GameObject__get_isValid(t10) } {
+        { let t14 = { let t12 = { let t11 = cx.GrowableEntity__Properties(this); cx.PlantProperties__pickEffect(t11) }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t12) }; let t15 = { let t13 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t13) }; let t16 = rsf_unity::unity::up(); let t17 = C::null(); let t18 = false; let t19 = C::null(); let t20 = 0i32; let t21 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t14, t15, t16, t17, t18, t19, t20, t21) };
+    }
+    if (cx.GrowableEntity__harvests(this) >= { let t22 = cx.GrowableEntity__Properties(this); cx.PlantProperties__maxHarvests(t22) }) {
+        if { let t23 = cx.GrowableEntity__Properties(this); cx.PlantProperties__disappearAfterHarvest(t23) } {
+            cx.GrowableEntity__TellPlanter(this);
+            cx.BaseCombatEntity__Die(this, C::null());
+        } else {
+            cx.GrowableEntity__ChangeState(this, 7i32, true, false);
+        }
+    } else {
+        cx.GrowableEntity__ChangeState(this, 4i32, true, false);
+    }
+    return;
+}
+
+/// emit: GrowableEntity.RPC_RemoveDyingAll — `GrowableEntity::RPC_RemoveDyingAll(BaseEntity/RPCMessage)` (IL hash a5d2e698051fa3bf9def91f5af0cc86b)
+pub fn emit_GrowableEntity__RPC_RemoveDyingAll<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut enumerator2: C::R = C::null();
+    let mut item: C::R = C::null();
+    let mut obj: C::R = C::null();
+    if { let t0 = cx.BaseNetworkable__GetParentEntity(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        obj = cx.Facepunch_Pool__Get__Generic_List_GrowableEntity();
+        enumerator = { let t3 = { let t2 = cx.BaseNetworkable__GetParentEntity(this); cx.BaseNetworkable__children(t2) }; cx.Generic_List_BaseEntity__GetEnumerator(t3) };
+        'c1: {
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if cx.Generic_List_Enumerator_BaseEntity__MoveNext(enumerator) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        current = cx.Generic_List_Enumerator_BaseEntity__get_Current(enumerator);
+                        if (cx.UnityEngine_Object__op_Inequality(current, this) && { item = cx.isinst(current, "GrowableEntity"); item != C::null() }) {
+                            cx.Generic_List_GrowableEntity__Add(obj, item);
+                        }
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c1;
+        }
+        enumerator2 = cx.Generic_List_GrowableEntity__GetEnumerator(obj);
+        'c3: {
+            let mut c4_bb: u32 = 0;
+            'c4: loop {
+                match c4_bb {
+                    0 => {
+                        if cx.Generic_List_Enumerator_GrowableEntity__MoveNext(enumerator2) {
+                            { c4_bb = 1; continue 'c4; }
+                        } else {
+                            break 'c4;
+                        }
+                    }
+                    1 => {
+                        { let t4 = cx.Generic_List_Enumerator_GrowableEntity__get_Current(enumerator2); let t5 = cx.BaseEntity_RPCMessage__player(msg); cx.GrowableEntity__RemoveDying(t4, t5) };
+                        { c4_bb = 0; continue 'c4; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c3;
+        }
+        cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_GrowableEntity__GrowableEntity(&mut obj);
+    }
+    { let t6 = cx.BaseEntity_RPCMessage__player(msg); cx.GrowableEntity__RemoveDying(this, t6) };
+    return;
+}
+
 /// emit: GrowableEntity.RemapValue — `GrowableEntity::RemapValue(System.Single,System.Single,System.Single,System.Single,System.Single)` (IL hash ea1f1dfe8909379c8645703dc18f16b6)
 pub fn emit_GrowableEntity__RemapValue<C: Cx>(cx: &mut C, mut inValue: f32, mut minA: f32, mut maxA: f32, mut minB: f32, mut maxB: f32) -> f32 {
     let mut t: f32 = 0.0f32;
@@ -11174,6 +11757,25 @@ pub fn emit_GrowableEntity__RemapValue<C: Cx>(cx: &mut C, mut inValue: f32, mut 
     unreachable!()
 }
 
+/// emit: GrowableEntity.RemoveDying — `GrowableEntity::RemoveDying(BasePlayer)` (IL hash ee14e02fafb08a6b7010e87cbdfac7bd)
+pub fn emit_GrowableEntity__RemoveDying<C: Cx>(cx: &mut C, this: C::R, mut receiver: C::R) {
+    let mut item: C::R = C::null();
+    if ((cx.GrowableEntity__get_State(this) == 7i32) && !{ let t1 = { let t0 = cx.GrowableEntity__Properties(this); cx.PlantProperties__removeDyingItem(t0) }; let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) }) {
+        if { let t4 = { let t3 = cx.GrowableEntity__Properties(this); cx.PlantProperties__removeDyingEffect(t3) }; cx.ResourceRef_UnityEngine_GameObject__get_isValid(t4) } {
+            { let t8 = { let t6 = { let t5 = cx.GrowableEntity__Properties(this); cx.PlantProperties__removeDyingEffect(t5) }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t6) }; let t9 = { let t7 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t7) }; let t10 = rsf_unity::unity::up(); let t11 = C::null(); let t12 = false; let t13 = C::null(); let t14 = 0i32; let t15 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t8, t9, t10, t11, t12, t13, t14, t15) };
+        }
+        item = { let t17 = { let t16 = cx.GrowableEntity__Properties(this); cx.PlantProperties__removeDyingItem(t16) }; let t18 = 1i32; let t19 = ((0i32 as i64) as u64); let t20 = true; let t21 = ((0i32 as i64) as u64); cx.ItemManager__Create(t17, t18, t19, t20, t21) };
+        if cx.UnityEngine_Object__op_Inequality(receiver, C::null()) {
+            cx.BaseEntity__GiveItem(receiver, item, 2i32, 1i32);
+        } else {
+            let _ = { let t23 = item; let t24 = rsf_unity::unity::add_v({ let t22 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t22) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), 0.5f32)); let t25 = rsf_unity::unity::scale_v(rsf_unity::unity::up(), 1.0f32); let t26 = rsf_physics::quat(0.0, 0.0, 0.0, 0.0); cx.Item__Drop(t23, t24, t25, t26) };
+        }
+        cx.GrowableEntity__TellPlanter(this);
+        cx.BaseCombatEntity__Die(this, C::null());
+    }
+    return;
+}
+
 /// emit: GrowableEntity.SetGrowing — `GrowableEntity::SetGrowing(System.Boolean)` (IL hash 95821298a4bf9dc288e4cc49712827c5)
 pub fn emit_GrowableEntity__SetGrowing<C: Cx>(cx: &mut C, this: C::R, mut state: bool) {
     if state {
@@ -11182,6 +11784,29 @@ pub fn emit_GrowableEntity__SetGrowing<C: Cx>(cx: &mut C, this: C::R, mut state:
         }
     } else {
         { let t5 = cx.delegate(this, "GrowableEntity.RunUpdate"); cx.FacepunchBehaviour__CancelInvoke(this, t5) };
+    }
+    return;
+}
+
+/// emit: GrowableEntity.TakeClones — `GrowableEntity::TakeClones(BasePlayer)` (IL hash 4ad2959364bde9979e19e60252a2ea24)
+pub fn emit_GrowableEntity__TakeClones<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    let mut item: C::R = C::null();
+    let mut num: i32 = 0i32;
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || !cx.GrowableEntity__CanClone(this, player)) {
+        return;
+    }
+    num = { let t0 = cx.GrowableEntity__Properties(this); cx.PlantProperties__BaseCloneCount(t0) }.wrapping_add(({ let t1 = cx.GrowableEntity__Genes(this); cx.GrowableGenes__GetGeneTypeCount(t1, 3i32) } / 2i32));
+    if (num > 0i32) {
+        item = { let t3 = { let t2 = cx.GrowableEntity__Properties(this); cx.PlantProperties__CloneItem(t2) }; let t4 = num; let t5 = ((0i32 as i64) as u64); let t6 = true; let t7 = ((0i32 as i64) as u64); cx.ItemManager__Create(t3, t4, t5, t6, t7) };
+        let _ = { let t8 = cx.ItemOwnershipPhrases__Cloned(); cx.Item__SetItemOwnership__BasePlayer_Translate_Phrase(item, player, t8) };
+        cx.GrowableGeneEncoding__EncodeGenesToItem__GrowableEntity_Item(this, item);
+        { let t10 = { let t9 = cx.Item__info(item); cx.ItemDefinition__shortname(t9) }; let t11 = cx.Item__amount(item); let t12 = this; let t13 = player; let t14 = C::null(); cx.Rust_Analytics_Azure__OnGatherItem(t10, t11, t12, t13, t14) };
+        cx.BaseEntity__GiveItem(player, item, 1i32, 1i32);
+        if { let t16 = { let t15 = cx.GrowableEntity__Properties(this); cx.PlantProperties__pickEffect(t15) }; cx.ResourceRef_UnityEngine_GameObject__get_isValid(t16) } {
+            { let t20 = { let t18 = { let t17 = cx.GrowableEntity__Properties(this); cx.PlantProperties__pickEffect(t17) }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t18) }; let t21 = { let t19 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t19) }; let t22 = rsf_unity::unity::up(); let t23 = C::null(); let t24 = false; let t25 = C::null(); let t26 = 0i32; let t27 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t20, t21, t22, t23, t24, t25, t26, t27) };
+        }
+        cx.GrowableEntity__TellPlanter(this);
+        cx.BaseCombatEntity__Die(this, C::null());
     }
     return;
 }
@@ -11267,6 +11892,14 @@ pub fn emit_Handcuffs__ModifyConditionForElapsedTime<C: Cx>(cx: &mut C, this: C:
         }
         cx.Handcuffs__SetLocked(this, false, C::null(), C::null());
         cx.Item__UseItem(ownerItem, 1i32);
+    }
+    return;
+}
+
+/// emit: Handcuffs.RepairOnPush — `Handcuffs::RepairOnPush()` (IL hash 0160a1deaa4e20db9a4732d72286ca70)
+pub fn emit_Handcuffs__RepairOnPush<C: Cx>(cx: &mut C, this: C::R) {
+    if cx.BaseNetworkable__get_isServer(this) {
+        ('n1: { { let t1 = { let t0 = cx.HeldEntity__GetOwnerItem__0(this); if t0 == C::null() { break 'n1 (); } t0 }; let t2 = cx.Handcuffs__maxConditionRepairLossOnPush(); cx.Item__DoRepair(t1, t2) }; });
     }
     return;
 }
@@ -14292,6 +14925,41 @@ pub fn emit_ModularCar__PropagateDamageToModules<C: Cx>(cx: &mut C, this: C::R, 
     return;
 }
 
+/// emit: ModularCar.RPC_OpenFuelWithKeycode — `ModularCar::RPC_OpenFuelWithKeycode(BaseEntity/RPCMessage)` (IL hash fefcd8798b36c9e6166a63f302694457)
+pub fn emit_ModularCar__RPC_OpenFuelWithKeycode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut codeEntered: C::R = C::null();
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return;
+    }
+    codeEntered = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t0, 256i32, false) };
+    if { let t1 = cx.ModularCar__get_CarLock(this); cx.ModularCarCodeLock__TryOpenWithCode(t1, player, codeEntered) } {
+        if cx.BaseEntity__CanBeLooted(this, player) {
+            { let t2 = cx.BaseVehicle__GetFuelSystem(this); cx.IFuelSystem__LootFuel(t2, player) };
+        }
+    } else {
+        { let t4 = this; let t5 = { let t3 = cx.str("CodeEntryFailed"); cx.RpcTarget__NetworkGroup__System_String(t3) }; cx.BaseEntity__ClientRPC__RpcTarget(t4, t5) };
+    }
+    return;
+}
+
+/// emit: ModularCar.RPC_TryMountWithKeycode — `ModularCar::RPC_TryMountWithKeycode(BaseEntity/RPCMessage)` (IL hash b02547d1b0c8e0d90ba8abbf55814419)
+pub fn emit_ModularCar__RPC_TryMountWithKeycode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut codeEntered: C::R = C::null();
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if !cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        codeEntered = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t0, 256i32, false) };
+        if { let t1 = cx.ModularCar__get_CarLock(this); cx.ModularCarCodeLock__TryOpenWithCode(t1, player, codeEntered) } {
+            cx.BaseMountable__WantsMount(this, player);
+        } else {
+            { let t3 = this; let t4 = { let t2 = cx.str("CodeEntryFailed"); cx.RpcTarget__NetworkGroup__System_String(t2) }; cx.BaseEntity__ClientRPC__RpcTarget(t3, t4) };
+        }
+    }
+    return;
+}
+
 /// emit: ModularCar.Save — `ModularCar::Save(BaseNetworkable/SaveInfo)` (IL hash 64e0d5bbb3fc3f9edbe9d3bac1ceeb49)
 pub fn emit_ModularCar__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.BaseModularVehicle__Save__nv(this, info);
@@ -16529,6 +17197,21 @@ pub fn emit_PatrolHelicopterAI__UpdateWind<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: PhoneController.Server_AddSavedNumber — `PhoneController::Server_AddSavedNumber(BaseEntity/RPCMessage)` (IL hash 58991926e524bf34fbaceed514b8cd2a)
+pub fn emit_PhoneController__Server_AddSavedNumber<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut number: i32 = 0i32;
+    let mut phoneName: C::R = C::null();
+    if !{ let t0 = cx.BaseEntity_RPCMessage__player(msg); let t1 = cx.PhoneController__get_currentPlayer(this); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        number = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t2) };
+        phoneName = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t3, 256i32, false) };
+        cx.PhoneController__InitSavedNumbers(this);
+        if ({ let t5 = { let t4 = cx.PhoneController__get_savedNumbers(this); cx.ProtoBuf_PhoneDirectory__entries(t4) }; cx.Generic_List_ProtoBuf_PhoneDirectory_DirectoryEntry__get_Count(t5) } < 10i32) {
+            cx.PhoneController__AddSavedNumber(this, number, phoneName);
+        }
+    }
+    return;
+}
+
 /// emit: PhoneController.SetPhoneState — `PhoneController::SetPhoneState(Telephone/CallState)` (IL hash 6e411bf72e47390c0eb915a48e063537)
 pub fn emit_PhoneController__SetPhoneState<C: Cx>(cx: &mut C, this: C::R, mut state: i32) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -16552,6 +17235,32 @@ pub fn emit_PhoneController__SetPhoneState<C: Cx>(cx: &mut C, this: C::R, mut st
     }
     if { mobilePhone = { let t16 = cx.EntityComponent_BaseEntity__get_baseEntity(this); let t17 = "MobilePhone"; cx.isinst(t16, t17) }; mobilePhone != C::null() } {
         cx.MobilePhone__ToggleRinging(mobilePhone, (state == 2i32));
+    }
+    return;
+}
+
+/// emit: PhoneController.UpdatePhoneName — `PhoneController::UpdatePhoneName(System.String)` (IL hash 9bf92acaf200d7f3b94859a59b7ffa8e)
+pub fn emit_PhoneController__UpdatePhoneName<C: Cx>(cx: &mut C, this: C::R, mut newName: C::R) {
+    if (cx.System_String__get_Length(newName) > 30i32) {
+        newName = cx.System_String__Substring__System_Int32_System_Int32(newName, 0i32, 30i32);
+    }
+    cx.set_PhoneController__PhoneName(this, newName);
+    { let t0 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__SendNetworkUpdate(t0, 0i32) };
+    return;
+}
+
+/// emit: PhotoFrame.UpdateSign — `PhotoFrame::UpdateSign(BaseEntity/RPCMessage)` (IL hash b91fd614b62f7c375830c6249d18864d)
+pub fn emit_PhotoFrame__UpdateSign<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut array: C::R = C::null();
+    if (!{ let t1 = cx.BaseEntity_RPCMessage__player(msg); let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) } && { let t3 = cx.BaseEntity_RPCMessage__player(msg); cx.PhotoFrame__CanUpdateSign(this, t3) }) {
+        array = { let t4 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__BytesWithSize__System_UInt32_System_Boolean(t4, 10485760u32, false) };
+        if ((array != C::null()) && cx.ImageProcessing__IsValidPNG__Arr_System_Byte_System_Int32_System_Int32(array, 1024i32, 1024i32)) {
+            { let t6 = cx.FileStorage__server(); let t7 = { let t5 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t5) }; cx.FileStorage__RemoveAllByEntity(t6, t7) };
+            { let t14 = this; let t15 = { let t9 = cx.FileStorage__server(); let t10 = array; let t11 = 0i32; let t12 = { let t8 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t8) }; let t13 = 0u32; cx.FileStorage__Store(t9, t10, t11, t12, t13) }; cx.set_PhotoFrame___overlayTextureCrc(t14, t15) };
+            { let t16 = cx.BaseEntity_RPCMessage__player(msg); let t17 = cx.str("photo_frame"); let t18 = cx.len(array); cx.Rust_Analytics_Azure__OnUGCCreated(t16, this, t17, t18, 0i32) };
+            { let t19 = cx.BaseEntity_RPCMessage__player(msg); cx.PhotoFrame__LogEdit(this, t19) };
+            cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+        }
     }
     return;
 }
@@ -17889,6 +18598,23 @@ pub fn emit_ReactiveTarget__IsRootEntity<C: Cx>(cx: &mut C, this: C::R) -> bool 
     unreachable!()
 }
 
+/// emit: RecorderTool.Server_TogglePlaying — `RecorderTool::Server_TogglePlaying(BaseEntity/RPCMessage)` (IL hash a9cee80fde90baa94472b6df0159d493)
+pub fn emit_RecorderTool__Server_TogglePlaying<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut b: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    b = ({ let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.IO_Stream__ReadByte(t0) } == 1i32);
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2i32, b, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
 /// emit: Recycler.HasRecyclable — `Recycler::HasRecyclable()` (IL hash 4e14c77d9e441159f3a1e24564022a3d)
 pub fn emit_Recycler__HasRecyclable<C: Cx>(cx: &mut C, this: C::R) -> bool {
     let mut i: i32 = 0i32;
@@ -18549,6 +19275,29 @@ pub fn emit_RidableHorse__SERVER_OpenLoot<C: Cx>(cx: &mut C, this: C::R, mut rpc
     return;
 }
 
+/// emit: RidableHorse.SERVER_RequestSaddleSwap — `RidableHorse::SERVER_RequestSaddleSwap(BaseEntity/RPCMessage)` (IL hash e5a8ac80deae25039facc4f6f943bb59)
+pub fn emit_RidableHorse__SERVER_RequestSaddleSwap<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut item: C::R = C::null();
+    let mut player: C::R = C::null();
+    let mut purchaseToken: C::R = C::null();
+    let mut template: C::R = C::null();
+    let mut tokenItemID: i32 = 0i32;
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && (!cx.RidableHorse__get_IsForSale(this) && (cx.RidableHorse__get_HasSaddle(this) && !cx.BaseMountable__AnyMounted(this)))) {
+        tokenItemID = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) };
+        purchaseToken = cx.RidableHorse__GetPurchaseToken(this, player, tokenItemID);
+        if ((purchaseToken != C::null()) && cx.RidableHorse__ItemIsSaddle(this, purchaseToken)) {
+            template = (if cx.RidableHorse__get_HasSingleSaddle(this) { { let mut t2 = { let t1 = cx.RidableHorse__PurchaseOptions(this); cx.Generic_List_RidableHorse_PurchaseOption__get_Item(t1, 0i32) }; cx.RidableHorse_PurchaseOption__tokenItem(t2) } } else { { let mut t4 = { let t3 = cx.RidableHorse__PurchaseOptions(this); cx.Generic_List_RidableHorse_PurchaseOption__get_Item(t3, 1i32) }; cx.RidableHorse_PurchaseOption__tokenItem(t4) } });
+            cx.RidableHorse__OnClaimedWithToken(this, purchaseToken);
+            cx.Item__UseItem(purchaseToken, 1i32);
+            item = cx.ItemManager__Create(template, 1i32, ((0i32 as i64) as u64), true, ((0i32 as i64) as u64));
+            cx.BaseEntity__GiveItem(player, item, 0i32, 0i32);
+            cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+        }
+    }
+    return;
+}
+
 /// emit: RidableHorse.SaveContainer — `RidableHorse::SaveContainer(BaseNetworkable/SaveInfo,ProtoBuf.Horse)` (IL hash b1211d57d3078d569d445bac23740ae8)
 pub fn emit_RidableHorse__SaveContainer<C: Cx>(cx: &mut C, this: C::R, mut info: C::R, mut msgHorse: C::R) {
     if cx.BaseNetworkable_SaveInfo__forDisk(info) {
@@ -18749,6 +19498,29 @@ pub fn emit_Gen2_Chicken_EggDropWorkQueue__ShouldAdd<C: Cx>(cx: &mut C, this: C:
         return cx.BaseNetworkableEx__IsValid(entity);
     }
     return false;
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.Cow.TryMilk — `Rust.Ai.Gen2.Cow::TryMilk(BasePlayer)` (IL hash a974c6da3d3dabc711d197b5584e2d63)
+pub fn emit_Gen2_Cow__TryMilk<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut num: i32 = 0i32;
+    if !cx.Gen2_Cow__CanBeMilked(this, player) {
+        return false;
+    }
+    if !cx.Gen2_LivestockAnimal__TrustsToHandle(this, player) {
+        cx.Gen2_LivestockAnimal__OnGrabbedBy(this, player);
+        return false;
+    }
+    if { let t0 = cx.Gen2_Cow__MilkDef(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        num = cx.Gen2_Cow__MilkedAmount(this);
+        { let t5 = player; let t6 = { let t2 = cx.Gen2_Cow__MilkDef(this); let t3 = ((0i32 as i64) as u64); let t4 = ((0i32 as i64) as u64); cx.ItemManager__Create(t2, num, t3, true, t4) }; let t7 = 0i32; let t8 = 0i32; cx.BaseEntity__GiveItem(t5, t6, t7, t8) };
+        if ((cx.Gen2_Cow__MilkEffect(this) != C::null()) && { let t10 = cx.Gen2_Cow__MilkEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t10) }) {
+            { let t12 = { let t11 = cx.Gen2_Cow__MilkEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t11) }; let t13 = this; let t14 = 0u32; let t15 = rsf_unity::unity::zero(); let t16 = rsf_unity::unity::zero(); let t17 = C::null(); let t18 = false; let t19 = C::null(); let t20 = 0i32; let t21 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t12, t13, t14, t15, t16, t17, t18, t19, t20, t21) };
+        }
+        cx.Rust_Analytics_Azure__OnLivestockCowMilked(player, this, num);
+    }
+    { let t22 = cx.Gen2_Cow__milkTimer(this); let t23 = (((cx.Gen2_Cow__MilkCooldown(this) as f64) / (cx.Gen2_LivestockAnimal__GeneScale(this, 2i32) as f64)) as f32); cx.PersistentTimer__Start(t22, t23) };
+    return true;
     unreachable!()
 }
 
@@ -19384,6 +20156,33 @@ pub fn emit_Gen2_LivestockAnimal__TickNeeds<C: Cx>(cx: &mut C, this: C::R) {
         todo!("emit: by-ref local of type Rust.Ai.Gen2.LivestockAnimal.TickableNeed&");
     }
     return;
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.TryLead — `Rust.Ai.Gen2.LivestockAnimal::TryLead(BasePlayer,System.Boolean)` (IL hash 676fd41dc69d24205d561e85923605d9)
+pub fn emit_Gen2_LivestockAnimal__TryLead<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut wantsLead: bool) -> bool {
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    if (wantsLead && !cx.Gen2_LivestockAnimal__CanLead(this, player)) {
+        if (!cx.Gen2_LivestockAnimal__IsLeading(this) && !cx.Gen2_BaseNPC2__get_IsMounted(this)) {
+            cx.Gen2_LivestockAnimal__OnGrabbedBy(this, player);
+        }
+        return false;
+    }
+    if (!wantsLead && !cx.Gen2_LivestockAnimal__CanStopLead(this, player)) {
+        return false;
+    }
+    if !wantsLead {
+        cx.Gen2_LivestockAnimal__StopLeading(this);
+        return true;
+    }
+    if (cx.Gen2_LivestockAnimal__IsLeading(this) && { let t8 = { let t6 = { let mut t5 = cx.Gen2_LivestockAnimal__get_LeadingPlayer(this); t5 }; let t7 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_BasePlayer__Get(t6, t7) }; let t9 = player; cx.UnityEngine_Object__op_Inequality(t8, t9) }) {
+        cx.Gen2_LivestockAnimal__ReleaseLeaderSpeed(this);
+    }
+    cx.Gen2_LivestockAnimal__SetLeading(this, true);
+    { let t10 = cx.Gen2_LivestockAnimal__RefTo__BasePlayer(player); cx.Gen2_LivestockAnimal__set_LeadingPlayer(this, t10) };
+    return true;
+    unreachable!()
 }
 
 /// emit: Rust.Ai.Gen2.LivestockAnimal.get_ActsCurious — `Rust.Ai.Gen2.LivestockAnimal::get_ActsCurious()` (IL hash 00e066d336717902214904958cab0f22)
@@ -20979,6 +21778,16 @@ pub fn emit_Shield__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32, 
     return;
 }
 
+/// emit: ShopFront.CancelClicked — `ShopFront::CancelClicked(BaseEntity/RPCMessage)` (IL hash 34a3d3f03b11a17e854c53318732198e)
+pub fn emit_ShopFront__CancelClicked<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if { let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.ShopFront__IsTradingPlayer(this, t0) } {
+        let _ = { let t1 = cx.ShopFront__vendorPlayer(this); cx.UnityEngine_Object__op_Implicit(t1) };
+        let _ = { let t2 = cx.ShopFront__customerPlayer(this); cx.UnityEngine_Object__op_Implicit(t2) };
+        cx.ShopFront__ResetTrade(this);
+    }
+    return;
+}
+
 /// emit: ShutterFrame.ShouldInvalidateCache — `ShutterFrame::ShouldInvalidateCache(System.Byte)` (IL hash 60227165e9f45a2e8ca0abe120d73396)
 pub fn emit_ShutterFrame__ShouldInvalidateCache<C: Cx>(cx: &mut C, this: C::R, mut id: u8) -> bool {
     if ((id as i32) == 1i32) {
@@ -21433,6 +22242,16 @@ pub fn emit_SleepingBag__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     return;
 }
 
+/// emit: SleepingBag.RPC_ShowOnCompass — `SleepingBag::RPC_ShowOnCompass(BaseEntity/RPCMessage)` (IL hash 3b5cdc0eb6ba45dd84e3ac822be4715a)
+pub fn emit_SleepingBag__RPC_ShowOnCompass<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut shownOnCompass: bool = false;
+    if ({ let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t0) } && ((cx.SleepingBag__deployerUserID(this) as i64) == ({ let t2 = { let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__userID(t1) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t2) } as i64))) {
+        shownOnCompass = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t3) };
+        cx.SleepingBag__SetShownOnCompass(this, shownOnCompass);
+    }
+    return;
+}
+
 /// emit: SleepingBag.get_favourite — `SleepingBag::get_favourite()` (IL hash e047e73fc603a99b4a16e2a0fd80ab63)
 pub fn emit_SleepingBag__get_favourite<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.SleepingBag___favourite_k__BackingField(this);
@@ -21443,6 +22262,250 @@ pub fn emit_SleepingBag__get_favourite<C: Cx>(cx: &mut C, this: C::R) -> bool {
 pub fn emit_SleepingBag__get_showOnCompass<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.SleepingBag___showOnCompass_k__BackingField(this);
     unreachable!()
+}
+
+/// emit: SlotMachine.CalculatePayout — `SlotMachine::CalculatePayout(SlotMachinePayoutSettings/PayoutInfo&,System.Int32&)` (IL hash 92d1ae9f96832133c246c3d6609c9755)
+pub fn emit_SlotMachine__CalculatePayout<C: Cx>(cx: &mut C, this: C::R, info: &mut C::R, bonus: &mut i32) -> bool {
+    let mut facePayouts: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut i2: i32 = 0i32;
+    let mut individualPayouts: C::R = C::null();
+    let mut payoutInfo: C::R = C::null();
+    let mut payouts: C::R = C::null();
+    *info = cx.default_of("SlotMachinePayoutSettings+PayoutInfo");
+    *bonus = 0i32;
+    facePayouts = { let t0 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__FacePayouts(t0) };
+    i2 = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i2 < cx.len(facePayouts)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                individualPayouts = cx.Arr_SlotMachinePayoutSettings_IndividualPayouts__get(facePayouts, i2);
+                if (cx.SlotMachinePayoutSettings_IndividualPayouts__Result(individualPayouts) == cx.SlotMachine__SpinResult1(this)) {
+                    let _ = { let t1 = (*bonus); let t2 = t1.wrapping_add(rsf_emit::rt::f_i32(({ let t3 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__amount(t3) } as f64))); *bonus = t2; t2 };
+                }
+                if (cx.SlotMachinePayoutSettings_IndividualPayouts__Result(individualPayouts) == cx.SlotMachine__SpinResult2(this)) {
+                    let _ = { let t4 = (*bonus); let t5 = t4.wrapping_add(rsf_emit::rt::f_i32(({ let t6 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__amount(t6) } as f64))); *bonus = t5; t5 };
+                }
+                if (cx.SlotMachinePayoutSettings_IndividualPayouts__Result(individualPayouts) == cx.SlotMachine__SpinResult3(this)) {
+                    let _ = { let t7 = (*bonus); let t8 = t7.wrapping_add(rsf_emit::rt::f_i32(({ let t9 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__amount(t9) } as f64))); *bonus = t8; t8 };
+                }
+                if ((*bonus) > 0i32) {
+                    { let s = { let t13 = (*info); let t14 = { let t11 = { let t10 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__itemDef(t10) }; let t12 = 0.0f32; cx.ItemAmount__new(t11, t12) }; cx.set_SlotMachinePayoutSettings_PayoutInfo__Item(t13, t14) }; *info = s };
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i2 = i2.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    payouts = { let t15 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__Payouts(t15) };
+    i = 0i32;
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i < cx.len(payouts)) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                payoutInfo = cx.Arr_SlotMachinePayoutSettings_PayoutInfo__get(payouts, i);
+                if ((cx.SlotMachinePayoutSettings_PayoutInfo__Result1(payoutInfo) == cx.SlotMachine__SpinResult1(this)) && ((cx.SlotMachinePayoutSettings_PayoutInfo__Result2(payoutInfo) == cx.SlotMachine__SpinResult2(this)) && (cx.SlotMachinePayoutSettings_PayoutInfo__Result3(payoutInfo) == cx.SlotMachine__SpinResult3(this)))) {
+                    *info = payoutInfo;
+                    return true;
+                }
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return ((*bonus) > 0i32);
+    unreachable!()
+}
+
+/// emit: SlotMachine.CheckPayout — `SlotMachine::CheckPayout()` (IL hash 517a6bed4aa1501f5dc7a7d5b9c7e981)
+pub fn emit_SlotMachine__CheckPayout<C: Cx>(cx: &mut C, this: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut bonus: i32 = 0i32;
+    let mut flag: bool = false;
+    let mut info: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    let mut slotMachineStorage: C::R = C::null();
+    flag = false;
+    if { let t0 = cx.SlotMachine__PayoutSettings(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        if cx.SlotMachine__CalculatePayout(this, &mut info, &mut bonus) {
+            num = rsf_emit::rt::f_i32(({ let t2 = cx.SlotMachinePayoutSettings_PayoutInfo__Item(info); cx.ItemAmount__amount(t2) } as f64)).wrapping_add(bonus).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this));
+            baseEntity = { let t3 = cx.SlotMachine__StorageInstance(this); cx.EntityRef__Get(t3, true) };
+            if (cx.UnityEngine_Object__op_Inequality(baseEntity, C::null()) && { slotMachineStorage = cx.isinst(baseEntity, "SlotMachineStorage"); slotMachineStorage != C::null() }) {
+                slot = { let t4 = cx.StorageContainer__get_inventory(slotMachineStorage); cx.ItemContainer__GetSlot(t4, 1i32) };
+                if (slot != C::null()) {
+                    let _ = { let t5 = cx.Item__amount(slot); let t6 = t5.wrapping_add(num); cx.set_Item__amount(slot, t6); t6 };
+                    cx.Item__MarkDirty(slot);
+                } else {
+                    let _ = { let t13 = { let t8 = { let t7 = cx.SlotMachinePayoutSettings_PayoutInfo__Item(info); cx.ItemAmount__itemDef(t7) }; let t9 = num; let t10 = ((0i32 as i64) as u64); let t11 = true; let t12 = ((0i32 as i64) as u64); cx.ItemManager__Create(t8, t9, t10, t11, t12) }; let t14 = cx.StorageContainer__get_inventory(slotMachineStorage); let t15 = 1i32; let t16 = true; let t17 = false; let t18 = C::null(); let t19 = true; cx.Item__MoveToContainer(t13, t14, t15, t16, t17, t18, t19) };
+                }
+            }
+            if ({ let t22 = cx.SlotMachine__CurrentSpinPlayer(this); cx.BaseNetworkableEx__IsValid(t22) } && { let t23 = cx.SlotMachine__CurrentSpinPlayer(this); let t24 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Equality(t23, t24) }) {
+                { let t31 = cx.SlotMachine__CurrentSpinPlayer(this); let t32 = { let t28 = cx.str("You received {0}x {1} for slots payout!"); let t29 = cx.box_("System.Int32", num); let t30 = { let t27 = { let t26 = { let t25 = cx.SlotMachinePayoutSettings_PayoutInfo__Item(info); cx.ItemAmount__itemDef(t25) }; cx.ItemDefinition__displayName(t26) }; cx.Translate_Phrase__get_english(t27) }; cx.System_String__Format__System_String_System_Object_System_Object(t28, t29, t30) }; cx.BasePlayer__ChatMessage(t31, t32) };
+            }
+            { let t35 = cx.SlotMachine__CurrentSpinPlayer(this); let t36 = this; let t37 = rsf_emit::rt::f_i32(({ let t34 = { let t33 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t33) }; cx.ItemAmount__amount(t34) } as f64)).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this)); let t38 = num; let t39 = None; cx.Rust_Analytics_Azure__OnGamblingResult(t35, t36, t37, t38, t39) };
+            if ((cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info) != C::null()) && { let t41 = cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t41) }) {
+                { let t43 = { let t42 = cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t42) }; let t44 = this; let t45 = 0u32; let t46 = rsf_unity::unity::zero(); let t47 = rsf_unity::unity::zero(); let t48 = C::null(); let t49 = false; let t50 = C::null(); let t51 = 0i32; let t52 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t43, t44, t45, t46, t47, t48, t49, t50, t51, t52) };
+            } else {
+                if (({ let t55 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__DefaultWinEffect(t55) } != C::null()) && { let t57 = { let t56 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__DefaultWinEffect(t56) }; cx.ResourceRef_UnityEngine_GameObject__get_isValid(t57) }) {
+                    { let t60 = { let t59 = { let t58 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__DefaultWinEffect(t58) }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t59) }; let t61 = this; let t62 = 0u32; let t63 = rsf_unity::unity::zero(); let t64 = rsf_unity::unity::zero(); let t65 = C::null(); let t66 = false; let t67 = C::null(); let t68 = 0i32; let t69 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t60, t61, t62, t63, t64, t65, t66, t67, t68, t69) };
+                }
+            }
+            if ((cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info) != C::null()) && { let t71 = cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t71) }) {
+                flag = true;
+            }
+        } else {
+            { let t74 = cx.SlotMachine__CurrentSpinPlayer(this); let t75 = this; let t76 = rsf_emit::rt::f_i32(({ let t73 = { let t72 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t72) }; cx.ItemAmount__amount(t73) } as f64)).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this)); let t77 = 0i32; let t78 = None; cx.Rust_Analytics_Azure__OnGamblingResult(t74, t75, t76, t77, t78) };
+        }
+    } else {
+        { let t94 = { let t90 = cx.str("Failed to process spin results: PayoutSettings != null {0} CurrentSpinPlayer.IsValid {1} CurrentSpinPlayer == mounted {2}"); let t91 = { let t81 = "System.Boolean"; let t82 = { let t79 = cx.SlotMachine__PayoutSettings(this); let t80 = C::null(); cx.UnityEngine_Object__op_Inequality(t79, t80) }; cx.box_(t81, t82) }; let t92 = { let t84 = "System.Boolean"; let t85 = { let t83 = cx.SlotMachine__CurrentSpinPlayer(this); cx.BaseNetworkableEx__IsValid(t83) }; cx.box_(t84, t85) }; let t93 = { let t88 = "System.Boolean"; let t89 = { let t86 = cx.SlotMachine__CurrentSpinPlayer(this); let t87 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Equality(t86, t87) }; cx.box_(t88, t89) }; cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t90, t91, t92, t93) }; cx.UnityEngine_Debug__LogError__System_Object(t94) };
+    }
+    if !flag {
+        cx.SlotMachine__DelayedSpinningReset(this);
+    } else {
+        { let t95 = cx.delegate(this, "SlotMachine.DelayedSpinningReset"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t95, 4.0f32) };
+    }
+    cx.set_SlotMachine__CurrentSpinPlayer(this, C::null());
+    return;
+}
+
+/// emit: SlotMachine.OnBettingScrapUpdated — `SlotMachine::OnBettingScrapUpdated(System.Int32)` (IL hash c25481c38587b83ad1d19d3f0fa388b8)
+pub fn emit_SlotMachine__OnBettingScrapUpdated<C: Cx>(cx: &mut C, this: C::R, mut amount: i32) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t2 = flagsUpdateScope; let t3 = 128i32; let t4 = (((amount as f32) as f64) >= (({ let t1 = { let t0 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t0) }; cx.ItemAmount__amount(t1) } as f64) * ((cx.SlotMachine__get_CurrentMultiplier(this) as f32) as f64))); let t5 = false; cx.BaseEntity_FlagsUpdateScope__Set(t2, t3, t4, t5) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SlotMachine.RPC_Spin — `SlotMachine::RPC_Spin(BaseEntity/RPCMessage)` (IL hash bb9fe7944442647c8f8f948e96203ada)
+pub fn emit_SlotMachine__RPC_Spin<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    let mut amount: i32 = 0i32;
+    let mut component: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    if (cx.SlotMachine__get_IsSpinning(this) || { let t2 = cx.BaseEntity_RPCMessage__player(rpc); let t3 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Inequality(t2, t3) }) {
+        return;
+    }
+    component = { let t6 = { let t4 = cx.SlotMachine__StorageInstance(this); let t5 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef__Get(t4, t5) }; cx.UnityEngine_Component__GetComponent__0__SlotMachineStorage(t6) };
+    num = rsf_emit::rt::f_i32(({ let t8 = { let t7 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t7) }; cx.ItemAmount__amount(t8) } as f64)).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this));
+    if ((cx.SlotMachine__GetBettingAmount(this) < num) || { let t11 = cx.BaseEntity_RPCMessage__player(rpc); let t12 = C::null(); cx.UnityEngine_Object__op_Equality(t11, t12) }) {
+        return;
+    }
+    { let t16 = { let t15 = { let t14 = { let t13 = cx.BaseEntity_RPCMessage__player(rpc); cx.set_SlotMachine__CurrentSpinPlayer(this, t13); t13 }; cx.BasePlayer__get_inventory(t14) }; cx.PlayerInventory__loot(t15) }; cx.PlayerLoot__Clear(t16) };
+    slot = { let t17 = cx.StorageContainer__get_inventory(component); cx.ItemContainer__GetSlot(t17, 0i32) };
+    amount = 0i32;
+    if (slot != C::null()) {
+        if (cx.Item__amount(slot) > num) {
+            cx.Item__MarkDirty(slot);
+            let _ = { let t18 = cx.Item__amount(slot); let t19 = t18.wrapping_sub(num); cx.set_Item__amount(slot, t19); t19 };
+            amount = cx.Item__amount(slot);
+        } else {
+            let _ = { let t20 = cx.Item__amount(slot); let t21 = t20.wrapping_sub(num); cx.set_Item__amount(slot, t21); t21 };
+            cx.Item__RemoveFromContainer(slot, C::null());
+        }
+    }
+    cx.SlotMachineStorage__UpdateAmount(component, amount);
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 256i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t22 = cx.SlotMachine__SpinResult1(this); cx.set_SlotMachine__SpinResultPrevious1(this, t22) };
+    { let t23 = cx.SlotMachine__SpinResult2(this); cx.set_SlotMachine__SpinResultPrevious2(this, t23) };
+    { let t24 = cx.SlotMachine__SpinResult3(this); cx.set_SlotMachine__SpinResultPrevious3(this, t24) };
+    cx.SlotMachine__CalculateSpinResults(this);
+    { let t25 = cx.UnityEngine_Time__get_time(); cx.set_SlotMachine__SpinTime(this, t25) };
+    { let t27 = this; let t28 = { let t26 = cx.str("RPC_OnSpin"); cx.RpcTarget__NetworkGroup__System_String(t26) }; let t29 = (cx.SlotMachine__SpinResult1(this) as i8); let t30 = (cx.SlotMachine__SpinResult2(this) as i8); let t31 = (cx.SlotMachine__SpinResult3(this) as i8); cx.BaseEntity__ClientRPC__RpcTarget_System_SByte_System_SByte_System_SByte(t27, t28, t29, t30, t31) };
+    { let t32 = cx.delegate(this, "SlotMachine.CheckPayout"); let t33 = cx.SlotMachine__SpinDuration(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t32, t33) };
+    return;
+}
+
+/// emit: SlotMachine.RandomSpinResult — `SlotMachine::RandomSpinResult()` (IL hash 9e01f95c3fd11acb67427e3e69a5c803)
+pub fn emit_SlotMachine__RandomSpinResult<C: Cx>(cx: &mut C, this: C::R) -> i32 {
+    let mut i: i32 = 0i32;
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut num3: i32 = 0i32;
+    let mut num4: i32 = 0i32;
+    let mut virtualFaces: C::R = C::null();
+    num = { let t2 = { let t0 = cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 1000i32); cx.System_Random__new__System_Int32(t0) }; let t3 = 0i32; let t4 = { let t1 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__TotalStops(t1) }; cx.System_Random__Next__System_Int32_System_Int32(t2, t3, t4) };
+    num2 = 0i32;
+    num3 = 0i32;
+    virtualFaces = { let t5 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__VirtualFaces(t5) };
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < cx.len(virtualFaces)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                num4 = cx.Arr_System_Int32__get(virtualFaces, i);
+                if (num < num4.wrapping_add(num2)) {
+                    return num3;
+                }
+                num2 = num2.wrapping_add(num4);
+                num3 = num3.wrapping_add(1i32);
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return 15i32;
+    unreachable!()
+}
+
+/// emit: SlotMachineStorage.UpdateAmount — `SlotMachineStorage::UpdateAmount(System.Int32)` (IL hash f3b946e890f23e25d438fe2a71210faa)
+pub fn emit_SlotMachineStorage__UpdateAmount<C: Cx>(cx: &mut C, this: C::R, mut amount: i32) {
+    if (cx.SlotMachineStorage__Amount(this) != amount) {
+        cx.set_SlotMachineStorage__Amount(this, amount);
+        { let t2 = { let t0 = cx.BaseNetworkable__GetParentEntity(this); let t1 = "SlotMachine"; cx.isinst(t0, t1) }; let t3 = amount; cx.SlotMachine__OnBettingScrapUpdated(t2, t3) };
+        { let t5 = this; let t6 = { let t4 = cx.str("RPC_UpdateAmount"); cx.RpcTarget__NetworkGroup__System_String(t4) }; let t7 = cx.SlotMachineStorage__Amount(this); cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t5, t6, t7) };
+    }
+    return;
 }
 
 /// emit: SmartSwitch.ServerInit — `SmartSwitch::ServerInit()` (IL hash e9b8a07c58dbdab94ef75e63d5f896ad)
@@ -21511,6 +22574,16 @@ pub fn emit_SmokeGrenade__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: Snowmobile.RPC_OpenFuel — `Snowmobile::RPC_OpenFuel(BaseEntity/RPCMessage)` (IL hash 2b10e3506d4e35a832bee47bbce904e1)
+pub fn emit_Snowmobile__RPC_OpenFuel<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (cx.BaseEntity__CanBeLooted(this, player) && cx.BaseVehicle__IsDriver(this, player)) {
+        { let t0 = cx.BaseVehicle__GetFuelSystem(this); cx.IFuelSystem__LootFuel(t0, player) };
+    }
+    return;
+}
+
 /// emit: SpawnHandler.PlayerScale — `SpawnHandler::PlayerScale(System.Single)` (IL hash 9e81317fcd6438742c6ff8cf0dc90e55)
 pub fn emit_SpawnHandler__PlayerScale<C: Cx>(cx: &mut C, mut scalar: f32) -> f32 {
     return rsf_unity::mathf::max(1.0f32, (((cx.SpawnHandler__PlayerExcess() as f64) * (scalar as f64)) as f32));
@@ -21533,6 +22606,24 @@ pub fn emit_SpiderWeb__Fresh<C: Cx>(cx: &mut C, this: C::R) -> bool {
     }
     return false;
     unreachable!()
+}
+
+/// emit: SpinnerWheel.RPC_AnyoneSpin — `SpinnerWheel::RPC_AnyoneSpin(BaseEntity/RPCMessage)` (IL hash b77b54eda31529f668dd6235bc4816a4)
+pub fn emit_SpinnerWheel__RPC_AnyoneSpin<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if !{ let t0 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t0) } {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t2 = flagsUpdateScope; let t3 = 512i32; let t4 = { let t1 = cx.BaseEntity_RPCMessage__read(rpc); cx.Network_NetRead__Bit(t1) }; let t5 = false; cx.BaseEntity_FlagsUpdateScope__Set(t2, t3, t4, t5) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
 }
 
 /// emit: Splitter.OnCircuitChanged — `Splitter::OnCircuitChanged(System.Boolean)` (IL hash 2ea4c52a7a0066998c61e22965ce3ea4)
@@ -22781,6 +23872,14 @@ pub fn emit_ToggleableLightWeapon__SetIsOn<C: Cx>(cx: &mut C, this: C::R, mut is
     return;
 }
 
+/// emit: TorchDeployableLightSource.RequestTurnOnOff — `TorchDeployableLightSource::RequestTurnOnOff(BaseEntity/RPCMessage)` (IL hash 3832dde2d3528bb05254b6b1fb19c257)
+pub fn emit_TorchDeployableLightSource__RequestTurnOnOff<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut wantsOn: bool = false;
+    wantsOn = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t0) };
+    cx.TorchDeployableLightSource__TryToggle(this, wantsOn);
+    return;
+}
+
 /// emit: TrainCar.AnyPlayersOnTrainCar — `TrainCar::AnyPlayersOnTrainCar()` (IL hash e112e4e45a80a60fa8952a691c37996a)
 pub fn emit_TrainCar__AnyPlayersOnTrainCar<C: Cx>(cx: &mut C, this: C::R) -> bool {
     let mut enumerator: C::R = C::null();
@@ -23839,6 +24938,38 @@ pub fn emit_VendingMachine__AutoSaveSyncVars<C: Cx>(cx: &mut C, this: C::R, mut 
     unreachable!()
 }
 
+/// emit: VendingMachine.RPC_MoveSellOrder — `VendingMachine::RPC_MoveSellOrder(BaseEntity/RPCMessage)` (IL hash 63913f89d58db016d50874db15d3cc09)
+pub fn emit_VendingMachine__RPC_MoveSellOrder<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut item: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if cx.VendingMachine__CanPlayerAdmin(this, player) {
+        num = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) };
+        num2 = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t1) };
+        if ((num >= 0i32) && ((num < { let t3 = { let t2 = cx.VendingMachine__sellOrders(this); cx.ProtoBuf_VendingMachine_SellOrderContainer__sellOrders(t2) }; cx.Generic_List_ProtoBuf_VendingMachine_SellOrder__get_Count(t3) }) && ((num2 >= 0i32) && ((num2 < { let t5 = { let t4 = cx.VendingMachine__sellOrders(this); cx.ProtoBuf_VendingMachine_SellOrderContainer__sellOrders(t4) }; cx.Generic_List_ProtoBuf_VendingMachine_SellOrder__get_Count(t5) }) && (num != num2))))) {
+            item = { let t7 = { let t6 = cx.VendingMachine__sellOrders(this); cx.ProtoBuf_VendingMachine_SellOrderContainer__sellOrders(t6) }; let t8 = num; cx.Generic_List_ProtoBuf_VendingMachine_SellOrder__get_Item(t7, t8) };
+            { let t10 = { let t9 = cx.VendingMachine__sellOrders(this); cx.ProtoBuf_VendingMachine_SellOrderContainer__sellOrders(t9) }; let t11 = num; cx.Generic_List_ProtoBuf_VendingMachine_SellOrder__RemoveAt(t10, t11) };
+            { let t13 = { let t12 = cx.VendingMachine__sellOrders(this); cx.ProtoBuf_VendingMachine_SellOrderContainer__sellOrders(t12) }; let t14 = num2; let t15 = item; cx.Generic_List_ProtoBuf_VendingMachine_SellOrder__Insert(t13, t14, t15) };
+            cx.VendingMachine__ClearPendingOrder(this);
+            cx.VendingMachine__SendSellOrders(this, player);
+        }
+    }
+    return;
+}
+
+/// emit: VendingMachine.RPC_SetSkinMode — `VendingMachine::RPC_SetSkinMode(BaseEntity/RPCMessage)` (IL hash e4343919c03b87494c195cf00a26e4c5)
+pub fn emit_VendingMachine__RPC_SetSkinMode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut b: bool = false;
+    if { let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.VendingMachine__CanPlayerAdmin(this, t0) } {
+        b = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t1) };
+        cx.BaseEntity__SetFlagLocal(this, 131072i32, b, false);
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
 /// emit: VendingMachine.Save — `VendingMachine::Save(BaseNetworkable/SaveInfo)` (IL hash ad4897296d9c1d5608a05030ae95b616)
 pub fn emit_VendingMachine__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     let mut current: C::R = C::null();
@@ -24238,10 +25369,169 @@ pub fn emit_WaterTreatmentWaterTank__set_Pressure<C: Cx>(cx: &mut C, this: C::R,
     return;
 }
 
+/// emit: WeaponRack.LoadWeaponAmmo — `WeaponRack::LoadWeaponAmmo(BaseEntity/RPCMessage)` (IL hash c05266cf1064c5261725635a45271224)
+pub fn emit_WeaponRack__LoadWeaponAmmo<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut component: C::R = C::null();
+    let mut component2: C::R = C::null();
+    let mut gridIndex: i32 = 0i32;
+    let mut heldEntity: C::R = C::null();
+    let mut itemDefinition: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut player: C::R = C::null();
+    let mut slot: C::R = C::null();
+    let mut weaponAtIndex: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if !cx.UnityEngine_Object__op_Implicit(player) {
+        return;
+    }
+    gridIndex = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) };
+    num = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t1) };
+    weaponAtIndex = cx.WeaponRack__GetWeaponAtIndex(this, gridIndex);
+    if ((weaponAtIndex == C::null()) || !cx.WeaponRackSlot__CanBeReloadedAtWeaponRack(weaponAtIndex)) {
+        return;
+    }
+    slot = { let t2 = cx.StorageContainer__get_inventory(this); let t3 = cx.WeaponRackSlot__get_InventoryIndex(weaponAtIndex); cx.ItemContainer__GetSlot(t2, t3) };
+    if (slot == C::null()) {
+        return;
+    }
+    heldEntity = cx.Item__GetHeldEntity(slot);
+    if cx.UnityEngine_Object__op_Equality(heldEntity, C::null()) {
+        return;
+    }
+    component = cx.UnityEngine_Component__GetComponent__0__BaseProjectile(heldEntity);
+    if cx.UnityEngine_Object__op_Equality(component, C::null()) {
+        return;
+    }
+    itemDefinition = cx.ItemManager__FindItemDefinition__System_Int32(num);
+    if cx.UnityEngine_Object__op_Equality(itemDefinition, C::null()) {
+        return;
+    }
+    if { let t4 = cx.SnowballGun__get_SnowballInventoryItem(); cx.UnityEngine_Object__op_Equality(itemDefinition, t4) } {
+        itemDefinition = cx.SnowballGun__get_SnowballAmmoItem();
+        if !cx.UnityEngine_Object__op_Inequality(itemDefinition, C::null()) {
+            return;
+        }
+        num = cx.ItemDefinition__itemid(itemDefinition);
+    }
+    if cx.UnityEngine_Object__op_Equality(itemDefinition, C::null()) {
+        return;
+    }
+    component2 = cx.UnityEngine_Component__GetComponent__0__ItemModProjectile(itemDefinition);
+    if (!cx.UnityEngine_Object__op_Equality(component2, C::null()) && { let t11 = component2; let t12 = { let t9 = cx.BaseProjectile__primaryMagazine(component); { let t10 = cx.BaseProjectile_Magazine__definition(t9); cx.BaseProjectile_Magazine_Definition__ammoTypes(t10) } }; cx.ItemModProjectile__IsAmmo(t11, t12) }) {
+        if ((num != { let t14 = { let t13 = cx.BaseProjectile__primaryMagazine(component); cx.BaseProjectile_Magazine__ammoType(t13) }; cx.ItemDefinition__itemid(t14) }) && ({ let t15 = cx.BaseProjectile__primaryMagazine(component); cx.BaseProjectile_Magazine__contents(t15) } > 0i32)) {
+            { let t23 = player; let t24 = { let t19 = { let t17 = { let t16 = cx.BaseProjectile__primaryMagazine(component); cx.BaseProjectile_Magazine__ammoType(t16) }; cx.ItemDefinition__itemid(t17) }; let t20 = { let t18 = cx.BaseProjectile__primaryMagazine(component); cx.BaseProjectile_Magazine__contents(t18) }; let t21 = ((0i32 as i64) as u64); let t22 = ((0i32 as i64) as u64); cx.ItemManager__CreateByItemID(t19, t20, t21, t22) }; let t25 = 0i32; let t26 = 0i32; cx.BaseEntity__GiveItem(t23, t24, t25, t26) };
+            cx.BaseProjectile__SetAmmoCount(component, 0i32);
+        }
+        { let t27 = cx.BaseProjectile__primaryMagazine(component); cx.set_BaseProjectile_Magazine__ammoType(t27, itemDefinition) };
+        let _ = { let t28 = cx.BasePlayer__get_inventory(player); let t29 = (-1i32); cx.BaseProjectile__TryReloadMagazine(component, t28, t29, true) };
+        cx.WeaponRack__SetSlotAmmoDetails(this, weaponAtIndex, slot);
+        cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+        { let t31 = this; let t32 = { let t30 = cx.str("PlayAmmoSound"); cx.RpcTarget__Player__System_String_BasePlayer(t30, player) }; let t33 = cx.ItemDefinition__itemid(itemDefinition); let t34 = 0i32; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32_System_Int32(t31, t32, t33, t34) };
+    }
+    return;
+}
+
+/// emit: WeaponRack.ReqMountBackSlot — `WeaponRack::ReqMountBackSlot(BaseEntity/RPCMessage)` (IL hash 543f71116399dcde5156e635ac4d6c8b)
+pub fn emit_WeaponRack__ReqMountBackSlot<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut num: i32 = 0i32;
+    let mut rotation: i32 = 0i32;
+    if ({ let t1 = { let t0 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__itemList(t0) }; cx.Generic_List_Item__get_Count(t1) } != { let t2 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__capacity(t2) }) {
+        num = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t3) };
+        if (num != (-1i32)) {
+            rotation = { let t4 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t4) };
+            { let t5 = cx.BaseEntity_RPCMessage__player(msg); cx.WeaponRack__MountBackSlot(this, t5, num, rotation) };
+        }
+    }
+    return;
+}
+
+/// emit: WeaponRack.ReqUnloadWeapon — `WeaponRack::ReqUnloadWeapon(BaseEntity/RPCMessage)` (IL hash 3e0ddc2b1c08e966228bba9b20b195c3)
+pub fn emit_WeaponRack__ReqUnloadWeapon<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut num: i32 = 0i32;
+    num = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t0) };
+    if (num != (-1i32)) {
+        { let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.WeaponRack__UnloadWeapon(this, t1, num) };
+    }
+    return;
+}
+
 /// emit: WildlifeHazard.get_IsNpc — `WildlifeHazard::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
 pub fn emit_WildlifeHazard__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return true;
     unreachable!()
+}
+
+/// emit: WireTool.RPC_CancelPendingWire — `WireTool::RPC_CancelPendingWire(BaseEntity/RPCMessage)` (IL hash dbe1ea7d2d3873882b042e6b327bb21f)
+pub fn emit_WireTool__RPC_CancelPendingWire<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    { let t0 = cx.default_of("NetworkableId"); cx.WireTool__set_validatedWireEntity(this, t0) };
+    cx.WireTool__set_validatedWireSlot(this, (-1i32));
+    return;
+}
+
+/// emit: WireTool.RPC_RequestChangeColor — `WireTool::RPC_RequestChangeColor(BaseEntity/RPCMessage)` (IL hash 44fc8524c9c0abed2e8801484e66bcb2)
+pub fn emit_WireTool__RPC_RequestChangeColor<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flag: bool = false;
+    let mut index: i32 = 0i32;
+    let mut iOEntity: C::R = C::null();
+    let mut iOEntity2: C::R = C::null();
+    let mut iOSlot: C::R = C::null();
+    let mut obj: C::R = C::null();
+    let mut player: C::R = C::null();
+    let mut uid: C::R = C::null();
+    let mut wireColour: i32 = 0i32;
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    uid = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__EntityID(t0) };
+    iOEntity = { let t2 = { let t1 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t1, uid) }; let t3 = "IOEntity"; cx.isinst(t2, t3) };
+    if (cx.UnityEngine_Object__op_Equality(iOEntity, C::null()) || (((rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v({ let t4 = cx.UnityEngine_Component__get_transform(player); cx.UnityEngine_Transform__get_position(t4) }, { let t5 = cx.UnityEngine_Component__get_transform(iOEntity); cx.UnityEngine_Transform__get_position(t5) })) as f64) > (25.0f32 as f64)) || !cx.WireTool__CanModifyEntity(player, iOEntity))) {
+        return;
+    }
+    index = { let t6 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t6) };
+    flag = { let t7 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t7) };
+    wireColour = { let t9 = this; let t10 = { let t8 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t8) }; cx.WireTool__IntToColour(t9, t10) };
+    if ((wireColour == 10i32) && !cx.BasePlayer__get_IsInCreativeMode(player)) {
+        return;
+    }
+    iOSlot = (if flag { { let t11 = cx.IOEntity__inputs(iOEntity); cx.Linq_Enumerable__ElementAtOrDefault__IOEntity_IOSlot(t11, index) } } else { { let t12 = cx.IOEntity__outputs(iOEntity); cx.Linq_Enumerable__ElementAtOrDefault__IOEntity_IOSlot(t12, index) } });
+    if (iOSlot != C::null()) {
+        iOEntity2 = { let t13 = cx.IOEntity_IOSlot__connectedTo(iOSlot); cx.IOEntity_IORef__Get(t13, true) };
+        if !cx.UnityEngine_Object__op_Equality(iOEntity2, C::null()) {
+            obj = { let t14 = (if flag { cx.IOEntity__outputs(iOEntity2) } else { cx.IOEntity__inputs(iOEntity2) });let t15 = cx.IOEntity_IOSlot__connectedToSlot(iOSlot); cx.Arr_IOEntity_IOSlot__get(t14, t15) };
+            cx.set_IOEntity_IOSlot__wireColour(iOSlot, wireColour);
+            cx.BaseNetworkable__SendNetworkUpdate(iOEntity, 0i32);
+            cx.set_IOEntity_IOSlot__wireColour(obj, wireColour);
+            cx.BaseNetworkable__SendNetworkUpdate(iOEntity2, 0i32);
+        }
+    }
+    return;
+}
+
+/// emit: WireTool.RPC_WireStarted — `WireTool::RPC_WireStarted(BaseEntity/RPCMessage)` (IL hash 9097b65d76897810e3bc931a3bef1f71)
+pub fn emit_WireTool__RPC_WireStarted<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut array: C::R = C::null();
+    let mut flag: bool = false;
+    let mut iOEntity: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut player: C::R = C::null();
+    let mut uid: C::R = C::null();
+    let mut vector: Vec3 = Vec3::ZERO;
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    uid = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__EntityID(t0) };
+    num = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t1) };
+    flag = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t2) };
+    iOEntity = { let t4 = { let t3 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t3, uid) }; let t5 = "IOEntity"; cx.isinst(t4, t5) };
+    if (cx.UnityEngine_Object__op_Equality(iOEntity, C::null()) || !cx.WireTool__CanPlayerUseWires(player, false, 1.0f32, iOEntity)) {
+        return;
+    }
+    array = (if flag { cx.IOEntity__inputs(iOEntity) } else { cx.IOEntity__outputs(iOEntity) });
+    if ((num >= 0i32) && (num < cx.len(array))) {
+        vector = { let t7 = cx.UnityEngine_Component__get_transform(iOEntity); let t8 = { let t6 = cx.Arr_IOEntity_IOSlot__get(array, num); cx.IOEntity_IOSlot__handlePosition(t6) }; cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t7, t8) };
+        if (!((rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v({ let t9 = cx.UnityEngine_Component__get_transform(player); cx.UnityEngine_Transform__get_position(t9) }, vector)) as f64) > (25.0f32 as f64)) && (({ let t10 = cx.Arr_IOEntity_IOSlot__get(array, num); cx.IOEntity_IOSlot__type(t10) } == cx.WireTool__wireType(this)) && cx.WireTool__CanModifyEntity(player, iOEntity))) {
+            cx.WireTool__set_validatedWireEntity(this, uid);
+            cx.WireTool__set_validatedWireSlot(this, num);
+            cx.WireTool__set_validatedWireIsInput(this, flag);
+        }
+    }
+    return;
 }
 
 /// emit: Workbench.ApplyUpgradesToCraftedItem — `Workbench::ApplyUpgradesToCraftedItem(BasePlayer,ItemCraftTask,Item)` (IL hash 5152bf4d32dac729ddae611b641a80c3)
@@ -25506,6 +26796,13 @@ pub fn emit_Mathx__RemapValClamped<C: Cx>(cx: &mut C, mut val: f32, mut A: f32, 
 pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3, mut aimFrom: Vec3) -> Vec3 {
     return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(aimAt, aimFrom); t0 });
     unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.ToDirectionAndMagnitude — `UnityEngine.Vector3Ex::ToDirectionAndMagnitude(UnityEngine.Vector3,UnityEngine.Vector3&,System.Single&)` (IL hash a05f49ff89bd7f3cfb9b8be927b6ba4b)
+pub fn emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude<C: Cx>(cx: &mut C, mut value: Vec3, direction: &mut Vec3, magnitude: &mut f32) {
+    *magnitude = rsf_unity::unity::magnitude(value);
+    *direction = (if (((*magnitude) as f64) > 0.0001f64) { rsf_unity::unity::div_v(value, (*magnitude)) } else { rsf_unity::unity::zero() });
+    return;
 }
 
 /// emit: Mathx.fsel — `Mathx::fsel(System.Single,System.Single,System.Single)` (IL hash 4d31944b24847116fcbb1ebeb47cd677)

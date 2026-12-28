@@ -53,9 +53,35 @@ impl FreeBody {
         Some(FreeBody { body, linear: 0.0, angular: 0.0 })
     }
 
+    /// A Rigidbody of `mass` at `p`, `q` without a collider (a delivery drone's).
+    pub fn bare(mass: f32, p: Vec3, q: Quat) -> Option<FreeBody> {
+        let mut body = Body::default();
+        body.set_global_pose(Pose { p, q });
+        body.unity_set_mass(mass).ok()?;
+        Some(FreeBody { body, linear: 0.0, angular: 0.0 })
+    }
+
+    pub fn rigid(&self) -> &Body {
+        &self.body
+    }
+
+    pub fn rigid_mut(&mut self) -> &mut Body {
+        &mut self.body
+    }
+
     pub fn pose(&self) -> (Vec3, Quat) {
         let g = self.body.global_pose();
         (g.p, g.q)
+    }
+
+    /// `Rigidbody.angularVelocity`
+    pub fn angular_velocity(&self) -> Vec3 {
+        self.body.ang_vel
+    }
+
+    /// `AddForce(f, ForceMode.Acceleration)`
+    pub fn add_force_acceleration(&mut self, f: Vec3) {
+        self.body.lin_acc = self.body.lin_acc + f;
     }
 
     /// The physics step after the FixedUpdate.

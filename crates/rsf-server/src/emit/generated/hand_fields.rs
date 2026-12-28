@@ -75,6 +75,8 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__authorizedPlayers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AutoTurret", "authorizedPlayers") }
     #[allow(non_snake_case)]
+    fn AutoTurret__booting(&mut self, this: Self::R) -> bool { self.part_get_of(this, "AutoTurret", "booting") }
+    #[allow(non_snake_case)]
     fn AutoTurret__currentAmmoGravity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "AutoTurret", "currentAmmoGravity") }
     #[allow(non_snake_case)]
     fn AutoTurret__currentBurstShotsFired(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "AutoTurret", "currentBurstShotsFired") }
@@ -140,6 +142,8 @@ macro_rules! T_AutoTurret_generated { () => {
     fn set_AutoTurret__authDirty(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "AutoTurret", "authDirty", v) }
     #[allow(non_snake_case)]
     fn set_AutoTurret__authorizedPlayers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "AutoTurret", "authorizedPlayers", v) }
+    #[allow(non_snake_case)]
+    fn set_AutoTurret__booting(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "AutoTurret", "booting", v) }
     #[allow(non_snake_case)]
     fn set_AutoTurret__currentAmmoGravity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "AutoTurret", "currentAmmoGravity", v) }
     #[allow(non_snake_case)]
@@ -673,6 +677,14 @@ macro_rules! T_BaseMountable_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseMountable__AttemptMount(&mut self, this: Self::R, player_: Self::R, doMountChecks_: bool) {
+        match self.dispatch(this, &["BallistaGun", "BaseMountable", "BaseSubmarine", "BaseVehicle", "Bike", "CH47HelicopterAIController", "Cannon", "Catapult", "ComputerStation", "DiverPropulsionVehicle", "RidableHorse", "SatelliteControlComputer", "Snowmobile", "SteeringWheel", "SwingSeat", "TrainEngine", "WaterWheelMountable"]) {
+            5 => rsf_emit::Core::routed(self, "CH47HelicopterAIController.AttemptMount", Some(this), |cx| crate::emit::emitted::emit_CH47HelicopterAIController__AttemptMount(cx, this, player_, doMountChecks_)),
+            13 => rsf_emit::Core::routed(self, "SteeringWheel.AttemptMount", Some(this), |cx| crate::emit::emitted::emit_SteeringWheel__AttemptMount(cx, this, player_, doMountChecks_)),
+            _ => rsf_emit::unbound("BaseMountable.AttemptMount(BasePlayer, Boolean): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseMountable__DismountAllPlayers(&mut self, this: Self::R) {
         match self.dispatch(this, &["BaseMountable", "BaseVehicle", "CH47HelicopterAIController", "PlayerBoat"]) {
             0 => rsf_emit::Core::routed(self, "BaseMountable.DismountAllPlayers", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__DismountAllPlayers(cx, this)),
@@ -1111,6 +1123,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__rpcHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "rpcHistory") }
     #[allow(non_snake_case)]
+    fn BasePlayer__selectedRpsOption(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "selectedRpsOption") }
+    #[allow(non_snake_case)]
     fn BasePlayer__set_PlayHeavyLandingAnimation(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BasePlayer.set_PlayHeavyLandingAnimation", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<PlayHeavyLandingAnimation>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeClamped", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__set_desyncTimeClamped(cx, this, value_)) }
@@ -1228,6 +1242,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__restraintItemId(&mut self, this: Self::R, v: Option<Self::R>) { self.part_set_of(this, "BasePlayer", "restraintItemId", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__rpcHistory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "rpcHistory", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__selectedRpsOption(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BasePlayer", "selectedRpsOption", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__stallProtectionTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BasePlayer", "stallProtectionTime", v) }
     #[allow(non_snake_case)]
@@ -1699,6 +1715,8 @@ macro_rules! T_ItemDefinition_generated { () => {
     #[allow(non_snake_case)]
     fn ItemDefinition__category(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "category") }
     #[allow(non_snake_case)]
+    fn ItemDefinition__displayName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "displayName") }
+    #[allow(non_snake_case)]
     fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
     #[allow(non_snake_case)]
     fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
@@ -1724,6 +1742,8 @@ macro_rules! T_ItemDefinition_generated { () => {
     fn set_ItemDefinition__category(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "category", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__displayName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "displayName", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__isRedirectOf(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "isRedirectOf", v) }
     #[allow(non_snake_case)]

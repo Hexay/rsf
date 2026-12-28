@@ -28,13 +28,14 @@ fn vectors() {
     if rsf_vectors::board::leg(Ok(&port)) {
         return;
     }
-    let dir = std::env::var_os("RSF_VECTORS_DIR").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"));
-    let rep = match rsf_vectors::check::run_dir(&dir, &port) {
-        Ok(r) => r,
-        Err(e) => panic!("{e}"),
-    };
-    println!("{}", rep.render());
-    rep.outcomes_to_env();
-    let (_, fail, _) = rep.totals();
-    assert_eq!(fail, 0, "vector failures (table above)");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
+    let dirs = std::env::var_os("RSF_VECTORS_DIR").map_or_else(|| vec![root.clone(), root.join("boat-motion")], |d| vec![d.into()]);
+    let mut fails = 0;
+    for dir in dirs {
+        let rep = rsf_vectors::check::run_dir(&dir, &port).unwrap_or_else(|e| panic!("{e}"));
+        println!("== {}\n{}", dir.display(), rep.render());
+        rep.outcomes_to_env();
+        fails += rep.totals().1;
+    }
+    assert_eq!(fails, 0, "vector failures (tables above)");
 }

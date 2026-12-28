@@ -16,7 +16,10 @@ mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
 mod boat_block;
+mod boat_drive;
+mod boat_edit;
 mod boat_finished;
+mod boat_fixture;
 mod boat_wheel;
 mod building;
 mod car_attach;
@@ -211,6 +214,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_player_boat;
+#[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
 mod physx_crane;
@@ -226,6 +231,10 @@ mod vehicle_world;
 mod io_wire;
 mod join;
 mod map_markers;
+mod marketplace;
+mod marketplace_errand;
+mod marketplace_flight;
+mod marketplace_real;
 mod user_cmds;
 mod medical;
 mod metabolism;

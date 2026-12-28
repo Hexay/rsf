@@ -43,6 +43,8 @@ pub enum Kind {
     HackableCrate { prefab: u32, rb: RigidbodyDef, off: u32 },
     /// An open parachute's own Rigidbody (`parachute`).
     Parachute { prefab: u32, rb: RigidbodyDef },
+    /// A delivery drone's Rigidbody, which has no collider (`delivery_drone`).
+    Bare(RigidbodyDef),
 }
 
 /// The crate's two server-side `EntityFlag_Toggle`s (components.json: Reserved1, then Reserved3) both `SetActive` its
@@ -75,6 +77,8 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if let Some(rb) = super::parachute::rigidbody(world, e) {
         return Some(Kind::Parachute { prefab, rb });
     }
+    let bare = super::delivery_drone::rigidbody(world, e).map(Kind::Bare);
+    if bare.is_some() { return bare }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
         return Some(Kind::Gib { prefab, index: g.index, group: g.group });
     }
@@ -153,11 +157,13 @@ pub struct Built {
     pub moved: Vec<(u32, [f32; 7])>,
     /// Shapes whose colliders a script disables as the entity spawns, in turn (`rsf_physx::World::detach_shape`).
     pub detached: Vec<u32>,
+    /// Then `Rigidbody.mass` assignments, a mass round each (`player_boat`).
+    pub masses: Vec<f32>,
 }
 
 impl Built {
     fn new(parts: Vec<StaticActor>, body: Body) -> Built {
-        Built { parts, lone: None, body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new(), detached: Vec::new() }
+        Built { parts, lone: None, body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new(), detached: Vec::new(), masses: Vec::new() }
     }
 
     /// A prefab's own Rigidbody with its constraints; sleepThreshold = physics.sleepthreshold (no script sets it).
@@ -191,8 +197,8 @@ fn instantiated(lib: &ColliderLibrary, prefab: u32) -> (Vec<PlacedPart<'_>>, Vec
     (all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect(), sync)
 }
 
-/// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
-pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
+/// `kind`'s body at pose `p`, `q` launched at `v`, `w`; `carried`: a player boat's children's shapes.
+pub fn build(s: &Scene, kind: Kind, carried: Vec<StaticActor>, (p, q): ([f32; 3], [f32; 4]), v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
         Kind::Item(model) => {
             let parts = s.models.placed_parts(model, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
@@ -270,18 +276,26 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             }
             return Ok(Built { reports: true, sync, ..Built::constrained(actors, rb, v, w) });
         }
+        Kind::Bare(rb) => {
+            // Unity's mass distribution without a shape: tensor (1, 1, 1) about the origin, as `rigidbody` starts out
+            let built = Built::constrained(Vec::new(), rb, v, w);
+            return Ok(Built { body: Body { compute_mass: 0, ..built.body }, ..built });
+        }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
             let (parts, sync) = instantiated(lib, prefab);
             let moved = super::boat::reparented_shapes(lib, prefab, &parts, p, q);
-            let actors = own_parts(&parts, p, q);
-            let mut body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
+            let mut actors = own_parts(&parts, p, q);
+            actors.extend(carried);
+            let mut body = rigidbody(rb.prefab_mass.unwrap_or(rb.mass), (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
             body.max_angular_velocity = rb.max_angular;
             (body.compute_mass, body.com_pose) = (2, [rb.com[0], rb.com[1], rb.com[2], 0.0, 0.0, 0.0, 1.0]);
             if actors.is_empty() {
                 return Err("no colliders".into());
             }
-            return Ok(Built { reports: rb.reports, sync, moved, ..Built::new(actors, body) });
+            // CalculateMass, then OnAnchoredChanged
+            let masses = rb.prefab_mass.map_or_else(Vec::new, |_| vec![rb.mass; 2]);
+            return Ok(Built { reports: rb.reports, sync, moved, masses, ..Built::new(actors, body) });
         }
     };
     if actors.is_empty() {

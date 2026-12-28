@@ -17,19 +17,22 @@ pub struct StationFields {
     pub boat_prefab: String,
     pub required_items: Vec<String>,
     pub propulsion_items: Vec<String>,
+    /// `StationNettingPlayerTriggers`, by GameObject.
+    pub netting_player_triggers: Vec<String>,
 }
 
 impl StationFields {
     pub(super) fn parse(v: &Value) -> Self {
-        let items = |k: &str| {
+        let refs = |k: &str, ty: &str| {
             let all = v.get(k).and_then(Value::as_array).into_iter().flatten();
-            all.filter_map(|i| Some(i.as_str()?.strip_prefix("item:")?.to_owned())).collect()
+            all.filter_map(|i| Some(i.as_str()?.strip_prefix(ty)?.to_owned())).collect()
         };
         Self {
             is_static: v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
             boat_prefab: v.get("BoatPrefab").and_then(Value::as_str).unwrap_or_default().to_owned(),
-            required_items: items("RequiredItems"),
-            propulsion_items: items("PropulsionItems"),
+            required_items: refs("RequiredItems", "item:"),
+            propulsion_items: refs("PropulsionItems", "item:"),
+            netting_player_triggers: refs("StationNettingPlayerTriggers", "TriggerPlayer:"),
         }
     }
 }
@@ -61,14 +64,22 @@ impl WheelFields {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoatBlockFields {
     pub contributing_health: f32,
+    pub contributing_mass: f32,
     pub hull: bool,
+    /// `CachedLocalSnapCardinalDirections`, at most four.
+    pub snap_directions: [Option<rsf_physics::Vec3>; 4],
+    pub floor: bool,
 }
 
 impl BoatBlockFields {
     pub(super) fn parse(v: &Value) -> Self {
+        let directions = v.get("CachedLocalSnapCardinalDirections").and_then(Value::as_array);
         Self {
+            snap_directions: std::array::from_fn(|i| super::components::vec3(directions?.get(i)?)),
             contributing_health: v.get("ContributingHealth").and_then(Value::as_f64).unwrap_or(50.0) as f32,
+            contributing_mass: v.get("ContributingMass").and_then(Value::as_f64).unwrap_or(100.0) as f32,
             hull: v.get("Hull").and_then(Value::as_bool).unwrap_or(false),
+            floor: v.get("Floor").and_then(Value::as_bool).unwrap_or(false),
         }
     }
 }

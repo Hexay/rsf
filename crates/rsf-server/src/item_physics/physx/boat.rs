@@ -34,6 +34,8 @@ pub struct BoatRb {
     /// `CollisionDetectionMode` as `kinds::ccd_flags` takes it.
     pub collision: u32,
     pub com: [f32; 3],
+    /// A player boat's prefab mass, under which its parts join before `mass` is set (`player_boat`).
+    pub prefab_mass: Option<f32>,
     /// Its `OnCollisionEnter` hears hits: a `BaseSubmarine` (`sub_collision`).
     pub reports: bool,
 }
@@ -86,8 +88,10 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let rb = info.components.root_body()?;
     let collision = rb.collision_mode()?;
     let com = crate::deployable::ctx::field_point(world, e, com_field)?;
+    let own = if info.is("PlayerBoat") { Some(super::player_boat::calculate_mass(world, e)?) } else { None };
     Some(BoatRb {
-        mass: rb.mass?,
+        mass: own.or(rb.mass)?,
+        prefab_mass: own.and(rb.mass),
         drag: rb.drag?,
         angular_drag: rb.angular_drag?,
         sleep: rb.sleep_threshold?,
@@ -143,7 +147,7 @@ pub(super) fn adopt_loaded(world: &mut World) {
 }
 
 /// `e` joins at the next step at rest, its `syncPosition` tick run by the fixed step.
-fn join(world: &mut World, e: Entity) {
+pub(super) fn join(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false });
     let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
     if let Some((rate, _)) = world.resource::<Prefabs>().get(prefab).and_then(|p| p.position_tick) {

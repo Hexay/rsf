@@ -1,7 +1,6 @@
 //! A `PlayerBoat` made by a boat building station (PlayerBoat.cs:509-830, 949-966, 2050-2053): its spawn's invokes,
 //! `Init`, and its own part of the record. The engine-free rest: `rsf_vehicle::player_boat`.
-//! TODO(exact): the boat's Rigidbody (`CalculateMass`, `CalculateBuoyancy`, drag, sail and engine forces): it stays a
-//! kinematic actor where it was made; the blocks' parent triggers and dismount points (`ParentBlockTriggers`);
+//! Its Rigidbody and its forces: `item_physics::physx::player_boat`, `player_boat_step`. TODO(exact): the blocks' parent triggers and dismount points (`ParentBlockTriggers`);
 //! `CalculateRepairCost`; `CheckForPlayersAboard`'s run (`PowerDown`).
 
 use bevy_ecs::prelude::*;
@@ -105,6 +104,12 @@ pub fn init(world: &mut World, boat: Entity, blocks: &[Entity], ents: &[Entity],
     for &block in blocks {
         switch_to_vehicle(world, block);
     }
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::player_boat::init(world, boat);
+    let now = crate::determinism::start::time(world);
+    if let Some(mut v) = world.get_mut::<super::Vehicle>(boat) {
+        v.boat_spawn_time = Some(now);
+    }
 }
 
 /// port: PlayerBoat.ParentChildEntities — with OnEntitiesAddedToBoat: over `children`, blocks first.
@@ -112,6 +117,7 @@ pub fn init(world: &mut World, boat: Entity, blocks: &[Entity], ents: &[Entity],
 fn parent_child_entities(world: &mut World, boat: Entity, ents: &[Entity]) {
     for &e in ents {
         set_parent(world, e, Some(boat), 0, true, false);
+        super::mount::reroot_rider(world, e);
     }
     for &e in ents {
         on_added_to_boat(world, e);

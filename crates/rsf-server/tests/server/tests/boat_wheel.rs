@@ -39,7 +39,7 @@ fn users(b: &Builder) -> Vec<u64> {
 }
 
 /// From here on the connection plays another account.
-fn become_user(b: &mut Builder, id: u64) {
+pub(super) fn become_user(b: &mut Builder, id: u64) {
     let p = b.player();
     b.h.sim.world_mut().get_mut::<Player>(p).unwrap().userid = id;
 }

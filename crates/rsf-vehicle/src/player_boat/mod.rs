@@ -1,10 +1,11 @@
 //! `PlayerBoat`'s engine-free parts (docs/server/VEHICLES.md § Player boats): the aboard check and
 //! power-down, thrust and `EngineOn`, the drag and max-velocity caches' update functions, decay.
-//! The forces (`CalcSailsForces`/`CalcEnginesForces`/`RudderTorque`), buoyancy and beaching are
+//! `CalcSailsForces` is in [`sails`]. `CalcEnginesForces`, `RudderTorque`, buoyancy and beaching are
 //! the body's; triggers, water depth and shore distance are [`BoatEnv`] leaves.
 
 pub mod drag;
 pub mod parts;
+pub mod sails;
 
 use crate::env::{Env, traced};
 use crate::math::{inverse_lerp, lerp};

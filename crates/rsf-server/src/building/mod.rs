@@ -43,6 +43,7 @@ pub mod socket_def;
 pub mod socket_mod;
 pub mod socket_mod_attraction;
 mod socket_mod_overlap;
+mod socket_snap;
 pub mod source;
 pub mod spawn;
 pub mod target;

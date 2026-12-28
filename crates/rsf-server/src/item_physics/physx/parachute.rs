@@ -19,8 +19,13 @@ use crate::weapons::data::RigidbodyDef;
 
 /// `e`'s Rigidbody if it is a parachute PhysX holds (`kinds::kind`).
 pub(super) fn rigidbody(world: &World, e: Entity) -> Option<RigidbodyDef> {
-    world.get::<PhysxBody>(e)?;
     world.get::<parachute::Parachute>(e)?;
+    root_rigidbody(world, e)
+}
+
+/// The prefab's Rigidbody of an entity with a PhysX body.
+pub(super) fn root_rigidbody(world: &World, e: Entity) -> Option<RigidbodyDef> {
+    world.get::<PhysxBody>(e)?;
     let rb = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?.components.root_body()?;
     Some(RigidbodyDef { mass: rb.mass?, drag: rb.drag?, angular_drag: rb.angular_drag?, collision: rb.collision_mode()?, constraints: rb.constraints? })
 }
@@ -50,10 +55,10 @@ pub fn linear_velocity(world: &World, e: Entity) -> Option<Vec3> {
     }
 }
 
-/// The parachute's FixedUpdate on its actor, which joins the scene here: a Unity Rigidbody exists as its scripts run.
-pub fn fixed_update(world: &mut World, e: Entity, k: &Tuning, i: Inputs) {
+/// `e`'s actor, which joins the scene here: a Unity Rigidbody exists as its scripts run.
+pub(super) fn joined(world: &mut World, e: Entity) -> Option<u32> {
     if !super::ensure_scene(world) {
-        return;
+        return None;
     }
     if world.get::<PhysxBody>(e).is_none() {
         launch(world, e, Vec3::ZERO);
@@ -62,14 +67,22 @@ pub fn fixed_update(world: &mut World, e: Entity, k: &Tuning, i: Inputs) {
         cells::load_around_points(world, [(w.4[0], w.4[2])]);
         bodies::join(world, w);
     }
-    let Some(&PhysxBody::Live { id, .. }) = world.get::<PhysxBody>(e) else { return };
+    match *world.get::<PhysxBody>(e)? {
+        PhysxBody::Live { id, .. } => Some(id),
+        _ => None,
+    }
+}
+
+/// The parachute's FixedUpdate on its actor.
+pub fn fixed_update(world: &mut World, e: Entity, k: &Tuning, i: Inputs) {
+    let Some(id) = joined(world, e) else { return };
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     vehicle_fixed_update(&mut Actor3 { px: &mut s.world, id }, k, &i);
 }
 
 /// The step's rotation as `e`'s Transform holds it: a canopy box moved later rounds the actor's pose, not the Transform.
 pub(super) fn after_step(world: &mut World, e: Entity, q: Quat) {
-    if world.get::<parachute::Parachute>(e).is_some() {
+    if world.get::<parachute::Parachute>(e).is_some() || world.get::<crate::deployable::market::drone_state::DeliveryFlight>(e).is_some() {
         // not `StoredRotation::new`: `transform_q` is normalized already, and a second time moves bits
         world.entity_mut(e).insert(StoredRotation { q, euler: euler_angles(q).into() });
     }

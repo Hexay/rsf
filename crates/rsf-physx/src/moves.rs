@@ -15,7 +15,7 @@ unsafe extern "C" {
     fn rsfpx_set_velocity(w: *mut c_void, id: u32, v: *const f32, av: *const f32);
     fn rsfpx_add_force_torque(w: *mut c_void, id: u32, f: *const f32, t: *const f32, mode: u32);
     fn rsfpx_set_damping(w: *mut c_void, id: u32, linear: f32, angular: f32);
-    fn rsfpx_unity_set_mass(w: *mut c_void, id: u32, mass: f32);
+    fn rsfpx_unity_set_mass(w: *mut c_void, id: u32, mass: f32, com: *const f32);
     fn rsfpx_sleep(w: *mut c_void, id: u32);
     fn rsfpx_wake(w: *mut c_void, id: u32);
 }
@@ -63,7 +63,12 @@ impl World {
 
     /// `Rigidbody.mass = m` of a body with an automatic centre of mass and tensor: both are taken again from its shapes.
     pub fn unity_set_mass(&mut self, id: u32, mass: f32) {
-        unsafe { rsfpx_unity_set_mass(self.0, id, mass) }
+        unsafe { rsfpx_unity_set_mass(self.0, id, mass, std::ptr::null()) }
+    }
+
+    /// [`World::unity_set_mass`] of a body whose centre of mass was assigned (`com`).
+    pub fn unity_set_mass_about(&mut self, id: u32, mass: f32, com: [f32; 3]) {
+        unsafe { rsfpx_unity_set_mass(self.0, id, mass, com.as_ptr()) }
     }
 
     /// `Rigidbody.linearDamping` / `angularDamping`.
