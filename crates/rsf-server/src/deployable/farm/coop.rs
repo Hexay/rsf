@@ -1,15 +1,17 @@
 //! `ChickenCoop` (egg submission, stats, sun check, food/water slots, egg production) and
 //! `FarmableAnimal` (naming, petting; needs: `animal`). No hatching or chicken AI: a submitted
-//! egg is counted and never hatches.
+//! egg counts down and never hatches.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
-use rsf_proto::generated::protobuf::ChickenCoopStatusUpdate;
+use rsf_proto::generated::protobuf::{ChickenCoopStatusUpdate, Entity as ProtoEntity};
 
 use super::{Timer, timer};
 use crate::base::flags::{RESERVED1, RESERVED3};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::deployable::small::coop_port::{self, AnimalStatus};
 use crate::entity::rpc_server::RpcError;
+use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
@@ -21,29 +23,38 @@ const MAX_CHICKENS: usize = 4;
 /// vanilla's `Client_StartGesture` carries it.
 const PETTING_GESTURE: u32 = 138_973_376;
 
+/// `ChickenCoop.ChickenHatchTimeMinutes` (the deployed prefab's).
+const HATCH_TIME_MINUTES: f32 = 2.0;
+
 /// `ChickenCoop.Animals`: the saved chickens, then each submitted egg.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Coop {
-    pub animals: usize,
+    pub animals: Vec<AnimalStatus>,
 }
 
 /// `FarmableAnimal.AnimalName`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct AnimalName(pub String);
 
-/// port: ChickenCoop.Load — the saved chickens' count.
+/// port: ChickenCoop.Load — the saved chickens.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "ChickenCoop") {
         return;
     }
-    let animals = world
-        .get::<Restored>(e)
-        .and_then(|r| r.0.chicken_coop.as_deref())
-        .map_or(0, |c| c.chickens.len());
+    let now = ctx::now(world);
+    let saved = world.get::<Restored>(e).and_then(|r| r.0.chicken_coop.as_deref());
+    let animals = saved.map_or_else(Vec::new, |c| c.chickens.iter().map(|s| coop_port::animal_status_copy_from(s, now)).collect());
     world.entity_mut(e).insert((Coop { animals }, SunValue(0.0)));
     let first = crate::rand::unpinned_range(world, "ChickenCoop.ServerInit", 0.0, SUN_CHECK_RATE);
     ctx::invoke(world, e, timer(Timer::CoopSunCheck), first);
+}
+
+/// `ChickenCoop.Save`'s part of `msg`.
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    if let Some(coop) = world.get::<Coop>(e) {
+        msg.chicken_coop = Some(Box::new(coop_port::save(&coop.animals, info.time)));
+    }
 }
 
 /// `ChickenCoop.currentSunValue`.
@@ -59,7 +70,7 @@ const SUN_SAMPLER: ([f32; 3], [f32; 4]) = ([0.0, 1.65, 0.0], [-0.707_107_07, 0.0
 /// `ScheduleWorkQueue` every `SunCheckRate` (the coop queue runs the job this frame).
 pub fn schedule_work_queue(world: &mut World, e: Entity) {
     ctx::invoke(world, e, timer(Timer::CoopSunCheck), SUN_CHECK_RATE);
-    if world.get::<Coop>(e).is_some_and(|c| c.animals != 0) {
+    if world.get::<Coop>(e).is_some_and(|c| !c.animals.is_empty()) {
         update_sun_value(world, e);
     }
 }
@@ -179,8 +190,10 @@ pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let uid = inv.0.items[i].uid;
     use_one(world, e, uid);
-    let n = world.get::<Coop>(e).map_or(0, |c| c.animals) + 1;
-    world.entity_mut(e).insert(Coop { animals: n });
+    let egg = AnimalStatus { spawned_animal: 0, time_until_hatch: ctx::now(world) + HATCH_TIME_MINUTES * 60.0 };
+    let Some(mut coop) = world.get_mut::<Coop>(e) else { return Ok(()) };
+    coop.animals.push(egg);
+    let n = coop.animals.len();
     ctx::set_local(world, e, RESERVED1, true);
     ctx::set_local(world, e, RESERVED3, n >= MAX_CHICKENS);
     ctx::update(world, e);

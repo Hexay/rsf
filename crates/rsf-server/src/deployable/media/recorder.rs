@@ -3,7 +3,10 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
+use crate::base::flags::ON;
 use crate::children::bone_id::HitCollider;
+use crate::deployable::ctx::{self, Rpc};
+use crate::entity::rpc_server::RpcError;
 use crate::entity::Transform;
 use crate::weapons::explosive::stick::{is_own_child, place_on, through_explosive};
 use crate::weapons::flight::Body;
@@ -14,6 +17,15 @@ pub fn is_recorder(world: &World, e: Entity) -> bool {
         .get::<crate::entity::Networkable>(e)
         .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
         .is_some_and(|p| p.is("DeployedRecorder"))
+}
+
+/// port: RecorderTool.Server_TogglePlaying
+#[crate::probe::hit]
+pub fn toggle_playing(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    // Stream.ReadByte: -1 past the end, never a throw.
+    let play = rpc.read().u8().ok() == Some(1);
+    ctx::set(world, rpc.target, ON, play);
+    Ok(())
 }
 
 /// port: ThrownWeapon.SetUpThrownWeapon — empty but on a `RecorderTool`:

@@ -67,6 +67,8 @@ pub struct BakeReport {
     pub prevent_named: usize,
     /// Those with `ColliderInfo` flags (the `.cinf` sidecar).
     pub prevent_flagged: usize,
+    /// Those tagged `IgnoreWireCheck` (the `.iwck` sidecar).
+    pub prevent_wires_ignored: usize,
     /// `RandomDestroy`/`DestroyIfInMonumentNoBuildZone` components holding colliders.
     pub destroyers: usize,
     /// Distinct PhysicMaterials, and material references that did not resolve (default kept).
