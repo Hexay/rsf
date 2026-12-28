@@ -34,6 +34,29 @@ impl StationFields {
     }
 }
 
+/// `SteeringWheel`'s lock effects.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WheelFields {
+    pub unlocked: String,
+    pub locked: String,
+    pub denied: String,
+    pub code_changed: String,
+    pub shock: String,
+}
+
+impl WheelFields {
+    pub(super) fn parse(v: &Value) -> Self {
+        let path = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
+        Self {
+            unlocked: path("effectUnlocked"),
+            locked: path("effectLocked"),
+            denied: path("effectDenied"),
+            code_changed: path("effectCodeChanged"),
+            shock: path("effectShock"),
+        }
+    }
+}
+
 /// `BoatBuildingBlock`'s own fields.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoatBlockFields {

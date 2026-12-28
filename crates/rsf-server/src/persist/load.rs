@@ -279,6 +279,8 @@ pub fn post_load(world: &mut World) {
             crate::deployable::display::confetti::post_server_load(world, e);
             crate::vehicle::modular_car::lock::post_server_load(world, e);
             crate::deployable::sail::load(world, e);
+            crate::deployable::boat_station_wheel::post_server_load(world, e);
+            crate::deployable::steering_wheel::post_server_load(world, e);
         }
     }
     super::sleeper::post_load(world, &sleepers);

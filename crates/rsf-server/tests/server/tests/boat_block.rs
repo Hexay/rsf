@@ -7,23 +7,30 @@ use rsf_physics::{Vec3, v3 as pv3};
 use serde_json::{Value, json};
 
 use super::building::{aim, h};
-use super::building_fixture::{WOOD, content_patched};
+use super::building_fixture::{PLANNER_PATH, WOOD, content_patched};
 use super::building_harness::*;
 use super::harness::Harness;
 use crate::base::flags::{BUSY, ON};
+use crate::building::defs::Construction;
+use crate::building::socket_def::{ModKind, SocketModDef};
 use crate::building::source::BuildingSource;
+use crate::children::templates::{Attach, ChildDef, ChildTemplates};
 use crate::deployable::ctx;
 
-const HULL: u32 = 1_540_660_144;
+pub(super) const HULL: u32 = 1_540_660_144;
 const STATION: u32 = 75_540_915;
+const STATION_PATH: &str = "assets/test/station.prefab";
+/// The fixture pool's own number.
+pub(super) const CLIENT_ON_DEPLOYED: u32 = 0x7200_0051;
+pub(super) const PRIVILEGE: u32 = 3_736_348_749;
 const HULL_PATH: &str = "assets/prefabs/building boat/hull.square/hull_square.prefab";
 const SKIN: u32 = 2_522_272_794;
 const SKIN_PATH: &str = "assets/prefabs/building boat/hull.square/hull_square.wood.prefab";
-const BOAT: u32 = 2_179_628_445;
+pub(super) const BOAT: u32 = 2_179_628_445;
 const BOAT_PATH: &str = "assets/prefabs/boat/playerboat.prefab";
-const WHEEL: u32 = 1_346_716_961;
+pub(super) const WHEEL: u32= 1_346_716_961;
 const WHEEL_PATH: &str = "assets/test/steeringwheel.prefab";
-const SAIL: u32 = 0x7200_0041;
+pub(super) const SAIL: u32 =0x7200_0041;
 const SAIL_PATH: &str = "assets/test/sail.prefab";
 /// Where the station stands: beside the player, who is just outside its build area.
 const AT: Vec3 = pv3(0.0, 6.2, 1.5);
@@ -43,7 +50,7 @@ fn records() -> Vec<Value> {
         ),
         entity(
             STATION,
-            "assets/test/station.prefab",
+            STATION_PATH,
             &["BoatBuildingStation", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
             json!({"IsStatic": false, "startHealth": 500.0, "BoatPrefab": BOAT_PATH, "RequiredItems": ["item:steeringwheel.boat"],
                 "PropulsionItems": ["item:sail", "item:smallengine"]}),
@@ -54,7 +61,14 @@ fn records() -> Vec<Value> {
             &["PlayerBoat", "BaseBoat", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
             json!({"startHealth": 400.0}),
         ),
-        entity(WHEEL, WHEEL_PATH, &["SteeringWheel", "BaseMountable", "BaseCombatEntity", "BaseEntity"], json!({"startHealth": 300.0})),
+        entity(
+            PRIVILEGE,
+            "assets/test/playerboat_privilege.prefab",
+            &["PlayerBoatPrivilege", "VehiclePrivilege", "SimplePrivilege", "BaseEntity"],
+            json!({"OnlyDriverCanModifyAuth": true, "SupportFriendListAdd": false}),
+        ),
+        entity(WHEEL, WHEEL_PATH,&["SteeringWheel", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
+            json!({"startHealth": 300.0, "pickup": {"enabled": true, "itemTarget": "item:steeringwheel.boat"}})),
         entity(
             SAIL,
             SAIL_PATH,
@@ -65,8 +79,21 @@ fn records() -> Vec<Value> {
 }
 
 fn deploying_item(id: i64, name: &str, deploys: &str) -> Value {
-    json!({"itemid": id, "shortname": name, "stackable": 1, "flags": "0", "itemType": "Generic", "condition": {"enabled": false, "max": 0.0},
-        "components": [{"$type": "ItemModDeployable", "entityPrefab": deploys}]})
+    json!({"itemid": id, "shortname": name, "displayName": name,"stackable": 1, "flags": "0", "itemType": "Generic", "condition": {"enabled": false, "max": 0.0},
+        "components": [{"$type": "ItemModEntity", "entityPrefab": PLANNER_PATH}, {"$type": "ItemModDeployable", "entityPrefab": deploys}]})
+}
+
+/// The hull's construction as `prefab`'s: a deployable that needs the netting and nothing else.
+fn deployable(hull: &Construction, prefab: u32, path: &str, class: &str) -> Construction {
+    let mut c = hull.clone();
+    let mut socket = c.sockets[0].clone();
+    socket.mods.clear();
+    c.sockets = std::sync::Arc::new(vec![socket]);
+    c.volumes.clear();
+    c.grades.clear();
+    (c.prefab_id, c.path, c.entity_type) = (prefab, path.to_owned(), class.to_owned());
+    (c.is_building_block, c.deployable) = (false, Some(Default::default()));
+    c
 }
 
 fn source() -> BuildingSource {
@@ -105,19 +132,23 @@ fn source() -> BuildingSource {
 }
 
 /// A joined player with wood; without `area` the station's build area trigger is missing.
-fn lab(area: bool) -> (Builder, Entity) {
+pub(super) fn lab(area: bool) -> (Builder, Entity) {
     let patch = |files: &mut [String]| {
         let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
         e.extend(records());
         files[1] = Value::Array(e).to_string();
         let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
         pool["byName"][SKIN_PATH] = json!(SKIN);
+        pool["byName"]["client_ondeployed"] = json!(CLIENT_ON_DEPLOYED);
         files[0] = pool.to_string();
         let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
         let bounds = json!({"center": {"x": 0.0, "y": 0.34, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.0}});
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": STATION, "bounds": bounds, "components": []}));
         let hull = json!({"center": {"x": 0.0, "y": -1.4, "z": 0.0}, "extents": {"x": 1.4, "y": 1.4, "z": 1.4}});
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": HULL, "bounds": hull, "components": []}));
+        // off the pivot: the netting there is in the visibility mask
+        let wheel = json!({"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.25, "y": 0.5, "z": 0.25}});
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": WHEEL, "bounds": wheel, "components": []}));
         files[2] = comps.to_string();
         let mut items: Value = serde_json::from_str(&files[3]).unwrap();
         items.as_array_mut().unwrap().extend([deploying_item(7001, "steeringwheel.boat", WHEEL_PATH), deploying_item(7002, "sail", SAIL_PATH)]);
@@ -126,6 +157,31 @@ fn lab(area: bool) -> (Builder, Entity) {
     let mut c = content_patched(&[], patch);
     let src = source();
     c.building.constructions.extend(crate::building::load::defs(&src, &c.truth.items).constructions);
+    let hull = c.building.constructions[&HULL].clone();
+    for (prefab, path, class) in [(WHEEL, WHEEL_PATH, "SteeringWheel"), (STATION, STATION_PATH, "BoatBuildingStation")] {
+        c.building.constructions.insert(prefab, std::sync::Arc::new(deployable(&hull, prefab, path, class)));
+    }
+    // the sail's lowest `SocketMod_SphereCheck`
+    let mut sail = deployable(&hull, SAIL, SAIL_PATH, "Sail");
+    let mut socket = sail.sockets[0].clone();
+    socket.mods.push(SocketModDef {
+        kind: ModKind::SphereCheck {
+            radius: 0.1,
+            layer_mask: 1_621_164_289,
+            wants_collide: false,
+            require_monument: false,
+            ignore_anti_large_vehicle_check: false,
+            entity_whitelist: Vec::new(),
+        },
+        position: pv3(0.0, 0.279, -0.017),
+        rotation: rsf_physics::Quat::IDENTITY,
+        local_position: Vec3::ZERO,
+        local_rotation: rsf_physics::Quat::IDENTITY,
+        grouping: None,
+        failed_phrase: None,
+    });
+    sail.sockets = std::sync::Arc::new(vec![socket]);
+    c.building.constructions.insert(SAIL, std::sync::Arc::new(sail));
     let blocks = crate::stability::BlockDefs::from_source(&src, &Value::Array(records()).to_string()).unwrap();
     c.blocks.0.extend(blocks.0);
     let phys = c.physics.as_mut().unwrap();
@@ -141,7 +197,11 @@ fn lab(area: bool) -> (Builder, Entity) {
     let w = b.h.sim.world_mut();
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let station = crate::entity::spawn::spawn_prefab(w, STATION, AT.into(), crate::math::Vec3::ZERO, one).unwrap();
+    crate::building::unplanned::before_server_init(w, station);
     crate::lifecycle::server_init(w, station);
+    let mut child: ChildDef = super::children::def(PRIVILEGE, Attach::Parent { index: 0, bone: 0 }, true);
+    child.pos = Vec3::ZERO;
+    w.insert_resource(ChildTemplates([(WHEEL, std::sync::Arc::new(vec![child]))].into()));
     if area {
         // The fixture's library has no trigger sidecar.
         let obb = crate::deployable::boat_station::build_area_obb(w, station, 0.0).unwrap();
@@ -153,13 +213,13 @@ fn lab(area: bool) -> (Builder, Entity) {
 }
 
 /// `DoPlace` of a hull at `at`.
-fn place(b: &mut Builder, at: Vec3) -> Vec<rsf_net::Packet> {
+pub(super) fn place(b: &mut Builder, at: Vec3) ->Vec<rsf_net::Packet> {
     let held = b.hold("building.planner");
     let m = aim(b, HULL, at, pv3(0.0, 1.0, 0.0), 0.0);
     b.place(held, &m)
 }
 
-const SPOT: Vec3 = pv3(0.0, NETTING_Y, -3.0);
+pub(super) const SPOT: Vec3= pv3(0.0, NETTING_Y, -3.0);
 
 #[test]
 fn a_hull_is_placed_on_the_netting_and_paid_for() {
@@ -199,7 +259,7 @@ fn a_station_with_a_hull_stays_in_edit_mode_until_it_is_cleared() {
 }
 
 /// `prefab` on the hull at `SPOT`, turned by `yaw`.
-fn deploy(b: &mut Builder, prefab: u32, x: f32, yaw: f32) -> Entity {
+pub(super) fn deploy(b: &mut Builder, prefab: u32, x: f32, yaw: f32) -> Entity {
     let at = pv3(SPOT.x + x, SPOT.y + 0.1, SPOT.z);
     crate::entity::spawn::create_entity(b.h.sim.world_mut(), prefab, at.into(), crate::math::Vec3::new(0.0, yaw, 0.0)).unwrap()
 }
@@ -214,75 +274,8 @@ fn a_boat_without_propulsion_is_refused() {
     assert!(b.spawned(BOAT).is_empty());
 }
 
-#[test]
-fn a_hull_with_wheel_and_sail_becomes_a_boat() {
-    use crate::base::flags::{RESERVED3, RESERVED13};
-    let (mut b, station) = lab(true);
-    place(&mut b, SPOT);
-    let hull = b.spawned(HULL)[0].1;
-    let wheel = deploy(&mut b, WHEEL, -0.5, 90.0);
-    let sail = deploy(&mut b, SAIL, 0.5, 0.0);
-    ctx::set(b.h.sim.world_mut(), sail, RESERVED3, true);
-    let before = crate::entity::bounds::position(b.h.sim.world(), hull).unwrap();
-    call(&mut b, station, "BoatBuildingStation.FinishBuilding");
-
-    let boats = b.spawned(BOAT);
-    let w = b.h.sim.world();
-    assert!(!ctx::has(w, station, ON), "left edit mode");
-    assert_eq!(boats.len(), 1);
-    let boat = boats[0].1;
-    for part in [hull, wheel, sail] {
-        assert_eq!(crate::children::parent_of(w, part), Some(boat));
-    }
-    assert!((crate::entity::bounds::position(w, hull).unwrap() - before).length() < 1e-3, "the hull stays where it was built");
-    let at = w.get::<crate::entity::Transform>(boat).unwrap();
-    assert_eq!(at.position.y, 0.0, "Env.oceanlevel");
-    assert!((at.rotation.y - 90.0).abs() < 1e-3, "the wheel's heading: {:?}", at.rotation);
-    assert_eq!(crate::combat::health_port::get_health(w, boat), 75.0, "its blocks' health");
-    let player = crate::admin::active_players(b.h.sim.world_mut())[0];
-    let w = b.h.sim.world();
-    assert_eq!(crate::deployable::signs::access::owner(w, boat), w.get::<crate::entity::player::Player>(player).unwrap().userid);
-    let size = &w.get::<crate::entity::saved::Restored>(boat).unwrap().0.player_boat.as_deref().unwrap().size;
-    for (got, want) in [(size.x, 2.8), (size.y, 8.8), (size.z, 2.8)] {
-        assert!((got - want).abs() < 1e-3, "{size:?}");
-    }
-    let now = crate::determinism::start::time(w);
-    let unused = crate::vehicle::player_boat::time_since_last_used(w, boat, now).unwrap();
-    assert!(now > 6.0 && (0.0..1.0).contains(&unused), "counted from its spawn: {unused} at {now}");
-    assert_eq!(ctx::flags(w, sail) & (BUSY | RESERVED3 | RESERVED13), BUSY | RESERVED3 | RESERVED13, "the sail comes up");
-}
-
-#[test]
-fn a_boat_block_is_demolished_by_its_owner_without_a_cupboard() {
-    /// Whether a hull at `SPOT` past its demolish window goes, on a finished boat or not.
-    fn demolished(owned: bool, finished: bool) -> bool {
-        let (mut b, station) = lab(true);
-        place(&mut b, SPOT);
-        let hull = b.spawned(HULL)[0].1;
-        if finished {
-            deploy(&mut b, WHEEL, -0.5, 90.0);
-            deploy(&mut b, SAIL, 0.5, 0.0);
-            call(&mut b, station, "BoatBuildingStation.FinishBuilding");
-            assert_eq!(b.spawned(BOAT).len(), 1);
-        }
-        let mut placed = b.h.sim.world_mut().get_mut::<crate::building::Placed>(hull).unwrap();
-        placed.flags = 0;
-        if !owned {
-            placed.owner = 1;
-        }
-        let entity = ctx::net_id(b.h.sim.world(), hull);
-        let rpc = rsf_net::RpcMessage { entity, name_id: crate::building::demolish::DO_DEMOLISH, args: vec![] };
-        b.h.send(1, rsf_net::Payload::encode(&rpc).unwrap());
-        b.h.advance(std::time::Duration::from_millis(200));
-        b.spawned(HULL).is_empty()
-    }
-    assert!(demolished(true, false));
-    assert!(!demolished(false, false), "a stranger's");
-    assert!(!demolished(true, true), "part of a finished boat");
-}
-
 /// The station's RPC past its edit cooldown.
-fn call(b: &mut Builder, station: Entity, key: &str) {
+pub(super) fn call(b: &mut Builder, station: Entity, key: &str) {
     b.h.advance(std::time::Duration::from_secs(6));
     let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
     let entity = ctx::net_id(b.h.sim.world(), station);

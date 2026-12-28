@@ -29,6 +29,11 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_all(world, root, false);
 }
 
+/// The children `root`'s own ServerInit makes, for one run by itself ([`SERVER_INIT_SPAWNERS`]).
+pub fn spawn_in_server_init(world: &mut World, root: Entity) {
+    spawn_all(world, root, true);
+}
+
 /// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`, `SpawnWaterStorage`, `SpawnOven`, `CreatePrivilege`,
 /// `SpawnStirMount`, `SpawnLightSubEntities`, `SpawnFuelStorage`, `SpawnPreassignedModules`). BaseVehicle's
 /// seats come from `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].

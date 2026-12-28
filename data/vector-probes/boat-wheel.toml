@@ -1,0 +1,143 @@
+# Vector probes for a player boat's steering wheel, and for editing and damaging a finished boat (docs/net/PROBES.md § Vectors).
+# Recorded together with boats.toml and boat-motion.toml by data/repro/accept-boats-1.txt.
+
+[[probe]]
+fn = "SteeringWheel.Save"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "_health", "_maxHealth", "transform.position",
+  "transform.rotation", "BoatLock.Code", "BoatLock.wrongCodes", "BoatLock.lastWrongTime", "authorizedPlayers", "Privilege",
+  "ServerSteeringRotation", "cachedSteeringWheel", "OnlyDriverCanModifyAuth", "_mounted"]
+graph = ["children", "parentEntity.uid", "Privilege"]
+clock = true
+invokes = true
+save = true
+cap = 30
+
+[[probe]]
+fn = "SteeringWheel.ServerInit"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.AuthPlayer"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.IsAuthed"
+like = "SteeringWheel.Save"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.AttemptMount"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.RPC_RequestAddLock"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.RPC_TryMountWithKeycode"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.RPC_RequestNewCode"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "VehiclePrivilege.AddSelfAuthorize"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "VehiclePrivilege.ClearList"
+like = "SteeringWheel.Save"
+cap = 10
+
+[[probe]]
+fn = "VehiclePrivilege.IsDriver"
+like = "SteeringWheel.Save"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.CanEnterEditMode"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "_health", "_maxHealth", "transform.position",
+  "transform.rotation", "damageTaken", "SendNetworkUpdateOnHealthChanged", "rigidBody.linearVelocity", "lastAttackedTime", "boatSpawnTime",
+  "IsDying", "KilledForEditMode", "authorizedPlayers", "Privilege", "cachedSteeringWheel", "steering"]
+graph = ["children", "Privilege"]
+roots = ["BoatBuildingStation.bbsPerPlayer"]
+clock = true
+invokes = true
+save = true
+ret = true
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.IsBoatFullyContained"
+like = "BoatBuildingStation.CanEnterEditMode"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.EnterEditMode"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.ConvertPlayerBoatToConstruction"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.CanStartEditing"
+like = "BoatBuildingStation.CanEnterEditMode"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.IsOnDamagedCoolDown"
+like = "BoatBuildingStation.CanEnterEditMode"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.PowerDown"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.DistributeHealthAcrossBlocks"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.SwitchToConstruction"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.OrphanChildEntities"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.OnBuildingBlockHurt"
+like = "BoatBuildingStation.CanEnterEditMode"
+rng = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.OnBoatDeployableHurt"
+like = "BoatBuildingStation.CanEnterEditMode"
+rng = true
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingBlock.RecordDamageTaken"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10

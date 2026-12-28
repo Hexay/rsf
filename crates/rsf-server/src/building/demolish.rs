@@ -37,12 +37,17 @@ fn is_boat_block(world: &World, e: Entity) -> bool {
     crate::deployable::ctx::prefab(world, e).is_some_and(|p| p.fields.base.boat_block.is_some())
 }
 
-/// port: BoatBuildingBlock.HasDemolishPrivilege — not on a finished boat; the block's owner.
-// TODO(exact): a player authed on the station's steering wheel (its privilege's list is unported).
+/// port: BoatBuildingBlock.HasDemolishPrivilege — not on a finished boat; the block's owner, else whom the station's
+/// steering wheel lists.
 #[crate::probe::hit]
 fn has_boat_demolish_privilege(world: &World, player: Entity, e: Entity, owner: u64) -> bool {
     let on_boat = crate::entity::networkable_port::get_parent_entity(world, e).is_some_and(|p| crate::deployable::ctx::is(world, p, "PlayerBoat"));
-    !on_boat && world.get::<crate::entity::player::Player>(player).is_some_and(|p| p.userid == owner)
+    if on_boat {
+        return false;
+    }
+    use crate::deployable::boat_station_wheel::{can_player_demolish, get_for_player};
+    world.get::<crate::entity::player::Player>(player).is_some_and(|p| p.userid == owner)
+        || get_for_player(world, player).is_some_and(|s| can_player_demolish(world, s, player))
 }
 
 /// port: DecayEntity.OnRpcMessage — both RPCs' `[RPC_Server.MaxDistance(3)]` gates the handler.

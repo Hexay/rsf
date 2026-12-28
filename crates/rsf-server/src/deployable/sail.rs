@@ -167,7 +167,7 @@ fn can_move(world: &mut World, e: Entity, player: Option<Entity>) -> bool {
 }
 
 /// port: PlayerBoat.IsChildOfInteractablePlayerBoat
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub fn is_child_of_interactable_player_boat(world: &World, e: Entity) -> bool {
     get_parent_player_boat(world, Some(e), false).is_some_and(|boat| !is_broken(world, boat))
 }
@@ -278,7 +278,7 @@ pub fn keep(world: &World, e: Entity) -> Option<impl Fn(&Part) -> bool + use<>> 
 /// port: Sail.OnFlagsChanged
 #[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
-    if (old ^ new) & LOWERED != 0 && ctx::is(world, e, CLASS) {
+    if (old ^ new) & LOWERED != 0 {
         #[cfg(feature = "physx")]
         crate::item_physics::physx::player_boat_sails::toggled(world, e);
         crate::entity::colliders::move_colliders(world, e);
