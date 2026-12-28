@@ -45,7 +45,8 @@ fn records() -> Vec<Value> {
 }
 
 fn source() -> BuildingSource {
-    let q = json!({"x": -0.7071068, "y": 0.0, "z": 0.0, "w": 0.7071068});
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    let q = json!({"x": -half, "y": 0.0, "z": 0.0, "w": half});
     let zero = json!({"x": 0.0, "y": 0.0, "z": 0.0});
     let name = "hull_square/sockets/terrain";
     let truth = json!({
@@ -69,7 +70,7 @@ fn source() -> BuildingSource {
     let bake = json!({"prefabs": [{"path": HULL_PATH, "prefabID": HULL, "proximities": [], "shell": null, "deployable": null,
         "entity": {"type": "BoatBuildingBlock", "layer": 27, "grounded": 1,
             "bounds": {"m_Center": {"x": 0.0, "y": -1.4, "z": 0.0}, "m_Extent": {"x": 1.4, "y": 1.4, "z": 1.4}}},
-        "sockets": [{"type": "Socket_BoatBuildingNetting", "pos": [0.0, 0.0, 0.0], "rot": [-0.7071068, 0.0, 0.0, 0.7071068],
+        "sockets": [{"type": "Socket_BoatBuildingNetting", "pos": [0.0, 0.0, 0.0], "rot": [-half, 0.0, 0.0, half],
             "fields": {"socketName": name, "male": 1},
             "mods": [point(1.5, -1.5), point(-1.5, -1.5), point(-1.5, 1.5), point(1.5, 1.5),
                 at("SocketMod_BoatBuildingNetting", [0.0, -1.05, 0.0], sphere)]}],

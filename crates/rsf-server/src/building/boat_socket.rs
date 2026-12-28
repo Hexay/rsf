@@ -148,7 +148,7 @@ fn is_netting(cx: &Cx, owner: u64, layer: u8) -> bool {
     1i32 << layer == mask::TERRAIN && vis::entity_of(cx.world, owner).is_some_and(|e| boat_station::is_station(cx.world, e))
 }
 
-/// port: DeployVolumeRequireBoatBuildingVolume.Check — blocked outside every station's area, or with a
+/// port: DeployVolumeRequireBoatBuildingVolume.Check(Vector3,Quaternion,int) — blocked outside every station's area, or with a
 /// point out of the first one found.
 #[crate::probe::hit]
 pub fn outside_build_area(cx: &Cx, points: &[Vec3], position: Vec3, rotation: rsf_physics::Quat) -> bool {

@@ -1,8 +1,6 @@
 //! `BoatBuildingStation`: the static stations deep sea islands spawn (truth `IsStatic`), a
 //! deployed station's edit mode, its `EditBoat` / `ClearArea` / `FinishBuilding` RPCs and
-//! cooldown, and a station's kill taking what is in its build area. Boat building blocks are placed
-//! by `building::boat_socket`; finished player boats and the steering wheel's privilege are not
-//! ported, so `FinishBuilding` never makes a boat.
+//! cooldown, and a station's kill taking its build area. Not ported: finishing a boat, the wheel's privilege.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::{Bounds, Obb};
