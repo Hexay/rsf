@@ -147,6 +147,13 @@ pub fn saved_delay(world: &World, e: Entity, method: &str) -> Option<f32> {
     let now = crate::clocks::vanilla::time(world) as f32;    pin.at.map(|at| f32::from_bits(at) - now).or(pin.initial.map(f32::from_bits))
 }
 
+/// The `random` [`saved_delay`]'s invoke was registered with.
+pub fn saved_random(world: &World, e: Entity, method: &str) -> Option<f32> {
+    let id = world.get::<super::Networkable>(e)?.id.0;
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
+    pins.clocks.invoke_at.get(&format!("default/{id}/{method}"))?.random.map(f32::from_bits)
+}
+
 /// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
 /// fill it starts on); on ours' clock a one-shot the kind's run re-arms ([`rearm`]).
 pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
