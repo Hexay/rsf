@@ -20,6 +20,23 @@ pub enum MissionStatus {
     Pending = 5,
 }
 
+impl MissionStatus {
+    pub fn from_name(name: &str) -> Self {
+        [Self::Active, Self::Accomplished, Self::Failed, Self::Completed, Self::Pending]
+            .into_iter()
+            .find(|s| format!("{s:?}") == name)
+            .unwrap_or_default()
+    }
+
+    /// The saved `(uint)status`.
+    pub fn from_number(n: u32) -> Self {
+        [Self::Active, Self::Accomplished, Self::Failed, Self::Completed, Self::Pending]
+            .into_iter()
+            .find(|&s| s as u32 == n)
+            .unwrap_or_default()
+    }
+}
+
 /// `MissionInstance.ObjectiveStatus`; `since_last_think` is the `RealTimeSince` stamp.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ObjectiveStatus {
@@ -59,8 +76,11 @@ pub struct MissionInstance {
     pub start_time_utc_seconds: i64,
     pub end_time_utc_seconds: i64,
     pub time_passed: f32,
-    pub mission_points: HashMap<String, Vec3>,
-    pub spawned_mission_entities: HashMap<String, u64>,
+    /// In insertion order, as the save lists them.
+    pub mission_points: Vec<(String, Vec3)>,
+    pub spawned_mission_entities: Vec<(String, u64)>,
+    /// Its handle in [`BlockedPoints`]; 0 = none.
+    pub blocker: u64,
     pub persistent_mission_entities: Vec<u64>,
     pub has_dispensed_rewards: bool,
     player_input_counter: i32,
@@ -78,8 +98,9 @@ impl Default for MissionInstance {
             start_time_utc_seconds: 0,
             end_time_utc_seconds: 0,
             time_passed: 0.0,
-            mission_points: HashMap::new(),
-            spawned_mission_entities: HashMap::new(),
+            mission_points: Vec::new(),
+            spawned_mission_entities: Vec::new(),
+            blocker: 0,
             persistent_mission_entities: Vec::new(),
             has_dispensed_rewards: false,
             player_input_counter: 0,
@@ -93,6 +114,10 @@ impl Default for MissionInstance {
 pub struct BlockedPoints(pub HashMap<u64, Vec<Vec3>>);
 
 impl MissionInstance {
+    pub fn point(&self, identifier: &str) -> Option<Vec3> {
+        self.mission_points.iter().find(|(k, _)| k == identifier).map(|p| p.1)
+    }
+
     /// port: BaseMission.MissionInstance.GetMissionProvider — `serverEntities.Find(providerID)` as a provider, cached once found.
     #[crate::probe::hit]
     pub fn get_mission_provider(&mut self, find_provider: impl FnOnce(u64) -> Option<u64>) -> Option<u64> {

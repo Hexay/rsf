@@ -1,0 +1,35 @@
+note = "the fisherman's mission: accept, abandon, box, tackle, rewards, rejoin"
+source = "out/botfarm/fisherman-v2/r1"
+area = "missions"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "5a075b5a1cf693c0b7b5dbdfcb9e96a1748d858cf4a14d96cec6f0e9aac7bfd1"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ddb144e6fdf1f3d7cb6fe1e74c6be37341de29a340b96398d7d6fc55680797de"
+"tap.jsonl" = "b96621d4498e19490341a662bb292ee611b8e1b42164718036ed2997c507a505"
+"vanilla.log" = "a0200ba6c3585a13ac482a6c4babaa88c3c4d833ef9898e5019e7d3b13087740"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "e70270328f83f0bad1f59b9de90dfaec588078becb919c8279436bb66e7058e6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b316862ffd3331c009d793e109a8363cfe3cd30e565f1f763b2f01265688bffa"
+"window.end.sav" = "522778976d3d00e3aa9c1e8c49cc0497eca22ee6a188f5901903941755c3cb8a"
+"window.navmesh" = "80711be47b33a36b6416a93a815112c06428fc01879947c2ff1cb6097fb11fb8"
+"window.sav" = "c27b15eea214e99b309c6640f561b19cc63fcf399908cef50d1f3b76f9ee7aca"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 27
+max_payload_diffs = 1
+absent = []
+causes = []

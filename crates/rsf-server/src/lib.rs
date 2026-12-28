@@ -65,6 +65,7 @@ pub mod metabolism;
 pub mod metal_detector_source;
 pub mod monument_blocker;
 pub mod monument_blocker_port;
+pub mod missions;
 pub mod modifiers;
 pub mod net;
 pub mod notify;

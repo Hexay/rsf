@@ -39,11 +39,18 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_MLRS(&mut self) -> H { self.new_msg::<P::MLRS>() }
     fn Facepunch_Pool__Get__ProtoBuf_Magazine(&mut self) -> H { self.new_msg::<P::Magazine>() }
     fn Facepunch_Pool__Get__ProtoBuf_MiningQuarry(&mut self) -> H { self.new_msg::<P::MiningQuarry>() }
+    fn Facepunch_Pool__Get__ProtoBuf_MissionEntity(&mut self) -> H { self.new_msg::<P::MissionEntity>() }
+    fn Facepunch_Pool__Get__ProtoBuf_MissionInstance(&mut self) -> H { self.new_msg::<P::MissionInstance>() }
+    fn Facepunch_Pool__Get__ProtoBuf_MissionInstanceData(&mut self) -> H { self.new_msg::<P::MissionInstanceData>() }
+    fn Facepunch_Pool__Get__ProtoBuf_MissionPoint(&mut self) -> H { self.new_msg::<P::MissionPoint>() }
+    fn Facepunch_Pool__Get__ProtoBuf_Missions(&mut self) -> H { self.new_msg::<P::Missions>() }
     fn Facepunch_Pool__Get__ProtoBuf_ModularCar(&mut self) -> H { self.new_msg::<P::ModularCar>() }
     fn Facepunch_Pool__Get__ProtoBuf_Motorboat(&mut self) -> H { self.new_msg::<P::Motorboat>() }
     fn Facepunch_Pool__Get__ProtoBuf_NPCTargetState(&mut self) -> H { self.new_msg::<P::NPCTargetState>() }
+    fn Facepunch_Pool__Get__ProtoBuf_ObjectiveStatus(&mut self) -> H { self.new_msg::<P::ObjectiveStatus>() }
     fn Facepunch_Pool__Get__ProtoBuf_OceanPaths(&mut self) -> H { self.new_msg::<P::OceanPaths>() }
     fn Facepunch_Pool__Get__ProtoBuf_PersistantPlayer(&mut self) -> H { self.new_msg::<P::PersistantPlayer>() }
+    fn Facepunch_Pool__Get__ProtoBuf_PersistentMissionEntityData(&mut self) -> H { self.new_msg::<P::PersistentMissionEntityData>() }
     fn Facepunch_Pool__Get__ProtoBuf_PlayerMetabolism(&mut self) -> H { self.new_msg::<P::PlayerMetabolism>() }
     fn Facepunch_Pool__Get__ProtoBuf_PlayerNameID(&mut self) -> H { self.new_msg::<P::PlayerNameID>() }
     fn Facepunch_Pool__Get__ProtoBuf_PowergridManager(&mut self) -> H { self.new_msg::<P::PowergridManager>() }
@@ -463,6 +470,50 @@ impl T_ProtoBuf_MiningQuarry for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_MiningQuarry__extractor(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MiningQuarry| &mut m.extractor, v) }
     fn set_ProtoBuf_MiningQuarry__staticType(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::MiningQuarry| &mut m.static_type, v) }
 }
+impl T_ProtoBuf_MissionEntity for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_MissionEntity__entityID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionEntity| &mut m.entity_id) }
+    fn ProtoBuf_MissionEntity__identifier(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionEntity| &mut m.identifier) }
+    fn set_ProtoBuf_MissionEntity__entityID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionEntity| &mut m.entity_id, v) }
+    fn set_ProtoBuf_MissionEntity__identifier(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionEntity| &mut m.identifier, v) }
+}
+impl T_ProtoBuf_MissionInstance for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_MissionInstance__instanceData(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionInstance| &mut m.instance_data) }
+    fn ProtoBuf_MissionInstance__missionID(&mut self, this: Self::R) -> u32 { self.slot_get(this, |m: &mut P::MissionInstance| &mut m.mission_id) }
+    fn ProtoBuf_MissionInstance__missionStatus(&mut self, this: Self::R) -> u32 { self.slot_get(this, |m: &mut P::MissionInstance| &mut m.mission_status) }
+    fn set_ProtoBuf_MissionInstance__instanceData(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionInstance| &mut m.instance_data, v) }
+    fn set_ProtoBuf_MissionInstance__missionID(&mut self, this: Self::R, v: u32) { self.slot_set(this, |m: &mut P::MissionInstance| &mut m.mission_id, v) }
+    fn set_ProtoBuf_MissionInstance__missionStatus(&mut self, this: Self::R, v: u32) { self.slot_set(this, |m: &mut P::MissionInstance| &mut m.mission_status, v) }
+}
+impl T_ProtoBuf_MissionInstanceData for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_MissionInstanceData__endTimeUtcSeconds(&mut self, this: Self::R) -> i64 { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.end_time_utc_seconds) }
+    fn ProtoBuf_MissionInstanceData__hasDispensedRewards(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.has_dispensed_rewards) }
+    fn ProtoBuf_MissionInstanceData__missionEntities(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.mission_entities) }
+    fn ProtoBuf_MissionInstanceData__missionPoints(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.mission_points) }
+    fn ProtoBuf_MissionInstanceData__objectiveStatuses(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.objective_statuses) }
+    fn ProtoBuf_MissionInstanceData__persistentMissionEntities(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.persistent_mission_entities) }
+    fn ProtoBuf_MissionInstanceData__providerID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.provider_id) }
+    fn ProtoBuf_MissionInstanceData__startTimeUtcSeconds(&mut self, this: Self::R) -> i64 { self.slot_get(this, |m: &mut P::MissionInstanceData| &mut m.start_time_utc_seconds) }
+    fn set_ProtoBuf_MissionInstanceData__endTimeUtcSeconds(&mut self, this: Self::R, v: i64) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.end_time_utc_seconds, v) }
+    fn set_ProtoBuf_MissionInstanceData__hasDispensedRewards(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.has_dispensed_rewards, v) }
+    fn set_ProtoBuf_MissionInstanceData__missionEntities(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.mission_entities, v) }
+    fn set_ProtoBuf_MissionInstanceData__missionPoints(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.mission_points, v) }
+    fn set_ProtoBuf_MissionInstanceData__objectiveStatuses(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.objective_statuses, v) }
+    fn set_ProtoBuf_MissionInstanceData__persistentMissionEntities(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.persistent_mission_entities, v) }
+    fn set_ProtoBuf_MissionInstanceData__providerID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.provider_id, v) }
+    fn set_ProtoBuf_MissionInstanceData__startTimeUtcSeconds(&mut self, this: Self::R, v: i64) { self.slot_set(this, |m: &mut P::MissionInstanceData| &mut m.start_time_utc_seconds, v) }
+}
+impl T_ProtoBuf_MissionPoint for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_MissionPoint__identifier(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::MissionPoint| &mut m.identifier) }
+    fn ProtoBuf_MissionPoint__location(&mut self, this: Self::R) -> Vec3 { self.slot_get(this, |m: &mut P::MissionPoint| &mut m.location) }
+    fn set_ProtoBuf_MissionPoint__identifier(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::MissionPoint| &mut m.identifier, v) }
+    fn set_ProtoBuf_MissionPoint__location(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::MissionPoint| &mut m.location, v) }
+}
+impl T_ProtoBuf_Missions for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_Missions__activeMission(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::Missions| &mut m.active_mission) }
+    fn ProtoBuf_Missions__missions(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Missions| &mut m.missions) }
+    fn set_ProtoBuf_Missions__activeMission(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::Missions| &mut m.active_mission, v) }
+    fn set_ProtoBuf_Missions__missions(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Missions| &mut m.missions, v) }
+}
 impl T_ProtoBuf_ModularCar for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_ModularCar__brakeInput(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.brake_input) }
     fn ProtoBuf_ModularCar__driveWheelVel(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ModularCar| &mut m.drive_wheel_vel) }
@@ -489,6 +540,24 @@ impl T_ProtoBuf_NPCTargetState for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_NPCTargetState__desiredSwimDepth(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::NPCTargetState| &mut m.desired_swim_depth, v) }
     fn set_ProtoBuf_NPCTargetState__lookDirection(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::NPCTargetState| &mut m.look_direction, v) }
 }
+impl T_ProtoBuf_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_ObjectiveStatus__blockReset(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.block_reset) }
+    fn ProtoBuf_ObjectiveStatus__completed(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.completed) }
+    fn ProtoBuf_ObjectiveStatus__failed(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.failed) }
+    fn ProtoBuf_ObjectiveStatus__progressCurrent(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.progress_current) }
+    fn ProtoBuf_ObjectiveStatus__progressTarget(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.progress_target) }
+    fn ProtoBuf_ObjectiveStatus__softCompleted(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.soft_completed) }
+    fn ProtoBuf_ObjectiveStatus__started(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.started) }
+    fn ProtoBuf_ObjectiveStatus__worldLocation(&mut self, this: Self::R) -> Vec3 { self.slot_get(this, |m: &mut P::ObjectiveStatus| &mut m.world_location) }
+    fn set_ProtoBuf_ObjectiveStatus__blockReset(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.block_reset, v) }
+    fn set_ProtoBuf_ObjectiveStatus__completed(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.completed, v) }
+    fn set_ProtoBuf_ObjectiveStatus__failed(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.failed, v) }
+    fn set_ProtoBuf_ObjectiveStatus__progressCurrent(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.progress_current, v) }
+    fn set_ProtoBuf_ObjectiveStatus__progressTarget(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.progress_target, v) }
+    fn set_ProtoBuf_ObjectiveStatus__softCompleted(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.soft_completed, v) }
+    fn set_ProtoBuf_ObjectiveStatus__started(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.started, v) }
+    fn set_ProtoBuf_ObjectiveStatus__worldLocation(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::ObjectiveStatus| &mut m.world_location, v) }
+}
 impl T_ProtoBuf_OceanPaths for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_OceanPaths__cargoPatrolPath(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::OceanPaths| &mut m.cargo_patrol_path) }
     fn ProtoBuf_OceanPaths__harborApproaches(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::OceanPaths| &mut m.harbor_approaches) }
@@ -498,6 +567,10 @@ impl T_ProtoBuf_OceanPaths for crate::emit::bind::EcsCx<'_> {
 impl T_ProtoBuf_PersistantPlayer for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PersistantPlayer__unlockedItems(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PersistantPlayer| &mut m.unlocked_items) }
     fn set_ProtoBuf_PersistantPlayer__unlockedItems(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PersistantPlayer| &mut m.unlocked_items, v) }
+}
+impl T_ProtoBuf_PersistentMissionEntityData for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_PersistentMissionEntityData__entityID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PersistentMissionEntityData| &mut m.entity_id) }
+    fn set_ProtoBuf_PersistentMissionEntityData__entityID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PersistentMissionEntityData| &mut m.entity_id, v) }
 }
 impl T_ProtoBuf_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PlayerMetabolism__bleeding(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::PlayerMetabolism| &mut m.bleeding) }
@@ -538,8 +611,16 @@ impl T_ProtoBuf_PlayerNameID for crate::emit::bind::EcsCx<'_> {
 impl T_ProtoBuf_PlayerState for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PlayerState__chatMuteExpiryTimestamp(&mut self, this: Self::R) -> f64 { self.slot_get(this, |m: &mut P::PlayerState| &mut m.chat_mute_expiry_timestamp) }
     fn ProtoBuf_PlayerState__chatMuted(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::PlayerState| &mut m.chat_muted) }
+    fn ProtoBuf_PlayerState__missions(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PlayerState| &mut m.missions) }
+    fn ProtoBuf_PlayerState__protocol(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::PlayerState| &mut m.protocol) }
+    fn ProtoBuf_PlayerState__saveCreatedTime(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::PlayerState| &mut m.save_created_time) }
+    fn ProtoBuf_PlayerState__seed(&mut self, this: Self::R) -> u32 { self.slot_get(this, |m: &mut P::PlayerState| &mut m.seed) }
     fn set_ProtoBuf_PlayerState__chatMuteExpiryTimestamp(&mut self, this: Self::R, v: f64) { self.slot_set(this, |m: &mut P::PlayerState| &mut m.chat_mute_expiry_timestamp, v) }
     fn set_ProtoBuf_PlayerState__chatMuted(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::PlayerState| &mut m.chat_muted, v) }
+    fn set_ProtoBuf_PlayerState__missions(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PlayerState| &mut m.missions, v) }
+    fn set_ProtoBuf_PlayerState__protocol(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::PlayerState| &mut m.protocol, v) }
+    fn set_ProtoBuf_PlayerState__saveCreatedTime(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::PlayerState| &mut m.save_created_time, v) }
+    fn set_ProtoBuf_PlayerState__seed(&mut self, this: Self::R, v: u32) { self.slot_set(this, |m: &mut P::PlayerState| &mut m.seed, v) }
 }
 impl T_ProtoBuf_PowergridManager for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PowergridManager__fuseItemIds(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PowergridManager| &mut m.fuse_item_ids) }
