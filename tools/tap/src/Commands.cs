@@ -96,6 +96,7 @@ namespace Rsf.Tap
             HerdTap.Mark(label);
             LivestockTap.Mark(label);
             GrazeTap.Mark(label);
+            FishTap.Mark(label);
             ProbeTap.Mark();
             VehicleSleepTap.Mark();
             FoodSleepTap.Mark();

@@ -188,6 +188,9 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         if !cells.is_empty() {
             ct.set(crate::clock_ticks::graze::KIND, serde_json::json!(cells));
         }
+        if let Some(order) = crate::clock_ticks::fish::at_mark(&all_clocks, sel.from) {
+            ct.set(crate::clock_ticks::fish::KIND, serde_json::json!(order));
+        }
         crate::launches::apply(&mut pins, ct.kind("launch"), &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
         ct.set("save_rt_user", crate::clock_ticks::by_user(&ct.kind("save_rt"), own.iter().copied()));

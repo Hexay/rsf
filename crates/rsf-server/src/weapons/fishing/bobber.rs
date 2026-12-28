@@ -1,6 +1,5 @@
 //! `FishingBobber`: its flight from the rod to the water, and where the fish and the player drag it.
 //! Its Rigidbody and Buoyancy are PhysX's (`item_physics::physx::boat`); TODO(exact): without PhysX it rests at the target.
-//! TODO(exact): `BuoyancyPoint.Start`'s `Random.Range(0, 20)` is ours' own draw: no recording names it.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::remap_clamped;
@@ -63,10 +62,11 @@ pub fn spawn(world: &mut World, player: Entity, from: Vec3, forward: Vec3, to: V
         return None;
     };
     let at = crate::math::Vec3::new(from.x, from.y, from.z);
+    crate::entity::id_pins::before_place(world, prefab, [from.x, from.y, from.z]);
     let e = crate::entity::spawn::create_entity_rotated(world, prefab, at, look_rotation(forward, UP))?;
     #[cfg(feature = "physx")]
     crate::item_physics::physx::boat::bobber_server_init(world, e);
-    net_position::start_synced(world, e);
+    net_position::start_synced_late(world, e);
     initialise(world, e, player, from, to);
     Some(e)
 }

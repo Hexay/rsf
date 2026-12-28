@@ -199,8 +199,8 @@ fn splashes(world: &mut World, inst: &Instance, infos: &[WaterInfo], was: &[bool
         let p = inst.points[k];
         let under = infos[k].is_valid && p.y < infos[k].surface_level;
         if pt.splash && under != was[k] && inst.def.do_effects && point_speed(world, inst, pt.local) > 1.0 {
-            let x = crate::rand::shared::isolated_range(world, "Buoyancy", "Buoyancy.BuoyancyFixedUpdateBatched", -0.25, 0.25);
-            let z = crate::rand::shared::isolated_range(world, "Buoyancy", "Buoyancy.BuoyancyFixedUpdateBatched", -0.25, 0.25);
+            let mut draw = || crate::rand::shared::isolated_or_recorded_range(world, "Buoyancy", "Buoyancy.BuoyancyFixedUpdateBatched", -0.25, 0.25);
+            let (x, z) = (draw(), draw());
             let path = inst.def.water_impact.as_deref().unwrap_or(buoyancy_defs::DEFAULT_WATER_IMPACT);
             crate::combat::effects::run_at(world, path, p + v3(x, 0.0, z), v3(0.0, 1.0, 0.0), 0);
         }

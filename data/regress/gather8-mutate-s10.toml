@@ -32,7 +32,7 @@ max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 44
-max_payload_diffs = 49
+max_payload_diffs = 50
 absent = [
     "VoiceData missing spawn survey_crater @ -: -",
     "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
@@ -61,3 +61,4 @@ causes = [
     "rpc server_getclanmetadata missing rpc client_recievelocalrelationships @ -: RPC_StartClimb: not mounted",
     "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
+accepted = ["payload 50>49, the player's death note is inferred to predate the window (vanilla sends it unlabelled right after freeing a note); the recording doesn't hold it [stack-1228a] — let through: payload≠ 50>49"]

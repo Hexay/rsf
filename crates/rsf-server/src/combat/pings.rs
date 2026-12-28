@@ -68,11 +68,13 @@ pub fn add_ping(world: &mut World, player: Entity, read: &mut NetReader) -> Resu
         return Ok(());
     }
     let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
+    let label = notes.take_label();
     let pings = notes.pings_mut(id);
     if pings.len() >= MAXIMUM_PINGS {
         pings.remove(0);
     }
     pings.push(MapNote {
+        label,
         world_position: at,
         is_ping: true,
         time_remaining: PING_DURATION,

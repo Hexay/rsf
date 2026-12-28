@@ -29,6 +29,7 @@ use crate::math::unity::{add_v, scale_v};
 
 pub use bobber::process_initial_cast;
 pub use catch::{catch_process, run_queue};
+pub use lookup::{fish_order, seed_order, set_allowed_items};
 use lookup::Lure;
 
 pub const CATCH_PROCESS: &str = "BaseFishingRod.CatchProcess";

@@ -1,0 +1,37 @@
+note = "fishing-catch-v1: a cast, the bite, the fight and the landed fish; vanilla's frames and PhysX, the start fish order recorded"
+source = "out/botfarm/fishing-catch-v1/r1"
+area = "fishing"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+frame_grid = true
+server = ["+rsf.physx 1"]
+
+[files]
+"probe.jsonl" = "4229a963c9769bcce41dab88a2a54ff133f3857638795ba137b9041397fae239"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "366521b08b382b3db430d59810f7cf023b5ee483b44b1b5d0271638f5eeecb0c"
+"tap.jsonl" = "4e278e1f7048c6f56d46a799a45dede640fe2b9e21964775b7e01e76f7b660a9"
+"vanilla.log" = "1ac15a83c96b7e16930e0dcb9a72a93d2ffcbc67e481c827d76b470eb83b5b84"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "9c9f5c3cda8eda3fbdb6c9476a7c125dbf0197c676011bec65648bfa37bdd20d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0dc9b26e453ec42586e4f26f756b33c54b618fd08eae8d55eeb15e98ce32468e"
+"window.end.sav" = "e69c259fe86a2b1665871ffced4310424c2bb7b5e0f0ec0ab97fa5cb35ea4530"
+"window.navmesh" = "df2516c045b40ec8fc1760010ddde8cfcaf132a90966a32056c38bda44d5e4fe"
+"window.sav" = "cd547b151041c48f232ed8b393130e6dbfeb646eca4173c29f5e3da0497451bc"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 58
+max_payload_diffs = 1
+absent = ["rpc server_requestcast missing effect water-enter-exit @ fishing_rod.entity: LoadFish in BaseFishingRod.Server_RequestCast at #.#: [#, -#, #, -#, #, -#, -#, -#, #, #, -#, -#, -#, #, -#]"]
+causes = ["ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]"]

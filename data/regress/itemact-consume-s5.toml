@@ -124,13 +124,14 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn attackhelidriver @ -: -",
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: LoadFish in ItemModBaitContainer.SetAllowedItems at #.#: [-#, -#, -#, #, -#, -#, #, -#, #, #, -#, #, -#, -#, #]",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",

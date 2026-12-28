@@ -209,6 +209,7 @@ absent = [
     "rpc useself missing rpc client_resetline @ syringe_medical.entity: -",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
     "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: eat → #: no corpse there",
+    "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy stag @ -: bite # → #: target not spawned",
@@ -225,7 +226,7 @@ causes = [
     "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: -",
+    "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: LoadFish in ItemModBaitContainer.SetAllowedItems at #.#: [-#, -#, -#, #, -#, -#, #, -#, #, #, -#, #, -#, -#, #]",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: eat → #: no corpse there",
     "rpc sv_launch missing effect battering-ram-door-open-end @ homing_missile_launcher.entity: SV_Launch: IsActiveItem failed",
