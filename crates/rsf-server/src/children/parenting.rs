@@ -12,8 +12,8 @@ use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_immediate};
 use crate::entity::saved::{LimitNetworking, Restored};
 use crate::entity::{Networkable, NetworkDirty, Transform};
-use crate::math::unity::euler_angles;
-use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, world_position, world_rotation};
+use crate::math::unity::{euler_angles, mul};
+use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, store, world_position, world_rotation};
 use crate::truth::bones::Pose;
 use crate::weapons::world_object::Parented;
 
@@ -222,6 +222,21 @@ fn parent_frame(world: &World, e: Entity) -> Option<(Parented, [Local; 2])> {
 fn pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
     let tf = world.get::<Transform>(e)?;
     Some((tf.position.into(), transform_rotation(world, e)))
+}
+
+/// `transform.localRotation *= turn` and the colliders after it. TODO(exact): its own children do not follow.
+pub(crate) fn turn_local(world: &mut World, e: Entity, turn: Quat) {
+    if let Some((mut par, frame)) = parent_frame(world, e) {
+        par.local_rot = store(mul(par.local_rot, turn));
+        let chain = [frame[0], frame[1], local(par.local_pos, par.local_rot)];
+        if let Some(mut p) = world.get_mut::<Parented>(e) {
+            *p = par;
+        }
+        set_pose(world, e, world_position(&chain), world_rotation(&chain));
+    } else if let Some((pos, rot)) = pose(world, e) {
+        set_pose(world, e, pos, store(mul(rot, turn)));
+    }
+    crate::entity::colliders::move_colliders(world, e);
 }
 
 pub(crate) fn set_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) {

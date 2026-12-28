@@ -1,6 +1,5 @@
 //! A player boat's `Sail`: raising and lowering it, its wind check and its two colliders (Sail.cs).
-//! TODO(exact): RotateSail (its `DeployVolume.Check` with the sail's own layer masked out) and
-//! IBoatBuildingPiece.OnAddedToBoat's instant raise (no boat is finished here).
+//! TODO(exact): IBoatBuildingPiece.OnAddedToBoat's instant raise (no boat is finished here).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{Part, PartShape};
@@ -57,6 +56,7 @@ pub fn handler(key: &str) -> Option<Handler> {
     match key {
         "Sail.RaiseSail" => Some(raise_sail),
         "Sail.LowerSail" => Some(lower_sail),
+        "Sail.RotateSail" => Some(rotate_sail),
         _ => None,
     }
 }
@@ -110,6 +110,41 @@ fn raise_sail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 fn lower_sail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     lower(world, rpc.target, rpc.player);
     Ok(())
+}
+
+/// port: Sail.RotateSail (guards IsVisible(3), CallsPerSecond(5)).
+#[crate::probe::hit]
+fn rotate_sail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let e = rpc.target;
+    if !can_rotate(world, e, rpc.player) {
+        return Ok(());
+    }
+    crate::children::parenting::turn_local(world, e, half_turn());
+    cache_is_wind_blocked(world, e);
+    ctx::update_now(world, e);
+    let effect = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("sailRotateEffect")?.as_str().map(str::to_owned));
+    if let Some(path) = effect {
+        crate::combat::effects::run_on(world, &path, e, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);
+    }
+    Ok(())
+}
+
+/// `Quaternion.AngleAxis(180f, Vector3.up)`
+fn half_turn() -> Quat {
+    crate::math::unity::angle_axis(180.0, Vec3::UP)
+}
+
+/// port: Sail.CanRotate — gotcha: vanilla returns `DeployVolume.Check` as it is, which is true when
+/// the turned sail's volumes are blocked, so a sail with nothing in them does not turn.
+#[crate::probe::hit]
+fn can_rotate(world: &mut World, e: Entity, player: Entity) -> bool {
+    if is_busy(world, e) || ctx::has(world, e, LOWERED) || ctx::has(world, e, LOWERING) || !is_player_authed_on_child_entity(world, e, player, true) {
+        return false;
+    }
+    let Some(cx) = crate::building::Cx::new(world) else { return false };
+    let Some(c) = world.get::<crate::entity::Networkable>(e).and_then(|n| cx.defs.get(n.prefab_id)) else { return false };
+    let (at, rot) = crate::entity::child_colliders::pose(world, e);
+    crate::building::volume::check(&cx, &c, at, crate::math::unity::mul(rot, half_turn()), !(1 << c.layer), None)
 }
 
 /// port: Sail.CanBeRaised
