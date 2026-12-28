@@ -3,6 +3,8 @@
 # Station at (-900, 0, -900), unrotated: its deck is y 0.12, the netting y -0.7 from z -901.8 to -934.3, x +-8.75.
 # Hulls at x -900 (the wheel's), -897 (sail), -903 (engine), z -908, their top at y 0.61; wheel and list RPCs want 3 m.
 # Station RPCs come from the deck's north edge, outside the build area: nobody may stand in it for an edit or a clear.
+# EditBoat also wants nobody in the three blocker triggers; one is over the deck: x -901.4 to -899.6, y 1.8 to 2.8,
+# z -901.4 to -899.3. A player at z -899.1 touches it, one at z -898.6 does not.
 # Each edit / finish / clear costs 5 s of cooldown.
 strict
 joined
@@ -27,6 +29,8 @@ console global.teleportpos -888,-0.65,-904.5
 wait 600
 # off the netting: refused
 try place -321247698 hull_square 4 -888 -908 0.5
+# its middle over the netting, its edge past it: refused
+try place -321247698 hull_square 4 -891.7 -908 0.5
 console global.teleportpos -900,-0.65,-904.5
 wait 600
 # a hull's own height: ocean level + 0.5 (OceanLevelYOffset)
@@ -90,13 +94,29 @@ console global.teleportpos -901,0.65,-906.9
 wait 1000
 try swing -1252059217 hull_square 2 at=-1.2,0.11,0.6
 try swing -1252059217 steeringwheel.deployed 1 centre
-console global.teleportpos -901,0.2,-899.1
+console global.teleportpos -901,0.2,-898.6
 wait 1000
 meet 6
-# the finished boat edited again: refused to the stranger, then done, and finished
+# the finished boat edited again: refused to the stranger, then to the owner inside a blocker trigger, then done, and finished
 meet 7
+console global.teleportpos -901,0.2,-899.1
 wait 5500
 try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+wait 500
+console global.teleportpos -901,0.2,-898.6
+wait 5500
+try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+wait 5500
+try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 1000
+try need playerboat 40
+# once more with the other player at the wheel
+meet 8
+meet 9
+wait 5500
+try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+wait 1000
+meet 10
 wait 5500
 try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
 wait 1000
@@ -104,6 +124,14 @@ try need playerboat 40
 # driven off: engine on, sail down
 console global.teleportpos -904,0.65,-906.9
 wait 800
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 500
+try rpc smallengine.deployed SmallEngine.SV_ToggleReverse
+wait 500
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 500
+try rpc smallengine.deployed SmallEngine.SV_ToggleReverse
+wait 500
 try rpc smallengine.deployed SmallEngine.TurnOn
 console global.teleportpos -896,0.65,-906.9
 wait 800
@@ -174,7 +202,7 @@ try rpc playerboat_privilege VehiclePrivilege.ClearList
 wait 500
 try dismount
 wait 500
-console global.teleportpos -899,0.2,-899.1
+console global.teleportpos -899,0.2,-898.6
 wait 600
 meet 5
 wait 20000
@@ -182,3 +210,14 @@ meet 6
 try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
 wait 300
 meet 7
+meet 8
+console global.teleportpos -899,0.65,-906.9
+wait 800
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 5678
+wait 800
+meet 9
+meet 10
+try dismount
+wait 500
+console global.teleportpos -899,0.2,-898.6
+wait 500

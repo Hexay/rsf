@@ -68,13 +68,35 @@ cap = 10
 fn = "BoatBuildingStation.CanEnterEditMode"
 state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "_health", "_maxHealth", "transform.position",
   "transform.rotation", "damageTaken", "SendNetworkUpdateOnHealthChanged", "rigidBody.linearVelocity", "lastAttackedTime", "boatSpawnTime",
-  "IsDying", "KilledForEditMode", "authorizedPlayers", "Privilege", "cachedSteeringWheel", "steering"]
-graph = ["children", "Privilege"]
+  "IsDying", "KilledForEditMode", "authorizedPlayers", "Privilege", "cachedSteeringWheel", "steering", "_mounted",
+  "StationNettingPlayerTriggers.*.entityContents", "GetAllVehicles()"]
+graph = ["children", "Privilege", "_mounted", "StationNettingPlayerTriggers.*.entityContents", "GetAllVehicles()"]
 roots = ["BoatBuildingStation.bbsPerPlayer"]
 clock = true
 invokes = true
 save = true
 ret = true
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.HasPlayerInsideNettingBlockerTrigger"
+like = "BoatBuildingStation.CanEnterEditMode"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.OnDied"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.EnableDestructibleWreck"
+like = "BoatBuildingStation.CanEnterEditMode"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.DestroyFlaggedItemsOnDeath"
+like = "BoatBuildingStation.CanEnterEditMode"
 cap = 10
 
 [[probe]]
