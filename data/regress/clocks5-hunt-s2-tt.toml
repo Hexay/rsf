@@ -28,12 +28,12 @@ console = false
 "window.sav" = "d25008465667d49e8c8af24c56bdc9f3e11aa64b1497b9aa16fe9defa03f5456"
 
 [expect]
-max_differ = 10
+max_differ = 8
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 17
-max_state_diffs = 88
-max_payload_diffs = 55
+max_state_diffs = 78
+max_payload_diffs = 51
 absent = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
@@ -61,6 +61,8 @@ absent = [
     "rpc dodemolish missing spawn pistol_revolver.entity @ industrialcrafter.deployed: DoDemolish rejected: CanDemolish",
     "rpc dragrpc extra rpc updateditemcontainer @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_openloot extra spawn pistol_revolver.entity @ industrialcrafter.deployed: -",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
+    "rpc sv_requestfile missing update @ waterwellstatic: BuildingBlock.RPC_PickupWallpaperStart: CanInteract or ShouldDisplayPickupOption",
 ]
 causes = [
     "ConsoleCommand missing destroy squirrel @ -: player hurt: # type # health #.# [player #]",
@@ -69,9 +71,7 @@ causes = [
     "rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_wantsdismount missing update @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc startreload missing destroy stag @ pistol_revolver.entity: Signage.UpdateSign: frame out of range",
-    "rpc sv_requestfile missing update @ waterwellstatic: BuildingBlock.RPC_PickupWallpaperStart: CanInteract or ShouldDisplayPickupOption",
 ]
 accepted = ['RPC was missing on master, now sent; differs by team message time 0.0001-0.002 s off, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 66>64']

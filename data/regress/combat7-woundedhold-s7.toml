@@ -24,12 +24,12 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 17
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 159
-max_payload_diffs = 56
+max_state_diffs = 158
+max_payload_diffs = 55
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -134,22 +134,22 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing effect drink_generic @ -: -",
+    "rpc rpc_pump missing update @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc updateloot @ waterwellstatic: -",
+    "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy bear @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy goldframe.xxl @ -: -",
-    "ConsoleCommand missing effect drink_generic @ -: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc reload missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc rpc_assist extra update @ player: -",
-    "rpc rpc_pump missing update @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc setcurrentuser missing destroy spear_wooden.entity @ telephone.deployed: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc sv_requestfile missing rpc updateloot @ waterwellstatic: -",
-    "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
     "rpc switchammoto missing rpc client_receiveteaminfo @ m249.entity: player hurt: # type # health # [player #]",
 ]
 accepted = [

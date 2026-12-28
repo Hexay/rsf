@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 22
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1589
-max_state_diffs = 421
+max_state_diffs = 420
 max_payload_diffs = 101
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -65,6 +65,7 @@ absent = [
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_reqremovehood extra rpc updateditemcontainer @ player: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -84,7 +85,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ dpv.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: DoDemolish rejected: CanDemolish",
-    "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
 accepted = [

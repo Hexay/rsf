@@ -1,0 +1,16 @@
+entry = "ai10-critters-mt"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-28"
+
+[[seen]]
+when = "2026-12-28"
+kind = "internal"
+metric = "state≠"
+before = 14
+after = 16
+commit = "84b4539f5"
+wave = "20261228-060707-stack-1228d"
+branches = ["stack-1228d"]

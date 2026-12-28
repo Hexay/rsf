@@ -33,7 +33,7 @@ max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1991
-max_state_diffs = 30
+max_state_diffs = 23
 max_payload_diffs = 43
 absent = [
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
