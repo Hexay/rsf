@@ -36,6 +36,25 @@ fn a_rhib_drives_on_its_thrust() {
     assert!(driven > adrift.abs() + 5.0, "drifted {adrift} m in 4 s, drove {driven} m");
 }
 
+/// `InvokeHandlerFixedTime.LateUpdate` runs after the physics step: each frame's tick sends the pose that frame's step gave.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_moving_boats_tick_takes_its_own_frames_step() {
+    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let w = sim.world_mut();
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of(BOATS[1]).unwrap();
+    let e = crate::entity::spawn::create_entity(w, prefab, Vec3::new(0.0, 100.0, 0.0), Vec3::ZERO).unwrap();
+    // starts the fixed grid at 0: `clocks::fixed` runs no step in the frame it starts in
+    sim.step(Duration::ZERO, Vec::new());
+    let mut unsent = 0;
+    for i in 1..=16u32 {
+        sim.step(Duration::from_micros(62_500) * i, Vec::new());
+        unsent += u32::from(sim.world().get::<crate::item_physics::net_position::PositionTick>(e).unwrap().changed);
+    }
+    assert!(sim.world().get::<crate::entity::Transform>(e).unwrap().position.y < 99.0, "it falls");
+    assert_eq!(unsent, 0, "frames that ended with a step's move untaken");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn boats_solve_with_the_servers_default_iterations() {

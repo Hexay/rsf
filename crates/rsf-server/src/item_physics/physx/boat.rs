@@ -223,19 +223,6 @@ pub(super) fn carried(world: &World, boats: &EntityHashSet, e: Entity) -> bool {
     false
 }
 
-/// Each boat body's fixed-time position tick (`net_position::fixed_step`), before the step
-/// (`FixedUpdate` runs before the simulation).
-pub(super) fn position_ticks(world: &mut World) {
-    let mut boats: Vec<(u64, Entity)> = bodies(world).into_iter().filter_map(|e| Some((world.get::<Networkable>(e)?.id.0, e))).collect();
-    boats.sort_unstable();
-    for (_, e) in boats {
-        if [BOBBER, CANOPY].iter().any(|t| crate::deployable::ctx::is(world, e, t)) {
-            continue;
-        }
-        net_position::fixed_step(world, e);
-    }
-}
-
 /// A replay's pinned pose of a boat PhysX holds: not applied, logged against ours (`physx-boat`
 /// lines). True when it took the pose.
 pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3]) -> bool {

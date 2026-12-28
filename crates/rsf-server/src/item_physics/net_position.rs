@@ -239,13 +239,13 @@ pub fn start_fixed_step(world: &mut World, e: Entity, rate: f32) {
     }
 }
 
-/// The fixed-time ticks of carried entities (the cargo ship's escape boat) and parachutes, in `InvokeHandlerFixedTime.LateUpdate`'s
-/// slot: once per frame that ran a fixed step. A free boat's is [`fixed_step`]'s caller in PhysX.
+/// The fixed-time ticks ([`start_fixed_step`]: PhysX's boats, the cargo ship's escape boat, parachutes) in
+/// `InvokeHandlerFixedTime.LateUpdate`'s slot, after the physics step: once per frame that ran a fixed step.
 pub fn run_fixed_late(world: &mut World) {
     if crate::clocks::fixed::due_steps(world) == 0 {
         return;
     }
-    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), Or<(With<crate::weapons::world_object::Parented>, With<crate::vehicle::parachute::Parachute>)>, _>(world, |q, w| {
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), (), _>(world, |q, w| {
         q.iter(w).filter(|(_, _, t)| t.next == f32::INFINITY).map(|(e, n, _)| (n.id.0, e)).collect()
     });
     due.sort_unstable();
