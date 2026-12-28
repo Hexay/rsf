@@ -16,6 +16,7 @@ pub mod blueprint_learn;
 pub mod blueprint_recycle;
 pub mod blueprints;
 pub mod bones;
+pub mod boomerang;
 pub mod components;
 pub mod car_lift;
 pub mod consume;

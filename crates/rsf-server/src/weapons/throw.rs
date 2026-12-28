@@ -128,20 +128,47 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
     Ok(())
 }
 
-/// port: BaseMelee.CLEntityThrow (guards `FromOwner`, `IsActiveItem`) — a refused attack sends
-/// the weapon's snapshot. No water (`IsHeadUnderwater`). TODO: the throw itself, which only the
-/// boomerang allows (`ItemModEntityThrow`: its thrown entity's flight and return).
+/// port: BaseMelee.CLEntityThrow (guards `FromOwner`, `IsActiveItem`) — args eye position and
+/// direction; a refused attack sends the weapon's snapshot.
 #[crate::probe::hit]
-pub fn cl_entity_throw(world: &mut World, player: Entity, w: Entity) {
+pub fn cl_entity_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
     if !verify_client_attack(world, player, w) {
         world.entity_mut(w).insert(NetworkDirty);
-        return;
+        return Ok(());
     }
-    if !melee_throw(world, w).is_some_and(|t| t.can_throw_as_entity) {
-        log("ProjectileHack", &format!("Not throwable ({})", short_name(world, w)));
-        return;
+    if crate::entity::player_move::is_head_underwater(world, player) {
+        return Ok(());
     }
-    tracing::debug!(target: "rsf_server::validate", "CLEntityThrow: the entity throw is not ported");
+    let name = short_name(world, w);
+    let refuse = |why: &str| {
+        log("ProjectileHack", &format!("{why} ({name})"));
+        Ok(())
+    };
+    let Some(throw) = melee_throw(world, w).filter(|t| t.can_throw_as_entity) else { return refuse("Not throwable") };
+    let uid = world.get::<Held>(w).map_or(0, |h| h.item_uid);
+    let itemid = world.get::<PlayerInventory>(player).and_then(|i| i.containers.item(uid)).map(|i| i.itemid);
+    let Some(itemid) = itemid else { return refuse("Item not found") };
+    let entity_throw = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.mod_fields("ItemModEntityThrow")).map(|m| {
+        let path = m.get("entityPrefab").and_then(serde_json::Value::as_str).unwrap_or_default();
+        (path.to_owned(), m.get("consumeOnThrow").and_then(serde_json::Value::as_bool).unwrap_or(true))
+    });
+    let Some((path, consume)) = entity_throw else { return refuse("Item mod not found") };
+    let mut r = NetReader::new(args);
+    let mut eye = super::thrown::v3(&mut r)?;
+    let direction = crate::math::unity::normalized_v(super::thrown::v3(&mut r)?);
+    let bounds_eye = crate::entity::player_flags::is_mounted(world, player) || crate::entity::bounds::parent_entity(world, player).is_some();
+    if bounds_eye {
+        eye = crate::entity::bounds::eyes_position(world, player);
+    } else if !crate::guns::eye::validate_eye_pos(world, player, &name, eye, true) {
+        return Ok(());
+    }
+    let Some(thrown) = super::boomerang::throw(world, player, w, &path, eye, direction) else { return Ok(()) };
+    if consume {
+        release_item(world, player, uid, throw.throw_full_stack);
+    }
+    crate::animal::brain::noise::weapon_thrown(world, player, throw.can_ai_hear_it);
+    super::boomerang::on_entity_throw(world, w, thrown);
+    Ok(())
 }
 
 /// The thrown item leaves the inventory (even when its projectile was refused): the whole

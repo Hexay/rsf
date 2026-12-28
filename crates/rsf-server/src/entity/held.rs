@@ -247,6 +247,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     crate::weapons::fishing::on_held_changed(world, e);
     crate::liquid::on_held_changed(world, e);
     super::shield::on_set_held(world, e);
+    crate::weapons::boomerang::set_held(world, e);
 }
 
 /// port: BaseNetworkable.limitNetworking (setter)

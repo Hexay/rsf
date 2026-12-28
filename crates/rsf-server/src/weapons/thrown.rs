@@ -32,7 +32,7 @@ const STICK_RADIUS: f32 = 0.05;
 const STICK_DISTANCE: f32 = 1.5;
 const STICK_MASK: i32 = 1_237_003_025;
 
-fn v3(r: &mut NetReader) -> Result<PVec3, NetError> {
+pub(super) fn v3(r: &mut NetReader) -> Result<PVec3, NetError> {
     Ok(rsf_physics::v3(r.f32()?, r.f32()?, r.f32()?))
 }
 
