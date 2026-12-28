@@ -54,6 +54,40 @@ fn a_death_logs_a_marker_until_the_player_clears_it() {
     assert_eq!(markers(&mut h), Some(Vec::new()));
 }
 
+fn die(h: &mut Harness, conn: u64) -> Vec<u8> {
+    let out = console(h, conn, "kill");
+    let note = rpcs(&out, conn).into_iter().find(|(n, _)| *n == CLIENT_ADD_NEW_DEATH_MARKER).map(|r| r.1);
+    h.advance(Duration::from_millis(2100));
+    note.expect("a death note")
+}
+
+/// `MapNote.ResetToPool` leaves the label "", which is written; a new note's null is not.
+const EMPTY_LABEL: [u8; 2] = [0x2a, 0];
+
+#[test]
+fn a_death_note_from_a_freed_one_has_an_empty_label() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    h.join(2, 8);
+    h.join(3, 9);
+    assert!(!die(&mut h, 1).ends_with(&EMPTY_LABEL), "nothing was freed yet");
+    rpc(&mut h, ids::SERVER_CLEAR_MAP_MARKERS);
+    assert!(die(&mut h, 2).ends_with(&EMPTY_LABEL), "player 1's note, used again");
+    assert!(!die(&mut h, 3).ends_with(&EMPTY_LABEL), "it was the only free one");
+}
+
+#[test]
+fn an_updated_marker_frees_its_message() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    h.join(2, 8);
+    let marker = [0x08, 1];
+    h.send(1, RpcMessage { entity: A_ID, name_id: ids::SERVER_ADD_MARKER, args: marker.to_vec() }.encode().unwrap());
+    let args = [&0i32.to_le_bytes()[..], &marker[..]].concat();
+    h.send(1, RpcMessage { entity: A_ID, name_id: ids::SERVER_UPDATE_MARKER, args }.encode().unwrap());
+    assert!(die(&mut h, 2).ends_with(&EMPTY_LABEL));
+}
+
 #[test]
 fn a_hostile_player_is_told_its_remaining_hostility_after_respawning() {
     let mut f = Fight::new();

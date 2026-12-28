@@ -87,6 +87,9 @@ namespace Rsf.Tap
             "ItemModSwap.PickRandomChoice", "ItemModSwap.PickWeightedRandomChoice",
             // LoadFish's and GetFish's draws are inside the cast's (Harmony can't patch GetFish)
             "BaseFishingRod.Server_RequestCast", "BaseFishingRod.CatchProcessBudgeted",
+            // a rod's creation: LoadFish's shuffle seed
+            "ItemModBaitContainer.SetAllowedItems",
+            "BuoyancyPoint.Start", "Buoyancy.BuoyancyFixedUpdateBatched",
         };
 
         private static readonly FieldInfo[] StateFields =
@@ -161,6 +164,12 @@ namespace Rsf.Tap
             return e?.net?.ID.Value ?? 0;
         }
 
+        // The call's tag ("ent"): a Gen2 AI's animal, a BuoyancyPoint's entity prefab (its net id differs in ours).
+        private static ulong Owner(MethodBase method, object instance) =>
+            method.DeclaringType?.Namespace == "Rust.Ai.Gen2" ? Gen2Owner(instance)
+            : instance is BuoyancyPoint p ? p.GetComponentInParent<BaseEntity>()?.prefabID ?? 0
+            : 0;
+
         private static Exception Finalizer(Exception __exception, Random.State __state, MethodBase __originalMethod, object __instance)
         {
             if (Thread.CurrentThread.ManagedThreadId != _mainThread) return __exception;
@@ -174,7 +183,7 @@ namespace Rsf.Tap
                 Write(new StringBuilder(160).Append("{\"t\":").Append(Now())
                     .Append(",\"site\":\"").Append(site).Append("\",\"depth\":").Append(_depth)
                     .Append(",\"s0\":").Append(Ints(__state)).Append(",\"s1\":").Append(Ints(s1))
-                    .Append(__originalMethod.DeclaringType?.Namespace == "Rust.Ai.Gen2" && Gen2Owner(__instance) is var ent && ent != 0 ? ",\"ent\":" + ent.ToString(CultureInfo.InvariantCulture) : "")
+                    .Append(Owner(__originalMethod, __instance) is var ent && ent != 0 ? ",\"ent\":" + ent.ToString(CultureInfo.InvariantCulture) : "")
                     .Append('}').ToString());
                 _records++;
             }

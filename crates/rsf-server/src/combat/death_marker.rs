@@ -29,9 +29,27 @@ pub struct PlayerNotes {
     notes: HashMap<u64, Notes>,
     /// `BasePlayer.lastTick` (`pings::tick_pings`), as the `Time.time` it was set at.
     pub last_ping_tick: HashMap<Entity, f32>,
+    /// `Pool<MapNote>.Collection.ItemsInStack`: 0 at a replay's start, whatever vanilla's held.
+    free: usize,
 }
 
+/// `PoolCollection.ItemsCapacity`.
+const POOL_CAPACITY: usize = 512;
+
 impl PlayerNotes {
+    /// `Pool.Get<MapNote>()`'s label: "" on a used note (`MapNote.ResetToPool`), null on a new one.
+    /// TODO(exact): `ClearDeathMarker` (tutorial only) frees a note with its label as it was.
+    pub fn take_label(&mut self) -> Option<String> {
+        let used = self.free > 0;
+        self.free -= usize::from(used);
+        used.then(String::new)
+    }
+
+    /// `n` notes disposed.
+    pub fn give_back(&mut self, n: usize) {
+        self.free = (self.free + n).min(POOL_CAPACITY);
+    }
+
     pub fn pings(&self, userid: u64) -> &[MapNote] {
         self.notes.get(&userid).map_or(&[], |n| &n.pings)
     }
@@ -66,6 +84,10 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
     let Some(id) = userid(world, e) else { return };
     let note = {
         let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
+        if notes.notes.entry(id).or_default().death.is_none() {
+            let label = notes.take_label();
+            notes.notes.entry(id).or_default().death = Some(MapNote { label, ..Default::default() });
+        }
         let note = notes.notes.entry(id).or_default().death.get_or_insert_default();
         note.world_position = Vector3 { x: position.x, y: position.y, z: position.z };
         note.clone()
@@ -89,8 +111,8 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
 pub fn clear(world: &mut World, e: Entity) {
     if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<PlayerNotes>()) {
         let n = m.notes.entry(id).or_default();
-        n.death = None;
-        n.points.clear();
+        let freed = usize::from(n.death.take().is_some()) + n.points.drain(..).count();
+        m.give_back(freed);
     }
     crate::teams::update::team_update(world, e, false);
 }
@@ -99,7 +121,8 @@ pub fn clear(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn clear_points_of_interest(world: &mut World, e: Entity) {
     if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<PlayerNotes>()) {
-        m.points_mut(id).clear();
+        let freed = m.points_mut(id).drain(..).count();
+        m.give_back(freed);
     }
     crate::teams::update::team_update(world, e, false);
 }

@@ -57,6 +57,8 @@ pub struct AnimalEquipment {
     pub hide_hair: bool,
     pub additional_inventory_slots: i32,
     pub speed_modifier: f32,
+    /// `slot`: Saddle 1, SaddleDouble 2, anything else 0 (`RidableHorse.GetSaddleItemSeatCount`).
+    pub saddle_seats: i32,
 }
 
 pub fn parse_equipment(components: &[serde_json::Map<String, Value>]) -> Option<AnimalEquipment> {
@@ -66,5 +68,10 @@ pub fn parse_equipment(components: &[serde_json::Map<String, Value>]) -> Option<
         hide_hair: c.get("hideHair").and_then(Value::as_bool).unwrap_or(false),
         additional_inventory_slots: c.get("additionalInventorySlots").and_then(Value::as_i64).unwrap_or(0) as i32,
         speed_modifier: c.get("speedModifier").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+        saddle_seats: match c.get("slot").and_then(Value::as_str) {
+            Some("Saddle") => 1,
+            Some("SaddleDouble") => 2,
+            _ => 0,
+        },
     })
 }

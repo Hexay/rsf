@@ -225,7 +225,14 @@ pub fn use_item(item: &mut Item, n: i32) -> bool {
     false
 }
 
-/// port: Item.ReduceItemOwnership → TransferOwnership(null, amount): the newest shares first.
+/// Whether [`reduce_ownership`] by `n` reaches the oldest share: only then does `TransferOwnership`
+/// get to its `MarkDirty`.
+pub fn ownership_marks_dirty(item: &Item, n: i32) -> bool {
+    item.ownership.as_ref().is_some_and(|s| s.is_empty() || s.iter().skip(1).map(|x| x.amount).sum::<i32>() < n)
+}
+
+/// port: Item.ReduceItemOwnership → TransferOwnership(null, amount): the newest shares first. Its
+/// `MarkDirty` is the caller's ([`ownership_marks_dirty`]).
 #[crate::probe::hit]
 pub(crate) fn reduce_ownership(item: &mut Item, mut n: i32) {
     let Some(shares) = item.ownership.as_mut() else {

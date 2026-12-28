@@ -5,7 +5,7 @@
 //! - `subfill_ids`: a fill's k-th spawn in SubFill call c takes the k-th uid vanilla's call c
 //!   spawned (`populate::fill`), even one reserved for its pin.
 //! - `taken_ids`: runs of ids vanilla gave unseen spawns ours doesn't make stay reserved.
-//! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
+//! - DoPlace, a cast's bobber: the entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
 //!   over it as vanilla's did.

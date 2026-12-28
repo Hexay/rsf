@@ -43,7 +43,10 @@ At every `rsf.mark`, `LivestockTap.cs` writes `livestock_cond` per LivestockAnim
 (tools/replay clock_ticks/livestock.rs; captures after 2026-11-23). `GrazeTap.cs` writes
 `overgraze_cell` per `OvergrazedArea.GrazedCells` entry (static, unsaved) in enumeration order:
 `label`, `cell` [x, z], `count`, `last` (the Time.time LastGrazed holds, bits) → `clock_ticks.overgraze_cell`
-(clock_ticks/graze.rs; captures after 2026-11-24).
+(clock_ticks/graze.rs; captures after 2026-11-24). `FishTap.cs` writes `fish_order`, `FishLookup.AvailableFish`
+(static, unsaved: every `LoadFish` shuffles it): `label`, `fish` (itemids in array order), `last` (`lastShuffle`'s
+Time.time bits) → `clock_ticks.fish_order` (clock_ticks/fish.rs; captures after 2026-12-27), which
+`weapons::fishing::seed_order` installs as the window opens. A fishing window replays with `+rsf.physx 1 +rsf.framegrid 1`.
 Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
 realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
 (`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each
