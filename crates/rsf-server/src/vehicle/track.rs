@@ -327,6 +327,7 @@ fn pose(world: &mut World, e: Entity, s: &StepPin) {
     #[cfg(feature = "physx")]
     if super::car_px::reference(world, e, s.t, s.pos, s.rot)
         || crate::item_physics::physx::boat::reference(world, e, s.t, s.pos)
+        || crate::item_physics::physx::parachute::holds(world, e)
         || crate::item_physics::physx::holds_ride(world, e)
     {
         return;
