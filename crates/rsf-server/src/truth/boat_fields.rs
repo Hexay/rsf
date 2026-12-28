@@ -10,6 +10,46 @@ pub struct BoatFields {
     pub correction: Correction,
 }
 
+/// `BoatBuildingStation`'s own fields; items by shortname.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StationFields {
+    pub is_static: bool,
+    pub boat_prefab: String,
+    pub required_items: Vec<String>,
+    pub propulsion_items: Vec<String>,
+}
+
+impl StationFields {
+    pub(super) fn parse(v: &Value) -> Self {
+        let items = |k: &str| {
+            let all = v.get(k).and_then(Value::as_array).into_iter().flatten();
+            all.filter_map(|i| Some(i.as_str()?.strip_prefix("item:")?.to_owned())).collect()
+        };
+        Self {
+            is_static: v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
+            boat_prefab: v.get("BoatPrefab").and_then(Value::as_str).unwrap_or_default().to_owned(),
+            required_items: items("RequiredItems"),
+            propulsion_items: items("PropulsionItems"),
+        }
+    }
+}
+
+/// `BoatBuildingBlock`'s own fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoatBlockFields {
+    pub contributing_health: f32,
+    pub hull: bool,
+}
+
+impl BoatBlockFields {
+    pub(super) fn parse(v: &Value) -> Self {
+        Self {
+            contributing_health: v.get("ContributingHealth").and_then(Value::as_f64).unwrap_or(50.0) as f32,
+            hull: v.get("Hull").and_then(Value::as_bool).unwrap_or(false),
+        }
+    }
+}
+
 pub(super) fn parse(v: &Value, chain: &[String]) -> Option<BoatFields> {
     if !chain.iter().any(|c| c == "BaseBoat") {
         return None;

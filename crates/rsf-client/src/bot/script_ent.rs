@@ -117,13 +117,14 @@ pub async fn front(bot: &mut Bot, short: &str, dist: f32) -> Result<()> {
 }
 
 /// `place <itemid> <prefab> [ahead]`: Planner DoPlace of the item's deployable on the ground
-/// `ahead` m (default 4) from us; waits for it to spawn.
-pub async fn place(bot: &mut Bot, item: i32, short: &str, ahead: f32, at: Option<(f32, f32)>) -> Result<()> {
+/// `ahead` m (default 4) from us, or at `x z [y]` (y: over the terrain, a boat station's netting); waits for it to spawn.
+pub async fn place(bot: &mut Bot, item: i32, short: &str, ahead: f32, at: Option<(f32, f32, Option<f32>)>) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "place", short) };
     let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "place", "item") };
     let before = bot.view();
     let at = match at {
-        Some((x, z)) => match bot.sh.ground(x, z) {
+        Some((x, z, Some(y))) => Vector3 { x, y, z },
+        Some((x, z, None)) => match bot.sh.ground(x, z) {
             Some(y) => Vector3 { x, y: y + 0.02, z },
             None => return missing(bot, "place", "map"),
         },

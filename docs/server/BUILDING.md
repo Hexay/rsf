@@ -86,6 +86,14 @@ or a swap (`entity/held_parent.rs`, OnParentChanged), killed on drop or deposit.
 (TC, workbench) gets its inventory at `ServerInit` (`loot::server_init`); the TC opens with
 `RPC_OpenLootPanel("toolcupboard")` + `UpdateLoot` and takes MoveItem deposits (`loot/deposit.rs`).
 
+## Boat building blocks
+
+`boat_socket.rs`: the netting socket's mods, the build area volume and the boat-block mods. A station's
+netting collider and its build area trigger decide where a block goes; the netting is there only in edit mode
+(`deployable/boat_netting.rs`). A block's health is its `ContributingHealth`. placement.json needs
+placebake's `PointPositions` and `LimitedEntityTypePrefab`: without the first, every block with a build area
+volume is refused. Not ported: finishing a boat, the steering wheel's privilege (who may build), block decay.
+
 ## Hammer (W4)
 
 `hammer.rs` (BuildingBlock) and `demolish.rs` (DecayEntity), routed in `rpc_router`. None checks
@@ -180,7 +188,7 @@ upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocket
 `holdToPlaceDuration`, sleeping-bag limits, boats/deep sea/tutorial/creative branches, bones
 (`parentToBone`), ColliderInfo flags / tags / monument membership of solid colliders (DeployVolume
 and TerrainCheck treat every solid as untagged and outside monuments; Prevent_Building colliders
-carry their monument), `autoFindMonument` tags (oil rigs, underwater labs: untagged here),
+carry their monument and `ColliderInfo` flags), `autoFindMonument` tags (oil rigs, underwater labs: untagged here),
 `GetBlockedByErrorFromEntity` for NPCs and animals (no display names: Not enough space),
 pipe colliders ("Blocked by industrial piping"),
 runtime road meshes (not in physics: a box on a road fails its AreaChecks with Not stable enough

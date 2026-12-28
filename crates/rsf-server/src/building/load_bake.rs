@@ -5,8 +5,10 @@
 use rsf_physics::{Quat, Vec3};
 use serde_json::Value as Json;
 
+use super::boat_socket::BoatMod;
 use super::defs::{DeployVolume, Deployable, VolumeShape};
 use super::json::{
+    vec3_list,
     bool_of, bounds_of, enum_of, f32_of, f32_or, i32_of, mask, pose, prefab_ids, str_of, vec3_of,
 };
 use super::socket_def::{
@@ -76,7 +78,9 @@ fn socket_kind(ty: &str, f: &Json) -> Option<SocketKind> {
         },
         "NeighbourSocket" => SocketKind::Neighbour,
         "CornerSocket" => SocketKind::Corner,
-        "Socket_BoatBuildingNetting" => SocketKind::BoatBuildingNetting,
+        "Socket_BoatBuildingNetting" => SocketKind::BoatBuildingNetting {
+            align_to_normal: bool_of(f, "alignToNormal"),
+        },
         _ => return None,
     })
 }
@@ -124,12 +128,32 @@ fn mod_kind(ty: &str, f: &Json) -> ModKind {
             layer_mask,
             wants_collide,
         },
-        "SocketMod_BuildingBlock" | "SocketMod_BoatBuildingNetting" => ModKind::BuildingBlock {
+        "SocketMod_BuildingBlock" => ModKind::BuildingBlock {
             radius,
             layer_mask,
             wants_collide,
-            boat: ty == "SocketMod_BoatBuildingNetting",
         },
+        "SocketMod_BoatBuildingBlock" => ModKind::Boat(BoatMod::Block {
+            radius,
+            layer_mask,
+            wants_collide,
+            require_hull: bool_of(f, "RequireHull"),
+            require_no_parent_boat: bool_of(f, "RequireNoParentBoat"),
+        }),
+        "SocketMod_BoatBuildingBlockHeight" => ModKind::Boat(BoatMod::BlockHeight {
+            radius,
+            layer_mask,
+            // TODO(exact): QueryTriggerInteraction.UseGlobal (0) reads Physics.queriesHitTriggers, taken as off.
+            triggers: i32_of(f, "queryTriggers") == 2,
+            wants_collide,
+            max_height: f32_of(f, "MaxHeight"),
+        }),
+        "SocketMod_BoatBuildingEntityLimit" => ModKind::Boat(BoatMod::EntityLimit {
+            limited: f.get("LimitedEntityTypePrefab").and_then(Json::as_u64).and_then(|v| u32::try_from(v).ok()),
+            limit: i32_of(f, "Limit"),
+        }),
+        "SocketMod_BoatBuildingNetting" => ModKind::Boat(BoatMod::Netting { radius, layer_mask, wants_collide }),
+        "SocketMod_BoatBuildingNettingPoint" => ModKind::Boat(BoatMod::NettingPoint),
         "SocketMod_EntityCheck" => ModKind::EntityCheck {
             radius,
             layer_mask,
@@ -219,6 +243,9 @@ pub fn volume(j: &Json) -> Option<DeployVolume> {
         },
         "DeployVolumeEntityBounds" => VolumeShape::EntityBounds,
         "DeployVolumeEntityBoundsReverse" => VolumeShape::EntityBoundsReverse,
+        "DeployVolumeRequireBoatBuildingVolume" => VolumeShape::BoatBuildArea {
+            points: f.get("PointPositions").and_then(Json::as_array).map(|a| a.iter().map(vec3_list).collect()),
+        },
         _ => return None,
     };
     let (position, rotation) = pose(j);

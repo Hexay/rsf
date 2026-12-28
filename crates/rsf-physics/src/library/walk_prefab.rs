@@ -4,10 +4,9 @@ use std::collections::{HashMap, HashSet};
 
 use rsf_assets::Value;
 
-use super::PartShape;
-use super::Trs;
+use super::{PartShape, PreventTag, Trs};
 use super::behaviours::{
-    self, IgnoreTrigger, TerrainVolume, destroy_kind, monument_name, monument_tag, realmed_server_collider,
+    self, IgnoreTrigger, TerrainVolume, collider_flags, destroy_kind, monument_name, monument_tag, realmed_server_collider,
 };
 use super::creation_order::CreationKey;
 use super::destroy::DestroyKind;
@@ -91,6 +90,7 @@ impl Sources<'_> {
             let mut children = Vec::new();
             let mut volume = TerrainVolume::default();
             let mut tag = None;
+            let mut info = None;
             let mut kinds = Vec::new();
             let mut is_entity = false;
             for &comp in &components {
@@ -126,6 +126,7 @@ impl Sources<'_> {
                         removed.extend(realmed_server_collider(&v));
                         volume.note(&v);
                         tag = tag.or_else(|| monument_tag(&v));
+                        info = info.or_else(|| collider_flags(&v));
                         kinds.extend(destroy_kind(&v, || self.script(go_site, &v)));
                         is_entity |= behaviours::is_entity(&v);
                         if depth == 0 && door_roots.is_none() {
@@ -236,7 +237,8 @@ impl Sources<'_> {
                 };
                 // Solid Prevent_Building colliders also carry the tag: they go in both lists.
                 if layer == PREVENT_BUILDING {
-                    out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(monument.clone()), comp)));
+                    let tag = PreventTag { monument: monument.clone(), flags: info.unwrap_or(0) };
+                    out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(tag), comp)));
                 }
                 if is_trigger {
                     skipped.triggers += 1;
