@@ -164,7 +164,6 @@ pub fn simulate(world: &mut World, now: f32) {
     }
     wheel_ids::sync(world);
     buoyancy::pinned_wakes(world);
-    boat::position_ticks(world);
     boat::follow_bobbers(world);
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
     if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() && rides::wanted(world).is_empty() {
