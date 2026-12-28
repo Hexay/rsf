@@ -19,6 +19,7 @@ use crate::item::moves::{MAIN, WEAR};
 use crate::net::NetCommand;
 use crate::loot::pickup::{PICKUP, on_pickup};
 use crate::math::Vec3;
+use crate::truth::{ItemDefinition, ItemDefinitions};
 
 /// The held pickup of a filled backpack; its item uid.
 fn pick_up_backpack(p: &mut Player) -> u64 {
@@ -100,6 +101,25 @@ fn an_item_put_into_a_worn_backpack_invokes_the_deferred_update() {
     apply_adds_now(w);
     let queued = w.resource::<InvokeHandler>().listed_all().any(|(a, _)| a.key == Key::named(player, DEFERRED_SERVER_UPDATE));
     assert_eq!((queued, in_backpack(&p, SCRAP)), (true, 3));
+}
+
+/// clocks3-loot-s30-rc f40306: a birthday's party hat goes on like any clothing, so the new player's containers are sent in its first frame.
+#[test]
+fn a_birthdays_party_hat_invokes_the_deferred_update() {
+    let mut p = with_items();
+    let w = p.h.sim.world_mut();
+    let bag = filled_backpack(w).itemid;
+    let defs = w.resource::<ItemDefinitions>();
+    let hat = ItemDefinition { itemid: 575_483_084, shortname: "partyhat".into(), ..defs.get(bag).unwrap().clone() };
+    let all: Vec<ItemDefinition> = defs.iter().cloned().chain([hat]).collect();
+    w.insert_resource(ItemDefinitions::new(all));
+    w.resource_mut::<crate::persist::Persist>().birthday.force_birthday = true;
+    let player = me(w);
+    w.insert_resource(InvokeHandler::default());
+    crate::entity::inventory::give_default_items(w, player);
+    apply_adds_now(w);
+    let queued = w.resource::<InvokeHandler>().listed_all().any(|(a, _)| a.key == Key::named(player, DEFERRED_SERVER_UPDATE));
+    assert_eq!((inv(&p).containers.0[WEAR].items.len(), queued), (1, true));
 }
 
 #[test]
