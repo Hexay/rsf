@@ -1,0 +1,65 @@
+# botfarm repro script (docs/net/REPRO.md): fishing.txt's spot and cast, then a fish landed: reel (4) in short pulls, with
+# a side key each (8, 16: a tired fish comes in up to three times faster), and rests in which the line's strain falls.
+# Rally -92,-538.
+strict
+give 1569882109 1
+give 1770475779 20
+teleport -92 -538
+walk -92 -545
+move 1770475779 1569882109
+wield 1569882109
+wait 1500
+heldargs 1569882109 BaseFishingRod.Server_RequestCast vec:-92,7.08,-552
+wait 21000
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 1800
+press 12 1500
+wait 1800
+press 20 1500
+wait 9000

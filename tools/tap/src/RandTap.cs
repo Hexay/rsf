@@ -85,6 +85,8 @@ namespace Rsf.Tap
             // the prototype upgrade's bypass roll
             "Workbench.RPC_TechTreeUnlock",
             "ItemModSwap.PickRandomChoice", "ItemModSwap.PickWeightedRandomChoice",
+            // LoadFish's and GetFish's draws are inside the cast's (Harmony can't patch GetFish)
+            "BaseFishingRod.Server_RequestCast", "BaseFishingRod.CatchProcessBudgeted",
         };
 
         private static readonly FieldInfo[] StateFields =

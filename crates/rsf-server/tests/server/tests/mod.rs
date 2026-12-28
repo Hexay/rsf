@@ -187,6 +187,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod fishing_water;
+#[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod loaded_bodies;
@@ -245,6 +247,7 @@ mod stability_timing;
 mod stability_vanilla;
 mod stall;
 mod teams;
+mod contacts_send;
 mod users_cfg;
 mod vanilla_world;
 mod visibility;

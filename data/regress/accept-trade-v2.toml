@@ -1,0 +1,38 @@
+note = "accept-trade-v2: rack swap, planting, vending and repair commands vanilla accepts, a seed the full belt refused; heartbeat recorded"
+source = "out/botfarm/accept-trade-v2/r1"
+area = "access"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "52b3c07bb5d17acbc9e3f54054dfc5de2c72ee2a2e05f0020258452cec27f935"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f9707170b1dc059555ae2695c33039756e5270be15e936615a6aab10df1c286d"
+"tap.jsonl" = "55bddc6602c2abc71a87bed97a3a4bcfacdfe3de0cdc072e307e7d49a58796d7"
+"vanilla.log" = "15b80d61d562022ee509091826ee51aa5d2a9fc9564546755123a1790b96e66a"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "5c1948304a9712c279cccfb9febf168f8e2fd4fc488cad4e310df7ac0f991485"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "fce3bf457dae9284cec63bfa5eda4504f27f3dae42586274edfb6134ab82c22e"
+"window.end.sav" = "57a45e32febf0ba643a4de8665005ec9e7ee111c78a4d2ac356a087b39672b3b"
+"window.navmesh" = "98c02ad45ede86013ce68959d69494556f355c8821c580943949b2742ae1e2b6"
+"window.sav" = "32fbb6188cb6375448fccda08c4930736adc1f4211e009bae53bf270b1c68fca"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 13
+max_payload_diffs = 0
+absent = []
+causes = []
