@@ -128,10 +128,13 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     true
 }
 
-/// `OnInventoryDirty` of the storages that watch their contents, after a player's move.
+/// `OnInventoryDirty` / `OnItemAddedOrRemoved` of the storages that watch their contents, after a player's move or an
+/// item's removal.
 pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
     if ctx::is(world, storage, "SlotMachineStorage") {
         games::slot_machine::on_inventory_dirty(world, storage);
+    } else if ctx::is(world, storage, electric::torch_holder::CLASS) {
+        electric::torch_holder::on_item_added_or_removed(world, storage);
     }
 }
 

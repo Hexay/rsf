@@ -268,6 +268,7 @@ mod shopkeeper_wave;
 mod sleeper;
 mod slot_machine;
 mod camper_beds;
+mod torch_holder;
 mod spawn;
 mod spawn_data;
 mod stability;
