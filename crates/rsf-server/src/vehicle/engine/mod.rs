@@ -153,7 +153,7 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
 pub fn fixed_update(world: &mut World) {
     storage::poll(world);
     heli_flares::poll(world);
-    crate::clocks::fixed::each_step(world, fixed_step);
+    crate::clocks::fixed::each_step(world, |w, _| fixed_step(w));
 }
 
 /// port: BaseMountable.FixedUpdateCycle — in ServerMgr.FixedUpdate, so only on frames with a fixed step.
@@ -163,7 +163,7 @@ pub fn fixed_update(world: &mut World) {
 /// train's step. Then the balloons' own `FixedUpdate` (a MonoBehaviour's: after ServerMgr's, vanilla's census),
 /// then the magnet cranes' Animator (`crane_colliders`) and the car lifts' FixedUpdate.
 #[crate::probe::hit]
-fn fixed_step(world: &mut World, dt: f32) {
+fn fixed_step(world: &mut World) {
     #[cfg(feature = "physx")]
     crate::item_physics::physx::cars_before_fixed_update(world);
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
@@ -175,7 +175,7 @@ fn fixed_step(world: &mut World, dt: f32) {
     for (_, e) in bare {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
         crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
-        pinned_wake::fixed_step(world, e, dt);
+        pinned_wake::fixed_step(world, e, crate::item_physics::FIXED_DT);
         crate::vehicle::parachute_step::fixed_step(world, e);
     }
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);

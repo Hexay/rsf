@@ -8,7 +8,7 @@ use rsf_net::{Packet, Payload, RpcMessage};
 use super::ballista_fixture::*;
 use super::damage_fixture::player;
 use super::harness::packets;
-use super::invoke_effects::{ROWBOAT, SEAT, live, spawn};
+use super::invoke_effects::{HELI, ROWBOAT, SEAT, live, spawn};
 use super::vehicle_decay_effects::joined;
 use crate::entity::{Networkable, Transform};
 use crate::gather::pins::SpawnPins;
@@ -144,4 +144,20 @@ fn a_flipped_boat_dismounts_at_the_next_fixed_step() {
         (w.get::<Transform>(boat).unwrap().rotation.z, w.get::<Mounted>(p).is_some())
     };
     assert_eq!([frame(), frame(), frame()], [(0.0, true), (85.0, true), (85.0, false)]);
+}
+
+/// Every hovering step's force resets the wake counter to 0.4 s and the step takes one `fixedDeltaTime` off it.
+#[test]
+fn a_pinned_helicopter_hovering_stays_awake() {
+    let mut h = live();
+    let w = h.sim.world_mut();
+    let heli = spawn(w, HELI, Vec3::new(5.0, 1.0, 5.0));
+    w.entity_mut(heli).remove::<crate::vehicle::engine::Engine>().insert(crate::vehicle::track::Track::default());
+    crate::base::flags::set(w, heli, crate::base::flags::ON, true);
+    let mut asleep = || {
+        h.advance(Duration::from_secs_f64(FRAME));
+        crate::vehicle::engine::pinned_wake::is_sleeping(h.sim.world(), heli)
+    };
+    let seen: Vec<_> = (0..20).map(|_| asleep()).collect();
+    assert_eq!(seen[1..], [Some(false); 19]);
 }
