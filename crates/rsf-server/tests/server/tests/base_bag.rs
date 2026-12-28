@@ -141,6 +141,18 @@ fn a_dead_player_respawns_at_a_ready_bag_which_then_cools_down() {
 }
 
 #[test]
+fn the_bag_addition_shortens_a_bags_timer_and_no_beds() {
+    const VARS: &str = r#"[{"fullName":"server.respawntimeadditionbag","current":"-275","type":"Single","flags":["ServerAdmin"],"variable":true}]"#;
+    for (item, prefab, want) in [("sleepingbag", BAG, 25.0), ("bed", BED, 120.0)] {
+        let (mut b, f) = base(1.5, 0.0, 50);
+        b.h.sim.world_mut().insert_resource(crate::conn::convars::ConsoleVars::from_json(VARS).unwrap());
+        let (_, ps) = deploy(&mut b, &f, item, prefab, origin_offset());
+        let s = respawn_infos(&ps, &b).last().unwrap().spawn_options[0].unlock_seconds;
+        assert!((want - 1.0..=want).contains(&s), "{item}: {s}");
+    }
+}
+
+#[test]
 fn a_bed_reuses_after_120_s_and_spawns_0_6_m_up() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let (bed, ps) = deploy(&mut b, &f, "bed", BED, origin_offset());

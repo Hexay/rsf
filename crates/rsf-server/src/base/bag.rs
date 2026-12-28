@@ -18,7 +18,7 @@ use crate::entity::save::SaveInfo;
 use crate::truth::Prefabs;
 use crate::truth::base_fields::BagFields;
 
-/// `server.respawnresetrange` (convars.json default); the `respawntimeadditionbag/bed` additions are 0.
+/// `server.respawnresetrange` (convars.json default).
 pub const RESPAWN_RESET_RANGE: f32 = 50.0;
 
 /// One bag's state (`deployerUserID`, `unlockTime`, `niceName`, …).
@@ -51,10 +51,15 @@ fn now(world: &World) -> f32 {
     crate::sim::realtime(world)
 }
 
-/// port: SleepingBag.EvaluatedSecondsBetweenReuses (the additions are 0)
+/// port: SleepingBag.EvaluatedSecondsBetweenReuses (a StaticRespawnArea's type is no other field's: no addition)
 #[crate::probe::hit]
-pub fn seconds_between_reuses(f: &BagFields) -> f32 {
-    f.seconds_between_reuses
+pub fn seconds_between_reuses(world: &World, f: &BagFields) -> f32 {
+    let addition = match f.respawn_type {
+        1 | 3 => crate::conn::convars::float(world, "server.respawntimeadditionbag", 0.0),
+        2 | 4 => crate::conn::convars::float(world, "server.respawntimeadditionbed", 0.0),
+        _ => 0.0,
+    };
+    f.seconds_between_reuses + addition
 }
 
 /// The player's bags (`FindForPlayer(id, ignoreTimers: true)`; no static respawn areas).
@@ -131,7 +136,7 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
         return;
     };
     let user = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let reuse = seconds_between_reuses(&f);
+    let reuse = seconds_between_reuses(world, &f);
     if why == Reset::Respawned && crate::math::unity::distance_v(at, pos) <= RESPAWN_RESET_RANGE {
         let until = reads::call(world, reads::BAG_TIMER, user).read() + reuse;
         if let Some(mut b) = world.get_mut::<Bag>(bag) {
