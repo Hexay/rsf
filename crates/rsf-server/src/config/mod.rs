@@ -3,6 +3,7 @@
 
 pub mod args;
 pub mod boot;
+pub mod install;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

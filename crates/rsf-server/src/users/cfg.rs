@@ -42,7 +42,7 @@ pub fn save(world: &mut World) {
         return;
     };
     users.remove_expired(now);
-    let Some(dir) = users.dir.clone() else {
+    let Some(dir) = users.dir.clone().filter(|d| !crate::config::install::refuses(d, "users and bans")) else {
         return;
     };
     let bans: String = users
