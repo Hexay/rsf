@@ -140,6 +140,20 @@ fn a_one_shot_is_heard_by_all_and_blocks_the_next_until_it_ends() {
 }
 
 #[test]
+fn a_start_without_a_whole_id_kicks_unless_blocked() {
+    let mut s = Stage::new();
+    assert_eq!(s.start(NOD), both(NOD));
+    s.0.advance(Duration::from_millis(1100));
+    let blocked = s.call(SERVER_START_GESTURE, vec![1, 0, 0]);
+    assert_eq!(kicked(&blocked, 1), None);
+
+    let mut s = Stage::new();
+    s.0.advance(Duration::from_millis(2100));
+    let out = s.call(SERVER_START_GESTURE, vec![1, 0, 0]);
+    assert_eq!(kicked(&out, 1).as_deref(), Some("RPC Error in Server_StartGesture"));
+}
+
+#[test]
 fn cancelling_is_heard_and_frees_the_player() {
     let mut s = Stage::new();
     assert_eq!(s.start(NOD), both(NOD));
