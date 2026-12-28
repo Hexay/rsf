@@ -102,8 +102,9 @@ absent = [
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ minicopter.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ twitch_rivals_sofa.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy smallcandleset @ -: -",
 ]
-causes = ["ConsoleCommand missing destroy smallcandleset @ -: -"]
+causes = ["ConsoleCommand missing destroy smallcandleset @ -: LoadFish in ItemModBaitContainer.SetAllowedItems at #.#: [-#, -#, -#, #, -#, -#, #, -#, #, #, -#, #, -#, -#, #]"]
 accepted = [
     "payload≠ 87>86: same-build noise, 86/87/86 on one binary (21706eda0, out/gate/judge-ids.tsv); ceiling at the top of the spread [gate-ceilings-1] — let through: payload≠ 87>86",
     "ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755",
