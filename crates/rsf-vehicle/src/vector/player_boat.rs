@@ -24,7 +24,7 @@ fn v3(x: &Value) -> Option<V3> {
     Some([f32_of(a.first()?)?, f32_of(a.get(1)?)?, f32_of(a.get(2)?)?])
 }
 
-fn vec3(n: &Node, k: &str) -> Result<V3, String> {
+pub(super) fn vec3(n: &Node, k: &str) -> Result<V3, String> {
     n.v.get(k).and_then(v3).ok_or_else(|| format!("{k} not recorded"))
 }
 
@@ -36,7 +36,7 @@ fn stat(s: &Snap, k: &str) -> Option<Value> {
     s.s.get(k).cloned()
 }
 
-fn sail_of(n: &Node, mult: f32) -> Result<Sail, String> {
+pub(super) fn sail_of(n: &Node, mult: f32) -> Result<Sail, String> {
     let f = |k: &str| nf32(n, k).ok_or_else(|| format!("sail {k} not recorded"));
     Ok(Sail {
         id: n.id.ok_or("sail id")?,

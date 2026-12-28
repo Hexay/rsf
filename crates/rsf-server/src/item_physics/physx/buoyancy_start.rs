@@ -1,5 +1,7 @@
 //! `BuoyancyPoint.Start` (`randomOffset = Random.Range(0, 20)` per point), and the held boats whose Buoyancy runs.
 
+use std::sync::Arc;
+
 use bevy_ecs::prelude::*;
 
 use super::buoyancy_defs::{Buoyancy, Def, of};
@@ -24,7 +26,7 @@ fn start(world: &mut World, e: Entity, def: &Def, mut draw: impl FnMut(&mut Worl
 /// A loaded boat's points start in the boot's stream, before the start frame reseeds it (a replay pins the boot's draws).
 pub(super) fn start_loaded(world: &mut World, e: Entity) {
     let Some(def) = of(world, e) else { return };
-    let offsets = start(world, e, def, |w| crate::rand::range(w, START, 0.0, 20.0));
+    let offsets = start(world, e, &def, |w| crate::rand::range(w, START, 0.0, 20.0));
     if let Some(mut v) = world.get_mut::<Vehicle>(e) {
         v.buoyancy_offsets = offsets;
     }
@@ -32,7 +34,7 @@ pub(super) fn start_loaded(world: &mut World, e: Entity) {
 
 /// The held boats with a Buoyancy, in `ListComponent<Buoyancy>` order (spawn order: net id here), each started before
 /// its first FixedUpdate.
-pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, &'static Def, super::boat::BoatRb)> {
+pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, Arc<Def>, super::boat::BoatRb)> {
     let mut q = world.query::<(Entity, &PhysxBody, &Networkable)>();
     let mut live: Vec<(u64, Entity, u32)> = q
         .iter(world)
@@ -55,7 +57,7 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, &'static Def, super::
             // TODO(exact): a point listed twice in `points` is one component: vanilla draws for it once
             let loaded = world.get::<Vehicle>(e).map(|v| v.buoyancy_offsets.clone()).filter(|o| o.len() == def.points.len());
             let random_offset = loaded.unwrap_or_else(|| {
-                start(world, e, def, |w| crate::rand::shared::isolated_or_recorded_range(w, "BuoyancyPoint", START, 0.0, 20.0))
+                start(world, e, &def, |w| crate::rand::shared::isolated_or_recorded_range(w, "BuoyancyPoint", START, 0.0, 20.0))
             });
             let st = Buoyancy {
                 scale: def.scale,

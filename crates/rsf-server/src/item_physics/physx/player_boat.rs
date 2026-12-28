@@ -1,0 +1,109 @@
+//! A finished `PlayerBoat`'s Rigidbody: `PlayerBoat.Init` parents blocks and deployables while it is kinematic, so
+//! their colliders join its actor with no mass update, then `isKinematic = false`, `CalculateMass` and
+//! `OnAnchoredChanged` run one each (UnityPlayer 0x15c2aa0) about `BaseBoat.ServerInit`'s centre of mass.
+//! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): a block turned 90 degrees
+//! has lossyScale 1 + 1 ulp in vanilla's shapes, 1 + 2 ulps in ours (so the tensor's last bits): neither its scale as
+//! spawned nor `math::lossy::reparent_scale` at SetParent gives 1; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
+//! blocks lost after `Init` leave vanilla's mass as it was.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::library::{ColliderLibrary, Part, PlacedPart, Trs};
+use rsf_physics::{Quat, Vec3};
+use rsf_physx::dropped::unity_body_parts;
+use rsf_physx::statics::StaticActor;
+
+use crate::children::parenting::local_pose_of;
+use crate::entity::networkable_port::NetChildren;
+use crate::entity::saved::Restored;
+use crate::math::unity::transform::{Local, world_position, world_rotation};
+
+/// `CalculateMass`'s floor.
+const LEAST_MASS: f32 = 1000.0;
+
+pub(super) fn is(world: &World, e: Entity) -> bool {
+    crate::deployable::ctx::is(world, e, "PlayerBoat")
+}
+
+/// Whether `PlayerBoat.Init` ran: the record has the boat's size.
+fn finished(world: &World, e: Entity) -> bool {
+    let size = world.get::<Restored>(e).and_then(|r| Some(r.0.player_boat.as_deref()?.size.x));
+    size.is_some_and(|x| x != 0.0)
+}
+
+pub(super) fn children(world: &World, e: Entity) -> &[Entity] {
+    world.get::<NetChildren>(e).map_or(&[], |c| &c.0)
+}
+
+/// port: PlayerBoat.CalculateMass — `None` before `Init`.
+#[crate::probe::hit]
+pub(super) fn calculate_mass(world: &World, boat: Entity) -> Option<f32> {
+    if !finished(world, boat) {
+        return None;
+    }
+    let blocks = children(world, boat).iter().filter_map(|&b| crate::deployable::ctx::prefab(world, b)?.fields.base.boat_block);
+    Some(blocks.fold(0.0f32, |sum, b| sum + b.contributing_mass).max(LEAST_MASS))
+}
+
+/// The boat joins at the next step.
+pub fn init(world: &mut World, boat: Entity) {
+    if super::enabled(world) {
+        super::boat::join(world, boat);
+    }
+}
+
+/// The solid colliders of everything parented under player boat `boat`, as shapes of its actor at `p`, `q`; none for
+/// any other body.
+pub(super) fn carried_shapes(world: &World, boat: Entity, p: [f32; 3], q: Quat) -> Vec<StaticActor> {
+    let mut out = Vec::new();
+    if !is(world, boat) {
+        return out;
+    }
+    let Some(s) = world.get_non_send::<super::Scene>() else { return out };
+    for &e in children(world, boat) {
+        add_shapes(world, s.cells.library(), e, &[], (p, [q.x, q.y, q.z, q.w]), &mut out);
+    }
+    out
+}
+
+/// `e`'s own colliders, then its children's; one with its own Rigidbody keeps them.
+fn add_shapes(world: &World, lib: &ColliderLibrary, e: Entity, above: &[Trs], at: ([f32; 3], [f32; 4]), out: &mut Vec<StaticActor>) {
+    let (Some(prefab), Some((position, rotation))) = (crate::deployable::ctx::prefab(world, e), local_pose_of(world, e)) else { return };
+    if prefab.components.root_body().is_some() {
+        return;
+    }
+    let mut chain = above.to_vec();
+    chain.push(Trs { position, rotation, scale: crate::entity::bounds::scale_of(world, e) });
+    let sail = crate::deployable::sail::keep(world, e);
+    let keep = |part: &Part| sail.as_ref().is_none_or(|k| k(part));
+    match crate::building::skin::models(world, e) {
+        Some(models) => {
+            for (id, position, rotation) in models {
+                chain.push(Trs { position, rotation, scale: Vec3::ONE });
+                out.extend(prefab_shapes(lib, id, &chain, at, keep));
+                chain.pop();
+            }
+        }
+        None => out.extend(prefab_shapes(lib, prefab.id, &chain, at, keep)),
+    }
+    for &child in children(world, e) {
+        add_shapes(world, lib, child, &chain, at, out);
+    }
+}
+
+/// `prefab`'s kept solid parts under `chain`, in `Object.Instantiate`'s order, each on its own layer.
+fn prefab_shapes(lib: &ColliderLibrary, prefab: u32, chain: &[Trs], (p, q): ([f32; 3], [f32; 4]), keep: impl Fn(&Part) -> bool) -> Vec<StaticActor> {
+    let levels: Vec<Local> = chain.iter().map(|t| Local { position: t.position, rotation: t.rotation, scale: t.scale }).collect();
+    let (at, turn): (Vec3, Quat) = (world_position(&levels), world_rotation(&levels));
+    let scale = chain.last().map_or(Vec3::ONE, |t| t.scale);
+    let placed: Vec<PlacedPart> = super::cells::placed_instantiated(lib, prefab, at, turn, scale)
+        .into_iter()
+        .filter_map(|(pp, trigger)| (!trigger && keep(pp.part)).then_some(pp))
+        .collect();
+    let under: Vec<Part> = placed.iter().map(|pp| Part { chain: chain.iter().chain(&pp.part.chain).copied().collect(), ..pp.part.clone() }).collect();
+    let parts: Vec<PlacedPart> = placed.into_iter().zip(&under).map(|(pp, part)| PlacedPart { part, ..pp }).collect();
+    let mut shapes = unity_body_parts(&parts, p, q, 0);
+    for (a, part) in shapes.iter_mut().zip(&under) {
+        a.shape.layer = u32::from(part.layer);
+    }
+    shapes
+}

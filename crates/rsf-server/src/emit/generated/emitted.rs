@@ -262,6 +262,15 @@ pub fn emit_AutoTurret__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut co
     unreachable!()
 }
 
+/// emit: AutoTurret.FlipAim — `AutoTurret::FlipAim(BaseEntity/RPCMessage)` (IL hash 4e66dab247d6163f73d464527539c756)
+pub fn emit_AutoTurret__FlipAim<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if (!cx.AutoTurret__IsOnline(this) && ({ let t0 = cx.BaseEntity_RPCMessage__player(rpc); cx.AutoTurret__IsAuthed__BasePlayer(this, t0) } && !cx.AutoTurret__booting(this))) {
+        { let t3 = cx.UnityEngine_Component__get_transform(this); let t4 = rsf_unity::unity::native::look_rotation(rsf_unity::unity::builtins::neg_v({ let t1 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t1) }), { let t2 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_up(t2) }); cx.UnityEngine_Transform__set_rotation(t3, t4) };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
 /// emit: AutoTurret.GetIdentifier — `AutoTurret::GetIdentifier()` (IL hash 92163366c0d02ed7bc3487737b7c2252)
 pub fn emit_AutoTurret__GetIdentifier<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     return cx.AutoTurret__rcIdentifier(this);
@@ -7290,6 +7299,69 @@ pub fn emit_BaseVehicle__SpawnSubEntities<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BaseVehicle.SwapSeats — `BaseVehicle::SwapSeats(BasePlayer,System.Int32,System.Boolean)` (IL hash 16ceb2bee5b353517271f6935c7c83a5)
+pub fn emit_BaseVehicle__SwapSeats<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut targetSeat: i32, mut forcingRestrainedPlayer: bool) {
+    let mut baseMountable: C::R = C::null();
+    let currentSeatIndex: std::rc::Rc<std::cell::Cell<i32>> = std::rc::Rc::new(std::cell::Cell::new(0i32));
+    let mut i: i32 = 0i32;
+    let mut mountable: C::R = C::null();
+    let mut mountPoint: C::R = C::null();
+    let mut mountPoint2: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    if (!cx.BaseVehicle__HasMountPoints(this) || !cx.BaseVehicle__get_CanSwapSeats(this)) {
+        return;
+    }
+    currentSeatIndex.set(cx.BaseVehicle__GetPlayerSeat(this, player));
+    if (currentSeatIndex.get() == (-1i32)) {
+        return;
+    }
+    mountable = { let t0 = cx.BaseVehicle__GetMountPoint(this, currentSeatIndex.get()); cx.BaseVehicle_MountPointInfo__mountable(t0) };
+    baseMountable = C::null();
+    if (targetSeat == (-1i32)) {
+        num = cx.BaseVehicle__NumSwappableSeats(this);
+        i = 1i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i <= num) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    num2 = (currentSeatIndex.get().wrapping_add(i) % num);
+                    mountPoint = cx.BaseVehicle__GetMountPoint(this, num2);
+                    if cx.BaseVehicle___SwapSeats_g__IsValidSwap_88_0(mountPoint, num2) {
+                        baseMountable = cx.BaseVehicle_MountPointInfo__mountable(mountPoint);
+                        break 'c1;
+                    }
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    } else {
+        targetSeat = rsf_unity::mathf::clamp_int(targetSeat, 0i32, cx.BaseVehicle__NumSwappableSeats(this));
+        mountPoint2 = cx.BaseVehicle__GetMountPoint(this, targetSeat);
+        if cx.BaseVehicle___SwapSeats_g__IsValidSwap_88_0(mountPoint2, targetSeat) {
+            baseMountable = cx.BaseVehicle_MountPointInfo__mountable(mountPoint2);
+        }
+    }
+    if (cx.UnityEngine_Object__op_Inequality(baseMountable, C::null()) && cx.UnityEngine_Object__op_Inequality(baseMountable, mountable)) {
+        cx.BaseMountable__DismountPlayer(mountable, player, true);
+        cx.BaseMountable__MountPlayer(baseMountable, player);
+        cx.BasePlayer__MarkSwapSeat(player);
+    }
+    return;
+}
+
 /// emit: BaseVehicle.UpdateMountFlags — `BaseVehicle::UpdateMountFlags()` (IL hash f3abd923bb1aedc70ed0f2dc5c2feeba)
 pub fn emit_BaseVehicle__UpdateMountFlags<C: Cx>(cx: &mut C, this: C::R) {
     let mut baseVehicle: C::R = C::null();
@@ -7516,6 +7588,14 @@ pub fn emit_BaseVehicleSeat__LightToggle<C: Cx>(cx: &mut C, this: C::R, mut play
 pub fn emit_BearTrap__Arm<C: Cx>(cx: &mut C, this: C::R) {
     cx.BaseTrap__Arm__nv(this);
     cx.BearTrap__RadialResetCorpses(this, 120.0f32);
+    return;
+}
+
+/// emit: BearTrap.RPC_Arm — `BearTrap::RPC_Arm(BaseEntity/RPCMessage)` (IL hash 0aa2e845a777367b01a6be96171a9edf)
+pub fn emit_BearTrap__RPC_Arm<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if !cx.BearTrap__Armed(this) {
+        cx.BaseTrap__Arm(this);
+    }
     return;
 }
 
@@ -11120,6 +11200,24 @@ pub fn emit_FrankensteinTable__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::
     return;
 }
 
+/// emit: FreeableLootContainer.RPC_FreeCrate — `FreeableLootContainer::RPC_FreeCrate(BaseEntity/RPCMessage)` (IL hash 7e66587c15b5d90cadcc8c6bae7f00fb)
+pub fn emit_FreeableLootContainer__RPC_FreeCrate<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    if (cx.FreeableLootContainer__IsTiedDown(this) && !((rsf_unity::mathf::abs(((((cx.FreeableLootContainer__startUntieTime(this) as f64) + (6.0f32 as f64)) - (cx.UnityEngine_Time__get_realtimeSinceStartup() as f64)) as f32)) as f64) > (cx.ConVar_AntiHack__rpc_timer_forgiveness() as f64))) {
+        player = cx.BaseEntity_RPCMessage__player(msg);
+        cx.FreeableLootContainer__Release(this, player);
+    }
+    return;
+}
+
+/// emit: FreeableLootContainer.RPC_FreeCrateTimer — `FreeableLootContainer::RPC_FreeCrateTimer(BaseEntity/RPCMessage)` (IL hash 853819b79dde67f92c5387007214560e)
+pub fn emit_FreeableLootContainer__RPC_FreeCrateTimer<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if cx.FreeableLootContainer__IsTiedDown(this) {
+        { let t0 = cx.UnityEngine_Time__get_realtimeSinceStartup(); cx.set_FreeableLootContainer__startUntieTime(this, t0) };
+    }
+    return;
+}
+
 /// emit: GamePhysics.TraceRealm — `GamePhysics::TraceRealm(GamePhysics/Realm,UnityEngine.Ray,System.Single,UnityEngine.RaycastHit&,System.Single,System.Int32,UnityEngine.QueryTriggerInteraction,BaseEntity)` (IL hash 4dc2ab8ba503b432e4d81acb52408537)
 pub fn emit_GamePhysics__TraceRealm<C: Cx>(cx: &mut C, mut realm: i32, mut ray: Ray, mut radius: f32, hitInfo: &mut C::R, mut maxDistance: f32, mut layerMask: i32, mut triggerInteraction: i32, mut ignoreEntity: C::R) -> bool {
     let mut hitInfo2: C::R = C::null();
@@ -11267,6 +11365,14 @@ pub fn emit_Handcuffs__ModifyConditionForElapsedTime<C: Cx>(cx: &mut C, this: C:
         }
         cx.Handcuffs__SetLocked(this, false, C::null(), C::null());
         cx.Item__UseItem(ownerItem, 1i32);
+    }
+    return;
+}
+
+/// emit: Handcuffs.RepairOnPush — `Handcuffs::RepairOnPush()` (IL hash 0160a1deaa4e20db9a4732d72286ca70)
+pub fn emit_Handcuffs__RepairOnPush<C: Cx>(cx: &mut C, this: C::R) {
+    if cx.BaseNetworkable__get_isServer(this) {
+        ('n1: { { let t1 = { let t0 = cx.HeldEntity__GetOwnerItem__0(this); if t0 == C::null() { break 'n1 (); } t0 }; let t2 = cx.Handcuffs__maxConditionRepairLossOnPush(); cx.Item__DoRepair(t1, t2) }; });
     }
     return;
 }
@@ -21445,6 +21551,250 @@ pub fn emit_SleepingBag__get_showOnCompass<C: Cx>(cx: &mut C, this: C::R) -> boo
     unreachable!()
 }
 
+/// emit: SlotMachine.CalculatePayout — `SlotMachine::CalculatePayout(SlotMachinePayoutSettings/PayoutInfo&,System.Int32&)` (IL hash 92d1ae9f96832133c246c3d6609c9755)
+pub fn emit_SlotMachine__CalculatePayout<C: Cx>(cx: &mut C, this: C::R, info: &mut C::R, bonus: &mut i32) -> bool {
+    let mut facePayouts: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut i2: i32 = 0i32;
+    let mut individualPayouts: C::R = C::null();
+    let mut payoutInfo: C::R = C::null();
+    let mut payouts: C::R = C::null();
+    *info = cx.default_of("SlotMachinePayoutSettings+PayoutInfo");
+    *bonus = 0i32;
+    facePayouts = { let t0 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__FacePayouts(t0) };
+    i2 = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i2 < cx.len(facePayouts)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                individualPayouts = cx.Arr_SlotMachinePayoutSettings_IndividualPayouts__get(facePayouts, i2);
+                if (cx.SlotMachinePayoutSettings_IndividualPayouts__Result(individualPayouts) == cx.SlotMachine__SpinResult1(this)) {
+                    let _ = { let t1 = (*bonus); let t2 = t1.wrapping_add(rsf_emit::rt::f_i32(({ let t3 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__amount(t3) } as f64))); *bonus = t2; t2 };
+                }
+                if (cx.SlotMachinePayoutSettings_IndividualPayouts__Result(individualPayouts) == cx.SlotMachine__SpinResult2(this)) {
+                    let _ = { let t4 = (*bonus); let t5 = t4.wrapping_add(rsf_emit::rt::f_i32(({ let t6 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__amount(t6) } as f64))); *bonus = t5; t5 };
+                }
+                if (cx.SlotMachinePayoutSettings_IndividualPayouts__Result(individualPayouts) == cx.SlotMachine__SpinResult3(this)) {
+                    let _ = { let t7 = (*bonus); let t8 = t7.wrapping_add(rsf_emit::rt::f_i32(({ let t9 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__amount(t9) } as f64))); *bonus = t8; t8 };
+                }
+                if ((*bonus) > 0i32) {
+                    { let s = { let t13 = (*info); let t14 = { let t11 = { let t10 = cx.SlotMachinePayoutSettings_IndividualPayouts__Item(individualPayouts); cx.ItemAmount__itemDef(t10) }; let t12 = 0.0f32; cx.ItemAmount__new(t11, t12) }; cx.set_SlotMachinePayoutSettings_PayoutInfo__Item(t13, t14) }; *info = s };
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i2 = i2.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    payouts = { let t15 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__Payouts(t15) };
+    i = 0i32;
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i < cx.len(payouts)) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                payoutInfo = cx.Arr_SlotMachinePayoutSettings_PayoutInfo__get(payouts, i);
+                if ((cx.SlotMachinePayoutSettings_PayoutInfo__Result1(payoutInfo) == cx.SlotMachine__SpinResult1(this)) && ((cx.SlotMachinePayoutSettings_PayoutInfo__Result2(payoutInfo) == cx.SlotMachine__SpinResult2(this)) && (cx.SlotMachinePayoutSettings_PayoutInfo__Result3(payoutInfo) == cx.SlotMachine__SpinResult3(this)))) {
+                    *info = payoutInfo;
+                    return true;
+                }
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return ((*bonus) > 0i32);
+    unreachable!()
+}
+
+/// emit: SlotMachine.CheckPayout — `SlotMachine::CheckPayout()` (IL hash 517a6bed4aa1501f5dc7a7d5b9c7e981)
+pub fn emit_SlotMachine__CheckPayout<C: Cx>(cx: &mut C, this: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut bonus: i32 = 0i32;
+    let mut flag: bool = false;
+    let mut info: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    let mut slotMachineStorage: C::R = C::null();
+    flag = false;
+    if { let t0 = cx.SlotMachine__PayoutSettings(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        if cx.SlotMachine__CalculatePayout(this, &mut info, &mut bonus) {
+            num = rsf_emit::rt::f_i32(({ let t2 = cx.SlotMachinePayoutSettings_PayoutInfo__Item(info); cx.ItemAmount__amount(t2) } as f64)).wrapping_add(bonus).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this));
+            baseEntity = { let t3 = cx.SlotMachine__StorageInstance(this); cx.EntityRef__Get(t3, true) };
+            if (cx.UnityEngine_Object__op_Inequality(baseEntity, C::null()) && { slotMachineStorage = cx.isinst(baseEntity, "SlotMachineStorage"); slotMachineStorage != C::null() }) {
+                slot = { let t4 = cx.StorageContainer__get_inventory(slotMachineStorage); cx.ItemContainer__GetSlot(t4, 1i32) };
+                if (slot != C::null()) {
+                    let _ = { let t5 = cx.Item__amount(slot); let t6 = t5.wrapping_add(num); cx.set_Item__amount(slot, t6); t6 };
+                    cx.Item__MarkDirty(slot);
+                } else {
+                    let _ = { let t13 = { let t8 = { let t7 = cx.SlotMachinePayoutSettings_PayoutInfo__Item(info); cx.ItemAmount__itemDef(t7) }; let t9 = num; let t10 = ((0i32 as i64) as u64); let t11 = true; let t12 = ((0i32 as i64) as u64); cx.ItemManager__Create(t8, t9, t10, t11, t12) }; let t14 = cx.StorageContainer__get_inventory(slotMachineStorage); let t15 = 1i32; let t16 = true; let t17 = false; let t18 = C::null(); let t19 = true; cx.Item__MoveToContainer(t13, t14, t15, t16, t17, t18, t19) };
+                }
+            }
+            if ({ let t22 = cx.SlotMachine__CurrentSpinPlayer(this); cx.BaseNetworkableEx__IsValid(t22) } && { let t23 = cx.SlotMachine__CurrentSpinPlayer(this); let t24 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Equality(t23, t24) }) {
+                { let t31 = cx.SlotMachine__CurrentSpinPlayer(this); let t32 = { let t28 = cx.str("You received {0}x {1} for slots payout!"); let t29 = cx.box_("System.Int32", num); let t30 = { let t27 = { let t26 = { let t25 = cx.SlotMachinePayoutSettings_PayoutInfo__Item(info); cx.ItemAmount__itemDef(t25) }; cx.ItemDefinition__displayName(t26) }; cx.Translate_Phrase__get_english(t27) }; cx.System_String__Format__System_String_System_Object_System_Object(t28, t29, t30) }; cx.BasePlayer__ChatMessage(t31, t32) };
+            }
+            { let t35 = cx.SlotMachine__CurrentSpinPlayer(this); let t36 = this; let t37 = rsf_emit::rt::f_i32(({ let t34 = { let t33 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t33) }; cx.ItemAmount__amount(t34) } as f64)).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this)); let t38 = num; let t39 = None; cx.Rust_Analytics_Azure__OnGamblingResult(t35, t36, t37, t38, t39) };
+            if ((cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info) != C::null()) && { let t41 = cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t41) }) {
+                { let t43 = { let t42 = cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t42) }; let t44 = this; let t45 = 0u32; let t46 = rsf_unity::unity::zero(); let t47 = rsf_unity::unity::zero(); let t48 = C::null(); let t49 = false; let t50 = C::null(); let t51 = 0i32; let t52 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t43, t44, t45, t46, t47, t48, t49, t50, t51, t52) };
+            } else {
+                if (({ let t55 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__DefaultWinEffect(t55) } != C::null()) && { let t57 = { let t56 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__DefaultWinEffect(t56) }; cx.ResourceRef_UnityEngine_GameObject__get_isValid(t57) }) {
+                    { let t60 = { let t59 = { let t58 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__DefaultWinEffect(t58) }; cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t59) }; let t61 = this; let t62 = 0u32; let t63 = rsf_unity::unity::zero(); let t64 = rsf_unity::unity::zero(); let t65 = C::null(); let t66 = false; let t67 = C::null(); let t68 = 0i32; let t69 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t60, t61, t62, t63, t64, t65, t66, t67, t68, t69) };
+                }
+            }
+            if ((cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info) != C::null()) && { let t71 = cx.SlotMachinePayoutSettings_PayoutInfo__OverrideWinEffect(info); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t71) }) {
+                flag = true;
+            }
+        } else {
+            { let t74 = cx.SlotMachine__CurrentSpinPlayer(this); let t75 = this; let t76 = rsf_emit::rt::f_i32(({ let t73 = { let t72 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t72) }; cx.ItemAmount__amount(t73) } as f64)).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this)); let t77 = 0i32; let t78 = None; cx.Rust_Analytics_Azure__OnGamblingResult(t74, t75, t76, t77, t78) };
+        }
+    } else {
+        { let t94 = { let t90 = cx.str("Failed to process spin results: PayoutSettings != null {0} CurrentSpinPlayer.IsValid {1} CurrentSpinPlayer == mounted {2}"); let t91 = { let t81 = "System.Boolean"; let t82 = { let t79 = cx.SlotMachine__PayoutSettings(this); let t80 = C::null(); cx.UnityEngine_Object__op_Inequality(t79, t80) }; cx.box_(t81, t82) }; let t92 = { let t84 = "System.Boolean"; let t85 = { let t83 = cx.SlotMachine__CurrentSpinPlayer(this); cx.BaseNetworkableEx__IsValid(t83) }; cx.box_(t84, t85) }; let t93 = { let t88 = "System.Boolean"; let t89 = { let t86 = cx.SlotMachine__CurrentSpinPlayer(this); let t87 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Equality(t86, t87) }; cx.box_(t88, t89) }; cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t90, t91, t92, t93) }; cx.UnityEngine_Debug__LogError__System_Object(t94) };
+    }
+    if !flag {
+        cx.SlotMachine__DelayedSpinningReset(this);
+    } else {
+        { let t95 = cx.delegate(this, "SlotMachine.DelayedSpinningReset"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t95, 4.0f32) };
+    }
+    cx.set_SlotMachine__CurrentSpinPlayer(this, C::null());
+    return;
+}
+
+/// emit: SlotMachine.OnBettingScrapUpdated — `SlotMachine::OnBettingScrapUpdated(System.Int32)` (IL hash c25481c38587b83ad1d19d3f0fa388b8)
+pub fn emit_SlotMachine__OnBettingScrapUpdated<C: Cx>(cx: &mut C, this: C::R, mut amount: i32) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t2 = flagsUpdateScope; let t3 = 128i32; let t4 = (((amount as f32) as f64) >= (({ let t1 = { let t0 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t0) }; cx.ItemAmount__amount(t1) } as f64) * ((cx.SlotMachine__get_CurrentMultiplier(this) as f32) as f64))); let t5 = false; cx.BaseEntity_FlagsUpdateScope__Set(t2, t3, t4, t5) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SlotMachine.RPC_Spin — `SlotMachine::RPC_Spin(BaseEntity/RPCMessage)` (IL hash bb9fe7944442647c8f8f948e96203ada)
+pub fn emit_SlotMachine__RPC_Spin<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    let mut amount: i32 = 0i32;
+    let mut component: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    if (cx.SlotMachine__get_IsSpinning(this) || { let t2 = cx.BaseEntity_RPCMessage__player(rpc); let t3 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Inequality(t2, t3) }) {
+        return;
+    }
+    component = { let t6 = { let t4 = cx.SlotMachine__StorageInstance(this); let t5 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef__Get(t4, t5) }; cx.UnityEngine_Component__GetComponent__0__SlotMachineStorage(t6) };
+    num = rsf_emit::rt::f_i32(({ let t8 = { let t7 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__SpinCost(t7) }; cx.ItemAmount__amount(t8) } as f64)).wrapping_mul(cx.SlotMachine__get_CurrentMultiplier(this));
+    if ((cx.SlotMachine__GetBettingAmount(this) < num) || { let t11 = cx.BaseEntity_RPCMessage__player(rpc); let t12 = C::null(); cx.UnityEngine_Object__op_Equality(t11, t12) }) {
+        return;
+    }
+    { let t16 = { let t15 = { let t14 = { let t13 = cx.BaseEntity_RPCMessage__player(rpc); cx.set_SlotMachine__CurrentSpinPlayer(this, t13); t13 }; cx.BasePlayer__get_inventory(t14) }; cx.PlayerInventory__loot(t15) }; cx.PlayerLoot__Clear(t16) };
+    slot = { let t17 = cx.StorageContainer__get_inventory(component); cx.ItemContainer__GetSlot(t17, 0i32) };
+    amount = 0i32;
+    if (slot != C::null()) {
+        if (cx.Item__amount(slot) > num) {
+            cx.Item__MarkDirty(slot);
+            let _ = { let t18 = cx.Item__amount(slot); let t19 = t18.wrapping_sub(num); cx.set_Item__amount(slot, t19); t19 };
+            amount = cx.Item__amount(slot);
+        } else {
+            let _ = { let t20 = cx.Item__amount(slot); let t21 = t20.wrapping_sub(num); cx.set_Item__amount(slot, t21); t21 };
+            cx.Item__RemoveFromContainer(slot, C::null());
+        }
+    }
+    cx.SlotMachineStorage__UpdateAmount(component, amount);
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 256i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t22 = cx.SlotMachine__SpinResult1(this); cx.set_SlotMachine__SpinResultPrevious1(this, t22) };
+    { let t23 = cx.SlotMachine__SpinResult2(this); cx.set_SlotMachine__SpinResultPrevious2(this, t23) };
+    { let t24 = cx.SlotMachine__SpinResult3(this); cx.set_SlotMachine__SpinResultPrevious3(this, t24) };
+    cx.SlotMachine__CalculateSpinResults(this);
+    { let t25 = cx.UnityEngine_Time__get_time(); cx.set_SlotMachine__SpinTime(this, t25) };
+    { let t27 = this; let t28 = { let t26 = cx.str("RPC_OnSpin"); cx.RpcTarget__NetworkGroup__System_String(t26) }; let t29 = (cx.SlotMachine__SpinResult1(this) as i8); let t30 = (cx.SlotMachine__SpinResult2(this) as i8); let t31 = (cx.SlotMachine__SpinResult3(this) as i8); cx.BaseEntity__ClientRPC__RpcTarget_System_SByte_System_SByte_System_SByte(t27, t28, t29, t30, t31) };
+    { let t32 = cx.delegate(this, "SlotMachine.CheckPayout"); let t33 = cx.SlotMachine__SpinDuration(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t32, t33) };
+    return;
+}
+
+/// emit: SlotMachine.RandomSpinResult — `SlotMachine::RandomSpinResult()` (IL hash 9e01f95c3fd11acb67427e3e69a5c803)
+pub fn emit_SlotMachine__RandomSpinResult<C: Cx>(cx: &mut C, this: C::R) -> i32 {
+    let mut i: i32 = 0i32;
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut num3: i32 = 0i32;
+    let mut num4: i32 = 0i32;
+    let mut virtualFaces: C::R = C::null();
+    num = { let t2 = { let t0 = cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 1000i32); cx.System_Random__new__System_Int32(t0) }; let t3 = 0i32; let t4 = { let t1 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__TotalStops(t1) }; cx.System_Random__Next__System_Int32_System_Int32(t2, t3, t4) };
+    num2 = 0i32;
+    num3 = 0i32;
+    virtualFaces = { let t5 = cx.SlotMachine__PayoutSettings(this); cx.SlotMachinePayoutSettings__VirtualFaces(t5) };
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < cx.len(virtualFaces)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                num4 = cx.Arr_System_Int32__get(virtualFaces, i);
+                if (num < num4.wrapping_add(num2)) {
+                    return num3;
+                }
+                num2 = num2.wrapping_add(num4);
+                num3 = num3.wrapping_add(1i32);
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return 15i32;
+    unreachable!()
+}
+
+/// emit: SlotMachineStorage.UpdateAmount — `SlotMachineStorage::UpdateAmount(System.Int32)` (IL hash f3b946e890f23e25d438fe2a71210faa)
+pub fn emit_SlotMachineStorage__UpdateAmount<C: Cx>(cx: &mut C, this: C::R, mut amount: i32) {
+    if (cx.SlotMachineStorage__Amount(this) != amount) {
+        cx.set_SlotMachineStorage__Amount(this, amount);
+        { let t2 = { let t0 = cx.BaseNetworkable__GetParentEntity(this); let t1 = "SlotMachine"; cx.isinst(t0, t1) }; let t3 = amount; cx.SlotMachine__OnBettingScrapUpdated(t2, t3) };
+        { let t5 = this; let t6 = { let t4 = cx.str("RPC_UpdateAmount"); cx.RpcTarget__NetworkGroup__System_String(t4) }; let t7 = cx.SlotMachineStorage__Amount(this); cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t5, t6, t7) };
+    }
+    return;
+}
+
 /// emit: SmartSwitch.ServerInit — `SmartSwitch::ServerInit()` (IL hash e9b8a07c58dbdab94ef75e63d5f896ad)
 pub fn emit_SmartSwitch__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -21533,6 +21883,24 @@ pub fn emit_SpiderWeb__Fresh<C: Cx>(cx: &mut C, this: C::R) -> bool {
     }
     return false;
     unreachable!()
+}
+
+/// emit: SpinnerWheel.RPC_AnyoneSpin — `SpinnerWheel::RPC_AnyoneSpin(BaseEntity/RPCMessage)` (IL hash b77b54eda31529f668dd6235bc4816a4)
+pub fn emit_SpinnerWheel__RPC_AnyoneSpin<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if !{ let t0 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t0) } {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t2 = flagsUpdateScope; let t3 = 512i32; let t4 = { let t1 = cx.BaseEntity_RPCMessage__read(rpc); cx.Network_NetRead__Bit(t1) }; let t5 = false; cx.BaseEntity_FlagsUpdateScope__Set(t2, t3, t4, t5) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
 }
 
 /// emit: Splitter.OnCircuitChanged — `Splitter::OnCircuitChanged(System.Boolean)` (IL hash 2ea4c52a7a0066998c61e22965ce3ea4)
@@ -24242,6 +24610,43 @@ pub fn emit_WaterTreatmentWaterTank__set_Pressure<C: Cx>(cx: &mut C, this: C::R,
 pub fn emit_WildlifeHazard__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return true;
     unreachable!()
+}
+
+/// emit: WireTool.RPC_RequestChangeColor — `WireTool::RPC_RequestChangeColor(BaseEntity/RPCMessage)` (IL hash 44fc8524c9c0abed2e8801484e66bcb2)
+pub fn emit_WireTool__RPC_RequestChangeColor<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flag: bool = false;
+    let mut index: i32 = 0i32;
+    let mut iOEntity: C::R = C::null();
+    let mut iOEntity2: C::R = C::null();
+    let mut iOSlot: C::R = C::null();
+    let mut obj: C::R = C::null();
+    let mut player: C::R = C::null();
+    let mut uid: C::R = C::null();
+    let mut wireColour: i32 = 0i32;
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    uid = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__EntityID(t0) };
+    iOEntity = { let t2 = { let t1 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__Find(t1, uid) }; let t3 = "IOEntity"; cx.isinst(t2, t3) };
+    if (cx.UnityEngine_Object__op_Equality(iOEntity, C::null()) || (((rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v({ let t4 = cx.UnityEngine_Component__get_transform(player); cx.UnityEngine_Transform__get_position(t4) }, { let t5 = cx.UnityEngine_Component__get_transform(iOEntity); cx.UnityEngine_Transform__get_position(t5) })) as f64) > (25.0f32 as f64)) || !cx.WireTool__CanModifyEntity(player, iOEntity))) {
+        return;
+    }
+    index = { let t6 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t6) };
+    flag = { let t7 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bit(t7) };
+    wireColour = { let t9 = this; let t10 = { let t8 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Int32(t8) }; cx.WireTool__IntToColour(t9, t10) };
+    if ((wireColour == 10i32) && !cx.BasePlayer__get_IsInCreativeMode(player)) {
+        return;
+    }
+    iOSlot = (if flag { { let t11 = cx.IOEntity__inputs(iOEntity); cx.Linq_Enumerable__ElementAtOrDefault__IOEntity_IOSlot(t11, index) } } else { { let t12 = cx.IOEntity__outputs(iOEntity); cx.Linq_Enumerable__ElementAtOrDefault__IOEntity_IOSlot(t12, index) } });
+    if (iOSlot != C::null()) {
+        iOEntity2 = { let t13 = cx.IOEntity_IOSlot__connectedTo(iOSlot); cx.IOEntity_IORef__Get(t13, true) };
+        if !cx.UnityEngine_Object__op_Equality(iOEntity2, C::null()) {
+            obj = { let t14 = (if flag { cx.IOEntity__outputs(iOEntity2) } else { cx.IOEntity__inputs(iOEntity2) });let t15 = cx.IOEntity_IOSlot__connectedToSlot(iOSlot); cx.Arr_IOEntity_IOSlot__get(t14, t15) };
+            cx.set_IOEntity_IOSlot__wireColour(iOSlot, wireColour);
+            cx.BaseNetworkable__SendNetworkUpdate(iOEntity, 0i32);
+            cx.set_IOEntity_IOSlot__wireColour(obj, wireColour);
+            cx.BaseNetworkable__SendNetworkUpdate(iOEntity2, 0i32);
+        }
+    }
+    return;
 }
 
 /// emit: Workbench.ApplyUpgradesToCraftedItem — `Workbench::ApplyUpgradesToCraftedItem(BasePlayer,ItemCraftTask,Item)` (IL hash 5152bf4d32dac729ddae611b641a80c3)

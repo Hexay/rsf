@@ -109,6 +109,17 @@ fn skin_object(world: &World, e: Entity, grade: i32, skin: u64) -> Option<(u32, 
     Some((id, models))
 }
 
+/// The prefabs `e`'s current skin consists of, each at its pose under the block (as [`instantiate`] places them);
+/// `None` without a skin.
+#[cfg(feature = "physx")]
+pub fn models(world: &World, e: Entity) -> Option<Vec<(u32, rsf_physics::Vec3, rsf_physics::Quat)>> {
+    let s = world.get::<Skin>(e)?;
+    let (skin_id, models) = skin_object(world, e, s.grade, s.skin)?;
+    let own = std::iter::once((skin_id, rsf_physics::Vec3::ZERO, rsf_physics::Quat::IDENTITY));
+    let set = models.iter().flat_map(|m| m.iter().enumerate().take(64)).filter(|(i, m)| s.model_state & (1 << i) != 0 && m.on_server);
+    Some(own.chain(set.map(|(_, m)| (m.prefab_id, m.position, m.rotation))).collect())
+}
+
 /// The colliders of `e`'s current skin where it stands (a moved block's); false without a skin.
 pub fn add_colliders(world: &mut World, e: Entity) -> bool {
     let Some(s) = world.get::<Skin>(e).copied() else {

@@ -1,0 +1,83 @@
+# Vector probes for a moving PlayerBoat (docs/net/PROBES.md § Vectors): body, buoyancy, forces, drag, steering, anchor.
+# Drive it with a finished boat that has a sail, a fuelled small engine, a wheel and an anchor, a player at the wheel.
+
+[[probe]]
+fn = "PlayerBoat.CalculateMass"
+state = ["calculatedMass", "rigidBody.mass", "rigidBody.centerOfMass", "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation"]
+graph = ["children"]
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.CalculateBuoyancy"
+state = ["bounds", "transform.position", "transform.rotation", "buoyancy.scaleForceWithMass", "buoyancy.pointData.*.localPosition",
+  "buoyancy.pointData.*.rootToPoint", "planeFitPoints.*.localPosition"]
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.BakeDragAngles"
+state = ["transform.position", "transform.rotation", "dragByAngle.directionIncrements", "dragByAngle.dragByDirectionOfTravel"]
+graph = ["children"]
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.CalculateDesiredDrag"
+state = ["flags", "Anchored", "rigidBody.linearVelocity", "transform.rotation", "dragByAngle.dragByDirectionOfTravel"]
+graph = ["children"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "PlayerBoat.CalculateAdjustedMaxVelocity"
+state = ["planeFitPoints.*.position"]
+ret = true
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.VehicleFixedUpdate"
+clock = true
+state = ["flags", "Anchored", "steering", "gasPedal", "steeringScale", "isBeached", "transform.position", "transform.rotation",
+  "rigidBody.position", "rigidBody.rotation", "rigidBody.linearVelocity", "rigidBody.angularVelocity", "rigidBody.linearDamping",
+  "rigidBody.angularDamping", "rigidBody.mass", "rigidBody.centerOfMass", "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation",
+  "rigidBody.isKinematic", "buoyancy.submergedFraction", "buoyancy.buoyancyScale"]
+graph = ["children"]
+cap = 400
+
+[[probe]]
+fn = "PlayerBoat.CalcSailsForces"
+args = []
+clock = true
+statics = ["Sail.MaxThrustMultiplier", "SmallEngine.MaxThrustMultiplier"]
+state = ["transform.position", "transform.rotation", "rigidBody.position", "rigidBody.centerOfMass", "buoyancy.submergedFraction"]
+graph = ["children"]
+cap = 60
+
+[[probe]]
+fn = "PlayerBoat.CalcEnginesForces"
+args = []
+clock = true
+statics = ["Sail.MaxThrustMultiplier", "SmallEngine.MaxThrustMultiplier"]
+state = ["steering", "transform.position", "transform.rotation", "rigidBody.position", "rigidBody.centerOfMass", "buoyancy.submergedFraction"]
+graph = ["children"]
+cap = 60
+
+[[probe]]
+fn = "PlayerBoat.OnAnchoredChanged"
+clock = true
+state = ["Anchored", "calculatedMass", "rigidBody.mass", "buoyancy.FlowForceDisabled", "driftDelayedUntil"]
+graph = ["children"]
+cap = 10
+
+[[probe]]
+fn = "Sail.get_CurrentThrust"
+clock = true
+statics = ["Sail.MaxThrustMultiplier"]
+state = ["flags", "timeUntilLoweredRaised", "LowerDuration", "RaiseDuration", "maxThrust"]
+ret = true
+cap = 60
+
+[[probe]]
+fn = "SmallEngine.get_CurrentThrust"
+statics = ["SmallEngine.MaxThrustMultiplier"]
+state = ["flags", "maxThrust"]
+ret = true
+cap = 40

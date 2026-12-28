@@ -2,6 +2,7 @@
 //! `EntityFuelSystem` and `VehicleModuleEngine` fns), runs the port, reports through [`oracle`].
 
 mod boat;
+mod boat_motion;
 mod build;
 mod dpv;
 mod horse;
@@ -107,6 +108,9 @@ impl Port for VehiclePort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         if v.f == "EngineStorage.RefreshLoadoutData" {
             return Some(skip_unrecorded(|| storage::run(v, probed, &self.engine_items)));
+        }
+        if boat_motion::handles(v) {
+            return Some(boat_motion::run(v));
         }
         if player_boat::handles(&v.f) {
             return Some(skip_unrecorded(|| player_boat::run(v, probed, self.shore.as_ref())));

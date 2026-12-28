@@ -92,6 +92,7 @@ namespace Rsf.Tap
             // a rod's creation: LoadFish's shuffle seed
             "ItemModBaitContainer.SetAllowedItems",
             "BuoyancyPoint.Start", "Buoyancy.BuoyancyFixedUpdateBatched",
+            "SlotMachine.RandomSpinResult", "Chainsaw.Server_StartEngine",
         };
 
         private static readonly FieldInfo[] StateFields =

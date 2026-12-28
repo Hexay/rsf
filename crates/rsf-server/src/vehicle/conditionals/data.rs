@@ -79,9 +79,6 @@ pub struct Socket {
 pub struct ModuleData {
     pub modules: HashMap<u32, ModuleDef>,
     pub chassis: HashMap<u32, Vec<Socket>>,
-    /// Per spawned-car prefab, `spawnSettings.configurationOptions`: each preset's module prefab per
-    /// socket (`socketItemDefs[i]`'s `entityPrefab`; None = empty).
-    pub presets: HashMap<u32, Vec<Vec<Option<u32>>>>,
     /// Truth carbodies.json: per car-hierarchy prefab its colliders in attach order (`body_data`).
     pub bodies: HashMap<u32, super::body_data::BodyPrefab>,
     /// Truth vehiclebodies.json: helis', bikes' and horses' colliders and post-ServerInit Rigidbody (`ride_bodies`).
@@ -142,11 +139,6 @@ impl ModuleData {
                 Some(Socket { location: int(s.first()?), wheel: int(s.get(1)?), position: vec3(s.get(2)?)? })
             };
             d.chassis.insert(id, s.as_array().into_iter().flatten().filter_map(socket).collect());
-        }
-        for (path, list) in j.get("presets").and_then(Value::as_object).into_iter().flatten() {
-            let Some(id) = id_of(path) else { continue };
-            let preset = |p: &Value| p.as_array().into_iter().flatten().map(|m| m.as_str().and_then(&id_of)).collect();
-            d.presets.insert(id, list.as_array().into_iter().flatten().map(preset).collect());
         }
         d
     }

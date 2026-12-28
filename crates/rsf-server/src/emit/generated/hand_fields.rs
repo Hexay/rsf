@@ -75,6 +75,8 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__authorizedPlayers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AutoTurret", "authorizedPlayers") }
     #[allow(non_snake_case)]
+    fn AutoTurret__booting(&mut self, this: Self::R) -> bool { self.part_get_of(this, "AutoTurret", "booting") }
+    #[allow(non_snake_case)]
     fn AutoTurret__currentAmmoGravity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "AutoTurret", "currentAmmoGravity") }
     #[allow(non_snake_case)]
     fn AutoTurret__currentBurstShotsFired(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "AutoTurret", "currentBurstShotsFired") }
@@ -140,6 +142,8 @@ macro_rules! T_AutoTurret_generated { () => {
     fn set_AutoTurret__authDirty(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "AutoTurret", "authDirty", v) }
     #[allow(non_snake_case)]
     fn set_AutoTurret__authorizedPlayers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "AutoTurret", "authorizedPlayers", v) }
+    #[allow(non_snake_case)]
+    fn set_AutoTurret__booting(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "AutoTurret", "booting", v) }
     #[allow(non_snake_case)]
     fn set_AutoTurret__currentAmmoGravity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "AutoTurret", "currentAmmoGravity", v) }
     #[allow(non_snake_case)]
@@ -1699,6 +1703,8 @@ macro_rules! T_ItemDefinition_generated { () => {
     #[allow(non_snake_case)]
     fn ItemDefinition__category(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "category") }
     #[allow(non_snake_case)]
+    fn ItemDefinition__displayName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "displayName") }
+    #[allow(non_snake_case)]
     fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
     #[allow(non_snake_case)]
     fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
@@ -1724,6 +1730,8 @@ macro_rules! T_ItemDefinition_generated { () => {
     fn set_ItemDefinition__category(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "category", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__displayName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "displayName", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__isRedirectOf(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "isRedirectOf", v) }
     #[allow(non_snake_case)]

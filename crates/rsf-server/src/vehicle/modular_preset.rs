@@ -1,19 +1,32 @@
-//! A fresh `ModularCar`'s rolled preset (`modular_car::PresetModules`, truth vehiclemodules.json
-//! `presets`): each module a new entity at its socket, parented to the car, in place of the
+//! A fresh `ModularCar`'s rolled preset (`modular_car::PresetModules`, a `ModularCarPresetConfig` of
+//! scriptables.json): each module a new entity at its socket, parented to the car, in place of the
 //! truth run's template modules.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
+use serde_json::Value;
 
 use super::conditionals::data::ModuleData;
 use super::modular_car::{PresetModules, before_module, set_up_module};
 use crate::building::geom::rot;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Transform};
+use crate::truth::{ItemDefinitions, Prefabs};
 
 /// Whether `root` spawns a rolled preset: its template modules are then skipped.
 pub fn has_preset(world: &World, root: Entity) -> bool {
     world.get::<PresetModules>(root).is_some()
+}
+
+/// `ModularCarPresetConfig.socketItemDefs` of `config` as module prefabs per socket (None: empty).
+pub fn modules(world: &World, config: &str) -> Option<Vec<Option<u32>>> {
+    let sockets = world.resource::<Prefabs>().scriptables.get(config)?.get("socketItemDefs")?.as_array()?;
+    let defs = world.resource::<ItemDefinitions>();
+    let module = |reference: &Value| {
+        let name = reference.as_str()?.strip_prefix("ItemModVehicleModule:")?;
+        defs.iter().find(|d| d.vehicle_module_name.as_deref() == Some(name))?.vehicle_module
+    };
+    Some(sockets.iter().map(module).collect())
 }
 
 /// port: ModularCar.SpawnPreassignedModules' loop — per socket whose module's sockets are free:

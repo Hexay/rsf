@@ -93,8 +93,12 @@ impl Settings {
         15
     }
 
-    /// port: SlotMachine.CalculatePayout — a full row also pays the bonus of its faces.
-    #[crate::probe::hit]
+    /// The results of `Payouts[index]`.
+    pub fn forced_row(&self, index: i32) -> Option<[i32; 3]> {
+        self.payouts.get(usize::try_from(index).ok()?).map(|p| p.results)
+    }
+
+    /// What `results` pay: a full row also pays the bonus of its faces.
     pub fn payout(&self, results: [i32; 3]) -> Option<Win> {
         let (mut bonus, mut face_item) = (0, 0);
         for f in &self.faces {

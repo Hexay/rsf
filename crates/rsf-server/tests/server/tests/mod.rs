@@ -196,6 +196,7 @@ mod portal_use;
 mod prisoner_hood;
 mod restrained;
 mod force_mount;
+mod mount_checks;
 mod map_images;
 mod io_hopper;
 mod event_world;
@@ -207,6 +208,8 @@ mod player_water;
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
+#[cfg(feature = "physx")]
+mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]

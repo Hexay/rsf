@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
@@ -126,7 +126,7 @@ fn parse_def(prefab: &Value) -> Option<Def> {
     })
 }
 
-type Defs = HashMap<String, Def>;
+type Defs = HashMap<String, Arc<Def>>;
 
 /// buoyancy.json by truth dir, parsed once per process (a leaked table; tests share it).
 static LOADED: Mutex<Vec<(PathBuf, &'static Defs)>> = Mutex::new(Vec::new());
@@ -141,7 +141,7 @@ fn defs(world: &World) -> &'static Defs {
     let parsed: Defs = std::fs::read_to_string(&path)
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .and_then(|v| v.get("prefabs")?.as_object().map(|o| o.iter().filter_map(|(k, v)| Some((k.to_lowercase(), parse_def(v)?))).collect()))
+        .and_then(|v| v.get("prefabs")?.as_object().map(|o| o.iter().filter_map(|(k, v)| Some((k.to_lowercase(), Arc::new(parse_def(v)?)))).collect()))
         .unwrap_or_default();
     if parsed.is_empty() {
         tracing::debug!("{}: no Buoyancy dump; boats get no buoyancy", path.display());
@@ -151,10 +151,13 @@ fn defs(world: &World) -> &'static Defs {
     d
 }
 
-/// `e`'s Buoyancy definition, if its prefab has one dumped.
-pub(super) fn of(world: &World, e: Entity) -> Option<&'static Def> {
+/// `e`'s Buoyancy definition: a held player boat's own, else its prefab's, if dumped.
+pub(super) fn of(world: &World, e: Entity) -> Option<Arc<Def>> {
+    if let Some(own) = world.get_non_send::<Scene>().and_then(|s| s.player_boats.get(&e)) {
+        return Some(own.def.clone());
+    }
     let path = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?.path.to_lowercase();
-    defs(world).get(&path)
+    defs(world).get(&path).cloned()
 }
 
 /// Sets the body's damping and remembers it (vanilla reads `rigidBody.linearDamping` back).
@@ -175,6 +178,8 @@ pub(super) fn vehicle_drag(world: &mut World, now: f32) {
             motor_rowboat(world, e, id, d);
         } else if sub && submarine(world, e, id, rb.drag) {
             super::sub_collision::deal(world, e, now);
+        } else if super::player_boat::is(world, e) {
+            super::player_boat_step::fixed_update(world, e, id, now, rb.mass);
         }
     }
 }
@@ -239,6 +244,7 @@ pub(super) fn underwater_drag(s: &mut Scene, e: Entity, id: u32, submerged: bool
 
 /// Drops the state of boats PhysX no longer holds.
 pub(super) fn forget_gone(world: &mut World) {
+    super::player_boat_sails::forget_gone(world);
     let gone: Vec<Entity> = match world.get_non_send::<Scene>() {
         Some(s) => s.buoyancy.keys().copied().filter(|&e| world.get::<super::PhysxBody>(e).is_none()).collect(),
         None => return,
@@ -246,6 +252,7 @@ pub(super) fn forget_gone(world: &mut World) {
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         for e in gone {
             s.buoyancy.remove(&e);
+            s.player_boats.remove(&e);
         }
     }
     let off: Vec<Entity> = match world.get_non_send::<Scene>() {

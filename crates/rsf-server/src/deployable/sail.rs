@@ -86,6 +86,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     } else {
         ctx::invoke(world, e, timer(Timer::CacheIsWindBlocked), initial);
     }
+    #[cfg(feature = "physx")]
+    if !world.contains_resource::<crate::stability::LoadingSave>() {
+        crate::item_physics::physx::player_boat_sails::spawned(world, e);
+    }
 }
 
 /// port: Sail.Load — from the disk raised at once (`Raise(null, instant: true)`).
@@ -191,11 +195,13 @@ fn wait(world: &mut World, e: Entity, t: Timer, duration: &str) {
         tracing::error!("entities.json: Sail without {duration}");
         return;
     };
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::player_boat_sails::starts_moving(world, e, delay);
     ctx::cancel(world, e, timer(t));
     ctx::invoke(world, e, timer(t), delay);
 }
 
-fn field(world: &World, e: Entity, name: &str) -> Option<f32> {
+pub(crate) fn field(world: &World, e: Entity, name: &str) -> Option<f32> {
     ctx::prefab(world, e)?.io.as_ref()?.get(name)?.as_f64().map(|v| v as f32)
 }
 
@@ -250,10 +256,15 @@ fn is_location_wind_blocked(world: &World, e: Entity) -> bool {
     })
 }
 
-/// port: Sail.ToggleColliders — which of a sail's parts are active under its flags.
+/// port: Sail.ToggleColliders — which of a sail's parts are active under its flags; all before its first run.
+/// TODO(exact): without PhysX a new sail counts as toggled.
 #[crate::probe::hit]
 pub fn keep(world: &World, e: Entity) -> Option<impl Fn(&Part) -> bool + use<>> {
     if !world.contains_resource::<crate::truth::Prefabs>() || !ctx::is(world, e, CLASS) {
+        return None;
+    }
+    #[cfg(feature = "physx")]
+    if crate::item_physics::physx::player_boat_sails::is_fresh(world, e) {
         return None;
     }
     let lowered = ctx::has(world, e, LOWERED);
@@ -268,6 +279,8 @@ pub fn keep(world: &World, e: Entity) -> Option<impl Fn(&Part) -> bool + use<>> 
 #[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     if (old ^ new) & LOWERED != 0 {
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::player_boat_sails::toggled(world, e);
         crate::entity::colliders::move_colliders(world, e);
     }
 }

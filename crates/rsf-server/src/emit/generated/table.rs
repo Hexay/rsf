@@ -14,6 +14,7 @@ emit_table! {
     "AttackEntity.HasAttackCooldown" => emit_AttackEntity__HasAttackCooldown, this, ();
     "AttackEntity.VerifyClientRPC" => emit_AttackEntity__VerifyClientRPC, this, (a0 "player": Ref);
     "AutoTurret.CanUseNetworkCache" => emit_AutoTurret__CanUseNetworkCache, this, (a0 "connection": Ref);
+    "AutoTurret.FlipAim" => emit_AutoTurret__FlipAim, this, (a0 "rpc": Ref);
     "AutoTurret.GetIdentifier" => emit_AutoTurret__GetIdentifier, this, ();
     "AutoTurret.HasInterference" => emit_AutoTurret__HasInterference, this, ();
     "AutoTurret.HasTarget" => emit_AutoTurret__HasTarget, this, ();
@@ -386,6 +387,7 @@ emit_table! {
     "BaseVehicle.Save" => emit_BaseVehicle__Save, this, (a0 "info": Save);
     "BaseVehicle.SetupOwner" => emit_BaseVehicle__SetupOwner, this, (a0 "owner": Ref, a1 "newSafeAreaOrigin": Vec3, a2 "newSafeAreaRadius": F32);
     "BaseVehicle.SpawnSubEntities" => emit_BaseVehicle__SpawnSubEntities, this, ();
+    "BaseVehicle.SwapSeats" => emit_BaseVehicle__SwapSeats, this, (a0 "player": Ref, a1 "targetSeat": I32, a2 "forcingRestrainedPlayer": Bool);
     "BaseVehicle.UpdateMountFlags" => emit_BaseVehicle__UpdateMountFlags, this, ();
     "BaseVehicle.VehicleParent" => emit_BaseVehicle__VehicleParent, this, ();
     "BaseVehicle.get_IsMovingOrOn" => emit_BaseVehicle__get_IsMovingOrOn, this, ();
@@ -406,6 +408,7 @@ emit_table! {
     "BaseVehicleMountPoint.VehicleParent" => emit_BaseVehicleMountPoint__VehicleParent, this, ();
     "BaseVehicleSeat.LightToggle" => emit_BaseVehicleSeat__LightToggle, this, (a0 "player": Ref);
     "BearTrap.Arm" => emit_BearTrap__Arm, this, ();
+    "BearTrap.RPC_Arm" => emit_BearTrap__RPC_Arm, this, (a0 "rpc": Ref);
     "Beehive.StopHive" => emit_Beehive__StopHive, this, ();
     "Bike.GetFuelFraction" => emit_Bike__GetFuelFraction, this, ();
     "Bike.GetModifiedDrag" => emit_Bike__GetModifiedDrag, this, ();
@@ -619,6 +622,8 @@ emit_table! {
     "FlameTurret.UpdateFlameTurretWorkQueue.ShouldAdd" => emit_FlameTurret_UpdateFlameTurretWorkQueue__ShouldAdd, this, (a0 "entity": Ref);
     "FluidSwitch.GetPassthroughAmount" => emit_FluidSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
     "FrankensteinTable.Save" => emit_FrankensteinTable__Save, this, (a0 "info": Save);
+    "FreeableLootContainer.RPC_FreeCrate" => emit_FreeableLootContainer__RPC_FreeCrate, this, (a0 "msg": Ref);
+    "FreeableLootContainer.RPC_FreeCrateTimer" => emit_FreeableLootContainer__RPC_FreeCrateTimer, this, (a0 "msg": Ref);
     "GamePhysics.TraceRealm" => emit_GamePhysics__TraceRealm, unrunnable, (a0 "realm": I32, a1 "ray": Unsupported, a2 "radius": F32, a3 "hitInfo": Ref out, a4 "maxDistance": F32, a5 "layerMask": I32, a6 "triggerInteraction": I32, a7 "ignoreEntity": Ref);
     "GlobalNetworkHandler.TrySendNetworkUpdate" => emit_GlobalNetworkHandler__TrySendNetworkUpdate, this, (a0 "net": Ref);
     "GraveyardFence.ServerInit" => emit_GraveyardFence__ServerInit, this, ();
@@ -631,6 +636,7 @@ emit_table! {
     "HalloweenDungeon.Save" => emit_HalloweenDungeon__Save, this, (a0 "info": Save);
     "HalloweenDungeon.SpawnSubEntities" => emit_HalloweenDungeon__SpawnSubEntities, this, ();
     "Handcuffs.ModifyConditionForElapsedTime" => emit_Handcuffs__ModifyConditionForElapsedTime, this, (a0 "elapsed": F32);
+    "Handcuffs.RepairOnPush" => emit_Handcuffs__RepairOnPush, this, ();
     "Handcuffs.SV_HandcuffVictim" => emit_Handcuffs__SV_HandcuffVictim, this, (a0 "victim": Ref, a1 "handcuffer": Ref);
     "Handcuffs.SetLocked" => emit_Handcuffs__SetLocked, this, (a0 "flag": Bool, a1 "player": Ref, a2 "handcuffsItem": Ref);
     "HarborCrane.UpdateArmSupports" => emit_HarborCrane__UpdateArmSupports, this, (a0 "fwd": Vec3);
@@ -1245,6 +1251,12 @@ emit_table! {
     "SleepingBag.Load" => emit_SleepingBag__Load, this, (a0 "info": Ref);
     "SleepingBag.get_favourite" => emit_SleepingBag__get_favourite, this, ();
     "SleepingBag.get_showOnCompass" => emit_SleepingBag__get_showOnCompass, this, ();
+    "SlotMachine.CalculatePayout" => emit_SlotMachine__CalculatePayout, this, (a0 "info": Ref out, a1 "bonus": I32 out);
+    "SlotMachine.CheckPayout" => emit_SlotMachine__CheckPayout, this, ();
+    "SlotMachine.OnBettingScrapUpdated" => emit_SlotMachine__OnBettingScrapUpdated, this, (a0 "amount": I32);
+    "SlotMachine.RPC_Spin" => emit_SlotMachine__RPC_Spin, this, (a0 "rpc": Ref);
+    "SlotMachine.RandomSpinResult" => emit_SlotMachine__RandomSpinResult, this, ();
+    "SlotMachineStorage.UpdateAmount" => emit_SlotMachineStorage__UpdateAmount, this, (a0 "amount": I32);
     "SmartSwitch.ServerInit" => emit_SmartSwitch__ServerInit, this, ();
     "SmokeGrenade.CheckForWater" => emit_SmokeGrenade__CheckForWater, this, ();
     "SmokeGrenade.Explode" => emit_SmokeGrenade__Explode, this, ();
@@ -1253,6 +1265,7 @@ emit_table! {
     "SpawnHandler.PlayerScale" => emit_SpawnHandler__PlayerScale, static, (a0 "scalar": F32);
     "Spawnable.Save" => emit_Spawnable__Save, this, (a0 "info": Save);
     "SpiderWeb.Fresh" => emit_SpiderWeb__Fresh, this, ();
+    "SpinnerWheel.RPC_AnyoneSpin" => emit_SpinnerWheel__RPC_AnyoneSpin, this, (a0 "rpc": Ref);
     "Splitter.OnCircuitChanged" => emit_Splitter__OnCircuitChanged, this, (a0 "forceUpdate": Bool);
     "SprayCan.BeginFreehandSpray" => emit_SprayCan__BeginFreehandSpray, this, (a0 "msg": Ref);
     "SprayCan.CanSprayFreehand" => emit_SprayCan__CanSprayFreehand, this, (a0 "player": Ref);
@@ -1398,6 +1411,7 @@ emit_table! {
     "WaterTreatmentWaterTank.ShouldInvalidateCache" => emit_WaterTreatmentWaterTank__ShouldInvalidateCache, this, (a0 "id": U8);
     "WaterTreatmentWaterTank.set_Pressure" => emit_WaterTreatmentWaterTank__set_Pressure, this, (a0 "value": F32);
     "WildlifeHazard.get_IsNpc" => emit_WildlifeHazard__get_IsNpc, this, ();
+    "WireTool.RPC_RequestChangeColor" => emit_WireTool__RPC_RequestChangeColor, this, (a0 "msg": Ref);
     "Workbench.ApplyUpgradesToCraftedItem" => emit_Workbench__ApplyUpgradesToCraftedItem, this, (a0 "crafter": Ref, a1 "task": Ref, a2 "craftedItem": Ref);
     "Workbench.GetBypassCostMultiplier" => emit_Workbench__GetBypassCostMultiplier, this, ();
     "Workbench.GetRecycleBinUpgradeItem" => emit_Workbench__GetRecycleBinUpgradeItem, this, ();

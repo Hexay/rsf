@@ -64,6 +64,13 @@ pub fn pooled_token(world: &mut World, e: Entity) {
     }
 }
 
+/// `SlotMachine.Load` clears the spinning flag: the recorded machine may be mid-spin.
+pub fn spinning(world: &mut World, e: Entity, r: &ProtoEntity) {
+    if r.slot_machine.as_deref().is_some_and(|s| s.is_spinning) {
+        crate::deployable::ctx::set_local(world, e, crate::base::flags::RESERVED2, true);
+    }
+}
+
 /// `BasePlayer.triggers` isn't recorded: the bench its craft level last came from is one of them.
 pub fn in_bench(world: &mut World, e: Entity, n: &Node) {
     let bench = n.v.get("_cachedWorkbench").and_then(Value::as_u64);

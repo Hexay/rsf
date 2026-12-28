@@ -1,0 +1,38 @@
+note = "turret list and aim, chainsaw, spinner wheel, freeable crate, broadcast signal, trap, wire colour"
+source = "out/botfarm/accept-everyday-v8a/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b55b28377702ffbdfd5aabf8a6f28174c0d38325d9c94cf7dcb708231cceefe9"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c0bc63b2d748ba7a52899313330b18f3bcf323cfdb7c52639889e18c3747b45a"
+"tap.jsonl" = "95242b09cb6abd50340d7186d946fcf5cdbf95793e59086de696c10697a0a24c"
+"vanilla.log" = "8305e84539ce85306e527c2e9f4fbe40aae6678af12a0ddfe0a7cfd1ffed04a3"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "db8b756ca27e8bc77307baaac4a83b84e7a0d994c6f1fb2ac87b6923429d66b0"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "24d2f146e77d1bdaa18e8a50036c2f1d19859696a21d073b1d2320d161dd482f"
+"window.end.sav" = "373cd3c218b30b8d8f71a52dc614a4d8a67a64c6cd331a7c74e57736bf2c9172"
+"window.navmesh" = "b2178f402d09da1ae667b7caee17746c642c2983987143fd8bc061201b0c87bc"
+"window.sav" = "e879026e9ba24290e688deba839ab0e32231276adbbaff0d3c66271b3ce838a9"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 33
+max_payload_diffs = 0
+absent = []
+causes = []

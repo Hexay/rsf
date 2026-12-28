@@ -97,6 +97,8 @@ namespace Rsf.Tap
             add(Cmd("stick", "<tag> <prefab> <target> <ox> <oy> <oz> <dx> <dy> <dz>", ScenarioStick.Stick));
             ScenarioInput.Register(add, Cmd);
             ScenarioBoat.Register(add, Cmd);
+            ScenarioBoatBody.Register(add, Cmd);
+            ScenarioBoatPieces.Register(add, Cmd);
             ScenarioHorse.Register(add, Cmd);
             ScenarioRpc.Register(add, Cmd);
             ScenarioParse.Register(add, Cmd);
