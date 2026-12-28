@@ -30,7 +30,7 @@ pub mod target_hit;
 pub mod tin_can;
 pub mod tin_can_trigger;
 mod turret;
-mod turret_rc;
+pub(crate) mod turret_rc;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
 pub use lights::ChandelierLength;

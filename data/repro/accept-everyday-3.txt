@@ -1,0 +1,105 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-everyday-3.probes.toml`, rally -260,440:
+# commands only unit tests had proved: handcuffs, hood, map images, turret identifier, digit lock, boomerang, a short gesture.
+# A second between two commands on one entity: the queued update then belongs to one of them.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+teleport -250 450.6
+give -839576748 1
+give 1680793490 1
+give 696029452 1
+meet 1
+meet 2
+# the surrendering player is cuffed, loses the hood they wear, gets it back on
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 1500
+meet 3
+try rpc player BasePlayer.RPC_ReqRemoveHood
+wait 1500
+try rpc player BasePlayer.RPC_ReqEquipHood
+wait 1500
+meet 4
+# the upload changes no update by itself: the map put away and drawn again shows the ids
+try heldargs 696029452 MapEntity.ImageUpdate hex:0000 u32:0 bytes:89504e470d0a1a0a
+wait 1200
+try heldargs 696029452 MapEntity.ImageUpdate hex:0102 u32:0 bytes:89504e470d0a1a0b
+wait 1200
+try wield 963906841
+wait 1000
+try wield 696029452
+wait 1000
+spawn autoturret_deployed 0 -262 440
+teleport -262 442
+wait 2500
+try rpca autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1000
+try rpca autoturret_deployed AutoTurret.SERVER_RequestOpenRCPanel
+wait 1000
+try rpca autoturret_deployed AutoTurret.Server_AdminUpdateIdentifier str: str:TURRET9
+wait 1000
+try rpca autoturret_deployed AutoTurret.SERVER_RequestOpenRCPanel
+wait 1000
+spawn lock.code.a.pilot 0 -258 456
+teleport -258 454.5
+wait 2000
+try rpcx lock.code.a.pilot DigitSendCodeLock.OnDigitEntered 0100
+wait 1000
+try rpcx lock.code.a.pilot DigitSendCodeLock.OnDigitEntered 0300
+wait 1000
+try rpcx lock.code.a.pilot DigitSendCodeLock.OnDigitEntered 0000
+wait 1000
+# thrown up and away, it comes back into the hand
+teleport -256 442
+try wield 1680793490
+wait 2000
+try heldargs 1680793490 BaseMelee.CLEntityThrow at:0,1.5,0 vec:0,0.6,0.8
+wait 4000
+# put away while it flies: the item is used up
+try wield 1680793490
+wait 2000
+try heldargs 1680793490 BaseMelee.CLEntityThrow at:0,1.5,0 vec:0,0.6,0.8
+try wield 963906841
+wait 4000
+meet 5
+meet 6
+# at the other player, 8 m away
+give 1680793490 1
+teleport -250 442
+wait 1000
+try wield 1680793490
+wait 2000
+try heldargs 1680793490 BaseMelee.CLEntityThrow at:0,1.5,0 to:player
+wait 3000
+meet 7
+# last: vanilla kicks
+self BasePlayer.Server_StartGesture hex:010203
+wait 1500
+as 1
+meet 1
+teleport -250 452
+give -892718768 1
+move -892718768 wear
+wait 1500
+self BasePlayer.Server_StartGesture u32:2554489267
+wait 1500
+meet 2
+meet 3
+meet 4
+# 60 of condition, one a second
+try heldargs -839576748 Handcuffs.RPC_ReqStartUnlockMiniGame
+wait 60500
+try heldargs -839576748 Handcuffs.RPC_ReqCompleteUnlockMiniGame
+wait 1500
+# locked while cuffed, free now
+try move 963906841 main
+wait 1000
+meet 5
+teleport -250 450
+wait 1500
+meet 6
+meet 7
+wait 1500

@@ -15,8 +15,8 @@ use crate::io::turret::is_authed;
 
 /// port: AutoTurret.GetIdentifier
 #[crate::probe::hit]
-pub fn identifier(world: &World, e: Entity) -> &str {
-    world.get::<Restored>(e).and_then(|r| r.0.rc_entity.as_ref()?.identifier.as_deref()).unwrap_or("")
+pub fn identifier(world: &World, e: Entity) -> String {
+    world.get::<Restored>(e).and_then(|r| r.0.rc_entity.as_ref()?.identifier.clone()).unwrap_or_default()
 }
 
 /// port: AutoTurret.CanChangeID → CanChangeSettings
@@ -28,12 +28,17 @@ fn can_change_id(world: &World, e: Entity, player: Entity) -> bool {
 /// port: AutoTurret.UpdateIdentifier
 #[crate::probe::hit]
 fn update_identifier(world: &mut World, e: Entity, new: &str) {
-    if !find_by_id(world, new)
-        && let Some(mut r) = world.get_mut::<Restored>(e)
-    {
-        r.0.rc_entity.get_or_insert_with(|| Box::new(RCEntity::default())).identifier = Some(new.to_owned());
+    if !find_by_id(world, new) {
+        store(world, e, new);
     }
     ctx::update(world, e);
+}
+
+/// The `rcIdentifier` write alone; false when `e` has no record to keep it in.
+pub(crate) fn store(world: &mut World, e: Entity, new: &str) -> bool {
+    let Some(mut r) = world.get_mut::<Restored>(e) else { return false };
+    r.0.rc_entity.get_or_insert_with(|| Box::new(RCEntity::default())).identifier = Some(new.to_owned());
+    true
 }
 
 /// port: AutoTurret.SetID
@@ -67,7 +72,7 @@ pub fn admin_update_identifier(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
 #[crate::probe::hit]
 pub fn request_open_rc_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_change_id(world, rpc.target, rpc.player) {
-        let args = Args::new().string(identifier(world, rpc.target));
+        let args = Args::new().string(&identifier(world, rpc.target));
         ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_OpenRCPanel", args);
     }
     Ok(())

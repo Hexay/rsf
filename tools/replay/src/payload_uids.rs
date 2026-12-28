@@ -52,8 +52,18 @@ impl<'a> Uids<'a> {
                 self.item(&mut i);
                 i.to_bytes().ok()
             }
+            // item uid; belt slot, item uid
+            "setclientplayer" => self.raw_uid(args, 0),
+            "setactivebeltslot" => self.raw_uid(args, 4),
             _ => None,
         }
+    }
+
+    fn raw_uid(&self, args: &[u8], at: usize) -> Option<Vec<u8>> {
+        let v = u64::from_le_bytes(args.get(at..at + 8)?.try_into().ok()?);
+        let mut out = args.to_vec();
+        out[at..at + 8].copy_from_slice(&self.uid(v).to_le_bytes());
+        Some(out)
     }
 
     fn pair(&mut self, v: u64, o: u64) {
@@ -136,6 +146,17 @@ mod tests {
 
     fn same(u: &mut Uids, van: &[u8], ours: &[u8]) -> bool {
         u.rewrite("updateditemcontainer", van, ours).as_deref() == Some(ours)
+    }
+
+    #[test]
+    fn a_raw_item_uid_is_mapped_at_its_offset() {
+        let mut remap = Remap::default();
+        remap.map.insert(9, 11);
+        remap.uids.insert(9);
+        let mut u = Uids::new(&remap);
+        let slot_then = |uid: u64| [&9i32.to_le_bytes()[..], &uid.to_le_bytes()].concat();
+        assert_eq!(u.rewrite("setactivebeltslot", &slot_then(9), &[]), Some(slot_then(11)));
+        assert_eq!(u.rewrite("setclientplayer", &9u64.to_le_bytes(), &[]), Some(11u64.to_le_bytes().to_vec()));
     }
 
     #[test]

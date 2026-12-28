@@ -59,7 +59,7 @@ fn clear_belt(h: &mut Harness) {
 }
 
 #[test]
-fn a_hood_goes_into_a_cuffed_players_belt() {
+fn a_hood_is_put_on_a_cuffed_player() {
     let mut h = harness();
     clear_belt(&mut h);
     give(&mut h, 1, HOOD, 1);
@@ -68,7 +68,7 @@ fn a_hood_goes_into_a_cuffed_players_belt() {
 
     restrain(&mut h);
     call(&mut h, "BasePlayer.RPC_ReqEquipHood");
-    assert_eq!((at(&h, 1, HOOD), at(&h, 2, HOOD)), (None, Some((BELT, 0))));
+    assert_eq!((at(&h, 1, HOOD), at(&h, 2, HOOD).map(|(c, _)| c)), (None, Some(WEAR)));
     assert_eq!(locked(&h), [true; 3]);
 }
 
@@ -92,7 +92,7 @@ fn a_full_belt_gives_up_the_item_beside_the_cuffs() {
     give(&mut h, 1, HOOD, 1);
 
     call(&mut h, "BasePlayer.RPC_ReqEquipHood");
-    assert_eq!(at(&h, 2, HOOD), Some((BELT, 1)));
+    assert_eq!(at(&h, 2, HOOD).map(|(c, _)| c), Some(WEAR));
     assert_eq!(at(&h, 2, LIGHT), Some((BELT, 0)));
     assert_eq!(at(&h, 2, LASER).map(|(c, _)| c), Some(MAIN));
 }
