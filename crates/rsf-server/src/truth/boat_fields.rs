@@ -17,19 +17,22 @@ pub struct StationFields {
     pub boat_prefab: String,
     pub required_items: Vec<String>,
     pub propulsion_items: Vec<String>,
+    /// `StationNettingPlayerTriggers`, by GameObject.
+    pub netting_player_triggers: Vec<String>,
 }
 
 impl StationFields {
     pub(super) fn parse(v: &Value) -> Self {
-        let items = |k: &str| {
+        let refs = |k: &str, ty: &str| {
             let all = v.get(k).and_then(Value::as_array).into_iter().flatten();
-            all.filter_map(|i| Some(i.as_str()?.strip_prefix("item:")?.to_owned())).collect()
+            all.filter_map(|i| Some(i.as_str()?.strip_prefix(ty)?.to_owned())).collect()
         };
         Self {
             is_static: v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
             boat_prefab: v.get("BoatPrefab").and_then(Value::as_str).unwrap_or_default().to_owned(),
-            required_items: items("RequiredItems"),
-            propulsion_items: items("PropulsionItems"),
+            required_items: refs("RequiredItems", "item:"),
+            propulsion_items: refs("PropulsionItems", "item:"),
+            netting_player_triggers: refs("StationNettingPlayerTriggers", "TriggerPlayer:"),
         }
     }
 }

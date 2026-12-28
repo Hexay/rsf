@@ -7,6 +7,7 @@ use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use super::boat_finish::finish_building;
+use super::boat_station_blockers::has_player_inside_netting_blocker_trigger;
 pub use super::boat_station_wheel::{can_player_build, get_for_player, get_station_overlapping_position, set_cached_wheel};
 use super::{Handler, Timer, ctx};
 use crate::base::flags::{BUSY, ON};
@@ -72,11 +73,9 @@ fn rpc_finish_building(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError
 }
 
 /// port: BoatBuildingStation.CanEnterEditMode — `EditEnabled` (server var, default) true.
-/// TODO(exact): `HasPlayerInsideNettingBlockerTrigger` (the three `StationNettingPlayerTrigger*` boxes of components.json)
-/// is taken as false: ours lets a player beside the station edit where accept-boats-v4 has a refusal.
 #[crate::probe::hit]
 fn can_enter_edit_mode(world: &mut World, e: Entity, player: Entity, send_error_toasts: bool) -> bool {
-    if is_on_edit_finish_cooldown(world, e) {
+    if is_on_edit_finish_cooldown(world, e) || has_player_inside_netting_blocker_trigger(world, e) {
         return false;
     }
     match player_boat_edit::vehicles_in_build_area(world, e, -1)[..] {
