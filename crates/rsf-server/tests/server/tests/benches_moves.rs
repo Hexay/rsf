@@ -73,6 +73,15 @@ fn a_cupboard_takes_tools_from_slot_24_and_a_trophy_swaps_its_first() {
 }
 
 #[test]
+fn a_storage_containers_stack_limit_holds_and_its_panel_names_it() {
+    let (mut l, e) = sorting("StorageContainer", json!({"startHealth": 200.0, "inventorySlots": 1, "maxStackSize": 5, "isLootable": true}));
+    l.lay(e, CHARCOAL, 0, 12);
+    assert_eq!((l.slot(e, 0).map(|s| s.1), l.has(CHARCOAL)), (Some(5), 7));
+    let c = &l.c.h.sim.world().get::<crate::loot::LootInventory>(e).unwrap().0;
+    assert_eq!(crate::item::save::save_container_with(c, true).max_stack_size, 5);
+}
+
+#[test]
 fn excess_given_back_sends_no_panel() {
     let mut l = Lab::new();
     let t = l.open(MIXING);

@@ -67,7 +67,7 @@ pub struct CustomerInventory(pub ItemContainer);
 /// port: StorageContainer.ServerInit → CreateInventory + LootContainer.ServerInit — a saved
 /// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
 /// `BlockPlayerItemInput` sets `NoItemInput`; the refresh countdown in `refresh`. Not yet:
-/// `maxStackSize`, blocked items.
+/// blocked items.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = world
@@ -105,6 +105,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             let allowed = info.fields.base.storage_allowed_items.iter();
             c.allowed_items = allowed.filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
             c.allowed_contents = s.contents_type();
+            c.max_stack_size = s.max_stack_size;
             c
         }
     };
@@ -123,6 +124,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let uid = if disk.is_some() { crate::entity::id_pins::take_for_loaded(world) } else { world.resource_mut::<NetIds>().take().0 };
         let mut c = ItemContainer::server_initialize(uid, s.inventory_slots, 0, 0, Accept::Any);
         c.allowed_contents = s.contents_type();
+        c.max_stack_size = s.max_stack_size;
         world.entity_mut(e).insert(CustomerInventory(c));
     }
     match (&disk, loot) {
