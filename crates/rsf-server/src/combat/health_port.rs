@@ -199,10 +199,12 @@ pub fn reset_state(world: &mut World, e: Entity) {
 }
 
 /// port: BaseCombatEntity.DestroyShared — `UpdateSurroundingsOnDestroy`, unless a PlayerBoat
-/// killed for edit mode. TODO(exact): `BaseEntity.DestroyShared` first; `KilledForEditMode` (ours
-/// has no boat building edit mode: never).
+/// killed for edit mode. TODO(exact): `BaseEntity.DestroyShared` first.
 #[crate::probe::hit]
 pub fn destroy_shared(world: &mut World, e: Entity) {
+    if world.get::<crate::vehicle::Vehicle>(e).is_some_and(|v| v.killed_for_edit_mode) {
+        return;
+    }
     crate::stability::queue::update_surroundings_on_destroy(world, e);
 }
 

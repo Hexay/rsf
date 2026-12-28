@@ -85,6 +85,7 @@ pub mod parachute_flight;
 pub mod parachute_step;
 pub mod pins;
 pub mod player_boat;
+pub mod player_boat_edit;
 pub mod push;
 pub mod ragdoll;
 mod push_rules;
@@ -188,6 +189,9 @@ pub struct Vehicle {
     pub shore_drift_zero: f32,
     /// A `PlayerBoat`'s `timeSinceLastUsed`, likewise, once ours reset it; None: its loaded record's (`player_boat`).
     pub last_used_zero: Option<f32>,
+    /// `PlayerBoat.boatSpawnTime` of a boat finished here, and its `KilledForEditMode` (`player_boat_edit`).
+    pub boat_spawn_time: Option<f32>,
+    pub killed_for_edit_mode: bool,
     /// A `VehicleModuleStorage`'s `lastExplosionSpawned`: the Time.time it was zeroed at
     /// (`crude_explosion`), here for the same reason.
     pub last_explosion_spawned: f32,
@@ -239,7 +243,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None,last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");

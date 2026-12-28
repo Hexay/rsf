@@ -105,6 +105,10 @@ pub fn init(world: &mut World, boat: Entity, blocks: &[Entity], ents: &[Entity],
     for &block in blocks {
         switch_to_vehicle(world, block);
     }
+    let now = crate::determinism::start::time(world);
+    if let Some(mut v) = world.get_mut::<super::Vehicle>(boat) {
+        v.boat_spawn_time = Some(now);
+    }
 }
 
 /// port: PlayerBoat.ParentChildEntities — with OnEntitiesAddedToBoat: over `children`, blocks first.
@@ -112,6 +116,7 @@ pub fn init(world: &mut World, boat: Entity, blocks: &[Entity], ents: &[Entity],
 fn parent_child_entities(world: &mut World, boat: Entity, ents: &[Entity]) {
     for &e in ents {
         set_parent(world, e, Some(boat), 0, true, false);
+        super::mount::reroot_rider(world, e);
     }
     for &e in ents {
         on_added_to_boat(world, e);

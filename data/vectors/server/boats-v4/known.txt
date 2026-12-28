@@ -1,13 +1,12 @@
 # accept-boats-v4 vectors that fail, each with what differs and why.
-# Ours is wrong: editing a finished boat is not ported (`can_enter_edit_mode` lets a boat it must refuse pass; `enter_edit_mode` converts none).
-BoatBuildingStation.CanEnterEditMode r1#111508 # ours true, vanilla false: a finished boat's CanStartEditing / IsBoatFullyContained are not asked
-BoatBuildingStation.EnterEditMode r1#25455 # ConvertPlayerBoatToConstruction is not called
-# Ours is partial: the port under this tag is the wheel's refusals only, the mount itself runs in the caller.
-SteeringWheel.AttemptMount r1#59180 # flag 8192 that the mount sets is missing
+# The recording has no node for the boat in the build area, so ours finds none and allows it.
+BoatBuildingStation.CanEnterEditMode r1#111508 # ours true, vanilla false (a stranger at a locked boat)
+# The mount agrees; the bench has no reader for a mounted player's `transform.rotation`.
+SteeringWheel.AttemptMount r1#59180 # only the player's transform.rotation, not modelled
 SteeringWheel.AttemptMount r1#69364 # as r1#59180
 SteeringWheel.AttemptMount r1#74784 # as r1#59180
-SteeringWheel.AttemptMount r1#136110 # as r1#59180
 # The bench restores a player who stands or sits on the boat with a world pose (and unparented when standing); the save has it boat-local.
+SteeringWheel.AttemptMount r1#136110 # player's pose and parent; the boat's and the wheel's flags agree
 BoatBuildingStation.CanEnterEditMode r1#119857 # only the player's rot.x and rot.z differ; the result agrees
 PlayerBoat.IsPlayerAuthed r1#132375 # player's pose and parent
 PlayerBoat.IsPlayerAuthed r1#137166 # player's pose

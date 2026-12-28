@@ -62,6 +62,7 @@ impl WheelFields {
 pub struct BoatBlockFields {
     pub contributing_health: f32,
     pub hull: bool,
+    pub floor: bool,
 }
 
 impl BoatBlockFields {
@@ -69,6 +70,7 @@ impl BoatBlockFields {
         Self {
             contributing_health: v.get("ContributingHealth").and_then(Value::as_f64).unwrap_or(50.0) as f32,
             hull: v.get("Hull").and_then(Value::as_bool).unwrap_or(false),
+            floor: v.get("Floor").and_then(Value::as_bool).unwrap_or(false),
         }
     }
 }
