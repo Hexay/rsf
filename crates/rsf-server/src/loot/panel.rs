@@ -104,6 +104,7 @@ pub(crate) fn open_storage(world: &mut World, player: Entity, target: Entity, pa
         return false;
     }
     clear(world, player);
+    super::first_looter::on_start_being_looted(world, target, player);
     start_looting(world, player, target);
     set_open(world, target, true);
     add_container(world, player, LootRef::Inventory(target));
