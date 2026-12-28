@@ -59,7 +59,7 @@ One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 vanilla's subscription changes by cell crossing, not Teleport's reload; dry ground only, the bot does not swim) ·
 `give <itemid> <amount>` (waits for the container update) · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
-file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z]` (DoPlace on the ground, at (x, z) when given),
+file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z [y]]` (DoPlace on the ground, at (x, z) when given, at height y when given: a boat station's netting),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
 socket), `onto <itemid> <prefab> <foundation prefab> [dist]` (`script_deploy.rs`: stand on the nearest foundation, or on the
 ground `dist` m from its centre, DoPlace on its top: a tool cupboard, which wants construction), `hold <itemid> <ms>` (wield a planner item, StartDurationPlace, stand
