@@ -99,6 +99,7 @@ pub fn spawn_construction(
         skin: b.item_skin,
         stop_demolishable_at: demolishable.then_some(now + demolish_seconds),
         stop_rotatable_at: rotatable.then_some(now + ROTATE_SECONDS),
+        boat: Default::default(),
     });
     if let Some(bl) = block {
         world.entity_mut(e).insert(bl);

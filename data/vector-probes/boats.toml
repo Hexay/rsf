@@ -64,6 +64,7 @@ state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "Bo
 graph = ["children", "parentEntity.uid"]
 clock = true
 invokes = true
+save = true # the bench parents the boat's parts from it
 overrides = true
 cap = 20
 
@@ -172,6 +173,8 @@ cap = 20
 [[probe]]
 fn = "SocketMod_BoatBuildingNetting.GetContained"
 ret = true
+state = ["sphereRadius", "layerMask.value", "queryTriggers", "flags", "transform.position", "transform.rotation", "Netting.transform.position", "Netting.transform.rotation", "Netting.gameObject.activeSelf"]
+roots = ["BoatBuildingStation.bbsPerPlayer"]
 cap = 20
 
 [[probe]]
@@ -217,12 +220,14 @@ cap = 10
 
 [[probe]]
 fn = "PlayerBoat.OnCreatedAtBBS"
-state = ["lastEditLocalPos", "lastEditLocalRot"]
+state = ["prefabID", "transform.position", "transform.rotation", "lastEditLocalPos", "lastEditLocalRot"]
+save = true
 cap = 10
 
 [[probe]]
 fn = "PlayerBoat.Init"
-state = ["flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot"]
+save = true
+state = ["prefabID", "flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot"]
 graph = ["children"]
 rng = true
 invokes = true
@@ -230,8 +235,62 @@ cap = 10
 
 [[probe]]
 fn = "PlayerBoat.StartDeployAndEditCoolDown"
-state = ["flags"]
+save = true
+state = ["prefabID", "flags"]
 invokes = true
+cap = 10
+
+[[probe]]
+fn = "SteeringWheel.OnDeployed"
+save = true
+state = ["prefabID", "children", "flags", "authorizedPlayers", "cachedSteeringWheel"]
+graph = ["children"]
+roots = ["BoatBuildingStation.bbsPerPlayer"]
+cap = 10
+
+[[probe]]
+fn = "BoatBuildingStation.CanPlayerBuild"
+ret = true
+save = true
+state = ["prefabID", "cachedSteeringWheel", "Privilege", "authorizedPlayers"]
+graph = ["cachedSteeringWheel", "Privilege"]
+cap = 20
+
+[[probe]]
+fn = "BoatBuildingStation.CanPlayerDemolish"
+ret = true
+save = true
+state = ["prefabID", "cachedSteeringWheel", "Privilege", "authorizedPlayers"]
+graph = ["cachedSteeringWheel", "Privilege"]
+cap = 20
+
+[[probe]]
+fn = "PlayerBoatLock.TryOpenWithCode"
+ret = true
+state = ["Code", "wrongCodes", "lastWrongTime", "flags", "authorizedPlayers"]
+clock = true
+invokes = true
+cap = 20
+
+[[probe]]
+fn = "PlayerBoatLock.TrySetNewCode"
+ret = true
+state = ["Code"]
+cap = 10
+
+[[probe]]
+fn = "VehiclePrivilege.CanModifyAuth"
+ret = true
+save = true
+state = ["prefabID", "authorizedPlayers", "parentEntity.uid"]
+graph = ["parentEntity.uid"]
+cap = 20
+
+[[probe]]
+fn = "VehiclePrivilege.RemoveSelfAuthorize"
+save = true
+state = ["prefabID", "authorizedPlayers", "parentEntity.uid"]
+graph = ["parentEntity.uid"]
 cap = 10
 
 [[probe]]

@@ -7740,6 +7740,84 @@ pub fn emit_BoatAICoordination__WipeCoordination<C: Cx>(cx: &mut C) {
     return;
 }
 
+/// emit: BoatBuildingStation.CanEnterEditMode — `BoatBuildingStation::CanEnterEditMode(BasePlayer,System.Boolean)` (IL hash ee42ce1072a466c67bee89eb1aa1d58a)
+pub fn emit_BoatBuildingStation__CanEnterEditMode<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut sendErrorToasts: bool) -> bool {
+    let mut count: i32 = 0i32;
+    let mut enumerator: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut obj: C::R = C::null();
+    let mut playerBoat: C::R = C::null();
+    let mut playerBoat2: C::R = C::null();
+    if !cx.PlayerBoat__EditEnabled() {
+        return false;
+    }
+    if cx.BoatBuildingStation__IsOnEditFinishCooldown(this) {
+        return false;
+    }
+    if cx.BoatBuildingStation__HasPlayerInsideNettingBlockerTrigger(this) {
+        return false;
+    }
+    playerBoat = C::null();
+    obj = cx.BoatBuildingStation__GetAllVehicles(this);
+    num = 0i32;
+    count = cx.Generic_List_BaseVehicle__get_Count(obj);
+    enumerator = cx.Generic_List_BaseVehicle__GetEnumerator(obj);
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_BaseVehicle__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    if { playerBoat2 = { let t0 = cx.Generic_List_Enumerator_BaseVehicle__get_Current(enumerator); let t1 = "PlayerBoat"; cx.isinst(t0, t1) }; playerBoat2 != C::null() } {
+                        playerBoat = playerBoat2;
+                        num = num.wrapping_add(1i32);
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_BaseVehicle__BaseVehicle(&mut obj);
+    if ((num > 1i32) || (num != count)) {
+        return false;
+    }
+    if (cx.UnityEngine_Object__op_Inequality(playerBoat, C::null()) && (!cx.PlayerBoat__CanStartEditing(playerBoat, player, sendErrorToasts) || !cx.BoatBuildingStation__IsBoatFullyContained(this, playerBoat))) {
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
+/// emit: BoatBuildingStation.CanPlayerBuild — `BoatBuildingStation::CanPlayerBuild(BasePlayer)` (IL hash 5a619465b39f1e56b616757990282133)
+pub fn emit_BoatBuildingStation__CanPlayerBuild<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut steeringWheel: C::R = C::null();
+    steeringWheel = cx.BoatBuildingStation__GetSteeringWheel(this, true);
+    if cx.UnityEngine_Object__op_Equality(steeringWheel, C::null()) {
+        return true;
+    }
+    return cx.SteeringWheel__IsAuthed(steeringWheel, player);
+    unreachable!()
+}
+
+/// emit: BoatBuildingStation.CanPlayerDemolish — `BoatBuildingStation::CanPlayerDemolish(BasePlayer)` (IL hash c3e7a212355018e1465b06598de353ca)
+pub fn emit_BoatBuildingStation__CanPlayerDemolish<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut steeringWheel: C::R = C::null();
+    steeringWheel = cx.BoatBuildingStation__GetSteeringWheel(this, true);
+    if cx.UnityEngine_Object__op_Equality(steeringWheel, C::null()) {
+        return false;
+    }
+    return cx.SteeringWheel__IsAuthed(steeringWheel, player);
+    unreachable!()
+}
+
 /// emit: BoatBuildingStation.ClearCooldown — `BoatBuildingStation::ClearCooldown()` (IL hash 8f124c51e100c2a1bdc63ce6791ea0e1)
 pub fn emit_BoatBuildingStation__ClearCooldown<C: Cx>(cx: &mut C, this: C::R) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -16989,6 +17067,57 @@ pub fn emit_PlayerBoat__IsChildOfFinishedPlayerBoat<C: Cx>(cx: &mut C, mut entit
     unreachable!()
 }
 
+/// emit: PlayerBoat.IsPlayerAuthed — `PlayerBoat::IsPlayerAuthed(BasePlayer,System.Boolean)` (IL hash 503d986c37b704bb5c8a951fa9cdce25)
+pub fn emit_PlayerBoat__IsPlayerAuthed<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut authedIfNoPriveOrLock: bool) -> bool {
+    let mut flag: bool = false;
+    let mut playerBoatPrivilege: C::R = C::null();
+    let mut steeringWheel: C::R = C::null();
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    playerBoatPrivilege = C::null();
+    flag = false;
+    steeringWheel = cx.PlayerBoat__GetSteeringWheel(this);
+    if cx.UnityEngine_Object__op_Inequality(steeringWheel, C::null()) {
+        playerBoatPrivilege = cx.SteeringWheel__Privilege(steeringWheel);
+        flag = { let t0 = cx.SteeringWheel__get_BoatLock(steeringWheel); cx.PlayerBoatLock__get_HasALock(t0) };
+    }
+    if (cx.UnityEngine_Object__op_Equality(playerBoatPrivilege, C::null()) || !flag) {
+        return authedIfNoPriveOrLock;
+    }
+    return cx.SimplePrivilege__IsAuthed__BasePlayer(playerBoatPrivilege, player);
+    unreachable!()
+}
+
+/// emit: PlayerBoat.IsPlayerAuthedOnChildEntity — `PlayerBoat::IsPlayerAuthedOnChildEntity(BaseEntity,BasePlayer,System.Boolean)` (IL hash cea6d46bd14e7c6edb928c65162618db)
+pub fn emit_PlayerBoat__IsPlayerAuthedOnChildEntity<C: Cx>(cx: &mut C, mut entity: C::R, mut player: C::R, mut authedIfNoPrivOrLock: bool) -> bool {
+    let mut parentPlayerBoat: C::R = C::null();
+    if cx.UnityEngine_Object__op_Equality(entity, C::null()) {
+        return false;
+    }
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    parentPlayerBoat = cx.PlayerBoat__GetParentPlayerBoat(entity, false);
+    if cx.UnityEngine_Object__op_Inequality(parentPlayerBoat, C::null()) {
+        return cx.PlayerBoat__IsPlayerAuthed(parentPlayerBoat, player, authedIfNoPrivOrLock);
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: PlayerBoat.StartDeployAndEditCoolDown — `PlayerBoat::StartDeployAndEditCoolDown()` (IL hash 800823f4aa53031f59471529c35d5e89)
+pub fn emit_PlayerBoat__StartDeployAndEditCoolDown<C: Cx>(cx: &mut C, this: C::R) {
+    cx.BoatBuildingStation__StartGlobalEditFinishCoolDown();
+    if { let t0 = cx.delegate(this, "PlayerBoat.ClearDeployAndEditCoolDown"); cx.FacepunchBehaviour__IsInvoking(this, t0) } {
+        { let t1 = cx.delegate(this, "PlayerBoat.ClearDeployAndEditCoolDown"); cx.FacepunchBehaviour__CancelInvoke(this, t1) };
+    }
+    cx.BaseEntity__SetFlagLocal(this, 8192i32, true, false);
+    cx.BaseNetworkable__SendNetworkUpdateImmediate(this);
+    { let t2 = cx.delegate(this, "PlayerBoat.ClearDeployAndEditCoolDown"); let t3 = cx.BoatBuildingStation__EditFinishUseInterval(); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t2, t3) };
+    return;
+}
+
 /// emit: PlayerCorpse.BuoyancyChanged — `PlayerCorpse::BuoyancyChanged(System.Boolean)` (IL hash a43cd251b64c286540813ec393614cf1)
 pub fn emit_PlayerCorpse__BuoyancyChanged<C: Cx>(cx: &mut C, this: C::R, mut isSubmerged: bool) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -20105,6 +20234,126 @@ pub fn emit_Safety_Check__EntityValid<C: Cx>(cx: &mut C, mut entity: C::R) -> bo
     unreachable!()
 }
 
+/// emit: Sail.CanBeLowered — `Sail::CanBeLowered(BasePlayer)` (IL hash 9db2df7caefb0d2f0013b7d580c8fc58)
+pub fn emit_Sail__CanBeLowered<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if (cx.UnityEngine_Object__op_Inequality(player, C::null()) && !cx.PlayerBoat__IsPlayerAuthedOnChildEntity(this, player, true)) {
+        return false;
+    }
+    if !cx.PlayerBoat__IsChildOfInteractablePlayerBoat(this) {
+        return false;
+    }
+    if cx.BaseEntity__IsBusy(this) {
+        return false;
+    }
+    if cx.Sail__get_Lowered(this) {
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
+/// emit: Sail.CanBeRaised — `Sail::CanBeRaised(BasePlayer)` (IL hash 8769bd8632d45e5e04299bb654d14e85)
+pub fn emit_Sail__CanBeRaised<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if (cx.UnityEngine_Object__op_Inequality(player, C::null()) && !cx.PlayerBoat__IsPlayerAuthedOnChildEntity(this, player, true)) {
+        return false;
+    }
+    if !cx.PlayerBoat__IsChildOfInteractablePlayerBoat(this) {
+        return false;
+    }
+    if cx.BaseEntity__IsBusy(this) {
+        return false;
+    }
+    if !cx.Sail__get_Lowered(this) {
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
+/// emit: Sail.CanRotate — `Sail::CanRotate(BasePlayer)` (IL hash 1687b33bbbc328020eb5cb772d0f8e93)
+pub fn emit_Sail__CanRotate<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut volumes: C::R = C::null();
+    if cx.BaseEntity__IsBusy(this) {
+        return false;
+    }
+    if (cx.Sail__get_Lowered(this) || cx.Sail__get_Lowering(this)) {
+        return false;
+    }
+    if !cx.PlayerBoat__IsPlayerAuthedOnChildEntity(this, player, true) {
+        return false;
+    }
+    volumes = { let t0 = cx.PrefabAttribute__server(); let t1 = cx.BaseNetworkable__prefabID(this); cx.PrefabAttribute_Library__FindAll__DeployVolume(t0, t1) };
+    return { let t5 = { let t2 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t2) }; let t6 = rsf_unity::unity::mul({ let t3 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t3) }, rsf_unity::unity::native::angle_axis(180.0f32, rsf_unity::unity::up())); let t7 = volumes; let t8 = (!1i32.wrapping_shl(({ let t4 = cx.UnityEngine_Component__get_gameObject(this); cx.UnityEngine_GameObject__get_layer(t4) } as u32))); cx.DeployVolume__Check__UnityEngine_Vector3_UnityEngine_Quaternion_Arr_DeployVolume_System_Int32(t5, t6, t7, t8) };
+    unreachable!()
+}
+
+/// emit: Sail.Lower — `Sail::Lower(BasePlayer)` (IL hash a53273607310066f7f3bef95f7c31d58)
+pub fn emit_Sail__Lower<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if cx.Sail__CanBeLowered(this, player) {
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2097152i32, true, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        cx.Sail__WaitForLower(this);
+    }
+    return;
+}
+
+/// emit: Sail.LowerSail — `Sail::LowerSail(BaseEntity/RPCMessage)` (IL hash 63896c002e293db3836eb93d4c2a9e9a)
+pub fn emit_Sail__LowerSail<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    { let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.Sail__Lower(this, t0) };
+    return;
+}
+
+/// emit: Sail.OnFullyLowered — `Sail::OnFullyLowered()` (IL hash 09f3304272f05d311ff82f6ac4ede668)
+pub fn emit_Sail__OnFullyLowered<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, false, false);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2097152i32, false, false);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 4194304i32, false, false);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 512i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    cx.Sail__OnRaisedOrLowered(this);
+    return;
+}
+
+/// emit: Sail.Raise — `Sail::Raise(BasePlayer,System.Boolean)` (IL hash bf1a617ee2764aae3d31d79f64367d77)
+pub fn emit_Sail__Raise<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut instant: bool) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if instant {
+        cx.Sail__OnFullyRaised(this);
+    } else {
+        if cx.Sail__CanBeRaised(this, player) {
+            flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+            let mut exit0: u32 = 0;
+            's0: {
+                'c1: {
+                    cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+                    cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 4194304i32, true, false);
+                    break 'c1;
+                }
+            }
+            cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+            cx.Sail__WaitForRaise(this);
+        }
+    }
+    return;
+}
+
 /// emit: Sail.ResetFlags — `Sail::ResetFlags()` (IL hash 163fda775d168c6e6e9f8d4a73e2e683)
 pub fn emit_Sail__ResetFlags<C: Cx>(cx: &mut C, this: C::R) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -20129,6 +20378,13 @@ pub fn emit_Sail__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     cx.DecayEntity__ServerInit__nv(this);
     cx.Sail__ResetFlags(this);
     cx.Sail__CacheIsWindBlocked(this);
+    return;
+}
+
+/// emit: Sail.ToggleColliders — `Sail::ToggleColliders()` (IL hash ca05e0d776eda3306fe877cd53ab040b)
+pub fn emit_Sail__ToggleColliders<C: Cx>(cx: &mut C, this: C::R) {
+    { let t0 = cx.Sail__RaisedCollider(this); let t1 = !cx.Sail__get_Lowered(this); cx.UnityEngine_GameObject__SetActive(t0, t1) };
+    { let t2 = cx.Sail__LoweredCollider(this); let t3 = cx.Sail__get_Lowered(this); cx.UnityEngine_GameObject__SetActive(t2, t3) };
     return;
 }
 
@@ -21876,6 +22132,95 @@ pub fn emit_StateFinishedAIEvent__Execute<C: Cx>(cx: &mut C, this: C::R, mut mem
     return;
 }
 
+/// emit: SteeringWheel.AttemptMount — `SteeringWheel::AttemptMount(BasePlayer,System.Boolean)` (IL hash 4df6e545cb1bfd0c275c82bdf4fc87ed)
+pub fn emit_SteeringWheel__AttemptMount<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut doMountChecks: bool) {
+    if ((!{ let t1 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__get_HasALock(t1) } || { let t2 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__HasLockPermission(t2, player) }) && (!cx.SteeringWheel__IsFlipped(this) && (!{ let t3 = cx.SteeringWheel__ParentBoat(this); let t4 = C::null(); cx.UnityEngine_Object__op_Inequality(t3, t4) } || !{ let t5 = cx.SteeringWheel__ParentBoat(this); cx.PlayerBoat__get_IsDying(t5) }))) {
+        cx.BaseMountable__AttemptMount__nv(this, player, doMountChecks);
+    }
+    return;
+}
+
+/// emit: SteeringWheel.AuthPlayer — `SteeringWheel::AuthPlayer(BasePlayer)` (IL hash 475f90f33457092c5e1d7a1ccc124eb5)
+pub fn emit_SteeringWheel__AuthPlayer<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    if (!{ let t0 = cx.SteeringWheel__Privilege(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } && !{ let t2 = cx.SteeringWheel__Privilege(this); cx.SimplePrivilege__IsAuthed__BasePlayer(t2, player) }) {
+        { let t3 = cx.SteeringWheel__Privilege(this); cx.VehiclePrivilege__AddPlayer__BasePlayer(t3, player) };
+        { let t4 = cx.SteeringWheel__Privilege(this); cx.BaseNetworkable__SendNetworkUpdate(t4, 0i32) };
+    }
+    return;
+}
+
+/// emit: SteeringWheel.IsAuthed — `SteeringWheel::IsAuthed(BasePlayer)` (IL hash 18fbd4d123922013446119e93b5b3d0a)
+pub fn emit_SteeringWheel__IsAuthed<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if { let t0 = cx.SteeringWheel__Privilege(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
+        return false;
+    }
+    return { let t2 = cx.SteeringWheel__Privilege(this); cx.SimplePrivilege__IsAuthed__BasePlayer(t2, player) };
+    unreachable!()
+}
+
+/// emit: SteeringWheel.RPC_RequestAddLock — `SteeringWheel::RPC_RequestAddLock(BaseEntity/RPCMessage)` (IL hash 042768fd66d5205cae0936db965c605f)
+pub fn emit_SteeringWheel__RPC_RequestAddLock<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut code: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut player: C::R = C::null();
+    if { let t0 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__get_HasALock(t0) } {
+        return;
+    }
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return;
+    }
+    code = { let t1 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t1, 256i32, false) };
+    let _ = { let t2 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__TryAddALock(t2, code, player) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t4 = flagsUpdateScope; let t5 = 16i32; let t6 = { let t3 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__get_HasALock(t3) }; let t7 = false; cx.BaseEntity_FlagsUpdateScope__Set(t4, t5, t6, t7) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SteeringWheel.RPC_RequestNewCode — `SteeringWheel::RPC_RequestNewCode(BaseEntity/RPCMessage)` (IL hash fe4b2b7dcc1b44052c004b4e6e98a252)
+pub fn emit_SteeringWheel__RPC_RequestNewCode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut newCode: C::R = C::null();
+    let mut player: C::R = C::null();
+    if { let t0 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__get_HasALock(t0) } {
+        player = cx.BaseEntity_RPCMessage__player(msg);
+        if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && (cx.BasePlayer__CanInteract__0(player) && (cx.SteeringWheel__IsAuthed(this, player) && !{ let t1 = cx.BaseMountable__GetMounted(this); cx.UnityEngine_Object__op_Inequality(t1, player) }))) {
+            newCode = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t2, 256i32, false) };
+            let _ = { let t3 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__TryChangeCode(t3, newCode, player) };
+        }
+    }
+    return;
+}
+
+/// emit: SteeringWheel.RPC_TryMountWithKeycode — `SteeringWheel::RPC_TryMountWithKeycode(BaseEntity/RPCMessage)` (IL hash 642701d67e879e318f8b381c14eb0d37)
+pub fn emit_SteeringWheel__RPC_TryMountWithKeycode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut codeEntered: C::R = C::null();
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if !cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        codeEntered = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t0, 256i32, false) };
+        if { let t1 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__TryOpenWithCode(t1, player, codeEntered) } {
+            cx.SteeringWheel__AuthPlayer(this, player);
+            cx.BaseMountable__WantsMount(this, player);
+        }
+    }
+    return;
+}
+
+/// emit: SteeringWheel.Save — `SteeringWheel::Save(BaseNetworkable/SaveInfo)` (IL hash aa1b10204a451e17a3ad90e510cc5293)
+pub fn emit_SteeringWheel__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseMountable__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_SteeringWheel(); cx.set_ProtoBuf_Entity__steeringWheel(t0, t1) } };
+    { let t2 = cx.SteeringWheel__get_BoatLock(this); cx.PlayerBoatLock__Save(t2, info) };
+    return;
+}
+
 /// emit: SteeringWheel.ServerInit — `SteeringWheel::ServerInit()` (IL hash 4725ca39a03fe13b4536d81674c06ede)
 pub fn emit_SteeringWheel__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -23205,6 +23550,69 @@ pub fn emit_VehicleModuleStorage__TrySpawnExplosion<C: Cx>(cx: &mut C, this: C::
         if { let t20 = cx.VehicleModuleStorage__crudeExplosionEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t20) } {
             { let t23 = { let t21 = cx.VehicleModuleStorage__crudeExplosionEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t21) }; let t24 = { let t22 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__get_position(t22) }; let t25 = Vec3::ZERO; let t26 = C::null(); let t27 = false; let t28 = C::null(); let t29 = 0i32; let t30 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t23, t24, t25, t26, t27, t28, t29, t30) };
         }
+    }
+    return;
+}
+
+/// emit: VehiclePrivilege.AddSelfAuthorize — `VehiclePrivilege::AddSelfAuthorize(BaseEntity/RPCMessage)` (IL hash 6e6f4fd3f9293ab774a5261d51a4a114)
+pub fn emit_VehiclePrivilege__AddSelfAuthorize<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t1) } && { let t2 = cx.BaseEntity_RPCMessage__player(rpc); cx.VehiclePrivilege__CanModifyAuth(this, t2) }) {
+        { let t3 = cx.BaseEntity_RPCMessage__player(rpc); cx.VehiclePrivilege__AddPlayer__BasePlayer(this, t3) };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
+/// emit: VehiclePrivilege.CanModifyAuth — `VehiclePrivilege::CanModifyAuth(BasePlayer)` (IL hash 49181c7c5022e8b8c99da8e242d30b48)
+pub fn emit_VehiclePrivilege__CanModifyAuth<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if !cx.VehiclePrivilege__OnlyDriverCanModifyAuth(this) {
+        return true;
+    }
+    return cx.VehiclePrivilege__IsDriver(this, player);
+    unreachable!()
+}
+
+/// emit: VehiclePrivilege.ClearList — `VehiclePrivilege::ClearList(BaseEntity/RPCMessage)` (IL hash e68a21ccf12239e2a8cd5d3d3934154f)
+pub fn emit_VehiclePrivilege__ClearList<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t1) } && { let t2 = cx.BaseEntity_RPCMessage__player(rpc); cx.VehiclePrivilege__CanModifyAuth(this, t2) }) {
+        { let t3 = cx.SimplePrivilege__authorizedPlayers(this); cx.Generic_HashSet_System_UInt64__Clear(t3) };
+        cx.SimplePrivilege__UpdateMaxAuthCapacity(this);
+        cx.VehiclePrivilege__UpdatePrivilegeReceivers(this);
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
+/// emit: VehiclePrivilege.IsDriver — `VehiclePrivilege::IsDriver(BasePlayer)` (IL hash 16f947d0e945607768116e4114a80702)
+pub fn emit_VehiclePrivilege__IsDriver<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut baseEntity: C::R = C::null();
+    let mut baseMountable: C::R = C::null();
+    let mut baseVehicle: C::R = C::null();
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    baseEntity = cx.BaseNetworkable__GetParentEntity(this);
+    if cx.UnityEngine_Object__op_Equality(baseEntity, C::null()) {
+        return false;
+    }
+    if { baseVehicle = cx.isinst(baseEntity, "BaseVehicle"); baseVehicle != C::null() } {
+        return cx.BaseVehicle__IsDriver(baseVehicle, player);
+    }
+    if { baseMountable = cx.isinst(baseEntity, "BaseMountable"); baseMountable != C::null() } {
+        return { let t0 = cx.BaseMountable__GetMounted(baseMountable); cx.UnityEngine_Object__op_Equality(t0, player) };
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: VehiclePrivilege.RemoveSelfAuthorize — `VehiclePrivilege::RemoveSelfAuthorize(BaseEntity/RPCMessage)` (IL hash 715857ef87b9296ca7a31326edb29cb1)
+pub fn emit_VehiclePrivilege__RemoveSelfAuthorize<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if ({ let t1 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t1) } && { let t2 = cx.BaseEntity_RPCMessage__player(rpc); cx.VehiclePrivilege__CanModifyAuth(this, t2) }) {
+        let _ = { let t5 = cx.SimplePrivilege__authorizedPlayers(this); let t6 = { let t4 = { let t3 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__userID(t3) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t4) }; cx.Generic_HashSet_System_UInt64__Remove(t5, t6) };
+        { let t9 = this; let t10 = cx.BaseEntity_RPCMessage__player(rpc); let t11 = cx.SimplePrivilege__authorizedPlayers(this); let t12 = cx.str("removed"); let t13 = { let t8 = { let t7 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__userID(t7) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t8) }; cx.Rust_Analytics_Azure__OnEntityAuthChanged(t9, t10, t11, t12, t13) };
+        cx.SimplePrivilege__UpdateMaxAuthCapacity(this);
+        cx.VehiclePrivilege__UpdatePrivilegeReceivers(this);
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
     }
     return;
 }

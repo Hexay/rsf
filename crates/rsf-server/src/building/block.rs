@@ -38,6 +38,17 @@ pub struct Placed {
     /// When `StopBeingDemolishable` / `StopBeingRotatable` run (`Invoke`), sim seconds.
     pub stop_demolishable_at: Option<f32>,
     pub stop_rotatable_at: Option<f32>,
+    pub boat: BoatState,
+}
+
+/// Unsaved state of a boat building station and of a steering wheel, here because a component of its own reorders queries.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BoatState {
+    /// `BoatBuildingStation.cachedSteeringWheel`
+    pub cached_wheel: Option<Entity>,
+    /// `PlayerBoatLock.wrongCodes` and `lastWrongTime`
+    pub wrong_codes: i32,
+    pub last_wrong_time: Option<f32>,
 }
 
 /// `BuildingBlock`.

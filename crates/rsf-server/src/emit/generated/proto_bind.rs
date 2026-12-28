@@ -64,6 +64,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_Spawnable(&mut self) -> H { self.new_msg::<P::Spawnable>() }
     fn Facepunch_Pool__Get__ProtoBuf_Sprinkler(&mut self) -> H { self.new_msg::<P::Sprinkler>() }
     fn Facepunch_Pool__Get__ProtoBuf_StabilityEntity(&mut self) -> H { self.new_msg::<P::StabilityEntity>() }
+    fn Facepunch_Pool__Get__ProtoBuf_SteeringWheel(&mut self) -> H { self.new_msg::<P::SteeringWheel>() }
     fn Facepunch_Pool__Get__ProtoBuf_StorageBox(&mut self) -> H { self.new_msg::<P::StorageBox>() }
     fn Facepunch_Pool__Get__ProtoBuf_Telephone(&mut self) -> H { self.new_msg::<P::Telephone>() }
     fn Facepunch_Pool__Get__ProtoBuf_VehicleLift(&mut self) -> H { self.new_msg::<P::VehicleLift>() }
@@ -253,6 +254,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__spawnable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.spawnable) }
     fn ProtoBuf_Entity__sprinkler(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.sprinkler) }
     fn ProtoBuf_Entity__stabilityEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.stability_entity) }
+    fn ProtoBuf_Entity__steeringWheel(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.steering_wheel) }
     fn ProtoBuf_Entity__storageBox(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.storage_box) }
     fn ProtoBuf_Entity__telephone(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.telephone) }
     fn ProtoBuf_Entity__vehicleLift(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.vehicle_lift) }
@@ -307,6 +309,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__spawnable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.spawnable, v) }
     fn set_ProtoBuf_Entity__sprinkler(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.sprinkler, v) }
     fn set_ProtoBuf_Entity__stabilityEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.stability_entity, v) }
+    fn set_ProtoBuf_Entity__steeringWheel(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.steering_wheel, v) }
     fn set_ProtoBuf_Entity__storageBox(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.storage_box, v) }
     fn set_ProtoBuf_Entity__telephone(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.telephone, v) }
     fn set_ProtoBuf_Entity__vehicleLift(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.vehicle_lift, v) }

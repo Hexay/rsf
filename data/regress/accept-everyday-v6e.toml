@@ -1,0 +1,41 @@
+note = "a powered base, camera, signs, a camper; the microphone stand is refused"
+source = "out/botfarm/accept-everyday-v6e/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "7fa9f5fd9b5446d0a24ef5ebc100fb746cfd9f0560e6dc22b327e24b7974d573"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "813b281931b7aaf580ca2137dec33f257818ea4ee02683050eaafe47365f0a64"
+"tap.jsonl" = "dba6ecf8abc15a4c155208620d1f99d1855450be7df1e57f9a48beaaf4f07695"
+"vanilla.log" = "cf11a8eef74c14f3a4ed026356dda226eea2130f9e4c1034b653dff24a893590"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "b9253fb173e52d138c6960b100ace08966c917476826a7f7eb53bcc69991d737"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1831ec9dcfdef9474e721435b55524495fabc25fba71a09d6fe3293c0fafddd2"
+"window.end.sav" = "46f0f16749d29a9ed5db40c7fa3043a4bf883a1e4e6c28e9d46539674bf56e0e"
+"window.navmesh" = "7fb1031be8ba61845599bcf8eefcfee40f84aad9f9a7fdda4723af54ccd004c7"
+"window.sav" = "a11d081828f7fe36e9ae80642bcd553de36c8ff6156be61846b3ae630856534d"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 87
+max_payload_diffs = 6
+absent = []
+causes = [
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

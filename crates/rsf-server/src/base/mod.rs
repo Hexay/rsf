@@ -3,6 +3,7 @@
 //! what is not ported: docs/server/BASE.md.
 
 pub mod bag;
+pub mod bag_camper;
 mod bag_fields;
 pub mod bag_load;
 pub mod bag_rpc;
@@ -124,7 +125,9 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     crate::vehicle::engine::on_flags_changed(world, e, new);
     crate::vehicle::balloon_ground::on_flags_changed(world, e, new);
     crate::deployable::elevator::on_flags_changed(world, e, old, new);
-    crate::deployable::sail::on_flags_changed(world, e, old, new);
+    if crate::deployable::ctx::is(world, e, "Sail") {
+        crate::deployable::sail::on_flags_changed(world, e, old, new);
+    }
     crate::deployable::boat_netting::on_flags_changed(world, e, old, new);
     crate::deployable::car_lift::flags_changed(world, e, old, new);
     crate::deep_sea::on_flags_changed(world, e, old, new);
@@ -172,6 +175,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     lock_save::code_lock(world, e, info, msg);
     lock_save::key_lock(world, e, info, msg);
     bag::save(world, e, info, msg);
+    bag_camper::save(world, e, info.for_disk, msg);
     if world.get::<oven::Oven>(e).is_some() {
         oven::save(world, e, info.for_disk, msg);
     }

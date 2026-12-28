@@ -24,7 +24,7 @@ pub const CHAIR: u32 = 1_992_774_774;
 pub const WOOD: i32 = -151_838_493;
 
 const FIXTURE: &str = include_str!("data/building_fixture.json");
-const PLANNER_PATH: &str = "assets/prefabs/tools/planner/building_planner.entity.prefab";
+pub const PLANNER_PATH: &str = "assets/prefabs/tools/planner/building_planner.entity.prefab";
 
 fn fixture() -> Value {
     let mut f = serde_json::from_str(FIXTURE).unwrap();

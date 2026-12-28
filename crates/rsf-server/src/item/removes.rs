@@ -148,6 +148,7 @@ pub fn do_removes(world: &mut World) {
                     c.0.remove(uid);
                     c.0.dirty = true;
                 }
+                crate::deployable::on_inventory_dirty(world, e);
             }
         }
     }

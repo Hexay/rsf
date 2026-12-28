@@ -1,17 +1,18 @@
 //! `Sprinkler.SplashableGrid` members besides planters: BaseOven, Candle, DeployableSiegeExplosive,
-//! SprayCanSpray. They register on `OnDeployed` or `PostServerLoad` only (a bare `Spawn` never
-//! joins the grid), marked [`Registered`]. Not ported: torches, paddling pools, beehives.
+//! SprayCanSpray, TorchDeployableLightSource. They register on `OnDeployed` or `PostServerLoad` only (a bare `Spawn` never
+//! joins the grid), marked [`Registered`]. Not ported: paddling pools, beehives.
 
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::{ON, RESERVED1};
 use crate::deployable::ctx;
+use crate::deployable::electric::torch_holder;
 
 /// In `Sprinkler.SplashableGrid`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Registered;
 
-const CLASSES: [&str; 4] = ["BaseOven", "Candle", "DeployableSiegeExplosive", "SprayCanSpray"];
+const CLASSES: [&str; 5] = ["BaseOven", "Candle", "DeployableSiegeExplosive", "SprayCanSpray", torch_holder::CLASS];
 
 /// The ported `ISplashable` class `e` is, if any.
 pub fn class_of(world: &World, e: Entity) -> Option<&'static str> {
@@ -42,6 +43,7 @@ pub fn post_server_load(world: &mut World) {
 /// port: Candle.WantsSplash
 /// port: DeployableSiegeExplosive.WantsSplash
 /// port: SprayCanSpray.WantsSplash
+/// port: TorchDeployableLightSource.WantsSplash
 #[crate::probe::hit]
 pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
     match class {
@@ -52,6 +54,7 @@ pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
         "Candle" => amount > 1 && ctx::has(world, e, ON),
         "DeployableSiegeExplosive" => ctx::has(world, e, RESERVED1),
         "SprayCanSpray" => amount > 0,
+        torch_holder::CLASS => ctx::has(world, e, RESERVED1) && ctx::has(world, e, ON),
         _ => false,
     }
 }
@@ -60,6 +63,7 @@ pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
 /// port: Candle.DoSplash
 /// port: DeployableSiegeExplosive.DoSplash
 /// port: SprayCanSpray.DoSplash
+/// port: TorchDeployableLightSource.DoSplash
 #[crate::probe::hit]
 pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
     match class {
@@ -81,6 +85,10 @@ pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
         "SprayCanSpray" => {
             crate::entity::kill::kill(world, e);
             1
+        }
+        torch_holder::CLASS => {
+            torch_holder::try_toggle(world, e, false);
+            10
         }
         _ => 0,
     }
