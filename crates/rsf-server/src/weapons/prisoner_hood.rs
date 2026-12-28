@@ -97,7 +97,7 @@ fn set_wear_locked(world: &mut World, player: Entity, locked: bool) -> bool {
 }
 
 /// `Item.RemoveFromContainer`.
-fn take(world: &mut World, player: Entity, uid: u64) -> Option<Item> {
+pub(super) fn take(world: &mut World, player: Entity, uid: u64) -> Option<Item> {
     let mut inv = world.get_mut::<PlayerInventory>(player)?;
     let (c, _) = inv.containers.find(uid)?;
     let mut item = inv.containers.0[c].remove(uid)?;
@@ -119,7 +119,7 @@ fn try_move(world: &World, to: Entity, mv: Moving, container: usize, gate: &mut 
 }
 
 /// `item.MoveToContainer(containerBelt)` of `from`'s item into `to`'s belt.
-fn move_to_belt(world: &mut World, from: Entity, to: Entity, uid: u64) -> bool {
+pub(super) fn move_to_belt(world: &mut World, from: Entity, to: Entity, uid: u64) -> bool {
     if from == to {
         return move_within(world, to, uid, BELT);
     }
@@ -136,7 +136,7 @@ fn move_to_belt(world: &mut World, from: Entity, to: Entity, uid: u64) -> bool {
 }
 
 /// `item.MoveToContainer(containerMain)` within one player.
-fn move_to_main(world: &mut World, player: Entity, uid: u64) -> bool {
+pub(super) fn move_to_main(world: &mut World, player: Entity, uid: u64) -> bool {
     move_within(world, player, uid, MAIN)
 }
 
@@ -170,7 +170,7 @@ fn move_within(world: &mut World, player: Entity, uid: u64, to: usize) -> bool {
 
 /// port: Item.DropAndTossUpwards — `force` 2, from `player`'s position.
 #[crate::probe::hit]
-fn drop_and_toss_upwards(world: &mut World, item: Item, player: Entity) {
+pub(super) fn drop_and_toss_upwards(world: &mut World, item: Item, player: Entity) {
     let Some(from) = crate::entity::bounds::position(world, player) else { return };
     let f = crate::rand::value(world, "Item.DropAndTossUpwards") * std::f32::consts::PI * 2.0;
     let velocity = rsf_physics::v3(rsf_unity::mathf::sin(f), 1.0, rsf_unity::mathf::cos(f)) * 2.0;

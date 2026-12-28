@@ -18,6 +18,7 @@ pub mod fireball;
 pub mod fishing;
 pub mod flight;
 pub mod flamethrower;
+pub mod handcuff_victim;
 pub mod handcuffs;
 pub mod prisoner_hood;
 pub mod jackhammer;

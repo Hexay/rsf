@@ -1,5 +1,5 @@
 //! `Handcuffs`' unlock minigame: its start, cancel and completion, and the wear of the time played.
-//! TODO(exact): locking a victim (`RPC_ReqLock`, `SV_HandcuffVictim`).
+//! Locking a victim: `handcuff_victim`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
@@ -93,7 +93,7 @@ fn modify_condition_for_elapsed_time(world: &mut World, cuffs: Entity, elapsed: 
     }
     if broken {
         crate::emit::live::player::apply_wounded_start_time(world, owner);
-        unlock(world, cuffs, owner, uid);
+        set_locked(world, cuffs, owner, uid, false);
         crate::building::pay::use_item(world, owner, uid);
     }
 }
@@ -105,17 +105,18 @@ pub fn holds_locked(world: &World, player: Entity) -> bool {
         && world.get::<PlayerInventory>(player).and_then(|i| i.active()).is_some_and(|i| i.flags & IS_ON != 0)
 }
 
-/// port: Handcuffs.SetLocked — `flag` false.
+/// port: Handcuffs.SetLocked
 #[crate::probe::hit]
-fn unlock(world: &mut World, cuffs: Entity, owner: Entity, uid: u64) {
+pub(super) fn set_locked(world: &mut World, cuffs: Entity, owner: Entity, uid: u64, flag: bool) {
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(owner)
         && let Some((c, i)) = inv.containers.find(uid)
     {
-        inv.containers.0[c].items[i].flags &= !IS_ON;
+        let flags = &mut inv.containers.0[c].items[i].flags;
+        *flags = if flag { *flags | IS_ON } else { *flags & !IS_ON };
     }
-    sash::set_player_flag(world, owner, player_flags::pf::IS_RESTRAINED, false);
-    crate::notify::gesture::set_locked_by_restraint(world, owner, false);
-    to_player(world, cuffs, owner, "CL_SetLocked", Args::new().bool(false));
+    sash::set_player_flag(world, owner, player_flags::pf::IS_RESTRAINED, flag);
+    crate::notify::gesture::set_locked_by_restraint(world, owner, flag);
+    to_player(world, cuffs, owner, "CL_SetLocked", Args::new().bool(flag));
 }
 
 /// `ClientRPC(RpcTarget.Player(name, player), …)`.
