@@ -131,7 +131,7 @@ fn a_dead_player_respawns_at_a_ready_bag_which_then_cools_down() {
     // PostPlayerSpawn's options go out before SetBagTimer restarts the timer, as vanilla's.
     let infos = respawn_infos(&ps, &b);
     assert_eq!(infos.last().unwrap().spawn_options[0].unlock_seconds, 0.0);
-    let now = crate::base::respawn::spawn_options(b.h.sim.world(), 7);
+    let now = crate::base::respawn::spawn_options(b.h.sim.world_mut(), 7);
     assert!((299.0..=300.0).contains(&now[0].unlock_seconds), "reused: 300 s again");
 
     // Unassigning drops it from the options; a corpse-less bag stays in the world.

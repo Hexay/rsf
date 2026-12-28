@@ -8,6 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SleepingBag as ProtoBag};
 
 use super::flags::{self, RESERVED3};
+use crate::clocks::reads;
 use crate::entity::bounds::position;
 use crate::entity::invoke::Invoke;
 use crate::entity::invoke_lockstep;
@@ -92,15 +93,17 @@ pub fn remove_bag_for_player(world: &mut World, bag: Entity, user: u64) {
 
 /// port: SleepingBag.GetUnlockSeconds
 #[crate::probe::hit]
-pub fn unlock_seconds(world: &World, bag: Entity, userid: u64) -> f32 {
+pub fn unlock_seconds(world: &mut World, bag: Entity, userid: u64) -> f32 {
     let Some(b) = world.get::<Bag>(bag) else {
         return 0.0;
     };
-    let t = now(world);
-    match b.player_cooldowns.iter().find(|(u, _)| *u == userid) {
-        Some(&(_, v)) if v > b.unlock_time => (v - t).max(0.0),
-        _ if b.unlock_time < t => 0.0,
-        _ => b.unlock_time - t,
+    let unlock = b.unlock_time;
+    let own = b.player_cooldowns.iter().find(|(u, _)| *u == userid).map(|c| c.1).filter(|&v| v > unlock);
+    let mut clock = reads::call(world, reads::BAG_UNLOCK, userid);
+    match own {
+        Some(v) => (v - clock.read()).max(0.0),
+        None if unlock < clock.read() => 0.0,
+        None => unlock - clock.read(),
     }
 }
 
@@ -127,10 +130,10 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
     let (Some(f), Some(pos)) = (fields(world, bag), position(world, bag)) else {
         return;
     };
-    let t = now(world);
-    let until = t + seconds_between_reuses(&f);
+    let user = world.get::<Player>(player).map_or(0, |p| p.userid);
+    let reuse = seconds_between_reuses(&f);
     if why == Reset::Respawned && crate::math::unity::distance_v(at, pos) <= RESPAWN_RESET_RANGE {
-        let user = world.get::<Player>(player).map_or(0, |p| p.userid);
+        let until = reads::call(world, reads::BAG_TIMER, user).read() + reuse;
         if let Some(mut b) = world.get_mut::<Bag>(bag) {
             if f.per_player_respawn_cooldown {
                 match b.player_cooldowns.iter_mut().find(|(u, _)| *u == user) {
@@ -148,16 +151,19 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
     }
     let deployer = world.get::<Bag>(bag).map_or(0, |b| b.deployer);
     let own = world.get::<Bag>(bag).map_or(0.0, |b| b.unlock_time);
-    let mut start = t;
+    let mut clock = reads::call(world, reads::BAG_TIMER, user);
+    let mut start = clock.read();
+    let t = clock.read();
     if deployer != 0 {
         for other in find_for_player(world, deployer) {
             let near = position(world, other).is_some_and(|p| crate::math::unity::distance_v(p, at) <= RESPAWN_RESET_RANGE);
             let u = world.get::<Bag>(other).map_or(0.0, |b| b.unlock_time);
-            if u >= t && u > t && near {
+            if u >= t && u > start && near {
                 start = own;
             }
         }
     }
+    let until = clock.read() + reuse;
     if let Some(mut b) = world.get_mut::<Bag>(bag) {
         b.unlock_time = start.max(until);
     }
