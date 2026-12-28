@@ -106,7 +106,7 @@ fn prevent_building_triggers_follow_an_ignore_section() {
     assert_eq!(back.ignore_count(), 0);
     let mut placed = Vec::new();
     let mut back = back;
-    back.set_prevent_flags(42, vec![0, 0x200]);
+    back.set_prevent_marks(42, [0, 0x200].map(|flags| super::ColliderMarks { flags, ignore_wire_check: false }).to_vec());
     back.instantiate_prevent(42, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, &mut placed);
     assert_eq!(placed.iter().map(|(_, t)| (t.monument.as_str(), t.flags)).collect::<Vec<_>>(), [("Harbor", 0), ("", 0x200)]);
 }

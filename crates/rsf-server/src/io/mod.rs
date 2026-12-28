@@ -53,7 +53,8 @@ pub mod turret;
 mod turret_vector;
 mod wheel;
 pub mod wire;
-pub(crate) mod wire_check;
+pub mod wire_check;
+mod wire_fields;
 mod wire_reconnect;
 
 use std::collections::BTreeMap;
