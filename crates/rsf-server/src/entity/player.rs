@@ -46,6 +46,8 @@ pub struct Player {
     pub transform_yaw: f32,
     /// `eyes.bodyRotation` (`super::body_facing`).
     pub body_rotation: rsf_physics::Quat,
+    /// `eyes.viewOffset`, as the last `NetworkUpdate` left it (`super::player_eyes`).
+    pub view_offset: rsf_physics::Vec3,
     pub model_state: ModelState,
     pub model: super::player_model::ModelSync,
     pub owner: Option<ConnId>,

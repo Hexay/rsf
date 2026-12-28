@@ -23,14 +23,28 @@ fn pos(world: &World, player: Entity) -> PVec3 {
     position(world, player).unwrap_or_default()
 }
 
-/// `viewOffset` as `NetworkUpdate` last set it: `CrawlOffset` crawling, else `DuckOffset` lerped by `ducking`.
-// TODO(exact): vanilla stores it at NetworkUpdate; this derives it from the current model state.
+/// `viewOffset`. Gotcha: only `NetworkUpdate` moves it, so one who stops crawling keeps the low eye until it turns or moves.
+// TODO(exact): a player from before a replay's window starts at zero; vanilla's may be ducked.
 pub fn view_offset(world: &World, player: Entity) -> PVec3 {
-    if crate::combat::wounded::is_crawling(world, player) {
-        return CRAWL_OFFSET;
+    world.get::<Player>(player).map_or(PVec3::ZERO, |p| p.view_offset)
+}
+
+/// `NetworkUpdate`'s `viewOffset`: `CrawlOffset` crawling, else `DuckOffset` lerped by `ducking`.
+pub(super) fn set_view_offset(p: &mut Player) {
+    use crate::combat::wounded::{INCAPACITATED, WOUNDED};
+    p.view_offset = if p.has(WOUNDED) && !p.has(INCAPACITATED) {
+        CRAWL_OFFSET
+    } else {
+        let t = crate::math::mathf::clamp01(p.model_state.ducking);
+        v3(DUCK_OFFSET.x * t, DUCK_OFFSET.y * t, DUCK_OFFSET.z * t)
+    };
+}
+
+/// `BaseMountable.MountPlayer`'s `eyes.NetworkUpdate`; the rider's rotation is its seat's (`body_facing`).
+pub fn on_mounted(world: &mut World, player: Entity) {
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        set_view_offset(&mut p);
     }
-    let t = crate::math::mathf::clamp01(world.get::<Player>(player).map_or(0.0, |p| p.model_state.ducking));
-    v3(DUCK_OFFSET.x * t, DUCK_OFFSET.y * t, DUCK_OFFSET.z * t)
 }
 
 /// port: PlayerEyes.get_worldStandingPosition
