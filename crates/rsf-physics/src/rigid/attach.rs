@@ -50,9 +50,9 @@ fn lossy(collider: &[Trs]) -> Vec3 {
 
 /// A convex MeshCollider's shape words (PxConvexMeshGeometry): the box pose at a zero centre, eTIGHT_BOUNDS, the
 /// lossyScale as PxMeshScale with an identity rotation, then `hull` (the cooked mesh's Record words from word 17).
-/// [inferred: tight flag and identity scale rotation as the two recorded fuel-tank shapes carry them]
+/// [inferred: the tight flag as the two recorded fuel-tank shapes carry it; a scaled mesh as a ram's roof triangles]
 pub fn convex_shape_words(trigger: bool, collider: &[Trs], hull: &[u32], body: &[Trs]) -> Result<Vec<u32>, String> {
-    if collider.iter().chain(body).any(|l| l.scale != Vec3::ONE) {
+    if body.iter().any(|l| l.scale != Vec3::ONE) {
         return Err("collider shape: non-unit transform scale not ported".into());
     }
     let (p, q) = box_local_pose(collider, Vec3::ZERO, body);
@@ -94,7 +94,8 @@ pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec
                 _ => (s.z, s.x.max(s.y)),
             };
             let r = radius * across;
-            (2, vec![r, (height * along * 0.5 - r).max(0.0)])
+            // a capsule no taller than wide keeps this half height (tap CarShapesTap, a ram's detailed wheels: 36a7c5ac)
+            (2, vec![r, (height * along * 0.5 - r).max(5e-6)])
         }
     };
     let q = normalized(q);

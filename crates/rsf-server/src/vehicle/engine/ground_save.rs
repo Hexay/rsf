@@ -20,6 +20,19 @@ use crate::vehicle::loot::storage_id;
 use crate::vehicle::update::RAM_DOOR_CLOSED;
 use crate::vehicle::{Kind, Vehicle};
 
+/// `DriveWheelVelocity` and `DoorAngle`: the PhysX scene's once it has moved the door, else a restored ram's saved
+/// ones (a sleeping body's wheels and hinge hold them until it wakes), else a fresh ram at rest.
+pub fn ram_wheel_and_door(world: &World, e: Entity) -> (f32, f32) {
+    #[cfg(feature = "physx")]
+    if let Some(live) = crate::vehicle::ram_px::wheel_and_door(world, e) {
+        return live;
+    }
+    world
+        .get::<crate::entity::saved::Restored>(e)
+        .and_then(|r| r.0.battering_ram.as_deref())
+        .map_or((0.0, RAM_DOOR_CLOSED), |r| (r.drive_wheel_vel, r.door_angle))
+}
+
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     match world.get::<Vehicle>(e).map(|v| v.kind) {
         Some(Kind::Bike { .. }) => bike(world, e, info, msg),
@@ -117,6 +130,12 @@ fn submarine(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 fn battering_ram(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let fresh = msg.battering_ram.is_none();
     let r = msg.battering_ram.get_or_insert_default();
+    #[cfg(feature = "physx")]
+    if let Some(live) = crate::vehicle::ram_px::wheel_and_door(world, e) {
+        (r.drive_wheel_vel, r.door_angle) = live;
+    }
+    #[cfg(feature = "physx")]
+    let fresh = fresh && crate::vehicle::ram_px::wheel_and_door(world, e).is_none();
     // HasDoor: `!Reserved15`
     if flags::get(world, e) & flags::RESERVED15 != 0 {
         r.door_angle = 0.0;

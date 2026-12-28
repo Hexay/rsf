@@ -84,7 +84,7 @@ impl CarPhysicsEnv for CarEnv<'_> {
         self.inputs.max_forward_speed
     }
     fn handbrake_car(&mut self) -> bool {
-        self.inputs.bike.is_none() && self.inputs.crane.is_none()
+        self.inputs.bike.is_none() && self.inputs.crane.is_none() && self.inputs.ram.is_none()
     }
     /// ModularCar.GetAdjustedDriveForce: the engine modules' sum, rolled off; a bike's own.
     fn adjusted_drive_force(&mut self, abs_speed: f32, top_speed: f32) -> f32 {
@@ -95,6 +95,9 @@ impl CarPhysicsEnv for CarEnv<'_> {
             let w = f64::from;
             let a = rsf_vehicle::module_engine::biased_lerp((1.0 - w(abs_speed) / w(top_speed)) as f32, 0.5);
             return (w(max) * w(rsf_unity::mathf::lerp(a, 1.0, self.inputs.steer.abs()))) as f32;
+        }
+        if let Some(r) = self.inputs.ram {
+            return rsf_vehicle::ram::adjusted_drive_force(r.max, r.health_fraction, abs_speed, top_speed);
         }
         let sum = self.inputs.engines.iter().fold(0.0f32, |a, (m, max)| a + rsf_vehicle::module_engine::adjusted_drive_force(m, *max, abs_speed, top_speed));
         rsf_vehicle::ground_parts::car_roll_off_drive_force(sum)
