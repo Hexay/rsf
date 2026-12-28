@@ -82,6 +82,11 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
     world.get_resource::<PhysicsStep>().is_some_and(|s| s.stepped)
 }
 
+/// The fixed time (sim clock) of the last step [`physics_stepped`] reported.
+pub(crate) fn stepped_at(world: &World) -> f32 {
+    world.get_resource::<PhysicsStep>().map_or_else(|| world.resource::<SimTime>().seconds(), |s| s.at)
+}
+
 /// port: TriggerBase.OnEntityEnter (each physics step) + OnObjects/OnEmpty. The `OnTick`
 /// invokes they start run later in the frame ([`ticks`]). Runs before the frame's messages: a car
 /// spawned in a step's frame is entered at the next step (phase-terrainslice-s1).
@@ -187,6 +192,7 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
     super::hurt_ex::remove_from_triggers(world, player);
     crate::craft::workbench::remove_from_triggers(world, player);
     crate::world::monument_ladders::remove_from_triggers(world, player);
+    crate::deployable::traps::trigger::remove_from_triggers(world, player);
     let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
     for mut s in q.iter_mut(world) {
         for st in s.0.iter_mut() {

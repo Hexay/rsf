@@ -12,6 +12,7 @@ use rsf_proto::generated::protobuf::{ApartmentMailbox, Entity as ProtoEntity};
 use super::Handler;
 use crate::deployable::ctx::{self, Rpc};
 use crate::entity::rpc_server::RpcError;
+use crate::loot::player_loot::LootRef;
 use crate::truth::ItemDefinitions;
 pub use env::WorldEnv;
 
@@ -79,9 +80,7 @@ pub fn player_stopped_looting(world: &mut World, e: Entity, player: Entity) -> b
 
 /// port: Mailbox.PlayerOpenLoot — an owner opens `ownerPanel` on the inventory; a
 /// visitor `panelName` unless `CanOpenLootPanel` refuses (a full box). `None`: no mailbox, or a
-/// visitor's open, left to the storage's. TODO the visitor's session on the InputContainer (the
-/// loot session holds one `LootInventory`, so it shows the inventory).
-/// port: Mailbox.AddContainers
+/// visitor's open, left to the storage's.
 #[crate::probe::hit]
 pub fn player_open_loot(world: &mut World, e: Entity, player: Entity) -> Option<bool> {
     let p = player_of(world, player);
@@ -93,6 +92,25 @@ pub fn player_open_loot(world: &mut World, e: Entity, player: Entity) -> Option<
         (!mailbox::can_open_loot_panel(env, m, p, &panel)).then_some(false)
     })
     .flatten()
+}
+
+/// `e` is a mailbox and `player` not its owner.
+pub fn is_visitor(world: &mut World, e: Entity, player: Entity) -> bool {
+    let p = player_of(world, player);
+    with_mailbox(world, e, |env, m| !mailbox::loots_inventory(env, m, p)).unwrap_or(false)
+}
+
+/// port: Mailbox.AddContainers — a visitor's is the InputContainer; `StorageContainer`'s for the rest.
+#[crate::probe::hit]
+pub fn looted_container(world: &mut World, e: Entity, player: Entity) -> LootRef {
+    if is_visitor(world, e, player) { LootRef::Input(e) } else { LootRef::Inventory(e) }
+}
+
+/// port: Mailbox.ItemFilter — `None`: `StorageContainer.ItemFilter`.
+#[crate::probe::hit]
+pub fn item_filter(world: &World, e: Entity, itemid: i32) -> Option<bool> {
+    let allowed = model(world, e)?.def.allowed_items;
+    (!allowed.is_empty()).then(|| allowed.contains(&itemid))
 }
 
 /// port: ApartmentMailbox.Save — `roomNumber` (the prefab's), no `Room`.

@@ -56,6 +56,93 @@ overrides = false
 ret = true
 cap = 20
 
+# a finished player boat's sail (deployable::sail, privilege::player_boat): lowered, raised, refused (locked wheel)
+[[probe]]
+fn = "Sail.Raise"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "BoatLock.Code", "Privilege.net.ID", "authorizedPlayers",
+  "RaiseDuration", "LowerDuration", "WindBlockedCheckRadius", "WindBlockedCheckDistance"]
+graph = ["children", "parentEntity.uid"]
+clock = true
+invokes = true
+overrides = true
+cap = 20
+
+[[probe]]
+fn = "Sail.Lower"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.RaiseSail"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.LowerSail"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.CanBeRaised"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Sail.CanBeLowered"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Sail.OnFullyRaised"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.Load"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.OnFullyLowered"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.IsLocationWindBlocked"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Sail.OnFlagsChanged"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "Sail.ToggleColliders"
+like = "Sail.Raise"
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.IsPlayerAuthedOnChildEntity"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.IsPlayerAuthed"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.IsChildOfInteractablePlayerBoat"
+like = "Sail.Raise"
+ret = true
+cap = 20
+
 [[probe]]
 fn = "BaseVehicle.HasDriver"
 ret = true

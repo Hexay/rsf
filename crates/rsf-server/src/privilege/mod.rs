@@ -16,6 +16,7 @@ pub mod defs;
 pub mod lookup;
 pub mod outside;
 pub mod pay;
+pub mod player_boat;
 pub mod privilege_port;
 pub mod rpc;
 pub mod save;

@@ -72,7 +72,8 @@ across action windows).
   went down on the next). A wire hit stays when it isn't Bite/Blunt (scientists' bullets: unless
   a probed NPC hit of its type stands for it, `probe_npc_hits::pin`, hunt-15 s23) or its
   attacker never bites in the probes (a siege tower's `TriggerHurtNotChild`), and all of them
-  when the probes lack `HitInfo.Init` (siege-wire). They include fights no bot saw
+  when the probes lack `HitInfo.Init` (siege-wire). A bear trap's or landmine's hit on a player is
+  not pinned: ours springs them itself (`own_traps.rs`). They include fights no bot saw
   (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are
   in neither the save nor the pins (no viewer ever saw them) are logged and skipped.
 - `+rsf.ai.live` keeps pinned swimmers (jellyfish, sea turtle) puppets: their window-start state

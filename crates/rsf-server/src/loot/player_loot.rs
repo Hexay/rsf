@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::panel::Looting;
+use crate::base::mailbox::MailboxInput;
 use crate::entity::Networkable;
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::entity::player_missions::{MissionEventPayload, process_mission_event};
@@ -19,6 +20,8 @@ pub enum LootRef {
     Inventory(Entity),
     /// `ShopFront.customerInventory`.
     Customer(Entity),
+    /// `Mailbox.InputContainer`.
+    Input(Entity),
     /// A player's `PlayerInventory.containers[i]` (`RPC_LootPlayer`).
     Player(Entity, usize),
     /// `PlayerCorpse.containers[i]`.
@@ -38,7 +41,7 @@ impl LootRef {
     fn entity_owner(self) -> Option<Entity> {
         match self {
             LootRef::Player(..) | LootRef::World(_) | LootRef::Contents(..) => None,
-            LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => Some(e),
+            LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Input(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => Some(e),
         }
     }
 }
@@ -47,7 +50,7 @@ impl LootRef {
 /// and `customerInventory` report one, and a world item's contents (which mark their item: `OnItemDirty`).
 pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
     if let LootRef::World(e) = c {
-        let dirty = super::source::get_mut(world, e).is_some_and(|mut i| super::nested::take_dirty(i.bypass_change_detection()));
+        let dirty = super::source::get_mut(world, None, e).is_some_and(|mut i| super::nested::take_dirty(i.bypass_change_detection()));
         if dirty {
             crate::entity::world_item::on_item_dirty(world, e);
         }
@@ -61,12 +64,12 @@ pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
         inv.bypass_change_detection().0.unsent |= dirty;
         return dirty;
     }
-    let (LootRef::Inventory(e) | LootRef::Customer(e)) = c else { return false };
+    let (LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Input(e)) = c else { return false };
     crate::entity::contents_dirty::apply(world, e);
-    if matches!(c, LootRef::Customer(_)) {
-        world.get_mut::<super::CustomerInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0))
-    } else {
-        world.get_mut::<super::LootInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0))
+    match c {
+        LootRef::Customer(_) => world.get_mut::<super::CustomerInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0)),
+        LootRef::Input(_) => world.get_mut::<MailboxInput>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0)),
+        _ => world.get_mut::<super::LootInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0)),
     }
 }
 
@@ -87,8 +90,11 @@ pub(super) fn mark_looters(world: &mut World, looters: &[(u64, Entity)]) {
                 continue;
             }
             let changed = take_dirty(world, c);
-            if changed && let LootRef::Inventory(src) = c {
-                crate::deployable::display::on_loot_dirty(world, src);
+            match c {
+                LootRef::Inventory(src) if changed => crate::deployable::display::on_loot_dirty(world, src),
+                // OnInventoryDirty: Mailbox.Save networks this one
+                LootRef::Input(src) if changed => crate::entity::net_cache::invalidate(world, src),
+                _ => {}
             }
             dirty.push((c, changed));
         }
@@ -105,6 +111,7 @@ pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
     match c {
         LootRef::Inventory(e) => world.get::<super::LootInventory>(e).map(|i| &i.0),
         LootRef::Customer(e) => world.get::<super::CustomerInventory>(e).map(|i| &i.0),
+        LootRef::Input(e) => world.get::<MailboxInput>(e).map(|i| &i.0),
         LootRef::Player(e, i) => world
             .get::<crate::entity::inventory::PlayerInventory>(e)
             .filter(|_| world.get::<crate::entity::player::Player>(e).is_some())
@@ -114,7 +121,7 @@ pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
             .get::<crate::vehicle::horse_inventory::HorseInventories>(e)
             .map(|inv| if storage { &inv.0 } else { &inv.1 }),
         LootRef::Modular(e, chassis) => crate::vehicle::modular_car::edit::container(world, e, chassis),
-        LootRef::World(e) => super::source::get(world, e),
+        LootRef::World(e) => super::source::get(world, None, e),
         LootRef::Contents(e, uid) => super::nested::container(&world.get::<super::LootInventory>(e)?.0, uid),
     }
 }

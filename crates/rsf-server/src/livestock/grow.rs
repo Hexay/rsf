@@ -59,16 +59,12 @@ fn replace_with(world: &mut World, e: Entity, path: &str) -> Option<Entity> {
     }
     let owner = crate::entity::state_port::owner_id(world, e);
     crate::entity::state_port::set_owner_id(world, next, owner);
-    set_skin_id(world, next, skin_id(world, e));
+    set_skin_id(world, next, crate::entity::hierarchy_port::skin_id(world, e));
     crate::entity::spawn::finish_entity(world, next);
     transfer_state_to(world, e, next, &old);
     crate::entity::network::send_network_update_immediate(world, next);
     crate::entity::kill::kill(world, e);
     Some(next)
-}
-
-fn skin_id(world: &World, e: Entity) -> u64 {
-    world.get::<Restored>(e).and_then(|r| r.0.base_entity.as_deref()).map_or(0, |b| b.skinid)
 }
 
 fn set_skin_id(world: &mut World, e: Entity, skin: u64) {

@@ -51,7 +51,8 @@ pub fn build(
     // A wire "bite" by a non-biter is a hurt trigger's hit (siege tower), which no probe bite replaces.
     let biters: HashSet<u64> = probe_bites.iter().flatten().map(|b| b.attacker).collect();
     let replaced = |b: &animals::Bite| crate::probe_bites::covers(b.damage_type) && biters.contains(&b.attacker);
-    if let Some(bites) = probe_bites {
+    if let Some(mut bites) = probe_bites {
+        crate::own_traps::drop_own(&mut bites, &plan.session.packets, names);
         a.bites.retain(|b| b.target == 0 && !replaced(b));
         a.bites.extend(bites);
     }

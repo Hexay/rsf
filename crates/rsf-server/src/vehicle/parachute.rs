@@ -99,7 +99,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-fn prefab_f32(world: &World, e: Entity, name: &str) -> Option<f32> {
+pub(super) fn prefab_f32(world: &World, e: Entity, name: &str) -> Option<f32> {
     ctx::prefab(world, e)?.io.as_ref()?.get(name)?.as_f64().map(|v| v as f32)
 }
 

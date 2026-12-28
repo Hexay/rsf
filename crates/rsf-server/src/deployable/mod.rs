@@ -17,6 +17,7 @@ pub mod mailbox;
 pub mod media;
 pub mod quarry;
 pub mod racks;
+pub mod sail;
 pub mod sam;
 pub mod sculpture_port;
 pub mod sculpture_update_port;
@@ -50,6 +51,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
         .or_else(|| boat_station::handler(key))
+        .or_else(|| sail::handler(key))
         .or_else(|| car_lift::rpc::handler(key))
         .or_else(|| small::pattern_firework::handler(key))
         .or_else(|| crate::building::wallpaper::pickup::handler(key))
@@ -76,6 +78,7 @@ pub enum Timer {
     Racks(racks::Timer),
     Traps(traps::Timer),
     Elevator(elevator::lift::Timer),
+    Sail(sail::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
     ExcavatorProduce,
     /// `FlameTurret.MovementUpdate` (repeating 0.1 s)
@@ -99,6 +102,7 @@ impl Timer {
             Self::Electric(t) => t.method(),
             Self::Display(t) => t.method(),
             Self::Elevator(t) => Some(t.method()),
+            Self::Sail(t) => Some(t.method()),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
             Self::CheckWallpaper => Some(crate::building::wallpaper::loss::CHECK_WALLPAPER),
             _ => None,
@@ -114,6 +118,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(display::Timer::ALL.map(Timer::Display))
         .chain(media::Timer::ALL.map(Timer::Media))
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
+        .chain(sail::Timer::ALL.map(Timer::Sail))
         .chain([Timer::FlameMovement, Timer::CheckWallpaper]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);
@@ -132,6 +137,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Racks(t) => racks::run_timer(world, e, t),
         Timer::Traps(t) => traps::run_timer(world, e, t),
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
+        Timer::Sail(t) => sail::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
         Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),
@@ -158,6 +164,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
     boat_station::server_init(world, e);
+    sail::server_init(world, e);
     sam::server_init(world, e);
     turrets::server_init(world, e);
     small::beehive::server_init(world, e);

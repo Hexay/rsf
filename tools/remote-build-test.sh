@@ -73,7 +73,11 @@ inc=$(cd "$wt" && git grep -lF '/out/emit/rsf-io/traits.rs' -- '*.rs' | head -n 
 
 low_start() { MEM=4 start m1 300 2; }
 check "remote-build-host: no job with less free memory than one needs" 74 low_start
-IO=80 next t1 300 2 && attach t1
+IO=80 next t0 7 2 && attach t0
+waiter_rc t0; wrc=$?
+check "remote-build-host: a busy disk alone, with memory left, cancels nothing" 0 test "$wrc" = 0
+kill "$(cat "$h/t0.holder")" 2>/dev/null
+RBUILD_STALL_GB=100 IO=80 next t1 300 2 && attach t1
 waiter_rc t1; wrc=$?
 check "remote-build-host: a job on a stalled host is cancelled and ends with 74" 0 test "$wrc" = 74
 check "remote-build-host: ...its cargo is gone" 0 within 5 cargo_gone t1

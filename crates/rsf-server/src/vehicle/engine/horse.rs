@@ -49,6 +49,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     // a live snapshot's horse was mid-run (no ServerInit draws or invokes): it keeps its saved model
     if loaded && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
         insert_engine(world, e, id, 0);
+        let led_by = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()).map_or(0, |h| h.player_leading_id.0);
+        if let Some(mut v) = world.get_mut::<crate::vehicle::Vehicle>(e) {
+            v.lead.id = led_by;
+        }
         return;
     }
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);

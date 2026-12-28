@@ -1,6 +1,6 @@
 //! The spray can (colours, decals, wallpaper reskins; other reskins: `reskin`) and the wallpaper tool's modes and
-//! skins. Skin ownership: bots and our players own no inventory skins, so any nonzero skin fails
-//! `CheckSkinOwnership` (`ItemSkin.HasUnlocked` free skins are not modelled).
+//! skins. Skin ownership: our players own no inventory skins, so only the free wallpapers pass
+//! `CheckSkinOwnership`. TODO(exact): the wallpaper tool's own skins still take 0 only.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::ItemOwnershipAmount;
@@ -171,7 +171,7 @@ pub(super) fn flying(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.model_state.flags & FLYING != 0)
 }
 
-/// port: SprayCan.ChangeWallpaper — only skin 0 can be owned, so 0 is what goes on, turned to 0.
+/// port: SprayCan.ChangeWallpaper — the paper goes on turned to 0.
 #[crate::probe::hit]
 pub fn change_wallpaper(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
@@ -182,7 +182,9 @@ pub fn change_wallpaper(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !valid_wallpaper_reskin(world, rpc.target, rpc.player, block, side, skin) {
         return Ok(());
     }
-    wallpaper::set(world, block, 0, side, 0.0);
+    let prefab = world.get::<crate::entity::Networkable>(block).map_or(0, |n| n.prefab_id);
+    let paper = world.resource::<crate::building::BuildingDefs>().wallpaper.find_skin(prefab, side, skin);
+    wallpaper::set(world, block, paper, side, 0.0);
     ctx::rpc_group(world, rpc.target, "Client_ReskinResult", Args::new().i32(1).u64(id));
     let cooldown = fields::f32_or(world, rpc.target, "SprayCooldown", 1.2);
     set_busy(world, rpc.target, cooldown);
@@ -199,7 +201,7 @@ fn valid_wallpaper_reskin(world: &mut World, _can: Entity, player: Entity, block
         crate::base::toast(world, player, ERROR, PLAYER_IN_AIR);
         return false;
     }
-    if target_skin != 0 {
+    if target_skin != 0 && !wallpaper::settings::check_skin_ownership(target_skin) {
         crate::base::toast(world, player, ERROR, SKIN_NOT_OWNED);
         return false;
     }

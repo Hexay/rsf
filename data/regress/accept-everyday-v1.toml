@@ -1,0 +1,46 @@
+note = "everyday commands: locks, sharing, bed, sign, trap, mailbox, parachute, demolish"
+source = "out/botfarm/accept-everyday-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8ffc42c587f00bec199e75ea94bbc7fedeefce5f7a0c2e29108d496980329f31"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0d5c9dd9fbd9d8bc353a01b40167e208dd0099cc3f1265eaa6c5deba4b58ccbd"
+"tap.jsonl" = "e169a92da8fec5b7f05d4e9d8944e92f8d9e71e6f035579778c2e7c11bc24202"
+"vanilla.log" = "727120f95e985c6ae3f9eebb9548f1771150a0bb53d30528245514d09e890f51"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "3fe6f95eae9777eed3827b7e66bcf9ddbc8044c73794552c597d0806924b3cd1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f70feb2cf4da458f620485a6e796b4d18eaa80dae19f1e3b63ea03e41e86c942"
+"window.end.sav" = "5629570000249243a840c124e5e44185a5f7f3a82b321853d6b118840b660661"
+"window.navmesh" = "8d66dce879e332e15a1e6d831ee9707dd76188ab4073300c15f36ad3ef3f1bce"
+"window.sav" = "4e14a6d08dc45c04e469ff1c707f5fd992e1acdbe5cd0019ca31659d1f83f47a"
+
+[expect]
+max_differ = 8
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 63
+max_payload_diffs = 2
+absent = ["rpc rpc_wantsdismount missing destroy parachute @ parachuteseat: -"]
+causes = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc acceptclicked missing rpc client_setjustattacked @ wall.frame.shopfront.metal: -",
+    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: -",
+    "rpc moveitem missing rpc client_setjustattacked @ -: -",
+    "rpc rpc_openloot missing rpc client_setjustattacked @ wall.frame.shopfront.metal: -",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ parachuteseat: -",
+]
