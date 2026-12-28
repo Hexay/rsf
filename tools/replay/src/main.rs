@@ -55,6 +55,7 @@ mod events;
 mod fast;
 mod fields;
 mod fire;
+mod flame_ticks;
 mod firstdiv;
 mod firstdiv_wire;
 mod groups;
