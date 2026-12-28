@@ -21,6 +21,7 @@ mod boat_drive;
 mod boat_edit;
 mod boat_finished;
 mod boat_fixture;
+mod boat_parts;
 mod boat_wheel;
 mod building;
 mod car_attach;

@@ -58,9 +58,10 @@ over truth's shore map (§ Shore drift; both vectors sit within 20 m of shore, s
 term clamps to 0.3: a weak check of the bilinear). `HandleBeachedPushing` is not ported. The tap builds the boat:
 `rsf.bbsat <tag> <station> <prefab> <u> <v> <w> [yaw]` (a piece at build-area-local coordinates; a
 block gets its own building), `rsf.call <station> FinishBuilding`, `rsf.tag pb PlayerBoat`;
-`rsf.dumpboat` logs the boat's and its pieces' state. Not ported, server side: boat building
-(`BoatBuildingStation`, blocks, `Init`: health/mass/buoyancy, parenting, deploy-and-edit), the
-forces, anchors, cannons, wrecks. Lockstep start table: a loaded PlayerBoat's
+`rsf.dumpboat` logs the boat's and its pieces' state. Server side: `deployable/boat_*.rs` (the station),
+`small_engine.rs`, `anchor.rs`, `sail.rs`; `vehicle/player_boat*.rs` (`player_boat_damage.rs`: hits on its parts,
+the wreck). Not ported there: `SmallEngine.TryUseFuel`, `PlayerBoat.OnAnchoredChanged`, cannons, a wreck's
+sinking. Vectors: data/vector-probes/boat-*.toml on data/repro/accept-boats-1.txt. Lockstep start table: a loaded PlayerBoat's
 `CheckForPlayersAboard` (2 s ± 0.2) and `BoatDecay` (60 ± 6), every loaded BaseBoat's
 `CheckDriftToShore` (120 ± 12; the drift runs, § Shore drift).
 

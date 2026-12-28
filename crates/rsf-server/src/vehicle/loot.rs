@@ -72,6 +72,9 @@ enum Guard {
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
     let Some(rpc) = rpc_of(world, name) else { return false };
     let Some(info) = super::prefab(world, target).cloned() else { return true };
+    if info.is(crate::deployable::small_engine::CLASS) {
+        return false;
+    }
     let Some((field, guard)) = handler(&info, rpc) else { return true };
     let passed = match guard {
         Guard::Free => true,
@@ -245,7 +248,11 @@ pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entit
 
 /// `field`'s storage prefab path in the vehicle's truth fields.
 fn storage_prefab(info: &PrefabInfo, field: &str) -> Option<String> {
-    Some(info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone())
+    let Some(vehicle) = info.fields.vehicle.as_ref() else {
+        // a SmallEngine's
+        return Some(info.io.as_ref()?.get(field)?.as_str()?.to_lowercase());
+    };
+    Some(vehicle.storages.iter().find(|(k, _)| k == field)?.1.clone())
 }
 
 /// The vehicle's child whose prefab is `want`.
