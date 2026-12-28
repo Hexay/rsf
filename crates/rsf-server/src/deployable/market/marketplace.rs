@@ -31,11 +31,11 @@ const TICK_RANDOM: f32 = 0.1;
 /// Vanilla's unsaved charge state of a [`CLASS`].
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct MarketCharge {
-    current: f32,
-    last_tick: f32,
-    accepting: bool,
-    applied: bool,
-    restored: bool,
+    pub(super) current: f32,
+    pub(super) last_tick: f32,
+    pub(super) accepting: bool,
+    pub(super) applied: bool,
+    pub(super) restored: bool,
 }
 
 fn grid_enabled(world: &World) -> bool {
@@ -205,17 +205,17 @@ pub fn launch_point(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
 
 /// port: Marketplace.ReturnDrone
 #[crate::probe::hit]
-pub fn return_drone(world: &mut World, drone: Entity) {
-    let job = super::drone_state::errand(world, drone);
+pub fn return_drone(world: &mut World, _e: Entity, delivery_drone: Entity) {
+    let job = super::drone_state::errand(world, delivery_drone);
     if let Some(t) = super::drone_state::referred(world, job.terminal_id.0, terminal::CLASS) {
         terminal::complete_order(world, t, job.vending_machine_id.0);
     }
-    crate::entity::kill::kill(world, drone);
+    crate::entity::kill::kill(world, delivery_drone);
 }
 
 /// port: Marketplace.SendDrone
 #[crate::probe::hit]
-pub fn send_drone(world: &mut World, e: Entity, player: Entity, source: Entity, vm: Entity) -> Option<Entity> {
+pub fn send_drone(world: &mut World, e: Entity, player: Entity, source_terminal: Entity, vending_machine: Entity) -> Option<Entity> {
     let path = ctx::prefab(world, e)?.io.as_ref()?.get("deliveryDronePrefab")?.as_str()?;
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let (at, turn) = launch(world, e)?;
@@ -225,7 +225,7 @@ pub fn send_drone(world: &mut World, e: Entity, player: Entity, source: Entity, 
     let drone = create_prefab_with(world, None, prefab, at, stored.euler, Vec3::new(1.0, 1.0, 1.0), (stored, owner))?;
     finish_entity(world, drone);
     let id = |w: &World, e| NetworkableId(ctx::net_id(w, e));
-    let errand = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source), vending_machine_id: id(world, vm), state: 0 };
+    let errand = DeliveryDrone { marketplace_id: id(world, e), terminal_id: id(world, source_terminal), vending_machine_id: id(world, vending_machine), state: 0 };
     super::drone_state::setup(world, drone, errand);
     Some(drone)
 }
