@@ -27,6 +27,8 @@ struct Forces<'w> {
     /// The boat's PhysX body and prefab.
     body: u32,
     prefab: u32,
+    /// A player boat's own `planeFitPoints` (`CalculateBuoyancy`).
+    plane_fit: Option<[V3; 3]>,
 }
 
 /// The correction forces and thrust of boat `e`; none for one PhysX doesn't hold.
@@ -35,7 +37,8 @@ pub fn fixed_update(world: &mut World, e: Entity, boat: &mut Boat, engine_on: bo
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(f) = world.resource::<Prefabs>().get(prefab).and_then(|p| p.fields.vehicle.as_ref()?.boat) else { return };
     let Some(submerged) = world.get_non_send::<Scene>().and_then(|s| Some(s.buoyancy.get(&e)?.submerged)) else { return };
-    let mut env = Forces { world, body, prefab };
+    let plane_fit = world.get_non_send::<Scene>().and_then(|s| Some(s.player_boats.get(&e)?.plane_fit));
+    let mut env = Forces { world, body, prefab, plane_fit };
     if !dead {
         let [kp, ki, kd] = f.correction.wave_pid;
         if boat.pid.is_none() {
@@ -94,6 +97,9 @@ impl BoatCorrectionEnv for Forces<'_> {
     }
 
     fn plane_fit_points(&mut self, _: u64) -> Option<[V3; 3]> {
+        if self.plane_fit.is_some() {
+            return self.plane_fit;
+        }
         let all = self.world.resource::<Prefabs>().field_poses.all(self.prefab, "planeFitPoints");
         let [Some(a), Some(b), Some(c)] = all else { return None };
         Some([a, b, c].map(|p| arr(p.position)))

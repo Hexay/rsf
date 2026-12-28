@@ -209,6 +209,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_player_boat;
+#[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
 mod physx_crane;

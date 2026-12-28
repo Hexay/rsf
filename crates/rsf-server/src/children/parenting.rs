@@ -195,6 +195,11 @@ pub fn world_pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
     Some((world_position(&chain), world_rotation(&chain)))
 }
 
+/// A `Parented` child's `transform.localPosition` / `localRotation`.
+pub fn local_pose_of(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
+    world.get::<Parented>(e).map(|p| (p.local_pos, p.local_rot))
+}
+
 /// BaseEntity.Load's parenting of a restored child: its loaded `Transform` is its pose local to
 /// `parent`'s `bone` (`at` from [`bone_pose`]); `Transform` then takes the world pose.
 pub fn attach_restored(world: &mut World, e: Entity, parent: Entity, bone: u32, at: Pose) {

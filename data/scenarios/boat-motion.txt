@@ -1,0 +1,22 @@
+# A finished player boat's Rigidbody (tools/tap ScenarioBoatBody.cs `rsf.dumpboatbody`): flat sea, open water. The
+# pieces stand exactly where recording accept-boats-v3 had them when FinishBuilding made a boat of them; `rsf.boatwhy`
+# logs every condition of ValidBoat first. The boat floats on the spot with pl1 at the wheel (nobody aboard powers it
+# down), then sails.
+# Capture: PROBES=data/vector-probes/boat-motion.toml FRAMES=1200 TAP_BIN=out/tap-bin/boat-motion OUT=out/boat-motion/det
+# RSF_SCENARIO=<this file> tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawnat bbs "assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab" -900 0 -900 0
+40 rsf.boatpiece h1 "assets/prefabs/building boat/hull.square/hull_square.prefab" -900 0.5 -908 0 0 0
+41 rsf.boatpiece h2 "assets/prefabs/building boat/hull.square/hull_square.prefab" -897 0.49999988079071045 -908 5.008956577512436e-06 90.00000762939453 -5.008956122765085e-06 h1
+42 rsf.boatpiece wl "assets/prefabs/building boat/wall/wall.prefab" -901.5 0.5 -908 0 180 0 h1
+43 rsf.boatpiece fl "assets/prefabs/building boat/floor/floor.prefab" -900 3.5 -908 0 90.00000762939453 0 h1
+44 rsf.boatpiece whl "assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab" -900 0.6100000143051147 -908 0 1.001791224553017e-05 0
+45 rsf.boatpiece sl "assets/prefabs/deployable/boatbuilding/sail/sail.deployed.prefab" -897 0.6099998950958252 -908 -3.440283308009384e-06 15.944314002990723 -6.1922319218865596e-06
+46 rsf.boatpiece pl1 assets/prefabs/player/player.prefab -898.6 0.65 -908.5 0 0 0
+239 rsf.boatwhy bbs
+240 rsf.call bbs FinishBuilding
+241 rsf.tag pb PlayerBoat
+242-1200/1 rsf.dumpboatbody
+260 rsf.call whl MountPlayer pl1
+640 rsf.call sl Lower pl1

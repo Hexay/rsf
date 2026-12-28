@@ -44,7 +44,7 @@ pub fn assign_position(world: &mut World, e: Entity, pos: PVec3) {
 /// The colliders of what is parented under `root` follow it, parents first. Players follow in
 /// `parent::follow`, body children in `move_colliders`.
 /// TODO(exact): a saved child (`Restored`'s parent, no `Parented`) keeps its colliders where it loaded.
-fn carry(world: &mut World, root: Entity) {
+pub fn carry(world: &mut World, root: Entity) {
     for c in under(world, root) {
         let own = world.get::<Player>(c).is_some() || world.get::<BodyChild>(c).is_some();
         let solid = world.get::<EntityColliders>(c).is_some() || world.get::<EntityTriggers>(c).is_some();

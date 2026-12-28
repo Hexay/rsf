@@ -145,7 +145,7 @@ fn trigger_box(c: &Value) -> Option<TriggerBox> {
     })
 }
 
-fn vec3(v: &Value) -> Option<rsf_physics::Vec3> {
+pub(super) fn vec3(v: &Value) -> Option<rsf_physics::Vec3> {
     let c = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| x as f32);
     Some(rsf_physics::v3(c("x")?, c("y")?, c("z")?))
 }

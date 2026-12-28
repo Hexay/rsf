@@ -88,11 +88,12 @@ fn terrain_placement(s: &Socket, align_to_normal: bool, target: &Target) -> Plac
     p
 }
 
-/// port: Socket_Free.DoPlacement (the `IPlacementDirectionProvider` snap needs such a target
-/// entity; none exists yet).
+/// port: Socket_Free.DoPlacement
 #[crate::probe::hit]
-fn free_placement(s: &Socket, f: &FreeDef, target: &Target) -> Placement {
-    let q = if f.use_target_normal {
+fn free_placement(cx: &Cx, s: &Socket, f: &FreeDef, target: &Target) -> Placement {
+    let q = if let Some(snapped) = super::socket_snap::rotation(cx, f, target) {
+        snapped
+    } else if f.use_target_normal {
         let normal = target.normal;
         let mut up = f.ideal_placement_normal;
         if f.blend_aim_angle || target.normal.y.abs() > 0.98 {
@@ -270,7 +271,7 @@ pub fn do_placement(cx: &Cx, c: &Construction, si: usize, target: &Target) -> Pl
         | SocketKind::BoatBuildingNetting { align_to_normal } => terrain_placement(s, *align_to_normal, target),
         // TODO: Socket_Free_Snappable's shift-held snapping (wall/corner/same-deployable) falls
         // back to the free placement, as vanilla does without shift.
-        SocketKind::Free(f) | SocketKind::FreeSnappable(f) => free_placement(s, f, target),
+        SocketKind::Free(f) | SocketKind::FreeSnappable(f) => free_placement(cx, s, f, target),
         SocketKind::Construction(d) | SocketKind::Elevator(d) => {
             construction_placement(cx, c, si, d, target)
         }
