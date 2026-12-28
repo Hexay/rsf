@@ -91,6 +91,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::vehicle::modular_car::ADMIN_BONUS => crate::vehicle::modular_car::admin_bonus(world, e),
         crate::vehicle::modular_car::lock::CLEAR_CODE_ENTRY_BLOCKED => crate::vehicle::modular_car::lock::clear_code_entry_blocked(world, e),
         crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER => crate::vehicle::base_vehicle::clear_recent_driver(world, e),
+        crate::vehicle::parachute_end::DELAYED_DISMOUNT => crate::vehicle::parachute_end::delayed_dismount(world, e),
         crate::vehicle::boat_load::CHECK_INVALID => crate::vehicle::boat_load::check_invalid_boat(world, e),
         crate::vehicle::boat_load::ACTUAL_DEATH => crate::vehicle::boat_load::actual_death(world, e),
         crate::vehicle::boat_load::DISMOUNT_ALL => crate::vehicle::boat_load::dismount_all_players(world, e),

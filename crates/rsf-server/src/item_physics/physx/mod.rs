@@ -26,6 +26,8 @@ mod impacts;
 pub mod interp;
 mod kinds;
 mod load_join;
+pub mod parachute;
+mod rb_flags;
 mod reference;
 mod rides;
 mod saved;
@@ -203,6 +205,7 @@ pub fn simulate(world: &mut World, now: f32) {
     let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
     thrown::on_reports(world, &reports);
     sub_collision::on_reports(world, &reports);
+    parachute::on_reports(world, &reports);
     impacts::on_reports(world, &reports, now);
 }
 

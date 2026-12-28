@@ -31,6 +31,14 @@ fn mag_sq(v: Vec3) -> f32 {
 }
 
 impl Body {
+    /// Sc::BodySim::updateForces before [`Body::integrate`]: the velocity changes, then the accelerations over `dt`, join
+    /// the velocities; the accumulators empty.
+    pub fn apply_accumulated(&mut self, dt: f32) {
+        self.lin_vel = add(add(self.lin_vel, self.lin_dv), scale(self.lin_acc, dt));
+        self.ang_vel = add(add(self.ang_vel, self.ang_dv), scale(self.ang_acc, dt));
+        (self.lin_dv, self.ang_dv, self.lin_acc, self.ang_acc) = (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
+    }
+
     /// bodyCoreComputeUnconstrainedVelocity then integrateCore with no solver deltas: gravity, damping (clamped at 0),
     /// the angular clamp, `body2World.p += v·dt`, the closed-form quaternion step. The linear clamp (PhysX's 1e16
     /// default, squared) never binds a car. TODO(exact): accumulated forces (`lin_acc`/`ang_acc`) and contacts.

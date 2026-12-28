@@ -50,6 +50,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::CarCodeEntryUnblock => Some(crate::vehicle::modular_car::lock::CLEAR_CODE_ENTRY_BLOCKED),
         Invoke::DelayedModsChanged => Some(crate::guns::mods_changed::CHANGED),
         Invoke::ClearRecentDriver => Some(crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER),
+        Invoke::ParachuteDismount => Some(crate::vehicle::parachute_end::DELAYED_DISMOUNT),
         Invoke::CheckInvalidBoat => Some(crate::vehicle::boat_load::CHECK_INVALID),
         Invoke::BoatActualDeath => Some(crate::vehicle::boat_load::ACTUAL_DEATH),
         Invoke::DismountAllPlayers => Some(crate::vehicle::boat_load::DISMOUNT_ALL),

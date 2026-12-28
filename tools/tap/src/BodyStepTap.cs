@@ -17,6 +17,7 @@ namespace Rsf.Tap
     /// settings, its colliders (type, layer, material, trigger) and its PhysX shapes (PxShapes.Record words). `step`: at
     /// every FixedUpdate, before the scripts and the step, the transform and `core`, the 0x100 bytes of the actor's
     /// Sc::BodyCore (offsets in ProbePx), read from memory: no Rigidbody getter runs per step, since one may sync transforms.
+    /// RSF_TAP_BODYSTEPS_SHAPES=1 adds the shapes' words to every `step`: an Animator moves a parachute's.
     /// `contact`: after the step, each of its contact pairs (`providesContacts` only adds PhysX's reports).
     /// </summary>
     internal static class BodyStepTap
@@ -26,6 +27,7 @@ namespace Rsf.Tap
         private static HashSet<string> _types;
         private static readonly SortedDictionary<ulong, (BaseEntity e, Rigidbody rb, long actor)> Live = new SortedDictionary<ulong, (BaseEntity, Rigidbody, long)>();
         private static readonly bool All = Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS_ALL") == "1";
+        private static readonly bool Shapes = Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS_SHAPES") == "1";
         private static readonly HashSet<int> Others = new HashSet<int>();
         private static StreamWriter _out;
 
@@ -84,7 +86,8 @@ namespace Rsf.Tap
                     }
                     var core = actor == 0 ? null : PxIds.Bytes(actor + Core, CoreBytes);
                     _out.WriteLine(Head("step", e).Append(Transform(e)).Append(",\"core\":\"")
-                        .Append(core == null ? "" : BitConverter.ToString(core).Replace("-", "").ToLowerInvariant()).Append("\"}"));
+                        .Append(core == null ? "" : BitConverter.ToString(core).Replace("-", "").ToLowerInvariant()).Append('"')
+                        .Append(Shapes && actor != 0 ? ",\"shapes\":[" + string.Join(",", PxShapes.List(actor).Select(s => F(PxShapes.Record(s)))) + "]" : "").Append('}'));
                 }
                 catch (Exception ex) { Debug.LogError("[rsf-tap] bodysteps " + id + ": " + ex); Live.Remove(id); }
             }

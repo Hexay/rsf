@@ -1,7 +1,4 @@
-//! Parachute's server state (not saved): `mountTime`, `startHeight`, `distanceTravelled`,
-//! `lastPosition`, `lerpedInput`. The flight (VehicleFixedUpdate's forces) and its collisions
-//! (OnCollisionEnter → `collisionDeath`) are the force sim's (S14): ours never collides a parachute,
-//! so those keep their defaults. The pose read here is whatever ours holds (pinned on replays).
+//! Parachute's server state (not saved), its rider's input and its touches. The flight itself: `parachute_step`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
@@ -10,16 +7,29 @@ use crate::base::flags::{RESERVED1, RESERVED2, RESERVED3, RESERVED4};
 use crate::deployable::ctx;
 use crate::entity::player::Player;
 use crate::entity::player::buttons::{BACKWARD, FORWARD, LEFT, RIGHT};
+use crate::math::unity::transform::{Local, inverse_transform_point};
 use crate::probe::{V, inventory};
 
 /// `mountTime` as its TimeSince stamp (`Time.time`); every field starts at 0.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Default)]
 pub struct Parachute {
     pub mount_stamp: f32,
     pub start_height: f32,
     pub distance_travelled: f32,
     pub last_position: Vec3,
     pub lerped_input: [f32; 2],
+    /// `collisionDeath` and what came with it.
+    pub collision: Option<Collision>,
+    /// Its Rigidbody without a PhysX scene (`parachute_step`).
+    pub(super) flight: Option<Box<super::parachute_step::Flight>>,
+}
+
+/// The touch that ends the flight: `collision.impulse` and contact 0, world space. `None`: no contact solver answered.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Collision {
+    pub impulse: Option<Vec3>,
+    pub point: Option<Vec3>,
+    pub normal: Option<Vec3>,
 }
 
 macro_rules! fields {
@@ -27,7 +37,7 @@ macro_rules! fields {
         inventory::submit! {
             crate::watch::Field {
                 path: $path,
-                read: |w, e| is(w, e).then(|| crate::vector::Leaf::to_v(&w.get::<Parachute>(e).copied().unwrap_or_default().$f, w)),
+                read: |w, e| is(w, e).then(|| crate::vector::Leaf::to_v(&w.get::<Parachute>(e).map(|p| p.$f).unwrap_or_default(), w)),
                 set: Some(|w, e, v| {
                     let x = crate::vector::Leaf::from_json(v, w)?;
                     edit(w, e, |p| p.$f = x);
@@ -47,18 +57,35 @@ fields! {
     "lerpedInput" => lerped_input;
 }
 
-macro_rules! fixed {
+macro_rules! collision {
     ($($path:literal => $v:expr;)*) => {$(
         inventory::submit! {
-            crate::watch::Field { path: $path, read: |w, e| is(w, e).then(|| $v), set: None }
+            crate::watch::Field {
+                path: $path,
+                read: |w, e| {
+                    let read: fn(&World, Entity, Option<Collision>) -> V = $v;
+                    is(w, e).then(|| read(w, e, w.get::<Parachute>(e).and_then(|p| p.collision)))
+                },
+                set: None,
+            }
         }
     )*};
 }
 
-fixed! {
-    "collisionDeath" => V::Bool(false);
-    "collisionImpulse" => V::Floats(vec![0.0; 3]);
-    "collisionLocalPos" => V::Floats(vec![0.0; 3]);
+fn floats(v: Option<Vec3>) -> V {
+    V::Floats(v.map_or(vec![0.0; 3], |v| vec![v.x, v.y, v.z]))
+}
+
+collision! {
+    "collisionDeath" => |_, _, c| V::Bool(c.is_some());
+    "collisionImpulse" => |_, _, c| floats(c.and_then(|c| c.impulse));
+    "collisionLocalPos" => |w, e, c| floats(c.and_then(|c| c.point).map(|p| local_point(w, e, p)));
+}
+
+/// `transform.InverseTransformPoint(p)`
+fn local_point(world: &World, e: Entity, p: Vec3) -> Vec3 {
+    let (position, rotation) = crate::entity::bounds::world_frame(world, e);
+    inverse_transform_point(&[Local { position, rotation, scale: Vec3::ONE }], p)
 }
 
 macro_rules! prefab_consts {
@@ -116,20 +143,32 @@ pub fn mount_time(world: &World, e: Entity) -> f32 {
     time(world) - world.get::<Parachute>(e).map_or(0.0, |p| p.mount_stamp)
 }
 
-/// port: Parachute.PlayerMounted — `mountTime`, `startHeight`, `distanceTravelled`; the body's
-/// `linearVelocity = player.estimatedVelocity` and `canTriggerParent` are not modelled.
+/// port: Parachute.PlayerMounted — TODO(exact): `canTriggerParent` is not modelled.
 #[crate::probe::hit]
 pub fn player_mounted(world: &mut World, seat: Entity) {
     let v = super::base_vehicle::vehicle_parent(world, seat).unwrap_or(seat);
     if !is(world, v) {
         return;
     }
+    let falling = super::mount::mounted_on(world, seat).map_or(Vec3::ZERO, |p| crate::emit::live::player::estimated_velocity(world, p));
+    super::parachute_step::set_linear_velocity(world, v, falling);
     let (now, y) = (time(world), crate::entity::bounds::position(world, v).map_or(0.0, |p| p.y));
     edit(world, v, |p| {
         p.mount_stamp = now;
         p.start_height = y;
         p.distance_travelled = 0.0;
     });
+}
+
+/// port: Parachute.OnCollision — `other`: the entity touched, if any.
+#[crate::probe::hit]
+pub fn on_collision(world: &mut World, e: Entity, other: Option<Entity>, hit: &Collision) {
+    let ignored = other.is_some_and(|o| o == e || ctx::is(world, o, "TimedExplosive"));
+    if ignored || world.get::<Parachute>(e).is_none_or(|p| p.collision.is_some()) {
+        return;
+    }
+    edit(world, e, |p| p.collision = Some(*hit));
+    crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::ParachuteDismount, 0.0);
 }
 
 /// port: Parachute.PlayerServerInput (via BaseVehicleSeat's forward) — the distance walk

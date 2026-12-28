@@ -81,7 +81,7 @@ fn transfer_ownership_skips_mark_dirty_when_amount_runs_out_early() {
     let mut g = ItemGraph::default();
     g.defs.insert(1, GDef { stackable: 1, ..def(1, vec![]) });
     let a = item(&mut g, 1, 1);
-    let shares = |n: &[(&str, i32)]| n.iter().map(|&(u, a)| rsf_server::item::Ownership { username: u.into(), reason: "r".into(), amount: a }).collect::<Vec<_>>();
+    let shares = |n: &[(&str, i32)]| n.iter().map(|&(u, a)| rsf_server::item::Ownership { username: Some(u.into()), reason: Some("r".into()), amount: a }).collect::<Vec<_>>();
     g.item_mut(a).ownership = Some(shares(&[("x", 2), ("y", 3)]));
     g.item_mut(a).dirty = false;
     g.item_transfer_ownership(a, None, 3);

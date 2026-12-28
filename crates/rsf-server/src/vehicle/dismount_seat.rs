@@ -9,7 +9,7 @@ use crate::entity::NetworkDirty;
 pub(super) fn vehicle_dismounted(world: &mut World, player: Entity, seat: Entity) {
     if let Some(v) = super::base_vehicle::vehicle_parent(world, seat) {
         crate::deployable::games::arcade::player_dismounted(world, v, player);
-        super::parachute_end::player_dismounted(world, v);
+        super::parachute_end::player_dismounted(world, v, player);
     }
 }
 

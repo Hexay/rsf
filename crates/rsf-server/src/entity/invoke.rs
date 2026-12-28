@@ -102,6 +102,8 @@ pub enum Invoke {
     DropRemoveMe,
     /// `BaseVehicle.ClearRecentDriver` (`vehicle::base_vehicle`)
     ClearRecentDriver,
+    /// `Parachute.DelayedDismount` (`vehicle::parachute_end`)
+    ParachuteDismount,
     /// `BaseProjectile.DelayedModsChanged` (`guns::mods_changed`)
     DelayedModsChanged,
     /// `BaseCorpse.RemoveCorpse` (`combat::corpse`)

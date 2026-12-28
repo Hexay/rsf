@@ -257,6 +257,7 @@ pub fn write_back(world: &mut World, now: f32) {
             }
         }
         world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
+        super::parachute::after_step(world, e, quat(q[0], q[1], q[2], q[3]));
         if super::thrown::after_step(world, e, &st, changed, asleep && !was_asleep) || super::boat::after_step(world, e, st.p, asleep && !was_asleep) {
             continue;
         }

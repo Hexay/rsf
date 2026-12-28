@@ -37,12 +37,23 @@ pub mod item_flags {
     pub const IS_LOCKED: i32 = 8;
 }
 
-/// `ItemOwnershipShare`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// `ItemOwnershipShare`; `None` is a null string, which protobuf leaves out (an empty one it writes).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ownership {
-    pub username: String,
-    pub reason: String,
+    pub username: Option<String>,
+    pub reason: Option<String>,
     pub amount: i32,
+}
+
+impl Ownership {
+    /// `amount` more under these strings: on their share, else as a new last one.
+    pub(crate) fn add_to(&self, shares: &mut Vec<Ownership>, amount: i32) {
+        if let Some(s) = shares.iter_mut().find(|s| s.username == self.username && s.reason == self.reason) {
+            s.amount += amount;
+        } else if amount > 0 {
+            shares.push(Ownership { amount, ..self.clone() });
+        }
+    }
 }
 
 /// `ItemOwnershipPhrases.BornPhrase.token`.
@@ -164,31 +175,23 @@ impl Item {
     /// port: Item.SetItemOwnership(string,string)
     #[crate::probe::hit]
     pub fn set_ownership(&mut self, username: &str, reason: &str) {
+        self.set_ownership_share(&Ownership { username: Some(username.into()), reason: Some(reason.into()), amount: 0 });
+    }
+
+    /// port: Item.SetItemOwnership(ItemOwnershipShare) — by its strings; the item's own amount.
+    #[crate::probe::hit]
+    pub fn set_ownership_share(&mut self, share: &Ownership) {
         if let Some(shares) = self.ownership.as_mut() {
             shares.clear();
         }
-        self.add_ownership(username, reason, self.amount);
+        self.add_ownership(share, self.amount);
     }
 
-    /// port: Item.AddItemOwnership(string,string,int)
+    /// port: Item.AddItemOwnership(string,string,int) — the strings of `share`.
     #[crate::probe::hit]
-    pub fn add_ownership(&mut self, username: &str, reason: &str, mut amount: i32) {
-        let Some(shares) = self.ownership.as_mut() else {
-            return;
-        };
-        if let Some(s) = shares
-            .iter_mut()
-            .find(|s| s.username == username && s.reason == reason)
-        {
-            s.amount += amount;
-            amount = 0;
-        }
-        if amount > 0 {
-            shares.push(Ownership {
-                username: username.into(),
-                reason: reason.into(),
-                amount,
-            });
+    pub fn add_ownership(&mut self, share: &Ownership, amount: i32) {
+        if let Some(shares) = self.ownership.as_mut() {
+            share.add_to(shares, amount);
         }
     }
 
@@ -221,7 +224,7 @@ impl Item {
         while i > 0 && amount > 0 {
             i -= 1;
             let n = kept[i].amount.min(amount);
-            target.add_ownership(&kept[i].username.clone(), &kept[i].reason.clone(), n);
+            target.add_ownership(&kept[i], n);
             amount -= n;
             kept[i].amount -= n;
             if kept[i].amount == 0 {

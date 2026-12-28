@@ -34,7 +34,7 @@ fn drop_backpack(p: &mut Player) -> (Entity, u64) {
     let mut inside = ItemContainer::server_initialize(900_001, 6, 0, 0, Accept::Any);
     inside.insert(create(w, INSIDE.0, INSIDE.1).unwrap()).unwrap();
     bag.contents = Some(Box::new(inside));
-    bag.ownership = Some(vec![Ownership { username: "a".into(), reason: "b".into(), amount: 1 }]);
+    bag.ownership = Some(vec![Ownership { username: Some("a".into()), reason: Some("b".into()), amount: 1 }]);
     let e = drop(w, bag, Vec3::new(p.pos.x + 1.0, p.pos.y + 1.0, p.pos.z)).unwrap();
     (e, w.get::<Networkable>(e).unwrap().id.0)
 }
