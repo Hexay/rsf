@@ -31,6 +31,7 @@ struct TimeCached(Option<(f32, f32)>);
 
 impl TimeCached {
     /// port: TimeCachedValue.Get — not forced.
+    #[crate::probe::hit]
     fn get(&mut self, world: &mut World, now: f32, (cooldown, random): (f32, f32), update: impl FnOnce(&mut World) -> f32) -> f32 {
         if let Some((value, zero)) = self.0
             && now - zero < cooldown
