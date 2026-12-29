@@ -7,7 +7,8 @@ Part of `docs/server/METABOLISM.md` (sources, environment, dropped items).
 | Piece | Where |
 |---|---|
 | `MetabolismAttribute` (Add/Subtract/MoveTowards/HasChanged/HasGreatlyChanged, Fraction…) | `metabolism::attribute` |
-| The player prefab's attributes (min/max/start), `Reset`, `ApplyChange`, `FindAttribute`, `UseHeart`, `Load` | `metabolism` (`Metabolism` component; values from `rsf-assets-scan --prefab assets/prefabs/player/player.prefab`) |
+| `ApplyChange`, `RefreshCalorieCapacity`, `GetCoreTemp*`: what the player's modifiers change | `metabolism::player_core` |
+| The player prefab's attributes (min/max/start), `Reset`, `FindAttribute`, `UseHeart`, `Load` | `metabolism` (`Metabolism` component; values from `rsf-assets-scan --prefab assets/prefabs/player/player.prefab`) |
 | `ServerUpdate` → `RunMetabolism` + `DoMetabolismDamage`, `BasePlayer.Heal` | `metabolism::update` |
 | `Save` / `SaveDelta` / `GetChangedMask` / `SendChanges` (RPC `UpdateMetabolism`) | `metabolism::send` |
 | `currentTemperature`, `currentComfort`, clothing cold/water protection | `metabolism::environment` |
