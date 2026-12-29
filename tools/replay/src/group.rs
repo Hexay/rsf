@@ -32,6 +32,9 @@ pub struct Member {
     /// start): `Net.sv.Cycle` drops it before that frame's `BasePlayer.ServerCycle`, so its life
     /// story counts up to the frame before.
     pub leave_frame: Option<f32>,
+    /// `leaves` is vanilla's kick, not the client's own goodbye: ours must get that whole frame to
+    /// kick it too (a terrain check runs after the frame's packets).
+    pub kicked: bool,
     /// Each `RespawnAt` in the window, `[x, y, z, yaw]` (rsf.pins `spawns`).
     pub spawns: Vec<[f32; 4]>,
     /// Each one's health (rsf.pins `start_health`; NaN when the snapshot had none).
@@ -167,6 +170,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
     let bye = s.packets.last().filter(|p| p.dir == Direction::ClientToServer && p.ty == "DisconnectReason");
     let leaves = (last < rel1).then_some(bye.and_then(|p| p.frame_t).unwrap_or(last));
     let leave_frame = bye.and_then(|p| p.frame_time).filter(|_| leaves.is_some());
+    let kicked = leaves.is_some() && s.packets.last().is_some_and(|p| p.dir == Direction::ServerToClient && p.ty == "DisconnectReason");
     let life = Life {
         index: 1,
         finish_loading: fl,
@@ -175,7 +179,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
         ..first
     };
     let awake = preconnected && !asleep_at(&plan, rel0);
-    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, leave_frame, spawns, start_health, start_metabolism })
+    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, leave_frame, kicked, spawns, start_health, start_metabolism })
 }
 
 /// Whether the own player's last snapshot before `t` had it asleep.
