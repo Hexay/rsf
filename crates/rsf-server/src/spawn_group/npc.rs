@@ -91,6 +91,9 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
         loadout::give(world, e, &loadouts[pick]);
     }
     server_init_invokes(world, e, prefab);
+    if crate::deployable::ctx::is(world, e, "NPCShopKeeper") {
+        crate::npc::shopkeeper::server_init(world, e);
+    }
     super::chatter::server_init(world, e);
 }
 
