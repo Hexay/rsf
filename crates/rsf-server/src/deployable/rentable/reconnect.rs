@@ -13,7 +13,7 @@ pub fn record_toast(world: &mut World, userid: u64, style: i32, token: &str) {
     if crate::admin::find_by_id(world, userid).is_some() {
         return;
     }
-    let toast = ReconnectToast { phrase: Some(token.to_owned()), r#type: style, ..Default::default() };
+    let toast = ReconnectToast { phrase: Some(token.to_owned()), r#type: style };
     player_states::with(world, userid, |s| s.toast_on_reconnect.push(toast));
     player_states::save(world, userid);
 }
