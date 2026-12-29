@@ -169,13 +169,17 @@ impl T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_C
 impl T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Enumerator_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Enumerator_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_Enumerator_System_UInt64_TimeUntil for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_Int32_ListHashSet_BoatAI for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_String_System_String for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_System_UInt64_RentableShop_PlayerStoreContents for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_System_UInt64_System_Int32 for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_System_UInt64_TimeSince for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_System_UInt64_TimeUntil for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData for crate::emit::bind::EcsCx<'_> {}
@@ -200,6 +204,7 @@ impl T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_Connection
 impl T_Generic_KeyValuePair_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_System_String_MissionEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_System_String_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_KeyValuePair_System_UInt64_TimeUntil for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedListNode_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedList_Enumerator_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedList_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}

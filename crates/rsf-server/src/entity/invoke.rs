@@ -142,6 +142,8 @@ pub enum Invoke {
     ShieldBlockTick,
     /// `NPCShopKeeper.Greeting`, repeating off lockstep's handler (`npc::shopkeeper`)
     ShopkeeperGreeting,
+    /// `NPCVendingMachine.Refill`, repeating off lockstep's handler (`deployable::display`)
+    MachineRefill,
 }
 
 impl Invoke {

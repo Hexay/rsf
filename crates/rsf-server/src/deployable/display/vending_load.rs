@@ -12,6 +12,8 @@ use super::vending_save::{order_of, purchase_of, sales_of};
 use super::{Timer, timer};
 use crate::deployable::ctx;
 use crate::deployable::rentable::machine;
+use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke_lockstep;
 use crate::entity::saved::Restored;
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
@@ -110,7 +112,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         id: ctx::net_id(world, e),
         restriction: if npc { era::VENDING } else { era::PLAYER },
         shop_name: restored.as_ref().and_then(|v| v.shop_name.clone()).or(prefab_name).unwrap_or_else(|| "A Shop".into()),
-        has_marker_prefab: true,
+        has_marker_prefab: ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("mapMarkerPrefab")?.as_str()).is_some(),
         invisible: ctx::is(world, e, "InvisibleVendingMachine"),
         max_currency_volume: 1,
         // ShouldRecordStats
@@ -156,7 +158,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
         let refill = refill_time(world, prefab).unwrap_or(1.0);
-        crate::entity::invoke_handler::invoke_randomized(world, e, "NPCVendingMachine.Refill", 1.0, refill, 0.1);
+        crate::entity::invoke_handler::invoke_randomized(world, e, REFILL, 1.0, refill, REFILL_RANDOM);
+        // TODO(exact): a saved machine's `refillTimes` are not in its save, so off the handler it never restocks
+        if record.is_none() && !invoke_lockstep::on_handler(world) {
+            invoke::schedule(world, e, Invoke::MachineRefill, 1.0);
+        }
         crate::entity::invoke_handler::invoke_randomized(world, e, "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1);
     }
     if machine::is_shop_machine(world, e) {
@@ -225,12 +231,26 @@ pub fn run_npc(world: &mut World, e: Entity, method: &str) {
         "InstallFromVendingOrders" => {
             with_machine(world, e, vend::install_from_vending_orders);
         }
-        "NPCVendingMachine.Refill" => {
+        REFILL => {
             with_machine(world, e, vend::refill);
         }
         "NPCVendingMachine.HourCheck" => hour_check(world, e),
         _ => {}
     }
+}
+
+const REFILL: &str = "NPCVendingMachine.Refill";
+const REFILL_RANDOM: f32 = 0.1;
+
+/// `Refill` off lockstep's handler. TODO(exact): `HourCheck` runs on the handler only.
+pub fn refill_invoke(world: &mut World, e: Entity) {
+    // the start frame's list took it over
+    if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        return;
+    }
+    let repeat = ctx::prefab(world, e).and_then(|p| refill_time(world, p.id)).unwrap_or(1.0);
+    invoke_lockstep::rearm_jittered(world, e, Invoke::MachineRefill, REFILL, (repeat, REFILL_RANDOM));
+    run_npc(world, e, REFILL);
 }
 
 /// port: NPCVendingMachine.HourCheck — `Time.time - lastHourCheck` elapsed; the clock moves only

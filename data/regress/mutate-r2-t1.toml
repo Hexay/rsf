@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "8b1771d13a43438dd1a48fd9ea1fd23006f6365876514b62cc0542bbfd0c1c1e"
 
 [expect]
-max_differ = 60
+max_differ = 57
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -39,6 +39,9 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc setstrobespeed extra rpc signalfromserverex @ strobelight: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
@@ -58,7 +61,6 @@ causes = [
     "rpc fogimageupdate extra rpc client_recievelocalrelationships @ -: -",
     "rpc itemcmd extra rpc client_recievelocalrelationships @ -: -",
     'rpc itemcmd extra rpc client_recievelocalrelationships @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: MoveItem: no item #",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
@@ -68,7 +70,6 @@ causes = [
     "rpc notifydebugcameraended missing rpc client_recievelocalrelationships @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc onprojectilericochet extra rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing rpc client_recievelocalrelationships @ rock.entity: -",
-    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_closedoor extra rpc client_recievelocalrelationships @ door.hinged.industrial_a_c: -",
     "rpc rpc_openloot missing rpc client_recievelocalrelationships @ crate_underwater_advanced: -",
     "rpc rpc_pickupstart extra rpc client_recievelocalrelationships @ hazmat_youtooz.deployed: MoveItem: no item #",
@@ -84,7 +85,6 @@ causes = [
     "rpc server_requesttrees missing rpc client_recievelocalrelationships @ tree_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_startgesture extra rpc client_recievelocalrelationships @ -: -",
     "rpc serverrequestemojidata missing rpc client_recievelocalrelationships @ -: -",
-    "rpc setstrobespeed extra rpc signalfromserverex @ strobelight: -",
     "rpc sv_openstorage missing rpc client_recievelocalrelationships @ drone.deployed: -",
     "rpc updatespectatepositionfromdebugcamera extra rpc client_recievelocalrelationships @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
 ]

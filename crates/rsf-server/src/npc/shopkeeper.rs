@@ -79,16 +79,7 @@ pub fn greeting_invoke(world: &mut World, keeper: Entity) {
     if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
         return;
     }
-    let now = world.resource::<crate::sim::SimTime>().seconds();
-    let due = invoke::fired_at(world, keeper, Invoke::ShopkeeperGreeting).unwrap_or(now);
-    let id = crate::deployable::ctx::net_id(world, keeper);
-    let jitter = match crate::rand::jitter::pinned(world, GREETING, id, random) {
-        Some(j) => j,
-        // TODO(exact): past the recorded draws ours' own stream stands in
-        None => crate::rand::unpinned_range(world, GREETING, -random, random),
-    };
-    let next = crate::entity::invoke_tick::reschedule(now, due, GREETING_REPEAT) + jitter;
-    invoke::schedule_from(world, keeper, Invoke::ShopkeeperGreeting, next, 0.0);
+    invoke_lockstep::rearm_jittered(world, keeper, Invoke::ShopkeeperGreeting, GREETING, (GREETING_REPEAT, random));
     greeting(world, keeper);
 }
 

@@ -1381,6 +1381,7 @@ macro_rules! T_ContainerIOEntity_generated { () => {
     fn ContainerIOEntity__CanOpenLootPanel(&mut self, this: Self::R, player_: Self::R, panelName_: Self::R) -> bool {
         match self.dispatch(this, &["ContainerIOEntity", "RentableShopVendingMachine", "VendingMachine"]) {
             0 => rsf_emit::Core::routed(self, "ContainerIOEntity.CanOpenLootPanel", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__CanOpenLootPanel(cx, this, player_, panelName_)),
+            1 => rsf_emit::Core::routed(self, "RentableShopVendingMachine.CanOpenLootPanel", Some(this), |cx| crate::emit::emitted::emit_RentableShopVendingMachine__CanOpenLootPanel(cx, this, player_, panelName_)),
             _ => rsf_emit::unbound("ContainerIOEntity.CanOpenLootPanel(BasePlayer, String): an override with no emitted body"),
         }
     }

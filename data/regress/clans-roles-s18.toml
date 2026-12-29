@@ -24,7 +24,7 @@ console = false
 [expect]
 max_differ = 29
 max_unmapped = 18
-max_kicked = 15
+max_kicked = 16
 max_unequal_probes = 0
 max_state_diffs = 453
 max_payload_diffs = 85
@@ -171,4 +171,5 @@ accepted = [
     "frame batching: same-frame actions share one ours_t, so BallistaGun.ClampYaw probes pair to the later vanilla action — let through: probes≠ 16>6",
     "PopulateLoot spans in windows (37b7b4e5a): trash pile 2605 fixed; 2619 still wrong, now with water-bottle contents (+player uid shift) — let through: state≠ 538>506",
     "vanilla kicks this player too, on the same action (RPC Error in Server_AddMarker) [fix-wrong-actions-1] — let through: kicked 15>14",
+    """kicked 16>15, vanilla kicks the same connection with the same message, "RPC Error in PerformanceReport" (tap: 7.5 s after its first packet, ours 7.2 s); the entry has no vanilla.log, so the count doesn't credit it [stack-1229j] — let through: kicked 16>15""",
 ]
