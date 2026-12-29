@@ -21,17 +21,31 @@ pub struct FixedSteps {
     pub(crate) now: Option<f32>,
 }
 
+/// The grid's offset in `Time.time`: a replay's from its recording, else 0. Vanilla's is per process: Unity
+/// steps at the asset's 1/32 s until `Bootstrap.RunDefaults` sets 1/16 s, after an even or odd number of steps.
+fn phase(world: &World) -> f64 {
+    crate::weapons::body_pins::recorded_phase(world).unwrap_or(0.0)
+}
+
+/// The last grid point before `now`; a `now` on the grid still has its step ahead.
+pub fn grid_below(world: &World, now: f32) -> f32 {
+    let phase = phase(world);
+    (((f64::from(now) - phase) / FIXED_DT).ceil() * FIXED_DT + phase - FIXED_DT) as f32
+}
+
 /// Once per frame, before the fixed-update systems: the steps this frame reaches.
 pub fn begin_frame(world: &mut World) {
     let now = f64::from(crate::determinism::start::time(world));
+    let phase = phase(world);
+    let after_now = ((now - phase) / FIXED_DT).floor() * FIXED_DT + phase + FIXED_DT;
     let mut s = world.get_resource_or_insert_with(FixedSteps::default);
     // a clock that went back (lockstep's start frame restarts `Time.time` at 0) restarts the grid; Unity's
     // `fixedTime` starts on the grid point at or below `time`, so a frame exactly on it runs no step
-    let mut next = s.next.filter(|&n| n <= now + FIXED_DT).unwrap_or_else(|| (now * 16.0).floor() / 16.0 + FIXED_DT);
+    let mut next = s.next.filter(|&n| n <= now + FIXED_DT).unwrap_or(after_now);
     s.due.clear();
     while next <= now {
         if s.due.len() == MAX_STEPS {
-            next = (now * 16.0).floor() / 16.0 + FIXED_DT;
+            next = after_now;
             break;
         }
         s.due.push(next as f32);

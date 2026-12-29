@@ -14,3 +14,13 @@ after = 123
 commit = "bd23751a0"
 wave = "nightly-seed-511a72df6"
 branches = ["emit-invsend-1"]
+
+[[seen]]
+when = "2026-12-29"
+kind = "internal"
+metric = "state≠"
+before = 52
+after = 54
+commit = "986c9f891"
+wave = "20261229-102047-stack-1229k"
+branches = ["stack-1229k"]
