@@ -97,6 +97,13 @@ pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
     Some(PositionTick { next, stopped, changed, rate, fixed_time, group: true })
 }
 
+/// [`animal_tick`] of a loaded NPC without a brain (a shopkeeper).
+pub fn start_loaded(world: &mut World, e: Entity) {
+    if let Some(t) = animal_tick(world, e) {
+        world.entity_mut(e).insert((t, LateTick));
+    }
+}
+
 /// `transform.hasChanged = true` on a ticker; false when `e` has no tick.
 pub fn mark_changed(world: &mut World, e: Entity) -> bool {
     let Some(mut t) = world.get_mut::<PositionTick>(e) else { return false };
@@ -213,7 +220,9 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
     crate::entity::entity_tree_port::move_entity(world, e);
     crate::animal::brain::fire::move_entity(world, e);
     crate::entity::net_cache::invalidate(world, e);
-    if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
+    // TODO(exact): an NPC player outside dies (BasePlayer.OnInvalidPosition); this leaves it alive, sending
+    let npc = world.get::<crate::npc::Npc>(e).is_some();
+    if !npc && world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
         crate::entity::kill::kill(world, e);
         return;
     }
