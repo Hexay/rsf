@@ -68,8 +68,9 @@ stack with `amount + n < stackable` or a new item; the overflow carries), then t
 `dt × temperature / 200` and at ≤ 0 `ConsumeFuel` (byproduct when `Random.Range(0,1) >
 byproductChance`; the last unit removed). No fuel → `StopCooking` (15°, flags off). Looters get
 `UpdateLoot` only after a vanilla `MarkDirty` point (flags set, 5 s cook-time buckets, amounts).
-Heat: the prefab's `TriggerTemperature`/`TriggerComfort` (extra.json) as the metabolism's
-`TemperatureTrigger`/`ComfortTrigger`, `on` = `Flags.On` (`base::heat`, the `EntityFlag_Toggle`).
+Heat: the prefab's `TriggerTemperature`/`TriggerComfort` (components.json) as the metabolism's `TemperatureTrigger`/
+`ComfortTrigger`, `on` while its GameObject is active: as the prefab's `EntityFlag_Toggle`s set it (a fire
+On, an electric heater Reserved8), else as in the prefab (a rug always) (`base::heat`).
 Rates (furnace, smeltSpeed 3, one ore stack): 1.5 s of cook time a step → a metal fragment every
 6⅔ steps (3.33 s); a wood lasts 4 steps (2 s), 75 % charcoal.
 

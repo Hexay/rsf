@@ -62,6 +62,9 @@ pub fn patch_truth(files: &mut [String]) {
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
     let list = c["prefabs"].as_array_mut().unwrap();
     replace_by(list, "prefabID", d["components"].as_array().unwrap());
+    let campfire = list.iter_mut().find(|p| p["prefabID"] == CAMPFIRE).unwrap();
+    campfire["$rootScale"] = json!({"x": 1.0, "y": 1.0, "z": 1.0});
+    campfire["components"].as_array_mut().unwrap().extend(super::heat_triggers::campfire());
     files[2] = c.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     replace_by(&mut items, "shortname", d["items"].as_array().unwrap());

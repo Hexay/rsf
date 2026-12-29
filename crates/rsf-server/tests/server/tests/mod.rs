@@ -162,6 +162,7 @@ mod fishing_fight;
 mod fishing_overfished;
 mod boomerang;
 mod held_tools;
+mod heat_triggers;
 mod holster;
 mod sail;
 mod sash;
