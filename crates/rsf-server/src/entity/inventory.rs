@@ -225,12 +225,12 @@ pub fn send_snapshot(world: &mut World, player: Entity) {
 /// `SendUpdatedInventory` of the dirty containers (then `InvalidateNetworkCache`), or of all three for a
 /// snapshot; either clears `dirty` (a loaded container is dirty until its first send).
 fn send_containers(world: &mut World, player: Entity, snapshot: bool) {
-    let (Some(owner), Some(net)) = (
-        world.get::<Player>(player).and_then(|p| p.owner),
-        world.get::<Networkable>(player).cloned(),
-    ) else {
+    let owner = world.get::<Player>(player).and_then(|p| p.owner);
+    // TODO(exact): a sleeper's dirty containers go to the group too.
+    if owner.is_none() && !crate::npc::is(world, player) {
         return;
-    };
+    }
+    let Some(net) = world.get::<Networkable>(player).cloned() else { return };
     super::contents_dirty::apply(world, player);
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
@@ -264,9 +264,9 @@ fn send_containers(world: &mut World, player: Entity, snapshot: bool) {
             continue;
         }
         let to: Vec<_> = match mode {
-            MODE_LOCAL => vec![owner],
+            MODE_LOCAL => owner.into_iter().collect(),
             MODE_EVERYONE => subs.clone(),
-            _ => subs.iter().copied().filter(|&c| c != owner).collect(),
+            _ => subs.iter().copied().filter(|&c| Some(c) != owner).collect(),
         };
         let mut out = world.resource_mut::<Outbox>();
         for c in to {

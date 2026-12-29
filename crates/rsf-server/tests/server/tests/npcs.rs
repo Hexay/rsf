@@ -120,6 +120,41 @@ fn a_scarecrow_takes_scaled_hits_flinches_and_dies_into_its_corpse() {
 }
 
 #[test]
+fn a_dying_scarecrow_sends_its_emptied_belt_and_clothes_before_it_goes() {
+    use crate::item::moves::{BELT, WEAR};
+    let mut f = Fight::with(content());
+    let wood = f.h.sim.world().resource::<ItemDefinitions>().by_name("wood").unwrap().clone();
+    let mut msg = snapshot(&f, wood.itemid);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    msg.base_networkable.as_mut().unwrap().group = w.get::<Networkable>(a).unwrap().group.unwrap();
+    crate::npc::spawn::spawn(w, NPC, SCARECROW, msg, None);
+    let npc = w.resource::<NetIndex>().0[&NetId(NPC)];
+    let mut inv = crate::entity::inventory::PlayerInventory::server_init(&mut w.resource_mut::<crate::entity::NetIds>());
+    for k in [BELT, WEAR] {
+        inv.containers.0[k].items.push(crate::item::Item::new(HELD + k as u64, &wood, 1, 0));
+    }
+    w.entity_mut(npc).insert(inv);
+    crate::entity::inventory::server_update(w, npc);
+    f.wait(0.1);
+    packets(&f.wait(0.1), 1);
+    let w = f.h.sim.world_mut();
+    let at = w.get::<crate::entity::Transform>(npc).unwrap().position.into();
+    let mut hit = HitInfo::new_damage(Some(a), npc, damage::BULLET, 1000.0, at, at);
+    crate::melee::on_attacked(w, npc, &mut hit);
+    let mut sent: Vec<String> = packets(&f.wait(0.1), 1)
+        .iter()
+        .filter_map(|p| match p {
+            rsf_net::Packet::RpcMessage(r) if r.entity == NPC && r.name_id == crate::entity::inventory::UPDATED_ITEM_CONTAINER => Some("container".into()),
+            rsf_net::Packet::EntityDestroy(d) if d.id == NPC => Some("destroyed".into()),
+            _ => None,
+        })
+        .collect();
+    sent.truncate(3);
+    assert_eq!(sent, ["container", "container", "destroyed"], "belt, wear: DeferredServerUpdate runs before KillMessage");
+}
+
+#[test]
 fn a_scarecrow_equipping_a_chainsaw_runs_its_engine_without_burning_fuel() {
     let mut f = Fight::with(content());
     let wood = f.h.sim.world().resource::<ItemDefinitions>().by_name("wood").unwrap().clone();
