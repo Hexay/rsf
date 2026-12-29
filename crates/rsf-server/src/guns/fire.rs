@@ -191,13 +191,13 @@ fn update_item_condition(world: &mut World, w: Entity, barrel_loss: f32, infinit
 }
 
 /// port: BaseProjectile.ToggleFireMode (guards `IsActiveItem`, `CallsPerSecond(2)`) — only
-/// burst-eligible weapons (no burst mods yet: `isBurstWeapon`); `SendNetworkUpdate_Flags`.
+/// burst-eligible weapons; `SendNetworkUpdate_Flags`.
 #[crate::probe::hit]
 pub fn toggle_fire_mode(world: &mut World, player: Entity, w: Entity) {
     let Some(f) = weapon_fields(world, w) else {
         return;
     };
-    if !f.can_change_fire_modes || !f.is_burst_weapon || owner_player(world, w) != Some(player) {
+    if !f.can_change_fire_modes || !super::attachments::is_burst_eligible(world, w, &f) || owner_player(world, w) != Some(player) {
         return;
     }
     let Some(mut h) = world.get_mut::<Held>(w) else {
