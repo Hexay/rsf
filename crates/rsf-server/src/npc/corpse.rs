@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 
 use super::wear;
 use crate::combat::corpse::PlayerCorpse;
+use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::Invoke;
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::saved::Restored;
@@ -95,7 +96,11 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     };
     let main = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, MAIN_SLOTS, 0, 0, Accept::Any);
     let belt = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, BELT_SLOTS, 0, 0, Accept::Any);
-    for item in wear(world, e) {
+    let clothes = wear(world, e);
+    if !clothes.is_empty() {
+        crate::entity::player_inv_events::on_clothing_changed(world, e);
+    }
+    for item in clothes {
         crate::loot::move_to(world, &mut wear_c, item);
     }
     let site = if is_type(world, prefab, "ScarecrowNPC") { "ScarecrowNPC.ApplyLoot" } else { "HumanNPC.ApplyLoot" };
@@ -160,11 +165,31 @@ fn apply_loot(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool)
     world.entity_mut(c).insert(corpse);
 }
 
+/// An NPC known only by its record (from a save or a pin) gets that record's containers; a network one has no main.
+fn ensure_inventory(world: &mut World, e: Entity) {
+    if world.get::<PlayerInventory>(e).is_some() {
+        return;
+    }
+    let Some(mut saved) = world.get::<Restored>(e).and_then(|r| r.0.base_player.as_deref()?.inventory.as_deref().cloned()) else { return };
+    saved.inv_main.get_or_insert_default();
+    if let Some(inv) = crate::persist::rehydrate::inventory(world, &saved) {
+        world.entity_mut(e).insert(inv);
+    }
+}
+
 /// port: PlayerInventory.Strip — the dead NPC's snapshot and saved record carry empty containers;
-/// `svActiveItemID` stays.
+/// `svActiveItemID` stays. The clothes' removal queues the deferred update that shows both emptied containers,
+/// before `KillMessage`.
 #[crate::probe::hit]
 fn strip(world: &mut World, e: Entity) {
     super::disk_state::strip(world, e);
+    ensure_inventory(world, e);
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
+        for c in &mut inv.containers.0 {
+            c.dirty = !c.items.is_empty();
+            c.items.clear();
+        }
+    }
     if let Some(inv) = world.get_mut::<Restored>(e).map(|r| r.into_inner()).and_then(|r| r.0.base_player.as_mut()).and_then(|b| b.inventory.as_mut()) {
         for c in [inv.inv_main.as_mut(), inv.inv_belt.as_mut(), inv.inv_wear.as_mut()].into_iter().flatten() {
             c.contents.clear();
