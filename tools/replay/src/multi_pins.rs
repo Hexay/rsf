@@ -176,7 +176,7 @@ pub fn build(
         ("plant_ticks", json!(crate::plant_ticks::plant_ticks(plan, g.origin()))),
         ("presence_sends_by_user", json!(crate::presence_sends::by_user(g, names))),
         ("chicken_ticks", json!(crate::chicken_ticks::chicken_ticks(plan, g.origin()))),
-        ("saved_wounds", json!(wounds::saved_wounds(g))),
+        ("saved_wounds", json!(wounds::saved_wounds(g, names))),
         ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
         ("window_closes", json!(saved::window_closes(plan, span, saved))),
         ("item_tracks", json!(crate::item_tracks::item_tracks(plan, span, names, saved))),
