@@ -20,6 +20,8 @@ use crate::layers::layer::PREVENT_BUILDING;
 
 /// A cycle guard for malformed hierarchies, not a filter (rust-map-explorer's corpus.rs uses 24).
 const MAX_DEPTH: usize = 24;
+/// `m_Tag` of `IgnoreWireCheck`: 20000 + its index in globalgamemanagers' TagManager (26139947).
+const IGNORE_WIRE_CHECK: i64 = 20026;
 
 type Collider<'v> = (i64, i32, Value<'v>);
 type Destroyers = Vec<(DestroyKind, Vec<Trs>)>;
@@ -237,7 +239,8 @@ impl Sources<'_> {
                 };
                 // Solid Prevent_Building colliders also carry the tag: they go in both lists.
                 if layer == PREVENT_BUILDING {
-                    let tag = PreventTag { monument: monument.clone(), flags: info.unwrap_or(0) };
+                    let ignore_wire_check = go.get("m_Tag").and_then(Value::as_i64) == Some(IGNORE_WIRE_CHECK);
+                    let tag = PreventTag { monument: monument.clone(), flags: info.unwrap_or(0), ignore_wire_check };
                     out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(tag), comp)));
                 }
                 if is_trigger {

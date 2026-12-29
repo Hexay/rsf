@@ -9,6 +9,7 @@ use rsf_proto::Message;
 
 use crate::base::flags::{OPEN, RESERVED1, RESERVED10};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::deployable::rentable::machine;
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
 use crate::loot::LootInventory;
@@ -47,10 +48,19 @@ fn player_behind(world: &World, vm: Entity, player: Entity) -> bool {
     (forward.x * d.x + forward.y * d.y + forward.z * d.z) / len <= -0.7
 }
 
+/// `CanPlayerAdmin`'s virtual dispatch: a rented shop's machine has its own.
+pub fn can_player_admin(world: &mut World, vm: Entity, player: Entity) -> bool {
+    if machine::is_shop_machine(world, vm) {
+        machine::can_player_admin(world, vm, player)
+    } else {
+        vending_can_player_admin(world, vm, player)
+    }
+}
+
 /// port: VendingMachine.CanPlayerAdmin — behind the machine (`OccupiedCheck` passes: vending
 /// machines are not `onlyOneUser`); NPC machines never.
 #[crate::probe::hit]
-pub fn can_player_admin(world: &mut World, vm: Entity, player: Entity) -> bool {
+fn vending_can_player_admin(world: &mut World, vm: Entity, player: Entity) -> bool {
     if let Some(answer) = crate::plugins::interact_hooks::answer(world, Hook::CanAdministerVending, player, vm) {
         return answer;
     }
@@ -144,12 +154,16 @@ pub fn rpc_open_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: VendingMachine.RPC_OpenAdmin
 #[crate::probe::hit]
-pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if can_player_admin(world, rpc.target, rpc.player) {
-        open_shop(world, rpc.target, rpc.player, "notCustomerPanel");
-        ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_OpenAdminMenu", Args::new());
+pub fn open_admin(world: &mut World, vm: Entity, player: Entity) -> Result<(), RpcError> {
+    if can_player_admin(world, vm, player) {
+        open_shop(world, vm, player, "notCustomerPanel");
+        ctx::rpc_player(world, vm, player, "CLIENT_OpenAdminMenu", Args::new());
     }
     Ok(())
+}
+
+pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    open_admin(world, rpc.target, rpc.player)
 }
 
 /// port: VendingMachine.OpenShop → SendSellOrders + PlayerOpenLoot (ContainerIOEntity's): the
@@ -167,6 +181,12 @@ pub fn open_for_shopkeeper(world: &mut World, vm: Entity, player: Entity) {
     open_loot(world, vm, player, CUSTOMER_PANEL);
 }
 
+/// `PlayerOpenLoot(player)`: the machine's own `lootPanelName`.
+pub fn open_inventory(world: &mut World, vm: Entity, player: Entity) {
+    let panel_name = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("lootPanelName")?.as_str().map(str::to_owned));
+    open_loot(world, vm, player, panel_name.as_deref().unwrap_or("generic_resizable"));
+}
+
 /// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) on a VendingMachine →
 /// `PlayerOpenLoot(lootPanelName)`: the admin panel from behind. `false`: no vending machine.
 #[crate::probe::hit]
@@ -174,9 +194,8 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, vm: Entity) -> bool {
     if world.get::<Vending>(vm).is_none() {
         return false;
     }
-    let panel_name = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("lootPanelName")?.as_str().map(str::to_owned));
     if crate::rpc_surface::guards::test(world, player, vm, crate::loot::panel::RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisible(3.0)) {
-        open_loot(world, vm, player, panel_name.as_deref().unwrap_or("generic_resizable"));
+        open_inventory(world, vm, player);
     }
     true
 }

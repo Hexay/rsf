@@ -28,15 +28,14 @@ console = false
 "window.sav" = "dc73b3b7e3e6de138908e5c11747b652ba4b88d14a0aa85e9c0ae5b52c03c97f"
 
 [expect]
-max_differ = 3
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 51
+max_state_diffs = 29
 max_payload_diffs = 13
-absent = []
-causes = [
+absent = [
     "ConsoleCommand missing rpc updateloot @ -: -",
-    "rpc rpc_openediting missing rpc rpc_openlootpanel @ electrical.modularcarlift.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_stir missing rpc client_setjustattacked @ biofuel_generator.deployed: -",
 ]
+causes = ["rpc rpc_openediting missing rpc rpc_openlootpanel @ electrical.modularcarlift.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]

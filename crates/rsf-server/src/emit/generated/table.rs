@@ -442,7 +442,10 @@ emit_table! {
     "BoatBuildingStation.ClearCooldown" => emit_BoatBuildingStation__ClearCooldown, this, ();
     "BoatBuildingStation.EnterEditMode" => emit_BoatBuildingStation__EnterEditMode, this, ();
     "BoatBuildingStation.GetForPlayer" => emit_BoatBuildingStation__GetForPlayer, static, (a0 "player": Ref);
+    "BoatBuildingStation.HasPlayerInsideNettingBlockerTrigger" => emit_BoatBuildingStation__HasPlayerInsideNettingBlockerTrigger, this, ();
     "BoatBuildingStation.OnFlagsChanged" => emit_BoatBuildingStation__OnFlagsChanged, this, (a0 "old": I32, a1 "next": I32);
+    "BoomBox.Load" => emit_BoomBox__Load, this, (a0 "info": Ref);
+    "BoomBox.ParseServerUrlList" => emit_BoomBox__ParseServerUrlList, static, ();
     "BoomBox.Save" => emit_BoomBox__Save, this, (a0 "info": Save);
     "BoomBox.Server_UpdateRadioIP" => emit_BoomBox__Server_UpdateRadioIP, this, (a0 "msg": Ref);
     "Boomerang.OnEntityThrow" => emit_Boomerang__OnEntityThrow, this, (a0 "ent": Ref);
@@ -972,9 +975,11 @@ emit_table! {
     "PlayerBlueprints.IsUnlocked" => emit_PlayerBlueprints__IsUnlocked, this, (a0 "itemDef": Ref);
     "PlayerBlueprints.Unlock" => emit_PlayerBlueprints__Unlock, this, (a0 "itemDef": Ref);
     "PlayerBlueprints.UnlockList" => emit_PlayerBlueprints__UnlockList, this, (a0 "itemDefList": Ref);
+    "PlayerBoat.CanStartEditing" => emit_PlayerBoat__CanStartEditing, this, (a0 "player": Ref, a1 "sendErrorToasts": Bool);
     "PlayerBoat.IsChildOfFinishedPlayerBoat" => emit_PlayerBoat__IsChildOfFinishedPlayerBoat, static, (a0 "entity": Ref);
     "PlayerBoat.IsPlayerAuthed" => emit_PlayerBoat__IsPlayerAuthed, this, (a0 "player": Ref, a1 "authedIfNoPriveOrLock": Bool);
     "PlayerBoat.IsPlayerAuthedOnChildEntity" => emit_PlayerBoat__IsPlayerAuthedOnChildEntity, static, (a0 "entity": Ref, a1 "player": Ref, a2 "authedIfNoPrivOrLock": Bool);
+    "PlayerBoat.OnDied" => emit_PlayerBoat__OnDied, this, (a0 "info": Hit);
     "PlayerBoat.StartDeployAndEditCoolDown" => emit_PlayerBoat__StartDeployAndEditCoolDown, this, ();
     "PlayerCorpse.BuoyancyChanged" => emit_PlayerCorpse__BuoyancyChanged, this, (a0 "isSubmerged": Bool);
     "PlayerCorpse.OnPhysicsNeighbourChanged" => emit_PlayerCorpse__OnPhysicsNeighbourChanged, this, ();
@@ -1297,6 +1302,10 @@ emit_table! {
     "SlotMachine.RPC_Spin" => emit_SlotMachine__RPC_Spin, this, (a0 "rpc": Ref);
     "SlotMachine.RandomSpinResult" => emit_SlotMachine__RandomSpinResult, this, ();
     "SlotMachineStorage.UpdateAmount" => emit_SlotMachineStorage__UpdateAmount, this, (a0 "amount": I32);
+    "SmallEngine.FuelAddedRemovedCallback" => emit_SmallEngine__FuelAddedRemovedCallback, this, (a0 "added": Bool);
+    "SmallEngine.RPC_OpenFuel" => emit_SmallEngine__RPC_OpenFuel, this, (a0 "msg": Ref);
+    "SmallEngine.SV_ToggleReverse" => emit_SmallEngine__SV_ToggleReverse, this, (a0 "msg": Ref);
+    "SmallEngine.Save" => emit_SmallEngine__Save, this, (a0 "info": Save);
     "SmartSwitch.ServerInit" => emit_SmartSwitch__ServerInit, this, ();
     "SmokeGrenade.CheckForWater" => emit_SmokeGrenade__CheckForWater, this, ();
     "SmokeGrenade.Explode" => emit_SmokeGrenade__Explode, this, ();

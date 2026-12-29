@@ -27,7 +27,7 @@ const SHOP: u32 = 0x7712_0001;
 const SIGN: u32 = 0x7712_0002;
 const MACHINE: u32 = 0x7712_0003;
 const KEEPER: u32 = 0x7712_0004;
-const OPEN: &str = "RentableShop.Server_OpenStore";
+pub(super) const OPEN: &str = "RentableShop.Server_OpenStore";
 const CUSTOMERS: &str = "RentableShop.Server_Shop";
 
 fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
@@ -41,22 +41,25 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
     entities.push(json!({"prefabID": MACHINE, "path": "assets/test/shop_vm.prefab", "type": "RentableShopVendingMachine", "flags": 0,
         "typeChain": ["RentableShopVendingMachine", "InvisibleVendingMachine", "NPCVendingMachine", "VendingMachine", "StorageContainer",
             "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-        "fields": {"startHealth": 100.0, "inventorySlots": 30, "isLootable": true, "allowedContents": "0", "onlyAcceptCategory": "All"}}));
+        "fields": {"startHealth": 100.0, "numSlots": 30, "allowedContents": "0", "lootPanelName": "rentableshopinventory",
+            "localDropPosition": {"x": 0.0, "y": 0.0, "z": 0.0}, "BannedItemsList": "ItemListScriptableObject:Banned"}}));
     entities.push(json!({"prefabID": KEEPER, "path": "assets/test/keeper.prefab", "type": "NPCShopKeeper", "flags": 0,
         "typeChain": ["NPCShopKeeper", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0}}));
 }
 
-struct Street {
-    f: Fight,
-    a: Entity,
-    shop: Entity,
-    sign: Entity,
+pub(super) struct Street {
+    pub f: Fight,
+    pub a: Entity,
+    pub shop: Entity,
+    pub sign: Entity,
 }
 
 impl Street {
     /// A 1 m in front of a free shop, with `scrap`.
-    fn new(scrap: i32) -> Self {
+    pub fn new(scrap: i32) -> Self {
         let mut content = content_with(add_prefabs);
+        let banned = json!({"ItemListScriptableObject:Banned": {"Items": ["item:sulfur"]}});
+        content.truth.prefabs.scriptables = crate::truth::scriptables::Scriptables::from_json(&banned.to_string()).unwrap().into();
         let poses = json!({"prefabs": [{"path": "assets/test/rentable_shop.prefab", "prefabID": SHOP, "fields": {"ShopkeeperSpawnPoint":
             {"activeSelf": true, "localPosition": ["00000000", "00000000", "3f800000"], "localRotation": ["00000000", "00000000", "00000000", "3f800000"],
                 "lossyScale": ["3f800000", "3f800000", "3f800000"], "path": "ShopkeeperSpawnPoint", "type": "Transform"}}}]});
@@ -75,11 +78,11 @@ impl Street {
         Self { f, a, shop, sign }
     }
 
-    fn w(&mut self) -> &mut World {
+    pub fn w(&mut self) -> &mut World {
         self.f.h.sim.world_mut()
     }
 
-    fn call(&mut self, shop: Entity, key: &str) -> Vec<Packet> {
+    pub fn call(&mut self, shop: Entity, key: &str) -> Vec<Packet> {
         let shop = id(self.f.h.sim.world(), shop);
         packets(&call(&mut self.f, shop, key, Vec::new()), 1)
     }
@@ -94,7 +97,7 @@ impl Street {
         ctx::has(self.w(), shop, ON)
     }
 
-    fn machine(&mut self) -> Entity {
+    pub fn machine(&mut self) -> Entity {
         let shop = self.shop;
         vars::machine(self.w(), shop).expect("the shop's machine")
     }
