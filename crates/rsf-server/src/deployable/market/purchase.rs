@@ -47,11 +47,12 @@ fn delivery_eligible(world: &mut World, e: Entity) -> Vec<u64> {
     if let Some((_, list)) = kept.filter(|(at, _)| now - at < ELIGIBLE_AGE) {
         return list.clone();
     }
-    // TODO(exact): `serverMapMarkers` is in InitShared order; after a load that is the save's order, not the net ids'
+    // `serverMapMarkers` is in InitShared order; a replay's own ids lie above the recorded ones, so the frame goes first.
+    // TODO(exact): after a load that is the save's order, not the net ids'
     let mut q = world.query::<(&Networkable, &VendMarker)>();
-    let mut markers: Vec<(u64, u64)> = q.iter(world).filter_map(|(n, m)| Some((n.id.0, m.vm?))).collect();
+    let mut markers: Vec<(u64, u64, u64)> = q.iter(world).filter_map(|(n, m)| Some((n.creation_frame, n.id.0, m.vm?))).collect();
     markers.sort_unstable();
-    let list: Vec<u64> = markers.into_iter().map(|m| m.1).filter(|&id| is_eligible(world, e, id)).collect();
+    let list: Vec<u64> = markers.into_iter().map(|m| m.2).filter(|&id| is_eligible(world, e, id)).collect();
     if let Some(mut d) = world.get_resource_mut::<VendingDefs>() {
         d.delivery_eligible = Some((now, list.clone()));
     }
