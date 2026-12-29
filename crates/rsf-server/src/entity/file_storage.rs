@@ -1,5 +1,5 @@
 //! `FileStorage.server` (`rsf_deploy::file_storage`), kept in [`FileRequests`]: its cache, and `sv.files.289.db` beside
-//! the cfg folder. Without a cfg folder (replays, tests, `rsf.cfgdir none`) or inside a game install there is no db.
+//! the cfg folder. Without a cfg folder (replays, tests, `rsf.cfgdir none`) or inside a game install the db is in memory.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -71,6 +71,10 @@ impl FileDb for SqliteFiles {
         self.with(|c| c.execute("DELETE FROM data WHERE entid = ? AND part = ?", params![ent.cast_signed(), int(part)]));
     }
 
+    fn reassign(&mut self, from: u64, to: u64) {
+        self.with(|c| c.execute("UPDATE data SET entid = ? WHERE entid = ?", params![to.cast_signed(), from.cast_signed()]));
+    }
+
     fn insert_or_replace(&mut self, crc: u32, data: &[u8], ent: u64, kind: Kind, part: u32) {
         self.with(|c| {
             c.execute(
@@ -100,13 +104,14 @@ fn path(world: &World) -> Option<PathBuf> {
 /// The store, its db opened on first use.
 fn storage(world: &mut World) -> Mut<'_, FileStorage> {
     if !world.get_resource_or_init::<FileRequests>().db_tried {
-        let db = path(world).and_then(|p| match SqliteFiles::open(&p) {
+        let path = path(world);
+        let db = match path.as_deref().map_or_else(SqliteFiles::memory, SqliteFiles::open) {
             Ok(db) => Some(Box::new(db) as Box<dyn FileDb>),
             Err(e) => {
-                tracing::error!("{}: {e}", p.display());
+                tracing::error!("{DB_NAME} ({path:?}): {e}");
                 None
             }
-        });
+        };
         let mut r = world.resource_mut::<FileRequests>();
         r.db_tried = true;
         r.files.db = db;
@@ -151,8 +156,14 @@ pub fn remove_all_by_entity(world: &mut World, e: Entity) {
     files::remove_all_by_entity(&mut storage(world), ent);
 }
 
+/// `FileStorage.server.ReassignEntityId(from.net.ID, to.net.ID)`
+pub fn reassign_entity_id(world: &mut World, from: Entity, to: Entity) {
+    let (from, to) = (net_id(world, from), net_id(world, to));
+    files::reassign_entity_id(&mut storage(world), from, to);
+}
+
 /// Classes whose `DoServerDestroy` removes the entity's files.
-const OWN_FILES: &[&str] = &["PhotoEntity", "Signage", "CarvablePumpkin", "PhotoFrame", "WantedPoster"];
+const OWN_FILES: &[&str] = &["PhotoEntity", "SignContent", "Signage", "CarvablePumpkin", "PhotoFrame", "WantedPoster"];
 
 /// port: PhotoEntity.DoServerDestroy — its files go with it, as those of [`OWN_FILES`] do.
 #[crate::probe::hit]

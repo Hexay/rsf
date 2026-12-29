@@ -2,6 +2,7 @@
 //! trophies, balloons, figurines, wanted posters.
 
 pub mod access;
+pub mod content;
 mod decal;
 pub mod decor;
 mod fields;

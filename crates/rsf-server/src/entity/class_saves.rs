@@ -38,6 +38,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("LockOnLauncher", lock_on_launcher),
     ("PatternFirework", pattern_firework),
     ("PhotoEntity", photo),
+    ("SignContent", crate::deployable::signs::content::save),
     ("SimplePrivilege", simple_privilege),
     ("SteeringWheel", crate::deployable::steering_wheel::save),
     ("WantedPoster", wanted_poster),
