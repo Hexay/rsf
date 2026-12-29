@@ -195,11 +195,17 @@ pub fn dump(world: &mut World, ram: Entity) -> String {
     }
 }
 
-/// port: BatteringRam.GetRamImpactEffect — a 1 m sphere cast 0.2 m along the damage point's
-/// forward; any hit gives the default effect (ours' colliders carry no PhysicMaterial names, so
-/// the per-material `impactEffects` never match).
+/// port: BatteringRam.GetRamImpactEffect — a 1 m sphere cast 0.2 m along the damage point's forward. `SphereCastNonAlloc`
+/// also reports what the sphere touches at the start, so the ram's own colliders give a swing at nothing its effect.
+/// TODO(exact): ours' colliders carry no PhysicMaterial names, so the per-material `impactEffects` never match and any
+/// hit gives the default effect.
 #[crate::probe::hit]
 fn ram_impact_effect(world: &World, fields: &Option<crate::truth::vehicle::VehicleFields>, dp: Vec3, fwd: Vec3) -> Option<String> {
-    world.resource::<Physics>().game().trace(dp, fwd, 1.0, 0.2, MASK, None)?;
+    let phys = world.resource::<Physics>();
+    let mut touched = Vec::new();
+    phys.world.overlap_sphere(dp, RADIUS, &QueryFilter::mask(MASK), &mut touched);
+    if touched.is_empty() {
+        phys.game().trace(dp, fwd, RADIUS, 0.2, MASK, None)?;
+    }
     fields.as_ref()?.effect("defaultRamImpactEffect").map(str::to_owned)
 }
