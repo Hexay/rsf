@@ -19751,6 +19751,18 @@ pub fn emit_RentableShopVendingMachine__CanPlayerAdmin<C: Cx>(cx: &mut C, this: 
     unreachable!()
 }
 
+/// emit: RentableShopVendingMachine.GetSpoilMultiplier — `RentableShopVendingMachine::GetSpoilMultiplier(Item)` (IL hash c906c64c6e45ddd46c99fdcb3a76da28)
+pub fn emit_RentableShopVendingMachine__GetSpoilMultiplier<C: Cx>(cx: &mut C, this: C::R, mut arg: C::R) -> f32 {
+    if !cx.Powergrid__enabled() {
+        return cx.VendingMachine__GetSpoilMultiplier__nv(this, arg);
+    }
+    if cx.BaseEntity__HasFlag(this, 2097152i32) {
+        return cx.VendingMachine__PoweredFoodSpoilageRateMultiplier(this);
+    }
+    return cx.VendingMachine__GetSpoilMultiplier__nv(this, arg);
+    unreachable!()
+}
+
 /// emit: RentableShopVendingMachine.ServerInit — `RentableShopVendingMachine::ServerInit()` (IL hash 866ba447e870b11889735252611f0795)
 pub fn emit_RentableShopVendingMachine__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     cx.InvisibleVendingMachine__ServerInit__nv(this);
