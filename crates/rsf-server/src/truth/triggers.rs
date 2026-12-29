@@ -142,7 +142,7 @@ impl TriggerRecord {
             let names = self.raw.get("$inactiveSelf").and_then(Value::as_array);
             names.is_some_and(|a| a.iter().any(|n| n.as_str() == Some(name)))
         };
-        let set = |node: &str| toggles.iter().flat_map(|t| t.calls(flags)).filter(|(path, _)| path == node).last().map(|c| c.1);
+        let set = |node: &str| toggles.iter().flat_map(|t| t.calls(flags)).rfind(|(path, _)| path == node).map(|c| c.1);
         self.raw.get("$enabled").and_then(Value::as_bool).unwrap_or(true)
             && self.path.match_indices('/').map(|(i, _)| i).chain([self.path.len()]).all(|end| {
                 let node = &self.path[..end];
