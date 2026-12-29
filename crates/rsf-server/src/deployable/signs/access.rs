@@ -1,5 +1,5 @@
 //! Who may edit: the `CanUpdateSign` family of checks, `OwnerID`, and the image validators the
-//! update RPCs run before storing (no FileStorage here: a valid image only changes the reply).
+//! update RPCs run before storing.
 
 use bevy_ecs::prelude::*;
 
