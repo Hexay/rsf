@@ -4,6 +4,7 @@
 //! [`Invoker`], reports what it holds after (`observe`) and takes it all down again.
 //! `tests/vectors.rs` runs `data/vectors/server/**` through [`ServerPort`].
 
+mod aboard;
 mod also;
 pub(crate) mod answers;
 mod arg;
@@ -26,6 +27,7 @@ pub mod items;
 mod loaded;
 mod park;
 mod part;
+mod racked;
 pub mod reads;
 mod rpc_arg;
 mod save_arg;

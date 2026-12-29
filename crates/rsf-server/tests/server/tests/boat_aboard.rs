@@ -18,18 +18,18 @@ pub(super) fn make_admin(b: &mut Builder) {
     assert!(b.h.sim.console(&format!("moderatorid {id}")).unwrap().starts_with("Added moderator"));
 }
 
-struct Aboard {
-    b: Builder,
+pub(super) struct Aboard {
+    pub(super) b: Builder,
     station: Entity,
-    boat: Entity,
-    hull: Entity,
+    pub(super) boat: Entity,
+    pub(super) hull: Entity,
     wheel: Entity,
     sail: Entity,
-    player: Entity,
+    pub(super) player: Entity,
 }
 
 /// The finished boat, its sail up again, the player beside it.
-fn finished() -> Aboard {
+pub(super) fn finished() -> Aboard {
     let (mut b, station) = lab(true);
     let player = crate::admin::active_players(b.h.sim.world_mut())[0];
     place(&mut b, SPOT);

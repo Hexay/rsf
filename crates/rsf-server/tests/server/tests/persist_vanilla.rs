@@ -83,6 +83,34 @@ fn our_save_of_vanillas_world_matches_vanillas_save() {
     assert!(r.same_order, "save-list order");
 }
 
+/// Three saves with a player aboard a boat: its position and parent come back out as vanilla's bytes, its angles as
+/// one more `Quaternion.Euler` round trip leaves them.
+#[test]
+#[ignore = "needs out/botfarm/accept-boats-v4..v6, out/truth/26139947, out/physics|building|combat/26139947"]
+fn vanillas_players_aboard_resave_where_they_were() {
+    use rsf_proto::Message;
+    for run in ["v4", "v5", "v6"] {
+        let path = Path::new(OUT).join(format!("botfarm/accept-boats-{run}/r1/window.end.sav"));
+        let vanilla = crate::world::sav::load(&path).unwrap();
+        let sim = boot(&path);
+        let ours = records(sim.world());
+        let mut aboard = 0;
+        for v in vanilla.entities.iter().filter(|r| crate::parent::disk::is_player(r)) {
+            let o = ours.iter().find(|r| r.base_networkable.as_ref().map(|b| b.uid) == v.base_networkable.as_ref().map(|b| b.uid)).unwrap();
+            let (vb, ob) = (v.base_entity.as_deref().unwrap(), o.base_entity.as_deref().unwrap());
+            println!("{run} parent {:?}\n  vanilla {:?} {:?}\n  ours    {:?} {:?}", v.parent, vb.pos, vb.rot, ob.pos, ob.rot);
+            assert_eq!(ob.pos.to_bytes().unwrap(), vb.pos.to_bytes().unwrap());
+            assert_eq!(o.parent.as_ref().map(|p| p.to_bytes().unwrap()), v.parent.as_ref().map(|p| p.to_bytes().unwrap()));
+            if v.parent.is_some() {
+                aboard += 1;
+                let once = crate::entity::saved::loaded_euler(crate::math::Vec3::from_proto(&vb.rot));
+                assert_eq!(crate::math::Vec3::from_proto(&ob.rot), once);
+            }
+        }
+        assert_eq!(aboard, 1);
+    }
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947, out/physics|building|combat/26139947"]
 fn a_restored_vanilla_world_resaves_byte_identical() {

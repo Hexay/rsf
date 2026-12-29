@@ -22,6 +22,46 @@ like = "RentableShop.OnShopOpened"
 cap = 50
 
 [[probe]]
+fn = "RentableShop.DeductRent"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.CloseStore"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.OnShopClosed"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.SaveContentsOfVendingMachineToReclaim"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.Server_CloseStore"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.Server_RetrieveAllStoredItems"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.RetrieveAllStoredItems"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.ClearOutOldItems"
+like = "RentableShop.OnShopOpened"
+cap = 20
+
+[[probe]]
 fn = "RentableShop.CanPlayerOpenShop"
 like = "RentableShop.OnShopOpened"
 ret = true

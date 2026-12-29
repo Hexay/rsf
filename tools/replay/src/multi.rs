@@ -13,8 +13,8 @@ use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};
 use crate::{
-    align, allow, causes, draws, end_save, group, idmap, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, save_gap,
-    server, statediff, triage,
+    align, allow, causes, draws, end_save, group, idmap, inject, marks, multi_drive, multi_pins, outside, probe_report, probes_gen, report,
+    save_gap, server, statediff, triage,
 };
 
 pub struct Cx<'a> {
@@ -296,10 +296,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     }
     let rows: Vec<_> = g.members.iter().zip(&reports).zip(&prefabs).map(|((m, r), p)| (m.plan.session.conn, r, p)).collect();
     let grouped = causes::group(&rows);
+    let members: Vec<_> = g.members.iter().zip(&reports).map(|(m, r)| outside::Member::of(m.plan.session.conn, r)).collect();
+    let outside = outside::judge(&members, &crate::paired::Pairs::read(&path, loaded)?);
     let mut clean = true;
     let mut conns_json = Vec::new();
     let (mut actions, mut differ, mut unmapped, mut payload) = (0, 0, 0, 0);
-    for ((m, r), p) in g.members.iter().zip(&reports).zip(&prefabs) {
+    for (((m, r), p), o) in g.members.iter().zip(&reports).zip(&prefabs).zip(&outside) {
         let first_cause = r.actions.iter().find(|a| a.differs()).map(|a| causes::key(a, p));
         clean &= r.first_divergence.is_none() && r.kicked.is_none();
         actions += r.actions.len();
@@ -308,6 +310,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         payload += r.actions.iter().filter(|a| a.unmapped.is_none() && a.payload.is_some()).count();
         _ = writeln!(text, "\n#### conn {} (user {}, ours {})", m.plan.session.conn, m.plan.session.userid, m.guid);
         text.push_str(&report::text(r));
+        text.push_str(&outside::report::text(o));
         conns_json.push(json!({
             "conn": m.plan.session.conn,
             "userid": m.plan.session.userid,
@@ -317,6 +320,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             "first_divergence": r.first_divergence,
             "first_cause": first_cause,
             "report": r,
+            "outside": o,
         }));
     }
     let kicked = reports.iter().filter(|r| r.kicked.is_some()).count();
@@ -329,7 +333,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         };
         _ = writeln!(text, "  {}× {} on {} — {why}", c.count, c.key.kind, c.key.target);
     }
+    let outside = outside::report::total(&outside);
+    text.push_str(&outside::report::total_text(&outside));
     let mut json = json!({
+        "outside": outside,
         "mode": "multi",
         "window": { "start": window.0, "end": window.1, "from_mark": sel.from, "to_mark": sel.to,
                     "origin": g.origin(), "ours_origin": outcome.origin },

@@ -97,7 +97,7 @@ pub fn init(world: &mut World) {
 }
 
 /// `f` on the user's cached or loaded state.
-fn with<T>(world: &mut World, userid: u64, f: impl FnOnce(&mut rsf_proto::generated::protobuf::PlayerState) -> T) -> Option<T> {
+pub fn with<T>(world: &mut World, userid: u64, f: impl FnOnce(&mut rsf_proto::generated::protobuf::PlayerState) -> T) -> Option<T> {
     let now = f64::from(super::epoch_now(world));
     let mut p = world.get_resource_mut::<Persist>()?;
     let PlayerStates { manager, store, .. } = &mut p.states;
@@ -144,6 +144,7 @@ pub fn renew_if_stale(world: &mut World, userid: u64) -> bool {
         let stale = is_save_stale(&was, here.seed, here.save_created_time);
         if stale {
             (s.protocol, s.seed, s.save_created_time) = (here.protocol, here.seed, here.save_created_time);
+            s.toast_on_reconnect.clear();
         }
         stale
     });
@@ -157,9 +158,14 @@ pub fn save_player_states(world: &mut World) {
     let dirty = world.get_resource_mut::<Persist>().map(|mut p| std::mem::take(&mut p.states.dirty)).unwrap_or_default();
     for userid in dirty {
         with(world, userid, |s| (s.protocol, s.seed, s.save_created_time) = (here.protocol, here.seed, here.save_created_time));
-        if let Some(mut p) = world.get_resource_mut::<Persist>() {
-            let PlayerStates { manager, store, .. } = &mut p.states;
-            manager.save(userid, store);
-        }
+        save(world, userid);
+    }
+}
+
+/// `playerStateManager.Save(userID)`
+pub fn save(world: &mut World, userid: u64) {
+    if let Some(mut p) = world.get_resource_mut::<Persist>() {
+        let PlayerStates { manager, store, .. } = &mut p.states;
+        manager.save(userid, store);
     }
 }
