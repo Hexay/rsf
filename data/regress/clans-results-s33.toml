@@ -24,7 +24,7 @@ console = false
 [expect]
 max_differ = 4
 max_unmapped = 2
-max_kicked = 14
+max_kicked = 15
 max_unequal_probes = 0
 max_state_diffs = 138
 max_payload_diffs = 62
@@ -130,4 +130,5 @@ accepted = [
     "merge with fix-wtimers loot refresh: state 364 vs master 416 (decay fields gone), +4 over the pre-merge ceiling from loot churn — let through: state≠ 364>360",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 30>28",
     "TeamUpdate, whose random draws the capture doesn't hold; frames now vanilla's [fix-wrong-actions-3] — let through: payload≠ 71>70",
+    """kicked 15>14, vanilla kicks the same connection with the same message, "RPC Error in PerformanceReport" (tap: 99.1 s, ours 98.7 s); the entry has no vanilla.log, so the count doesn't credit it [stack-1229j] — let through: kicked 15>14""",
 ]
