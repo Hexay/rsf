@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
 
 [expect]
-max_differ = 7
+max_differ = 4
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -51,14 +51,14 @@ absent = [
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
+    "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
+    "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "World extra rpc client_recievelocalrelationships @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
-    "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc server_getclanmetadata missing rpc client_recievelocalrelationships @ -: RPC_StartClimb: not mounted",
-    "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
 accepted = ["payload 50>49, the player's death note is inferred to predate the window (vanilla sends it unlabelled right after freeing a note); the recording doesn't hold it [stack-1228a] — let through: payload≠ 50>49"]

@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "96ef05bcca7df9589b884d77e4eb4eb95ad049c77a13e87d7486f5155cf292e7"
 
 [expect]
-max_differ = 42
+max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -42,6 +42,10 @@ absent = [
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack extra destroy chicken @ -: -",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -49,14 +53,10 @@ causes = [
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileattack extra rpc signalfromserverex @ -: -",
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic2 @ -: -",
     "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity out of network range",
-    "rpc onprojectileattack missing effect generic3 @ -: -",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic4 @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc reload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",

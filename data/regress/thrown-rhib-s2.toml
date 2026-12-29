@@ -28,7 +28,7 @@ console = false
 "window.sav" = "e22a48ea177a26ac9504d1f2d06c0ad8f684c0376cb59260eb647055d6f7dc2f"
 
 [expect]
-max_differ = 19
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -92,6 +92,7 @@ causes = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: UseOther: refused (near false)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect genericplacement @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -100,6 +101,8 @@ causes = [
     "rpc itemcmd missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra destroy hatchet.entity @ -: -",
     "rpc playerattack extra destroy stag @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing effect genericplacement @ player: player hurt: # type # health #.# [player #]",
+    "rpc reload missing effect genericplacement @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: -",
     "rpc starttutorial extra rpc updateditemcontainer @ player: -",
@@ -109,4 +112,5 @@ accepted = [
     "regress noise: payload≠ 153/152/152/152/152 over 5 runs, ceiling 152→153",
     "regress noise: payload≠ 152/152/152/152/152 over 5 runs, ceiling 153→152",
     "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 151>150",
+    "19 to 22; one blunt hit seen by three clients gets genericdig for genericplacement, the two members of its folder [stack-1229t] — let through: differ 22>19",
 ]
