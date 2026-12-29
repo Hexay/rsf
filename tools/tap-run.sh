@@ -103,6 +103,7 @@ export RSF_TAP=1 RSF_TAP_SECONDS="$seconds" RSF_TAP_MAX_MB="${MAX_MB:-256}" RSF_
 # The server runs from SERVER_DIR, so the config path must be absolute.
 if [ -n "$PROBES" ]; then
   RSF_PROBES=$(realpath "$PROBES") || die "no probe config $PROBES"
+  armed=$(tools/probe-check.sh "$RSF_PROBES" "$SERVER_DIR") || die "probe config $PROBES rejected"
   export RSF_PROBES
 fi
 vanilla_start "$dest/server.log" "$@"
@@ -117,6 +118,10 @@ boot_by=
 [ -n "$SAVE$MAP" ] && [ "$boot_timeout" != 0 ] && boot_by=$(($(date +%s) + boot_timeout))
 while [ ! -f "$tapdir/done.json" ] && vanilla_running && [ "$(date +%s)" -lt "$deadline" ]; do
   if [ -n "$STOP_FILE" ] && [ -f "$STOP_FILE" ]; then stopped=1; sleep 2; break; fi
+  if [ -n "${armed:-}" ] && grep -aqs 'Server startup complete' "$dest/server.log"; then
+    grep -aqs "probes: $armed methods patched" "$dest/server.log" || die "vanilla did not arm all $armed probed methods; see $dest/server.log"
+    armed=
+  fi
   if [ -n "$boot_by" ]; then
     if grep -aqs 'Server startup complete' "$dest/server.log"; then
       boot_by=

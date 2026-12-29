@@ -1,0 +1,24 @@
+# accept-boats-v6 vectors that fail, each with what differs and why.
+# rider: the bench restores a player aboard with a world pose and no parent; the save has it boat-local.
+# trace: the same checks in the same order, but vanilla records static callees without an entity and ours with one, or ours does not tag the callee.
+# No other field, message or result differs unless named.
+Anchor.RaiseAnchor r1#67694 # trace (CanBeRaised)
+Anchor.RaiseAnchor r1#88277 # trace (CanBeRaised)
+Anchor.RaiseAnchor r1#203709 # rider; trace
+Anchor.RaiseAnchor r1#203710 # rider; trace (CanBeRaised)
+BoatBuildingStation.HasPlayerInsideNettingBlockerTrigger r1#81165 # rider
+SmallEngine.RPC_OpenFuel r1#76924 # rider; trace
+SmallEngine.SV_ToggleReverse r1#166394 # rider; trace
+SmallEngine.SV_ToggleReverse r1#178043 # rider; trace
+SmallEngine.Save r1#77553 # rider
+SmallEngine.Save r1#145702 # rider
+SmallEngine.Save r1#236391 # rider
+SmallEngine.TurnOff r1#181667 # rider; trace
+# The bench cannot set or read a field.
+PlayerBoat.CanStartEditing r1#81166 # rider; ours false, vanilla true: boatSpawnTime is not settable, so a boat hit 5 s after its finish counts as damaged (read, not proven)
+PlayerBoat.OnDied r1#211049 # the bench has no reader for IsDying and steering, so ours is not compared; rider
+SmallEngine.FuelAddedRemovedCallback r1#77449 # the bench has no reader for fuelSystem.cachedHasFuel and nextFuelCheckTime, so ours is not compared; rider; trace (HasFuel)
+SmallEngine.TurnOn r1#145697 # as FuelAddedRemovedCallback, nextFuelCheckTime; rider; trace (HasFuel)
+SmallEngine.TurnOn r1#186246 # as r1#145697
+# The recording lacks what the bench would need.
+SmallEngine.Save r1#57574 # createdThisFrame: the entity's creation frame is not recorded

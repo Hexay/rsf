@@ -866,6 +866,7 @@ macro_rules! T_BaseNetworkable_generated { () => {
             195 => rsf_emit::Core::routed(self, "SamSite.Save", Some(this), |cx| crate::emit::emitted::emit_SamSite__Save(cx, this, info_)),
             205 => rsf_emit::Core::routed(self, "Signage.Save", Some(this), |cx| crate::emit::emitted::emit_Signage__Save(cx, this, info_)),
             206 => rsf_emit::Core::routed(self, "SimplePrivilege.Save", Some(this), |cx| crate::emit::emitted::emit_SimplePrivilege__Save(cx, this, info_)),
+            212 => rsf_emit::Core::routed(self, "SmallEngine.Save", Some(this), |cx| crate::emit::emitted::emit_SmallEngine__Save(cx, this, info_)),
             219 => rsf_emit::Core::routed(self, "Sprinkler.Save", Some(this), |cx| crate::emit::emitted::emit_Sprinkler__Save(cx, this, info_)),
             220 => rsf_emit::Core::routed(self, "StabilityEntity.Save", Some(this), |cx| crate::emit::emitted::emit_StabilityEntity__Save(cx, this, info_)),
             223 => rsf_emit::Core::routed(self, "SteeringWheel.Save", Some(this), |cx| crate::emit::emitted::emit_SteeringWheel__Save(cx, this, info_)),

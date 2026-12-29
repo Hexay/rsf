@@ -1,0 +1,97 @@
+# Vector probes for a player boat's small engine and anchor (docs/net/PROBES.md § Vectors).
+# Recorded together with boats.toml, boat-motion.toml and boat-wheel.toml by data/repro/accept-boats-1.txt.
+# Every overload of a name is probed: `TurnOn(RPCMessage)` and `TurnOn()`, `LowerAnchor(RPCMessage)` and `(BasePlayer,bool)`.
+
+[[probe]]
+fn = "SmallEngine.TurnOn"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "_health", "_maxHealth", "transform.position",
+  "transform.rotation", "fuelPerSec", "fuelSystem.nextFuelCheckTime", "fuelSystem.cachedHasFuel", "fuelSystem.pendingFuel",
+  "fuelSystem.fuelStorageInstance.uid", "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount", "authorizedPlayers",
+  "Privilege", "IsDying"]
+graph = ["children", "parentEntity.uid", "Privilege", "fuelSystem.fuelStorageInstance.uid"]
+clock = true
+rng = true
+invokes = true
+save = true
+cap = 10
+
+[[probe]]
+fn = "SmallEngine.Save"
+like = "SmallEngine.TurnOn"
+cap = 30
+
+[[probe]]
+fn = "SmallEngine.TurnOff"
+like = "SmallEngine.TurnOn"
+cap = 10
+
+[[probe]]
+fn = "SmallEngine.SV_ToggleReverse"
+like = "SmallEngine.TurnOn"
+cap = 10
+
+[[probe]]
+fn = "SmallEngine.RPC_OpenFuel"
+like = "SmallEngine.TurnOn"
+cap = 10
+
+[[probe]]
+fn = "SmallEngine.FuelAddedRemovedCallback"
+like = "SmallEngine.TurnOn"
+cap = 10
+
+[[probe]]
+fn = "SmallEngine.TryUseFuel"
+like = "SmallEngine.TurnOn"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "SmallEngine.MeetsEngineRequirements"
+like = "SmallEngine.TurnOn"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.LowerAnchor"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "_health", "_maxHealth", "transform.position",
+  "transform.rotation", "RaiseDuration", "LowerDuration", "RopeLength", "AnchorRadius", "AnchorTestPoint.position",
+  "authorizedPlayers", "Privilege", "IsDying"]
+graph = ["children", "parentEntity.uid", "Privilege"]
+clock = true
+invokes = true
+save = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.RaiseAnchor"
+like = "Anchor.LowerAnchor"
+cap = 10
+
+[[probe]]
+fn = "Anchor.CanBeLowered"
+like = "Anchor.LowerAnchor"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.CanBeRaised"
+like = "Anchor.LowerAnchor"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.CanReachWater"
+like = "Anchor.LowerAnchor"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.OnFullyLowered"
+like = "Anchor.LowerAnchor"
+cap = 10
+
+[[probe]]
+fn = "Anchor.OnFullyRaised"
+like = "Anchor.LowerAnchor"
+cap = 10

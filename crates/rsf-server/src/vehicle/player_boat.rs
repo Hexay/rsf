@@ -124,11 +124,13 @@ fn parent_child_entities(world: &mut World, boat: Entity, ents: &[Entity]) {
     }
 }
 
-/// `IBoatBuildingPiece.OnAddedToBoat`. Anchor's `RaiseAnchor(null)` has nothing to raise: no anchor is lowered here.
+/// `IBoatBuildingPiece.OnAddedToBoat`.
 /// TODO(exact): Plank's and SmallRamp's `ParentTrigger.associatedMountable`.
 fn on_added_to_boat(world: &mut World, e: Entity) {
     if ctx::is(world, e, "Sail") {
         sail::raise(world, e, None);
+    } else if ctx::is(world, e, "Anchor") {
+        crate::deployable::anchor::raise(world, e, None);
     } else if ctx::is(world, e, "SmallEngine") {
         ctx::set(world, e, ON, false);
     }

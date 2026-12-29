@@ -219,7 +219,7 @@ fn on_fully_lowered(world: &mut World, e: Entity) {
     cache_is_wind_blocked(world, e);
 }
 
-fn set_flags(world: &mut World, e: Entity, sets: &[(i32, bool)]) {
+pub(super) fn set_flags(world: &mut World, e: Entity, sets: &[(i32, bool)]) {
     let scope = start_set_flags(world, e, FlagsUpdateMode::SendNetworkUpdate);
     for &(flag, on) in sets {
         scope.set(world, flag, on, false);

@@ -324,6 +324,7 @@ pub fn ensure_dismounted(world: &mut World, player: Entity) {
 
 /// port: BasePlayer.MovePosition — the AntiHack tick path restarts there (`TickCache.Reset`);
 /// its `NetworkPositionTick` sends on a change and six calls after (`entity::position_tick`).
+/// TODO(exact): its `ForceUpdateTriggers`; only `dismount_player` does it, after the call.
 #[crate::probe::hit]
 pub(crate) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     place(world, player, to, true);
