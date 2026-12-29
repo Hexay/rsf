@@ -10,8 +10,8 @@ use crate::item_physics::physx::Scene;
 use crate::loot::LootInventory;
 use crate::math::Vec3;
 
-const ENGINE: u32 = 89_844_878;
-const ANCHOR: u32 = 2_197_720_167;
+pub(super) const ENGINE: u32 = 89_844_878;
+pub(super) const ANCHOR: u32 = 2_197_720_167;
 const LOW_GRADE: i32 = -946_369_541;
 
 /// Its boat keeps its power without players.
