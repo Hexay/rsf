@@ -1,6 +1,6 @@
 //! Threads and channels: a net thread (tokio current-thread runtime running the RakNet driver)
 //! and a sim thread (the synchronous loop around [`Sim`]). Net → sim is a std channel the sim
-//! blocks on until its next deadline; sim → net is a tokio channel, sent without blocking.
+//! blocks on until its next frame; sim → net is a tokio channel, sent without blocking.
 
 use std::io;
 use std::net::SocketAddr;
@@ -249,8 +249,8 @@ pub fn load_world(
     })
 }
 
-/// Sleep until the next deadline or input, step, forward commands. Ends on Shutdown or when the
-/// net side is gone.
+/// Sleep until the next frame, collecting input, then step and forward commands. Ends on Shutdown or
+/// when the net side is gone.
 fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<NetCommand>) {
     let start = Instant::now();
     let lockstep = sim.world().get_resource::<crate::determinism::Lockstep>().map(|l| l.0);
@@ -258,7 +258,7 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
     loop {
         // lockstep: frame k runs at sim time k·dt, paced to the wall, its inputs batched
         let frame = lockstep.map(|dt| sim.world().resource::<crate::sim::SimTime>().now + dt);
-        let wait = frame.unwrap_or_else(|| sim.next_deadline()).saturating_sub(start.elapsed());
+        let wait = frame.unwrap_or_else(|| sim.next_frame()).saturating_sub(start.elapsed());
         let mut commands = Vec::new();
         let first = match input.recv_timeout(wait) {
             Ok(i) => Some(i),
@@ -285,12 +285,15 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
             Some(f) => f,
             None => start.elapsed(),
         };
-        let mut events = std::mem::take(&mut events);
         events.extend(crate::determinism::input::due(sim.world_mut()));
         let out = if stop {
-            sim.shutdown(now, events)
+            sim.shutdown(now, std::mem::take(&mut events))
+        } else if frame.is_some() {
+            sim.step(now, std::mem::take(&mut events))
+        } else if let Some(out) = sim.live_frame(now, &mut events) {
+            out
         } else {
-            sim.step(now, events)
+            continue;
         };
         for c in out {
             if cmds.send(c).is_err() {

@@ -4,6 +4,7 @@
 
 mod clock;
 pub mod heartbeat;
+mod live;
 mod rng;
 mod run_step;
 

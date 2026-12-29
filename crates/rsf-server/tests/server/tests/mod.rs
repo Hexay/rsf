@@ -175,6 +175,7 @@ mod item_volume;
 mod pickup_rules;
 mod pickup_swap;
 mod pickup_timer;
+mod leave_moving;
 mod life_stats;
 mod lights;
 mod liquids;
