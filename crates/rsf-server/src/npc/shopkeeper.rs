@@ -2,8 +2,11 @@
 //! (`invisibleVendingMachineRef`, linked by `entity::init_flags::attach_shopkeepers`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
+use crate::deployable::display::vending_invisible;
 use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::invoke_lockstep;
 
 /// `NPCShopKeeper.invisibleVendingMachineRef`.
@@ -53,15 +56,9 @@ pub struct Greeter {
 #[crate::probe::hit]
 /// port: NPCShopKeeper.ServerInit's tail — `InvokeRandomized(Greeting, Random.Range(5f, 10f), 5f,
 /// Random.Range(0f, 2f))`, after its base's EquipLoadout (`spawn_group::restored_kit`), closing the
-/// recorded ServerInit call. TODO(exact): a fresh world's keepers (map spawn) don't draw it.
+/// recorded ServerInit call: a loaded keeper's.
 pub fn server_init_greeting(world: &mut World, keeper: Entity) {
-    let initial = crate::rand::range(world, SERVER_INIT, 5.0, 10.0);
-    let drawn = crate::rand::range(world, SERVER_INIT, 0.0, 2.0);
-    let random = invoke_lockstep::saved_random(world, keeper, GREETING).unwrap_or(drawn);
-    crate::rand::end_call(world, SERVER_INIT);
-    // `transform.rotation`, a parented keeper's `localRotation`: both are the transform's own
-    let facing = crate::entity::bounds::transform_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
-    world.entity_mut(keeper).insert(Greeter { initial, random, facing, last_waved_at: None });
+    let Greeter { initial, .. } = greeter(world, keeper);
     if invoke_lockstep::on_handler(world) {
         return;
     }
@@ -70,6 +67,45 @@ pub fn server_init_greeting(world: &mut World, keeper: Entity) {
     if let Some(delay) = invoke_lockstep::saved_delay(world, keeper, GREETING).or((!mid_run).then_some(initial)) {
         invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, delay);
     }
+}
+
+/// port: NPCShopKeeper.ServerInit after its base's, for a keeper spawned while the server runs.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, keeper: Entity) {
+    let forward = crate::entity::bounds::transform_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    invoke_randomized(world, keeper, "NPCShopKeeper.DelayedSleepEnd", 3.0, -1.0, 0.0);
+    set_aim_direction(world, keeper, forward);
+    let Greeter { initial, random, .. } = greeter(world, keeper);
+    if invoke_lockstep::on_handler(world) {
+        invoke_randomized(world, keeper, GREETING, initial, GREETING_REPEAT, random);
+    } else {
+        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, initial);
+    }
+}
+
+/// port: NPCShopKeeper.PostInitShared of one spawned while the server runs; a rented shop's is linked before its Spawn.
+#[crate::probe::hit]
+pub fn post_init_shared(world: &mut World, keeper: Entity) {
+    if world.get::<VendingRef>(keeper).is_some() {
+        return;
+    }
+    let at = crate::entity::bounds::world_frame(world, keeper).0;
+    let Some(machine) = vending_invisible::get_machine_at_position(world, 1.0, at) else { return };
+    world.entity_mut(keeper).insert(VendingRef(machine));
+    vending_invisible::set_attached_npc(world, machine, keeper);
+    crate::deployable::ctx::update(world, machine);
+}
+
+fn greeter(world: &mut World, keeper: Entity) -> Greeter {
+    let initial = crate::rand::range(world, SERVER_INIT, 5.0, 10.0);
+    let drawn = crate::rand::range(world, SERVER_INIT, 0.0, 2.0);
+    let random = invoke_lockstep::saved_random(world, keeper, GREETING).unwrap_or(drawn);
+    crate::rand::end_call(world, SERVER_INIT);
+    // `transform.rotation`, a parented keeper's `localRotation`: both are the transform's own
+    let facing = crate::entity::bounds::transform_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    let g = Greeter { initial, random, facing, last_waved_at: None };
+    world.entity_mut(keeper).insert(g);
+    g
 }
 
 /// `Greeting` off lockstep's handler, its next run as `InvokeHandlerBase.DoTick` sets it.
@@ -136,6 +172,17 @@ pub fn greeting(world: &mut World, keeper: Entity) {
 #[crate::probe::hit]
 pub fn notify_event(world: &mut World, keeper: Entity, shop_event: i32) {
     crate::deployable::ctx::rpc_group(world, keeper, "ClientNotifyShopEvent", crate::deployable::ctx::Args::new().i32(shop_event));
+}
+
+/// NPCShopKeeper.Save's `shopKeeper`; a loaded keeper's record holds its own.
+pub fn save(world: &World, keeper: Entity, msg: &mut ProtoEntity) {
+    if !crate::deployable::ctx::is(world, keeper, "NPCShopKeeper") {
+        return;
+    }
+    let linked = world.get::<VendingRef>(keeper).map(|r| crate::deployable::ctx::net_id(world, r.0));
+    if linked.is_some() || msg.shop_keeper.is_none() {
+        msg.shop_keeper = Some(Box::new(crate::deployable::small::npc_vending_port::shop_keeper_save(linked.unwrap_or(0))));
+    }
 }
 
 /// port: NPCShopKeeper.GetVendingMachine — the linked machine, else a loaded save's

@@ -11,6 +11,16 @@ use super::player::{Player, flags, model_flags};
 use super::save::SaveInfo;
 use crate::truth::gestures::Animation;
 
+/// `!info.forDisk && info.forConnection.player.IsAdmin`.
+pub fn viewer_admin(world: &World, info: SaveInfo) -> bool {
+    !info.for_disk
+        && world
+            .get_resource::<super::groups::SubscriberIndex>()
+            .and_then(|s| s.0.get(&info.for_connection))
+            .and_then(|&v| world.get::<Player>(v))
+            .is_some_and(|v| v.has(flags::IS_ADMIN))
+}
+
 /// `BaseCombatEntity.Save` → `BasePlayer.Save` and the parts that hang off a player.
 pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
     if !info.for_disk && let Some(b) = msg.base_entity.as_deref_mut() {
@@ -31,12 +41,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
         }));
     }
     save_base_combat(p, msg);
-    let viewer_admin = !info.for_disk
-        && world
-            .get_resource::<super::groups::SubscriberIndex>()
-            .and_then(|s| s.0.get(&info.for_connection))
-            .and_then(|&v| world.get::<Player>(v))
-            .is_some_and(|v| v.has(flags::IS_ADMIN));
+    let viewer_admin = viewer_admin(world, info);
     let mounted = world.get::<crate::vehicle::Mounted>(e).is_some();
     save_base_player(p, world.get::<PlayerInventory>(e), (info, info.game_time(world)), viewer_admin, mounted, msg);
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);

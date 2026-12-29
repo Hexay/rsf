@@ -57,12 +57,17 @@ fn spoil_modifier(world: &World, e: Entity) -> Option<f32> {
     if !p.is("Fridge") && !p.is("VendingMachine") {
         return None;
     }
-    let by_grid = p.is(machine::CLASS) && machine::is_cooled_by_powergrid(world, e);
-    if !by_grid && !crate::emit::live::getters::io_is_powered(world, e) {
-        return Some(1.0);
-    }
-    let field = p.io.as_ref().and_then(|m| m.get("PoweredFoodSpoilageRateMultiplier")?.as_f64());
-    Some(field.map_or(POWERED_MULTIPLIER, |v| v as f32))
+    Some(if p.is(machine::CLASS) { machine::get_spoil_multiplier(world, e) } else { by_power(world, e) })
+}
+
+/// `IsPowered() ? PoweredFoodSpoilageRateMultiplier : 1`
+pub fn by_power(world: &World, e: Entity) -> f32 {
+    if crate::emit::live::getters::io_is_powered(world, e) { powered_rate(world, e) } else { 1.0 }
+}
+
+pub fn powered_rate(world: &World, e: Entity) -> f32 {
+    let field = crate::deployable::ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("PoweredFoodSpoilageRateMultiplier")?.as_f64());
+    field.map_or(POWERED_MULTIPLIER, |v| v as f32)
 }
 
 /// port: FoodSpoilingWorkQueue.RefreshRefrigeration — `(spoilMultiplier, inRefrigeratedContainer,

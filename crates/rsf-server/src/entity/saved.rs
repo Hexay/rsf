@@ -127,6 +127,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
                     crate::persist::class_loads::fishing_rod(world, ent, e);
                 }
                 if npcs.contains(&uid) {
+                    crate::npc::spawn::load_asleep(world, ent);
                     crate::npc::spawn::start_life_story(world, ent);
                 }
             }

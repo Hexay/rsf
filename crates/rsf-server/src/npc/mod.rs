@@ -13,6 +13,7 @@ pub mod equip;
 pub mod navbuild;
 pub mod networking;
 pub mod pins;
+pub mod player_data;
 pub mod poses;
 pub mod scenario;
 pub mod sci2;
@@ -88,9 +89,13 @@ pub fn restorable(info: &crate::truth::PrefabInfo) -> bool {
 
 /// port: BasePlayer.Save's `mortarCooldown` (what is left of a loaded NPC's, else `-GetNetworkTime`) and `UpdateModelState` on the copy, on every NPC snapshot.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    if !is(world, e) {
+        return;
+    }
+    let time = info.game_time(world);
     let dead = msg.base_combat.as_ref().is_some_and(|c| c.state == crate::entity::player::life::DEAD);
-    if let Some(bp) = msg.base_player.as_mut().filter(|_| is(world, e)) {
+    if let Some(bp) = msg.base_player.as_mut() {
         bp.mortar_cooldown = world.get::<crate::persist::player_disk::LoadedTimers>(e).map_or(0.0, |t| t.mortar_until) - time;
         let flags = bp.player_flags;
         if let Some(ms) = bp.model_state.as_deref_mut() {
@@ -99,6 +104,8 @@ pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
             crate::entity::save_player::update_model_state(ms, flags, dead, mounted);
         }
     }
+    player_data::save(world, e, info, msg);
+    shopkeeper::save(world, e, msg);
 }
 
 /// Its children (held entities), in `children` order.
