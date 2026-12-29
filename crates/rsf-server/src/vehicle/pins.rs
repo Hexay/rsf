@@ -177,7 +177,7 @@ fn push(world: &mut World, userid: u64, p: &PushPin) {
     };
     let near = vehicle_near(world, pos.into());
     let args = crate::animal::pins::hex(&p.args);
-    let leaves = args.chunks_exact(4).take(3).all(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]) == 0.0);
+    let leaves = args.starts_with(&[0; 12]);
     let pushed = &mut world.resource_mut::<SpawnPins>().vehicles.pushed;
     let was_inside = pushed.remove(&userid);
     if near && !leaves {
