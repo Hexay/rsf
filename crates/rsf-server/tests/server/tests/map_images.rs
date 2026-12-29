@@ -8,7 +8,7 @@ use rsf_deploy::file_storage::{Kind, crc};
 use super::harness::{Harness, kicked};
 use super::metabolism_fixture::{BANDAGE, fight, give, rpc};
 use crate::entity::save::{SaveInfo, save};
-use crate::entity::{NetId, NetIndex};
+use crate::entity::{NetId, NetIndex, file_storage};
 use crate::truth::Prefabs;
 
 const BANDAGE_ENTITY: u32 = 1_383_987_667;
@@ -48,6 +48,8 @@ fn an_uploaded_map_image_is_in_the_maps_save() {
     assert_eq!(upload(&mut h, 1, id, 1, 143, 7), None);
     paint[143] = stored;
     assert_eq!(images(&h, e), (vec![0], paint.clone()));
+    let kept = file_storage::get(h.sim.world_mut(), e, stored, Kind::Png as u8, 1143);
+    assert_eq!(kept.as_deref(), Some(PNG));
 
     assert_eq!(upload(&mut h, 1, id, 0, 0, 0), None);
     assert_eq!(images(&h, e), (vec![0], paint.clone()), "the client already has image 0");

@@ -1,11 +1,13 @@
 //! A carvable pumpkin takes a drawing on its one paintable source, and none past it.
 
+use rsf_deploy::file_storage::Kind;
 use serde_json::json;
 
 use super::car_lift_car::{id, spawn};
 use super::damage_fixture::Fight;
 use super::held_tools::{call, content_with};
 use crate::deployable::signs::state::SignState;
+use crate::entity::file_storage;
 use crate::math::Vec3;
 
 const PUMPKIN: u32 = 0x7712_0001;
@@ -17,9 +19,13 @@ const PNG: &[u8] = &[
 ];
 
 fn drawing(frame: i32) -> Vec<u8> {
+    drawing_of(frame, PNG)
+}
+
+fn drawing_of(frame: i32, png: &[u8]) -> Vec<u8> {
     let mut args = frame.to_le_bytes().to_vec();
-    args.extend((PNG.len() as u32).to_le_bytes());
-    args.extend(PNG);
+    args.extend((png.len() as u32).to_le_bytes());
+    args.extend(png);
     args
 }
 
@@ -45,4 +51,17 @@ fn a_pumpkin_is_drawn_on_its_paintable_source() {
     call(&mut f, net, "CarvablePumpkin.UpdateSign", drawing(0));
     let crc = rsf_deploy::file_storage::crc(PNG, rsf_deploy::file_storage::Kind::Png);
     assert_eq!(drawn(&f), Some(vec![crc]));
+
+    let kept = |f: &mut Fight, crc| file_storage::get(f.h.sim.world_mut(), pumpkin, crc, Kind::Png as u8, 0);
+    assert_eq!(kept(&mut f, crc).as_deref(), Some(PNG));
+    let mut wider = PNG.to_vec();
+    wider[19] = 2;
+    f.wait(0.3);
+    call(&mut f, net, "CarvablePumpkin.UpdateSign", drawing_of(0, &wider));
+    let second = rsf_deploy::file_storage::crc(&wider, Kind::Png);
+    assert_eq!(drawn(&f), Some(vec![second]));
+    assert_eq!(kept(&mut f, crc), None, "the drawing it replaced is gone");
+    assert_eq!(kept(&mut f, second).as_deref(), Some(&wider[..]));
+    crate::entity::kill::kill(f.h.sim.world_mut(), pumpkin);
+    assert_eq!(kept(&mut f, second), None, "its files go with it");
 }

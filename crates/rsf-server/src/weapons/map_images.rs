@@ -1,14 +1,13 @@
-//! `MapEntity`: the fog and paint images its owner uploads, by FileStorage id. The files themselves are
-//! not kept (docs/server/DEPLOYABLES.md § Signs).
+//! `MapEntity`: the fog and paint images its owner uploads, by FileStorage id (`entity::file_storage`).
 
 use bevy_ecs::prelude::*;
-use rsf_deploy::file_storage::{self, Kind};
+use rsf_deploy::file_storage::Kind;
 use rsf_net::{BYTES_MAX, NetReader, RpcMessage};
 use rsf_proto::generated::protobuf::MapEntity as Images;
 
 use crate::entity::rpc_server::RpcError;
 use crate::entity::saved::Restored;
-use crate::entity::{NetIndex, net_cache};
+use crate::entity::{NetIndex, file_storage, net_cache};
 use crate::rpc_surface::dispatch;
 
 /// `MapEntity.ImageUpdate`.
@@ -38,7 +37,9 @@ pub fn image_update(world: &mut World, player: Entity, map: Entity, msg: &RpcMes
     let kick = || RpcError::InHandler("ImageUpdate");
     let mut r = NetReader::new(&msg.args);
     let kind = r.u8().map_err(|_| kick())?;
-    let index = usize::from(r.u8().map_err(|_| kick())?);
+    let index = r.u8().map_err(|_| kick())?;
+    let part = u32::from(kind) * 1000 + u32::from(index);
+    let index = usize::from(index);
     let crc = r.u32().map_err(|_| kick())?;
     let mut images = images(world, map);
     let slot = match kind {
@@ -50,8 +51,10 @@ pub fn image_update(world: &mut World, player: Entity, map: Entity, msg: &RpcMes
         return Ok(());
     }
     let Some(png) = r.game_bytes(BYTES_MAX).map_err(|_| kick())? else { return Ok(()) };
+    file_storage::remove_entity_num(world, map, part);
+    let stored = file_storage::store(world, map, png, Kind::Png, part);
     if let Some(slot) = slot {
-        *slot = file_storage::crc(png, Kind::Png);
+        *slot = stored;
         world.resource_mut::<NetIndex>().1.map_images.insert(map, Box::new(images));
     }
     net_cache::invalidate(world, map);

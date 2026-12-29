@@ -1,16 +1,17 @@
 //! Lockable editable surfaces: signs (and neon signs, spinner wheels, pumpkins), photo and ornate
-//! frames, party balloons, wanted posters. Uploads get FileStorage's CRC
-//! (`rsf_deploy::file_storage`); the files themselves are not kept.
+//! frames, party balloons, wanted posters. Uploads go to `entity::file_storage`.
 
 use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
 
-use rsf_deploy::{file_storage, signs};
+use rsf_deploy::file_storage::Kind;
+use rsf_deploy::signs;
 
 use super::access::{self, can_interact, can_update, can_update_hooked};
 use super::{fields, state, sync};
 use crate::base::flags::{LOCKED, RESERVED1};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
+use crate::entity::file_storage;
 use crate::entity::rpc_server::RpcError;
 
 /// `NetRead.BytesWithSize()`.
@@ -78,8 +79,10 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
             return Ok(());
         }
     }
-    let crc = image.as_deref().map_or(0, |png| file_storage::crc(png, file_storage::Kind::Png));
-    log_edit(world, rpc, |env, s, p| signs::update_slot(env, s, frame as usize, Some(crc), p.id, p.userid));
+    let slot = frame as usize;
+    let old = state::current(world, rpc.target).and_then(|s| s.texture_ids?.get(slot).copied()).unwrap_or(0);
+    let crc = file_storage::replace(world, rpc.target, old, image.as_deref(), Kind::Png, frame.cast_unsigned());
+    log_edit(world, rpc, |env, s, p| signs::update_slot(env, s, slot, Some(crc), p.id, p.userid));
     ctx::update(world, rpc.target);
     crate::plugins::interact_hooks::sign_updated(world, rpc.target, rpc.player, Some(frame));
     Ok(())
@@ -101,7 +104,8 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     }
     let image = bytes_or_null(&mut rpc.read(), rpc)?;
     if let Some(png) = image.filter(|png| access::is_valid_png(png, 1024, 1024)) {
-        let crc = file_storage::crc(&png, file_storage::Kind::Png);
+        file_storage::remove_all_by_entity(world, rpc.target);
+        let crc = file_storage::store(world, rpc.target, &png, Kind::Png, 0);
         log_edit(world, rpc, |env, s, p| {
             s.overlay_crc = crc;
             signs::log_edit(env, s, p.id, p.userid)
@@ -202,19 +206,23 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let image = bytes_or_null(&mut r, rpc)?;
     poster(world, rpc.target, |p| (p.player_id, p.player_name) = (id, Some(name)));
     ctx::set_local(world, rpc.target, RESERVED1, true);
-    let mut crc = 0;
-    if let Some(jpg) = image {
+    if let Some(jpg) = &image {
         let size = fields::field(world, rpc.target, "TextureSize");
         let dim = |k: &str| size.as_ref().and_then(|s| s[k].as_i64()).unwrap_or(0) as i32;
-        if !access::is_valid_jpg_header(&jpg, dim("x"), dim("y")) {
+        if !super::jpg::is_valid_jpg(jpg, dim("x"), dim("y"), false) {
             rpc.reject("IsValidJPG");
             return Ok(());
         }
-        crc = file_storage::crc(&jpg, file_storage::Kind::Jpg);
     }
+    let crc = replace_poster(world, rpc.target, image.as_deref());
     poster(world, rpc.target, |p| p.image_crc = crc);
     ctx::update(world, rpc.target);
     Ok(())
+}
+
+fn replace_poster(world: &mut World, e: Entity, jpg: Option<&[u8]>) -> u32 {
+    let old = poster_of(world, e).map_or(0, |p| p.image_crc);
+    file_storage::replace(world, e, old, jpg, Kind::Jpg, 0)
 }
 
 /// `WantedPoster`'s fields, kept in its record's `wantedPoster` (`entity::class_saves`).
@@ -252,6 +260,7 @@ poster_field!("imageCrc", image_crc, u32, |x| crate::probe::V::Int(x.into()));
 #[crate::probe::hit]
 pub fn clear_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_update(world, rpc.player, rpc.target) {
+        replace_poster(world, rpc.target, None);
         poster(world, rpc.target, |p| *p = rsf_proto::generated::protobuf::WantedPoster { player_name: Some(String::new()), ..Default::default() });
         ctx::set_local(world, rpc.target, RESERVED1, false);
         ctx::update(world, rpc.target);

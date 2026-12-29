@@ -1,5 +1,5 @@
 //! Who may edit: the `CanUpdateSign` family of checks, `OwnerID`, and the image validators the
-//! update RPCs run before storing (no FileStorage here: a valid image only changes the reply).
+//! update RPCs run before storing.
 
 use bevy_ecs::prelude::*;
 
@@ -120,18 +120,4 @@ pub fn is_valid_png(data: &[u8], max_w: i32, max_h: i32) -> bool {
         && matches!(data[24], 8 | 16)
         && matches!(data[25], 2 | 6)
         && data[26..29] == [0, 0, 0]
-}
-
-/// port: ImageProcessing.IsValidJPG(byte[],int,int,bool) — the JFIF header checks only; the segment walk and
-/// baseline structure check are not ported (a header-valid image is taken).
-#[crate::probe::hit]
-pub fn is_valid_jpg_header(data: &[u8], max_w: i32, max_h: i32) -> bool {
-    if data.len() < 30 || max_w < 1 || max_h < 1 || data.len() as i64 > 30 + i64::from(max_w) * i64::from(max_h) {
-        return false;
-    }
-    data[..4] == [0xFF, 0xD8, 0xFF, 0xE0]
-        && data[6..11] == [74, 70, 73, 70, 0]
-        && data[13] == 0
-        && data[14] == data[16]
-        && data[15] == data[17]
 }

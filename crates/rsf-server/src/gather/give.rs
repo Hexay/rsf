@@ -82,12 +82,7 @@ fn give(world: &mut World, player: Entity, item: Item, reason: GiveReason, optio
             crate::entity::life_story::add_life_stat(world, player, &format!("harvest.{short}"), amount);
         }
     }
-    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
-        if let Some(inv) = w.get::<PlayerInventory>(player) {
-            _ = inv.containers.clone().give_gated(w.resource::<ItemDefinitions>(), item.clone(), None, dropped, options, gate);
-        }
-    });
-    match place(world, player, item, |c, defs, item| c.give_gated(defs, item, None, dropped, options, &mut gate)) {
+    match inventory_give(world, player, item, options, dropped) {
         Ok(()) => command(
             world,
             player,
@@ -105,6 +100,16 @@ fn give(world: &mut World, player: Entity, item: Item, reason: GiveReason, optio
             world_item::drop_moving(world, item, at, v);
         }
     }
+}
+
+/// `player.inventory.GiveItem(item, options)`: no notice; a refused item comes back.
+pub fn inventory_give(world: &mut World, player: Entity, item: Item, options: GiveOptions, dropped: bool) -> Result<(), Item> {
+    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
+        if let Some(inv) = w.get::<PlayerInventory>(player) {
+            _ = inv.containers.clone().give_gated(w.resource::<ItemDefinitions>(), item.clone(), None, dropped, options, gate);
+        }
+    });
+    place(world, player, item, |c, defs, item| c.give_gated(defs, item, None, dropped, options, &mut gate))
 }
 
 /// An item into the player's containers by `how` (e.g. `PlayerInventory.GiveItem`), with its held
