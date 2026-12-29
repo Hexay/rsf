@@ -122,6 +122,7 @@ impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
         }
     }
     fn BaseBoat__WaterVehicleDecay(&mut self, entity_: Self::R, decayTickRate_: f32, timeSinceLastUsed_: f32, outsideDecayMinutes_: f32, deepWaterDecayMinutes_: f32, decayStartDelayMinutes_: f32, preventDecayIndoors_: bool) { rsf_emit::Core::routed(self, "BaseBoat.WaterVehicleDecay", None, |cx| crate::emit::emitted::emit_BaseBoat__WaterVehicleDecay(cx, entity_, decayTickRate_, timeSinceLastUsed_, outsideDecayMinutes_, deepWaterDecayMinutes_, decayStartDelayMinutes_, preventDecayIndoors_)) }
+    fn BaseBoat__buoyancy(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseBoat", "buoyancy") }
     fn BaseBoat__do_shore_drift(&mut self) -> bool { self.static_get_or("BaseBoat.do_shore_drift", true) }
     fn BaseBoat__driftDelayedUntil(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseBoat", "driftDelayedUntil") }
     fn BaseBoat__drift_speed(&mut self) -> f32 { self.static_get_or("BaseBoat.drift_speed", f32::from_bits(0x3f800000)) }
@@ -131,6 +132,7 @@ impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
     fn BaseBoat__secondsBetweenShoreDrift(&mut self) -> i32 { self.static_get("BaseBoat.secondsBetweenShoreDrift") }
     fn BaseBoat__secondsUntilShoreDrift(&mut self) -> i32 { self.static_get("BaseBoat.secondsUntilShoreDrift") }
     fn BaseBoat__shoreDriftTimer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseBoat", "shoreDriftTimer") }
+    fn set_BaseBoat__buoyancy(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseBoat", "buoyancy", v) }
     fn set_BaseBoat__do_shore_drift(&mut self, v: bool) { self.static_set("BaseBoat.do_shore_drift", v) }
     fn set_BaseBoat__driftDelayedUntil(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseBoat", "driftDelayedUntil", v) }
     fn set_BaseBoat__drift_speed(&mut self, v: f32) { self.static_set("BaseBoat.drift_speed", v) }
@@ -527,7 +529,10 @@ impl T_BoatAI_OrbitState for crate::emit::bind::EcsCx<'_> {
 }
 impl T_BoatBuildingStation for crate::emit::bind::EcsCx<'_> {
     fn BoatBuildingStation__EditFinishUseInterval(&mut self) -> f32 { self.static_get_or("BoatBuildingStation.EditFinishUseInterval", f32::from_bits(0x40a00000)) }
+    fn BoatBuildingStation__HasPlayerInsideNettingBlockerTrigger(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BoatBuildingStation.HasPlayerInsideNettingBlockerTrigger", Some(this), |cx| crate::emit::emitted::emit_BoatBuildingStation__HasPlayerInsideNettingBlockerTrigger(cx, this)) }
+    fn BoatBuildingStation__StationNettingPlayerTriggers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BoatBuildingStation", "StationNettingPlayerTriggers") }
     fn set_BoatBuildingStation__EditFinishUseInterval(&mut self, v: f32) { self.static_set("BoatBuildingStation.EditFinishUseInterval", v) }
+    fn set_BoatBuildingStation__StationNettingPlayerTriggers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BoatBuildingStation", "StationNettingPlayerTriggers", v) }
 }
 impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__AssignedRadioBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BoomBox", "AssignedRadioBy") }
@@ -599,6 +604,10 @@ impl T_BuildingManager for crate::emit::bind::EcsCx<'_> {
 impl T_BuildingPrivlidge for crate::emit::bind::EcsCx<'_> {
     fn BuildingPrivlidge__allowedConstructionItems(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BuildingPrivlidge", "allowedConstructionItems") }
     fn set_BuildingPrivlidge__allowedConstructionItems(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BuildingPrivlidge", "allowedConstructionItems", v) }
+}
+impl T_Buoyancy for crate::emit::bind::EcsCx<'_> {
+    fn Buoyancy__buoyancyScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Buoyancy", "buoyancyScale") }
+    fn set_Buoyancy__buoyancyScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Buoyancy", "buoyancyScale", v) }
 }
 impl T_CCTV_RC for crate::emit::bind::EcsCx<'_> {
     fn CCTV_RC__fovScaleIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "CCTV_RC", "fovScaleIndex") }
@@ -2563,10 +2572,19 @@ impl T_PlayerBlueprints for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerBlueprints__steamInventory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerBlueprints", "steamInventory", v) }
 }
 impl T_PlayerBoat for crate::emit::bind::EcsCx<'_> {
+    fn PlayerBoat__CanStartEditing(&mut self, this: Self::R, player_: Self::R, sendErrorToasts_: bool) -> bool { rsf_emit::Core::routed(self, "PlayerBoat.CanStartEditing", Some(this), |cx| crate::emit::emitted::emit_PlayerBoat__CanStartEditing(cx, this, player_, sendErrorToasts_)) }
     fn PlayerBoat__EditEnabled(&mut self) -> bool { self.static_get_or("PlayerBoat.EditEnabled", true) }
     fn PlayerBoat__IsPlayerAuthed(&mut self, this: Self::R, player_: Self::R, authedIfNoPriveOrLock_: bool) -> bool { rsf_emit::Core::routed(self, "PlayerBoat.IsPlayerAuthed", Some(this), |cx| crate::emit::emitted::emit_PlayerBoat__IsPlayerAuthed(cx, this, player_, authedIfNoPriveOrLock_)) }
     fn PlayerBoat__IsPlayerAuthedOnChildEntity(&mut self, entity_: Self::R, player_: Self::R, authedIfNoPrivOrLock_: bool) -> bool { rsf_emit::Core::routed(self, "PlayerBoat.IsPlayerAuthedOnChildEntity", None, |cx| crate::emit::emitted::emit_PlayerBoat__IsPlayerAuthedOnChildEntity(cx, entity_, player_, authedIfNoPrivOrLock_)) }
+    fn PlayerBoat__MaxEditVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "PlayerBoat", "MaxEditVelocity") }
+    fn PlayerBoat__recentlyDamagedCantEditPhrase(&mut self) -> Self::R { self.static_get("PlayerBoat.recentlyDamagedCantEditPhrase") }
+    fn PlayerBoat__sinkEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerBoat", "sinkEffect") }
+    fn PlayerBoat__tooFastToEditErrorPhrase(&mut self) -> Self::R { self.static_get("PlayerBoat.tooFastToEditErrorPhrase") }
     fn set_PlayerBoat__EditEnabled(&mut self, v: bool) { self.static_set("PlayerBoat.EditEnabled", v) }
+    fn set_PlayerBoat__MaxEditVelocity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "PlayerBoat", "MaxEditVelocity", v) }
+    fn set_PlayerBoat__recentlyDamagedCantEditPhrase(&mut self, v: Self::R) { self.static_set("PlayerBoat.recentlyDamagedCantEditPhrase", v) }
+    fn set_PlayerBoat__sinkEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerBoat", "sinkEffect", v) }
+    fn set_PlayerBoat__tooFastToEditErrorPhrase(&mut self, v: Self::R) { self.static_set("PlayerBoat.tooFastToEditErrorPhrase", v) }
 }
 impl T_PlayerCorpse for crate::emit::bind::EcsCx<'_> {
     fn PlayerCorpse__get_CorpseRagdollScript(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerCorpse.get_CorpseRagdollScript", Some(this), |cx| cx.part_get_of(this, "PlayerCorpse", "<CorpseRagdollScript>k__BackingField")) }
@@ -3078,6 +3096,10 @@ impl T_SlotMachineStorage for crate::emit::bind::EcsCx<'_> {
     fn SlotMachineStorage__UpdateAmount(&mut self, this: Self::R, amount_: i32) { rsf_emit::Core::routed(self, "SlotMachineStorage.UpdateAmount", Some(this), |cx| crate::emit::emitted::emit_SlotMachineStorage__UpdateAmount(cx, this, amount_)) }
     fn set_SlotMachineStorage__Amount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "SlotMachineStorage", "Amount", v) }
 }
+impl T_SmallEngine for crate::emit::bind::EcsCx<'_> {
+    fn SmallEngine__fuelSystem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SmallEngine", "fuelSystem") }
+    fn set_SmallEngine__fuelSystem(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SmallEngine", "fuelSystem", v) }
+}
 impl T_SmokeGrenade for crate::emit::bind::EcsCx<'_> {
     fn SmokeGrenade__FinishUp(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SmokeGrenade.FinishUp", Some(this), |cx| crate::emit::emitted::emit_SmokeGrenade__FinishUp(cx, this)) }
     fn SmokeGrenade__activeGrenades(&mut self) -> Self::R { self.static_get("SmokeGrenade.activeGrenades") }
@@ -3413,7 +3435,9 @@ impl T_TreeEntity for crate::emit::bind::EcsCx<'_> {
     fn set_TreeEntity__treeAdditionSpawnRotation(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "TreeEntity", "treeAdditionSpawnRotation", v) }
 }
 impl T_TriggerBase for crate::emit::bind::EcsCx<'_> {
+    fn TriggerBase__contents(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TriggerBase", "contents") }
     fn TriggerBase__entityContents(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TriggerBase", "entityContents") }
+    fn set_TriggerBase__contents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TriggerBase", "contents", v) }
     fn set_TriggerBase__entityContents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TriggerBase", "entityContents", v) }
 }
 impl T_TriggerHurtEx for crate::emit::bind::EcsCx<'_> {
