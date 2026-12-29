@@ -24,11 +24,11 @@ fn guns_of(world: &World, rack: &ProtoEntity) -> Vec<ProtoEntity> {
     let gun = |i: &rsf_proto::generated::protobuf::Item| {
         let slot = slots.items.iter().find(|s| s.inventory_slot == i.slot && s.ammo_max > 0)?;
         let prefab_id = defs.get(i.itemid)?.held_entity?;
-        let magazine = Magazine { capacity: slot.ammo_max, contents: i.ammo_count.checked_sub(1).filter(|n| *n >= 0)?, ammo_type: slot.ammo_id, ..Default::default() };
+        let magazine = Magazine { capacity: slot.ammo_max, contents: i.ammo_count.checked_sub(1).filter(|n| *n >= 0)?, ammo_type: slot.ammo_id };
         (i.held_entity.0 != 0).then(|| ProtoEntity {
             base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(i.held_entity.0), prefab_id, ..Default::default() })),
-            held_entity: Some(Box::new(HeldEntity { item_uid: ItemId(i.uid.0), ..Default::default() })),
-            base_projectile: Some(Box::new(BaseProjectile { primary_magazine: Some(Box::new(magazine)), ..Default::default() })),
+            held_entity: Some(Box::new(HeldEntity { item_uid: ItemId(i.uid.0) })),
+            base_projectile: Some(Box::new(BaseProjectile { primary_magazine: Some(Box::new(magazine)) })),
             ..Default::default()
         })
     };
