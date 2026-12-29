@@ -17,13 +17,13 @@ use crate::building::pay::get_amount;
 use crate::deployable::ctx;
 use crate::deployable::display::vending::Vending;
 use crate::deployable::rentable::vars;
-use crate::entity::inventory::PlayerInventory;
-use crate::entity::world_item::WorldItem;
+use crate::entity::{inventory::PlayerInventory, world_item::WorldItem};
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
+use crate::net::NetCommand;
 use crate::truth::StringPool;
 
-const STOCK: &str = "RentableShop.Server_OpenStoreInventory";
+pub(super) const STOCK: &str = "RentableShop.Server_OpenStoreInventory";
 const ADMIN: &str = "RentableShop.Server_OpenVendingAdmin";
 const ADD: &str = "RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance";
 const DELETE: &str = "RentableShopVendingMachine.RPC_DeleteSellOrderDistanceCheckOnly";
@@ -57,13 +57,18 @@ impl Market {
     }
 
     /// `conn`'s RPC `key` on `target`, then 1.1 s (every command's own limit is one a second at most).
-    fn rpc(&mut self, conn: u64, target: Entity, key: &str, args: Vec<u8>) -> Vec<Packet> {
+    pub fn rpc(&mut self, conn: u64, target: Entity, key: &str, args: Vec<u8>) -> Vec<Packet> {
+        packets(&self.rpc_seen_by_all(conn, target, key, args), conn)
+    }
+
+    /// [`Self::rpc`], with what the others get.
+    pub fn rpc_seen_by_all(&mut self, conn: u64, target: Entity, key: &str, args: Vec<u8>) -> Vec<NetCommand> {
         let decls = crate::rpc_surface::by_id();
         let name_id = *decls.iter().find(|(_, d)| d.iter().any(|d| d.key == key)).expect("a declared command").0;
         let entity = id(self.s.w(), target);
         let mut out = self.s.f.h.send(conn, RpcMessage { entity, name_id, args }.encode().unwrap());
         out.extend(self.s.f.wait(1.1));
-        packets(&out, conn)
+        out
     }
 
     pub fn shop_rpc(&mut self, conn: u64, key: &str) -> Vec<Packet> {
@@ -81,7 +86,7 @@ impl Market {
         self.vm_rpc(conn, BUY, &[0, n])
     }
 
-    pub fn add_order(&mut self, conn: u64, sell:(i32, i32), cost: (i32, i32)) {
+    pub fn add_order(&mut self, conn: u64, sell: (i32, i32), cost: (i32, i32)) {
         let mut args: Vec<u8> = [sell.0, sell.1, cost.0, cost.1].iter().flat_map(|a| a.to_le_bytes()).collect();
         args.extend([0; 17]);
         let vm = self.vm;
@@ -96,11 +101,15 @@ impl Market {
         inv.containers.0.iter().flat_map(|c| &c.items).find(|i| i.itemid == itemid).unwrap().uid
     }
 
-    /// The client's MoveItem of `conn`'s whole stack `uid` into what it loots.
-    fn deposit(&mut self, conn: u64, uid: u64) {
+    /// The client's MoveItem of the whole stack `uid` to the other side of `conn`'s open loot.
+    pub fn deposit(&mut self, conn: u64, uid: u64) {
+        self.move_item(conn, uid, 0);
+    }
+
+    pub fn move_item(&mut self, conn: u64, uid: u64, container: u64) {
         let me = player(&self.s.f.h, conn);
         let entity = id(self.s.w(), me);
-        let args = [&uid.to_le_bytes()[..], &0u64.to_le_bytes(), &[u8::MAX], &0u32.to_le_bytes(), &0i32.to_le_bytes()].concat();
+        let args = [&uid.to_le_bytes()[..], &container.to_le_bytes(), &[u8::MAX], &0u32.to_le_bytes(), &0i32.to_le_bytes()].concat();
         self.s.f.h.send(conn, RpcMessage { entity, name_id: crate::entity::rpc_inventory::MOVE_ITEM, args }.encode().unwrap());
         self.s.f.h.advance(Duration::from_millis(300));
     }
@@ -110,11 +119,11 @@ impl Market {
         self.s.w().get::<LootInventory>(vm).unwrap().0.items.iter().map(|i| (i.itemid, i.amount)).collect()
     }
 
-    fn looted_by(&mut self, p: Entity) -> Option<Entity> {
+    pub fn looted_by(&mut self, p: Entity) -> Option<Entity> {
         self.s.w().get::<Looting>(p).and_then(|l| l.source)
     }
 
-    fn orders(&mut self) -> Vec<(i32, i32, i32, i32)> {
+    pub fn orders(&mut self) -> Vec<(i32, i32, i32, i32)> {
         let vm = self.vm;
         let v = self.s.w().get::<Vending>(vm).unwrap();
         v.m.orders.iter().map(|o| (o.item_to_sell_id, o.item_to_sell_amount, o.currency_id, o.currency_amount_per_item)).collect()
@@ -126,7 +135,7 @@ impl Market {
     }
 
     /// B owns the shop from here on.
-    fn hand_to_b(&mut self) {
+    pub fn hand_to_b(&mut self) {
         let (shop, b) = (self.s.shop, self.b);
         let owner = ctx::userid(self.s.w(), b);
         vars::set_owner(self.s.w(), shop, owner);

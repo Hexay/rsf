@@ -139,6 +139,24 @@ fn a_takeover_costs_double_and_keeps_the_old_owners_goods() {
 }
 
 #[test]
+fn only_the_past_owner_is_told_of_kept_goods() {
+    let mut m = Market::new();
+    let (b, shop) = (m.b, m.s.shop);
+    m.selling(SCRAP);
+    m.give(b, SCRAP, 1000);
+    admin(&mut m, NO_PROTECTION);
+    let out = m.rpc_seen_by_all(2, shop, OPEN, Vec::new());
+    let told = |conn| {
+        let last = packets(&out, conn).into_iter().rev().find_map(|p| match p {
+            Packet::Entities(e) => e.entity.rentable_shop,
+            _ => None,
+        });
+        last.map(|s| s.has_stored_items)
+    };
+    assert_eq!((told(1), told(2)), (Some(true), Some(false)));
+}
+
+#[test]
 fn kept_goods_come_back_from_the_save_and_go_when_too_old() {
     let mut m = Market::new();
     let (shop, p) = (m.s.shop, m.s.f.a_pos);

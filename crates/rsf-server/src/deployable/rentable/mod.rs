@@ -179,7 +179,7 @@ pub fn do_server_destroy(world: &mut World, e: Entity) {
     stored::destroy(world, kept);
 }
 
-/// port: RentableShop.Save — what one viewer sees of the kept goods: `entity::save_secrets`.
+/// port: RentableShop.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
     let Some(s) = world.get::<RentableShop>(e) else { return };
@@ -189,10 +189,8 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     m.shop_number = s.number;
     if info.for_disk {
         stored::save(s, m);
+        return;
     }
-}
-
-/// `savedContent.ContainsKey(user)`; without the component, the record's.
-pub fn has_stored_items(world: &World, e: Entity, r: &rsf_proto::generated::protobuf::RentableShop, user: u64) -> bool {
-    world.get::<RentableShop>(e).map_or_else(|| r.stored_item_ids.contains(&user), |s| s.saved.get(&user).is_some())
+    let user = crate::base::viewer_userid(world, info.for_connection);
+    m.has_stored_items = s.saved.get(&user).is_some();
 }
