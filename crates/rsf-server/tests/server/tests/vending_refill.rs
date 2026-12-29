@@ -1,0 +1,37 @@
+//! `NPCVendingMachine.Refill` of a machine spawned while the server runs, off lockstep's handler (a replay without det).
+
+use rsf_deploy::vending::{Entry, EntryRandom, VendingOrders};
+
+use super::held_tools::{GOODS, SCRAP};
+use super::rentable_machine::Market;
+use crate::deployable::display::vending::Vending;
+
+#[test]
+fn a_spawned_machine_restocks_every_refill_delay() {
+    let mut m = Market::new();
+    let vm = m.vm;
+    let entry = Entry {
+        sell_item: GOODS,
+        sell_item_amount: 1,
+        sell_item_as_bp: false,
+        currency_item: SCRAP,
+        currency_amount: 1,
+        currency_as_bp: false,
+        max_stock: 10,
+        refill_amount: 1,
+        refill_delay: 10.0,
+        random: EntryRandom::default(),
+    };
+    let mut w = m.s.w().get_mut::<Vending>(vm).unwrap();
+    let npc = w.m.npc.as_mut().expect("the shop's machine is an NPC machine");
+    npc.orders = Some(VendingOrders { orders: vec![entry], ..Default::default() });
+    npc.refill_times = None;
+    let goods = |m: &mut Market| m.stock().iter().filter(|s| s.0 == GOODS).map(|s| s.1).sum::<i32>();
+    assert_eq!(goods(&mut m), 0);
+    m.s.f.wait(3.0);
+    assert_eq!(goods(&mut m), 1, "the first run after the orders came");
+    m.s.f.wait(6.0);
+    assert_eq!(goods(&mut m), 1, "refillDelay is not over");
+    m.s.f.wait(6.0);
+    assert_eq!(goods(&mut m), 2);
+}

@@ -292,6 +292,7 @@ mod missions_fisherman;
 mod missions_fixture;
 mod player_states_path;
 mod shopkeeper_wave;
+mod vending_refill;
 mod sleeper;
 mod slot_machine;
 mod camper_beds;
