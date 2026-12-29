@@ -135,6 +135,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     wounded (the save held the wound; its `WoundingTick` invoke and `woundedDuration` are not
     saved) gets that wound's end, the first snapshot without the flag, on the pins' clock: ours
     runs the concluding tick (recovery roll or death) then (`combat::pins::resume_saved_wounds`).
+    Not a wound a hit's death ended (`Client_SetJustAttacked` in that frame): the hit's pin ends it.
     With vanilla's probes, a user no snapshot shows (a sleeper whose owner was away: hunt-15
     s23) gets its player's concluding `WoundingTick` (`CalculateRecoveryChance` at depth 1) when
     that is the player's first wound end in the window (`wounds::pin_probed`).

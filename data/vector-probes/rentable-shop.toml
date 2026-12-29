@@ -5,7 +5,13 @@
 fn = "RentableShop.OnShopOpened"
 state = ["flags", "ShopNumber", "nextRentDue", "lastRentCheck", "TimeSinceShopOpened", "__sync_SpawnedShopkeeperRef.uid",
   "__sync_SpawnedVendingMachineRef.uid", "__sync_ShopOwnerId", "__sync_CurrentRentMultiplier", "breakInStarts", "intruders",
-  "prefabID", "transform.position", "transform.rotation", "parentEntity.uid"]
+  "prefabID", "transform.position", "transform.rotation", "parentEntity.uid",
+  "shopName", "nameLastEditedBy", "sellOrders", "purchaseHistory", "uniqueCustomers", "inventory.itemList", "inventory.capacity"]
+graph = ["__sync_SpawnedVendingMachineRef.uid", "parentEntity.uid"]
+statics = ["ConVar.ApartmentCommands.breakinseconds", "ConVar.ApartmentCommands.intruderauthseconds",
+  "RentableShop.ProtectionFromTakeoverHours", "Powergrid.enabled"]
+roots = ["RentableShop.AllShops"]
+rng = true
 save = true
 clock = true
 invokes = true
@@ -40,6 +46,7 @@ cap = 50
 
 [[probe]]
 fn = "RentableShop.DoesPlayerOwnRentableShop"
+like = "RentableShop.OnShopOpened"
 ret = true
 cap = 50
 
@@ -117,10 +124,7 @@ cap = 50
 
 [[probe]]
 fn = "RentableShopVendingMachine.ServerInit"
-state = ["flags", "shopName", "nameLastEditedBy", "sellOrders", "purchaseHistory", "uniqueCustomers", "inventory.itemList",
-  "inventory.capacity", "parentEntity.uid"]
-save = true
-clock = true
+like = "RentableShop.OnShopOpened"
 cap = 20
 
 [[probe]]

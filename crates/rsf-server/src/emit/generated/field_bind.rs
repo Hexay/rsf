@@ -3611,6 +3611,7 @@ impl T_VendingMachine for crate::emit::bind::EcsCx<'_> {
         }
     }
     fn VendingMachine__IsInDeepSeaCached(&mut self, this: Self::R) -> bool { self.part_get_of(this, "VendingMachine", "IsInDeepSeaCached") }
+    fn VendingMachine__PoweredFoodSpoilageRateMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "VendingMachine", "PoweredFoodSpoilageRateMultiplier") }
     fn VendingMachine__get_ShouldRecordStats(&mut self, this: Self::R) -> bool {
         match self.dispatch(this, &["NPCVendingMachine", "RentableShopVendingMachine", "VendingMachine"]) {
             0 => rsf_emit::Core::routed(self, "NPCVendingMachine.get_ShouldRecordStats", Some(this), |cx| crate::emit::emitted::emit_NPCVendingMachine__get_ShouldRecordStats(cx, this)),
@@ -3623,6 +3624,7 @@ impl T_VendingMachine for crate::emit::bind::EcsCx<'_> {
     fn VendingMachine__shopName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VendingMachine", "shopName") }
     fn VendingMachine__uniqueCustomers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VendingMachine", "uniqueCustomers") }
     fn set_VendingMachine__IsInDeepSeaCached(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "VendingMachine", "IsInDeepSeaCached", v) }
+    fn set_VendingMachine__PoweredFoodSpoilageRateMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "VendingMachine", "PoweredFoodSpoilageRateMultiplier", v) }
     fn set_VendingMachine__nameLastEditedBy(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "VendingMachine", "nameLastEditedBy", v) }
     fn set_VendingMachine__purchaseHistory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VendingMachine", "purchaseHistory", v) }
     fn set_VendingMachine__sellOrders(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VendingMachine", "sellOrders", v) }

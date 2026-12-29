@@ -7,6 +7,7 @@ use super::break_in::is_intruder;
 use super::{open, vars};
 use crate::base::flags::RESERVED12;
 use crate::children::parent_of;
+use crate::clocks::refrigeration;
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::display::{vending, vending_admin};
 use crate::entity::rpc_server::RpcError;
@@ -103,10 +104,10 @@ fn broken_into_by(world: &World, vm: Entity, player: Entity) -> bool {
     parent_rentable_shop(world, vm).is_some_and(|shop| is_intruder(world, shop, ctx::userid(world, player)))
 }
 
-/// port: RentableShopVendingMachine.CanOpenLootPanel — an intruder's pass; false: the base decides.
+/// port: RentableShopVendingMachine.CanOpenLootPanel
 #[crate::probe::hit]
-pub fn can_open_loot_panel(world: &World, vm: Entity, player: Entity) -> bool {
-    broken_into_by(world, vm, player)
+pub fn can_open_loot_panel(world: &mut World, vm: Entity, player: Entity, panel_name: &str) -> bool {
+    broken_into_by(world, vm, player) || vending::can_open_loot_panel(world, vm, player, panel_name)
 }
 
 /// port: RentableShopVendingMachine.CanMoveFrom — an intruder's pass; false: the base decides.
@@ -115,10 +116,13 @@ pub fn can_move_from(world: &World, vm: Entity, player: Entity) -> bool {
     broken_into_by(world, vm, player)
 }
 
-/// port: RentableShopVendingMachine.GetSpoilMultiplier — whether its own branch answers "powered"; false: the base decides.
+/// port: RentableShopVendingMachine.GetSpoilMultiplier
 #[crate::probe::hit]
-pub fn is_cooled_by_powergrid(world: &World, vm: Entity) -> bool {
-    crate::io::recycler_config::enabled(world) && ctx::has(world, vm, RESERVED12)
+pub fn get_spoil_multiplier(world: &World, vm: Entity) -> f32 {
+    if crate::io::recycler_config::enabled(world) && ctx::has(world, vm, RESERVED12) {
+        return refrigeration::powered_rate(world, vm);
+    }
+    refrigeration::by_power(world, vm)
 }
 
 /// port: RentableShop.Server_OpenStoreInventory

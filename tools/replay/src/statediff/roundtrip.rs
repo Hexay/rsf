@@ -9,7 +9,7 @@ use rsf_proto::Message;
 use rsf_proto::generated::protobuf::Entity;
 use rsf_server::building::BuildingDefs;
 use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
-use rsf_server::entity::player::flags;
+use rsf_server::entity::player::{flags, model_flags};
 use rsf_server::truth::Prefabs;
 
 use crate::server::ServerOpts;
@@ -171,6 +171,15 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         p.player_flags = (p.player_flags | flags::SLEEPING | flags::SERVER_FALL) & !flags::CONNECTED;
         for t in p.item_crafter.iter_mut().flat_map(|c| c.queue.iter_mut()) {
             t.remaining_time = t.remaining_time.max(0.0);
+        }
+    }
+    // TODO(exact): an NPC's StartSleeping sets ServerFall too, which ours leaves out (`npc::spawn::load_asleep`)
+    if rsf_server::npc::restorable(info)
+        && let Some(p) = e.base_player.as_mut()
+    {
+        p.player_flags = (p.player_flags | flags::SLEEPING) & !flags::CONNECTED;
+        if let Some(m) = p.model_state.as_mut() {
+            m.flags |= model_flags::SLEEPING;
         }
     }
 }

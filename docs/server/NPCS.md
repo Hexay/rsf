@@ -9,7 +9,8 @@ and `Combat`, never `Player` (no connection, tick, AntiHack or metabolism).
 
 | Piece | Where |
 |---|---|
-| Saved NPCs (shopkeepers, mission providers; AI NPCs are never saved) restored from the `.sav`, networked as `BasePlayer.Save` for a non-owner (no main, metabolism, life stories) | `entity::saved` → `npc::spawn::{network_player, restored}` |
+| Saved NPCs (shopkeepers, mission providers; AI NPCs are never saved) restored from the `.sav`, networked as `BasePlayer.Save` for a non-owner (no main, metabolism, life stories); after a disk boot asleep until `DelayedSleepEnd`, 3 s | `entity::saved` → `npc::spawn::{network_player, load_asleep, restored}` |
+| An NPC spawned while the server runs: its bot id, name, flags and model state go into the same record (`Restored`, `DiskOnly`) | `npc::player_data` |
 | A replay's NPCs and their held entities, spawned at startup with vanilla's uids as their first snapshot showed them (`EquipLoadout` rolls) | `npc::spawn::init` (rsf.pins `npcs`) |
 | `mortarCooldown = -GetNetworkTime` per send | `npc::save` |
 | Damage: `BasePlayer.OnAttacked` → `ScarecrowNPC.Hurt` (soul release, `scarecrow_body_dmg_modifier`) → `BasePlayer.Hurt` / `ScaleDamage` (worn area protection from its snapshot's wear, else `baseProtection`; weapon `DamageProperties`; `pveBulletDamageMultiplier`), flinch signals, headshot effect | `npc::damage` (from `melee::on_attacked`) |

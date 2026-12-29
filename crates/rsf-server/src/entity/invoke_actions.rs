@@ -176,9 +176,12 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
     true
 }
 
-/// NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping for a loaded NPC: `Sleeping` off its
-/// record, its invokes, the forced collider refresh, and `RunOfflineMetabolism(false)`.
+/// NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping, a loaded NPC's (one spawned live isn't asleep): `Sleeping`
+/// off its record, its invokes, the forced collider refresh, and `RunOfflineMetabolism(false)`.
 fn npc_end_sleeping(world: &mut World, e: Entity) {
+    if !super::player_flags::is_sleeping(world, e) {
+        return;
+    }
     if let Some(bp) = world.get_mut::<super::saved::Restored>(e).as_mut().and_then(|r| r.0.base_player.as_mut()) {
         bp.player_flags &= !super::player::flags::SLEEPING;
     }

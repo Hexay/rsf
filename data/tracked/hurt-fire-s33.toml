@@ -1,0 +1,16 @@
+entry = "hurt-fire-s33"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-29"
+
+[[seen]]
+when = "2026-12-29"
+kind = "internal"
+metric = "probes≠"
+before = 643
+after = 659
+commit = "7c5460ce2"
+wave = "20261229-154107-stack-1229q"
+branches = ["stack-1229q"]
