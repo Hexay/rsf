@@ -1,5 +1,5 @@
 //! A player boat's `SmallEngine`: its switch, its reverse and its fuel tank (SmallEngine.cs:220-334). What the boat's
-//! motion reads: the flags `ON` and [`IN_REVERSE`], and [`has_fuel`]; the fuel check's state is in `Placed::boat`.
+//! motion reads: the flags `ON` and [`IN_REVERSE`], and [`try_use_fuel`]; the fuel's state is in `Placed::boat`.
 //! TODO(exact): `OnPickedUp` (the tank's fuel to the player), `AdminFixUp`.
 
 use bevy_ecs::prelude::*;
@@ -90,6 +90,38 @@ pub fn has_fuel(world: &mut World, engine: Entity) -> bool {
         (p.boat.cached_has_fuel, p.boat.next_fuel_check) = (fuelled, next);
     }
     fuelled
+}
+
+/// port: SmallEngine.TryUseFuel — whether it pushes this step. Without fuel it goes off after one more push, and vanilla
+/// sets its fuel flag then.
+#[crate::probe::hit]
+pub fn try_use_fuel(world: &mut World, engine: Entity) -> bool {
+    if !ctx::has(world, engine, ON) {
+        return false;
+    }
+    if !has_fuel(world, engine) {
+        ctx::set(world, engine, HAS_FUEL, true);
+        ctx::set(world, engine, ON, false);
+    }
+    burn(world, engine);
+    true
+}
+
+/// `EntityFuelSystem.TryUseFuel(Time.fixedDeltaTime, fuelPerSec)`; its analytics are not ported.
+fn burn(world: &mut World, engine: Entity) {
+    let Some(tank) = fuel_storage(world, engine) else { return };
+    let Some(per_second) = super::sail::field(world, engine, "fuelPerSec") else {
+        tracing::error!("entities.json: SmallEngine without fuelPerSec");
+        return;
+    };
+    let slot = world.get::<LootInventory>(tank).and_then(|c| c.0.slot(0).map(|i| (c.0.items[i].uid, c.0.items[i].amount)));
+    let (Some((uid, 1..)), Some(mut p)) = (slot, world.get_mut::<Placed>(engine)) else { return };
+    let pending = (f64::from(p.boat.pending_fuel) + f64::from(crate::item_physics::FIXED_DT) * f64::from(per_second)) as f32;
+    let used = pending.floor();
+    p.boat.pending_fuel = pending - used;
+    if used >= 1.0 {
+        crate::vehicle::engine::torpedo::use_storage_item_amount(world, tank, uid, crate::math::cast::f32_i32(used));
+    }
 }
 
 /// `EntityFuelSystem.OnFuelAddedRemoved` of the engine whose tank `storage` is, when its item is another one than at the

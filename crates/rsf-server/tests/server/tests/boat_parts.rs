@@ -36,6 +36,45 @@ fn attach(b: &mut Builder, e: Entity, parent: Entity) -> Entity {
     e
 }
 
+/// `amount` of the player's wood into the engine's tank, by hand.
+fn fill(b: &mut Builder, engine: Entity, tank: Entity, amount: i32) {
+    let player = b.player();
+    let main = &b.h.sim.world().get::<crate::entity::inventory::PlayerInventory>(player).unwrap().containers.0[crate::item::moves::MAIN];
+    let fuel = main.items.iter().find(|i| i.itemid == WOOD).unwrap().uid;
+    send(b, engine, "SmallEngine.RPC_OpenFuel");
+    let into = b.h.sim.world().get::<crate::loot::LootInventory>(tank).unwrap().0.uid;
+    move_item(b, 1, fuel, into, -1, amount.cast_unsigned());
+    assert_eq!(fuel_in(b, tank), Some(amount), "the tank opened and took it");
+}
+
+fn fuel_in(b: &Builder, tank: Entity) -> Option<i32> {
+    b.h.sim.world().get::<crate::loot::LootInventory>(tank).unwrap().0.items.first().map(|i| i.amount)
+}
+
+/// `fuelPerSec` 0.4: an item on the 41st fixed step, then every 40. EntityFuelSystem.cs:135, SmallEngine.cs:348.
+#[test]
+fn an_engine_burns_its_fuel_and_stops() {
+    let Finished { mut b, boat, .. } = finished();
+    let engine = aboard(&mut b, ENGINE, boat);
+    let tank = aboard(&mut b, ENGINE_FUEL, engine);
+    fill(&mut b, engine, tank, 2);
+    let burn = |b: &mut Builder| crate::deployable::small_engine::try_use_fuel(b.h.sim.world_mut(), engine);
+    assert!(!burn(&mut b), "off");
+    send(&mut b, engine, "SmallEngine.TurnOn");
+    assert!((0..40).all(|_| burn(&mut b)));
+    assert_eq!(fuel_in(&b, tank), Some(2));
+    assert!(burn(&mut b));
+    assert_eq!(fuel_in(&b, tank), Some(1));
+    assert!((0..40).all(|_| burn(&mut b)));
+    // ItemManager.DoRemoves: ServerMgr.DoHeartbeat, every second
+    b.h.advance(Duration::from_millis(1100));
+    let flags = |b: &Builder| ctx::flags(b.h.sim.world(), engine) & (ON | RESERVED4);
+    assert_eq!((fuel_in(&b, tank), flags(&b)), (None, ON), "used up and still on");
+    assert!(burn(&mut b), "one more push");
+    assert_eq!(flags(&b), RESERVED4);
+    assert!(!burn(&mut b));
+}
+
 #[test]
 fn an_engine_runs_on_fuel_only() {
     let Finished { mut b, boat, wheel, .. } = finished();
@@ -46,13 +85,7 @@ fn an_engine_runs_on_fuel_only() {
     assert!(!has(&b, ON), "the tank is empty");
 
     let player = b.player();
-    let main = &b.h.sim.world().get::<crate::entity::inventory::PlayerInventory>(player).unwrap().containers.0[crate::item::moves::MAIN];
-    let fuel = main.items.iter().find(|i| i.itemid == WOOD).unwrap().uid;
-    send(&mut b, engine, "SmallEngine.RPC_OpenFuel");
-    let into = b.h.sim.world().get::<crate::loot::LootInventory>(tank).unwrap().0.uid;
-    move_item(&mut b, 1, fuel, into, -1, 50);
-    let inside = b.h.sim.world().get::<crate::loot::LootInventory>(tank).unwrap().0.items.len();
-    assert_eq!(inside, 1, "the tank opened and took it");
+    fill(&mut b, engine, tank, 50);
     assert!(has(&b, RESERVED4), "it shows its fuel");
     send(&mut b, engine, "SmallEngine.TurnOn");
     assert!(has(&b, ON));

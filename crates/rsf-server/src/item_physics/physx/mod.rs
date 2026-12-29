@@ -30,6 +30,7 @@ pub mod delivery_drone;
 pub mod parachute;
 pub mod player_boat;
 mod player_boat_drag;
+mod player_boat_engines;
 mod player_boat_points;
 pub mod player_boat_sails;
 mod player_boat_speed;

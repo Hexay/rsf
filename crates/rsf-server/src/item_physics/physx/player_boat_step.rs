@@ -1,6 +1,6 @@
-//! A finished boat's `PlayerBoat.VehicleFixedUpdate`, before the step's Buoyancy: its sails and rudder, `BaseBoat`'s part,
-//! then its damping and speed limit.
-//! TODO(exact): engines, anchor, beaching (`HandleBeachedPushing`), a dying boat's sinking (`UpdateBuoyancy`), passengers
+//! A finished boat's `PlayerBoat.VehicleFixedUpdate`, before the step's Buoyancy: its sails, engines and rudder, `BaseBoat`'s
+//! part, then its damping and speed limit.
+//! TODO(exact): anchor, beaching (`HandleBeachedPushing`), a dying boat's sinking (`UpdateBuoyancy`), passengers
 //! thrown off a flipped boat, `BuoyancySleep`'s kinematic boat, a sail's cloth collider that changes on a held boat
 //! (`ToggleColliders`: Unity takes the tensor again).
 
@@ -14,7 +14,7 @@ use rsf_vehicle::player_boat::drag::get_drag;
 use rsf_vehicle::player_boat::rudder::rudder_in_deadzone;
 
 use super::buoyancy_defs::Def;
-use super::{Scene, player_boat_points, player_boat_sails, player_boat_speed as speed};
+use super::{Scene, player_boat_engines, player_boat_points, player_boat_sails, player_boat_speed as speed};
 use crate::entity::bounds::rotation_of;
 use crate::entity::saved::Restored;
 use crate::vehicle::player_boat_steering;
@@ -98,14 +98,21 @@ pub(super) fn fixed_update(world: &mut World, e: Entity, id: u32, now: f32, mass
     let most = state.adjusted_velocity_max.get(world, now, speed::REFRESH, |world| speed::calculate_adjusted_max_velocity(world, id, plane_fit));
     let too_fast = speed::too_fast(world, id, most);
     let pulls = player_boat_sails::pulls(world, e, now);
-    let thrust = !pulls.is_empty();
-    let engine_on = thrust || !rudder_in_deadzone(player_boat_steering::of(world, e));
-    if engine_on {
-        let reversing = !too_fast && in_water(world, e) && player_boat_sails::push(world, id, &pulls, mass);
+    let thrusts = |world: &World| !pulls.is_empty() || player_boat_engines::any_thrust(world, e);
+    let engine_on = |world: &World| thrusts(world) || !rudder_in_deadzone(player_boat_steering::of(world, e));
+    if engine_on(world) {
+        let reversing = !too_fast && in_water(world, e) && {
+            let engines = player_boat_engines::forces(world, e, id);
+            player_boat_sails::push(world, id, &pulls, engines, mass)
+        };
         speed::rudder(world, e, id, reversing, most);
-    } else {
+    }
+    // asked again: an engine out of fuel went off
+    let engine_on = engine_on(world);
+    if !engine_on {
         player_boat_steering::centre(world, e);
     }
+    let thrust = thrusts(world);
     let dead = crate::combat::state::is_dead(world, e);
     super::boat_forces::fixed_update(world, e, &mut state.base, engine_on, dead);
     let table = state.drag_table.as_ref();

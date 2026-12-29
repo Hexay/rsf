@@ -1,9 +1,10 @@
 //! `PlayerBoat`'s engine-free parts (docs/server/VEHICLES.md § Player boats): the aboard check and
 //! power-down, thrust and `EngineOn`, the drag and max-velocity caches' update functions, decay.
-//! `CalcSailsForces` is in [`sails`], `RudderTorque` in [`rudder`]. `CalcEnginesForces`, buoyancy and beaching are
-//! the body's; triggers, water depth and shore distance are [`BoatEnv`] leaves.
+//! `CalcSailsForces` is in [`sails`], `CalcEnginesForces` in [`engines`], `RudderTorque` in [`rudder`]. Buoyancy and
+//! beaching are the body's; triggers, water depth and shore distance are [`BoatEnv`] leaves.
 
 pub mod drag;
+pub mod engines;
 pub mod parts;
 pub mod rudder;
 pub mod sails;
