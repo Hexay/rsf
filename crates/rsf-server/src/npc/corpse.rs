@@ -13,6 +13,7 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::Invoke;
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::saved::Restored;
+use crate::persist::disk::DiskOnly;
 use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
 use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::ItemContainer;
@@ -165,15 +166,19 @@ fn apply_loot(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool)
     world.entity_mut(c).insert(corpse);
 }
 
-/// An NPC known only by its record (from a save or a pin) gets that record's containers; a network one has no main.
+/// An NPC known only by its record gets that record's containers and active item: the saved one's, else (a pin) the
+/// network one's, which has no main.
 fn ensure_inventory(world: &mut World, e: Entity) {
     if world.get::<PlayerInventory>(e).is_some() {
         return;
     }
-    let Some(mut saved) = world.get::<Restored>(e).and_then(|r| r.0.base_player.as_deref()?.inventory.as_deref().cloned()) else { return };
+    let disk = world.get::<DiskOnly>(e).and_then(|d| d.0.base_player.as_deref()?.inventory.as_deref().cloned());
+    let Some(shown) = world.get::<Restored>(e).and_then(|r| r.0.base_player.as_deref()) else { return };
+    let active = shown.held_entity.0;
+    let Some(mut saved) = disk.or_else(|| shown.inventory.as_deref().cloned()) else { return };
     saved.inv_main.get_or_insert_default();
     if let Some(inv) = crate::persist::rehydrate::inventory(world, &saved) {
-        world.entity_mut(e).insert(inv);
+        world.entity_mut(e).insert(PlayerInventory { active_item: active, ..inv });
     }
 }
 
@@ -182,8 +187,8 @@ fn ensure_inventory(world: &mut World, e: Entity) {
 /// before `KillMessage`.
 #[crate::probe::hit]
 fn strip(world: &mut World, e: Entity) {
-    super::disk_state::strip(world, e);
     ensure_inventory(world, e);
+    super::disk_state::strip(world, e);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         for c in &mut inv.containers.0 {
             c.dirty = !c.items.is_empty();
