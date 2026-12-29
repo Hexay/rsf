@@ -1,4 +1,5 @@
-# Vector probes for a boat's anchor under way (docs/net/PROBES.md § Vectors), recorded by data/repro/accept-boats-3.txt on its own.
+# Vector probes for a boat's anchor, forces and drag under way (docs/net/PROBES.md § Vectors), recorded on its own by
+# data/repro/accept-boats-2.txt or accept-boats-3.txt, with RSF_TAP_BODYSTEPS=PlayerBoat for the shapes and contacts.
 # Few and flat on purpose: accept-boats-v6's list made vanilla drop fixed steps. Every overload of a name is probed.
 
 [[probe]]
@@ -49,10 +50,50 @@ cap = 10
 fn = "PlayerBoat.OnAnchoredChanged"
 clock = true
 save = true
-state = ["flags", "Anchored", "calculatedMass", "rigidBody.mass", "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation",
-  "buoyancy.FlowForceDisabled", "driftDelayedUntil"]
+statics = ["PlayerBoat.AnchoredDriftDelaySeconds"]
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "Anchored", "Lowered", "calculatedMass", "rigidBody.mass",
+  "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation", "rigidBody.isKinematic", "buoyancy.FlowForceDisabled", "driftDelayedUntil",
+  "transform.position", "transform.rotation"]
 graph = ["children"]
 cap = 10
+
+# The drag table: the blocks' scale as Unity keeps it, then the casts and every hit asked for its entity, nearest first.
+# `hits` stops at 256 of 384 items; the GetEntity rows are complete.
+[[probe]]
+fn = "PlayerBoat.BakeDragAngles"
+state = ["prefabID", "transform.position", "transform.rotation", "transform.localPosition", "transform.localRotation",
+  "transform.localScale", "transform.lossyScale", "bounds", "dragByAngle.directionIncrements", "dragByAngle.dragByDirectionOfTravel",
+  "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation", "rigidBody.centerOfMass", "rigidBody.isKinematic"]
+graph = ["children"]
+clock = true
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat+DragByAngle.GetDragFromHits"
+args = ["step", "hits"]
+watch = ["boat", "plane.normal", "plane.distance", "commands.*.origin", "commands.*.radius", "commands.*.direction", "commands.*.distance"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "RaycastHitEx.GetEntity"
+args = ["hit"]
+ret = true
+within = "PlayerBoat+DragByAngle.GetDragFromHits"
+
+[[probe]]
+fn = "PlayerBoat.CalculateDesiredDrag"
+state = ["Anchored", "rigidBody.linearVelocity", "transform.rotation", "dragByAngle.dragByDirectionOfTravel"]
+clock = true
+ret = true
+cap = 40
+
+[[probe]]
+fn = "PlayerBoat.CalculateAdjustedMaxVelocity"
+state = ["Anchored", "rigidBody.linearVelocity"]
+clock = true
+ret = true
+cap = 40
 
 # Asked by `CheckDriftToShore` only, on every boat of the map: the scene sets it to every 5 s, `max` must outlast the scene.
 [[probe]]
@@ -82,6 +123,27 @@ state = ["steering", "transform.position", "transform.rotation", "rigidBody.posi
   "buoyancy.submergedFraction", "flags", "ReverseSpeedRatio"]
 graph = ["children"]
 cap = 40
+
+[[probe]]
+fn = "SmallEngine.get_CurrentThrust"
+ret = true
+within = "PlayerBoat.CalcEnginesForces"
+cap = 100
+
+[[probe]]
+fn = "PlayerBoat.CalcSailsForces"
+args = []
+clock = true
+statics = ["Sail.MaxThrustMultiplier", "SmallEngine.MaxThrustMultiplier"]
+state = ["flags", "transform.position", "transform.rotation", "rigidBody.position", "rigidBody.centerOfMass", "buoyancy.submergedFraction"]
+graph = ["children"]
+cap = 40
+
+[[probe]]
+fn = "Sail.get_CurrentThrust"
+ret = true
+within = "PlayerBoat.CalcSailsForces"
+cap = 100
 
 [[probe]]
 fn = "PlayerBoat.RudderTorque"
