@@ -11,7 +11,7 @@ use super::save::SaveInfo;
 use super::{NetId, NetIndex};
 use crate::base::{lock, slots};
 use crate::deployable::ctx::is;
-use crate::deployable::rentable;
+use crate::deployable::rentable::{self, break_in::is_intruder};
 use crate::deployable::small::displaying_box_port::{DisplayingBox, ShowCheck, can_show_to_player};
 use crate::privilege::cupboard::Privilege;
 use crate::teams::Teams;
@@ -62,7 +62,7 @@ fn viewer_fields(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity
     let viewer = world.resource::<super::groups::SubscriberIndex>().0.get(&info.for_connection).copied();
     let user = viewer.map_or(0, |v| lock::user(world, v));
     if let Some(m) = msg.rentable_shop.as_mut() {
-        m.has_stored_items = rentable::has_stored_items(world, e, m, user);
+        m.has_stored_items = m.stored_item_ids.contains(&user);
         m.stored_item_ids.clear();
         m.stored_items.clear();
         m.stored_item_timestamp.clear();
@@ -90,14 +90,17 @@ fn can_enter_apartment(world: &World, owners: &[u64], user: u64) -> bool {
     owners.contains(&user) || team.is_some_and(|t| owners.iter().any(|o| t.members.contains(o)))
 }
 
-/// Whether the viewer's message of a loaded room or shop is its own, never the shared cache's
+/// Whether the viewer's message of a loaded room or a shop is its own, never the shared cache's
 /// (`ApartmentRoom`'s and `RentableShop`'s `CanUseNetworkCache`).
-// TODO(exact): a shop's `IsIntruder` (no intruders here).
 pub(super) fn own_message(world: &World, e: Entity, viewer: Entity) -> bool {
+    if let Some(shop) = world.get::<rentable::RentableShop>(e) {
+        let user = lock::user(world, viewer);
+        return shop.saved.get(&user).is_some() || is_intruder(world, e, user);
+    }
     let Some(super::saved::Restored(r)) = world.get::<super::saved::Restored>(e) else { return false };
     let user = lock::user(world, viewer);
     r.apartment_room.as_ref().is_some_and(|m| can_enter_apartment(world, &m.owners, user))
-        || r.rentable_shop.as_ref().is_some_and(|m| rentable::has_stored_items(world, e, m, user))
+        || r.rentable_shop.as_ref().is_some_and(|m| m.stored_item_ids.contains(&user))
 }
 
 /// `DisplayingBoxStorage.CanShowToPlayer`, `privilege` being its `cachedPrivilege`.

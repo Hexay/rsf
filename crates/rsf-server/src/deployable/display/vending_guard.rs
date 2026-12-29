@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::vending::{Vending, can_player_admin, clear_pending_order, update_empty_flag};
 use crate::deployable::ctx;
+use crate::deployable::rentable::machine;
 
 /// `VendingMachine.purchasingPlayers`.
 #[derive(Component, Debug, Default)]
@@ -70,11 +71,14 @@ pub fn can_accept_item(world: &mut World, vm: Entity, owner: Entity) -> bool {
 }
 
 /// port: PlayerInventory.CanMoveItemsFrom → VendingMachine.CanMoveFrom — only an admin takes
-/// items out (toast otherwise); `true` for anything that isn't a vending machine. TODO
-/// RentableShopVendingMachine's intruder pass, other `ICanMoveFrom` types.
+/// items out (toast otherwise); `true` for anything that isn't a vending machine. TODO other
+/// `ICanMoveFrom` types.
 #[crate::probe::hit]
 pub fn can_move_from(world: &mut World, src: Entity, player: Entity) -> bool {
-    if world.get::<Vending>(src).is_none() || can_player_admin(world, src, player) {
+    if world.get::<Vending>(src).is_none()
+        || machine::is_shop_machine(world, src) && machine::can_move_from(world, src, player)
+        || can_player_admin(world, src, player)
+    {
         return true;
     }
     crate::building::errors::show_toast_overlay(world, player, NOT_ADMINISTRATING, true, &[]);
