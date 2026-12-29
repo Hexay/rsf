@@ -278,6 +278,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
         None => n.save.as_deref().map(decode),
     };
     let mut records = v.pre.nodes.iter().chain(&v.around).filter_map(save).collect::<Result<Vec<_>, _>>()?;
+    super::racked::add_guns(world, &mut records);
     super::hold::parents_first(&mut records);
     HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
@@ -316,6 +317,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
     records.iter().for_each(|r| hold_active_item(world, r));
     records.iter().for_each(|r| hold_server_fall(world, r));
     super::seat::mount(world, v)?;
+    super::aboard::parent(world, v)?;
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
