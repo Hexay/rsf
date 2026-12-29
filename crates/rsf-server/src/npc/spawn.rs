@@ -8,6 +8,7 @@ use rsf_proto::generated::protobuf::{BasePlayer, Entity as ProtoEntity};
 use super::{Npc, decode};
 use crate::children::SpawnedBy;
 use crate::combat::hurt::Combat;
+use crate::entity::player::flags;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 use crate::gather::pins::SpawnPins;
@@ -117,6 +118,15 @@ pub fn start_life_story(world: &mut World, e: Entity) {
     let Some(mut d) = world.get_mut::<crate::persist::disk::DiskOnly>(e) else { return };
     if let Some(bp) = d.0.base_player.as_mut().filter(|bp| bp.current_life.is_none()) {
         bp.current_life = Some(Box::new(rsf_proto::generated::protobuf::PlayerLifeStory { time_born: born, wipe_id, ..Default::default() }));
+    }
+}
+
+/// BasePlayer.Load's `StartSleeping()` and `Connected` off, for a disk boot's NPC (as [`start_life_story`]); its
+/// OfflineMetabolism row is `determinism::start_list`'s.
+/// TODO(exact): StartSleeping's SetServerFall and ScheduledDeath (a safe zone's) aren't queued: both end by the 3 s wake.
+pub fn load_asleep(world: &mut World, e: Entity) {
+    if let Some(f) = crate::entity::player_flags::get(world, e) {
+        crate::entity::player_flags::put(world, e, f & !flags::CONNECTED | flags::SLEEPING);
     }
 }
 

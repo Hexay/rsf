@@ -29,8 +29,9 @@ use crate::sim::Content;
 use crate::spawn_group::NpcDefs;
 use crate::spawn_group::loadout::{LoadItem, Loadout, NpcDef};
 use crate::truth::StringPool;
+use crate::world::sav::SavFile;
 
-const KEEPER: u32 = 2_404_773_048;
+pub(super) const KEEPER: u32 = 2_404_773_048;
 const SCIENTIST: u32 = 0x7712_0101;
 const MACHINE: u32 = 0x7712_0102;
 const WEAR: [(&str, i32); 5] =
@@ -42,7 +43,11 @@ fn vanilla() -> ProtoEntity {
     ProtoEntity::decode_exact(&crate::animal::pins::hex(VANILLA), Limits::NONE).unwrap()
 }
 
-fn harness() -> Harness {
+pub(super) fn harness() -> Harness {
+    started(None)
+}
+
+pub(super) fn started(save: Option<SavFile>) -> Harness {
     let mut files = truth_files();
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     for (id, path, chain) in [
@@ -60,7 +65,7 @@ fn harness() -> Harness {
             "components": [{"$type": "ItemModWearable"}]}));
     }
     files[3] = Value::Array(items).to_string();
-    let content = Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(crate::physics::Physics::empty()), ..Default::default() };
+    let content = Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(crate::physics::Physics::empty()), save, ..Default::default() };
     let mut h = Harness::with_content(|_| {}, content);
     let item = |(name, _): (&str, i32)| LoadItem { shortname: name.into(), amount: 1.0, skin: 0, blueprint: false };
     let kit = Loadout { strip: [true; 3], items: [Vec::new(), Vec::new(), WEAR.map(item).into()], ..Default::default() };
@@ -69,11 +74,11 @@ fn harness() -> Harness {
     h
 }
 
-fn spawn_npc(w: &mut World, prefab: u32) -> Entity {
+pub(super) fn spawn_npc(w: &mut World, prefab: u32) -> Entity {
     create_entity(w, prefab, Vec3::new(0.0, 5.0, 0.0), Vec3::ZERO).unwrap()
 }
 
-fn seen(w: &World, e: Entity, time: f32) -> ProtoEntity {
+pub(super) fn seen(w: &World, e: Entity, time: f32) -> ProtoEntity {
     save(w, e, SaveInfo { for_connection: ConnId(1), time, frame: 0, for_disk: false, real: None }).unwrap()
 }
 

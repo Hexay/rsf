@@ -17,6 +17,7 @@ use crate::persist::disk::DiskOnly;
 const NAMES: [(&str, &str); 3] = [("ScientistNPC", "Scientist"), ("TunnelDweller", "Tunnel Dweller"), ("UnderwaterDweller", "Underwater Dweller")];
 
 /// port: BasePlayer.ServerInit's `userID` and `displayName` of an NPC spawned without one.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let userid = crate::entity::bot_ids::take(world);
     let name = NAMES.iter().find(|(t, _)| crate::deployable::ctx::is(world, e, t)).map_or_else(|| userid.to_string(), |n| n.1.to_owned());
@@ -37,7 +38,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: PlayerMetabolism.ServerInit's `Reset` of a spawned NPC: only a saved one's is kept.
+/// port: PlayerMetabolism.Reset, of a spawned NPC: only a saved one's is kept.
+#[crate::probe::hit]
 pub fn metabolism_reset(world: &mut World, e: Entity) {
     let m = crate::metabolism::reset_rolls(world);
     if let Some(bp) = world.get_mut::<DiskOnly>(e).and_then(|d| d.into_inner().0.base_player.as_mut()) {

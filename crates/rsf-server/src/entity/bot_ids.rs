@@ -27,6 +27,7 @@ pub fn reserve_loaded(world: &mut World, later: &[u64]) {
 }
 
 /// port: BasePlayer.ServerInit's `userID` for a player spawned without one.
+#[crate::probe::hit]
 pub fn take(world: &mut World) -> u64 {
     if !world.contains_resource::<BotIds>() {
         reserve_loaded(world, &[]);
