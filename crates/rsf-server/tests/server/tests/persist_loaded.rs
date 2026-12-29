@@ -1,6 +1,9 @@
 //! What a save's sleepers and boats are after a disk load (`BasePlayer.Load`, `PostServerLoad`).
 
+use super::boat_aboard::finished;
 use super::persist_aboard::{Asleep, Record, asleep, at, parent_uid, record, saved, started, uid};
+use crate::entity::Transform;
+use crate::entity::player::{Player, flags};
 use crate::entity::saved::loaded_euler;
 use crate::math::Vec3;
 use crate::world::sav::SavFile;
@@ -23,6 +26,30 @@ fn a_sleeper_without_a_parent_keeps_its_tilt() {
     let again = saved(started(sav).sim.world());
     let rot = Vec3::from_proto(&record(&again, a.player).base_entity.as_deref().unwrap().rot);
     assert_eq!(rot, loaded_euler(tilt), "BaseEntity.Load: localRotation = Quaternion.Euler(rot)");
+}
+
+#[test]
+fn a_player_saved_at_the_wheel_is_put_off_it() {
+    let mut a = finished();
+    let w = a.b.h.sim.world_mut();
+    let wheel_at = crate::entity::bounds::position(w, a.wheel).unwrap();
+    crate::vehicle::mount::mount_player(w, a.player, a.wheel, wheel_at.into());
+    let (player, wheel) = (crate::deployable::ctx::net_id(w, a.player), crate::deployable::ctx::net_id(w, a.wheel));
+    let sav = saved(w);
+    let r = record(&sav, player);
+    assert_eq!(r.base_player.as_deref().unwrap().mounted.0, wheel, "saved seated");
+
+    let h = started(sav);
+    let w = h.sim.world();
+    let (e, seat) = (at(w, player), at(w, wheel));
+    assert_eq!(crate::vehicle::mount::mounted_on(w, seat), None, "HandleMountedOnLoad: DismountPlayer");
+    assert_ne!(crate::parent::uid(w, e), wheel, "SetParent(null)");
+    let p = w.get::<Player>(e).unwrap();
+    assert!(p.has(flags::SLEEPING) && p.lifestate == crate::entity::player::life::ALIVE);
+    let (at_wheel, turn) = crate::entity::bounds::world_frame(w, seat);
+    let want = at_wheel + turn.rotate(rsf_physics::v3(2.0, 0.2, 0.0));
+    let got = rsf_physics::Vec3::from(w.get::<Transform>(e).unwrap().position);
+    assert!((got - want).length() < 0.001, "GetDismountPosition: {got:?} {want:?}");
 }
 
 #[test]

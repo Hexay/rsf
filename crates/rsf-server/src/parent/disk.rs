@@ -76,7 +76,7 @@ pub fn is_player(rec: &ProtoEntity) -> bool {
 /// port: BaseEntity.Load (fromDisk, a BasePlayer): the local pose, then `SetParent(Find(parent.uid), bone)` without
 /// `worldPositionStays`: a parent that is gone leaves the local numbers as the world pose. The parent, if set.
 /// TODO(exact): `parent.bone`; `TransformState` turns the eyes by the parent's final rotation, not by the one it has
-/// before its own later Load; BasePlayer.HandleMountedOnLoad (a sleeper is put off its seat).
+/// before its own later Load. A sleeper saved seated is put off at `persist::mounted`.
 #[crate::probe::hit]
 fn load(world: &mut World, e: Entity, rec: &ProtoEntity, live: bool) -> Option<Entity> {
     let uid = rec.parent.as_deref()?.uid.0;

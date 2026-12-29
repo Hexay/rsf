@@ -17,7 +17,7 @@ pub(super) struct Aboard {
     station: Entity,
     pub(super) boat: Entity,
     pub(super) hull: Entity,
-    wheel: Entity,
+    pub(super) wheel: Entity,
     sail: Entity,
     pub(super) player: Entity,
 }
