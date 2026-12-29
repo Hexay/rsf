@@ -77,7 +77,8 @@ fn an_edit_puts_the_rider_off_the_wheel_before_the_boat_is_gone() {
     let ps = super::harness::packets(&sent, 1);
     let told = ps.iter().position(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == FORCE_POSITION_TO));
     let destroyed = ps.iter().position(|p| matches!(p, Packet::EntityDestroy(d) if d.id == gone));
-    assert!(told.is_some() && told < destroyed, "{told:?} {destroyed:?}");}
+    assert!(told.is_some() && told < destroyed, "{told:?} {destroyed:?}");
+}
 
 #[test]
 fn a_locked_boat_is_not_edited_by_a_stranger() {

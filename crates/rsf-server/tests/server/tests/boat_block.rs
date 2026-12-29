@@ -21,8 +21,9 @@ use crate::deployable::ctx;
 pub(super) const HULL: u32 = 1_540_660_144;
 const STATION: u32 = 75_540_915;
 const STATION_PATH: &str = "assets/test/station.prefab";
-/// The fixture pool's own number.
+/// The fixture pool's own numbers.
 pub(super) const CLIENT_ON_DEPLOYED: u32 = 0x7200_0051;
+pub(super) const SET_INHERITED_VELOCITY: u32 = 0x7200_0052;
 pub(super) const PRIVILEGE: u32 = 3_736_348_749;
 const HULL_PATH: &str = "assets/prefabs/building boat/hull.square/hull_square.prefab";
 const SKIN: u32 = 2_522_272_794;
@@ -138,6 +139,7 @@ pub(super) fn lab_content() -> crate::sim::Content {
         let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
         pool["byName"][SKIN_PATH] = json!(SKIN);
         pool["byName"]["client_ondeployed"] = json!(CLIENT_ON_DEPLOYED);
+        pool["byName"]["setinheritedvelocity"] = json!(SET_INHERITED_VELOCITY);
         files[0] = pool.to_string();
         let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
         let bounds = json!({"center": {"x": 0.0, "y": 0.34, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.0}});

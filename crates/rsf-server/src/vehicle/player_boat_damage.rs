@@ -131,6 +131,40 @@ pub fn on_died(world: &mut World, e: Entity) -> bool {
     true
 }
 
+/// port: PlayerBoat.Sink (`playerboat.sink <unused> [radius 5]`) — the boats whose blocks' skins are within the radius
+/// of the caller, dead at once.
+#[crate::probe::hit]
+pub fn sink_command(world: &mut World, arg: &crate::console::Arg) -> String {
+    let caller = super::catapult::reload::caller(world, arg).filter(|&p| crate::entity::player_flags::is_admin(world, p));
+    let Some(center) = caller.and_then(|p| crate::entity::bounds::position(world, p)) else { return String::new() };
+    let radius = arg.args.float(1, 5.0);
+    let mut boats = Vec::new();
+    for block in crate::entity::broadcast::vis_entities_collide(world, center, radius, crate::deployable::boat_station::BLOCK_MASK) {
+        if !skin_root_overlaps(world, block, &rsf_physics::Volume::Sphere { center, radius }) {
+            continue;
+        }
+        let boat = crate::events::cargo::sub_entities_port::get_parent_player_boat(world, Some(block), false);
+        if let Some(boat) = boat.filter(|b| !boats.contains(b)) {
+            boats.push(boat);
+            crate::combat::health_port::set_health_and_send(world, boat, 0.0);
+            if crate::combat::hurt::die(world, boat) {
+                on_died(world, boat);
+            }
+        }
+    }
+    String::new()
+}
+
+/// Whether `Vis.Components<ConstructionSkin>` finds `block`'s skin: only by a collider on the skin's own GameObject. A
+/// triangular hull, a stair, a doorway, a window and the low walls have theirs on children.
+fn skin_root_overlaps(world: &World, block: Entity, volume: &rsf_physics::Volume) -> bool {
+    let Some(&(skin, ..)) = crate::building::skin::models(world, block).as_ref().and_then(|m| m.first()) else { return false };
+    let (at, rotation) = crate::entity::bounds::world_frame(world, block);
+    let library = &world.resource::<crate::physics::Physics>().library;
+    let parts = library.placed_parts(skin, at, rotation, rsf_physics::Vec3::ONE);
+    parts.iter().any(|p| p.part.chain.is_empty() && crate::deployable::boat_station::BLOCK_MASK & (1 << p.part.layer) != 0 && p.geom.overlaps(volume))
+}
+
 fn invoke(world: &mut World, e: Entity, t: Timer, delay: f32) {
     ctx::invoke(world, e, crate::deployable::Timer::PlayerBoat(t), delay);
 }

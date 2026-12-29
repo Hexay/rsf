@@ -48,6 +48,7 @@ struct PhysicsStep {
     at: f32,
     stepped: bool,
     ticking: Vec<Entity>,
+    pushing: super::push_trigger::Held,
 }
 
 /// Whether a physics step falls in this frame; once per frame, here. Gotcha: trigger enter/leave
@@ -63,8 +64,20 @@ fn physics_step_due(world: &mut World) -> bool {
         return false;
     }
     let next = crate::weapons::body_pins::next_fixed_step(world);
-    world.insert_resource(PhysicsStep { next: Some(next), at: due.unwrap_or(now), stepped: true, ticking: Vec::new() });
+    let pushing = take_pushing(world);
+    world.insert_resource(PhysicsStep { next: Some(next), at: due.unwrap_or(now), stepped: true, ticking: Vec::new(), pushing });
     true
+}
+
+/// The occupied push triggers, to be put back.
+pub(super) fn take_pushing(world: &mut World) -> super::push_trigger::Held {
+    world.get_resource_mut::<PhysicsStep>().map(|mut s| std::mem::take(&mut s.pushing)).unwrap_or_default()
+}
+
+pub(super) fn put_pushing(world: &mut World, held: super::push_trigger::Held) {
+    if let Some(mut s) = world.get_resource_mut::<PhysicsStep>() {
+        s.pushing = held;
+    }
 }
 
 /// The pins' clock at this frame's physics step: its fixed time, not the frame's. Vanilla stamps
@@ -190,6 +203,7 @@ pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) 
 #[crate::probe::hit]
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
     super::hurt_ex::remove_from_triggers(world, player);
+    super::push_trigger::remove_from_triggers(world, player);
     crate::craft::workbench::remove_from_triggers(world, player);
     crate::world::monument_ladders::remove_from_triggers(world, player);
     crate::deployable::traps::trigger::remove_from_triggers(world, player);

@@ -41,7 +41,7 @@ pub fn seat_on_stand_in(w: &mut World, player: Entity, seat: crate::entity::NetI
 }
 
 /// A live snapshot's rider (`BasePlayer.Load`'s `mounted.uid`: the player was seated when it was
-/// taken). TODO: a disk load's `HandleMountedOnLoad` (MountPlayer, `AllowSleeperMounting`).
+/// taken). A disk load's: `persist::mounted`.
 pub fn restore_rider(w: &mut World, player: Entity, mounted: u64) {
     let live = w.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     let seat = w.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(mounted)).copied();

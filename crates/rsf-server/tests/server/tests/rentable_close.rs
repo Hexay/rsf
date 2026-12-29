@@ -31,10 +31,11 @@ const NO_PROTECTION: &str = "rentableshop.protectionfromtakeoverhours 0";
 
 const VARS: &str = r#"[
  {"fullName":"rentableshop.protectionfromtakeoverhours","current":"6","type":"Single","flags":["ServerAdmin"],"variable":true},
- {"fullName":"rentableshop.additionalchecktimehoursdebug","current":"0","type":"Int32","flags":["ServerAdmin"],"variable":true}]"#;
+ {"fullName":"rentableshop.additionalchecktimehoursdebug","current":"0","type":"Int32","flags":["ServerAdmin"],"variable":true},
+ {"fullName":"powergrid.enabled","current":"True","type":"Boolean","flags":["ServerAdmin"],"variable":true}]"#;
 
 /// A's console line, A being a moderator.
-fn admin(m: &mut Market, line: &str) -> Vec<Packet> {
+pub(super) fn admin(m: &mut Market, line: &str) -> Vec<Packet> {
     let a = m.s.a;
     let w = m.s.w();
     if w.get_resource::<ConsoleVars>().is_none_or(|v| v.get("rentableshop.protectionfromtakeoverhours").is_none()) {
@@ -136,6 +137,24 @@ fn a_takeover_costs_double_and_keeps_the_old_owners_goods() {
     assert_eq!((has(&mut m, a, GOODS), has(&mut m, a, SCRAP)), (200, 200));
     admin(&mut m, RENT_TICK);
     assert_eq!(m.stock(), [(SCRAP, 220)], "the rent is double too");
+}
+
+#[test]
+fn only_the_past_owner_is_told_of_kept_goods() {
+    let mut m = Market::new();
+    let (b, shop) = (m.b, m.s.shop);
+    m.selling(SCRAP);
+    m.give(b, SCRAP, 1000);
+    admin(&mut m, NO_PROTECTION);
+    let out = m.rpc_seen_by_all(2, shop, OPEN, Vec::new());
+    let told = |conn| {
+        let last = packets(&out, conn).into_iter().rev().find_map(|p| match p {
+            Packet::Entities(e) => e.entity.rentable_shop,
+            _ => None,
+        });
+        last.map(|s| s.has_stored_items)
+    };
+    assert_eq!((told(1), told(2)), (Some(true), Some(false)));
 }
 
 #[test]
