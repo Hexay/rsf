@@ -8061,6 +8061,38 @@ pub fn emit_BoatBuildingStation__GetForPlayer<C: Cx>(cx: &mut C, mut player: C::
     unreachable!()
 }
 
+/// emit: BoatBuildingStation.HasPlayerInsideNettingBlockerTrigger — `BoatBuildingStation::HasPlayerInsideNettingBlockerTrigger()` (IL hash bdd6c74810bc3475404bc47035622d18)
+pub fn emit_BoatBuildingStation__HasPlayerInsideNettingBlockerTrigger<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    enumerator = { let t0 = cx.BoatBuildingStation__StationNettingPlayerTriggers(this); cx.Generic_List_TriggerPlayer__GetEnumerator(t0) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_TriggerPlayer__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_TriggerPlayer__get_Current(enumerator);
+                    if (!cx.UnityEngine_Object__op_Equality(current, C::null()) && ((cx.TriggerBase__contents(current) != C::null()) && ({ let t1 = cx.TriggerBase__contents(current); cx.Generic_HashSet_UnityEngine_GameObject__get_Count(t1) } > 0i32))) {
+                        return true;
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return false;
+    unreachable!()
+}
+
 /// emit: BoatBuildingStation.OnFlagsChanged — `BoatBuildingStation::OnFlagsChanged(BaseEntity/Flags,BaseEntity/Flags)` (IL hash 803fcd55792024f9082ed207f03d340f)
 pub fn emit_BoatBuildingStation__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32, mut next: i32) {
     cx.BaseEntity__OnFlagsChanged__nv(this, old, next);
@@ -18272,6 +18304,30 @@ pub fn emit_PlayerBlueprints__UnlockList<C: Cx>(cx: &mut C, this: C::R, mut item
     return;
 }
 
+/// emit: PlayerBoat.CanStartEditing — `PlayerBoat::CanStartEditing(BasePlayer,System.Boolean)` (IL hash a5ed25612b86c92924e9bb347bd14632)
+pub fn emit_PlayerBoat__CanStartEditing<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut sendErrorToasts: bool) -> bool {
+    if cx.PlayerBoat__get_IsDying(this) {
+        return false;
+    }
+    if (cx.BaseNetworkable__get_isServer(this) && ((rsf_unity::unity::magnitude({ let mut t1 = { let t0 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__get_linearVelocity(t0) }; t1 }) as f64) >= (cx.PlayerBoat__MaxEditVelocity(this) as f64))) {
+        if sendErrorToasts {
+            { let t2 = cx.PlayerBoat__tooFastToEditErrorPhrase(); let t3 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t2, false, t3) };
+        }
+        return false;
+    }
+    if cx.PlayerBoat__IsOnDamagedCoolDown(this) {
+        if (cx.BaseNetworkable__get_isServer(this) & sendErrorToasts) {
+            { let t4 = cx.PlayerBoat__recentlyDamagedCantEditPhrase(); let t5 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t4, false, t5) };
+        }
+        return false;
+    }
+    if !cx.PlayerBoat__IsPlayerAuthed(this, player, true) {
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
 /// emit: PlayerBoat.IsChildOfFinishedPlayerBoat — `PlayerBoat::IsChildOfFinishedPlayerBoat(BaseEntity)` (IL hash bd337ee034764e022fe1cb2396c8db65)
 pub fn emit_PlayerBoat__IsChildOfFinishedPlayerBoat<C: Cx>(cx: &mut C, mut entity: C::R) -> bool {
     if { let t0 = cx.PlayerBoat__GetParentPlayerBoat(entity, false); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
@@ -18318,6 +18374,35 @@ pub fn emit_PlayerBoat__IsPlayerAuthedOnChildEntity<C: Cx>(cx: &mut C, mut entit
     }
     return false;
     unreachable!()
+}
+
+/// emit: PlayerBoat.OnDied — `PlayerBoat::OnDied(HitInfo)` (IL hash a988daeecbf2fb16be46d619269f0096)
+pub fn emit_PlayerBoat__OnDied<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if !cx.PlayerBoat__get_IsDying(this) {
+        cx.PlayerBoat__PowerDown(this, true);
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 4096i32, true, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        let _ = { let t0 = cx.BaseBoat__buoyancy(this); { let t1 = cx.Buoyancy__buoyancyScale(t0); let t2 = (((t1 as f64) * (0.6f32 as f64)) as f32); cx.set_Buoyancy__buoyancyScale(t0, t2); t2 } };
+        cx.PlayerBoat__SetShouldTriggersParentSwimmers(this, false);
+        cx.PlayerBoat__SetTriggersMovementMask(this, 7u8);
+        { let t3 = cx.delegate(this, "PlayerBoat.DestroyFlaggedItemsOnDeath"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t3, 20.0f32) };
+        { let t4 = cx.delegate(this, "PlayerBoat.EnableDestructibleWreck"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t4, 20.0f32) };
+        { let s = { let t6 = cx.BaseCombatEntity__repair(this); cx.set_BaseCombatEntity_Repair__enabled(t6, false) }; cx.set_BaseCombatEntity__repair(this, s) };
+        { let t7 = cx.delegate(this, "BaseMountable.DismountAllPlayers"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t7, 10.0f32) };
+        cx.PlayerBoat__EnterCorpseState(this);
+        if { let t8 = cx.PlayerBoat__sinkEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t8) } {
+            { let t10 = { let t9 = cx.PlayerBoat__sinkEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t9) }; let t11 = this; let t12 = 0u32; let t13 = Vec3::ZERO; let t14 = Vec3::ZERO; let t15 = C::null(); let t16 = false; let t17 = C::null(); let t18 = 0i32; let t19 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t10, t11, t12, t13, t14, t15, t16, t17, t18, t19) };
+        }
+    }
+    return;
 }
 
 /// emit: PlayerBoat.StartDeployAndEditCoolDown — `PlayerBoat::StartDeployAndEditCoolDown()` (IL hash 800823f4aa53031f59471529c35d5e89)
@@ -23010,6 +23095,57 @@ pub fn emit_SlotMachineStorage__UpdateAmount<C: Cx>(cx: &mut C, this: C::R, mut 
         { let t2 = { let t0 = cx.BaseNetworkable__GetParentEntity(this); let t1 = "SlotMachine"; cx.isinst(t0, t1) }; let t3 = amount; cx.SlotMachine__OnBettingScrapUpdated(t2, t3) };
         { let t5 = this; let t6 = { let t4 = cx.str("RPC_UpdateAmount"); cx.RpcTarget__NetworkGroup__System_String(t4) }; let t7 = cx.SlotMachineStorage__Amount(this); cx.BaseEntity__ClientRPC__RpcTarget_System_Int32(t5, t6, t7) };
     }
+    return;
+}
+
+/// emit: SmallEngine.FuelAddedRemovedCallback — `SmallEngine::FuelAddedRemovedCallback(System.Boolean)` (IL hash 7df55270c173183e9582abbf93a5544e)
+pub fn emit_SmallEngine__FuelAddedRemovedCallback<C: Cx>(cx: &mut C, this: C::R, mut added: bool) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t1 = flagsUpdateScope; let t2 = 1024i32; let t3 = { let t0 = cx.SmallEngine__fuelSystem(this); cx.IFuelSystem__HasFuel(t0, false) }; let t4 = false; cx.BaseEntity_FlagsUpdateScope__Set(t1, t2, t3, t4) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SmallEngine.RPC_OpenFuel — `SmallEngine::RPC_OpenFuel(BaseEntity/RPCMessage)` (IL hash 27ec469e4ca2bf0fd3c85efe10efc13c)
+pub fn emit_SmallEngine__RPC_OpenFuel<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && { let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.PlayerBoat__IsPlayerAuthedOnChildEntity(this, t1, true) }) {
+        { let t2 = cx.SmallEngine__fuelSystem(this); cx.IFuelSystem__LootFuel(t2, player) };
+    }
+    return;
+}
+
+/// emit: SmallEngine.SV_ToggleReverse — `SmallEngine::SV_ToggleReverse(BaseEntity/RPCMessage)` (IL hash 1b8ae9a64f65317ad1c5a7acc425ae25)
+pub fn emit_SmallEngine__SV_ToggleReverse<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if (!{ let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.PlayerBoat__IsPlayerAuthedOnChildEntity(this, t0, true) } || !cx.PlayerBoat__IsChildOfInteractablePlayerBoat(this)) {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t1 = !cx.SmallEngine__get_InReverse(this); cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 512i32, t1, false) };
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: SmallEngine.Save — `SmallEngine::Save(BaseNetworkable/SaveInfo)` (IL hash cb8ef598fcb77c6241845288b30a3fb1)
+pub fn emit_SmallEngine__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.DecayEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_SmallEngine(); cx.set_ProtoBuf_Entity__smallEngine(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__smallEngine(t2) }; { let t5 = t3; let t6 = { let t4 = cx.SmallEngine__fuelSystem(this); cx.IFuelSystem__GetInstanceID(t4) }; cx.set_ProtoBuf_SmallEngine__fuelStorageID(t5, t6) } };
     return;
 }
 
