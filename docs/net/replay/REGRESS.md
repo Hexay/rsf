@@ -86,6 +86,25 @@ window.sav that idmap.json omits pair to themselves; a vanilla id sharing its ou
 identity pair, else the lowest vanilla id, keeps it). A run missing idmap.json or a capture is not counted; its line
 ends ` — sendcounts skipped: <why>`. `replay sendcounts <run dir>… [--ratio R] [--min N]` prints one run's rows.
 
+### Outside the windows (`outside/`, `outside≠` in the line)
+
+An action's window ends at the next action or after 1.5 s, and inside it an `update` counts only on the action's target,
+flags and sync vars never. `outside` reports every server packet no window judged. **It judges nothing**: no verdict,
+total, payload≠ or first divergence reads it.
+- Pairing: per connection and per stretch from one action to the next, as multisets of (kind, entity through idmap.json).
+  Keys only, no bytes, no time tolerance. A left-over whose counterpart is left over in the same or the neighbouring
+  stretch or window is `shifted`: printed, not equal. An entity without a counterpart is `unpaired`: not compared.
+- Rows: `linked` (the entity was the target of some connection's RPC before), `own` (the viewer's player), `no_entity`,
+  `other`, `far_spawn` (over 12 m off), `before_first` (before the connection's first action). Movement, group changes and
+  `events::NOISE` are totals per kind (`ambient`).
+- "last command on it" is a link by entity and time, never a cause.
+- The line's `outside≠ L linked/O other (+U unpaired)`: `only` packets of `linked`; of `own`, `no_entity` and `other`;
+  unpaired packets of those four rows. Both sides counted. Far spawns and what precedes the first action are in
+  report.txt and report.json (`outside`, per run and per connection) alone.
+- `recipient_unknown`: vanilla's packets the tap recorded without recipients, counted for every session.
+- `replay outside <run dir>… [--entries out/regress] [--json F]` makes the section for runs already made. Gotcha: it maps
+  an action's target through idmap.json, a replay through the connection's own remap; the two can differ.
+
 ### Quick tier (`regress run --quick <area>`)
 
 Runs the entries of one area plus every `rng_canary = true` entry. An entry's area is its `area` field, else its name

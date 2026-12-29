@@ -28,17 +28,23 @@ pub struct Pairs {
 }
 
 impl Pairs {
-    fn load(idmap: &Path, save: &Path) -> Result<Self, String> {
-        let j = read_json(idmap)?;
-        let to_ours: HashMap<u64, u64> =
-            j["net"].as_object().into_iter().flatten().filter_map(|(v, o)| Some((v.parse().ok()?, o.as_u64()?))).collect();
-        let loaded = if j["identity_for_loaded"].as_bool() == Some(true) && save.exists() {
+    pub fn load(idmap: &Path, save: &Path) -> Result<Self, String> {
+        let loaded = if save.exists() {
             let s = rsf_server::world::sav::load(save).map_err(|e| format!("{}: {e}", save.display()))?;
             s.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect()
         } else {
             HashSet::new()
         };
-        Ok(Self::from_net(to_ours, loaded))
+        Self::read(idmap, loaded)
+    }
+
+    /// `loaded`: the ids the window's save held.
+    pub fn read(idmap: &Path, loaded: HashSet<u64>) -> Result<Self, String> {
+        let j = read_json(idmap)?;
+        let to_ours: HashMap<u64, u64> =
+            j["net"].as_object().into_iter().flatten().filter_map(|(v, o)| Some((v.parse().ok()?, o.as_u64()?))).collect();
+        let identity = j["identity_for_loaded"].as_bool() == Some(true);
+        Ok(Self::from_net(to_ours, if identity { loaded } else { HashSet::new() }))
     }
 
     pub fn from_net(to_ours: HashMap<u64, u64>, loaded: HashSet<u64>) -> Self {

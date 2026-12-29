@@ -25,6 +25,7 @@
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
 //! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
 //! `replay sendcounts <run dir>…`: per paired entity, message counts one side sends ≥3× the other (`sendcounts.rs`).
+//! `replay outside <run dir>… [--json F]`: packets no action's window judges, vanilla against ours (`outside/`).
 //! `replay fields <run dir>…|mine`: field paths of the entity messages only one side ever fills (`fields.rs`).
 //! `replay actions <report.json | dir>`: both sides' messages per action, with times (`actions.rs`).
 //! The default subcommand's flow: `run.rs`.
@@ -95,6 +96,7 @@ mod payload_uids;
 mod phases;
 mod npc_throws;
 mod npcs;
+mod outside;
 mod own_traps;
 mod pins;
 mod plan;
@@ -140,6 +142,7 @@ mod spawn_yaw;
 mod spawndiff;
 mod saved;
 mod server;
+mod shifts;
 mod signal_pins;
 mod standing;
 mod statediff;
@@ -192,6 +195,7 @@ fn main() -> ExitCode {
         Some("joins") => return joins::main(&args[1..]),
         Some("groups") => return groups::main(&args[1..]),
         Some("sendcounts") => return sendcounts::main(&args[1..]),
+        Some("outside") => return outside::cli::main(&args[1..]),
         Some("fields") => return fields::main(&args[1..]),
         Some("heartbeat") => return heartbeat::survey::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),

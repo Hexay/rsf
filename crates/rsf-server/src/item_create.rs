@@ -16,20 +16,37 @@ pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     let def = world.resource::<ItemDefinitions>().get(itemid)?.clone();
     let uid = world.resource_mut::<NetIds>().take().0;
     let mut item = Item::new(uid, &def, amount, 0);
+    on_item_created(world, &mut item);
+    Some(item)
+}
+
+/// `ItemMod.OnItemCreated` of `item`'s mods: its held entity, contents and associated entity.
+pub fn on_item_created(world: &mut World, item: &mut Item) {
+    let Some(def) = world.resource::<ItemDefinitions>().get(item.itemid).cloned() else { return };
     let capacity = def.container.as_deref().and_then(created_capacity);
     let contents_first = def.container.as_deref().is_some_and(|c| c.before_entity);
     if contents_first {
-        add_contents(world, &mut item, capacity);
+        add_contents(world, item, capacity);
     }
     if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
-        item.held_entity = held::spawn(world, prefab, uid).0;
+        item.held_entity = held::spawn(world, prefab, item.uid).0;
         item.ammo_count = crate::guns::magazine::item_ammo_count(world, item.held_entity);
     }
     if !contents_first {
-        add_contents(world, &mut item, capacity);
+        add_contents(world, item, capacity);
     }
-    crate::entity::associated::on_item_created(world, &mut item);
-    Some(item)
+    crate::entity::associated::on_item_created(world, item);
+}
+
+/// `Item.SplitItem` with the new item's [`on_item_created`].
+pub fn split(world: &mut World, src: &mut Item, n: i32) -> Option<Item> {
+    if n <= 0 || n >= src.amount {
+        return None;
+    }
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let mut part = crate::item::give::split_item(world.resource::<ItemDefinitions>(), src, n, uid, None)?;
+    on_item_created(world, &mut part);
+    Some(part)
 }
 
 /// port: ItemModWorkbenchDefensive.ApplyToCraftedItem — `bonus` slots more than the item has, up to `MaxSlots`.
