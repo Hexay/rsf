@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::car_lift_car::{id, spawn};
 use super::damage_fixture::{Fight, player};
 use super::held_tools::{call, content_with};
-use crate::base::bag::Bag;
+use crate::base::bag::{Bag, is_public};
 use crate::base::bag_rpc::assign_to_user;
 use crate::entity::save::{SaveInfo, save};
 use crate::math::Vec3;
@@ -16,6 +16,8 @@ const MODULE: u32 = 0x7712_0001;
 const SEAT: u32 = 0x7712_0002;
 const BED: u32 = 0x7712_0003;
 const OWNER: u64 = 76_561_198_000_000_777;
+const BAG: u32 = 0x7712_0004;
+const RENAME_MINE: &[u8] = b"\x04\0\0\0mine";
 const CLEAR: &str = "SleepingBagCamper.ServerClearBed";
 
 fn prefab(id: u32, name: &str, chain: &[&str], fields: Value) -> Value {
@@ -34,12 +36,18 @@ struct Camper {
 impl Camper {
     /// A module with two seats and two beds of `OWNER`'s, a metre from A.
     fn new() -> Self {
-        let content = content_with(|entities, _| {
+        let content = content_with(|entities, components| {
+            for (id, name) in [(BED, "camperbed"), (BAG, "plainbag")] {
+                let bounds = json!({"center": {"x": 0.0, "y": 0.2, "z": 0.0}, "extents": {"x": 0.4, "y": 0.2, "z": 0.4}});
+                components.push(json!({"prefabID": id, "path": format!("assets/test/{name}.prefab"), "bounds": bounds,
+                    "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": []}));
+            }
             let module = ["VehicleModuleCamper", "VehicleModuleSeating", "BaseVehicleModule", "BaseVehicle", "BaseMountable"];
             entities.push(prefab(MODULE, "bedcamper", &module, json!({"startHealth": 200.0})));
             entities.push(prefab(SEAT, "bedseat", &["BaseVehicleSeat", "BaseVehicleMountPoint", "BaseMountable"], json!({"startHealth": 100.0})));
             let bed = json!({"startHealth": 200.0, "canBePublic": true, "CountsTowardsBagLimit": true});
-            entities.push(prefab(BED, "camperbed", &["SleepingBagCamper", "SleepingBag", "DecayEntity"], bed));
+            entities.push(prefab(BED, "camperbed", &["SleepingBagCamper", "SleepingBag", "DecayEntity"], bed.clone()));
+            entities.push(prefab(BAG, "plainbag", &["SleepingBag", "DecayEntity"], bed));
         });
         let mut f = Fight::with(content);
         let a = player(&f.h, 1);
@@ -60,6 +68,17 @@ impl Camper {
         call(&mut self.f, bed, CLEAR, vec![]);
     }
 
+    /// A renames the first bed to "mine" and claims it.
+    fn ask_all(&mut self) {
+        let bed = id(self.f.h.sim.world(), self.beds[0]);
+        call(&mut self.f, bed, "SleepingBag.Rename", RENAME_MINE.to_vec());
+        call(&mut self.f, bed, "SleepingBag.RPC_MakeBed", vec![]);
+    }
+
+    fn names(&self) -> [String; 2] {
+        self.beds.map(|b| self.f.h.sim.world().get::<Bag>(b).unwrap().nice_name.clone())
+    }
+
     fn owners(&self) -> [u64; 2] {
         self.beds.map(|b| self.f.h.sim.world().get::<Bag>(b).unwrap().deployer)
     }
@@ -77,6 +96,31 @@ fn only_the_beds_own_sitter_clears_it() {
     assert_eq!(c.owners(), [OWNER; 2], "the other bed's seat");
     c.clear(1);
     assert_eq!(c.owners(), [OWNER, 0]);
+}
+
+#[test]
+fn a_bed_starts_public() {
+    let c = Camper::new();
+    assert!(c.beds.into_iter().all(|b| is_public(c.f.h.sim.world(), b)));
+}
+
+#[test]
+fn only_somebody_seated_on_the_module_renames_or_claims_a_bed() {
+    let mut c = Camper::new();
+    let plain = spawn(c.f.h.sim.world_mut(), BAG, c.at, None);
+    let uid = id(c.f.h.sim.world(), plain);
+    call(&mut c.f, uid, "SleepingBag.Rename", RENAME_MINE.to_vec());
+    assert_eq!(c.f.h.sim.world().get::<Bag>(plain).unwrap().nice_name, "mine", "no such rule for a bag on the ground");
+    c.ask_all();
+    assert_eq!(c.owners(), [OWNER; 2], "standing beside it");
+    assert!(c.names().iter().all(|n| n != "mine"), "standing beside it");
+    let (a, seat, at) = (c.a, c.seats[1], c.at);
+    crate::vehicle::mount::mount_player(c.f.h.sim.world_mut(), a, seat, at);
+    c.f.wait(1.0);
+    c.ask_all();
+    let me = crate::base::lock::user(c.f.h.sim.world(), a);
+    assert_eq!(c.owners(), [me, OWNER], "any seat of the module will do");
+    assert_eq!(c.names()[0], "mine");
 }
 
 #[test]

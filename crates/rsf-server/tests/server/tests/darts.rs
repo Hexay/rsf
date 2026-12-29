@@ -44,6 +44,13 @@ fn sent(l: &Lab) -> Vec<(u32, Vec<u8>)> {
 }
 
 #[test]
+fn a_hit_without_a_game_throws() {
+    let (mut l, e) = board();
+    let out = l.call(e, "DartsGameBoard.RPC_ReceiveDartHit", vec![2, 0, 0, 0, 2, 0, 0, 0]);
+    assert_eq!(super::harness::kicked(&out, 1).as_deref(), Some("RPC Error in RPC_ReceiveDartHit"));
+}
+
+#[test]
 fn a_game_starts_and_ends_with_the_darts_reset() {
     let (mut l, e) = board();
     let reset = (7, (-999f32).to_le_bytes().repeat(9));

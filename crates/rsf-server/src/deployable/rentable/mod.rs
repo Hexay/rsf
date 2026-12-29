@@ -4,6 +4,7 @@
 
 pub mod break_in;
 pub mod close;
+mod fields;
 pub mod machine;
 pub mod open;
 pub mod reconnect;

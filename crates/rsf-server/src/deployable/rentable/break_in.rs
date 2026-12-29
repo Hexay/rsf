@@ -33,7 +33,7 @@ const COMPLETE: i32 = 3;
 pub struct Intruders(Mutex<Dict<u64, f32>>);
 
 impl Intruders {
-    fn lock(&self) -> MutexGuard<'_, Dict<u64, f32>> {
+    pub(super) fn lock(&self) -> MutexGuard<'_, Dict<u64, f32>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
