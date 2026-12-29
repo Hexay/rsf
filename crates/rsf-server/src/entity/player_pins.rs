@@ -30,6 +30,16 @@ pub struct PlayerStatePins {
     /// userid → the instances it accepted in the window, in order.
     #[serde(default, rename = "accepted_missions", deserialize_with = "missions")]
     accepted: HashMap<u64, Missions>,
+    /// Clan id → member → `lastSeen` in vanilla's first ClanInfo of the clan (string keys, see [`by_id`]).
+    #[serde(default)]
+    clan_last_seen: HashMap<String, HashMap<String, i64>>,
+}
+
+/// `clan_last_seen`, by clan and SteamID.
+pub fn clan_last_seen(world: &World) -> Vec<(i64, HashMap<u64, i64>)> {
+    let members = |m: &HashMap<String, i64>| m.iter().filter_map(|(k, &t)| Some((k.parse().ok()?, t))).collect();
+    let clans = pins(world).map(|p| &p.clan_last_seen).into_iter().flatten();
+    clans.filter_map(|(id, m)| Some((id.parse().ok()?, members(m)))).collect()
 }
 
 // Gotcha: under Full's #[serde(flatten)] JSON keys stay strings (see entity::warm_cache).
