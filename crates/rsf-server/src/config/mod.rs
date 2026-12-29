@@ -70,6 +70,8 @@ pub struct ServerConfig {
     pub trace: Option<crate::probe::ProbeConfig>,
     /// `rsf.watch <spec>`: per-frame entity/statics trace (`watch`, docs/net/replay/STATEDIFF.md § Watch).
     pub watch: Option<String>,
+    /// `rsf.pushshadow`: a replay logs our own push triggers beside the recorded pushes (`vehicle::push_shadow`).
+    pub push_shadow: bool,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
     pub query: bool,
     /// `rsf.physx` (cargo feature `physx`): dropped items are PhysX bodies (`item_physics::physx`).
@@ -175,6 +177,7 @@ impl ServerConfig {
             probes: None,
             trace: None,
             watch: None,
+            push_shadow: false,
             query: true,
             physx: false,
             physx_rides: false,

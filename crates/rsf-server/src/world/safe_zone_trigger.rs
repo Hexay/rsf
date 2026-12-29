@@ -67,7 +67,7 @@ pub fn overlaps(world: &World) -> Vec<(Entity, usize)> {
 }
 
 /// Per frame after the vehicles moved: on a physics step, the players' and vehicles' zone
-/// enter/leave from the previous step's overlap (as `parent::trigger::frame`).
+/// enter/leave from the previous step's overlap.
 pub fn frame(world: &mut World) {
     if !crate::vehicle::hurt::physics_stepped(world) {
         return;

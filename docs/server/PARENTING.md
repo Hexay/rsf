@@ -25,7 +25,7 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 
 | Vanilla | Ours |
 |---|---|
-| `TriggerBase` enter/leave in the physics step | `parent::trigger::frame`: the step's overlap of the trigger box with player server colliders (`hurt::physics_step_due`; the previous step's overlap, `hurt`'s gotcha) |
+| `TriggerBase` enter/leave in the physics step | `parent::trigger::step`: the step's overlap of the trigger box with player server colliders (`hurt::physics_step_due`), before the frame's messages and before the hosts move |
 | `TriggerParent.ShouldParent` / `RunOnTick` / `Parent` / `Unparent` / `FindSuitableParent` | `trigger.rs`; occupancy on `Player::parent_triggers` (no component, no resource: query-order gotcha) |
 | `InitialShouldParentChecks`' movement masks: a content is re-checked only when it or the trigger moved | `parent::moved` (a sleeper that wakes in place stays unparented) |
 | `TriggerParentEnclosed.IsInside` (TriggerPoint / PivotPoint, `Padding`) | `is_inside` |
