@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::break_in::is_intruder;
 use super::{open, vars};
+use crate::base::flags::RESERVED12;
 use crate::children::parent_of;
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::display::{vending, vending_admin};
@@ -112,6 +113,12 @@ pub fn can_open_loot_panel(world: &World, vm: Entity, player: Entity) -> bool {
 #[crate::probe::hit]
 pub fn can_move_from(world: &World, vm: Entity, player: Entity) -> bool {
     broken_into_by(world, vm, player)
+}
+
+/// port: RentableShopVendingMachine.GetSpoilMultiplier — whether its own branch answers "powered"; false: the base decides.
+#[crate::probe::hit]
+pub fn is_cooled_by_powergrid(world: &World, vm: Entity) -> bool {
+    crate::io::recycler_config::enabled(world) && ctx::has(world, vm, RESERVED12)
 }
 
 /// port: RentableShop.Server_OpenStoreInventory

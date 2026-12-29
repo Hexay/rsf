@@ -17,7 +17,7 @@ use crate::building::pay::get_amount;
 use crate::deployable::ctx;
 use crate::deployable::display::vending::Vending;
 use crate::deployable::rentable::vars;
-use crate::entity::{inventory::PlayerInventory, world_item::WorldItem};
+use crate::entity::{Transform, inventory::PlayerInventory, world_item::WorldItem};
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
 use crate::net::NetCommand;
@@ -170,8 +170,13 @@ fn only_the_owner_opens_the_stock_and_fills_it() {
     assert_eq!(m.looted_by(a), Some(vm));
     m.deposit(1, uid);
     assert_eq!(m.stock(), [(SCRAP, 120), (GOODS, 200)], "the rent and the goods");
+    // the machine refuses B by itself: only the keeper turning to them tells whether the shop let them through
+    let keeper = vars::shopkeeper(m.s.f.h.sim.world(), m.s.shop).unwrap();
+    let facing = |m: &mut Market| m.s.w().get::<Transform>(keeper).unwrap().rotation;
+    let before = facing(&mut m);
     m.shop_rpc(2, STOCK);
     assert_eq!(m.looted_by(b), None, "B isn't the owner");
+    assert_eq!(facing(&mut m), before, "the shop itself refuses B");
     m.hand_to_b();
     m.shop_rpc(2, STOCK);
     assert_eq!(m.looted_by(b), Some(vm), "B is the owner now");

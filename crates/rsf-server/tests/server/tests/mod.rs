@@ -245,6 +245,7 @@ mod rentable_break_in;
 mod rentable_close;
 mod rentable_handover;
 mod rentable_machine;
+mod rentable_powergrid;
 mod rentable_shop;
 mod user_cmds;
 mod medical;

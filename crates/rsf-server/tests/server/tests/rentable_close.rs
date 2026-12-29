@@ -31,10 +31,11 @@ const NO_PROTECTION: &str = "rentableshop.protectionfromtakeoverhours 0";
 
 const VARS: &str = r#"[
  {"fullName":"rentableshop.protectionfromtakeoverhours","current":"6","type":"Single","flags":["ServerAdmin"],"variable":true},
- {"fullName":"rentableshop.additionalchecktimehoursdebug","current":"0","type":"Int32","flags":["ServerAdmin"],"variable":true}]"#;
+ {"fullName":"rentableshop.additionalchecktimehoursdebug","current":"0","type":"Int32","flags":["ServerAdmin"],"variable":true},
+ {"fullName":"powergrid.enabled","current":"True","type":"Boolean","flags":["ServerAdmin"],"variable":true}]"#;
 
 /// A's console line, A being a moderator.
-fn admin(m: &mut Market, line: &str) -> Vec<Packet> {
+pub(super) fn admin(m: &mut Market, line: &str) -> Vec<Packet> {
     let a = m.s.a;
     let w = m.s.w();
     if w.get_resource::<ConsoleVars>().is_none_or(|v| v.get("rentableshop.protectionfromtakeoverhours").is_none()) {
