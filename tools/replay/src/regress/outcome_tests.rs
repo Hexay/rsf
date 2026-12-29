@@ -5,6 +5,15 @@ fn out(differ: u64, causes: &[&str]) -> Outcome {
 }
 
 #[test]
+fn outside_is_printed_and_judged_by_nothing() {
+    let r = serde_json::json!({ "totals": { "actions": 10, "differ": 0 }, "outside": { "linked": 3, "other": 40, "unpaired": 2 } });
+    let o = from_report(&r);
+    assert!(summary(&o).ends_with(", outside≠ 3 linked/40 other (+2 unpaired)"), "{}", summary(&o));
+    assert_eq!(judge(&baseline(&out(0, &[])), &o), (Vec::new(), Vec::new()));
+    assert!(!summary(&out(0, &[])).contains("outside"), "a report from before it");
+}
+
+#[test]
 fn ratchet_only_tightens_and_remembers_fixed_causes() {
     let e = baseline(&out(3, &["a @ -: x", "b @ -: y"]));
     let better = out(2, &["b @ -: y"]);

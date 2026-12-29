@@ -41,6 +41,9 @@ pub struct Outcome {
     /// The same for the threaded-snapshot rule (`det/threaded.rs`).
     #[serde(default)]
     pub det_threaded_excused: Option<u64>,
+    /// report.json's `outside` totals (linked, other, unpaired): printed, judged by nothing.
+    #[serde(default)]
+    pub outside: Option<[u64; 3]>,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -72,6 +75,7 @@ pub fn from_report(r: &Value) -> Outcome {
         det_boot_sim: r["det"]["boot_sim"].as_u64(),
         det_join_excused: r["det"]["join_excused"].as_u64(),
         det_threaded_excused: r["det"]["threaded_excused"].as_u64(),
+        outside: r.get("outside").and_then(|o| Some([o["linked"].as_u64()?, o["other"].as_u64()?, o["unpaired"].as_u64()?])),
     }
 }
 
@@ -272,8 +276,9 @@ pub fn summary(o: &Outcome) -> String {
     }
     let van = if o.kicked_vanilla > 0 { format!(" (+{} as vanilla)", o.kicked_vanilla) } else { String::new() };
     let payload = o.payload_diffs.map_or(String::new(), |n| format!(", {n} payload≠"));
+    let outside = o.outside.map_or(String::new(), |[l, o, u]| format!(", outside≠ {l} linked/{o} other (+{u} unpaired)"));
     format!(
-        "{}/{} differ, {} unmapped, {} kicked{van}, {} probes≠{state}{payload}, {} causes",
+        "{}/{} differ, {} unmapped, {} kicked{van}, {} probes≠{state}{payload}, {} causes{outside}",
         o.differ, o.actions, o.unmapped, o.kicked, o.unequal_probes, o.causes.len()
     )
 }

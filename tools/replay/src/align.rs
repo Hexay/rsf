@@ -13,14 +13,13 @@ use serde::Serialize;
 
 use crate::client::Outcome;
 use crate::events::multiset_diff;
+use crate::outside::gather;
 use crate::plan::{Life, Plan, rpc_name};
 use crate::replies::Replies;
 use crate::server::LogLine;
 use crate::upstream::Span;
 
 pub const WINDOW: f64 = 1.5;
-/// Actions this close on vanilla's clock form one burst for cancelling shifted responses.
-const BURST: f64 = 0.05;
 /// A correction on one side with none on the other within this many seconds diverges.
 const FORCE_SLACK: f64 = 1.0;
 
@@ -89,6 +88,9 @@ pub struct LifeReport {
     pub first_divergence: Option<Divergence>,
     pub unresolved: BTreeMap<u64, String>,
     pub errors: Vec<String>,
+    /// Every server packet of the life, for `outside`.
+    #[serde(skip)]
+    pub raw: gather::Raw,
 }
 
 /// The entity a client action is about: PlayerAttack's hit, else the RPC's target.
@@ -187,7 +189,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
     if s.console {
         crate::replies::attach(&mut actions, van, s.ours, fl_van, fl_ours);
     }
-    shift_neighbours(&mut actions);
+    crate::shifts::shift_neighbours(&mut actions);
     for a in &mut actions {
         a.allowed = s.allow.take(&a.label, &mut a.missing, "missing");
         a.allowed.extend(s.allow.take(&a.label, &mut a.extra, "extra"));
@@ -201,7 +203,17 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
     let rel = |v: Vec<(f64, String)>, fl: f64, end: f64| -> Vec<(f64, String)> {
         v.into_iter().filter(|(t, _)| in_life(*t, fl, end)).map(|(t, k)| (t - fl, k)).collect()
     };
+    // Ours' half ends after vanilla's length, not at its last action.
+    let half = |session, events, spans, start, end| gather::Half { session, events, spans, start, end };
+    let raw = gather::gather(
+        [
+            half(van, &ve, spans.iter().map(|s| s.0).collect(), fl_van, end_van),
+            half(s.ours, &oe, spans.iter().map(|s| s.1).collect(), fl_ours, fl_ours + (end_van - fl_van)),
+        ],
+        s.names,
+    );
     let mut r = LifeReport {
+        raw,
         life: life.index,
         spawn: life.spawn,
         yaw: life.yaw,
@@ -222,49 +234,6 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
     let up = crate::upstream::Sides { ve: &ve, oe: &oe, remap: &out.remap, logs: s.logs, names: s.names };
     crate::upstream::attach(&mut r.actions, &spans, &up, r.first_divergence.as_ref());
     Ok(r)
-}
-
-/// A response that lands in a neighbouring action's window on one side (actions milliseconds
-/// apart) is not a difference: cancel extra(n)/missing(n±1) pairs, then across a burst — every
-/// pair of actions within `BURST` of each other on vanilla's clock (a bot's back-to-back
-/// commands, which vanilla answers in one frame and ours over several).
-fn shift_neighbours(actions: &mut [Action]) {
-    for n in 1..actions.len() {
-        cancel_pair(actions, n - 1, n);
-    }
-    for n in 0..actions.len() {
-        for m in n + 2..actions.len() {
-            if actions[m].vanilla_t - actions[n].vanilla_t > BURST {
-                break;
-            }
-            cancel_pair(actions, n, m);
-        }
-    }
-}
-
-fn cancel_pair(actions: &mut [Action], n: usize, m: usize) {
-    let (a, b) = actions.split_at_mut(m);
-    let (prev, next) = (&mut a[n], &mut b[0]);
-    cancel(&mut prev.extra, &mut next.missing);
-    cancel(&mut prev.missing, &mut next.extra);
-    cancel(&mut prev.replies.extra, &mut next.replies.missing);
-    cancel(&mut prev.replies.missing, &mut next.replies.extra);
-}
-
-/// Gotcha: roles are relative to each window's target, so the gun a `CLProject` targets is the
-/// `held` entity of the player-targeted RPC next to it; across neighbours the two roles match.
-fn same_across_windows(a: &str, b: &str) -> bool {
-    a == b || a.replace("(held)", "(target)") == b.replace("(held)", "(target)")
-}
-
-fn cancel(a: &mut Vec<String>, b: &mut Vec<String>) {
-    a.retain(|k| match b.iter().position(|x| same_across_windows(x, k)) {
-        Some(i) => {
-            b.remove(i);
-            false
-        }
-        None => true,
-    });
 }
 
 fn first_divergence(r: &LifeReport, logs: &[LogLine], ours_fl_abs: f64) -> Option<Divergence> {
