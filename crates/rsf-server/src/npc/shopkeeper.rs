@@ -2,6 +2,7 @@
 //! (`invisibleVendingMachineRef`, linked by `entity::init_flags::attach_shopkeepers`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use crate::entity::invoke::{self, Invoke};
 use crate::entity::invoke_lockstep;
@@ -136,6 +137,17 @@ pub fn greeting(world: &mut World, keeper: Entity) {
 #[crate::probe::hit]
 pub fn notify_event(world: &mut World, keeper: Entity, shop_event: i32) {
     crate::deployable::ctx::rpc_group(world, keeper, "ClientNotifyShopEvent", crate::deployable::ctx::Args::new().i32(shop_event));
+}
+
+/// NPCShopKeeper.Save's `shopKeeper`; a loaded keeper's record holds its own.
+pub fn save(world: &World, keeper: Entity, msg: &mut ProtoEntity) {
+    if !crate::deployable::ctx::is(world, keeper, "NPCShopKeeper") {
+        return;
+    }
+    let linked = world.get::<VendingRef>(keeper).map(|r| crate::deployable::ctx::net_id(world, r.0));
+    if linked.is_some() || msg.shop_keeper.is_none() {
+        msg.shop_keeper = Some(Box::new(crate::deployable::small::npc_vending_port::shop_keeper_save(linked.unwrap_or(0))));
+    }
 }
 
 /// port: NPCShopKeeper.GetVendingMachine — the linked machine, else a loaded save's

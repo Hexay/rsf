@@ -13,6 +13,7 @@ pub mod associated;
 pub mod attack;
 pub mod body_facing;
 pub mod bot_colliders;
+pub mod bot_ids;
 pub mod bounds;
 pub mod ext_port;
 pub mod misc_world_port;

@@ -26,7 +26,7 @@ pub mod junk;
 pub mod junk_buoyancy;
 pub mod junk_sink;
 pub mod junk_water;
-mod loadout;
+pub mod loadout;
 pub mod members;
 mod npc;
 pub mod pinned;

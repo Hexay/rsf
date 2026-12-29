@@ -48,6 +48,8 @@ pub fn init(world: &mut World) {
         world.resource_mut::<NetIds>().rewind(last);
     }
     if !pins.is_empty() {
+        let later: Vec<u64> = pins.iter().filter(|p| p.start.is_none()).map(|p| p.uid).collect();
+        crate::entity::bot_ids::reserve_loaded(world, &later);
         tracing::info!("pins: {placed}/{} npcs and their children placed", pins.len());
     }
 }
