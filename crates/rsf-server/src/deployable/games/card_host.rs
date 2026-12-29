@@ -104,7 +104,9 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(c) = world.get::<CardTable>(e) else { return };
     let mut out = CardGame::default();
-    out.pot_ref.0 = c.pot.map_or(0, |p| ctx::net_id(world, p));
+    // the loaded PotInstance.uid stands, whether or not its entity does
+    let loaded = msg.card_game.as_ref().map_or(0, |g| g.pot_ref.0);
+    out.pot_ref.0 = c.pot.map_or(loaded, |p| ctx::net_id(world, p));
     if !info.for_disk && c.storage_linked && !ctx::is(world, e, "BlackjackMachine") {
         c.game.clone().save(&env_of(world, c), &mut out);
         c.action_sent.store(true, Ordering::Relaxed);

@@ -5,6 +5,7 @@ use super::card_hand_port::evaluate_poker_hand;
 use super::card_host::Table;
 use super::card_round_port::Sound;
 use super::card_texas_port::{BIG_BLIND, SMALL_BLIND, poker_input::*};
+use crate::math::cast::MonoClamp;
 
 const MAX_TURN_TIME: f32 = 30.0;
 const ALL_IN_AMOUNT: i32 = 999_999;
@@ -42,7 +43,7 @@ impl Table<'_> {
     fn increment_dealer(&mut self) {
         let n = self.c.game.base.num_players_in_game();
         let g = &mut self.c.game;
-        g.dealer_index = if n == 0 { 0 } else { (g.dealer_index.clamp(0, n - 1) + 1) % n };
+        g.dealer_index = if n == 0 { 0 } else { (g.dealer_index.mono_clamp(0, n - 1) + 1) % n };
     }
 
     /// port: Facepunch.CardGames.TexasHoldEmController.DealHoleCards
@@ -186,7 +187,7 @@ impl Table<'_> {
         let first = self.c.game.get_first_player_rel_index(false);
         let in_round = |k: &i32| self.c.game.base.to_card_player_data(*k, true).is_some_and(|i| self.c.game.base.player_data()[i].has_user_in_current_round());
         let Some(rel) = (0..n).map(|k| (first + k) % n).find(in_round) else { return self.end_round_with_delay() };
-        let start = self.c.game.base.game_to_round_index(rel).clamp(0, self.c.game.base.num_players_in_current_round());
+        let start = self.c.game.base.game_to_round_index(rel).mono_clamp(0, self.c.game.base.num_players_in_current_round());
         if self.move_on(start) {
             self.update_all_available_inputs();
             self.update();
