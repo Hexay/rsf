@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 
-use super::Metabolism;
+use super::{Metabolism, player_core};
 use super::environment::{clothing, current_comfort, late_temperature, water_factor};
 use super::send::send_changes;
 use crate::combat::convars::METABOLISM_TICK;
@@ -110,14 +110,13 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
 
 /// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, rain or snow; water
 /// is `environment::water_factor`'s.
-// TODO(exact): the booster, warming, cooling, core temperature, radiation and hunger modifiers.
 #[crate::probe::hit]
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     if crate::plugins::world_hooks::run_player_metabolism(world, e, delta) {
         return;
     }
+    player_core::refresh_calorie_capacity(world, e);
     if world.get::<Player>(e).is_none_or(|p| p.owner.is_none()) {
-        super::get_mut(world, e).refresh_calorie_capacity();
         return super::recovery::move_oxygen(world, e, delta);
     }
     let god = crate::entity::player::is_god(world, e);
@@ -131,9 +130,13 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let max_health = crate::combat::max_health::max_health(world, e);
     let health_fraction = health(world, e) / max_health;
     let water = water_factor(world, e);
+    let adjustment = player_core::get_core_temp_adjustment(world, e);
+    let core_limits = world
+        .get::<Metabolism>(e)
+        .map(|m| (player_core::get_core_temp_min(world, e, m), player_core::get_core_temp_max(world, e, m)));
     let mut m = super::get_mut(world, e);
-    m.refresh_calorie_capacity();
-    let core = env - m.wetness.value * 34.0;
+    let (core_min, core_max) = core_limits.unwrap_or((m.temperature.min, m.temperature.max));
+    let core = env + adjustment - m.wetness.value * 34.0;
     let insulation = (cold * 1.5).mono_clamp(-1.0, 1.0);
     let chill = inverse_lerp(20.0, -50.0, env);
     let warmth = inverse_lerp(20.0, 30.0, env);
@@ -141,7 +144,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         + chill * 70.0 * insulation
         + warmth * 10.0 * insulation.abs()
         + m.heartrate.value * 5.0)
-        .mono_clamp(m.temperature.min, m.temperature.max);
+        .mono_clamp(core_min, core_max);
     m.temperature.move_towards(target, delta * 5.0);
     if m.temperature.value >= 40.0 {
         comfort_target = 0.0;
