@@ -61,7 +61,7 @@ pricing, generator/puzzle, decay timers, resource, baseOven; `basePlayer` and th
 | StorageContainer | `storageBox.contents` (cupboard, workbench, boxes, loot) |
 | BaseMelee / BaseProjectile | no `baseMelee`; `primaryMagazine` always |
 | LootableCorpse / PlayerCorpse / BaseCorpse | `privateData` containers, no `storageBox`, `parentID` while the parent lives, a loaded `streamerName` |
-| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, body yaw as `rot`, local pose and `parent` aboard something (`parent::disk`); a loaded sleeper's record kept where `BasePlayer.Load` keeps it (`respawnId`, `reputation`, `currentTeam`, paintball/tutorial, `persistantData` while unowned, the loaded life's `modifiers`, the life story's untracked stats and `timeBorn`, `loadingTimeout`/`mortarCooldown` counting down: `LoadedTimers`) |
+| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, the body's `localRotation` as `rot` (not the view angles; a loaded sleeper keeps its tilt), local pose and `parent` aboard something (`parent::disk`); a loaded sleeper's record kept where `BasePlayer.Load` keeps it (`respawnId`, `reputation`, `currentTeam`, paintball/tutorial, `persistantData` while unowned, the loaded life's `modifiers`, the life story's untracked stats and `timeBorn`, `loadingTimeout`/`mortarCooldown` counting down: `LoadedTimers`) |
 | NPCPlayer (restored shopkeepers, mission providers) | the loaded `basePlayer` under the live flags, held item and model state |
 | BaseOven | no `baseOven` (`cookSpeed` is network-only) |
 | SleepingBag | `name`, `deployerID`, `showOnCompass`, `favourite`, an empty `teamMemberName` (a pooled proto's) |
@@ -151,7 +151,9 @@ instead of restarting). `post_load` (`PostServerLoad`): decay clocks, cupboard r
 saved health (staged ones restart full), health clamped to `maxHealthOverride` or the grade's max
 (none when the dump has no max: vehicle modules), wounded sleepers die; not in a `live_save` window: code lockouts
 end, a research starts its time over, an experiment is dropped, a wreck's crate finds its fireball again, a buried stash
-leaves its group (Limbo; its decay timer is not started again: vanilla queues it only at a toggle). A vending machine
+leaves its group (Limbo; its decay timer is not started again: vanilla queues it only at a toggle), a player boat's
+`boatSpawnTime` is the load's. A player saved seated is mounted again and, unless `AllowSleeperMounting`, put off at the
+dismount point (`persist::mounted`, once the children have colliders). A vending machine
 (`ContainerIOEntity`, not a `StorageContainer`) loads its stock in `vending::server_init`.
 
 No save loaded: `ServerMgr`'s `SpawnMapEntities(FindMapEntities())` = `entity::map_spawn::spawn_fresh`
