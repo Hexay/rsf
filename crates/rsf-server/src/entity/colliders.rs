@@ -121,7 +121,10 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
     } else if let Some(door) = crate::base::door_colliders::parts(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         parts.extend(door.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
-    } else if let Some(posed) = crate::deployable::electric::target_colliders::parts(world, e, &phys.library).or_else(|| crate::vehicle::crane_colliders::parts(world, e, &phys.library)) {
+    } else if let Some(posed) = crate::deployable::electric::target_colliders::parts(world, e, &phys.library)
+        .or_else(|| crate::vehicle::crane_colliders::parts(world, e, &phys.library))
+        .or_else(|| crate::deployable::electric::chandelier::parts(world, e, &phys.library))
+    {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         parts.extend(posed.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
