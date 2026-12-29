@@ -1,6 +1,6 @@
 //! Truth `vending.json` (tools/truth VendingDump.cs): every `NPCVendingMachine` prefab's
 //! `vendingOrders` / `alternativeVendingOrders` assets, `RefillTime`, `StartingStock` and
-//! `BypassDynamicPricing`, shop name, flags, translation token, InvisibleVendingMachine's manifest
+//! `BypassDynamicPricing`, shop name, translation token, InvisibleVendingMachine's manifest
 //! and `canRefreshOrders`; the `NPCVendingOrder` assets expanded.
 
 use std::collections::HashMap;
@@ -20,8 +20,6 @@ pub struct NpcDef {
     pub starting_stock: i32,
     pub bypass_dynamic_pricing: bool,
     pub shop_name: String,
-    /// The prefab's serialized `BaseEntity.flags`.
-    pub flags: i32,
     /// `Phrase.token` (`GetTranslationToken`).
     pub translation_token: String,
     /// InvisibleVendingMachine `canRefreshOrders` (`BlockOrderRefreshOnLoad`).
@@ -130,7 +128,6 @@ pub fn load(world: &mut World, path: &std::path::Path) {
             starting_stock: i(p, "StartingStock"),
             bypass_dynamic_pricing: b(p, "BypassDynamicPricing"),
             shop_name: text("shopName"),
-            flags: i(p, "flags"),
             translation_token: text("translationToken"),
             block_refresh_on_load: b(p, "canRefreshOrders"),
             manifest: manifest.into_iter().flatten().map(|n| orders(defs, all, n.as_str()?)).collect(),

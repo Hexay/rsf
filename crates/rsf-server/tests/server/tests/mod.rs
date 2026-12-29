@@ -133,6 +133,7 @@ mod rack_swap;
 mod fish_mount;
 mod media_held;
 mod loot_freeable;
+mod prefab_flags;
 mod coop_hatch;
 mod parachute_deploy;
 mod parachute_flight;
