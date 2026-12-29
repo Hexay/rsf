@@ -116,7 +116,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
     let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;
-    for (e, info) in records {
+    for &(e, info) in &records {
         let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
         if kept.contains(&uid) {
             let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
@@ -138,19 +138,17 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
         } else {
             crate::persist::save_list::add_dormant(world, e);
             let why = defer_reason(info).unwrap_or(PARENT_DEFERRED);
-            report
-                .deferred
-                .entry(info.type_name.clone())
-                .or_insert((0, why))
-                .0 += 1;
+            report.deferred.entry(info.type_name.clone()).or_insert((0, why)).0 += 1;
         }
     }
+    crate::parent::disk::load_all(world, records.iter().map(|r| r.0), live_save);
     report
 }
 
-/// Records whose type is simulated and whose parent chain is kept too.
+/// Records whose type is simulated and whose parent chain is kept too; a player whose parent has no record is.
 fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
     let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
+    let all: HashSet<u64> = records.iter().map(|(e, _)| uid(e)).collect();
     let mut kept: HashSet<u64> = records
         .iter()
         .filter(|(e, info)| {
@@ -165,7 +163,7 @@ fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
             .filter(|(e, _)| {
                 e.parent
                     .as_deref()
-                    .is_some_and(|p| p.uid.0 != 0 && !kept.contains(&p.uid.0))
+                    .is_some_and(|p| p.uid.0 != 0 && !kept.contains(&p.uid.0) && (all.contains(&p.uid.0) || !crate::parent::disk::is_player(e)))
             })
             .map(|(e, _)| uid(e))
             .collect();

@@ -17,8 +17,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
         let pinned = world.get::<super::player_pins::PreWindowView>(e).map(|v| v.0);
         b.rot = pinned.unwrap_or_else(|| p.network_rotation()).proto();
     }
-    // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form keeps the world
-    // pose (our loader does not re-parent players).
+    // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form's: `parent::disk`.
     // a `Parent` seat's rider: the seat's child at its origin (`vehicle::mount::rider_pose`)
     let parent = p.parent.map(|par| (par.uid, crate::math::Vec3::from(par.local)))
         .or_else(|| crate::vehicle::mount::rider_pose::network_parent(world, e));
