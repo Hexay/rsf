@@ -105,9 +105,12 @@ absent = [
     "rpc server_updaterole missing rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlocksign missing rpc client_recievelocalrelationships @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlocksign missing rpc forceresetrotation @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
     "rpc flipaim missing rpc signalfromserverex @ autoturret_deployed: -",
     "rpc reqlighttoggle missing rpc signalfromserverex @ -: -",
     "rpc setwantson missing rpc signalfromserverex @ spookyspeaker: -",
+]
+causes = [
+    "rpc flipaim missing rpc updateditemcontainer @ autoturret_deployed: -",
+    "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
+    "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
 ]

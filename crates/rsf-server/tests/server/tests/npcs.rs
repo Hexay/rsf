@@ -110,7 +110,8 @@ fn a_scarecrow_takes_scaled_hits_flinches_and_dies_into_its_corpse() {
     assert_eq!(n.prefab_id, CORPSE);
     assert_eq!((c.player_name.as_str(), c.player_steam_id, c.parent.0), ("Scarecrow", 5, NPC));
     assert_eq!(c.containers[1].items.iter().map(|i| i.itemid).collect::<Vec<_>>(), vec![wood], "its clothes");
-    f.wait(0.1);
+    let out = packets(&f.wait(0.1), 1);
+    assert!(out.iter().any(|p| matches!(p, rsf_net::Packet::RpcMessage(r) if r.name_id == signal && r.entity == NPC)), "the killing hit flinches: KillMessage runs later");
     assert!(by_id(&f, NPC).is_none() && by_id(&f, HELD).is_none(), "killed with its held entity");
     let corpse = by_id(&f, n.id.0).unwrap();
     let w = f.h.sim.world();

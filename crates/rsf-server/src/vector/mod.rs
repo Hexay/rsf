@@ -8,6 +8,7 @@ mod aboard;
 mod also;
 pub(crate) mod answers;
 mod arg;
+pub(crate) mod base_init;
 mod bench;
 mod born;
 pub mod by_value;

@@ -59,6 +59,19 @@ impl Backend {
         Ok(found)
     }
 
+    /// A replay's start: the clan is in vanilla's memory already, its members' `lastSeen` as of its last refresh,
+    /// so never later than the database's.
+    pub fn restore_last_seen(&mut self, id: i64, seen: &HashMap<u64, i64>, now: Now) -> DbResult<()> {
+        if !self.try_get_clan(id, now)? {
+            // Gotcha: the miss is cached too, and a clan founded in the window may get this id
+            self.clans.remove(&id);
+        }
+        for m in self.clan_mut(id).into_iter().flat_map(|c| &mut c.members) {
+            m.last_seen = seen.get(&m.steam_id).map_or(m.last_seen, |&t| t.min(m.last_seen));
+        }
+        Ok(())
+    }
+
     /// port: LocalClanBackend.Get
     #[crate::probe::hit]
     pub fn get(&mut self, id: i64, now: Now) -> DbResult<Found> {

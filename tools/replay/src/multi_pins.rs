@@ -200,6 +200,7 @@ pub fn build(
     let (view, missions) = crate::player_state::player_state(&g.merged);
     (out["player_view_angles"], out["player_missions"]) = (json!(view), json!(missions));
     out["accepted_missions"] = json!(crate::player_state::accepted_missions(&g.merged));
+    out["clan_last_seen"] = json!(crate::player_state::clan_last_seen(&g.merged, names));
     out
 }
 

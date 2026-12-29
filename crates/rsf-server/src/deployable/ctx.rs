@@ -82,11 +82,6 @@ impl Args {
         self.0.extend(s.as_bytes());
         self
     }
-    pub fn bytes(mut self, b: &[u8]) -> Self {
-        self.0.extend((b.len() as u32).to_le_bytes());
-        self.0.extend(b);
-        self
-    }
     pub fn vec3(mut self, v: [f32; 3]) -> Self {
         for f in v {
             self.0.extend(f.to_le_bytes());

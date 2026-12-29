@@ -112,7 +112,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
     just before it; `clock_ticks.draw_tags`): a tagged call opens only in ours' `SpawnLoot` of that
     container (`rand::with_scope`), so a container ours lacks (s22's unnetworked 30438) leaves its
-    calls unused instead of handing them to the next one. Ported code draws through
+    calls unused instead of handing them to the next one. `EffectDictionary.LookupEffect` calls are
+    tagged with the entity their effect was sent on (`impact_tags.rs`). Ported code draws through
     `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
     that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
     checked against vanilla's calibration block (`tests/server/unit/rand_unity.rs`) — and opens the next
