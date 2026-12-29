@@ -69,6 +69,19 @@ fn skin_zero_puts_the_plain_shelf_in_a_redirects_place() {
 }
 
 #[test]
+fn a_can_put_away_is_no_longer_busy() {
+    let (mut s, can) = papered();
+    s.rpc(can, CREATE_SPRAY, vec![0; 40]);
+    let me = s.b.player();
+    let w = s.b.h.sim.world_mut();
+    let e = w.resource::<NetIndex>().0[&NetId(can)];
+    let busy = |w: &bevy_ecs::prelude::World| crate::deployable::ctx::has(w, e, crate::base::flags::BUSY);
+    assert!(busy(w), "for SprayCooldown");
+    crate::entity::inventory::update_active_item(w, me, 0);
+    assert!(!busy(w), "SprayCan.OnHeldChanged clears it at once");
+}
+
+#[test]
 fn a_players_forty_first_decal_takes_the_oldest_away() {
     let (mut s, can) = papered();
     let user = s.b.h.sim.world_mut().query::<&crate::entity::player::Player>().iter(s.b.h.sim.world()).next().unwrap().userid;

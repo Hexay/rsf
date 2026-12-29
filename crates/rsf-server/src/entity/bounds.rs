@@ -228,7 +228,7 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
             .is_some_and(|p| p.is(t))
     };
     if is("Chandelier") {
-        world.get::<crate::deployable::electric::ChandelierLength>(e).map_or(0.0, |l| l.get()) + 0.25
+        crate::deployable::electric::chandelier_length(world, e) + 0.25
     } else if is("ServerGib") {
         3.0
     } else if is("Door") || is("BaseLock") || is("SurveyCrater") || is("BaseNPC2") {

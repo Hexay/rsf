@@ -9,6 +9,8 @@
 //!
 //! Consumed by rsf_server::clocks (restored entities only).
 
+use std::collections::HashSet;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use serde_json::Value;
@@ -47,6 +49,50 @@ fn record(p: &Probe, tt: Option<f32>) -> Option<Rec> {
     Some(r)
 }
 
+/// The frames that ran a client's `decay.forcedecaytick`: the replay sends that command, so its `OnDecay` calls are
+/// no clock ticks. ClockTap stamps few frames: the client's own packets stamp the command's.
+#[derive(Default)]
+struct Forced {
+    stamps: Vec<(f64, f32)>,
+    frames: HashSet<u32>,
+}
+
+impl Forced {
+    fn read(capture: &str, frames: &[(f64, f32)], at: impl Fn(f64) -> f64) -> Self {
+        let Ok(f) = std::fs::File::open(capture) else { return Self::default() };
+        let mut out = Self { stamps: frames.to_vec(), frames: HashSet::new() };
+        for line in BufReader::new(f).lines().map_while(Result::ok).filter(|l| l.contains("\"dir\":\"in\"")) {
+            let Ok(p) = serde_json::from_str::<ClientPacket>(&line) else { continue };
+            let Some(tt) = p.tt else { continue };
+            out.stamps.push((at(p.t), f32::from_bits(tt)));
+            if p.kind == "ConsoleCommand" && forces_decay(&p.raw) {
+                out.frames.insert(tt);
+            }
+        }
+        out
+    }
+
+    fn ran(&self, t: f64) -> bool {
+        !self.frames.is_empty() && time_at(&self.stamps, t).is_some_and(|tt| self.frames.contains(&tt.to_bits()))
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct ClientPacket {
+    t: f64,
+    #[serde(rename = "type")]
+    kind: String,
+    tt: Option<u32>,
+    raw: String,
+}
+
+fn forces_decay(raw: &str) -> bool {
+    // the message id and the text's length come first
+    let byte = |h: &[u8; 2]| u8::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok();
+    let text: Vec<u8> = raw.as_bytes().as_chunks::<2>().0.iter().skip(5).filter_map(byte).collect();
+    text.split(u8::is_ascii_whitespace).next().is_some_and(|c| c.eq_ignore_ascii_case(b"decay.forcedecaytick"))
+}
+
 /// The derived records, none for a kind `clocks` already has. Without vanilla's frame times (a
 /// capture before ClockTap's `tt`) only `vehicle_decay`, untimed until `anchor`.
 pub fn derive(capture: &str, clocks: &[Rec], at: impl Fn(f64) -> f64) -> Vec<Rec> {
@@ -61,7 +107,8 @@ pub fn derive(capture: &str, clocks: &[Rec], at: impl Fn(f64) -> f64) -> Vec<Rec
         .map(|(f, k)| (format!("\"fn\":\"{f}\""), *k))
         .collect();
     // ClockTap records every HorseDecay run: such a horse's IsOutside is not a second decay.
-    let horses: std::collections::HashSet<u64> = clocks.iter().filter(|r| r.clock == "horse_decay").filter_map(|r| r.ent).collect();
+    let horses: HashSet<u64> = clocks.iter().filter(|r| r.clock == "horse_decay").filter_map(|r| r.ent).collect();
+    let forced = if text.contains("\"fn\":\"DecayEntity.OnDecay\"") { Forced::read(capture, &frames, &at) } else { Forced::default() };
     let mut out = Vec::new();
     for line in text.lines().filter(|l| needles.iter().any(|(n, _)| l.contains(n.as_str()))) {
         let Ok(mut p) = serde_json::from_str::<Probe>(line) else { continue };
@@ -69,6 +116,7 @@ pub fn derive(capture: &str, clocks: &[Rec], at: impl Fn(f64) -> f64) -> Vec<Rec
         let tt = if frames.is_empty() { Some(None) } else { time_at(&frames, p.t).map(Some) };
         if let Some(r) = tt.and_then(|tt| record(&p, tt))
             && !(r.clock == UNTIMED && r.ent.is_some_and(|e| horses.contains(&e)))
+            && !(r.clock == "entity_decay" && forced.ran(p.t))
         {
             out.push(r);
         }
@@ -120,6 +168,26 @@ mod tests {
         assert!(record(&inner, Some(2.0)).is_none(), "the position overload is not DecayTick's call");
         let stop = probe(r#"{"t":5.0,"seq":4,"fn":"DecayEntity.StopBeingDemolishable","ent":3,"v":{}}"#)?;
         assert_eq!(record(&stop, Some(2.0)).map(|r| r.clock), Some("demolish_stop".to_owned()));
+        Ok(())
+    }
+
+    #[test]
+    fn a_forced_decay_is_the_commands_not_the_clocks() -> Result<(), String> {
+        let dir = std::env::temp_dir().join(format!("decay-ticks-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let tap = dir.join("tap.jsonl");
+        let row = |command: &str, t: f32| {
+            let text: String = command.bytes().map(|b| format!("{b:02x}")).collect();
+            format!("{{\"t\":{t:.1},\"conn\":1,\"dir\":\"in\",\"type\":\"ConsoleCommand\",\"len\":25,\"to\":1,\"tt\":{},\"raw\":\"98{:02x}000000{text}\"}}\n", t.to_bits(), command.len())
+        };
+        let on_decay = |t: f32| format!("{{\"t\":{t:.1},\"seq\":1,\"fn\":\"DecayEntity.OnDecay\",\"ent\":9,\"v\":{{\"decayDeltaTime\":\"0x4416000b\"}}}}\n");
+        std::fs::write(&tap, row("decay.forcedecaytick", 2.0) + &row("decay.tick 5", 3.0)).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join("probe.jsonl"), on_decay(1.5) + &on_decay(2.5) + &on_decay(3.5)).map_err(|e| e.to_string())?;
+        // ClockTap stamped neither command's frame
+        let frame = Rec { t: 1.0, tt: Some(1f32.to_bits()), clock: "frame".into(), ..Default::default() };
+        let got = derive(&tap.to_string_lossy(), &[frame], |t| t);
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+        assert_eq!(got.iter().map(|r| r.t).collect::<Vec<_>>(), [1.5, 3.5]);
         Ok(())
     }
 

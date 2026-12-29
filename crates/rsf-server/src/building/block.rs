@@ -49,9 +49,10 @@ pub struct BoatState {
     /// `PlayerBoatLock.wrongCodes` and `lastWrongTime`
     pub wrong_codes: i32,
     pub last_wrong_time: Option<f32>,
-    /// A `SmallEngine.fuelSystem`'s `cachedHasFuel`, `nextFuelCheckTime`, and the tank's item at its last callback
+    /// A `SmallEngine.fuelSystem`'s `cachedHasFuel`, `nextFuelCheckTime`, `pendingFuel`, and the tank's item at its last callback
     pub cached_has_fuel: bool,
     pub next_fuel_check: f32,
+    pub pending_fuel: f32,
     pub fuel_item: Option<u64>,
 }
 

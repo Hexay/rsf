@@ -23,6 +23,14 @@ pub fn of(world: &World, boat: Entity) -> f32 {
     world.get::<Vehicle>(boat).map_or(0.0, |v| v.boat_steering)
 }
 
+/// `BaseBoat.VehicleFixedUpdate` without `EngineOn`: `steering` 0, the wheel stays as it is.
+#[cfg(feature = "physx")]
+pub fn centre(world: &mut World, boat: Entity) {
+    if let Some(mut v) = world.get_mut::<Vehicle>(boat) {
+        v.boat_steering = 0.0;
+    }
+}
+
 /// port: SteeringWheel.ReceiveClientRotation
 #[crate::probe::hit]
 pub fn receive_client_rotation(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {

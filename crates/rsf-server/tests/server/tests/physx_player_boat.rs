@@ -28,12 +28,12 @@ fn one_scene() -> MutexGuard<'static, ()> {
 }
 
 /// Gotcha: `sim` drops before `_lock`.
-struct Built {
-    sim: Sim,
+pub(super) struct Built {
+    pub sim: Sim,
     _lock: MutexGuard<'static, ()>,
-    boat: Entity,
+    pub boat: Entity,
     hulls: Vec<Entity>,
-    sail: Entity,
+    pub sail: Entity,
     step: u32,
     /// Frames per fixed step; the last one runs it.
     frames: u32,
@@ -98,7 +98,7 @@ impl Built {
     }
 
     /// A row of `n` hulls along x with a sail on it, made a boat as `BoatBuildingStation.CreateBoat` does.
-    fn new(n: usize) -> Built {
+    pub fn new(n: usize) -> Built {
         let lock = one_scene();
         let mut sim = boot();
         let w = sim.world_mut();
@@ -116,7 +116,7 @@ impl Built {
         built
     }
 
-    fn run(&mut self, steps: u32) {
+    pub fn run(&mut self, steps: u32) {
         for _ in 0..steps {
             for left in (0..self.frames).rev() {
                 self.sim.step(FIXED * self.step - FIXED / self.frames * left, Vec::new());
@@ -125,7 +125,7 @@ impl Built {
         }
     }
 
-    fn body(&self) -> u32 {
+    pub fn body(&self) -> u32 {
         match self.sim.world().get::<PhysxBody>(self.boat) {
             Some(&PhysxBody::Live { id, .. }) => id,
             b => panic!("not in the scene: {b:?}"),
@@ -134,7 +134,7 @@ impl Built {
 }
 
 impl Built {
-    fn position(&self, e: Entity) -> Vec3 {
+    pub fn position(&self, e: Entity) -> Vec3 {
         self.sim.world().get::<crate::entity::Transform>(e).unwrap().position
     }
 }
@@ -205,21 +205,6 @@ fn a_boat_floats_as_vanillas_did() {
         }
     }
     assert_eq!(first, None, "greatest difference in position, velocity, spin: {most:?}");
-}
-
-/// `CalcSailsForces`: a lowered sail drives the boat along the sail's forward (+z).
-#[test]
-#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
-fn a_lowered_sail_drives_the_boat() {
-    let mut b = Built::new(2);
-    b.run(240);
-    let from = b.position(b.boat);
-    b.sim.world_mut().resource_mut::<crate::conn::convars::ConsoleVars>().set("playerboat.powerdownonnoplayers", "false");
-    crate::deployable::ctx::set(b.sim.world_mut(), b.sail, crate::base::flags::RESERVED3, true);
-    b.run(160);
-    let to = b.position(b.boat);
-    assert!(to.z - from.z > 8.0, "sailed from {from:?} to {to:?}");
-    assert!((to.x - from.x).abs() < (to.z - from.z) / 4.0, "ahead: {from:?} to {to:?}");
 }
 
 /// `ParentBlockTriggers` with the real skins: hull_square's 3 m box from its deck up.
