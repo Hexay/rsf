@@ -1,10 +1,12 @@
 # botfarm repro script (docs/net/REPRO.md), `up --bots 2`: a rentable shop. Bot 0 rents, stocks and prices it, bot 1 buys,
-# breaks in and takes it over; a second shop is refused; the rent runs out; an owner closes and gets the goods back.
+# breaks in, is thrown out and takes it over; a second shop is refused; the rent runs out; an owner closes and gets the
+# goods back. Bot 1's wood stays unclaimed: the end save holds a past owner's goods. Then a sale at the waterwell's machine.
 # The shops are spawned by the admin (no dumped map has apartments_complex_1). Sulfur is banned in them: wood is sold.
 # rentableshop.processrenttick is vanilla's own command: it makes the hourly rent due now.
 strict
 joined
 console apartment.breakinseconds 3
+console apartment.intruderauthseconds 8
 as 0
 flat -250 450 14
 clear 20
@@ -12,6 +14,9 @@ animals 200
 teleport -254 440
 spawn rentable_shop_a 0 -254 436
 spawn rentable_shop_b 0 -234 436
+# the keeper pairs with a machine within 1 m: the machine goes first
+spawn shopkeeper_vm_invis_waterwell 0 -244 436
+spawn waterwell_shopkeeper 0 -244 436
 give -932201673 1000
 give -151838493 1000
 wait 1500
@@ -62,8 +67,11 @@ wait 1200
 rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
 wait 500
 move -151838493 main loot
+# the panel stays open: the server closes it when the access ends
+wait 9000
+# no longer an intruder: refused
+rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
 wait 500
-console inventory.endloot
 meet 2
 as 0
 meet 2
@@ -85,9 +93,10 @@ wait 1500
 rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
 wait 500
 move -932201673 main loot
+move -151838493 loot
 wait 500
 console inventory.endloot
-# no scrap left in the machine: the rent closes the shop
+# no scrap left in the machine: the rent closes the shop, bot 1's wood is kept
 console rentableshop.processrenttick
 wait 1000
 meet 4
@@ -99,4 +108,15 @@ wait 1200
 rpc rentable_shop_a RentableShop.Server_OpenStore
 wait 1500
 rpc rentable_shop_a RentableShop.Server_CloseStore
+wait 1500
+meet 5
+as 1
+meet 5
+# a sale by a keeper of no shop
+front shopkeeper_vm_invis_waterwell 2.2
+rpc shopkeeper_vm_invis_waterwell VendingMachine.RPC_OpenShopNoLOS
+wait 500
+rpca shopkeeper_vm_invis_waterwell VendingMachine.BuyItem i32:0 i32:1
+wait 4000
+console inventory.endloot
 wait 1500
