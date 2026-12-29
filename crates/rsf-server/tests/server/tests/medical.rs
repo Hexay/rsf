@@ -108,6 +108,15 @@ fn a_downed_player_cannot_bandage_itself() {
     assert_eq!((health(&f.h, a), amount(&f, uid)), (before, Some(1)));
 }
 
+#[test]
+fn use_other_reads_its_target_only_once_the_tool_may_be_used() {
+    let mut f = fight();
+    let (_, held) = hold(&mut f, BANDAGE, 2);
+    f.h.send(1, rpc(held, USE_SELF, Vec::new()));
+    let out = f.h.send(1, rpc(held, USE_OTHER, vec![1, 2, 3]));
+    assert_eq!(super::harness::kicked(&out, 1), None, "VerifyClientAttack refuses first");
+}
+
 fn incapacitated(f: &Fight) -> bool {
     let b = player(&f.h, 2);
     (2.0..=6.0).contains(&health(&f.h, b)) && f.h.sim.world().get::<Player>(b).unwrap().has(INCAPACITATED)
