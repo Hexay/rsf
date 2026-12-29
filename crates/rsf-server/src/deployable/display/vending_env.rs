@@ -7,7 +7,7 @@ use rsf_deploy::env::Env;
 use rsf_deploy::vending::{Machine, MarkerEnv, Stack, VendingEnv};
 
 use super::vending::Vending;
-use super::vending_items::{SoldPart, move_into_gated, stack_of};
+use super::vending_items::{SoldPart, give_sold_item, move_into_gated, stack_of};
 use super::{Timer, timer, vending_marker};
 use crate::deployable::ctx::{self, Args};
 use crate::deployable::rentable::machine;
@@ -247,7 +247,7 @@ impl VendingEnv for WorldEnv<'_> {
             if m.npc.is_some() {
                 crate::item_create::set_ownership_by(self.0, &mut item, p, VENDOR_SALE);
             }
-            self.give_to_player(p, item);
+            give_sold_item(self.0, item, p);
         }
     }
 

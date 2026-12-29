@@ -76,7 +76,12 @@ impl Market {
         self.rpc(conn, vm, key, args.iter().flat_map(|a| a.to_le_bytes()).collect())
     }
 
-    fn add_order(&mut self, conn: u64, sell: (i32, i32), cost: (i32, i32)) {
+    /// `conn` buys the first order `n` times.
+    pub fn buy(&mut self, conn: u64, n: i32) -> Vec<Packet> {
+        self.vm_rpc(conn, BUY, &[0, n])
+    }
+
+    pub fn add_order(&mut self, conn: u64, sell:(i32, i32), cost: (i32, i32)) {
         let mut args: Vec<u8> = [sell.0, sell.1, cost.0, cost.1].iter().flat_map(|a| a.to_le_bytes()).collect();
         args.extend([0; 17]);
         let vm = self.vm;

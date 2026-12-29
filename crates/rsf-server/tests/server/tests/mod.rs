@@ -242,6 +242,7 @@ mod marketplace_real;
 mod marketplace_spawn;
 mod marketplace_viewers;
 mod rentable_close;
+mod rentable_handover;
 mod rentable_machine;
 mod rentable_shop;
 mod user_cmds;
