@@ -7,6 +7,8 @@ use rsf_physics::{Quat, Vec3 as PVec3};
 use super::bounds::{closest_point, world_frame};
 use super::saved::Restored;
 use super::{Networkable, PositionDirty, Transform};
+use crate::children::parenting;
+use crate::weapons::world_object::Parented;
 
 /// `parentEntity.Get(serverside)`: a player's `TriggerParent` parent, else the entity's own
 /// (`children::parent_of`).
@@ -89,17 +91,32 @@ pub fn set_server_position(world: &mut World, e: Entity, value: PVec3) {
 }
 
 /// port: BaseEntity.set_ServerRotation — unless `localRotation == value` (`Quaternion ==`), the
-/// transform stores `value` (`StoredRotation`) and marks `hasChanged`.
+/// transform stores `value` (`StoredRotation`, a `Parented` one's `local_rot`) and marks `hasChanged`.
 #[crate::probe::hit]
 pub fn set_server_rotation(world: &mut World, e: Entity, value: Quat) {
-    if world.get::<Transform>(e).is_none() || crate::math::unity::eq(super::bounds::transform_rotation(world, e), value) {
+    if world.get::<Transform>(e).is_none() || crate::math::unity::eq(local_rotation(world, e), value) {
         return;
     }
-    let stored = super::bounds::StoredRotation::new(value);
-    if let Some(mut t) = world.get_mut::<Transform>(e) {
-        t.rotation = stored.euler;
+    if let Some(&par) = world.get::<Parented>(e) {
+        world.entity_mut(e).insert(Parented { local_rot: crate::math::unity::transform::store(value), ..par });
+        if let Some((pos, rot)) = parenting::world_pose(world, e) {
+            parenting::set_pose(world, e, pos, rot);
+        }
+    } else {
+        let stored = super::bounds::StoredRotation::new(value);
+        if let Some(mut t) = world.get_mut::<Transform>(e) {
+            t.rotation = stored.euler;
+        }
+        world.entity_mut(e).insert(stored);
     }
-    world.entity_mut(e).insert((stored, PositionDirty));
+    if !crate::item_physics::net_position::mark_changed(world, e) {
+        world.entity_mut(e).insert(PositionDirty);
+    }
+}
+
+/// `transform.localRotation`: a `Parented` entity's `Transform` holds its world pose.
+pub fn local_rotation(world: &World, e: Entity) -> Quat {
+    parenting::local_pose_of(world, e).map_or_else(|| super::bounds::transform_rotation(world, e), |(_, q)| q)
 }
 
 /// `Vector3 ==`: the squared distance under 1e-10.

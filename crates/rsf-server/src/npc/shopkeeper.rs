@@ -8,6 +8,7 @@ use crate::deployable::display::vending_invisible;
 use crate::entity::invoke::{self, Invoke};
 use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::invoke_lockstep;
+use crate::item_physics::net_position;
 
 /// `NPCShopKeeper.invisibleVendingMachineRef`.
 #[derive(Component, Debug, Clone, Copy)]
@@ -15,6 +16,7 @@ pub struct VendingRef(pub Entity);
 
 /// `NPCPlayer.SetAimDirection` for a shopkeeper (no attack entity): `LookRotation(aim, up)` into
 /// its `ServerRotation`, which ours keeps in the transform (`entity::body_facing::rotation`).
+/// TODO(exact): a turn `ServerRotation` takes as equal still moves `viewAngles`, which a snapshot sends.
 pub fn set_aim_direction(world: &mut World, keeper: Entity, new_aim: rsf_physics::Vec3) {
     if new_aim == rsf_physics::Vec3::ZERO {
         return;
@@ -22,11 +24,9 @@ pub fn set_aim_direction(world: &mut World, keeper: Entity, new_aim: rsf_physics
     use crate::math::unity::{inverse, mul};
     let q = crate::math::rot::look_rotation(new_aim, rsf_physics::Vec3::UP);
     // through `eyes.rotation` (unparented: identity products), which turns LookRotation's -0 into +0
-    let eyes = mul(rsf_physics::Quat::IDENTITY, mul(inverse(rsf_physics::Quat::IDENTITY), q));
-    let stored = crate::entity::bounds::StoredRotation::new(eyes);
-    let Some(mut t) = world.get_mut::<crate::entity::Transform>(keeper) else { return };
-    t.rotation = stored.euler;
-    world.entity_mut(keeper).insert(stored);
+    let parent = crate::entity::body_facing::parent_rotation(world, keeper);
+    let eyes = mul(parent, mul(inverse(parent), q));
+    crate::entity::hierarchy_port::set_server_rotation(world, keeper, eyes);
 }
 
 // a shopkeeper turns (`set_aim_direction`); its pre pose is held by the bench (`StoredRotation`)
@@ -58,6 +58,7 @@ pub struct Greeter {
 /// Random.Range(0f, 2f))`, after its base's EquipLoadout (`spawn_group::restored_kit`), closing the
 /// recorded ServerInit call: a loaded keeper's.
 pub fn server_init_greeting(world: &mut World, keeper: Entity) {
+    net_position::start_loaded(world, keeper);
     let Greeter { initial, .. } = greeter(world, keeper);
     if invoke_lockstep::on_handler(world) {
         return;
@@ -72,7 +73,8 @@ pub fn server_init_greeting(world: &mut World, keeper: Entity) {
 /// port: NPCShopKeeper.ServerInit after its base's, for a keeper spawned while the server runs.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, keeper: Entity) {
-    let forward = crate::entity::bounds::transform_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    net_position::start_synced_late(world, keeper);
+    let forward = crate::entity::hierarchy_port::local_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
     invoke_randomized(world, keeper, "NPCShopKeeper.DelayedSleepEnd", 3.0, -1.0, 0.0);
     set_aim_direction(world, keeper, forward);
     let Greeter { initial, random, .. } = greeter(world, keeper);
@@ -101,8 +103,8 @@ fn greeter(world: &mut World, keeper: Entity) -> Greeter {
     let drawn = crate::rand::range(world, SERVER_INIT, 0.0, 2.0);
     let random = invoke_lockstep::saved_random(world, keeper, GREETING).unwrap_or(drawn);
     crate::rand::end_call(world, SERVER_INIT);
-    // `transform.rotation`, a parented keeper's `localRotation`: both are the transform's own
-    let facing = crate::entity::bounds::transform_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    // `transform.rotation`, a parented keeper's `localRotation`
+    let facing = crate::entity::hierarchy_port::local_rotation(world, keeper).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
     let g = Greeter { initial, random, facing, last_waved_at: None };
     world.entity_mut(keeper).insert(g);
     g

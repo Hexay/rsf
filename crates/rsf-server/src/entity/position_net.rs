@@ -1,8 +1,9 @@
 //! `BaseEntity.NetworkPositionTick` run by lockstep's handlers for a non-player sender (players:
 //! `super::position_tick`, physics bodies: `item_physics::net_position`): `transform.hasChanged`,
 //! `ticksSinceStopped`, and `TransformChanged`'s `TryScheduleUpdateNetworkGroup` as a handler
-//! invoke, and `ValidBounds.Test` → `OnInvalidPosition`. The position send itself stays ours'
-//! (`PositionDirty`); TODO `Query.Server.Move`.
+//! invoke, and `ValidBounds.Test` → `OnInvalidPosition`; TODO `Query.Server.Move`. It sends no position:
+//! a sender with a `PositionTick` does (bodies, animals, shopkeepers). TODO(exact): an NPC with a brain sends
+//! once per move (`npc::brain`'s `sync_if`, sci2's `place`), without the six ticks after it.
 
 use bevy_ecs::prelude::*;
 
