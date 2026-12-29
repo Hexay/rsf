@@ -168,6 +168,7 @@ mod heat_triggers;
 mod holster;
 mod sail;
 mod sash;
+mod impact_effect_draws;
 mod impact_effect_water;
 mod inventory;
 mod inventory_split;
@@ -177,6 +178,7 @@ mod item_volume;
 mod pickup_rules;
 mod pickup_swap;
 mod pickup_timer;
+mod leave_moving;
 mod life_stats;
 mod lights;
 mod liquids;
@@ -228,6 +230,8 @@ mod physx_boats;
 mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
+#[cfg(feature = "physx")]
+mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]

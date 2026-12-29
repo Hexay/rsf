@@ -65,6 +65,7 @@ mod groups_steps;
 mod joins;
 mod frames;
 mod group;
+mod impact_tags;
 mod group_invokes;
 mod group_spawns;
 mod hack_ticks;
