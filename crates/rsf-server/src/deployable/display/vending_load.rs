@@ -112,7 +112,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         id: ctx::net_id(world, e),
         restriction: if npc { era::VENDING } else { era::PLAYER },
         shop_name: restored.as_ref().and_then(|v| v.shop_name.clone()).or(prefab_name).unwrap_or_else(|| "A Shop".into()),
-        has_marker_prefab: true,
+        has_marker_prefab: ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("mapMarkerPrefab")?.as_str()).is_some(),
         invisible: ctx::is(world, e, "InvisibleVendingMachine"),
         max_currency_volume: 1,
         // ShouldRecordStats

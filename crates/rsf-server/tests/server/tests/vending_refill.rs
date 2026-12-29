@@ -6,6 +6,14 @@ use super::held_tools::{GOODS, SCRAP};
 use super::rentable_machine::Market;
 use crate::deployable::display::vending::Vending;
 
+/// Shopkeeper_VM_Invis_WaterWell has none (accept-shop-v1: no marker is spawned with it); this prefab names none either.
+#[test]
+fn a_machine_whose_prefab_has_no_map_marker_gets_none() {
+    let mut m = Market::new();
+    let vm = m.vm;
+    assert!(!m.s.w().get::<Vending>(vm).unwrap().m.has_marker_prefab);
+}
+
 #[test]
 fn a_spawned_machine_restocks_every_refill_delay() {
     let mut m = Market::new();
