@@ -10,7 +10,7 @@ use crate::physics::Physics;
 /// `ModelState.Flag.OnLadder`.
 const ON_LADDER: i32 = 0x20;
 
-fn model_flags_of(world: &World, player: Entity) -> i32 {
+pub(crate) fn model_flags_of(world: &World, player: Entity) -> i32 {
     world.get::<Player>(player).map_or(0, |p| p.model_state.flags)
 }
 

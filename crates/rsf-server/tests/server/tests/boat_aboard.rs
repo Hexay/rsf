@@ -113,21 +113,48 @@ fn a_swimmer_at_the_hull_is_carried_until_the_boat_dies() {
     assert_eq!(on(&a), None, "OnDied: SetShouldTriggersParentSwimmers(false)");
 }
 
-/// accept-boats-v6 r1#98094-99934: out of the trigger a moment before a teleport, the swimmer stays the boat's until
-/// DelayedExit's second is over (`ForceUpdateTriggers` asks only `triggers`, which the physics exit left).
-#[test]
-fn a_teleport_does_not_cut_a_delayed_exit_short() {
-    super::harness::steam_clients();
+/// The boat in deep water, the player swimming under the hull `aside` of its middle, parented; and where the hull was.
+pub(super) fn swimming(aside: f32) -> (Aboard, rsf_physics::Vec3) {
     let mut a = finished();
     let w = a.b.h.sim.world_mut();
     w.resource_mut::<crate::world::WorldInfo>().height = crate::world::HeightMap::new(1000, 2, vec![16_219; 4]).unwrap();
     let deck = crate::entity::bounds::position(w, a.hull).unwrap();
     w.get_mut::<crate::entity::Transform>(a.boat).unwrap().position.y -= deck.y;
     crate::entity::colliders::move_colliders(w, a.boat);
-    crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, -1.3, deck.z + 1.2));
+    crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + aside, -1.3, deck.z + aside));
     a.b.h.advance(Duration::from_millis(200));
+    assert_eq!(crate::parent::of(a.b.h.sim.world(), a.player).map(|p| p.entity), Some(a.boat));
+    (a, deck)
+}
+
+/// accept-boats-v6 r1#98094, #98095: the step that ends the overlap and the teleport share a frame; the step comes first.
+#[test]
+fn a_frames_physics_exit_comes_before_its_teleport() {
+    super::harness::steam_clients();
+    let (mut a, deck) = swimming(1.2);
+    make_admin(&mut a.b);
+    let w = a.b.h.sim.world_mut();
+    let mut local = crate::parent::of(w, a.player).unwrap().local;
+    local.x += 1.6 * local.x.signum();
+    let to = crate::parent::set_local(w, a.player, local).unwrap();
+    w.get_mut::<crate::entity::Transform>(a.player).unwrap().position = to.into();
+    crate::entity::colliders::move_colliders(w, a.player);
+    let line = format!("global.teleportpos {},-1.3,{}", deck.x + 20.0, deck.z);
+    a.b.h.now += Duration::from_millis(70);
+    a.b.h.send(1, rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(line)).unwrap());
+    let w = a.b.h.sim.world();
+    let at = crate::entity::bounds::world_frame(w, a.player).0;
+    assert!((at.x - deck.x - 20.0).abs() < 0.1, "teleported: {at:?}");
+    assert_eq!(crate::parent::of(w, a.player).map(|p| p.entity), Some(a.boat), "DelayedExit's second");
+}
+
+/// accept-boats-v6 r1#98094-99934: out of the trigger a moment before a teleport, the swimmer stays the boat's until
+/// DelayedExit's second is over (`ForceUpdateTriggers` asks only `triggers`, which the physics exit left).
+#[test]
+fn a_teleport_does_not_cut_a_delayed_exit_short() {
+    super::harness::steam_clients();
+    let (mut a, deck) = swimming(1.2);
     let on = |a: &Aboard| crate::parent::of(a.b.h.sim.world(), a.player).map(|p| p.entity);
-    assert_eq!(on(&a), Some(a.boat));
 
     // 1.6 m further off the hull: a physics exit
     let w = a.b.h.sim.world_mut();

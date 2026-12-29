@@ -49,7 +49,7 @@ fn set_platform(world: &mut World, car: Entity, v: &Json) -> Result<(), String> 
     for (e, mut p) in players.iter_mut(world) {
         p.parent_triggers.inside.retain(|c| !(c.host == car && c.trigger == i));
         if inside.contains(&e) {
-            p.parent_triggers.inside.push(Contact { host: car, trigger: i, left: None, last_pos });
+            p.parent_triggers.inside.push(Contact { host: car, trigger: i, left: None, entered: 0.0, last_pos });
         }
     }
     Ok(())

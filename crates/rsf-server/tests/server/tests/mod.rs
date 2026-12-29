@@ -259,6 +259,7 @@ mod user_cmds;
 mod medical;
 mod metabolism;
 mod metabolism_fixture;
+mod metabolism_modifiers;
 mod model_state;
 mod mount_pins;
 mod move_refusals;

@@ -10,9 +10,13 @@ pub const ACTION: &str = "BaseEntity.ForceUpdateTriggersAction";
 /// `ForceUpdateTriggers(enter, exit, invoke)`: `invoke` queues [`action`] at
 /// `Time.time - Time.fixedTime + Time.fixedDeltaTime * 1.5` (after the next fixed step).
 pub fn force_update_triggers(world: &mut World, e: Entity, enter: bool, exit: bool, invoke: bool) {
+    let push_first = crate::vehicle::push_trigger::leaves_first(world, e);
+    if push_first {
+        crate::vehicle::push_trigger::force_update(world, e, false, exit);
+    }
     crate::parent::trigger::force_update(world, e, enter, exit);
     crate::vehicle::hurt::force_update(world, e, enter, exit);
-    crate::vehicle::push_trigger::force_update(world, e, enter, exit);
+    crate::vehicle::push_trigger::force_update(world, e, enter, exit && !push_first);
     crate::io::detector::force_update(world, e, enter, exit);
     if invoke {
         // Gotcha: a packet runs before ours' fixed steps, after vanilla's: not `clocks::fixed::fixed_time`

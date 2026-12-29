@@ -31,6 +31,18 @@ const FX: &str = "assets/prefabs/deployable/playerioents/lights/cozypack/chandel
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ChandelierBody(f32);
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "ChandelierBodyRoot.localPosition",
+        read: |w, e| w.get::<ChandelierBody>(e).map(|b| crate::vector::Leaf::to_v(&v3(0.0, b.0, 0.0), w)),
+        set: Some(|w, e, v| {
+            let at: Vec3 = crate::vector::Leaf::from_json(v, w)?;
+            w.get_mut::<ChandelierBody>(e).ok_or("no ChandelierBody")?.0 = at.y;
+            Ok(())
+        }),
+    }
+}
+
 fn length_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
     (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
@@ -62,10 +74,10 @@ fn body_y(world: &World, e: Entity) -> f32 {
 
 /// port: Chandelier.UpdateChandelierLength
 #[crate::probe::hit]
-fn update_length(world: &mut World, e: Entity, delta: f32) {
+fn update_length(world: &mut World, e: Entity, delta_time: f32) {
     let to = 0.0 - length(world, e);
     let Some(mut body) = world.get_mut::<ChandelierBody>(e) else { return };
-    let y = unity::mathx_lerp_v(v3(0.0, body.0, 0.0), v3(0.0, to, 0.0), LERP_SPEED, delta).y;
+    let y = unity::mathx_lerp_v(v3(0.0, body.0, 0.0), v3(0.0, to, 0.0), LERP_SPEED, delta_time).y;
     if y != body.0 {
         body.0 = y;
         move_colliders(world, e);

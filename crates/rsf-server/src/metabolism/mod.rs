@@ -142,26 +142,6 @@ impl Metabolism {
         })
     }
 
-    /// port: PlayerMetabolism.RefreshCalorieCapacity — no `Hunger_Capacity` modifiers: the bonus
-    /// is the overfill.
-    #[crate::probe::hit]
-    pub fn refresh_calorie_capacity(&mut self) {
-        let c = &mut self.calories;
-        c.bonus_max = (c.value - c.max).max(0.0);
-    }
-
-    /// port: PlayerMetabolism.ApplyChange
-    #[crate::probe::hit]
-    pub fn apply_change(&mut self, kind: Kind, amount: f32) {
-        if kind == Kind::Calories {
-            self.refresh_calorie_capacity();
-        }
-        if let Some(a) = self.find(kind) {
-            a.add(amount);
-            self.dirty = true;
-        }
-    }
-
     /// port: PlayerMetabolism.UseHeart
     #[crate::probe::hit]
     pub fn use_heart(&mut self, rate: f32) {

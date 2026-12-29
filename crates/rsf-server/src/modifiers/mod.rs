@@ -3,8 +3,8 @@
 //! the 1 s tick that expires them (`tick`), and `Save`/`Load` (`save`). Vanilla's bookkeeping
 //! quirks are kept: `AdjustSourceCount` only ever adds, and `Remove` leaves a type's total as it
 //! was while another modifier of that type is left. Consumers: `gather` (yields),
-//! `item_mod` (teas). TODO the other effects (max health, move speed, clotting, radiation,
-//! comfort, temperature), darts, snake hazards, siege/horse interactions.
+//! `item_mod` (teas), `metabolism`. TODO clotting, radiation (exposure) resistance, darts, snake hazards,
+//! siege/horse interactions.
 
 pub mod save;
 pub mod tick;

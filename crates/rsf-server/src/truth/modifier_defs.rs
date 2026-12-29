@@ -44,6 +44,11 @@ impl Type {
     pub const SCRAP_YIELD: i32 = 5;
     pub const MOVE_SPEED: i32 = 6;
     pub const OBSCURE_VISION: i32 = 7;
+    pub const WARMING: i32 = 8;
+    pub const COOLING: i32 = 9;
+    pub const CORE_TEMPERATURE_MIN_ADJUSTMENT: i32 = 10;
+    pub const CORE_TEMPERATURE_MAX_ADJUSTMENT: i32 = 11;
+    pub const METABOLISM_BOOSTER: i32 = 14;
     pub const HARVESTING: i32 = 15;
     pub const DIGESTION_BOOST: i32 = 16;
     pub const FISHING_BOOST: i32 = 17;
@@ -53,6 +58,7 @@ impl Type {
     pub const COMFORT: i32 = 22;
     pub const RADIATION: i32 = 25;
     pub const DIGESTION_BOOST_TIME_MOD: i32 = 26;
+    pub const HUNGER_CAPACITY: i32 = 27;
     pub const LIVESTOCK_HANDLING: i32 = 28;
 
     pub fn parse(v: &Value) -> Option<i32> {

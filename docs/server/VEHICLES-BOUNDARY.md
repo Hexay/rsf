@@ -75,7 +75,8 @@ Index: VEHICLES.md.
   `debris_effect`, `wheel-impact`, played where vanilla did while a vehicle of ours is within 12 m.
 - `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid,
   sent while the player is within 12 m of a vehicle. Live, `push_trigger.rs` is the trigger itself (hosts, fields,
-  volumes: `push_trigger_volume.rs`); it is off in every replay, so no recording checks it.
+  volumes: `push_trigger_volume.rs`); it sends nothing in a replay. `replay --server "+rsf.pushshadow 1"` logs its
+  pushes beside the recorded ones (`server.log`, grep `push_shadow`; add `+rsf.framegrid 1` to compare counts).
 - `vehicle_deaths` (`death.rs`): each helicopter `EntityDestroy` (Gib) in the frame of an explosion
   at it — vanilla's collisions dealt the damage. At that time `BaseHelicopter.OnDied`: the explosion
   to everyone, 12 fireballs (each the recorded `fireballs` pin nearest the centre, else rolled),
