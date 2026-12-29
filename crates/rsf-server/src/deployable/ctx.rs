@@ -107,6 +107,16 @@ pub fn field_point(world: &World, e: Entity, field: &str) -> Option<rsf_physics:
     Some(world.resource::<Prefabs>().field_poses.get(id, field)?.position)
 }
 
+/// World position and rotation of the Transform `e`'s prefab references in `field`.
+pub fn field_world_pose(world: &World, e: Entity, field: &str) -> Option<(rsf_physics::Vec3, rsf_physics::Quat)> {
+    use crate::math::unity::transform::{Local, transform_point};
+    let at = world.resource::<Prefabs>().field_poses.get(prefab(world, e)?.id, field)?;
+    let mut chain = crate::vehicle::ballista::pose::entity_chain(world, e);
+    chain.push(Local { position: at.position, rotation: at.rotation, scale: at.lossy_scale });
+    let turn = crate::entity::bounds::world_frame(world, e).1.mul_native(at.rotation);
+    Some((transform_point(&chain, rsf_physics::Vec3::ZERO), turn))
+}
+
 /// `e is T` for the C# class `T`.
 pub fn is(world: &World, e: Entity, class: &str) -> bool {
     prefab(world, e).is_some_and(|p| p.is(class))

@@ -28,11 +28,11 @@ console = false
 "window.sav" = "dd3780ccebe46e07eb7e3ad735c9f29d882237521368b257d2a81a1d12235b55"
 
 [expect]
-max_differ = 8
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 71
+max_state_diffs = 70
 max_payload_diffs = 6
 absent = [
     "rpc doplace missing console gametip.showtoast_translated @ boat_planner.entity: -",
@@ -40,14 +40,16 @@ absent = [
     "rpc finishbuilding extra update @ boatbuildingstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
     "rpc editboat missing update @ boatbuildingstation.deployed: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc finishbuilding missing rpc client_domugshot @ boatbuildingstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_domugshot @ -: -",
-    "rpc rotatesail missing rpc setinheritedvelocity @ sail.deployed: -",
     "rpc rotatesail missing rpc setinheritedvelocity @ sail.deployed: Sail.RotateSail: IsVisible(#.#)",
+]
+causes = [
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc finishbuilding extra spawn hammer.entity @ boatbuildingstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: -",
+    "rpc rotatesail missing rpc setinheritedvelocity @ sail.deployed: -",
 ]

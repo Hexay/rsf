@@ -183,7 +183,7 @@ fn parent_ref_set(world: &World, e: Entity) -> bool {
 }
 
 /// `BaseNetworkable.GetGlobalNetworkGroup(globalNetworkBehavior)` of `e`'s prefab.
-fn global_group(world: &World, e: Entity) -> u32 {
+pub fn global_group(world: &World, e: Entity) -> u32 {
     let behavior = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))

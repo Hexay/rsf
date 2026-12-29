@@ -73,6 +73,9 @@ inc=$(cd "$wt" && git grep -lF '/out/emit/rsf-io/traits.rs' -- '*.rs' | head -n 
 
 low_start() { MEM=4 start m1 300 2; }
 check "remote-build-host: no job with less free memory than one needs" 74 low_start
+low_probe() { MEM=4 hs probe; }
+within 5 flock -n "$h/home/rsf-build/slot1.lock" true
+check "remote-build-host: a probe with too little memory and no job of ours says unusable" 74 low_probe
 IO=80 next t0 7 2 && attach t0
 waiter_rc t0; wrc=$?
 check "remote-build-host: a busy disk alone, with memory left, cancels nothing" 0 test "$wrc" = 0
@@ -86,6 +89,7 @@ kill "$(cat "$h/t1.holder")" 2>/dev/null
 next s1 300 5 && attach s1
 check "remote-build-host: 1 job however many slots the client asks for" 74 start s2 300 5
 check "remote-build-host: the refusal names the 1 slot" 0 grep -q 'all 1 buildbox slots busy' <(start s3 300 5 2>&1)
+check "remote-build-host: ...but usable while our own job holds the memory" 0 low_probe
 hs cancel s1; kill "$(cat "$h/s1.holder")" 2>/dev/null
 check "remote-build-host: a cancelled job ends" 0 within 10 cargo_gone s1
 left() { find /proc -mindepth 2 -maxdepth 2 -name cwd -lname "$h/*" 2>/dev/null | cut -d/ -f3; }

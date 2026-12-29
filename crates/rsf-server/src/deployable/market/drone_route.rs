@@ -76,6 +76,7 @@ pub fn preferred_y(world: &World, e: Entity, c: &DroneConfig, k: &Heights, (at, 
     let turn: Quat = from_to_rotation_q(FORWARD, direction);
     let half = Vec3 { z: ahead / 2.0, ..c.half };
     let from = with_y(unity::add_v(with_y(at, y), unity::rotate(turn, v3(0.0, 0.0, half.z / 2.0))), y + LOOK_DOWN);
+    // TODO(exact): box_cast is off by millimetres over this distance (known.txt, marketplace-v1#1088)
     match phys.box_cast(from, half, DOWN, turn, LOOK_DOWN, &filter) {
         Some(hit) => {
             // Ray.ClosestPoint

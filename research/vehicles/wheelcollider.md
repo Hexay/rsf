@@ -229,20 +229,27 @@ Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene'
 
 ## Ram server plan (data/tracked/ram-physics.toml)
 
-There: the truth (vehiclebodies.json), the joint (§ Hinge), its constraint ids (`wheel_ids`), CarPhysics' settings and
-wheels (`truth::car_fields`). The server does not simulate the ram yet. Left, in this order:
-1. Ram actor + 6-wheel vehicle, door actor + 2-wheel vehicle, the joint, in physx/cars.rs.
-2. CarPhysics for the siege ICar (8 wheels, the last two the door's), BatteringRam.VehicleFixedUpdate's door sleep and
-   kinematic follow, DriveWheelVelocity and DoorAngle into vehicle/update.rs `ram_wheel_and_door`.
-3. Pin det ram-land and check our `World::constraints` against ramland-6 cids with no seeding.
+Parked (main, 2026-12-28): player features first, and the gate can't reward it (its ordinary entries run physx 0).
 
-Stand-ins: § Constraint ids.
-Without the trike and horses the ram blocks would draw (0, 7): reversed solve order, about 26 exact steps lost.
+There, only with `+rsf.physx 1`: the ram's body with 6 wheels, its door with 2, the hinge (physx/cars.rs, car_door.rs),
+CarPhysics and `BatteringRam.VehicleFixedUpdate` (vehicle/ram_px.rs), wheel speed and door angle sent and saved
+(vehicle/engine/ground_save.rs `ram_wheel_and_door`). With physx 0 a ram repeats its save's values, or 0/90 if spawned:
+right for a ram asleep from the load on, wrong for one that moves.
 
-Live entries: their scene holds the whole map's vehicle history, so the free list at window start is unknown.
-Main approved one seed at load from a recorded cids line, applied once at window start. It does not close them:
-those rams are awake at load and the save holds pose only (no velocities, wheel or joint state). Row split in
-data/tracked/ram-physics.toml (733 physics, 359 send time).
+Don't turn physx on for ram entries: 10 recordings at fa7988d49 (base bcccaf267, both with physx on), 8 wrong actions
+fixed and 161 newly wrong (inv5-beartrap-s31 78, deaths4-sleeperwound-s23 78, combat3-metabolism-s2 5). Of the moving
+rams' sends at vanilla's network times none is equal in those three (0 of 816, 675, 366).
+
+Resume in this order:
+1. Step 6 of ramland-6, the first on the ground: steps 0-5 are bit-exact. Suspect, untested: the constraint ids (§ Solve
+   order); try vanilla's as given ids. Without the trike and horses the ram's blocks would draw (0, 7), the reversed order.
+2. deaths4-sleeperwound-s23: the ram parts from vanilla's in its first step. Compare the contacts it spawns with.
+3. inv5-beartrap-s31: the ram is 15 m from vanilla's at t 10.6 and 46 m at t 90; cause unknown.
+4. Sleep.
+
+Also open: `OpenDoor` (`useSpring` off, the impulse), the broken door's gib, a loaded ram's door (it starts closed), a
+recorded drive to compare with. Live entries: the scene holds the whole map's vehicle history, so the free ids at window
+start are unknown; one seed from a recorded cids line at load is approved.
 
 ## Open
 

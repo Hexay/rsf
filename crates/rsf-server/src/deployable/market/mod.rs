@@ -3,10 +3,12 @@
 
 pub mod drone;
 pub mod drone_motors;
+pub mod drone_net;
 pub mod drone_route;
 pub mod drone_state;
 pub mod drone_step;
 mod drone_vector;
+mod market_vector;
 pub mod marketplace;
 pub mod purchase;
 pub mod terminal;
@@ -69,14 +71,17 @@ pub fn server_init(world: &mut World, e: Entity) {
         terminal::server_init(world, e);
     } else if ctx::is(world, e, marketplace::DRONE) {
         drone_state::server_init(world, e);
+    } else if ctx::is(world, e, drone_net::MARKER) {
+        drone_net::marker_server_init(world, e);
     }
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if ctx::is(world, e, terminal::CLASS) {
         terminal::save(world, e, info, msg);
-    } else if !info.for_disk && ctx::is(world, e, marketplace::DRONE) {
-        // DeliveryDrone.Save writes it forDisk only
-        msg.delivery_drone = None;
+    } else if ctx::is(world, e, marketplace::CLASS) {
+        marketplace::save(msg);
+    } else if ctx::is(world, e, marketplace::DRONE) {
+        drone_net::save(world, e, info, msg);
     }
 }

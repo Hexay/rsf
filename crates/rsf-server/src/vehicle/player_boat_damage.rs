@@ -137,9 +137,11 @@ fn invoke(world: &mut World, e: Entity, t: Timer, delay: f32) {
 
 /// port: PlayerBoat.DismountAllPlayers
 #[crate::probe::hit]
-fn dismount_all_players(world: &mut World, boat: Entity) {
+pub fn dismount_all_players(world: &mut World, boat: Entity) {
     super::boat_load::dismount_all_players(world, boat);
-    for wheel in super::player_boat_edit::parts(world, boat, "SteeringWheel") {
+    let kept = world.get::<super::Vehicle>(boat).filter(|v| v.killed_for_edit_mode).map(|v| v.edit_wheels.clone());
+    let wheels = kept.unwrap_or_else(|| super::player_boat_edit::parts(world, boat, "SteeringWheel"));
+    for wheel in wheels {
         super::dismount::dismount_all_players(world, wheel);
     }
 }

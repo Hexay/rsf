@@ -197,6 +197,8 @@ pub struct Vehicle {
     /// `PlayerBoat.boatSpawnTime` of a boat finished here, and its `KilledForEditMode` (`player_boat_edit`).
     pub boat_spawn_time: Option<f32>,
     pub killed_for_edit_mode: bool,
+    /// `SteeringWheels.Cached` of a boat killed for edit mode: its `OnChildRemoved` no longer uncaches the orphaned.
+    pub edit_wheels: Vec<Entity>,
     /// `PlayerBoat.parentingTriggers` (`parent::boat_triggers`) and `steering` (`player_boat_steering`).
     pub block_triggers: Vec<crate::truth::parent_triggers::ParentTrigger>,
     pub boat_steering: f32,
@@ -254,7 +256,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0,last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");

@@ -1,9 +1,9 @@
 entry = "ram-physics"
 kind = "internal"
 status = "open"
-note = "parked 2026-12-13 by main: breadth before exact; resume order in research/vehicles/wheelcollider.md § Ram server plan"
+note = "parked 2026-12-28 by main: player features first, and the gate replays with physx 0; resume order (step 6 constraint ids, deaths4's first-step contacts, inv5's ram, sleep) in research/vehicles/wheelcollider.md § Ram server plan"
 owner = "exactness"
-cause = "client_batteringramupdate DriveWheelVelocity (@9/10) and DoorAngle (@14): our server sends the save's values (vehicle/update.rs ram_wheel_and_door); the ram is not simulated in PhysX. Spike exact (car-spike, ram-land: 174/174 velocity-exact) once the ram's D6 joint solves in vanilla's constraint-id order; parked 2026-12-13 by main (breadth before exact: 3-4 days, no live payload≠ movement). Plan, evidence and conditions: research/vehicles/wheelcollider.md § Solve order and § Ram server plan"
+cause = "client_batteringramupdate DriveWheelVelocity (@9/10) and DoorAngle (@14): the ram, its door and CarPhysics are simulated only with +rsf.physx 1; with physx 0 our server sends the save's values, or 0/90 for a spawned ram (vehicle/engine/ground_save.rs ram_wheel_and_door). With physx 1 a fresh ram is bit-exact for steps 0-5 of ramland-6, no moving ram's values are equal in the recordings measured, and ram entries get worse (fa7988d49: 8 wrong actions fixed, 161 newly wrong in 10 recordings), so don't turn it on for them. Spike exact (car-spike, ram-land: 174/174 velocity-exact) once the ram's D6 joint solves in vanilla's constraint-id order. Plan and evidence: research/vehicles/wheelcollider.md § Solve order and § Ram server plan"
 opened = "2026-12-13"
 
 # Rows (nightly 20261213-023010 payload.tsv, client_batteringramupdate, by first differing byte).

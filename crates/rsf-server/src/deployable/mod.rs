@@ -25,6 +25,7 @@ pub mod market;
 pub mod media;
 pub mod quarry;
 pub mod racks;
+pub mod rentable;
 pub mod sail;
 pub mod sam;
 pub mod sculpture_port;
@@ -59,6 +60,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| traps::handler(key))
         .or_else(|| mailbox::handler(key))
         .or_else(|| market::handler(key))
+        .or_else(|| rentable::handler(key))
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
         .or_else(|| boat_station::handler(key))
@@ -211,6 +213,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     media::server_init(world, e);
     games::server_init(world, e);
     market::server_init(world, e);
+    rentable::server_init(world, e);
     farm::server_init(world, e);
     display::server_init(world, e);
     racks::server_init(world, e);
@@ -260,6 +263,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     media::save(world, e, info, msg);
     games::save(world, e, info, msg);
     market::save(world, e, info, msg);
+    rentable::save(world, e, msg);
     farm::save(world, e, info, msg);
     display::save(world, e, info, msg);
     racks::save(world, e, info, msg);
