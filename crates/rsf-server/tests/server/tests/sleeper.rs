@@ -31,7 +31,7 @@ fn flags_of(h: &Harness, id: u64) -> i32 {
     w.get::<Player>(player(h, id).unwrap()).unwrap().flags
 }
 
-fn entities_of(out: &[crate::net::NetCommand], conn: u64, id: u64) -> Vec<rsf_proto::generated::protobuf::Entity> {
+pub(super) fn entities_of(out: &[crate::net::NetCommand], conn: u64, id: u64) -> Vec<rsf_proto::generated::protobuf::Entity> {
     packets(out, conn)
         .into_iter()
         .filter_map(|p| match p {
