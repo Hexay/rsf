@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 7
+max_differ = 4
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 278
@@ -141,15 +141,15 @@ absent = [
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc rpc_lootplayer missing update @ player: -",
     "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc server_startgesture extra rpc signalfromserverex @ -: -",
+    "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_startgesture extra rpc signalfromserverex @ -: -",
-    "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 551>546",
