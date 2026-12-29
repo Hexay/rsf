@@ -92,6 +92,8 @@ namespace Rsf.Tap
             // a rod's creation: LoadFish's shuffle seed
             "ItemModBaitContainer.SetAllowedItems",
             "BuoyancyPoint.Start", "Buoyancy.BuoyancyFixedUpdateBatched",
+            // its TimeCachedValue refreshes (speed limit, drag): the generic Get can't be a site
+            "PlayerBoat.VehicleFixedUpdate",
             "SlotMachine.RandomSpinResult", "Chainsaw.Server_StartEngine",
         };
 

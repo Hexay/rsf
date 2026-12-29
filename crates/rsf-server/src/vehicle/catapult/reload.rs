@@ -133,7 +133,7 @@ pub fn reload_command(world: &mut World, arg: &Arg) -> String {
 }
 
 /// `arg.Player()`: the calling connection's player.
-pub(super) fn caller(world: &World, arg: &Arg) -> Option<Entity> {
+pub(in crate::vehicle) fn caller(world: &World, arg: &Arg) -> Option<Entity> {
     let conn = arg.source.connection()?;
     world.resource::<crate::entity::groups::SubscriberIndex>().0.get(&conn).copied()
 }

@@ -48,7 +48,7 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 
 /// What vanilla's `Load(fromDisk)` resets: a record whose parent is not in the save saves with
 /// none (`persist::load::unparented_orphans`) in its cell's group (ours', by uid), `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
-/// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
+/// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, `ServerFall`, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
 /// countdown re-roll; BaseEntity.Load's rotation round trip (`entity::saved::loaded_euler`); `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
 /// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off; BoatAI's kills;
@@ -168,7 +168,7 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
     if rsf_server::persist::sleeper::is_sleeper_record(e, info)
         && let Some(p) = e.base_player.as_mut()
     {
-        p.player_flags = (p.player_flags | flags::SLEEPING) & !flags::CONNECTED;
+        p.player_flags = (p.player_flags | flags::SLEEPING | flags::SERVER_FALL) & !flags::CONNECTED;
         for t in p.item_crafter.iter_mut().flat_map(|c| c.queue.iter_mut()) {
             t.remaining_time = t.remaining_time.max(0.0);
         }

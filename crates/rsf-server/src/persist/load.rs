@@ -226,7 +226,7 @@ pub fn post_load(world: &mut World) {
     es.sort_unstable();
     let mut sleepers = Vec::new();
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
-    for (_, e) in es {
+    for &(_, e) in &es {
         let Some(rec) = world.entity_mut(e).take::<SavedRecord>() else {
             continue;
         };
@@ -286,7 +286,12 @@ pub fn post_load(world: &mut World) {
             crate::deployable::anchor::load(world, e);
             crate::deployable::boat_station_wheel::post_server_load(world, e);
             crate::deployable::steering_wheel::post_server_load(world, e);
+            crate::vehicle::player_boat::set_spawn_time(world, e);
         }
+    }
+    // after every `Load`: an anchor's lowers it
+    for (_, e) in es {
+        crate::vehicle::player_boat_anchored::post_server_load(world, e);
     }
     super::sleeper::post_load(world, &sleepers);
 }

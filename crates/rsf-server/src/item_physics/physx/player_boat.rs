@@ -12,10 +12,12 @@ use rsf_physics::{Quat, Vec3};
 use rsf_physx::dropped::unity_body_parts;
 use rsf_physx::statics::StaticActor;
 
+use super::PhysxBody;
 use crate::children::parenting::local_pose_of;
 use crate::entity::networkable_port::NetChildren;
 use crate::entity::saved::Restored;
 use crate::math::unity::transform::{Local, world_position, world_rotation};
+use crate::vehicle::player_boat_anchored as anchored;
 
 /// `CalculateMass`'s floor.
 const LEAST_MASS: f32 = 1000.0;
@@ -42,6 +44,22 @@ pub(super) fn calculate_mass(world: &World, boat: Entity) -> Option<f32> {
     }
     let blocks = children(world, boat).iter().filter_map(|&b| crate::deployable::ctx::prefab(world, b)?.fields.base.boat_block);
     Some(blocks.fold(0.0f32, |sum, b| sum + b.contributing_mass).max(LEAST_MASS))
+}
+
+/// `rigidBody.mass` after `OnAnchoredChanged`.
+pub(super) fn mass(world: &World, boat: Entity) -> Option<f32> {
+    let own = calculate_mass(world, boat)?;
+    Some(if anchored::anchored(world, boat) { anchored::ANCHORED_MASS } else { own })
+}
+
+/// `OnAnchoredChanged` on a held boat's body; one not yet in the scene takes both as it joins.
+pub fn anchored_changed(world: &mut World, boat: Entity, anchored: bool) {
+    let (Some(rb), Some(&PhysxBody::Live { id, .. })) = (super::boat::held(world, boat), world.get::<PhysxBody>(boat)) else { return };
+    let Some(mut s) = world.get_non_send_mut::<super::Scene>() else { return };
+    s.world.unity_set_mass_about(id, rb.mass, rb.com);
+    if let Some(own) = s.player_boats.get_mut(&boat) {
+        std::sync::Arc::make_mut(&mut own.def).flow_force_disabled = anchored;
+    }
 }
 
 /// The boat joins at the next step.

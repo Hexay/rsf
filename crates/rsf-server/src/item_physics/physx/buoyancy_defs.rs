@@ -32,7 +32,7 @@ pub(super) struct Point {
     pub splash: bool,
 }
 
-/// The `Buoyancy` component's serialized fields.
+/// The `Buoyancy` component's serialized fields; a player boat's own copy has its `FlowForceDisabled` changed.
 #[derive(Debug, Clone)]
 pub(super) struct Def {
     pub scale: f32,
@@ -179,7 +179,8 @@ pub(super) fn vehicle_drag(world: &mut World, now: f32) {
         } else if sub && submarine(world, e, id, rb.drag) {
             super::sub_collision::deal(world, e, now);
         } else if super::player_boat::is(world, e) {
-            super::player_boat_step::fixed_update(world, e, id, now, rb.mass);
+            let site = crate::deployable::small_engine::BOAT_STEP_SITE;
+            crate::rand::with_span(world, site, |world| super::player_boat_step::fixed_update(world, e, id, now, rb.mass));
         }
     }
 }

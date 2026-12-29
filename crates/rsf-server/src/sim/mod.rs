@@ -201,6 +201,9 @@ impl Sim {
         crate::gather::tree_addition::link_restored(&mut world);
         crate::entity::child_colliders::add_restored(&mut world);
         crate::children::spawn_for_restored(&mut world);
+        if let Some(sav) = &content.save {
+            crate::persist::mounted::post_server_load(&mut world, sav);
+        }
         crate::deployable::display::post_server_load(&mut world);
         crate::deployable::quarry::post_server_load(&mut world);
         crate::deployable::racks::trough::post_server_load(&mut world);

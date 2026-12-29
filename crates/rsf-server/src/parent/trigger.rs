@@ -249,10 +249,12 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
 }
 
 /// port: BaseEntity.ForceUpdateTriggers (`MovePosition`'s) for the parenting triggers: the ones
-/// the player no longer overlaps leave, then the newly overlapped ones enter (a teleport onto a lift).
+/// the player no longer overlaps leave, then the newly overlapped ones enter (a teleport onto a lift). A DelayedExit
+/// already waiting is not in `triggers` any more (TriggerBase.cs:251): it waits on, or is entered again.
 #[crate::probe::hit]
 pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) {
-    let Some(inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
+    let Some(mut inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
+    inside.retain(|k| k.left.is_none());
     let hosts = hosts(world);
     let found: Vec<(Entity, usize)> =
         if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts).into_iter().filter(|f| f.0 == player).map(|f| (f.1, f.2)).collect() };

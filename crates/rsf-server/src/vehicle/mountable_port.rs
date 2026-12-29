@@ -121,7 +121,11 @@ pub fn server_init(world: &mut World, seat: Entity, is_mobile: bool, mount_point
 /// port: BaseMountable.DoServerDestroy — riders off, out of `AllMountables`.
 #[crate::probe::hit]
 pub fn do_server_destroy(world: &mut World, seat: Entity) {
-    super::dismount::dismount_all_players(world, seat);
+    if crate::deployable::ctx::is(world, seat, "PlayerBoat") {
+        super::player_boat_damage::dismount_all_players(world, seat);
+    } else {
+        super::dismount::dismount_all_players(world, seat);
+    }
     lists(world).all.retain(|&s| s != seat);
 }
 
