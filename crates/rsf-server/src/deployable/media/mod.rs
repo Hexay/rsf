@@ -29,7 +29,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         | "HeldBoomBox.Server_UpdateRadioIP"
         | "ModularCarRadio.Server_UpdateRadioIP" => sound::update_radio_ip,
         "DeployableBoomBox.Server_UpdateVolume" => sound::update_volume,
-        "RecorderTool.Server_TogglePlaying" => recorder::toggle_playing,
+        "RecorderTool.Server_TogglePlaying" | "DeployedRecorder.ServerTogglePlay" => recorder::toggle_playing,
         "Megaphone.Server_ToggleBroadcasting" => sound::toggle_broadcasting,
         "MicrophoneStand.SetMode" => sound::set_mode,
         "InstrumentTool.Server_PlayNote" | "StaticInstrument.Server_PlayNote" => sound::play_note,

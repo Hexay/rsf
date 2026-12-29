@@ -29,7 +29,7 @@ max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 50
-max_payload_diffs = 16
+max_payload_diffs = 15
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",

@@ -77,6 +77,6 @@ pub fn send_transfer(world: &mut World, e: Entity, t: &Transfer) {
     let bytes = t.to_bytes().unwrap_or_default();
     let at = crate::math::Vec3::new(at.x, at.y, at.z);
     for p in crate::entity::close_connections::close_connections(world, at, SCREEN_UPDATE_RANGE) {
-        crate::deployable::ctx::rpc_player(world, e, p, "ReceiveItemTransferDetails", crate::deployable::ctx::Args::new().bytes(&bytes));
+        crate::deployable::ctx::rpc_player(world, e, p, "ReceiveItemTransferDetails", crate::deployable::ctx::Args(bytes.clone()));
     }
 }

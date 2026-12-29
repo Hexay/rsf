@@ -6929,9 +6929,65 @@ pub fn emit_BaseScriptableObject__op_Inequality<C: Cx>(cx: &mut C, mut a: C::R, 
     unreachable!()
 }
 
+/// emit: BaseSculpture.SV_SendSculptureUpdate — `BaseSculpture::SV_SendSculptureUpdate(BaseEntity/RPCMessage)` (IL hash aca1a42a5b66a5774d478b2f7fa0c25d)
+pub fn emit_BaseSculpture__SV_SendSculptureUpdate<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut buffer: C::R = C::null();
+    let mut sculpt: C::R = C::null();
+    let mut size: i32 = 0i32;
+    if (({ let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.IO_Stream__get_Length(t0) } > (2000000i32 as i64)) || (!{ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseSculpture__CanUpdateSculpture(this, t1, false) } || !{ let t2 = cx.BaseEntity_RPCMessage__read(msg); let t3 = &mut buffer; let t4 = &mut size; cx.Network_NetRead__TemporaryBytesWithSize(t2, t3, t4) })) {
+        return;
+    }
+    sculpt = { let t5 = cx.System_ArraySegment_System_Byte__new__Arr_System_Byte_System_Int32_System_Int32(buffer, 0i32, size); cx.SculptFormat__LoadDisposableSculptFromStorage__System_ArraySegment_System_Byte(t5) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            if ((if (('n2: { { let t10 = { let t9 = { let t8 = sculpt; if t8 == C::null() { break 'n2 C::null(); } t8 }; cx.ProtoBuf_Sculpt__data(t9) }; cx.System_ArraySegment_System_Byte__get_Array(t10) } }) != C::null()) { { let t7 = cx.ProtoBuf_Sculpt__data(sculpt); cx.System_ArraySegment_System_Byte__get_Count(t7) } } else { 0i32 }) != 0) {
+                { let t14 = { let t12 = { let t11 = cx.BaseSculpture__SDFSet(this); cx.MarchingCubes_SDFSet__Chunks(t11) }; let t13 = 0i32; cx.Generic_List_MarchingCubes_SDFChunk__get_Item(t12, t13) }; let t15 = cx.ProtoBuf_Sculpt__data(sculpt); cx.MarchingCubes_SDFChunk__CopyFromByteArray(t14, t15) };
+                cx.BaseSculpture__MarkServerSculptureDirty(this);
+                { let t16 = cx.BaseEntity_RPCMessage__player(msg); let t17 = cx.str("sculpture"); cx.Rust_Analytics_Azure__OnUGCCreated(t16, this, t17, size, 0i32) };
+            }
+            break 'c1;
+        }
+    }
+    if sculpt != C::null() { cx.ProtoBuf_Sculpt__Dispose(sculpt); }
+    return;
+}
+
 /// emit: BaseSculpture.Save — `BaseSculpture::Save(BaseNetworkable/SaveInfo)` (IL hash c0ea4d91bf40f98f55af9bafeb944a35)
 pub fn emit_BaseSculpture__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.BaseCombatEntity__Save__nv(this, info);
+    return;
+}
+
+/// emit: BaseSculpture.ServerSculptureUpdate — `BaseSculpture::ServerSculptureUpdate()` (IL hash 4d90b42db7be7b5d1713eb81dae32d5d)
+pub fn emit_BaseSculpture__ServerSculptureUpdate<C: Cx>(cx: &mut C, this: C::R) {
+    let mut bufferStream: C::R = C::null();
+    let mut storageReadyBuffer: C::R = C::null();
+    let mut timeWarning: C::R = C::null();
+    timeWarning = { let t0 = cx.str("ServerSculptureUpdate"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            bufferStream = { let t1 = cx.Facepunch_Pool__Get__BufferStream(); cx.BufferStream__Initialize__0(t1) };
+            let mut exit1: u32 = 0;
+            's1: {
+                'c2: {
+                    cx.BufferStream__Clear(bufferStream);
+                    cx.SculptFormat__SerializeToSculpt(this, bufferStream);
+                    cx.BaseSculpture__EnqueueMarchingCubesUpdate(this);
+                    storageReadyBuffer = cx.SculptFormat__GetStorageReadyBuffer(bufferStream);
+                    { let t3 = cx.FileStorage__server(); let t4 = cx.BaseSculpture__get_crc(this); let t5 = 3i32; let t6 = { let t2 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t2) }; cx.FileStorage__Remove(t3, t4, t5, t6) };
+                    { let t13 = this; let t14 = { let t8 = cx.FileStorage__server(); let t9 = storageReadyBuffer; let t10 = 3i32; let t11 = { let t7 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t7) }; let t12 = 0u32; cx.FileStorage__Store(t8, t9, t10, t11, t12) }; cx.BaseSculpture__set_crc(t13, t14) };
+                    cx.BaseSculpture__AdjustCollidersForPlayerIntersection(this);
+                    cx.set_BaseSculpture__sculptureDirty(this, false);
+                    break 'c2;
+                }
+            }
+            if bufferStream != C::null() { cx.BufferStream__Dispose(bufferStream); }
+            break 'c1;
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
     return;
 }
 
@@ -9305,10 +9361,133 @@ pub fn emit_Chainsaw__SetHeld<C: Cx>(cx: &mut C, this: C::R, mut bHeld: bool) {
     return;
 }
 
+/// emit: Chandelier.SERVER_AdjustChandelierLength — `Chandelier::SERVER_AdjustChandelierLength(BaseEntity/RPCMessage)` (IL hash ab0de7c8ee5f6f909067b27e6ded1c72)
+pub fn emit_Chandelier__SERVER_AdjustChandelierLength<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut chandelierLength: f32 = 0.0f32;
+    let mut direction: Vec3 = Vec3::ZERO;
+    let mut entity: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut flag: bool = false;
+    let mut num: f32 = 0.0f32;
+    let mut player: C::R = C::null();
+    let mut pooledList: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || (!cx.BasePlayer__CanBuild__System_Boolean_System_Single(player, true, 1.0f32) || (({ let t1 = player; let t2 = { let t0 = cx.Chandelier__ChandelierBodyRoot(this); cx.UnityEngine_Transform__get_position(t0) }; cx.BaseEntity__Distance__UnityEngine_Vector3(t1, t2) } as f64) > (3.0f32 as f64)))) {
+        return;
+    }
+    flag = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__Bool(t3) };
+    num = cx.Chandelier__MoveIncrement(this);
+    if flag {
+        num = (((0.0f32 as f64) - (num as f64)) as f32);
+    }
+    if (!flag && ((cx.Chandelier__get_ChandelierLength(this) as f64) >= (cx.Chandelier__MaxLength(this) as f64))) {
+        { let t4 = cx.Chandelier__BlockedByObjectPhrase(); let t5 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t4, false, t5) };
+    } else {
+        if (flag && ((cx.Chandelier__get_ChandelierLength(this) as f64) == (cx.Chandelier__MinLength(this) as f64))) {
+            return;
+        }
+        if { let t6 = cx.Chandelier__ReferenceBoxTrace(this); let t7 = C::null(); cx.UnityEngine_Object__op_Inequality(t6, t7) } {
+            pooledList = cx.Facepunch_Pool__Get__PooledList_UnityEngine_RaycastHit();
+            let mut exit0: u32 = 0;
+            's0: {
+                'c1: {
+                    direction = (if flag { rsf_unity::unity::up() } else { rsf_unity::unity::builtins::neg_v(rsf_unity::unity::up()) });
+                    { let t13 = { let t11 = { let t8 = cx.Chandelier__ReferenceBoxTrace(this); cx.UnityEngine_Component__get_transform(t8) }; let t12 = rsf_unity::unity::structs::bounds({ let t9 = cx.Chandelier__ReferenceBoxTrace(this); cx.UnityEngine_BoxCollider__get_center(t9) }, { let t10 = cx.Chandelier__ReferenceBoxTrace(this); cx.UnityEngine_BoxCollider__get_size(t10) }); cx.OBB__new__UnityEngine_Transform_UnityEngine_Bounds(t11, t12) }; let t14 = direction; let t15 = cx.Chandelier__MoveIncrement(this); let t16 = pooledList; let t17 = 1755513089i32; let t18 = 1i32; cx.GamePhysics__OBBSweep(t13, t14, t15, t16, t17, t18) };
+                    enumerator = cx.Generic_List_UnityEngine_RaycastHit__GetEnumerator(pooledList);
+                    'c2: {
+                        let mut c3_bb: u32 = 0;
+                        'c3: loop {
+                            match c3_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_UnityEngine_RaycastHit__MoveNext(enumerator) {
+                                        { c3_bb = 1; continue 'c3; }
+                                    } else {
+                                        break 'c3;
+                                    }
+                                }
+                                1 => {
+                                    entity = { let t19 = cx.Generic_List_Enumerator_UnityEngine_RaycastHit__get_Current(enumerator); cx.RaycastHitEx__GetEntity(t19) };
+                                    if !cx.UnityEngine_Object__op_Equality(entity, this) {
+                                        if (cx.UnityEngine_Object__op_Inequality(entity, C::null()) && cx.BaseNetworkable__get_isServer(entity)) {
+                                            { let t20 = cx.Chandelier__BlockedByObjectPhrase(); cx.BasePlayer__ShowBlockedByEntityToast(player, entity, t20) };
+                                            { exit0 = 1; break 's0; }
+                                        }
+                                        if cx.UnityEngine_Object__op_Equality(entity, C::null()) {
+                                            { let t21 = cx.Chandelier__BlockedByObjectPhrase(); let t22 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t21, false, t22) };
+                                            { exit0 = 2; break 's0; }
+                                        }
+                                    }
+                                    { c3_bb = 0; continue 'c3; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c2;
+                    }
+                    break 'c1;
+                }
+            }
+            if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+            match exit0 {
+                1 => {
+                    return;
+                }
+                2 => {
+                    return;
+                }
+                _ => {}
+            }
+        }
+        chandelierLength = rsf_unity::mathf::clamp((((cx.Chandelier__get_ChandelierLength(this) as f64) + (num as f64)) as f32), cx.Chandelier__MinLength(this), cx.Chandelier__MaxLength(this));
+        cx.Chandelier__SetChandelierLength(this, chandelierLength);
+    }
+    return;
+}
+
 /// emit: Chandelier.ServerInit — `Chandelier::ServerInit()` (IL hash ae17867a01f7f60bf2453c2de03dc0d1)
 pub fn emit_Chandelier__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     cx.DecayEntity__ServerInit__nv(this);
     cx.Chandelier__UpdateChandelierLength(this, 1000.0f32);
+    return;
+}
+
+/// emit: Chandelier.SetChandelierLength — `Chandelier::SetChandelierLength(System.Single)` (IL hash d62692b809ed2d10c83d34593936f8d7)
+pub fn emit_Chandelier__SetChandelierLength<C: Cx>(cx: &mut C, this: C::R, mut length: f32) {
+    if ((length as f64) != (cx.Chandelier__get_ChandelierLength(this) as f64)) {
+        cx.Chandelier__set_ChandelierLength(this, length);
+        cx.set_Chandelier__lastLength(this, length);
+        cx.Chandelier__StartServerTick(this);
+        if { let t0 = cx.Chandelier__adjustHeightEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t0) } {
+            { let t3 = { let t1 = cx.Chandelier__adjustHeightEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t1) }; let t4 = { let t2 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t2) }; let t5 = Vec3::ZERO; let t6 = C::null(); let t7 = false; let t8 = C::null(); let t9 = 0i32; let t10 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t3, t4, t5, t6, t7, t8, t9, t10) };
+        }
+    }
+    return;
+}
+
+/// emit: Chandelier.StartServerTick — `Chandelier::StartServerTick()` (IL hash 4148c96b41a4ce65d57771d5ae5700f9)
+pub fn emit_Chandelier__StartServerTick<C: Cx>(cx: &mut C, this: C::R) {
+    { let t0 = cx.delegate(this, "Chandelier.ServerTick"); cx.FacepunchBehaviour__CancelInvoke(this, t0) };
+    { let t1 = cx.delegate(this, "Chandelier.ServerTick"); cx.FacepunchBehaviour__InvokeRepeating(this, t1, 0.0f32, 0.0f32) };
+    { let t4 = this; let t5 = { let t3: Box<dyn FnMut(&mut C)> = Box::new(move |cx: &mut C| {
+    { let t2 = cx.delegate(this, "Chandelier.ServerTick"); cx.FacepunchBehaviour__CancelInvoke(this, t2) };
+    return;
+}); cx.System_Action__closure(t3) }; let t6 = 2.5f32; cx.FacepunchBehaviour__Invoke__System_Action_System_Single(t4, t5, t6) };
+    return;
+}
+
+/// emit: Chandelier.UpdateChandelierLength — `Chandelier::UpdateChandelierLength(System.Single)` (IL hash 64b86a2b89931d294162b06c22c5e15a)
+pub fn emit_Chandelier__UpdateChandelierLength<C: Cx>(cx: &mut C, this: C::R, mut deltaTime: f32) {
+    let mut chandelierLength: f32 = 0.0f32;
+    let mut y: f32 = 0.0f32;
+    chandelierLength = cx.Chandelier__get_ChandelierLength(this);
+    if cx.BaseNetworkable__get_isServer(this) {
+        if { let t0 = cx.Chandelier__ChandelierBodyRoot(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+            y = { let t4 = { let mut t3 = { let t2 = cx.Chandelier__ChandelierBodyRoot(this); cx.UnityEngine_Transform__get_localPosition(t2) }; t3.y }; let t5 = (((0.0f32 as f64) - (cx.Chandelier__get_ChandelierLength(this) as f64)) as f32); let t6 = 15.0f32; let t7 = deltaTime; emit_Mathx__Lerp__System_Single_System_Single_System_Single_System_Single(cx, t4, t5, t6, t7) };
+            { let t11 = cx.Chandelier__ChandelierBodyRoot(this); let t12 = { let t9 = { let t8 = cx.Chandelier__ChandelierBodyRoot(this); cx.UnityEngine_Transform__get_localPosition(t8) }; let t10 = y; emit_UnityEngine_Vector3Ex__WithY(cx, t9, t10) }; cx.UnityEngine_Transform__set_localPosition(t11, t12) };
+        }
+    } else {
+        cx.Chandelier__SetBoundsYSize(this, (((0.35f32 as f64) + ((chandelierLength as f64) * (0.5f32 as f64))) as f32));
+    }
     return;
 }
 
@@ -18815,6 +18994,20 @@ pub fn emit_PlayerLoot__Clear<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: PlayerMetabolism.ApplyChange — `PlayerMetabolism::ApplyChange(MetabolismAttribute/Type,System.Single,System.Single)` (IL hash 3e016b8c3671b124844de95564d20fdd)
+pub fn emit_PlayerMetabolism__ApplyChange<C: Cx>(cx: &mut C, this: C::R, mut type_: i32, mut amount: f32, mut time: f32) {
+    let mut metabolismAttribute: C::R = C::null();
+    metabolismAttribute = cx.BaseMetabolism_BasePlayer__FindAttribute(this, type_);
+    if (metabolismAttribute != C::null()) {
+        if (type_ == 0i32) {
+            cx.PlayerMetabolism__RefreshCalorieCapacity(this);
+        }
+        cx.MetabolismAttribute__Add(metabolismAttribute, amount);
+        cx.set_PlayerMetabolism__isDirty(this, true);
+    }
+    return;
+}
+
 /// emit: PlayerMetabolism.DoMetabolismDamage — `PlayerMetabolism::DoMetabolismDamage(BaseCombatEntity,System.Single)` (IL hash 268dbc9b7c117887e68b06625e03fb81)
 pub fn emit_PlayerMetabolism__DoMetabolismDamage<C: Cx>(cx: &mut C, this: C::R, mut ownerEntity: C::R, mut delta: f32) {
     let mut num: f32 = 0.0f32;
@@ -18854,6 +19047,217 @@ pub fn emit_PlayerMetabolism__DoMetabolismDamage<C: Cx>(cx: &mut C, this: C::R, 
         num3 = ((if { let t48 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_IsConnected(t48) } { (1.0f32 as f64) } else { (0.01f32 as f64) }) as f32);
         { let t50 = cx.BaseMetabolism_BasePlayer__owner(this); let t51 = (((((rsf_unity::mathf::inverse_lerp(0.5f32, 0.0f32, { let t49 = cx.PlayerMetabolism__oxygen(this); cx.MetabolismAttribute__value(t49) }) as f64) * (delta as f64)) * (20.0f32 as f64)) * (num3 as f64)) as f32); let t52 = 4i32; let t53 = C::null(); let t54 = false; cx.BaseCombatEntity__Hurt__System_Single_Rust_DamageType_BaseEntity_System_Boolean(t50, t51, t52, t53, t54) };
     }
+    return;
+}
+
+/// emit: PlayerMetabolism.GetCoreTempAdjustment — `PlayerMetabolism::GetCoreTempAdjustment()` (IL hash 8620f3ce13283f5406f191cbd5b99fdb)
+pub fn emit_PlayerMetabolism__GetCoreTempAdjustment<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut modifiers: C::R = C::null();
+    if { let t0 = cx.BaseMetabolism_BasePlayer__owner(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
+        return 0.0f32;
+    }
+    modifiers = { let t2 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__modifiers(t2) };
+    if cx.UnityEngine_Object__op_Equality(modifiers, C::null()) {
+        return 0.0f32;
+    }
+    return ((((0.0f32 as f64) + (cx.BaseModifiers_BasePlayer__GetValue(modifiers, 8i32, 0.0f32) as f64)) + (cx.BaseModifiers_BasePlayer__GetValue(modifiers, 9i32, 0.0f32) as f64)) as f32);
+    unreachable!()
+}
+
+/// emit: PlayerMetabolism.GetCoreTempMax — `PlayerMetabolism::GetCoreTempMax()` (IL hash 167487b9b2f3f54133b9403b3b69c1a7)
+pub fn emit_PlayerMetabolism__GetCoreTempMax<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut modifiers: C::R = C::null();
+    if { let t0 = cx.BaseMetabolism_BasePlayer__owner(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
+        return { let t2 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__max(t2) };
+    }
+    modifiers = { let t3 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__modifiers(t3) };
+    if cx.UnityEngine_Object__op_Equality(modifiers, C::null()) {
+        return { let t4 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__max(t4) };
+    }
+    return { let t6 = modifiers; let t7 = 11i32; let t8 = { let t5 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__max(t5) }; cx.BaseModifiers_BasePlayer__GetValue(t6, t7, t8) };
+    unreachable!()
+}
+
+/// emit: PlayerMetabolism.GetCoreTempMin — `PlayerMetabolism::GetCoreTempMin()` (IL hash a5ad6c919ea771b15abbda8dca974587)
+pub fn emit_PlayerMetabolism__GetCoreTempMin<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut modifiers: C::R = C::null();
+    if { let t0 = cx.BaseMetabolism_BasePlayer__owner(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
+        return { let t2 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__min(t2) };
+    }
+    modifiers = { let t3 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__modifiers(t3) };
+    if cx.UnityEngine_Object__op_Equality(modifiers, C::null()) {
+        return { let t4 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__min(t4) };
+    }
+    return { let t6 = modifiers; let t7 = 10i32; let t8 = { let t5 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__min(t5) }; cx.BaseModifiers_BasePlayer__GetValue(t6, t7, t8) };
+    unreachable!()
+}
+
+/// emit: PlayerMetabolism.GetMaxCalories — `PlayerMetabolism::GetMaxCalories()` (IL hash 38c8c4515f0d52ee02c9fafd6e95c1e4)
+pub fn emit_PlayerMetabolism__GetMaxCalories<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut a: f32 = 0.0f32;
+    let mut playerModifiers: C::R = C::null();
+    playerModifiers = (if { let t1 = cx.BaseMetabolism_BasePlayer__owner(this); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } { { let t0 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__modifiers(t0) } } else { C::null() });
+    a = ((if cx.UnityEngine_Object__op_Inequality(playerModifiers, C::null()) { (({ let t3 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__max(t3) } as f64) * (cx.BaseModifiers_BasePlayer__GetValue(playerModifiers, 27i32, 0.0f32) as f64)) } else { (0.0f32 as f64) }) as f32);
+    return ((({ let t4 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__max(t4) } as f64) + (rsf_unity::mathf::max(a, ((({ let t5 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__value(t5) } as f64) - ({ let t6 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__max(t6) } as f64)) as f32)) as f64)) as f32);
+    unreachable!()
+}
+
+/// emit: PlayerMetabolism.RefreshCalorieCapacity — `PlayerMetabolism::RefreshCalorieCapacity()` (IL hash f186608cd064e0362c8e3b958b00821a)
+pub fn emit_PlayerMetabolism__RefreshCalorieCapacity<C: Cx>(cx: &mut C, this: C::R) {
+    { let t0 = cx.BaseMetabolism_BasePlayer__calories(this); { let t2 = t0; let t3 = (((cx.PlayerMetabolism__GetMaxCalories(this) as f64) - ({ let t1 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__max(t1) } as f64)) as f32); cx.set_MetabolismAttribute__bonusMax(t2, t3) } };
+    return;
+}
+
+/// emit: PlayerMetabolism.RunMetabolism — `PlayerMetabolism::RunMetabolism(BaseCombatEntity,System.Single)` (IL hash d3c870fa02a334ce2127daf7e29f4325)
+pub fn emit_PlayerMetabolism__RunMetabolism<C: Cx>(cx: &mut C, this: C::R, mut ownerEntity: C::R, mut delta: f32) {
+    let mut activeGameMode: C::R = C::null();
+    let mut b: bool = false;
+    let mut currentEnvironmentalWetness: f32 = 0.0f32;
+    let mut currentEnvironmentalWetness2: f32 = 0.0f32;
+    let mut f: f32 = 0.0f32;
+    let mut f2: f32 = 0.0f32;
+    let mut flag: bool = false;
+    let mut fTarget: f32 = 0.0f32;
+    let mut fTarget2: f32 = 0.0f32;
+    let mut fTarget3: f32 = 0.0f32;
+    let mut num: f32 = 0.0f32;
+    let mut num10: f32 = 0.0f32;
+    let mut num102: f32 = 0.0f32;
+    let mut num11: f32 = 0.0f32;
+    let mut num112: f32 = 0.0f32;
+    let mut num12: f32 = 0.0f32;
+    let mut num13: f32 = 0.0f32;
+    let mut num14: f32 = 0.0f32;
+    let mut num142: f32 = 0.0f32;
+    let mut num143: f32 = 0.0f32;
+    let mut num15: f32 = 0.0f32;
+    let mut num16: f32 = 0.0f32;
+    let mut num17: f32 = 0.0f32;
+    let mut num172: f32 = 0.0f32;
+    let mut num18: f32 = 0.0f32;
+    let mut num19: f32 = 0.0f32;
+    let mut num2: i32 = 0i32;
+    let mut num20: f32 = 0.0f32;
+    let mut num21: f32 = 0.0f32;
+    let mut num3: f64 = 0.0f64;
+    let mut num4: f32 = 0.0f32;
+    let mut num5: f32 = 0.0f32;
+    let mut num6: f32 = 0.0f32;
+    let mut num7: f32 = 0.0f32;
+    let mut num8: f32 = 0.0f32;
+    let mut num9: f32 = 0.0f32;
+    let mut radiationAfterProtection: f32 = 0.0f32;
+    cx.PlayerMetabolism__RefreshCalorieCapacity(this);
+    if { let t0 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_IsConnected(t0) } {
+        activeGameMode = cx.BaseGameMode__GetActiveGameMode(true);
+        num = { let t1 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__get_currentTemperature(t1) };
+        fTarget = { let t2 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_currentComfort(t2) };
+        cx.PlayerMetabolism__UpdateWorkbenchFlags(this);
+        { let t4 = cx.BaseMetabolism_BasePlayer__owner(this); let t5 = 131072i32; let t6 = { let t3 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__InSafeZone(t3) }; cx.BasePlayer__SetPlayerFlag(t4, t5, t6) };
+        { let t8 = cx.BaseMetabolism_BasePlayer__owner(this); let t9 = 2i32; let t10 = { let t7 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__InSafeCombatZone(t7) }; cx.BasePlayer__SetPlayerFlag(t8, t9, t10) };
+        { let t12 = cx.BaseMetabolism_BasePlayer__owner(this); let t13 = 67108864i32; let t14 = { let t11 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__InNoRespawnZone(t11) }; cx.BasePlayer__SetPlayerFlag(t12, t13, t14) };
+        { let t17 = cx.BaseMetabolism_BasePlayer__owner(this); let t18 = 16777216i32; let t19 = ((cx.ConVar_Clan__enabled() && cx.ConVar_Clan__editsRequireClanTable()) && { let t16 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__CanModifyClan(t16) }); cx.BasePlayer__SetPlayerFlag(t17, t18, t19) };
+        num2 = ((cx.UnityEngine_Object__op_Equality(activeGameMode, C::null()) || cx.BaseGameMode__allowTemperature(activeGameMode)) as i32);
+        if { let t20 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_IsInTutorial(t20) } {
+            num = 25.0f32;
+        }
+        if (num2 != 0) {
+            num3 = (((num as f64) + (cx.PlayerMetabolism__GetCoreTempAdjustment(this) as f64)) - ((cx.PlayerMetabolism__DeltaWet(this) as f64) * (34.0f32 as f64)));
+            num4 = rsf_unity::mathf::clamp(((({ let t23 = { let t22 = { let t21 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseCombatEntity__baseProtection(t21) }; cx.ProtectionProperties__amounts(t22) }; cx.Arr_System_Single__get(t23, 18i32) } as f64) * (1.5f32 as f64)) as f32), -1.0f32, 1.0f32);
+            num5 = rsf_unity::mathf::inverse_lerp(20.0f32, -50.0f32, num);
+            num6 = rsf_unity::mathf::inverse_lerp(20.0f32, 30.0f32, num);
+            fTarget2 = rsf_unity::mathf::clamp(((((num3 + (((num5 as f64) * (70.0f32 as f64)) * (num4 as f64))) + (((num6 as f64) * (10.0f32 as f64)) * (rsf_unity::mathf::abs(num4) as f64))) + (({ let t24 = cx.BaseMetabolism_BasePlayer__heartrate(this); cx.MetabolismAttribute__value(t24) } as f64) * (5.0f32 as f64))) as f32), cx.PlayerMetabolism__GetCoreTempMin(this), cx.PlayerMetabolism__GetCoreTempMax(this));
+            { let t25 = cx.PlayerMetabolism__temperature(this); let t26 = (((delta as f64) * (5.0f32 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t25, fTarget2, t26) };
+        } else {
+            { let t27 = cx.PlayerMetabolism__temperature(this); cx.set_MetabolismAttribute__value(t27, 25.0f32) };
+        }
+        if (({ let t28 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t28) } as f64) >= (40.0f32 as f64)) {
+            fTarget = 0.0f32;
+        }
+        { let t29 = cx.PlayerMetabolism__comfort(this); let t30 = (((delta as f64) / (5.0f32 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t29, fTarget, t30) };
+        num7 = (((0.6f32 as f64) + ((0.4f32 as f64) * ({ let t31 = cx.PlayerMetabolism__comfort(this); cx.MetabolismAttribute__value(t31) } as f64))) as f32);
+        if ((({ let t32 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__value(t32) } as f64) > (100.0f32 as f64)) && ((({ let t33 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseCombatEntity__get_healthFraction(t33) } as f64) < (num7 as f64)) && ((({ let t34 = cx.PlayerMetabolism__radiation_poison(this); cx.MetabolismAttribute__Fraction(t34) } as f64) < (0.25f32 as f64)) && ((({ let t35 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseCombatEntity__get_SecondsSinceAttacked(t35) } as f64) > (10.0f32 as f64)) && (!cx.PlayerMetabolism__SignificantBleeding(this) && ((({ let t36 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t36) } as f64) >= (10.0f32 as f64)) && (({ let t37 = cx.BaseMetabolism_BasePlayer__hydration(this); cx.MetabolismAttribute__value(t37) } as f64) > (40.0f32 as f64)))))))) {
+            num8 = rsf_unity::mathf::inverse_lerp({ let t38 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__min(t38) }, { let t39 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__max(t39) }, { let t40 = cx.BaseMetabolism_BasePlayer__calories(this); cx.MetabolismAttribute__value(t40) });
+            num9 = 5.0f32;
+            num102 = (((((num9 as f64) * ({ let t41 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__MaxHealth(t41) } as f64)) * (0.8f32 as f64)) / (600.0f32 as f64)) as f32);
+            num10 = (((num102 as f64) + (((num102 as f64) * (num8 as f64)) * (0.5f32 as f64))) as f32);
+            num112 = (((num10 as f64) / (num9 as f64)) as f32);
+            num11 = (((num112 as f64) + (((num112 as f64) * ({ let t42 = cx.PlayerMetabolism__comfort(this); cx.MetabolismAttribute__value(t42) } as f64)) * (6.0f32 as f64))) as f32);
+            cx.BaseCombatEntity__Heal(ownerEntity, (((num11 as f64) * (delta as f64)) as f32));
+            { let t43 = cx.BaseMetabolism_BasePlayer__calories(this); let t44 = (((num10 as f64) * (delta as f64)) as f32); cx.MetabolismAttribute__Subtract(t43, t44) };
+            { let t45 = cx.BaseMetabolism_BasePlayer__hydration(this); let t46 = ((((num10 as f64) * (delta as f64)) * (0.2f32 as f64)) as f32); cx.MetabolismAttribute__Subtract(t45, t46) };
+        }
+        num12 = (((({ let t47 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_estimatedSpeed2D(t47) } as f64) / ({ let t48 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__GetMaxSpeed(t48) } as f64)) * (0.75f32 as f64)) as f32);
+        fTarget3 = rsf_unity::mathf::clamp((((0.05f32 as f64) + (num12 as f64)) as f32), 0.0f32, 1.0f32);
+        { let t49 = cx.BaseMetabolism_BasePlayer__heartrate(this); let t50 = (((delta as f64) * (0.1f32 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t49, fTarget3, t50) };
+        if !{ let t51 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__IsGod(t51) } {
+            num13 = ((({ let t52 = cx.BaseMetabolism_BasePlayer__heartrate(this); cx.MetabolismAttribute__Fraction(t52) } as f64) * (0.375f32 as f64)) as f32);
+            { let t53 = cx.BaseMetabolism_BasePlayer__calories(this); let t54 = (((delta as f64) * (num13 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t53, 0.0f32, t54) };
+            num143 = 0.008333334f32;
+            num142 = (((num143 as f64) + ((rsf_unity::mathf::inverse_lerp(40.0f32, 60.0f32, { let t55 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t55) }) as f64) * (0.083333336f32 as f64))) as f32);
+            num14 = (((num142 as f64) + (({ let t56 = cx.BaseMetabolism_BasePlayer__heartrate(this); cx.MetabolismAttribute__value(t56) } as f64) * (0.06666667f32 as f64))) as f32);
+            { let t57 = cx.BaseMetabolism_BasePlayer__hydration(this); let t58 = (((delta as f64) * (num14 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t57, 0.0f32, t58) };
+        }
+        b = ((({ let t59 = cx.BaseMetabolism_BasePlayer__hydration(this); cx.MetabolismAttribute__Fraction(t59) } as f64) <= (0.0f32 as f64)) || (({ let t60 = cx.PlayerMetabolism__radiation_poison(this); cx.MetabolismAttribute__value(t60) } as f64) >= (100.0f32 as f64)));
+        { let t61 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__SetPlayerFlag(t61, 8192i32, b) };
+        if (({ let t62 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t62) } as f64) > (40.0f32 as f64)) {
+            { let t64 = cx.BaseMetabolism_BasePlayer__hydration(this); let t65 = ((((rsf_unity::mathf::inverse_lerp(40.0f32, 200.0f32, { let t63 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t63) }) as f64) * (delta as f64)) * (-1.0f32 as f64)) as f32); cx.MetabolismAttribute__Add(t64, t65) };
+        }
+        if (({ let t66 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t66) } as f64) < (10.0f32 as f64)) {
+            num15 = rsf_unity::mathf::inverse_lerp(20.0f32, -100.0f32, { let t67 = cx.PlayerMetabolism__temperature(this); cx.MetabolismAttribute__value(t67) });
+            { let t68 = cx.BaseMetabolism_BasePlayer__heartrate(this); let t69 = rsf_unity::mathf::lerp(0.2f32, 1.0f32, num15); let t70 = ((((delta as f64) * (2.0f32 as f64)) * (num15 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t68, t69, t70) };
+        }
+        f = 0.0f32;
+        f2 = 0.0f32;
+        if { let t73 = cx.BaseMetabolism_BasePlayer__owner(this); let t74 = { let t72 = { let t71 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_eyes(t71) }; cx.PlayerEyes__get_position(t72) }; cx.BaseEntity__IsOutside__UnityEngine_Vector3(t73, t74) } {
+            f = ((({ let t77 = { let t76 = { let t75 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_eyes(t75) }; cx.PlayerEyes__get_position(t76) }; cx.Climate__GetRain(t77) } as f64) * (cx.ConVar_Weather__wetness_rain() as f64)) as f32);
+            f2 = ((({ let t80 = { let t79 = { let t78 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_eyes(t78) }; cx.PlayerEyes__get_position(t79) }; cx.Climate__GetSnow(t80) } as f64) * (cx.ConVar_Weather__wetness_snow() as f64)) as f32);
+        }
+        flag = (({ let t83 = { let t82 = { let t81 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseCombatEntity__baseProtection(t81) }; cx.ProtectionProperties__amounts(t82) }; cx.Arr_System_Single__get(t83, 4i32) } as f64) > (0.0f32 as f64));
+        currentEnvironmentalWetness2 = { let t84 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__get_currentEnvironmentalWetness(t84) };
+        currentEnvironmentalWetness = rsf_unity::mathf::clamp(currentEnvironmentalWetness2, 0.0f32, 0.8f32);
+        num16 = { let t85 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__WaterFactor(t85) };
+        if (!flag && ((num16 as f64) > (0.0f32 as f64))) {
+            { let t86 = cx.PlayerMetabolism__wetness(this); { let t90 = t86; let t91 = rsf_unity::mathf::max({ let t87 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__value(t87) }, rsf_unity::mathf::clamp(num16, { let t88 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__min(t88) }, { let t89 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__max(t89) })); cx.set_MetabolismAttribute__value(t90, t91) } };
+        }
+        num172 = { let t93 = { let t92 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__value(t92) }; let t94 = f; let t95 = f2; let t96 = currentEnvironmentalWetness; emit_Mathx__Max__System_Single_System_Single_System_Single_System_Single(cx, t93, t94, t95, t96) };
+        num17 = rsf_unity::mathf::min(num172, ((if flag { (0.0f32 as f64) } else { (num172 as f64) }) as f32));
+        { let t97 = cx.PlayerMetabolism__wetness(this); let t98 = (((delta as f64) * (0.05f32 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t97, num17, t98) };
+        if (((num16 as f64) < ({ let t99 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__value(t99) } as f64)) && ((currentEnvironmentalWetness as f64) <= (0.0f32 as f64))) {
+            { let t100 = cx.PlayerMetabolism__wetness(this); let t101 = ((((delta as f64) * (0.2f32 as f64)) * (rsf_unity::mathf::inverse_lerp(0.0f32, 100.0f32, num) as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t100, 0.0f32, t101) };
+        }
+        { let t102 = cx.PlayerMetabolism__poison(this); let t103 = (((delta as f64) * (0.5555556f32 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t102, 0.0f32, t103) };
+        if ((({ let t104 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__Fraction(t104) } as f64) > (0.4f32 as f64)) && ((({ let t105 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_estimatedSpeed(t105) } as f64) > (0.25f32 as f64)) && (({ let t106 = cx.PlayerMetabolism__radiation_level(this); cx.MetabolismAttribute__Fraction(t106) } as f64) == (0.0f32 as f64)))) {
+            { let t109 = cx.PlayerMetabolism__radiation_poison(this); let t110 = (((((({ let t107 = cx.PlayerMetabolism__radiation_poison(this); cx.MetabolismAttribute__value(t107) } as f64) * (0.2f32 as f64)) * ({ let t108 = cx.PlayerMetabolism__wetness(this); cx.MetabolismAttribute__Fraction(t108) } as f64)) * (delta as f64)) * (0.2f32 as f64)) as f32); cx.MetabolismAttribute__Subtract(t109, t110) };
+        }
+        if cx.ConVar_Server__radiation() {
+            if !{ let t111 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__IsGod(t111) } {
+                radiationAfterProtection = { let t116 = { let t113 = { let t112 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__modifiers(t112) }; let t114 = 25i32; let t115 = 0.0f32; cx.BaseModifiers_BasePlayer__GetValue(t113, t114, t115) }; let t117 = cx.BaseEntity__RadiationProtection(ownerEntity); cx.Radiation__GetRadiationAfterProtection(t116, t117) };
+                { let t118 = cx.PlayerMetabolism__radiation_level(this); { let t120 = t118; let t121 = ((({ let t119 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__get_radiationLevel(t119) } as f64) + (radiationAfterProtection as f64)) as f32); cx.set_MetabolismAttribute__value(t120, t121) } };
+                if (({ let t122 = cx.PlayerMetabolism__radiation_level(this); cx.MetabolismAttribute__value(t122) } as f64) > (0.0f32 as f64)) {
+                    { let t124 = cx.PlayerMetabolism__radiation_poison(this); let t125 = ((({ let t123 = cx.PlayerMetabolism__radiation_level(this); cx.MetabolismAttribute__value(t123) } as f64) * (delta as f64)) as f32); cx.MetabolismAttribute__Add(t124, t125) };
+                }
+            } else {
+                if (({ let t126 = cx.PlayerMetabolism__radiation_level(this); cx.MetabolismAttribute__value(t126) } as f64) > (0.0f32 as f64)) {
+                    { let t127 = cx.PlayerMetabolism__radiation_level(this); cx.set_MetabolismAttribute__value(t127, 0.0f32) };
+                    { let t128 = cx.PlayerMetabolism__radiation_poison(this); cx.set_MetabolismAttribute__value(t128, 0.0f32) };
+                }
+            }
+        }
+        if (({ let t129 = cx.PlayerMetabolism__pending_health(this); cx.MetabolismAttribute__value(t129) } as f64) > (0.0f32 as f64)) {
+            num18 = (((1.0f32 as f64) + ({ let t131 = { let t130 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__modifiers(t130) }; let t132 = 14i32; let t133 = 0.0f32; cx.BaseModifiers_BasePlayer__GetValue(t131, t132, t133) } as f64)) as f32);
+            num19 = rsf_unity::mathf::min(((((1.0f32 as f64) * (delta as f64)) * (num18 as f64)) as f32), { let t134 = cx.PlayerMetabolism__pending_health(this); cx.MetabolismAttribute__value(t134) });
+            cx.BaseCombatEntity__Heal(ownerEntity, num19);
+            if ((cx.BaseCombatEntity__get_healthFraction(ownerEntity) as f64) == (1.0f32 as f64)) {
+                { let t135 = cx.PlayerMetabolism__pending_health(this); cx.set_MetabolismAttribute__value(t135, 0.0f32) };
+            } else {
+                { let t136 = cx.PlayerMetabolism__pending_health(this); cx.MetabolismAttribute__Subtract(t136, num19) };
+            }
+        }
+    }
+    num20 = { let t137 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BaseEntity__AirFactor(t137) };
+    num21 = ((if ((num20 as f64) > ({ let t138 = cx.PlayerMetabolism__oxygen(this); cx.MetabolismAttribute__value(t138) } as f64)) { (1.0f32 as f64) } else { (0.1f32 as f64) }) as f32);
+    { let t139 = cx.PlayerMetabolism__oxygen(this); let t140 = (((delta as f64) * (num21 as f64)) as f32); cx.MetabolismAttribute__MoveTowards(t139, num20, t140) };
     return;
 }
 
@@ -27884,6 +28288,12 @@ pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3,
     unreachable!()
 }
 
+/// emit: Mathx.Lerp — `Mathx::Lerp(System.Single,System.Single,System.Single,System.Single)` (IL hash 66abbe21eee557c4e15e34c220e567dd)
+pub fn emit_Mathx__Lerp__System_Single_System_Single_System_Single_System_Single<C: Cx>(cx: &mut C, mut from: f32, mut to: f32, mut speed: f32, mut deltaTime: f32) -> f32 {
+    return rsf_unity::mathf::lerp(to, from, rsf_unity::mathf::pow(2.0f32, ((((0.0f32 as f64) - (speed as f64)) * (deltaTime as f64)) as f32)));
+    unreachable!()
+}
+
 /// emit: UnityEngine.Vector3Ex.ToDirectionAndMagnitude — `UnityEngine.Vector3Ex::ToDirectionAndMagnitude(UnityEngine.Vector3,UnityEngine.Vector3&,System.Single&)` (IL hash a05f49ff89bd7f3cfb9b8be927b6ba4b)
 pub fn emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude<C: Cx>(cx: &mut C, mut value: Vec3, direction: &mut Vec3, magnitude: &mut f32) {
     *magnitude = rsf_unity::unity::magnitude(value);
@@ -27900,6 +28310,12 @@ pub fn emit_UnityEngine_Vector3Ex__XZ2D<C: Cx>(cx: &mut C, mut v: Vec3) -> Vec2 
 /// emit: UnityEngine.Vector3Ex.XZ3D — `UnityEngine.Vector3Ex::XZ3D(UnityEngine.Vector2)` (IL hash 6bee5279409389c6b98939814dac24f3)
 pub fn emit_UnityEngine_Vector3Ex__XZ3D__UnityEngine_Vector2<C: Cx>(cx: &mut C, mut v: Vec2) -> Vec3 {
     return rsf_physics::v3(v.x, 0.0f32, v.y);
+    unreachable!()
+}
+
+/// emit: Mathx.Max — `Mathx::Max(System.Single,System.Single,System.Single,System.Single)` (IL hash 7b841296f69b34a3c82dd08a3eb321c5)
+pub fn emit_Mathx__Max__System_Single_System_Single_System_Single_System_Single<C: Cx>(cx: &mut C, mut f1: f32, mut f2: f32, mut f3: f32, mut f4: f32) -> f32 {
+    return rsf_unity::mathf::max(rsf_unity::mathf::max(f1, f2), rsf_unity::mathf::max(f3, f4));
     unreachable!()
 }
 

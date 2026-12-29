@@ -132,6 +132,7 @@ mod farm_draws;
 mod rack_swap;
 mod fish_mount;
 mod media_held;
+mod loot_freeable;
 mod coop_hatch;
 mod parachute_deploy;
 mod parachute_flight;
@@ -232,6 +233,8 @@ mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
 #[cfg(feature = "physx")]
+mod physx_player_boat_mass;
+#[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
 mod physx_crane;
@@ -323,6 +326,7 @@ mod stability_vanilla;
 mod stall;
 mod teams;
 mod contacts_send;
+mod conveyor_rpcs;
 mod deploy_slot;
 mod mailbox_visitor;
 mod real_reads;

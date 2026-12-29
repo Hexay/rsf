@@ -39,13 +39,13 @@ pub async fn flag(bot: &mut Bot, short: &str, mask: i32, set: bool) -> Result<()
     missing(bot, "flag", &format!("{short} with {mask} {set}"))
 }
 
-/// `meet <n>`: barrier `n` (from 1) opens when every bot has reached it. Nobody passes one early, so the arrivals of
-/// all barriers together tell. After [`MEET_TRIES`] the bot goes on alone.
-pub async fn meet(bot: &mut Bot, n: usize) -> Result<()> {
-    let all = n * bot.sh.cfg.total();
-    bot.sh.met.set(bot.sh.met.get() + 1);
+/// `meet <n> [bots]`: barrier `n` opens when `bots` of them (all, by default) have reached it. After [`MEET_TRIES`] the
+/// bot goes on alone.
+pub async fn meet(bot: &mut Bot, n: usize, bots: Option<usize>) -> Result<()> {
+    let want = bots.unwrap_or(bot.sh.cfg.total());
+    *bot.sh.met.borrow_mut().entry(n).or_default() += 1;
     for _ in 0..MEET_TRIES {
-        if bot.sh.met.get() >= all {
+        if bot.sh.met.borrow().get(&n).is_some_and(|&here| here >= want) {
             return Ok(());
         }
         bot.idle(NEED_GAP).await?;

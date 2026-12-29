@@ -5,8 +5,10 @@
 use std::collections::{BTreeMap, HashSet};
 
 use base64::Engine;
-use rsf_net::{Direction, Packet};
-use rsf_proto::generated::protobuf::Missions;
+use capdiff::names::Names;
+use rsf_net::{Direction, NetReader, Packet};
+use rsf_proto::Limits;
+use rsf_proto::generated::protobuf::{ClanActionResult, Missions};
 
 use crate::plan::Plan;
 
@@ -33,6 +35,23 @@ pub fn player_state(plan: &Plan) -> (BTreeMap<u64, [f32; 3]>, BTreeMap<u64, Stri
         }
     }
     (view, missions)
+}
+
+/// Clan id → member → `lastSeen` in vanilla's first `ClanInfo` of the clan. `UpdateLastSeen` writes only the
+/// database; the clan in memory keeps the time of its last refresh, which `window.clans.db` lacks.
+pub fn clan_last_seen(plan: &Plan, names: &Names) -> BTreeMap<i64, BTreeMap<u64, i64>> {
+    let mut out: BTreeMap<i64, BTreeMap<u64, i64>> = BTreeMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        let Some(Packet::RpcMessage(r)) = p.packet() else { continue };
+        if names.get(r.name_id) != "client_receiveactionresult" {
+            continue;
+        }
+        let Ok(result) = NetReader::new(&r.args).proto::<ClanActionResult>(Limits::rpc()) else { continue };
+        if let Some(c) = result.clan_info {
+            out.entry(c.clan_id).or_insert_with(|| c.members.iter().map(|m| (m.steam_id, m.last_seen)).collect());
+        }
+    }
+    out
 }
 
 /// userid → base64 `Missions` of the mission instances its owner snapshots first showed after the

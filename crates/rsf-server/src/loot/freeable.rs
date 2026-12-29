@@ -36,6 +36,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "FreeableLootContainer") {
         return;
     }
+    if world.get::<crate::persist::load::SavedRecord>(e).is_none()
+        && let Some(baked) = ctx::prefab(world, e).map(|p| p.flags)
+    {
+        flags::set_local(world, e, baked, true);
+    }
     let mut f = Freeable::default();
     // skinOverride is 0 on both prefabs
     freeable_server_init(&mut f.kinematic, 0);

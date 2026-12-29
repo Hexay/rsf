@@ -1,0 +1,73 @@
+note = "four bots: base commands vanilla had only refused or ignored, in pairs"
+source = "out/botfarm/accept-more-v3/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e92d9057999059f580a70818d2d467bb2e9f72a45563b6626ada09903ba90497"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "470e2f8d8a2de4808e4dc8eebf8e691509a1316c388c44747219f8a403bb5662"
+"tap.jsonl" = "396e7f7c322ec7af01058dd5c20c2ebc37880e0042faf8b6d209c9534721381d"
+"vanilla.log" = "bdf42b21ebd42106f8b44700d51499144d892e2214d5ef300c9714ae9707e00d"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "4bfdb6d53c824067f2696690b6249901368caad41860e33f390a41062f6a690f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2fe29652502345f8d6825476041c925881dfd7df279382ae37915dcfb2fcb9db"
+"window.end.sav" = "23dbac45d1757214122b5ccaf473d9eba525e5fe8fce6dd9b36fd9186b8d1886"
+"window.navmesh" = "4f72f8be4add705f9b87121302a34a13347b0780f2f588544d8b84341faa3515"
+"window.sav" = "64825b88923eaef6fd8fc0a42c5d9aafd286bbf5ce8760fe189bd8e16fc09f53"
+
+[expect]
+max_differ = 39
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 83
+max_payload_diffs = 58
+absent = []
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand missing effect chicken-coop-chicken-hatch @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing effect pistolbullet @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "rpc cancelclicked missing effect chicken-coop-chicken-hatch @ wall.frame.shopfront.metal: -",
+    "rpc clearcurrentuser missing effect attack @ phonebooth.static: -",
+    "rpc clearcurrentuser missing effect attack @ phonebooth.static: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "rpc milkcow missing effect decal_bullet_flesh_entry_01 @ cow: -",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc client_oncassetteinserted @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem to loot: no room for item #",
+    "rpc requestanimalstats missing effect decal_bullet_flesh_entry_01 @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc requestanimalstats missing rpc client_oncassetteinserted @ cow: -",
+    "rpc rpc_eatfruit missing effect metal_transaction_complete @ corn.entity: -",
+    "rpc rpc_openloot extra rpc updateloot @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: -",
+    "rpc rpc_openloot missing effect fleshbloodimpact @ mailbox.deployed: -",
+    "rpc rpc_stir missing effect chicken-coop-chicken-hatch @ biofuel_generator.deployed: -",
+    "rpc rpc_submit missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_addpoint missing rpc client_oncassetteinserted @ electric.bulbstringlights.deployed: -",
+    "rpc server_addsavednumber missing effect attack @ phonebooth.static: -",
+    "rpc server_removepoint missing note.inv @ electric.bulbstringlights.deployed: -",
+    "rpc server_setdir missing effect decal_bullet_flesh_entry_01 @ cctv_deployed: -",
+    "rpc server_setid missing destroy grenade.beancan.entity @ cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_setid missing effect decal_bullet_flesh_entry_01 @ cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc setcurrentuser missing effect attack @ phonebooth.static: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc updatephonename missing effect attack @ phonebooth.static: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

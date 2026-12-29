@@ -78,6 +78,19 @@ fn a_clan_is_founded_with_leader_and_member_roles() {
 }
 
 #[test]
+fn a_replayed_clan_keeps_the_last_seen_of_its_last_refresh() {
+    let mut b = two_member_clan();
+    b.update_last_seen(1, A, at(50)).unwrap();
+    b.refresh_if_stale(1, Now { ms: 60, real: 100.0 }).unwrap();
+    let seen = |b: &Backend| b.clan(1).unwrap().members.iter().map(|m| m.last_seen).collect::<Vec<_>>();
+    assert_eq!(seen(&b), [50, 3]);
+    b.restore_last_seen(1, &[(A, 1), (B, 9)].into(), at(60)).unwrap();
+    assert_eq!(seen(&b), [1, 3], "never later than the database's");
+    b.restore_last_seen(2, &[(C, 1)].into(), at(60)).unwrap();
+    assert_eq!(b.create(C, "Bears", at(70)).unwrap(), Ok(2), "a clan the database lacks can still be founded");
+}
+
+#[test]
 fn members_join_by_invite_and_rank_rules_hold() {
     let mut b = two_member_clan();
     assert_eq!(b.clan(1).unwrap().members.iter().map(|m| m.steam_id).collect::<Vec<_>>(), [A, B]);

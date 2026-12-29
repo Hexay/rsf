@@ -56,7 +56,7 @@ pub fn request_up_to_date_filters(world: &mut World, rpc: &Rpc) -> Result<(), Rp
     let list = world.get::<Conveyor>(rpc.target).map_or_else(FilterList::default, |c| FilterList {
         filters: c.filters.iter().map(|f| rsf_proto::generated::protobuf::IndustrialConveyorItemFilter { buffer_transfer_remaining: buffer_remaining(&c.buffers, f), ..f.to_proto() }).collect(),
     });
-    ctx::rpc_player(world, rpc.target, rpc.player, "Client_ReceiveBufferInfo", Args::new().bytes(&list.to_bytes().unwrap_or_default()));
+    ctx::rpc_player(world, rpc.target, rpc.player, "Client_ReceiveBufferInfo", Args(list.to_bytes().unwrap_or_default()));
     Ok(())
 }
 

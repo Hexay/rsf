@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 17
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -72,7 +72,6 @@ absent = [
     "rpc startreload missing effect fire @ minigun.entity: -",
     "rpc sv_requestfile extra rpc client_setjustattacked @ item.painted.storage: -",
     "rpc sv_requestfile extra rpc client_setjustattacked @ paintballgun.entity: -",
-    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ scrapframe.small: -",
     "rpc switchammoto missing destroy food_pie_generic.entity @ minigun.entity: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
@@ -195,10 +194,12 @@ absent = [
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc sv_requestfile missing effect targetlost @ scrapframe.small: -",
 ]
 causes = [
     'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_firegun @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
@@ -210,7 +211,7 @@ causes = [
     "rpc reload missing rpc client_setjustattacked @ paintballgun.entity: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc setfiring missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc sv_requestfile missing effect targetlost @ scrapframe.small: -",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ scrapframe.small: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ paintballgun.entity: -",
 ]
 accepted = [
@@ -221,4 +222,5 @@ accepted = [
     "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 193>183",
     "missing entities 8 to 4, 78 wrong as before; the new differences follow a death by a heat hit the replay pins to an NPC (npc_hits), open [stack-1223f] — let through: state≠ 140>136; payload≠ 92>91; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]; cause back: rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
     "78 to 21 wrong, 11 to 0 unmapped; the missing SetJustAttacked is new only on two actions already wrong on master [stack-1223g] — let through: cause back: rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
+    "17 to 18; same hit, the other flesh decal of LookupEffect's folder, a replay draw only [stack-1229t] — let through: differ 18>17; cause back: rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ scrapframe.small: -",
 ]

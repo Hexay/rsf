@@ -30,7 +30,7 @@ console = false
 "window.sav" = "bd442586b179c13824238d28e05f8ae441c242893a4fa25b2251105a0b67d23d"
 
 [expect]
-max_differ = 3
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -105,9 +105,11 @@ absent = [
     "rpc server_updaterole missing rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlocksign missing rpc client_recievelocalrelationships @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlocksign missing rpc forceresetrotation @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
     "rpc flipaim missing rpc signalfromserverex @ autoturret_deployed: -",
     "rpc reqlighttoggle missing rpc signalfromserverex @ -: -",
     "rpc setwantson missing rpc signalfromserverex @ spookyspeaker: -",
+    "rpc flipaim missing rpc updateditemcontainer @ autoturret_deployed: -",
+    "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
+    "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
 ]
+causes = []
