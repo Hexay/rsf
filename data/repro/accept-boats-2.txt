@@ -150,7 +150,7 @@ wait 800
 try mount steeringwheel.deployed
 meet 4
 meet 5
-# the edit leaves the rider seated
+# vanilla's edit puts the rider off; a server that does not needs this
 try dismount
 wait 300
 # in reach of the trigger under the outer hull's edge, away, and back
