@@ -15,15 +15,10 @@ fn this(world: &mut World, v: &Vector) -> Result<Entity, String> {
 }
 
 /// `WaterTreatmentWaterTank.ServerInit` over the bench's mid-ServerInit save of a fresh spawn: the
-/// restore made the node; the base chain first: BaseCombatEntity's `InitializeHealth(StartHealth())`
-/// (health 0), DecayEntity's `decayVariance` draw (restored, so `draw_variance`'s gate skips it).
+/// restore made the node; the base chain first.
 pub fn server_init(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = this(world, v)?;
-    let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
-    let start = prefab.and_then(|p| world.resource::<crate::truth::Prefabs>().get(p)?.start_health).ok_or("no startHealth")?;
-    crate::combat::hurt::server_init(world, e);
-    crate::combat::hurt::set_health(world, e, start);
-    crate::rand::unpinned_range(world, "DecayEntity.ServerInit", 0.95, 1.0);
+    crate::vector::base_init::decay_entity(world, e)?;
     super::tank::server_init(world, e);
     Ok(None)
 }

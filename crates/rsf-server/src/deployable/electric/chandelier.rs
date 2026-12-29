@@ -54,7 +54,7 @@ pub fn length(world: &World, e: Entity) -> f32 {
 
 /// port: Chandelier.ServerInit — the body at its length at once. `Load`'s 2.5 s of `ServerTick` start
 /// from there and move nothing.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = server_init_vector)]
 pub(super) fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "Chandelier") {
         return;
@@ -66,6 +66,14 @@ pub(super) fn server_init(world: &mut World, e: Entity) {
     }
     world.entity_mut(e).insert(ChandelierBody(0.0));
     update_length(world, e, 1000.0);
+}
+
+fn server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::{Cx, FromProbe};
+    let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    crate::vector::base_init::decay_entity(world, e)?;
+    server_init(world, e);
+    Ok(None)
 }
 
 fn body_y(world: &World, e: Entity) -> f32 {
