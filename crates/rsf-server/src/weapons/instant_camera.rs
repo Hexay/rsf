@@ -104,7 +104,7 @@ pub fn on_flash_toggled(world: &mut World, tool: Entity) {
 fn set_image_data(world: &mut World, photo: Entity, steam_id: u64, data: &[u8]) {
     let image_crc = file_storage::store(world, photo, data, Kind::Jpg, 0);
     if let Some(mut r) = world.get_mut::<Restored>(photo) {
-        r.0.photo = Some(Box::new(Photo { photographer_steam_id: steam_id, image_crc, ..Default::default() }));
+        r.0.photo = Some(Box::new(Photo { photographer_steam_id: steam_id, image_crc }));
     }
 }
 

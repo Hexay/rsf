@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::*;
 
@@ -14,36 +14,40 @@ type Row = (u32, u8, u64, u32, Vec<u8>);
 struct Db(Arc<Mutex<Vec<Row>>>);
 
 impl Db {
+    fn rows(&self) -> MutexGuard<'_, Vec<Row>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn keys(&self) -> Vec<(u32, u64, u32)> {
-        self.0.lock().unwrap().iter().map(|r| (r.0, r.2, r.3)).collect()
+        self.rows().iter().map(|r| (r.0, r.2, r.3)).collect()
     }
 }
 
 impl FileDb for Db {
     fn delete_by_entity(&mut self, ent: u64) {
-        self.0.lock().unwrap().retain(|r| r.2 != ent);
+        self.rows().retain(|r| r.2 != ent);
     }
 
     fn delete(&mut self, crc: u32, kind: u8, ent: u64) {
-        self.0.lock().unwrap().retain(|r| (r.0, r.1, r.2) != (crc, kind, ent));
+        self.rows().retain(|r| (r.0, r.1, r.2) != (crc, kind, ent));
     }
 
     fn delete_exact(&mut self, crc: u32, kind: u8, ent: u64, part: u32) {
-        self.0.lock().unwrap().retain(|r| (r.0, r.1, r.2, r.3) != (crc, kind, ent, part));
+        self.rows().retain(|r| (r.0, r.1, r.2, r.3) != (crc, kind, ent, part));
     }
 
     fn delete_part(&mut self, ent: u64, part: u32) {
-        self.0.lock().unwrap().retain(|r| (r.2, r.3) != (ent, part));
+        self.rows().retain(|r| (r.2, r.3) != (ent, part));
     }
 
     fn insert_or_replace(&mut self, crc: u32, data: &[u8], ent: u64, kind: Kind, part: u32) {
-        let mut rows = self.0.lock().unwrap();
+        let mut rows = self.rows();
         rows.retain(|r| r.0 != crc);
         rows.push((crc, kind as u8, ent, part, data.to_vec()));
     }
 
     fn select(&mut self, crc: u32, kind: u8, ent: u64, part: u32) -> Option<Vec<u8>> {
-        self.0.lock().unwrap().iter().find(|r| (r.0, r.1, r.2, r.3) == (crc, kind, ent, part)).map(|r| r.4.clone())
+        self.rows().iter().find(|r| (r.0, r.1, r.2, r.3) == (crc, kind, ent, part)).map(|r| r.4.clone())
     }
 }
 
