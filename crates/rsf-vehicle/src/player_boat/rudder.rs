@@ -44,7 +44,7 @@ mod tests {
 
     #[test]
     fn the_rudder_turns_against_the_steering_and_with_it_astern() {
-        let torque = |reversing, v| rudder_torque(reversing, 1.0, 0.1, [0.0, 0.0, v], AHEAD, 15.0).unwrap();
+        let torque = |reversing, v| rudder_torque(reversing, 1.0, 0.1, [0.0, 0.0, v], AHEAD, 15.0).unwrap_or(f32::NAN);
         assert!(torque(false, 15.0) < -0.29 && torque(false, 15.0) > -0.31);
         assert_eq!(torque(true, 15.0), -torque(false, 15.0));
         assert_eq!(torque(false, 9.0), torque(false, 1.0), "0.6 of it at least");
