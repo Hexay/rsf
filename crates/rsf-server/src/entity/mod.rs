@@ -33,6 +33,7 @@ pub mod entity_tree_port;
 pub mod entity_updates;
 pub mod estimated;
 pub mod file_request;
+pub mod file_storage;
 pub mod global;
 pub mod global_handler_port;
 pub mod group_order;

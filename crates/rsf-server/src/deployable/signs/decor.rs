@@ -122,10 +122,10 @@ pub fn easel_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: ImageStorageEntity.ImageRequested — queued through `ServerFileRequestQueue`, whose
-/// `SendRequestedImage` finds no image without FileStorage: no reply.
-#[crate::probe::hit]
-pub fn image_requested(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+pub fn image_requested(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if let Some(conn) = ctx::conn(world, rpc.player) {
+        crate::entity::file_request::image_requested(world, conn, rpc.target);
+    }
     Ok(())
 }
 
