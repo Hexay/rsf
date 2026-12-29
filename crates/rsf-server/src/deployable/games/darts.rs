@@ -1,10 +1,11 @@
 //! Darts boards: the single- and multiplayer game controllers' server state. Joining a
 //! multiplayer game happens when a player mounts the board's `DartsGameMountable`
 //! (`DartsGameMountable.PlayerMounted`), which the vehicle mount does not call: only the single
-//! player's starter is ever in a game. The dart sync vars and leaderboard are not networked.
+//! player's starter is ever in a game. What the board sends: `darts_sync`.
 
 use bevy_ecs::prelude::*;
 
+use super::darts_sync;
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 
@@ -17,43 +18,59 @@ const BULL_SCORE: i32 = 25;
 /// `IDartsGameController.DartsGameState` (`NotPlaying` only lives inside a disposed controller).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[allow(clippy::enum_variant_names)]
-enum State {
-    PreGame,
+pub(super) enum State {
+    PreGame = 1,
     InGame,
     PostGame,
 }
 
-/// `DartsPlayerData` (its state and leaderboard fields aside).
+/// `DartsPlayerData.DartsPlayerState` (`StartingGame` never outlives its frame here).
 #[derive(Debug, Clone, Copy, Default)]
-struct PlayerData {
-    user: u64,
-    thrown: i32,
-    thrown_this_turn: i32,
-    score: i32,
-    score_this_turn: i32,
-    turn: i32,
-    time_taken: f32,
+pub(super) enum PlayerState {
+    #[default]
+    None = 0,
+    InGame = 2,
+    EndingGame = 3,
+}
+
+/// `DartsPlayerData`
+#[derive(Debug, Clone, Default)]
+pub(super) struct PlayerData {
+    pub(super) user: u64,
+    pub(super) state: PlayerState,
+    pub(super) thrown: i32,
+    pub(super) thrown_this_turn: i32,
+    pub(super) score: i32,
+    pub(super) score_this_turn: i32,
+    pub(super) turn: i32,
+    pub(super) time_taken: f32,
+    pub(super) history: Vec<i32>,
 }
 
 impl PlayerData {
     fn join(&mut self, user: u64) {
         *self = Self { user, ..Self::default() };
     }
+    fn end_turn(&mut self) {
+        self.score += self.score_this_turn;
+        self.history.push(self.score_this_turn);
+        self.score_this_turn = 0;
+    }
 }
 
 /// `DartsGameBoard.GameController` (`None` = no controller).
 #[derive(Component, Debug, Clone, Default)]
 pub struct Darts {
-    game: Option<Game>,
+    pub(super) game: Option<Game>,
     last_used_dart: u8,
 }
 
 #[derive(Debug, Clone)]
-struct Game {
-    multi: bool,
-    state: State,
-    active: usize,
-    players: Vec<PlayerData>,
+pub(super) struct Game {
+    pub(super) multi: bool,
+    pub(super) state: State,
+    pub(super) active: usize,
+    pub(super) players: Vec<PlayerData>,
 }
 
 impl Game {
@@ -95,6 +112,7 @@ fn store(world: &mut World, e: Entity, game: Option<Game>) {
 
 /// `DartsGameBoard.NewTurn`
 fn new_turn(world: &mut World, e: Entity) {
+    darts_sync::reset_darts(world, e);
     if let Some(mut d) = world.get_mut::<Darts>(e) {
         d.last_used_dart = 0;
     }
@@ -126,6 +144,7 @@ pub fn start_single(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let mut player = PlayerData::default();
     player.join(ctx::userid(world, rpc.player));
+    player.state = PlayerState::InGame;
     store(world, rpc.target, Some(Game { multi: false, state: State::InGame, active: 0, players: vec![player] }));
     new_turn(world, rpc.target);
     ctx::update(world, rpc.target);
@@ -172,10 +191,11 @@ pub fn receive_throw(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if g.state != State::InGame || !g.players_turn(user) || !at_board(world, e, rpc.player) {
         return Ok(());
     }
-    rpc.read().vector3().or_kick(rpc)?;
-    if let Some(mut d) = world.get_mut::<Darts>(e) {
-        d.last_used_dart = if d.last_used_dart >= 3 { 1 } else { d.last_used_dart + 1 };
-    }
+    let aim = rpc.read().vector3().or_kick(rpc)?;
+    let Some(mut d) = world.get_mut::<Darts>(e) else { return Ok(()) };
+    let dart = if d.last_used_dart >= 3 { 0 } else { d.last_used_dart };
+    d.last_used_dart = dart + 1;
+    darts_sync::set_dart(world, e, dart, [aim.x, aim.y, aim.z]);
     Ok(())
 }
 
@@ -227,9 +247,12 @@ pub fn receive_hit(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let total = p.score + p.score_this_turn;
     let won = total == SCORE_TARGET && (modifier == 2 || !NEED_DOUBLE_TO_WIN);
     if won {
-        p.score += p.score_this_turn;
-        p.score_this_turn = 0;
+        p.end_turn();
         g.state = State::PostGame;
+        g.players.iter_mut().filter(|p| p.user != 0).for_each(|p| p.state = PlayerState::EndingGame);
+        if !g.multi {
+            darts_sync::add_result(world, e, &g.players[i]);
+        }
         store(world, e, Some(g));
         ctx::update(world, e);
         return Ok(());
@@ -240,8 +263,7 @@ pub fn receive_hit(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         turn_over = true;
     }
     if turn_over {
-        p.score += p.score_this_turn;
-        p.score_this_turn = 0;
+        p.end_turn();
         p.thrown_this_turn = 0;
         p.turn += 1;
         if g.multi {
