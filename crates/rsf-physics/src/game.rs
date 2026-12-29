@@ -4,7 +4,8 @@
 use crate::layers::{layer, mask};
 use crate::math::unity::normalized_managed;
 use crate::math::{Aabb, Vec3, v3};
-use crate::shape::Owner;
+use crate::narrow::gjk::Obb;
+use crate::shape::{Owner, Volume};
 use crate::terrain::POSITION_Y;
 use crate::world::{ColliderRef, Hit, PhysicsWorld, QueryFilter};
 
@@ -85,6 +86,18 @@ impl<'w> GamePhysics<'w> {
             return !self.ignores_terrain(point);
         }
         !(hit.owner != 0 && ignore == Some(hit.owner))
+    }
+
+    /// port: GamePhysics.OBBSweep — the colliders hit, triggers ignored. `BoxCastNonAlloc` also reports what the
+    /// box touches at the start (distance 0).
+    // TODO(exact): PhysX's order of the hits; here the ones touched at the start come first.
+    pub fn obb_sweep(&self, obb: &Obb, direction: Vec3, distance: f32, layer_mask: i32) -> Vec<ColliderRef> {
+        let filter = QueryFilter::mask(self.handle_ignore_collision(obb.center, layer_mask));
+        let (mut touched, mut hits) = (Vec::new(), Vec::new());
+        self.world.overlap(&Volume::Box(*obb), &filter, &mut touched);
+        self.world.box_cast_all(obb.center, obb.half, direction, obb.rotation, distance, &filter, &mut hits);
+        touched.extend(hits.into_iter().map(|h| h.collider));
+        touched
     }
 
     /// port: GamePhysics.TraceAllUnordered (GamePhysics.cs:829): every hit plus, with the water

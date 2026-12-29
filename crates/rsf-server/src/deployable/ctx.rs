@@ -259,3 +259,10 @@ pub fn is_invoking(world: &World, e: Entity, timer: Timer) -> bool {
 pub fn toast(world: &mut World, player: Entity, style: i32, token: &str, english: &str) {
     crate::base::toast(world, player, style, (token, english));
 }
+
+/// port: BasePlayer.ShowBlockedByEntityToast
+#[crate::probe::hit]
+pub fn blocked_by_entity_toast(world: &mut World, player: Entity, by: Entity, fallback: (&str, &str)) {
+    let args = Args::new().u64(net_id(world, by)).string(fallback.0).string(fallback.1);
+    rpc_player(world, player, player, "CLIENT_ShowBlockedByToast", args);
+}
