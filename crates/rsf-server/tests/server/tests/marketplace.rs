@@ -188,6 +188,24 @@ fn opening_the_market_lists_the_shops_a_drone_reaches() {
 }
 
 #[test]
+fn the_market_lists_the_shops_in_the_order_their_markers_appeared() {
+    let mut s = Shop::new(0);
+    let first = s.machine;
+    let w = s.w();
+    let at = *w.get::<crate::entity::Transform>(first).unwrap();
+    let late = spawn(w, MACHINE, at.position, None);
+    let marker = spawn(w, MARKER, at.position, None);
+    let (vm, frame) = (id(w, late), w.resource::<crate::sim::SimTime>().frame);
+    w.entity_mut(marker).insert(crate::deployable::display::vending_marker::VendMarker { shop_name: String::new(), vm: Some(vm) });
+    // a marker of a later frame with a lower id: a replay's own ids lie above the recorded ones
+    let mut net = w.get_mut::<crate::entity::Networkable>(marker).unwrap();
+    (net.id, net.creation_frame) = (crate::entity::NetId(1), frame + 1);
+    let list = heard(&packets(&s.call(OPEN, vec![]), 1), OPEN_MARKET).remove(0);
+    let ids = [id(s.w(), first), vm].map(rsf_proto::generated::global::NetworkableId).to_vec();
+    assert_eq!(list, rsf_proto::Message::to_bytes(&rsf_proto::generated::protobuf::EntityIdList { entity_ids: ids }).unwrap());
+}
+
+#[test]
 fn an_order_takes_fee_and_price_and_locks_the_goods_until_the_drone_is_done() {
     let mut s = Shop::new(100);
     let ps = s.buy(2);
