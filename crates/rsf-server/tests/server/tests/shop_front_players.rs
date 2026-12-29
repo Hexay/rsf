@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::Entity;
 
+use super::base_fixture::WOODBOX;
 use super::base_harness::*;
 use super::building_harness::*;
 use super::loot_refused::{face_shop, opens, typed_box};
@@ -94,6 +95,29 @@ fn a_refused_panel_still_takes_the_side_and_its_close_changes_nothing() {
     assert!(rpcs(&ps, &b, "RPC_OpenLootPanel").is_empty());
     assert_eq!(received(&ps, &b), [(0, player_id(&b, 1))]);
     assert!(b.h.sim.world().get::<Looting>(me).and_then(|l| l.source).is_none());
+}
+
+/// 2 s after both accepts (accept-more-v3 on vanilla plays it on both trades).
+#[test]
+fn a_completed_trade_plays_the_shops_effect() {
+    const DONE: &str = "assets/test/transaction_complete.prefab";
+    let (mut b, _, e, me) = shop();
+    let at = b.h.sim.world().get::<crate::entity::Transform>(me).unwrap().position;
+    second_player(&mut b, at);
+    let traders = crate::deployable::display::shopfront::Traders { vendor: Some(player_id(&b, 1)), customer: Some(player_id(&b, 2)) };
+    let w = b.h.sim.world_mut();
+    w.resource_mut::<StringPool>().insert(DONE, 0x7100_0011);
+    let fields = serde_json::json!({"transactionCompleteEffect": DONE}).as_object().cloned();
+    w.resource_mut::<crate::truth::Prefabs>().get_mut(WOODBOX).unwrap().io = fields.map(std::sync::Arc::new);
+    w.entity_mut(e).insert(traders);
+    let trade = |b: &mut Builder, accepted: i32| {
+        crate::base::flags::replace_local(b.h.sim.world_mut(), e, accepted);
+        crate::deployable::display::shopfront::complete_trade(b.h.sim.world_mut(), e);
+        let ps = advance(b, 100);
+        effects(&ps, b).iter().filter(|p| *p == DONE).count()
+    };
+    assert_eq!(trade(&mut b, 0x80), 0, "only the vendor accepted");
+    assert_eq!(trade(&mut b, 0x80 | 0x400), 1);
 }
 
 #[test]
