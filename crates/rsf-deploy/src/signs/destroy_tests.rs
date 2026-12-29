@@ -1,5 +1,10 @@
 use super::*;
+use crate::file_storage::Cached;
 use crate::signs::{Class, Frame, Sign};
+
+fn file(crc: u32, ent: u64) -> Cached {
+    Cached { crc, ent, part: 0, data: std::sync::Arc::from(&[0u8][..]) }
+}
 
 #[derive(Default)]
 struct T {
@@ -68,7 +73,7 @@ fn parent_easel_caches_until_the_easel_dies() {
 #[test]
 fn signage_destroy_leaves_the_easel_then_clears_files_and_slots() {
     let mut env = T { easels: vec![5], ..T::default() };
-    env.fs.cache = vec![(10, 1), (11, 2)];
+    env.fs.cache = vec![file(10, 1), file(11, 2)];
     let mut s = Sign::new(1, Class::Signage, 2, false);
     s.easel_id = 5;
     s.texture_ids = Some(vec![3, 4]);
@@ -76,18 +81,18 @@ fn signage_destroy_leaves_the_easel_then_clears_files_and_slots() {
     assert_eq!(env.log, ["base destroy 1", "find 5", "remove 5 1", "queue 0"]);
     assert_eq!(s.easel_id, 0);
     assert_eq!(s.texture_ids, Some(vec![0, 0]));
-    assert_eq!(env.fs.cache, vec![(11, 2)]);
+    assert_eq!(env.fs.cache, vec![file(11, 2)]);
 }
 
 #[test]
 fn frame_and_pumpkin_destroy() {
     let mut env = T { no_net: true, ..T::default() };
-    env.fs.cache = vec![(10, 1)];
+    env.fs.cache = vec![file(10, 1)];
     let mut f = Sign::new(1, Class::PhotoFrame, 0, false);
     f.overlay_crc = 9;
     do_server_destroy(&mut env, &mut f);
     assert_eq!(f.overlay_crc, 0);
-    assert_eq!(env.fs.cache, vec![(10, 1)], "no net: files stay");
+    assert_eq!(env.fs.cache, vec![file(10, 1)], "no net: files stay");
     assert_eq!(env.log, ["base destroy 1"], "EaselId already 0: no sync var");
     let mut env = T::default();
     let mut p = Sign::new(2, Class::CarvablePumpkin, 1, false);
