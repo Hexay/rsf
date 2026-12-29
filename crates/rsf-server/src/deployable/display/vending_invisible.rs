@@ -101,7 +101,6 @@ pub fn on_stopped_looting(world: &mut World, vm: Entity) {
 
 /// `CompletePendingOrder`'s prelude: `buyEffect`, the keeper's "victory" gesture and aim at the buyer, purchased,
 /// the SaleSuccess event.
-// TODO(exact): the gesture isn't sent: its state is in `Player`, which our shopkeepers don't have.
 pub fn on_sale(world: &mut World, vm: Entity) {
     if let Some(fx) = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("buyEffect")?.as_str().map(str::to_owned)) {
         let at = crate::entity::bounds::world_frame(world, vm).0;

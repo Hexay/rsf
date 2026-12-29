@@ -11,6 +11,9 @@ use serde_json::{Value, json};
 
 use super::damage_fixture::truth_files;
 use super::harness::{Harness, packets};
+use super::held_tools::SCRAP;
+use super::rentable_machine::Market;
+use super::rentable_shop::VICTORY;
 use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::player_cleanup::BotIds;
 use crate::entity::save::{SaveInfo, save};
@@ -22,6 +25,7 @@ use crate::npc::shopkeeper::VendingRef;
 use crate::sim::Content;
 use crate::spawn_group::NpcDefs;
 use crate::spawn_group::loadout::{LoadItem, Loadout, NpcDef};
+use crate::truth::StringPool;
 
 const KEEPER: u32 = 2_404_773_048;
 const SCIENTIST: u32 = 0x7712_0101;
@@ -135,6 +139,19 @@ fn the_group_gets_a_spawned_keepers_belt_and_wear() {
         .map(|u| u.r#type)
         .collect();
     assert_eq!(containers, [1, 2], "belt, then wear; its main goes to nobody");
+}
+
+#[test]
+fn a_keeper_cheers_a_sale() {
+    const START: u32 = 7_100_091;
+    let mut m = Market::new();
+    m.s.w().resource_mut::<StringPool>().insert("Client_StartGesture", START);
+    m.selling(SCRAP);
+    let b = m.b;
+    m.give(b, SCRAP, 20);
+    let out = m.buy(2, 1);
+    let cheers: Vec<_> = out.iter().filter_map(|p| if let Packet::RpcMessage(r) = p { (r.name_id == START).then_some(&r.args[..]) } else { None }).collect();
+    assert_eq!(cheers, [&VICTORY.to_le_bytes()[..]]);
 }
 
 #[test]
