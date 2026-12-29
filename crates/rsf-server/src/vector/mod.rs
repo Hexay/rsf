@@ -26,6 +26,7 @@ pub mod items;
 mod loaded;
 mod park;
 mod part;
+mod racked;
 pub mod reads;
 mod rpc_arg;
 mod save_arg;
