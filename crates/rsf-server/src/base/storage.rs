@@ -23,10 +23,12 @@ pub(crate) const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container
 /// port: SlotMachineStorage.CanBeLooted
 /// port: FreeableLootContainer.CanBeLooted
 /// port: ModularVehicleShopFront.CanBeLooted
+/// port: CardGamePlayerStorage.CanBeLooted
 #[crate::probe::hit]
 pub fn can_be_looted(world: &World, e: Entity, player: Entity) -> bool {
     let Some(p) = crate::deployable::ctx::prefab(world, e).filter(|p| p.is("StorageContainer")) else { return true };
     if p.is("SlotMachineStorage") && !slot_machine_player_valid(world, e, player)
+        || p.is("CardGamePlayerStorage") && !crate::deployable::games::card_host::can_loot_player_storage(world, player, e)
         || p.is("FreeableLootContainer") && crate::loot::freeable::is_tied_down(world, e)
         || p.is("ModularVehicleShopFront") && distance(world, e, eyes_position(world, player)) > p.fields.base.max_use_distance
     {

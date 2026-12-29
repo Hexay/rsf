@@ -170,6 +170,8 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
 pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
     if ctx::is(world, storage, "SlotMachineStorage") {
         games::slot_machine::on_inventory_dirty(world, storage);
+    } else if ctx::is(world, storage, games::card_host::STORAGE) {
+        games::card_rpc::player_storage_changed(world, storage);
     } else if ctx::is(world, storage, market::terminal::CLASS) {
         market::terminal::on_item_added_or_removed(world, storage);
     } else if ctx::is(world, storage, electric::torch_holder::CLASS) {

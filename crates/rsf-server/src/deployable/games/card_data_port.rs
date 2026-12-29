@@ -1,4 +1,4 @@
-//! `Facepunch.CardGames.CardPlayerData`. Breadth pass: unwired.
+//! `Facepunch.CardGames.CardPlayerData`.
 //! A seat's storage and the global invoke handler are the table's ([`CardTableEnv`]).
 
 use rsf_proto::generated::protobuf::{CardGame, CardGameCardPlayer};

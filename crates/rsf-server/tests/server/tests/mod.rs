@@ -313,6 +313,7 @@ mod shopkeeper_wave;
 mod vending_refill;
 mod sleeper;
 mod slot_machine;
+mod card_table;
 mod camper_beds;
 mod torch_holder;
 mod pumpkin_paint;

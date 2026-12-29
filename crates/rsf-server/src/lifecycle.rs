@@ -151,6 +151,7 @@ pub fn init_restored(world: &mut World) {
     crate::vehicle::balloon_equip::post_server_load(world);
     crate::io::splash_targets::post_server_load(world);
     crate::deployable::electric::torch_holder::post_server_load(world);
+    crate::deployable::games::card_host::post_server_load(world);
     crate::vehicle::siege_explosive::post_server_load(world);
     crate::weapons::explosive::stick::post_server_load(world);
     crate::events::excavator_signal::post_server_load(world);

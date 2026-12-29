@@ -1,4 +1,4 @@
-//! `Facepunch.CardGames.PlayingCard` and `StackOfCards`. Breadth pass: unwired.
+//! `Facepunch.CardGames.PlayingCard` and `StackOfCards`.
 
 /// `PlayingCard`: `None` is `PlayingCard.unknownCard` (index -1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
