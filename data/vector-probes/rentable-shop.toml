@@ -1,14 +1,52 @@
-# Vector probes for the rentable shop (docs/net/PROBES.md § Vectors): who may rent, what it costs, what opens.
-# Two bots rent, stock, buy from, break into and take over shops (data/repro/rentable-shop.txt).
+# Vector probes for the rentable shop (docs/net/PROBES.md § Vectors): who may rent, what it costs, what opens, who breaks in.
+# Two bots play data/repro/rentable-shop.txt. The pure RPC wrappers, getters and setters are left out: they only delegate.
 
 [[probe]]
 fn = "RentableShop.OnShopOpened"
 state = ["flags", "ShopNumber", "nextRentDue", "lastRentCheck", "TimeSinceShopOpened", "__sync_SpawnedShopkeeperRef.uid",
-  "__sync_SpawnedVendingMachineRef.uid", "__sync_ShopOwnerId", "__sync_CurrentRentMultiplier", "prefabID",
-  "transform.position", "transform.rotation", "parentEntity.uid"]
+  "__sync_SpawnedVendingMachineRef.uid", "__sync_ShopOwnerId", "__sync_CurrentRentMultiplier", "breakInStarts", "intruders",
+  "prefabID", "transform.position", "transform.rotation", "parentEntity.uid"]
 save = true
 clock = true
 invokes = true
+cap = 50
+
+[[probe]]
+fn = "RentableShop.ServerInit"
+like = "RentableShop.OnShopOpened"
+cap = 20
+
+[[probe]]
+fn = "RentableShop.PostInitShared"
+like = "RentableShop.OnShopOpened"
+cap = 20
+
+[[probe]]
+fn = "RentableShop.CanPlayerOpenShop"
+like = "RentableShop.OnShopOpened"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "RentableShop.CalculateScrapCosts"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.get_IsShopRecentlyOpened"
+like = "RentableShop.OnShopOpened"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "RentableShop.DoesPlayerOwnRentableShop"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "RentableShop.IsOwner"
+like = "RentableShop.OnShopOpened"
+ret = true
 cap = 50
 
 [[probe]]
@@ -17,12 +55,12 @@ like = "RentableShop.OnShopOpened"
 cap = 50
 
 [[probe]]
-fn = "RentableShop.Server_Shop"
+fn = "RentableShop.Server_OpenStoreInventory"
 like = "RentableShop.OnShopOpened"
 cap = 50
 
 [[probe]]
-fn = "RentableShop.DeductRent"
+fn = "RentableShop.Server_CloseStore"
 like = "RentableShop.OnShopOpened"
 cap = 50
 
@@ -42,117 +80,38 @@ like = "RentableShop.OnShopOpened"
 cap = 50
 
 [[probe]]
-fn = "RentableShop.Server_CloseStore"
-like = "RentableShop.OnShopOpened"
-cap = 50
-
-[[probe]]
-fn = "RentableShop.Server_RetrieveAllStoredItems"
-like = "RentableShop.OnShopOpened"
-cap = 50
-
-[[probe]]
 fn = "RentableShop.RetrieveAllStoredItems"
 like = "RentableShop.OnShopOpened"
 cap = 50
 
 [[probe]]
-fn = "RentableShop.ClearOutOldItems"
+fn = "RentableShop.DeductRent"
 like = "RentableShop.OnShopOpened"
-cap = 20
+cap = 50
 
 [[probe]]
-fn = "RentableShop.CanPlayerOpenShop"
+fn = "RentableShop.BreakIn"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.CompleteBreakIn"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.AddIntruder"
+like = "RentableShop.OnShopOpened"
+cap = 50
+
+[[probe]]
+fn = "RentableShop.IsIntruder"
 like = "RentableShop.OnShopOpened"
 ret = true
 cap = 50
 
 [[probe]]
-fn = "RentableShop.CalculateScrapCosts"
-like = "RentableShop.OnShopOpened"
-cap = 50
-
-[[probe]]
-fn = "RentableShop.IsOwner"
-like = "RentableShop.OnShopOpened"
-ret = true
-cap = 100
-
-[[probe]]
-fn = "RentableShop.get_IsShopRecentlyOpened"
-like = "RentableShop.OnShopOpened"
-ret = true
-cap = 100
-
-[[probe]]
-fn = "RentableShop.DoesPlayerOwnRentableShop(UInt64)"
-ret = true
-cap = 50
-
-[[probe]]
-fn = "RentableShop.get_ShopSign"
-like = "RentableShop.OnShopOpened"
-ret = true
-cap = 50
-
-[[probe]]
-fn = "RentableShop.ServerInit"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "RentableShop.PostInitShared"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "RentableShop.AssignShopNumberIfUnset"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "RentableShop.set_ShopOwnerId"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "RentableShop.set_SpawnedVendingMachineRef"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "RentableShop.set_SpawnedShopkeeperRef"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "RentableShop.set_CurrentRentMultiplier"
-like = "RentableShop.OnShopOpened"
-cap = 20
-
-[[probe]]
-fn = "Signage.LockSign(BasePlayer)"
-state = ["flags", "OwnerID", "prefabID", "parentEntity.uid"]
-save = true
-cap = 20
-
-[[probe]]
-fn = "PlayerInventory.UseAmount"
-state = ["containerMain.itemList", "containerBelt.itemList", "containerWear.itemList"]
-cap = 50
-
-[[probe]]
-fn = "PlayerInventory.MoveItemsIntoContainer"
-like = "PlayerInventory.UseAmount"
-cap = 50
-
-[[probe]]
-fn = "RentableShop.Server_OpenStoreInventory"
-like = "RentableShop.OnShopOpened"
-cap = 50
-
-[[probe]]
-fn = "RentableShop.Server_OpenVendingAdmin"
+fn = "RentableShop.ClearIntruder"
 like = "RentableShop.OnShopOpened"
 cap = 50
 
@@ -165,58 +124,30 @@ clock = true
 cap = 20
 
 [[probe]]
-fn = "RentableShopVendingMachine.get_ParentRentableShop"
-like = "RentableShopVendingMachine.ServerInit"
-ret = true
-cap = 50
-
-[[probe]]
 fn = "RentableShopVendingMachine.CanPlayerAdmin"
 like = "RentableShopVendingMachine.ServerInit"
 ret = true
-cap = 100
-
-[[probe]]
-fn = "RentableShopVendingMachine.TakeCurrencyItem"
-like = "RentableShopVendingMachine.ServerInit"
 cap = 50
 
 [[probe]]
-fn = "RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance"
+fn = "RentableShopVendingMachine.CanOpenLootPanel"
 like = "RentableShopVendingMachine.ServerInit"
+ret = true
 cap = 50
 
 [[probe]]
-fn = "RentableShopVendingMachine.RPC_UpdateShopNameDistanceCheckOnly"
+fn = "RentableShopVendingMachine.CanMoveFrom"
 like = "RentableShopVendingMachine.ServerInit"
+ret = true
 cap = 50
 
 [[probe]]
-fn = "RentableShopVendingMachine.RPC_BuyItem"
+fn = "RentableShopVendingMachine.GetSpoilMultiplier"
 like = "RentableShopVendingMachine.ServerInit"
-cap = 50
+ret = true
+cap = 20
 
 [[probe]]
-fn = "RentableShopVendingMachine.RPC_RequestPurchaseData"
+fn = "VendingMachine.GiveSoldItem"
 like = "RentableShopVendingMachine.ServerInit"
-cap = 50
-
-[[probe]]
-fn = "RentableShopVendingMachine.RPC_RequestLongTermData"
-like = "RentableShopVendingMachine.ServerInit"
-cap = 50
-
-[[probe]]
-fn = "RentableShopVendingMachine.RPC_DeleteSellOrderDistanceCheckOnly"
-like = "RentableShopVendingMachine.ServerInit"
-cap = 50
-
-[[probe]]
-fn = "RentableShopVendingMachine.RPC_DeleteAllSellOrdersDistanceCheckOnly"
-like = "RentableShopVendingMachine.ServerInit"
-cap = 50
-
-[[probe]]
-fn = "BasePlayer.Server_StartGesture(String,GestureStartSource,Boolean)"
-state = ["flags", "prefabID"]
 cap = 50

@@ -71,10 +71,12 @@ pub fn deduct_rent(world: &mut World, shop: Entity) {
 }
 
 /// port: RentableShop.CloseStore
-// TODO(exact): `intruders.Clear()`, with the break-in.
 #[crate::probe::hit]
 pub fn close_store(world: &mut World, shop: Entity, notify: bool) {
     ctx::set(world, shop, ON, false);
+    if let Some(s) = world.get::<RentableShop>(shop) {
+        s.intruders.clear();
+    }
     on_shop_closed(world, shop, notify);
 }
 

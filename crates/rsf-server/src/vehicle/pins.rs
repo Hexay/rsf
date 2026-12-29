@@ -161,11 +161,8 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// port: TriggerPlayerForce.ProcessContentsFixed → BasePlayer.ApplyInheritedVelocity — the
-/// recorded push, to the player's owner, while a vehicle of ours stands by it. OnEntityLeave's zero
-/// reaches a player already gone (a teleport), if ours pushed it before.
-/// TODO(exact): the trigger itself; without a recording nobody is pushed.
-#[crate::probe::hit]
+/// The recorded push, to the player's owner, while a vehicle of ours stands by it; a live server's come from
+/// `push_trigger`. OnEntityLeave's zero reaches a player already gone (a teleport), if ours pushed it before.
 fn push(world: &mut World, userid: u64, p: &PushPin) {
     let mut q = world.query::<(&crate::entity::player::Player, &Networkable, &Transform)>();
     // the connected one: an owner-less player of the same userid may come first in query order

@@ -65,6 +65,11 @@ fn hierarchy(world: &World, e: Entity, depth: u8) -> Option<String> {
     }
 }
 
+/// [`chain`] of `e` itself, for `Transform`'s direction and point functions.
+pub(crate) fn world_chain(world: &World, e: Entity) -> Vec<Local> {
+    chain(world, e, 0)
+}
+
 /// `e`'s transform chain, root first: a restored child's `Transform` is local to its parent's
 /// bone; a root's, or a `Parented`/`WorldTransform` one's, is already world.
 fn chain(world: &World, e: Entity, depth: u8) -> Vec<Local> {

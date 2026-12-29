@@ -1,0 +1,38 @@
+note = "the anchor lowered at rest and under way, held against sail and engine, raised again"
+source = "out/botfarm/accept-boats-v7b/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "6c9fb58f9e9eeb8aff97eb9b3f845a9b9c8a6beac676f745fdc16eafd7fcd2d8"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b327531838d16e032f4bf9c47dec5b862168c2bd4eb6f1f956f455abd5df5661"
+"tap.jsonl" = "0950016071345e27cab8a504134eb9725724515a7aa8ef7f5c56442f0b25ace8"
+"vanilla.log" = "0f5bdd4178bd79f665bfc7e720729bc7dbddfd886c6d6de2150e945154d99a81"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "5844965f261cfc5b003d33a319baf3df470f17e6e786c9158dcc7e0ef67b9b6f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4218bdfe0098575d86475497b34b5c38a85d7ebe9aebad78b2514f583b97f193"
+"window.end.sav" = "c26dc4d143d8cc49642a3c8b28105569ac34dce8da4440d508fe49ce90e40420"
+"window.navmesh" = "b2cf0290920a8d2c415480a2a7091ee6dead80f958dc2cba0de9985e074e26f6"
+"window.sav" = "7da9598b959018b4e4c6de3e0effe9215fb12b52ffb0fd94693ea42a6bdf47ef"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 67
+max_payload_diffs = 4
+absent = []
+causes = ["rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -"]
