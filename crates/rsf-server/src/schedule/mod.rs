@@ -117,7 +117,7 @@ pub fn add_schedules(world: &mut World) {
                 fixed_steps().run_if(resource_exists::<StartFrame>),
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
-                (crate::vehicle::hurt_ex::frame, crate::vehicle::push_trigger::frame).chain(),
+                (crate::vehicle::hurt_ex::frame, crate::vehicle::push_trigger::frame, crate::parent::trigger::step).chain(),
                 crate::world::monument_ladders::frame,
                 (
                     crate::deployable::turrets::trigger_step,

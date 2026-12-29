@@ -44,6 +44,8 @@ fn a_rider_let_off_inside_a_parent_trigger_is_told_its_place_under_the_parent() 
     let Finished { mut b, boat, wheel, .. } = finished();
     let player = b.player();
     rpc(&mut b, wheel, RPC_WANTS_MOUNT);
+    // Gotcha: a step due in the dismount's frame would put the mounted player in the trigger first; no enter is left then
+    b.h.advance(Duration::from_millis(63));
     let w = b.h.sim.world_mut();
     assert_eq!(mounted_on(w, wheel), Some(player));
     assert!(crate::parent::of(w, player).is_none());
