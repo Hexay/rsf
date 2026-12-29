@@ -1,0 +1,374 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: silent commands of weapons, tools and the player accepted by
+# vanilla, each several times and 1.8 s apart. Bots: 0 guns, bow, saw; 1 cards, map; 2 cuffs bot 3; 3 cuffed, then crates.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn cardtable.deployed 0 -240 456
+try spawn crate_underwater_basic 0 -262 438
+try spawn minicopter.entity 0 -248 441
+try teleport -262 450
+wait 2500
+try meet 1
+try give 1318558775 1
+try give 785728077 200
+try give 51984655 200
+try give 1443579727 1
+try give -1234735557 20
+try give 14241751 20
+try give 1104520648 1
+try give -946369541 200
+try give -196667575 1
+try wield 1318558775
+wait 1800
+try heldargs 1318558775 BaseProjectile.SwitchAmmoTo i32:51984655
+wait 1800
+try heldargs 1318558775 BaseProjectile.StartReload
+wait 3300
+try heldargs 1318558775 BaseProjectile.Reload
+wait 1800
+try heldargs 1318558775 BaseProjectile.SwitchAmmoTo i32:785728077
+wait 1800
+try heldargs 1318558775 BaseProjectile.StartReload
+wait 3300
+try heldargs 1318558775 BaseProjectile.Reload
+wait 1800
+try heldargs 1318558775 BaseProjectile.SwitchAmmoTo i32:51984655
+wait 1800
+try heldargs 1318558775 BaseProjectile.StartReload
+wait 3300
+try heldargs 1318558775 BaseProjectile.Reload
+wait 1800
+try heldargs 1318558775 BaseProjectile.SwitchAmmoTo i32:785728077
+wait 1800
+try heldargs 1318558775 BaseProjectile.StartReload
+wait 3300
+try heldargs 1318558775 BaseProjectile.Reload
+wait 1800
+try heldargs 1318558775 BaseProjectile.SwitchAmmoTo i32:51984655
+wait 1800
+try heldargs 1318558775 BaseProjectile.StartReload
+wait 3300
+try heldargs 1318558775 BaseProjectile.Reload
+wait 1800
+try heldargs 1318558775 BaseProjectile.SwitchAmmoTo i32:785728077
+wait 1800
+try heldargs 1318558775 BaseProjectile.StartReload
+wait 3300
+try heldargs 1318558775 BaseProjectile.Reload
+wait 1800
+try wield 1443579727
+wait 1800
+try heldargs 1443579727 BaseProjectile.SwitchAmmoTo i32:14241751
+wait 1800
+try heldargs 1443579727 BowWeapon.BowReload
+wait 1800
+try heldargs 1443579727 BaseProjectile.SwitchAmmoTo i32:-1234735557
+wait 1800
+try heldargs 1443579727 BowWeapon.BowReload
+wait 1800
+try heldargs 1443579727 BaseProjectile.SwitchAmmoTo i32:14241751
+wait 1800
+try heldargs 1443579727 BowWeapon.BowReload
+wait 1800
+try heldargs 1443579727 BaseProjectile.SwitchAmmoTo i32:-1234735557
+wait 1800
+try heldargs 1443579727 BowWeapon.BowReload
+wait 1800
+try heldargs 1443579727 BaseProjectile.SwitchAmmoTo i32:14241751
+wait 1800
+try heldargs 1443579727 BowWeapon.BowReload
+wait 1800
+try wield 1104520648
+wait 1800
+try heldargs 1104520648 BaseEntity.BroadcastSignalFromClient i32:3 str:
+wait 2200
+try heldargs 1104520648 Chainsaw.DoReload
+wait 1800
+try heldargs 1104520648 BaseEntity.BroadcastSignalFromClient i32:3 str:
+wait 2200
+try heldargs 1104520648 Chainsaw.DoReload
+wait 1800
+try heldargs 1104520648 BaseEntity.BroadcastSignalFromClient i32:3 str:
+wait 2200
+try heldargs 1104520648 Chainsaw.DoReload
+wait 1800
+try wield -196667575
+wait 1800
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggleEntity held:-196667575
+wait 1800
+as 1
+try meet 1
+try teleport -240 452
+wait 1200
+try console relationshipmanager.trycreateteam
+try front cardtableseat 0.8
+wait 900
+try mount cardtableseat
+wait 1500
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 1800
+try rpca cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 1800
+try dismount
+wait 900
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1800
+try self BasePlayer.Server_ClearMapMarkers
+wait 1800
+try self BasePlayer.Server_ClearPointsOfInterest
+wait 1800
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1800
+try self BasePlayer.Server_ClearMapMarkers
+wait 1800
+try self BasePlayer.Server_ClearPointsOfInterest
+wait 1800
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1800
+try self BasePlayer.Server_ClearMapMarkers
+wait 1800
+try self BasePlayer.Server_ClearPointsOfInterest
+wait 1800
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1800
+try self BasePlayer.Server_ClearMapMarkers
+wait 1800
+try self BasePlayer.Server_ClearPointsOfInterest
+wait 1800
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1800
+try self BasePlayer.Server_ClearMapMarkers
+wait 1800
+try self BasePlayer.Server_ClearPointsOfInterest
+wait 1800
+try self BasePlayer.Server_StartGesture u32:478760625
+wait 1800
+try self BasePlayer.Server_CancelGesture
+wait 1800
+try self BasePlayer.Server_StartGesture u32:478760625
+wait 1800
+try self BasePlayer.Server_CancelGesture
+wait 1800
+try self BasePlayer.Server_StartGesture u32:478760625
+wait 1800
+try self BasePlayer.Server_CancelGesture
+wait 1800
+try self BasePlayer.Server_StartGesture u32:478760625
+wait 1800
+try self BasePlayer.Server_CancelGesture
+wait 1800
+try self BasePlayer.Server_StartGesture u32:478760625
+wait 1800
+try self BasePlayer.Server_CancelGesture
+wait 1800
+try self BasePlayer.RequestRespawnInformation
+wait 1800
+try self BasePlayer.RequestRespawnInformation
+wait 1800
+try self BasePlayer.RequestRespawnInformation
+wait 1800
+try self BasePlayer.RequestRespawnInformation
+wait 1800
+as 2
+try meet 1
+try give -839576748 1
+try teleport -250 440
+try meet 2 2
+try front player 1.2
+wait 900
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 2500
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1800
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1800
+try rpc player BasePlayer.RPC_ReqRemoveCuffs
+wait 2500
+try meet 3 2
+try meet 4 2
+try front player 1.2
+wait 900
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 2500
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1800
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1800
+try rpc player BasePlayer.RPC_ReqRemoveCuffs
+wait 2500
+try meet 5 2
+try meet 6 2
+try front player 1.2
+wait 900
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 2500
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1800
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1800
+try rpc player BasePlayer.RPC_ReqRemoveCuffs
+wait 2500
+try meet 7 2
+try meet 8 2
+try front player 1.2
+wait 900
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 2500
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1800
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1800
+try rpc player BasePlayer.RPC_ReqRemoveCuffs
+wait 2500
+try meet 9 2
+try meet 10 2
+try front player 1.2
+wait 900
+try heldargs -839576748 Handcuffs.RPC_ReqLock net:player
+wait 2500
+try rpc player BasePlayer.RPC_ReqForceMountNearest
+wait 1800
+try rpc player BasePlayer.RPC_ReqForceSwapSeat
+wait 1800
+try rpc player BasePlayer.RPC_ReqRemoveCuffs
+wait 2500
+try meet 11 2
+as 3
+try meet 1
+try give -907422733 1
+try dismount
+wait 900
+try teleport -249 442.5
+wait 900
+try self BasePlayer.Server_StartGesture u32:2554489267
+try meet 2 2
+try meet 3 2
+try dismount
+wait 900
+try teleport -249 442.5
+wait 900
+try self BasePlayer.Server_StartGesture u32:2554489267
+try meet 4 2
+try meet 5 2
+try dismount
+wait 900
+try teleport -249 442.5
+wait 900
+try self BasePlayer.Server_StartGesture u32:2554489267
+try meet 6 2
+try meet 7 2
+try dismount
+wait 900
+try teleport -249 442.5
+wait 900
+try self BasePlayer.Server_StartGesture u32:2554489267
+try meet 8 2
+try meet 9 2
+try dismount
+wait 900
+try teleport -249 442.5
+wait 900
+try self BasePlayer.Server_StartGesture u32:2554489267
+try meet 10 2
+try meet 11 2
+try dismount
+wait 900
+try front crate_underwater_basic 1.3
+wait 900
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrateTimer
+wait 5400
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrate
+wait 1800
+try kill crate_underwater_basic
+try spawn crate_underwater_basic 0 -262 438
+wait 1500
+try front crate_underwater_basic 1.3
+wait 900
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrateTimer
+wait 5400
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrate
+wait 1800
+try kill crate_underwater_basic
+try spawn crate_underwater_basic 0 -262 438
+wait 1500
+try front crate_underwater_basic 1.3
+wait 900
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrateTimer
+wait 5400
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrate
+wait 1800
+try kill crate_underwater_basic
+try spawn crate_underwater_basic 0 -262 438
+wait 1500
+try front crate_underwater_basic 1.3
+wait 900
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrateTimer
+wait 5400
+try rpca crate_underwater_basic FreeableLootContainer.RPC_FreeCrate
+wait 1800
+try kill crate_underwater_basic
+try spawn crate_underwater_basic 0 -262 438
+wait 1500
+try teleport -258 444
+try drop -907422733 1
+wait 2500
+try rpca generic_world WorldItem.RPC_OpenLoot
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca generic_world WorldItem.RPC_OpenLoot
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca generic_world WorldItem.RPC_OpenLoot
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca generic_world WorldItem.RPC_OpenLoot
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca generic_world WorldItem.RPC_OpenLoot
+wait 1800
+try console inventory.endloot
+wait 1500

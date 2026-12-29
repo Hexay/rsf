@@ -1,0 +1,265 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: vehicles' silent commands accepted by vanilla, each several
+# times and 1.8 s apart. Bots: 0 a car with a code lock; 1 saddles, the gunner's seat; 2 catapult, ram; 3 the pilot, slots, MLRS.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn electrical.modularcarlift.deployed 0 -242 440
+try spawn generator.small 0 -236 440
+try spawn ridablehorse 0 -262 440
+try spawn catapult.entity 0 -250 458
+try spawn attackhelicopter.entity 0 -266 456
+try spawn slotmachine 0 -254 440
+try spawn mlrs.entity 0 -252 427
+try give 69511070 300
+try teleport -246.5 440
+wait 2500
+try meet 1
+try wire generator.small 0 electrical.modularcarlift.deployed 0
+wait 1500
+try console entity.spawn 2module_car_spawned.entity -242,5.4,440
+wait 4000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_OpenEditing
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_SelectedLootItem looted:0
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DeselectedLootItem
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_SelectedLootItem looted:1
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DeselectedLootItem
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_SelectedLootItem looted:0
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DeselectedLootItem
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_SelectedLootItem looted:1
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DeselectedLootItem
+wait 1800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestAddLock str:1234
+wait 1800
+try console inventory.endloot
+wait 1000
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca car_chassis_2module.entity ModularCar.RPC_OpenFuelWithKeycode str:1234
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca car_chassis_2module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1800
+try dismount
+wait 1800
+try rpca car_chassis_2module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1800
+try dismount
+wait 1800
+try rpca car_chassis_2module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1800
+try dismount
+wait 1800
+try rpca car_chassis_2module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1800
+try dismount
+wait 1800
+try rpca car_chassis_2module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1800
+try dismount
+wait 1800
+as 1
+try meet 1
+try give -1323101799 1
+try teleport -262 443
+wait 1500
+try front ridablehorse 2
+wait 900
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:-1323101799
+wait 1800
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:1559915778
+wait 1800
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:-1323101799
+wait 1800
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:1559915778
+wait 1800
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:-1323101799
+wait 1800
+try rpca ridablehorse RidableHorse.SERVER_RequestSaddleSwap i32:1559915778
+wait 1800
+try teleport -264 453
+try meet 2 2
+try mount attackhelicopter.entity
+wait 1500
+try meet 3 2
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 1800
+try meet 4 2
+try dismount
+wait 900
+as 2
+try meet 1
+try teleport -250 454
+wait 1500
+try beside catapult.entity
+wait 900
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 100
+try rpca catapult.entity Catapult.SERVER_CancelReload
+wait 1800
+try give -946369541 200
+try teleport -238 451
+wait 900
+try spawn batteringram.entity 0 -238 456
+wait 700
+try beside batteringram.entity
+wait 500
+try fuel batteringram.entity -946369541 100
+wait 900
+try mount batteringram.entity
+wait 1500
+try press 2 1500
+wait 5000
+try rpca batteringram.entity BatteringRam.SERVER_WantsAttack
+wait 6000
+try rpca batteringram.entity BatteringRam.SERVER_WantsAttack
+wait 6000
+try rpca batteringram.entity BatteringRam.SERVER_WantsAttack
+wait 6000
+try rpca batteringram.entity BatteringRam.SERVER_WantsAttack
+wait 6000
+try rpca batteringram.entity BatteringRam.SERVER_WantsAttack
+wait 6000
+try rpca batteringram.entity BatteringRam.SERVER_WantsAttack
+wait 6000
+try dismount
+wait 900
+as 3
+try meet 1
+try give -946369541 200
+try teleport -266 453
+wait 900
+try fuel attackhelicopter.entity -946369541 100
+wait 900
+try mount attackhelicopter.entity
+wait 1500
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:1
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:2
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:0
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:1
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:2
+wait 1800
+try rpca attackhelicopter.entity AttackHelicopter.RPC_SetRocketAmmoType i32:0
+wait 1800
+try meet 2 2
+wait 1500
+try press 2 600
+wait 7000
+try meet 3 2
+try meet 4 2
+try dismount
+wait 900
+try front slotmachine 1
+wait 900
+try mount slotmachine
+wait 1500
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:3
+wait 1800
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:5
+wait 1800
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:2
+wait 1800
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:4
+wait 1800
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:1
+wait 1800
+try rpca slotmachine SlotMachine.Server_RequestMultiplierChange i32:3
+wait 1800
+try dismount
+wait 900
+try teleport -252 434
+wait 900
+try beside mlrs.entity
+wait 900
+try rpca mlrs.entity MLRS.RPC_Open_Rockets
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca mlrs.entity MLRS.RPC_Open_Rockets
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca mlrs.entity MLRS.RPC_Open_Rockets
+wait 1800
+try console inventory.endloot
+wait 1500
+try rpca mlrs.entity MLRS.RPC_Open_Rockets
+wait 1800
+try console inventory.endloot
+wait 1500
