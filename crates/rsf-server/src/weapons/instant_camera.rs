@@ -8,7 +8,7 @@ use rsf_proto::generated::protobuf::Photo;
 
 use crate::base::slots::Child;
 use crate::children::parenting::bone_pose;
-use crate::combat::effects::run_at;
+use crate::combat::effects::{run_at, run_on};
 use crate::deployable::ctx::{is, prefab};
 use crate::deployable::signs::jpg::is_valid_jpg;
 use crate::entity::player::Player;
@@ -87,6 +87,16 @@ pub fn take_photo(world: &mut World, player: Entity, tool: Entity, args: &[u8]) 
     }
     held::item_lose_condition(world, player, uid, 1.0);
     Ok(())
+}
+
+/// port: InstantCameraTool.OnFlagsChanged — `Reserved5` changed on `tool`: its toggle effect, before the update.
+#[crate::probe::hit]
+pub fn on_flash_toggled(world: &mut World, tool: Entity) {
+    if !is(world, tool, "InstantCameraTool") {
+        return;
+    }
+    let effect = prefab(world, tool).and_then(|p| p.io.as_ref()?.get("flashToggleEffect")?.as_str().map(str::to_owned));
+    run_on(world, &effect.unwrap_or_default(), tool, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);
 }
 
 /// port: PhotoEntity.SetImageData — no update of its own: the item's new owner sends the entity.

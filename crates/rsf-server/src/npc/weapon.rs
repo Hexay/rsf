@@ -54,6 +54,7 @@ pub fn set_lights_on(world: &mut World, gun: Entity, on: bool) {
     // FlagsUpdateScope(SendNetworkUpdate): an unchanged flag sends no update.
     if f != h.flags {
         h.flags = f;
+        crate::weapons::instant_camera::on_flash_toggled(world, gun);
         crate::entity::network::send_network_update(world, gun);
     }
     crate::guns::attachments::update_attachments_state(world, gun);

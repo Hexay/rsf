@@ -17,6 +17,11 @@ const CAMERA: i32 = 9101;
 const PHOTO: i32 = 9102;
 const PHOTO_ENTITY: u32 = 0x7713_0001;
 const SHOT: &str = "assets/test/shot.prefab";
+const FLASH: &str = "assets/test/flash.prefab";
+const TOGGLE: &str = "assets/test/flash_toggle.prefab";
+const SHOT_ID: u32 = 7_100_004;
+const FLASH_ID: u32 = 7_100_005;
+const TOGGLE_ID: u32 = 7_100_006;
 const RECEIVE_IMAGE: u32 = 7_100_001;
 const REQUEST_FILE: u32 = 7_100_002;
 const RECEIVE_FILE: u32 = 7_100_003;
@@ -51,13 +56,14 @@ fn with_camera() -> (Fight, u64, u64) {
         |entities, _| {
             entities.push(json!({"prefabID": 2_000_000 + CAMERA, "path": tool, "type": "InstantCameraTool",
                 "typeChain": ["InstantCameraTool", "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop",
-                "photoItem": "item:photo", "resolutionX": 854, "resolutionY": 480, "screenshotEffect": SHOT, "flashEffect": ""}}));
+                "photoItem": "item:photo", "resolutionX": 854, "resolutionY": 480, "screenshotEffect": SHOT, "flashEffect": FLASH, "flashToggleEffect": TOGGLE}}));
             entities.push(json!({"prefabID": PHOTO_ENTITY, "path": photo, "type": "PhotoEntity",
                 "typeChain": ["PhotoEntity", "ImageStorageEntity", "BaseEntity"], "fields": {}}));
         },
         items,
     );
-    for (name, id) in [("ReceiveImage", RECEIVE_IMAGE), ("SV_RequestFile", REQUEST_FILE), ("CL_ReceiveFile", RECEIVE_FILE), (SHOT, 7_100_004)] {
+    let names = [("ReceiveImage", RECEIVE_IMAGE), ("SV_RequestFile", REQUEST_FILE), ("CL_ReceiveFile", RECEIVE_FILE)];
+    for (name, id) in names.into_iter().chain([(SHOT, SHOT_ID), (FLASH, FLASH_ID), (TOGGLE, TOGGLE_ID)]) {
         content.truth.pool.insert(name, id);
     }
     holding_in(content, CAMERA)
@@ -74,6 +80,24 @@ fn replies(out: &[NetCommand], conn: u64, name: u32) -> Vec<RpcMessage> {
         _ => None,
     };
     packets(out, conn).into_iter().filter_map(rpc).collect()
+}
+
+/// The camera effects B hears: id and source.
+fn effects(out: &[NetCommand]) -> Vec<(u32, u64)> {
+    let of = |p| match p {
+        Packet::Effect(e) if (SHOT_ID..=TOGGLE_ID).contains(&e.0.pooledstringid) => Some((e.0.pooledstringid, e.0.source)),
+        _ => None,
+    };
+    packets(out, 2).into_iter().filter_map(of).collect()
+}
+
+#[test]
+fn the_flash_adds_its_effect_once_switched_on() {
+    let (mut f, _, camera) = with_camera();
+    let me = f.h.sim.world().get::<crate::entity::Networkable>(player(&f.h, 1)).unwrap().id.0;
+    let out = call(&mut f, me, "BasePlayer.ReqLightToggleEntity", camera.to_le_bytes().to_vec());
+    assert_eq!(effects(&out), [(TOGGLE_ID, 0)]);
+    assert_eq!(effects(&take(&mut f, camera, &jpg(854))), [(SHOT_ID, 7), (FLASH_ID, 7)]);
 }
 
 fn take(f: &mut Fight, camera: u64, data: &[u8]) -> Vec<NetCommand> {
@@ -100,8 +124,7 @@ fn a_photo_keeps_its_picture_and_sends_it_to_who_asks() {
         .next_back()
         .expect("the photo's entity is sent to its owner");
     assert_eq!((last.photographer_steam_id, last.image_crc), (7, id));
-    let effect = |p: &Packet| matches!(p, Packet::Effect(e) if e.0.pooledstringid == 7_100_004 && e.0.source == 7);
-    assert_eq!(packets(&out, 2).iter().filter(|p| effect(p)).count(), 1);
+    assert_eq!(effects(&out), [(SHOT_ID, 7)]);
     let w = f.h.sim.world();
     let camera_item = w.get::<PlayerInventory>(player(&f.h, 1)).unwrap().containers.item(uid).unwrap().condition;
     assert_eq!(camera_item, Some((49.0, 50.0)));
