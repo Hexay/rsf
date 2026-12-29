@@ -3,6 +3,7 @@
 //! surface.json, that declaration's guards run as the generated `OnRpcMessage` runs them, then
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
+pub mod anchor;
 pub mod boat_finish;
 pub mod boat_lock;
 pub mod boat_netting;
@@ -32,6 +33,7 @@ pub mod sculpture_update_port;
 pub mod signs;
 pub mod sky_lantern_port;
 pub mod small;
+pub mod small_engine;
 pub mod steering_wheel;
 pub mod traps;
 pub mod turrets;
@@ -65,6 +67,8 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| steering_wheel::handler(key))
         .or_else(|| crate::privilege::vehicle_privilege::handler(key))
         .or_else(|| sail::handler(key))
+        .or_else(|| anchor::handler(key))
+        .or_else(|| small_engine::handler(key))
         .or_else(|| car_lift::rpc::handler(key))
         .or_else(|| small::pattern_firework::handler(key))
         .or_else(|| crate::building::wallpaper::pickup::handler(key))
@@ -94,6 +98,7 @@ pub enum Timer {
     Elevator(elevator::lift::Timer),
     Sail(sail::Timer),
     Rentable(rentable::Timer),
+    Anchor(anchor::Timer),
     PlayerBoat(crate::vehicle::player_boat_damage::Timer),
     Market(market::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
@@ -129,6 +134,7 @@ impl Timer {
             Self::Elevator(t) => Some(t.method()),
             Self::Sail(t) => Some(t.method()),
             Self::Rentable(t) => Some(t.method()),
+            Self::Anchor(t) => Some(t.method()),
             Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
             Self::Market(t) => Some(t.method()),
@@ -149,6 +155,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
         .chain(sail::Timer::ALL.map(Timer::Sail))
         .chain(rentable::Timer::ALL.map(Timer::Rentable))
+        .chain(anchor::Timer::ALL.map(Timer::Anchor))
         .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
         .chain(market::Timer::ALL.map(Timer::Market))
@@ -168,6 +175,7 @@ pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
     } else if ctx::is(world, storage, electric::torch_holder::CLASS) {
         electric::torch_holder::on_item_added_or_removed(world, storage);
     }
+    small_engine::on_inventory_dirty(world, storage);
 }
 
 /// Runs a due [`Timer`].
@@ -185,6 +193,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::Sail(t) => sail::run_timer(world, e, t),
         Timer::Rentable(t) => rentable::run_timer(world, e, t),
+        Timer::Anchor(t) => anchor::run_timer(world, e, t),
         Timer::PlayerBoat(t) => crate::vehicle::player_boat_damage::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
@@ -270,6 +279,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     car_lift::save(world, e, msg);
     small::beehive::save(world, e, info, msg);
     small::legacy_shelter::save(world, e, msg);
+    small_engine::save(world, e, msg);
 }
 
 /// A client RPC on a world or held entity; `false` when no family ports it.

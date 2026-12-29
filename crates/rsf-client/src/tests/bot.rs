@@ -1,9 +1,15 @@
 use std::io::Write;
 
+use rsf_net::{Entities, EntityPosition, Packet, UNORDERED, Vector3};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, BasePlayer, Entity, ParentInfo};
+
 use super::args::{Ctx, generate};
 use super::rng::Rng;
 use super::surface::{Coverage, Surface};
-use super::view::{Held, View};
+use super::view::{Held, View, dist, own_pos, world_pos};
+use crate::movement::Mover;
+use crate::world::EntityCache;
 
 fn coverage_of(json: &str) -> Coverage {
     let p = std::env::temp_dir().join(format!("rsf-bot-cov-{}.json", json.len()));
@@ -11,6 +17,46 @@ fn coverage_of(json: &str) -> Coverage {
     let c = Coverage::load(Some(&p)).unwrap();
     _ = std::fs::remove_file(&p);
     c
+}
+
+fn entity(id: u64, at: (f32, f32, f32), yaw: f32, parent: u64, userid: Option<u64>) -> Packet {
+    let v = |(x, y, z)| Vector3 { x, y, z };
+    Packet::Entities(Box::new(Entities {
+        num: UNORDERED,
+        entity: Entity {
+            base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(id), group: 5, prefab_id: 99 })),
+            base_entity: Some(Box::new(BaseEntity { pos: v(at), rot: v((0.0, yaw, 0.0)), ..BaseEntity::default() })),
+            parent: (parent != 0).then(|| Box::new(ParentInfo { uid: NetworkableId(parent), ..ParentInfo::default() })),
+            base_player: userid.map(|u| Box::new(BasePlayer { userid: u, ..BasePlayer::default() })),
+            ..Entity::default()
+        },
+    }))
+}
+
+#[test]
+fn standing_on_a_boat_that_moved_and_turned_its_anchor_is_as_near_as_on_deck() {
+    let mut c = EntityCache::new(7656);
+    c.apply(&entity(1, (-901.5, 0.0, -908.0), 0.0, 0, None));
+    c.apply(&entity(2, (-4.5, 0.6, 1.5), 0.0, 1, None));
+    c.apply(&entity(3, (-4.5, 0.6, 0.0), 0.0, 1, Some(7656)));
+    let moved = Vector3 { x: -700.0, y: 0.0, z: -500.0 };
+    c.apply(&Packet::EntityPosition(Box::new(EntityPosition {
+        id: 1,
+        position: moved,
+        rotation: Vector3 { x: 0.0, y: 90.0, z: 0.0 },
+        ..EntityPosition::default()
+    })));
+    let anchor = c.get(2).map(|e| world_pos(&c, &e.pos, e.parent)).unwrap();
+    // the mover as `ride` leaves it: boat-local, its parent cleared; and as it is while riding
+    for parent in [0, 1] {
+        let mut m = Mover::new(Vector3 { x: -4.5, y: 0.6, z: 0.0 }, 0.0);
+        m.parent = parent;
+        let me = own_pos(&c, &m, 0);
+        assert!(dist(&me, &Vector3 { x: -700.0, y: 0.6, z: -495.5 }) < 1e-3, "{me:?}");
+        assert!((dist(&me, &anchor) - 1.5).abs() < 1e-3, "{me:?} {anchor:?}");
+    }
+    let seated = Mover::new(Vector3 { x: 0.0, y: 0.5, z: 0.0 }, 0.0);
+    assert_eq!(own_pos(&c, &seated, 9), seated.pos);
 }
 
 #[test]

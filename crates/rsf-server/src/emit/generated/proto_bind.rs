@@ -62,6 +62,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_SimpleInt(&mut self) -> H { self.new_msg::<P::SimpleInt>() }
     fn Facepunch_Pool__Get__ProtoBuf_SimpleUID(&mut self) -> H { self.new_msg::<P::SimpleUID>() }
     fn Facepunch_Pool__Get__ProtoBuf_SimpleUInt(&mut self) -> H { self.new_msg::<P::SimpleUInt>() }
+    fn Facepunch_Pool__Get__ProtoBuf_SmallEngine(&mut self) -> H { self.new_msg::<P::SmallEngine>() }
     fn Facepunch_Pool__Get__ProtoBuf_Spawnable(&mut self) -> H { self.new_msg::<P::Spawnable>() }
     fn Facepunch_Pool__Get__ProtoBuf_Sprinkler(&mut self) -> H { self.new_msg::<P::Sprinkler>() }
     fn Facepunch_Pool__Get__ProtoBuf_StabilityEntity(&mut self) -> H { self.new_msg::<P::StabilityEntity>() }
@@ -252,6 +253,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__simpleUID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.simple_uid) }
     fn ProtoBuf_Entity__simpleUint(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.simple_uint) }
     fn ProtoBuf_Entity__sleepingBag(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.sleeping_bag) }
+    fn ProtoBuf_Entity__smallEngine(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.small_engine) }
     fn ProtoBuf_Entity__spawnable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.spawnable) }
     fn ProtoBuf_Entity__sprinkler(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.sprinkler) }
     fn ProtoBuf_Entity__stabilityEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.stability_entity) }
@@ -307,6 +309,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__simpleUID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.simple_uid, v) }
     fn set_ProtoBuf_Entity__simpleUint(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.simple_uint, v) }
     fn set_ProtoBuf_Entity__sleepingBag(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.sleeping_bag, v) }
+    fn set_ProtoBuf_Entity__smallEngine(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.small_engine, v) }
     fn set_ProtoBuf_Entity__spawnable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.spawnable, v) }
     fn set_ProtoBuf_Entity__sprinkler(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.sprinkler, v) }
     fn set_ProtoBuf_Entity__stabilityEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.stability_entity, v) }
@@ -697,6 +700,10 @@ impl T_ProtoBuf_SleepingBag for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_SleepingBag__favourite(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::SleepingBag| &mut m.favourite, v) }
     fn set_ProtoBuf_SleepingBag__name(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::SleepingBag| &mut m.name, v) }
     fn set_ProtoBuf_SleepingBag__showOnCompass(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::SleepingBag| &mut m.show_on_compass, v) }
+}
+impl T_ProtoBuf_SmallEngine for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_SmallEngine__fuelStorageID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::SmallEngine| &mut m.fuel_storage_id) }
+    fn set_ProtoBuf_SmallEngine__fuelStorageID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::SmallEngine| &mut m.fuel_storage_id, v) }
 }
 impl T_ProtoBuf_Spawnable for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Spawnable__population(&mut self, this: Self::R) -> u32 { self.slot_get(this, |m: &mut P::Spawnable| &mut m.population) }

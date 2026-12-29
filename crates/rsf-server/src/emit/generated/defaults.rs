@@ -193,6 +193,7 @@ impl T_Generic_HashSet_System_ValueTuple for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_TrainSignal for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_TrainTrackSpline_ITrainTrackUser for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_HashSet_TreeEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_HashSet_UnityEngine_GameObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_IEnumerable_TechTreeData for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_IEnumerator_TechTreeData for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_KeyValuePair_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
@@ -260,6 +261,7 @@ impl T_Generic_List_Enumerator_TechTreeData_NodeInstance for crate::emit::bind::
 impl T_Generic_List_Enumerator_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TriggerBase for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_TriggerPlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_UnityEngine_Collider for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_UnityEngine_RaycastHit for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
@@ -323,6 +325,7 @@ impl T_Generic_List_TechTreeData_NodeInstance for crate::emit::bind::EcsCx<'_> {
 impl T_Generic_List_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TriggerBase for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_TriggerPlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_UnityEngine_Collider for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_UnityEngine_RaycastHit for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_UnityEngine_Rect for crate::emit::bind::EcsCx<'_> {}

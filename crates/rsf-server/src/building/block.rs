@@ -41,7 +41,7 @@ pub struct Placed {
     pub boat: BoatState,
 }
 
-/// Unsaved state of a boat building station and of a steering wheel, here because a component of its own reorders queries.
+/// Unsaved state of a boat building station, a steering wheel and a small engine, here because a component of its own reorders queries.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct BoatState {
     /// `BoatBuildingStation.cachedSteeringWheel`
@@ -49,6 +49,10 @@ pub struct BoatState {
     /// `PlayerBoatLock.wrongCodes` and `lastWrongTime`
     pub wrong_codes: i32,
     pub last_wrong_time: Option<f32>,
+    /// A `SmallEngine.fuelSystem`'s `cachedHasFuel`, `nextFuelCheckTime`, and the tank's item at its last callback
+    pub cached_has_fuel: bool,
+    pub next_fuel_check: f32,
+    pub fuel_item: Option<u64>,
 }
 
 /// `BuildingBlock`.
