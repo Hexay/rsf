@@ -167,7 +167,8 @@ spawn populations (`populate::init`, in `Sim::new`) before them; vanilla's `Init
 ## Sleepers (`sleeper.rs`, `sleeper_loot.rs`)
 
 `BasePlayer.OnDisconnected`: alive → holstered, looting ended, `StartSleeping` (arms `ServerFall`:
-the sleeper drops onto what is under it, `entity::server_fall`), not Connected, the subscriber closed; dead → killed. Others get the
+the sleeper drops onto what is under it, `entity::server_fall`; every loaded sleeper starts it too, one with a parent stops
+at the first run; not in a `live_save` window), not Connected, the subscriber closed; dead → killed. Others get the
 network update, not a destroy. `ServerMgr.SpawnPlayerSleeping` on the user's next join: tick
 history and AntiHack reset, `PlayerInit`, `PlayerInventory.SendSnapshot`. Killed while asleep
 (the M4 hurt path) it leaves a corpse and is removed (`KillMessage`, `combat::death`); the next

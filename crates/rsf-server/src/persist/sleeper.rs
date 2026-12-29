@@ -1,7 +1,6 @@
 //! Sleepers: a player who left stays in the world asleep (`BasePlayer.OnDisconnected` →
 //! `StartSleeping`), is saved, loads back asleep (`BasePlayer.Load` fromDisk) and is resumed by
-//! its user's next join (`ServerMgr.SpawnPlayerSleeping`). No physics: the server fall a sleeper
-//! starts lands at once.
+//! its user's next join (`ServerMgr.SpawnPlayerSleeping`).
 
 use bevy_ecs::prelude::*;
 use rsf_net::TickStream;
@@ -142,6 +141,10 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
     if !awake {
         crate::entity::sleep_time::on_start_sleeping(world, e);
+        // a live snapshot's sleeper fell long ago. TODO(exact): under lockstep this fall draws no repeat jitter
+        if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+            crate::entity::server_fall::set_server_fall(world, e, true);
+        }
     }
     let timers = super::player_disk::LoadedTimers::of(world, &bp);
     world.entity_mut(e).insert((inv, timers));

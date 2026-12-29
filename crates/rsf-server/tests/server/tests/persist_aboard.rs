@@ -145,7 +145,10 @@ fn a_player_whose_parent_is_gone_keeps_the_local_numbers_as_its_place() {
     let rot = record(&sav, a.player).base_entity.as_deref().unwrap().rot.clone();
     let h = started(sav);
     let w = h.sim.world();
-    assert_eq!((crate::parent::uid(w, at(w, a.player)), pose(w, a.player).0), (0, pos), "SetParent(null)");
+    let fallen = Vec3::new(pos.x, pos.y - super::persist_loaded::FIRST_FALL, pos.z);
+    let pos = pose(w, a.player).0;
+    assert_eq!(crate::parent::uid(w, at(w, a.player)), 0, "SetParent(null)");
+    assert!(near(pos.into(), fallen.into()), "one ServerFall: {pos:?} {fallen:?}");
     let (group, cell) = (w.get::<Networkable>(at(w, a.player)).unwrap().group, w.get::<Player>(at(w, a.player)).unwrap().grid_cell);
     let terrain = w.resource::<crate::world::WorldInfo>().height.height(pos.x, pos.z);
     let grid = w.resource::<crate::entity::visibility::VisibilityGrid>();
