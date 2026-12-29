@@ -9,6 +9,18 @@ fn modifiers(world: &World, player: Entity) -> Option<&crate::modifiers::PlayerM
     crate::modifiers::get(world, player)
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "calories.bonusMax",
+        read: |w, e| w.get::<Metabolism>(e).map(|m| crate::vector::Leaf::to_v(&m.calories.bonus_max, w)),
+        set: Some(|w, e, v| {
+            let bonus = crate::vector::Leaf::from_json(v, w)?;
+            w.get_mut::<Metabolism>(e).ok_or("no Metabolism")?.calories.bonus_max = bonus;
+            Ok(())
+        }),
+    }
+}
+
 /// port: PlayerMetabolism.GetCoreTempAdjustment
 #[crate::probe::hit]
 pub fn get_core_temp_adjustment(world: &World, player: Entity) -> f32 {
