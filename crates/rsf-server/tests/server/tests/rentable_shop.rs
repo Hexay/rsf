@@ -40,9 +40,9 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
     entities.push(json!({"prefabID": SIGN, "path": "assets/test/shop_sign.prefab", "type": "Signage", "flags": 0,
         "typeChain": ["Signage", "IOEntity", "DecayEntity", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0}}));
     entities.push(json!({"prefabID": MACHINE, "path": "assets/test/shop_vm.prefab", "type": "RentableShopVendingMachine", "flags": 0,
-        "typeChain": ["RentableShopVendingMachine", "InvisibleVendingMachine", "NPCVendingMachine", "VendingMachine", "StorageContainer",
-            "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-        "fields": {"startHealth": 100.0, "numSlots": 30, "allowedContents": "0", "lootPanelName": "rentableshopinventory",
+        "typeChain": ["RentableShopVendingMachine", "InvisibleVendingMachine", "NPCVendingMachine", "VendingMachine", "ContainerIOEntity",
+            "IOEntity", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0, "ioType": "Electric", "PowerConsumption": 5, "inputs": [], "outputs": [], "numSlots": 30, "allowedContents": "0", "lootPanelName": "rentableshopinventory",
             "localDropPosition": {"x": 0.0, "y": 0.0, "z": 0.0}, "BannedItemsList": "ItemListScriptableObject:Banned"}}));
     entities.push(json!({"prefabID": KEEPER, "path": "assets/test/keeper.prefab", "type": "NPCShopKeeper", "flags": 0,
         "typeChain": ["NPCShopKeeper", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0}}));

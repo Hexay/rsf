@@ -33,6 +33,8 @@ fn times(a: f32, b: f32) -> i32 {
 #[test]
 fn the_powergrid_cools_the_shops_food_until_it_is_switched_off() {
     let mut m = Market::new();
+    let vm = m.vm;
+    assert!(crate::io::node_id(m.s.w(), vm).is_some(), "a machine is a ContainerIOEntity");
     let a = m.s.a;
     let uid = m.give(a, FISH, 10);
     m.shop_rpc(1, STOCK);
