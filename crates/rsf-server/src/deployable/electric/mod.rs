@@ -6,6 +6,7 @@ pub mod alarm;
 mod biofuel;
 pub mod candle;
 pub mod card_reader;
+pub mod chandelier;
 pub mod clock;
 mod cctv;
 pub mod cctv_aim;
@@ -34,7 +35,7 @@ mod turret;
 pub(crate) mod turret_rc;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
-pub use lights::chandelier_length;
+pub use chandelier::length as chandelier_length;
 pub use rf::{detonator_load, detonator_set_held};
 pub use turret::add_self_authorize;
 
@@ -86,7 +87,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "StrobeLight.SetStrobe" => lights::strobe_set,
         "StrobeLight.SetStrobeSpeed" => lights::strobe_set_speed,
         "SearchLight.RPC_UseLight" => lights::use_light,
-        "Chandelier.SERVER_AdjustChandelierLength" => lights::adjust_chandelier,
+        "Chandelier.SERVER_AdjustChandelierLength" => chandelier::adjust_length,
         "FogMachine.SetFogOn" => lights::fog_on,
         "FogMachine.SetFogOff" => lights::fog_off,
         "FogMachine.SetMotionDetection" => lights::fog_motion,
@@ -149,13 +150,19 @@ pub enum Timer {
     CandleBurn,
     /// `TorchDeployableLightSource.TickTorchDurability` (repeating 1 s)
     TorchDurability,
+    /// `Chandelier.ServerTick` (repeating 0) for 2.5 s after a new length
+    ChandelierTick,
+    ChandelierStop,
 }
 
 impl Timer {
-    pub const ALL: [Self; 3] = [Self::GatherStaticCameras, Self::ControlCheck, Self::TorchDurability];
+    pub const ALL: [Self; 5] =
+        [Self::GatherStaticCameras, Self::ControlCheck, Self::TorchDurability, Self::ChandelierTick, Self::ChandelierStop];
 
     pub fn method(self) -> Option<&'static str> {
         Some(match self {
+            Self::ChandelierTick => "Chandelier.ServerTick",
+            Self::ChandelierStop => "Chandelier.<StartServerTick>b__28_0",
             Self::GatherStaticCameras => "ComputerStation.GatherStaticCameras",
             Self::ControlCheck => "ComputerStation.ControlCheck",
             Self::TorchDurability => "TorchDeployableLightSource.TickTorchDurability",
@@ -171,6 +178,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ControlCheck => computer::control_check(world, e),
         Timer::CandleBurn => candle::burn_timer(world, e),
         Timer::TorchDurability => torch_holder::durability_timer(world, e),
+        Timer::ChandelierTick => chandelier::server_tick(world, e),
+        Timer::ChandelierStop => ctx::cancel(world, e, timer(Timer::ChandelierTick)),
     }
 }
 
@@ -178,7 +187,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     cctv::server_init(world, e);
     computer::server_init(world, e);
     rf::pager_server_init(world, e);
-    lights::chandelier_init(world, e);
+    chandelier::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {

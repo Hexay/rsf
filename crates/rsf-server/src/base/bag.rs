@@ -294,7 +294,7 @@ pub fn is_public(world: &World, bag: Entity) -> bool {
 
 /// port: SleepingBag.Save — disk: the name, `deployerID`, `showOnCompass`, `favourite`.
 /// Network: the name, the viewer's `clientAssigned`, `isAssigned`, `showOnCompass` for the
-/// deployer; team labels (`UseTeamLabels`): the deployer's own name and id for the deployer (no teams).
+/// deployer; the deployer's name and id for those `bag_teams::labelled`.
 #[crate::probe::hit]
 pub fn save(world: &World, bag: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(b) = world.get::<Bag>(bag) else {
@@ -314,6 +314,7 @@ pub fn save(world: &World, bag: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     let uid = super::viewer_userid(world, info.for_connection);
     let mine = b.deployer == uid;
+    let labelled = super::bag_teams::labelled(world, b.deployer, uid);
     let name = world
         .iter_entities()
         .find_map(|e| e.get::<Player>().filter(|p| p.userid == b.deployer).map(|p| p.name.clone()))
@@ -323,8 +324,8 @@ pub fn save(world: &World, bag: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         client_assigned: mine,
         is_assigned: b.deployer != 0,
         show_on_compass: b.show_on_compass && mine,
-        team_member_name: Some(if mine { name } else { String::new() }),
-        team_member_id: if mine { b.deployer } else { 0 },
+        team_member_name: Some(if labelled { name } else { String::new() }),
+        team_member_id: if labelled { b.deployer } else { 0 },
         ..Default::default()
     }));
 }

@@ -9,6 +9,7 @@ pub mod frame_io;
 mod reskin;
 mod save;
 pub mod scenario;
+mod sculpture;
 mod signage;
 pub(crate) mod spray;
 pub mod state;
@@ -39,9 +40,9 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PartyBalloon.RPC_ConfigureBalloon" => signage::configure_balloon,
         "WantedPoster.UpdatePoster" => signage::update_poster,
         "WantedPoster.ClearPlayer" => signage::clear_poster,
-        "BaseSculpture.SV_LockSculpture" => signage::lock_sculpture,
-        "BaseSculpture.SV_UnlockSculpture" => signage::unlock_sculpture,
-        "BaseSculpture.SV_SendSculptureUpdate" => signage::send_sculpture_update,
+        "BaseSculpture.SV_LockSculpture" => sculpture::lock_sculpture,
+        "BaseSculpture.SV_UnlockSculpture" => sculpture::unlock_sculpture,
+        "BaseSculpture.SV_SendSculptureUpdate" => sculpture::send_sculpture_update,
         "SprayCan.Server_SetEntityColour" => spray::set_entity_colour,
         "SprayCan.CreateSpray" => spray::create_spray,
         "SprayCan.ChangeItemSkin" => reskin::change_item_skin,

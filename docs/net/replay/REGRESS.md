@@ -102,8 +102,8 @@ total, payload≠ or first divergence reads it.
   unpaired packets of those four rows. Both sides counted. Far spawns and what precedes the first action are in
   report.txt and report.json (`outside`, per run and per connection) alone.
 - `recipient_unknown`: vanilla's packets the tap recorded without recipients, counted for every session.
-- `replay outside <run dir>… [--entries out/regress] [--json F]` makes the section for runs already made. Gotcha: it maps
-  an action's target through idmap.json, a replay through the connection's own remap; the two can differ.
+- `replay outside <run dir>… [--entries out/regress] [--json F] [--lines N]` makes the section for runs already made
+  (`--lines`: differences listed per connection, 20 in a replay). Gotcha: it maps an action's target through idmap.json, a replay through the connection's own remap; the two can differ.
 
 ### Quick tier (`regress run --quick <area>`)
 

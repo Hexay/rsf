@@ -258,7 +258,7 @@ pub fn switch_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin — category 0..3 and skin 0 (else an
+/// port: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin — category 1..3 (0 throws) and skin 0 (else an
 /// unowned skin): an update and `CLIENT_ChangeSkin(skin, mode)` to the group.
 #[crate::probe::hit]
 pub fn change_tool_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
@@ -270,6 +270,10 @@ pub fn change_tool_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         || skin != 0
     {
         return Ok(());
+    }
+    if category == 0 {
+        // GetItemDefForCategory(0) is null
+        return Err(rpc.err());
     }
     let mode = world.get::<WallpaperMode>(rpc.target).map_or(-1, |m| m.0);
     ctx::update(world, rpc.target);

@@ -7,7 +7,7 @@ use rsf_physics::Vec3 as PVec3;
 use super::{Kind, Metabolism};
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
-use crate::combat::state::{PLAYER_MAX_HEALTH, set_any_health};
+use crate::combat::state::set_any_health;
 use crate::entity::Transform;
 use crate::entity::player::Player;
 use crate::truth::consume::ConsumableEffect;
@@ -39,7 +39,7 @@ pub fn apply_consumable(world: &mut World, e: Entity, effects: &[ConsumableEffec
         let pending = world
             .get::<Metabolism>(e)
             .map_or(0.0, |m| m.pending_health.fraction());
-        let fraction = (health(world, e) / PLAYER_MAX_HEALTH + pending).clamp(0.0, 1.0);
+        let fraction = (crate::combat::health_port::health_fraction(world, e) + pending).clamp(0.0, 1.0);
         if fraction > effect.only_if_health_less_than {
             continue;
         }

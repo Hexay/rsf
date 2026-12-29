@@ -225,8 +225,11 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
             let new = crate::base::flags::get(world, e);
             super::engine::on_flags_changed(world, e, new);
         }
-        if changed || super::engine::car::has_driver(world, e) {
+        if super::engine::car::has_driver(world, e) {
             world.entity_mut(e).insert(crate::entity::NetworkDirty);
+        } else if changed {
+            let flags = crate::base::flags::get(world, e);
+            crate::guns::broadcast::send_flags(world, e, flags);
         }
         return;
     }

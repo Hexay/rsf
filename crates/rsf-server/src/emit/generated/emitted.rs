@@ -19327,6 +19327,439 @@ pub fn emit_RemoteControlEntity__RCShutdown<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: RentableShop.AddIntruder — `RentableShop::AddIntruder(System.UInt64)` (IL hash 55f2b416a140f340ddbb8c77d5c835e6)
+pub fn emit_RentableShop__AddIntruder<C: Cx>(cx: &mut C, this: C::R, mut user: u64) {
+    { let t1 = cx.RentableShop__intruders(this); let t2 = user; let t3 = { let t0 = cx.ConVar_ApartmentCommands__intruderauthseconds(); cx.TimeUntil__op_Implicit__System_Single(t0) }; cx.Generic_Dictionary_System_UInt64_TimeUntil__set_Item(t1, t2, t3) };
+    cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    { let t4 = cx.delegate(this, "RentableShop.ClearIntruder"); let t5 = (((cx.ConVar_ApartmentCommands__intruderauthseconds() as f64) + (0.5f32 as f64)) as f32); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t4, t5) };
+    return;
+}
+
+/// emit: RentableShop.BreakIn — `RentableShop::BreakIn(BaseEntity/RPCMessage)` (IL hash 3d63e22756bea67319af9451aa1b552a)
+pub fn emit_RentableShop__BreakIn<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    let mut player: C::R = C::null();
+    let mut rPCProgressBarState: i32 = 0i32;
+    rPCProgressBarState = { let t0 = cx.BaseEntity_RPCMessage__read(rpc); cx.Network_NetRead__Int32(t0) };
+    player = cx.BaseEntity_RPCMessage__player(rpc);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && cx.BasePlayer__CanInteract__0(player)) {
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    match rPCProgressBarState {
+                        1i32 => {
+                            { c1_bb = 3; continue 'c1; }
+                        }
+                        2i32 => {
+                            { c1_bb = 2; continue 'c1; }
+                        }
+                        3i32 => {
+                            { c1_bb = 1; continue 'c1; }
+                        }
+                        _ => {
+                            break 'c1;
+                        }
+                    }
+                }
+                1 => {
+                    cx.RentableShop__CompleteBreakIn(this, player);
+                    break 'c1;
+                }
+                2 => {
+                    let _ = { let t2 = cx.RentableShop__breakInStarts(this); let t3 = { let t1 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t1) }; cx.Generic_Dictionary_System_UInt64_TimeSince__Remove__System_UInt64(t2, t3) };
+                    break 'c1;
+                }
+                3 => {
+                    { let t5 = cx.RentableShop__breakInStarts(this); let t6 = { let t4 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t4) }; let t7 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.Generic_Dictionary_System_UInt64_TimeSince__set_Item(t5, t6, t7) };
+                    break 'c1;
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    return;
+}
+
+/// emit: RentableShop.CanPlayerOpenShop — `RentableShop::CanPlayerOpenShop(BasePlayer)` (IL hash 538a5eb54ef4b6885608a0368b9aaf72)
+pub fn emit_RentableShop__CanPlayerOpenShop<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut amount: i32 = 0i32;
+    let mut multi: f32 = 0.0f32;
+    let mut num: i32 = 0i32;
+    let mut perHour: i32 = 0i32;
+    let mut startingFee: i32 = 0i32;
+    let mut total: i32 = 0i32;
+    if cx.RentableShop__IsOwner(this, player) {
+        return false;
+    }
+    if cx.RentableShop__get_IsShopRecentlyOpened(this) {
+        return false;
+    }
+    if (cx.BaseNetworkable__get_isServer(this) && cx.RentableShop__DoesPlayerOwnRentableShop__BasePlayer(player)) {
+        { let t0 = cx.RentableShop__Phrase_OnlyOneShopAllowedPhrase(); let t1 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t0, false, t1) };
+        return false;
+    }
+    amount = { let t3 = cx.BasePlayer__get_inventory(player); let t4 = { let t2 = cx.ItemManager__get_Items(); cx.ItemManager_ItemLookup__Scrap(t2) }; cx.PlayerInventory__GetAmount__ItemDefinition(t3, t4) };
+    cx.RentableShop__CalculateScrapCosts(this, player, &mut perHour, &mut startingFee, &mut multi, &mut total);
+    num = total;
+    return (amount >= num);
+    unreachable!()
+}
+
+/// emit: RentableShop.ClearIntruder — `RentableShop::ClearIntruder()` (IL hash 3757ce9ff156d4938def239de31e50e9)
+pub fn emit_RentableShop__ClearIntruder<C: Cx>(cx: &mut C, this: C::R) {
+    let mut basePlayer: C::R = C::null();
+    let mut current: C::R = C::null();
+    let mut current2: u64 = 0u64;
+    let mut enumerator: C::R = C::null();
+    let mut enumerator2: C::R = C::null();
+    let mut pooledList: C::R = C::null();
+    let mut vendingMachine: C::R = C::null();
+    pooledList = cx.Facepunch_Pool__Get__PooledList_System_UInt64();
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            enumerator = { let t0 = cx.RentableShop__intruders(this); cx.Generic_Dictionary_System_UInt64_TimeUntil__GetEnumerator(t0) };
+            'c2: {
+                let mut c3_bb: u32 = 0;
+                'c3: loop {
+                    match c3_bb {
+                        0 => {
+                            if cx.Generic_Dictionary_Enumerator_System_UInt64_TimeUntil__MoveNext(enumerator) {
+                                { c3_bb = 1; continue 'c3; }
+                            } else {
+                                break 'c3;
+                            }
+                        }
+                        1 => {
+                            current = cx.Generic_Dictionary_Enumerator_System_UInt64_TimeUntil__get_Current(enumerator);
+                            if (({ let t1 = cx.Generic_KeyValuePair_System_UInt64_TimeUntil__get_Value(current); cx.TimeUntil__op_Implicit__TimeUntil(t1) } as f64) <= (0.0f32 as f64)) {
+                                { let t2 = cx.Generic_KeyValuePair_System_UInt64_TimeUntil__get_Key(current); cx.Generic_List_System_UInt64__Add(pooledList, t2) };
+                            }
+                            { c3_bb = 0; continue 'c3; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                break 'c2;
+            }
+            enumerator2 = cx.Generic_List_System_UInt64__GetEnumerator(pooledList);
+            'c4: {
+                let mut c5_bb: u32 = 0;
+                'c5: loop {
+                    match c5_bb {
+                        0 => {
+                            if cx.Generic_List_Enumerator_System_UInt64__MoveNext(enumerator2) {
+                                { c5_bb = 1; continue 'c5; }
+                            } else {
+                                break 'c5;
+                            }
+                        }
+                        1 => {
+                            current2 = cx.Generic_List_Enumerator_System_UInt64__get_Current(enumerator2);
+                            let _ = { let t3 = cx.RentableShop__intruders(this); cx.Generic_Dictionary_System_UInt64_TimeUntil__Remove__System_UInt64(t3, current2) };
+                            basePlayer = cx.BasePlayer__FindByID(current2);
+                            vendingMachine = { let t5 = { let mut t4 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t4 }; let t6 = true; cx.EntityRef_VendingMachine__Get(t5, t6) };
+                            if (cx.UnityEngine_Object__op_Inequality(basePlayer, C::null()) && (cx.UnityEngine_Object__op_Inequality(vendingMachine, C::null()) && { let t14 = { let t13 = cx.BasePlayer__get_inventory(basePlayer); cx.PlayerInventory__loot(t13) }; let t15 = cx.ContainerIOEntity__get_inventory(vendingMachine); cx.PlayerLoot__IsLooting__ItemContainer(t14, t15) })) {
+                                cx.BasePlayer__EndLooting(basePlayer);
+                            }
+                            { c5_bb = 0; continue 'c5; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                break 'c4;
+            }
+            if (cx.Generic_List_System_UInt64__get_Count(pooledList) > 0i32) {
+                cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+            }
+            break 'c1;
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    return;
+}
+
+/// emit: RentableShop.CloseStore — `RentableShop::CloseStore(System.Boolean)` (IL hash f9be3a26b39e2aba7ddcfa0101e6dfeb)
+pub fn emit_RentableShop__CloseStore<C: Cx>(cx: &mut C, this: C::R, mut notify: bool) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t0 = cx.RentableShop__intruders(this); cx.Generic_Dictionary_System_UInt64_TimeUntil__Clear(t0) };
+    cx.RentableShop__OnShopClosed(this, notify);
+    return;
+}
+
+/// emit: RentableShop.CompleteBreakIn — `RentableShop::CompleteBreakIn(BasePlayer)` (IL hash 8d2205daf51213d86d2817390965d9aa)
+pub fn emit_RentableShop__CompleteBreakIn<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    let mut activeItem: C::R = C::null();
+    let mut value: C::R = C::null();
+    let mut vendingMachine: C::R = C::null();
+    if !{ let t1 = cx.RentableShop__breakInStarts(this); let t2 = { let t0 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t0) }; let t3 = &mut value; cx.Generic_Dictionary_System_UInt64_TimeSince__TryGetValue(t1, t2, t3) } {
+        return;
+    }
+    let _ = { let t5 = cx.RentableShop__breakInStarts(this); let t6 = { let t4 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t4) }; cx.Generic_Dictionary_System_UInt64_TimeSince__Remove__System_UInt64(t5, t6) };
+    if ((cx.TimeSince__op_Implicit__TimeSince(value) as f64) < ((cx.ConVar_ApartmentCommands__breakinseconds() as f64) * (0.9f32 as f64))) {
+        return;
+    }
+    vendingMachine = { let t8 = { let mut t7 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t7 }; let t9 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_VendingMachine__Get(t8, t9) };
+    if cx.UnityEngine_Object__op_Equality(vendingMachine, C::null()) {
+        return;
+    }
+    if cx.VendingMachine__IsInventoryEmpty(vendingMachine) {
+        { let t10 = cx.RentableShop__Phrase_BreakInUnoccupied(); let t11 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 1i32, t10, false, t11) };
+        return;
+    }
+    if ((cx.RentableShop__get_ShopOwnerId(this) as i64) == ({ let t12 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t12) } as i64)) {
+        { let t13 = cx.RentableShop__Phrase_BreakInAlreadyAuthed(); let t14 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 1i32, t13, false, t14) };
+        return;
+    }
+    activeItem = cx.BasePlayer__GetActiveItem(player);
+    if ((activeItem != C::null()) && (!{ let t16 = cx.Item__info(activeItem); let t17 = { let t15 = cx.ItemManager__get_Items(); cx.ItemManager_ItemLookup__MasterKey(t15) }; cx.UnityEngine_Object__op_Inequality(t16, t17) } && (cx.Item__amount(activeItem) >= 1i32))) {
+        cx.Item__UseItem(activeItem, 1i32);
+        { let t19 = this; let t20 = { let t18 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t18) }; cx.RentableShop__AddIntruder(t19, t20) };
+        { let t21 = cx.RentableShop__Phrase_BreakInSuccess(); let t22 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 2i32, t21, false, t22) };
+        cx.Rust_Analytics_Azure__OnShopBreakIn(player, this);
+    }
+    return;
+}
+
+/// emit: RentableShop.DeductRent — `RentableShop::DeductRent()` (IL hash e6014f66908ee9cd7566b30112d86163)
+pub fn emit_RentableShop__DeductRent<C: Cx>(cx: &mut C, this: C::R) {
+    let mut amount: i32 = 0i32;
+    let mut vendingMachine: C::R = C::null();
+    let _ = { let t0 = cx.RentableShop__nextRentDue(this); let t1 = (((t0 as f64) - ({ let t2 = cx.RentableShop__lastRentCheck(this); cx.TimeSince__op_Implicit__TimeSince(t2) } as f64)) as f32); cx.set_RentableShop__nextRentDue(this, t1); t1 };
+    { let t3 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_RentableShop__lastRentCheck(this, t3) };
+    if ((cx.RentableShop__nextRentDue(this) as f64) <= (0.0f32 as f64)) {
+        let _ = { let t4 = cx.RentableShop__nextRentDue(this); let t5 = (((t4 as f64) + (3600.0f32 as f64)) as f32); cx.set_RentableShop__nextRentDue(this, t5); t5 };
+        vendingMachine = { let t7 = { let mut t6 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t6 }; let t8 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_VendingMachine__Get(t7, t8) };
+        amount = rsf_unity::mathf::round_to_int(((((cx.RentableShop__ScrapPerHourRent() as f32) as f64) * (cx.RentableShop__get_CurrentRentMultiplier(this) as f64)) as f32));
+        if (cx.UnityEngine_Object__op_Inequality(vendingMachine, C::null()) && ({ let t11 = cx.ContainerIOEntity__get_inventory(vendingMachine); let t12 = { let t10 = { let t9 = cx.ItemManager__get_Items(); cx.ItemManager_ItemLookup__Scrap(t9) }; cx.ItemDefinition__itemid(t10) }; let t13 = false; let t14 = false; cx.ItemContainer__GetAmount__System_Int32_System_Boolean_System_Boolean(t11, t12, t13, t14) } >= amount)) {
+            { let t16 = cx.ContainerIOEntity__get_inventory(vendingMachine); let t17 = { let t15 = cx.ItemManager__get_Items(); cx.ItemManager_ItemLookup__Scrap(t15) }; let t18 = &mut amount; cx.ItemContainer__UseAmount(t16, t17, t18) };
+            return;
+        }
+        cx.RentableShop__CloseStore(this, true);
+        cx.RentableShop__set_CurrentRentMultiplier(this, 1.0f32);
+    }
+    return;
+}
+
+/// emit: RentableShop.IsIntruder — `RentableShop::IsIntruder(System.UInt64)` (IL hash b9d77a09b21474686b6c69a9d94cb0f5)
+pub fn emit_RentableShop__IsIntruder<C: Cx>(cx: &mut C, this: C::R, mut user: u64) -> bool {
+    let mut value: C::R = C::null();
+    if !{ let t0 = cx.RentableShop__intruders(this); let t1 = user; let t2 = &mut value; cx.Generic_Dictionary_System_UInt64_TimeUntil__TryGetValue(t0, t1, t2) } {
+        return false;
+    }
+    if ((cx.TimeUntil__op_Implicit__TimeUntil(value) as f64) <= (0.0f32 as f64)) {
+        let _ = { let t3 = cx.RentableShop__intruders(this); cx.Generic_Dictionary_System_UInt64_TimeUntil__Remove__System_UInt64(t3, user) };
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
+/// emit: RentableShop.IsOwner — `RentableShop::IsOwner(BasePlayer)` (IL hash ea322bb991b3204c02679affce4d1589)
+pub fn emit_RentableShop__IsOwner<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    return (({ let t0 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t0) } as i64) == (cx.RentableShop__get_ShopOwnerId(this) as i64));
+    unreachable!()
+}
+
+/// emit: RentableShop.OnShopClosed — `RentableShop::OnShopClosed(System.Boolean)` (IL hash b11afc6a8985819f4515618aa902e369)
+pub fn emit_RentableShop__OnShopClosed<C: Cx>(cx: &mut C, this: C::R, mut notify: bool) {
+    let mut basePlayer: C::R = C::null();
+    let mut vendingMachine: C::R = C::null();
+    cx.Rust_Analytics_Azure__OnShopClosed(this);
+    if { let t1 = { let mut t0 = cx.RentableShop__get_SpawnedShopkeeperRef(this); t0 }; let t2 = true; cx.EntityRef_NPCShopKeeper__IsValid(t1, t2) } {
+        { let t6 = { let t4 = { let mut t3 = cx.RentableShop__get_SpawnedShopkeeperRef(this); t3 }; let t5 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_NPCShopKeeper__Get(t4, t5) }; let t7 = 0u8; let t8 = true; cx.BaseNetworkable__Kill(t6, t7, t8) };
+        { let t10 = { let mut t9 = cx.RentableShop__get_SpawnedShopkeeperRef(this); t9 }; let t11 = C::null(); cx.EntityRef_NPCShopKeeper__Set(t10, t11) };
+    }
+    if { let t13 = { let mut t12 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t12 }; let t14 = true; cx.EntityRef_VendingMachine__IsValid(t13, t14) } {
+        vendingMachine = { let t16 = { let mut t15 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t15 }; let t17 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_VendingMachine__Get(t16, t17) };
+        cx.RentableShop__SaveContentsOfVendingMachineToReclaim(this, vendingMachine);
+        cx.BaseNetworkable__Kill(vendingMachine, 0u8, true);
+        { let t19 = { let mut t18 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t18 }; let t20 = C::null(); cx.EntityRef_VendingMachine__Set(t19, t20) };
+    }
+    if { let t21 = cx.RentableShop__get_ShopSign(this); let t22 = C::null(); cx.UnityEngine_Object__op_Inequality(t21, t22) } {
+        { let t23 = cx.RentableShop__get_ShopSign(this); let t24 = C::null(); cx.Signage__LockSign__BasePlayer(t23, t24) };
+        { let t25 = cx.RentableShop__get_ShopSign(this); cx.Signage__ClearContent(t25) };
+    }
+    if notify {
+        basePlayer = { let t26 = cx.RentableShop__get_ShopOwnerId(this); cx.BasePlayer__FindByID(t26) };
+        if cx.UnityEngine_Object__op_Inequality(basePlayer, C::null()) {
+            { let t27 = cx.RentableShop__Phrase_ShopClosedNotificationPhrase(); let t28 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(basePlayer, 5i32, t27, false, t28) };
+        } else {
+            { let t29 = cx.RentableShop__Phrase_ShopClosedNotificationPhrase(); let t30 = cx.RentableShop__get_ShopOwnerId(this); cx.BasePlayer__RecordToastToPlayOnReconnect(5i32, t29, t30) };
+        }
+    }
+    cx.RentableShop__set_ShopOwnerId(this, ((0i32 as i64) as u64));
+    { let t31 = cx.delegate(this, "RentableShop.DeductRent"); cx.FacepunchBehaviour__CancelInvoke(this, t31) };
+    return;
+}
+
+/// emit: RentableShop.PostInitShared — `RentableShop::PostInitShared()` (IL hash c23645397475f29514ec5c1dd2b894c4)
+pub fn emit_RentableShop__PostInitShared<C: Cx>(cx: &mut C, this: C::R) {
+    cx.BaseNetworkable__PostInitShared__nv(this);
+    if (cx.BaseNetworkable__get_isServer(this) && !cx.Rust_Application__isLoadingSave()) {
+        { let t0 = cx.RentableShop__ShopSignEntity(this); let t1 = C::null(); cx.Signage__LockSign__BasePlayer(t0, t1) };
+    }
+    return;
+}
+
+/// emit: RentableShop.RetrieveAllStoredItems — `RentableShop::RetrieveAllStoredItems(BasePlayer)` (IL hash 9b1d8c385196e4f0c958dc3efb61cd7a)
+pub fn emit_RentableShop__RetrieveAllStoredItems<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    let mut value: C::R = C::null();
+    if { let t1 = cx.RentableShop__savedContent(this); let t2 = { let t0 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t0) }; let t3 = &mut value; cx.Generic_Dictionary_System_UInt64_RentableShop_PlayerStoreContents__TryGetValue(t1, t2, t3) } {
+        cx.RentableShop_PlayerStoreContents__GiveToPlayer(value, player);
+        let _ = { let t5 = cx.RentableShop__savedContent(this); let t6 = { let t4 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t4) }; cx.Generic_Dictionary_System_UInt64_RentableShop_PlayerStoreContents__Remove__System_UInt64(t5, t6) };
+        cx.Facepunch_Pool__Free__Ref_RentableShop_PlayerStoreContents__RentableShop_PlayerStoreContents(&mut value);
+    }
+    cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    return;
+}
+
+/// emit: RentableShop.SaveContentsOfVendingMachineToReclaim — `RentableShop::SaveContentsOfVendingMachineToReclaim(VendingMachine)` (IL hash 7910c7f32af87d465e6d52d458b0c744)
+pub fn emit_RentableShop__SaveContentsOfVendingMachineToReclaim<C: Cx>(cx: &mut C, this: C::R, mut vm: C::R) {
+    let mut i: i32 = 0i32;
+    let mut playerStoreContents: C::R = C::null();
+    let mut value: C::R = C::null();
+    if { let t0 = cx.ContainerIOEntity__get_inventory(vm); cx.ItemContainer__IsEmpty(t0) } {
+        return;
+    }
+    if { let t1 = cx.RentableShop__savedContent(this); let t2 = cx.RentableShop__get_ShopOwnerId(this); let t3 = &mut value; cx.Generic_Dictionary_System_UInt64_RentableShop_PlayerStoreContents__TryGetValue(t1, t2, t3) } {
+        { let t4 = cx.RentableShop_PlayerStoreContents__items(value); cx.ItemContainer__Clear(t4) };
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < { let t5 = cx.ContainerIOEntity__get_inventory(vm); cx.ItemContainer__capacity(t5) }) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    let _ = ('n2: { Some({ let t8 = { let t7 = { let t6 = cx.ContainerIOEntity__get_inventory(vm); cx.ItemContainer__GetSlot(t6, i) }; if t7 == C::null() { break 'n2 None; } t7 }; let t9 = cx.RentableShop_PlayerStoreContents__items(value); let t10 = (-1i32); let t11 = true; let t12 = false; let t13 = C::null(); let t14 = true; cx.Item__MoveToContainer(t8, t9, t10, t11, t12, t13, t14) }) });
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    } else {
+        playerStoreContents = cx.Facepunch_Pool__Get__RentableShop_PlayerStoreContents();
+        { let t15 = cx.RentableShop__get_ShopOwnerId(this); cx.RentableShop_PlayerStoreContents__Setup(playerStoreContents, this, vm, t15) };
+        { let t16 = cx.RentableShop__savedContent(this); let t17 = cx.RentableShop__get_ShopOwnerId(this); cx.Generic_Dictionary_System_UInt64_RentableShop_PlayerStoreContents__Add(t16, t17, playerStoreContents) };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
+/// emit: RentableShop.Server_CloseStore — `RentableShop::Server_CloseStore(BaseEntity/RPCMessage)` (IL hash 0bdee92ca0ca8d6e05f4a6f06e708c1a)
+pub fn emit_RentableShop__Server_CloseStore<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
+    if (!{ let t0 = cx.BaseEntity_RPCMessage__player(rpc); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } && (({ let t3 = { let t2 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__userID(t2) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t3) } as i64) == (cx.RentableShop__get_ShopOwnerId(this) as i64))) {
+        cx.RentableShop__CloseStore(this, false);
+        { let t4 = cx.BaseEntity_RPCMessage__player(rpc); cx.RentableShop__RetrieveAllStoredItems(this, t4) };
+        cx.RentableShop__set_CurrentRentMultiplier(this, 1.0f32);
+    }
+    return;
+}
+
+/// emit: RentableShop.Server_OpenStore — `RentableShop::Server_OpenStore(BaseEntity/RPCMessage)` (IL hash 67c7961ba619d5a49fef81173467be63)
+pub fn emit_RentableShop__Server_OpenStore<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut num: f32 = 0.0f32;
+    if { let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.RentableShop__CanPlayerOpenShop(this, t0) } {
+        if cx.BaseEntity__IsOn(this) {
+            num = cx.RentableShop__get_CurrentRentMultiplier(this);
+            cx.RentableShop__set_CurrentRentMultiplier(this, (((num as f64) + (1.0f32 as f64)) as f32));
+            cx.RentableShop__CloseStore(this, true);
+        }
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2i32, true, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        { let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.RentableShop__OnShopOpened(this, t1) };
+    }
+    return;
+}
+
+/// emit: RentableShop.Server_OpenStoreInventory — `RentableShop::Server_OpenStoreInventory(BaseEntity/RPCMessage)` (IL hash 20582334283b0bc74e65341bd6f1a68c)
+pub fn emit_RentableShop__Server_OpenStoreInventory<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut vendingMachine: C::R = C::null();
+    if (!{ let t4 = cx.BaseEntity_RPCMessage__player(msg); let t5 = C::null(); cx.UnityEngine_Object__op_Equality(t4, t5) } && ((({ let t11 = { let t10 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__userID(t10) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t11) } as i64) == (cx.RentableShop__get_ShopOwnerId(this) as i64)) || { let t14 = this; let t15 = { let t13 = { let t12 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__userID(t12) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t13) }; cx.RentableShop__IsIntruder(t14, t15) })) {
+        vendingMachine = { let t17 = { let mut t16 = cx.RentableShop__get_SpawnedVendingMachineRef(this); t16 }; let t18 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_VendingMachine__Get(t17, t18) };
+        if cx.UnityEngine_Object__op_Inequality(vendingMachine, C::null()) {
+            let _ = { let t19 = cx.BaseEntity_RPCMessage__player(msg); let t20 = cx.str(""); cx.ContainerIOEntity__PlayerOpenLoot(vendingMachine, t19, t20, false) };
+        }
+    }
+    return;
+}
+
+/// emit: RentableShop.get_IsShopRecentlyOpened — `RentableShop::get_IsShopRecentlyOpened()` (IL hash fb15d1d3092c924301b18c986e890736)
+pub fn emit_RentableShop__get_IsShopRecentlyOpened<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if cx.BaseEntity__IsOn(this) {
+        return (({ let t0 = cx.RentableShop__get_TimeSinceShopOpened(this); cx.TimeSince__op_Implicit__TimeSince(t0) } as f64) < (((cx.RentableShop__ProtectionFromTakeoverHours() as f64) * (60.0f32 as f64)) * (60.0f32 as f64)));
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: RentableShopVendingMachine.CanMoveFrom — `RentableShopVendingMachine::CanMoveFrom(BasePlayer,Item)` (IL hash f877fbe7d169f1658da6e350eeee7211)
+pub fn emit_RentableShopVendingMachine__CanMoveFrom<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut item: C::R) -> C::R {
+    let mut rentableShop: C::R = C::null();
+    if (cx.UnityEngine_Object__op_Inequality(player, C::null()) && ({ rentableShop = { let t6 = cx.BaseNetworkable__GetParentEntity(this); let t7 = "RentableShop"; cx.isinst(t6, t7) }; rentableShop != C::null() } && { let t9 = rentableShop; let t10 = { let t8 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t8) }; cx.RentableShop__IsIntruder(t9, t10) })) {
+        return cx.PlayerInventory_CanMoveFromResponse__Success();
+    }
+    return cx.VendingMachine__CanMoveFrom__nv(this, player, item);
+    unreachable!()
+}
+
+/// emit: RentableShopVendingMachine.CanOpenLootPanel — `RentableShopVendingMachine::CanOpenLootPanel(BasePlayer,System.String)` (IL hash 2dd5e2367f3793da5449cf8ab59fc8bb)
+pub fn emit_RentableShopVendingMachine__CanOpenLootPanel<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut panelName: C::R) -> bool {
+    let mut rentableShop: C::R = C::null();
+    if (cx.UnityEngine_Object__op_Inequality(player, C::null()) && ({ rentableShop = { let t6 = cx.BaseNetworkable__GetParentEntity(this); let t7 = "RentableShop"; cx.isinst(t6, t7) }; rentableShop != C::null() } && { let t9 = rentableShop; let t10 = { let t8 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t8) }; cx.RentableShop__IsIntruder(t9, t10) })) {
+        return true;
+    }
+    return cx.VendingMachine__CanOpenLootPanel__nv(this, player, panelName);
+    unreachable!()
+}
+
+/// emit: RentableShopVendingMachine.CanPlayerAdmin — `RentableShopVendingMachine::CanPlayerAdmin(BasePlayer)` (IL hash 1fc3cb1f7f0c035a0316b45618ded3b0)
+pub fn emit_RentableShopVendingMachine__CanPlayerAdmin<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if { let t0 = cx.RentableShopVendingMachine__get_ParentRentableShop(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        return { let t2 = cx.RentableShopVendingMachine__get_ParentRentableShop(this); cx.RentableShop__IsOwner(t2, player) };
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: RentableShopVendingMachine.ServerInit — `RentableShopVendingMachine::ServerInit()` (IL hash 866ba447e870b11889735252611f0795)
+pub fn emit_RentableShopVendingMachine__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
+    cx.InvisibleVendingMachine__ServerInit__nv(this);
+    if { let t0 = cx.RentableShopVendingMachine__BannedItemsList(this); let t1 = C::null(); cx.BaseScriptableObject__op_Inequality(t0, t1) } {
+        { let t3 = cx.ContainerIOEntity__get_inventory(this); let t4 = { let t2 = cx.RentableShopVendingMachine__BannedItemsList(this); cx.ItemListScriptableObject__Items(t2) }; cx.ItemContainer__SetBlacklist(t3, t4) };
+    }
+    return;
+}
+
 /// emit: ResearchTable.GetScrapItem — `ResearchTable::GetScrapItem()` (IL hash cd7755aed8785e021dd8efde1912ce4e)
 pub fn emit_ResearchTable__GetScrapItem<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     let mut slot: C::R = C::null();

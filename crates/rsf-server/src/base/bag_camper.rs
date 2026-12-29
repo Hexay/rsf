@@ -1,5 +1,5 @@
 //! `SleepingBagCamper`: a camper module's beds, each tied to one of the module's seats.
-//! TODO: `CanAccessBed`, `GetRespawnState` (a taken seat) and `PostPlayerSpawn` (the respawned player is seated).
+//! TODO: `GetRespawnState` (a taken seat) and `PostPlayerSpawn` (the respawned player is seated).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -20,6 +20,33 @@ pub fn associated_seat(world: &World, bag: Entity) -> Option<Entity> {
     let id = ctx::net_id(world, bag);
     let index = i32::try_from(own.filter(|&b| ctx::net_id(world, b) < id).count()).ok()?;
     crate::vehicle::conditionals::camper::mountables(world, module).into_iter().find(|&(i, _)| i == index).map(|(_, seat)| seat)
+}
+
+/// port: SleepingBagCamper.CanAccessBed — after `CanInteract`: on a camper module the player is on, or any on a dead
+/// car. `true` for the other bags.
+#[crate::probe::hit]
+pub fn can_access_bed(world: &World, bag: Entity, player: Entity) -> bool {
+    use crate::vehicle::{base_vehicle::module_vehicle, camper_loot};
+    if !ctx::is(world, bag, CLASS) {
+        return true;
+    }
+    let Some(module) = crate::children::parent_of(world, bag).filter(|&m| camper_loot::is_camper(world, m)) else {
+        return false;
+    };
+    module_vehicle(world, module).is_some_and(|car| crate::combat::state::is_dead(world, car))
+        || camper_loot::is_on_this_module(world, module, player)
+}
+
+/// port: SleepingBagCamper.ServerInit
+#[crate::probe::hit]
+fn camper_server_init(world: &mut World, bag: Entity) {
+    super::flags::set(world, bag, super::flags::RESERVED3, true);
+}
+
+pub fn server_init(world: &mut World, bag: Entity) {
+    if ctx::is(world, bag, CLASS) {
+        camper_server_init(world, bag);
+    }
 }
 
 /// port: SleepingBagCamper.ServerClearBed

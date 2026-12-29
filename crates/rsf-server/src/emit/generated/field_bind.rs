@@ -795,6 +795,12 @@ impl T_ConVar_AntiHack for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_AntiHack__rpcstallthreshold(&mut self, v: f32) { self.static_set("ConVar.AntiHack.rpcstallthreshold", v) }
     fn set_ConVar_AntiHack__use_legacy_mesh_inside_check(&mut self, v: bool) { self.static_set("ConVar.AntiHack.use_legacy_mesh_inside_check", v) }
 }
+impl T_ConVar_ApartmentCommands for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_ApartmentCommands__breakinseconds(&mut self) -> f32 { self.static_get_or("ConVar.ApartmentCommands.breakinseconds", f32::from_bits(0x41f00000)) }
+    fn ConVar_ApartmentCommands__intruderauthseconds(&mut self) -> f32 { self.static_get_or("ConVar.ApartmentCommands.intruderauthseconds", f32::from_bits(0x43960000)) }
+    fn set_ConVar_ApartmentCommands__breakinseconds(&mut self, v: f32) { self.static_set("ConVar.ApartmentCommands.breakinseconds", v) }
+    fn set_ConVar_ApartmentCommands__intruderauthseconds(&mut self, v: f32) { self.static_set("ConVar.ApartmentCommands.intruderauthseconds", v) }
+}
 impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Craft__instant(&mut self) -> bool { self.static_get_or("ConVar.Craft.instant", false) }
     fn set_ConVar_Craft__instant(&mut self, v: bool) { self.static_set("ConVar.Craft.instant", v) }
@@ -1711,6 +1717,10 @@ impl T_ItemCrafter for crate::emit::bind::EcsCx<'_> {
     fn set_ItemCrafter__owner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemCrafter", "owner", v) }
     fn set_ItemCrafter__queue(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemCrafter", "queue", v) }
 }
+impl T_ItemListScriptableObject for crate::emit::bind::EcsCx<'_> {
+    fn ItemListScriptableObject__Items(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemListScriptableObject", "Items") }
+    fn set_ItemListScriptableObject__Items(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemListScriptableObject", "Items", v) }
+}
 impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
     fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", None, |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
     fn ItemManager__EnablePooling(&mut self) -> bool { self.static_get_or("ItemManager.EnablePooling", true) }
@@ -1725,7 +1735,9 @@ impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
     fn set_ItemManager__itemList(&mut self, v: Self::R) { self.static_set("ItemManager.itemList", v) }
 }
 impl T_ItemManager_ItemLookup for crate::emit::bind::EcsCx<'_> {
+    fn ItemManager_ItemLookup__MasterKey(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemManager+ItemLookup", "MasterKey") }
     fn ItemManager_ItemLookup__Scrap(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemManager+ItemLookup", "Scrap") }
+    fn set_ItemManager_ItemLookup__MasterKey(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemManager+ItemLookup", "MasterKey", v) }
     fn set_ItemManager_ItemLookup__Scrap(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemManager+ItemLookup", "Scrap", v) }
 }
 impl T_ItemManager_ItemRemove for crate::emit::bind::EcsCx<'_> {
@@ -2782,6 +2794,59 @@ impl T_RemoteControlEntity for crate::emit::bind::EcsCx<'_> {
         }
     }
 }
+impl T_RentableShop for crate::emit::bind::EcsCx<'_> {
+    fn RentableShop__AddIntruder(&mut self, this: Self::R, user_: u64) { rsf_emit::Core::routed(self, "RentableShop.AddIntruder", Some(this), |cx| crate::emit::emitted::emit_RentableShop__AddIntruder(cx, this, user_)) }
+    fn RentableShop__CanPlayerOpenShop(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "RentableShop.CanPlayerOpenShop", Some(this), |cx| crate::emit::emitted::emit_RentableShop__CanPlayerOpenShop(cx, this, player_)) }
+    fn RentableShop__CloseStore(&mut self, this: Self::R, notify_: bool) { rsf_emit::Core::routed(self, "RentableShop.CloseStore", Some(this), |cx| crate::emit::emitted::emit_RentableShop__CloseStore(cx, this, notify_)) }
+    fn RentableShop__CompleteBreakIn(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "RentableShop.CompleteBreakIn", Some(this), |cx| crate::emit::emitted::emit_RentableShop__CompleteBreakIn(cx, this, player_)) }
+    fn RentableShop__IsIntruder(&mut self, this: Self::R, user_: u64) -> bool { rsf_emit::Core::routed(self, "RentableShop.IsIntruder", Some(this), |cx| crate::emit::emitted::emit_RentableShop__IsIntruder(cx, this, user_)) }
+    fn RentableShop__IsOwner(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "RentableShop.IsOwner", Some(this), |cx| crate::emit::emitted::emit_RentableShop__IsOwner(cx, this, player_)) }
+    fn RentableShop__OnShopClosed(&mut self, this: Self::R, notify_: bool) { rsf_emit::Core::routed(self, "RentableShop.OnShopClosed", Some(this), |cx| crate::emit::emitted::emit_RentableShop__OnShopClosed(cx, this, notify_)) }
+    fn RentableShop__Phrase_BreakInAlreadyAuthed(&mut self) -> Self::R { self.static_get("RentableShop.Phrase_BreakInAlreadyAuthed") }
+    fn RentableShop__Phrase_BreakInSuccess(&mut self) -> Self::R { self.static_get("RentableShop.Phrase_BreakInSuccess") }
+    fn RentableShop__Phrase_BreakInUnoccupied(&mut self) -> Self::R { self.static_get("RentableShop.Phrase_BreakInUnoccupied") }
+    fn RentableShop__Phrase_OnlyOneShopAllowedPhrase(&mut self) -> Self::R { self.static_get("RentableShop.Phrase_OnlyOneShopAllowedPhrase") }
+    fn RentableShop__Phrase_ShopClosedNotificationPhrase(&mut self) -> Self::R { self.static_get("RentableShop.Phrase_ShopClosedNotificationPhrase") }
+    fn RentableShop__ProtectionFromTakeoverHours(&mut self) -> f32 { self.static_get_or("RentableShop.ProtectionFromTakeoverHours", f32::from_bits(0x40c00000)) }
+    fn RentableShop__RetrieveAllStoredItems(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "RentableShop.RetrieveAllStoredItems", Some(this), |cx| crate::emit::emitted::emit_RentableShop__RetrieveAllStoredItems(cx, this, player_)) }
+    fn RentableShop__SaveContentsOfVendingMachineToReclaim(&mut self, this: Self::R, vm_: Self::R) { rsf_emit::Core::routed(self, "RentableShop.SaveContentsOfVendingMachineToReclaim", Some(this), |cx| crate::emit::emitted::emit_RentableShop__SaveContentsOfVendingMachineToReclaim(cx, this, vm_)) }
+    fn RentableShop__ScrapPerHourRent(&mut self) -> i32 { self.static_get_or("RentableShop.ScrapPerHourRent", 10i32) }
+    fn RentableShop__ShopSignEntity(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShop", "ShopSignEntity") }
+    fn RentableShop__breakInStarts(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShop", "breakInStarts") }
+    fn RentableShop__get_CurrentRentMultiplier(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "RentableShop.get_CurrentRentMultiplier", Some(this), |cx| cx.part_get_of(this, "RentableShop", "<CurrentRentMultiplier>k__BackingField")) }
+    fn RentableShop__get_IsShopRecentlyOpened(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "RentableShop.get_IsShopRecentlyOpened", Some(this), |cx| crate::emit::emitted::emit_RentableShop__get_IsShopRecentlyOpened(cx, this)) }
+    fn RentableShop__get_ShopOwnerId(&mut self, this: Self::R) -> u64 { rsf_emit::Core::routed(self, "RentableShop.get_ShopOwnerId", Some(this), |cx| cx.part_get_of(this, "RentableShop", "<ShopOwnerId>k__BackingField")) }
+    fn RentableShop__get_SpawnedShopkeeperRef(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "RentableShop.get_SpawnedShopkeeperRef", Some(this), |cx| cx.part_get_of(this, "RentableShop", "<SpawnedShopkeeperRef>k__BackingField")) }
+    fn RentableShop__get_SpawnedVendingMachineRef(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "RentableShop.get_SpawnedVendingMachineRef", Some(this), |cx| cx.part_get_of(this, "RentableShop", "<SpawnedVendingMachineRef>k__BackingField")) }
+    fn RentableShop__get_TimeSinceShopOpened(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "RentableShop.get_TimeSinceShopOpened", Some(this), |cx| cx.part_get_of(this, "RentableShop", "<TimeSinceShopOpened>k__BackingField")) }
+    fn RentableShop__intruders(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShop", "intruders") }
+    fn RentableShop__lastRentCheck(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShop", "lastRentCheck") }
+    fn RentableShop__nextRentDue(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "RentableShop", "nextRentDue") }
+    fn RentableShop__savedContent(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShop", "savedContent") }
+    fn RentableShop__set_CurrentRentMultiplier(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "RentableShop.set_CurrentRentMultiplier", Some(this), |cx| cx.part_set_of(this, "RentableShop", "<CurrentRentMultiplier>k__BackingField", value_)) }
+    fn RentableShop__set_ShopOwnerId(&mut self, this: Self::R, value_: u64) { rsf_emit::Core::routed(self, "RentableShop.set_ShopOwnerId", Some(this), |cx| cx.part_set_of(this, "RentableShop", "<ShopOwnerId>k__BackingField", value_)) }
+    fn set_RentableShop__Phrase_BreakInAlreadyAuthed(&mut self, v: Self::R) { self.static_set("RentableShop.Phrase_BreakInAlreadyAuthed", v) }
+    fn set_RentableShop__Phrase_BreakInSuccess(&mut self, v: Self::R) { self.static_set("RentableShop.Phrase_BreakInSuccess", v) }
+    fn set_RentableShop__Phrase_BreakInUnoccupied(&mut self, v: Self::R) { self.static_set("RentableShop.Phrase_BreakInUnoccupied", v) }
+    fn set_RentableShop__Phrase_OnlyOneShopAllowedPhrase(&mut self, v: Self::R) { self.static_set("RentableShop.Phrase_OnlyOneShopAllowedPhrase", v) }
+    fn set_RentableShop__Phrase_ShopClosedNotificationPhrase(&mut self, v: Self::R) { self.static_set("RentableShop.Phrase_ShopClosedNotificationPhrase", v) }
+    fn set_RentableShop__ProtectionFromTakeoverHours(&mut self, v: f32) { self.static_set("RentableShop.ProtectionFromTakeoverHours", v) }
+    fn set_RentableShop__ScrapPerHourRent(&mut self, v: i32) { self.static_set("RentableShop.ScrapPerHourRent", v) }
+    fn set_RentableShop__ShopSignEntity(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShop", "ShopSignEntity", v) }
+    fn set_RentableShop__breakInStarts(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShop", "breakInStarts", v) }
+    fn set_RentableShop__intruders(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShop", "intruders", v) }
+    fn set_RentableShop__lastRentCheck(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShop", "lastRentCheck", v) }
+    fn set_RentableShop__nextRentDue(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "RentableShop", "nextRentDue", v) }
+    fn set_RentableShop__savedContent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShop", "savedContent", v) }
+}
+impl T_RentableShopVendingMachine for crate::emit::bind::EcsCx<'_> {
+    fn RentableShopVendingMachine__BannedItemsList(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShopVendingMachine", "BannedItemsList") }
+    fn set_RentableShopVendingMachine__BannedItemsList(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShopVendingMachine", "BannedItemsList", v) }
+}
+impl T_RentableShop_PlayerStoreContents for crate::emit::bind::EcsCx<'_> {
+    fn RentableShop_PlayerStoreContents__items(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RentableShop+PlayerStoreContents", "items") }
+    fn set_RentableShop_PlayerStoreContents__items(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RentableShop+PlayerStoreContents", "items", v) }
+}
 impl T_ResearchTable for crate::emit::bind::EcsCx<'_> {
     fn ResearchTable__researchResource(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ResearchTable", "researchResource") }
     fn set_ResearchTable__researchResource(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ResearchTable", "researchResource", v) }
@@ -3539,6 +3604,12 @@ impl T_VehicleVendor for crate::emit::bind::EcsCx<'_> {
     fn set_VehicleVendor__spawnerRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleVendor", "spawnerRef", v) }
 }
 impl T_VendingMachine for crate::emit::bind::EcsCx<'_> {
+    fn VendingMachine__CanPlayerAdmin(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["NPCVendingMachine", "RentableShopVendingMachine", "VendingMachine"]) {
+            1 => rsf_emit::Core::routed(self, "RentableShopVendingMachine.CanPlayerAdmin", Some(this), |cx| crate::emit::emitted::emit_RentableShopVendingMachine__CanPlayerAdmin(cx, this, player_)),
+            _ => rsf_emit::unbound("VendingMachine.CanPlayerAdmin(BasePlayer): an override with no emitted body"),
+        }
+    }
     fn VendingMachine__IsInDeepSeaCached(&mut self, this: Self::R) -> bool { self.part_get_of(this, "VendingMachine", "IsInDeepSeaCached") }
     fn VendingMachine__get_ShouldRecordStats(&mut self, this: Self::R) -> bool {
         match self.dispatch(this, &["NPCVendingMachine", "RentableShopVendingMachine", "VendingMachine"]) {

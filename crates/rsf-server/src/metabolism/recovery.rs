@@ -3,8 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::environment::{radiation_level, water_factor};
-use super::update::{heal, health, value};
-use crate::combat::state::PLAYER_MAX_HEALTH;
+use super::update::{heal, value};
 
 /// `radiation_level` from the zones (`server.radiation` on, no modifiers; a god's is cleared),
 /// `pending_health` healing 1 hp/s, oxygen towards `AirFactor`.
@@ -28,7 +27,7 @@ pub(super) fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f3
     if pending > 0.0 {
         let amount = (delta * 1.0).min(pending);
         heal(world, e, amount);
-        let full = health(world, e) / PLAYER_MAX_HEALTH == 1.0;
+        let full = crate::combat::health_port::health_fraction(world, e) == 1.0;
         let mut m = super::get_mut(world, e);
         if full {
             m.pending_health.value = 0.0;

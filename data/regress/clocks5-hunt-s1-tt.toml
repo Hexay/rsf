@@ -156,4 +156,5 @@ accepted = [
     "differ 104, state≠ 123 (was 103, 123); action #58 update(target) moves one free 240 Hz step (21.5469 -> 21.5511) past its window under frame_run_shift's us re-timing, the 168/198 free-step class; owner fix-clocks [fix-clocks13] — let through: differ 104>103",
     "per-entity pairing reveals hidden diffs — let through: payload≠ 177>175",
     "RPC was missing on master, now sent; differs by handcuffs condition uses vanilla's wall time [fix-wrong-actions-1] — let through: payload≠ 127>125",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 54>52",
 ]

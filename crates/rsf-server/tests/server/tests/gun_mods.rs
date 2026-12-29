@@ -52,7 +52,8 @@ pub(super) fn content() -> Content {
         let path = format!("assets/test/{name}.entity.prefab");
         let by = |on: bool, scalar: f32, offset: f32| json!({"enabled": on, "scalar": scalar, "offset": offset});
         entities.push(json!({"prefabID": 2_100_000 + id, "path": path, "type": chain[0], "typeChain": chain, "fields": {"handBone": "r_prop",
-            "isLight": id == LIGHT, "isSilencer": id == SILENCER, "sightAimCone": by(id == SCOPE, 0.25, 0.0),
+            "isLight": id == LIGHT, "isSilencer": id == SILENCER,
+            "canChangeFireModes": true, "isBurstWeapon": false, "burstCount": if id == SCOPE { 3 } else { -1 }, "sightAimCone": by(id == SCOPE, 0.25, 0.0),
             "magazineCapacity": by(id == LASER, 1.25, 0.0),
             "primaryMagazine": {"ammoType": "item:test.ammo", "capacity": 0, "contents": 0, "definition": {"ammoTypes": "RIFLE_556MM", "builtInSize": 30}},
             "repeatDelay": if id == GUN { json!(0.5) } else { by(id == SILENCER, 0.5, 0.125) },

@@ -32,6 +32,8 @@ pub struct Member {
     /// start): `Net.sv.Cycle` drops it before that frame's `BasePlayer.ServerCycle`, so its life
     /// story counts up to the frame before.
     pub leave_frame: Option<f32>,
+    /// `leaves` is a kick vanilla's `BasePlayer.ServerCycle` made ([`server_cycle_kick`]).
+    pub cycle_kick: bool,
     /// Each `RespawnAt` in the window, `[x, y, z, yaw]` (rsf.pins `spawns`).
     pub spawns: Vec<[f32; 4]>,
     /// Each one's health (rsf.pins `start_health`; NaN when the snapshot had none).
@@ -167,6 +169,8 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
     let bye = s.packets.last().filter(|p| p.dir == Direction::ClientToServer && p.ty == "DisconnectReason");
     let leaves = (last < rel1).then_some(bye.and_then(|p| p.frame_t).unwrap_or(last));
     let leave_frame = bye.and_then(|p| p.frame_time).filter(|_| leaves.is_some());
+    let kick = s.packets.last().filter(|p| p.dir == Direction::ServerToClient && p.ty == "DisconnectReason").and_then(|p| p.packet());
+    let cycle_kick = leaves.is_some() && matches!(kick, Some(Packet::DisconnectReason(r)) if server_cycle_kick(&r.0));
     let life = Life {
         index: 1,
         finish_loading: fl,
@@ -175,7 +179,16 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
         ..first
     };
     let awake = preconnected && !asleep_at(&plan, rel0);
-    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, leave_frame, spawns, start_health, start_metabolism })
+    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, leave_frame, cycle_kick, spawns, start_health, start_metabolism })
+}
+
+/// Whether vanilla kicks for `reason` in `BasePlayer.ServerCycle`, after the frame's packets:
+/// `ServerEnforceViolations`, `ServerKickIdlePlayers` and `ServerKickUnresponsivePlayers`. The
+/// other reasons a player in game gets are given while its packet is handled, in `Net.sv.Cycle`.
+fn server_cycle_kick(reason: &str) -> bool {
+    reason.split_once(" Violation Level ").is_some_and(|(kind, _)| !kind.contains(' '))
+        || (reason.starts_with("Idle for ") && reason.ends_with(" minutes"))
+        || reason == "Unresponsive"
 }
 
 /// Whether the own player's last snapshot before `t` had it asleep.
@@ -192,3 +205,7 @@ fn asleep_at(plan: &Plan, t: f64) -> bool {
         .last()
         .is_some_and(|b| b.player_flags & SLEEPING != 0)
 }
+
+#[cfg(test)]
+#[path = "group_tests.rs"]
+mod tests;

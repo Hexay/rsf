@@ -1,0 +1,52 @@
+note = "sail, engine ahead and astern, teleports on and off the boat, cold water, LowerAnchor refused from 9 m"
+source = "out/botfarm/accept-boats-v6/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8b7a5f8ccb0f917df78d5f8d306c4bf0b4b85cf590ae02941f0fb4ef1fa5ee3c"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0b3deb1af6bedcb70c7c12aea09a76976f05cad265f0638506ff1fec23141fa7"
+"tap.jsonl" = "f6b865f65c23c5e7c562dfb3f76542b08a902ddea91f0704943d4702556bd6df"
+"vanilla.log" = "60c3591566eb1939d9e6968d3dd99f46744ab5776a529f8f67b64df3a4c90034"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "e4f8c48d5167ba61694bdf0bec4c497352c9c27c6d78477e46d2f08bedb0cb30"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "c0ec1615c10863b24287bb79aa5a8f52ac214b614d14112704e3ca5e963d531a"
+"window.end.sav" = "163804a2cfbaa664f28cb6c68df59bc628b22be57d36b2d9e11745a208c9b9e4"
+"window.navmesh" = "2fca2fe594597e8fe088fde93d5752398d5eb9c8b45cc63e2b342af194e3dfdd"
+"window.sav" = "5909f09c95d8d7f94e11227a584cb81912ca42b434eb25e0bce532496a6d65d0"
+
+[expect]
+max_differ = 26
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 71
+max_payload_diffs = 9
+absent = []
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: -#.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect splash @ -: -",
+    "rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -",
+    "rpc loweranchor missing effect splash @ anchor.deployed: -",
+    "rpc moveitem missing rpc client_domugshot @ -: RPC_WantsMount: HasValidDismountPosition (pinned: true)",
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: -",
+    "rpc raiseanchor extra update @ anchor.deployed: -",
+    "rpc raisesail missing effect splash @ sail.deployed: -",
+    "rpc receiveclientrotation extra rpc client_setjustattacked @ steeringwheel.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_togglereverse missing effect splash @ smallengine.deployed: -",
+    "rpc turnon missing effect splash @ smallengine.deployed: -",
+]

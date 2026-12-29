@@ -144,11 +144,12 @@ absent = [
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",

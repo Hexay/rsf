@@ -12,7 +12,7 @@ use crate::combat::convars::METABOLISM_TICK;
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::seconds_since_attacked;
-use crate::combat::state::{PLAYER_MAX_HEALTH, set_any_health, state};
+use crate::combat::state::{set_any_health, state};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::{NetworkDirty, Transform, estimated};
 use crate::math::mathf::{inverse_lerp, inverse_lerp_exact, lerp};
@@ -108,8 +108,9 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain or snow; water
+/// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, rain or snow; water
 /// is `environment::water_factor`'s.
+// TODO(exact): the booster, warming, cooling, core temperature, radiation and hunger modifiers.
 #[crate::probe::hit]
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     if crate::plugins::world_hooks::run_player_metabolism(world, e, delta) {
@@ -127,7 +128,8 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let since_attacked = seconds_since_attacked(world, e);
     let (speed, speed_2d) = speeds(world, e);
     let max_speed = crate::entity::player_move::get_max_speed(world, e);
-    let health_fraction = health(world, e) / PLAYER_MAX_HEALTH;
+    let max_health = crate::combat::max_health::max_health(world, e);
+    let health_fraction = health(world, e) / max_health;
     let water = water_factor(world, e);
     let mut m = super::get_mut(world, e);
     m.refresh_calorie_capacity();
@@ -158,7 +160,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         // f64 intermediates narrowed at each store: Mono's evaluation, see rsf_unity::wide
         let w = f64::from;
         let fed = inverse_lerp_exact(m.calories.min, m.calories.max, m.calories.value);
-        let mut cost = (5.0 * w(PLAYER_MAX_HEALTH) * w(0.8f32) / 600.0) as f32;
+        let mut cost = (5.0 * w(max_health) * w(0.8f32) / 600.0) as f32;
         cost = (w(cost) + w(cost) * w(fed) * 0.5) as f32;
         let mut rate = cost / 5.0;
         rate = (w(rate) + w(rate) * w(m.comfort.value) * 6.0) as f32;

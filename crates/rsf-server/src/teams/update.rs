@@ -9,7 +9,6 @@ use rsf_proto::generated::unityengine::Vector3;
 
 use super::{MAX_TEAM_SIZE, current_team, find, find_player, teams, userid};
 use crate::clocks::reads;
-use crate::combat::state::PLAYER_MAX_HEALTH;
 use crate::deployable::ctx::Args;
 use crate::entity::player::{Player, flags};
 use crate::entity::{NetworkDirty, Networkable};
@@ -138,7 +137,7 @@ fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMe
     PlayerTeamTeamMember {
         display_name: p.map(|p| p.name.clone()),
         user_id: userid,
-        health_fraction: if crate::combat::health_port::is_alive(world, e) { p.map_or(0.0, |p| p.health / PLAYER_MAX_HEALTH) } else { 0.0 },
+        health_fraction: if crate::combat::health_port::is_alive(world, e) { crate::combat::health_port::health_fraction(world, e) } else { 0.0 },
         position: Vector3 { x: pos.x, y: pos.y, z: pos.z },
         online: p.is_some() && !crate::entity::player_flags::is_sleeping(world, e),
         wounded: crate::combat::wounded::is_wounded(world, e),

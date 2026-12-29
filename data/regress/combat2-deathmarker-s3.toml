@@ -211,4 +211,5 @@ accepted = [
     "OnKilled corpse push: one sphere corpse's pos.x moves (+1 state field) — let through: state≠ 521>520",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 55>54; cause back: ConsoleCommand extra destroy player @ -: -",
     "the picked-up metal shield goes to wear as in vanilla (pickup's missing updateditemcontainer gone; player wear sends 23 = vanilla 23, was 17); the 2 new extra (other) sends pair the now-correct wear with ours' pre-existing belt over-send (50 vs vanilla 19); state≠ 491->375 [fix-wearpickup] — let through: differ 47>45; cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "payload≠ 165>162, all three are client_receiveaimdir (46>49) of the bandit camp sentries, whose aim ours only approximates (allow-listed); no action newly wrong [stack-1229k] — let through: payload≠ 165>162",
 ]
