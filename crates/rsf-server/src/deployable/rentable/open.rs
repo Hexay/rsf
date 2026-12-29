@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 use rsf_unity::mathf;
 
-use super::{RentableShop, vars};
+use super::{RentableShop, Timer, close, timer, vars};
 use crate::base::flags::{ON, RESERVED3};
 use crate::building::pay;
 use crate::children::parenting::set_parent;
@@ -18,14 +18,13 @@ use crate::math::Vec3;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 const INITIAL_RENT_HOURS: f32 = 12.0;
-const RENT_INTERVAL: f32 = 3600.0;
 const ONLY_ONE_SHOP: (&str, &str) = ("rentable_shop_one_shop_allowed", "You may only open one shop at a time.");
 
-fn scrap(world: &World) -> Option<i32> {
+pub(super) fn scrap(world: &World) -> Option<i32> {
     world.resource::<ItemDefinitions>().by_name("scrap").map(|d| d.itemid)
 }
 
-fn rent_per_hour(world: &World) -> f32 {
+pub(super) fn rent_per_hour(world: &World) -> f32 {
     convars::int(world, "rentableshop.scrapperhourrent", 10) as f32
 }
 
@@ -91,9 +90,9 @@ pub fn open_store(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     if ctx::has(world, shop, ON) {
-        // TODO(exact): the takeover: `CurrentRentMultiplier++`, `CloseStore()`, then as below.
-        rpc.reject("the takeover is not ported");
-        return Ok(());
+        let multiplier = vars::rent_multiplier(world, shop);
+        vars::set_rent_multiplier(world, shop, multiplier + 1.0);
+        close::close_store(world, shop, true);
     }
     ctx::set(world, shop, ON, true);
     on_shop_opened(world, shop, rpc.player);
@@ -112,7 +111,6 @@ fn create_at_counter(world: &mut World, shop: Entity, field: &str) -> Option<Ent
 }
 
 /// port: RentableShop.OnShopOpened
-// TODO(exact): `InvokeRepeating(DeductRent, 60, 60)`: the rent isn't collected yet.
 #[crate::probe::hit]
 fn on_shop_opened(world: &mut World, shop: Entity, player: Entity) {
     let now = ctx::now(world);
@@ -139,8 +137,9 @@ fn on_shop_opened(world: &mut World, shop: Entity, player: Entity) {
         ctx::set(world, sign, RESERVED3, true);
     }
     if let Some(mut s) = world.get_mut::<RentableShop>(shop) {
-        (s.last_rent_check, s.next_rent_due) = (now, RENT_INTERVAL);
+        (s.last_rent_check, s.next_rent_due) = (now, close::RENT_INTERVAL);
     }
+    ctx::invoke_repeating(world, shop, timer(Timer::DeductRent), close::RENT_CHECK, close::RENT_CHECK);
     let Some(scrap) = scrap(world) else { return };
     let multiplier = vars::rent_multiplier(world, shop);
     let fee = mathf::round_to_int(initial_fee(world) * multiplier);
@@ -151,7 +150,7 @@ fn on_shop_opened(world: &mut World, shop: Entity, player: Entity) {
 
 /// port: RentableShop.get_ShopSign — the last `Signage` child.
 #[crate::probe::hit]
-fn shop_sign(world: &mut World, shop: Entity) -> Option<Entity> {
+pub(super) fn shop_sign(world: &mut World, shop: Entity) -> Option<Entity> {
     crate::children::parented_children(world, shop).into_iter().rfind(|&c| ctx::is(world, c, "Signage"))
 }
 
