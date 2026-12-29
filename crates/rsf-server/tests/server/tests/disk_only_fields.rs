@@ -122,7 +122,7 @@ const CASES: &[Case] = &[
     whole!("StaticRespawnArea", static_respawn, pb::StaticRespawnAreaData { authorized_users: vec![FRIEND] }),
     part!("ApartmentRoom", apartment_room, ApartmentRoom { owners: vec![FRIEND] }),
     part!("RentableShop", rentable_shop, RentableShop {
-        stored_item_ids: vec![FRIEND], stored_items: vec![pb::ItemContainer::default()], stored_item_timestamp: vec![9]
+        stored_item_ids: vec![FRIEND], stored_items: vec![pb::ItemContainer { allowed_contents: 1, ..Default::default() }], stored_item_timestamp: vec![9]
     }),
     whole!("CommandBlock", command_block, pb::CommandBlock { current_command: text(), last_player_id: FRIEND }),
     whole!("KeyLock", key_lock, pb::KeyLock { code: 1234 }),
@@ -228,7 +228,10 @@ fn an_entitled_player_gets_what_vanilla_sends() {
     for users in [[FRIEND, STRANGER], [STRANGER, FRIEND], [MATE, STRANGER], [STRANGER, MATE]] {
         let mut h = loaded(&ENTITLED, |i, e| match i {
             0 => e.apartment_room = Some(Box::new(pb::ApartmentRoom { owners: vec![FRIEND], ..Default::default() })),
-            1 => e.rentable_shop = Some(Box::new(pb::RentableShop { stored_item_ids: vec![FRIEND], ..Default::default() })),
+            1 => {
+                let stored_items = vec![pb::ItemContainer::default()];
+                e.rentable_shop = Some(Box::new(pb::RentableShop { stored_item_ids: vec![FRIEND], stored_items, ..Default::default() }));
+            }
             2 => e.deep_sea_manager = Some(Box::new(pb::DeepSeaManager { food_paid: vec![FRIEND], ..Default::default() })),
             3 => e.displaying_box_storage = Some(box_of(PRIVILEGE)),
             _ => e.relationship_manager = Some(Box::new(pb::RelationshipManager { team_list: vec![team()], ..Default::default() })),

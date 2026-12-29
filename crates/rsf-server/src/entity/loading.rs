@@ -101,6 +101,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);
         let forward = rpc::vector_arg(fwd.into());
         rpc::client_rpc(&mut out, conn, id, rpc::FORCE_VIEW_ANGLES_TO, forward);
+        crate::deployable::rentable::reconnect::on_enter_game(world, e);
         crate::animal::puppet::on_enter_game(world);
         crate::weapons::body_pins::on_enter_game(world);
         tracing::info!(
