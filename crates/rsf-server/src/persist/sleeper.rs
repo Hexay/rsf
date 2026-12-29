@@ -6,6 +6,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::TickStream;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+use rsf_unity::unity::transform::store;
 
 use crate::combat::state::state;
 use crate::combat::wounded::WOUNDED;
@@ -15,6 +16,7 @@ use crate::entity::life_story::LifeStory;
 use crate::entity::player::{PLAYER_PREFAB, Player, flags, life};
 use crate::entity::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
 use crate::math::Vec3;
+use crate::math::unity::euler;
 use crate::sim::SimTime;
 use crate::truth::PrefabInfo;
 
@@ -48,7 +50,8 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         view_angles: Vec3::ZERO,
         tick_view_angles: Vec3::ZERO,
         transform_yaw: rot.y,
-        turned: None,
+        // under a parent the angles are local: `parent::disk::load_all`
+        turned: disk.parent.is_none().then(|| store(euler(rot.into()))),
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (Load's `Euler(rot)`).
         body_rotation: crate::math::unity::builtins::euler3(rot.x, rot.y, rot.z),
         view_offset: rsf_physics::Vec3::ZERO,

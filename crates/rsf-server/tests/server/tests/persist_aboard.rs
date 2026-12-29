@@ -16,16 +16,16 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::world::sav::{SavFile, from_bytes};
 
-type Record = rsf_proto::generated::protobuf::Entity;
+pub(super) type Record = rsf_proto::generated::protobuf::Entity;
 
-struct Asleep {
-    h: Harness,
-    boat: u64,
-    player: u64,
+pub(super) struct Asleep {
+    pub(super) h: Harness,
+    pub(super) boat: u64,
+    pub(super) player: u64,
 }
 
 /// The builder asleep on the deck of its boat, which lies at an angle.
-fn asleep() -> Asleep {
+pub(super) fn asleep() -> Asleep {
     let mut a = finished();
     let w = a.b.h.sim.world_mut();
     w.get_mut::<Transform>(a.boat).unwrap().rotation.y += 30.0;
@@ -39,31 +39,31 @@ fn asleep() -> Asleep {
     Asleep { h: a.b.h, boat, player }
 }
 
-fn uid(r: &Record) -> u64 {
+pub(super) fn uid(r: &Record) -> u64 {
     r.base_networkable.as_deref().map_or(0, |b| b.uid.0)
 }
 
-fn parent_uid(r: &Record) -> Option<u64> {
+pub(super) fn parent_uid(r: &Record) -> Option<u64> {
     r.parent.as_deref().map(|p| p.uid.0)
 }
 
-fn saved(w: &World) -> SavFile {
+pub(super) fn saved(w: &World) -> SavFile {
     from_bytes(&crate::persist::write::to_bytes(w).0).unwrap()
 }
 
-fn record(s: &SavFile, id: u64) -> &Record {
+pub(super) fn record(s: &SavFile, id: u64) -> &Record {
     s.entities.iter().find(|r| uid(r) == id).unwrap()
 }
 
-fn pos_of(r: &Record) -> Vec3 {
+pub(super) fn pos_of(r: &Record) -> Vec3 {
     Vec3::from_proto(&r.base_entity.as_deref().unwrap().pos)
 }
 
-fn started(sav: SavFile) -> Harness {
+pub(super) fn started(sav: SavFile) -> Harness {
     Harness::with_content(|_| {}, crate::sim::Content { save: Some(sav), ..lab_content() })
 }
 
-fn at(w: &World, id: u64) -> Entity {
+pub(super) fn at(w: &World, id: u64) -> Entity {
     w.resource::<NetIndex>().0[&NetId(id)]
 }
 
