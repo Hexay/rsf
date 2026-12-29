@@ -12,6 +12,12 @@ use crate::base::flags::{RESERVED3, RESERVED17};
 use crate::deployable::ctx;
 use crate::vehicle::player_boat_steering as steering;
 
+/// `moderatorid` for the player: `steam_clients` first, it takes SteamIDs only.
+pub(super) fn make_admin(b: &mut Builder) {
+    let id = b.h.sim.world().get::<crate::entity::player::Player>(b.player()).unwrap().userid;
+    assert!(b.h.sim.console(&format!("moderatorid {id}")).unwrap().starts_with("Added moderator"));
+}
+
 struct Aboard {
     b: Builder,
     station: Entity,
@@ -105,6 +111,46 @@ fn a_swimmer_at_the_hull_is_carried_until_the_boat_dies() {
     w.get_mut::<crate::entity::Transform>(a.boat).unwrap().position.y -= 0.04;
     a.b.h.advance(Duration::from_millis(200));
     assert_eq!(on(&a), None, "OnDied: SetShouldTriggersParentSwimmers(false)");
+}
+
+/// accept-boats-v6 r1#98094-99934: out of the trigger a moment before a teleport, the swimmer stays the boat's until
+/// DelayedExit's second is over (`ForceUpdateTriggers` asks only `triggers`, which the physics exit left).
+#[test]
+fn a_teleport_does_not_cut_a_delayed_exit_short() {
+    super::harness::steam_clients();
+    let mut a = finished();
+    let w = a.b.h.sim.world_mut();
+    w.resource_mut::<crate::world::WorldInfo>().height = crate::world::HeightMap::new(1000, 2, vec![16_219; 4]).unwrap();
+    let deck = crate::entity::bounds::position(w, a.hull).unwrap();
+    w.get_mut::<crate::entity::Transform>(a.boat).unwrap().position.y -= deck.y;
+    crate::entity::colliders::move_colliders(w, a.boat);
+    crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, -1.3, deck.z + 1.2));
+    a.b.h.advance(Duration::from_millis(200));
+    let on = |a: &Aboard| crate::parent::of(a.b.h.sim.world(), a.player).map(|p| p.entity);
+    assert_eq!(on(&a), Some(a.boat));
+
+    // 1.6 m further off the hull: a physics exit
+    let w = a.b.h.sim.world_mut();
+    let mut local = crate::parent::of(w, a.player).unwrap().local;
+    local.x += 1.6 * local.x.signum();
+    crate::parent::set_local(w, a.player, local).unwrap();
+    for _ in 0..4 {
+        a.b.h.advance(Duration::from_millis(70));
+    }
+    let inside = &a.b.h.sim.world().get::<crate::entity::player::Player>(a.player).unwrap().parent_triggers.inside;
+    let at = crate::entity::bounds::world_frame(a.b.h.sim.world(), a.player).0;
+    assert!(!inside.is_empty() && inside.iter().all(|c| c.left.is_some()), "waiting: {inside:?} at {at:?}, {:?}", on(&a));
+
+    make_admin(&mut a.b);
+    let line = format!("global.teleportpos {},-1.3,{}", deck.x + 20.0, deck.z);
+    a.b.h.send(1, rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(line)).unwrap());
+    let at = crate::entity::bounds::world_frame(a.b.h.sim.world(), a.player).0;
+    assert!((at.x - deck.x - 20.0).abs() < 0.1, "teleported: {at:?}");
+    assert_eq!(on(&a), Some(a.boat), "still waiting");
+    for _ in 0..12 {
+        a.b.h.advance(Duration::from_millis(100));
+    }
+    assert_eq!(on(&a), None);
 }
 
 /// accept-boats-v3 at 182.4 s: the box of a player so turned clears the station it is teleported onto.
