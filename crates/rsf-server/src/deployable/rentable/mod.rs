@@ -1,6 +1,8 @@
 //! `RentableShop`: the shop a player rents (`open`), its vending machine (`machine`), the rent and its end (`close`),
-//! the goods kept for a past owner (`stored`), its four auto-saved sync vars (`vars`). `Flags.On` is "rented".
+//! the goods kept for a past owner (`stored`), the intruders (`break_in`), its four auto-saved sync vars (`vars`).
+//! `Flags.On` is "rented".
 
+pub mod break_in;
 pub mod close;
 pub mod machine;
 pub mod open;
@@ -32,6 +34,9 @@ pub struct RentableShop {
     pub index: usize,
     /// `savedContent`, by owner.
     pub saved: Dict<u64, stored::Stored>,
+    /// `breakInStarts`: by user, the game time it counts from.
+    pub break_in_starts: Dict<u64, f32>,
+    pub intruders: break_in::Intruders,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,16 +47,18 @@ pub enum Timer {
     ClearOutOldItems,
     /// on the player
     ProcessReconnectToast,
+    ClearIntruder,
 }
 
 impl Timer {
-    pub const ALL: [Self; 3] = [Self::DeductRent, Self::ClearOutOldItems, Self::ProcessReconnectToast];
+    pub const ALL: [Self; 4] = [Self::DeductRent, Self::ClearOutOldItems, Self::ProcessReconnectToast, Self::ClearIntruder];
 
     pub fn method(self) -> &'static str {
         match self {
             Self::DeductRent => "RentableShop.DeductRent",
             Self::ClearOutOldItems => "RentableShop.ClearOutOldItems",
             Self::ProcessReconnectToast => "BasePlayer.ProcessReconnectToast",
+            Self::ClearIntruder => "RentableShop.ClearIntruder",
         }
     }
 }
@@ -72,6 +79,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
             ctx::rearm_randomized(world, e, timer(t), 60.0, (t.method(), 10.0));
         }
         Timer::ProcessReconnectToast => reconnect::process_reconnect_toast(world, e),
+        Timer::ClearIntruder => break_in::clear_intruder(world, e),
     }
 }
 
@@ -81,6 +89,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "RentableShop.Server_CloseStore" => close::server_close_store,
         "RentableShop.Server_RetrieveAllStoredItems" => stored::retrieve,
         "RentableShop.Server_Shop" => open::shop,
+        "RentableShop.BreakIn" => break_in::break_in,
         "RentableShop.Server_OpenStoreInventory" => machine::open_store_inventory,
         "RentableShop.Server_OpenVendingAdmin" => machine::open_vending_admin,
         "RentableShopVendingMachine.RPC_Broadcast" => machine::broadcast,
@@ -193,4 +202,5 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     }
     let user = crate::base::viewer_userid(world, info.for_connection);
     m.has_stored_items = s.saved.get(&user).is_some();
+    m.is_local_player_intruder = break_in::is_intruder(world, e, user);
 }

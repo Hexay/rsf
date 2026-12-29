@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
+use super::break_in::is_intruder;
 use super::{open, vars};
 use crate::children::parent_of;
 use crate::deployable::ctx::{self, Rpc};
@@ -96,12 +97,29 @@ pub fn delete_all_sell_orders(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
     vending_admin::delete_all_sell_orders(world, rpc)
 }
 
+/// `GetParentEntity() is RentableShop shop && shop.IsIntruder(player)`
+fn broken_into_by(world: &World, vm: Entity, player: Entity) -> bool {
+    parent_rentable_shop(world, vm).is_some_and(|shop| is_intruder(world, shop, ctx::userid(world, player)))
+}
+
+/// port: RentableShopVendingMachine.CanOpenLootPanel — an intruder's pass; false: the base decides.
+#[crate::probe::hit]
+pub fn can_open_loot_panel(world: &World, vm: Entity, player: Entity) -> bool {
+    broken_into_by(world, vm, player)
+}
+
+/// port: RentableShopVendingMachine.CanMoveFrom — an intruder's pass; false: the base decides.
+#[crate::probe::hit]
+pub fn can_move_from(world: &World, vm: Entity, player: Entity) -> bool {
+    broken_into_by(world, vm, player)
+}
+
 /// port: RentableShop.Server_OpenStoreInventory
-// TODO(exact): `IsIntruder` opens it too, once BreakIn is ported.
 #[crate::probe::hit]
 pub fn open_store_inventory(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if ctx::userid(world, rpc.player) != vars::owner(world, rpc.target) {
-        rpc.reject("not the owner");
+    let user = ctx::userid(world, rpc.player);
+    if user != vars::owner(world, rpc.target) && !is_intruder(world, rpc.target, user) {
+        rpc.reject("neither the owner nor an intruder");
         return Ok(());
     }
     if let Some(vm) = vars::machine(world, rpc.target) {

@@ -24,6 +24,7 @@ pub const GOODS: i32 = 9006;
 pub const SULFUR: i32 = 9007;
 /// A stackable item with a held entity.
 pub const CHARGE: i32 = 9008;
+pub const KEY: i32 = 9009;
 pub const CLIENT_RPCS: [&str; 5] =
     ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine", "RPC_DoRestrainedPush"];
 pub const FIRST_RPC: u32 = 7_000_001;
@@ -55,7 +56,7 @@ pub fn content_with(more: impl FnOnce(&mut Vec<Value>, &mut Vec<Value>)) -> Cont
         "typeChain": ["ThrownWeapon", "AttackEntity", "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop"}}));
     items.push(json!({"itemid": CHARGE, "shortname": "charge", "stackable": 10, "flags": "0", "itemType": "Generic", "category": "Tool",
         "components": [{"$type": "ItemModEntity", "entityPrefab": path, "playerOnlyEntity": false}]}));
-    for (id, name) in [(SCRAP, "scrap"), (GOODS, "goods"), (SULFUR, "sulfur")] {
+    for (id, name) in [(SCRAP, "scrap"), (GOODS, "goods"), (SULFUR, "sulfur"), (KEY, "apartment.master_key")] {
         items.push(json!({"itemid": id, "shortname": name, "displayName": name, "stackable": 1000, "flags": "0",
             "itemType": "Generic", "category": "Resources"}));
     }
