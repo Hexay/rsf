@@ -83,13 +83,14 @@ absent = [
     'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterjug.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: UseOther: refused (interact true, amount true, near false)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy hatchet.entity @ -: UseOther: refused (interact true, amount true, near false)",
+    "ConsoleCommand missing destroy hatchet.entity @ -: UseOther: refused (near false)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',

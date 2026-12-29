@@ -120,6 +120,27 @@ fn a_fed_player_heals_while_its_calories_pay() {
     close(m0.calories.value - m.calories.value, cost * 1.0625 + burn, "calories");
 }
 
+/// itemact-consume-s5: 60.24 hp under a tea of +10 % goes on healing, 0.6 of 110.
+#[test]
+fn a_tea_that_raises_the_max_health_raises_what_a_player_heals_to() {
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    set_health(&mut f.h, a, 62.0);
+    let healed = |f: &mut Fight| {
+        edit(&mut f.h, a, |m| m.since_tick = 1.0);
+        let (h0, m0) = (health(&f.h, a), metabolism(&f.h, a));
+        f.h.advance(PERIOD);
+        (health(&f.h, a) - h0, m0.calories.value)
+    };
+    assert_eq!(healed(&mut f).0, 0.0);
+    let tea = crate::modifiers::Modifier { source: 0, kind: 4, value: 0.1, duration: 600.0, time_remaining: 600.0 };
+    crate::modifiers::get_mut(f.h.sim.world_mut(), a).add(tea, false);
+    let (got, calories) = healed(&mut f);
+    close(got, 110.0 * 0.8 / 600.0 * (1.0 + calories / 500.0 * 0.5) * 1.0625, "healed");
+    crate::combat::state::set_any_health(f.h.sim.world_mut(), a, 200.0);
+    close(health(&f.h, a), 110.0, "full");
+}
+
 #[test]
 fn a_god_admin_takes_no_poison_damage_and_burns_no_calories() {
     let mut f = fight();

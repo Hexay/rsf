@@ -138,10 +138,6 @@ fn show_last_reskin_error(world: &mut World, player: Entity, why: Refusal) {
         Refusal::Silent => {}
         Refusal::Phrase(token, english) => ctx::toast(world, player, ERROR, token, english),
         Refusal::PhraseArg(token, english, arg) => crate::base::toast_args(world, player, ERROR, (token, english), &[arg]),
-        Refusal::BlockedBy(e) => {
-            let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-            let args = Args::new().u64(id).string(BLOCKED_BY_SOMETHING.0).string(BLOCKED_BY_SOMETHING.1);
-            ctx::rpc_player(world, player, player, "CLIENT_ShowBlockedByToast", args);
-        }
+        Refusal::BlockedBy(e) => ctx::blocked_by_entity_toast(world, player, e, BLOCKED_BY_SOMETHING),
     }
 }

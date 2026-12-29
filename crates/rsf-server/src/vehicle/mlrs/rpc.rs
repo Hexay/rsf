@@ -22,7 +22,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     }
     match decl.method {
         "RPC_SetTargetHitPos" => set_target_hit_pos(world, player, target, msg)?,
-        "RPC_Fire_Rockets" => fire_rockets(world, player, target),
+        "RPC_Fire_Rockets" => fire_rockets(world, player, target)?,
         "RPC_Open_Rockets" => open(world, player, target, "rocketStoragePrefab"),
         "RPC_Open_Dashboard" => open(world, player, target, "dashboardStoragePrefab"),
         _ => {}
@@ -46,12 +46,12 @@ fn set_target_hit_pos(world: &mut World, player: Entity, e: Entity, msg: &RpcMes
 
 /// port: MLRS.RPC_Fire_Rockets — a mounted player fires.
 #[crate::probe::hit]
-fn fire_rockets(world: &mut World, player: Entity, e: Entity) {
-    if player_is_mounted(world, e, player) {
-        super::fire::fire(world, e, player);
-    } else {
+fn fire_rockets(world: &mut World, player: Entity, e: Entity) -> Result<(), RpcError> {
+    if !player_is_mounted(world, e, player) {
         tracing::debug!(target: "rsf_server::validate", "MLRS Fire_Rockets: the player is not mounted on it");
+        return Ok(());
     }
+    if super::fire::fire(world, e, player) { Ok(()) } else { Err(RpcError::InHandler("RPC_Fire_Rockets")) }
 }
 
 /// port: MLRS.RPC_Open_Rockets — the storage's `PlayerOpenLoot`

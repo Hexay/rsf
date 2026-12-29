@@ -85,7 +85,8 @@ fn run(world: &mut World) {
             Invoke::CheckReturnToHand => crate::weapons::boomerang_flight::check_return_to_hand(world, e),
             Invoke::BoomerangLateRpc => crate::weapons::boomerang_flight::late_rpc(world, e),
             Invoke::ShopkeeperGreeting => crate::npc::shopkeeper::greeting_invoke(world, e),
-            Invoke::ShieldBlockTick => crate::entity::shield::run_block_tick(world, e),
+            Invoke::MachineRefill => crate::deployable::display::refill_invoke(world, e),
+            Invoke::ShieldBlockTick =>crate::entity::shield::run_block_tick(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {

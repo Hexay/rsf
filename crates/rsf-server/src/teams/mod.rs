@@ -137,6 +137,7 @@ pub fn add_player(world: &mut World, team: u64, player: Entity) -> bool {
         return false;
     }
     world.entity_mut(player).insert(crate::entity::NetworkDirty);
+    crate::base::bag_teams::update_teams_bags(world, team);
     true
 }
 
@@ -174,6 +175,8 @@ pub fn remove_player(world: &mut World, team: u64, userid: u64) -> bool {
     t.player_to_team.remove(&userid);
     if let Some(p) = find_player(world, userid) {
         update::clear_team(world, p);
+        crate::base::bag_teams::update_my_bags(world, userid);
+        crate::base::bag_teams::update_teams_bags(world, team);
     }
     if leader == userid {
         match next {
