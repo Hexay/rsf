@@ -107,12 +107,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let q = crate::math::unity::builtins::euler3(tf.rotation.x, tf.rotation.y, tf.rotation.z);
         (node.pos, node.rot) = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
     }
-    let baked = p.flags;
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.io_entity.as_deref().cloned());
-    if world.get::<SavedRecord>(e).is_none() && baked != 0 {
-        // the prefab's baked flags (a fresh instance; a restored one carries its own)
-        ctx::set_local(world, e, baked, true);
-    }
     node.flags = ctx::flags(world, e);
     super::powergrid::seed_generator(world, e, &mut node.kind);
     let restrictor = matches!(node.kind, Kind::FlowRestrictor { .. });

@@ -196,6 +196,7 @@ fn the_cooking_benchs_oven_has_the_benchs_owner() {
         marker: false,
         skip: false,
         embedded: false,
+        nested_at: None,
         reparent: None,
         disk: ProtoEntity { base_entity: Some(Box::new(BaseEntity::default())), ..Default::default() },
     };

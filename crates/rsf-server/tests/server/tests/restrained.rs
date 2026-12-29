@@ -61,6 +61,22 @@ fn removed_cuffs_go_to_who_takes_them_off() {
     assert_eq!(cuffs.flags & crate::item::item_flags::IS_ON, 0);
 }
 
+/// `svActiveItemID` outlives the item: the freed player's next tick clears it, and that sends their update
+/// (accept-more-v5 on vanilla, 0.12 s after the cuffs came off).
+#[test]
+fn freed_hands_are_empty_from_the_next_tick_on() {
+    let (mut f, b, uid) = cuffed();
+    at(&mut f, b, "BasePlayer.RPC_ReqRemoveCuffs");
+    let active = |f: &Fight| f.h.sim.world().get::<PlayerInventory>(b).unwrap().active_item;
+    assert_eq!(active(&f), uid);
+    let tick = super::harness::tick_holding(&mut f.b, f.b_pos, crate::math::Vec3::ZERO, 0, 0);
+    let mut out = f.h.send(2, tick);
+    out.extend(f.h.advance(Duration::from_millis(200)));
+    assert_eq!(active(&f), 0);
+    let id = net_id(f.h.sim.world(), b);
+    assert!(super::base_harness::last_of(&packets(&out, 1), id).is_some(), "A sees the freed player's update");
+}
+
 #[test]
 fn a_cuffed_player_cannot_take_their_own_cuffs_off() {
     let (mut f, _, _) = cuffed();

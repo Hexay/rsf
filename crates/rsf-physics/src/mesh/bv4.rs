@@ -36,7 +36,7 @@ fn min(a: f32, b: f32) -> f32 {
 }
 
 /// `_mm_rcp_ps` of one lane: hardware-approximate, as PhysX's `V4RecipFast`.
-fn rcp_fast(x: f32) -> f32 {
+pub(crate) fn rcp_fast(x: f32) -> f32 {
     #[cfg(target_arch = "x86_64")]
     {
         use std::arch::x86_64::{_mm_cvtss_f32, _mm_rcp_ss, _mm_set_ss};

@@ -112,11 +112,6 @@ fn alive(world: &World, e: Entity) -> bool {
     world.get::<Combat>(e).is_none_or(|c| !c.dead)
 }
 
-fn has_parent(world: &World, e: Entity) -> bool {
-    world.get::<crate::weapons::world_object::Parented>(e).is_some()
-        || crate::base::slots::parent_of(world, e).is_some()
-}
-
 /// port: SocketMod_AreaCheck.DoCheck(Vector3, Quaternion, BaseEntity) — the entity's own
 /// colliders do not count.
 #[crate::probe::hit]
@@ -173,7 +168,8 @@ fn has_building_block(world: &World, phys: &Physics, g: &GroundWatchDef, at: (Ve
 /// radius check.
 #[crate::probe::hit]
 fn on_ground(world: &World, e: Entity, c: Option<&Construction>, g: &GroundWatchDef) -> bool {
-    if has_parent(world, e) {
+    // TODO(exact): a child of a finished player boat (`IsChildOfFinishedPlayerBoat`) goes on to the checks.
+    if crate::entity::networkable_port::has_parent(world, e) {
         return true;
     }
     let (Some(phys), Some(at)) = (world.get_resource::<Physics>(), pose_of(world, e)) else {

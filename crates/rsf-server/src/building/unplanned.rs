@@ -31,9 +31,10 @@ pub fn before_server_init(world: &mut World, e: Entity) {
     });
     // port: DecayEntity.ServerInit — StartBeingDemolishable when not loading a save.
     let demolishable = decay && (block.is_some() || c.can_be_demolished);
+    let fl = crate::base::flags::get(world, e) | if demolishable { flags::DEMOLISH } else { 0 };
     world.entity_mut(e).insert(Placed {
         construction: c.clone(),
-        flags: if demolishable { flags::DEMOLISH } else { 0 },
+        flags: fl,
         owner: 0,
         skin: 0,
         stop_demolishable_at: demolishable.then_some(now + demolish_seconds),

@@ -31,7 +31,8 @@ const REPLIES: [(&str, u32); 9] = [
     ("CLIENT_StopArming", 0x7600_0108),
     ("NoHost", 0x7600_0109),
 ];
-const CALLS: [&str; 8] = [
+const CALLS: [&str; 9] = [
+    "StringLights.SERVER_RemovePoint",
     "BaseArcadeMachine.RequestAddScore",
     "BaseArcadeMachine.BroadcastEntityMessage",
     "BaseArcadeMachine.GetSnapshotFromClient",
@@ -41,6 +42,12 @@ const CALLS: [&str; 8] = [
     "TinCanAlarm.SERVER_StartArming",
     "TinCanAlarm.RPC_SetEndPoint",
 ];
+
+/// The item the lights are laid from: any the fixture has that a fresh player doesn't carry.
+fn bulbs() -> Value {
+    let items: Vec<Value> = serde_json::from_str(&truth_files()[3]).unwrap();
+    items.into_iter().find(|i| i["shortname"] != "rock" && i["shortname"] != "torch").unwrap()
+}
 
 fn arcade_parts() -> Value {
     let one = json!({"x": 1.0, "y": 1.0, "z": 1.0});
@@ -72,7 +79,8 @@ fn content() -> Content {
     let seat = json!({"bone": "", "isDriver": true, "pos": {"x": 0.0, "y": 0.0, "z": 0.0}, "prefab": format!("assets/test/{SEAT:x}.prefab"), "rot": {"x": 0.0, "y": 180.0, "z": 0.0}});
     add(ARCADE, &["BaseArcadeMachine", "BaseVehicle", "BaseMountable"], json!({"startHealth": 100.0, "mountPoints": [seat]}));
     add(SEAT, &["BaseVehicleSeat", "BaseVehicleMountPoint", "BaseMountable"], json!({"startHealth": 100.0}));
-    add(LIGHTS, &["ChristmasLights", "StringLights", "IOEntity", "DecayEntity"], json!({"startHealth": 100.0, "lengthPerAmount": 0.5}));
+    let bulbs = format!("item:{}", bulbs()["shortname"].as_str().unwrap());
+    add(LIGHTS, &["ChristmasLights", "StringLights", "IOEntity", "DecayEntity"], json!({"startHealth": 100.0, "lengthPerAmount": 0.5, "itemToConsume": bulbs}));
     add(CAN, &["TinCanAlarm", "DecayEntity"], json!({"startHealth": 100.0, "maxWireLength": 6.0}));
     files[1] = Value::Array(list).to_string();
     let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
@@ -192,6 +200,23 @@ fn a_light_line_saves_its_animation() {
     assert_eq!(style(&h), 1);
     call(&mut h, e, p, "SERVER_SetAnimationStyle", &i32::to_le_bytes(99));
     assert_eq!(style(&h), 7);
+}
+
+#[test]
+fn a_removed_point_gives_its_length_back_as_a_pickup() {
+    use rsf_proto::generated::protobuf::{LightString, LightStringStringPoint};
+    let (mut h, p, e) = setup(LIGHTS);
+    call(&mut h, e, p, "SERVER_StartDeploying", &[]);
+    let point = |x: f32| LightStringStringPoint { point: super::building_harness::v3(x, 0.0, 0.0), ..Default::default() };
+    let line = LightString { points: vec![point(0.0), point(1.0)], length_used: 3, ..Default::default() };
+    h.sim.world_mut().get_mut::<crate::entity::saved::Restored>(e).unwrap().0.light_string = Some(Box::new(line));
+    h.advance(Duration::from_millis(50));
+    call(&mut h, e, p, "SERVER_RemovePoint", &[]);
+    let id = bulbs()["itemid"].as_i64().unwrap();
+    let sent = super::building_harness::commands(&packets(&h.advance(Duration::from_millis(50)), 1));
+    assert_eq!(sent.iter().filter(|c| c.starts_with("note.inv")).collect::<Vec<_>>(), [&format!("note.inv \"{id}\" \"2\" \"\" \"2\"")]);
+    let left = saved(&h, e).light_string.unwrap();
+    assert_eq!((left.points.len(), left.length_used), (0, 1));
 }
 
 #[test]
