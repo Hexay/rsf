@@ -114,6 +114,20 @@ fn fates(world: &World, e: Entity, lib: &ColliderLibrary, prefab: u32) -> Vec<(N
     templates(lib, prefab, &defs).into_iter().map(fate).collect()
 }
 
+/// `e`'s prefab colliders (trigger, index) whose nested entity detached or died.
+pub fn gone(world: &World, e: Entity) -> Vec<(bool, u32)> {
+    let (Some(phys), Some(prefab)) = (world.get_resource::<Physics>(), world.get::<Networkable>(e).map(|n| n.prefab_id)) else { return Vec::new() };
+    let left = fates(world, e, &phys.library, prefab).into_iter().filter(|(_, f)| *f == Fate::Gone);
+    left.flat_map(|(n, _)| n.parts.into_iter().map(|i| (false, i)).chain(n.triggers.into_iter().map(|i| (true, i)))).collect()
+}
+
+/// How many colliders `e` holds, which changes with [`gone`]; `None` when no entity is nested in its prefab.
+pub fn held(world: &World, e: Entity) -> Option<usize> {
+    let prefab = world.get::<Networkable>(e)?.prefab_id;
+    world.get_resource::<Physics>().filter(|p| p.library.has_nested(prefab))?;
+    Some(world.get::<EntityColliders>(e).map_or(0, |c| c.0.len()) + world.get::<EntityTriggers>(e).map_or(0, |t| t.0.len()))
+}
+
 fn fate_of(fates: &[(Nested, Fate)], trigger: bool, i: usize) -> Option<Fate> {
     let has = |n: &Nested| if trigger { &n.triggers } else { &n.parts }.iter().any(|&k| k as usize == i);
     fates.iter().find(|(n, _)| has(n)).map(|f| f.1)
