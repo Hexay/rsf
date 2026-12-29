@@ -1,10 +1,12 @@
 //! The colliders of entities nested in a prefab (an engine's `fuel_storage`): the library lists them under the root, vanilla's
 //! `Collider.ToBaseEntity` names the nested entity, and they go with it.
-//! TODO(exact): a nested entity with trigger colliders only (the library marks solids), or whose GameObject no
-//! children.json child fits, keeps the root's name; one restored from a save stands at its prefab pose.
+//! TODO(exact): these keep the root's name: a nested entity with trigger colliders only (the library marks solids), one whose
+//! GameObject no children.json child fits, and the colliders a detached one has beyond its own prefab's (a city's water barrel).
+//! A detached one with an overridden collider (deepsea_floatingcity4's DoorManipulator, 2 cm) has its own prefab's shape.
+//! One restored from a save stands at its prefab pose.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::library::{ColliderLibrary, Nested, Trs};
+use rsf_physics::library::{ColliderLibrary, Nested, Part, Trs};
 use rsf_physics::{Collider, Owner, Vec3};
 
 use super::colliders::{EntityColliders, EntityTriggers, owner};
@@ -22,15 +24,25 @@ enum Fate {
     Gone,
 }
 
-fn offset(chain: &[Trs], pos: Vec3) -> f32 {
-    (Trs::chain_pose(chain).0 - pos).length()
+/// Two places in a prefab are one GameObject's: children.json has some through the world and back.
+const SAME_PLACE: f32 = 0.01;
+
+/// Whether `n`'s collider `p` is `own`, its own prefab's, there.
+fn same(n: &Nested, p: &Part, own: &Part) -> bool {
+    p.chain[n.chain.len()..] == own.chain[..] && p.shape == own.shape
 }
 
 /// Whether `n` can be `child`: as many solid parts as its own prefab (their poses may be overridden), or those and more.
 fn holds(lib: &ColliderLibrary, prefab: u32, n: &Nested, child: u32) -> bool {
     let (Some(all), Some(own)) = (lib.prefab(prefab), lib.prefab(child).filter(|p| !p.is_empty())) else { return false };
-    let rest = |i: &u32| all.get(*i as usize).map(|p| (&p.chain[n.chain.len()..], &p.shape));
-    own.len() == n.parts.len() || own.iter().all(|o| n.parts.iter().filter_map(rest).any(|(chain, shape)| chain == o.chain && *shape == o.shape))
+    let parts = n.parts.iter().filter_map(|&i| all.get(i as usize));
+    own.len() == n.parts.len() || own.iter().all(|o| parts.clone().any(|p| same(n, p, o)))
+}
+
+/// The ones of `n`'s colliders `list` (into `all`) that `child`'s own prefab (`own`) brings too.
+fn brought(n: &Nested, list: &[u32], all: &[Part], own: &[Part]) -> Vec<u32> {
+    let known = |i: &&u32| own.len() == list.len() || all.get(**i as usize).is_some_and(|p| own.iter().any(|o| same(n, p, o)));
+    list.iter().filter(known).copied().collect()
 }
 
 /// `items`' closest still free one to `pos`, taken.
@@ -39,8 +51,9 @@ fn take_closest<T>(items: &mut Vec<(T, f32)>) -> Option<T> {
     Some(items.swap_remove(i).0)
 }
 
-/// The `localScale` each scaled GameObject among `defs` keeps when its entity leaves `root` (`EntityParentSettings.TryDetachChildren`),
-/// by index into `defs`.
+/// The `localScale` each GameObject among `defs` with one of its own keeps when its entity leaves `root`
+/// (`EntityParentSettings.TryDetachChildren`), by index into `defs`. A tree has one: the islands' `TreeEntity`s have
+/// `skipDecorComponents` set (all of them, read from the bundle), their own prefabs don't.
 pub fn detached_scales(world: &World, root: Entity, defs: &[ChildDef]) -> std::collections::HashMap<usize, Vec3> {
     let mut out = std::collections::HashMap::new();
     let (Some(phys), Some(prefab)) = (world.get_resource::<Physics>(), world.get::<Networkable>(root).map(|n| n.prefab_id)) else { return out };
@@ -50,7 +63,8 @@ pub fn detached_scales(world: &World, root: Entity, defs: &[ChildDef]) -> std::c
     let at = Trs { position: Vec3::ZERO, rotation: super::bounds::instantiate_rotation(world, root), scale: super::bounds::scale_of(world, root) };
     for (n, d) in templates(&phys.library, prefab, defs).into_iter().filter(|(_, d)| matches!(d.attach, Attach::Loose)) {
         let scale = phys.library.detached(&n, &at).scale;
-        if let Some(i) = defs.iter().position(|x| std::ptr::eq(x, d)).filter(|_| n.chain.iter().any(|t| t.scale != Vec3::ONE)) {
+        let decor = world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(d.prefab)).is_some_and(crate::populate::has_decor_scale);
+        if let Some(i) = defs.iter().position(|x| std::ptr::eq(x, d)).filter(|_| decor || n.chain.iter().any(|t| t.scale != Vec3::ONE)) {
             out.insert(i, scale);
         }
     }
@@ -62,7 +76,12 @@ fn templates<'d>(lib: &ColliderLibrary, prefab: u32, defs: &'d [ChildDef]) -> Ve
     let mut free: Vec<Option<Nested>> = lib.nested(prefab).into_iter().map(Some).collect();
     let mut out = Vec::new();
     for d in defs.iter().filter(|d|d.embedded && matches!(d.attach, Attach::Loose | Attach::Parent { index: 0, .. })) {
-        let fits = |(i, n): (usize, &Option<Nested>)| n.as_ref().filter(|n| holds(lib, prefab, n, d.prefab)).map(|n| (i, offset(&n.chain, d.pos)));
+        let stands = d.prefab_pos();
+        let fits = |(i, n): (usize, &Option<Nested>)| {
+            let n = n.as_ref()?;
+            let off = (Trs::chain_pose(&n.chain).0 - stands).length();
+            (off < SAME_PLACE && holds(lib, prefab, n, d.prefab)).then_some((i, off))
+        };
         let mut fitting = free.iter().enumerate().filter_map(fits).collect();
         if let Some(n) = take_closest(&mut fitting).and_then(|i: usize| free[i].take()) {
             out.push((n, d));
@@ -82,8 +101,13 @@ fn fates(world: &World, e: Entity, lib: &ColliderLibrary, prefab: u32) -> Vec<(N
         let pos = world.get::<Parented>(c).map(|p| p.local_pos).or_else(|| Some(world.get::<Transform>(c)?.position.into()))?;
         Some((c, net.prefab_id, owner(net.id), pos))
     }).collect();
-    let fate = |(n, d): (Nested, &ChildDef)| {
-        let mut same = live.iter().filter(|l| l.1 == d.prefab && !matches!(d.attach, Attach::Loose)).map(|l| (l.0, (l.3 - d.pos).length())).collect();
+    let fate = |(mut n, d): (Nested, &ChildDef)| {
+        if matches!(d.attach, Attach::Loose) {
+            n.parts = brought(&n, &n.parts, lib.prefab(prefab).unwrap_or_default(), lib.prefab(d.prefab).unwrap_or_default());
+            n.triggers = brought(&n, &n.triggers, lib.triggers(prefab), lib.triggers(d.prefab));
+            return (n, Fate::Gone);
+        }
+        let mut same = live.iter().filter(|l| l.1 == d.prefab).map(|l| (l.0, (l.3 - d.pos).length())).collect();
         let child = take_closest(&mut same).and_then(|c| live.iter().position(|l| l.0 == c)).map(|i| live.swap_remove(i).2);
         (n, child.map_or(Fate::Gone, Fate::Child))
     };

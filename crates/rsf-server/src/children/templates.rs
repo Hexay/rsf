@@ -55,11 +55,20 @@ pub struct ChildDef {
     /// Nested in the root's prefab: spawned after the root and parented after its first snapshot
     /// (`BaseEntity.OnParentSpawning`), which therefore has no parent but the local pose.
     pub embedded: bool,
+    /// See `prefab_pos`; `None` when the dump has no prefab pose.
+    pub nested_at: Option<Vec3>,
     /// An embedded child under non-entity nodes, a seat on a bone or a marketplace's terminal: `SetParent(worldPositionStays)`
     /// re-derives its local position from the parent's spawn pose (children/spawn.rs `kept_local_pos`).
     pub reparent: Option<Reparent>,
     /// Its `Save(forDisk)`.
     pub disk: ProtoEntity,
+}
+
+impl ChildDef {
+    /// Where its GameObject stands in the root's prefab; `pos` is where its entity stood once spawned (a buoy on the water).
+    pub fn prefab_pos(&self) -> Vec3 {
+        self.nested_at.unwrap_or(self.pos)
+    }
 }
 
 /// Root prefab → the children its spawn creates, in net id (creation) order.
@@ -100,10 +109,17 @@ fn local(p: [f32; 3], q: [f32; 4], s: [f32; 3]) -> Local {
     Local { position: rsf_physics::v3(p[0], p[1], p[2]), rotation: rsf_physics::quat(q[0], q[1], q[2], q[3]), scale: rsf_physics::v3(s[0], s[1], s[2]) }
 }
 
-fn reparent(p: RawPrefabPose) -> Option<Reparent> {
+/// The nodes from the root down to the child.
+fn chain(p: &RawPrefabPose) -> Vec<Local> {
     let node = |n: &[f32; 10]| local([n[0], n[1], n[2]], [n[3], n[4], n[5], n[6]], [n[7], n[8], n[9]]);
     let l = p.local;
-    (!p.via.is_empty()).then(|| Reparent::Nodes { via: p.via.iter().map(node).collect(), local: local([l[0], l[1], l[2]], [l[3], l[4], l[5], l[6]], [1.0; 3]) })
+    p.via.iter().map(node).chain([local([l[0], l[1], l[2]], [l[3], l[4], l[5], l[6]], [1.0; 3])]).collect()
+}
+
+fn reparent(p: RawPrefabPose) -> Option<Reparent> {
+    let mut via = chain(&p);
+    let local = via.pop()?;
+    (!via.is_empty()).then_some(Reparent::Nodes { via, local })
 }
 
 #[derive(Deserialize)]
@@ -148,6 +164,7 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
         marker: info.is_some_and(|p| p.is("MapMarker")),
         skip: info.is_none_or(|p| p.is("HeldEntity")) || c.group == Some(LIMBO_GROUP),
         embedded: c.embedded,
+        nested_at: c.prefab.as_ref().map(|p| crate::math::unity::transform::world_position(&chain(p))),
         reparent: c.prefab.and_then(reparent),
         disk: decode(&c.save)?,
     })
