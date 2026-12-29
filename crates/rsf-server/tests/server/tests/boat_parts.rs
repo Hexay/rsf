@@ -103,6 +103,26 @@ fn an_engine_runs_on_fuel_only() {
     assert!(!has(&b, ON));
 }
 
+/// `PlayerBoat.PostServerLoad`'s `Init(loading: true)`: `Anchored` isn't saved. The boat's record comes before its anchor's.
+#[test]
+fn a_loaded_boat_is_held_by_its_lowered_anchor() {
+    use crate::entity::saved::Restored;
+    for live in [false, true] {
+        let Finished { mut b, boat, .. } = finished();
+        let anchor = aboard(&mut b, ANCHOR, boat);
+        let w = b.h.sim.world_mut();
+        w.get_resource_or_init::<crate::gather::pins::SpawnPins>().live_save = live;
+        ctx::set(w, anchor, RESERVED3 | ON, true);
+        assert!(!crate::vehicle::player_boat_anchored::anchored(w, boat));
+        for e in [boat, anchor] {
+            let rec = w.get::<Restored>(e).map(|r| r.0.clone()).unwrap_or_default();
+            w.entity_mut(e).insert(crate::persist::load::SavedRecord(Box::new(rec)));
+        }
+        crate::persist::load::post_load(w);
+        assert!(crate::vehicle::player_boat_anchored::anchored(w, boat), "live {live}");
+    }
+}
+
 #[test]
 fn an_anchor_takes_three_seconds_each_way() {
     let Finished { mut b, boat, .. } = finished();

@@ -35,6 +35,14 @@ pub fn on_anchored_changed(world: &mut World, boat: Entity) {
     crate::item_physics::physx::player_boat::anchored_changed(world, boat, now);
 }
 
+/// `PlayerBoat.PostServerLoad`'s `Init(loading: true)`: its `OnAnchoredChanged`.
+/// TODO(exact): the rest of `PostServerLoad` (a dead boat's `Kill`, the boat put level at `Env.oceanlevel`).
+pub fn post_server_load(world: &mut World, e: Entity) {
+    if ctx::is(world, e, "PlayerBoat") {
+        on_anchored_changed(world, e);
+    }
+}
+
 /// port: BaseBoat.DriftDelayed — at `Time.time` `time`.
 #[crate::probe::hit]
 pub fn drift_delayed(world: &World, boat: Entity, time: f32) -> bool {
