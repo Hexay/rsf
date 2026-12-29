@@ -20,7 +20,7 @@ pub const NOISE: &[&str] = &[
 ];
 
 /// Spawns farther than this from the own player are streaming or populations, not responses.
-const NEAR_SPAWN: f32 = 12.0;
+pub const NEAR_SPAWN: f32 = 12.0;
 
 /// `DroppedItem`'s prefab: only a fresh item's first `NetworkPositionTick` position counts (that
 /// it is networked as it falls); the rest, and every position of an item already lying there
@@ -261,7 +261,7 @@ impl Events {
         self.events.iter().filter(move |e| e.t >= from && e.t < to && e.dist <= NEAR_SPAWN)
     }
 
-    fn key(&self, e: &Event, target: Option<u64>) -> Option<String> {
+    pub fn key(&self, e: &Event, target: Option<u64>) -> Option<String> {
         let role = self.role(e.entity, target);
         Some(match e.kind.as_str() {
             "update" if role != "target" => return None,

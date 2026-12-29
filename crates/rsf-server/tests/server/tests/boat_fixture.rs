@@ -57,7 +57,7 @@ pub(super) fn parts() -> [Value; 3] {
         json!({"prefabID": id, "path": path, "type": class, "typeChain": [class, "DecayEntity", "BaseCombatEntity", "BaseEntity"], "fields": fields})
     };
     [
-        entity(ENGINE, "assets/test/smallengine.prefab", "SmallEngine", json!({"startHealth": 300.0, "fuelStoragePrefab": FUEL_PATH})),
+        entity(ENGINE, "assets/test/smallengine.prefab", "SmallEngine", json!({"startHealth": 300.0, "fuelStoragePrefab": FUEL_PATH, "fuelPerSec": 0.4})),
         entity(ENGINE_FUEL, FUEL_PATH, "StorageContainer", json!({"startHealth": 100.0, "inventorySlots": 1})),
         entity(
             ANCHOR,

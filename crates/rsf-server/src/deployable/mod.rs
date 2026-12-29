@@ -97,8 +97,8 @@ pub enum Timer {
     Traps(traps::Timer),
     Elevator(elevator::lift::Timer),
     Sail(sail::Timer),
-    Rentable(rentable::Timer),
     Anchor(anchor::Timer),
+    Rentable(rentable::Timer),
     PlayerBoat(crate::vehicle::player_boat_damage::Timer),
     Market(market::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
@@ -133,8 +133,8 @@ impl Timer {
             Self::Display(t) => t.method(),
             Self::Elevator(t) => Some(t.method()),
             Self::Sail(t) => Some(t.method()),
-            Self::Rentable(t) => Some(t.method()),
             Self::Anchor(t) => Some(t.method()),
+            Self::Rentable(t) => Some(t.method()),
             Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
             Self::Market(t) => Some(t.method()),
@@ -154,8 +154,8 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(media::Timer::ALL.map(Timer::Media))
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
         .chain(sail::Timer::ALL.map(Timer::Sail))
-        .chain(rentable::Timer::ALL.map(Timer::Rentable))
         .chain(anchor::Timer::ALL.map(Timer::Anchor))
+        .chain(rentable::Timer::ALL.map(Timer::Rentable))
         .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
         .chain(market::Timer::ALL.map(Timer::Market))
@@ -192,8 +192,8 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Traps(t) => traps::run_timer(world, e, t),
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::Sail(t) => sail::run_timer(world, e, t),
-        Timer::Rentable(t) => rentable::run_timer(world, e, t),
         Timer::Anchor(t) => anchor::run_timer(world, e, t),
+        Timer::Rentable(t) => rentable::run_timer(world, e, t),
         Timer::PlayerBoat(t) => crate::vehicle::player_boat_damage::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),

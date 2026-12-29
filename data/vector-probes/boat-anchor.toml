@@ -1,0 +1,104 @@
+# Vector probes for a boat's anchor under way (docs/net/PROBES.md § Vectors), recorded by data/repro/accept-boats-3.txt on its own.
+# Few and flat on purpose: accept-boats-v6's list made vanilla drop fixed steps. Every overload of a name is probed.
+
+[[probe]]
+fn = "Anchor.LowerAnchor"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "_health", "_maxHealth", "transform.position",
+  "transform.rotation", "RaiseDuration", "LowerDuration", "RopeLength", "AnchorRadius", "AnchorTestPoint.position",
+  "authorizedPlayers", "Privilege", "IsDying", "Anchored", "driftDelayedUntil"]
+graph = ["children", "parentEntity.uid", "Privilege"]
+clock = true
+invokes = true
+save = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.RaiseAnchor"
+like = "Anchor.LowerAnchor"
+cap = 10
+
+[[probe]]
+fn = "Anchor.CanBeLowered"
+like = "Anchor.LowerAnchor"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.CanBeRaised"
+like = "Anchor.LowerAnchor"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.CanReachWater"
+like = "Anchor.LowerAnchor"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Anchor.OnFullyLowered"
+like = "Anchor.LowerAnchor"
+cap = 10
+
+[[probe]]
+fn = "Anchor.OnFullyRaised"
+like = "Anchor.LowerAnchor"
+cap = 10
+
+[[probe]]
+fn = "PlayerBoat.OnAnchoredChanged"
+clock = true
+save = true
+state = ["flags", "Anchored", "calculatedMass", "rigidBody.mass", "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation",
+  "buoyancy.FlowForceDisabled", "driftDelayedUntil"]
+graph = ["children"]
+cap = 10
+
+# Asked by `CheckDriftToShore` only, on every boat of the map: the scene sets it to every 5 s, `max` must outlast the scene.
+[[probe]]
+fn = "BaseBoat.DriftDelayed"
+clock = true
+save = true
+state = ["flags", "Anchored", "driftDelayedUntil"]
+ret = true
+max = 1500
+cap = 40
+
+# The body before and after every fixed step, 16 a second: the cap must not be hit.
+[[probe]]
+fn = "PlayerBoat.VehicleFixedUpdate"
+clock = true
+state = ["flags", "Anchored", "steering", "isBeached", "rigidBody.position", "rigidBody.rotation", "rigidBody.linearVelocity",
+  "rigidBody.angularVelocity", "rigidBody.linearDamping", "rigidBody.mass", "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation",
+  "rigidBody.isKinematic", "buoyancy.submergedFraction", "buoyancy.FlowForceDisabled", "driftDelayedUntil"]
+cap = 100
+
+[[probe]]
+fn = "PlayerBoat.CalcEnginesForces"
+args = []
+clock = true
+statics = ["Sail.MaxThrustMultiplier", "SmallEngine.MaxThrustMultiplier"]
+state = ["steering", "transform.position", "transform.rotation", "rigidBody.position", "rigidBody.centerOfMass",
+  "buoyancy.submergedFraction", "flags", "ReverseSpeedRatio"]
+graph = ["children"]
+cap = 40
+
+[[probe]]
+fn = "PlayerBoat.RudderTorque"
+args = ["reversing"]
+state = ["steering", "steeringScale", "Anchored", "transform.rotation", "rigidBody.rotation", "rigidBody.linearVelocity",
+  "rigidBody.angularVelocity"]
+cap = 40
+
+[[probe]]
+fn = "PlayerBoat.AntiHackVelocity"
+ret = true
+within = "PlayerBoat.RudderTorque"
+cap = 40
+
+# A map boat's minute invoke: rows before the window opens show that the list is armed.
+[[probe]]
+fn = "MotorRowboat.BoatDecay"
+state = ["flags"]
+max = 5
+cap = 5

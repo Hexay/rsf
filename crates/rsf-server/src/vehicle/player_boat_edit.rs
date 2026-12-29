@@ -87,14 +87,15 @@ pub fn convert_player_boat_to_construction(world: &mut World, station: Entity) {
     let boats = vehicles_in_build_area(world, station, boat_station::BLOCK_MASK);
     let boats: Vec<Entity> = boats.into_iter().filter(|&b| ctx::is(world, b, "PlayerBoat")).collect();
     let [boat] = boats[..] else { return };
-    let wheel = parts(world, boat, "SteeringWheel").first().copied();
-    boat_station::set_cached_wheel(world, station, wheel);
+    let wheels = parts(world, boat, "SteeringWheel");
+    boat_station::set_cached_wheel(world, station, wheels.first().copied());
     power_down(world, boat);
     level(world, boat);
     ctx::update(world, boat);
     distribute_health_across_blocks(world, boat);
     if let Some(mut v) = world.get_mut::<super::Vehicle>(boat) {
         v.killed_for_edit_mode = true;
+        v.edit_wheels = wheels;
     }
     orphan_child_entities(world, boat);
     crate::entity::kill::kill(world, boat);

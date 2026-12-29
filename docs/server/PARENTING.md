@@ -37,7 +37,8 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 | `UpdatePositionFromTick`: `tick.parentID != parentEntity.uid` → drop; `tick_max_distance_parented` | `entity::antihack::receive_tick` |
 | AntiHack checks through the parent's `localToWorldMatrix` | `parent::antihack`: checks on a world copy of the local path, verdict back in local space |
 | `ForcePositionToParentOffset(localPos, parent uid)` | `entity::antihack::force` |
-| Snapshot `pos` = local + `ParentInfo`; `EntityPosition` local + parent id | `entity::save`, `entity::network` (network only; the disk form stays world) |
+| Snapshot `pos` = local + `ParentInfo`; `EntityPosition` local + parent id | `entity::save`, `entity::network`; on disk (none under an unsaved parent) and back: `parent::disk` |
+| `EndSleeping` → `SetParent(null)`, `RemoveFromTriggers`, `ForceUpdateTriggers` | `parent::disk::on_end_sleeping` |
 | `Unparent`: `UpdateUnparentTime`, flyhack/speedhack/tick-distance paused 5 s | `parent::unparent` |
 | `Teleport` → `MovePosition` (local reset) → `ForceUpdateTriggers` (leaves, then enters: a teleport onto a lift parents at once) | `entity::antihack::teleport` → `trigger::force_update` |
 | `RespawnAt` → `SetParent(null)`; `MountPlayer` → `SetParent(seat)` | `respawn_at`; `parent::drop_for_mount` |

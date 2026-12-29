@@ -22,10 +22,11 @@ pub struct SavedRecord(pub Box<ProtoEntity>);
 
 /// The records whose saved parent is missing from the save, by uid, unparented: BaseEntity.Load's
 /// `SetParent(null)` leaves them roots, and Save writes no parent once `GetParentEntity` is null.
+/// A player keeps its dangling one: `parent::disk::load_all`.
 pub fn unparented_orphans<'a>(records: impl Iterator<Item = &'a ProtoEntity> + Clone) -> std::collections::HashMap<u64, ProtoEntity> {
     let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
     let saved: std::collections::HashSet<u64> = records.clone().map(uid).collect();
-    let orphan = |e: &&ProtoEntity| e.parent.as_deref().is_some_and(|p| p.uid.0 != 0 && !saved.contains(&p.uid.0));
+    let orphan = |e: &&ProtoEntity| !crate::parent::disk::is_player(e) && e.parent.as_deref().is_some_and(|p| p.uid.0 != 0 && !saved.contains(&p.uid.0));
     records
         .filter(orphan)
         .map(|e| {
@@ -153,6 +154,8 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
         let npc_held = parent.is_some_and(|p| crate::npc::is(world, p));
         out.push(crate::entity::saved::spawn_record(world, rec, &info, npc_held));
     }
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    crate::parent::disk::load_all(world, records.iter(), live);
     before_init(world);
     let loading = world.contains_resource::<crate::stability::LoadingSave>();
     world.insert_resource(crate::stability::LoadingSave);
@@ -223,7 +226,7 @@ pub fn post_load(world: &mut World) {
     es.sort_unstable();
     let mut sleepers = Vec::new();
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
-    for (_, e) in es {
+    for &(_, e) in &es {
         let Some(rec) = world.entity_mut(e).take::<SavedRecord>() else {
             continue;
         };
@@ -283,7 +286,12 @@ pub fn post_load(world: &mut World) {
             crate::deployable::anchor::load(world, e);
             crate::deployable::boat_station_wheel::post_server_load(world, e);
             crate::deployable::steering_wheel::post_server_load(world, e);
+            crate::vehicle::player_boat::set_spawn_time(world, e);
         }
+    }
+    // after every `Load`: an anchor's lowers it
+    for (_, e) in es {
+        crate::vehicle::player_boat_anchored::post_server_load(world, e);
     }
     super::sleeper::post_load(world, &sleepers);
 }

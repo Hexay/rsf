@@ -130,8 +130,7 @@ fn source() -> BuildingSource {
     BuildingSource::parse(&truth.to_string(), Some(&bake.to_string())).unwrap()
 }
 
-/// A joined player with wood; without `area` the station's build area trigger is missing.
-pub(super) fn lab(area: bool) -> (Builder, Entity) {
+pub(super) fn lab_content() -> crate::sim::Content {
     let patch = |files: &mut [String]| {
         let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
         e.extend(records().into_iter().chain(parts()));
@@ -199,7 +198,12 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
         library.insert_prefab(deployable, vec![part(8, pv3(0.0, 0.5, 0.0), pv3(0.5, 1.0, 0.5))]);
     }
     library.insert_prefab(SKIN,vec![part(27, pv3(0.0, -1.4, 0.0), pv3(3.0, 2.8, 3.0))]);
-    let mut b = Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), c));
+    c
+}
+
+/// A joined player with wood; without `area` the station's build area trigger is missing.
+pub(super) fn lab(area: bool) -> (Builder, Entity) {
+    let mut b = Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), lab_content()));
     b.give_main("wood", 700);
     let w = b.h.sim.world_mut();
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);

@@ -232,21 +232,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     set_limit_networking(world, e, !held);
     super::shield::on_flags_changed(world, e, old, next);
     world.entity_mut(e).insert(NetworkDirty);
-    let owner = world
-        .get::<Held>(e)
-        .and_then(|h| h.owner)
-        .and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
-    if super::torch::is_toggleable(world, e) {
-        super::torch::on_held_changed(world, e);
-    } else {
-        crate::weapons::flamethrower::on_held_changed(world, e);
-        super::attack::on_held_changed(world, e, owner);
-    }
-    crate::guns::reload::on_held_changed(world, e);
-    crate::guns::paintball::on_held_changed(world, e);
-    crate::weapons::metal_detector::on_held_changed(world, e);
-    crate::weapons::fishing::on_held_changed(world, e);
-    crate::liquid::on_held_changed(world, e);
+    super::held_port::on_held_changed(world, e);
     super::shield::on_set_held(world, e);
     crate::weapons::boomerang::set_held(world, e);
 }

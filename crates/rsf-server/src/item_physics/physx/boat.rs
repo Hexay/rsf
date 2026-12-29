@@ -88,7 +88,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let rb = info.components.root_body()?;
     let collision = rb.collision_mode()?;
     let com = crate::deployable::ctx::field_point(world, e, com_field)?;
-    let own = if info.is("PlayerBoat") { Some(super::player_boat::calculate_mass(world, e)?) } else { None };
+    let own = if info.is("PlayerBoat") { Some(super::player_boat::mass(world, e)?) } else { None };
     Some(BoatRb {
         mass: own.or(rb.mass)?,
         prefab_mass: own.and(rb.mass),

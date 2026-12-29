@@ -1,1 +1,0 @@
-WeaponRack.ReqUnloadWeapon r1#1131 # the racked gun is no node of the record, so the bench has no magazine to unload

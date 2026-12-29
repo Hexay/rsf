@@ -1,11 +1,11 @@
 //! Sleepers: a player who left stays in the world asleep (`BasePlayer.OnDisconnected` →
 //! `StartSleeping`), is saved, loads back asleep (`BasePlayer.Load` fromDisk) and is resumed by
-//! its user's next join (`ServerMgr.SpawnPlayerSleeping`). No physics: the server fall a sleeper
-//! starts lands at once.
+//! its user's next join (`ServerMgr.SpawnPlayerSleeping`).
 
 use bevy_ecs::prelude::*;
 use rsf_net::TickStream;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+use rsf_unity::unity::transform::store;
 
 use crate::combat::state::state;
 use crate::combat::wounded::WOUNDED;
@@ -15,6 +15,7 @@ use crate::entity::life_story::LifeStory;
 use crate::entity::player::{PLAYER_PREFAB, Player, flags, life};
 use crate::entity::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
 use crate::math::Vec3;
+use crate::math::unity::euler;
 use crate::sim::SimTime;
 use crate::truth::PrefabInfo;
 
@@ -48,7 +49,8 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         view_angles: Vec3::ZERO,
         tick_view_angles: Vec3::ZERO,
         transform_yaw: rot.y,
-        turned: None,
+        // under a parent the angles are local: `parent::disk::load_all`
+        turned: disk.parent.is_none().then(|| store(euler(rot.into()))),
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (Load's `Euler(rot)`).
         body_rotation: crate::math::unity::builtins::euler3(rot.x, rot.y, rot.z),
         view_offset: rsf_physics::Vec3::ZERO,
@@ -98,6 +100,10 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
 /// the end of the load (`post_load`).
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    // SetParent's UpdateNetworkGroup; a live snapshot keeps its saved groups
+    if rec.parent.is_some() && !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        crate::entity::player::update_network_group(world, e);
+    }
     let now = world.resource::<SimTime>().seconds();
     let bp = rec.base_player.as_deref().cloned().unwrap_or_default();
     let (lifestate, health) = rec
@@ -135,6 +141,10 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
     if !awake {
         crate::entity::sleep_time::on_start_sleeping(world, e);
+        // a live snapshot's sleeper fell long ago. TODO(exact): under lockstep this fall draws no repeat jitter
+        if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+            crate::entity::server_fall::set_server_fall(world, e, true);
+        }
     }
     let timers = super::player_disk::LoadedTimers::of(world, &bp);
     world.entity_mut(e).insert((inv, timers));

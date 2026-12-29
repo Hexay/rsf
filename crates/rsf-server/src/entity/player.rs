@@ -44,7 +44,7 @@ pub struct Player {
     /// `transform.rotation` yaw, degrees: the spawn point's, identity once ticks set view
     /// angles (BasePlayer.cs:15989-15995).
     pub transform_yaw: f32,
-    /// `transform.rotation` a parent left it with, in place of the yaw (`crate::parent::rotation`).
+    /// `transform.rotation` a parent left it with or its save held, in place of the yaw (`crate::parent::rotation`).
     pub turned: Option<rsf_physics::Quat>,
     /// `eyes.bodyRotation` (`super::body_facing`).
     pub body_rotation: rsf_physics::Quat,
@@ -267,8 +267,7 @@ pub fn spawn_player_sleeping(
     Some(e)
 }
 
-/// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke, the
-/// `ForceCastNoClip` test, the collider's forced refresh; no triggers or other invokes).
+/// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke, `ForceCastNoClip`, the collider, the parent).
 #[crate::probe::hit]
 pub fn end_sleeping(world: &mut World, e: Entity) {
     if !world.get::<Player>(e).is_some_and(|p| p.has(flags::SLEEPING))
@@ -286,6 +285,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     super::inventory::start_inventory_updates(world, e, repeat);
     crate::plugins::player_hooks::player_collider_enable(world, e);
     super::colliders::refresh_player_collider(world, e);
+    crate::parent::disk::on_end_sleeping(world, e);
     super::antihack_life::on_end_sleeping(world, e);
     crate::teams::update::on_end_sleeping(world, e);
     crate::clans::player::on_end_sleeping(world, e);

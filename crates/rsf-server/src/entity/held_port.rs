@@ -6,7 +6,7 @@ use rsf_physics::Vec3;
 
 use super::held::{Held, clear_owner_player, set_owner_player};
 use super::player::Player;
-use super::{Networkable, state_port::has_flag};
+use super::{NetIndex, Networkable, state_port::has_flag};
 use crate::item::Item;
 use crate::net::ConnId;
 use crate::truth::{Prefabs, StringPool};
@@ -160,9 +160,26 @@ pub fn setup_held_entity(world: &mut World, e: Entity, item_uid: u64) {
     init_owner_player(world, e);
 }
 
-/// port: HeldEntity.OnHeldChanged — empty on HeldEntity. TODO(exact): subclass overrides.
+/// port: HeldEntity.OnHeldChanged — empty on HeldEntity; the subclasses' overrides.
 #[crate::probe::hit]
-pub fn on_held_changed(_world: &mut World, _e: Entity) {}
+pub fn on_held_changed(world: &mut World, e: Entity) {
+    let owner = world
+        .get::<Held>(e)
+        .and_then(|h| h.owner)
+        .and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
+    if super::torch::is_toggleable(world, e) {
+        super::torch::on_held_changed(world, e);
+    } else {
+        crate::weapons::flamethrower::on_held_changed(world, e);
+        super::attack::on_held_changed(world, e, owner);
+    }
+    crate::guns::reload::on_held_changed(world, e);
+    crate::guns::paintball::on_held_changed(world, e);
+    crate::weapons::metal_detector::on_held_changed(world, e);
+    crate::weapons::fishing::on_held_changed(world, e);
+    crate::liquid::on_held_changed(world, e);
+    crate::deployable::signs::spray::on_held_changed(world, e);
+}
 
 /// port: HeldEntity.ServerCommand — empty on HeldEntity. TODO(exact): subclass overrides.
 #[crate::probe::hit]

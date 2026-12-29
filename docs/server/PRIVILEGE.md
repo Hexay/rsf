@@ -90,7 +90,7 @@ from `decay.outside_test_range`; others a linecast down from 100 m.
 
 `decayVariance` hashes the net id instead of `Random.Range(0.95, 1)` (keeps the shared RNG's
 replayed draws); restored save entities without placement state never decay; with a
-recording's clocks, restored entities decay only on vanilla's recorded `OnDecay` runs (their
+recording's clocks, restored entities decay only on vanilla's recorded `OnDecay` runs and on `decay.forcedecaytick` (their
 `lastDecayTick` is not saved; docs/server/PERSISTENCE.md § Disk form); code locks
 (`CanAdministrate`, door-lock group members), `PurchaseAntiGriefTime` on cupboard death,
 softcore raid flags / invisible auth / corpse auth transfer, high walls' re-attach, max auth

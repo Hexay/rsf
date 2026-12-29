@@ -185,11 +185,10 @@ fn tugboat(world: &World, pusher: Entity, target: Entity) -> bool {
     !mounted(world, pusher) && is_on_ground(world, pusher) && health_positive(world, target)
 }
 
-/// port: PlayerBoat.CanPushNow — TODO `Anchored` and `IsBuildingBlockedByVehicle`: neither is
-/// modelled (no server-side player boats), so never.
+/// port: PlayerBoat.CanPushNow — TODO(exact): `IsBuildingBlockedByVehicle`.
 #[crate::probe::hit]
 fn player_boat(world: &World, pusher: Entity, target: Entity) -> bool {
-    if flags::has(world, target, ON) || on_ladder(world, pusher) || crate::parent::of(world, pusher).is_some_and(|p| p.entity == target) {
+    if flags::has(world, target, ON) || super::player_boat_anchored::anchored(world, target) || on_ladder(world, pusher) || crate::parent::of(world, pusher).is_some_and(|p| p.entity == target) {
         return false;
     }
     if standing_on_upright(world, pusher, target, BOAT_MASK) || flags::has(world, target, BROKEN) {

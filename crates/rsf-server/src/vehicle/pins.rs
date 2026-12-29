@@ -3,7 +3,7 @@
 //! played, and which mounts and dismounts its anchor and dismount-point checks let through, with
 //! the positions they put the player at.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
@@ -74,6 +74,9 @@ pub struct VehiclePins {
     #[serde(default)]
     /// Ordered: the frame's pushes go out in this order.
     pub vehicle_pushes: BTreeMap<String, VecDeque<PushPin>>,
+    /// The players in a push trigger: their last push was played.
+    #[serde(skip)]
+    pub pushed: BTreeSet<u64>,
     #[serde(default)]
     pub vehicle_tracks: Vec<super::track::TrackPin>,
     #[serde(default)]
@@ -159,7 +162,9 @@ pub fn frame(world: &mut World) {
 }
 
 /// port: TriggerPlayerForce.ProcessContentsFixed → BasePlayer.ApplyInheritedVelocity — the
-/// recorded push, to the player's owner, while a vehicle of ours stands by it.
+/// recorded push, to the player's owner, while a vehicle of ours stands by it. OnEntityLeave's zero
+/// reaches a player already gone (a teleport), if ours pushed it before.
+/// TODO(exact): the trigger itself; without a recording nobody is pushed.
 #[crate::probe::hit]
 fn push(world: &mut World, userid: u64, p: &PushPin) {
     let mut q = world.query::<(&crate::entity::player::Player, &Networkable, &Transform)>();
@@ -170,11 +175,18 @@ fn push(world: &mut World, userid: u64, p: &PushPin) {
     else {
         return;
     };
-    if !vehicle_near(world, pos.into()) {
+    let near = vehicle_near(world, pos.into());
+    let args = crate::animal::pins::hex(&p.args);
+    let leaves = args.starts_with(&[0; 12]);
+    let pushed = &mut world.resource_mut::<SpawnPins>().vehicles.pushed;
+    let was_inside = pushed.remove(&userid);
+    if near && !leaves {
+        pushed.insert(userid);
+    }
+    if !near && !(leaves && was_inside) {
         return;
     }
     let name = world.resource::<crate::truth::StringPool>().get("SetInheritedVelocity");
-    let args = crate::animal::pins::hex(&p.args);
     crate::entity::rpc::client_rpc(&mut world.resource_mut::<crate::net::Outbox>(), conn, id, name, args);
 }
 

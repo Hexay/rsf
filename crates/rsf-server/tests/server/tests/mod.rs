@@ -201,6 +201,7 @@ mod io_command_block;
 mod io_hbhf_config;
 mod io_water_well;
 mod digit_lock;
+mod chandelier;
 mod portal_use;
 mod prisoner_hood;
 mod restrained;
@@ -219,6 +220,8 @@ mod physx_bike_rest;
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_player_boat;
+#[cfg(feature = "physx")]
+mod physx_player_boat_drive;
 #[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
@@ -260,6 +263,8 @@ mod demo_snapshot;
 mod parenting;
 mod occlusion;
 mod persist;
+mod persist_aboard;
+mod persist_loaded;
 mod pings;
 mod persist_vanilla;
 mod pins;

@@ -65,7 +65,7 @@ fn = "PlayerBoat.CalcEnginesForces"
 args = []
 clock = true
 statics = ["Sail.MaxThrustMultiplier", "SmallEngine.MaxThrustMultiplier"]
-state = ["steering", "transform.position", "transform.rotation", "rigidBody.position", "rigidBody.centerOfMass", "buoyancy.submergedFraction"]
+state = ["steering", "transform.position", "transform.rotation", "rigidBody.position", "rigidBody.centerOfMass", "buoyancy.submergedFraction", "flags", "ReverseSpeedRatio"]
 graph = ["children"]
 cap = 60
 

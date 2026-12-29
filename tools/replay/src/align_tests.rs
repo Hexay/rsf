@@ -2,7 +2,7 @@
 fn a_gun_signal_shifted_into_the_next_window_cancels_across_roles() {
     let mut missing = vec!["rpc signalfromserverex(target)".to_owned()];
     let mut extra = vec!["rpc signalfromserverex(held)".to_owned(), "rpc x(own)".to_owned()];
-    super::cancel(&mut missing, &mut extra);
+    crate::shifts::cancel(&mut missing, &mut extra);
     assert!(missing.is_empty());
     assert_eq!(extra, ["rpc x(own)"]);
 }
@@ -39,7 +39,7 @@ fn a_response_shifted_across_a_burst_cancels_but_not_beyond_it() {
         act(0.102, &[], &[chat]),
         act(0.300, &[], &[chat]),
     ];
-    super::shift_neighbours(&mut a);
+    crate::shifts::shift_neighbours(&mut a);
     assert!(a[0].missing.is_empty() && a[2].extra.is_empty());
     assert_eq!(a[3].extra, [chat]);
 }

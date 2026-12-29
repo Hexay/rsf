@@ -10,7 +10,7 @@ tip at 02:30 UTC and finds what the samples missed.
 - It runs a copy of itself in the detached worktree `../rf-nightly` (`NIGHTLY_WT`) at the tip, with the archived master
   binary (`tools/replay-at.sh`; a build, if any, in a free local slot, else on buildbox). It takes `out/nightly/.lock`; its replays go through
   the gate lock.
-- `regress run` over every entry without `--update`, with one quiet rerun of timeouts. Verdicts:
+- `regress run --fresh` over every entry (no outcome cache) without `--update`, with one quiet rerun of timeouts. Verdicts:
   `tools/wire-judge.py verdicts` (WIRE-JUDGE.md § Classes).
 - The union of every run's port-fn coverage → `coverage.json`, with the tip in `head` (read by `tools/ab-needed.sh` and
   `porttags progress`).
