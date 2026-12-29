@@ -28,7 +28,6 @@ max_unequal_probes = 1546
 max_payload_diffs = 101
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy spear_wooden.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -197,11 +196,12 @@ absent = [
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -216,4 +216,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: differ 75>73",
     "differ 33 (same); missing destroy player(other) at action #20 fixed, its leftover extra effects now attributed to a pre-existing AntiHack too_far line; owner fix-snapqueue [fix-prewin-ents] — let through: cause back: ConsoleCommand extra effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 101>100",
+    "the same wrong action has one extra packet fewer (forcepositiontoparentoffset gone, vanilla sends none; spawn player was extra before too), so its cause takes the name of an older one; no action newly wrong [stack-1229k] — let through: cause back: ConsoleCommand extra spawn player @ -: -",
 ]

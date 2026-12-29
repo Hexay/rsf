@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 35
+max_differ = 34
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
@@ -341,12 +341,12 @@ absent = [
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",
     "rpc server_getclan missing rpc directionaldamage @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn generic_world @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",

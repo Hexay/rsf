@@ -21,12 +21,12 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 41
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 731
-max_payload_diffs = 113
+max_state_diffs = 497
+max_payload_diffs = 110
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -153,17 +153,12 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand extra spawn oak_f @ -: -",
     "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -171,12 +166,6 @@ causes = [
     "ConsoleCommand missing destroy torch.entity @ -: -",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_clearteam @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc sethostilelength @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn halloweenportalentry @ -: -",
     "ConsoleCommand missing spawn torch.entity @ -: -",
@@ -185,9 +174,21 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing rpc updateditemcontainer @ player: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
     "rpc rpc_wantsmount missing destroy player @ pooltable.mountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+]
+causes = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_clearteam @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_UpdateRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing rpc sethostilelength @ -: MoveItem: no container #",
     "rpc server_getclanmetadata missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_invite extra rpc client_clearteam @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc setshellfuselength extra rpc client_recievelocalrelationships @ generic_deploy: -",
