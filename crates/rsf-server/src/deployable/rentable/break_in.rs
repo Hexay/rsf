@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard};
 use bevy_ecs::prelude::*;
 use rsf_nav::dict::Dict;
 
-use super::{RentableShop, Timer, open, timer, vars};
+use super::{RentableShop, Timer, timer, vars};
 use crate::base::flags::RESERVED1;
 use crate::base::toast;
 use crate::conn::convars;
@@ -85,7 +85,7 @@ fn complete_break_in(world: &mut World, shop: Entity, player: Entity) {
         toast(world, player, STYLE_RED_NORMAL, UNOCCUPIED);
         return;
     }
-    if open::is_owner(world, shop, player) {
+    if vars::owner(world, shop) == user {
         toast(world, player, STYLE_RED_NORMAL, ALREADY_AUTHED);
         return;
     }

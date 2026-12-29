@@ -13,7 +13,7 @@ pub fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: cra
     let mut rec = crate::entity::spawn::network_template(world, prefab, &info);
     rec.base_networkable = Some(Box::new(BaseNetworkable { uid: rsf_proto::generated::global::NetworkableId(id.0), group, prefab_id: prefab }));
     rec.base_entity = Some(Box::new(BaseEntity { pos: pos.proto(), rot: euler.proto(), ..Default::default() }));
-    let userid = bot_id(world);
+    let userid = crate::entity::bot_ids::take(world);
     rec.base_player = Some(Box::new(BasePlayer { userid, name: Some(userid.to_string()), ..Default::default() }));
     let e = crate::persist::sleeper::spawn(world, &rec);
     crate::persist::sleeper::load(world, e, &rec);
@@ -31,22 +31,3 @@ pub fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: cra
     Some(e)
 }
 
-/// port: BasePlayer.ServerInit's bot `userID` — the highest free id below the used ones
-/// (`ReserveBotIds`' `freeBotIds`), else the next past them. Killed bots' ids are not returned.
-#[crate::probe::hit]
-fn bot_id(world: &mut World) -> u64 {
-    // NPC players keep theirs in the restored record
-    let npcs: Vec<u64> = world.query::<&crate::entity::saved::Restored>().iter(world).filter_map(|r| Some(r.0.base_player.as_ref()?.userid)).collect();
-    let players = world.query::<&crate::entity::player::Player>().iter(world).map(|p| p.userid).collect::<Vec<_>>();
-    let mut used: Vec<u64> = npcs.into_iter().chain(players).filter(|&u| u != 0 && u < 10_000_000).collect();
-    used.sort_unstable();
-    let mut next = 1;
-    let mut free = None;
-    for u in used {
-        if u > next {
-            free = Some(u - 1);
-        }
-        next = next.max(u + 1);
-    }
-    free.unwrap_or(next)
-}
