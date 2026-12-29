@@ -1,6 +1,5 @@
 //! `PlayerBoat.Anchored`: a lowered anchor makes the boat 100 t heavy, stops its sails, engines and rudder and the
 //! water's flow, and keeps it from drifting ashore for 6 h.
-//! Read from the source; no vanilla run has lowered an anchor under a boat yet.
 
 use bevy_ecs::prelude::*;
 
@@ -55,8 +54,9 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// port: BaseBoat.DriftDelayed — at `Time.time` `time`.
+/// port: BaseBoat.DriftDelayed
 #[crate::probe::hit]
-pub fn drift_delayed(world: &World, boat: Entity, time: f32) -> bool {
+pub fn drift_delayed(world: &World, boat: Entity) -> bool {
+    let time = crate::determinism::start::time(world);
     world.get::<Vehicle>(boat).is_some_and(|v| crate::sim::real_time(world, time) < v.drift_delayed_until)
 }

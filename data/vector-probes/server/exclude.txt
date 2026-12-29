@@ -28,7 +28,6 @@ state: BaseCombatEntity::_maxHealth # prefab value (MaxHealth() is virtual): our
 state: BaseCombatEntity::startHealth # prefab constant, as _maxHealth
 state: BaseCombatEntity::ResetLifeStateOnSpawn # prefab constant (true); written only inside ServerInit's spawn path
 state: BaseBoat::preventDecayIndoors # prefab constant (true), never written
-state: BaseBoat::driftDelayedUntil # only DelayDrift writes it and nothing calls that: always 0
 state: BoxStorage::HopperMountType # prefab constant, no truth reader
 state: BaseNetworkable::children # rebuilt from the saves' parent links
 state: BaseNetworkable::parentEntity # in the save
