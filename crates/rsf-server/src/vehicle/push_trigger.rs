@@ -10,7 +10,7 @@ use rsf_physics::Vec3;
 use super::hurt_contents::Contents;
 use super::push_trigger_volume::{PushTrigger, hosts_due, occupants, triggers, up};
 use crate::entity::antihack::AntiHack;
-use crate::entity::bounds::{parent_entity, position, world_frame};
+use crate::entity::bounds::{position, world_frame};
 use crate::entity::player::Player;
 use crate::entity::{Networkable, player_flags, rpc, standing};
 use crate::math::unity as u;
@@ -18,6 +18,8 @@ use crate::math::unity as u;
 /// `InvokeRepeating(HackDisableTick, 0f, 3.75f)` and `HACK_DISABLE_TIME`.
 const HACK_DISABLE_REPEAT: f32 = 3.75;
 const HACK_DISABLE_TIME: f32 = 4.0;
+/// `InvokeRepeatingFixedTime`'s time and repeat.
+const FIXED_TIME_REPEAT: f32 = 0.01;
 
 /// One occupied trigger, by its host's net id and its index in the host's [`triggers`].
 #[derive(Debug, Clone)]
@@ -25,6 +27,8 @@ pub(super) struct Pushing {
     host: Entity,
     contents: Contents,
     next_hack_disable: f32,
+    /// When `ProcessContentsFixed` is due, on `Time.fixedTime`; `None` until `ApplyAdds`.
+    next_push: Option<f32>,
 }
 
 pub(super) type Held = BTreeMap<(u64, usize), Pushing>;
@@ -52,13 +56,16 @@ fn get_push_velocity(t: &PushTrigger, at: Vec3) -> Vec3 {
 /// port: BasePlayer.ApplyInheritedVelocity
 #[crate::probe::hit]
 fn apply_inherited_velocity(world: &mut World, player: Entity, velocity: Vec3) {
-    let (v, parent) = match parent_entity(world, player) {
+    let (v, parent) = match crate::parent::of(world, player).map(|p| p.entity) {
         Some(p) => {
             let local = u::transform::inverse_transform_direction(&crate::determinism::place::world_chain(world, p), velocity);
             (local, world.get::<Networkable>(p).map_or(0, |n| n.id.0))
         }
         None => (velocity, 0),
     };
+    if super::pins::replaying(world) {
+        return super::push_shadow::line(world, "ours", player, v, parent);
+    }
     let target = world.get::<Player>(player).and_then(|p| p.owner).zip(world.get::<Networkable>(player).map(|n| n.id));
     if let Some((conn, id)) = target {
         let args = [v.x, v.y, v.z].into_iter().flat_map(f32::to_le_bytes).chain(parent.to_le_bytes()).collect();
@@ -94,31 +101,59 @@ fn on_entity_leave(world: &mut World, held: &mut Pushing, e: Entity) {
     }
 }
 
-/// port: TriggerPlayerForce.OnObjects — the first one in starts the pushes at the next fixed step, `HackDisableTick` now.
+/// port: TriggerPlayerForce.OnObjects — the first one in starts the pushes ([`late_update`]) and `HackDisableTick` now.
 #[crate::probe::hit]
 fn on_objects(host: Entity, now: f32) -> Pushing {
-    Pushing { host, contents: Contents::default(), next_hack_disable: now }
+    Pushing { host, contents: Contents::default(), next_hack_disable: now, next_push: None }
 }
 
-/// Whether the live triggers run: a replay takes vanilla's pushes from its recording.
+/// Whether the triggers run: a replay takes vanilla's pushes from its recording, ours only log beside them.
 fn live(world: &World) -> bool {
-    !super::pins::replaying(world)
+    !super::pins::replaying(world) || super::push_shadow::on(world)
 }
 
-/// One physics step, in vanilla's order: `FixedUpdate`'s pushes of who was inside, then the step's leaves and enters.
-/// TODO(exact): several occupied triggers push in net id order, vanilla's in the order their invokes began; a destroyed
-/// host's zero goes out at the next step, vanilla's at once.
+/// `InvokeHandlerFixedTime.LateUpdate` for these triggers, after the frame's messages: one push a frame however many
+/// steps it had, none in a frame without (accept-boats-v3 loses one at every hitch).
+/// TODO(exact): several occupied triggers push in net id order, vanilla's in the order their invokes began.
+pub fn late_update(world: &mut World) {
+    let fixed = super::hurt::stepped_at(world);
+    let mut held = super::hurt::take_pushing(world);
+    for (&(_, i), p) in &mut held {
+        let Some(due) = p.next_push else {
+            p.next_push = Some(fixed + FIXED_TIME_REPEAT);
+            continue;
+        };
+        if fixed < due {
+            continue;
+        }
+        p.next_push = Some(crate::entity::invoke_handler::reschedule(fixed, due, FIXED_TIME_REPEAT));
+        if let Some(t) = triggers(world, p.host).get(i) {
+            process_contents_fixed(world, t, &p.contents);
+        }
+    }
+    super::hurt::put_pushing(world, held);
+}
+
+/// Whether `player` joined a push trigger before every parenting one of its parent's: `ForceUpdateTriggers` leaves in
+/// the order of `triggers`. TODO(exact): joined in the same step or teleport, the order PhysX reports them in.
+pub fn leaves_first(world: &mut World, player: Entity) -> bool {
+    let Some(parent) = crate::parent::of(world, player).map(|p| p.entity) else { return false };
+    let held = super::hurt::take_pushing(world);
+    let pushed = held.values().flat_map(|p| p.contents.iter()).filter(|&(e, _)| e == player).map(|(_, at)| at).reduce(f32::min);
+    super::hurt::put_pushing(world, held);
+    let contacts = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()).unwrap_or_default();
+    let last = contacts.iter().filter(|c| c.host == parent && c.left.is_none()).map(|c| c.entered).reduce(f32::max);
+    pushed.zip(last).is_some_and(|(push, parenting)| push < parenting)
+}
+
+/// One physics step's leaves and enters.
+/// TODO(exact): a destroyed host's zero goes out at the next step, vanilla's at once.
 pub fn frame(world: &mut World) {
     if !super::hurt::physics_stepped(world) || !live(world) {
         return;
     }
     let now = crate::determinism::start::time(world);
     let mut held = super::hurt::take_pushing(world);
-    for (&(_, i), p) in &held {
-        if let Some(t) = triggers(world, p.host).get(i) {
-            process_contents_fixed(world, t, &p.contents);
-        }
-    }
     for p in held.values_mut() {
         let gone = world.get_entity(p.host).is_err();
         for e in p.contents.iter().map(|(e, _)| e).filter(|_| gone).collect::<Vec<_>>() {
@@ -135,6 +170,9 @@ pub fn frame(world: &mut World) {
             }
             held.retain(|_, p| !p.contents.is_empty());
             for e in inside {
+                if !contents_of(&held, (id, i)).contains(&e) {
+                    super::push_shadow::line(world, "enter", e, Vec3::ZERO, id);
+                }
                 enter(&mut held, (id, i), host, e, now);
             }
         }
@@ -171,6 +209,7 @@ pub fn force_update(world: &mut World, player: Entity, may_enter: bool, may_exit
                     on_entity_leave(world, p, player);
                 }
             } else if inside && !was && may_enter {
+                super::push_shadow::line(world, "enter", player, Vec3::ZERO, id);
                 enter(&mut held, (id, i), host, player, now);
             }
         }
@@ -192,6 +231,9 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
 /// port: TriggerPlayerForce.HackDisableTick — every occupied trigger's, when due.
 #[crate::probe::hit]
 pub fn hack_disable_ticks(world: &mut World) {
+    if super::pins::replaying(world) {
+        return;
+    }
     let now = crate::determinism::start::time(world);
     let mut held = super::hurt::take_pushing(world);
     for p in held.values_mut().filter(|p| p.next_hack_disable <= now) {

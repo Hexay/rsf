@@ -22,15 +22,16 @@ pub struct Contact {
     pub trigger: usize,
     /// A DelayedExit trigger's physics exit, waiting (`entityContentsWaitingForLeave`).
     pub left: Option<f32>,
+    /// When it joined `BaseEntity.triggers`; an enter that ends a waiting leave joins anew.
+    pub entered: f32,
     /// `LastTriggerWorldPos`, see [`super::moved`].
     pub(super) last_pos: rsf_physics::Vec3,
 }
 
-/// The parenting triggers a player is in, and the overlap the previous physics step saw.
+/// The parenting triggers a player is in.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Contacts {
     pub inside: Vec<Contact>,
-    seen: Vec<(Entity, usize)>,
     pub(super) old_local: super::moved::OldLocal,
 }
 
@@ -124,10 +125,11 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
         crate::plugins::trigger_hooks::entity_enter(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     }
     let last_pos = super::moved::last_trigger_pos(world, host, i);
+    let entered = crate::determinism::start::time(world);
     let Some(mut c) = contacts_mut(world, player) else { return };
     match c.inside.iter_mut().find(|c| c.host == host && c.trigger == i) {
-        Some(c) => c.left = None,
-        None => c.inside.push(Contact { host, trigger: i, left: None, last_pos }),
+        Some(c) => (c.left, c.entered) = (None, entered),
+        None => c.inside.push(Contact { host, trigger: i, left: None, entered, last_pos }),
     }
 }
 
@@ -168,44 +170,50 @@ fn on_exit(world: &mut World, player: Entity, host: Entity, i: usize, now: f32) 
 /// port: BaseEntity.RemoveFromTriggers for the parenting triggers (a death's `DisablePlayerCollider`).
 #[crate::probe::hit]
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
-    let Some(mut c) = contacts_mut(world, player) else { return };
-    c.seen.clear();
+    let Some(c) = contacts_mut(world, player) else { return };
     for k in c.inside.clone() {
         leave(world, player, k.host, k.trigger);
     }
 }
 
-/// Per frame (after the vehicles moved): parented players follow, the physics step's enter/leave
-/// (the previous step's overlap, `hurt`'s gotcha), then `RunOnTick` over every player's contents.
+/// The players in a parenting trigger or among `found`, by net id.
+fn touched(world: &mut World, found: &[(Entity, Entity, usize)]) -> Vec<Entity> {
+    let mut v: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
+        q.iter(world)
+            .filter(|(e, _, p)| !p.parent_triggers.inside.is_empty() || found.iter().any(|f| f.0 == *e))
+            .map(|(e, n, _)| (n.id.0, e))
+            .collect()
+    });
+    v.sort_unstable();
+    v.into_iter().map(|(_, e)| e).collect()
+}
+
+/// The physics step's enters and leaves, before the frame's messages (`Update`); the hosts still stand where the step
+/// before left them, as PhysX finds its pairs before it moves the bodies (accept-boats-v6 r1#98094, parenting-ship-r1).
+pub fn step(world: &mut World) {
+    if !crate::vehicle::hurt::physics_stepped(world) {
+        return;
+    }
+    let now = crate::vehicle::hurt::stepped_at(world);
+    let hosts = hosts(world);
+    let found = if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts) };
+    for player in touched(world, &found) {
+        let inside = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()).unwrap_or_default();
+        let holds = |host, i| inside.iter().any(|k| (k.host, k.trigger) == (host, i) && k.left.is_none());
+        for k in inside.iter().filter(|k| k.left.is_none() && !found.contains(&(player, k.host, k.trigger))) {
+            on_exit(world, player, k.host, k.trigger, now);
+        }
+        for &(_, host, i) in found.iter().filter(|f| f.0 == player && !holds(f.1, f.2)) {
+            on_enter(world, player, host, i);
+        }
+    }
+}
+
+/// Per frame (after the vehicles moved): parented players follow, then `RunOnTick` over every player's contents.
 pub fn frame(world: &mut World) {
     super::follow(world);
     let now = world.resource::<SimTime>().seconds();
-    let hosts = hosts(world);
-    let step = crate::vehicle::hurt::physics_stepped(world);
-    let found = if step && !hosts.is_empty() { overlaps(world, &hosts) } else { Vec::new() };
-    let players: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
-        let mut v: Vec<(u64, Entity)> = q
-            .iter(world)
-            .filter(|(e, _, p)| !p.parent_triggers.inside.is_empty() || !p.parent_triggers.seen.is_empty() || found.iter().any(|f| f.0 == *e))
-            .map(|(e, n, _)| (n.id.0, e))
-            .collect();
-        v.sort_unstable();
-        v
-    });
-    for (_, player) in players {
-        if step {
-            let now_seen: Vec<(Entity, usize)> = found.iter().filter(|f| f.0 == player).map(|f| (f.1, f.2)).collect();
-            let Some(mut c) = contacts_mut(world, player) else { continue };
-            let seen = std::mem::replace(&mut c.seen, now_seen);
-            let gone: Vec<Contact> = c.inside.iter().filter(|k| k.left.is_none() && !seen.contains(&(k.host, k.trigger))).copied().collect();
-            let came: Vec<(Entity, usize)> = seen.iter().filter(|s| !c.inside.iter().any(|k| (k.host, k.trigger) == **s && k.left.is_none())).copied().collect();
-            for k in gone {
-                on_exit(world, player, k.host, k.trigger, now);
-            }
-            for (host, i) in came {
-                on_enter(world, player, host, i);
-            }
-        }
+    for player in touched(world, &[]) {
         run_on_tick(world, player, now);
     }
 }
@@ -260,20 +268,12 @@ pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) 
         if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts).into_iter().filter(|f| f.0 == player).map(|f| (f.1, f.2)).collect() };
     for k in inside.iter().filter(|_| exit) {
         if !found.contains(&(k.host, k.trigger)) {
-            if let Some(mut c) = contacts_mut(world, player) {
-                c.seen.retain(|s| *s != (k.host, k.trigger));
-            }
             leave(world, player, k.host, k.trigger);
         }
     }
     for (host, i) in found.into_iter().filter(|_| enter) {
         if inside.iter().any(|k| (k.host, k.trigger) == (host, i)) {
             continue;
-        }
-        if let Some(mut c) = contacts_mut(world, player)
-            && !c.seen.contains(&(host, i))
-        {
-            c.seen.push((host, i));
         }
         on_enter(world, player, host, i);
     }
