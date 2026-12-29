@@ -45,6 +45,7 @@ mod admin_give;
 mod broken_item;
 mod antihack_admin;
 mod auth_steam;
+mod bag_teams;
 mod base_bag;
 mod base_box;
 mod deposit_slots;

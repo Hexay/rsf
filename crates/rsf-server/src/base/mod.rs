@@ -7,6 +7,7 @@ pub mod bag_camper;
 mod bag_fields;
 pub mod bag_load;
 pub mod bag_rpc;
+pub mod bag_teams;
 pub mod car_oven;
 pub mod code_lock;
 pub mod digit_lock;
