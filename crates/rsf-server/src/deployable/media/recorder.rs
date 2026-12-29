@@ -20,6 +20,7 @@ pub fn is_recorder(world: &World, e: Entity) -> bool {
 }
 
 /// port: RecorderTool.Server_TogglePlaying
+/// port: DeployedRecorder.ServerTogglePlay
 #[crate::probe::hit]
 pub fn toggle_playing(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     // Stream.ReadByte: -1 past the end, never a throw.
