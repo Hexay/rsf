@@ -1,0 +1,715 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: silent commands of ordinary play accepted by vanilla, each
+# several times and 1.8 s apart. Bots: 0 turret, light, camera; 1 locks, bags, sign; 2 vending, posters, lamps; 3 a clan and its edits.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 24
+animals 200
+console clan.editsrequireclantable false
+spawn autoturret_deployed 0 -262 456
+spawn searchlight.deployed 0 -257 456
+spawn cctv_deployed 0 -253 456
+spawn sign.post.single 0 -248 456
+spawn bed_deployed 0 -243 456
+spawn vendingmachine.deployed 0 -262 446
+spawn wantedposter.deployed 0 -257 446
+spawn photoframe.landscape 0 -253 446
+spawn carvable.pumpkin 0 -243 446
+spawn torchholder.deployed 0 -248 446
+spawn spookyspeaker 0 -238 446
+spawn fogmachine 0 -238 452
+spawn sign.neon.125x125 0 -238 456
+spawn microphonestand.deployed 0 -262 438
+teleport -262 453
+wait 2500
+meet 1
+try front autoturret_deployed 1.6
+wait 700
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpca autoturret_deployed AutoTurret.AssignToFriend hex:06fc8725ffff0f01
+wait 1800
+try rpc autoturret_deployed AutoTurret.ClearList
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpc autoturret_deployed AutoTurret.FlipAim
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_SetID "" TA1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_SetID TA1 TB1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_SetID TB1 TC1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_SetID TC1 TD1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_SetID TD1 TE1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_SetID TE1 TF1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_AdminUpdateIdentifier TF1 TG1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_AdminUpdateIdentifier TG1 TH1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_AdminUpdateIdentifier TH1 TI1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_AdminUpdateIdentifier TI1 TJ1
+wait 1800
+try rpcs autoturret_deployed AutoTurret.Server_AdminUpdateIdentifier TJ1 TK1
+wait 1800
+try front cctv_deployed 1.6
+wait 700
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier "" CAM1
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier CAM1 CAM2
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier CAM2 CAM3
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier CAM3 CAM4
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier CAM4 CAM5
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier CAM5 CAM6
+wait 1800
+as 1
+meet 1
+give -1754948969 1
+give -97956382 1
+give -850982208 1
+give 1525520776 1
+give -151838493 2000
+give 200773292 1
+teleport -250 436
+place 1525520776 foundation 4 -250 432
+try need foundation 5
+teleport -250 436
+try onto -97956382 cupboard.tool.deployed foundation
+try need cupboard.tool.deployed
+try wield 200773292
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1800
+try deploy -850982208 cupboard.tool.deployed
+try need lock.key 6
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+try rpca lock.key KeyLock.RPC_Lock
+wait 1800
+try rpca lock.key KeyLock.RPC_Unlock
+wait 1800
+teleport -245 438
+try place -1754948969 sleepingbag_leather_deployed 2
+try need sleepingbag_leather_deployed 5
+wait 1800
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:0
+wait 1800
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:0
+wait 1800
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:0
+wait 1800
+try rpca sleepingbag_leather_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try front bed_deployed 1.6
+wait 700
+try rpca bed_deployed SleepingBag.RPC_MakePublic bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_ShowOnCompass bool:1
+wait 1800
+try rpca bed_deployed SleepingBag.RPC_MakeBed
+wait 1800
+try front sign.post.single 1.6
+wait 700
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes: bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes: bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes: bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes: bool:0
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+try rpca sign.post.single Signage.LockSign
+wait 1800
+try rpca sign.post.single Signage.UnLockSign
+wait 1800
+as 2
+meet 1
+give 795236088 1
+give -946369541 50
+give -1530414568 1
+try front vendingmachine.deployed -1.2
+wait 700
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_Broadcast bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:0
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:1
+wait 1800
+try rpca vendingmachine.deployed VendingMachine.RPC_SetSkinMode bool:0
+wait 1800
+try front wantedposter.deployed 1.5
+wait 700
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted0 bytes:
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted1 bytes:
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted2 bytes:
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted3 bytes:
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted4 bytes:
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted5 bytes:
+wait 1800
+try front carvable.pumpkin 1.5
+wait 700
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.LockSign
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UnLockSign
+wait 1800
+try front torchholder.deployed 1.3
+wait 700
+try fill torchholder.deployed 795236088 1
+wait 700
+console inventory.endloot
+wait 1600
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:1
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:0
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:1
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:0
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:1
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:0
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:1
+wait 1800
+try rpca torchholder.deployed TorchDeployableLightSource.RequestTurnOnOff bool:0
+wait 1800
+try front spookyspeaker 1.5
+wait 700
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:1
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:0
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:1
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:0
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:1
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:0
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:1
+wait 1800
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:0
+wait 1800
+try front fogmachine 1.5
+wait 700
+try fill fogmachine -946369541 20
+wait 700
+console inventory.endloot
+wait 1600
+try rpca fogmachine FogMachine.SetFogOn
+wait 1800
+try rpca fogmachine FogMachine.SetFogOff
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f
+wait 1800
+try rpca fogmachine FogMachine.SetFogOn
+wait 1800
+try rpca fogmachine FogMachine.SetFogOff
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f
+wait 1800
+try rpca fogmachine FogMachine.SetFogOn
+wait 1800
+try rpca fogmachine FogMachine.SetFogOff
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f
+wait 1800
+try rpca fogmachine FogMachine.SetFogOn
+wait 1800
+try rpca fogmachine FogMachine.SetFogOff
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f
+wait 1800
+try rpca fogmachine FogMachine.SetFogOn
+wait 1800
+try rpca fogmachine FogMachine.SetFogOff
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f0000003f0000003f0000003f0000803f
+wait 1800
+try rpca sign.neon.125x125 NeonSign.UpdateNeonColors i32:0 hex:0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f0000803f0000003f0000003f0000803f
+wait 1800
+as 3
+meet 1
+give -1530414568 1
+give -1539025626 1
+give -946369541 20
+teleport -262 441
+try rpca clan_manager ClanManager.Server_CreateClan i32:1 str:Everyday0
+wait 800
+try rpca clan_manager ClanManager.Server_SetMotd i32:2 str:Welcome0
+wait 800
+try rpca clan_manager ClanManager.Server_SetColor i32:3 hex:008000ff
+wait 800
+try rpca clan_manager ClanManager.Server_SetLogo i32:4 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 800
+try rpca clan_manager ClanManager.Server_GetClan i32:5
+wait 800
+try rpca clan_manager ClanManager.Server_SetMotd i32:6 str:Welcome1
+wait 800
+try rpca clan_manager ClanManager.Server_SetColor i32:7 hex:018000ff
+wait 800
+try rpca clan_manager ClanManager.Server_SetLogo i32:8 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 800
+try rpca clan_manager ClanManager.Server_GetClan i32:9
+wait 800
+try rpca clan_manager ClanManager.Server_SetMotd i32:10 str:Welcome2
+wait 800
+try rpca clan_manager ClanManager.Server_SetColor i32:11 hex:028000ff
+wait 800
+try rpca clan_manager ClanManager.Server_SetLogo i32:12 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 800
+try rpca clan_manager ClanManager.Server_GetClan i32:13
+wait 800
+try rpca clan_manager ClanManager.Server_SetMotd i32:14 str:Welcome3
+wait 800
+try rpca clan_manager ClanManager.Server_SetColor i32:15 hex:038000ff
+wait 800
+try rpca clan_manager ClanManager.Server_SetLogo i32:16 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 800
+try rpca clan_manager ClanManager.Server_GetClan i32:17
+wait 800
+try rpca clan_manager ClanManager.Server_SetMotd i32:18 str:Welcome4
+wait 800
+try rpca clan_manager ClanManager.Server_SetColor i32:19 hex:048000ff
+wait 800
+try rpca clan_manager ClanManager.Server_SetLogo i32:20 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 800
+try rpca clan_manager ClanManager.Server_GetClan i32:21
+wait 800
+try rpca clan_manager ClanManager.Server_SetMotd i32:22 str:Welcome5
+wait 800
+try rpca clan_manager ClanManager.Server_SetColor i32:23 hex:058000ff
+wait 800
+try rpca clan_manager ClanManager.Server_SetLogo i32:24 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 800
+try rpca clan_manager ClanManager.Server_GetClan i32:25
+wait 800
+try rpca clan_manager ClanManager.Server_CreateRole i32:26 str:Scout0
+wait 800
+try rpca clan_manager ClanManager.Server_CreateRole i32:27 str:Scout1
+wait 800
+try rpca clan_manager ClanManager.Server_CreateRole i32:28 str:Scout2
+wait 800
+try rpca clan_manager ClanManager.Server_CreateRole i32:29 str:Scout3
+wait 800
+try rpca clan_manager ClanManager.Server_CreateRole i32:30 str:Scout4
+wait 800
+try rpca clan_manager ClanManager.Server_CreateRole i32:31 str:Scout5
+wait 800
+try rpca clan_manager ClanManager.Server_UpdateRole i32:32 hex:08031a0653636f75743020013001500158016001
+wait 800
+try rpca clan_manager ClanManager.Server_SwapRoles i32:33 i32:3 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_UpdateRole i32:34 hex:08031a0653636f75743120013001500158016001
+wait 800
+try rpca clan_manager ClanManager.Server_SwapRoles i32:35 i32:3 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_UpdateRole i32:36 hex:08031a0653636f75743220013001500158016001
+wait 800
+try rpca clan_manager ClanManager.Server_SwapRoles i32:37 i32:3 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_UpdateRole i32:38 hex:08031a0653636f75743320013001500158016001
+wait 800
+try rpca clan_manager ClanManager.Server_SwapRoles i32:39 i32:3 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_UpdateRole i32:40 hex:08031a0653636f75743420013001500158016001
+wait 800
+try rpca clan_manager ClanManager.Server_SwapRoles i32:41 i32:3 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_UpdateRole i32:42 hex:08031a0653636f75743520013001500158016001
+wait 800
+try rpca clan_manager ClanManager.Server_SwapRoles i32:43 i32:3 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_DeleteRole i32:44 i32:8
+wait 800
+try rpca clan_manager ClanManager.Server_DeleteRole i32:45 i32:7
+wait 800
+try rpca clan_manager ClanManager.Server_DeleteRole i32:46 i32:6
+wait 800
+try rpca clan_manager ClanManager.Server_DeleteRole i32:47 i32:5
+wait 800
+try rpca clan_manager ClanManager.Server_DeleteRole i32:48 i32:4
+wait 800
+try rpca clan_manager ClanManager.Server_DeleteRole i32:49 i32:3
+wait 800
+try rpca clan_manager ClanManager.Server_Invite i32:50 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CancelInvite i32:51 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:52 hex:03fc8725ffff0f01 str:Boss0
+wait 800
+try rpca clan_manager ClanManager.Server_Invite i32:53 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CancelInvite i32:54 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:55 hex:03fc8725ffff0f01 str:Boss1
+wait 800
+try rpca clan_manager ClanManager.Server_Invite i32:56 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CancelInvite i32:57 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:58 hex:03fc8725ffff0f01 str:Boss2
+wait 800
+try rpca clan_manager ClanManager.Server_Invite i32:59 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CancelInvite i32:60 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:61 hex:03fc8725ffff0f01 str:Boss3
+wait 800
+try rpca clan_manager ClanManager.Server_Invite i32:62 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CancelInvite i32:63 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:64 hex:03fc8725ffff0f01 str:Boss4
+wait 800
+try rpca clan_manager ClanManager.Server_Invite i32:65 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CancelInvite i32:66 hex:06fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_SetPlayerNotes i32:67 hex:03fc8725ffff0f01 str:Boss5
+wait 800
+try rpca clan_manager ClanManager.Server_Kick i32:68 hex:03fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CreateClan i32:69 str:Again0
+wait 800
+try rpca clan_manager ClanManager.Server_Kick i32:70 hex:03fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CreateClan i32:71 str:Again1
+wait 800
+try rpca clan_manager ClanManager.Server_Kick i32:72 hex:03fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CreateClan i32:73 str:Again2
+wait 800
+try rpca clan_manager ClanManager.Server_Kick i32:74 hex:03fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CreateClan i32:75 str:Again3
+wait 800
+try rpca clan_manager ClanManager.Server_Kick i32:76 hex:03fc8725ffff0f01
+wait 800
+try rpca clan_manager ClanManager.Server_CreateClan i32:77 str:Again4
+wait 800
+try move -1539025626 wear
+wait 700
+try move -946369541 -1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-1539025626
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:00
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:00
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:00
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 1800
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:00
+wait 1800
+try front microphonestand.deployed -0.9
+wait 700
+try mount microphonestand.deployed
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:1
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:2
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:0
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:1
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:2
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:0
+wait 1800
+try rpca microphonestand.deployed MicrophoneStand.SetMode i32:1
+wait 1800
+try dismount
+wait 1500
+try front searchlight.deployed 1.4
+wait 700
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:1
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:0
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:1
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:0
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:1
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:0
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:1
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:0
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:1
+wait 1800
+try rpca searchlight.deployed SearchLight.RPC_UseLight bool:0
+wait 1800
