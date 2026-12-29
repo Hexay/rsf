@@ -7,6 +7,7 @@ use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
 
 use crate::group::{Group, Member};
+use crate::npc_hits::SAME_FRAME;
 use crate::plan::{self, DEAD, SLEEPING, WOUNDED};
 use crate::probes::{Rec, player_users};
 
@@ -76,8 +77,8 @@ pub fn wounded_before(g: &Group) -> BTreeMap<String, f64> {
 /// Per userid, the pins'-clock time a wound the window's save holds ends (recovered or dead):
 /// the first own snapshot of a member that drops the Wounded flag, when its first one in the
 /// window had it (in game or a sleeper then). `WoundingTick`'s invoke and `woundedDuration` are
-/// not saved.
-pub fn saved_wounds(g: &Group) -> BTreeMap<String, f64> {
+/// not saved. A wound a hit's death ended ([`hit_at`]) is left out: no `WoundingTick` concluded it.
+pub fn saved_wounds(g: &Group, names: &Names) -> BTreeMap<String, f64> {
     let mut out = BTreeMap::new();
     let mut seen = std::collections::HashSet::new();
     for m in &g.members {
@@ -85,15 +86,27 @@ pub fn saved_wounds(g: &Group) -> BTreeMap<String, f64> {
             continue;
         }
         let states = plan::own_states(&m.plan, m.life.finish_loading, m.life.end);
-        let mut it = states.iter().map(|&(t, _, flags, life)| (t, flags & WOUNDED != 0 && life != DEAD));
-        if it.next().is_none_or(|(_, wounded)| !wounded) {
+        let mut it = states.iter().map(|&(t, _, flags, life)| (t, flags & WOUNDED != 0 && life != DEAD, life == DEAD));
+        if it.next().is_none_or(|(_, wounded, _)| !wounded) {
             continue;
         }
-        if let Some((t, _)) = it.find(|&(_, wounded)| !wounded) {
+        if let Some((t, _, dead)) = it.find(|&(_, wounded, _)| !wounded)
+            && !(dead && hit_at(g, names, m.plan.session.own_id, m.unix(t)))
+        {
             out.entry(m.plan.session.userid.to_string()).or_insert(m.unix(t) - g.origin());
         }
     }
     out
+}
+
+/// Whether a client heard player `own` hit (`Client_SetJustAttacked`) in the frame of its snapshot at `unix`.
+fn hit_at(g: &Group, names: &Names, own: Option<u64>, unix: f64) -> bool {
+    g.members.iter().any(|m| {
+        let near = |t: f64| (m.unix(t) - unix).abs() < SAME_FRAME;
+        m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && near(p.t)).any(|p| {
+            matches!(p.packet(), Some(Packet::RpcMessage(r)) if Some(r.entity) == own && names.get(r.name_id) == "client_setjustattacked")
+        })
+    })
 }
 
 /// Adds to `pins.saved_wounds` the users vanilla's probes show concluding a wound by

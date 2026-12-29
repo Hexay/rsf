@@ -76,13 +76,14 @@ pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
 /// `finalDestination` and the NavAgent/navigator setup are unaudited.
 pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
+    crate::npc::player_data::server_init(world, e);
     // BasePlayer.ServerInit's Query.Server.AddPlayer
     crate::npc::brain::wake_trigger::player_added_or_removed(world, e);
     loadout::server_init(world, e);
     crate::npc::spawn::spawned(world, e);
     crate::entity::bot_colliders::add(world, e);
     crate::entity::colliders::refresh_due(world, e, true);
-    crate::metabolism::draw_reset_rolls(world);
+    crate::npc::player_data::metabolism_reset(world, e);
     let loadouts = world.get_resource::<loadout::NpcDefs>().and_then(|s| s.0.get(&prefab)).map(|n| n.loadouts.clone()).unwrap_or_default();
     if !loadouts.is_empty() {
         let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
@@ -90,6 +91,10 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
         loadout::give(world, e, &loadouts[pick]);
     }
     server_init_invokes(world, e, prefab);
+    if crate::deployable::ctx::is(world, e, "NPCShopKeeper") {
+        crate::npc::shopkeeper::server_init(world, e);
+        crate::npc::shopkeeper::post_init_shared(world, e);
+    }
     super::chatter::server_init(world, e);
 }
 

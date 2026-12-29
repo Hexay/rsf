@@ -16,6 +16,7 @@ use crate::gather::pins::SpawnPins;
 use crate::guns::magazine::{Magazine, ammo_def, weapon_fields};
 use crate::truth::ItemDefinitions;
 use crate::truth::projectile::{AmmoDef, WeaponFields};
+use crate::weapons::launcher::AIM_CONE;
 
 /// `ServerUse`'s `GamePhysics.TraceAll` mask and length.
 const MASK: i32 = 1_220_225_793;
@@ -84,6 +85,8 @@ fn v(p: [f32; 3]) -> Vec3 {
 /// port: BaseProjectile.ServerUse (an NPC owner) — the pinned shot's hits, then its effect.
 #[crate::probe::hit]
 fn fire(world: &mut World, s: &NpcShot) {
+    // the pin holds the direction; its recorded draw is spent, or the next turret would aim with it
+    crate::rand::pinned(world, AIM_CONE, crate::rand::UnityRandom::inside_unit_circle);
     let Some(gun) = crate::entity::id_pins::pinned_entity(world, s.gun) else { return };
     let Some(owner) = crate::children::parent_of(world, gun).filter(|&o| super::is(world, o)) else { return };
     let velocity = v(s.velocity);

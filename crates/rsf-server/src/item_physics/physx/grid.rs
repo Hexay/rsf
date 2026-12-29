@@ -55,6 +55,13 @@ pub fn due(world: &mut World, e: Entity, ours: i64, moving: bool) -> bool {
     ours >= at
 }
 
+/// Pending `e`, made by a command, joins at the first step after that command's frame.
+/// TODO(exact): every other body a command makes (vendor boats, thrown and dropped items without a `launch` record).
+pub fn join_after_commands(world: &mut World, e: Entity) {
+    let at = index(crate::clocks::fixed::first_step_after_commands(world));
+    world.entity_mut(e).insert(JoinAt(at));
+}
+
 /// Whether a launch is waiting for its step.
 pub fn waiting(world: &mut World) -> bool {
     world.query_filtered::<(), With<JoinAt>>().iter(world).next().is_some()

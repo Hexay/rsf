@@ -1,16 +1,24 @@
-# accept-shop-v1 vectors that fail, each with what differs and why. None is a difference in the port's own steps.
-# convar: the scene set it by command (data/repro/rentable-shop.txt), the probes did not record it, the bench has the default.
-RentableShop.AddIntruder r1#68 # convar apartment.intruderauthseconds 8 (300): vanilla 42.9 + 8, ours 42.9 + 300
-RentableShop.BreakIn r1#66 # convar apartment.breakinseconds 3 (30): ours finds the break-in too short
-RentableShop.CompleteBreakIn r1#67 # as r1#66
-RentableShop.get_IsShopRecentlyOpened r1#95 # convar rentableshop.protectionfromtakeoverhours 0: ours still protects the shop
-RentableShop.CanPlayerOpenShop r1#93 # as get_IsShopRecentlyOpened r1#95
-RentableShop.Server_OpenStore r1#92 # as get_IsShopRecentlyOpened r1#95
-RentableShop.SaveContentsOfVendingMachineToReclaim r1#101 # the wall clock of storedItemTimestamp and the id counter are not recorded
-RentableShop.SaveContentsOfVendingMachineToReclaim r1#123 # as r1#101
-RentableShop.SaveContentsOfVendingMachineToReclaim r1#145 # as r1#101
+# accept-shop-v2 vectors that fail, each with what differs; the reasons are read from the differences.
+# ids and clock: the id counter and the wall clock of storedItemTimestamp are not recorded.
+RentableShop.Server_OpenStore r1#14 # ids and clock: the refs of the machine and keeper it spawns
+RentableShop.Server_OpenStore r1#3428 # as r1#14
+RentableShop.Server_OpenStore r1#3466 # as r1#14
+RentableShop.SaveContentsOfVendingMachineToReclaim r1#3437 # ids and clock
+RentableShop.SaveContentsOfVendingMachineToReclaim r1#3459 # ids and clock
+RentableShop.SaveContentsOfVendingMachineToReclaim r1#3481 # ids and clock
+RentableShop.CloseStore r1#3435 # ids and clock
+RentableShop.CloseStore r1#3457 # ids and clock
+RentableShop.CloseStore r1#3479 # ids and clock
+RentableShop.OnShopClosed r1#3436 # ids and clock
+RentableShop.OnShopClosed r1#3458 # ids and clock
+RentableShop.OnShopClosed r1#3480 # ids and clock
+RentableShop.DeductRent r1#3456 # ids and clock
+RentableShop.Server_CloseStore r1#3478 # ids and clock
+RentableShop.ClearIntruder r1#2890 # the intruder and what they loot are not recorded: vanilla closes their panel (the machine's Open)
 RentableShop.PostInitShared r1#1 # the port's entity is the sign, the bench hands it the shop
 RentableShop.PostInitShared r1#5 # as r1#1
+RentableShopVendingMachine.CanMoveFrom r1#2307 # the port answers a bool, vanilla the same answer with its reason
+RentableShopVendingMachine.CanMoveFrom r1#3448 # as r1#2307
 RentableShopVendingMachine.ServerInit r1#22 # taken mid-spawn: the bench leaves out the base classes' ServerInit (health) and the container's uid
-RentableShopVendingMachine.ServerInit r1#103 # as r1#22
-RentableShopVendingMachine.ServerInit r1#138 # as r1#22
+RentableShopVendingMachine.ServerInit r1#3439 # as r1#22
+RentableShopVendingMachine.ServerInit r1#3474 # as r1#22

@@ -153,6 +153,29 @@ fn a_finished_boat_floats_on_the_spot() {
     assert!((carried.y - hull.y - at.y).abs() < 0.5 && carried.y != hull.y, "its hull with it: {hull:?} to {carried:?}, the boat at {at:?}");
 }
 
+/// Vanilla's frame runs its fixed steps, then its commands: a boat finished in the frame that reached a step falls from the next one.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_boat_finished_in_a_steps_frame_waits_for_the_next() {
+    let lock = one_scene();
+    let mut sim = boot();
+    let late = Duration::from_micros(2_000);
+    sim.step(FIXED * 16, Vec::new());
+    sim.world_mut().resource_mut::<crate::sim::SimTime>().now = FIXED * 17 + late;
+    let w = sim.world_mut();
+    let hull = crate::entity::spawn::create_entity(w, HULL, AT, Vec3::ZERO).unwrap();
+    crate::building::skin::update_skin(w, hull, true);
+    let boat = crate::entity::spawn::create_entity(w, BOAT, AT, Vec3::ZERO).unwrap();
+    crate::vehicle::player_boat::init(w, boat, &[hull], &[], rsf_physics::v3(1.5, 1.4, 1.5));
+    let body = |sim: &Sim| *sim.world().get::<PhysxBody>(boat).unwrap();
+    sim.step(FIXED * 17 + late, Vec::new());
+    assert!(matches!(body(&sim), PhysxBody::Pending { .. }), "the frame's own step is over: {:?}", body(&sim));
+    sim.step(FIXED * 18 + late, Vec::new());
+    assert!(matches!(body(&sim), PhysxBody::Live { .. }), "{:?}", body(&sim));
+    drop(sim);
+    drop(lock);
+}
+
 /// A `pbody` line's f32 words after `tag`.
 fn words(line: &str, tag: &str, n: usize) -> Vec<f32> {
     let after = line.split_whitespace().skip_while(|w| *w != tag).skip(1);

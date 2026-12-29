@@ -51,6 +51,15 @@ pub fn vanilla_now(world: &World) -> Option<f64> {
     }
 }
 
+/// The recorded `Time.time` of the frame whose packets ours handles now; `None` without recorded frames.
+pub fn frame_now(world: &World) -> Option<f32> {
+    let c = &world.get_resource::<SpawnPins>()?.clocks;
+    c.frame_origin?;
+    let now = vanilla_now(world)? - c.frame_lag + FRAME_REACH;
+    let k = c.frame_tts.partition_point(|&t| f64::from(f32::from_bits(t)) <= now);
+    c.frame_tts.get(k.checked_sub(1)?).map(|&t| f32::from_bits(t))
+}
+
 /// The `deltaTime` of the frame whose packets ours handles now (not handed out yet: its player
 /// update comes after them).
 pub fn current(world: &World) -> Option<f32> {

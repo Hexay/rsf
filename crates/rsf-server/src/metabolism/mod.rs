@@ -183,11 +183,15 @@ pub fn reset(world: &mut World, e: Entity) {
     m.needs_full_snapshot = true;
 }
 
-/// [`reset`]'s rolls for an NPC, whose metabolism ours does not keep.
-pub fn draw_reset_rolls(world: &mut World) {
-    for (lo, hi) in Metabolism::default().all_mut().map(|a| (a.start_min, a.start_max)) {
-        crate::rand::unpinned_range(world, "MetabolismAttribute.Reset", lo, hi);
+/// [`reset`]'s metabolism of an NPC, which has no component of its own (`npc::player_data`).
+pub fn reset_rolls(world: &mut World) -> Metabolism {
+    let mut m = Metabolism::default();
+    m.reset();
+    for a in m.all_mut() {
+        let v = crate::rand::unpinned_range(world, "MetabolismAttribute.Reset", a.start_min, a.start_max);
+        a.value = v.mono_clamp(a.min, a.max);
     }
+    m
 }
 
 /// port: PlayerMetabolism.Load — a full message (`changed_mask` 0) sets every value, a delta
