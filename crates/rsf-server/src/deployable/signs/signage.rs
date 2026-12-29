@@ -1,5 +1,5 @@
 //! Lockable editable surfaces: signs (and neon signs, spinner wheels, pumpkins), photo and ornate
-//! frames, party balloons, wanted posters, sculptures. Uploads get FileStorage's CRC
+//! frames, party balloons, wanted posters. Uploads get FileStorage's CRC
 //! (`rsf_deploy::file_storage`); the files themselves are not kept.
 
 use bevy_ecs::prelude::*;
@@ -256,45 +256,5 @@ pub fn clear_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         ctx::set_local(world, rpc.target, RESERVED1, false);
         ctx::update(world, rpc.target);
     }
-    Ok(())
-}
-
-/// `CanUpdateSculpture`: never while locked unless unlocking; admins; else `CanBuild`.
-fn can_update_sculpture(world: &World, player: Entity, e: Entity, ignore_lock: bool) -> bool {
-    if !ignore_lock && ctx::has(world, e, LOCKED) {
-        return false;
-    }
-    access::is_admin(world, player) || access::can_build(world, player)
-}
-
-fn set_sculpture_lock(world: &mut World, rpc: &Rpc, lock: bool) {
-    if !can_interact(world, rpc.player) || !can_update_sculpture(world, rpc.player, rpc.target, !lock) {
-        rpc.reject("CanUpdateSculpture");
-        return;
-    }
-    if ctx::set_local(world, rpc.target, LOCKED, lock) {
-        let flags = ctx::flags(world, rpc.target);
-        crate::guns::broadcast::send_flags(world, rpc.target, flags);
-    }
-}
-
-/// port: BaseSculpture.SV_LockSculpture — `SendNetworkUpdate_Flags`.
-#[crate::probe::hit]
-pub fn lock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    set_sculpture_lock(world, rpc, true);
-    Ok(())
-}
-
-/// port: BaseSculpture.SV_UnlockSculpture
-#[crate::probe::hit]
-pub fn unlock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    set_sculpture_lock(world, rpc, false);
-    Ok(())
-}
-
-/// port: BaseSculpture.SV_SendSculptureUpdate — the voxel data goes to FileStorage only (the
-/// collider and marching-cubes refresh are not simulated): no reply, no update.
-#[crate::probe::hit]
-pub fn send_sculpture_update(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }

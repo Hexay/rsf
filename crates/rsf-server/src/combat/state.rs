@@ -122,12 +122,13 @@ pub const PLAYER_MAX_HEALTH: f32 = 100.0;
 /// their max is the grade's / start health, which they never exceed here.
 #[crate::probe::hit]
 pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
+    let max = super::max_health::max_health(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         set_health(world, e, value.max(0.0));
         return;
     };
     let old = p.health;
-    p.health = value.mono_clamp(0.0, PLAYER_MAX_HEALTH);
+    p.health = value.mono_clamp(0.0, max);
     let new = p.health;
     if new == old || crate::plugins::hooks::player_health_change(world, e, old, new) {
         return;
