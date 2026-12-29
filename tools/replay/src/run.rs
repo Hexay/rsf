@@ -7,7 +7,7 @@ use capdiff::session::{self, Select};
 use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{MAP, SAVE, allow, decay_ticks, draws, flame_ticks, frames, inject, inputs, life, loot_ticks, multi, plan, probe_report, probes_gen, report, server, warp, write};
+use crate::{MAP, SAVE, allow, decay_ticks, draws, flame_ticks, frames, inject, inputs, life, loot_ticks, multi, outside, plan, probe_report, probes_gen, report, server, warp, write};
 
 /// Flags that take no value.
 const SWITCHES: [&str; 3] = ["fast", "console", "wide"];
@@ -135,7 +135,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         .collect();
     let mut clean = true;
     let mut reports = Vec::new();
-    let mut probe_json = Vec::new();
+    let (mut probe_json, mut outside_json) = (Vec::new(), Vec::new());
     for life in &lives {
         let pin_spots = a.get("pins") != Some("false");
         let injects = console
@@ -163,13 +163,17 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         let (r, remap) = life::replay_life(&cx, life, until)?;
         clean &= r.first_divergence.is_none() && r.kicked.is_none();
         text.push_str(&report::text(&r));
+        let pairs = crate::paired::Pairs::from_net(remap.map.clone(), saved.clone());
+        let found = outside::judge(&[outside::Member::of(plan.session.conn, &r)], &pairs);
+        found.iter().for_each(|f| text.push_str(&outside::report::text(f)));
+        outside_json.extend(found);
         if let Some(p) = &probes {
             let m = probe_report::Member { conn: plan.session.conn, user: plan.session.userid, report: &r, remap: &remap };
             probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &out.join(format!("life{}-pins.json", life.index)), &[m], &Default::default(), &mut text)?.json);
         }
         reports.push(r);
     }
-    let json = serde_json::json!({ "census": census, "lives": reports, "probes": probe_json });
+    let json = serde_json::json!({ "census": census, "lives": reports, "probes": probe_json, "outside": outside_json });
     write(&out.join("report.json"), &serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?)?;
     write(&out.join("report.txt"), &text)?;
     print!("{text}");
