@@ -7,6 +7,7 @@ pub mod bag_camper;
 mod bag_fields;
 pub mod bag_load;
 pub mod bag_rpc;
+pub mod bag_teams;
 pub mod car_oven;
 pub mod code_lock;
 pub mod digit_lock;
@@ -107,6 +108,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     heat::attach(world, e);
     oven::server_init(world, e, restored);
     bag::server_init(world, e);
+    bag_camper::server_init(world, e);
 }
 
 /// `OnPlaced` of a construction the planner spawns (before its `ServerInit`).

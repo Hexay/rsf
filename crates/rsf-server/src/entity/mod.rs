@@ -78,6 +78,7 @@ pub mod network;
 pub mod networkable_port;
 pub mod player;
 pub mod player_actions;
+mod player_reports;
 mod player_consts;
 pub mod player_belt;
 pub mod player_cleanup;

@@ -1,9 +1,10 @@
 //! `PlayerInventory.ItemCmd`: the drop command here, every other one handed back to the caller.
 
 use bevy_ecs::prelude::*;
-use rsf_net::{NetReader, NetResult};
+use rsf_net::NetReader;
 
 use super::inventory::{PlayerInventory, server_update, update_active_item};
+use super::rpc_server::RpcError;
 use super::{NetIds, world_item};
 use crate::item::container_flags::IS_LOCKED;
 use crate::item::item_flags;
@@ -19,7 +20,7 @@ const DROP_LOS_MASK: i32 = 1_218_519_041;
 /// partial amount, then the `drop_item` gesture. Any other command comes back as
 /// `(item uid, command)`: the caller runs `Item.ServerCommand`, then `ServerUpdate`.
 #[crate::probe::hit]
-pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Option<(u64, String)>> {
+pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> Result<Option<(u64, String)>, RpcError> {
     if crate::combat::wounded::is_wounded(world, player) {
         return Ok(None);
     }
@@ -38,7 +39,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
             let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
             if !drop_blocked(world, player) {
                 let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
-                drop_from_loot(world, player, uid, amount, angle);
+                drop_from_loot(world, player, uid, amount, angle)?;
             }
         }
         return Ok(None);
@@ -67,11 +68,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
     let was_active = inv.active_item == uid;
     super::life_story::add_life_stat(world, player, "item_drop", 1);
-    // SplitItem(≤ 0) returns null: nothing drops, the gesture still plays.
-    if amount <= 0 && amount < item.amount {
-        super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
-        return Ok(None);
-    }
+    split_asserts(amount, item.amount)?;
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);
     if was_active {
@@ -101,6 +98,11 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     Ok(None)
 }
 
+/// Item.SplitItem's `Assert.IsTrue(split_Amount > 0)`, which throws.
+fn split_asserts(split: i32, amount: i32) -> Result<(), RpcError> {
+    if split < amount && split <= 0 { Err(RpcError::InHandler("ItemCmd")) } else { Ok(()) }
+}
+
 /// `!isMounted && !HasParent() && !GamePhysics.LineOfSight(transform.position, eyes.position)`.
 fn drop_blocked(world: &World, player: Entity) -> bool {
     if world.get::<crate::vehicle::mount::Mounted>(player).is_some() || crate::parent::of(world, player).is_some() {
@@ -127,25 +129,22 @@ fn eyes(world: &World, player: Entity) -> Vec3 {
 /// ItemCmd "drop" of an item in the open loot container (`FindItemByUID` ends with
 /// `loot.FindItem`): split off `amount` (all when `None`), dropped from the player's eyes, the
 /// loot panel re-sent. Vanilla's drop branch has no `ServerUpdate`.
-fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i32>, angle: f32) {
+fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i32>, angle: f32) -> Result<(), RpcError> {
     let Some(src) = crate::loot::deposit::open_loot(world, player) else {
-        return;
+        return Ok(());
     };
     let Some(mut loot) = crate::loot::source::get(world, player, src).cloned() else {
-        return;
+        return Ok(());
     };
     let Some(i) = loot.find(uid) else {
-        return;
+        return Ok(());
     };
     if loot.is_locked() || loot.items[i].has_flag(item_flags::IS_LOCKED) {
-        return;
+        return Ok(());
     }
     let n = amount.unwrap_or(loot.items[i].amount);
     super::life_story::add_life_stat(world, player, "item_drop", 1);
-    if n <= 0 && n < loot.items[i].amount {
-        super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
-        return;
-    }
+    split_asserts(n, loot.items[i].amount)?;
     let mut item = if n < loot.items[i].amount {
         loot.items[i].amount -= n;
         let mut part = loot.items[i].clone();
@@ -171,4 +170,5 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
     }
     crate::base::storage::after_take(world, src, &orig, !split);
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
+    Ok(())
 }

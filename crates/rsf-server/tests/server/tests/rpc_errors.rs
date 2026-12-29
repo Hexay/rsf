@@ -72,6 +72,42 @@ fn start_climb_validates_input_then_throws_on_a_missing_parent() {
     assert_eq!(kicked(&out, 1).as_deref(), Some("RPC Error in RPC_StartClimb"));
 }
 
+/// The kick a fresh player's `method` on itself with `args` earns.
+fn own_kick(key: &str, args: &[u8]) -> Option<String> {
+    let decls = crate::rpc_surface::by_id();
+    let id = *decls.iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
+    let mut h = joined();
+    kicked(&h.send(1, rpc(A_ID, id, args.to_vec())), 1)
+}
+
+#[test]
+fn a_performance_report_that_is_no_report_throws() {
+    let args = |proto: &[u8]| [&4u32.to_le_bytes()[..], b"none", proto].concat();
+    let key = "BasePlayer.PerformanceReport";
+    assert_eq!(own_kick(key, &args(&[0x08, 5, 0x12, 1, b'7'])), None);
+    let backwards = args(&[0x12, 1, b'7', 0x08, 5]);
+    assert_eq!(own_kick(key, &backwards).as_deref(), Some("RPC Error in PerformanceReport"));
+}
+
+#[test]
+fn a_fog_image_is_read_only_when_it_is_new() {
+    let args = |force: u8, index: u8, crc: u32, num: u32| [&[force, index][..], &crc.to_le_bytes(), &num.to_le_bytes()].concat();
+    let key = "BasePlayer.FogImageUpdate";
+    let kick = Some("RPC Error in FogImageUpdate".to_owned());
+    assert_eq!(own_kick(key, &args(0, 3, 0, 0)), None, "the image it has");
+    assert_eq!(own_kick(key, &args(4, 1, 2, 33)), None, "no such number");
+    assert_eq!(own_kick(key, &args(0, 3, 9, 0)), kick, "another one, but no bytes");
+    assert_eq!(own_kick(key, &args(4, 1, 0, 0)), kick, "forced, but no bytes");
+    assert_eq!(own_kick(key, &args(0, 16, 0, 0)), kick, "there are 16");
+}
+
+#[test]
+fn dropping_no_items_fails_split_items_assertion() {
+    let mut args = ROCK.to_le_bytes().to_vec();
+    args.extend(b"\x04\0\0\0drop\xff\xff\xff\xff");
+    assert_eq!(own_kick("PlayerInventory.ItemCmd", &args).as_deref(), Some("RPC Error in ItemCmd"));
+}
+
 #[test]
 fn a_world_request_reads_one_int() {
     let world = |body: &[u8]| {

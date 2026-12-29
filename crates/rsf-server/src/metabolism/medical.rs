@@ -49,10 +49,7 @@ pub fn on_rpc(
     if msg.name_id == USE_SELF {
         use_self(world, player, tool);
     } else {
-        let target = NetReader::new(&msg.args)
-            .u64()
-            .map_err(|_| RpcError::InHandler("UseOther"))?;
-        use_other(world, player, tool, target);
+        use_other(world, player, tool, &msg.args).map_err(|_| RpcError::InHandler("UseOther"))?;
     }
     Ok(true)
 }
@@ -78,17 +75,23 @@ pub fn use_self(world: &mut World, player: Entity, tool: Entity) {
     }
 }
 
-/// port: MedicalTool.UseOther — a player within 4 m (`IMedicalToolTarget`: players only).
+/// port: MedicalTool.UseOther — a player within 4 m (`IMedicalToolTarget`: players only). The target is read
+/// only once the tool may be used.
 #[crate::probe::hit]
-pub fn use_other(world: &mut World, player: Entity, tool: Entity, target: u64) {
+pub fn use_other(world: &mut World, player: Entity, tool: Entity, args: &[u8]) -> rsf_net::NetResult<()> {
     if !verify_client_attack(world, player, tool) {
         world.entity_mut(tool).insert(NetworkDirty);
-        return;
+        return Ok(());
     }
     let can_other = fields(world, tool).is_some_and(|f| f.can_use_on_other);
     let has_amount = owner_item(world, player, tool).is_some_and(|i| i.2 > 0);
+    if !can_interact(world, player) || !has_amount || !can_other {
+        tracing::debug!(target: "rsf_server::validate", "UseOther: refused (amount {has_amount}, on others {can_other})");
+        return Ok(());
+    }
+    let target = NetReader::new(args).u64()?;
     let Some(&to) = world.resource::<NetIndex>().0.get(&NetId(target)) else {
-        return;
+        return Ok(());
     };
     let near = |w: &World| {
         let p = |e: Entity| w.get::<Transform>(e).map(|t| t.position);
@@ -98,16 +101,12 @@ pub fn use_other(world: &mut World, player: Entity, tool: Entity, target: u64) {
         let d = rsf_physics::Vec3::from(a) - rsf_physics::Vec3::from(b);
         d.x * d.x + d.y * d.y + d.z * d.z < OTHER_DISTANCE_SQR
     };
-    if can_interact(world, player)
-        && has_amount
-        && can_other
-        && world.get::<Player>(to).is_some()
-        && near(world)
-    {
+    if world.get::<Player>(to).is_some() && near(world) {
         apply(world, player, to, tool);
     } else {
-        tracing::debug!(target: "rsf_server::validate", "UseOther: refused (interact {}, amount {has_amount}, near {})", can_interact(world, player), near(world));
+        tracing::debug!(target: "rsf_server::validate", "UseOther: refused (near {})", near(world));
     }
+    Ok(())
 }
 
 /// `ClientRPC(Player("Reset"))`, `GiveEffectsTo`, `UseItemAmount(1)`, `StartAttackCooldown`.
