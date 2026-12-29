@@ -55,6 +55,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let loaded = idmap::loaded_ids(&save.entities);
     let start_clocks = save_gap::clocks(&save.entities);
     let red_signals = crate::signal_pins::red(&save.entities, cx.names);
+    let drones = crate::terrain_gate::drones(&save.entities, cx.names);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
     let conns = group::conns(&recs, sel.which)?;
@@ -225,7 +226,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             ct.set("rt_steps", serde_json::json!(steps));
         }
         ct.set("engine_times", serde_json::json!(engine_times));
-        ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
+        ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, &drones, g.origin())));
         ct.set("terrain_frames", serde_json::json!(crate::terrain_gate::frames(&all_clocks)));
         for k in ["draw_tags", "draw_tag_times"] {
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));

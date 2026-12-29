@@ -8,18 +8,34 @@
 //! `ShouldIgnore`: exact); else vanilla's probes (`terrain_gate_fit`: every non-ignored check
 //! calls `AntiHack.TestInsideTerrain`, but only some carry their player; of the ignored ones only
 //! a connection's first, `ignored_first`); else none (ours keeps
-//! its own frame phase).
+//! its own frame phase). A saved drone makes the same call every fixed step (`drones`): not a check.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use capdiff::names::Names;
+use rsf_proto::generated::protobuf::Entity;
 use serde_json::Value;
 
 use crate::clock_ticks;
 use crate::probes;
 use crate::terrain_gate_fit::{Call, fit};
 
+/// A position's f32 bits.
+type Bits = [u32; 3];
+
+/// Where the save's drones stand: `Drone.FixedUpdate` calls `TestInsideTerrain(transform.position)`.
+// TODO(exact): a drone that moves off its saved pose is still taken for a player's check.
+pub fn drones(entities: &[Entity], names: &Names) -> HashSet<Bits> {
+    let id = names.id_of(DRONE);
+    entities
+        .iter()
+        .filter(|e| id.is_some() && e.base_networkable.as_ref().map(|n| n.prefab_id) == id)
+        .filter_map(|e| e.base_entity.as_ref().map(|b| [b.pos.x, b.pos.y, b.pos.z].map(f32::to_bits)))
+        .collect()
+}
+
 /// `{userid: [t, …]}`, pins' clock seconds (`origin`: its unix start), ascending.
-pub fn checks(clocks: &[clock_ticks::Rec], probes: Option<&[probes::Rec]>, origin: f64) -> BTreeMap<String, Vec<f64>> {
+pub fn checks(clocks: &[clock_ticks::Rec], probes: Option<&[probes::Rec]>, drones: &HashSet<Bits>, origin: f64) -> BTreeMap<String, Vec<f64>> {
     let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for r in clocks.iter().filter(|r| r.clock == "terrain") {
         if let Some(user) = r.user {
@@ -29,7 +45,7 @@ pub fn checks(clocks: &[clock_ticks::Rec], probes: Option<&[probes::Rec]>, origi
     if out.is_empty()
         && let Some(recs) = probes
     {
-        out = from_probes(recs, origin);
+        out = from_probes(recs, drones, origin);
     }
     for v in out.values_mut() {
         v.sort_by(f64::total_cmp);
@@ -53,6 +69,7 @@ pub fn frames(clocks: &[clock_ticks::Rec]) -> BTreeMap<String, Vec<f32>> {
 }
 
 const SHOULD_IGNORE: &str = "AntiHack.ShouldIgnore";
+const DRONE: &str = "assets/prefabs/deployable/drone/drone.deployed.prefab";
 
 /// `AntiHackType.InsideTerrain`.
 const INSIDE_TERRAIN: u64 = 10;
@@ -61,7 +78,7 @@ const INSIDE_TERRAIN: u64 = 10;
 /// a top-level `ShouldIgnore(ply) == false` (its own seq − 1, or − 2 past `UsedAdminCheat`), or
 /// a hit directly before its `AddViolation(ply, InsideTerrain)` (seq + 1), is that player's.
 /// The rest are attributed by `fit`. Plus each connection's `ignored_first`.
-fn from_probes(recs: &[probes::Rec], origin: f64) -> BTreeMap<String, Vec<f64>> {
+fn from_probes(recs: &[probes::Rec], drones: &HashSet<Bits>, origin: f64) -> BTreeMap<String, Vec<f64>> {
     let top = |f: &str, r: &probes::Rec| r.f == f && r.depth == 0;
     let ignores: BTreeMap<u64, &probes::Rec> =
         recs.iter().filter(|r| top(SHOULD_IGNORE, r) && r.v.get("ret") == Some(&Value::Bool(false))).map(|r| (r.seq, r)).collect();
@@ -73,7 +90,7 @@ fn from_probes(recs: &[probes::Rec], origin: f64) -> BTreeMap<String, Vec<f64>> 
     let mut users: BTreeMap<u64, u64> = BTreeMap::new();
     let mut calls = Vec::new();
     for r in recs.iter().filter(|r| top("AntiHack.TestInsideTerrain", r)) {
-        let Some(pos) = r.v.get("pos").and_then(vec3) else { continue };
+        let Some(pos) = r.v.get("pos").and_then(vec3).filter(|p| !drones.contains(&p.map(f32::to_bits))) else { continue };
         let by = [1, 2].iter().find_map(|d| ignores.get(&r.seq.checked_sub(*d)?)).or_else(|| violations.get(&(r.seq + 1)));
         let ply = by.and_then(|s| {
             let ply = s.v.get("ply")?.as_u64()?;
@@ -143,6 +160,24 @@ mod tests {
 
     fn rec(line: &str) -> Result<probes::Rec, String> {
         serde_json::from_str(line).map_err(|e| e.to_string())
+    }
+
+    fn checks(clocks: &[clock_ticks::Rec], probes: Option<&[probes::Rec]>, origin: f64) -> BTreeMap<String, Vec<f64>> {
+        super::checks(clocks, probes, &HashSet::new(), origin)
+    }
+
+    #[test]
+    fn a_drones_own_call_is_no_players_check() -> Result<(), String> {
+        let recs = [
+            rec(r#"{"t":100.25,"seq":10,"fn":"AntiHack.ShouldIgnore","user":42,"v":{"ply":62,"ret":false}}"#)?,
+            rec(r#"{"t":100.25,"seq":12,"fn":"AntiHack.TestInsideTerrain","v":{"pos":["0x0","0x0","0x0"],"ret":false}}"#)?,
+            rec(r#"{"t":100.31,"seq":20,"fn":"AntiHack.TestInsideTerrain","v":{"pos":["0x3f800000","0x40000000","0x0"],"ret":false}}"#)?,
+            rec(r#"{"t":100.5,"seq":30,"fn":"AntiHack.TestInsideTerrain","v":{"pos":["0x0","0x0","0x0"],"ret":false}}"#)?,
+        ];
+        assert_eq!(checks(&[], Some(&recs), 100.0)["42"].len(), 3);
+        let at = HashSet::from([[1.0f32, 2.0, 0.0].map(f32::to_bits)]);
+        assert_eq!(super::checks(&[], Some(&recs), &at, 100.0)["42"], vec![0.25, 0.5]);
+        Ok(())
     }
 
     #[test]
