@@ -1,0 +1,16 @@
+entry = "combat6-fire-s28"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-29"
+
+[[seen]]
+when = "2026-12-29"
+kind = "internal"
+metric = "state≠"
+before = 368
+after = 369
+commit = "1e784ee6e"
+wave = "20261229-124741-stack-1229n"
+branches = ["stack-1229n"]
