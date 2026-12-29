@@ -33,11 +33,33 @@ pub fn grid_below(world: &World, now: f32) -> f32 {
     (((f64::from(now) - phase) / FIXED_DT).ceil() * FIXED_DT + phase - FIXED_DT) as f32
 }
 
+/// The first grid point after `now`.
+fn grid_above(now: f64, phase: f64) -> f64 {
+    ((now - phase) / FIXED_DT).floor() * FIXED_DT + phase + FIXED_DT
+}
+
+/// `Time.time` of vanilla's frame before the one that ran this fixed step, from a replay's recorded frames: a long
+/// frame leaves the step's last `Update` further back than ours' own. `None` live, and past either end of the record.
+pub fn frame_before_step(world: &World) -> Option<f32> {
+    let clocks = &world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks;
+    clocks.frame_origin?;
+    let step = fixed_time(world);
+    let k = clocks.frame_tts.partition_point(|&t| f32::from_bits(t) < step);
+    clocks.frame_tts.get(k)?;
+    clocks.frame_tts.get(k.checked_sub(1)?).map(|&t| f32::from_bits(t))
+}
+
+/// The first fixed step after the frame whose commands run now: that frame's own steps came before them.
+/// Gotcha: ours' physics steps after the commands, except in lockstep (`schedule`).
+pub fn first_step_after_commands(world: &World) -> f32 {
+    let frame = super::frames::frame_now(world).unwrap_or_else(|| crate::determinism::start::time(world));
+    grid_above(f64::from(frame), phase(world)) as f32
+}
+
 /// Once per frame, before the fixed-update systems: the steps this frame reaches.
 pub fn begin_frame(world: &mut World) {
     let now = f64::from(crate::determinism::start::time(world));
-    let phase = phase(world);
-    let after_now = ((now - phase) / FIXED_DT).floor() * FIXED_DT + phase + FIXED_DT;
+    let after_now = grid_above(now, phase(world));
     let mut s = world.get_resource_or_insert_with(FixedSteps::default);
     // a clock that went back (lockstep's start frame restarts `Time.time` at 0) restarts the grid; Unity's
     // `fixedTime` starts on the grid point at or below `time`, so a frame exactly on it runs no step
