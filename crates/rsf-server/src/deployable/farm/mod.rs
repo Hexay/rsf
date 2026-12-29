@@ -4,6 +4,7 @@
 mod animal;
 pub(crate) mod bench;
 mod coop;
+pub mod coop_hatch;
 mod mixing;
 mod mixing_fill;
 pub(crate) mod mixing_slots;
@@ -15,7 +16,7 @@ pub mod workbench_upgrades;
 pub mod workbench_vector;
 
 /// Classes whose raw fields these modules read (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 4] = ["RepairBench", "MixingTable", "CookingWorkbench", "Recycler"];
+pub const RAW_FIELD_TYPES: [&str; 5] = ["RepairBench", "MixingTable", "CookingWorkbench", "Recycler", "ChickenCoop"];
 
 use crate::farming::rpc as growable;
 
@@ -62,6 +63,8 @@ pub enum Timer {
     HappinessTick,
     /// `ChickenCoop.ScheduleWorkQueue`
     CoopSunCheck,
+    /// `ChickenCoop.CheckEggHatchState` (repeating 10 s)
+    EggHatchCheck,
     /// `Workbench.ExperimentComplete`
     ExperimentComplete,
     /// `ResearchTable.ResearchAttemptFinished`
@@ -87,6 +90,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ClearPetted => coop::clear_petted(world, e),
         Timer::HappinessTick => animal::queue_happiness_tick(world, e),
         Timer::CoopSunCheck => coop::schedule_work_queue(world, e),
+        Timer::EggHatchCheck => coop_hatch::check_egg_hatch_state(world, e),
         Timer::ExperimentComplete => crate::blueprints::experiment::complete(world, e),
         Timer::ResearchFinished => crate::blueprints::research::research_attempt_finished(world, e),
         Timer::MixTick => mixing::tick(world, e),

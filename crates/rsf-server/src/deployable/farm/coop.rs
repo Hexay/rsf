@@ -1,10 +1,10 @@
 //! `ChickenCoop` (egg submission, stats, sun check, food/water slots, egg production) and
-//! `FarmableAnimal` (naming, petting; needs: `animal`). No hatching or chicken AI: a submitted
-//! egg counts down and never hatches.
+//! `FarmableAnimal` (naming, petting; needs: `animal`). Hatching: `coop_hatch`. No chicken AI.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
-use rsf_proto::generated::protobuf::{ChickenCoopStatusUpdate, Entity as ProtoEntity};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{ChickenCoopStatusUpdate, Entity as ProtoEntity, FarmableAnimalStatus};
 
 use super::{Timer, timer};
 use crate::base::flags::{RESERVED1, RESERVED3};
@@ -18,7 +18,7 @@ use crate::loot::panel::Looting;
 use crate::truth::ItemDefinitions;
 
 /// `ChickenCoop.MaxChickens` (every coop prefab).
-const MAX_CHICKENS: usize = 4;
+pub(super) const MAX_CHICKENS: usize = 4;
 /// `GestureConfig.gestureId` of `Gesture.Petting` (the FarmableAnimal's `PettingGesture`), as
 /// vanilla's `Client_StartGesture` carries it.
 const PETTING_GESTURE: u32 = 138_973_376;
@@ -37,6 +37,7 @@ pub struct Coop {
 pub struct AnimalName(pub String);
 
 /// port: ChickenCoop.Load — the saved chickens.
+/// port: ChickenCoop.PostServerLoad — a coop saved while hatching resumes its check.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "ChickenCoop") {
@@ -48,6 +49,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert((Coop { animals }, SunValue(0.0)));
     let first = crate::rand::unpinned_range(world, "ChickenCoop.ServerInit", 0.0, SUN_CHECK_RATE);
     ctx::invoke(world, e, timer(Timer::CoopSunCheck), first);
+    if ctx::has(world, e, RESERVED1) {
+        super::coop_hatch::start_check(world, e);
+    }
 }
 
 /// `ChickenCoop.Save`'s part of `msg`.
@@ -158,17 +162,24 @@ pub fn spawn_food_production(world: &mut World, e: Entity, shortname: &str) {
 const FOOD_PRODUCTION_SLOT: i32 = 3;
 
 /// port: ChickenCoop.RequestAnimalStats — `OnReceivedChickenStats` with each spawned chicken's
-/// status; ours never spawn one, so the list is empty.
+/// status (`FarmableAnimal.SaveToData`).
 #[crate::probe::hit]
 pub fn request_animal_stats(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let args = ChickenCoopStatusUpdate::default().to_bytes().unwrap_or_default();
+    let ids: Vec<u64> = world.get::<Coop>(rpc.target).map_or_else(Vec::new, |c| c.animals.iter().map(|a| a.spawned_animal).collect());
+    let status = |id: u64| {
+        let mut msg = ProtoEntity::default();
+        super::animal::save(world, super::coop_hatch::spawned(world, id)?, &mut msg);
+        Some(FarmableAnimalStatus { animal: NetworkableId(id), data: Some(msg.farmable_animal.unwrap_or_default()) })
+    };
+    let update = ChickenCoopStatusUpdate { animals: ids.into_iter().filter_map(status).collect() };
+    let args = update.to_bytes().unwrap_or_default();
     ctx::rpc_player(world, rpc.target, rpc.player, "OnReceivedChickenStats", Args(args));
     Ok(())
 }
 
 /// port: ChickenCoop.SubmitEggForHatching — not hatching (`Reserved1`) nor full (`Reserved3`),
 /// an egg in slot 0 and the player looting this coop: one egg used, an animal added, both flags
-/// set (SendNetworkUpdate). The 10 s `CheckEggHatchState` repeat is not run (TODO: hatching).
+/// set (SendNetworkUpdate), the 10 s `CheckEggHatchState` repeat started.
 #[crate::probe::hit]
 pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
@@ -196,6 +207,7 @@ pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let n = coop.animals.len();
     ctx::set_local(world, e, RESERVED1, true);
     ctx::set_local(world, e, RESERVED3, n >= MAX_CHICKENS);
+    super::coop_hatch::start_check(world, e);
     ctx::update(world, e);
     Ok(())
 }
