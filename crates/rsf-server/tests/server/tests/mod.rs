@@ -201,6 +201,7 @@ mod io_command_block;
 mod io_hbhf_config;
 mod io_water_well;
 mod digit_lock;
+mod chandelier;
 mod portal_use;
 mod prisoner_hood;
 mod restrained;

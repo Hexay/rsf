@@ -9,6 +9,8 @@ use crate::base::flags::ON;
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
+use crate::entity::saved::Restored;
+use crate::entity::sync_vars;
 /// port: SpookySpeaker.SetWantsOn — through the graph (`rsf_io::spooky`).
 #[crate::probe::hit]
 pub fn spooky_set_wants_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
@@ -111,13 +113,22 @@ pub fn search_light_tick(world: &mut World, e: Entity) {
     ctx::invoke(world, e, timer(Timer::SearchLightTick), 0.0);
 }
 
-/// `Chandelier.ChandelierLength` (a sync var; spawned at 0).
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct ChandelierLength(f32);
+fn length_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
+    (b.len() >= 4).then(|| std::iter::once(0..4).collect())
+}
 
-impl ChandelierLength {
-    pub fn get(self) -> f32 {
-        self.0
+/// `Chandelier.ChandelierLength`, a sync var.
+pub fn chandelier_length(world: &World, e: Entity) -> f32 {
+    sync_vars::bytes(world, e).and_then(|b| b.get(..4)?.try_into().ok()).map_or(0.0, f32::from_le_bytes)
+}
+
+/// A new chandelier's sync var bytes, at 0.
+pub(super) fn chandelier_init(world: &mut World, e: Entity) {
+    if ctx::is(world, e, "Chandelier")
+        && let Some(b) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_mut())
+        && b.sync_vars.as_ref().is_none_or(|v| v.len() < 4)
+    {
+        b.sync_vars = Some(vec![0; 4]);
     }
 }
 
@@ -128,11 +139,12 @@ const CHANDELIER_FX: &str = "assets/prefabs/deployable/playerioents/lights/cozyp
 
 /// port: Chandelier.SERVER_AdjustChandelierLength — `CanBuild`, within 3 m of the body; at the
 /// maximum a "chandelier.blocked" toast; the new length (a sync var, no `Entities` update) plays
-/// the adjust effect. The OBB sweep for blocking objects is not ported.
+/// the adjust effect.
+// TODO(exact): the OBB sweep for blocking objects; the body's lerp to its length (`ServerTick`), read by the distance check.
 #[crate::probe::hit]
 pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
-    let length = world.get::<ChandelierLength>(e).map_or(0.0, |l| l.0);
+    let length = chandelier_length(world, e);
     let Some(tf) = world.get::<Transform>(e).copied() else { return Ok(()) };
     let body = rsf_physics::v3(tf.position.x, tf.position.y - length, tf.position.z);
     if !can_build(world, rpc.player) || crate::entity::bounds::distance(world, rpc.player, body) > 3.0 {
@@ -149,7 +161,10 @@ pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let step = if shorten { -CHANDELIER_STEP } else { CHANDELIER_STEP };
     let new = (length + step).mono_clamp(CHANDELIER_MIN, CHANDELIER_MAX);
     if new != length {
-        world.entity_mut(e).insert(ChandelierLength(new));
+        if let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 4) {
+            b[..4].copy_from_slice(&new.to_le_bytes());
+            sync_vars::queue(world, e, 0, length_layout);
+        }
         let zero = rsf_physics::v3(0.0, 0.0, 0.0);
         crate::combat::effects::run_at(world, CHANDELIER_FX, tf.position.into(), zero, 0);
     }

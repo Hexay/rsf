@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::ItemOwnershipAmount;
 
 use super::fields;
-use crate::base::flags::{BUSY, RESERVED1};
+use crate::base::flags::{BUSY, DISABLED, RESERVED1};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::building::{Block, wallpaper};
 use crate::entity::bounds::StoredRotation;
@@ -56,6 +56,14 @@ pub fn clear_busy(world: &mut World, can: Entity) {
     let b = ctx::set_local(world, can, RESERVED1, false);
     if a || b {
         ctx::update(world, can);
+    }
+}
+
+/// port: SprayCan.OnHeldChanged — put away: no longer busy. `paintingLine` is never set (`begin_freehand_spray`).
+#[crate::probe::hit]
+pub fn on_held_changed(world: &mut World, can: Entity) {
+    if ctx::is(world, can, "SprayCan") && ctx::has(world, can, DISABLED) {
+        clear_busy(world, can);
     }
 }
 
