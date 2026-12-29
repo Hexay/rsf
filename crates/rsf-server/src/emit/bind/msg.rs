@@ -192,6 +192,17 @@ impl Slot for ItemId {
     }
 }
 
+/// A `bytes` field: no `ArraySegment<byte>` handle yet.
+impl Slot for Option<Vec<u8>> {
+    type V = H;
+    fn read<M: Any>(_: &mut EcsCx, _: H, _: fn(&mut M) -> &mut Self) -> H {
+        unbound("ProtoBuf bytes field (ArraySegment)")
+    }
+    fn write<M: Any>(_: &mut EcsCx, _: H, _: fn(&mut M) -> &mut Self, _: H) {
+        unbound("ProtoBuf bytes field (ArraySegment)")
+    }
+}
+
 impl<C: Any> Slot for Option<Box<C>> {
     type V = H;
     fn read<M: Any>(cx: &mut EcsCx, this: H, f: fn(&mut M) -> &mut Self) -> H {
