@@ -54,15 +54,15 @@ state = ["flags", "Anchored", "calculatedMass", "rigidBody.mass", "rigidBody.ine
 graph = ["children"]
 cap = 10
 
-# Asked by `CheckDriftToShore` only, on every boat of the map: the scene sets it to every 5 s.
+# Asked by `CheckDriftToShore` only, on every boat of the map: the scene sets it to every 5 s, `max` must outlast the scene.
 [[probe]]
 fn = "BaseBoat.DriftDelayed"
 clock = true
 save = true
 state = ["flags", "Anchored", "driftDelayedUntil"]
 ret = true
-max = 150
-cap = 20
+max = 1500
+cap = 40
 
 # The body before and after every fixed step, 16 a second: the cap must not be hit.
 [[probe]]
