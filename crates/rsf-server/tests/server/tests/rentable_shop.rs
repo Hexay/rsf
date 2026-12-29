@@ -23,7 +23,7 @@ use crate::math::Vec3;
 use crate::npc::shopkeeper::VendingRef;
 use crate::persist::load::SavedRecord;
 
-const SHOP: u32 = 0x7712_0001;
+pub(super) const SHOP: u32 = 0x7712_0001;
 const SIGN: u32 = 0x7712_0002;
 const MACHINE: u32 = 0x7712_0003;
 const KEEPER: u32 = 0x7712_0004;
@@ -212,7 +212,7 @@ fn a_rented_shop_comes_back_from_the_save() {
     crate::lifecycle::server_init(w, copy);
     w.remove_resource::<crate::stability::LoadingSave>();
     let now = ctx::now(w);
-    let back = *w.get::<RentableShop>(copy).unwrap();
+    let back = w.get::<RentableShop>(copy).unwrap();
     assert_eq!((back.number, back.next_rent_due, now - back.opened_at), (1, 3600.0, open_for));
     assert_eq!(vars::owner(w, copy), owner);
 }

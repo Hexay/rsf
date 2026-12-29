@@ -36,14 +36,14 @@ const REPLIES: [&str; 3] = ["CLIENT_OpenAdminMenu", "CL_ReceivePurchaseData", "C
 const FIRST_REPLY: u32 = 7_100_001;
 
 /// A's rented shop, B beside A.
-struct Market {
-    s: Street,
-    vm: Entity,
-    b: Entity,
+pub(super) struct Market {
+    pub s: Street,
+    pub vm: Entity,
+    pub b: Entity,
 }
 
 impl Market {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut s = Street::new(300);
         for (name, id) in REPLIES.iter().zip(FIRST_REPLY..) {
             s.w().resource_mut::<StringPool>().insert(name, id);
@@ -66,7 +66,7 @@ impl Market {
         packets(&out, conn)
     }
 
-    fn shop_rpc(&mut self, conn: u64, key: &str) -> Vec<Packet> {
+    pub fn shop_rpc(&mut self, conn: u64, key: &str) -> Vec<Packet> {
         let shop = self.s.shop;
         self.rpc(conn, shop, key, Vec::new())
     }
@@ -83,7 +83,7 @@ impl Market {
         self.rpc(conn, vm, ADD, args);
     }
 
-    fn give(&mut self, to: Entity, itemid: i32, amount: i32) -> u64 {
+    pub fn give(&mut self, to: Entity, itemid: i32, amount: i32) -> u64 {
         let w = self.s.w();
         let item = crate::item_create::create(w, itemid, amount).unwrap();
         crate::gather::give::give_item(w, to, item, crate::gather::give::GiveReason::Generic);
@@ -100,7 +100,7 @@ impl Market {
         self.s.f.h.advance(Duration::from_millis(300));
     }
 
-    fn stock(&mut self) -> Vec<(i32, i32)> {
+    pub fn stock(&mut self) -> Vec<(i32, i32)> {
         let vm = self.vm;
         self.s.w().get::<LootInventory>(vm).unwrap().0.items.iter().map(|i| (i.itemid, i.amount)).collect()
     }
@@ -128,7 +128,7 @@ impl Market {
     }
 
     /// The shop stocked with 200 goods, sold 100 for 5 `currency`.
-    fn selling(&mut self, currency: i32) {
+    pub fn selling(&mut self, currency: i32) {
         let a = self.s.a;
         let uid = self.give(a, GOODS, 200);
         self.shop_rpc(1, STOCK);
