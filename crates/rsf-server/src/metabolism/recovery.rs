@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::environment::{radiation_level, water_factor};
-use super::update::{heal, health, value};
+use super::update::{heal, value};
 
 /// `radiation_level` from the zones (`server.radiation` on, no modifiers; a god's is cleared),
 /// `pending_health` healing 1 hp/s, oxygen towards `AirFactor`.
