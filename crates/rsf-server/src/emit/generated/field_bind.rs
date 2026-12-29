@@ -232,9 +232,11 @@ impl T_BaseFishingRod for crate::emit::bind::EcsCx<'_> {
 }
 impl T_BaseGameMode for crate::emit::bind::EcsCx<'_> {
     fn BaseGameMode__GetActiveGameMode(&mut self, serverside_: bool) -> Self::R { rsf_emit::Core::routed(self, "BaseGameMode.GetActiveGameMode", None, |cx| crate::emit::emitted::emit_BaseGameMode__GetActiveGameMode(cx, serverside_)) }
+    fn BaseGameMode__allowTemperature(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseGameMode", "allowTemperature") }
     fn BaseGameMode__allowWounding(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseGameMode", "allowWounding") }
     fn BaseGameMode__safeZone(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseGameMode", "safeZone") }
     fn BaseGameMode__svActiveGameMode(&mut self) -> Self::R { self.static_get("BaseGameMode.svActiveGameMode") }
+    fn set_BaseGameMode__allowTemperature(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseGameMode", "allowTemperature", v) }
     fn set_BaseGameMode__allowWounding(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseGameMode", "allowWounding", v) }
     fn set_BaseGameMode__safeZone(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseGameMode", "safeZone", v) }
     fn set_BaseGameMode__svActiveGameMode(&mut self, v: Self::R) { self.static_set("BaseGameMode.svActiveGameMode", v) }
@@ -473,6 +475,14 @@ impl T_BaseScriptableObject for crate::emit::bind::EcsCx<'_> {
     fn BaseScriptableObject__op_Inequality(&mut self, a_: Self::R, b_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseScriptableObject.op_Inequality", None, |cx| crate::emit::emitted::emit_BaseScriptableObject__op_Inequality(cx, a_, b_)) }
     fn set_BaseScriptableObject__FilenameStringId(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseScriptableObject", "FilenameStringId", v) }
 }
+impl T_BaseSculpture for crate::emit::bind::EcsCx<'_> {
+    fn BaseSculpture__SDFSet(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseSculpture", "SDFSet") }
+    fn BaseSculpture__get_crc(&mut self, this: Self::R) -> u32 { rsf_emit::Core::routed(self, "BaseSculpture.get_crc", Some(this), |cx| cx.part_get_of(this, "BaseSculpture", "<crc>k__BackingField")) }
+    fn BaseSculpture__sculptureDirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseSculpture", "sculptureDirty") }
+    fn BaseSculpture__set_crc(&mut self, this: Self::R, value_: u32) { rsf_emit::Core::routed(self, "BaseSculpture.set_crc", Some(this), |cx| cx.part_set_of(this, "BaseSculpture", "<crc>k__BackingField", value_)) }
+    fn set_BaseSculpture__SDFSet(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseSculpture", "SDFSet", v) }
+    fn set_BaseSculpture__sculptureDirty(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseSculpture", "sculptureDirty", v) }
+}
 impl T_BaseTrap for crate::emit::bind::EcsCx<'_> {
     fn BaseTrap__Arm(&mut self, this: Self::R) {
         match self.dispatch(this, &["BaseTrap", "BearTrap", "Landmine"]) {
@@ -697,6 +707,29 @@ impl T_Chainsaw for crate::emit::bind::EcsCx<'_> {
     fn Chainsaw__ammo(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Chainsaw", "ammo") }
     fn set_Chainsaw__ammo(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Chainsaw", "ammo", v) }
 }
+impl T_Chandelier for crate::emit::bind::EcsCx<'_> {
+    fn Chandelier__BlockedByObjectPhrase(&mut self) -> Self::R { self.static_get("Chandelier.BlockedByObjectPhrase") }
+    fn Chandelier__ChandelierBodyRoot(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Chandelier", "ChandelierBodyRoot") }
+    fn Chandelier__MaxLength(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Chandelier", "MaxLength") }
+    fn Chandelier__MinLength(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Chandelier", "MinLength") }
+    fn Chandelier__MoveIncrement(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Chandelier", "MoveIncrement") }
+    fn Chandelier__ReferenceBoxTrace(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Chandelier", "ReferenceBoxTrace") }
+    fn Chandelier__SetChandelierLength(&mut self, this: Self::R, length_: f32) { rsf_emit::Core::routed(self, "Chandelier.SetChandelierLength", Some(this), |cx| crate::emit::emitted::emit_Chandelier__SetChandelierLength(cx, this, length_)) }
+    fn Chandelier__StartServerTick(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "Chandelier.StartServerTick", Some(this), |cx| crate::emit::emitted::emit_Chandelier__StartServerTick(cx, this)) }
+    fn Chandelier__UpdateChandelierLength(&mut self, this: Self::R, deltaTime_: f32) { rsf_emit::Core::routed(self, "Chandelier.UpdateChandelierLength", Some(this), |cx| crate::emit::emitted::emit_Chandelier__UpdateChandelierLength(cx, this, deltaTime_)) }
+    fn Chandelier__adjustHeightEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Chandelier", "adjustHeightEffect") }
+    fn Chandelier__get_ChandelierLength(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Chandelier.get_ChandelierLength", Some(this), |cx| cx.part_get_of(this, "Chandelier", "<ChandelierLength>k__BackingField")) }
+    fn Chandelier__lastLength(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Chandelier", "lastLength") }
+    fn Chandelier__set_ChandelierLength(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "Chandelier.set_ChandelierLength", Some(this), |cx| cx.part_set_of(this, "Chandelier", "<ChandelierLength>k__BackingField", value_)) }
+    fn set_Chandelier__BlockedByObjectPhrase(&mut self, v: Self::R) { self.static_set("Chandelier.BlockedByObjectPhrase", v) }
+    fn set_Chandelier__ChandelierBodyRoot(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Chandelier", "ChandelierBodyRoot", v) }
+    fn set_Chandelier__MaxLength(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Chandelier", "MaxLength", v) }
+    fn set_Chandelier__MinLength(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Chandelier", "MinLength", v) }
+    fn set_Chandelier__MoveIncrement(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Chandelier", "MoveIncrement", v) }
+    fn set_Chandelier__ReferenceBoxTrace(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Chandelier", "ReferenceBoxTrace", v) }
+    fn set_Chandelier__adjustHeightEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Chandelier", "adjustHeightEffect", v) }
+    fn set_Chandelier__lastLength(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Chandelier", "lastLength", v) }
+}
 impl T_ChickenCoop for crate::emit::bind::EcsCx<'_> {
     fn ChickenCoop__Animals(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ChickenCoop", "Animals") }
     fn ChickenCoop__ChickenHatchTimeMinutes(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ChickenCoop", "ChickenHatchTimeMinutes") }
@@ -800,6 +833,12 @@ impl T_ConVar_ApartmentCommands for crate::emit::bind::EcsCx<'_> {
     fn ConVar_ApartmentCommands__intruderauthseconds(&mut self) -> f32 { self.static_get_or("ConVar.ApartmentCommands.intruderauthseconds", f32::from_bits(0x43960000)) }
     fn set_ConVar_ApartmentCommands__breakinseconds(&mut self, v: f32) { self.static_set("ConVar.ApartmentCommands.breakinseconds", v) }
     fn set_ConVar_ApartmentCommands__intruderauthseconds(&mut self, v: f32) { self.static_set("ConVar.ApartmentCommands.intruderauthseconds", v) }
+}
+impl T_ConVar_Clan for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Clan__editsRequireClanTable(&mut self) -> bool { self.static_get_or("ConVar.Clan.editsRequireClanTable", true) }
+    fn ConVar_Clan__enabled(&mut self) -> bool { self.static_get_or("ConVar.Clan.enabled", true) }
+    fn set_ConVar_Clan__editsRequireClanTable(&mut self, v: bool) { self.static_set("ConVar.Clan.editsRequireClanTable", v) }
+    fn set_ConVar_Clan__enabled(&mut self, v: bool) { self.static_set("ConVar.Clan.enabled", v) }
 }
 impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Craft__instant(&mut self) -> bool { self.static_get_or("ConVar.Craft.instant", false) }
@@ -916,7 +955,11 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
 }
 impl T_ConVar_Weather for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Weather__rain_grace_period(&mut self) -> f32 { self.static_get_or("ConVar.Weather.rain_grace_period", f32::from_bits(0x41900000)) }
+    fn ConVar_Weather__wetness_rain(&mut self) -> f32 { self.static_get_or("ConVar.Weather.wetness_rain", f32::from_bits(0x3ecccccd)) }
+    fn ConVar_Weather__wetness_snow(&mut self) -> f32 { self.static_get_or("ConVar.Weather.wetness_snow", f32::from_bits(0x3e4ccccd)) }
     fn set_ConVar_Weather__rain_grace_period(&mut self, v: f32) { self.static_set("ConVar.Weather.rain_grace_period", v) }
+    fn set_ConVar_Weather__wetness_rain(&mut self, v: f32) { self.static_set("ConVar.Weather.wetness_rain", v) }
+    fn set_ConVar_Weather__wetness_snow(&mut self, v: f32) { self.static_set("ConVar.Weather.wetness_snow", v) }
 }
 impl T_ConVar_vehicle for crate::emit::bind::EcsCx<'_> {
     fn ConVar_vehicle__boat_corpse_seconds(&mut self) -> f32 { self.static_get_or("ConVar.vehicle.boat_corpse_seconds", f32::from_bits(0x43960000)) }
@@ -2067,6 +2110,10 @@ impl T_MapEntity for crate::emit::bind::EcsCx<'_> {
     fn set_MapEntity__fogImages(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MapEntity", "fogImages", v) }
     fn set_MapEntity__paintImages(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MapEntity", "paintImages", v) }
 }
+impl T_MarchingCubes_SDFSet for crate::emit::bind::EcsCx<'_> {
+    fn MarchingCubes_SDFSet__Chunks(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SDFSet", "Chunks") }
+    fn set_MarchingCubes_SDFSet__Chunks(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SDFSet", "Chunks", v) }
+}
 impl T_MarketTerminal for crate::emit::bind::EcsCx<'_> {
     fn MarketTerminal__CheckForExpiredOrders(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "MarketTerminal.CheckForExpiredOrders", Some(this), |cx| crate::emit::emitted::emit_MarketTerminal__CheckForExpiredOrders(cx, this)) }
     fn MarketTerminal__ClearRestriction(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "MarketTerminal.ClearRestriction", Some(this), |cx| crate::emit::emitted::emit_MarketTerminal__ClearRestriction(cx, this)) }
@@ -2102,7 +2149,13 @@ impl T_Marketplace for crate::emit::bind::EcsCx<'_> {
     fn set_Marketplace__lastChargeTickTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Marketplace", "lastChargeTickTime", v) }
 }
 impl T_MetabolismAttribute for crate::emit::bind::EcsCx<'_> {
+    fn MetabolismAttribute__bonusMax(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "bonusMax") }
+    fn MetabolismAttribute__max(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "max") }
+    fn MetabolismAttribute__min(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "min") }
     fn MetabolismAttribute__value(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetabolismAttribute", "value") }
+    fn set_MetabolismAttribute__bonusMax(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MetabolismAttribute", "bonusMax", v) }
+    fn set_MetabolismAttribute__max(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MetabolismAttribute", "max", v) }
+    fn set_MetabolismAttribute__min(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MetabolismAttribute", "min", v) }
     fn set_MetabolismAttribute__value(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "MetabolismAttribute", "value", v) }
 }
 impl T_MetalDetectorSource for crate::emit::bind::EcsCx<'_> {
@@ -2660,7 +2713,13 @@ impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerLoot__itemSource(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerLoot", "itemSource", v) }
 }
 impl T_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
+    fn PlayerMetabolism__GetCoreTempAdjustment(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "PlayerMetabolism.GetCoreTempAdjustment", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__GetCoreTempAdjustment(cx, this)) }
+    fn PlayerMetabolism__GetCoreTempMax(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "PlayerMetabolism.GetCoreTempMax", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__GetCoreTempMax(cx, this)) }
+    fn PlayerMetabolism__GetCoreTempMin(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "PlayerMetabolism.GetCoreTempMin", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__GetCoreTempMin(cx, this)) }
+    fn PlayerMetabolism__GetMaxCalories(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "PlayerMetabolism.GetMaxCalories", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__GetMaxCalories(cx, this)) }
+    fn PlayerMetabolism__RefreshCalorieCapacity(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerMetabolism.RefreshCalorieCapacity", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__RefreshCalorieCapacity(cx, this)) }
     fn PlayerMetabolism__Save(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerMetabolism.Save", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__Save(cx, this)) }
+    fn PlayerMetabolism__UpdateWorkbenchFlags(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerMetabolism.UpdateWorkbenchFlags", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__UpdateWorkbenchFlags(cx, this)) }
     fn PlayerMetabolism___needsFullSnapshot(&mut self, this: Self::R) -> bool { self.part_get_of(this, "PlayerMetabolism", "_needsFullSnapshot") }
     fn PlayerMetabolism__bleeding(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerMetabolism", "bleeding") }
     fn PlayerMetabolism__comfort(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerMetabolism", "comfort") }
@@ -2763,6 +2822,9 @@ impl T_RFManager for crate::emit::bind::EcsCx<'_> {
 }
 impl T_RHIB for crate::emit::bind::EcsCx<'_> {
     fn RHIB__AdminKillNoLoot(&mut self, this: Self::R, killMountedNPCs_: bool) { rsf_emit::Core::routed(self, "RHIB.AdminKillNoLoot", Some(this), |cx| crate::emit::emitted::emit_RHIB__AdminKillNoLoot(cx, this, killMountedNPCs_)) }
+}
+impl T_Radiation for crate::emit::bind::EcsCx<'_> {
+    fn Radiation__GetRadiationAfterProtection(&mut self, radiationAmount_: f32, radiationProtection_: f32) -> f32 { rsf_emit::Core::routed(self, "Radiation.GetRadiationAfterProtection", None, |cx| crate::emit::emitted::emit_Radiation__GetRadiationAfterProtection(cx, radiationAmount_, radiationProtection_)) }
 }
 impl T_Recycler for crate::emit::bind::EcsCx<'_> {
     fn Recycler__lastFetchedEfficiency(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Recycler", "lastFetchedEfficiency") }

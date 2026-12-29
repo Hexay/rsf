@@ -55,6 +55,7 @@ impl T_BufferList_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {
 impl T_BufferList_BaseMission_MissionInstance_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BasePlayer_OcclusionPlayerPair for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_UnityEngine_Rect for crate::emit::bind::EcsCx<'_> {}
+impl T_BufferStream for crate::emit::bind::EcsCx<'_> {}
 impl T_BuildingManager_Building for crate::emit::bind::EcsCx<'_> {}
 impl T_BuildingPrivilegeRetro for crate::emit::bind::EcsCx<'_> {}
 impl T_BuriedItems for crate::emit::bind::EcsCx<'_> {}
@@ -64,7 +65,6 @@ impl T_CH47DropZone for crate::emit::bind::EcsCx<'_> {}
 impl T_CarPhysics_MagnetCrane for crate::emit::bind::EcsCx<'_> {}
 impl T_CardReader for crate::emit::bind::EcsCx<'_> {}
 impl T_CardinalDirectionEx for crate::emit::bind::EcsCx<'_> {}
-impl T_Chandelier for crate::emit::bind::EcsCx<'_> {}
 impl T_CollectionEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_IEnumerator for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_AntiHack_PlayerFlyhackState for crate::emit::bind::EcsCx<'_> {}
@@ -288,6 +288,7 @@ impl T_Generic_List_ItemModSetFrequency_ItemTime for crate::emit::bind::EcsCx<'_
 impl T_Generic_List_ItemModWorkbenchUpgrade for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemSlot for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_MarchingCubes_SDFChunk for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ModularVehicleSocket for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
@@ -394,6 +395,7 @@ impl T_ListHashSet_SprayCanSpray for crate::emit::bind::EcsCx<'_> {}
 impl T_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_LivestockVendor for crate::emit::bind::EcsCx<'_> {}
 impl T_MagnetSnap for crate::emit::bind::EcsCx<'_> {}
+impl T_MarchingCubes_SDFChunk for crate::emit::bind::EcsCx<'_> {}
 impl T_Math_Epoch for crate::emit::bind::EcsCx<'_> {}
 impl T_MissionEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_MissionManifest for crate::emit::bind::EcsCx<'_> {}
@@ -440,7 +442,6 @@ impl T_PoolableEx for crate::emit::bind::EcsCx<'_> {}
 impl T_PrefabAttribute_Library for crate::emit::bind::EcsCx<'_> {}
 impl T_PressButton for crate::emit::bind::EcsCx<'_> {}
 impl T_ProtoStreamExtensions for crate::emit::bind::EcsCx<'_> {}
-impl T_Radiation for crate::emit::bind::EcsCx<'_> {}
 impl T_RadiationSphere for crate::emit::bind::EcsCx<'_> {}
 impl T_RandomItemDispenser for crate::emit::bind::EcsCx<'_> {}
 impl T_RaycastHitEx for crate::emit::bind::EcsCx<'_> {}
@@ -460,6 +461,7 @@ impl T_Rust_Analytics_Azure for crate::emit::bind::EcsCx<'_> {}
 impl T_Rust_DamageTypeEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Rust_GameInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_SamSite_ISamSiteTarget for crate::emit::bind::EcsCx<'_> {}
+impl T_SculptFormat for crate::emit::bind::EcsCx<'_> {}
 impl T_SeedRandom for crate::emit::bind::EcsCx<'_> {}
 impl T_SeekerTarget for crate::emit::bind::EcsCx<'_> {}
 impl T_SmokeGrenadeManager for crate::emit::bind::EcsCx<'_> {}
@@ -479,6 +481,7 @@ impl T_System_Action for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action_Item_System_Boolean_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Array for crate::emit::bind::EcsCx<'_> {}
+impl T_System_ArraySegment_System_Byte for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Comparison_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
 impl T_System_DateTime for crate::emit::bind::EcsCx<'_> {}
 impl T_System_DateTimeOffset for crate::emit::bind::EcsCx<'_> {}
