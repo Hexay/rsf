@@ -153,6 +153,40 @@ fn a_teleport_does_not_cut_a_delayed_exit_short() {
     assert_eq!(on(&a), None);
 }
 
+/// The `SetInheritedVelocity`s a player gets `metres` off the boat at vanilla's pinned push, then 30 m off at the leave's zero.
+fn pushes(metres: f32) -> usize {
+    let mut a = finished();
+    let at = crate::entity::bounds::position(a.b.h.sim.world(), a.boat).unwrap();
+    let w = a.b.h.sim.world_mut();
+    let userid = w.get::<crate::entity::player::Player>(a.player).unwrap().userid.to_string();
+    let push = |t: f64, y: f32| {
+        let args: Vec<u8> = [0.0, y, 0.0].into_iter().flat_map(f32::to_le_bytes).chain([0; 8]).collect();
+        serde_json::json!({ "t": t, "args": args.iter().map(|x| format!("{x:02x}")).collect::<String>() })
+    };
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.vehicles.vehicle_pushes = serde_json::from_value(serde_json::json!({ userid: [push(0.05, -10.0), push(0.25, 0.0)] })).unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    let name = w.resource::<crate::truth::StringPool>().get("SetInheritedVelocity");
+    let mut sent = 0;
+    for x in [metres, 30.0] {
+        crate::entity::antihack::teleport(a.b.h.sim.world_mut(), a.player, crate::math::Vec3::new(at.x + x, at.y, at.z));
+        for _ in 0..2 {
+            let out = a.b.h.advance(Duration::from_millis(80));
+            sent += packets(&out, 1).iter().filter(|p| matches!(p, rsf_net::Packet::RpcMessage(r) if r.name_id == name)).count();
+        }
+    }
+    sent
+}
+
+/// TriggerPlayerForce.OnEntityLeave: accept-boats-v5 at 61.9 s, a swimmer teleported from under the boat.
+#[test]
+fn a_pushed_player_gets_the_leaves_zero_where_it_went() {
+    assert_eq!(pushes(5.0), 2);
+    assert_eq!(pushes(30.0), 0, "never in the trigger");
+}
+
 /// accept-boats-v3 at 182.4 s: the box of a player so turned clears the station it is teleported onto.
 #[test]
 fn a_carried_player_turns_with_the_boat_and_stays_turned_once_let_off() {
