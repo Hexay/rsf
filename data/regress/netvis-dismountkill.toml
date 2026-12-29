@@ -242,6 +242,7 @@ absent = [
     "ConsoleCommand extra rpc onrespawninformation @ -: -",
     "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -261,7 +262,7 @@ causes = [
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_wantsdismount missing update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount extra update @ scraptransporthelicopter: -",
-    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
+    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: TakePhoto: IsValidJPG failed",
 ]
 accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819",
