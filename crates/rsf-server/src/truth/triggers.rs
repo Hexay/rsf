@@ -135,6 +135,21 @@ impl HostFrame {
 }
 
 impl TriggerRecord {
+    /// Whether the trigger is enabled and every GameObject on its path active: as the entity's flag
+    /// toggles set it, else as in the prefab.
+    pub fn active_with(&self, toggles: &[super::vehicle_parts::FlagToggle], flags: i32) -> bool {
+        let off = |name: &str| {
+            let names = self.raw.get("$inactiveSelf").and_then(Value::as_array);
+            names.is_some_and(|a| a.iter().any(|n| n.as_str() == Some(name)))
+        };
+        let set = |node: &str| toggles.iter().flat_map(|t| t.calls(flags)).rfind(|(path, _)| path == node).map(|c| c.1);
+        self.raw.get("$enabled").and_then(Value::as_bool).unwrap_or(true)
+            && self.path.match_indices('/').map(|(i, _)| i).chain([self.path.len()]).all(|end| {
+                let node = &self.path[..end];
+                set(node).unwrap_or_else(|| !off(node.rsplit('/').next().unwrap_or(node)))
+            })
+    }
+
     /// The trigger GameObject's world position (`$position`; older dumps: the first collider's centre).
     pub fn world_position(&self, f: &HostFrame) -> Vec3 {
         let local = self.position.unwrap_or_else(|| match self.colliders.first() {

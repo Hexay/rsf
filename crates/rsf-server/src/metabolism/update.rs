@@ -60,7 +60,8 @@ pub fn update_metabolism(world: &mut World, players: &[Entity]) {
         }
         let pending = world
             .get::<Metabolism>(e)
-            .is_some_and(|m| m.dirty || m.needs_full_snapshot);
+            // a tick waiting for its stamp is this update's: it sends them
+            .is_some_and(|m| (m.dirty || m.needs_full_snapshot) && m.deferred.is_none());
         let connected = world.get::<Player>(e).is_some_and(|p| p.owner.is_some());
         if (ran || pending) && connected {
             send_changes(world, e);
