@@ -43,7 +43,7 @@ pub enum Step {
     Place(i32, String, f32, Option<(f32, f32, Option<f32>)>),
     Socket(i32, String, String, String),
     Deploy(i32, String),
-    Onto(i32, String, String, Option<f32>),
+    Onto(i32, String, String, super::script_deploy::Spot),
     Hold(i32, u64),
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
     Spawn(String, f32, Option<(f32, f32)>),
@@ -205,7 +205,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 num(w.next(), line)?,
                 word(w.next(), line)?,
                 word(w.next(), line)?,
-                w.next().map(|s| num(Some(s), line)).transpose()?,
+                super::script_deploy::Spot::parse(w.next(), line)?,
             ),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "spawn" => {

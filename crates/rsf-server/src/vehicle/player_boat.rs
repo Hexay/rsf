@@ -106,6 +106,7 @@ pub fn init(world: &mut World, boat: Entity, blocks: &[Entity], ents: &[Entity],
     #[cfg(feature = "physx")]
     crate::item_physics::physx::player_boat::init(world, boat);
     crate::parent::boat_triggers::set_parents_swimmers(world, boat, true);
+    super::player_boat_anchored::on_anchored_changed(world, boat);
     let now = crate::determinism::start::time(world);
     if let Some(mut v) = world.get_mut::<super::Vehicle>(boat) {
         v.boat_spawn_time = Some(now);

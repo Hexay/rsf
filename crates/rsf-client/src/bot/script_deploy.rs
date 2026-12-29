@@ -1,8 +1,9 @@
 //! `deploy <itemid> <target prefab>`: a slot deployable (a lock, a storage monitor) onto the
 //! nearest target: wield the item, stand by the target, `Deployer.DoDeploy(ray, entityID)`.
-//! `onto <itemid> <prefab> <foundation prefab> [dist]`: Planner DoPlace of the item's deployable on top of the
+//! `onto <itemid> <prefab> <foundation prefab> [dist | z=<m>]`: Planner DoPlace of the item's deployable on top of the
 //! nearest foundation (a tool cupboard, which wants construction), standing on it as siege's guns do, or on the
-//! ground `dist` m from its centre (a pool table, whose deploy volume covers the foundation).
+//! ground `dist` m from its centre (a pool table, whose deploy volume covers the foundation); `z=` places it that far
+//! off the centre in world z.
 //! `hold <itemid> <ms>`: wield a planner item, `Planner.StartDurationPlace`, stand still for `ms`; the `place`
 //! after it passes a deployable's `holdToPlaceDuration` (a legacy shelter's 1.5 s, give or take 0.5).
 
@@ -18,12 +19,31 @@ use crate::error::Result;
 
 const START_DURATION_PLACE: u32 = 3_892_284_151;
 
-pub async fn onto(bot: &mut Bot, item: i32, short: &str, target: &str, dist: Option<f32>) -> Result<()> {
+/// Where `onto` places and stands: on the target's centre, from the ground `dist` m away, or `off` m off the centre in world z.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Spot {
+    dist: Option<f32>,
+    off: f32,
+}
+
+impl Spot {
+    pub fn parse(word: Option<&str>, line: &str) -> std::result::Result<Self, String> {
+        let num = |s: &str| s.parse().map_err(|_| format!("bad number: {line}"));
+        Ok(match word.map(|w| (w, w.strip_prefix("z="))) {
+            None => Self::default(),
+            Some((_, Some(z))) => Self { off: num(z)?, ..Self::default() },
+            Some((d, None)) => Self { dist: Some(num(d)?), ..Self::default() },
+        })
+    }
+}
+
+pub async fn onto(bot: &mut Bot, item: i32, short: &str, target: &str, spot: Spot) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "onto", short) };
     let Some(t) = nearest(bot, target) else { return missing(bot, "onto", target) };
     let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "onto", "item") };
-    let (mut stand, at) = on_top(&bot.view().pos, &t.pos);
-    if let Some(d) = dist {
+    let (mut stand, mut at) = on_top(&bot.view().pos, &t.pos);
+    at.z += spot.off;
+    if let Some(d) = spot.dist {
         let (dx, dz) = (stand.x - at.x, stand.z - at.z);
         let k = d / dx.hypot(dz).max(1e-3);
         (stand.x, stand.z) = (at.x + dx * k, at.z + dz * k);

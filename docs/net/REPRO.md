@@ -61,7 +61,7 @@ vanilla's subscription changes by cell crossing, not Teleport's reload; dry grou
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z [y]]` (DoPlace on the ground, at (x, z) when given, at height y when given: a boat station's netting),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
-socket), `onto <itemid> <prefab> <foundation prefab> [dist]` (`script_deploy.rs`: stand on the nearest foundation, or on the
+socket), `onto <itemid> <prefab> <foundation prefab> [dist | z=<m off its centre>]` (`script_deploy.rs`: stand on the nearest foundation, or on the
 ground `dist` m from its centre, DoPlace on its top: a tool cupboard, which wants construction), `hold <itemid> <ms>` (wield a planner item, StartDurationPlace, stand
 still: before the `place` of a hold-to-place deployable, `shelter-place.txt`), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `wet <prefab> <x> <z> <radius> [dry]`
 (teleport onto dry ground `dry` m (6) from the sea floor point nearest (x, z), spawn the prefab on that floor: a water pump;
