@@ -123,6 +123,12 @@ pub fn condition_loss_multiplier(world: &World, held: u64) -> f32 {
     mod_fields().map_or(1.0, |m| m.condition_loss_multiplier)
 }
 
+/// port: BaseProjectile.IsBurstEligable
+#[crate::probe::hit]
+pub fn is_burst_eligible(world: &mut World, gun: Entity, w: &WeaponFields) -> bool {
+    w.is_burst_weapon || mods(world, gun).into_iter().any(|(_, m)| m.burst_count > 0)
+}
+
 /// port: BaseProjectile.IsSilenced — a silencer child that isn't Broken.
 #[crate::probe::hit]
 pub fn is_silenced(world: &mut World, gun: Entity) -> bool {

@@ -142,6 +142,7 @@ pub struct ModFields {
     pub repeat_delay: Modifier,
     pub magazine_capacity: Modifier,
     pub condition_loss_multiplier: f32,
+    pub burst_count: i64,
 }
 
 fn modifier(v: &Value, key: &str) -> Modifier {
@@ -286,6 +287,7 @@ impl WeaponPrefab {
                 needs_on_for_effects: b(v, "needsOnForEffects", false),
                 is_light: b(v, "isLight", false),
                 is_silencer: b(v, "isSilencer", false),
+                burst_count: v.get("burstCount").and_then(Value::as_i64).unwrap_or(-1),
                 allow_pings: b(v, "allowPings", false),
                 sight_aim_cone: modifier(v, "sightAimCone"),
                 projectile_damage: modifier(v, "projectileDamage"),

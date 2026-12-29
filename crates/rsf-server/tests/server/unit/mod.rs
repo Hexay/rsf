@@ -5,6 +5,7 @@ mod animal_brain_queue;
 mod building_monument_tag;
 mod clans_score;
 mod clock_domains;
+mod clocks_fixed;
 mod clocks_queues;
 mod clocks_refrigeration;
 mod clocks_spoil;

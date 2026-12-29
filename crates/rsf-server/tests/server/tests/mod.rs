@@ -139,6 +139,7 @@ mod fuzz;
 mod gather;
 mod gather_tools;
 mod ground_watch;
+mod burst_mod;
 mod gun_mods;
 mod gun_mods_effect;
 mod guns;

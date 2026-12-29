@@ -197,7 +197,7 @@ fn step_fixed(world: &mut World) {
     // TODO(exact): default mode too (its item stamps move, hurt-fire-s33 probes≠ 644→660; research/car-sim-handover.md)
     #[cfg(feature = "physx")]
     if done == 0.0 && now >= FIXED_DT * MAX_STEPS as f32 && physx::enabled(world) {
-        done = (now / FIXED_DT).ceil() * FIXED_DT - FIXED_DT;
+        done = crate::clocks::fixed::grid_below(world, now);
     }
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {

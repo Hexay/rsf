@@ -168,11 +168,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             } else if s.next < s.queue.len() {
                 s.due(ls.sim.world()).map(|d| (i, false, d))
             } else {
-                // Unframed, its stamp is vanilla's last send to it, inside the frame that disconnected it.
                 let w = ls.sim.world();
-                let frame = s.m.leave_frame.and_then(|tt| rsf_server::clocks::grid::at_time(w, tt));
-                let in_frame = |d: f64| frame.or_else(|| rsf_server::clocks::grid::floor(w, secs(d) + LATENCY)).map_or(d, |g| (g - LATENCY).as_secs_f64());
-                s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, in_frame(d)))
+                s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, leave_due(w, s.m, d)))
             };
             let first = |d: &(usize, bool, f64), e: (usize, bool, f64)| d.2 < e.2 || (d.2 == e.2 && !d.1 && !e.1 && s.arrival() < seats[e.0].arrival());
             if let Some(d) = d.filter(|d| due.is_none_or(|e| first(d, e))) {
@@ -321,6 +318,19 @@ fn open_window(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], now: Duration) 
     }
     tracing::info!("window open at {at:.3}s (vanilla {van:.3})");
     Some(at)
+}
+
+/// When a member whose leave is due at `d` says goodbye: at the start of vanilla's frame (unframed,
+/// its stamp is vanilla's last send to it, inside the frame that disconnected it); a kicked one a
+/// frame later, when ours has had that frame to kick it.
+fn leave_due(w: &bevy_ecs::prelude::World, m: &Member, d: f64) -> f64 {
+    use rsf_server::clocks::grid;
+    let frame = m.leave_frame.and_then(|tt| grid::at_time(w, tt)).or_else(|| grid::floor(w, Duration::from_secs_f64(d.max(0.0)) + LATENCY));
+    let at = |g: Duration| (g - LATENCY).as_secs_f64();
+    if m.kicked {
+        return frame.and_then(|f| grid::next_after(w, f)).map_or_else(|| d + rsf_server::sim::frame_period(w).as_secs_f64(), at);
+    }
+    frame.map_or(d, at)
 }
 
 /// A member's disconnect inside the window: its DisconnectReason, then the transport closing.
