@@ -1,5 +1,5 @@
 # accept-boats-v6 vectors that fail, each with what differs and why.
-# rider: ours' disk save writes a player aboard in the world without its parent (entity/save_player.rs), vanilla boat-local with it.
+# rider: the bench restores a player aboard from the save's Euler angles, not the live localRotation: its saved angles are a few ulps off.
 # trace: the same checks in the same order, but vanilla records static callees without an entity and ours with one, or ours does not tag the callee.
 # No other field, message or result differs unless named.
 Anchor.RaiseAnchor r1#67694 # trace (CanBeRaised)

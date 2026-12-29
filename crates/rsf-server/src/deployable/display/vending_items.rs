@@ -9,6 +9,7 @@ use crate::deployable::ctx;
 use crate::entity::NetIds;
 use crate::entity::inventory::PlayerInventory;
 use crate::farming::entity_of;
+use crate::gather::give::{GiveReason, give_item};
 use crate::item::gate::Gate;
 use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::{Item, ItemContainer};
@@ -176,16 +177,17 @@ impl WorldEnv<'_> {
 
     /// The machine's stack `uid` taken out whole, or `n` of it split off as a new loose item.
     pub(super) fn sold_part(&mut self, m: u64, uid: u64, n: i32, whole: bool) -> Option<Item> {
-        let new_uid = if whole { 0 } else { self.0.resource_mut::<NetIds>().take().0 };
-        self.with_stock(m, |c, defs| {
-            if whole {
-                c.remove(uid)
-            } else {
-                let i = c.find(uid)?;
-                crate::item::give::split_item(defs, &mut c.items[i], n, new_uid, None)
-            }
-        })
-        .flatten()
+        if whole {
+            return self.with_stock(m, |c, _| c.remove(uid)).flatten();
+        }
+        let new_uid = self.0.resource_mut::<NetIds>().take().0;
+        let split = self.with_stock(m, |c, defs| {
+            let i = c.find(uid)?;
+            crate::item::give::split_item(defs, &mut c.items[i], n, new_uid, None)
+        });
+        let mut part = split.flatten()?;
+        crate::item_create::on_item_created(self.0, &mut part);
+        Some(part)
     }
 
     /// `Item.Drop(inventory.dropPosition, Vector3.zero)`: VendingMachine.GetDropPosition, its `localDropPosition`.
@@ -203,21 +205,15 @@ impl WorldEnv<'_> {
         let c = &self.0.get::<LootInventory>(self.entity(m)?)?.0;
         c.find(uid).map(|i| c.items[i].clone())
     }
+}
 
-    /// `GiveItem` of `item` to player `p`, split into stacks of at most its stack size.
-    pub(super) fn give_to_player(&mut self, p: Entity, mut item: Item) {
-        let mut parts = Vec::new();
-        while item.amount > item.stackable.max(1) {
-            let uid = self.0.resource_mut::<NetIds>().take().0;
-            parts.push(Item { uid, amount: item.stackable, ..item.clone() });
-            item.amount -= item.stackable;
-        }
-        parts.push(item);
-        self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-            let Some(mut inv) = world.get_mut::<PlayerInventory>(p) else { return };
-            for part in parts {
-                let _ = inv.containers.give(&defs, part, None);
-            }
-        });
+/// port: VendingMachine.GiveSoldItem — in stacks of at most `MaxStackable`.
+#[crate::probe::hit]
+pub(super) fn give_sold_item(world: &mut World, mut sold: Item, buyer: Entity) {
+    let max = sold.stackable.max(1);
+    while sold.amount > max {
+        let Some(part) = crate::item_create::split(world, &mut sold, max) else { break };
+        give_item(world, buyer, part, GiveReason::PickedUp);
     }
+    give_item(world, buyer, sold, GiveReason::PickedUp);
 }

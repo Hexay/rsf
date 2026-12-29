@@ -98,6 +98,10 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
 /// the end of the load (`post_load`).
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    // SetParent's UpdateNetworkGroup; a live snapshot keeps its saved groups
+    if rec.parent.is_some() && !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        crate::entity::player::update_network_group(world, e);
+    }
     let now = world.resource::<SimTime>().seconds();
     let bp = rec.base_player.as_deref().cloned().unwrap_or_default();
     let (lifestate, health) = rec
