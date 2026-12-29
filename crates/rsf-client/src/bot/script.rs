@@ -115,8 +115,8 @@ pub enum Step {
     Wield(i32),
     /// `heldrpc <itemid> <Type.Method> [ms]`: a no-arg RPC on the wielded item's entity, then `ms` (0) idle (script_hold.rs).
     HeldRpc(i32, String, u64),
-    /// `meet <n>`: the script's n-th barrier (from 1), passed once every bot has reached it (script_need.rs).
-    Meet(usize),
+    /// `meet <n> [bots]`: the script's n-th barrier, passed once `bots` (default all) have reached it (script_need.rs).
+    Meet(usize, Option<usize>),
     /// `flag <prefab> <mask> <0|1>`: the nearest one's `BaseEntity.Flags` bits are set or not, given 2 s (script_need.rs).
     Flag(String, i32, bool),
     Mount(String),
@@ -253,7 +253,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "wield" => Step::Wield(num(w.next(), line)?),
             "heldrpc" => Step::HeldRpc(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "press" => Step::Press(num(w.next(), line)?, num(w.next(), line)?),
-            "meet" => Step::Meet(num(w.next(), line)?),
+            "meet" => Step::Meet(num(w.next(), line)?, w.next().map(|s| num(Some(s), line)).transpose()?),
             "flag" => Step::Flag(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)? == "1"),
             "mount" => Step::Mount(word(w.next(), line)?),
             "dismount" => Step::Dismount,
@@ -363,7 +363,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Ride(prefab, at, ms, speed) => super::script_ride::ride(bot, prefab, *at, *ms, *speed).await,
         Step::Wield(item) => super::script_hold::wield(bot, *item).await,
         Step::HeldRpc(item, method, ms) => super::script_hold::held(bot, *item, method, *ms).await,
-        Step::Meet(n) => script_need::meet(bot, *n).await,
+        Step::Meet(n, bots) => script_need::meet(bot, *n, *bots).await,
         Step::Flag(prefab, mask, set) => script_need::flag(bot, prefab, *mask, *set).await,
         Step::Mount(prefab) => super::script_hold::mount(bot, prefab).await,
         Step::Dismount => super::script_hold::dismount(bot).await,

@@ -1,0 +1,475 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: a base's silent commands accepted by vanilla, each several
+# times and 1.8 s apart. Bots: 0 coops, cows, plants, fuel; 1 cupboard, camera, string lights; 2 letters, shop front; 3 phones, recorder, shop front.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try console livestock.trusttolead 0
+try spawn chickencoop.deployed 0 -268 456
+try spawn chickencoop.deployed 0 -262 456
+try spawn chickencoop.deployed 0 -268 450
+try spawn planter.small.deployed 0 -256 456
+try spawn planter.small.deployed 0 -256 451
+try spawn biofuel_generator.deployed 0 -262 438
+try spawn phonebooth.static 0 -238 456
+try spawn loud.phonebooth.static 0 -234 456
+try spawn cassetterecorder.deployed 0 -238 451
+try teleport -262 453
+wait 2500
+try meet 1
+try give 1858828593 6
+try give 998894949 6
+try give -237809779 6
+try teleport -268 454
+wait 900
+try fill chickencoop.deployed 1858828593 1 0
+wait 900
+try rpcs chickencoop.deployed StorageContainer.RPC_OpenLoot ""
+wait 1700
+try rpca chickencoop.deployed ChickenCoop.SubmitEggForHatching
+wait 1800
+try console inventory.endloot
+wait 1000
+try teleport -262 454
+wait 900
+try fill chickencoop.deployed 1858828593 1 0
+wait 900
+try rpcs chickencoop.deployed StorageContainer.RPC_OpenLoot ""
+wait 1700
+try rpca chickencoop.deployed ChickenCoop.SubmitEggForHatching
+wait 1800
+try console inventory.endloot
+wait 1000
+try teleport -268 448
+wait 900
+try fill chickencoop.deployed 1858828593 1 0
+wait 900
+try rpcs chickencoop.deployed StorageContainer.RPC_OpenLoot ""
+wait 1700
+try rpca chickencoop.deployed ChickenCoop.SubmitEggForHatching
+wait 1800
+try console inventory.endloot
+wait 1000
+try teleport -262 444
+wait 500
+try spawn cow 0 -262 447
+wait 1500
+try beside cow
+wait 1000
+try rpca cow LivestockAnimal.RequestAnimalStats
+wait 1800
+try rpca cow Cow.MilkCow
+wait 1800
+try kill cow
+wait 500
+try teleport -262 444
+wait 500
+try spawn cow 0 -262 447
+wait 1500
+try beside cow
+wait 1000
+try rpca cow LivestockAnimal.RequestAnimalStats
+wait 1800
+try rpca cow Cow.MilkCow
+wait 1800
+try kill cow
+wait 500
+try teleport -262 444
+wait 500
+try spawn cow 0 -262 447
+wait 1500
+try beside cow
+wait 1000
+try rpca cow LivestockAnimal.RequestAnimalStats
+wait 1800
+try rpca cow Cow.MilkCow
+wait 1800
+try kill cow
+wait 500
+try teleport -262 444
+wait 500
+try spawn cow 0 -262 447
+wait 1500
+try beside cow
+wait 1000
+try rpca cow LivestockAnimal.RequestAnimalStats
+wait 1800
+try rpca cow Cow.MilkCow
+wait 1800
+try kill cow
+wait 500
+try teleport -256 453.5
+wait 900
+try place 998894949 corn.entity 2 -256.5 456
+wait 500
+try place -237809779 hemp.entity 2 -256.5 451
+wait 500
+try place 998894949 corn.entity 2 -256 456
+wait 500
+try place -237809779 hemp.entity 2 -256 451
+wait 500
+try place 998894949 corn.entity 2 -255.5 456
+wait 500
+try place -237809779 hemp.entity 2 -255.5 451
+wait 500
+try console growableentity.growall
+try console growableentity.growall
+wait 1800
+try rpca hemp.entity GrowableEntity.RPC_TakeCloneAll
+wait 1800
+try rpca hemp.entity GrowableEntity.RPC_TakeCloneAll
+wait 1800
+try console growableentity.growall
+wait 1800
+try rpca corn.entity GrowableEntity.RPC_EatFruit
+wait 1800
+try rpca corn.entity GrowableEntity.RPC_RemoveDyingAll
+wait 1800
+try console growableentity.growall
+wait 1800
+try rpca corn.entity GrowableEntity.RPC_EatFruit
+wait 1800
+try rpca corn.entity GrowableEntity.RPC_RemoveDyingAll
+wait 1800
+try console growableentity.growall
+wait 1800
+try rpca corn.entity GrowableEntity.RPC_EatFruit
+wait 1800
+try rpca corn.entity GrowableEntity.RPC_RemoveDyingAll
+wait 1800
+try front biofuel_generator.deployed 1.5
+wait 900
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:2
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:2
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:2
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:2
+wait 1800
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:1
+wait 9900
+try rpca biofuel_generator.deployed BiofuelGenerator.RPC_Stir i32:3
+wait 2500
+as 1
+try meet 1
+try give 1525520776 1
+try give -97956382 1
+try give -151838493 3000
+try give 104856514 20
+try teleport -250 436
+try place 1525520776 foundation 4 -250 432
+try need foundation 5
+try teleport -250 436
+try onto -97956382 cupboard.tool.deployed foundation
+try need cupboard.tool.deployed
+wait 1500
+try spawn cctv_deployed 0 -254 437
+try spawn mailbox.deployed 0 -246 437
+wait 2000
+try meet 2 2
+try teleport -255.6 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID "" EYE1
+wait 1800
+try teleport -252.4 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID EYE1 EYE2
+wait 1800
+try teleport -255.6 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID EYE2 EYE3
+wait 1800
+try teleport -252.4 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID EYE3 EYE4
+wait 1800
+try teleport -255.6 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID EYE4 EYE5
+wait 1800
+try teleport -252.4 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1800
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID EYE5 EYE6
+wait 1800
+try teleport -250 440
+wait 900
+try spawn electric.bulbstringlights.deployed 0 -250 438.5
+wait 1800
+try wield 104856514
+wait 900
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_StartDeploying
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:-1,0.8,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:0,1.1,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:1,0.8,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:-1,1.1,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:0,0.8,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:1,1.1,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+as 2
+try meet 1
+try give 1414245162 8
+try give -151838493 500
+try console entity.spawn wall.frame.shopfront.metal -246,4.48,448 0,0,1
+try meet 2 2
+try teleport -246 439
+wait 1500
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 1414245162 loot
+wait 1700
+try rpca mailbox.deployed Mailbox.RPC_Submit
+wait 1800
+try console inventory.endloot
+wait 900
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 1414245162 loot
+wait 1700
+try rpca mailbox.deployed Mailbox.RPC_Submit
+wait 1800
+try console inventory.endloot
+wait 900
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 1414245162 loot
+wait 1700
+try rpca mailbox.deployed Mailbox.RPC_Submit
+wait 1800
+try console inventory.endloot
+wait 900
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 1414245162 loot
+wait 1700
+try rpca mailbox.deployed Mailbox.RPC_Submit
+wait 1800
+try console inventory.endloot
+wait 900
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 1414245162 loot
+wait 1700
+try rpca mailbox.deployed Mailbox.RPC_Submit
+wait 1800
+try console inventory.endloot
+wait 900
+try rpcs mailbox.deployed StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 1414245162 loot
+wait 1700
+try rpca mailbox.deployed Mailbox.RPC_Submit
+wait 1800
+try console inventory.endloot
+wait 900
+try teleport -247.4 448
+wait 1500
+try meet 3 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 1800
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1800
+try console inventory.endloot
+wait 900
+try meet 4 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 1800
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1800
+try console inventory.endloot
+wait 900
+try meet 5 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 1800
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1800
+try console inventory.endloot
+wait 900
+try meet 6 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 1800
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1800
+try console inventory.endloot
+wait 900
+as 3
+try meet 1
+try give 476066818 2
+try give -151838493 500
+try teleport -238 453.6
+wait 1500
+try rpcs loud.phonebooth.static StorageContainer.RPC_OpenLoot ""
+wait 700
+try move 476066818 loot
+wait 900
+try console inventory.endloot
+wait 1000
+try rpca phonebooth.static Telephone.SetCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.UpdatePhoneName str:Booth0
+wait 1800
+try rpca phonebooth.static Telephone.Server_AddSavedNumber phone:loud.phonebooth.static str:Loud0
+wait 1800
+try rpca phonebooth.static Telephone.ServerSendVoicemail bytes:4f676753000244ac000000000000000000000000000000000000000001766f72626973000000000144ac0000000000000000000000000000000000000000000000000000 phone:loud.phonebooth.static
+wait 1800
+try rpca phonebooth.static Telephone.ClearCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.SetCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.UpdatePhoneName str:Booth1
+wait 1800
+try rpca phonebooth.static Telephone.Server_AddSavedNumber phone:loud.phonebooth.static str:Loud1
+wait 1800
+try rpca phonebooth.static Telephone.ServerSendVoicemail bytes:4f676753000244ac000000000000000000000000000000000000000001766f72626973000000000144ac0000000000000000000000000000000000000000000000000000 phone:loud.phonebooth.static
+wait 1800
+try rpca phonebooth.static Telephone.ClearCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.SetCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.UpdatePhoneName str:Booth2
+wait 1800
+try rpca phonebooth.static Telephone.Server_AddSavedNumber phone:loud.phonebooth.static str:Loud2
+wait 1800
+try rpca phonebooth.static Telephone.ServerSendVoicemail bytes:4f676753000244ac000000000000000000000000000000000000000001766f72626973000000000144ac0000000000000000000000000000000000000000000000000000 phone:loud.phonebooth.static
+wait 1800
+try rpca phonebooth.static Telephone.ClearCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.SetCurrentUser
+wait 1800
+try rpca phonebooth.static Telephone.UpdatePhoneName str:Booth3
+wait 1800
+try rpca phonebooth.static Telephone.Server_AddSavedNumber phone:loud.phonebooth.static str:Loud3
+wait 1800
+try rpca phonebooth.static Telephone.ServerSendVoicemail bytes:4f676753000244ac000000000000000000000000000000000000000001766f72626973000000000144ac0000000000000000000000000000000000000000000000000000 phone:loud.phonebooth.static
+wait 1800
+try rpca phonebooth.static Telephone.ClearCurrentUser
+wait 1800
+try rpca loud.phonebooth.static Telephone.ServerPlayVoicemail u32:1
+wait 1800
+try rpca loud.phonebooth.static Telephone.ServerStopVoicemail
+wait 1800
+try rpca loud.phonebooth.static Telephone.ServerPlayVoicemail u32:1
+wait 1800
+try rpca loud.phonebooth.static Telephone.ServerStopVoicemail
+wait 1800
+try rpca loud.phonebooth.static Telephone.ServerPlayVoicemail u32:1
+wait 1800
+try rpca loud.phonebooth.static Telephone.ServerStopVoicemail
+wait 1800
+try teleport -238 448.8
+wait 900
+try fill cassetterecorder.deployed 476066818 1
+wait 900
+try console inventory.endloot
+wait 1000
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:01
+wait 1800
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:00
+wait 1800
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:01
+wait 1800
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:00
+wait 1800
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:01
+wait 1800
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:00
+wait 1800
+try teleport -244.6 448
+wait 1500
+try meet 3 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1500
+try console inventory.endloot
+wait 900
+try meet 4 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1500
+try console inventory.endloot
+wait 900
+try meet 5 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1500
+try console inventory.endloot
+wait 900
+try meet 6 2
+try rpcs wall.frame.shopfront.metal StorageContainer.RPC_OpenLoot ""
+wait 900
+try move -151838493 loot
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.AcceptClicked
+wait 3600
+try rpca wall.frame.shopfront.metal ShopFront.CancelClicked
+wait 1500
+try console inventory.endloot
+wait 900

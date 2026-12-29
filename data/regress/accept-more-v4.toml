@@ -1,0 +1,55 @@
+note = "four bots: vehicles, siege, animals and seats, commands vanilla had only refused or ignored"
+source = "out/botfarm/accept-more-v4/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "3003f556c8a809bfe681f1566ccbc85637a105f218f7589fa2f53d543d4604f9"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "69ffec84fdef213f3e01a5ad5d16b82055ce0acf6dea895c3f95d9cb1aeddace"
+"tap.jsonl" = "91a26ea8192a814d2ad5a702df86507ee524001f22fa761514f2f61678dc9b6b"
+"vanilla.log" = "2e553af36de94bab5eb8ff75b3377034cb0afe57feb47d825d088e40750e7466"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "2837ff6a00f58285d0bcd1107a073f94b897d71b3a7122cf9d9b6a7f18a78ebc"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "57afed4a536b80efd27545c6e9c2787ba8a0ac581cd1fdefbcbe9d45a552764a"
+"window.end.sav" = "1772ae07448f27f778ea8227b38ec215824dcc9cfc6f31733f797a4ce76968f7"
+"window.navmesh" = "cf7b2f8c0ce25d1ff0bf30ec27707bbf2f0a4f3eac0761f05438f700a34d23f4"
+"window.sav" = "19c4eb88503e094fe534c4db395a1e0bba8dd6893ee345d468ede739986b556a"
+
+[expect]
+max_differ = 16
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 43
+max_payload_diffs = 74
+absent = []
+causes = [
+    "ConsoleCommand missing effect batteringram_hit_metal @ -: -",
+    "ConsoleCommand missing effect batteringram_hit_metal @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect batteringram_hit_metal @ -: RPC_CloseGunnerView: attribute guard",
+    "rpc rpc_closegunnerview extra rpc client_recievelocalrelationships @ attackhelicopter.entity: RPC_CloseGunnerView: attribute guard",
+    "rpc rpc_closegunnerview missing update @ attackhelicopter.entity: RPC_CloseGunnerView: attribute guard",
+    "rpc rpc_open_rockets missing effect batteringram_hit_metal @ mlrs.entity: -",
+    "rpc rpc_openfuelwithkeycode extra update @ car_chassis_2module.entity: -",
+    "rpc rpc_openfuelwithkeycode missing effect batteringram_hit_metal @ car_chassis_2module.entity: RPC_OpenGunnerView: attribute guard",
+    "rpc rpc_opengunnerview extra rpc client_recievelocalrelationships @ attackhelicopter.entity: RPC_OpenGunnerView: attribute guard",
+    "rpc rpc_trymountwithkeycode missing effect batteringram_hit_metal @ car_chassis_2module.entity: -",
+    "rpc rpc_wantsdismount missing effect batteringram_hit_metal @ modularcarpassengerseatright: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsmount missing update @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_requestmultiplierchange extra rpc client_batteringramupdate @ slotmachine: -",
+    "rpc server_requestmultiplierchange missing effect batteringram_hit_metal @ slotmachine: -",
+]
