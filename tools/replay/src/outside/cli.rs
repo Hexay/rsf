@@ -1,6 +1,7 @@
-//! `replay outside <run dir>… [--entries D] [--json F] [--names F]`: the `outside` section of runs already made, from
-//! their report.json, idmap.json and both captures. `--entries D`: where vanilla's tap.jsonl and window.sav
+//! `replay outside <run dir>… [--entries D] [--json F] [--names F] [--lines N]`: the `outside` section of runs already
+//! made, from their report.json, idmap.json and both captures. `--entries D`: where vanilla's tap.jsonl and window.sav
 //! are (`D/<run dir's name>`) when not in the run dir's parent. `--json F`: one line per run, `{run, outside, connections}`.
+//! `--lines N`: differences listed per connection.
 //! Gotcha: an action's target is mapped through idmap.json here, through the connection's own `Remap` in a replay.
 
 use std::io::Write as _;
@@ -12,7 +13,7 @@ use capdiff::session::{self, Select, Session, Shared};
 use serde_json::{Value, json};
 
 use super::gather::{Half, Raw, gather};
-use super::{Command, Found, Member, judge, report};
+use super::{Command, Found, LINES, Member, judge_listing, report};
 use crate::align::WINDOW;
 use crate::paired::{Pairs, read_json};
 use crate::regress::{flag, parse_flags};
@@ -32,8 +33,9 @@ pub fn main(args: &[String]) -> ExitCode {
 fn run(args: &[String]) -> Result<(), String> {
     let (dirs, flags) = parse_flags(args, &[])?;
     if dirs.is_empty() {
-        return Err("usage: replay outside <run dir>… [--entries D] [--json F] [--names F]".into());
+        return Err("usage: replay outside <run dir>… [--entries D] [--json F] [--names F] [--lines N]".into());
     }
+    let lines = flag(&flags, "lines").map(|n| n.parse().map_err(|e| format!("--lines {n}: {e}"))).transpose()?.unwrap_or(LINES);
     let loaded = flag(&flags, "names").map(Names::load).transpose()?;
     let names = loaded.as_ref().unwrap_or_else(|| default_names());
     let mut out = flag(&flags, "json").map(|p| std::fs::File::create(p).map_err(|e| format!("{p}: {e}"))).transpose()?;
@@ -41,7 +43,7 @@ fn run(args: &[String]) -> Result<(), String> {
         let beside = d.parent().filter(|p| p.join("tap.jsonl").exists()).map(Path::to_owned);
         let given = || flag(&flags, "entries").zip(d.file_name()).map(|(e, name)| Path::new(e).join(name));
         let entry = beside.or_else(given).ok_or_else(|| format!("{}: no tap.jsonl beside it (--entries D)", d.display()))?;
-        let (conns, found) = match of_run(d, &entry, names) {
+        let (conns, found) = match of_run(d, &entry, names, lines) {
             Ok(x) => x,
             Err(e) => {
                 eprintln!("{}: skipped: {e}", d.display());
@@ -59,7 +61,7 @@ fn run(args: &[String]) -> Result<(), String> {
 }
 
 /// The run's paired connections (vanilla's guids) and their results.
-fn of_run(dir: &Path, entry: &Path, names: &Names) -> Result<(Vec<u64>, Vec<Found>), String> {
+fn of_run(dir: &Path, entry: &Path, names: &Names, lines: usize) -> Result<(Vec<u64>, Vec<Found>), String> {
     let rep = read_json(&dir.join("report.json"))?;
     let tap = entry.join("tap.jsonl");
     let warp = crate::warp::Warp::of_capture(&tap)?;
@@ -86,7 +88,7 @@ fn of_run(dir: &Path, entry: &Path, names: &Names) -> Result<(Vec<u64>, Vec<Foun
         raws.push((v, raw_of(r, (&vs, &os), start, &pairs, names).ok_or("report.json: a connection without its window or actions")?, r));
     }
     let members: Vec<Member> = raws.iter().map(|(conn, raw, r)| Member { conn: *conn, raw, commands: commands(r) }).collect();
-    Ok((raws.iter().map(|r| r.0).collect(), judge(&members, &pairs)))
+    Ok((raws.iter().map(|r| r.0).collect(), judge_listing(&members, &pairs, lines)))
 }
 
 fn actions(r: &Value) -> &[Value] {

@@ -194,8 +194,13 @@ impl<'a> History<'a> {
 }
 
 pub fn judge(members: &[Member], pairs: &Pairs) -> Vec<Found> {
+    judge_listing(members, pairs, LINES)
+}
+
+/// [`judge`] with up to `lines` differences listed per connection.
+pub fn judge_listing(members: &[Member], pairs: &Pairs, lines: usize) -> Vec<Found> {
     let history = History::of(members);
-    members.iter().map(|m| one(m, pairs, &history)).collect()
+    members.iter().map(|m| one(m, pairs, &history, lines)).collect()
 }
 
 fn row(e: &Ev, id: u64, own: Option<u64>, linked: bool) -> Row {
@@ -209,7 +214,7 @@ fn row(e: &Ev, id: u64, own: Option<u64>, linked: bool) -> Row {
     }
 }
 
-fn one(m: &Member, pairs: &Pairs, history: &History) -> Found {
+fn one(m: &Member, pairs: &Pairs, history: &History, listed: usize) -> Found {
     let mut out = Found::default();
     let (mut kinds, mut commands) = (BTreeMap::<(Row, u32), Counts>::new(), BTreeMap::<(Row, &str), Counts>::new());
     let mut ambient = BTreeMap::<&str, Two>::new();
@@ -246,7 +251,7 @@ fn one(m: &Member, pairs: &Pairs, history: &History) -> Found {
         }
     }
     out.ambient = ambient.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
-    out.more = lines.len().saturating_sub(LINES);
+    out.more = lines.len().saturating_sub(listed);
     // Linked rows first: a stable sort by (row, time).
     lines.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.t.total_cmp(&b.2.t)));
     let line = |(row, s, e, entity, last): (Row, usize, &Ev, u64, Option<&Sent>)| Line {
@@ -257,7 +262,7 @@ fn one(m: &Member, pairs: &Pairs, history: &History) -> Found {
         row,
         last: last.map(|l| Last { label: l.label.into(), conn: l.conn, n: l.n, age: m.raw.sides[s].origin + e.t - l.at }),
     };
-    out.lines = lines.into_iter().take(LINES).map(line).collect();
+    out.lines = lines.into_iter().take(listed).map(line).collect();
     let keyed = |((row, key), counts): ((Row, String), Counts)| Keyed { row, key, counts };
     let named = |((r, k), c): ((Row, u32), Counts)| ((r, m.raw.kinds[k as usize].clone()), c);
     out.kinds = kinds.into_iter().filter(|(_, c)| c.differs()).map(named).map(keyed).collect();
