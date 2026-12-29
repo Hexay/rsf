@@ -14,11 +14,13 @@ use super::harness::{Harness, packets};
 use super::held_tools::SCRAP;
 use super::rentable_machine::Market;
 use super::rentable_shop::VICTORY;
+use crate::animal::puppet::is_puppet;
 use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::player_cleanup::BotIds;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::spawn::create_entity;
-use crate::entity::{NetIds, Networkable, Transform};
+use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
+use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::npc::shopkeeper::VendingRef;
@@ -152,6 +154,84 @@ fn a_keeper_cheers_a_sale() {
     let out = m.buy(2, 1);
     let cheers: Vec<_> = out.iter().filter_map(|p| if let Packet::RpcMessage(r) = p { (r.name_id == START).then_some(&r.args[..]) } else { None }).collect();
     assert_eq!(cheers, [&VICTORY.to_le_bytes()[..]]);
+}
+
+/// ServerInit's `Greeting` invoke, 5..10 s after the spawn.
+#[test]
+fn a_spawned_keeper_waves_at_a_player() {
+    const EVENT: u32 = 7_100_092;
+    let mut h = harness();
+    let me = super::damage_fixture::player(&h, 1);
+    let at = h.sim.world().get::<Transform>(me).unwrap().position;
+    h.wake(1, at);
+    let w = h.sim.world_mut();
+    w.resource_mut::<StringPool>().insert("ClientNotifyShopEvent", EVENT);
+    create_entity(w, KEEPER, Vec3::new(at.x, at.y, at.z - 4.0), Vec3::ZERO).unwrap();
+    let waved = (0..11).any(|_| {
+        let out = h.advance(std::time::Duration::from_secs(1));
+        packets(&out, 1).iter().any(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == EVENT && r.args == [4, 0, 0, 0]))
+    });
+    assert!(waved);
+}
+
+const PINNED: u64 = 24_905;
+
+/// A replay whose recording saw keeper [`PINNED`] (a child of `parent`) spawn, ours' next id being `next`.
+fn replayed(parent: u64, next: u64) -> Harness {
+    let mut h = harness();
+    let w = h.sim.world_mut();
+    let npcs = json!([{"uid": PINNED, "prefab": KEEPER, "parent": parent, "snapshot": VANILLA}]);
+    let mut pins = SpawnPins::default();
+    pins.npcs = serde_json::from_value(npcs).unwrap();
+    w.insert_resource(pins);
+    crate::npc::spawn::init(w);
+    crate::animal::puppet::init(w);
+    assert!(is_puppet(w, PINNED));
+    let mut ids = w.resource_mut::<NetIds>();
+    ids.take_next_as(next - 1);
+    if ids.last() < next - 1 {
+        ids.take();
+    }
+    ids.rewind(next - 1);
+    h
+}
+
+/// Vanilla's keeper and ours' take the same id of the one sequence: one entity, ours', its items' ids vanilla's.
+#[test]
+fn a_pinned_keeper_goes_when_ours_spawns_it() {
+    let mut h = replayed(0, PINNED);
+    let w = h.sim.world_mut();
+    let pin = w.resource::<NetIndex>().0[&NetId(PINNED)];
+    let ours = spawn_npc(w, KEEPER);
+    assert_eq!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
+    assert_eq!(w.resource::<NetIndex>().0[&NetId(PINNED)], ours);
+    assert!(w.get_entity(pin).is_err() && !is_puppet(w, PINNED));
+    let ids = |m: ProtoEntity| m.base_player.unwrap().inventory.unwrap().inv_wear.unwrap().contents.iter().map(|i| i.uid.0).collect::<Vec<_>>();
+    assert_eq!(ids(seen(w, ours, 1.0)), ids(vanilla()));
+}
+
+/// A keeper pinned under a shop the window built was never placed: its recorded sends stop all the same.
+#[test]
+fn a_pin_without_an_entity_stops_when_ours_spawns_it() {
+    let mut h = replayed(9_999_999, PINNED);
+    let w = h.sim.world_mut();
+    assert!(!w.resource::<NetIndex>().0.contains_key(&NetId(PINNED)));
+    let ours = spawn_npc(w, KEEPER);
+    assert_eq!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
+    assert!(!is_puppet(w, PINNED));
+}
+
+/// Another keeper of the same prefab, or another prefab under the id, is another NPC: the pin stays.
+#[test]
+fn a_pin_stays_for_another_npc() {
+    for (prefab, next) in [(KEEPER, PINNED - 1), (SCIENTIST, PINNED)] {
+        let mut h = replayed(0, next);
+        let w = h.sim.world_mut();
+        let pin = w.resource::<NetIndex>().0[&NetId(PINNED)];
+        let ours = spawn_npc(w, prefab);
+        assert_ne!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
+        assert!(w.get_entity(pin).is_ok() && is_puppet(w, PINNED));
+    }
 }
 
 #[test]

@@ -1,9 +1,57 @@
 //! The `npcs` section of `rsf.pins` (gather::pins): the recording's player-type NPCs, read off
 //! vanilla's stream by tools/replay (`npcs.rs`). Times are on the pins' clock, as `animals`'.
 
+use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::animal::pins::{Regroup, RpcPin, Step};
+use crate::animal::puppet;
+use crate::entity::groups::Groups;
+use crate::entity::id_pins::pinned_entity;
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIds, NetIndex, Networkable};
+
+/// Before ours spawns the NPC `prefab` under `id` (None: the next one): a pin placed under that very id as that prefab
+/// is the same NPC, so what the pin placed goes, its children too, sent to no one, and their ids are free again.
+pub fn yield_to_own(world: &mut World, id: Option<NetId>, prefab: u32) {
+    let id = id.unwrap_or_else(|| NetId(world.resource::<NetIds>().last() + 1));
+    let Some(e) = pinned_entity(world, id.0).filter(|&e| super::is(world, e)) else { return };
+    if world.get::<Networkable>(e).is_none_or(|n| n.prefab_id != prefab) || !puppet::is_puppet(world, id.0) {
+        return;
+    }
+    let mut parts = vec![e];
+    let mut i = 0;
+    while let Some(&p) = parts.get(i) {
+        parts.extend(super::children(world, p));
+        i += 1;
+    }
+    for p in parts.into_iter().rev() {
+        let Some(n) = world.get::<Networkable>(p).cloned() else { continue };
+        let mut items = NetIds::default();
+        if let Some(r) = world.get::<Restored>(p) {
+            crate::persist::load::register_uids(&mut items, &r.0);
+        }
+        let mut ids = world.resource_mut::<NetIds>();
+        ids.forget(n.id);
+        items.registered().for_each(|i| ids.forget(NetId(i)));
+        if let Some(g) = n.group {
+            world.resource_mut::<Groups>().leave(g, n.id);
+        }
+        world.resource_mut::<NetIndex>().0.remove(&n.id);
+        crate::entity::colliders::remove_colliders(world, p);
+        world.despawn(p);
+    }
+}
+
+/// Ours spawned the NPC `e` under a pin's id: the pin's recorded sends stop.
+// TODO(exact): not an AI's, whose moves ours doesn't make in a replay without live brains
+pub fn own_spawned(world: &mut World, e: Entity) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    let ai = ["HumanNPC", "ScarecrowNPC", "BasePet"].iter().any(|t| crate::deployable::ctx::is(world, e, t));
+    if !ai && pinned_entity(world, id) == Some(e) {
+        puppet::release(world, id);
+    }
+}
 
 /// A later snapshot whose state changed (flags, model state, held entity …).
 #[derive(Debug, Clone, Default, Deserialize)]

@@ -263,6 +263,12 @@ impl NetIds {
         self.known.remove(&id.0);
     }
 
+    /// Undoes `register`: nothing holds the id any more, and `take` may reach it.
+    pub fn forget(&mut self, id: NetId) {
+        self.known.remove(&id.0);
+        self.issued.remove(&id.0);
+    }
+
     /// Neither issued, registered nor reserved.
     pub fn free(&self, id: NetId) -> bool {
         !self.known.contains(&id.0) && !self.issued.contains(&id.0)
