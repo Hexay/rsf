@@ -57,12 +57,12 @@ pub fn storage_ids(world: &mut World, e: Entity) -> (u64, u64) {
 
 /// port: MLRS.Fire — usable, rockets, not firing nor realigning and mounted: `Reserved6`, the
 /// owner, `InvokeRepeating(FireNextRocket, 0, 0.5)` from the last loaded tube (raid windows: no
-/// softcore mode here).
+/// softcore mode here). `false` where `UpdateStorageState` throws.
 #[crate::probe::hit]
-pub fn fire(world: &mut World, e: Entity, owner: Entity) {
-    let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return };
+pub fn fire(world: &mut World, e: Entity, owner: Entity) -> bool {
+    let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return true };
     if !update_storage_state(world, e, &mut m) {
-        return;
+        return false;
     }
     let can_fire = super::can_be_used(world, e) && m.ammo > 0 && !super::is_firing_rockets(world, e) && !m.realigning;
     if can_fire
@@ -77,6 +77,7 @@ pub fn fire(world: &mut World, e: Entity, owner: Entity) {
         crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnMlrsFired, e, owner);
     }
     world.entity_mut(e).insert(m);
+    true
 }
 
 fn add_item(world: &mut World, storage: Entity, shortname: &str, amount: i32) {
