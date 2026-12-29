@@ -60,6 +60,11 @@ pub fn machine(world: &World, e: Entity) -> Option<Entity> {
     crate::farming::entity_of(world, id_of(world, e, MACHINE))
 }
 
+/// `SpawnedShopkeeperRef.Get(serverside)`
+pub fn shopkeeper(world: &World, e: Entity) -> Option<Entity> {
+    crate::farming::entity_of(world, id_of(world, e, KEEPER))
+}
+
 /// port: RentableShop.set_SpawnedVendingMachineRef
 #[crate::probe::hit]
 pub fn set_machine(world: &mut World, e: Entity, id: u64) {

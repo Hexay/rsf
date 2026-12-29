@@ -93,6 +93,7 @@ pub enum Timer {
     Traps(traps::Timer),
     Elevator(elevator::lift::Timer),
     Sail(sail::Timer),
+    Rentable(rentable::Timer),
     PlayerBoat(crate::vehicle::player_boat_damage::Timer),
     Market(market::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
@@ -127,6 +128,7 @@ impl Timer {
             Self::Display(t) => t.method(),
             Self::Elevator(t) => Some(t.method()),
             Self::Sail(t) => Some(t.method()),
+            Self::Rentable(t) => Some(t.method()),
             Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
             Self::Market(t) => Some(t.method()),
@@ -146,6 +148,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(media::Timer::ALL.map(Timer::Media))
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
         .chain(sail::Timer::ALL.map(Timer::Sail))
+        .chain(rentable::Timer::ALL.map(Timer::Rentable))
         .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
         .chain(market::Timer::ALL.map(Timer::Market))
@@ -181,6 +184,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Traps(t) => traps::run_timer(world, e, t),
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::Sail(t) => sail::run_timer(world, e, t),
+        Timer::Rentable(t) => rentable::run_timer(world, e, t),
         Timer::PlayerBoat(t) => crate::vehicle::player_boat_damage::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
@@ -254,7 +258,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     media::save(world, e, info, msg);
     games::save(world, e, info, msg);
     market::save(world, e, info, msg);
-    rentable::save(world, e, msg);
+    rentable::save(world, e, info, msg);
     farm::save(world, e, info, msg);
     display::save(world, e, info, msg);
     racks::save(world, e, info, msg);
