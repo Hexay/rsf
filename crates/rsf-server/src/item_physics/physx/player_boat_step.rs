@@ -23,6 +23,8 @@ use crate::vehicle::{player_boat_anchored::anchored, player_boat_steering};
 const ADRIFT_DRAG: f32 = 1.5;
 /// `desiredDrag`'s `refreshCooldown` and `refreshRandomRange`.
 const DRAG_REFRESH: (f32, f32) = (1.0, 0.5);
+/// The tap's site around both refreshes' draws, in the step's order: speed limit, then drag (RandTap.cs).
+const DRAW_SITE: &str = "PlayerBoat.VehicleFixedUpdate";
 
 /// `TimeCachedValue<float>`: its value and when `cooldown` read 0; `None` runs next.
 #[derive(Debug, Clone, Copy, Default)]
@@ -36,8 +38,7 @@ impl TimeCached {
         {
             return value;
         }
-        // the generic `Get` is not censused: its draw is the Unity message's (as the kayak's)
-        let drawn = crate::rand::shared::isolated_or_recorded_range(world, "PlayerBoat", rsf_vehicle::kayak::DRAG_SITE, 0.0, random);
+        let drawn = crate::rand::shared::isolated_or_recorded_range(world, "PlayerBoat", DRAW_SITE, 0.0, random);
         let value = update(world);
         self.0 = Some((value, now + drawn));
         value
