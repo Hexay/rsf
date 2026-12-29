@@ -35,7 +35,7 @@ fn markers(h: &mut Harness) -> Option<Vec<u8>> {
     rpcs(&out, 1).into_iter().find(|(n, _)| *n == CLIENT_RECEIVE_MARKERS).map(|r| r.1)
 }
 
-fn console(h: &mut Harness, conn: u64, cmd: &str) -> Vec<NetCommand> {
+pub(super) fn console(h: &mut Harness, conn: u64, cmd: &str) -> Vec<NetCommand> {
     h.send(conn, ConsoleCommandC2S(cmd.into()).encode().unwrap())
 }
 

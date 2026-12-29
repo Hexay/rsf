@@ -46,9 +46,9 @@ pub fn parse(tree: &Value) -> Vec<TypeConfig> {
     tree.get("recyclers").and_then(Value::as_array).map_or_else(Vec::new, |a| a.iter().filter_map(one).collect())
 }
 
-/// `Powergrid.enabled`
+/// `Powergrid.enabled`, on by default
 pub(crate) fn enabled(world: &World) -> bool {
-    world.get_resource::<Grid>().is_some_and(|g| g.conv.enabled)
+    world.get_resource::<Grid>().is_none_or(|g| g.conv.enabled)
 }
 
 /// port: Recycler.GetEffectivePowergridStage

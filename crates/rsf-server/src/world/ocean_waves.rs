@@ -188,8 +188,14 @@ pub enum Waves {
 /// `OceanScale`. None without weather presets.
 pub(super) fn pick(world: &World, ocean: &Ocean, waves: Waves) -> Option<Pick> {
     let now = crate::determinism::start::time(world);
-    let at = if waves == Waves::Update { now } else { now - crate::determinism::start::delta(world) };
-    let wave_time = crate::sim::real_time(world, at);
+    // TODO(exact): an `Update` reader in a replay's long frame reads a skew taken after that frame's commands
+    let wave_time = match waves {
+        Waves::Update => crate::sim::real_time(world, now),
+        Waves::FixedStep => match crate::clocks::fixed::frame_before_step(world) {
+            Some(frame) => crate::sim::frame_start_real_time(world, frame),
+            None => crate::sim::real_time(world, now - crate::determinism::start::delta(world)),
+        },
+    };
     let beaufort = crate::metabolism::weather::ocean_scale(world)?;
     tracing::trace!("ocean waves: time {wave_time} beaufort {beaufort}");
     Some(ocean.update(wave_time, beaufort))

@@ -94,16 +94,20 @@ pub(super) fn start(world: &mut World, player: Entity, g: Arc<GestureConfig>, so
     let looping = g.animation == Animation::Loop;
     let now = crate::determinism::start::time(world);
     let lockstep = world.contains_resource::<InvokeHandler>();
-    let Some(mut p) = world.get_mut::<Player>(player) else { return };
-    if !lockstep {
-        if looping {
-            p.gesture.monitoring = true;
-        } else {
-            p.gesture.timeout_at = Some(now + g.duration);
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        if !lockstep {
+            if looping {
+                p.gesture.monitoring = true;
+            } else {
+                p.gesture.timeout_at = Some(now + g.duration);
+            }
         }
+        p.gesture.finished_at = now + g.duration;
+        p.gesture.current = Some(g.clone());
+    } else if looping || !crate::npc::is(world, player) {
+        // TODO(exact): an NPC's `currentGesture` isn't kept; the one gesture vanilla starts on one is a keeper's one-shot
+        return;
     }
-    p.gesture.finished_at = now + g.duration;
-    p.gesture.current = Some(g.clone());
     if looping {
         invoke_randomized(world, player, MONITOR, 0.0, 0.0, 0.0);
     } else {

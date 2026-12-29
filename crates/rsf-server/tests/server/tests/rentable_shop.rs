@@ -27,6 +27,7 @@ pub(super) const SHOP: u32 = 0x7712_0001;
 const SIGN: u32 = 0x7712_0002;
 const MACHINE: u32 = 0x7712_0003;
 const KEEPER: u32 = 0x7712_0004;
+pub(super) const VICTORY: u32 = 0x7712_0005;
 pub(super) const OPEN: &str = "RentableShop.Server_OpenStore";
 const CUSTOMERS: &str = "RentableShop.Server_Shop";
 
@@ -58,7 +59,11 @@ impl Street {
     /// A 1 m in front of a free shop, with `scrap`.
     pub fn new(scrap: i32) -> Self {
         let mut content = content_with(add_prefabs);
-        let banned = json!({"ItemListScriptableObject:Banned": {"Items": ["item:sulfur"]}});
+        let banned = json!({"ItemListScriptableObject:Banned": {"Items": ["item:sulfur"]},
+            "GestureCollection:GestureCollection": {"AllGestures": ["GestureConfig:Victory"]},
+            "GestureConfig:Victory": {"gestureId": VICTORY, "convarName": "victory", "duration": 3.0, "animationType": "OneShot",
+                "gestureType": "Player", "actionType": "None", "playerModelLayer": "UpperBody", "hideInWheel": false,
+                "canDuckDuringGesture": false, "hasMultiplayerInteraction": false, "forceUnlock": true, "dlcItem": null, "inventoryItem": null}});
         content.truth.prefabs.scriptables = crate::truth::scriptables::Scriptables::from_json(&banned.to_string()).unwrap().into();
         let poses = json!({"prefabs": [{"path": "assets/test/rentable_shop.prefab", "prefabID": SHOP, "fields": {"ShopkeeperSpawnPoint":
             {"activeSelf": true, "localPosition": ["00000000", "00000000", "3f800000"], "localRotation": ["00000000", "00000000", "00000000", "3f800000"],

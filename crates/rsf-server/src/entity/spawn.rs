@@ -180,6 +180,11 @@ pub fn create_prefab_with(
     extra: impl Bundle,
 ) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
+    let runtime = world.resource::<Prefabs>().runtime_id(prefab);
+    let npc = info.is("NPCPlayer");
+    if npc {
+        crate::npc::pins::yield_to_own(world, id, runtime);
+    }
     let id = match id {
         // port: Network.Server.CreateNetworkable(uid)'s RegisterUID
         Some(id) => {
@@ -188,7 +193,6 @@ pub fn create_prefab_with(
         }
         None => world.resource_mut::<NetIds>().take(),
     };
-    let runtime = world.resource::<Prefabs>().runtime_id(prefab);
     let net = Networkable {
         id,
         prefab_id: runtime,
@@ -205,6 +209,9 @@ pub fn create_prefab_with(
         world.entity_mut(e).insert(PrefabTemplate(prefab));
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    if npc {
+        crate::npc::pins::own_spawned(world, e);
+    }
     super::regroup::update_world_entity_group(world, e);
     super::colliders::add_colliders(world, e);
     crate::npc::entity_zones::on_enable(world, e);

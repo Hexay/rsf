@@ -23,12 +23,12 @@ console = false
 "window.sav" = "a78f66baecff2ddd502fa136a9fd9b1fafa9144518a318bbe9cf082c2c3b3747"
 
 [expect]
-max_differ = 58
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 157
-max_payload_diffs = 52
+max_state_diffs = 138
+max_payload_diffs = 47
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -43,7 +43,6 @@ absent = [
     'ConsoleCommand missing destroy player @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect targetacquired @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
@@ -74,10 +73,8 @@ absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
-    'ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand missing rpc client_firegun @ -: -",
     "ConsoleCommand missing spawn player_corpse @ -: -",
-    "rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc startreload extra effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc sv_drink extra effect decal_bullet_flesh_entry_01 @ player: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
@@ -86,7 +83,6 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc clproject extra destroy @ pistol_revolver.entity: player hurt: #.# type # health # [player #]",
     "rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc reload missing destroy @ pistol_revolver.entity: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rowboat/rowboat.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
@@ -105,7 +101,6 @@ absent = [
     "rpc playerattack extra destroy building_planner.entity @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
     'ConsoleCommand extra rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
@@ -124,10 +119,7 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_lead missing update @ calfmale: -",
-]
-causes = [
     "ConsoleCommand extra console echo @ -: SERVER_WantsFire: CanFire",
-    "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -146,11 +138,7 @@ causes = [
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("", ""))',
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
     'ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("", ""))',
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -161,18 +149,33 @@ causes = [
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace missing destroy loot_barrel_2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     'rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
-    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc moveitem extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectilericochet extra effect decal_bullet_flesh_entry_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack ReloadHack: Request skipped (pistol_revolver.entity)",
     "rpc requestanimalstats extra destroy player @ calfmale: -",
     "rpc rpc_assist extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_open missing rpc client_setjustattacked @ 1module_storage: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_switchammoto extra rpc client_setjustattacked @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_wantsfire extra destroy hatchet.entity @ catapult.entity: SERVER_WantsFire: CanFire",
+]
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    'ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("", ""))',
+    'ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("", ""))',
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
 ]
 accepted = [
     """deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: cause back: ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village")); cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))""",
@@ -181,4 +184,5 @@ accepted = [
     "state≠ 190→191 is 3module_car 11896 baseEntity.flags Reserved7: last observed flip False (pins 91.30), at rest through 91.97 as the last viewer leaves (91.86); vanilla's end save has it True again (re-slept unobserved); same accidental match before the pins (out/evfix-diag) [fix-vehicles27b-pin] — let through: state≠ 191>190",
     "bandit sentry scans every scantimer with 3 restored NPCs in its TargetTrigger (vanilla probe out/botfarm/repro/r23: AutoTurret.TargetScan entityContents.Count 3-4 on every sentry, lastScanTime ~1 s apart); the window's realtime scan phase is not in the save [fix-npc44-pin] — let through: differ 49>47",
     """differ 40 -> 62: first mine-only conn …6330 #66 35.842s rpc reload, a decal_bullet_flesh entry/exit side swap (the hit's frame phase moved), then an extra death/respawn cascade (AntiHack too_far 36 -> 95) [fix-gatherfarm34-pin] — let through: differ 62>40; probes≠ 341>337; state≠ 185>172; cause back: ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#); cause back: ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn barricade.medieval @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave")); cause back: rpc server_switchammoto extra rpc client_setjustattacked @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity); cause back: rpc requestanimalstats missing update @ calfmale: -; cause back: rpc rpc_lead missing update @ calfmale: -; cause back: ConsoleCommand missing console echo @ -: -; cause back: ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #); cause back: ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]""",
+    '58 to 19 differing actions; the causes back are the same bullet hits with the other blood decal, a different random draw [stack-1229q] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village")); cause back: rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#); cause back: rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]; cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]',
 ]

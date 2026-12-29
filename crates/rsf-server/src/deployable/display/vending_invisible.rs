@@ -39,6 +39,15 @@ pub fn set_attached_npc(world: &mut World, vm: Entity, shopkeeper: Entity) {
     ctx::set_local(world, vm, RESERVED11, true);
 }
 
+/// port: InvisibleVendingMachine.GetMachineAtPosition — the first of `allMachines` (spawn order: by id) in reach.
+#[crate::probe::hit]
+pub fn get_machine_at_position(world: &mut World, tolerance: f32, position: rsf_physics::Vec3) -> Option<Entity> {
+    let mut all: Vec<_> = world.query::<(&crate::entity::Networkable, Entity)>().iter(world).map(|(n, e)| (n.id.0, e)).collect();
+    all.retain(|&(_, e)| ctx::is(world, e, "InvisibleVendingMachine"));
+    all.sort_unstable_by_key(|m| m.0);
+    all.into_iter().map(|m| m.1).find(|&m| crate::entity::bounds::distance(world, m, position) < tolerance)
+}
+
 /// `InvisibleVendingMachine.Load`'s `cachedShopKeeper.uid = npcVendingMachine.attachedNpc` (the
 /// rest: `vending_load::load`).
 pub fn load(world: &mut World, vm: Entity, attached_npc: Option<u64>) {
@@ -101,7 +110,6 @@ pub fn on_stopped_looting(world: &mut World, vm: Entity) {
 
 /// `CompletePendingOrder`'s prelude: `buyEffect`, the keeper's "victory" gesture and aim at the buyer, purchased,
 /// the SaleSuccess event.
-// TODO(exact): the gesture isn't sent: its state is in `Player`, which our shopkeepers don't have.
 pub fn on_sale(world: &mut World, vm: Entity) {
     if let Some(fx) = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("buyEffect")?.as_str().map(str::to_owned)) {
         let at = crate::entity::bounds::world_frame(world, vm).0;

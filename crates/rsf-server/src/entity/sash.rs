@@ -5,7 +5,6 @@
 use bevy_ecs::prelude::*;
 
 use super::NetworkDirty;
-use super::player::Player;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 /// `BasePlayer.PlayerFlags.DisplaySash`.
@@ -41,8 +40,17 @@ pub fn set_player_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 /// port: PlayerInventory.OnItemAddedOrRemoved (added) — the sash for a hostile item.
 #[crate::probe::hit]
 pub fn on_item_added(world: &mut World, e: Entity, itemid: i32) {
-    let shown = world.get::<Player>(e).is_none_or(|p| p.has(DISPLAY_SASH));
+    let shown = super::player_flags::get(world, e).is_none_or(|f| f & DISPLAY_SASH != 0);
     if !shown && is_hostile_item(world, itemid) {
         set_player_flag(world, e, DISPLAY_SASH, true);
+    }
+}
+
+/// [`on_item_added`] inside an NPC's ServerInit: before `isSpawned`, `SendNetworkUpdate` does nothing.
+pub fn on_loadout_item(world: &mut World, e: Entity, itemid: i32) {
+    if is_hostile_item(world, itemid)
+        && let Some(flags) = super::player_flags::get(world, e)
+    {
+        super::player_flags::put(world, e, flags | DISPLAY_SASH);
     }
 }

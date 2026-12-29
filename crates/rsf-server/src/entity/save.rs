@@ -128,7 +128,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::persist::disk::fuse_box_save(world, e, &mut msg);
     }
     crate::loot::hackable::save(world, e, info, &mut msg);
-    crate::npc::save(world, e, time, &mut msg);
+    crate::npc::save(world, e, info, &mut msg);
     crate::npc::networking::save(world, e, info, &mut msg);
     crate::animal::critter_save(world, e, &mut msg);
     crate::livestock::record::save(info, &mut msg);

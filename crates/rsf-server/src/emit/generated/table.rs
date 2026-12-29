@@ -1067,6 +1067,7 @@ emit_table! {
     "RentableShopVendingMachine.CanMoveFrom" => emit_RentableShopVendingMachine__CanMoveFrom, this, (a0 "player": Ref, a1 "item": Ref);
     "RentableShopVendingMachine.CanOpenLootPanel" => emit_RentableShopVendingMachine__CanOpenLootPanel, this, (a0 "player": Ref, a1 "panelName": Ref);
     "RentableShopVendingMachine.CanPlayerAdmin" => emit_RentableShopVendingMachine__CanPlayerAdmin, this, (a0 "player": Ref);
+    "RentableShopVendingMachine.GetSpoilMultiplier" => emit_RentableShopVendingMachine__GetSpoilMultiplier, this, (a0 "arg": Ref);
     "RentableShopVendingMachine.ServerInit" => emit_RentableShopVendingMachine__ServerInit, this, ();
     "ResearchTable.GetScrapItem" => emit_ResearchTable__GetScrapItem, this, ();
     "ResearchTable.IsItemResearchable" => emit_ResearchTable__IsItemResearchable, this, (a0 "item": Ref);
