@@ -12,6 +12,7 @@ pub const ACTION: &str = "BaseEntity.ForceUpdateTriggersAction";
 pub fn force_update_triggers(world: &mut World, e: Entity, enter: bool, exit: bool, invoke: bool) {
     crate::parent::trigger::force_update(world, e, enter, exit);
     crate::vehicle::hurt::force_update(world, e, enter, exit);
+    crate::vehicle::push_trigger::force_update(world, e, enter, exit);
     crate::io::detector::force_update(world, e, enter, exit);
     if invoke {
         // Gotcha: a packet runs before ours' fixed steps, after vanilla's: not `clocks::fixed::fixed_time`

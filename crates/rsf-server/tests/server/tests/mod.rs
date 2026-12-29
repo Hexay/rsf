@@ -303,6 +303,7 @@ mod slot_machine;
 mod camper_beds;
 mod torch_holder;
 mod pumpkin_paint;
+mod push_trigger;
 mod spawn;
 mod spawn_data;
 mod stability;
