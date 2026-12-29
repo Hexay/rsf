@@ -52,7 +52,11 @@ pub fn ticks(g: &Group, names: &Names, probed: &HashSet<String>) -> BTreeMap<Str
     out
 }
 
-/// Users whose first `UpdateMetabolism` in the window is a delta (`changedMask` set): vanilla had sent
+/// By then a joined player had its first update: one is admitted every 0.125 s, at its own phase.
+const FIRST_UPDATE: f64 = 0.125;
+
+/// Users whose first `UpdateMetabolism` in the window is a delta (`changedMask` set), or comes after the join's
+/// first update, where a full one still owed goes out (a later full one is a healing player's): vanilla had sent
 /// their full snapshot before it (pins `metabolism_sent_users`, rsf_server::metabolism::pins::take_sent).
 pub fn sent_users(g: &Group, names: &Names) -> BTreeSet<String> {
     let origin = g.origin();
@@ -61,12 +65,14 @@ pub fn sent_users(g: &Group, names: &Names) -> BTreeSet<String> {
         let Some(own) = m.plan.session.own_id else { continue };
         let Some((t, args)) = owner_sends(m, own, names, origin).find(|&(t, _)| t >= 0.0) else { continue };
         let delta = NetReader::new(args).proto::<PlayerMetabolism>(Limits::rpc()).is_ok_and(|p| p.changed_mask != 0);
+        // the frame that answered the Ready started up to a frame after its arrival: two admissions cover it
+        let late = t > m.unix(m.plan.ready_frame()) - origin + 2.0 * FIRST_UPDATE;
         let user = m.plan.session.userid.to_string();
         if first.get(&user).is_none_or(|f| t < f.0) {
-            first.insert(user, (t, delta));
+            first.insert(user, (t, delta || late));
         }
     }
-    first.into_iter().filter(|(_, (_, delta))| *delta).map(|(u, _)| u).collect()
+    first.into_iter().filter(|(_, (_, sent))| *sent).map(|(u, _)| u).collect()
 }
 
 /// A member's `UpdateMetabolism` sends to its own player `own`: (pins' clock, args), in order.
