@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
+use crate::deployable::rentable::machine;
 use crate::entity::{Networkable, Transform};
 use crate::item::Item;
 use crate::populate::Spawner;
@@ -56,7 +57,8 @@ fn spoil_modifier(world: &World, e: Entity) -> Option<f32> {
     if !p.is("Fridge") && !p.is("VendingMachine") {
         return None;
     }
-    if !crate::emit::live::getters::io_is_powered(world, e) {
+    let by_grid = p.is(machine::CLASS) && machine::is_cooled_by_powergrid(world, e);
+    if !by_grid && !crate::emit::live::getters::io_is_powered(world, e) {
         return Some(1.0);
     }
     let field = p.io.as_ref().and_then(|m| m.get("PoweredFoodSpoilageRateMultiplier")?.as_f64());

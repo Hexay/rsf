@@ -224,7 +224,8 @@ fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_to_open
     if panel_to_open == CUSTOMER_PANEL {
         super::vending_guard::add_purchasing(world, vm, player);
     }
-    let allowed = crate::plugins::interact_hooks::answer(world, Hook::CanUseVending, player, vm);
+    let intruder = machine::is_shop_machine(world, vm) && machine::can_open_loot_panel(world, vm, player);
+    let allowed = if intruder { Some(true) } else { crate::plugins::interact_hooks::answer(world, Hook::CanUseVending, player, vm) };
     if !allowed.unwrap_or_else(|| panel_to_open == CUSTOMER_PANEL || can_player_admin(world, vm, player)) {
         return false;
     }
