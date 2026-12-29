@@ -65,28 +65,31 @@ fn calculate_scrap_costs(world: &World, shop: Entity, player: Entity) -> i32 {
 
 /// port: RentableShop.CanPlayerOpenShop
 #[crate::probe::hit]
-fn can_player_open_shop(world: &mut World, shop: Entity, player: Entity) -> Result<(), &'static str> {
+fn can_player_open_shop(world: &mut World, shop: Entity, player: Entity) -> bool {
+    let refused = |why: &str| {
+        tracing::debug!(target: "rsf_server::validate", "RentableShop.CanPlayerOpenShop: {why}");
+        false
+    };
     if is_owner(world, shop, player) {
-        return Err("the owner");
+        return refused("the owner");
     }
     if is_shop_recently_opened(world, shop) {
-        return Err("IsShopRecentlyOpened");
+        return refused("IsShopRecentlyOpened");
     }
     let id = ctx::userid(world, player);
     if does_player_own_rentable_shop(world, id) {
         crate::building::errors::show_toast(world, player, ONLY_ONE_SHOP, &[]);
-        return Err("owns a shop");
+        return refused("owns a shop");
     }
     let amount = scrap(world).map_or(0, |s| pay::get_amount(world, player, s));
-    if amount >= calculate_scrap_costs(world, shop, player) { Ok(()) } else { Err("not enough scrap") }
+    amount >= calculate_scrap_costs(world, shop, player) || refused("not enough scrap")
 }
 
 /// port: RentableShop.Server_OpenStore
 #[crate::probe::hit]
 pub fn open_store(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let shop = rpc.target;
-    if let Err(why) = can_player_open_shop(world, shop, rpc.player) {
-        rpc.reject(why);
+    if !can_player_open_shop(world, shop, rpc.player) {
         return Ok(());
     }
     if ctx::has(world, shop, ON) {

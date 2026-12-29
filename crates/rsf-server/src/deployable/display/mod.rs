@@ -140,6 +140,8 @@ pub fn run_npc_invoke(world: &mut World, e: Entity, method: &str) {
     vending_load::run_npc(world, e, method);
 }
 
+pub use vending_load::refill_invoke;
+
 /// `ItemContainer.MarkDirty` of a looted machine's inventory → `OnInventoryDirty`: the pending
 /// `FullUpdate` moves to 0.2 s from now.
 pub fn on_loot_dirty(world: &mut World, e: Entity) {
