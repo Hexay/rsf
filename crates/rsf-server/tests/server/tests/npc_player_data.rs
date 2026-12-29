@@ -15,6 +15,7 @@ use super::held_tools::SCRAP;
 use super::rentable_machine::Market;
 use super::rentable_shop::VICTORY;
 use crate::animal::puppet::is_puppet;
+use crate::base::flags::RESERVED11;
 use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::player_cleanup::BotIds;
 use crate::entity::save::{SaveInfo, save};
@@ -88,11 +89,23 @@ fn a_spawned_keeper_is_sent_as_vanilla_sent_it() {
     w.insert_resource(BotIds { free_bot_ids: Vec::new(), bot_id_counter: 26 });
     let keeper = spawn_npc(w, KEEPER);
     assert_eq!(w.get::<Networkable>(keeper).unwrap().id.0, uid.0);
-    w.entity_mut(keeper).insert(VendingRef(machine));
     let got = seen(w, keeper, want.base_entity.as_ref().unwrap().time);
     assert_eq!(got.base_player, want.base_player);
     let machine = w.get::<Networkable>(machine).unwrap().id.0;
     assert_eq!(got.shop_keeper.expect("shopKeeper").vending_ref.0, machine);
+}
+
+/// NPCShopKeeper.PostInitShared: the machine within 1 m, which hears of it (Reserved11).
+#[test]
+fn a_spawned_keeper_takes_the_machine_it_stands_at() {
+    for (away, linked) in [(0.0, true), (5.0, false)] {
+        let mut h = harness();
+        let w = h.sim.world_mut();
+        let machine = create_entity(w, MACHINE, Vec3::new(away, 5.0, 0.0), Vec3::ZERO).unwrap();
+        let keeper = spawn_npc(w, KEEPER);
+        assert_eq!(w.get::<VendingRef>(keeper).map(|r| r.0), linked.then_some(machine));
+        assert_eq!(crate::deployable::ctx::flags(w, machine) & RESERVED11 != 0, linked);
+    }
 }
 
 #[test]

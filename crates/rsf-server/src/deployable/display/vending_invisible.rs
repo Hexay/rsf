@@ -39,6 +39,15 @@ pub fn set_attached_npc(world: &mut World, vm: Entity, shopkeeper: Entity) {
     ctx::set_local(world, vm, RESERVED11, true);
 }
 
+/// port: InvisibleVendingMachine.GetMachineAtPosition — the first of `allMachines` (spawn order: by id) in reach.
+#[crate::probe::hit]
+pub fn get_machine_at_position(world: &mut World, tolerance: f32, position: rsf_physics::Vec3) -> Option<Entity> {
+    let mut all: Vec<_> = world.query::<(&crate::entity::Networkable, Entity)>().iter(world).map(|(n, e)| (n.id.0, e)).collect();
+    all.retain(|&(_, e)| ctx::is(world, e, "InvisibleVendingMachine"));
+    all.sort_unstable_by_key(|m| m.0);
+    all.into_iter().map(|m| m.1).find(|&m| crate::entity::bounds::distance(world, m, position) < tolerance)
+}
+
 /// `InvisibleVendingMachine.Load`'s `cachedShopKeeper.uid = npcVendingMachine.attachedNpc` (the
 /// rest: `vending_load::load`).
 pub fn load(world: &mut World, vm: Entity, attached_npc: Option<u64>) {

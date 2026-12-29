@@ -4,6 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
+use crate::deployable::display::vending_invisible;
 use crate::entity::invoke::{self, Invoke};
 use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::invoke_lockstep;
@@ -80,6 +81,19 @@ pub fn server_init(world: &mut World, keeper: Entity) {
     } else {
         invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, initial);
     }
+}
+
+/// port: NPCShopKeeper.PostInitShared of one spawned while the server runs; a rented shop's is linked before its Spawn.
+#[crate::probe::hit]
+pub fn post_init_shared(world: &mut World, keeper: Entity) {
+    if world.get::<VendingRef>(keeper).is_some() {
+        return;
+    }
+    let at = crate::entity::bounds::world_frame(world, keeper).0;
+    let Some(machine) = vending_invisible::get_machine_at_position(world, 1.0, at) else { return };
+    world.entity_mut(keeper).insert(VendingRef(machine));
+    vending_invisible::set_attached_npc(world, machine, keeper);
+    crate::deployable::ctx::update(world, machine);
 }
 
 fn greeter(world: &mut World, keeper: Entity) -> Greeter {

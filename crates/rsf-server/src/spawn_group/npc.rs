@@ -93,6 +93,7 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     server_init_invokes(world, e, prefab);
     if crate::deployable::ctx::is(world, e, "NPCShopKeeper") {
         crate::npc::shopkeeper::server_init(world, e);
+        crate::npc::shopkeeper::post_init_shared(world, e);
     }
     super::chatter::server_init(world, e);
 }
