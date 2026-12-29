@@ -62,10 +62,11 @@ pub fn anchored_changed(world: &mut World, boat: Entity, anchored: bool) {
     }
 }
 
-/// The boat joins at the next step.
+/// The boat joins at the next step after this frame.
 pub fn init(world: &mut World, boat: Entity) {
     if super::enabled(world) {
         super::boat::join(world, boat);
+        super::grid::join_after_commands(world, boat);
     }
 }
 
