@@ -1,6 +1,6 @@
 //! What a save's sleepers and boats are after a disk load (`BasePlayer.Load`, `PostServerLoad`).
 
-use super::persist_aboard::{Asleep, Record, asleep, parent_uid, record, saved, started, uid};
+use super::persist_aboard::{Asleep, Record, asleep, at, parent_uid, record, saved, started, uid};
 use crate::entity::saved::loaded_euler;
 use crate::math::Vec3;
 use crate::world::sav::SavFile;
@@ -23,4 +23,13 @@ fn a_sleeper_without_a_parent_keeps_its_tilt() {
     let again = saved(started(sav).sim.world());
     let rot = Vec3::from_proto(&record(&again, a.player).base_entity.as_deref().unwrap().rot);
     assert_eq!(rot, loaded_euler(tilt), "BaseEntity.Load: localRotation = Quaternion.Euler(rot)");
+}
+
+#[test]
+fn a_loaded_boat_was_spawned_at_the_load() {
+    let a = asleep();
+    let h = started(saved(a.h.sim.world()));
+    let w = h.sim.world();
+    let spawned = w.get::<crate::vehicle::Vehicle>(at(w, a.boat)).unwrap().boat_spawn_time;
+    assert_eq!(spawned, Some(crate::determinism::start::time(w)), "PlayerBoat.PostServerLoad: Init");
 }
