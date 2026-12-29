@@ -256,6 +256,7 @@ mod demo_snapshot;
 mod parenting;
 mod occlusion;
 mod persist;
+mod persist_aboard;
 mod pings;
 mod persist_vanilla;
 mod pins;
