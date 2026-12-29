@@ -136,6 +136,12 @@ pub fn init(world: &mut World) {
         last_seen_at: BTreeMap::new(),
     });
     player::load_for_sleepers(world);
+    let t = now(world);
+    for (id, seen) in crate::entity::player_pins::clan_last_seen(world) {
+        if let Err(e) = world.resource_mut::<Clans>().backend.restore_last_seen(id, &seen, t) {
+            tracing::warn!("pins: clan {id}: {e}");
+        }
+    }
 }
 
 /// `clan.editsrequireclantable` on a running server; `clan.enabled` and `clan.maxmembercount` are read at boot only.

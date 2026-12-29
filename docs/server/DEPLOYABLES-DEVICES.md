@@ -84,7 +84,7 @@ Index and graph core: DEPLOYABLES.md § IO graph. Fluid/kinetic: DEPLOYABLES-FLU
   1.5)` start, CheckTrigger every 1 ± 0.5 s through `Env::fog_motion_sees` (host: a 3 m sphere 3 m
   ahead on Player Server, awake unauthed players who `CanSee` it; GetCachedTc's 3 s cache not
   kept). PostServerLoad (not when vanilla's save was live: `SpawnPins.live_save`). SnowMachine's
-  TriggerTemperature (extra.json, `base/heat.rs`) follows R10. Not ported: creative AlwaysOn.
+  TriggerTemperature (`base/heat.rs`) follows R10. Not ported: creative AlwaysOn.
 - NeonSign (`neon.rs`; host `io/neon.rs`): input 0 = R8 + the frame loop (`animationSpeed`),
   inputs 1.. = aux R9 at `powerConsumption` and the frame pick (strongest, ties to the latest
   powered); frame / speed / textured frames mirrored from the sign state, frame changes back via

@@ -1,0 +1,116 @@
+note = "turret, key lock, bags, signs, vending, lamps, neon: commands vanilla had only refused or ignored"
+source = "out/botfarm/accept-more-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "6f7a26f891e9ea7ee465a9dd4656ca80a40e9acf3be6ff0b64d966e45d0dee8a"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "30f29653512d4f665100b9f8c2c467ef56fb9d9fbc1d63b7567ae4872f16b449"
+"tap.jsonl" = "397e9ef49ccbee05aca3d87983b1e7ab6b5e2e98d7921ee1c97fc1438cb3304b"
+"vanilla.log" = "73618342c4e206d3609b3895407bda3f643e47580a54ce2f14e5a1a6e13a5f58"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "e51aa016e8d39d202612438654cdeed8a5b3b2d5dc28e398d2b948690d2af0d2"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e3e470f9399f493e6820dfbbca46fdbb429034ffc2ea5f234c092f24e9d9ec59"
+"window.end.sav" = "f4182c764c891f96171e8c7db1aa21495c567046cb15a9536265d45fb137377c"
+"window.navmesh" = "4c586007a12aa87301fd9e832ae535107073c829dadc7a9748a98ee4dbe7b95e"
+"window.sav" = "bd442586b179c13824238d28e05f8ae441c242893a4fa25b2251105a0b67d23d"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 74
+max_payload_diffs = 14
+absent = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc addselfauthorize missing destroy vending_mapmarker @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc addselfauthorize missing rpc client_recievelocalrelationships @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc addselfauthorize missing rpc updateditemcontainer @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc assigntofriend missing destroy vending_mapmarker @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc assigntofriend missing spawn vending_mapmarker @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clearlist missing destroy vending_mapmarker @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clearlist missing spawn vending_mapmarker @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing destroy vending_mapmarker @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing rpc client_domugshot @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc flipaim missing rpc signalfromserverex @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc flipaim missing rpc updateditemcontainer @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc locksign missing rpc client_recievelocalrelationships @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy cassetterecorder.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reqlighttoggle missing destroy grenade.beancan.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reqlighttoggle missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_makebed missing rpc updateditemcontainer @ bed_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_makepublic missing rpc client_recievelocalrelationships @ bed_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_rotate missing destroy vending_mapmarker @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_showoncompass missing destroy @ bed_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_showoncompass missing rpc client_domugshot @ sleepingbag_leather_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_showoncompass missing rpc updateditemcontainer @ bed_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_adminupdateidentifier missing destroy cassetterecorder.weapon @ autoturret_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelinvite extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelinvite missing destroy @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createclan extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createclan missing rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createrole extra rpc client_setjustattacked @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createrole extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createrole missing destroy generic_deploy @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createrole missing destroy hammer.entity @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_deleterole extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_deleterole missing rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_deleterole missing rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclan extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclan missing destroy @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclan missing spawn vending_mapmarker @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_invite extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_kick extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setcolor extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setcolor missing destroy building_planner.entity @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setcolor missing destroy vending_mapmarker @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setlogo extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setlogo missing destroy building_planner.entity @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setlogo missing rpc updateditemcontainer @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setmotd extra rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setmotd extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setmotd extra rpc forcepositiontoparentoffset @ clan_manager: VendingMachine.RPC_Broadcast: IsVisible(#.#)",
+    "rpc server_setmotd missing destroy @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setmotd missing spawn vending_mapmarker @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setplayernotes extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setplayernotes missing destroy building_planner.entity @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_swaproles extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_swaproles missing rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_updaterole extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_updaterole missing rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlocksign missing rpc client_recievelocalrelationships @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlocksign missing rpc forceresetrotation @ sign.post.single: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc flipaim missing rpc signalfromserverex @ autoturret_deployed: -",
+    "rpc reqlighttoggle missing rpc signalfromserverex @ -: -",
+    "rpc setwantson missing rpc signalfromserverex @ spookyspeaker: -",
+]
+causes = [
+    "rpc flipaim missing rpc updateditemcontainer @ autoturret_deployed: -",
+    "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
+    "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
+]

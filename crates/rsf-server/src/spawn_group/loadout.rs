@@ -140,7 +140,10 @@ fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
 fn added(world: &mut World, npc: Entity, uid: u64, itemid: i32) {
     let Some(inv) = world.get::<PlayerInventory>(npc) else { return };
     let worn = inv.containers.0[WEAR].items.iter().find(|i| i.uid == uid).map(|i| i.position);
-    let Some(slot) = worn else { return crate::entity::holster::on_added_removed_before_watch(world, npc, itemid) };
+    let Some(slot) = worn else {
+        crate::entity::holster::on_added_removed_before_watch(world, npc, itemid);
+        return crate::entity::sash::on_loadout_item(world, npc, itemid);
+    };
     crate::entity::player_inv_events::on_clothing_changed(world, npc);
     if slot == crate::item::container::BACKPACK_SLOT {
         crate::entity::holster::queue_update(world, npc);

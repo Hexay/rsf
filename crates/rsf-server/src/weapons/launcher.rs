@@ -44,7 +44,7 @@ pub fn aim_cone_direction(world: &mut World, cone: f32, dir: PVec3) -> PVec3 {
     crate::probe::ret(call, rot(mul(q, spread), rsf_physics::v3(0.0, 0.0, 1.0)))
 }
 
-const AIM_CONE: &str = "AimConeUtil.GetModifiedAimConeDirection";
+pub(crate) const AIM_CONE: &str = "AimConeUtil.GetModifiedAimConeDirection";
 crate::probe::inventory::submit! { crate::probe::Port(AIM_CONE) }
 
 /// port: BaseLauncher.SV_Launch (guard `IsActiveItem`) — args eye position, direction, "use my

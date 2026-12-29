@@ -4,10 +4,11 @@
 
 mod clock;
 pub mod heartbeat;
+mod live;
 mod rng;
 mod run_step;
 
-pub use clock::{BootClock, RealTimeSkew, SimTime, pin_real_skew, real_skew, real_time, realtime, unscaled_time};
+pub use clock::{BootClock, RealTimeSkew, SimTime, frame_start_real_time, pin_real_skew, real_skew, real_time, realtime, unscaled_time};
 use heartbeat::Heartbeat;
 pub use rng::{SIM_GAMMA, SimRng};
 

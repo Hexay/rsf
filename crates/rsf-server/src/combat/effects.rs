@@ -224,8 +224,8 @@ pub fn impact_effect(world: &mut World, info: &HitInfo, strike_fx: Option<&str>)
         .name(info.hit_material)
         .to_owned();
     let dt = info.damage_types.majority();
-    let particle = get_particle(world, dt, &material);
-    let decal = get_decal(world, dt, &material);
+    let hit = info.hit_entity.and_then(|e| world.get::<Networkable>(e)).map(|n| n.id.0);
+    let (particle, decal) = crate::rand::with_scope(world, hit, |w| (get_particle(w, dt, &material), get_decal(w, dt, &material)));
     let target = info
         .hit_entity
         .filter(|&e| world.get::<Transform>(e).is_some());

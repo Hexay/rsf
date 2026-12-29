@@ -112,7 +112,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
     just before it; `clock_ticks.draw_tags`): a tagged call opens only in ours' `SpawnLoot` of that
     container (`rand::with_scope`), so a container ours lacks (s22's unnetworked 30438) leaves its
-    calls unused instead of handing them to the next one. Ported code draws through
+    calls unused instead of handing them to the next one. `EffectDictionary.LookupEffect` calls are
+    tagged with the entity their effect was sent on (`impact_tags.rs`). Ported code draws through
     `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
     that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
     checked against vanilla's calibration block (`tests/server/unit/rand_unity.rs`) — and opens the next
@@ -135,6 +136,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     wounded (the save held the wound; its `WoundingTick` invoke and `woundedDuration` are not
     saved) gets that wound's end, the first snapshot without the flag, on the pins' clock: ours
     runs the concluding tick (recovery roll or death) then (`combat::pins::resume_saved_wounds`).
+    Not a wound a hit's death ended (`Client_SetJustAttacked` in that frame): the hit's pin ends it.
     With vanilla's probes, a user no snapshot shows (a sleeper whose owner was away: hunt-15
     s23) gets its player's concluding `WoundingTick` (`CalculateRecoveryChance` at depth 1) when
     that is the player's first wound end in the window (`wounds::pin_probed`).

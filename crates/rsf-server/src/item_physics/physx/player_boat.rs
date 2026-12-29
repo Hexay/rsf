@@ -1,9 +1,9 @@
 //! A finished `PlayerBoat`'s Rigidbody: `PlayerBoat.Init` parents blocks and deployables while it is kinematic, so
 //! their colliders join its actor with no mass update, then `isKinematic = false`, `CalculateMass` and
 //! `OnAnchoredChanged` run one each (UnityPlayer 0x15c2aa0) about `BaseBoat.ServerInit`'s centre of mass.
-//! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): a block turned 90 degrees
-//! has lossyScale 1 + 1 ulp in vanilla's shapes, 1 + 2 ulps in ours (so the tensor's last bits): neither its scale as
-//! spawned nor `math::lossy::reparent_scale` at SetParent gives 1; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
+//! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): SetParent rewrites
+//! a turned block's localScale by an ulp or two, ours keeps 1 (so the tensor's last bits, unless vanilla's stays 1 too:
+//! accept-boats-v5b's first boat); `math::lossy::reparent_scale` doesn't give boat-motion's; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
 //! blocks lost after `Init` leave vanilla's mass as it was.
 
 use bevy_ecs::prelude::*;
@@ -62,10 +62,11 @@ pub fn anchored_changed(world: &mut World, boat: Entity, anchored: bool) {
     }
 }
 
-/// The boat joins at the next step.
+/// The boat joins at the next step after this frame.
 pub fn init(world: &mut World, boat: Entity) {
     if super::enabled(world) {
         super::boat::join(world, boat);
+        super::grid::join_after_commands(world, boat);
     }
 }
 
@@ -83,6 +84,15 @@ pub(super) fn carried_shapes(world: &World, boat: Entity, p: [f32; 3], q: Quat) 
     out
 }
 
+/// Whether `e` is the entity nested in its parent's prefab (an engine's `fuel_storage`): the parent's parts have its
+/// colliders, at their place in the hierarchy. TODO(exact): a loading save destroys the nested one, so the restored
+/// child's come last (`BaseEntity.OnParentSpawning`).
+fn nested_in_parent(world: &World, e: Entity) -> bool {
+    let id = |e| crate::entity::spawn::template_id(world, e);
+    let defs = crate::children::parent_of(world, e).and_then(id).and_then(|p| world.get_resource::<crate::children::ChildTemplates>()?.get(p));
+    defs.is_some_and(|defs| defs.iter().any(|d| d.embedded && id(e) == Some(d.prefab)))
+}
+
 /// `e`'s own colliders, then its children's; one with its own Rigidbody keeps them.
 fn add_shapes(world: &World, lib: &ColliderLibrary, e: Entity, above: &[Trs], at: ([f32; 3], [f32; 4]), out: &mut Vec<StaticActor>) {
     let (Some(prefab), Some((position, rotation))) = (crate::deployable::ctx::prefab(world, e), local_pose_of(world, e)) else { return };
@@ -94,6 +104,7 @@ fn add_shapes(world: &World, lib: &ColliderLibrary, e: Entity, above: &[Trs], at
     let sail = crate::deployable::sail::keep(world, e);
     let keep = |part: &Part| sail.as_ref().is_none_or(|k| k(part));
     match crate::building::skin::models(world, e) {
+        _ if nested_in_parent(world, e) => {}
         Some(models) => {
             for (id, position, rotation) in models {
                 chain.push(Trs { position, rotation, scale: Vec3::ONE });

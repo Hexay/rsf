@@ -10,19 +10,22 @@ use crate::item_physics::physx::{PhysxBody, Scene};
 use crate::math::Vec3;
 use crate::sim::Sim;
 
-const BOAT: u32 = 2_179_628_445;
-const HULL: u32 = 1_540_660_144;
-const SAIL: u32 = 60_611_771;
+pub(super) const BOAT: u32 = 2_179_628_445;
+pub(super) const HULL: u32 = 1_540_660_144;
+pub(super) const SAIL: u32 = 60_611_771;
 const WALL: u32 = 2_311_084_464;
 const FLOOR: u32 = 4_147_664_966;
-const WHEEL: u32 = 1_346_716_961;
+pub(super) const WHEEL: u32 = 1_346_716_961;
+/// The captured boats' heading.
+#[allow(clippy::excessive_precision)] // as the scenario spells it
+pub(super) const WHEEL_YAW: f32 = 1.001791224553017e-05;
 /// Open sea.
 const AT: Vec3 = Vec3 { x: -700.0, y: 0.0, z: 0.0 };
 
-const FIXED: Duration = Duration::from_micros(62_500);
+pub(super) const FIXED: Duration = Duration::from_micros(62_500);
 
 /// One PxFoundation per process: a second live scene is refused and its boat stands still.
-fn one_scene() -> MutexGuard<'static, ()> {
+pub(super) fn one_scene() -> MutexGuard<'static, ()> {
     static LOCK: Mutex<()> = Mutex::new(());
     LOCK.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -44,7 +47,7 @@ fn root() -> &'static Path {
 }
 
 /// With the building data: a block without it has no skin, so no colliders.
-fn boot() -> Sim {
+pub(super) fn boot() -> Sim {
     super::player_water::boot_with(|c| {
         c.physx = true;
         c.building = Some(root().join(crate::config::DEFAULT_BUILDING));
@@ -79,7 +82,6 @@ impl Built {
             crate::entity::spawn::create_entity_rotated(w, prefab, Vec3::new(x, y, -908.0), turn).unwrap()
         };
         const Q: f32 = 90.00000762939453;
-        const WHEEL_YAW: f32 = 1.001791224553017e-05;
         let blocks = [
             spawn(w, HULL, -900.0, 0.5, [0.0; 3]),
             spawn(w, HULL, -897.0, 0.49999988079071045, [5.008956577512436e-06, Q, -5.008956122765085e-06]),
@@ -151,6 +153,29 @@ fn a_finished_boat_floats_on_the_spot() {
     assert!((at.x - AT.x).hypot(at.z - AT.z) < 1.0, "on the spot: {at:?}");
     let carried = b.position(b.hulls[0]);
     assert!((carried.y - hull.y - at.y).abs() < 0.5 && carried.y != hull.y, "its hull with it: {hull:?} to {carried:?}, the boat at {at:?}");
+}
+
+/// Vanilla's frame runs its fixed steps, then its commands: a boat finished in the frame that reached a step falls from the next one.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_boat_finished_in_a_steps_frame_waits_for_the_next() {
+    let lock = one_scene();
+    let mut sim = boot();
+    let late = Duration::from_micros(2_000);
+    sim.step(FIXED * 16, Vec::new());
+    sim.world_mut().resource_mut::<crate::sim::SimTime>().now = FIXED * 17 + late;
+    let w = sim.world_mut();
+    let hull = crate::entity::spawn::create_entity(w, HULL, AT, Vec3::ZERO).unwrap();
+    crate::building::skin::update_skin(w, hull, true);
+    let boat = crate::entity::spawn::create_entity(w, BOAT, AT, Vec3::ZERO).unwrap();
+    crate::vehicle::player_boat::init(w, boat, &[hull], &[], rsf_physics::v3(1.5, 1.4, 1.5));
+    let body = |sim: &Sim| *sim.world().get::<PhysxBody>(boat).unwrap();
+    sim.step(FIXED * 17 + late, Vec::new());
+    assert!(matches!(body(&sim), PhysxBody::Pending { .. }), "the frame's own step is over: {:?}", body(&sim));
+    sim.step(FIXED * 18 + late, Vec::new());
+    assert!(matches!(body(&sim), PhysxBody::Live { .. }), "{:?}", body(&sim));
+    drop(sim);
+    drop(lock);
 }
 
 /// A `pbody` line's f32 words after `tag`.
