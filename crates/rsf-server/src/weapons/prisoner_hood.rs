@@ -96,14 +96,11 @@ fn set_wear_locked(world: &mut World, player: Entity, locked: bool) -> bool {
     was
 }
 
-/// `Item.RemoveFromContainer`.
+/// `Item.RemoveFromContainer`. `svActiveItemID` stays: the owner's next tick clears it and sends their update.
 pub(super) fn take(world: &mut World, player: Entity, uid: u64) -> Option<Item> {
     let mut inv = world.get_mut::<PlayerInventory>(player)?;
     let (c, _) = inv.containers.find(uid)?;
     let mut item = inv.containers.0[c].remove(uid)?;
-    if inv.active_item == uid {
-        inv.active_item = 0;
-    }
     held_parent::on_left_player(world, &mut item);
     if c == WEAR {
         player_inv_events::on_clothing_changed(world, player);
