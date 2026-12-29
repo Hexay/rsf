@@ -26,7 +26,7 @@ pub fn add_health(world: &mut World, e: Entity, amount: f32) {
 /// null.
 pub fn apply_change(world: &mut World, e: Entity, kind: &str, amount: f32) {
     if let Some(k) = Kind::from_name(kind) {
-        super::get_mut(world, e).apply_change(k, amount);
+        super::player_core::apply_change(world, e, k, amount);
     }
 }
 

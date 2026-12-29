@@ -3,10 +3,17 @@
 use bevy_ecs::prelude::*;
 
 use super::environment::{radiation_level, water_factor};
+use super::radiation::radiation_protection;
 use super::update::{heal, value};
+use crate::modifiers::Type;
+use crate::world::statics_port::get_radiation_after_protection;
 
-/// `radiation_level` from the zones (`server.radiation` on, no modifiers; a god's is cleared),
-/// `pending_health` healing 1 hp/s, oxygen towards `AirFactor`.
+fn modifier(world: &World, e: Entity, kind: i32) -> f32 {
+    crate::modifiers::get(world, e).map_or(0.0, |m| m.get_value(kind, 0.0))
+}
+
+/// `radiation_level` from the zones and darts (`server.radiation` on; a god's is cleared),
+/// `pending_health` healing 1 hp/s times the booster, oxygen towards `AirFactor`.
 pub(super) fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f32, god: bool) {
     if god {
         let mut m = super::get_mut(world, e);
@@ -15,7 +22,8 @@ pub(super) fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f3
             m.radiation_poison.value = 0.0;
         }
     } else {
-        let level = radiation_level(world, e);
+        let dart = modifier(world, e, Type::RADIATION);
+        let level = radiation_level(world, e) + get_radiation_after_protection(dart, radiation_protection(world, e));
         let mut m = super::get_mut(world, e);
         m.radiation_level.value = level;
         if m.radiation_level.value > 0.0 {
@@ -25,7 +33,8 @@ pub(super) fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f3
     }
     let pending = value(world, e, |m| m.pending_health.value);
     if pending > 0.0 {
-        let amount = (delta * 1.0).min(pending);
+        let boost = 1.0 + modifier(world, e, Type::METABOLISM_BOOSTER);
+        let amount = (delta * boost).min(pending);
         heal(world, e, amount);
         let full = crate::combat::health_port::health_fraction(world, e) == 1.0;
         let mut m = super::get_mut(world, e);
