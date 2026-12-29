@@ -24,11 +24,11 @@ fn max_thrust(world: &World, e: Entity) -> f32 {
 }
 
 /// `CalcEnginesForces` of boat `boat`'s body `id`, in water; its engines burn the step's fuel.
-pub(super) fn forces(world: &mut World, boat: Entity, id: u32) -> (V3, V3) {
+pub(super) fn forces(world: &mut World, boat: Entity, id: u32, now: f32) -> (V3, V3) {
     let mut pushes = Vec::new();
     for e in running(world, boat) {
         let thrust = max_thrust(world, e);
-        if thrust < f32::from_bits(1) || !small_engine::try_use_fuel(world, e) {
+        if thrust < f32::from_bits(1) || !small_engine::try_use_fuel(world, e, now) {
             continue;
         }
         let reverse = ctx::has(world, e, small_engine::IN_REVERSE).then(|| -sail::field(world, e, "ReverseSpeedRatio").unwrap_or(0.0));

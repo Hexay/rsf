@@ -15,6 +15,7 @@ use rsf_vehicle::player_boat::rudder::rudder_in_deadzone;
 
 use super::buoyancy_defs::Def;
 use super::{Scene, player_boat_engines, player_boat_points, player_boat_sails, player_boat_speed as speed};
+use crate::deployable::small_engine::BOAT_STEP_SITE;
 use crate::entity::bounds::rotation_of;
 use crate::entity::saved::Restored;
 use crate::vehicle::{player_boat_anchored::anchored, player_boat_steering};
@@ -23,8 +24,6 @@ use crate::vehicle::{player_boat_anchored::anchored, player_boat_steering};
 const ADRIFT_DRAG: f32 = 1.5;
 /// `desiredDrag`'s `refreshCooldown` and `refreshRandomRange`.
 const DRAG_REFRESH: (f32, f32) = (1.0, 0.5);
-/// The tap's site around both refreshes' draws, in the step's order: speed limit, then drag (RandTap.cs).
-const DRAW_SITE: &str = "PlayerBoat.VehicleFixedUpdate";
 
 /// `TimeCachedValue<float>`: its value and when `cooldown` read 0; `None` runs next.
 #[derive(Debug, Clone, Copy, Default)]
@@ -38,7 +37,7 @@ impl TimeCached {
         {
             return value;
         }
-        let drawn = crate::rand::shared::isolated_or_recorded_range(world, "PlayerBoat", DRAW_SITE, 0.0, random);
+        let drawn = crate::rand::shared::isolated_or_recorded_range(world, "PlayerBoat", BOAT_STEP_SITE, 0.0, random);
         let value = update(world);
         self.0 = Some((value, now + drawn));
         value
@@ -105,7 +104,7 @@ pub(super) fn fixed_update(world: &mut World, e: Entity, id: u32, now: f32, mass
     let engine_on = |world: &World| (!anchored && thrusts(world)) || !rudder_in_deadzone(player_boat_steering::of(world, e));
     if engine_on(world) && !anchored {
         let reversing = !too_fast && in_water(world, e) && {
-            let engines = player_boat_engines::forces(world, e, id);
+            let engines = player_boat_engines::forces(world, e, id, now);
             player_boat_sails::push(world, id, &pulls, engines, mass)
         };
         speed::rudder(world, e, id, reversing, most);

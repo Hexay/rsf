@@ -58,7 +58,10 @@ fn an_engine_burns_its_fuel_and_stops() {
     let engine = aboard(&mut b, ENGINE, boat);
     let tank = aboard(&mut b, ENGINE_FUEL, engine);
     fill(&mut b, engine, tank, 2);
-    let burn = |b: &mut Builder| crate::deployable::small_engine::try_use_fuel(b.h.sim.world_mut(), engine);
+    let burn = |b: &mut Builder| {
+        let now = crate::determinism::start::time(b.h.sim.world());
+        crate::deployable::small_engine::try_use_fuel(b.h.sim.world_mut(), engine, now)
+    };
     assert!(!burn(&mut b), "off");
     send(&mut b, engine, "SmallEngine.TurnOn");
     assert!((0..40).all(|_| burn(&mut b)));
@@ -73,6 +76,27 @@ fn an_engine_burns_its_fuel_and_stops() {
     assert!(burn(&mut b), "one more push");
     assert_eq!(flags(&b), RESERVED4);
     assert!(!burn(&mut b));
+}
+
+/// EntityFuelSystem.cs:130 inside a fixed step: the tap records its draw as the boat's, and the check falls due by the step's time.
+#[test]
+fn a_running_engine_draws_its_next_fuel_check_in_the_boats_step() {
+    let Finished { mut b, boat, .. } = finished();
+    let engine = aboard(&mut b, ENGINE, boat);
+    let tank = aboard(&mut b, ENGINE_FUEL, engine);
+    fill(&mut b, engine, tank, 2);
+    send(&mut b, engine, "SmallEngine.TurnOn");
+    let mut vanilla = crate::rand::UnityRandom::init_state(5);
+    let (before, wait) = (vanilla.s, vanilla.range(1.0, 2.0));
+    let call = std::array::from_fn(|i| if i < 4 { before[i] } else { vanilla.s[i - 4] });
+    let w = b.h.sim.world_mut();
+    w.insert_resource(crate::rand::Draws::new([("PlayerBoat.VehicleFixedUpdate".to_owned(), vec![call])].into()));
+    let next = |w: &bevy_ecs::prelude::World| w.get::<crate::building::Placed>(engine).unwrap().boat.next_fuel_check;
+    let due = next(w);
+    assert!(crate::deployable::small_engine::try_use_fuel(w, engine, due));
+    assert_eq!(next(w), due, "not before it is past");
+    assert!(crate::deployable::small_engine::try_use_fuel(w, engine, due + 0.0625));
+    assert_eq!(next(w), due + 0.0625 + wait);
 }
 
 #[test]
