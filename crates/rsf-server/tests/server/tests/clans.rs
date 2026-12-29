@@ -86,6 +86,8 @@ fn a_replayed_clan_keeps_the_last_seen_of_its_last_refresh() {
     assert_eq!(seen(&b), [50, 3]);
     b.restore_last_seen(1, &[(A, 1), (B, 9)].into(), at(60)).unwrap();
     assert_eq!(seen(&b), [1, 3], "never later than the database's");
+    b.restore_last_seen(2, &[(C, 1)].into(), at(60)).unwrap();
+    assert_eq!(b.create(C, "Bears", at(70)).unwrap(), Ok(2), "a clan the database lacks can still be founded");
 }
 
 #[test]
