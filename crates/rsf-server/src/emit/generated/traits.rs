@@ -16716,6 +16716,8 @@ pub trait T_VendingMachine: Core {
     fn VendingMachine__ClearPendingOrder(&mut self, this: Self::R) { unbound("VendingMachine.ClearPendingOrder()") }
     /// call `VendingMachine.GetEntriesProto(List)`
     fn VendingMachine__GetEntriesProto(&mut self, this: Self::R, details_: Self::R) -> Self::R { unbound("VendingMachine.GetEntriesProto(List)") }
+    /// base call (non-virtual) `VendingMachine.GetSpoilMultiplier(Item)`
+    fn VendingMachine__GetSpoilMultiplier__nv(&mut self, this: Self::R, arg_: Self::R) -> f32 { unbound("VendingMachine.GetSpoilMultiplier(Item)") }
     /// virtual call `VendingMachine.GetTranslationToken()`
     fn VendingMachine__GetTranslationToken(&mut self, this: Self::R) -> Self::R { unbound("VendingMachine.GetTranslationToken()") }
     /// field `VendingMachine.IsInDeepSeaCached`
@@ -16726,6 +16728,8 @@ pub trait T_VendingMachine: Core {
     fn VendingMachine__PlayerOpenLoot__nv(&mut self, this: Self::R, player_: Self::R, panelToOpen_: Self::R, doPositionChecks_: bool) -> bool { unbound("VendingMachine.PlayerOpenLoot(BasePlayer, String, Boolean)") }
     /// base call (non-virtual) `VendingMachine.PlayerStoppedLooting(BasePlayer)`
     fn VendingMachine__PlayerStoppedLooting__nv(&mut self, this: Self::R, player_: Self::R) { unbound("VendingMachine.PlayerStoppedLooting(BasePlayer)") }
+    /// field `VendingMachine.PoweredFoodSpoilageRateMultiplier`
+    fn VendingMachine__PoweredFoodSpoilageRateMultiplier(&mut self, this: Self::R) -> f32 { unbound("VendingMachine.PoweredFoodSpoilageRateMultiplier") }
     /// call `VendingMachine.SendSellOrders(BasePlayer)`
     fn VendingMachine__SendSellOrders(&mut self, this: Self::R, player_: Self::R) { unbound("VendingMachine.SendSellOrders(BasePlayer)") }
     /// virtual call `VendingMachine.get_ShouldRecordStats()`
@@ -16742,6 +16746,8 @@ pub trait T_VendingMachine: Core {
     fn VendingMachine__uniqueCustomers(&mut self, this: Self::R) -> Self::R { unbound("VendingMachine.uniqueCustomers") }
     /// field set `VendingMachine.IsInDeepSeaCached`
     fn set_VendingMachine__IsInDeepSeaCached(&mut self, this: Self::R, v: bool) { unbound("VendingMachine.IsInDeepSeaCached") }
+    /// field set `VendingMachine.PoweredFoodSpoilageRateMultiplier`
+    fn set_VendingMachine__PoweredFoodSpoilageRateMultiplier(&mut self, this: Self::R, v: f32) { unbound("VendingMachine.PoweredFoodSpoilageRateMultiplier") }
     /// field set `VendingMachine.nameLastEditedBy`
     fn set_VendingMachine__nameLastEditedBy(&mut self, this: Self::R, v: u64) { unbound("VendingMachine.nameLastEditedBy") }
     /// field set `VendingMachine.purchaseHistory`

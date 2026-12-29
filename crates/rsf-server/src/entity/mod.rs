@@ -13,6 +13,7 @@ pub mod associated;
 pub mod attack;
 pub mod body_facing;
 pub mod bot_colliders;
+pub mod bot_ids;
 pub mod bounds;
 pub mod ext_port;
 pub mod misc_world_port;
@@ -261,6 +262,12 @@ impl NetIds {
     /// Ends `reserve`: the id is `take`'s again.
     pub fn unreserve(&mut self, id: NetId) {
         self.known.remove(&id.0);
+    }
+
+    /// Undoes `register`: nothing holds the id any more, and `take` may reach it.
+    pub fn forget(&mut self, id: NetId) {
+        self.known.remove(&id.0);
+        self.issued.remove(&id.0);
     }
 
     /// Neither issued, registered nor reserved.

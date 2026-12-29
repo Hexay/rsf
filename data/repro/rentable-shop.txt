@@ -28,6 +28,15 @@ wait 1500
 rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
 wait 500
 move -151838493 loot
+# meat.boar without power, deermeat.raw with it: the machine keeps food cold on the grid (powergrid.simulatepowerplantfuses is vanilla's own)
+give 621915341 5
+give 1422530437 5
+wait 500
+move 621915341 loot
+wait 500
+console powergrid.simulatepowerplantfuses 8
+wait 2000
+move 1422530437 loot
 wait 500
 console inventory.endloot
 rpc rentable_shop_a RentableShop.Server_OpenVendingAdmin

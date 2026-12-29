@@ -95,6 +95,7 @@ pub fn init_restored(world: &mut World) {
         .map(|(e, n)| (n.id.0, e))
         .collect();
     es.sort_unstable();
+    crate::entity::bot_ids::reserve_loaded(world, &[]);
     // SaveRestore.Load's per-record Spawn (ServerInit's takes and children) then Load (item uids)
     let inline = crate::children::restored::inline_boot(world).then(|| crate::persist::spawn_takes::Loop::open(world));
     if let Some(takes) = &inline {
