@@ -88,8 +88,8 @@ struct ClientPacket {
 
 fn forces_decay(raw: &str) -> bool {
     // the message id and the text's length come first
-    let byte = |h: &[u8]| u8::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok();
-    let text: Vec<u8> = raw.as_bytes().chunks_exact(2).skip(5).filter_map(byte).collect();
+    let byte = |h: &[u8; 2]| u8::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok();
+    let text: Vec<u8> = raw.as_bytes().as_chunks::<2>().0.iter().skip(5).filter_map(byte).collect();
     text.split(u8::is_ascii_whitespace).next().is_some_and(|c| c.eq_ignore_ascii_case(b"decay.forcedecaytick"))
 }
 
