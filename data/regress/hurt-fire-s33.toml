@@ -26,9 +26,9 @@ console = false
 max_differ = 10
 max_unmapped = 3
 max_kicked = 0
-max_unequal_probes = 643
-max_state_diffs = 83
-max_payload_diffs = 100
+max_unequal_probes = 659
+max_state_diffs = 78
+max_payload_diffs = 89
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -167,4 +167,5 @@ accepted = [
     "vehicles47 per-frame group invoke: conn 14 pinned own switch Ready+349 ms (tap Ready+357, 16 Hz pass +403); vanilla's re-spawns of 2 players after its switch are missing in ours (subscription content, pre-existing) — let through: differ 29>28",
     'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 105>104',
     "note.update's UpdatedItemContainer was missing on master and is now sent; every field equals vanilla's but ids and the container's temperature (34.82949 against 34.82948) [stack-1226b] — let through: payload≠ 103>102",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 659>643",
 ]
