@@ -172,3 +172,11 @@ fn joined_takes_an_optional_timeout() {
     assert!(matches!(s[..], [Step::Joined(60_000), Step::Joined(5000)]), "{s:?}");
     assert!(parse("joined x").is_err());
 }
+
+#[test]
+fn meet_takes_the_number_of_bots_it_waits_for() {
+    use super::script::{Step, parse};
+    let s = parse("meet 1\nmeet 2 2\n").unwrap();
+    assert!(matches!(s[..], [Step::Meet(1, None), Step::Meet(2, Some(2))]), "{s:?}");
+    assert!(parse("meet 2 x").is_err());
+}

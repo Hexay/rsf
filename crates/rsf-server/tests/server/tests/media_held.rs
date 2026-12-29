@@ -23,6 +23,7 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 const BOX_ITEM: i32 = 761_101;
 const RECORDER_ITEM: i32 = 761_102;
 const DEPLOYED: u32 = 0x7611_0003;
+const DEPLOYED_RECORDER: u32 = 0x7611_0004;
 const URL: &str = "http://127.0.0.1/a";
 const RADIO_CHANGED: u32 = 0x7611_1003;
 
@@ -46,6 +47,14 @@ fn content() -> Content {
     prefabs.push(json!({"prefabID": DEPLOYED, "path": "assets/test/boombox.deployed.prefab", "type": "DeployableBoomBox",
         "typeChain": ["DeployableBoomBox", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 100.0, "inventorySlots": 1}}));
+    prefabs.push(json!({"prefabID": DEPLOYED_RECORDER, "path": "assets/test/cassetterecorder.deployed.prefab", "type": "DeployedRecorder",
+        "typeChain": ["DeployedRecorder", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0, "inventorySlots": 1}}));
+    let half = json!({"x": 0.5, "y": 0.5, "z": 0.5});
+    let mut parts: Value = serde_json::from_str(&files[2]).unwrap();
+    parts["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": DEPLOYED_RECORDER, "path": "assets/test/cassetterecorder.deployed.prefab",
+        "bounds": {"center": {"x": 0.0, "y": 0.0, "z": 0.0}, "extents": half}, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": []}));
+    files[2] = parts.to_string();
     files[1] = Value::Array(prefabs).to_string();
     files[3] = Value::Array(items).to_string();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
@@ -154,6 +163,18 @@ fn the_recorder_plays_and_stops() {
         send(&mut f, held, "RecorderTool.Server_TogglePlaying", vec![byte]);
         assert_eq!(ctx::has(f.h.sim.world(), e, ON), on);
         assert_eq!(saved(&f, e).base_entity.unwrap().flags & ON != 0, on);
+    }
+}
+
+#[test]
+fn a_thrown_recorder_plays_and_stops() {
+    let mut f = fight("");
+    let at = Vec3::new(f.a_pos.x, f.a_pos.y + 1.0, f.a_pos.z + 1.5);
+    let e = spawn(f.h.sim.world_mut(), DEPLOYED_RECORDER, at, None);
+    let recorder = id(f.h.sim.world(), e);
+    for (byte, on) in [(1, true), (0, false)] {
+        send(&mut f, recorder, "DeployedRecorder.ServerTogglePlay", vec![byte]);
+        assert_eq!(ctx::has(f.h.sim.world(), e, ON), on);
     }
 }
 
