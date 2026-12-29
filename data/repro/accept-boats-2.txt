@@ -1,0 +1,174 @@
+# botfarm repro script (docs/net/REPRO.md), --bots 2, no god: a player boat finished, hit, fuelled, edited with a rider at its
+# wheel, finished again, swum beside, sailed, driven, anchored and sunk. Building, the lock's list and refusals: accept-boats-1.
+# Station at (-900, 0, -900), unrotated: its deck is y 0.12, the netting y -0.7 from z -901.8 to -934.3, x +-8.75.
+# Hulls at x -900 (the wheel's), -897 (sail), -903 (engine), -906 (anchor), z -908, their top at y 0.61.
+# A seated driver reaches sail and engine (3 m), not the anchor, whose hull must be bare (else "Blocked by Steering Wheel").
+# EditBoat wants nobody in the three blocker triggers (accept-boats-1); the tank opens on a finished boat only.
+# Each edit / finish costs 5 s of cooldown.
+strict
+joined
+as 0
+give -321247698 1
+give -151838493 6000
+give -946369541 400
+give -1866909924 1
+give 405905095 1
+give -2115299615 1
+give 829641693 1
+give -1252059217 1
+console global.teleportpos -901,2,-899.1
+wait 800
+console entity.spawn boatbuildingstation.deployed -900,0,-900 0,0,1
+wait 1500
+stand 4
+# a new station is already in edit mode
+console global.teleportpos -900,-0.65,-904.5
+wait 600
+place -321247698 hull_square 4 -900 -908 0.5
+try need hull_square 12
+# the second hull, at (-897, -908), and the third, at (-903, -908)
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/4
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/2
+try onto -1866909924 steeringwheel.deployed hull_square
+console global.teleportpos -901,0.65,-906.9
+wait 600
+try rpcs steeringwheel.deployed SteeringWheel.RPC_RequestAddLock 1234
+meet 1
+console global.teleportpos -896,-0.65,-904.5
+wait 600
+try onto 405905095 sail.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try onto -2115299615 smallengine.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/3
+console global.teleportpos -907,-0.65,-904.5
+wait 600
+try socket 829641693 anchor.deployed hull_square hull_square/sockets/anchor/4
+meet 2
+console global.teleportpos -901,0.2,-898.6
+wait 600
+rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 500
+try need playerboat 40
+meet 3
+# hit: the boat takes it, the hull remembers its share. A boat this young has no damage cooldown
+console global.teleportpos -901,0.65,-906.9
+wait 800
+try swing -1252059217 hull_square 1 at=-1.2,0.11,0.6
+try swing -1252059217 steeringwheel.deployed 1 centre
+console global.teleportpos -904,0.65,-906.9
+wait 600
+try fuel smallengine.deployed -946369541 100
+# off the resting boat onto the station's deck (accept-boats-v4's landing spot), then clear of the blocker trigger
+console global.teleportpos -901,0.2,-899.1
+wait 1000
+# edited with the other player at the wheel, and finished
+console global.teleportpos -901,0.2,-898.6
+wait 800
+meet 4
+try rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+try flag boatbuildingstation.deployed 2 1
+wait 5500
+try rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 500
+try need playerboat 40
+meet 5
+# the other player is afloat beside the hull, nobody aboard
+meet 6
+console global.teleportpos -901,0.65,-906.9
+wait 800
+try mount steeringwheel.deployed
+wait 300
+# sail alone: straight, then the wheel at 85, 170, 0, -170 and 0 degrees
+try rpc sail.deployed Sail.LowerSail
+try press 2 5000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 0000aa42
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00002a43
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00000000
+try press 2 3000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00002ac3
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00000000
+try rpc sail.deployed Sail.RaiseSail
+# engine alone, forward and in reverse, then with the sail
+try rpc smallengine.deployed SmallEngine.TurnOn
+try flag smallengine.deployed 2 1
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00002a43
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00002ac3
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00000000
+try rpc smallengine.deployed SmallEngine.SV_ToggleReverse
+try press 2 4000
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00002a43
+try press 2 4000
+try rpc smallengine.deployed SmallEngine.SV_ToggleReverse
+try rpc sail.deployed Sail.LowerSail
+try press 2 3000
+# the rudder alone
+try rpc smallengine.deployed SmallEngine.TurnOff
+try rpc sail.deployed Sail.RaiseSail
+try press 2 3000
+# the anchor under way, worked by the other player from the deck
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00000000
+try rpc smallengine.deployed SmallEngine.TurnOn
+try press 2 1000
+meet 7
+try press 2 7500
+try flag anchor.deployed 512 1
+try rpcx steeringwheel.deployed SteeringWheel.ReceiveClientRotation 00002a43
+try press 2 2000
+meet 8
+try press 2 5500
+try flag anchor.deployed 512 0
+meet 9
+# last: the boat dies under its driver, who is put off after 10 s; a wreck after 20 s
+console playerboat.sink 0 5
+wait 21000
+as 1
+console global.teleportpos -899,2,-899.1
+meet 1
+console global.teleportpos -899,0.65,-906.9
+wait 600
+# wrong, then the code: seated and on the list
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 1111
+wait 500
+try rpcs steeringwheel.deployed SteeringWheel.RPC_TryMountWithKeycode 1234
+wait 500
+try dismount
+wait 300
+console global.teleportpos -899,0.2,-898.6
+meet 2
+meet 3
+console global.teleportpos -899,0.65,-906.9
+wait 800
+try mount steeringwheel.deployed
+meet 4
+meet 5
+# vanilla's edit puts the rider off; a server that does not needs this
+try dismount
+wait 300
+# in reach of the trigger under the outer hull's edge, away, and back
+try ride playerboat 5.6 -0.905 0.022 5000
+console global.teleportpos -876,-1.2,-908
+wait 3000
+try ride playerboat 5.6 -0.905 0.022 3000
+console global.teleportpos -899,0.2,-898.6
+meet 6
+stand 4
+# along as a passenger: from the station the boat would sail out of sight. A meet waits 40 s at most, the drive takes longer
+try ride playerboat -4.5 1.1 0 25000
+try ride playerboat -4.5 1.1 0 25000
+meet 7
+try ride playerboat -4.5 1.1 0 1000
+try rpc anchor.deployed Anchor.LowerAnchor
+try ride playerboat -4.5 1.1 0 6000
+meet 8
+try rpc anchor.deployed Anchor.RaiseAnchor
+try ride playerboat -4.5 1.1 0 4000
+meet 9
