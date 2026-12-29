@@ -28,7 +28,7 @@ max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 156
+max_state_diffs = 155
 max_payload_diffs = 55
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",

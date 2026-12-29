@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "8b1771d13a43438dd1a48fd9ea1fd23006f6365876514b62cc0542bbfd0c1c1e"
 
 [expect]
-max_differ = 57
+max_differ = 56
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -42,6 +42,7 @@ absent = [
     "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc setstrobespeed extra rpc signalfromserverex @ strobelight: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
@@ -57,7 +58,6 @@ causes = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "EAC missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
     "rpc fogimageupdate extra rpc client_recievelocalrelationships @ -: -",
     "rpc itemcmd extra rpc client_recievelocalrelationships @ -: -",
     'rpc itemcmd extra rpc client_recievelocalrelationships @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
