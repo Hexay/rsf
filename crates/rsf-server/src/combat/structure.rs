@@ -22,8 +22,8 @@ use crate::truth::{Prefabs, Protections};
 
 /// port: BuildingBlock.Hurt → BaseCombatEntity.Hurt for any non-player combat entity. Under
 /// `server.pve` a player hitting a block takes the damage instead; a siege gun on its Ballista
-/// passes the hit on (`vehicle::ballista::damage::hurt_owner`); a BaseVehicle's goes through
-/// `vehicle::vehicle_hurt::hurt`. No tutorials.
+/// passes the hit on (`vehicle::ballista::damage::hurt_owner`), as does a player boat's part;
+/// a BaseVehicle's goes through `vehicle::vehicle_hurt::hurt`. No tutorials.
 #[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if let Some(owner) = crate::vehicle::ballista::damage::hurt_owner(world, e) {
@@ -49,6 +49,9 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if let Some(shelter) = legacy_shelter::hurt_owner(world, e) {
         let died = shelter.filter(|&s| legacy_shelter::protected_hurt(world, s, info));
         return died.map_or(Outcome::Alive, Outcome::PassedOnDied);
+    }
+    if let Some(outcome) = crate::vehicle::player_boat_damage::part_hurt(world, e, info) {
+        return outcome;
     }
     if is_dead(world, e) {
         return Outcome::Alive;
@@ -91,7 +94,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
 
 /// `baseProtection`: a block's grade's `damageProtecton` (BuildingBlock.UpdateGrade), else the
 /// prefab's.
-fn base_protection(world: &World, e: Entity) -> Option<String> {
+pub fn base_protection(world: &World, e: Entity) -> Option<String> {
     if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
         let g = p.construction.grade(b.grade, b.skin)?;
         let defs = world.resource::<BuildingDefs>();
@@ -106,10 +109,15 @@ pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.use_protection {
         return;
     }
-    let Some(name) = base_protection(world, e) else {
-        return;
-    };
-    if let Some(p) = world.resource::<Protections>().get(&name).copied() {
+    let name = base_protection(world, e);
+    scale_by(world, name.as_deref(), info);
+}
+
+/// ScaleDamage under the protection `name`.
+pub fn scale_by(world: &World, name: Option<&str>, info: &mut HitInfo) {
+    if info.use_protection
+        && let Some(p) = name.and_then(|n| world.resource::<Protections>().get(n)).copied()
+    {
         super::protection::scale(&p.0, info);
     }
 }

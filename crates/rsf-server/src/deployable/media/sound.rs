@@ -5,28 +5,53 @@ use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::{BoomBox as ProtoBoomBox, Entity as ProtoEntity, MicrophoneStand};
 
+use super::stations::{BoomBox, boom_box, is_station_valid};
 use super::{Timer, timer};
 use crate::base::flags::{ON, RESERVED8};
+use crate::conn::convars::ConsoleVars;
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
+use crate::entity::saved::Restored;
+use crate::entity::sync_vars;
 
-/// `BoomBox.ConditionLossRate` × `decay.scale` (1).
-const BOOMBOX_CONDITION_LOSS: f32 = 0.25;
 /// `DeployableBoomBox.MinVolume` / `MaxVolume` / `VolumeStep` (consts).
 const VOLUME: (f32, f32, f32) = (0.2, 1.0, 0.2);
 
-/// `BoomBox` and `DeployableBoomBox.Volume` state beyond flags.
-#[derive(Component, Debug, Clone)]
-pub struct BoomBox {
-    pub radio_ip: String,
-    pub assigned_by: u64,
-    pub volume: f32,
+fn is_static_box(world: &World, e: Entity) -> bool {
+    ctx::is(world, e, "DeployableBoomBox")
+        && ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().ends_with("/boombox.static.prefab"))
 }
 
-impl Default for BoomBox {
-    fn default() -> Self {
-        Self { radio_ip: "rustradio.facepunch.com".into(), assigned_by: 0, volume: 1.0 }
+/// `BoomBox.ConditionLossRate`, by prefab (the component's fields are not in the truth dump).
+fn condition_loss_rate(world: &World, e: Entity) -> f32 {
+    if ctx::is(world, e, "ModularCarRadio") {
+        0.25
+    } else if ctx::is(world, e, "DeployableBoomBox") && !is_static_box(world, e) {
+        0.0
+    } else {
+        0.025
+    }
+}
+
+fn volume_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
+    (b.len() >= 4).then(|| std::iter::once(0..4).collect())
+}
+
+fn volume(world: &World, e: Entity) -> f32 {
+    sync_vars::bytes(world, e).and_then(|b| b.get(..4)?.try_into().ok()).map_or(VOLUME.1, f32::from_le_bytes)
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "__sync_Volume",
+        read: |w, e| ctx::is(w, e, "DeployableBoomBox").then(|| crate::probe::V::F32(volume(w, e))),
+        set: Some(|w, e, v| {
+            let v = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("not a float: {v}"))?;
+            let b = sync_vars::bytes_mut(w, e).filter(|b| b.len() >= 4).ok_or("no sync vars")?;
+            b[..4].copy_from_slice(&v.to_le_bytes());
+            Ok(())
+        }),
     }
 }
 
@@ -37,10 +62,15 @@ pub struct SpeechMode(pub i32);
 /// port: DeployableBoomBox.ServerInit — a static boombox is powered (`Reserved8`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let static_box = ctx::is(world, e, "DeployableBoomBox")
-        && ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().ends_with("/boombox.static.prefab"));
-    if static_box {
+    if is_static_box(world, e) {
         ctx::set(world, e, RESERVED8, true);
+    }
+    if ctx::is(world, e, "DeployableBoomBox")
+        && let Some(mut rec) = world.get_mut::<Restored>(e)
+        && let Some(b) = rec.0.base_entity.as_deref_mut()
+        && b.sync_vars.as_ref().is_none_or(|v| v.len() < 4)
+    {
+        b.sync_vars = Some(VOLUME.1.to_le_bytes().to_vec());
     }
 }
 
@@ -78,7 +108,7 @@ pub fn set_playing(world: &mut World, e: Entity, play: bool) {
 pub fn condition_clock(world: &mut World, e: Entity, play: bool) {
     let t = timer(Timer::BoomBoxCondition);
     let invoking = ctx::is_invoking(world, e, t);
-    if play && !invoking && BOOMBOX_CONDITION_LOSS > 0.0 {
+    if play && !invoking && condition_loss_rate(world, e) > 0.0 {
         ctx::invoke_repeating(world, e, t, 1.0, 1.0);
     } else if invoking {
         ctx::cancel(world, e, t);
@@ -100,7 +130,9 @@ pub fn deduct_condition(world: &mut World, e: Entity) {
     if asleep {
         set_playing(world, e, false);
     } else {
-        lose_item_condition(world, e, BOOMBOX_CONDITION_LOSS);
+        let vars = world.get_resource::<ConsoleVars>();
+        let scale = vars.and_then(|v| v.get("decay.scale")).and_then(rsf_vectors::cs_parse::single).unwrap_or(1.0);
+        lose_item_condition(world, e, condition_loss_rate(world, e) * scale);
     }
 }
 
@@ -110,12 +142,19 @@ fn lose_item_condition(world: &mut World, held: Entity, amount: f32) {
     crate::entity::held::owner_item_lose_condition(world, held, amount);
 }
 
-/// port: BoomBox.Server_UpdateRadioIP — the station lists (manifest `RadioStations`,
-/// `boombox.serverurllist`, built-in radios) are not in our data, so every URL is refused, as
-/// vanilla refused every one the bots sent.
+/// port: BoomBox.Server_UpdateRadioIP — a station of the server's: who set it, its address, playback off.
 #[crate::probe::hit]
-pub fn update_radio_ip(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    rpc.read().game_string(256).or_kick(rpc)?;
+pub fn update_radio_ip(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let url = rpc.read().game_string(256).or_kick(rpc)?;
+    if !is_station_valid(world, &url) {
+        return Ok(());
+    }
+    let assigned_by = ctx::userid(world, rpc.player);
+    world.entity_mut(rpc.target).insert(BoomBox { radio_ip: url.clone(), assigned_by });
+    ctx::rpc_group(world, rpc.target, "OnRadioIPChanged", Args::new().string(&url));
+    if ctx::has(world, rpc.target, ON) {
+        set_playing(world, rpc.target, false);
+    }
     Ok(())
 }
 
@@ -126,10 +165,15 @@ pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let up = rpc.read().bool().or_kick(rpc)?;
-    let mut b = world.get::<BoomBox>(rpc.target).cloned().unwrap_or_default();
-    let v = b.volume + if up { VOLUME.2 } else { -VOLUME.2 };
-    b.volume = ((v / VOLUME.2).round() * VOLUME.2).mono_clamp(VOLUME.0, VOLUME.1);
-    world.entity_mut(rpc.target).insert(b);
+    let old = volume(world, rpc.target);
+    let v = old + if up { VOLUME.2 } else { -VOLUME.2 };
+    let new = ((v / VOLUME.2).round_ties_even() * VOLUME.2).mono_clamp(VOLUME.0, VOLUME.1);
+    if new != old
+        && let Some(b) = sync_vars::bytes_mut(world, rpc.target).filter(|b| b.len() >= 4)
+    {
+        b[..4].copy_from_slice(&new.to_le_bytes());
+        sync_vars::queue(world, rpc.target, 0, volume_layout);
+    }
     Ok(())
 }
 
@@ -227,8 +271,8 @@ pub fn stop_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: MicrophoneStand.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
-    if let Some(b) = world.get::<BoomBox>(e) {
-        msg.boom_box = Some(Box::new(ProtoBoomBox { radio_ip: Some(b.radio_ip.clone()), assigned_radio_by: b.assigned_by }));
+    if let Some(b) = boom_box(world, e) {
+        msg.boom_box = Some(Box::new(ProtoBoomBox { radio_ip: Some(b.radio_ip), assigned_radio_by: b.assigned_by }));
     }
     if let Some(m) = world.get::<SpeechMode>(e) {
         let mut s = msg.microphone_stand.as_deref().cloned().unwrap_or_default();

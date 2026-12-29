@@ -14,9 +14,9 @@ use crate::events::cargo::sub_entities_port::get_parent_player_boat;
 use crate::privilege::player_boat::is_player_authed_on_child_entity;
 
 pub const CLASS: &str = "Sail";
-const LOWERED: i32 = RESERVED3;
-const LOWERING: i32 = RESERVED12;
-const RAISING: i32 = RESERVED13;
+pub const LOWERED: i32 = RESERVED3;
+pub const LOWERING: i32 = RESERVED12;
+pub const RAISING: i32 = RESERVED13;
 const WIND_BLOCKED: i32 = RESERVED14;
 const CACHE_IS_WIND_BLOCKED: &str = "Sail.CacheIsWindBlocked";
 /// `WindBlockedCheckPoints` under the sail (local position, rotation), from bones.json.

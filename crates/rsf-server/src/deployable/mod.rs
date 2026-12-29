@@ -93,6 +93,7 @@ pub enum Timer {
     Traps(traps::Timer),
     Elevator(elevator::lift::Timer),
     Sail(sail::Timer),
+    PlayerBoat(crate::vehicle::player_boat_damage::Timer),
     Market(market::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
     ExcavatorProduce,
@@ -108,6 +109,8 @@ pub enum Timer {
     BoatStartDeployAndEditCoolDown,
     /// `PlayerBoat.ClearDeployAndEditCoolDown`
     BoatClearDeployAndEditCoolDown,
+    /// `PlayerBoat.CheckForPlayersAboard`
+    BoatCheckForPlayersAboard,
     /// `BuildingBlock.CheckWallpaper`
     CheckWallpaper,
 }
@@ -124,6 +127,7 @@ impl Timer {
             Self::Display(t) => t.method(),
             Self::Elevator(t) => Some(t.method()),
             Self::Sail(t) => Some(t.method()),
+            Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
             Self::Market(t) => Some(t.method()),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
@@ -142,6 +146,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(media::Timer::ALL.map(Timer::Media))
         .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
         .chain(sail::Timer::ALL.map(Timer::Sail))
+        .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
         .chain(market::Timer::ALL.map(Timer::Market))
         .chain([Timer::FlameMovement, Timer::CheckWallpaper]);
@@ -176,6 +181,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Traps(t) => traps::run_timer(world, e, t),
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::Sail(t) => sail::run_timer(world, e, t),
+        Timer::PlayerBoat(t) => crate::vehicle::player_boat_damage::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
         Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),
@@ -183,6 +189,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::WheelClearCodeEntryBlocked => boat_lock::clear_code_entry_blocked(world, e),
         Timer::BoatStartDeployAndEditCoolDown => crate::vehicle::player_boat::start_deploy_and_edit_cool_down(world, e),
         Timer::BoatClearDeployAndEditCoolDown => crate::vehicle::player_boat::clear_deploy_and_edit_cool_down(world, e),
+        Timer::BoatCheckForPlayersAboard => crate::vehicle::player_boat_aboard::run_timer(world, e),
         Timer::CheckWallpaper => crate::building::wallpaper::loss::check(world, e),
     }
 }

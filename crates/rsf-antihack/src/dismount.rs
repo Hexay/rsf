@@ -1,4 +1,4 @@
-//! The noclip test `BaseMountable.ValidDismountPosition` runs on a dismount point.
+//! The noclip test past an ignored entity: a dismount point's, and a parenting trigger's clip test.
 
 use rsf_physics::game::GamePhysics;
 use rsf_physics::layers::mask;
@@ -9,12 +9,12 @@ use crate::env::Env;
 use crate::noclip::{Overlap, VEHICLE_LAYERS, overlap_ignoring};
 use crate::path::magnitude;
 
-/// port: AntiHack.TestNoClipping (AntiHack.cs:233) as `ValidDismountPosition` calls it: vehicle
-/// layers deferred to the casts, `ignore` = the mountable (its colliders never block, the rechecks
-/// are `GamePhysics.Trace`s past it), `skip_vehicles` masks layers 13 and 27 off.
+/// port: AntiHack.TestNoClipping (AntiHack.cs:233) with an `ignoreEntity`, `ignore`: its colliders never
+/// block, the rechecks are `GamePhysics.Trace`s past it. `cast_vehicles` = `!overlapVehicleLayer`: vehicle
+/// layers deferred to the casts; `skip_vehicles` masks layers 13 and 27 off.
 /// `ignoreChildrenOfIgnoreEntity` (PlayerBoat only) is not ported.
 #[allow(clippy::too_many_arguments)]
-pub fn test_no_clipping_dismount(
+pub fn test_no_clipping_ignoring(
     game: &GamePhysics,
     env: &dyn Env,
     old: Vec3,
@@ -22,13 +22,14 @@ pub fn test_no_clipping_dismount(
     radius: f32,
     backtracking: f32,
     ignore: Owner,
+    cast_vehicles: bool,
     skip_vehicles: bool,
 ) -> Option<ColliderRef> {
     let mut layer_mask = mask::SERVER_PLAYER_MOVEMENT;
     if skip_vehicles {
         layer_mask &= !VEHICLE_LAYERS;
     }
-    match overlap_ignoring(game, env, old, new, radius, layer_mask, false, true, Some(ignore)) {
+    match overlap_ignoring(game, env, old, new, radius, layer_mask, false, cast_vehicles, Some(ignore)) {
         Overlap::Clear => None,
         Overlap::Blocked(c) => Some(c),
         Overlap::Recheck(_) => {

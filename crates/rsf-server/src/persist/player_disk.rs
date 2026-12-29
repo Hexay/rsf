@@ -78,7 +78,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     // does not re-parent players)
     if let Some(b) = msg.base_entity.as_mut() {
         let rider = crate::vehicle::mount::rider_pose::local_rotation(world, e);
-        b.rot = rider.unwrap_or_else(|| crate::math::Vec3::new(0.0, p.transform_yaw, 0.0)).proto();
+        let turned = || crate::parent::rotation::turned(world, p).map(|q| crate::math::unity::euler_angles(q).into());
+        b.rot = rider.or_else(turned).unwrap_or_else(|| crate::math::Vec3::new(0.0, p.transform_yaw, 0.0)).proto();
     }
     let Some(bp) = msg.base_player.as_mut() else {
         return;

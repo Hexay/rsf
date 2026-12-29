@@ -1,7 +1,7 @@
 //! A `PlayerBoat` made by a boat building station (PlayerBoat.cs:509-830, 949-966, 2050-2053): its spawn's invokes,
 //! `Init`, and its own part of the record. The engine-free rest: `rsf_vehicle::player_boat`.
-//! Its Rigidbody and its forces: `item_physics::physx::player_boat`, `player_boat_step`. TODO(exact): the blocks' parent triggers and dismount points (`ParentBlockTriggers`);
-//! `CalculateRepairCost`; `CheckForPlayersAboard`'s run (`PowerDown`).
+//! Its Rigidbody and its forces: `item_physics::physx::player_boat`, `player_boat_step`. Who is aboard: `player_boat_aboard`.
+//! TODO(exact): `CalculateRepairCost`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, v3};
@@ -14,10 +14,6 @@ use crate::deployable::{Timer, ctx, sail};
 use crate::entity::bounds::{position, transform_rotation};
 use crate::entity::saved::Restored;
 use crate::math::unity::{euler_angles, inverse, mul, rotate};
-
-const CHECK_FOR_PLAYERS_ABOARD: &str = "PlayerBoat.CheckForPlayersAboard";
-/// `PlayerBoat.AboardPlayerCheckInterval` (server var, default).
-const ABOARD_PLAYER_CHECK_INTERVAL: f32 = 2.0;
 
 fn wire(v: Vec3) -> Vector3 {
     Vector3 { x: v.x, y: v.y, z: v.z }
@@ -33,11 +29,13 @@ fn record(world: &mut World, boat: Entity, f: impl FnOnce(&mut PlayerBoat)) {
 /// TODO(exact): `Invoke(BakeDragAngles, 0)` (`DragByAngle`'s table); a loaded boat's `StartDeployAndEditCoolDown`.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !ctx::is(world, e, "PlayerBoat") || world.contains_resource::<crate::stability::LoadingSave>() {
+    if !ctx::is(world, e, "PlayerBoat") {
         return;
     }
-    let every = ABOARD_PLAYER_CHECK_INTERVAL;
-    crate::entity::invoke_handler::invoke_randomized(world, e, CHECK_FOR_PLAYERS_ABOARD, 0.0, every, every * 0.1);
+    super::player_boat_aboard::schedule(world, e);
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        return;
+    }
     reset_time_since_used(world, e);
     super::decay::schedule_decay(world, e, super::decay::PLAYER_BOAT, "PlayerBoat.ServerInit");
     ctx::invoke(world, e, Timer::BoatStartDeployAndEditCoolDown, 0.0);
@@ -101,11 +99,13 @@ pub fn init(world: &mut World, boat: Entity, blocks: &[Entity], ents: &[Entity],
     size.y += 6.0;
     record(world, boat, |b| b.size = wire(size));
     calculate_health(world, boat, blocks);
+    crate::parent::boat_triggers::parent_block_triggers(world, boat, blocks);
     for &block in blocks {
         switch_to_vehicle(world, block);
     }
     #[cfg(feature = "physx")]
     crate::item_physics::physx::player_boat::init(world, boat);
+    crate::parent::boat_triggers::set_parents_swimmers(world, boat, true);
     let now = crate::determinism::start::time(world);
     if let Some(mut v) = world.get_mut::<super::Vehicle>(boat) {
         v.boat_spawn_time = Some(now);

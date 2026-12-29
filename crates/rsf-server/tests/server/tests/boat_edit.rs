@@ -64,11 +64,11 @@ pub(super) fn edit(b: &mut Builder, station: Entity) {
     call(b, station, "BoatBuildingStation.EditBoat");
 }
 
-/// The player to `at` in the station's own frame.
-fn stand(b: &mut Builder, station: Entity, at: rsf_physics::Vec3) {
+/// The player to `at` from `e`, along the world's axes.
+pub(super) fn stand(b: &mut Builder, e: Entity, at: rsf_physics::Vec3) {
     let player = b.player();
     let w = b.h.sim.world_mut();
-    let to = crate::entity::bounds::position(w, station).unwrap() + at;
+    let to = crate::entity::bounds::position(w, e).unwrap() + at;
     crate::entity::antihack::teleport(w, player, to.into());
 }
 

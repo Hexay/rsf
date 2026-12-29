@@ -71,8 +71,13 @@ fn repair_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: ModularCarGarage.RPC_OpenEditing — not while the platform moves (`vehicleLiftAnim.isPlaying`).
 #[crate::probe::hit]
 fn open_editing(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if world.get::<CarLift>(rpc.target).is_some_and(|l| !l.anim.playing) {
-        loot::player_open_loot(world, rpc.player, rpc.target);
+    let lift = world.get::<CarLift>(rpc.target).map(|l| (l.anim, l.garage.vehicle_lift_state));
+    if lift.is_some_and(|(anim, _)| !anim.playing) {
+        if !loot::player_open_loot(world, rpc.player, rpc.target) {
+            rpc.reject("PlayerOpenLoot");
+        }
+    } else {
+        tracing::debug!(target: "rsf_server::validate", "RPC_OpenEditing: the lift moves {lift:?}");
     }
     Ok(())
 }

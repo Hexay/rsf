@@ -161,6 +161,7 @@ pub fn init_restored(world: &mut World) {
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world, None);
     crate::building::skin::init_restored_conditionals(world, None);
+    crate::parent::boat_triggers::restore(world);
     // gotcha: after the per-record UpdateNetworkGroup above, which clears isCallingUpdateNetworkGroup
     for &(_, e) in &es {
         crate::entity::position_net::loaded_npc_first_tick(world, e);

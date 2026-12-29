@@ -55,6 +55,8 @@ pub fn build(
         crate::own_traps::drop_own(&mut bites, &plan.session.packets, names);
         a.bites.retain(|b| b.target == 0 && !replaced(b));
         a.bites.extend(bites);
+    } else {
+        a.bites.extend(crate::wire_eats::read(plan, span, names));
     }
     let team_runs = teams::invoke_runs(rand, g.origin());
     let queue_starts = missions::queue_starts(&g.members, names);

@@ -111,7 +111,6 @@ fn skin_object(world: &World, e: Entity, grade: i32, skin: u64) -> Option<(u32, 
 
 /// The prefabs `e`'s current skin consists of, each at its pose under the block (as [`instantiate`] places them);
 /// `None` without a skin.
-#[cfg(feature = "physx")]
 pub fn models(world: &World, e: Entity) -> Option<Vec<(u32, rsf_physics::Vec3, rsf_physics::Quat)>> {
     let s = world.get::<Skin>(e)?;
     let (skin_id, models) = skin_object(world, e, s.grade, s.skin)?;

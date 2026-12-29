@@ -531,9 +531,15 @@ impl T_BoatBuildingStation for crate::emit::bind::EcsCx<'_> {
 }
 impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__AssignedRadioBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BoomBox", "AssignedRadioBy") }
+    fn BoomBox__ServerUrlList(&mut self) -> Self::R { self.static_get("BoomBox.ServerUrlList") }
+    fn BoomBox__ServerValidStations(&mut self) -> Self::R { self.static_get("BoomBox.ServerValidStations") }
     fn BoomBox__get_CurrentRadioIp(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoomBox.get_CurrentRadioIp", Some(this), |cx| cx.part_get_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField")) }
+    fn BoomBox__lastParsedServerList(&mut self) -> Self::R { self.static_get("BoomBox.lastParsedServerList") }
     fn BoomBox__set_CurrentRadioIp(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "BoomBox.set_CurrentRadioIp", Some(this), |cx| cx.part_set_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField", value_)) }
     fn set_BoomBox__AssignedRadioBy(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BoomBox", "AssignedRadioBy", v) }
+    fn set_BoomBox__ServerUrlList(&mut self, v: Self::R) { self.static_set("BoomBox.ServerUrlList", v) }
+    fn set_BoomBox__ServerValidStations(&mut self, v: Self::R) { self.static_set("BoomBox.ServerValidStations", v) }
+    fn set_BoomBox__lastParsedServerList(&mut self, v: Self::R) { self.static_set("BoomBox.lastParsedServerList", v) }
 }
 impl T_Boomerang for crate::emit::bind::EcsCx<'_> {
     fn Boomerang__SetHasThrown(&mut self, this: Self::R, thrown_: bool) { rsf_emit::Core::routed(self, "Boomerang.SetHasThrown", Some(this), |cx| crate::emit::emitted::emit_Boomerang__SetHasThrown(cx, this, thrown_)) }

@@ -108,6 +108,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     animal::save(world, e, msg);
+    coop::save(world, e, info, msg);
     crate::blueprints::research::save(world, e, info, msg);
     mixing::save(world, e, info, msg);
     crate::farming::save::save(world, e, info, msg);

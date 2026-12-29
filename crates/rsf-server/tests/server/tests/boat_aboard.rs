@@ -1,0 +1,168 @@
+//! `PlayerBoat.CheckForPlayersAboard` on `boat_block`'s finished boat: its sail comes up once nobody is aboard; and its
+//! wheel's steering, which a power-down resets.
+
+use std::time::Duration;
+
+use bevy_ecs::prelude::Entity;
+
+use super::boat_block::{BOAT, HULL, SAIL, SPOT, WHEEL, call, deploy, lab, place};
+use super::building_harness::Builder;
+use super::harness::packets;
+use crate::base::flags::{RESERVED3, RESERVED17};
+use crate::deployable::ctx;
+use crate::vehicle::player_boat_steering as steering;
+
+struct Aboard {
+    b: Builder,
+    station: Entity,
+    boat: Entity,
+    hull: Entity,
+    wheel: Entity,
+    sail: Entity,
+    player: Entity,
+}
+
+/// The finished boat, its sail up again, the player beside it.
+fn finished() -> Aboard {
+    let (mut b, station) = lab(true);
+    let player = crate::admin::active_players(b.h.sim.world_mut())[0];
+    place(&mut b, SPOT);
+    let hull = b.spawned(HULL)[0].1;
+    let wheel = deploy(&mut b, WHEEL, -0.5, 90.0);
+    let sail = deploy(&mut b, SAIL, 0.5, 0.0);
+    call(&mut b, station, "BoatBuildingStation.FinishBuilding");
+    let boat = b.spawned(BOAT)[0].1;
+    b.h.advance(Duration::from_secs(4));
+    Aboard { b, station, boat, hull, wheel, sail, player }
+}
+
+impl Aboard {
+    /// The sail lowered, then `secs` on: is it still?
+    fn stays_lowered(&mut self, secs: u64) -> bool {
+        ctx::set(self.b.h.sim.world_mut(), self.sail, RESERVED3, true);
+        for _ in 0..secs * 10 {
+            self.b.h.advance(Duration::from_millis(100));
+        }
+        ctx::has(self.b.h.sim.world(), self.sail, RESERVED3)
+    }
+
+    /// `ReceiveClientRotation(rotation)`; the wheel's `SyncVar` values sent.
+    fn turn(&mut self, rotation: f32) -> Vec<f32> {
+        let key = "SteeringWheel.ReceiveClientRotation";
+        let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
+        let entity = ctx::net_id(self.b.h.sim.world(), self.wheel);
+        let rpc = rsf_net::RpcMessage { entity, name_id, args: rotation.to_le_bytes().to_vec() };
+        let out = self.b.h.send(1, rsf_net::Payload::encode(&rpc).unwrap());
+        let sent = packets(&out, 1).into_iter().filter_map(|p| match p {
+            rsf_net::Packet::SyncVar(s) if s.entity == entity => Some(f32::from_le_bytes(s.value.try_into().unwrap())),
+            _ => None,
+        });
+        sent.collect()
+    }
+}
+
+#[test]
+fn a_boat_nobody_is_on_raises_its_sail() {
+    let mut a = finished();
+    assert!(!a.stays_lowered(6), "CheckForPlayersAboard every 2 s, RaiseDuration 2.5 s");
+}
+
+#[test]
+fn a_driver_keeps_the_sail_down() {
+    let mut a = finished();
+    ctx::set(a.b.h.sim.world_mut(), a.boat, RESERVED17, true);
+    assert!(a.stays_lowered(6));
+}
+
+#[test]
+fn a_player_standing_on_the_hull_is_parented_and_keeps_the_sail_down() {
+    let mut a = finished();
+    let w = a.b.h.sim.world_mut();
+    let deck = crate::entity::bounds::position(w, a.hull).unwrap();
+    crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, deck.y, deck.z + 1.2));
+    assert!(a.stays_lowered(6), "somebody aboard");
+    let w = a.b.h.sim.world();
+    assert_eq!(crate::parent::of(w, a.player).map(|p| p.entity), Some(a.boat), "TriggerParent on the hull");
+}
+
+#[test]
+fn a_swimmer_at_the_hull_is_carried_until_the_boat_dies() {
+    let mut a = finished();
+    let w = a.b.h.sim.world_mut();
+    // the bed 5 m down, the hull at sea level
+    w.resource_mut::<crate::world::WorldInfo>().height = crate::world::HeightMap::new(1000, 2, vec![16_219; 4]).unwrap();
+    let deck = crate::entity::bounds::position(w, a.hull).unwrap();
+    w.get_mut::<crate::entity::Transform>(a.boat).unwrap().position.y -= deck.y;
+    crate::entity::colliders::move_colliders(w, a.boat);
+    crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, -1.3, deck.z + 1.2));
+    assert!(crate::entity::standing::is_swimming(w, a.player));
+    a.b.h.advance(Duration::from_millis(200));
+    let on = |a: &Aboard| crate::parent::of(a.b.h.sim.world(), a.player).map(|p| p.entity);
+    assert_eq!(on(&a), Some(a.boat), "Init: SetShouldTriggersParentSwimmers(true)");
+    crate::vehicle::player_boat_damage::on_died(a.b.h.sim.world_mut(), a.boat);
+    let w = a.b.h.sim.world_mut();
+    // ComparePos: the squared move against 0.001
+    w.get_mut::<crate::entity::Transform>(a.boat).unwrap().position.y -= 0.04;
+    a.b.h.advance(Duration::from_millis(200));
+    assert_eq!(on(&a), None, "OnDied: SetShouldTriggersParentSwimmers(false)");
+}
+
+/// accept-boats-v3 at 182.4 s: the box of a player so turned clears the station it is teleported onto.
+#[test]
+fn a_carried_player_turns_with_the_boat_and_stays_turned_once_let_off() {
+    let mut a = finished();
+    let w = a.b.h.sim.world_mut();
+    let deck = crate::entity::bounds::position(w, a.hull).unwrap();
+    crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, deck.y, deck.z + 1.2));
+    assert_eq!(crate::parent::of(w, a.player).map(|p| p.entity), Some(a.boat));
+    let turned = |w: &bevy_ecs::prelude::World| crate::entity::bounds::rotation_of(w, a.player).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    assert!(turned(w).z > 0.999);
+    w.get_mut::<crate::entity::Transform>(a.boat).unwrap().rotation.y += 60.0;
+    let f = turned(w);
+    assert!((f.x - 0.866).abs() < 0.001 && (f.z - 0.5).abs() < 0.001, "{f:?}");
+    crate::parent::set_parent(w, a.player, None);
+    assert!((turned(w).x - 0.866).abs() < 0.001, "worldPositionStays");
+    crate::parent::set_parent(w, a.player, Some(a.boat));
+    w.get_mut::<crate::entity::player::Player>(a.player).unwrap().tick_view_angles.y += 10.0;
+    crate::entity::body_facing::finalize_view(w, a.player, 0.0);
+    assert!(turned(w).z > 0.999, "ServerFinalizePlayers: Quaternion.identity");
+}
+
+/// accept-boats-v4 #73: the bounds of a player teleported onto the station touch it, the player's own capsule does not.
+#[test]
+fn a_boat_kills_who_it_lets_go_only_in_what_the_player_itself_is_stuck_in() {
+    let lives = |off: rsf_physics::Vec3| {
+        let mut a = finished();
+        let w = a.b.h.sim.world_mut();
+        let deck = crate::entity::bounds::position(w, a.hull).unwrap();
+        crate::entity::antihack::teleport(w, a.player, crate::math::Vec3::new(deck.x + 1.2, deck.y, deck.z + 1.2));
+        assert_eq!(crate::parent::of(w, a.player).map(|p| p.entity), Some(a.boat));
+        let to = rsf_physics::v3(deck.x + 30.0, deck.y, deck.z + 30.0);
+        w.resource::<crate::physics::Physics>().world.add_dynamic(rsf_physics::Collider {
+            geom: rsf_physics::Geom::Sphere { center: to + off, radius: 0.02 },
+            layer: 8,
+            owner: ctx::net_id(w, a.station),
+            px: None,
+        });
+        crate::entity::antihack::teleport(w, a.player, to.into());
+        assert_eq!(crate::parent::of(w, a.player), None);
+        w.get::<crate::entity::player::Player>(a.player).unwrap().lifestate == crate::entity::player::life::ALIVE
+    };
+    assert!(!lives(rsf_physics::v3(0.0, 0.6, 0.0)), "IsClipping, no dismount position: KillPlayerDelayed");
+    assert!(lives(rsf_physics::v3(0.47, 1.7, 0.47)), "doExpensivePlayerClippingChecks: TestNoClipping at the TriggerPoint");
+}
+
+#[test]
+fn the_mounted_player_steers_and_a_power_down_resets_it() {
+    let mut a = finished();
+    assert!(a.turn(85.0).is_empty(), "not at the wheel");
+    let w = a.b.h.sim.world_mut();
+    assert_eq!(steering::of(w, a.boat), 0.0);
+    let at = crate::entity::bounds::position(w, a.wheel).unwrap();
+    crate::vehicle::mount::mount_player(w, a.player, a.wheel, at.into());
+    assert_eq!(a.turn(85.0), [85.0]);
+    assert_eq!(steering::of(a.b.h.sim.world(), a.boat), -0.5, "RemapValClamped(85, -170, 170, 1, -1)");
+    crate::vehicle::player_boat_edit::power_down(a.b.h.sim.world_mut(), a.boat);
+    assert_eq!(steering::of(a.b.h.sim.world(), a.boat), 0.0);
+    assert_eq!(crate::entity::sync_vars::bytes(a.b.h.sim.world(), a.wheel), Some(&[0u8; 4][..]));
+}

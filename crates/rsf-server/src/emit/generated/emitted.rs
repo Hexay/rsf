@@ -8067,6 +8067,63 @@ pub fn emit_BoatBuildingStation__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, m
     return;
 }
 
+/// emit: BoomBox.Load — `BoomBox::Load(BaseNetworkable/LoadInfo)` (IL hash 963e1f2f01147ac155c70e9263df672d)
+pub fn emit_BoomBox__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    if ({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__boomBox(t0) } != C::null()) {
+        { let t3 = this; let t4 = { let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__boomBox(t1) }; cx.ProtoBuf_BoomBox__radioIp(t2) }; cx.BoomBox__set_CurrentRadioIp(t3, t4) };
+        { let t7 = this; let t8 = { let t6 = { let t5 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__boomBox(t5) }; cx.ProtoBuf_BoomBox__assignedRadioBy(t6) }; cx.set_BoomBox__AssignedRadioBy(t7, t8) };
+    }
+    return;
+}
+
+/// emit: BoomBox.ParseServerUrlList — `BoomBox::ParseServerUrlList()` (IL hash 94146c2b93ea0aa4e8f34a3f1609afc1)
+pub fn emit_BoomBox__ParseServerUrlList<C: Cx>(cx: &mut C) {
+    let mut array: C::R = C::null();
+    let mut i: i32 = 0i32;
+    if (cx.BoomBox__ServerValidStations() == C::null()) {
+        { let t0 = cx.Generic_Dictionary_System_String_System_String__new__0(); cx.set_BoomBox__ServerValidStations(t0) };
+    }
+    if { let t1 = cx.BoomBox__lastParsedServerList(); let t2 = cx.BoomBox__ServerUrlList(); cx.System_String__op_Equality(t1, t2) } {
+        return;
+    }
+    { let t3 = cx.BoomBox__ServerValidStations(); cx.Generic_Dictionary_System_String_System_String__Clear(t3) };
+    if !{ let t4 = cx.BoomBox__ServerUrlList(); cx.System_String__IsNullOrEmpty(t4) } {
+        array = { let t5 = cx.BoomBox__ServerUrlList(); cx.System_String__Split__System_Char_System_StringSplitOptions(t5, 44u16, 0i32) };
+        if ((cx.len(array) % 2i32) != 0) {
+            { let t6 = cx.str("Invalid number of stations in BoomBox.ServerUrlList, ensure you always have a name and a url"); cx.UnityEngine_Debug__Log__System_Object(t6) };
+            return;
+        }
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < cx.len(array)) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    if { let t7 = cx.BoomBox__ServerValidStations(); let t8 = cx.Arr_System_String__get(array, i); cx.Generic_Dictionary_System_String_System_String__ContainsKey(t7, t8) } {
+                        { let t11 = { let t9 = cx.str("Duplicate station name detected in BoomBox.ServerUrlList, all station names must be unique: "); let t10 = cx.Arr_System_String__get(array, i); cx.System_String__Concat__System_String_System_String(t9, t10) }; cx.UnityEngine_Debug__Log__System_Object(t11) };
+                    } else {
+                        { let t13 = cx.BoomBox__ServerValidStations(); let t14 = cx.Arr_System_String__get(array, i); let t15 = { let t12 = i.wrapping_add(1i32); cx.Arr_System_String__get(array, t12) }; cx.Generic_Dictionary_System_String_System_String__Add(t13, t14, t15) };
+                    }
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(2i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    { let t16 = cx.BoomBox__ServerUrlList(); cx.set_BoomBox__lastParsedServerList(t16) };
+    return;
+}
+
 /// emit: BoomBox.Save — `BoomBox::Save(BaseNetworkable/SaveInfo)` (IL hash e8e214efdcd1189a5dc539834a852a6d)
 pub fn emit_BoomBox__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     if ({ let t0 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__boomBox(t0) } == C::null()) {

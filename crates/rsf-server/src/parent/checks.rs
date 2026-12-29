@@ -25,8 +25,12 @@ pub(crate) fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) 
 /// The trigger's collider in world space: the box, or a mesh collider's hull (never its bounds).
 pub(crate) fn shape(world: &World, phys: &Physics, host: Entity, t: &ParentTrigger) -> Option<Geom> {
     let Some(size) = t.mesh else { return Some(Geom::Box(obb(world, host, t, 0.0))) };
-    let prefab = world.get::<Networkable>(host)?.prefab_id;
     let (pos, rot) = super::frame(world, host);
+    if let Some(m) = &t.under {
+        let at = (pos + rot.rotate(m.at.0), rot.mul_native(m.at.1));
+        return phys.library.mesh_trigger(m.skin, m.center, m.size, m.rotation, at);
+    }
+    let prefab = world.get::<Networkable>(host)?.prefab_id;
     phys.library.mesh_trigger(prefab, t.center, size, t.rotation, (pos, rot))
 }
 
@@ -101,9 +105,31 @@ pub(super) fn associated(world: &World, host: Entity, t: &ParentTrigger) -> Opti
 /// port: TriggerParent.IsClipping — any collider of the clip mask in the player's `WorldSpaceBounds`; with an
 /// `associatedMountable` only another entity's (neither the world's nor its own). TriggerParentElevator.IsClipping
 /// (`entities_ignored`: `IgnoreParentEntityColliders`) counts only colliders of no entity.
-/// Not ported: `doExpensivePlayerClippingChecks` (no prefab with a clip test sets it).
+/// `expensive`: `doExpensivePlayerClippingChecks`, the player's own noclip test has the last word.
 #[crate::probe::hit]
-pub(super) fn is_clipping(world: &World, player: Entity, associated: Option<Entity>, entities_ignored: bool) -> bool {
+pub(super) fn is_clipping(world: &mut World, player: Entity, associated: Option<Entity>, entities_ignored: bool, expensive: bool) -> bool {
+    bounds_clip(world, player, associated, entities_ignored) && (entities_ignored || !expensive || player_clips(world, player, associated))
+}
+
+/// `TestNoClipping` at the `TriggerPoint`, vehicles blocking outright, past `associated`'s own colliders (its children's block).
+fn player_clips(world: &mut World, player: Entity, associated: Option<Entity>) -> bool {
+    let from = crate::entity::player_held::trigger_point(world, player);
+    let to = from + PVec3::ONE * 0.0001;
+    let cfg = world.get_resource_or_init::<crate::entity::antihack::AntiHackConfig>().0.clone();
+    let env = crate::entity::antihack_env::ServerEnv::snapshot(world);
+    let game = world.resource::<Physics>().game();
+    let ignore = associated.and_then(|e| world.get::<Networkable>(e)).map(|n| crate::entity::colliders::owner(n.id));
+    match ignore {
+        Some(own) => {
+            let (radius, back) = (cfg.noclip_radius(), cfg.noclip_backtracking);
+            rsf_antihack::dismount::test_no_clipping_ignoring(&game, &env, from, to, radius, back, own, false, false)
+        }
+        None => rsf_antihack::noclip::test_no_clipping_vehicles(&cfg, &game, &env, from, to),
+    }
+    .is_some()
+}
+
+fn bounds_clip(world: &World, player: Entity, associated: Option<Entity>, entities_ignored: bool) -> bool {
     let Some(b) = crate::entity::bounds::world_bounds(world, player) else { return false };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
     let mut refs = Vec::new();
@@ -144,7 +170,7 @@ fn excluded(world: &World, player: Entity, p: &Player, batched: bool) -> bool {
 /// `associatedMountable.HasValidDismountPosition`.
 /// `batched`: RunOnTick's job path, whose clip test is the base one (no virtual `IsClipping`).
 #[crate::probe::hit]
-pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool, batched: bool) -> bool {
+pub(super) fn should_parent(world: &mut World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool, batched: bool) -> bool {
     let Some(p) = world.get::<Player>(player) else { return false };
     if t.kind == Kind::Exclusion {
         return false;
@@ -159,8 +185,11 @@ pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &Par
     if !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
         return false;
     }
-    if t.do_clipping_check && is_clipping(world, player, associated(world, host, t), t.ignore_entity_colliders && !batched) {
-        return false;
+    if t.do_clipping_check {
+        let own = associated(world, host, t);
+        if is_clipping(world, player, own, t.ignore_entity_colliders && !batched, t.expensive_clipping) {
+            return false;
+        }
     }
     if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {
         return false;
