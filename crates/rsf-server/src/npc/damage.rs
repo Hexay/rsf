@@ -60,8 +60,8 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if info.damage_types.total() > 0.0 {
         crate::entity::player_life::attacker_shot_hit(world, info);
     }
-    // A killed NPC is destroyed by then: `SignalBroadcast` has no `net`.
-    if info.damage_types.total() <= 0.0 || world.get_entity(e).is_err() || dead(world, e) {
+    // A killed NPC still flinches: `Invoke(KillMessage, 0)` destroys it only later.
+    if info.damage_types.total() <= 0.0 || world.get_entity(e).is_err() {
         return;
     }
     flinch(world, e, info);
