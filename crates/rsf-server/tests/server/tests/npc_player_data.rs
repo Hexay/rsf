@@ -159,10 +159,12 @@ fn a_keeper_cheers_a_sale() {
 #[test]
 fn an_admins_entity_spawn_dresses_a_keeper() {
     let mut h = harness();
-    super::death_marker::console(&mut h, 1, "entity.spawn keeper 0,5,0");
+    crate::conn::connection_mut(h.sim.world_mut(), ConnId(1)).unwrap().auth_level = 2;
+    let out = super::death_marker::console(&mut h, 1, "entity.spawn keeper 0,5,0");
     let w = h.sim.world_mut();
     let mut q = w.query::<(Entity, &Networkable)>();
-    let e = q.iter(w).find(|(_, n)| n.prefab_id == KEEPER).map(|(e, _)| e).expect("a keeper");
+    let e = q.iter(w).find(|(_, n)| n.prefab_id == KEEPER).map(|(e, _)| e);
+    let e = e.unwrap_or_else(|| panic!("no keeper: {:?}", packets(&out, 1)));
     let bp = seen(w, e, 1.0).base_player.expect("its BasePlayer");
     assert_eq!(bp.inventory.unwrap().inv_wear.unwrap().contents.len(), WEAR.len());
 }
