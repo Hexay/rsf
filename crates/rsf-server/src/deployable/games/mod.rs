@@ -9,6 +9,7 @@ pub mod card_table_port;
 pub mod card_texas_port;
 mod darts;
 pub mod darts_port;
+mod darts_sync;
 mod pool;
 pub mod pool_data_port;
 pub mod pool_game_port;
@@ -136,6 +137,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     pool::save(world, e, info, msg);
     arcade::save(world, e, msg);
     slot_machine::save(world, e, msg);
+    darts_sync::save(world, e, info, msg);
 }
 
 pub fn on_player_dismounted(world: &mut World, seat: Entity, player: Entity) {
