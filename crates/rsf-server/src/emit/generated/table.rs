@@ -365,7 +365,9 @@ emit_table! {
     "BaseProjectile.UpdateAttachmentsState" => emit_BaseProjectile__UpdateAttachmentsState, this, ();
     "BaseScriptableObject.Equals" => emit_BaseScriptableObject__Equals, this, (a0 "o": Ref);
     "BaseScriptableObject.op_Inequality" => emit_BaseScriptableObject__op_Inequality, static, (a0 "a": Ref, a1 "b": Ref);
+    "BaseSculpture.SV_SendSculptureUpdate" => emit_BaseSculpture__SV_SendSculptureUpdate, this, (a0 "msg": Ref);
     "BaseSculpture.Save" => emit_BaseSculpture__Save, this, (a0 "info": Save);
+    "BaseSculpture.ServerSculptureUpdate" => emit_BaseSculpture__ServerSculptureUpdate, this, ();
     "BaseSculpture.ShouldInvalidateCache" => emit_BaseSculpture__ShouldInvalidateCache, this, (a0 "id": U8);
     "BaseVehicle.AnyMounted" => emit_BaseVehicle__AnyMounted, this, ();
     "BaseVehicle.ClearOwnerEntry" => emit_BaseVehicle__ClearOwnerEntry, this, ();
@@ -517,7 +519,11 @@ emit_table! {
     "CarvablePumpkin.UpdateSign" => emit_CarvablePumpkin__UpdateSign, this, (a0 "msg": Ref);
     "Chainsaw.Save" => emit_Chainsaw__Save, this, (a0 "info": Save);
     "Chainsaw.SetHeld" => emit_Chainsaw__SetHeld, this, (a0 "bHeld": Bool);
+    "Chandelier.SERVER_AdjustChandelierLength" => emit_Chandelier__SERVER_AdjustChandelierLength, this, (a0 "msg": Ref);
     "Chandelier.ServerInit" => emit_Chandelier__ServerInit, this, ();
+    "Chandelier.SetChandelierLength" => emit_Chandelier__SetChandelierLength, this, (a0 "length": F32);
+    "Chandelier.StartServerTick" => emit_Chandelier__StartServerTick, this, ();
+    "Chandelier.UpdateChandelierLength" => emit_Chandelier__UpdateChandelierLength, this, (a0 "deltaTime": F32);
     "ChickenCoop.ChickenCoopWorkQueue.RunJob" => emit_ChickenCoop_ChickenCoopWorkQueue__RunJob, this, (a0 "entity": Ref);
     "ChickenCoop.SubmitEggForHatching" => emit_ChickenCoop__SubmitEggForHatching, this, (a0 "msg": Ref);
     "ChristmasLights.Save" => emit_ChristmasLights__Save, this, (a0 "info": Save);
@@ -1010,7 +1016,14 @@ emit_table! {
     "PlayerInventory.UpdateContainer" => emit_PlayerInventory__UpdateContainer, this, (a0 "delta": F32, a1 "type": I32, a2 "container": Ref, a3 "bSendInventoryToEveryone": Bool, a4 "temperature": F32);
     "PlayerInventory.UpdatedVisibleHolsteredItems" => emit_PlayerInventory__UpdatedVisibleHolsteredItems, this, ();
     "PlayerLoot.Clear" => emit_PlayerLoot__Clear, this, ();
+    "PlayerMetabolism.ApplyChange" => emit_PlayerMetabolism__ApplyChange, this, (a0 "type": I32, a1 "amount": F32, a2 "time": F32);
     "PlayerMetabolism.DoMetabolismDamage" => emit_PlayerMetabolism__DoMetabolismDamage, this, (a0 "ownerEntity": Ref, a1 "delta": F32);
+    "PlayerMetabolism.GetCoreTempAdjustment" => emit_PlayerMetabolism__GetCoreTempAdjustment, this, ();
+    "PlayerMetabolism.GetCoreTempMax" => emit_PlayerMetabolism__GetCoreTempMax, this, ();
+    "PlayerMetabolism.GetCoreTempMin" => emit_PlayerMetabolism__GetCoreTempMin, this, ();
+    "PlayerMetabolism.GetMaxCalories" => emit_PlayerMetabolism__GetMaxCalories, this, ();
+    "PlayerMetabolism.RefreshCalorieCapacity" => emit_PlayerMetabolism__RefreshCalorieCapacity, this, ();
+    "PlayerMetabolism.RunMetabolism" => emit_PlayerMetabolism__RunMetabolism, this, (a0 "ownerEntity": Ref, a1 "delta": F32);
     "PlayerMetabolism.Save" => emit_PlayerMetabolism__Save, this, ();
     "PlayerMetabolism.SendChanges" => emit_PlayerMetabolism__SendChanges, this, ();
     "PlayerModifiers.SendChangesToClient" => emit_PlayerModifiers__SendChangesToClient, this, ();
@@ -1537,8 +1550,10 @@ emit_table! {
     "UnityEngine.Vector3Ex.WithY" => emit_UnityEngine_Vector3Ex__WithY, static, (a0 "v": Vec3, a1 "y": F32);
     "Mathx.RemapValClamped" => emit_Mathx__RemapValClamped, static, (a0 "val": F32, a1 "A": F32, a2 "B": F32, a3 "C": F32, a4 "D": F32);
     "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
+    "Mathx.Lerp" => emit_Mathx__Lerp__System_Single_System_Single_System_Single_System_Single, static, (a0 "from": F32, a1 "to": F32, a2 "speed": F32, a3 "deltaTime": F32);
     "UnityEngine.Vector3Ex.ToDirectionAndMagnitude" => emit_UnityEngine_Vector3Ex__ToDirectionAndMagnitude, static, (a0 "value": Vec3, a1 "direction": Vec3 out, a2 "magnitude": F32 out);
     "UnityEngine.Vector3Ex.XZ2D" => emit_UnityEngine_Vector3Ex__XZ2D, unrunnable, (a0 "v": Vec3);
     "UnityEngine.Vector3Ex.XZ3D" => emit_UnityEngine_Vector3Ex__XZ3D__UnityEngine_Vector2, unrunnable, (a0 "v": Unsupported);
+    "Mathx.Max" => emit_Mathx__Max__System_Single_System_Single_System_Single_System_Single, static, (a0 "f1": F32, a1 "f2": F32, a2 "f3": F32, a3 "f4": F32);
     "Mathx.fsel" => emit_Mathx__fsel, static, (a0 "c": F32, a1 "x": F32, a2 "y": F32);
 }

@@ -90,7 +90,7 @@ pub async fn run(mut cfg: BotConfig) -> Result<()> {
         gaps,
         next_join: Cell::new(Instant::now()),
         joins_done: Cell::new(0),
-        met: Cell::new(0),
+        met: RefCell::default(),
         cfg,
     });
     sh.assign_rallies();

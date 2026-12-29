@@ -93,6 +93,9 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if !is(world, e) {
         return;
     }
+    if let (Some(r), Some(b)) = (shopkeeper::network_rotation(world, e), msg.base_entity.as_mut()) {
+        b.rot = r.proto();
+    }
     let time = info.game_time(world);
     let dead = msg.base_combat.as_ref().is_some_and(|c| c.state == crate::entity::player::life::DEAD);
     if let Some(bp) = msg.base_player.as_mut() {
