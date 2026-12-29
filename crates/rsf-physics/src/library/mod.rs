@@ -52,6 +52,7 @@ pub use door_groups::DoorGroups;
 pub use door_poses::{DoorPose, DoorState};
 pub use door_sweeps::{DoorSweep, DoorSweeps};
 pub use map_entities::{NestedEntity, PAIR_DISTANCE, Pair, PairReport};
+pub use reroot::Nested;
 pub use names::read_stringpool;
 pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
 pub use place::static_capsule_axis;

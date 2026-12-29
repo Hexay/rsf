@@ -6,7 +6,8 @@
 
 use std::collections::HashMap;
 
-use super::reroot::reroot;
+use super::place::chain_position;
+use super::reroot::Nested;
 use super::{ColliderLibrary, Trs};
 use crate::math::unity::normalize_on_store;
 use crate::math::{Quat, Vec3};
@@ -55,27 +56,11 @@ impl PairReport {
 }
 
 impl ColliderLibrary {
-    /// Prefab `id`'s nested entities at a placement, by first part (a GameObject's parts share
-    /// its chain down to it).
+    /// Prefab `id`'s nested entities (`nested`) at a placement.
     pub fn nested_entities(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3) -> Vec<NestedEntity> {
-        let Some(parts) = self.prefab(id) else { return Vec::new() };
         let root = Trs { position, rotation: normalize_on_store(rotation), scale };
-        let mut out: Vec<(&[Trs], NestedEntity)> = Vec::new();
-        for (i, part) in parts.iter().enumerate() {
-            let level = self.reroot_level(id, i);
-            let Some((_, at)) = reroot(part, &root, level) else { continue };
-            let chain = &part.chain[..usize::from(level)];
-            match out.iter_mut().find(|(c, _)| *c == chain) {
-                Some((_, n)) => n.parts.push(i as u32),
-                None => out.push((chain, NestedEntity { position: at.position, parts: vec![i as u32], triggers: Vec::new() })),
-            }
-        }
-        for (k, t) in self.triggers(id).iter().enumerate() {
-            if let Some((_, n)) = out.iter_mut().find(|(c, _)| t.chain.starts_with(c)) {
-                n.triggers.push(k as u32);
-            }
-        }
-        out.into_iter().map(|(_, n)| n).collect()
+        let at = |n: Nested| NestedEntity { position: chain_position(&n.chain, &root), parts: n.parts, triggers: n.triggers };
+        self.nested(id).into_iter().map(at).collect()
     }
 
     /// For each nested entity, the saved entity (index into `saved`: prefab, position) the save
