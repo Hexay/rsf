@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
 
-use super::lights;
+use super::{lights, player_reports};
 use super::rpc_server::RpcError;
 use crate::combat::pings;
 use crate::rpc_surface::dispatch;
@@ -42,7 +42,9 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         "ReqLightToggle" => lights::req_light_toggle,
         "ReqLightToggleEntity" => lights::req_light_toggle_entity,
         "RequestParachuteDeploy" => crate::vehicle::parachute_deploy::request_parachute_deploy,
-        "Server_AddPing" => pings::add_ping,
+        "PerformanceReport" => player_reports::performance_report,
+        "FogImageUpdate" => player_reports::fog_image_update,
+        "Server_AddPing" =>pings::add_ping,
         "Server_RemovePing" => pings::remove_ping,
         "RPC_ReqEquipHood" => |world, player, _| {
             prisoner_hood::rpc_req_equip_hood(world, player, player);
