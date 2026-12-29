@@ -24,6 +24,9 @@ fn content() -> Content {
     let chain = ["NPCShopKeeper", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"];
     list.push(json!({"prefabID": KEEPER, "path": "assets/test/keeper.prefab", "type": chain[0], "typeChain": chain, "fields": {"startHealth": 100.0}, "flags": 0}));
     files[1] = Value::Array(list).to_string();
+    let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
+    comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": KEEPER, "path": "assets/test/keeper.prefab", "components": [], "syncPosition": true, "positionTickRate": 0.1}));
+    files[2] = comps.to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(crate::physics::Physics::empty()), ..Default::default() }
 }
 
@@ -55,6 +58,20 @@ impl Shop {
             .iter()
             .filter(|p| matches!(p, rsf_net::Packet::RpcMessage(r) if r.name_id == SHOP_EVENT && r.args == WAVE))
             .count()
+    }
+
+    /// The keeper's `EntityPosition`s the player gets over the next 1.5 s.
+    fn positions(&mut self) -> Vec<rsf_net::EntityPosition> {
+        let id = self.h.sim.world().get::<crate::entity::Networkable>(self.keeper).unwrap().id.0;
+        let mut out = Vec::new();
+        for _ in 0..75 {
+            let sent = self.h.advance(std::time::Duration::from_millis(20));
+            out.extend(packets(&sent, 1).into_iter().filter_map(|p| match p {
+                rsf_net::Packet::EntityPosition(m) if m.id == id => Some(*m),
+                _ => None,
+            }));
+        }
+        out
     }
 
     fn walk(&mut self, dx: f32, dz: f32) {
@@ -97,6 +114,54 @@ fn a_keeper_turns_to_the_player_it_waves_at_and_back_at_its_next_look() {
     assert!((s.yaw() - 45.0).abs() < 0.01, "{}", s.yaw());
     s.greet();
     assert!(s.yaw().abs() < 0.01, "{}", s.yaw());
+}
+
+/// `BaseEntity.NetworkPositionTick`: the tick that finds `hasChanged`, then six more.
+#[test]
+fn a_turn_sends_the_keepers_position_seven_times() {
+    let mut s = Shop::new(4.0);
+    s.positions();
+    s.walk(4.0, 0.0);
+    greeting(s.h.sim.world_mut(), s.keeper);
+    let sent = s.positions();
+    assert_eq!(sent.len(), 7);
+    let yaw = s.yaw();
+    assert!(sent.iter().all(|m| (m.rotation.y - yaw).abs() < 1e-4 && m.parent.is_none()), "{sent:?}");
+    let signs = |v: &rsf_net::Vector3| (v.x.to_bits(), v.z.to_bits());
+    assert!(sent.iter().all(|m| signs(&m.rotation) == (0x8000_0000, 0)), "Euler(viewAngles)'s zeros, as in vanilla's recordings: {sent:?}");
+    assert!(sent.windows(2).all(|w| (0.08..0.13).contains(&(w[1].time - w[0].time))), "{sent:?}");
+}
+
+/// `ServerRotation`'s setter compares with `Quaternion ==` first, so the same facing sets no `hasChanged`.
+#[test]
+fn a_look_the_same_way_sends_nothing() {
+    let mut s = Shop::new(4.0);
+    s.positions();
+    s.greet();
+    assert_eq!(s.positions().len(), 0);
+    let yaw = s.yaw();
+    let (w, k) = (s.h.sim.world_mut(), s.keeper);
+    let aim = rsf_physics::v3((yaw + 0.05).to_radians().sin(), 0.0, (yaw + 0.05).to_radians().cos());
+    crate::npc::shopkeeper::set_aim_direction(w, k, aim);
+    assert_eq!((s.yaw(), s.positions().len()), (yaw, 0), "0.05 degrees off is equal to Unity");
+}
+
+/// `ServerRotation` is `localRotation`, and vanilla assigns it the eyes' world rotation.
+#[test]
+fn a_parented_keeper_sends_its_local_pose_and_its_parent() {
+    let mut s = Shop::new(4.0);
+    let w = s.h.sim.world_mut();
+    let at = w.get::<Transform>(s.keeper).unwrap().position;
+    let base = spawn(w, KEEPER, Vec3::new(at.x, at.y - 1.0, at.z), None);
+    w.get_mut::<Transform>(base).unwrap().rotation = Vec3::new(0.0, 90.0, 0.0);
+    crate::children::parenting::set_parent(w, s.keeper, Some(base), 0, true, true);
+    let parent = w.get::<crate::entity::Networkable>(base).unwrap().id.0;
+    s.positions();
+    crate::npc::shopkeeper::set_aim_direction(s.h.sim.world_mut(), s.keeper, rsf_physics::v3(0.0, 0.0, -1.0));
+    let sent = s.positions();
+    assert_eq!(sent.len(), 7);
+    assert!(sent.iter().all(|m| m.parent == Some(parent) && (m.rotation.y - 180.0).abs() < 0.01 && (m.position.y - 1.0).abs() < 0.01), "{sent:?}");
+    assert!((s.yaw() - 270.0).abs() < 0.01, "its world facing is under the parent's: {}", s.yaw());
 }
 
 #[test]
