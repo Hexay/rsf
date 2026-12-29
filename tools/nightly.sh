@@ -43,9 +43,10 @@ git ls-files -z --others --exclude-standard -- data/tracked | xargs -0 -r rm -f 
 bin=$(tools/replay-at.sh "$tip" 2>"$log/replay-at.txt") || { ev "FAIL no binary for ${tip:0:9} ($log/replay-at.txt)"; exit 1; }
 say "tip ${tip:0:9}, binary $bin"
 export RSF_REGRESS_LEASE=$$
-tools/locked.sh gate "$bin" regress run -j 7 >"$log/regress.txt" 2>&1
+# Gotcha: without --fresh a tip that landed by proof is served from that proof's outcome cache: nothing is replayed
+tools/locked.sh gate "$bin" regress run --fresh -j 7 >"$log/regress.txt" 2>&1
 mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
-[ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
+[ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run --fresh -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
 say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
