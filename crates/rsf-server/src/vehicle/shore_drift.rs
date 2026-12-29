@@ -259,10 +259,17 @@ crate::probe::inventory::submit! {
 }
 
 crate::probe::inventory::submit! {
-    // only PlayerBoat's anchor sets it (SetDriftDelayAmount); 0 on every boat ours runs
+    // only PlayerBoat's anchor sets it (SetDriftDelayAmount)
     crate::watch::Field {
         path: "driftDelayedUntil",
-        read: |w, e| super::prefab(w, e).filter(|i| i.is("BaseBoat") && !i.is("PlayerBoat")).map(|_| crate::probe::V::F32(0.0)),
-        set: None,
+        read: |w, e| {
+            let boat = w.get::<super::Vehicle>(e).filter(|_| super::prefab(w, e).is_some_and(|i| i.is("BaseBoat")))?;
+            Some(boat.drift_delayed_until.into())
+        },
+        set: Some(|w, e, v| {
+            let until = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("not a time: {v}"))?;
+            w.get_mut::<super::Vehicle>(e).ok_or("no Vehicle")?.drift_delayed_until = until;
+            Ok(())
+        }),
     }
 }

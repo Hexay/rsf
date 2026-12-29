@@ -43,6 +43,18 @@ pub fn post_server_load(world: &mut World, e: Entity) {
     }
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "Anchored",
+        read: |w, e| ctx::is(w, e, "PlayerBoat").then(|| anchored(w, e).into()),
+        set: Some(|w, e, v| {
+            let on = v.as_bool().ok_or_else(|| format!("not a bool: {v}"))?;
+            w.get_mut::<Vehicle>(e).ok_or("no Vehicle")?.boat_anchored = on;
+            Ok(())
+        }),
+    }
+}
+
 /// port: BaseBoat.DriftDelayed — at `Time.time` `time`.
 #[crate::probe::hit]
 pub fn drift_delayed(world: &World, boat: Entity, time: f32) -> bool {
