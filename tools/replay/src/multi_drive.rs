@@ -321,13 +321,13 @@ fn open_window(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], now: Duration) 
 }
 
 /// When a member whose leave is due at `d` says goodbye: at the start of vanilla's frame (unframed,
-/// its stamp is vanilla's last send to it, inside the frame that disconnected it); a kicked one a
-/// frame later, when ours has had that frame to kick it.
+/// its stamp is vanilla's last send to it, inside the frame that disconnected it); one
+/// that frame's `BasePlayer.ServerCycle` kicked a frame later, when ours has had it to kick it too.
 fn leave_due(w: &bevy_ecs::prelude::World, m: &Member, d: f64) -> f64 {
     use rsf_server::clocks::grid;
     let frame = m.leave_frame.and_then(|tt| grid::at_time(w, tt)).or_else(|| grid::floor(w, Duration::from_secs_f64(d.max(0.0)) + LATENCY));
     let at = |g: Duration| (g - LATENCY).as_secs_f64();
-    if m.kicked {
+    if m.cycle_kick {
         return frame.and_then(|f| grid::next_after(w, f)).map_or_else(|| d + rsf_server::sim::frame_period(w).as_secs_f64(), at);
     }
     frame.map_or(d, at)
