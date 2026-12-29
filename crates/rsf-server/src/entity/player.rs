@@ -44,7 +44,7 @@ pub struct Player {
     /// `transform.rotation` yaw, degrees: the spawn point's, identity once ticks set view
     /// angles (BasePlayer.cs:15989-15995).
     pub transform_yaw: f32,
-    /// `transform.rotation` a parent left it with, in place of the yaw (`crate::parent::rotation`).
+    /// `transform.rotation` a parent left it with or its save held, in place of the yaw (`crate::parent::rotation`).
     pub turned: Option<rsf_physics::Quat>,
     /// `eyes.bodyRotation` (`super::body_facing`).
     pub body_rotation: rsf_physics::Quat,

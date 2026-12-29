@@ -11,6 +11,7 @@ pub mod compare;
 pub mod disk;
 pub mod held_saving;
 pub mod load;
+pub mod mounted;
 pub mod player_disk;
 pub mod player_states;
 pub mod rehydrate;

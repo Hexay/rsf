@@ -221,6 +221,8 @@ mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_player_boat;
 #[cfg(feature = "physx")]
+mod physx_player_boat_drive;
+#[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
 mod physx_crane;
@@ -260,6 +262,7 @@ mod parenting;
 mod occlusion;
 mod persist;
 mod persist_aboard;
+mod persist_loaded;
 mod pings;
 mod persist_vanilla;
 mod pins;

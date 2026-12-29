@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::Entity;
 
+use super::boat_aboard::make_admin;
 use super::boat_drive::{Finished, finished};
-use super::boat_edit::edit;
+use super::boat_edit::{edit, stand};
 use super::building_harness::Builder;
 use crate::base::flags::{BROKEN, ON, RESERVED18};
 use crate::combat::health_port::get_health;
@@ -50,6 +51,47 @@ fn a_boat_hit_a_while_after_its_launch_is_not_edited() {
     b.h.advance(Duration::from_secs(25));
     edit(&mut b, station);
     assert!(ctx::has(b.h.sim.world(), station, ON));
+}
+
+/// `playerboat.sink` typed by the player `up` above the hull's deck.
+fn sink(b: &mut Builder, hull: Entity, up: f32) {
+    stand(b, hull, rsf_physics::v3(0.0, up, 0.0));
+    b.h.send(1, rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S("playerboat.sink 0 5".into())).unwrap());
+}
+
+/// PlayerBoat.cs:1529-1548: `Vis.Components<ConstructionSkin>` within 5 m of the caller.
+#[test]
+fn an_admin_sinks_the_boat_it_is_near() {
+    super::harness::steam_clients();
+    let Finished { mut b, boat, hull, .. } = finished();
+    sink(&mut b, hull, 1.0);
+    assert!(!ctx::has(b.h.sim.world(), boat, BROKEN), "not an admin");
+
+    make_admin(&mut b);
+    sink(&mut b, hull, 6.0);
+    assert!(!ctx::has(b.h.sim.world(), boat, BROKEN), "too far up");
+    sink(&mut b, hull, 1.0);
+    let w = b.h.sim.world();
+    assert!(ctx::has(w, boat, BROKEN), "dead at once");
+    assert_eq!(get_health(w, boat), 0.0);
+}
+
+/// hull.triangle.wood.prefab has its collider on a child of the skin: no `ConstructionSkin` beside it.
+#[test]
+fn a_skin_with_its_collider_on_a_child_is_not_found() {
+    super::harness::steam_clients();
+    let Finished { mut b, boat, hull, .. } = finished();
+    make_admin(&mut b);
+    let w = b.h.sim.world_mut();
+    let skin = crate::building::skin::models(w, hull).unwrap()[0].0;
+    let mut parts = w.resource::<crate::physics::Physics>().library.prefab(skin).unwrap().to_vec();
+    let at = rsf_physics::library::Trs { position: rsf_physics::Vec3::ZERO, rotation: rsf_physics::Quat::IDENTITY, scale: rsf_physics::Vec3::ONE };
+    parts.iter_mut().for_each(|p| p.chain = vec![at]);
+    let mut library = rsf_physics::library::ColliderLibrary::default();
+    library.insert_prefab(skin, parts);
+    w.resource_mut::<crate::physics::Physics>().library = std::sync::Arc::new(library);
+    sink(&mut b, hull, 1.0);
+    assert!(!ctx::has(b.h.sim.world(), boat, BROKEN));
 }
 
 #[test]

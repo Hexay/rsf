@@ -1,5 +1,5 @@
-//! A player boat's `Anchor`: lowering and raising it (Anchor.cs:140-313). `PlayerBoat.Anchored` reads
-//! the flag [`LOWERED`] of the boat's anchors.
+//! A player boat's `Anchor`: lowering and raising it (Anchor.cs:140-313). `PlayerBoat.Anchored`
+//! (`vehicle::player_boat_anchored`) reads the flag [`LOWERED`] of the boat's anchors.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
@@ -137,8 +137,10 @@ fn on_fully_raised(world: &mut World, e: Entity) {
 }
 
 /// `Anchor.OnRaisedOrLowered` with `RefreshAnchoring`: both ends of a move have neither LOWERING nor RAISING set.
-/// TODO(exact): `PlayerBoat.OnAnchoredChanged` of the boat under it goes here.
 fn on_raised_or_lowered(world: &mut World, e: Entity) {
     let lowered = ctx::has(world, e, LOWERED);
     set_flags(world, e, &[(ANCHORING, lowered)]);
+    if let Some(boat) = crate::children::parent_of(world, e).filter(|&p| ctx::is(world, p, "PlayerBoat")) {
+        crate::vehicle::player_boat_anchored::on_anchored_changed(world, boat);
+    }
 }
