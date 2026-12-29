@@ -1,6 +1,6 @@
 //! `PlayerBoat.CalcEnginesForces`: the small engines' force on the boat and its torque.
 
-use rsf_unity::arr::{Q4, V3, add, arr, arr4, cross, dot, lerp, normalized, rotate, scale, sub, vec3};
+use rsf_unity::arr::{Q4, V3, add, arr4, cross, dot, lerp, normalized, rotate, scale, sub, vec3};
 
 /// `PlayerBoat.EnginePositionInfluences` (server var, default).
 const POSITION_INFLUENCE: f32 = 0.05;
