@@ -186,6 +186,29 @@ fn kept_goods_come_back_from_the_save_and_go_when_too_old() {
     assert!(kept(&mut m).is_empty());
 }
 
+/// ItemModFoodSpoiling.OnParentChanged: the machine on the grid cools its food, the shop's keep doesn't.
+#[test]
+fn food_kept_for_a_past_owner_is_no_longer_refrigerated() {
+    use crate::clocks::refrigeration::{IN_REFRIGERATED_CONTAINER, REFRIGERATED};
+    use crate::truth::{ItemDefinitions, Prefabs};
+    let mut m = Market::new();
+    m.selling(SCRAP);
+    let (shop, vm) = (m.s.shop, m.vm);
+    let w = m.s.w();
+    let def = |id, name, parts| serde_json::json!({"itemid": id, "shortname": name, "stackable": 1000, "flags": "0", "itemType": "Generic", "components": parts});
+    let food = serde_json::json!([{"$type": "ItemModFoodSpoiling", "TotalSpoilTimeHours": 48.0}]);
+    let defs = serde_json::json!([def(GOODS, "goods", food), def(SCRAP, "scrap", serde_json::json!([]))]);
+    let defs = ItemDefinitions::from_json(&defs.to_string(), w.resource::<Prefabs>(), &Default::default()).unwrap();
+    w.insert_resource(defs);
+    let mut stock = w.get_mut::<crate::loot::LootInventory>(vm).unwrap();
+    stock.0.items.retain(|i| i.itemid == GOODS);
+    stock.0.items[0].flags |= REFRIGERATED | IN_REFRIGERATED_CONTAINER;
+    crate::deployable::rentable::stored::save_contents_of_vending_machine_to_reclaim(w, shop, vm);
+    let s = w.get::<RentableShop>(shop).unwrap();
+    let flags: Vec<i32> = s.saved.iter().flat_map(|(_, k)| k.items.items.iter().map(|i| i.flags)).collect();
+    assert_eq!(flags, [0]);
+}
+
 #[test]
 fn an_absent_owner_is_told_on_their_return() {
     let mut m = Market::new();

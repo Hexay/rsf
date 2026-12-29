@@ -57,6 +57,7 @@ fn keep(world: &mut World, shop: Entity, items: &mut ItemContainer, mut item: It
     }
     crate::entity::held_parent::on_entered_loot(world, &mut item, Some(shop));
     crate::loot::move_or_remove(world, None, items, item);
+    crate::clocks::spoil::refrigerate_food(world, shop, items);
 }
 
 fn take_stock(world: &mut World, vm: Entity) -> Vec<Item> {
