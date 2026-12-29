@@ -450,6 +450,13 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__PivotPoint(&mut self, this: Self::R) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "BaseEntity.PivotPoint", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__PivotPoint(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseEntity__RadiationProtection(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer"]) {
+            1 => rsf_emit::Core::routed(self, "BasePlayer.RadiationProtection", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__RadiationProtection(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.RadiationProtection(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseEntity__RemoveFromTriggers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.RemoveFromTriggers", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__RemoveFromTriggers(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseEntity__SV_PackedSyncVarNetStart(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseEntity.SV_PackedSyncVarNetStart", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__SV_PackedSyncVarNetStart(cx, this)) }
@@ -986,6 +993,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__GetRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.GetRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetRecoveryChance(cx, this)) }
     #[allow(non_snake_case)]
+    fn BasePlayer__InNoRespawnZone(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.InNoRespawnZone", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__InNoRespawnZone(cx, this)) }
+    #[allow(non_snake_case)]
     fn BasePlayer__IsGod(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.IsGod", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__IsGod(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__IsSpectating(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.IsSpectating", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__IsSpectating(cx, this)) }
@@ -1064,6 +1073,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsReceivingSnapshot", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsReceivingSnapshot(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_IsRestrained(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsRestrained", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsRestrained(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__get_currentComfort(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_currentComfort", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_currentComfort(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_desyncTimeRaw(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_desyncTimeRaw", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<desyncTimeRaw>k__BackingField")) }
     #[allow(non_snake_case)]

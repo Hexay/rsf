@@ -671,6 +671,10 @@ impl T_ProtoBuf_SAMSite for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_SAMSite__aimDir(&mut self, this: Self::R) -> Vec3 { self.slot_get(this, |m: &mut P::SAMSite| &mut m.aim_dir) }
     fn set_ProtoBuf_SAMSite__aimDir(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::SAMSite| &mut m.aim_dir, v) }
 }
+impl T_ProtoBuf_Sculpt for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_Sculpt__data(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Sculpt| &mut m.data) }
+    fn set_ProtoBuf_Sculpt__data(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Sculpt| &mut m.data, v) }
+}
 impl T_ProtoBuf_Sign for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Sign__editHistory(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Sign| &mut m.edit_history) }
     fn ProtoBuf_Sign__imageIds(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Sign| &mut m.image_ids) }
