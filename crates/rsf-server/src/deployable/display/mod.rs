@@ -7,7 +7,7 @@ mod misc;
 pub mod shopfront;
 pub mod stash;
 pub mod vending;
-mod vending_admin;
+pub(super) mod vending_admin;
 pub mod vending_defs;
 pub(crate) mod vending_drone;
 pub mod vending_env;
@@ -109,7 +109,7 @@ fn timer(t: Timer) -> super::Timer {
 
 /// `CompletePendingOrder` under its declaring type (InvisibleVendingMachine overrides it).
 pub(super) fn order_timer(world: &World, e: Entity) -> Timer {
-    if super::ctx::prefab(world, e).is_some_and(|p| p.type_name == "InvisibleVendingMachine") {
+    if vending_invisible::is_invisible(world, e) {
         Timer::InvisibleCompletePendingOrder
     } else {
         Timer::CompletePendingOrder

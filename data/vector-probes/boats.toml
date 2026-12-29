@@ -227,7 +227,11 @@ cap = 10
 [[probe]]
 fn = "PlayerBoat.Init"
 save = true
-state = ["prefabID", "flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot"]
+args = ["halfExtents", "loading"]
+clock = true
+state = ["prefabID", "flags", "_health", "_maxHealth", "maxHealthOverride", "bounds", "children", "lastEditLocalPos", "lastEditLocalRot",
+  "transform.position", "transform.rotation", "transform.localScale", "transform.lossyScale", "rigidBody.mass", "rigidBody.centerOfMass",
+  "rigidBody.inertiaTensor", "rigidBody.inertiaTensorRotation"]
 graph = ["children"]
 rng = true
 invokes = true

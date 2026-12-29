@@ -1,6 +1,8 @@
 # Probes — config file, stacks, size limits
 
 Part of docs/net/PROBES.md (§ references below without a file are there).
+`tools/probe-check.sh <probes.toml> <install>` puts a list through the tap's own parser and binder without a server and prints how many
+methods it arms. tools/tap-run.sh refuses to boot on a rejected list, and stops a server whose log does not repeat that number.
 
 ## Config: `data/probes.toml` (hand-written) / `data/probes.auto.toml` (generated)
 

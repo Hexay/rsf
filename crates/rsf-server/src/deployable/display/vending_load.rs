@@ -11,19 +11,21 @@ use super::vending_env::with_machine;
 use super::vending_save::{order_of, purchase_of, sales_of};
 use super::{Timer, timer};
 use crate::deployable::ctx;
+use crate::deployable::rentable::machine;
 use crate::entity::saved::Restored;
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::loot::LootInventory;
 
 /// The machine's `inventory` (`ContainerIOEntity.CreateInventory`, or a loaded record's
-/// `storageBox`): 30 slots, NPC machines 128.
+/// `storageBox`): its prefab's `numSlots`, 128 where an NPC machine's is 0 (`InstallFromVendingOrders`).
 fn create_inventory(world: &mut World, e: Entity, npc: bool) {
     let loading = world.get::<crate::persist::load::SavedRecord>(e).is_some();
     if world.get::<LootInventory>(e).is_some() {
         return;
     }
-    let slots = if npc { 128 } else { 30 };
+    let num_slots = ctx::prefab(world, e).and_then(|p| i32::try_from(p.io.as_ref()?.get("numSlots")?.as_i64()?).ok()).filter(|&n| n != 0);
+    let slots = num_slots.unwrap_or(if npc { 128 } else { 30 });
     let record = world.get::<crate::persist::load::SavedRecord>(e);
     let stored = record.and_then(|r| r.0.storage_box.as_deref()?.contents.as_deref().cloned());
     let c = match stored {
@@ -111,7 +113,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         has_marker_prefab: true,
         invisible: ctx::is(world, e, "InvisibleVendingMachine"),
         max_currency_volume: 1,
-        history: (!npc).then(Default::default),
+        // ShouldRecordStats
+        history: (!npc || machine::is_shop_machine(world, e)).then(Default::default),
         npc: npc.then(|| npc_model(&def, crate::deep_sea::is_entity_inside_deep_sea(world, e))),
         ..Default::default()
     };
@@ -155,6 +158,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         let refill = refill_time(world, prefab).unwrap_or(1.0);
         crate::entity::invoke_handler::invoke_randomized(world, e, "NPCVendingMachine.Refill", 1.0, refill, 0.1);
         crate::entity::invoke_handler::invoke_randomized(world, e, "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1);
+    }
+    if machine::is_shop_machine(world, e) {
+        machine::server_init(world, e);
     }
 }
 

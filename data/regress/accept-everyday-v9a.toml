@@ -28,17 +28,17 @@ console = false
 "window.sav" = "60fb77fc06b50e474cdb1e6bbbcadf67e89646aa1defca868005548cc5f52228"
 
 [expect]
-max_differ = 6
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 24
-max_payload_diffs = 9
-absent = []
-causes = [
+max_state_diffs = 18
+max_payload_diffs = 1
+absent = [
     "rpc rpc_addsellorder missing rpc onradioipchanged @ vendingmachine.deployed: -",
     "rpc server_addsavednumber missing rpc onradioipchanged @ mobilephone.weapon: -",
     "rpc server_toggleplaying missing update @ cassetterecorder.weapon: -",
     "rpc server_updateradioip missing rpc onradioipchanged @ boombox.deployed: -",
     "rpc server_updateradioip missing rpc onradioipchanged @ boomboxportable.weapon: -",
 ]
+causes = []

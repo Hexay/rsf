@@ -1,11 +1,11 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
 //! `.trig` and `.wvis` (`codec_triggers`), `.biom` (`codec_biome`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
-//! (`part_bones`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`), `.crn` (`crane_poses`) and `.cinf` (`prevent`).
+//! (`part_bones`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`), `.crn` (`crane_poses`), `.cinf` and `.iwck` (`prevent`).
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_biome, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, prevent, roots, target_poses};
+use super::{ColliderLibrary, codec, codec_biome, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, roots, target_poses};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -60,16 +60,7 @@ impl ColliderLibrary {
             }
             lib.root_scales = scales;
         }
-        if let Ok(bytes) = std::fs::read(Self::prevent_flags_path(path)) {
-            let (build, flags) = prevent::decode(&bytes)?;
-            if build != lib.build {
-                return Err(codec::bad(&format!("ColliderInfo sidecar is build {build}, colliders {}", lib.build)));
-            }
-            if flags.iter().any(|(id, f)| f.len() != lib.prevent(*id).len()) {
-                return Err(codec::bad("ColliderInfo sidecar is another bake's: its Prevent_Building counts differ"));
-            }
-            lib.prevent_flags = flags;
-        }
+        lib.read_prevent_marks(path)?;
         for (sidecar, loaded) in [(Self::doors_path(path), false), (Self::doors_loaded_path(path), true)] {
             let Ok(bytes) = std::fs::read(&sidecar) else { continue };
             let (build, doors, unknown) = door_groups::decode(&bytes)?;
@@ -152,9 +143,7 @@ impl ColliderLibrary {
         if !self.root_scales.is_empty() {
             std::fs::write(Self::roots_path(path), roots::encode(&self.build, &self.root_scales))?;
         }
-        if !self.prevent_flags.is_empty() {
-            std::fs::write(Self::prevent_flags_path(path), prevent::encode(&self.build, &self.prevent_flags))?;
-        }
+        self.write_prevent_marks(path)?;
         if !self.doors.is_empty() {
             std::fs::write(Self::doors_path(path), door_groups::encode(&self.build, &self.doors))?;
         }

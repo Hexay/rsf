@@ -28,7 +28,7 @@ max_differ = 20
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 190
+max_state_diffs = 189
 max_payload_diffs = 70
 absent = [
     "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",

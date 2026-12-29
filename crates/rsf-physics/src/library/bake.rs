@@ -13,7 +13,7 @@ use super::destroy::Destroyer;
 use super::triggers::TriggerBake;
 use super::biome_bake::{BiomeBake, Listed};
 pub(super) use super::mesh_cache::MeshCache;
-use super::{ColliderLibrary, DoorGroups, NO_MESH, Part, PartShape, PreventTag};
+use super::{ColliderLibrary, ColliderMarks, DoorGroups, NO_MESH, Part, PartShape, PreventTag};
 use crate::mesh::TriMesh;
 
 pub use super::bake_io::{BakeInput, BakeReport};
@@ -49,7 +49,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut ignores = HashMap::new();
     let mut doors = HashMap::new();
     let mut prevent = HashMap::new();
-    let mut prevent_flags: HashMap<u32, Vec<i32>> = HashMap::new();
+    let mut prevent_marks: HashMap<u32, Vec<ColliderMarks>> = HashMap::new();
     let mut destroy = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
     let mut meshes = Vec::new();
@@ -155,10 +155,11 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                     volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
                     continue;
                 }
-                RawKind::PreventBuilding(PreventTag { monument, flags }) => {
+                RawKind::PreventBuilding(PreventTag { monument, flags, ignore_wire_check }) => {
                     report.prevent_building += 1;
                     report.prevent_flagged += usize::from(flags != 0);
-                    prevent_flags.entry(*id).or_default().push(flags);
+                    report.prevent_wires_ignored += usize::from(ignore_wire_check);
+                    prevent_marks.entry(*id).or_default().push(ColliderMarks { flags, ignore_wire_check });
                     report.prevent_named += usize::from(!monument.is_empty());
                     let part = Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape };
                     let list = prevent.entry(*id).or_insert_with(Vec::new);
@@ -250,8 +251,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     lib.stages = stages;
     lib.ignores = ignores;
     lib.prevent = prevent;
-    prevent_flags.retain(|_, flags| flags.iter().any(|&f| f != 0));
-    lib.prevent_flags = prevent_flags;
+    prevent_marks.retain(|_, marks| marks.iter().any(|&m| m != ColliderMarks::default()));
+    lib.prevent_marks = prevent_marks;
     lib.destroyers = destroy;
     report.materials = materials.len();
     lib.materials = materials;

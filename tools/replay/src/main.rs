@@ -161,6 +161,7 @@ mod vehicle_tracks;
 mod vehicles;
 mod view;
 mod warp;
+mod wire_eats;
 mod world;
 mod wounds;
 
