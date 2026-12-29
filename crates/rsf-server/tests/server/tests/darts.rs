@@ -57,7 +57,7 @@ fn a_game_starts_and_ends_with_the_darts_reset() {
     assert_ne!(g.players[0].userid, 0);
     assert!(game(&l, e, true).is_none(), "never on the disk");
     l.c.h.advance(Duration::from_millis(1400));
-    assert_eq!(sent(&l), [reset.clone()]);
+    assert_eq!(sent(&l), std::slice::from_ref(&reset));
 
     l.call(e, END, Vec::new());
     l.c.h.advance(Duration::from_millis(400));
