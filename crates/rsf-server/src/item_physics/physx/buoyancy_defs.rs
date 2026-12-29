@@ -32,7 +32,7 @@ pub(super) struct Point {
     pub splash: bool,
 }
 
-/// The `Buoyancy` component's serialized fields.
+/// The `Buoyancy` component's serialized fields; a player boat's own copy has its `FlowForceDisabled` changed.
 #[derive(Debug, Clone)]
 pub(super) struct Def {
     pub scale: f32,

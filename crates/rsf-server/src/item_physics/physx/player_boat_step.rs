@@ -1,6 +1,6 @@
 //! A finished boat's `PlayerBoat.VehicleFixedUpdate`, before the step's Buoyancy: its sails, engines and rudder, `BaseBoat`'s
 //! part, then its damping and speed limit.
-//! TODO(exact): anchor, beaching (`HandleBeachedPushing`), a dying boat's sinking (`UpdateBuoyancy`), passengers
+//! TODO(exact): beaching (`HandleBeachedPushing`), a dying boat's sinking (`UpdateBuoyancy`), passengers
 //! thrown off a flipped boat, `BuoyancySleep`'s kinematic boat, a sail's cloth collider that changes on a held boat
 //! (`ToggleColliders`: Unity takes the tensor again).
 
@@ -17,7 +17,7 @@ use super::buoyancy_defs::Def;
 use super::{Scene, player_boat_engines, player_boat_points, player_boat_sails, player_boat_speed as speed};
 use crate::entity::bounds::rotation_of;
 use crate::entity::saved::Restored;
-use crate::vehicle::player_boat_steering;
+use crate::vehicle::{player_boat_anchored::anchored, player_boat_steering};
 
 /// `CalculateDesiredDrag` without thrust.
 const ADRIFT_DRAG: f32 = 1.5;
@@ -67,7 +67,8 @@ pub(super) fn joined(world: &mut World, e: Entity, p: [f32; 3]) {
     let size = world.get::<Restored>(e).and_then(|r| r.0.player_boat.as_deref()).map(|b| rsf_physics::v3(b.size.x, b.size.y, b.size.z));
     let (Some(size), Some(prefab)) = (size.filter(|_| super::player_boat::is(world, e)), super::buoyancy_defs::of(world, e)) else { return };
     let (at, q) = (vec3(p), rotation_of(world, e));
-    let (def, plane_fit) = player_boat_points::calculate_buoyancy(&prefab, at, q, size);
+    let (mut def, plane_fit) = player_boat_points::calculate_buoyancy(&prefab, at, q, size);
+    def.flow_force_disabled = anchored(world, e);
     let drag_table = super::player_boat_drag::bake(world, e, at, q);
     tracing::debug!(target: "physx_trace", "boat {e:?} drag {drag_table:?}");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
@@ -99,8 +100,9 @@ pub(super) fn fixed_update(world: &mut World, e: Entity, id: u32, now: f32, mass
     let too_fast = speed::too_fast(world, id, most);
     let pulls = player_boat_sails::pulls(world, e, now);
     let thrusts = |world: &World| !pulls.is_empty() || player_boat_engines::any_thrust(world, e);
-    let engine_on = |world: &World| thrusts(world) || !rudder_in_deadzone(player_boat_steering::of(world, e));
-    if engine_on(world) {
+    let anchored = anchored(world, e);
+    let engine_on = |world: &World| (!anchored && thrusts(world)) || !rudder_in_deadzone(player_boat_steering::of(world, e));
+    if engine_on(world) && !anchored {
         let reversing = !too_fast && in_water(world, e) && {
             let engines = player_boat_engines::forces(world, e, id);
             player_boat_sails::push(world, id, &pulls, engines, mass)

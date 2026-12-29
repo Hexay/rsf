@@ -122,8 +122,16 @@ fn an_anchor_takes_three_seconds_each_way() {
     assert_eq!(flags(&b), BUSY | RESERVED12);
     b.h.advance(Duration::from_secs(3));
     assert_eq!(flags(&b), ON | RESERVED3, "it holds");
+    let held = |b: &Builder| {
+        let (w, now) = (b.h.sim.world(), crate::determinism::start::time(b.h.sim.world()));
+        let drifts_after = |s: f32| !crate::vehicle::player_boat_anchored::drift_delayed(w, boat, now + s);
+        (crate::vehicle::player_boat_anchored::anchored(w, boat), drifts_after(21_590.0), drifts_after(21_610.0))
+    };
+    assert_eq!(held(&b), (true, false, true), "no drift ashore for 6 h");
     send(&mut b, anchor, "Anchor.RaiseAnchor");
     assert_eq!(flags(&b), ON | BUSY | RESERVED3 | RESERVED13);
+    assert!(held(&b).0, "until it is up");
     b.h.advance(Duration::from_secs(3));
     assert_eq!(flags(&b), 0);
+    assert_eq!(held(&b), (false, true, true));
 }

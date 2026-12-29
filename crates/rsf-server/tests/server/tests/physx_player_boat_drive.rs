@@ -11,6 +11,7 @@ use crate::loot::LootInventory;
 use crate::math::Vec3;
 
 const ENGINE: u32 = 89_844_878;
+const ANCHOR: u32 = 2_197_720_167;
 const LOW_GRADE: i32 = -946_369_541;
 
 /// Its boat keeps its power without players.
@@ -76,6 +77,37 @@ fn an_engine_drives_the_boat_ahead_and_astern() {
     ctx::set(b.sim.world_mut(), engine, crate::deployable::small_engine::IN_REVERSE, true);
     b.run(160);
     assert!(b.speed() < -1.0 && b.speed() > -ahead, "{} after {ahead}", b.speed());
+}
+
+/// `OnAnchoredChanged`: neither engine nor rudder moves the boat, 100 t heavy, until the anchor is up.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_lowered_anchor_holds_the_boat() {
+    use crate::vehicle::player_boat_anchored::{ANCHORED_MASS, on_anchored_changed};
+    let mut b = built();
+    let (_, tank) = b.with_engine(100);
+    let at = b.position(b.boat);
+    let w = b.sim.world_mut();
+    let anchor = crate::entity::spawn::create_entity(w, ANCHOR, Vec3::new(at.x, at.y + 0.6, at.z), Vec3::ZERO).unwrap();
+    crate::children::parenting::set_parent(w, anchor, Some(b.boat), 0, true, false);
+    let mut turn_over = |lowered: bool, steps: u32| {
+        let w = b.sim.world_mut();
+        ctx::set(w, anchor, crate::deployable::anchor::LOWERED, lowered);
+        on_anchored_changed(w, b.boat);
+        let from = b.position(b.boat);
+        let spin = b.steered(1.0).0;
+        b.run(steps);
+        let to = b.position(b.boat);
+        ((to.x - from.x).hypot(to.z - from.z), spin, b.sim.world().non_send::<Scene>().world.mass_frame(b.body()).mass)
+    };
+    let (moved, spin, mass) = turn_over(true, 80);
+    assert!(moved < 0.5 && spin.abs() < 0.01, "moved {moved}, turned at {spin}");
+    assert_eq!(mass, 1.0 / (1.0 / ANCHORED_MASS));
+    let (moved, spin, mass) = turn_over(false, 80);
+    assert!(moved > 8.0 && spin < -0.01, "moved {moved}, turned at {spin}");
+    assert_eq!(mass, 1.0 / (1.0 / 1000.0));
+    let left = b.sim.world().get::<LootInventory>(tank).unwrap().0.items[0].amount;
+    assert_eq!(left, 97, "160 steps: none while anchored");
 }
 
 /// `RudderTorque` alone, no sail down.

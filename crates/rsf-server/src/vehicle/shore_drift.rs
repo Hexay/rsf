@@ -141,6 +141,9 @@ fn has_connections(world: &World, p: PVec3) -> bool {
 
 /// Why the check stopped, as vanilla's `lastDriftCheckStatus`; `None` = it drifted.
 fn blocked(world: &mut World, e: Entity, now: f32) -> Option<&'static str> {
+    if super::player_boat_anchored::drift_delayed(world, e, now) {
+        return Some("Drift delay active");
+    }
     if timer(world, e, now) < seconds(world).until as f32 - 1.0 {
         return Some("Was too soon");
     }
