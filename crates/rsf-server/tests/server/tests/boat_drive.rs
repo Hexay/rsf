@@ -30,7 +30,7 @@ pub(super) fn finished() -> Finished {
     Finished { b, station, boat, hull, wheel, sail }
 }
 
-fn rpc(b: &mut Builder, e: Entity, name_id: u32) {
+pub(super) fn rpc(b: &mut Builder, e: Entity, name_id: u32) {
     let entity = ctx::net_id(b.h.sim.world(), e);
     let m = rsf_net::RpcMessage { entity, name_id, args: vec![] };
     b.h.send(1, rsf_net::Payload::encode(&m).unwrap());
