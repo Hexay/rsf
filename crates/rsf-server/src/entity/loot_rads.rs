@@ -115,7 +115,7 @@ pub fn apply_radiation(world: &mut World, player: Entity, rads_amount: f32, prot
     } else {
         rads_amount.max(0.0)
     };
-    if let Some(mut m) = world.get_mut::<crate::metabolism::Metabolism>(player) {
-        m.apply_change(crate::metabolism::Kind::Radiation, num);
+    if world.get::<crate::metabolism::Metabolism>(player).is_some() {
+        crate::metabolism::player_core::apply_change(world, player, crate::metabolism::Kind::Radiation, num);
     }
 }
