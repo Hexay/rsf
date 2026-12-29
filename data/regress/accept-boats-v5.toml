@@ -1,0 +1,43 @@
+note = "a finished boat sailed and driven on its engine between edits, two players, a rider at the wheel when the edit starts"
+source = "out/botfarm/accept-boats-v5/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "dea4f112354ba3d2f865f0dd4c95447026df57f72c1c609600d680e29a7715cc"
+"tap.jsonl" = "ffa38e9a7dc56280a5b9b0ecde5dc3c64a736c850974916239471a19860e66b3"
+"vanilla.log" = "6f2c55d61e15544ea914f61eebd750ca6bf3fd9cd52f7b67bf771339024abbe3"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "cf2ec759b924a9d5cb3eb04d1fb93b1a1dce11ab319dffcaa549894b2c97f8da"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "69209100e2291f5ba17661a3752148e2f1d0920509c660ba314b39f2f7d9231d"
+"window.end.sav" = "6c591f1659f75e22c968fc72aed050bb5f88e21db3e4dfb3e9d9235b6e812a7d"
+"window.navmesh" = "0f93cd8291e3248c510a479931cf6143b8f08ba1dd36101300ae40d60998f050"
+"window.sav" = "988fd0ec120dbc2059ff0e42724003cbfdd216d354559e508d3e8e324f5448da"
+
+[expect]
+max_differ = 4
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 109
+max_payload_diffs = 13
+absent = []
+causes = [
+    "ConsoleCommand missing effect player-boat-sink @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -",
+    "rpc moveitem missing rpc client_domugshot @ -: RPC_WantsMount: HasValidDismountPosition (pinned: true)",
+]
