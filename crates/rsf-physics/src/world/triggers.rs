@@ -7,7 +7,7 @@ use super::dynamic::{DynamicHandle, DynamicSet};
 use super::{ColliderRef, PhysicsWorld, QueryFilter, TriggerRef};
 use crate::bvh::Bvh;
 use crate::math::{Aabb, Vec3};
-use crate::shape::{Collider, Geom, ShapeHit, Volume};
+use crate::shape::{Collider, Geom, Owner, ShapeHit, Volume};
 
 #[derive(Default)]
 pub(super) struct Triggers {
@@ -48,6 +48,10 @@ impl PhysicsWorld {
 
     pub fn set_trigger_geom(&self, handle: DynamicHandle, geom: Geom) -> bool {
         self.triggers.write(|set| set.set_geom(handle, geom, None))
+    }
+
+    pub fn set_trigger_owner(&self, handle: DynamicHandle, owner: Owner) -> bool {
+        self.triggers.write(|set| set.set_owner(handle, owner))
     }
 
     pub fn remove_trigger(&self, handle: DynamicHandle) -> Option<Collider> {

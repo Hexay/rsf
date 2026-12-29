@@ -143,6 +143,7 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
         phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     }
     let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+    super::nested_colliders::name(world, e, &phys.library, &mut parts, &mut triggers);
     parts.extend(crate::deep_sea_terrain::runtime_parts(net.prefab_id).iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
@@ -228,6 +229,7 @@ pub struct ToggledCollider(pub DynamicHandle);
 /// Drops the entity's prefab and toggled colliders.
 pub fn remove_colliders(world: &mut World, e: Entity) {
     remove_prefab_colliders(world, e);
+    super::nested_colliders::remove(world, e);
     world.entity_mut(e).remove::<PlayerShape>();
     let Some(ToggledCollider(h)) = world.entity_mut(e).take::<ToggledCollider>() else { return };
     if let Some(phys) = world.get_resource::<Physics>() {
