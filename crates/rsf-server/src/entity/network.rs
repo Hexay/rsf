@@ -284,7 +284,7 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
         (None, Some(local)) => local,
         (None, None) => ((tf.position, None), tf.rotation),
     };
-    let rot = super::body_facing::npc_network_rotation(world, e).unwrap_or(rot);
+    let rot = crate::npc::shopkeeper::network_rotation(world, e).unwrap_or(rot);
     send_position(&mut world.resource_mut::<Outbox>(), &to, &net, at, rot, time);
 }
 

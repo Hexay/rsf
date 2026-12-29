@@ -93,7 +93,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if !is(world, e) {
         return;
     }
-    if let (Some(r), Some(b)) = (crate::entity::body_facing::npc_network_rotation(world, e), msg.base_entity.as_mut()) {
+    if let (Some(r), Some(b)) = (shopkeeper::network_rotation(world, e), msg.base_entity.as_mut()) {
         b.rot = r.proto();
     }
     let time = info.game_time(world);

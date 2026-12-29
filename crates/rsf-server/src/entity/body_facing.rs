@@ -53,22 +53,6 @@ pub fn rotation(world: &World, e: Entity) -> Quat {
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
-/// BasePlayer.GetNetworkRotation's `eulerAngles` for an NPC ours turned: `Euler(viewAngles)`, not the
-/// transform's. None for any other (a puppet's `Transform` holds vanilla's sent angles).
-pub fn npc_network_rotation(world: &World, e: Entity) -> Option<crate::math::Vec3> {
-    use crate::math::unity::euler_angles;
-    world.get::<crate::npc::Npc>(e)?;
-    let view = match world.get::<Parented>(e) {
-        Some(p) => euler_angles(p.local_rot).into(),
-        None => {
-            let (s, t) = (world.get::<super::bounds::StoredRotation>(e)?, world.get::<super::Transform>(e)?);
-            Some(s.euler).filter(|v| *v == t.rotation)?
-        }
-    };
-    let view: crate::math::Vec3 = view;
-    Some(euler_angles(euler(view.x, view.y, view.z)).into())
-}
-
 /// port: PlayerEyes.MovementForward
 #[crate::probe::hit]
 pub fn movement_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
