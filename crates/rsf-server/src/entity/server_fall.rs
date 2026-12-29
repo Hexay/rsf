@@ -39,6 +39,7 @@ impl Fall {
 /// at `estimatedVelocity.y`; off: both cancelled.
 #[crate::probe::hit]
 pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
+    let on = on && crate::conn::convars::flag(world, "server.playerserverfall", true);
     let now = crate::determinism::start::time(world);
     let vy = super::estimated::get(world, e).velocity.y;
     let handled = world.contains_resource::<InvokeHandler>();

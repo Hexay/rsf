@@ -286,6 +286,7 @@ pub fn post_load(world: &mut World) {
             crate::deployable::anchor::load(world, e);
             crate::deployable::boat_station_wheel::post_server_load(world, e);
             crate::deployable::steering_wheel::post_server_load(world, e);
+            crate::vehicle::player_boat::set_spawn_time(world, e);
         }
     }
     // after every `Load`: an anchor's lowers it

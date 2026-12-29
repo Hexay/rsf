@@ -16,19 +16,6 @@ pub fn set_mounted(world: &mut World, player: Entity, mount: Option<Mounted>) {
     // PlayerStates.IsMounted/Mountables are ours' frame loop (schedule): nothing to mirror here.
 }
 
-/// port: BasePlayer.HandleMountedOnLoad — a saved mount re-seats the player; a sleeper the seat
-/// won't keep is dismounted; a mount gone clears the link.
-#[crate::probe::hit]
-pub fn handle_mounted_on_load(world: &mut World, player: Entity) {
-    let Some(m) = world.get::<Mounted>(player).copied() else { return };
-    if world.get_entity(m.seat).is_err() {
-        set_mounted(world, player, None);
-        return;
-    }
-    // TODO(exact): needs BaseMountable.MountPlayer at the loaded seat's anchor and
-    // BasePlayer.AllowSleeperMounting (then BaseMountable.DismountPlayer when it refuses).
-}
-
 /// port: BasePlayer.IsBuildingBlockedByVehicle(Boolean,Single,Boolean)
 #[crate::probe::hit]
 pub fn is_building_blocked_by_vehicle(world: &World, player: Entity, _cached: bool) -> bool {

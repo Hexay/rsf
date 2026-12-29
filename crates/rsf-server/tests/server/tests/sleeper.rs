@@ -216,7 +216,8 @@ fn a_running_servers_awake_body_stays_awake() {
 fn every_other_saved_player_loads_asleep() {
     for (saved, live) in [(DISPLAY_SASH, false), (DISPLAY_SASH | flags::CONNECTED, true), (DISPLAY_SASH | flags::SLEEPING, true)] {
         let h = load_body(saved, live);
-        assert_eq!(flags_of(&h, BODY_ID), DISPLAY_SASH | flags::SLEEPING, "saved {saved:#x}, live {live}");
+        let fall = if live { 0 } else { flags::SERVER_FALL };
+        assert_eq!(flags_of(&h, BODY_ID), DISPLAY_SASH | flags::SLEEPING | fall, "saved {saved:#x}, live {live}");
     }
 }
 

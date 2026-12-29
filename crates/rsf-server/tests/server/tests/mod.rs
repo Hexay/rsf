@@ -262,6 +262,7 @@ mod parenting;
 mod occlusion;
 mod persist;
 mod persist_aboard;
+mod persist_loaded;
 mod pings;
 mod persist_vanilla;
 mod pins;
