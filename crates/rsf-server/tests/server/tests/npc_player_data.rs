@@ -156,6 +156,17 @@ fn a_keeper_cheers_a_sale() {
     assert_eq!(cheers, [&VICTORY.to_le_bytes()[..]]);
 }
 
+#[test]
+fn an_admins_entity_spawn_dresses_a_keeper() {
+    let mut h = harness();
+    super::death_marker::console(&mut h, 1, "entity.spawn keeper 0,5,0");
+    let w = h.sim.world_mut();
+    let mut q = w.query::<(Entity, &Networkable)>();
+    let e = q.iter(w).find(|(_, n)| n.prefab_id == KEEPER).map(|(e, _)| e).expect("a keeper");
+    let bp = seen(w, e, 1.0).base_player.expect("its BasePlayer");
+    assert_eq!(bp.inventory.unwrap().inv_wear.unwrap().contents.len(), WEAR.len());
+}
+
 /// ServerInit's `Greeting` invoke, 5..10 s after the spawn.
 #[test]
 fn a_spawned_keeper_waves_at_a_player() {
