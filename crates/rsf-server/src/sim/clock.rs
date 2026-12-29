@@ -70,6 +70,15 @@ pub fn real_skew(world: &World, time: f32) -> f32 {
     }
 }
 
+/// `realtimeSinceStartup` as the frame at `time` began. Gotcha: a pinned skew was read late in its frame, after that
+/// frame's commands (36 ms late where one finished a boat); a frame's start skew only grows, so it is the least from then on.
+/// TODO(exact): the reader's own place in its frame; `WaterSystem.WaveTime` was never recorded.
+pub fn frame_start_real_time(world: &World, time: f32) -> f32 {
+    let steps = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.clocks.rt_steps.as_slice()).unwrap_or_default();
+    let later = &steps[steps.partition_point(|&(t, _)| f32::from_bits(t) <= time)..];
+    time + later.iter().fold(real_skew(world, time), |least, &(_, s)| least.min(s))
+}
+
 /// Pins the skew `realtimeSinceStartup` reads from now on (a replay's end save), past any steps.
 pub fn pin_real_skew(world: &mut World, skew: f32) {
     world.insert_resource(RealTimeSkew(skew));
