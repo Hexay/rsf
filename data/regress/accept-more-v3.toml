@@ -30,13 +30,16 @@ console = false
 "window.sav" = "64825b88923eaef6fd8fc0a42c5d9aafd286bbf5ce8760fe189bd8e16fc09f53"
 
 [expect]
-max_differ = 39
+max_differ = 37
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 83
 max_payload_diffs = 58
-absent = []
+absent = [
+    "rpc rpc_eatfruit missing effect metal_transaction_complete @ corn.entity: -",
+    "rpc server_removepoint missing note.inv @ electric.bulbstringlights.deployed: -",
+]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra note.inv @ -: -",
@@ -56,7 +59,6 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem to loot: no room for item #",
     "rpc requestanimalstats missing effect decal_bullet_flesh_entry_01 @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc requestanimalstats missing rpc client_oncassetteinserted @ cow: -",
-    "rpc rpc_eatfruit missing effect metal_transaction_complete @ corn.entity: -",
     "rpc rpc_openloot extra rpc updateloot @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: -",
     "rpc rpc_openloot missing effect fleshbloodimpact @ mailbox.deployed: -",
@@ -64,7 +66,6 @@ causes = [
     "rpc rpc_submit missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_addpoint missing rpc client_oncassetteinserted @ electric.bulbstringlights.deployed: -",
     "rpc server_addsavednumber missing effect attack @ phonebooth.static: -",
-    "rpc server_removepoint missing note.inv @ electric.bulbstringlights.deployed: -",
     "rpc server_setdir missing effect decal_bullet_flesh_entry_01 @ cctv_deployed: -",
     "rpc server_setid missing destroy grenade.beancan.entity @ cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_setid missing effect decal_bullet_flesh_entry_01 @ cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

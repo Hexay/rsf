@@ -62,32 +62,33 @@ where
     levels.into_iter().rev().map(|(q, s)| mul(&rotation(q), &scale(s))).reduce(|child, here| mul(&here, &child))
 }
 
-/// `Matrix3x3f::Invert`: the adjugate times `1 / det`.
-fn invert(a: &M3) -> M3 {
-    let c = |r0: usize, c0: usize, r1: usize, c1: usize| a[r0][c0] * a[r1][c1] - a[r0][c1] * a[r1][c0];
-    let adj = [
-        [c(1, 1, 2, 2), c(0, 2, 2, 1), c(0, 1, 1, 2)],
-        [c(1, 2, 2, 0), c(0, 0, 2, 2), c(0, 2, 1, 0)],
-        [c(1, 0, 2, 1), c(0, 1, 2, 0), c(0, 0, 1, 1)],
-    ];
-    let det = a[0][0] * adj[0][0] + a[0][1] * adj[1][0] + a[0][2] * adj[2][0];
-    let d = 1.0 / det;
-    std::array::from_fn(|i| std::array::from_fn(|j| adj[i][j] * d))
+/// The engine's `1 / x`: `rcpps` and two Newton steps, the first from 2 + 2 ulps; 0 under 1e-9.
+/// Gotcha: `rcpps` is the CPU's own table. AMD and Intel agree within 12 ulps of 1, not everywhere.
+fn recip(x: f32) -> f32 {
+    let r0 = crate::mesh::bv4::rcp_fast(x);
+    let r1 = (f32::from_bits(0x4000_0002) - r0 * x) * r0;
+    let r2 = (2.0 - x * r1) * r1;
+    match x.abs() < f32::from_bits(0x3089_705f) {
+        true => 0.0,
+        false if r2.is_nan() => r0,
+        false => r2,
+    }
 }
 
-/// port: Transform.SetParent(Transform,bool worldPositionStays) (native `SetWorldRotationAndScale`) — the new
-/// `localScale`: `diag(inverse(RS_new) · RS_old)`, `RS_new` the new chain's with the node's scale 1
-/// (`new_levels`, root first, the node last). Fitted on vanilla h1 under the swing bridge.
-pub fn reparent_scale<A, B>(old_levels: A, new_levels: B) -> Vec3
+/// port: Transform.SetParent(Transform,bool worldPositionStays) — the `localScale` it writes, as UnityPlayer.so's
+/// 0xa5d5e0 (26139947) computes it: the old lossy scale over `diag(R(world)⁻¹ · RS_parent · R(local))`.
+/// `old` and `parent` root first, `world` the node's rotation before, `local` the local one it stores after.
+pub fn reparent_scale<A, B>(old: A, world: Quat, parent: B, local: Quat) -> Vec3
 where
     A: IntoIterator<Item = (Quat, Vec3)>,
     A::IntoIter: DoubleEndedIterator,
     B: IntoIterator<Item = (Quat, Vec3)>,
     B::IntoIter: DoubleEndedIterator,
 {
-    let (Some(old), Some(new)) = (world_rs(old_levels), world_rs(new_levels)) else { return Vec3::ONE };
-    let m = mul(&invert(&new), &old);
-    v3(m[0][0], m[1][1], m[2][2])
+    let was = lossy_scale(old, world);
+    let Some(parent) = world_rs(parent) else { return was };
+    let m = mul(&rotation(world.conjugate()), &mul(&parent, &rotation(local)));
+    v3(was.x * recip(m[0][0]), was.y * recip(m[1][1]), was.z * recip(m[2][2]))
 }
 
 #[cfg(test)]
@@ -104,7 +105,33 @@ mod tests {
     fn reparent_scale_matches_vanilla_heli() {
         let bridge = q([0, 0x3d1c69ff, 0, 0x3f7fd033]);
         let local = q([0x8000_0000, 0x3f66ac85, 0x8000_0000, 0x3ede0a80]);
-        let s = reparent_scale([(q([0, 0x3f6abec5, 0, 0x3ecc42f6]), Vec3::ONE)], [(bridge, Vec3::ONE), (local, Vec3::ONE)]);
+        let was = q([0, 0x3f6abec5, 0, 0x3ecc42f6]);
+        let s = reparent_scale([(was, Vec3::ONE)], was, [(bridge, Vec3::ONE)], local);
         assert_eq!([s.x.to_bits(), s.y.to_bits(), s.z.to_bits()], [0x3f80_0001, 0x3f80_0000, 0x3f80_0001]);
+    }
+
+    /// Player boat parts: (world rotation, old scale x, the boat's rotation, the local rotation, vanilla's localScale x). The first
+    /// two (boat-motion's floor and hull) are known by their shapes' lossy scale 1 + 1 ulp; the rest are accept-boats-v5b's and
+    /// v6b's after an edit, the old boat's heading taken as the new one's.
+    #[test]
+    fn reparent_scale_matches_vanillas_boat_parts() {
+        type Row = ([u32; 4], u32, [u32; 4], [u32; 4], u32);
+        const ROWS: [Row; 10] = [
+            ([0x0, 0x3f3504f4, 0x0, 0x3f3504f2], 0x3f800000, [0x0, 0x33bbbd2e, 0x0, 0x3f800000], [0x80000000, 0x3f3504f4, 0x80000000, 0x3f3504f4], 0x3f7ffffe),
+            ([0x0, 0x3f3504f4, 0xb384c063, 0x3f3504f2], 0x3f800000, [0x0, 0x33bbbd2e, 0x0, 0x3f800000], [0x27c2b545, 0x3f3504f4, 0xb384c064, 0x3f3504f4], 0x3f7ffffe),
+            ([0x2da6d2b7, 0x3f34f6bc, 0xb384c062, 0x3f35132a], 0x3f800002, [0x80000000, 0x39a0d444, 0x80000000, 0xbf7fffff], [0xa742c001, 0xbf3504f4, 0x3384c063, 0xbf3504f4], 0x3f800001),
+            ([0x3384c062, 0xbf35132a, 0x2da6d2b7, 0x3f34f6bc], 0x3f800002, [0x80000000, 0x39a0d444, 0x80000000, 0xbf7fffff], [0xb384c063, 0x3f3504f4, 0xa742c001, 0xbf3504f4], 0x3f800001),
+            ([0xb404c062, 0x3f35132a, 0xae26cfe4, 0xbf34f6bc], 0x3f800002, [0x80000000, 0x39a0d444, 0x80000000, 0xbf7fffff], [0x3404c063, 0xbf3504f4, 0x2750c001, 0x3f3504f4], 0x3f800001),
+            ([0xb3bbcbeb, 0x3f7fffff, 0x33bbae6f, 0x39a0d4b0], 0x3f7fffff, [0x80000000, 0x39a0d444, 0x80000000, 0xbf7fffff], [0x33bbbd2d, 0xbf800000, 0xb3bbbd2d, 0xb1580000], 0x3f7fffff),
+            ([0x2d99b13d, 0xbf35120d, 0x3384c062, 0xbf34f7d9], 0x3f800002, [0x80000000, 0x399436d8, 0x80000000, 0x3f800000], [0xa742a000, 0xbf3504f4, 0x3384c063, 0xbf3504f4], 0x3f800002),
+            ([0xb384c062, 0x3f34f7d9, 0x2d99b13d, 0xbf35120d], 0x3f800002, [0x80000000, 0x399436d8, 0x80000000, 0x3f800000], [0xb384c063, 0x3f3504f4, 0xa742a000, 0xbf3504f4], 0x3f800002),
+            ([0x3404c062, 0xbf34f7d9, 0xae19b410, 0x3f35120d], 0x3f800002, [0x80000000, 0x399436d8, 0x80000000, 0x3f800000], [0x3404c063, 0xbf3504f4, 0x27508000, 0x3f3504f4], 0x3f800002),
+            ([0x33bbaf98, 0xbf800000, 0xb3bbcac4, 0x3994366c], 0x3f800001, [0x80000000, 0x399436d8, 0x80000000, 0x3f800000], [0x33bbbd2e, 0xbf800000, 0xb3bbbd2e, 0xb157fffe], 0x3f800003),
+        ];
+        for (i, (world, was, boat, local, vanilla)) in ROWS.into_iter().enumerate() {
+            let (world, was) = (q(world), f32::from_bits(was));
+            let s = reparent_scale([(world, v3(was, was, was))], world, [(q(boat), Vec3::ONE)], q(local));
+            assert_eq!(s.x.to_bits(), vanilla, "row {i}");
+        }
     }
 }

@@ -114,6 +114,7 @@ mod decay;
 mod detonator_save;
 mod director;
 mod disconnect;
+mod nested_colliders;
 mod nested_saves;
 mod net_ids;
 mod notify;

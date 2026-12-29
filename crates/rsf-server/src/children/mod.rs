@@ -158,6 +158,7 @@ pub fn link_restored(world: &mut World) {
     for (e, p) in unlinked_restored(world) {
         world.entity_mut(e).insert(SpawnedBy(p));
     }
+    crate::entity::nested_colliders::settle_restored(world);
 }
 
 /// [`link_restored`] for `root`'s saved subtree only, ahead of the boot's pass: a PostServerLoad
