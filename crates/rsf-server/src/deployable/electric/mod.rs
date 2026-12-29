@@ -34,7 +34,7 @@ mod turret;
 pub(crate) mod turret_rc;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
-pub use lights::ChandelierLength;
+pub use lights::chandelier_length;
 pub use rf::{detonator_load, detonator_set_held};
 pub use turret::add_self_authorize;
 
@@ -178,6 +178,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     cctv::server_init(world, e);
     computer::server_init(world, e);
     rf::pager_server_init(world, e);
+    lights::chandelier_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
