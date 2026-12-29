@@ -166,6 +166,7 @@ mod heat_triggers;
 mod holster;
 mod sail;
 mod sash;
+mod impact_effect_draws;
 mod impact_effect_water;
 mod inventory;
 mod inventory_split;
