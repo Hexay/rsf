@@ -6,12 +6,13 @@ use rsf_net::Vector3;
 use super::truth::Truth;
 use crate::client::Client;
 use crate::inventory::{BELT, MAIN};
-use crate::world::player_flags;
+use crate::movement::Mover;
+use crate::world::{EntityCache, player_flags};
 
 /// How far "nearby" reaches; past this an action needs a walk first.
 pub const NEARBY: f32 = 40.0;
 /// Parents followed for a child's position (a lock on a shelter's door has two).
-pub(super) const MAX_PARENTS: usize = 4;
+const MAX_PARENTS: usize = 4;
 
 #[derive(Debug, Clone)]
 pub struct Near {
@@ -64,6 +65,27 @@ pub fn dist(a: &Vector3, b: &Vector3) -> f32 {
     ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt()
 }
 
+/// `pos` in the space of `parent` as a world position (its parents' yaw only); as it is without a parent.
+pub(super) fn world_pos(cache: &EntityCache, pos: &Vector3, parent: u64) -> Vector3 {
+    let up = |id: u64| (id != 0).then(|| cache.get(id)).flatten();
+    std::iter::successors(up(parent), |p| up(p.parent)).take(MAX_PARENTS).fold(pos.clone(), |at, p| {
+        let (s, k) = p.rot.y.to_radians().sin_cos();
+        Vector3 { x: p.pos.x + at.x * k + at.z * s, y: p.pos.y + at.y, z: p.pos.z - at.x * s + at.z * k }
+    })
+}
+
+/// Where we are in the world; seated, mount-local as the mover has it.
+/// Gotcha: standing on a boat, the mover's and the cached position are boat-local.
+pub(super) fn own_pos(cache: &EntityCache, m: &Mover, mounted: u64) -> Vector3 {
+    match cache.own_player() {
+        Some(own) if own.parent != 0 && mounted == 0 => {
+            let local = if m.parent == own.parent { &m.pos } else { &own.pos };
+            world_pos(cache, local, own.parent)
+        }
+        _ => m.pos.clone(),
+    }
+}
+
 impl View {
     pub fn of(c: &Client) -> Self {
         let mut v = Self::default();
@@ -78,7 +100,7 @@ impl View {
             }
         }
         if let Some(m) = &c.mover {
-            v.pos = m.pos.clone();
+            v.pos = own_pos(&c.cache, m, v.mounted);
             v.active_item = m.active_item;
         }
         let inv = &c.state.inventory;
@@ -97,7 +119,6 @@ impl View {
         v.main_uid = inv.container_uid(MAIN).unwrap_or(0);
         v.belt_uid = inv.container_uid(BELT).unwrap_or(0);
         for e in c.cache.iter() {
-            // A child's position is parent-local: place it at its parents (rotation ignored).
             // Global-group managers sit at the origin: targets with no approach.
             if e.group == 0 && e.parent == 0 && e.player.is_none() {
                 v.globals.push(Near {
@@ -117,15 +138,7 @@ impl View {
             }
             let pos = match parent {
                 Some(p) if p.id == v.own_id => v.pos.clone(),
-                Some(p) => {
-                    let up = |id: u64| (id != 0).then(|| c.cache.get(id)).flatten();
-                    std::iter::successors(Some(p), |p| up(p.parent)).take(MAX_PARENTS).fold(e.pos.clone(), |at, p| Vector3 {
-                        x: p.pos.x + at.x,
-                        y: p.pos.y + at.y,
-                        z: p.pos.z + at.z,
-                    })
-                }
-                None => e.pos.clone(),
+                _ => world_pos(&c.cache, &e.pos, e.parent),
             };
             let d = dist(&pos, &v.pos);
             if e.id == v.own_id || (d > NEARBY && e.parent != v.own_id) {
