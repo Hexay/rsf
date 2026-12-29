@@ -6,6 +6,7 @@ mod decal;
 pub mod decor;
 mod fields;
 pub mod frame_io;
+pub mod jpg;
 mod reskin;
 mod save;
 pub mod scenario;

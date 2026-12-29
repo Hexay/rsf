@@ -170,6 +170,7 @@ mod sail;
 mod sash;
 mod impact_effect_draws;
 mod impact_effect_water;
+mod instant_camera;
 mod inventory;
 mod inventory_split;
 mod item_actions;

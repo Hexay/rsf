@@ -206,7 +206,7 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if let Some(jpg) = image {
         let size = fields::field(world, rpc.target, "TextureSize");
         let dim = |k: &str| size.as_ref().and_then(|s| s[k].as_i64()).unwrap_or(0) as i32;
-        if !access::is_valid_jpg_header(&jpg, dim("x"), dim("y")) {
+        if !super::jpg::is_valid_jpg(&jpg, dim("x"), dim("y"), false) {
             rpc.reject("IsValidJPG");
             return Ok(());
         }

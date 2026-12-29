@@ -37,6 +37,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("HuntingTrophy", hunting_trophy),
     ("LockOnLauncher", lock_on_launcher),
     ("PatternFirework", pattern_firework),
+    ("PhotoEntity", photo),
     ("SimplePrivilege", simple_privilege),
     ("SteeringWheel", crate::deployable::steering_wheel::save),
     ("WantedPoster", wanted_poster),
@@ -191,6 +192,12 @@ fn simple_privilege(world: &World, _e: Entity, info: SaveInfo, msg: &mut ProtoEn
     let users = msg.building_privilege.take().map_or_else(Vec::new, |p| p.users);
     let p = msg.building_privilege.insert(Default::default());
     p.users = super::msg_pool::pooled_name_ids(world, users.iter().map(|u| u.userid));
+}
+
+/// port: PhotoEntity.Save — photographer and crc are the record's (`weapons::instant_camera`).
+#[crate::probe::hit]
+fn photo(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+    msg.photo.get_or_insert_with(Default::default);
 }
 
 /// port: WantedPoster.Save — crc, id and name are the record's (`signs::signage::update_poster`).
