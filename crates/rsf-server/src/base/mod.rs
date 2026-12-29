@@ -107,6 +107,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     heat::attach(world, e);
     oven::server_init(world, e, restored);
     bag::server_init(world, e);
+    bag_camper::server_init(world, e);
 }
 
 /// `OnPlaced` of a construction the planner spawns (before its `ServerInit`).

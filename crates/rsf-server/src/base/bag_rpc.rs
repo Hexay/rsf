@@ -132,22 +132,23 @@ pub fn can_build_bed(world: &mut World, player: Entity, prefab: u32) -> bool {
 pub fn on_rpc(world: &mut World, player: Entity, bag: Entity, id: u32, args: &[u8]) -> NetResult<()> {
     let mut r = NetReader::new(args);
     let can = crate::loot::pickup::can_interact(world, player);
+    let access = can && super::bag_camper::can_access_bed(world, bag, player);
     let Some(f) = fields(world, bag) else {
         return Ok(());
     };
     let deployer = world.get::<Bag>(bag).map_or(0, |b| b.deployer);
     let me = user(world, player);
     match id {
-        RENAME if can => rename(world, player, bag, &r.game_string(256)?),
+        RENAME if access => rename(world, player, bag, &r.game_string(256)?),
         ASSIGN_TO_FRIEND if can && deployer == me && f.can_reassign_to_friends => {
             assign_to_friend(world, player, bag, r.u64()?);
         }
-        RPC_MAKE_PUBLIC if f.can_be_public && can => {
+        RPC_MAKE_PUBLIC if f.can_be_public && access => {
             if deployer == me || crate::privilege::lookup::can_build(world, player) {
                 make_public(world, player, bag, r.bool()?);
             }
         }
-        RPC_MAKE_BED if f.can_be_public && is_public(world, bag) && can => {
+        RPC_MAKE_BED if f.can_be_public && is_public(world, bag) && access => {
             match rpc_limit(world, me, Some(bag)) {
                 Some(Err(_)) => {
                     super::toast(world, player, RED_NORMAL, CANNOT_MAKE_BED);
