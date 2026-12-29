@@ -76,6 +76,7 @@ impl ServerConfig {
                 "rsf.probes" => cfg.probes = Some(crate::probe::ProbeConfig::load(Path::new(&value))?),
                 "rsf.trace" => cfg.trace = Some(crate::probe::ProbeConfig::load(Path::new(&value))?),
                 "rsf.watch" => cfg.watch = Some(value),
+                "rsf.pushshadow" => cfg.push_shadow = flag()?,
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.physx" => cfg.physx = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
                 "rsf.physx.rides" => cfg.physx_rides = flag()?,
