@@ -3,11 +3,12 @@
 //! parent (`SpawnedBy`, BaseEntity.OnParentRemoved's `Kill`).
 
 use bevy_ecs::prelude::*;
+use rsf_physics::math::lossy::{lossy_scale, reparent_scale};
 use rsf_physics::{Quat, Vec3 as PVec3};
 
 use super::SpawnedBy;
 use crate::base::slots::Child;
-use crate::entity::bounds::{StoredRotation, transform_rotation};
+use crate::entity::bounds::{EntityScale, StoredRotation, local_scale, transform_rotation};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_immediate};
 use crate::entity::saved::{LimitNetworking, Restored};
@@ -58,6 +59,9 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
         Some(o) if !world_stays => (o.local_pos, o.local_rot),
         _ => (pos, rot),
     };
+    // Unity's SetParent to the transform it already has does nothing
+    let rescaled = world_stays && old.map(|o| (o.parent, o.bone)) != parent.map(|p| (p, bone));
+    let old_levels = if rescaled { scale_levels(world, e) } else { Vec::new() };
     world.entity_mut(e).remove::<(Parented, SpawnedBy, Child, BonePose)>();
     crate::determinism::spawnlog::parented(world, e, parent);
     let group = match parent.and_then(|p| Some((p, pose(world, p)?))) {
@@ -65,6 +69,8 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
             clear_saved_parent(world, e);
             if !world_stays {
                 set_pose(world, e, lp, lr);
+            } else if old.is_some() {
+                store_scale(world, e, lossy_scale(old_levels, rot));
             }
             crate::entity::regroup::grid_group(world, e)
         }
@@ -73,6 +79,11 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
             let frame = [local(ppos, prot), local(at.pos, at.rot)];
             let (local_pos, local_rot) = if world_stays { local_pose(&frame, pos, rot) } else { (lp, lr) };
             let chain = [frame[0], frame[1], local(local_pos, local_rot)];
+            if rescaled {
+                let mut above = scale_levels(world, p);
+                above.extend((bone != 0).then_some((at.rot, PVec3::ONE)));
+                store_scale(world, e, reparent_scale(old_levels, rot, above, local_rot));
+            }
             set_pose(world, e, world_position(&chain), world_rotation(&chain));
             world.entity_mut(e).insert((Parented { parent: p, bone, local_pos, local_rot }, SpawnedBy(p)));
             if bone != 0 {
@@ -92,6 +103,25 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     send_children_network_update(world, e, group, send_immediate);
     if let Some(car) = parent.and_then(|p| crate::vehicle::car_body_live::car_above(world, p)) {
         crate::vehicle::car_body_live::attach(world, car, e);
+    }
+}
+
+/// (localRotation, localScale) of each transform from the root down to `e`.
+pub fn scale_levels(world: &World, e: Entity) -> Vec<(Quat, PVec3)> {
+    let (mut out, mut at) = (Vec::new(), e);
+    while let Some(par) = world.get::<Parented>(at).filter(|_| out.len() < 64) {
+        out.push((par.local_rot, local_scale(world, at)));
+        out.extend(world.get::<BonePose>(at).map(|b| (b.0.rot, PVec3::ONE)));
+        at = par.parent;
+    }
+    out.push((transform_rotation(world, at), local_scale(world, at)));
+    out.reverse();
+    out
+}
+
+fn store_scale(world: &mut World, e: Entity, scale: PVec3) {
+    if scale != local_scale(world, e) {
+        world.entity_mut(e).insert(EntityScale(scale));
     }
 }
 
