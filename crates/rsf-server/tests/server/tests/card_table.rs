@@ -49,8 +49,9 @@ fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
     let seat = json!({"isDriver": false, "prefab": "assets/test/cardseat.prefab"});
     add(TABLE, "cardtable", &["CardTable", "BaseCardGameEntity", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
         json!({"startHealth": 100.0, "mountPoints": [seat, seat]}));
+    let driver = json!({"isDriver": true, "prefab": "assets/test/cardseat.prefab"});
     add(MACHINE, "blackjackmachine", &["BlackjackMachine", "BaseCardGameEntity", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
-        json!({"startHealth": 100.0, "mountPoints": [seat, seat]}));
+        json!({"startHealth": 100.0, "mountPoints": [seat, driver]}));
     add(SEAT, "cardseat", &["CardTableSeat", "BaseVehicleSeat", "BaseMountable", "BaseCombatEntity", "BaseEntity"], json!({"startHealth": 100.0, "maxMountDistance": 2.0}));
     let storage = json!({"startHealth": 100.0, "inventorySlots": 1, "isLootable": true, "dropsLoot": true, "allowedContents": "0",
         "allowedItem": "item:scrap", "onlyAcceptCategory": "All", "panelName": "cardtable"});
@@ -86,6 +87,7 @@ impl Poker {
         let seats = [(); 2].map(|()| spawn(w, SEAT, here, Some(table)));
         let pot = spawn(w, POT, here, Some(table));
         let storages = [(); 2].map(|()| spawn(w, STORAGE, here, Some(table)));
+        crate::vehicle::spawned::link(w, table, &seats);
         for i in 0..2 {
             crate::vehicle::mount::mount_player(w, players[i], seats[i], pos);
         }

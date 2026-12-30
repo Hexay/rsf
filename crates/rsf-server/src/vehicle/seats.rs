@@ -32,10 +32,14 @@ pub fn is_driver_seat(world: &World, vehicle: Entity, seat: Entity) -> bool {
     let (Some(v), Some(s)) = (prefab(world, vehicle), prefab(world, seat)) else {
         return false;
     };
-    v.fields
-        .vehicle
-        .as_ref()
-        .is_some_and(|f| f.mount_points.iter().any(|m| m.is_driver && is_lowercase_of(&m.prefab, &s.path)))
+    let points = v.fields.vehicle.as_ref().map_or(&[][..], |f| &f.mount_points);
+    let of_prefab = |driver: bool| points.iter().any(|m| m.is_driver == driver && is_lowercase_of(&m.prefab, &s.path));
+    if !(of_prefab(true) && of_prefab(false)) {
+        return of_prefab(true);
+    }
+    // one seat prefab at every point (BlackjackMachine, the sedan rail car): only the middle or left one drives
+    let index = super::conditionals::camper::mountables(world, vehicle).into_iter().find(|&(_, e)| e == seat).map(|(i, _)| i);
+    index.and_then(|i| points.get(usize::try_from(i).ok()?)).is_some_and(|m| m.is_driver)
 }
 
 /// `lower == path.to_lowercase()`, without allocating for an ASCII path.
