@@ -168,6 +168,10 @@ pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity
     if crate::deployable::ctx::is(world, v, "RidableHorse") {
         return super::horse_mount::attempt_mount(world, player, v, true);
     }
+    if !super::engine::train::can_mount(world, v, player) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not on the train's platform");
+        return Ok(());
+    }
     // `GetMounted() != null`
     if get_mounted(world, v).is_some() {
         return Ok(());
