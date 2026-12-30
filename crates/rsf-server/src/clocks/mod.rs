@@ -208,7 +208,8 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         let st = c.turrets.entry(id).or_insert_with(|| turret::init(world, e, &tick));
         match tick.dt() {
             Some(dt) => {
-                if !crate::autoturret::replay::scheduled_tick(world, e, at) && !sentry::scheduled_tick(world, e, id, st, &mut c.sentries, at) {
+                let real = sentry::scan_clock::Recorded::of(world, &c.frame_tts, &c.rt_steps).real(at);
+                if !crate::autoturret::replay::scheduled_tick(world, e, at) && !sentry::scheduled_tick(world, e, id, st, &mut c.sentries, (at, real)) {
                     turret::idle_tick(world, e, st, &tick, dt);
                     crate::autoturret::replay::idled(world, e, st);
                 }
