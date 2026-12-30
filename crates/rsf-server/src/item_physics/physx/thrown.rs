@@ -124,7 +124,7 @@ fn other(world: &World, s: &Scene, live: &HashMap<u32, Entity>, (a, shape): (Act
     let (e, owned) = owner(&s.cells, a, shape)?;
     let n = world.get::<Networkable>(e)?;
     let (pos, q) = crate::entity::child_colliders::pose(world, e);
-    let bounds = s.cells.part_bounds(n.prefab_id, (pos, q, crate::entity::bounds::scale_of(world, e)), owned);
+    let bounds = s.cells.part_bounds(&super::cells::Parts::of(world, e, n.prefab_id), (pos, q, crate::entity::bounds::scale_of(world, e)), owned);
     Some((e, bounds.map(|bounds| HitCollider { owner: n.id.0, bounds })))
 }
 
