@@ -1,13 +1,12 @@
 //! What a catapult's arm and shot do to its Rigidbody in the PhysX scene.
 
-use std::sync::OnceLock;
-
 use bevy_ecs::prelude::*;
 use rsf_physics::library::Trs;
 use rsf_physics::rigid::closest::Pose;
 use rsf_physics::rigid::shape_pose::owner;
-use rsf_physics::{Quat, Vec3, quat, v3};
+use rsf_physics::{Vec3, quat, v3};
 
+use super::arm::ARM;
 use crate::item_physics::physx::{cars, push};
 use crate::math::unity as u;
 use crate::vehicle::car_body_live as live;
@@ -15,28 +14,13 @@ use crate::vehicle::conditionals::body_data::BodyCollider;
 use crate::vehicle::engine::Engine;
 use crate::vehicle::push_action::{Call, Mode};
 
-const ARM: &str = "Shared/Model/siege_weapon_catapult_rig/motion/pelvis/arm";
-
-/// `ARM`'s local rotation per value of the Animator's "Reload" (data/catapult_arm.tsv).
-fn arm_rotation(reload: f32) -> Option<Quat> {
-    static ARMS: OnceLock<Vec<[f32; 3]>> = OnceLock::new();
-    let arms = ARMS.get_or_init(|| {
-        let word = |s: &str| u32::from_str_radix(s, 16).ok().map(f32::from_bits);
-        let row = |l: &str| <[f32; 3]>::try_from(l.split(' ').filter_map(word).collect::<Vec<_>>()).ok();
-        include_str!("../../../data/catapult_arm.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(row).collect()
-    });
-    arms.iter().find(|a| a[0] == reload).map(|a| quat(a[1], 0.0, 0.0, a[2]))
-}
-
 /// `animator.SetFloat("Reload", …)`: the Animator turns the arm, the colliders under it follow and the automatic tensor
 /// is derived anew; the collider moves wake the Rigidbody (docs/server/VEHICLES-SIEGE.md § Siege engines).
-/// TODO(exact): vanilla's pose comes with the next frame's Animator update; a shot's clip, about 1.4 s, isn't played; a
-/// value outside data/catapult_arm.tsv keeps the pose before it.
 pub fn arm_moved(world: &mut World, e: Entity) {
     let (Some((_, prefab, _)), Some(mut body)) = (live::data(world, e), live::car_body(world, e)) else { return };
-    let Some(arm) = arm_rotation(super::reload_progress(world, e)) else { return };
+    let Some(arm) = super::arm::rotation(world, e) else { return };
     let root = crate::vehicle::car_sync::chain(world, e);
-    let at = ARM.split('/').count() - 1;
+    let at = super::arm::level();
     let mut moved = Vec::new();
     for i in 0..body.shapes.len() {
         let Some(o) = body.owners.get(i).and_then(|w| owner(w)) else { continue };
