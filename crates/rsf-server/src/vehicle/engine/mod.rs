@@ -30,6 +30,8 @@ mod net;
 pub mod pinned_wake;
 pub mod rockets;
 pub mod scenario;
+#[cfg(feature = "physx")]
+pub(super) mod siege;
 pub mod storage;
 mod tank;
 pub mod torpedo;
@@ -79,7 +81,7 @@ fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &m
     let kids = if want.is_some() || is_car { crate::children::parented_children(world, e) } else { Vec::new() };
     let tank = want.and_then(|w| crate::vehicle::loot::storage_among(world, &w, e, &kids));
     v.fuel.tank = tank.and_then(|t| world.get::<Networkable>(t)).map(|n| n.id.0);
-    let refuelled = tank_changes(world, e, tank, &mut v);
+    let refuelled = !v.kind.is_siege() && tank_changes(world, e, tank, &mut v);
     if is_car {
         v.car.modules = car::modules_among(world, &crate::vehicle::attached_modules::attached(world, e));
     }
@@ -211,6 +213,8 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
             #[cfg(feature = "physx")]
             Kind::Ram if crate::item_physics::physx::cars::state(env.world, env.e).is_some() => return crate::vehicle::ram_px::fixed_update(env, v),
             Kind::Ram => return rsf_vehicle::ram::fixed_update(env, v),
+            #[cfg(feature = "physx")]
+            Kind::Catapult | Kind::Ballista | Kind::SiegeTower => return siege::fixed_update(env, v),
             Kind::Train => {
                 rsf_vehicle::train::fixed_update(env, v);
                 return rsf_vehicle::complete_train::reset_update_tick(v);

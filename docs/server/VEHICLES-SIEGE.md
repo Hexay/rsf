@@ -104,6 +104,8 @@ Known divergences:
 
 ## Siege engines (`siege.rs`, `catapult/`, `ram_attack.rs`, `siege_explosive.rs`)
 
+- Bodies with `rsf.physx 1` (`engine/siege.rs`): catapult, ballista and siege tower are dynamic, the last two kinematic for
+  their first second. Without it they stand still.
 - Catapult (`catapult/`): `SERVER_ReloadStart`/`CancelReload` and `ReloadProgress`
   (`reload.rs`), `SERVER_WantsFire` + `Fire` (`fire.rs`): `CanFire` (progress ≥ 0.4, not
   `Reserved4`), force = progress; the muzzle is truth `CatapultNodes.muzzle`; a blocked muzzle

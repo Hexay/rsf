@@ -38,6 +38,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     train::init_alt_color(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
+    #[cfg(feature = "physx")]
+    if let Some(kind) = super::siege::kind(info) {
+        return super::siege::server_init(world, e, net.id.0, kind);
+    }
     let kind = if info.is("Bike") {
         Kind::Bike
     } else if info.is("Snowmobile") {
