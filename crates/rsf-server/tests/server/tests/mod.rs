@@ -27,6 +27,8 @@ mod boat_netting;
 mod boat_parts;
 mod boat_wheel;
 mod building;
+mod accessories;
+mod easter_basket;
 mod car_attach;
 mod car_body;
 mod car_detach;
