@@ -86,7 +86,7 @@ fn a_pinned_step_right_after_the_lead_is_its_own_snapshot() {
     let out = s.h.send(1, rpc(horse, SERVER_LEAD, vec![1]));
     assert_eq!(sent_leader(&s, &out), Some(me));
     let mut step = || {
-        step_send(s.h.sim.world_mut(), s.horse);
+        step_send(s.h.sim.world_mut(), s.horse, 0);
         // a queued update leaves with the player's next batch
         let out: Vec<_> = (0..10).flat_map(|_| s.h.advance(STEP)).collect();
         sent_leader(&s, &out)

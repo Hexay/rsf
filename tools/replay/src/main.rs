@@ -160,6 +160,7 @@ mod ragdoll_tracks;
 mod vehicle_deaths;
 mod send_rounds;
 mod sendcounts;
+mod snapshot_viewers;
 mod vehicle_speeds;
 mod vehicle_tracks;
 mod vehicles;
