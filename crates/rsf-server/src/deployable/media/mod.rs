@@ -1,7 +1,7 @@
-//! Boomboxes, instruments, megaphones and microphone stands; telephones and mobile phones.
-//! Cassettes are not ported: `Cassette.Server_MakeNewFile` needs the cassette inside a held
-//! recorder, and ours parents associated entities to the player.
+//! Cassettes and what plays them; boomboxes, instruments, megaphones and microphone stands; telephones and mobile phones.
 
+pub mod cassette;
+pub mod cassette_player;
 pub mod phone;
 mod phone_book;
 pub mod phone_rpc;
@@ -9,6 +9,7 @@ pub mod recorder;
 pub mod sound;
 pub mod stations;
 mod vector_fields;
+mod voicemail;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -30,6 +31,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         | "ModularCarRadio.Server_UpdateRadioIP" => sound::update_radio_ip,
         "DeployableBoomBox.Server_UpdateVolume" => sound::update_volume,
         "RecorderTool.Server_TogglePlaying" | "DeployedRecorder.ServerTogglePlay" => recorder::toggle_playing,
+        "RecorderTool.OnCassetteRecordingEnded" => recorder::on_cassette_recording_ended,
+        "Cassette.Server_MakeNewFile" => cassette::make_new_file,
         "Megaphone.Server_ToggleBroadcasting" => sound::toggle_broadcasting,
         "MicrophoneStand.SetMode" => sound::set_mode,
         "InstrumentTool.Server_PlayNote" | "StaticInstrument.Server_PlayNote" => sound::play_note,
@@ -50,10 +53,10 @@ fn phone_handler(method: &str) -> Option<Handler> {
         "Server_AddSavedNumber" => phone_rpc::add_saved_number,
         "Server_RemoveSavedNumber" => phone_rpc::remove_saved_number,
         "Server_RequestCurrentState" => phone_rpc::request_current_state,
-        "ServerSendVoicemail" => phone_rpc::send_voicemail,
-        "ServerPlayVoicemail" => phone_rpc::play_voicemail,
-        "ServerStopVoicemail" => phone_rpc::stop_voicemail,
-        "ServerDeleteVoicemail" => phone_rpc::delete_voicemail,
+        "ServerSendVoicemail" => voicemail::send,
+        "ServerPlayVoicemail" => voicemail::play,
+        "ServerStopVoicemail" => voicemail::stop,
+        "ServerDeleteVoicemail" => voicemail::delete,
         _ => return None,
     })
 }
@@ -68,15 +71,19 @@ pub enum Timer {
     BoomBoxCondition,
     /// repeating while broadcasting
     MegaphoneCondition,
+    PhoneTriggerTimeOut,
+    CassetteInserted,
 }
 
 impl Timer {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::PhoneWatch,
         Self::PhoneTimeOutDialing,
         Self::PhoneTimeOutCall,
         Self::BoomBoxCondition,
         Self::MegaphoneCondition,
+        Self::PhoneTriggerTimeOut,
+        Self::CassetteInserted,
     ];
 
     pub fn method(self) -> &'static str {
@@ -86,6 +93,8 @@ impl Timer {
             Self::PhoneTimeOutCall => "PhoneController.TimeOutCall",
             Self::BoomBoxCondition => "BoomBox.DeductCondition",
             Self::MegaphoneCondition => "Megaphone.UpdateItemCondition",
+            Self::PhoneTriggerTimeOut => "PhoneController.TriggerTimeOut",
+            Self::CassetteInserted => "Cassette.DelayedCassetteInserted",
         }
     }
 }
@@ -101,6 +110,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::PhoneTimeOutCall => phone::time_out_call(world, e),
         Timer::BoomBoxCondition => sound::deduct_condition(world, e),
         Timer::MegaphoneCondition => sound::megaphone_condition(world, e),
+        Timer::PhoneTriggerTimeOut => phone::trigger_time_out(world, e),
+        Timer::CassetteInserted => cassette::delayed_cassette_inserted(world, e),
     }
 }
 

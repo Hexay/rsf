@@ -3,7 +3,7 @@
 
 pub mod access;
 pub mod content;
-mod decal;
+pub mod decal;
 pub mod decor;
 mod fields;
 pub mod frame_io;
@@ -14,7 +14,7 @@ mod reskin;
 mod save;
 pub mod scenario;
 mod sculpture;
-mod signage;
+pub mod signage;
 pub(crate) mod spray;
 pub mod state;
 mod sync;

@@ -9,7 +9,7 @@ use super::{cook, oven};
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
-use crate::loot::deposit_place::{leave_with_player, source_after, split_part};
+use crate::loot::deposit_place::{leave_with_player, remove_if_spent, source_after, split_part};
 use crate::truth::{ItemDefinitions, Prefabs};
 use crate::vehicle::mount::Mounted;
 
@@ -23,10 +23,12 @@ pub(crate) const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container
 /// port: SlotMachineStorage.CanBeLooted
 /// port: FreeableLootContainer.CanBeLooted
 /// port: ModularVehicleShopFront.CanBeLooted
+/// port: CardGamePlayerStorage.CanBeLooted
 #[crate::probe::hit]
 pub fn can_be_looted(world: &World, e: Entity, player: Entity) -> bool {
     let Some(p) = crate::deployable::ctx::prefab(world, e).filter(|p| p.is("StorageContainer")) else { return true };
     if p.is("SlotMachineStorage") && !slot_machine_player_valid(world, e, player)
+        || p.is("CardGamePlayerStorage") && !crate::deployable::games::card_host::can_loot_player_storage(world, player, e)
         || p.is("FreeableLootContainer") && crate::loot::freeable::is_tied_down(world, e)
         || p.is("ModularVehicleShopFront") && distance(world, e, eyes_position(world, player)) > p.fields.base.max_use_distance
     {
@@ -121,12 +123,15 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
     let (part, kept) = split_part(world, player, &item, part.amount);
     let (moved, none_left) = (part.amount, Item { amount: 0, ..part.clone() });
     let pid = crate::deployable::ctx::net_id(world, player);
+    let part_gone = none_left.clone();
     let left = cook::move_into(world, src, part, slot, Some(pid)).err().unwrap_or(none_left);
+    let spent = kept.is_some() || left.amount <= 0;
     if left.amount < moved {
         let after = source_after(kept, left);
         leave_with_player(world, player, uid, after.amount, after.ownership);
         crate::loot::panel::mark_dirty(world, player);
     }
+    remove_if_spent(world, player, src, &part_gone, spent);
     true
 }
 

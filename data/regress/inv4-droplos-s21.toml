@@ -224,6 +224,7 @@ causes = [
     "rpc moveitem missing effect battering-ram-door-open-end @ -: SV_Launch: IsActiveItem failed",
     "rpc reload extra spawn smartalarm @ pistol_revolver.entity: AntiHack ReloadHack: Request skipped (pistol_revolver.entity)",
     "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc rpc_enginetoggle missing update @ rowboat: -",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: LoadFish in ItemModBaitContainer.SetAllowedItems at #.#: [-#, -#, -#, #, -#, -#, #, -#, #, #, -#, #, -#, -#, #]",

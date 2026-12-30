@@ -167,7 +167,7 @@ impl WorldEnv<'_> {
         let src = (!whole).then(|| self.0.get::<PlayerInventory>(p).and_then(|i| i.containers.item(uid).cloned())).flatten();
         let answer = src.and_then(|src| crate::plugins::stack_hooks::item_split(self.0, p, &src, n));
         let new_uid = if whole { 0 } else { self.0.resource_mut::<NetIds>().take().0 };
-        self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        let mut part = self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
             let mut inv = world.get_mut::<PlayerInventory>(p)?;
             if whole {
                 let (c, _) = inv.containers.find(uid)?;
@@ -175,7 +175,11 @@ impl WorldEnv<'_> {
             } else {
                 inv.containers.split_with(&defs, uid, n, new_uid, answer.as_ref())
             }
-        })
+        })?;
+        if !whole {
+            crate::item_create::on_item_created(self.0, &mut part);
+        }
+        Some(part)
     }
 
     /// The machine's stack `uid` taken out whole, or `n` of it split off as a new loose item.

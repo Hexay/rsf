@@ -47,13 +47,30 @@ pub fn set_up_thrown_weapon(world: &mut World, tool: Entity, e: Entity) {
     if !is_recorder(world, e) {
         return;
     }
-    if let Some(cassette) = player.and_then(|p| take_cassette(world, p, tool))
-        && let Some(mut inv) = world.get_mut::<crate::loot::LootInventory>(e)
-    {
-        // a one-slot inventory, empty at spawn
-        let _ = inv.0.insert(cassette);
+    let cached = super::cassette_player::cached_cassette(world, tool).is_some();
+    if let Some(cassette) = player.filter(|_| cached).and_then(|p| take_cassette(world, p, tool)) {
+        if let Some(mut inv) = world.get_mut::<crate::loot::LootInventory>(e) {
+            // a one-slot inventory, empty at spawn
+            let _ = inv.0.insert(cassette.clone());
+        }
+        crate::entity::associated::update_parent(world, &cassette, Some(e));
     }
     crate::entity::held::take_deployed_ownership(world, e, tool);
+}
+
+/// port: RecorderTool.OnCassetteRecordingEnded — without a cassette in it vanilla throws: the caller is kicked.
+/// Its client has no other word of it until the item is sent again, as in vanilla (no `MarkDirty`).
+#[crate::probe::hit]
+pub fn on_cassette_recording_ended(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let Some(tool) = crate::entity::held_port::get_item(world, rpc.target) else { return Ok(()) };
+    let Some(mut cassette) = tool.contents.as_ref().and_then(|c| c.items.first()).cloned() else { return Err(rpc.err()) };
+    crate::item_create::set_ownership_by(world, &mut cassette, rpc.player, "ownership.recorded");
+    if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(rpc.player)
+        && let Some(i) = crate::loot::nested::item_mut(&mut inv.containers, cassette.uid)
+    {
+        *i = cassette;
+    }
+    Ok(())
 }
 
 /// The tool item's first content (`contents.itemList[0]`), out of it.

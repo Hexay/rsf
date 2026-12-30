@@ -27,8 +27,8 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 206
-max_payload_diffs = 99
+max_state_diffs = 205
+max_payload_diffs = 94
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

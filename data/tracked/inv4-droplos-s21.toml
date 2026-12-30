@@ -1,0 +1,26 @@
+entry = "inv4-droplos-s21"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 890a9b12c fails it too (no branch touches its toml)"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "differ"
+before = 19
+after = 20
+commit = "919bcdd18"
+wave = "20261230-051143-stack-1230l"
+branches = ["stack-1230l"]
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "cause back: rpc rpc_enginetoggle missing update @ rowboat: -"
+before = ""
+after = ""
+commit = "919bcdd18"
+wave = "20261230-051143-stack-1230l"
+branches = ["stack-1230l"]

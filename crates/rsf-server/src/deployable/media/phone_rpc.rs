@@ -163,38 +163,3 @@ pub fn request_current_state(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
     }
     Ok(())
 }
-
-/// port: PhoneController.ServerSendVoicemail — no phone here holds a cassette, so it is read
-/// and dropped.
-#[crate::probe::hit]
-pub fn send_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let mut r = rpc.read();
-    r.game_bytes(rsf_net::BYTES_MAX).or_kick(rpc)?;
-    r.i32().or_kick(rpc)?;
-    phone(world, rpc);
-    Ok(())
-}
-
-/// port: PhoneController.ServerPlayVoicemail — needs a cassette: nothing.
-#[crate::probe::hit]
-pub fn play_voicemail(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
-    Ok(())
-}
-
-/// port: PhoneController.ServerStopVoicemail
-#[crate::probe::hit]
-pub fn stop_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    ctx::rpc_group(world, rpc.target, "ClientToggleVoicemail", Args::new().i32(0).i32(0));
-    Ok(())
-}
-
-/// port: PhoneController.ServerDeleteVoicemail — without a `savedVoicemail` list (every phone
-/// but a saved telephone) vanilla throws: the caller is kicked.
-#[crate::probe::hit]
-pub fn delete_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    rpc.read().u32().or_kick(rpc)?;
-    match phone(world, rpc) {
-        Some(p) if p.voicemail_list => Ok(()),
-        _ => Err(rpc.err()),
-    }
-}

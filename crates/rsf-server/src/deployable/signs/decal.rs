@@ -19,7 +19,7 @@ const TICKS_PER_SECOND: i64 = 10_000_000;
 
 /// `DateTime.Now.ToBinary()`: a local time's UTC ticks with the sign bit set.
 // TODO(exact): whole seconds.
-fn now_binary(world: &World) -> i64 {
+pub fn now_binary(world: &World) -> i64 {
     let unix = i64::from(crate::persist::epoch_now(world));
     (UNIX_EPOCH_TICKS + unix * TICKS_PER_SECOND) | i64::MIN
 }

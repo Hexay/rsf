@@ -4,12 +4,13 @@
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 
+use crate::entity::held_parent::{on_given_to_player, on_taken_to_player};
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::item::Item;
 use crate::item::give::split_item;
 use crate::item::moves::{MoveOpts, Moving};
 use crate::loot::LootInventory;
-use crate::loot::deposit_place::{source_after, split_part};
+use crate::loot::deposit_place::{remove_if_spent, source_after, split_part};
 use crate::loot::panel::mark_dirty;
 use crate::loot::player_loot::is_looting;
 use crate::truth::ItemDefinitions;
@@ -44,12 +45,16 @@ pub fn take_out(
         };
         res.err()
     });
+    let part = none_left.clone();
     let rest = rest.unwrap_or(none_left);
+    let arrive = if kept.is_some() { on_given_to_player } else { on_taken_to_player };
+    let spent = kept.is_some() || rest.amount <= 0;
     if rest.amount < take {
         settle(world, source_after(kept, rest));
         crate::missions::acquire::on_items_added(world);
-        crate::entity::held_parent::on_given_to_player(world, looter, moved);
+        arrive(world, looter, moved);
     }
+    remove_if_spent(world, looter, src, &part, spent);
     if is_looting(world, looter) {
         mark_dirty(world, looter);
     }
@@ -69,7 +74,10 @@ pub fn take_stack(world: &mut World, e: Entity) -> Option<Item> {
         return Some(item);
     }
     let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
-    let part = split_item(world.resource::<ItemDefinitions>(), &mut item, stack, uid, None);
+    let mut part = split_item(world.resource::<ItemDefinitions>(), &mut item, stack, uid, None);
+    if let Some(p) = &mut part {
+        crate::item_create::on_item_created(world, p);
+    }
     let inv = &mut world.get_mut::<LootInventory>(e)?.0;
     inv.items[slot] = item;
     inv.dirty = true;

@@ -1,6 +1,6 @@
 //! `Facepunch.CardGames.CardGameController`: seats, playability and index mapping, save. Round
-//! flow (start/end round, inputs, pot moves) is not ported. Texas hold'em's own state is
-//! card_texas_port. Breadth pass: unwired.
+//! flow: card_round_port. Texas hold'em's own state: card_texas_port.
+//! TODO(exact): BlackjackController is not ported.
 
 use rsf_proto::generated::protobuf::{CardGame, CardGameRoundResults};
 

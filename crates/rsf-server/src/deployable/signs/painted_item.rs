@@ -22,7 +22,7 @@ const WEAR: usize = 2;
 #[crate::probe::hit]
 pub fn update_image(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let (e, player) = (rpc.target, rpc.player);
-    // `OwnerID`, which `ItemModAssociatedEntity.UpdateParent` keeps as the parent player's. TODO(exact): it isn't saved.
+    // `OwnerID`, which `ItemModAssociatedEntity.UpdateParent` keeps as the parent player's.
     if crate::children::parent_of(world, e) != Some(player) {
         rpc.reject("OwnerID");
         return Ok(());

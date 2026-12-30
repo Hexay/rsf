@@ -1,5 +1,5 @@
-//! `Facepunch.CardGames.TexasHoldEmController`'s state, seat lookups and save. Betting rounds and
-//! hand evaluation (`PokerLib`) are not ported. Breadth pass: unwired.
+//! `Facepunch.CardGames.TexasHoldEmController`'s state, seat lookups and save. Betting:
+//! card_bets_port; hand evaluation: card_hand_port.
 
 use rsf_proto::generated::protobuf::{CardGame, CardGameTexasHoldEm};
 
