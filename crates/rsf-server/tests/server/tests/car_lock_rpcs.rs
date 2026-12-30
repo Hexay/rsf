@@ -52,7 +52,7 @@ const NEAR: Vec3 = Vec3::new(5.0, 1.0, 4.0);
 /// Past every 3 m check, inside the car's network range.
 const FAR: Vec3 = Vec3::new(5.0, 1.0, 15.0);
 
-fn rpc_id(key: &str) -> u32 {
+pub(super) fn rpc_id(key: &str) -> u32 {
     *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0
 }
 

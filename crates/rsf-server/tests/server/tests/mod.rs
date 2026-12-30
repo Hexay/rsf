@@ -282,6 +282,10 @@ mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_siege;
 #[cfg(feature = "physx")]
+mod physx_siege_tower;
+#[cfg(feature = "physx")]
+mod physx_catapult;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
