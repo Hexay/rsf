@@ -110,6 +110,7 @@ impl ConsoleVars {
         match name {
             "server.tags" => auto_correct_tags(raw, self.get("server.pve").is_some_and(to_bool)),
             "player.tickrate_sv" | "player.tickrate_cl" => crate::console_args::to_int(raw).clamp(16, 128).to_string(),
+            "blackjackmachine.maxbet" => crate::console_args::to_int(raw).clamp(25, 1_000_000).to_string(),
             _ => parse(kind, raw),
         }
     }

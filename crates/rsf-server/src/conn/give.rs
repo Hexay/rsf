@@ -153,7 +153,11 @@ fn give(world: &mut World, player: Entity, args: &mut Args) -> Option<String> {
 /// port: ConVar.Inventory.giveid — `{itemid} {amount}`.
 #[crate::probe::hit]
 fn giveid(world: &mut World, player: Entity, args: &Args) -> Option<String> {
-    let Some(mut item) = create_item(world, args.int(0, 0), 1, 0) else {
+    let created = create_item(world, args.int(0, 0), 1, 0);
+    if let Some(userid) = world.get::<Player>(player).map(|p| p.userid) {
+        crate::entity::player_pins::given(world, userid, args.int(0, 0), created.as_ref().map(|i| i.uid));
+    }
+    let Some(mut item) = created else {
         return Some(INVALID_ITEM.into());
     };
     let n = args.int(1, 1);

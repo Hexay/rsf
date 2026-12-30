@@ -148,7 +148,7 @@ pub fn build(
         "vehicle_collisions": vehicles::collisions(plan, span, names),
         "mounts": vehicles::mounts(g, names),
         "vehicle_pushes": vehicles::pushes(g, names),
-        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::viewers(g.members.iter().map(|m| &m.plan.session))),
+        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &crate::snapshot_viewers::viewers(g.members.iter().map(|m| &m.plan.session))),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),
@@ -166,6 +166,7 @@ pub fn build(
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("team_runs_recorded", json!(team_runs.is_some())),
+        ("greeting_runs", json!(crate::shop_runs::greetings(rand, g.origin()))),
         ("team_first_lifetimes", json!(teams::first_lifetimes(plan, span, names))),
         ("inventory_periods_by_user", json!(periods)),
         ("mission_sends_by_user", json!(mission_sends)),
@@ -181,6 +182,7 @@ pub fn build(
         ("window_closes", json!(saved::window_closes(plan, span, saved))),
         ("item_tracks", json!(crate::item_tracks::item_tracks(plan, span, names, saved))),
         ("group_invokes_by_user", json!(crate::group_invokes::by_user(g, names))),
+        ("given_uids_by_user", json!(crate::give_uids::by_user(g, names))),
         ("group_switches_by_user", json!(crate::group_invokes::switches_by_user(g, names))),
     ];
     for (k, v) in rest {

@@ -25,6 +25,9 @@ pub struct StepPin {
     pub rot: [f32; 3],
     #[serde(default)]
     pub group: Option<u32>,
+    /// A snapshot's recipient (userid; 0: several, or unknown).
+    #[serde(default)]
+    pub viewer: u64,
 }
 
 impl StepPin {
@@ -74,7 +77,7 @@ pub use super::track_pins::{GunTicks, UpdatePins, due_updates};
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
-    let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
+    let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None, viewer: 0 });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
     let ragdoll = super::ragdoll::Pins::new(k.joints, k.ends);
@@ -343,7 +346,7 @@ fn pose(world: &mut World, e: Entity, s: &StepPin) {
             switch_group(world, c, g);
         }
     }
-    super::track_sends::step_send(world, e);
+    super::track_sends::step_send(world, e, s.viewer);
 }
 
 /// Every entity parented (at any depth) to `root`.

@@ -1,0 +1,323 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: rounds of poker (blinds, bet, raise, call, check, fold, a
+# timed-out turn, a showdown, leaving in a round, all in with side pots, the seat storage) and of blackjack. Bots 0-2 the poker table
+# (0's seat before 1's before 2's), 3 the blackjack machine. Written by a generator: `meet` keeps the turns in order.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn cardtable.deployed 0 -240 456
+try spawn blackjackmachine.caboose 0 -254 444
+wait 1500
+meet 1
+try give -932201673 400
+try teleport -240.5 453.8
+wait 1200
+try mount cardtableseat
+wait 1200
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1000
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 700
+try move -932201673 loot
+wait 700
+console inventory.endloot
+wait 400
+meet 2 3
+meet 3 3
+meet 4 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 2300
+meet 5 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:32 i32:50
+wait 1000
+meet 6 3
+meet 7 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 2300
+meet 8 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1000
+meet 9 3
+meet 10 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1000
+meet 11 3
+meet 12 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:64 i32:0
+wait 1000
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 700
+console inventory.endloot
+wait 400
+meet 13 3
+wait 5600
+meet 14 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:16 i32:30
+wait 1000
+meet 15 3
+meet 16 3
+meet 17 3
+wait 7600
+meet 18 3
+meet 19 3
+wait 31500
+meet 20 3
+wait 7000
+meet 21 3
+meet 22 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1000
+meet 23 3
+meet 24 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1000
+meet 25 3
+meet 26 3
+meet 27 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:1 i32:0
+wait 1000
+meet 28 3
+wait 7600
+meet 29 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1000
+meet 30 3
+meet 31 3
+meet 32 3
+wait 13500
+meet 33 3
+meet 34 3
+try dismount
+wait 1200
+meet 35 3
+meet 36 3
+as 1
+meet 1
+meet 2 3
+try give -932201673 300
+try teleport -242.4 456
+wait 1200
+try mount cardtableseat
+wait 1200
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 700
+try move -932201673 loot
+wait 700
+console inventory.endloot
+wait 400
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1500
+meet 3 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1000
+meet 4 3
+meet 5 3
+meet 6 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:16 i32:100
+wait 1000
+meet 7 3
+meet 8 3
+meet 9 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 2300
+meet 10 3
+meet 11 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1000
+meet 12 3
+meet 13 3
+wait 5600
+meet 14 3
+meet 15 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 700
+console inventory.endloot
+wait 400
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:1 i32:0
+wait 1000
+meet 16 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:64 i32:0
+wait 1000
+meet 17 3
+wait 7600
+meet 18 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1000
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1000
+meet 19 3
+wait 31500
+meet 20 3
+wait 7000
+meet 21 3
+meet 22 3
+meet 23 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 2300
+meet 24 3
+meet 25 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:32 i32:20
+wait 1000
+meet 26 3
+meet 27 3
+meet 28 3
+wait 7600
+meet 29 3
+meet 30 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1000
+meet 31 3
+meet 32 3
+wait 13500
+meet 33 3
+try dismount
+wait 1200
+meet 34 3
+meet 35 3
+meet 36 3
+as 2
+meet 1
+try teleport -244 452
+meet 2 3
+meet 3 3
+meet 4 3
+meet 5 3
+meet 6 3
+meet 7 3
+meet 8 3
+meet 9 3
+meet 10 3
+meet 11 3
+meet 12 3
+meet 13 3
+meet 14 3
+meet 15 3
+meet 16 3
+meet 17 3
+meet 18 3
+try give -932201673 150
+try teleport -237.6 456
+wait 1200
+try mount cardtableseat
+wait 1200
+try rpca cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 700
+try move -932201673 loot
+wait 700
+console inventory.endloot
+wait 400
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1000
+meet 19 3
+wait 31500
+meet 20 3
+wait 7000
+meet 21 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1000
+meet 22 3
+meet 23 3
+meet 24 3
+meet 25 3
+meet 26 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 1000
+try rpca cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 1000
+meet 27 3
+meet 28 3
+wait 7600
+meet 29 3
+meet 30 3
+meet 31 3
+try rpca cardtable.deployed BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1000
+meet 32 3
+wait 13500
+meet 33 3
+meet 34 3
+meet 35 3
+try dismount
+wait 1200
+meet 36 3
+as 3
+meet 1
+try give -932201673 1000
+try teleport -254 441.7
+wait 1200
+try mount blackjackplayerseat
+wait 1200
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_Play
+wait 1000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_OpenLoot
+wait 700
+try move -932201673 loot
+wait 700
+console inventory.endloot
+wait 400
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:1 i32:50
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:32 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+wait 9000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:1 i32:50
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+wait 9000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:1 i32:50
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:16 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+wait 9000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_OpenLoot
+wait 700
+console inventory.endloot
+wait 400
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:1 i32:50
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:8 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+wait 9000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:1 i32:50
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:2 i32:0
+wait 1300
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+wait 9000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:64 i32:0
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:4 i32:0
+wait 1300
+wait 9000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_PlayerInput i32:1 i32:25
+wait 3000
+try rpca blackjackmachine.caboose BaseCardGameEntity.RPC_LeaveTable
+wait 1000
+wait 6000
+try dismount
+wait 1000

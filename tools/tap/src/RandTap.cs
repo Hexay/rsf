@@ -137,6 +137,7 @@ namespace Rsf.Tap
             SaveClockTap.Arm(harmony);
             BodyTap.Arm(harmony);
             JitterTap.Arm(harmony);
+            ShuffleTap.Arm(harmony);
         }
 
         internal static int Depth => _depth;

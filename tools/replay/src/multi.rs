@@ -240,6 +240,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             // TODO: derive the invoke's fire frame from the recorded frames (first Time.time ≥ due).
             pins.as_object_mut().map(|p| p.remove("group_switches_by_user"));
         }
+        // Gotcha: `inject` sends a console's gives as the player's own, which shifts the count of theirs.
+        if cx.console.is_some() {
+            pins.as_object_mut().map(|p| p.remove("given_uids_by_user"));
+        }
         kept = kept.max(multi_pins::alive_at_start(&pins));
         unseen = multi_pins::unseen(&pins, &saved);
         write(&pins_path, &multi_pins::to_string(&pins, &ct)?)?;

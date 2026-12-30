@@ -143,6 +143,14 @@ impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
     fn set_BaseBoat__secondsUntilShoreDrift(&mut self, v: i32) { self.static_set("BaseBoat.secondsUntilShoreDrift", v) }
     fn set_BaseBoat__shoreDriftTimer(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseBoat", "shoreDriftTimer", v) }
 }
+impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {
+    fn BaseCardGameEntity__PotInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCardGameEntity", "PotInstance") }
+    fn BaseCardGameEntity___gameCont(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCardGameEntity", "_gameCont") }
+    fn BaseCardGameEntity__storageLinked(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCardGameEntity", "storageLinked") }
+    fn set_BaseCardGameEntity__PotInstance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCardGameEntity", "PotInstance", v) }
+    fn set_BaseCardGameEntity___gameCont(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCardGameEntity", "_gameCont", v) }
+    fn set_BaseCardGameEntity__storageLinked(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseCardGameEntity", "storageLinked", v) }
+}
 impl T_BaseCombatEntity_Pickup for crate::emit::bind::EcsCx<'_> {
     fn BaseCombatEntity_Pickup__enabled(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCombatEntity+Pickup", "enabled") }
     fn BaseCombatEntity_Pickup__itemTarget(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCombatEntity+Pickup", "itemTarget") }

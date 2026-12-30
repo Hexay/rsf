@@ -2,9 +2,19 @@
 //! Pool tables: `pool`.
 
 pub mod arcade;
+mod card_bets_port;
+mod card_chips;
+mod card_blackjack_deal_port;
+pub mod card_blackjack_input_port;
+pub mod card_blackjack_port;
 pub mod card_controller_port;
 pub mod card_data_port;
 pub mod card_deck_port;
+pub mod card_hand_port;
+pub mod card_host;
+pub mod card_payout_port;
+mod card_round_port;
+pub mod card_rpc;
 pub mod card_table_port;
 pub mod card_texas_port;
 mod darts;
@@ -27,6 +37,7 @@ pub mod pool_tick_port;
 pub mod slot_machine;
 mod slot_payout;
 mod slot_vector;
+mod card_vector;
 mod spinner;
 pub mod spinner_port;
 mod tables;
@@ -52,10 +63,10 @@ pub fn handler(key: &str) -> Option<Handler> {
         "DartsGameBoard.RPC_ReceiveDartThrow" => darts::receive_throw,
         "DartsGameBoard.RPC_ReceiveDartHit" => darts::receive_hit,
         "DartsGameBoard.RPC_UpdateThrowTimer" => darts::update_throw_timer,
-        "BaseCardGameEntity.RPC_Play" => tables::card_play,
-        "BaseCardGameEntity.RPC_OpenLoot" => tables::card_open_loot,
-        "BaseCardGameEntity.RPC_LeaveTable" => tables::card_leave_table,
-        "BaseCardGameEntity.RPC_PlayerInput" => tables::card_player_input,
+        "BaseCardGameEntity.RPC_Play" => card_rpc::card_play,
+        "BaseCardGameEntity.RPC_OpenLoot" => card_rpc::card_open_loot,
+        "BaseCardGameEntity.RPC_LeaveTable" => card_rpc::card_leave_table,
+        "BaseCardGameEntity.RPC_PlayerInput" => card_rpc::card_player_input,
         "BaseCardGameEntity.RPC_Editor_SpawnTestPlayer" => tables::editor_only,
         "BaseCardGameEntity.RPC_Editor_MakeRandomMove" => tables::editor_only,
         "BaseArcadeMachine.RequestAddScore" => arcade::add_score,
@@ -94,6 +105,16 @@ pub enum Timer {
     SlotCheckPayout,
     /// `SlotMachine.DelayedSpinningReset`
     SlotSpinningReset,
+    /// `CardPlayerData.TimeoutTurn` of this seat
+    CardTurn(u8),
+    /// `CardGameController.EndRound`
+    CardEndRound,
+    /// `CardGameController.InvokeStartNewRound`
+    CardNewRound,
+    /// `CardGameController.StartNextCycle`
+    CardNextCycle,
+    /// `BlackjackController.DealerPlayInvoke`
+    CardDealerPlay,
 }
 
 impl Timer {
@@ -125,10 +146,12 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::PoolUpdateNow => pool::update_now_timer(world, e),
         Timer::SlotCheckPayout => slot_machine::check_payout(world, e),
         Timer::SlotSpinningReset => slot_machine::delayed_spinning_reset(world, e),
+        Timer::CardTurn(_) | Timer::CardEndRound | Timer::CardNewRound | Timer::CardNextCycle | Timer::CardDealerPlay => card_rpc::run_timer(world, e, t),
     }
 }
 
 pub fn server_init(world: &mut World, e: Entity) {
+    card_host::server_init(world, e);
     slot_machine::server_init(world, e);
     pool::server_init(world, e);
 }
@@ -138,9 +161,11 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     arcade::save(world, e, msg);
     slot_machine::save(world, e, msg);
     darts_sync::save(world, e, info, msg);
+    card_host::save(world, e, info, msg);
 }
 
 pub fn on_player_dismounted(world: &mut World, seat: Entity, player: Entity) {
+    card_rpc::player_dismounted(world, seat, player);
     pool::on_player_dismounted(world, seat, player);
     slot_machine::on_player_dismounted(world, seat, player);
 }

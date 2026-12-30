@@ -28,12 +28,12 @@ console = false
 "window.sav" = "e879026e9ba24290e688deba839ab0e32231276adbbaff0d3c66271b3ce838a9"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 33
 max_payload_diffs = 0
-absent = []
-causes = ["rpc rpc_freecrate extra update @ crate_underwater_basic: -"]
+absent = ["rpc rpc_freecrate extra update @ crate_underwater_basic: -"]
+causes = []
 accepted = ["0 to 1; vanilla's four sends of the crate are all there with the same contents (one was missing and two had other flags), a surplus snapshot that was already sent is now unmatched [stack-1229y] — let through: differ 1>0"]

@@ -29,8 +29,8 @@ tools/locked.sh build|gate|vanilla|synth|light <command…>
 
 ## Gate priority
 - While the fast gate builds (`out/regress/.merge-building.<pid>`), others share one local build slot and one heavy slot.
-- While it replays (`.merge-pending.<pid>`), others get no new local build slot and no gate slot but the small lane.
-  Slots already held are kept, and buildbox stays open.
+- While it replays (`.merge-pending.<pid>`), others share one local build slot (WAVE_PENDING_SLOTS) and get no gate slot
+  but the small lane. Slots already held are kept, and buildbox stays open.
 
 ## Wide replays
 - prove.sh's replays and each baseline.sh chunk run `-j 11` (WIDE_J) when, as they ask for the gate slot, the 1-min load

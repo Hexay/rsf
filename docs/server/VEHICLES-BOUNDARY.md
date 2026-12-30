@@ -52,7 +52,8 @@ Index: VEHICLES.md.
   dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by
   uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group; one send's later
   deliveries to other viewers are not steps (tools/replay `send_rounds`), and a step within 0.05 s
-  of ours' own send of that body is its delivery (`track_sends`). A body moved within 0.25 s is
+  of ours' own send of that body, or to a player whose queue still holds ours' update of it, is its delivery
+  (`track_sends`). A body moved within 0.25 s is
   *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule,
   `entity::cast_noclip`), and its velocity feeds `GetSpeed`. Its `PhysicsEffects` `PhysImpact`
   signals (a boat bumping the shore, a heli landing) are sent at vanilla's times (`impacts` →

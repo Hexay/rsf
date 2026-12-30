@@ -60,6 +60,7 @@ emit_table! {
     "BaseBoat.DriftDelayed" => emit_BaseBoat__DriftDelayed, this, ();
     "BaseBoat.WaterVehicleDecay" => emit_BaseBoat__WaterVehicleDecay, static, (a0 "entity": Ref, a1 "decayTickRate": F32, a2 "timeSinceLastUsed": F32, a3 "outsideDecayMinutes": F32, a4 "deepWaterDecayMinutes": F32, a5 "decayStartDelayMinutes": F32, a6 "preventDecayIndoors": Bool);
     "BaseBoat.get_SkipBoatForcedUpdate" => emit_BaseBoat__get_SkipBoatForcedUpdate, this, ();
+    "BaseCardGameEntity.Save" => emit_BaseCardGameEntity__Save, this, (a0 "info": Save);
     "BaseCombatEntity.DoHitNotify" => emit_BaseCombatEntity__DoHitNotify, this, (a0 "info": Hit);
     "BaseCombatEntity.DoRepair" => emit_BaseCombatEntity__DoRepair, this, (a0 "player": Ref);
     "BaseCombatEntity.GetDamageRepairCooldown" => emit_BaseCombatEntity__GetDamageRepairCooldown, this, ();

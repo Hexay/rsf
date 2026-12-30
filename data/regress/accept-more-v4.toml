@@ -30,7 +30,7 @@ console = false
 "window.sav" = "19c4eb88503e094fe534c4db395a1e0bba8dd6893ee345d468ede739986b556a"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -45,11 +45,11 @@ absent = [
     "rpc rpc_trymountwithkeycode missing effect batteringram_hit_metal @ car_chassis_2module.entity: -",
     "rpc rpc_wantsdismount missing effect batteringram_hit_metal @ modularcarpassengerseatright: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_requestmultiplierchange missing effect batteringram_hit_metal @ slotmachine: -",
+    "rpc rpc_openfuelwithkeycode extra update @ car_chassis_2module.entity: -",
 ]
 causes = [
     "rpc rpc_closegunnerview extra rpc client_recievelocalrelationships @ attackhelicopter.entity: RPC_CloseGunnerView: attribute guard",
     "rpc rpc_closegunnerview missing update @ attackhelicopter.entity: RPC_CloseGunnerView: attribute guard",
-    "rpc rpc_openfuelwithkeycode extra update @ car_chassis_2module.entity: -",
     "rpc rpc_opengunnerview extra rpc client_recievelocalrelationships @ attackhelicopter.entity: RPC_OpenGunnerView: attribute guard",
     "rpc rpc_wantsmount missing update @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_requestmultiplierchange extra rpc client_batteringramupdate @ slotmachine: -",
