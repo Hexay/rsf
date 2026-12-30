@@ -29,7 +29,8 @@ const TICK: f32 = 0.2;
 #[derive(Debug, Clone, Default)]
 pub struct Sentry {
     target: Option<Entity>,
-    visible: bool,
+    /// `!targetVisible`: the field's initializer is true.
+    hidden: bool,
     next_vis: f32,
     next_shot: f32,
     seen: f32,
@@ -126,7 +127,7 @@ fn turn(world: &World, e: Entity, rig: &geom::Rig, st: &Turret, s: &mut Sentry, 
 /// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries), its `UpdateAiming` is [`turn`].
 #[crate::probe::hit]
 fn face_target(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &Sentry) {
-    if let Some(t) = s.target.filter(|_| s.visible) {
+    if let Some(t) = s.target.filter(|_| !s.hidden) {
         let eye = geom::eye(world, e, rig, s.gun(world, e, rig, st.aim));
         let mut at = scan::aim_offset(world, t);
         if s.peek != 0 {
@@ -167,7 +168,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
     };
     let by = info.initiator.filter(|&i| world.get_entity(i).is_ok());
     let excluded = by.is_some_and(|i| ["AutoTurret", "SamSite", "GunTrap"].iter().any(|c| crate::deployable::ctx::is(world, i, c)));
-    if (!scan::has_target(world, &s) || !s.visible) && !excluded {
+    if (!scan::has_target(world, &s) || s.hidden) && !excluded {
         let now = world.resource::<crate::sim::SimTime>().seconds();
         let combat = by.filter(|&i| world.get::<Player>(i).is_some() || world.get::<crate::combat::hurt::Combat>(i).is_some());
         let aim = world.resource::<SpawnPins>().clocks.turrets.get(&id).filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).map(|t| t.aim);
