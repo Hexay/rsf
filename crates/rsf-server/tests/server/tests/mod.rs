@@ -251,6 +251,8 @@ mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
+mod physx_car_lift;
+#[cfg(feature = "physx")]
 mod loaded_bodies;
 mod mover_colliders;
 mod player_world;
@@ -268,6 +270,7 @@ mod marketplace_spawn;
 mod marketplace_viewers;
 mod rentable_break_in;
 mod rentable_close;
+mod rentable_colliders;
 mod rentable_handover;
 mod rentable_machine;
 mod rentable_powergrid;

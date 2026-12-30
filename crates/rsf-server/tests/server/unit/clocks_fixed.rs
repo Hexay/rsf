@@ -1,9 +1,11 @@
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
-use rsf_server::clocks::fixed::{begin_frame, each_step, first_step_after_commands, frame_before_step, grid_below};
+use bevy_ecs::system::RunSystemOnce;
+use rsf_server::clocks::fixed::{begin_frame, each_step, first_step_after_commands, frame_before_step, grid_below, order_steps, steps_first};
 use rsf_server::clocks::pins::Tick;
 use rsf_server::gather::pins::SpawnPins;
+use rsf_server::populate::pinned::{start_clock, Delayed};
 use rsf_server::sim::SimTime;
 
 /// A replay whose recording's first marker read `fixed` from `Time.fixedTime`.
@@ -77,6 +79,26 @@ fn a_commands_first_step_lies_past_its_frame() {
     assert_eq!(at(84.0646), 84.125, "the step at 84.0625 ran before the frame's commands");
     assert_eq!(at(84.0625), 84.125);
     assert_eq!(at(84.06), 84.0625);
+}
+
+/// accept-more-v4: the frame at 110.6277 ran its step at 110.625, then the command that let a car go.
+#[test]
+fn a_recorded_frames_step_runs_before_its_messages() {
+    let first = |frames: &[f32]| {
+        let mut w = replay(Some(41.34375), Some(41.0));
+        w.resource_mut::<SpawnPins>().clocks.frame_tts = frames.iter().map(|t| t.to_bits()).collect();
+        w.insert_resource(Delayed::default());
+        w.insert_resource(SimTime { now: Duration::from_secs_f64(41.0), ..Default::default() });
+        start_clock(&mut w);
+        w.insert_resource(SimTime { now: Duration::from_secs_f64(41.40), ..Default::default() });
+        begin_frame(&mut w);
+        w.insert_resource(SimTime { now: Duration::from_secs_f64(41.41), ..Default::default() });
+        order_steps(&mut w);
+        w.run_system_once(steps_first).unwrap()
+    };
+    assert!(first(&[41.39, 41.408, 41.42]), "the frame at 41.408 had reached the step at 41.40625");
+    assert!(!first(&[41.39, 41.405, 41.42]), "the messages came in the frame before the step's");
+    assert!(!first(&[]), "no recorded frames");
 }
 
 #[test]
