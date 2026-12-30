@@ -135,6 +135,7 @@ fn conditional(c: &Value) -> Option<Conditional> {
         on_lockable: b("restrictOnLockable"),
         lockable: b("lockableRestriction"),
         sockets: sockets.collect(),
+        // TODO(exact): two dumps differ in the last bits of some centres; the installed one's are used
         colliders: colliders.filter_map(|k| vec3(k.get("center")?)).collect(),
         seat_config: c.get("seatConfig").map(seat_config),
         path: c.get("path").and_then(Value::as_str).map(str::to_owned),
