@@ -103,7 +103,7 @@ pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<
 /// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes, magnet cranes and siege weapons in physx mode (`create`).
 fn lives(kind: rsf_vehicle::Kind) -> bool {
     use rsf_vehicle::Kind;
-    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram) || kind.is_siege()
+    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram | Kind::Heli) || kind.is_siege()
 }
 
 /// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
