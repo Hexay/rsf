@@ -146,7 +146,8 @@ fn retry_missing_parent(world: &mut World, e: Entity) {
         super::invoke_handler::invoke_randomized(world, e, super::position_net::UPDATE_NETWORK_GROUP, MISSING_PARENT_RETRY, -1.0, 0.0);
         super::network::set_calling_invoked(world, e);
     } else {
-        let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
+        let now = world.resource::<crate::sim::SimTime>().seconds();
+        let at = crate::clocks::grid::invoke_at(world, MISSING_PARENT_RETRY).unwrap_or(now + MISSING_PARENT_RETRY);
         world.entity_mut(e).insert(super::network::PendingGroupUpdate { at: Some(at), calling: true });
     }
 }
