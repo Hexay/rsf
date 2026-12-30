@@ -84,8 +84,10 @@ fn mark(world: &mut World, player: Entity, home: Home) {
 
 fn told(world: &mut World, r: LootRef) {
     crate::deployable::farm::bench::loot_dirty(world, r.holder());
-    if let LootRef::Inventory(e) = r {
-        crate::deployable::on_inventory_dirty(world, e);
+    match r {
+        LootRef::Inventory(e) => crate::deployable::on_inventory_dirty(world, e),
+        LootRef::Horse(e, _) => crate::vehicle::horse_inventory::loot::on_inventory_dirty(world, e),
+        _ => {}
     }
 }
 
@@ -153,6 +155,23 @@ fn after_leaving(world: &mut World, r: LootRef, item: Option<&Item>) {
         crate::base::storage::after_take(world, e, item, true);
     }
     told(world, r);
+}
+
+/// `item.SplitItem(n)` of a found item: the part, in no container.
+pub fn split(world: &mut World, player: Entity, found: &Found, n: i32) -> Option<Item> {
+    let answer = crate::plugins::stack_hooks::item_split(world, player, &found.item, n);
+    let new_uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+    let part = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        with_root(world, player, found.parent.root, |c| {
+            let h = nested::holder_mut(c, found.item.uid)?;
+            let i = h.find(found.item.uid)?;
+            crate::item::give::split_item(&defs, &mut h.items[i], n, new_uid, answer.as_ref())
+        })
+    });
+    let mut part = part.flatten()?;
+    mark(world, player, found.parent);
+    crate::item_create::on_item_created(world, &mut part);
+    Some(part)
 }
 
 /// `item.RemoveFromContainer()`, with the `position` it had.

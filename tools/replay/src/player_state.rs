@@ -8,7 +8,7 @@ use base64::Engine;
 use capdiff::names::Names;
 use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
-use rsf_proto::generated::protobuf::{ClanActionResult, Missions};
+use rsf_proto::generated::protobuf::{ClanActionResult, MapNoteList, Missions, PlayerTeam};
 
 use crate::plan::Plan;
 
@@ -52,6 +52,44 @@ pub fn clan_last_seen(plan: &Plan, names: &Names) -> BTreeMap<i64, BTreeMap<u64,
         }
     }
     out
+}
+
+/// The RPCs that change a player's `State.pointsOfInterest`.
+const MARKER_RPCS: [&str; 5] =
+    ["server_addmarker", "server_updatemarker", "server_removepointofinterest", "server_clearmapmarkers", "server_clearpointsofinterest"];
+
+/// Team leader → base64 MapNoteList of its `leaderMapNotes` as the window began at `start`: the last team info
+/// before it, else the first one before the leader's own marker RPCs of the window.
+pub fn points_of_interest(plan: &Plan, start: f64, names: &Names) -> BTreeMap<u64, String> {
+    let mut users: BTreeMap<u64, u64> = BTreeMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        let Some(Packet::Entities(msg)) = p.packet() else { continue };
+        if let (Some(n), Some(bp)) = (&msg.entity.base_networkable, &msg.entity.base_player) {
+            users.insert(n.uid.0, bp.userid);
+        }
+    }
+    let (mut notes, mut changed) = (BTreeMap::new(), HashSet::new());
+    for p in &plan.session.packets {
+        let Some(Packet::RpcMessage(r)) = p.packet() else { continue };
+        let name = names.get(r.name_id);
+        if p.dir == Direction::ClientToServer && MARKER_RPCS.contains(&name.to_lowercase().as_str()) {
+            let Some(&user) = users.get(&r.entity) else { continue };
+            if p.t < start {
+                notes.remove(&user);
+            } else {
+                changed.insert(user);
+            }
+        } else if p.dir == Direction::ServerToClient && name == "client_receiveteaminfo" {
+            let Ok(team) = NetReader::new(&r.args).proto::<PlayerTeam>(Limits::rpc()) else { continue };
+            if p.t < start {
+                notes.insert(team.team_leader, team.leader_map_notes);
+            } else if !changed.contains(&team.team_leader) {
+                notes.entry(team.team_leader).or_insert(team.leader_map_notes);
+            }
+        }
+    }
+    let encoded = |notes| rsf_proto::Message::to_bytes(&MapNoteList { notes }).ok().map(|b| base64::engine::general_purpose::STANDARD.encode(b));
+    notes.into_iter().filter(|(_, n)| !n.is_empty()).filter_map(|(user, n)| Some((user, encoded(n)?))).collect()
 }
 
 /// userid → base64 `Missions` of the mission instances its owner snapshots first showed after the
