@@ -162,7 +162,7 @@ pub fn take(world: &mut World, player: Entity, uid: u64) -> Option<(Item, i32)> 
     let item = with_root(world, player, parent.root, |c| nested::holder_mut(c, uid)?.remove(uid))??;
     mark(world, player, parent);
     if let Root::Loot(r) = parent.root {
-        after_leaving(world, r, Some(&found.item).filter(|_| parent.uid == found.root_uid));
+        after_leaving(world, r, (parent.uid == found.root_uid).then_some(&found.item));
     }
     Some((item, slot))
 }
