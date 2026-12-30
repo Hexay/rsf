@@ -106,6 +106,7 @@ pub mod siege_tower;
 pub mod spawner;
 pub mod snowmobile;
 pub mod spawned;
+mod taxi;
 pub mod track;
 pub mod track_pins;
 pub mod track_sends;
@@ -351,6 +352,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || loot::on_rpc(world, player, target, msg.name_id)
         || keycode::on_rpc(world, player, target, msg)?
         || push::on_rpc(world, player, target, msg.name_id)
+        || taxi::on_rpc(world, player, target, msg)?
         || siege::on_rpc(world, player, target, msg.name_id)
         || catapult::on_rpc(world, player, target, msg.name_id)
         || ballista::rpc::on_rpc(world, player, target, msg)?

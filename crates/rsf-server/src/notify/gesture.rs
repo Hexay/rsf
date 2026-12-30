@@ -83,7 +83,7 @@ pub fn start_by_name(world: &mut World, player: Entity, name: &str, source: Sour
 /// port: BasePlayer.Server_StartGesture(GestureConfig,GestureStartSource,Boolean)
 /// TODO: `waved_at_players` (ShowNameTag) and `NotifyDanceStarted` (DanceAchievement), Steam stats only.
 #[crate::probe::hit]
-pub(super) fn start(world: &mut World, player: Entity, g: Arc<GestureConfig>, source: Source, bypass_ownership: bool) {
+pub(crate) fn start(world: &mut World, player: Entity, g: Arc<GestureConfig>, source: Source, bypass_ownership: bool) {
     let by_player = source == Source::Player;
     if g.hide_in_wheel && by_player && !crate::conn::convars::flag(world, "server.cinematic", false)
         || !bypass_ownership && by_player && !is_owned_by(world, player, &g)
