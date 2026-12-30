@@ -127,6 +127,9 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
     {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         parts.extend(posed.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
+    } else if let Some(shop) = crate::deployable::rentable::colliders::parts(world, e, &phys.library) {
+        let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+        parts.extend(shop.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
