@@ -1142,6 +1142,17 @@ pub fn emit_BaseBoat__get_SkipBoatForcedUpdate<C: Cx>(cx: &mut C, this: C::R) ->
     unreachable!()
 }
 
+/// emit: BaseCardGameEntity.Save — `BaseCardGameEntity::Save(BaseNetworkable/SaveInfo)` (IL hash 01d90083d234cbe3f3de36e3d84acdfc)
+pub fn emit_BaseCardGameEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseVehicle__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_CardGame(); cx.set_ProtoBuf_Entity__cardGame(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__cardGame(t2) }; { let t5 = t3; let t6 = { let t4 = cx.BaseCardGameEntity__PotInstance(this); cx.EntityRef__get_uid(t4) }; cx.set_ProtoBuf_CardGame__potRef(t5, t6) } };
+    if (!cx.BaseNetworkable_SaveInfo__forDisk(info) && cx.BaseCardGameEntity__storageLinked(this)) {
+        ('n1: { { let t9 = { let t7 = cx.BaseCardGameEntity___gameCont(this); if t7 == C::null() { break 'n1 (); } t7 }; let t10 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__cardGame(t8) }; cx.CardGames_CardGameController__Save(t9, t10) }; });
+    }
+    return;
+}
+
 /// emit: BaseCombatEntity.DoHitNotify — `BaseCombatEntity::DoHitNotify(HitInfo)` (IL hash 139e4d99e5980f03a42a46216c2223b0)
 pub fn emit_BaseCombatEntity__DoHitNotify<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     let mut arg: bool = false;
