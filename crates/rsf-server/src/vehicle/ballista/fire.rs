@@ -240,7 +240,7 @@ pub fn fire_client_projectile(world: &mut World, player: Entity, e: Entity, args
             start_pos: start,
             start_vel: vel,
             weapon: None,
-            velocity_scale: 1.0,
+            velocity_scale: [1.0; 2],
             modifier: Modifier::DEFAULT,
             ammo_itemid: itemid,
             ammo: &ammo,
