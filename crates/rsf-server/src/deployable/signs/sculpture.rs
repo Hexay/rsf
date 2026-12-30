@@ -13,7 +13,9 @@ const MAX_MESSAGE: usize = 2_000_000;
 const RPC_HEAD: usize = 13;
 
 /// `CanUpdateSculpture`: never while locked unless unlocking; admins; else `CanBuild`.
-fn can_update_sculpture(world: &World, player: Entity, e: Entity, ignore_lock: bool) -> bool {
+/// port: BaseSculpture.CanUpdateSculpture
+#[crate::probe::hit]
+fn can_update_sculpture(world: &World, e: Entity, player: Entity, ignore_lock: bool) -> bool {
     if !ignore_lock && ctx::has(world, e, LOCKED) {
         return false;
     }
@@ -21,7 +23,7 @@ fn can_update_sculpture(world: &World, player: Entity, e: Entity, ignore_lock: b
 }
 
 fn set_sculpture_lock(world: &mut World, rpc: &Rpc, lock: bool) {
-    if !can_interact(world, rpc.player) || !can_update_sculpture(world, rpc.player, rpc.target, !lock) {
+    if !can_interact(world, rpc.player) || !can_update_sculpture(world, rpc.target, rpc.player, !lock) {
         rpc.reject("CanUpdateSculpture");
         return;
     }
@@ -48,7 +50,7 @@ pub fn unlock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: BaseSculpture.SV_SendSculptureUpdate — a block vanilla's LZ4 or protobuf decoder throws on kicks.
 #[crate::probe::hit]
 pub fn send_sculpture_update(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if rpc.args.len() + RPC_HEAD > MAX_MESSAGE || !can_update_sculpture(world, rpc.player, rpc.target, false) {
+    if rpc.args.len() + RPC_HEAD > MAX_MESSAGE || !can_update_sculpture(world, rpc.target, rpc.player, false) {
         return Ok(());
     }
     let Some((size, rest)) = rpc.args.split_first_chunk::<4>() else { return Err(rpc.err()) };

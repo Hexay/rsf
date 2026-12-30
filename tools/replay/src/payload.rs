@@ -160,11 +160,14 @@ fn replace(hay: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Vanilla's args with every mapped id written as ours'. Gotcha: ids under 2^16 are skipped, their bytes too
-/// common to rewrite blindly; such a field shows as a difference.
+/// Ids below it have bytes too common to rewrite blindly.
+pub const BLIND_FLOOR: u64 = 1 << 16;
+
+/// Vanilla's args with every mapped id written as ours'. Gotcha: ids under [`BLIND_FLOOR`] are skipped; such a
+/// field shows as a difference.
 pub fn rewrite(args: &[u8], remap: &Remap) -> Vec<u8> {
     let mut a = args.to_vec();
-    for (&v, &o) in remap.map.iter().filter(|(v, o)| v != o && **v >= 1 << 16) {
+    for (&v, &o) in remap.map.iter().filter(|(v, o)| v != o && **v >= BLIND_FLOOR) {
         if a.len() >= 8 {
             a = replace(&a, &v.to_le_bytes(), &o.to_le_bytes());
         }

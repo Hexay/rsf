@@ -33,6 +33,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 38
-max_payload_diffs = 12
+max_payload_diffs = 3
 absent = []
 causes = ["rpc clentitythrow missing position generic_world @ boomerang.entity: -"]

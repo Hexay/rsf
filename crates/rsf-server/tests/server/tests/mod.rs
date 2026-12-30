@@ -261,6 +261,8 @@ mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_push;
 #[cfg(feature = "physx")]
+mod physx_rides;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
@@ -332,6 +334,7 @@ mod fuse_box_real;
 mod schedule;
 mod sculpture;
 mod sculpture_carved;
+mod sculpture_commands;
 mod server_projectile;
 mod shield;
 mod missions_acquire;

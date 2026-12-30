@@ -14,6 +14,7 @@ pub mod quarry;
 pub mod racks;
 pub mod rng;
 pub mod sculpt;
+pub mod sculpt_shapes;
 pub mod signs;
 pub mod syncvars;
 pub mod traps;

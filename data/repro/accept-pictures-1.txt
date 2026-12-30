@@ -1,0 +1,137 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440, probes accept-pictures-1.probes.toml: pictures and carvings.
+# The emoji steps answer from <identity>/serveremoji: add its pictures after the boot, tools/tap-run.sh empties the identity at start.
+# Bots: 0 carves a stone block, locks it, picks it up and places it again; 3 fetches each carving and the emoji;
+# 1 and 2 meet: acquaintance, enemy, friend, forgotten, with a mugshot sent at each step, a refused one and a wrong crc.
+god
+strict
+joined
+as 0
+teleport -250 450
+try clear 24
+try animals 200
+give 1852905808 1
+give 200773292 1
+give 317398316 10
+give 1525520776 1
+place 1525520776 foundation 4 -250 454
+need foundation 6
+onto 1852905808 sculpture.rock.deployed foundation 3
+need sculpture.rock.deployed 6
+wait 1500
+try facing sculpture.rock.deployed
+wait 300
+try drop 317398316 1
+meet 1 2
+wait 3000
+try rpca sculpture.rock.deployed BaseSculpture.SV_SendSculptureUpdate bytes:d00a0f0d0000f04115000010421d0a005f1290fd01ff0100ffffffff471f000100080f1e00ffd0196401000c1e0019a001000c1e000a90060f1e00bf091b011c643804091b011fa03804ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3a0f1e00ffffffff0550ffffffffff
+wait 1500
+meet 2 2
+try drop 317398316 1
+wait 2500
+try rpca sculpture.rock.deployed BaseSculpture.SV_SendSculptureUpdate bytes:d00a0f0d0000f04115000010421d0a005f1290fd01ff0100ffffffff471f000100080f1e00c11f640100083fffffa00100080f3804ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff580f1e00ffffffff0550ffffffffff
+wait 1500
+try rpc sculpture.rock.deployed BaseSculpture.SV_LockSculpture
+meet 3 2
+try drop 317398316 1
+wait 1000
+try rpca sculpture.rock.deployed BaseSculpture.SV_SendSculptureUpdate bytes:d00a0f0d0000f04115000010421d0a005f1290fd01ff0100ffffffff471f000100080f1e00ffd0196401000c1e0019a001000c1e000a90060f1e00bf091b011c643804091b011fa03804ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3a0f1e00ffffffff0550ffffffffff
+wait 1500
+try rpc sculpture.rock.deployed BaseSculpture.SV_UnlockSculpture
+wait 2000
+try say basesculpture.printcrc 5
+try facing sculpture.rock.deployed
+wait 500
+try say basesculpture.savesculpture low
+wait 500
+try wield 200773292
+try rpc sculpture.rock.deployed BaseCombatEntity.RPC_PickupStart
+wait 2500
+try onto 1852905808 sculpture.rock.deployed foundation 3
+wait 2500
+meet 4 2
+wait 3000
+try rpca sculpture.rock.deployed BaseSculpture.SV_SendSculptureUpdate bytes:d00a0f0d0000f04115000010421d0a005f1290fd01ff0100ffffffff471f000100080f1e00ffd0196401000c1e0019a001000c1e000a90060f1e00bf091b011c643804091b011fa03804ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3a0f1e00ffffffff0550ffffffffff
+wait 2000
+try say basesculpture.loadsculpture low 5
+wait 1000
+try say basesculpture.listsavedsculptures
+try say basesculpture.printcrc 5
+wait 1000
+try say basesculpture.applyrandomshapes 5
+wait 1500
+try say basesculpture.printcrc 5
+meet 9 2
+wait 3000
+as 3
+teleport -250 448
+wait 1500
+try self BasePlayer.RequestServerEmoji
+wait 1000
+try self BasePlayer.ServerRequestEmojiData str:smile
+try self BasePlayer.ServerRequestEmojiData str:wave
+try self BasePlayer.ServerRequestEmojiData str:toowide
+meet 1 2
+try rpca sculpture.rock.deployed BaseEntity.SV_RequestFile crc:sculpture.rock.deployed hex:03 u32:2563315977 u32:0 bool:1
+meet 2 2
+try rpca sculpture.rock.deployed BaseEntity.SV_RequestFile crc:sculpture.rock.deployed hex:03 u32:2563315977 u32:0 bool:1
+meet 3 2
+try rpca sculpture.rock.deployed BaseEntity.SV_RequestFile crc:sculpture.rock.deployed hex:03 u32:2563315977 u32:0 bool:1
+wait 1000
+try say server.resetserveremoji
+wait 1200
+try self BasePlayer.RequestServerEmoji
+meet 4 2
+try rpca sculpture.rock.deployed BaseEntity.SV_RequestFile crc:sculpture.rock.deployed hex:03 u32:2563315977 u32:0 bool:1
+meet 9 2
+try rpca sculpture.rock.deployed BaseEntity.SV_RequestFile crc:sculpture.rock.deployed hex:03 u32:2563315977 u32:0 bool:1
+wait 3000
+as 1
+teleport -222 440
+wait 2000
+meet 5 2
+try facing player
+wait 4000
+try rpca relationship_manager RelationshipManager.SERVER_ReceiveMugshot hex:02fc8725ffff0f01 u32:1674522082 bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0010001011100ffda0008010100003f001234ff0056ffd9
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_ChangeRelationship hex:02fc8725ffff0f01 i32:3
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_ReceiveMugshot hex:02fc8725ffff0f01 u32:3960283315 bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e000c801011100ffda0008010100003f001234ff0056ffd9
+wait 1500
+meet 6 2
+try rpca relationship_manager BaseEntity.SV_RequestFile u32:3960283315 hex:01 u32:2563315977 u32:4227988482 bool:1
+try rpca relationship_manager BaseEntity.SV_RequestFile u32:1674522082 hex:01 u32:2563315977 u32:4227988482 bool:1
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_ChangeRelationship hex:02fc8725ffff0f01 i32:2
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_ReceiveMugshot hex:02fc8725ffff0f01 u32:4173121334 bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0010101011100ffda0008010100003f001234ff0056ffd9
+wait 700
+try rpca relationship_manager RelationshipManager.SERVER_ReceiveMugshot hex:02fc8725ffff0f01 u32:1674522082 bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0010001011100ffda0008010100003f001234ff0056ffd9
+try rpca relationship_manager RelationshipManager.SERVER_UpdatePlayerNote hex:02fc8725ffff0f01 str:sculptor
+wait 6000
+try rpca relationship_manager RelationshipManager.SERVER_ChangeRelationship hex:02fc8725ffff0f01 i32:0
+wait 9000
+try facing player
+wait 1000
+try rpca relationship_manager RelationshipManager.SERVER_ReceiveMugshot hex:02fc8725ffff0f01 u32:1 bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0010001011100ffda0008010100003f001234ff0056ffd9
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_ChangeRelationship hex:63fc8725ffff0f01 i32:3
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_SendFreshContacts
+wait 6000
+try say relationshipmanager.wipecontacts
+wait 8000
+as 2
+teleport -222 446
+wait 2000
+meet 5 2
+try facing player
+wait 6000
+try rpca relationship_manager RelationshipManager.SERVER_ChangeRelationship hex:01fc8725ffff0f01 i32:3
+wait 1500
+try rpca relationship_manager RelationshipManager.SERVER_ReceiveMugshot hex:01fc8725ffff0f01 u32:3960283315 bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e000c801011100ffda0008010100003f001234ff0056ffd9
+meet 6 2
+wait 500
+try rpca relationship_manager BaseEntity.SV_RequestFile u32:3960283315 hex:01 u32:2563315977 u32:4227988482 bool:1
+wait 8000
+try rpca relationship_manager RelationshipManager.SERVER_ChangeRelationship hex:01fc8725ffff0f01 i32:2
+wait 30000
