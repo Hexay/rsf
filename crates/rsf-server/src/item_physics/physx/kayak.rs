@@ -99,4 +99,6 @@ pub fn low_priority_check(world: &mut World, e: Entity, force_high: bool) {
         s.low_priority.remove(&e);
     }
     s.world.set_velocity(id, [0.0; 3], [0.0; 3]);
+    let asleep = s.world.state(id).sleeping == 1;
+    world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
 }
