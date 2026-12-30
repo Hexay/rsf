@@ -176,7 +176,7 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "gunAimTotalRotWS",
-        read: |w, e| w.get::<Brain>(e).filter(|b| !b.player).map(|b| V::from(crate::clocks::sentry::geom::gun_or(b.gun_ws, b.aim_dir))),
+        read: |w, e| w.get::<Brain>(e).filter(|b| !b.player).map(|b| V::from(b.gun_ws.unwrap_or_else(|| crate::math::unity::look_rotation(b.aim_dir, rsf_physics::Vec3::UP)))),
         set: Some(|w, e, v| {
             let q: Quat = decode(v)?;
             let mut b = w.get_mut::<Brain>(e).filter(|b| !b.player).ok_or(UNMODELLED)?;
