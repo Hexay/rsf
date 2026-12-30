@@ -38,7 +38,7 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     let visible = scan::target_visible(world, e, b);
     let rig = geom::rig(world, e);
     let angle = match rig {
-        Some(r) => sentry_fire::angle_to_target(world, e, r, geom::gun_or(b.gun_ws, b.aim_dir), t),
+        Some(r) => sentry_fire::angle_to_target(world, e, r, aim::sentry_gun(world, e, r, b), t),
         None => aim::angle_to(world, e, b, aim_offset(world, t)),
     };
     if now < b.next_shot || !(visible || burst) || (!burst && angle.abs() >= super::npc::get_max_angle_for_engagement(world, e)) {
@@ -48,7 +48,8 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
         b.next_shot = now
             + match rig {
                 Some(r) if super::npc::has_fallback_weapon(world, e) => {
-                    sentry_fire::fire_gun(world, e, r, geom::gun_or(b.gun_ws, b.aim_dir), t, visible, &mut b.misses);
+                    let gun = aim::sentry_gun(world, e, r, b);
+                    sentry_fire::fire_gun(world, e, r, gun, t, visible, &mut b.misses);
                     b.last_shot = now;
                     f64::from(sentry_fire::REFIRE)
                 }

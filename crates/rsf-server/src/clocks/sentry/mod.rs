@@ -5,7 +5,7 @@
 //! share `fire` and `geom`. See docs/server/TURRETS.md.
 
 pub(crate) mod fire;
-pub(crate) mod geom;
+pub mod geom;
 pub mod scan;
 
 use std::collections::HashMap;
@@ -13,8 +13,11 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
-use super::pins::Turret;
+use super::due::Now;
+use super::pins::{ClockPins, Turret};
+use super::reads;
 use crate::combat::hit::HitInfo;
+use crate::entity::bounds::rotation_of;
 use crate::entity::player::{Player, flags};
 use crate::gather::pins::SpawnPins;
 use crate::math::unity;
@@ -37,9 +40,11 @@ pub struct Sentry {
     peek: usize,
     last_offset: Vec3,
     next_tick: f32,
-    /// `geom::gun_or`'s gun; the last `ServerDo` (sim clock).
+    /// `geom::total`'s gun; the last `ServerDo` (sim clock).
     gun: Option<rsf_physics::Quat>,
     last_do: f32,
+    /// The capture holds this sentry's `UpdateAiming` steps.
+    recorded_steps: bool,
     /// The `TargetTrigger`'s contents last frame (`OnEntityEnterTrigger` sets `authDirty`).
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
@@ -74,13 +79,14 @@ pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &
     true
 }
 
-/// Every frame: each sentry's `TargetScan`, `ServerDo`, and its unrecorded target ticks.
-pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, all: &mut Sentries, now: f32) {
-    track_sleepers(world, &mut all.asleep_since, now);
+/// Every frame: each sentry's `TargetScan`, `ServerDo` (its recorded steps in `real_read`), and its unrecorded target ticks.
+pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
+    let ClockPins { turrets, sentries: all, real_read: steps, .. } = c;
+    track_sleepers(world, &mut all.asleep_since, now.game);
     let asleep = all.asleep_since.clone();
     let asleep_for = move |w: &World, t: Entity| {
         let p = w.get::<Player>(t).filter(|p| p.has(flags::SLEEPING))?;
-        asleep.get(&p.userid).map(|&since| now - since)
+        asleep.get(&p.userid).map(|&since| now.game - since)
     };
     let mut ids: Vec<u64> = turrets.keys().copied().collect();
     ids.sort_unstable();
@@ -88,36 +94,51 @@ pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, all: &mut Se
         let (Some(e), Some(st)) = (super::entity(world, id), turrets.get_mut(&id)) else { continue };
         let Some(rig) = geom::rig(world, e) else { continue };
         let s = all.by_id.entry(id).or_default();
-        scan::target_scan(world, e, rig, st, s, now, &asleep_for);
-        update_facing(world, e, rig, st, s, now);
-        if scan::has_target(world, s) && s.next_tick > 0.0 && s.next_tick <= now {
+        scan::target_scan(world, e, rig, st, s, now.game, &asleep_for);
+        let steps = steps.get_mut(&id.to_string());
+        s.recorded_steps |= steps.as_ref().is_some_and(|q| reads::has_aim_steps(q));
+        if !s.recorded_steps {
+            face_target(world, e, rig, st, s);
+            turn(world, e, rig, st, s, now.game - s.last_do);
+            s.last_do = now.game;
+        }
+        if scan::has_target(world, s) && s.next_tick > 0.0 && s.next_tick <= now.game {
             s.next_tick += TICK;
-            fire::target_tick(world, e, rig, st, s, now);
+            fire::target_tick(world, e, rig, st, s, now.game);
+        }
+        if s.recorded_steps {
+            // vanilla's ServerDo is a LateUpdate invoke: after the frame's scan and tick
+            face_target(world, e, rig, st, s);
+            for step in steps.map(|q| reads::aim_steps(q, now)).unwrap_or_default() {
+                tracing::debug!("sentry {id} at {}: gun {:?} aim {:?}, vanilla {step:?}", now.game, s.gun, st.aim);
+                turn(world, e, rig, st, s, step.first().copied().unwrap_or_default());
+            }
         }
     }
 }
 
-/// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries) + `UpdateAiming`;
-/// `ServerDo` runs every 0.03–0.05 s, here every frame (det frames: vanilla's own).
+/// `UpdateAiming` after a `ServerDo` of `dt`: every 0.03–0.05 s in vanilla, here every frame unless its steps are recorded.
+fn turn(world: &World, e: Entity, rig: &geom::Rig, st: &Turret, s: &mut Sentry, dt: f32) {
+    let speed = geom::aim_speed(scan::has_target(world, s));
+    geom::update_aiming(rig, rotation_of(world, e), &mut s.gun, st.aim, speed, dt);
+}
+
+/// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries), its `UpdateAiming` is [`turn`].
 #[crate::probe::hit]
-fn update_facing(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &mut Sentry, now: f32) {
+fn face_target(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &Sentry) {
     if let Some(t) = s.target.filter(|_| s.visible) {
-        let eye = geom::eye(world, e, rig, geom::gun_or(s.gun, st.aim));
+        let eye = geom::eye(world, e, rig, s.gun(world, e, rig, st.aim));
         let mut at = scan::aim_offset(world, t);
         if s.peek != 0 {
             at = at + unity::normalized_v(at - eye).cross(Vec3::UP) * scan::VISIBILITY_OFFSETS[s.peek];
         }
         st.aim = unity::normalized_v(at - eye);
     }
-    let dt = now - s.last_do;
-    s.last_do = now;
-    let speed = geom::aim_speed(scan::has_target(world, s));
-    geom::update_aiming(&mut s.gun, st.aim, speed, dt);
 }
 
 impl Sentry {
-    pub(crate) fn gun(&self, aim: Vec3) -> rsf_physics::Quat {
-        geom::gun_or(self.gun, aim)
+    pub(crate) fn gun(&self, world: &World, e: Entity, rig: &geom::Rig, aim: Vec3) -> rsf_physics::Quat {
+        geom::total(rig, rotation_of(world, e), self.gun, aim)
     }
 }
 

@@ -1,8 +1,7 @@
 //! `RelationshipManager`'s contacts: acquaintances made by seeing other players up close
 //! (`contacts_seen`), each owner's list sent to its client (`CLIENT_RecieveLocalRelationships`)
 //! by the manager's 5 s `SendRelationships` invoke when it changed, the contact RPCs
-//! (`contacts_rpc`), and the `UpdateReputations` invoke (`relationship_port`). Teams, mugshot
-//! uploads and old-contact eviction are not ported.
+//! (`contacts_rpc`), and the `UpdateReputations` invoke (`relationship_port`). Teams: `crate::teams`.
 
 use std::collections::HashMap;
 
@@ -86,10 +85,9 @@ impl Contacts {
         r
     }
 
-    /// port: PlayerRelationships.Forget (the stored mugshot is not deleted here)
-    #[crate::probe::hit]
-    pub fn forget(&mut self, owner: u64, other: u64) -> bool {
-        self.owners.get_mut(&owner).and_then(|l| l.remove(other)).is_some()
+    /// Its mugshot stays stored: [`super::mugshots::forget`] removes both.
+    pub(super) fn remove(&mut self, owner: u64, other: u64) -> Option<Relation> {
+        self.owners.get_mut(&owner)?.remove(other)
     }
 
     /// port: RelationshipManager.HasRelations

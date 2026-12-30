@@ -224,6 +224,7 @@ fn drop_from(
         Some(h) => remove_from_container(world, e, item, h.release),
         None => item,
     };
+    crate::item::removes::follow_to_world(world, e);
     crate::plugins::world_hooks::item_dropped(world, e, &item);
     Some(e)
 }

@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "cc5ac513b6b030140c7e2acdc339abec7327e200ced060f871cfa0736fa06ae7"
 
 [expect]
-max_differ = 8
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -68,14 +68,14 @@ absent = [
     "rpc unlockballoon missing rpc updateditemcontainer @ heart_balloon.deployed: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: Rename: IsVisible(#)",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem missing rpc updateitem @ -: -",
+    "rpc rpc_wantsdismount missing rpc updateitem @ tomahasnowmobile: -",
 ]
 causes = [
     'ConsoleCommand extra destroy stag @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra destroy wall.frame.cell @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy waterball @ -: -",
     "ConsoleCommand extra effect submarine collision effect abovewater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing rpc updateitem @ -: -",
-    "rpc moveitem missing rpc updateitem @ -: -",
     "rpc rpc_openloot extra destroy stag @ industrialcrafter.deployed: -",
-    "rpc rpc_wantsdismount missing rpc updateitem @ tomahasnowmobile: -",
 ]

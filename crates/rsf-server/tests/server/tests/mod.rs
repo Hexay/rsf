@@ -119,6 +119,8 @@ mod deck_drops;
 mod detonator_save;
 mod director;
 mod disconnect;
+mod mugshots;
+mod server_emoji;
 mod nested_colliders;
 mod nested_saves;
 mod net_ids;
@@ -253,6 +255,8 @@ mod freed_crate;
 #[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
+mod physx_push;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
@@ -261,7 +265,9 @@ mod loaded_bodies;
 mod mover_colliders;
 mod player_world;
 mod event_world_cases;
+mod sentry_aim;
 mod vehicle_push;
+mod vehicle_updates;
 mod vehicle_world;
 mod io_wire;
 mod join;

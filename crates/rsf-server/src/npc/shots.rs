@@ -87,8 +87,15 @@ fn v(p: [f32; 3]) -> Vec3 {
 fn fire(world: &mut World, s: &NpcShot) {
     // the pin holds the direction; its recorded draw is spent, or the next turret would aim with it
     crate::rand::pinned(world, AIM_CONE, crate::rand::UnityRandom::inside_unit_circle);
-    let Some(gun) = crate::entity::id_pins::pinned_entity(world, s.gun) else { return };
-    let Some(owner) = crate::children::parent_of(world, gun).filter(|&o| super::is(world, o)) else { return };
+    let gun = crate::entity::id_pins::pinned_entity(world, s.gun);
+    // a gun ours equipped itself (`held::set_owner_player`) has no recorded parent
+    let owner = gun
+        .and_then(|g| crate::children::parent_of(world, g).or_else(|| crate::entity::held_port::get_owner_player(world, g)))
+        .filter(|&o| super::is(world, o));
+    let (Some(gun), Some(owner)) = (gun, owner) else {
+        tracing::debug!("npc shot at {}: gun {} is {gun:?} here, its owner no NPC", s.t, s.gun);
+        return;
+    };
     let velocity = v(s.velocity);
     if let (Some(scale), Some(ammo), Some(fields)) = (s.scale, magazine_ammo(world, gun), weapon_fields(world, gun)) {
         let dir = normalized(velocity);
