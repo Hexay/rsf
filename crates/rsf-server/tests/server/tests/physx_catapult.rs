@@ -92,11 +92,11 @@ fn the_arm_changes_the_tensor() {
     let inverse = |s: &Siege| s.h.sim.world().get::<crate::vehicle::engine::Engine>(s.catapult).unwrap().0.car.body.inv_inertia;
     let near = |a: rsf_physics::Vec3, b: [f32; 3]| [a.x, a.y, a.z].iter().zip(b).all(|(a, b)| (a / b - 1.0).abs() < 1e-5);
     let down = inverse(&s);
-    assert!(near(down, [5.978_291_3e-5, 6.654_492_6e-5, 0.000_231_811_85]), "arm down: {down:?}");
+    assert!(near(down, [5.97829e-5, 6.65449e-5, 0.000231812]), "arm down: {down:?}");
     s.rpc("Catapult.SERVER_ReloadStart");
     s.run(8.0);
     let back = inverse(&s);
-    assert!(near(back, [6.168_372e-5, 6.553_828_3e-5, 0.000_280_300_4]), "arm back: {back:?}");
+    assert!(near(back, [6.16837e-5, 6.55383e-5, 0.0002803]), "arm back: {back:?}");
 }
 
 /// Two of siege-bodies.txt's three shots, fired asleep: 0.015 m/s down and 0.08 m/s along the next step, no kick.
