@@ -12,6 +12,10 @@ use crate::Vehicle;
 /// `TrainCar.TRAINCAR_MAX_SPEED`
 pub const TRAINCAR_MAX_SPEED: f32 = 25.0;
 
+/// PhysX puts a kinematic body (every train car's) to sleep after two steps without a move, not by its `sleepThreshold`
+/// (train-drive-v1: moved in its first step, `Reserved7` set by the fourth's `DetermineIfStationary`).
+const KINEMATIC_SLEEP_STEPS: u8 = 2;
+
 /// The train's shared state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CompleteTrain {
@@ -22,8 +26,10 @@ pub struct CompleteTrain {
     pub total_mass: f32,
     pub ran_update_tick: bool,
     pub lined_up: i32,
-    /// The bodies asleep (`SleepAll` since the last move), where the engine has no answer.
+    /// The bodies asleep, where the engine has no answer: `SleepAll`ed or at rest for [`KINEMATIC_SLEEP_STEPS`].
     pub asleep: bool,
+    /// Update ticks since the last that changed the car's pose (`Env::train_move` zeroes it).
+    pub still: u8,
     pub track: OnTrack,
 }
 
@@ -45,9 +51,9 @@ pub struct OnTrack {
 }
 
 impl Default for CompleteTrain {
-    /// `LinedUpToUnload` starts at -1 (none).
+    /// `LinedUpToUnload` starts at -1 (none); a train that never moved sleeps in its first tick.
     fn default() -> Self {
-        Self { track_speed: 0.0, prev_track_speed: 0.0, last_moving_time: 0.0, total_forces: 0.0, total_mass: 0.0, ran_update_tick: false, lined_up: -1, asleep: false, track: OnTrack::default() }
+        Self { track_speed: 0.0, prev_track_speed: 0.0, last_moving_time: f32::MIN, total_forces: 0.0, total_mass: 0.0, ran_update_tick: false, lined_up: -1, asleep: false, still: 0, track: OnTrack::default() }
     }
 }
 
@@ -65,6 +71,7 @@ pub fn update_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
         return;
     }
     v.train.ct.ran_update_tick = true;
+    v.train.ct.still = v.train.ct.still.saturating_add(1);
     if let Some(s) = env.pinned_track_speed(v.id) {
         v.train.ct.prev_track_speed = v.train.ct.track_speed;
         v.train.ct.track_speed = s;
@@ -80,6 +87,7 @@ pub fn update_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
     v.train.ct.lined_up = traced(env, "CompleteTrain.CheckLinedUpToUnload", None, &[], |env| env.train_lined_up(v.id));
     let now = env.time();
     let ct = &mut v.train.ct;
+    ct.asleep = ct.still >= KINEMATIC_SLEEP_STEPS || (ct.asleep && ct.still > 0);
     if ct.track_speed.abs() > 0.1 {
         ct.last_moving_time = now;
     }
@@ -148,7 +156,6 @@ fn movement_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
     if ct.track_speed == 0.0 && ct.total_forces == 0.0 {
         return;
     }
-    ct.asleep = false;
     let sel = v.train.track_selection;
     let args = [("trackSelection", serde_json::Value::from(sel)), ("dt", f(dt))];
     traced(env, "TrainCar.FrontTrainCarTick", Some(v.id), &args, |env| env.train_move(v, sel, dt));

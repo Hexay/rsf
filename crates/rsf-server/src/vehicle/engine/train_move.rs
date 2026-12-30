@@ -32,6 +32,13 @@ pub fn simulated(world: &World, e: Entity) -> bool {
         && super::dump::pinned_depth(world, e).is_none()
 }
 
+/// `BaseVehicle.DetermineIfStationary` of a car we move: its body asleep and nobody mounted.
+pub fn stationary(world: &World, e: Entity) -> Option<bool> {
+    let en = world.get::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::Train)?;
+    let asleep = en.0.train.ct.asleep;
+    simulated(world, e).then(|| asleep && !crate::vehicle::base_vehicle::any_mounted(world, e))
+}
+
 /// `Spawn`'s side of the model.
 pub fn put(world: &mut World, e: Entity, track: OnTrack) {
     if let Some(mut en) = world.get_mut::<Engine>(e) {
@@ -119,7 +126,11 @@ pub fn front_train_car_tick(world: &mut World, e: Entity, v: &mut Vehicle, selec
         let (rate, fixed) = tick.unwrap_or((net_position::RATE, false));
         net_position::start_with(world, e, rate, fixed);
     }
+    let before = world_frame(world, e);
     crate::entity::root_pose::write(world, e, set.position, set.rotation);
+    if world_frame(world, e) != before {
+        v.train.ct.still = 0;
+    }
     net_position::mark_changed(world, e);
     let q = world.get::<StoredRotation>(e).map_or(set.rotation, |r| r.q);
     let spawned = world.get::<BogieYaws>(e).map_or(0.0, |y| y.spawned);
