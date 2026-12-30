@@ -142,6 +142,7 @@ pub fn frame(world: &mut World) {
     let mut fx = Vec::new();
     if std::mem::take(&mut p.initialize) {
         fx = std::mem::take(&mut p.queued);
+        net::ensure_community(world);
         fx.extend(with_host(world, PluginHost::server_initialized));
         // plugin-load soak --once waits for this exact text (soak::INITIALIZED)
         tracing::info!("plugins: OnServerInitialized called");
@@ -165,9 +166,7 @@ pub fn after_message(world: &mut World) {
 }
 
 fn start(world: &mut World, mut s: Settings) -> Vec<Effects> {
-    if let Some(id) = net::community(world) {
-        s.info.push(("rsf.community".into(), id.to_string()));
-    }
+    s.info.push(("rsf.community".into(), net::community_for_host(world).to_string()));
     if let Some(w) = world.get_resource::<crate::world::WorldInfo>() {
         s.info.push(("rsf.world".into(), format!("{}.{}", w.size, w.seed)));
     }
