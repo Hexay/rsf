@@ -72,9 +72,14 @@ pub fn top_up_ammo(world: &mut World, gun: Entity) {
     set_ammo_count(world, gun, cap);
 }
 
-/// port: BaseProjectile.DidAttackServerside — empty on BaseProjectile. TODO(exact): overrides.
+/// port: BaseProjectile.DidAttackServerside — empty on BaseProjectile.
+/// TODO(exact): the crossbows' and blow pipe's `SendNetworkUpdateImmediate`, PaintballGun's, SpinUpWeapon's.
 #[crate::probe::hit]
-pub fn did_attack_serverside(_world: &mut World, _gun: Entity) {}
+pub fn did_attack_serverside(world: &mut World, gun: Entity) {
+    if super::compound_bow::string(world, gun).is_some() {
+        super::compound_bow::did_attack_serverside(world, gun);
+    }
+}
 
 /// port: BaseProjectile.GetDamageScale
 #[crate::probe::hit]

@@ -48,6 +48,7 @@ fn run(world: &mut World) {
             Invoke::ClearEquipping => crate::base::locker::clear_equipping(world, e),
             Invoke::GroundWatch => crate::building::ground_watch::on_physics_neighbour_changed(world, e),
             Invoke::Door(t) => crate::base::gesture_door::run(world, e, t),
+            Invoke::Bow(t) => crate::guns::compound_bow::run(world, e, t),
             Invoke::Deployable(t) => crate::deployable::run_timer(world, e, t),
             Invoke::SpawnLoot(c) if c.action == crate::loot::fridge::ELAPSED => crate::loot::fridge::on_loot_refresh_elapsed(world, e),
             Invoke::SpawnLoot(_) => crate::loot::refresh::countdown_ran_out(world, e),

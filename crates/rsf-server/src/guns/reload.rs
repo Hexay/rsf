@@ -22,6 +22,9 @@ pub struct ReloadState {
     /// `modsChangedInitialized`; when a free clock's DelayedModSetup is due (`guns::mods_changed`).
     pub mods_hooked: bool,
     pub mods_hook_at: f32,
+    /// `CompoundBowWeapon.stringHoldTimeStart` (0: not held) and `movementPenalty` (`guns::compound_bow`).
+    pub string_hold_time_start: f32,
+    pub movement_penalty: f32,
 }
 
 impl Default for ReloadState {
@@ -34,6 +37,8 @@ impl Default for ReloadState {
             fractional_inserts: 0,
             mods_hooked: false,
             mods_hook_at: f32::INFINITY,
+            string_hold_time_start: 0.0,
+            movement_penalty: 0.0,
         }
     }
 }
@@ -82,6 +87,7 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
         crate::guns::attachments::update_attachments_state(world, w);
     }
     crate::autoturret::spin::on_held_changed(world, w);
+    super::compound_bow::on_held_changed(world, w);
 }
 
 /// A failed `VerifyClientRPC`: `SendNetworkUpdate` and the handshake reset.
