@@ -68,8 +68,8 @@ pub enum Step {
     Take(String, u32),
     /// `move <itemid> <main|belt|wear|worn|loot|itemid> [loot]` (script_move.rs).
     Move(i32, String, bool),
-    /// `study <itemid>`: ItemCmd "study" of the first one in the inventory or the open loot.
-    Study(i32),
+    /// `itemcmd <itemid> <command>`, `study <itemid>`: ItemCmd of the first one in the inventory or the open loot.
+    ItemCmd(i32, String),
     /// `wake`: end sleeping (after a `console respawn`).
     Wake,
     /// `script_self`'s
@@ -240,7 +240,8 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" | "fuel" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?, w.next().map_or(Ok(-1), |s| num(Some(s), line))?, verb == "fuel"),
             "move" => Step::Move(num(w.next(), line)?, word(w.next(), line)?, w.next() == Some("loot")),
-            "study" => Step::Study(num(w.next(), line)?),
+            "study" => Step::ItemCmd(num(w.next(), line)?, "study".to_owned()),
+            "itemcmd" => Step::ItemCmd(num(w.next(), line)?, word(w.next(), line)?),
             "wake" => Step::Wake,
             "take" => Step::Take(word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
@@ -326,7 +327,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Fill(prefab, item, n, slot, fuel) => script_ent::fill(bot, prefab, *item, *n, *slot, *fuel).await,
         Step::Take(prefab, n) => super::script_loot::take(bot, prefab, *n).await,
         Step::Move(item, to, from_loot) => super::script_move::run(bot, *item, to, *from_loot).await,
-        Step::Study(item) => super::script_move::study(bot, *item).await,
+        Step::ItemCmd(item, command) => super::script_move::item_cmd(bot, *item, command).await,
         Step::Wake => bot.wake().await,
         Step::OnSelf(method, args) => super::script_self::rpc(bot, method, args).await,
         Step::HeldArgs(item, method, args) => super::script_self::held(bot, *item, method, args).await,

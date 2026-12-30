@@ -187,6 +187,12 @@ pub fn replace(world: &mut World, e: Entity, old: u32, new: Option<&[u8]>, kind:
     new.map_or(0, |data| store(world, e, data, kind, part))
 }
 
+/// `FileStorage.server.Remove(crc, type, e.net.ID)`
+pub fn remove(world: &mut World, e: Entity, crc: u32, kind: Kind) {
+    let ent = net_id(world, e);
+    files::remove(&mut storage(world), crc, kind, ent);
+}
+
 /// `FileStorage.server.RemoveEntityNum(e.net.ID, part)`
 pub fn remove_entity_num(world: &mut World, e: Entity, part: u32) {
     let ent = net_id(world, e);
@@ -207,7 +213,7 @@ pub fn reassign_entity_id(world: &mut World, from: Entity, to: Entity) {
 
 /// Classes whose `DoServerDestroy` removes the entity's files.
 const OWN_FILES: &[&str] =
-    &["PhotoEntity", "SignContent", "Signage", "CarvablePumpkin", "PhotoFrame", "WantedPoster", "PaintedItemStorageEntity"];
+    &["Cassette", "PhotoEntity", "SignContent", "Signage", "CarvablePumpkin", "PhotoFrame", "WantedPoster", "PaintedItemStorageEntity"];
 
 /// port: PhotoEntity.DoServerDestroy — its files go with it, as those of [`OWN_FILES`] do.
 #[crate::probe::hit]

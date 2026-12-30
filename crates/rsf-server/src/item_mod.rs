@@ -20,7 +20,7 @@ use crate::truth::consume::ConsumeDef;
 pub struct LastConsume(pub f32);
 
 fn item_of(world: &World, player: Entity, uid: u64) -> Option<Item> {
-    world.get::<PlayerInventory>(player)?.containers.item(uid).cloned()
+    crate::loot::nested::item(&world.get::<PlayerInventory>(player)?.containers, uid).cloned()
 }
 
 /// port: Item.ServerCommand — the item mods' half: `ItemModMenuOption.ServerCommand` (the

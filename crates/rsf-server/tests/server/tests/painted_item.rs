@@ -76,6 +76,8 @@ fn a_painted_shirt_keeps_its_picture_and_sends_it_to_who_asks() {
     let (mut f, uid, storage) = with_shirt();
     let picture = crc(PNG, Kind::Png);
     let me = crate::deployable::ctx::userid(f.h.sim.world(), player(&f.h, 1));
+    let e = f.h.sim.world().resource::<NetIndex>().0[&NetId(storage)];
+    assert_eq!(crate::entity::state_port::owner_id(f.h.sim.world(), e), me);
     assert_eq!(paint(&mut f, storage, PNG), Some((picture, me)));
     assert_eq!(condition(&f, uid), 99.75);
     assert_eq!(paint(&mut f, storage, PNG), Some((picture, me)));

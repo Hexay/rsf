@@ -39,7 +39,6 @@ impl T_Arr_VehicleSpawner_SpawnPair for crate::emit::bind::EcsCx<'_> {}
 impl T_ArrayEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Assertions_Assert for crate::emit::bind::EcsCx<'_> {}
 impl T_Ballistics for crate::emit::bind::EcsCx<'_> {}
-impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntityEx for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntity_Query_EntityTree for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseMagnet for crate::emit::bind::EcsCx<'_> {}

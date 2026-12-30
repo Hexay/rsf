@@ -32,14 +32,18 @@ max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 97
-max_payload_diffs = 18
-absent = ["ConsoleCommand missing rpc updateloot @ -: -"]
-causes = [
-    "ConsoleCommand missing rpc clientnotifyshopevent @ -: -",
+max_state_diffs = 35
+max_payload_diffs = 17
+absent = [
+    "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc buyitem extra rpc clientnotifyshopevent @ shopkeeper_vm_invis_waterwell: -",
     "rpc moveitem missing rpc clientnotifyshopevent @ -: -",
+]
+causes = [
+    "ConsoleCommand missing rpc clientnotifyshopevent @ -: -",
+    "rpc moveitem extra rpc clientnotifyshopevent @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/structures/rentable_shops/rentable_shop_a.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_openstore missing rpc clientnotifyshopevent @ rentable_shop_a: -",
     "rpc server_openstore missing rpc clientnotifyshopevent @ rentable_shop_b: RentableShop.CanPlayerOpenShop: owns a shop",
+    "rpc server_shop missing rpc clientnotifyshopevent @ rentable_shop_a: -",
 ]
 accepted = ["payload 19 to 20; vanilla sends this updateloot and ours didn't, now it does with food seconds 0.05 s off; differing actions 6 to 5 [stack-1230c] — let through: payload≠ 20>19"]

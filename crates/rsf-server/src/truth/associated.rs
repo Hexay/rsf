@@ -15,6 +15,10 @@ pub struct AssociatedDef {
     pub allow_held_entity_parenting: bool,
     /// An `ItemModSign`: an item with an entity doesn't stack.
     pub sign: bool,
+    /// An `ItemModCassette`.
+    pub cassette: bool,
+    /// `OwnedByParentPlayer`: `UpdateParent` makes the parent player its `OwnerID`.
+    pub owned_by_parent: bool,
 }
 
 /// `(type, auto create, null parenting, held-entity parenting)` per subclass (the overrides).
@@ -45,6 +49,8 @@ pub fn parse(
             allow_null_parenting,
             allow_held_entity_parenting,
             sign: ty == "ItemModSign",
+            cassette: ty == "ItemModCassette",
+            owned_by_parent: ty == "ItemModPaintable",
         })
     })
 }

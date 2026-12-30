@@ -125,7 +125,7 @@ fn a_restored_associated_entity_unparents_to_the_origins_cell() {
     p.h.advance(Duration::from_secs(1));
     let w = p.h.sim.world_mut();
     let scrap = w.resource::<ItemDefinitions>().by_name("scrap").unwrap().itemid;
-    let def = AssociatedDef { prefab: BARREL, auto_create: true, allow_null_parenting: true, allow_held_entity_parenting: false, sign: false };
+    let def = AssociatedDef { prefab: BARREL, auto_create: true, allow_null_parenting: true, allow_held_entity_parenting: false, sign: false, cassette: false, owned_by_parent: false };
     let defs = w.resource::<ItemDefinitions>().iter().cloned().map(|mut d| {
         d.associated = (d.itemid == scrap).then_some(def);
         d

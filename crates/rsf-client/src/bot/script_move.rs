@@ -1,5 +1,5 @@
-//! `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>] [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of
-//! the whole stack, with whatever loot is open; `worn`: into the contents of what we wear (a backpack).
+//! `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>[:<amount>]] [loot]` (docs/net/REPRO.md § Scripts): one MoveItem
+//! of the whole stack or `amount` of it, with whatever loot is open; `worn`: into the contents of what we wear (a backpack).
 
 use rsf_proto::generated::protobuf::{Item, ItemContainer};
 use serde_json::json;
@@ -20,8 +20,8 @@ pub(super) fn find<'a>(cs: &[&'a ItemContainer], itemid: i32) -> Option<&'a Item
     items().find(|i| i.itemid == itemid).or_else(|| find(&inner, itemid))
 }
 
-/// `study <itemid>`: ItemCmd "study" of the first `itemid`, ours before the open loot's.
-pub async fn study(bot: &mut Bot, itemid: i32) -> Result<()> {
+/// `itemcmd <itemid> <command>`: ItemCmd of the first `itemid`, ours before the open loot's; "drop" takes all of it.
+pub async fn item_cmd(bot: &mut Bot, itemid: i32, command: &str) -> Result<()> {
     let v = bot.view();
     let item = {
         let s = &bot.client()?.state;
@@ -29,14 +29,16 @@ pub async fn study(bot: &mut Bot, itemid: i32) -> Result<()> {
         let loot: Vec<_> = if v.loot_entity == 0 { Vec::new() } else { s.loot.containers.iter().collect() };
         find(&own, itemid).or_else(|| find(&loot, itemid)).map(|i| i.uid.0)
     };
-    let Some(item) = item else { return missing(bot, "study", "the item") };
-    bot.intent("rpc", "PlayerInventory.ItemCmd", json!([itemid, item, "study"]), v.own_id, 900, |c| c.act(Action::Study(item))).await.map(drop)
+    let Some(item) = item else { return missing(bot, command, "the item") };
+    let args = json!([itemid, item, command]);
+    bot.intent("rpc", "PlayerInventory.ItemCmd", args, v.own_id, 900, |c| c.act(Action::ItemCmd(item, command.to_owned()))).await.map(drop)
 }
 
 pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Result<()> {
     let v = bot.view();
     let (to, slot) = to.split_once(':').unwrap_or((to, "-1"));
-    let Ok(slot) = slot.parse::<i8>() else { return missing(bot, "move", "a slot number") };
+    let (slot, amount) = slot.split_once(':').unwrap_or((slot, "0"));
+    let (Ok(slot), Ok(amount)) = (slot.parse::<i8>(), amount.parse()) else { return missing(bot, "move", "a slot number or amount") };
     let (item, container) = {
         let s = &bot.client()?.state;
         let own: Vec<_> = s.inventory.containers.iter().flatten().collect();
@@ -56,7 +58,7 @@ pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Resul
     let Some(item) = item else { return missing(bot, "move", "the item") };
     let Some(container) = container else { return missing(bot, "move", "the target") };
     bot.intent("rpc", "PlayerInventory.MoveItem", json!([itemid, item, to, container, slot]), v.own_id, 900, |c| {
-        c.act(Action::MoveItem { item, container, slot, amount: 0 })
+        c.act(Action::MoveItem { item, container, slot, amount })
     })
     .await
     .map(drop)

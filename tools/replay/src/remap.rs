@@ -81,7 +81,7 @@ impl Remap {
 
     fn insert(&mut self, v: u64, o: u64, van: &View) {
         self.map.insert(v, o);
-        if van.items.contains_key(&v) || van.containers.contains(&v) || van.loot.contains(&v) {
+        if van.items.contains_key(&v) || van.containers.contains(&v) || van.loot.contains(&v) || van.item_containing(v).is_some() {
             self.uids.insert(v);
         }
     }
@@ -90,7 +90,8 @@ impl Remap {
     /// ids and item/container uids. Works on a copy: the replay's own resolutions stay as they were.
     pub fn paired(&self, van: &View, ours: &View) -> IdPairs {
         let mut r = self.clone();
-        let mut ids: Vec<u64> = van.ents.keys().chain(van.items.keys()).chain(&van.containers).chain(&van.loot).copied().collect();
+        let contents = van.items.values().map(|r| &r.contents);
+        let mut ids: Vec<u64> = van.ents.keys().chain(van.items.keys()).chain(&van.containers).chain(&van.loot).chain(contents).copied().collect();
         ids.sort_unstable();
         ids.dedup();
         for v in ids.into_iter().filter(|&v| v != 0) {
@@ -141,6 +142,10 @@ impl Remap {
         if let Some((_, role)) = van.item_holding(v) {
             let m = self.item(role, ours).filter(|(_, r)| r.held != 0);
             return (m.map(|(_, r)| r.held), m.is_some_and(|(_, r)| same_role(r, role)));
+        }
+        if let Some(role) = van.item_containing(v) {
+            let m = self.item(role, ours).filter(|(_, r)| r.contents != 0);
+            return (m.map(|(_, r)| r.contents), m.is_some_and(|(_, r)| same_role(r, role)));
         }
         (self.find_entity(v, van, ours), true)
     }
@@ -203,7 +208,18 @@ mod tests {
     const BOX: i32 = -180_129_657;
 
     fn role(container: usize, slot: i32) -> ItemRole {
-        ItemRole { container, slot, itemid: BOX, held: 0 }
+        ItemRole { container, slot, itemid: BOX, held: 0, contents: 0 }
+    }
+
+    /// mf6-v1: a tape moved into a recorder made in the window; ours' recorder has other ids.
+    #[test]
+    fn an_items_contents_map_through_the_item() {
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        van.items.insert(24841, ItemRole { contents: 24843, ..role(1, 0) });
+        ours.items.insert(24005, ItemRole { contents: 24007, ..role(1, 0) });
+        let mut r = Remap::default();
+        assert_eq!(r.resolve(24843, &van, &ours), Some(24007));
+        assert!(r.uids.contains(&24843));
     }
 
     /// batch-2 s2: a give lands in main slot 8 while belt slot 2 holds the same item; vanilla's
