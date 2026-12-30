@@ -82,7 +82,7 @@ macro_rules! seat_fields {
                 path: concat!("_gameCont.<PlayerData>k__BackingField.*.", $field),
                 read: |w, e| {
                     let seats = w.get::<CardTable>(e)?.game.base.player_data();
-                    Some(V::Json(seats.iter().map(|$p| json(Leaf::to_v(&$read, w))).collect()))
+                    seats.iter().map(|$p| Some(json(Leaf::to_v(&$read, w)))).collect::<Option<_>>().map(V::Json)
                 },
                 set: Some(|w, e, v| {
                     let xs = array(v)?.iter().map(|x| <$t as Leaf>::from_json(x, w)).collect::<Result<Vec<_>, _>>()?;
@@ -109,6 +109,9 @@ seat_fields! {
     "availableInputs": i32, |p| p.available_inputs, |p, x| p.available_inputs = x;
     "betThisRound": i32, |p| p.bet_this_round, |p, x| p.bet_this_round = x;
     "betThisTurn": i32, |p| p.bet_this_turn, |p, x| p.bet_this_turn = x;
+    "splitBetThisRound": i32, |p| p.blackjack.as_ref()?.split_bet_this_round, |p, x| p.blackjack.as_mut().ok_or(NO_MACHINE)?.split_bet_this_round = x;
+    "insuranceBetThisRound": i32, |p| p.blackjack.as_ref()?.insurance_bet_this_round, |p, x| p.blackjack.as_mut().ok_or(NO_MACHINE)?.insurance_bet_this_round = x;
+    "playingSplitCards": bool, |p| p.blackjack.as_ref()?.playing_split_cards, |p, x| p.blackjack.as_mut().ok_or(NO_MACHINE)?.playing_split_cards = x;
 }
 
 const BLANK: PlayingCard = PlayingCard { suit: 0, rank: 0 };
@@ -157,22 +160,45 @@ macro_rules! card_fields {
         }
         inventory::submit! {
             Field {
-                path: concat!("_gameCont.<PlayerData>k__BackingField.*.Cards.*.", $name),
+                path: concat!("_gameCont.dealerCards.*.", $name),
+                read: |w, e| Some(V::Json(part(&w.get::<CardTable>(e)?.blackjack.as_ref()?.dealer_cards, $f))),
+                set: Some(|w, e, v| {
+                    let mut c = table(w, e)?;
+                    let b = c.blackjack.as_mut().ok_or(NO_MACHINE)?;
+                    b.dealer_cards = with_part(&b.dealer_cards, v, $f)?;
+                    Ok(())
+                }),
+            }
+        }
+        seat_cards! { concat!("_gameCont.<PlayerData>k__BackingField.*.Cards.*.", $name), $f, |p| Some(&p.cards), |m| Some(&mut m.cards) }
+        seat_cards! { concat!("_gameCont.<PlayerData>k__BackingField.*.SplitCards.*.", $name), $f,
+            |p| p.blackjack.as_ref().map(|b| &b.split_cards), |m| m.blackjack.as_mut().map(|b| &mut b.split_cards) }
+    )*};
+}
+
+const NO_MACHINE: &str = "no blackjack machine";
+
+macro_rules! seat_cards {
+    ($path:expr, $f:ident, |$p:ident| $read:expr, |$m:ident| $set:expr) => {
+        inventory::submit! {
+            Field {
+                path: $path,
                 read: |w, e| {
                     let seats = w.get::<CardTable>(e)?.game.base.player_data();
-                    Some(V::Json(seats.iter().map(|p| part(&p.cards, $f)).collect()))
+                    seats.iter().map(|$p| $read.map(|c: &Cards| part(c, $f))).collect::<Option<_>>().map(V::Json)
                 },
                 set: Some(|w, e, v| {
                     let mut c = table(w, e)?;
                     let seats: &mut [CardPlayerData] = c.game.base.player_data_mut();
-                    for (p, v) in seats.iter_mut().zip(array(v)?) {
-                        p.cards = with_part(&p.cards, v, $f)?;
+                    for ($m, v) in seats.iter_mut().zip(array(v)?) {
+                        let cards: &mut Cards = $set.ok_or(NO_MACHINE)?;
+                        *cards = with_part(cards, v, $f)?;
                     }
                     Ok(())
                 }),
             }
         }
-    )*};
+    };
 }
 
 card_fields! {
