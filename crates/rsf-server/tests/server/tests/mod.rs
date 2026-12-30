@@ -253,11 +253,13 @@ mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
+mod boat_afloat;
+#[cfg(feature = "physx")]
+mod kayak_afloat;
+#[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]
 mod physx_horse;
-#[cfg(feature = "physx")]
-mod boat_afloat;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]

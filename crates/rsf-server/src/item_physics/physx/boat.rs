@@ -140,13 +140,12 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// The boats of a booted save: vanilla's Rigidbodies are awake at load, afloat or not.
-/// TODO(exact): PlayerBoat (its `SetToKinematic`), Kayak (its Low priority cycle).
+/// TODO(exact): PlayerBoat (its `SetToKinematic`).
 pub(super) fn adopt_loaded(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &crate::vehicle::Vehicle), Without<PhysxBody>>();
     let loaded: Vec<Entity> = q.iter(world).filter(|(_, v)| !v.buoyancy_offsets.is_empty()).map(|(e, _)| e).collect();
     for e in loaded {
-        let other = ["PlayerBoat", "Kayak"].iter().any(|t| crate::deployable::ctx::is(world, e, t));
-        if !other && rigidbody(world, e).is_some() {
+        if !crate::deployable::ctx::is(world, e, "PlayerBoat") && rigidbody(world, e).is_some() {
             join(world, e);
         }
     }

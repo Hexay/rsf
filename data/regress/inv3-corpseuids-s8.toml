@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 21
+max_differ = 20
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -146,6 +146,7 @@ absent = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -165,7 +166,6 @@ causes = [
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
     "rpc server_requestvalidmissionsupdate missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
 ]
 accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

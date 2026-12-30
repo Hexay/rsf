@@ -47,10 +47,6 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, Arc<Def>, super::boat
     let mut out = Vec::new();
     for (_, e, id) in live {
         let (Some(def), Some(rb)) = (of(world, e), super::boat::held(world, e)) else { continue };
-        // TODO(exact): Kayak's LowPriorityCheck (Low priority: a clamp to the surface, no forces)
-        if crate::deployable::ctx::is(world, e, "Kayak") {
-            continue;
-        }
         let started = world.get_non_send::<Scene>().is_some_and(|s| s.buoyancy.contains_key(&e));
         if !started {
             // TODO(exact): vanilla draws these off its real Random sequence; det scenarios should too (isolated stream here)

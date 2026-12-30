@@ -158,8 +158,12 @@ fn calls(world: &World, player: Entity, vehicle: Entity, mass: f32) -> Vec<Call>
     }
 }
 
-/// TODO(exact): Kayak.IsInWater is `buoyancy.timeOutOfWater < 0.1`; kayaks have no Buoyancy cycle here.
+/// Kayak.IsInWater: `buoyancy.timeOutOfWater < 0.1`; one without a Buoyancy goes by its place.
 fn kayak_in_water(world: &World, kayak: Entity) -> bool {
+    #[cfg(feature = "physx")]
+    if let Some(t) = crate::item_physics::physx::buoyancy::time_out_of_water(world, kayak) {
+        return t < 0.1;
+    }
     super::shore_drift::water_factor(world, kayak) > 0.0
 }
 

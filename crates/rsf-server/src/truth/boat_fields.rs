@@ -8,6 +8,15 @@ pub struct BoatFields {
     pub engine_thrust: f32,
     pub steering_scale: f32,
     pub correction: Correction,
+    pub paddle: PaddleFields,
+}
+
+/// `Kayak`'s `forwardPaddleForce`, `multiDriverPaddleForceMultiplier`, `rotatePaddleForce`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PaddleFields {
+    pub forward: f32,
+    pub shared: f32,
+    pub rotate: f32,
 }
 
 /// `BoatBuildingStation`'s own fields; items by shortname.
@@ -100,6 +109,11 @@ pub(super) fn parse(v: &Value, chain: &[String]) -> Option<BoatFields> {
     Some(BoatFields {
         engine_thrust: f("engineThrust", 10.0),
         steering_scale: f("steeringScale", 0.1),
+        paddle: PaddleFields {
+            forward: f("forwardPaddleForce", 5.0),
+            shared: f("multiDriverPaddleForceMultiplier", 0.75),
+            rotate: f("rotatePaddleForce", 3.0),
+        },
         correction: Correction {
             apply_correction_forces: v.get("applyCorrectionForces").and_then(Value::as_bool).unwrap_or(true),
             in_air_pid: xyz("inAirPID"),

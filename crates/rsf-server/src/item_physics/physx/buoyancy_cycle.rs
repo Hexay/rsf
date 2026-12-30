@@ -1,7 +1,7 @@
 //! port: Buoyancy.Cycle for the boats and subs PhysX holds — `DoCycleBatched`'s mainland batch
 //! (`BuoyancyFixedUpdateBatched`, `UpdateSubmergedState`), after the vehicles' FixedUpdate and before
-//! the step, as `ServerMgr.FixedUpdate` orders them. Every instance is High priority (only kayaks and
-//! inflatables call `LowPriorityCheck`). Water: `world::water_points`, then `WaterVolumeBurst`
+//! the step, as `ServerMgr.FixedUpdate` orders them. A Low priority one (`kayak::low_priority_check`) is only
+//! lifted to the surface. Water: `world::water_points`, then `WaterVolumeBurst`
 //! (`world::water_volumes`).
 //! TODO(exact): the deep-sea batch, `WaterSystem.Collision.GetIgnore`, the deep-water raycasts; vanilla's instance list holds
 //! every Buoyancy (in-water boats, items), which `terrainHeight[i]` below reads across.
@@ -24,6 +24,8 @@ struct Instance {
     /// `rigidBody.worldCenterOfMass` (native 0xda5fe0: getGlobalPose and getCMassLocalPose, `rotate_native`) and mass.
     com: Vec3,
     mass: f32,
+    /// Its rotation if Low priority: its one point is then its own position.
+    low: Option<rsf_physics::Quat>,
 }
 
 pub(super) fn cycle(world: &mut World, time: f32) {
@@ -37,8 +39,21 @@ pub(super) fn cycle(world: &mut World, time: f32) {
     let mut at = 0;
     for inst in &instances {
         let n = inst.points.len();
-        apply(world, inst, &infos[at..at + n], time);
+        match inst.low {
+            Some(q) => lift(world, inst, q, &infos[at]),
+            None => apply(world, inst, &infos[at..at + n], time),
+        }
         at += n;
+    }
+}
+
+/// `rigidBody.position` of a Low priority body under water: up to the surface.
+fn lift(world: &mut World, inst: &Instance, q: rsf_physics::Quat, info: &WaterInfo) {
+    let p = inst.points[0];
+    if p.y < info.surface_level
+        && let Some(mut s) = world.get_non_send_mut::<Scene>()
+    {
+        s.world.set_body_pose(inst.id, [p.x, info.surface_level, p.z, q.x, q.y, q.z, q.w], true);
     }
 }
 
@@ -62,10 +77,11 @@ fn gather(world: &mut World) -> Vec<Instance> {
         let p = v3(st.p[0], st.p[1], st.p[2]);
         // `transform.localToWorldMatrix`: the pose PhysX wrote back, rotation renormalised as the Transform stores it
         let m = rsf_unity::unity::matrix::trs(p, crate::math::unity::transform::store(q), Vec3::ONE);
-        let points = def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect();
+        let low = s.low_priority.contains(&e).then_some(q);
+        let points = if low.is_some() { vec![p] } else { def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect() };
         let c = s.world.mass_frame(id).com_pose;
         let com = rsf_physics::rigid::BodyFrame { q, p, com: v3(c[0], c[1], c[2]) }.world_com();
-        out.push(Instance { e, id, def, points, com, mass: rb.mass });
+        out.push(Instance { e, id, def, points, com, mass: rb.mass, low });
     }
     out
 }

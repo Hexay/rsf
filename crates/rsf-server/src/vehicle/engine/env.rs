@@ -171,6 +171,27 @@ impl Env for WorldEnv<'_> {
     }
 
     #[cfg(feature = "physx")]
+    fn paddle_stroke(&mut self, _ent: u64, seat: usize, dir: i32) {
+        let mounted = self.mounted_count();
+        crate::item_physics::physx::kayak::stroke(self.world, self.e, seat, dir, mounted);
+    }
+
+    #[cfg(feature = "physx")]
+    fn paddle_steer(&mut self, _ent: u64) {
+        crate::item_physics::physx::kayak::steer(self.world, self.e);
+    }
+
+    #[cfg(feature = "physx")]
+    fn set_linear_drag(&mut self, _ent: u64, drag: f32) {
+        crate::item_physics::physx::kayak::set_drag(self.world, self.e, drag);
+    }
+
+    #[cfg(feature = "physx")]
+    fn skips_boat_update(&mut self, _ent: u64) -> bool {
+        crate::item_physics::physx::kayak::skips_boat_update(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
     fn wake_boat(&mut self, _ent: u64) {
         crate::item_physics::physx::buoyancy::engine_started(self.world, self.e);
     }
