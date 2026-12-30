@@ -64,6 +64,27 @@ pub struct ModuleDef {
     pub visual_group: u8,
     pub sockets: usize,
     pub conditionals: Vec<Conditional>,
+    pub sliders: Vec<Slider>,
+    /// Its ModularCarCentralLockingSwitches' `interactionColliderName`.
+    pub switches: Vec<String>,
+}
+
+/// `VehicleModuleSlidingComponent`: an armoured window.
+#[derive(Debug, Clone)]
+pub struct Slider {
+    /// `interactionColliderName`
+    pub collider: String,
+    /// `flag_SliderOpen`
+    pub flag: i32,
+}
+
+fn slider(s: &Value) -> Option<Slider> {
+    Some(Slider { collider: s.get("collider")?.as_str()?.to_owned(), flag: i32::try_from(s.get("flag")?.as_i64()?).ok()? })
+}
+
+fn switch(b: &Value) -> Option<String> {
+    let central_locking = b.get("type")?.as_str()? == "ModularCarCentralLockingSwitch";
+    central_locking.then(|| b.get("collider")?.as_str().map(str::to_owned)).flatten()
 }
 
 /// `ModularVehicleSocket`: `LocationType` (Middle, Front, Back), `WheelType` (NoWheel,
@@ -125,11 +146,13 @@ impl ModuleData {
         let mut d = Self::default();
         for (path, m) in j.get("modules").and_then(Value::as_object).into_iter().flatten() {
             let Some(id) = id_of(path) else { continue };
-            let conds = m.get("conditionals").and_then(Value::as_array).into_iter().flatten();
+            let list = |k: &str| m.get(k).and_then(Value::as_array).into_iter().flatten();
             d.modules.insert(id, ModuleDef {
                 visual_group: m.get("visualGroup").map_or(0, int),
                 sockets: m.get("sockets").and_then(Value::as_u64).unwrap_or(1) as usize,
-                conditionals: conds.filter_map(conditional).collect(),
+                conditionals: list("conditionals").filter_map(conditional).collect(),
+                sliders: list("sliding").filter_map(slider).collect(),
+                switches: list("buttons").filter_map(switch).collect(),
             });
         }
         for (path, s) in j.get("chassis").and_then(Value::as_object).into_iter().flatten() {

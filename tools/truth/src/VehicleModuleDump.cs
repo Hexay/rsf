@@ -175,7 +175,45 @@ namespace Rsf.Truth
                 foreach (var t in camper.SleepingBagPoints ?? new Transform[0]) beds.Add(t == null ? null : HeliDump.ChainOf(t, m.transform));
                 d["sleepingBagPoints"] = beds;
             }
+            Usables(m, d);
             return d;
+        }
+
+        /// <summary>What RPC_Use reaches: `sliding` (VehicleModuleSlidingComponent, its parts' positions) and `buttons`.</summary>
+        private static void Usables(BaseVehicleModule m, SortedDictionary<string, object> d)
+        {
+            var sliding = new List<object>();
+            foreach (var s in (VehicleModuleSlidingComponent[])AccessTools.Field(typeof(BaseVehicleModule), "slidingComponents").GetValue(m) ?? new VehicleModuleSlidingComponent[0])
+            {
+                var e = Out.Obj();
+                e["collider"] = s.interactionColliderName;
+                e["flag"] = (int)s.flag_SliderOpen;
+                e["moveTime"] = H(s.moveTime);
+                var parts = new List<object>();
+                foreach (var p in s.slidingParts)
+                {
+                    var k = Out.Obj();
+                    k["path"] = p.transform == null ? null : VehicleDump.Path(p.transform, m.transform);
+                    k["open"] = V(p.openPosition);
+                    k["closed"] = V(p.closedPosition);
+                    k["colliders"] = p.transform == null ? 0 : p.transform.GetComponentsInChildren<Collider>(true).Length;
+                    parts.Add(k);
+                }
+                e["parts"] = parts;
+                sliding.Add(e);
+            }
+            var buttons = new List<object>();
+            foreach (var b in (VehicleModuleButtonComponent[])AccessTools.Field(typeof(BaseVehicleModule), "buttonComponents").GetValue(m) ?? new VehicleModuleButtonComponent[0])
+            {
+                // the server's loop ends at a null
+                if (b == null) break;
+                var e = Out.Obj();
+                e["collider"] = b.interactionColliderName;
+                e["type"] = b.GetType().Name;
+                buttons.Add(e);
+            }
+            d["sliding"] = sliding;
+            d["buttons"] = buttons;
         }
 
         /// <summary>VehicleModuleCamper.PostConditionalRefresh's targets, each as its local pose chain below the module.</summary>
