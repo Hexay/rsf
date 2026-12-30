@@ -52,7 +52,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: Chicken.CheckEggDrop, SpawnEgg — a recorded world's eggs are pins ([`spawn_egg`]).
+/// port: Chicken.CheckEggDrop — with SpawnEgg; a recorded world's eggs are pins ([`spawn_egg`]).
 /// TODO(exact): EggWorkQueue runs it in a later `ServerMgr.Update`; ours lays on the invoke itself.
 #[crate::probe::hit]
 pub fn check_egg_drop(world: &mut World, e: Entity) {

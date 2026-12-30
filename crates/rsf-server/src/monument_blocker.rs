@@ -95,7 +95,7 @@ fn start_decay(world: &mut World, e: Entity) {
     crate::entity::invoke_handler::invoke_randomized(world, e, DECAY_TICK, 60.0, 60.0, 0.0);
 }
 
-/// port: MonumentBlocker.OnDied — `Kill(Gib)`.
+/// How a dead resource goes: `MonumentBlocker.OnDied` kills with gibs.
 pub fn kill_mode(world: &World, e: Entity) -> rsf_net::DestroyMode {
     if is_blocker(world, e) { rsf_net::DestroyMode::GIB } else { rsf_net::DestroyMode::NONE }
 }
