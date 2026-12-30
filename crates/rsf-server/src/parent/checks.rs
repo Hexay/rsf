@@ -192,7 +192,7 @@ pub(super) fn should_parent(world: &mut World, player: Entity, host: Entity, t: 
     if is_player && !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
         return false;
     }
-    if t.do_clipping_check {
+    if t.do_clipping_check && !crate::deployable::ctx::is(world, player, "BaseCorpse") {
         let own = associated(world, host, t);
         if is_clipping(world, player, own, t.ignore_entity_colliders && !batched, t.expensive_clipping) {
             return false;
