@@ -151,6 +151,7 @@
 "clock_ticks.engine_times" = ["EnvSync.Save"]
 
 [none]
+"unseen_moves" = "PhysX settling a saved body before anybody watched, not a method: its first sighting's pose, at startup"
 "clock_ticks.rt_steps" = "vanilla's wall clock (realtimeSinceStartup per frame), not a method: ours' frames don't stall, so its skew over Time.time is taken from the capture"
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
