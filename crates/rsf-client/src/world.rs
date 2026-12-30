@@ -37,6 +37,8 @@ pub struct CachedEntity {
     /// A siege gun's `ballistaGun.aimDir`.
     pub aim_dir: Option<Vector3>,
     pub phone_number: Option<i32>,
+    /// `BaseEntity.syncVars` as last sent: a sculpture's crc.
+    pub sync_vars: Vec<u8>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -80,6 +82,13 @@ impl EntityCache {
             Packet::EntityFlags(m) => {
                 if let Some(e) = self.entities.get_mut(&m.id) {
                     e.flags = m.flags;
+                }
+            }
+            // the first var starts the saved bytes; later ones would need each type's layout
+            Packet::SyncVar(m) if m.var == 0 => {
+                if let Some(e) = self.entities.get_mut(&m.entity) {
+                    let rest = e.sync_vars.split_off(m.value.len().min(e.sync_vars.len()));
+                    e.sync_vars = [m.value.clone(), rest].concat();
                 }
             }
             Packet::EntityDestroy(m) => {
@@ -148,6 +157,7 @@ impl EntityCache {
                 health: combat.map(|c| c.health),
                 aim_dir: e.ballista_gun.as_deref().map(|g| g.aim_dir.clone()),
                 phone_number: e.telephone.as_deref().map(|t| t.phone_number),
+                sync_vars: base.and_then(|b| b.sync_vars.clone()).unwrap_or_default(),
             },
         );
     }

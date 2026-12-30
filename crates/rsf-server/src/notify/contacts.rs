@@ -62,8 +62,9 @@ impl Relation {
 pub struct Contacts {
     /// `relationships`: owner userid → its relations.
     pub(super) owners: HashMap<u64, Relations>,
-    /// The dictionary's key order (no owner is ever removed).
-    pub(super) order: Vec<u64>,
+    /// The dictionary's slots, the freed ones reused last first.
+    order: Vec<Option<u64>>,
+    free: Vec<usize>,
     /// `_dirtyRelationshipPlayers`.
     dirty: Vec<Entity>,
     /// `BasePlayer.lastAcquaintanceUpdate` start, sim seconds; absent = never (runs at once).
@@ -101,9 +102,32 @@ impl Contacts {
     #[crate::probe::hit]
     pub(super) fn owner(&mut self, owner: u64) -> &mut Relations {
         if !self.owners.contains_key(&owner) {
-            self.order.push(owner);
+            match self.free.pop() {
+                Some(slot) => self.order[slot] = Some(owner),
+                None => self.order.push(Some(owner)),
+            }
         }
         self.owners.entry(owner).or_default()
+    }
+
+    /// The owners in the dictionary's order.
+    pub(super) fn in_order(&self) -> impl Iterator<Item = u64> + '_ {
+        self.order.iter().flatten().copied()
+    }
+
+    /// `relationships.Remove(owner)`: whether there was a list.
+    pub(super) fn remove_owner(&mut self, owner: u64) -> bool {
+        let Some(slot) = self.order.iter().position(|&o| o == Some(owner)) else { return false };
+        self.order[slot] = None;
+        self.free.push(slot);
+        self.owners.remove(&owner).is_some()
+    }
+
+    /// `relationships.Clear()`
+    pub(super) fn clear_owners(&mut self) {
+        self.owners.clear();
+        self.order.clear();
+        self.free.clear();
     }
 
     /// port: RelationshipManager.MarkRelationshipsDirtyFor(BasePlayer)

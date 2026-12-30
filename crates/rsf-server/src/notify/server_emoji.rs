@@ -24,9 +24,8 @@ pub(crate) struct Emoji {
     kind: Kind,
 }
 
-/// `Server.GetServerFolder("serveremoji")`
 fn folder(world: &World) -> Option<PathBuf> {
-    Some(world.get_resource::<ServerConfig>()?.cfg_dir.as_ref()?.parent()?.join("serveremoji"))
+    world.get_resource::<ServerConfig>()?.folder("serveremoji")
 }
 
 /// port: RustEmojiLibrary.FindAllServerEmoji

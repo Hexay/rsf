@@ -6,7 +6,7 @@ use std::time::Duration;
 use rsf_deploy::file_storage::{Kind, crc};
 use rsf_net::{NetReader, Packet};
 use rsf_proto::Limits;
-use rsf_proto::generated::protobuf::RelationshipManagerPlayerRelationships;
+use rsf_proto::generated::protobuf::{RelationshipManagerPlayerRelationshipInfo, RelationshipManagerPlayerRelationships};
 
 use super::harness::*;
 use super::instant_camera::jpg;
@@ -20,8 +20,8 @@ use crate::notify::contacts::RELATIONSHIP_MANAGER_PREFAB;
 use crate::sim::Content;
 use crate::truth::{PrefabInfo, Prefabs};
 
-const A: u64 = 76561198000000011;
-const B: u64 = 76561198000000012;
+pub(super) const A: u64 = 76561198000000011;
+pub(super) const B: u64 = 76561198000000012;
 const MANAGER: u64 = 6105;
 const CONTACTS: u32 = 7_300_001;
 const DO_MUGSHOT: u32 = 7_300_002;
@@ -30,12 +30,12 @@ const RECEIVE_FILE: u32 = 7_300_004;
 const RECEIVE_MUGSHOT: u32 = 1_239_936_737;
 const CHANGE_RELATIONSHIP: u32 = 1_684_577_101;
 const SEND_FRESH_CONTACTS: u32 = 2_178_173_141;
-const ENEMY: i32 = 3;
-const FRIEND: i32 = 2;
+pub(super) const ENEMY: i32 = 3;
+pub(super) const FRIEND: i32 = 2;
 /// `GetSteamIdHash(A, B)`: the low halves of both ids.
 const PART: u32 = 0x4C0B_4C0C;
 
-fn world() -> Content {
+pub(super) fn world() -> Content {
     let (pos, group) = spawn_group();
     let save = sav_bytes(&[ent(MANAGER, RELATIONSHIP_MANAGER_PREFAB, group, pos)]);
     let mut c = content(&[(MANAGER, RELATIONSHIP_MANAGER_PREFAB, "RelationshipManager")], &save);
@@ -56,7 +56,7 @@ fn world() -> Content {
 }
 
 /// A looks at B from past `seendistance`, so neither becomes an acquaintance by itself.
-fn joined(mut h: Harness) -> Harness {
+pub(super) fn joined(mut h: Harness) -> Harness {
     h.join(1, A);
     h.join(2, B);
     let find = |h: &Harness, id| crate::teams::find_player(h.sim.world(), id).unwrap();
@@ -75,7 +75,7 @@ fn joined(mut h: Harness) -> Harness {
     h
 }
 
-fn met() -> Harness {
+pub(super) fn met() -> Harness {
     joined(Harness::with_content(|_| {}, world()))
 }
 
@@ -90,7 +90,7 @@ fn call(h: &mut Harness, conn: u64, id: u32, args: Vec<u8>, reply: u32) -> Optio
 }
 
 /// A calls B `kind`; whether A's client is asked for B's picture.
-fn call_them(h: &mut Harness, kind: i32) -> bool {
+pub(super) fn call_them(h: &mut Harness, kind: i32) -> bool {
     let args = [&B.to_le_bytes()[..], &kind.to_le_bytes()].concat();
     call(h, 1, CHANGE_RELATIONSHIP, args, DO_MUGSHOT).is_some_and(|who| who == B.to_le_bytes())
 }
@@ -101,11 +101,15 @@ fn upload(h: &mut Harness, data: &[u8]) {
     call(h, 1, RECEIVE_MUGSHOT, args, 0);
 }
 
+/// A's contact list as sent.
+pub(super) fn contacts(h: &mut Harness) -> Vec<RelationshipManagerPlayerRelationshipInfo> {
+    let sent = call(h, 1, SEND_FRESH_CONTACTS, Vec::new(), CONTACTS).unwrap();
+    NetReader::new(&sent).proto::<RelationshipManagerPlayerRelationships>(Limits::rpc()).unwrap().relations
+}
+
 /// The crc A's contact list gives for B.
 fn listed(h: &mut Harness) -> Option<u32> {
-    let sent = call(h, 1, SEND_FRESH_CONTACTS, Vec::new(), CONTACTS).unwrap();
-    let list = NetReader::new(&sent).proto::<RelationshipManagerPlayerRelationships>(Limits::rpc()).unwrap();
-    list.relations.iter().find(|r| r.player_id == B).map(|r| r.mugshot_crc)
+    contacts(h).iter().find(|r| r.player_id == B).map(|r| r.mugshot_crc)
 }
 
 fn fetched(h: &mut Harness, conn: u64, file: u32, part: u32) -> Option<Vec<u8>> {

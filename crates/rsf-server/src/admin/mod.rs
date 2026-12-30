@@ -37,6 +37,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("server.readcfg", crate::console::cfg_files::readcfg_command),
     ("server.writecfg", crate::console::cfg_files::writecfg),
     ("server.resetserveremoji", crate::notify::server_emoji::reset),
+    ("relationshipmanager.wipecontacts", crate::notify::contacts_wipe::wipecontacts),
+    ("relationshipmanager.wipe_all_contacts", crate::notify::contacts_wipe::wipe_all_contacts),
     ("global.mute", mute::mute),
     ("global.unmute", mute::unmute),
     ("global.mutelist", mute::mutelist),
