@@ -35,6 +35,9 @@ pub struct EngineFields {
     pub damage_to_slow: f32,
     pub damage_timeframe: f32,
     pub slowed_time: f32,
+    /// `TrainEngine.mustMountFromPlatform` / `lootablesAreOnPlatform`.
+    pub mount_from_platform: bool,
+    pub loot_from_platform: bool,
     /// `Snowmobile.badTerrainDrag`
     pub bad_terrain_drag: f32,
     /// `BaseHelicopter.liftDotMax`
@@ -121,6 +124,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             damage_to_slow: f(v, "engineDamageToSlow", 150.0),
             damage_timeframe: f(v, "engineDamageTimeframe", 10.0),
             slowed_time: f(v, "engineSlowedTime", 10.0),
+            mount_from_platform: v.get("mustMountFromPlatform").and_then(Value::as_bool).unwrap_or(true),
+            loot_from_platform: v.get("lootablesAreOnPlatform").and_then(Value::as_bool).unwrap_or(true),
             ..Default::default()
         });
     }

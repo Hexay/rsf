@@ -292,6 +292,7 @@ absent = [
     "ConsoleCommand missing destroy attackhelidriver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_requestflag extra rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
+    "ConsoleCommand extra rpc rpcfire @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -301,7 +302,6 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc rpcfire @ -: -",
-    "ConsoleCommand extra rpc rpcfire @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy junkpile_water_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

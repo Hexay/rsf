@@ -80,6 +80,8 @@ pub struct VehiclePins {
     #[serde(default)]
     pub vehicle_tracks: Vec<super::track::TrackPin>,
     #[serde(default)]
+    pub unseen_moves: Vec<super::unseen_moves::UnseenMove>,
+    #[serde(default)]
     pub vehicle_deaths: VecDeque<super::death::DeathPin>,
     #[serde(default)]
     pub hurt_enters: Option<Vec<super::hurt_pins::HurtEnter>>,

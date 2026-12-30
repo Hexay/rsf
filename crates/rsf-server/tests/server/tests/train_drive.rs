@@ -29,6 +29,16 @@ pub(super) struct Driver {
 
 /// A workcart `dist` along `spline`, facing along it or back, a player at its controls and `fuel` in its tank.
 pub(super) fn aboard(physx: bool, spline: usize, dist: f32, along: bool, fuel: i32) -> Driver {
+    let mut d = in_cab(physx, spline, dist, along);
+    if fuel > 0 {
+        crate::vehicle::engine::add_fuel(d.h.sim.world_mut(), d.car, fuel).expect("a tank");
+    }
+    assert!(d.takes_the_controls(), "not at the controls");
+    d
+}
+
+/// [`aboard`] before the mount: the player stands in the cab.
+fn in_cab(physx: bool, spline: usize, dist: f32, along: bool) -> Driver {
     let mut sim = boot_with("m2-26139947/proceduralmap.1000.12345.289.map", |c| {
         c.physx = physx;
         c.physx_rides = physx;
@@ -48,17 +58,34 @@ pub(super) fn aboard(physx: bool, spline: usize, dist: f32, along: bool, fuel: i
     let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
     w.get_mut::<Transform>(player).unwrap().position = beside;
     let (stream, _) = h.wake(1, beside);
-    if fuel > 0 {
-        crate::vehicle::engine::add_fuel(h.sim.world_mut(), car, fuel).expect("a tank");
+    for _ in 0..4 {
+        h.advance(TICK);
     }
-    let entity = ctx::net_id(h.sim.world(), car);
-    let mount = rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] };
-    h.send(1, rsf_net::Payload::encode(&mount).unwrap());
-    assert_eq!(mounted_on(h.sim.world(), seat), Some(player), "not at the controls");
     Driver { h, stream, car, player }
 }
 
 impl Driver {
+    fn rpc(&mut self, name_id: u32) -> Vec<crate::net::NetCommand> {
+        let entity = ctx::net_id(self.h.sim.world(), self.car);
+        let m = rsf_net::RpcMessage { entity, name_id, args: vec![] };
+        self.h.send(1, rsf_net::Payload::encode(&m).unwrap())
+    }
+
+    fn takes_the_controls(&mut self) -> bool {
+        self.rpc(RPC_WANTS_MOUNT);
+        let seat = crate::vehicle::seats_of(self.h.sim.world_mut(), self.car)[0];
+        mounted_on(self.h.sim.world(), seat) == Some(self.player)
+    }
+
+    /// Whether the tank's panel opens.
+    fn opens_the_tank(&mut self) -> bool {
+        let id = |d: &Driver, name: &str| d.h.sim.world().resource::<crate::truth::StringPool>().get(name);
+        let (ask, open) = (id(self, "RPC_OpenFuel"), id(self, "RPC_OpenLootPanel"));
+        let mut out = self.rpc(ask);
+        out.extend(self.h.advance(TICK));
+        super::harness::packets(&out, 1).iter().any(|p| matches!(p, rsf_net::Packet::RpcMessage(r) if r.name_id == open))
+    }
+
     /// One tick of the driver and one fixed step: what the server sent.
     pub fn tick(&mut self, buttons: i32) -> Vec<crate::net::NetCommand> {
         let at = self.h.sim.world().get::<Transform>(self.player).unwrap().position;
@@ -160,6 +187,24 @@ fn a_driver_starts_a_workcart_brakes_and_reverses_it() {
         assert!(d.speed() < -5.0, "astern at {}", d.speed());
         assert!((90..100).contains(&fuel), "fuel {fuel}");
     });
+}
+
+/// `mustMountFromPlatform` and `lootablesAreOnPlatform`: from the cab (`TrainTriggerParent`), not from beside it.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_workcart_is_fuelled_and_boarded_from_its_own_platform_only() {
+    let mut d = in_cab(false, 30, 5.0, true);
+    assert_eq!(crate::parent::of(d.h.sim.world(), d.player).map(|p| p.entity), Some(d.car));
+    assert!(d.opens_the_tank(), "from the cab");
+    let (at, rot) = crate::entity::bounds::world_frame(d.h.sim.world(), d.car);
+    let beside = at + rot.rotate(rsf_physics::v3(2.2, 0.1, 3.45));
+    crate::entity::antihack::teleport(d.h.sim.world_mut(), d.player, Vec3::new(beside.x, beside.y, beside.z));
+    for _ in 0..4 {
+        d.h.advance(TICK);
+    }
+    assert!(crate::parent::of(d.h.sim.world(), d.player).is_none());
+    assert!(!d.opens_the_tank(), "from the ground");
+    assert!(!d.takes_the_controls(), "from the ground");
 }
 
 /// Spline 34's far end forks into 22 and 23.
