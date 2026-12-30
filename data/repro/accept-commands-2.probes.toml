@@ -1,0 +1,11 @@
+# accept-commands-2.txt's clocks; its vectors: data/vector-probes/server/commands-2.toml, appended to this file for the run.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 10
+
+[[probe]]
+fn = "ItemManager.DoRemoves"
+clock = true
+cap = 40
