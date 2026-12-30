@@ -158,7 +158,7 @@ fn hex_prism(l: V3, ex: f32, ey: f32) -> f32 {
 
 /// port: QuantizedFloatData3DArray.Compress — as Burst folds it (`FloatMode.Fast`, AVX2 code of lib_burst_generated.so).
 fn compress(f: f32) -> u8 {
-    f.mul_add(51.0, 127.5) as u8
+    f.mul_add(51.0, 127.5) as u8 // as-ok: saturating is vanilla's Clamp(0, 255); distances are finite
 }
 
 /// port: CalculateDistanceFieldJob.Decompress — folded as [`compress`] is.
@@ -178,8 +178,8 @@ fn apply(cells: &mut [u8], grid: [usize; 3], s: &Shape) {
     if (0..3).any(|i| lo[i] > grid[i] as f32 || hi[i] < 0.0) {
         return;
     }
-    let min = lo.map(|c| c.floor().max(0.0) as usize);
-    let max = [0, 1, 2].map(|i| (grid[i] - 1).min(hi[i].ceil() as usize));
+    let min = lo.map(|c| c.floor().max(0.0) as usize); // as-ok: not negative
+    let max = [0, 1, 2].map(|i| (grid[i] - 1).min(hi[i].ceil() as usize)); // as-ok: not negative, checked above
     for x in min[0]..=max[0] {
         for y in min[1]..=max[1] {
             for z in min[2]..=max[2] {
