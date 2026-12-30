@@ -1,0 +1,59 @@
+note = "four bots: poker and blackjack rounds"
+source = "out/botfarm/accept-cards-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "097f7b076688d66c4ccf540c05233bbaf3ffc24f7f06eeb62a6791ed1c7412cc"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "823cdf69e95ff9c1c765feeabe177f20788e21d0ea14b3771d422ecca9922bbe"
+"tap.jsonl" = "6264bad08427e0dbc00a38453ceee9182ce29cfb9f2c7ae6ecc5eccc558f99a3"
+"vanilla.log" = "c930008584f3d6f5d3fbf6fd94aef9ff30436115b2c265dca81995b4247a9520"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "67f06ce0de53a4c7d329bb81c58ffc174d3f4fdfc0cba589d9528c8e6f916ad3"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "35edc108da066cc157c3756892ba2c6082cc2c38e71e5c8370765a0062edf451"
+"window.end.sav" = "16d067457f45c7acc4c17fb9e23a3bb2f473550389ed761ba2889f9fa18a783b"
+"window.navmesh" = "b7a4db2af1886ae4ad6c6228d968d29b19cd02b2db33041ac0b651d2a6f2f973"
+"window.sav" = "644aaee8d9d759f4aa095c523d8dff063536dc1da8ced5cd8a30ce567ab2c65e"
+
+[expect]
+max_differ = 46
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 69
+max_payload_diffs = 5
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateloot @ -: -",
+    "ConsoleCommand missing rpc clientplaysound @ -: -",
+    "ConsoleCommand missing rpc clientplaysound @ -: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "ConsoleCommand missing rpc clientstartturntimer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc clientplaysound @ -: -",
+    "rpc rpc_leavetable missing update @ blackjackmachine.caboose: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ blackjackmachine.caboose: -",
+    "rpc rpc_openloot missing rpc clientplaysound @ cardtable.deployed: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "rpc rpc_play missing rpc onresultsdeclared @ cardtable.deployed: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "rpc rpc_play missing update @ blackjackmachine.caboose: BaseCardGameEntity.RPC_Play: BlackjackController not simulated",
+    "rpc rpc_playerinput missing rpc clientplaysound @ blackjackmachine.caboose: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "rpc rpc_playerinput missing rpc clientplaysound @ cardtable.deployed: -",
+    "rpc rpc_playerinput missing rpc clientplaysound @ cardtable.deployed: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "rpc rpc_playerinput missing rpc clientstartturntimer @ blackjackmachine.caboose: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "rpc rpc_playerinput missing rpc clientstartturntimer @ cardtable.deployed: -",
+    "rpc rpc_playerinput missing rpc clientstartturntimer @ cardtable.deployed: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+    "rpc rpc_playerinput missing rpc onresultsdeclared @ cardtable.deployed: -",
+    "rpc rpc_playerinput missing update @ blackjackmachine.caboose: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
+]
