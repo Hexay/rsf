@@ -92,6 +92,7 @@
 "clock_ticks.turret" = ["AutoTurret.IdleTick", "AutoTurret.SendAimDir"]
 "clock_ticks.decay" = ["MonumentBlocker.DecayTick"]
 "clock_ticks.spoil" = ["ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob"]
+"given_uids_by_user" = ["ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob"]
 "clock_ticks.needs" = ["LivestockAnimal.LivestockNeedsQueue.RunJob"]
 "clock_ticks.vending" = ["NPCVendingMachine.HourCheck"]
 "clock_ticks.sam" = ["SamSite.TargetScan"]

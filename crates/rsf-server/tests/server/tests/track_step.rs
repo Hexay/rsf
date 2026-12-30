@@ -146,6 +146,43 @@ fn a_flipped_boat_dismounts_at_the_next_fixed_step() {
     assert_eq!([frame(), frame(), frame()], [(0.0, true), (85.0, true), (85.0, false)]);
 }
 
+/// How many snapshots of a tracked boat two players (7, 8) get after its recorded step to `viewer`, while ours'
+/// last update of it still waits for player 8 (`waits`) or has reached both.
+fn snapshots_after_a_step(viewer: u64, waits: bool) -> [usize; 2] {
+    let mut h = live();
+    let pos = Vec3::new(5.0, 1.0, 5.0);
+    joined(&mut h);
+    h.join(2, 8);
+    h.wake(2, pos);
+    let w = h.sim.world_mut();
+    let boat = spawn(w, ROWBOAT, pos);
+    w.entity_mut(boat).insert(crate::vehicle::track_sends::OwnSend::default());
+    let id = w.get::<Networkable>(boat).unwrap().id;
+    (0..20).for_each(|_| drop(h.advance(Duration::from_millis(100))));
+    let w = h.sim.world_mut();
+    if waits {
+        let second = crate::entity::admission::viewer_of(w, 8).unwrap();
+        w.get_mut::<crate::entity::groups::Subscriber>(second).unwrap().update_queue.add(id);
+    }
+    crate::vehicle::track_sends::step_send(w, boat, viewer);
+    let sent: Vec<_> = (0..10).flat_map(|_| h.advance(Duration::from_millis(100))).collect();
+    let of = |p: &Packet| matches!(p, Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|b| b.uid.0 == id.0));
+    [1, 2].map(|conn| packets(&sent, conn).iter().filter(|p| of(p)).count())
+}
+
+/// accept-everyday-v8a #27: the step is ours' own update on its way to that player.
+#[test]
+fn a_step_to_a_player_ours_update_still_waits_for_is_its_delivery() {
+    assert_eq!(snapshots_after_a_step(8, true), [0, 1]);
+}
+
+#[test]
+fn a_step_no_waiting_update_stands_for_is_a_send_of_its_own() {
+    assert_eq!(snapshots_after_a_step(8, false), [1, 1]);
+    assert_eq!(snapshots_after_a_step(7, true), [1, 1], "the waiting update is another player's");
+    assert_eq!(snapshots_after_a_step(0, true), [1, 1], "the recording doesn't say whose");
+}
+
 /// Every hovering step's force resets the wake counter to 0.4 s and the step takes one `fixedDeltaTime` off it.
 #[test]
 fn a_pinned_helicopter_hovering_stays_awake() {
