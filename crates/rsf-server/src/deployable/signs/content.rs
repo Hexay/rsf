@@ -1,6 +1,5 @@
 //! `ItemModSign` and `SignContent`: a painted sign, frame or pumpkin that is picked up leaves its pictures to an entity that
 //! lives with the item, and takes them back when it is placed. Its fields are its record's `paintableSign`.
-//! TODO(exact): a sign loaded without an edit history has a null one in vanilla, and picking it up painted kicks the player.
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::signs::{self, Class, Sign};
