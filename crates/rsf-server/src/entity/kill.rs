@@ -183,6 +183,8 @@ fn children_on_parent_removed(world: &mut World, e: Entity, id: super::NetId) {
     for child in crate::children::links::in_add_order(world, e, kids) {
         if riders.contains(&child) {
             crate::parent::on_parent_removed(world, child);
+        } else if world.get::<super::world_item::WorldItem>(child).is_some() {
+            crate::item_physics::parented::on_parent_removed(world, child);
         } else {
             kill(world, child);
         }

@@ -18,6 +18,7 @@ pub struct Body {
     pub collision: Option<String>,
     /// `RigidbodyConstraints` bits.
     pub constraints: Option<u32>,
+    pub kinematic: bool,
 }
 
 impl Body {
@@ -49,6 +50,7 @@ pub fn parse(c: &Value) -> Option<Body> {
         solver_iterations: int("solverIterations").zip(int("solverVelocityIterations")),
         collision: c.get("collisionDetectionMode").and_then(Value::as_str).map(str::to_owned),
         constraints: int("constraints"),
+        kinematic: c.get("isKinematic").and_then(Value::as_bool).unwrap_or(false),
     })
 }
 

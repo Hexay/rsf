@@ -234,6 +234,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_deck_drops;
+#[cfg(feature = "physx")]
 mod physx_drops;
 #[cfg(feature = "physx")]
 mod physx_nested;

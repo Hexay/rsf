@@ -69,6 +69,9 @@ pub(super) fn root_rigidbody(info: &crate::truth::PrefabInfo) -> Option<Rigidbod
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
+    if crate::item_physics::parented::is_kinematic(world, e) {
+        return None;
+    }
     if let Some(model) = crate::item_physics::world_model::model_of(world, e) {
         return Some(Kind::Item(model));
     }
