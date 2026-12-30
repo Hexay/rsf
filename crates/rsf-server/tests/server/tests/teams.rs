@@ -144,6 +144,29 @@ fn a_team_made_since_the_start_survives_a_restart() {
 }
 
 #[test]
+fn a_team_survives_a_restart_on_a_world_the_server_made_itself() {
+    let content = |sav: &[u8]| {
+        let mut c = super::lock_code_secrets::content(&MANAGER, sav);
+        let mut manager = c.truth.prefabs.get(RELATIONSHIP_MANAGER_PREFAB).unwrap().clone();
+        manager.path = "assets/bundled/prefabs/system/server/relationship_manager.prefab".into();
+        c.truth.prefabs = crate::truth::Prefabs::new([manager]);
+        c
+    };
+    let mut h = Harness::with_content(|_| {}, content(&super::saved::sav_bytes(&[])));
+    crate::determinism::important::create_important_entities(h.sim.world_mut());
+    h.join(1, A);
+    let w = h.sim.world_mut();
+    let mut all = w.query::<&crate::entity::Networkable>();
+    let id = all.iter(w).find(|n| n.prefab_id == RELATIONSHIP_MANAGER_PREFAB).unwrap().id.0;
+    h.send(1, RpcMessage { entity: id, name_id: TRY_CREATE_TEAM, args: Vec::new() }.encode().unwrap());
+
+    let sav = crate::persist::write::to_bytes(h.sim.world()).0;
+    let h = Harness::with_content(|_| {}, content(&sav));
+    let team = crate::teams::find(h.sim.world(), 1).expect("the team is back");
+    assert_eq!((team.leader, &team.members), (A, &vec![A]));
+}
+
+#[test]
 fn a_non_admin_cannot_create_a_team_and_a_teamless_join_is_cleared() {
     let mut h = two_players();
     let out = client(&mut h, 2, "relationshipmanager.trycreateteam");

@@ -7,6 +7,7 @@ mod contacts_list;
 pub mod contacts_rpc;
 pub mod contacts_save;
 mod contacts_seen;
+pub mod contacts_wipe;
 pub mod gesture;
 pub mod gesture_rps;
 pub mod gesture_rules;

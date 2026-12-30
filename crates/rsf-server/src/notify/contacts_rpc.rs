@@ -79,6 +79,9 @@ fn force_relationship_by_id(world: &mut World, player: Entity, other: u64, new_k
         r.weight += weight;
     }
     send_relationships_for(world, player);
+    if let Some(online) = crate::admin::find_by_id(world, other) {
+        super::relationship_port::set_requesting_reputation_update(world, online, true);
+    }
 }
 
 /// port: RelationshipManager.SERVER_UpdatePlayerNote
