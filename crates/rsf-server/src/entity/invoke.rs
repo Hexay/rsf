@@ -92,6 +92,8 @@ pub enum Invoke {
     Event(crate::events::Timer),
     /// `VehicleEngineController.FinishStartingEngine` (`vehicle::engine`)
     FinishStartingEngine,
+    /// `BaseSiegeWeapon.EnablePhysics` (`vehicle::engine::siege`)
+    EnableSiegePhysics,
     /// `MotorRowboat.CheckInvalidBoat` / `ActualDeath` (`vehicle::boat_load`)
     CheckInvalidBoat,
     BoatActualDeath,

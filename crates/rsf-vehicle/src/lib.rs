@@ -134,9 +134,17 @@ pub enum Kind {
     Ram,
     /// `MagnetCrane` (`crane_port`).
     Crane,
+    /// `BaseSiegeWeapon`s without an engine that starts.
+    Catapult,
+    Ballista,
+    SiegeTower,
 }
 
 impl Kind {
+    pub fn is_siege(self) -> bool {
+        matches!(self, Kind::Catapult | Kind::Ballista | Kind::SiegeTower)
+    }
+
     /// Runs `VehicleEngineController` (the rest only own a fuel system).
     pub fn has_controller(self) -> bool {
         !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon | Kind::Kayak | Kind::Horse)
@@ -175,6 +183,7 @@ pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
         Kind::Train => train::meets_engine_requirements(env, v),
         Kind::Ram => ram::meets_engine_requirements(env, v),
         Kind::Crane => crane_input::meets_engine_requirements(env, v),
+        Kind::Catapult | Kind::Ballista | Kind::SiegeTower => false,
         _ => ride::meets_engine_requirements(env, v),
     }
 }
@@ -186,8 +195,8 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
         Kind::Heli => heli::on_engine_start_failed(env, v),
         Kind::Submarine => sub::on_engine_start_failed(env, v),
         Kind::Dpv => dpv::on_engine_start_failed(env, v),
-        // MagnetCrane.OnEngineStartFailed is empty.
-        Kind::Train | Kind::Crane => {}
+        // MagnetCrane.OnEngineStartFailed and the siege weapons' are empty.
+        Kind::Train | Kind::Crane | Kind::Catapult | Kind::Ballista | Kind::SiegeTower => {}
         Kind::Ram => ram::on_engine_start_failed(env, v),
         _ => ride::on_engine_start_failed(env, v),
     }
@@ -214,7 +223,8 @@ pub fn light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
         Kind::Rowboat if v.boat.tug => boat::tug_light_toggle(env, v, player),
         Kind::Rhib => vehicle_base::rhib_light_toggle(env, v, player),
         Kind::Heli => vehicle_base::heli_light_toggle(env, v, player),
-        Kind::ModularCar | Kind::Bike | Kind::Snowmobile | Kind::Ram | Kind::Crane => vehicle_base::ground_light_toggle(env, v, player),
+        // Ballista.LightToggle is empty.
+        Kind::ModularCar | Kind::Bike | Kind::Snowmobile | Kind::Ram | Kind::Crane | Kind::Catapult | Kind::SiegeTower => vehicle_base::ground_light_toggle(env, v, player),
         _ => {}
     }
 }
@@ -225,7 +235,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::ModularCar => car::player_server_input(env, v, input, player),
         Kind::Heli => heli::player_server_input(env, v, input, player),
         Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
-        Kind::Balloon => {}
+        Kind::Balloon | Kind::Catapult | Kind::Ballista | Kind::SiegeTower => {}
         Kind::Kayak => kayak::player_server_input(env, v, input, player),
         Kind::Horse => horse::player_server_input(env, v, input, player),
         Kind::Submarine => sub::player_server_input(env, v, input, player),
