@@ -199,7 +199,7 @@ fn set_audio_id(world: &mut World, e: Entity, id: u32, user: u64) {
     ctx::update(world, e);
 }
 
-/// port: Cassette.IsOggValid
+/// port: Cassette.IsOggValid(byte[],Cassette)
 #[crate::probe::hit]
 pub fn is_ogg_valid(world: &World, data: &[u8], cassette: Entity) -> bool {
     let vars = world.get_resource::<ConsoleVars>();
