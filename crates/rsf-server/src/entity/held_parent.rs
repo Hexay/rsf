@@ -56,6 +56,15 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
     }
 }
 
+/// [`on_given_to_player`] of a whole item out of another container: `RemoveFromContainer`'s OnParentChanged first leaves its
+/// associated entity without a parent.
+pub fn on_taken_to_player(world: &mut World, player: Entity, item_uid: u64) {
+    if let Some(item) = item_of(world, player, item_uid).cloned() {
+        super::associated::update_parent(world, &item, None);
+    }
+    on_given_to_player(world, player, item_uid);
+}
+
 fn item_of(world: &World, player: Entity, uid: u64) -> Option<&Item> {
     nested::item(&world.get::<PlayerInventory>(player)?.containers, uid)
 }

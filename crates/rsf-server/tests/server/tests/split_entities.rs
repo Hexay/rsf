@@ -2,9 +2,11 @@
 //! wherever the split goes, and one that is refused takes its entity with it.
 
 use bevy_ecs::prelude::*;
+use rsf_net::Packet;
 
 use super::cassettes::{BOX, RECORDER_ITEM, TAPE_ITEM, Tape, heard, saved};
 use super::damage_fixture::player;
+use super::harness::packets;
 use super::metabolism_fixture::{give, rpc};
 use crate::deployable::ctx;
 use crate::entity::inventory::PlayerInventory;
@@ -94,6 +96,23 @@ fn a_tape_split_out_of_a_box_leaves_the_other_playing() {
     let tape = tape_of(&taken);
     assert!(tape != t.id && exists(&t, tape), "a tape of its own: {tape}");
     assert_eq!(tape_of(&boxed(&t, e)[0]), t.id);
+}
+
+/// mf6-v1: `RemoveFromContainer` unparents it before `SetParent` gives it to the player.
+#[test]
+fn a_tape_taken_out_of_a_box_has_no_parent_before_the_player() {
+    let (mut t, uid) = tape();
+    let (_, container) = t.deployed(BOX);
+    move_one(&mut t, uid, container, -1);
+    let main = main_uid(&t);
+    let out = move_one(&mut t, uid, main, -1);
+    let me = ctx::net_id(t.f.h.sim.world(), player(&t.f.h, 1));
+    let parent = |p| match p {
+        Packet::Entities(e) if super::building::id_of(&e.entity) == t.id => Some(e.entity.parent.map_or(0, |p| p.uid.0)),
+        _ => None,
+    };
+    let parents: Vec<u64> = packets(&out, 2).into_iter().filter_map(parent).collect();
+    assert_eq!(parents, [0, me]);
 }
 
 #[test]
