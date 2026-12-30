@@ -1,0 +1,11 @@
+# deck-carve.txt's clocks; its vectors: data/vector-probes/server/deck-carve.toml, appended to this file for the run.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "ItemManager.DoRemoves"
+clock = true
+cap = 60

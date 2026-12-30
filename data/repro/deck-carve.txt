@@ -1,0 +1,78 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4 --probes data/repro/deck-carve.probes.toml`, rally -260,440:
+# bots 0 and 1 drop items standing and walking on a tugboat and on a workcart, then die there; bot 3 makes a backpack of each corpse
+# and destroys the vehicle under them. Before that bots 2 and 3 carve a stone and an ice sculpture, each with the other one inside.
+strict
+joined
+as 0
+teleport 647 -247
+wait 2000
+wet tugboat 654 -240 4 10
+wait 6000
+give 317398316 40
+ride tugboat 0 5.9 1.343 3000
+drop 317398316 10
+ride tugboat 0 5.9 1.343 6000 1.5
+drop 317398316 10
+wait 8000
+console kill
+as 1
+teleport 480 285
+wait 2000
+console entity.spawn workcart.entity 480.2,5.9,275.65 0.375,0,-0.927
+wait 5000
+need workcart.entity 60
+give 317398316 40
+ride workcart.entity 0 1.6 -3 3000
+drop 317398316 10
+ride workcart.entity 0 1.6 -3 6000 0.8
+drop 317398316 10
+wait 8000
+console kill
+as 2
+teleport -250 450
+try clear 24
+give 1852905808 1
+give 1525520776 1
+place 1525520776 foundation 4 -250 454
+need foundation 6
+onto 1852905808 sculpture.rock.deployed foundation 3
+need sculpture.rock.deployed 6
+meet 1 2
+# bot 3 stands in the block by now
+wait 3000
+rpca sculpture.rock.deployed BaseSculpture.SV_SendSculptureUpdate bytes:d00a0f0d0000f04115000010421d0a005f1290fd01ff0100ffffffff471f000100082fffff1d00081f001e00ffff2b0fcc06ffb00f1a04ffff470f58020b0f3804ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffce0f726fffb00fc201ffff4150ffffffffff
+wait 6000
+meet 2 2
+ride sculpture.ice.deployed 0 1 0 9000
+meet 3 2
+as 3
+teleport -250 474
+wait 3000
+try clear 14
+give 504109620 1
+give 1525520776 1
+place 1525520776 foundation 4 -250 478
+need foundation 6
+onto 504109620 sculpture.ice.deployed foundation 3
+need sculpture.ice.deployed 6
+meet 1 2
+ride sculpture.rock.deployed 0 1 0 9000
+meet 2 2
+teleport -250 474
+wait 1500
+rpca sculpture.ice.deployed BaseSculpture.SV_SendSculptureUpdate bytes:d00a0f0d0000004215000020421d0a005f1280c002ff0100ffffffffff121f0001000a2fffff1f000a1f002000ffffd10f4008ffce0fe004ffffef0f00030d0f0005ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff5b0fe08dffce0fe001ffffe950ffffffffff
+wait 5000
+meet 3 2
+# the corpses into backpacks, then the vehicles
+teleport 647 -247
+wait 10000
+try say entid kill sent:player_corpse
+wait 6000
+kill tugboat
+wait 6000
+teleport 480 285
+wait 10000
+try say entid kill sent:player_corpse
+wait 6000
+kill workcart.entity
+wait 6000
