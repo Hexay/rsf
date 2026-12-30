@@ -81,7 +81,7 @@ crate::part_fields!(WorldItem {
 /// WorldItem.Pickup's hold time: a `canLootInWorld` item only `pickupInWorldDelay` after its
 /// PickupTimer, give or take `antihack.rpc_timer_forgiveness`.
 fn held_long_enough(world: &World, e: Entity) -> bool {
-    let Some(WorldItem(item, _, start)) = world.get::<WorldItem>(e) else { return false };
+    let Some(WorldItem(item, _, start, _)) = world.get::<WorldItem>(e) else { return false };
     let delay = world
         .resource::<ItemDefinitions>()
         .get(item.itemid)

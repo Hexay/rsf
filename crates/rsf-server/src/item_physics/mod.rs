@@ -19,6 +19,7 @@ pub mod rest_pins;
 #[cfg(feature = "physx")]
 pub mod physx;
 pub mod track;
+pub mod valid_position;
 pub mod velocity;
 pub mod world_model;
 
@@ -115,6 +116,7 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
             resting: 0.0,
             touching: false,
         });
+        valid_position::start(world, e);
     }
     let is_item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
     if is_item && world.get::<net_position::PositionTick>(e).is_none() {
@@ -128,6 +130,7 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
             // A spill's scatter draw is unrecorded: the body starts where vanilla's did.
             if scattered && let Some(mut tf) = world.get_mut::<Transform>(e) {
                 tf.position = crate::math::Vec3::new(pin.pos[0], pin.pos[1], pin.pos[2]);
+                valid_position::start(world, e);
             }
             world.entity_mut(e).insert((effects::PinnedImpacts(pin.signals.into_iter().collect()), merge::PinnedBody(pin.uid)))
         }
