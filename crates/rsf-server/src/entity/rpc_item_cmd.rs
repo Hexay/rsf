@@ -99,7 +99,10 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> Result<Option
         Some(out)
     });
     match (dropped, &parent) {
-        (Some(d), _) if split_uid.is_some() => world_item::drop_moving(world, d, eyes, velocity),
+        (Some(mut d), _) if split_uid.is_some() => {
+            crate::item_create::on_item_created(world, &mut d);
+            world_item::drop_moving(world, d, eyes, velocity)
+        }
         (Some(d), Some(p)) => {
             let e = world_item::drop_nested(world, d, (player, p, item.position), eyes, velocity);
             // RemoveFromContainer's onItemAddedRemoved, then ItemCmd's own

@@ -25,7 +25,7 @@ use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::sim::Content;
 
-const RECORDER_ITEM: i32 = 762_101;
+pub(super) const RECORDER_ITEM: i32 = 762_101;
 pub(super) const TAPE_ITEM: i32 = 762_102;
 const ROCK_ITEM: i32 = 762_103;
 const RECORDER: u32 = 0x7621_0001;

@@ -20,6 +20,7 @@ use crate::item::container_flags::CLOTHING;
 use crate::item::{Item, item_flags};
 use crate::item::moves::{MoveOpts, Moving};
 use crate::plugins::action_hooks::{MoveArgs, can_move_item};
+use crate::loot::deposit_place::{remove_if_spent, split_part};
 use crate::loot::{nested, source, swap};
 use crate::truth::ItemDefinitions;
 
@@ -116,23 +117,12 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(true);
     }
     let orig = item.clone();
-    let answer = crate::plugins::stack_hooks::item_split(world, src, &item, take);
-    item.amount = take;
-    let mut kept_ownership = None;
-    if left > 0 {
-        // Item.SplitItem: the part taken is a new item with `take` of the ownership shares.
-        item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
-        item.ownership = item.ownership.as_ref().map(|_| Vec::new());
-        let mut src_item = orig.clone();
-        src_item.migrate_ownership(&mut item, take);
-        kept_ownership = Some(src_item.ownership);
-    }
-    if let Some(part) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), item.uid)) {
-        item = part;
-    }
-    let (take, left) = (item.amount, answer.as_ref().map_or(left, |a| a.source_amount));
-    crate::base::storage::taken_out(world, src, &mut item, left > 0 || answer.is_some());
-    let moved_uid = item.uid;
+    let kept;
+    (item, kept) = split_part(world, src, &orig, take);
+    let split = kept.is_some();
+    let (take, left) = (item.amount, kept.as_ref().map_or(0, |k| k.amount));
+    crate::base::storage::taken_out(world, src, &mut item, split);
+    let moved = item.clone();
     let mut gate = match to {
         Some(to) => crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
             let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
@@ -164,16 +154,17 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
             h.items.remove(i);
         } else {
             h.items[i].amount = after;
-            if let Some(o) = kept_ownership {
-                h.items[i].ownership = o;
+            if let Some(k) = kept {
+                h.items[i].ownership = k.ownership;
             }
         }
         h.dirty = true;
         mark_dirty(world, player);
         crate::missions::acquire::on_items_added(world);
-        crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
+        crate::entity::held_parent::on_given_to_player(world, player, moved.uid);
         crate::base::storage::after_take(world, src, &orig, whole);
     }
+    remove_if_spent(world, player, src, &moved, split || given == take);
     if container == 0 || left > 0 || given > 0 {
         flush(world, player);
     }
