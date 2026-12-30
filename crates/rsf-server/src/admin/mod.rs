@@ -36,6 +36,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("server.save", crate::persist::save_command),
     ("server.readcfg", crate::console::cfg_files::readcfg_command),
     ("server.writecfg", crate::console::cfg_files::writecfg),
+    ("server.resetserveremoji", crate::notify::server_emoji::reset),
     ("global.mute", mute::mute),
     ("global.unmute", mute::unmute),
     ("global.mutelist", mute::mutelist),
