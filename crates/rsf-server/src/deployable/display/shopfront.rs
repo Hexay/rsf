@@ -136,7 +136,6 @@ pub fn loot_eligable(world: &mut World, e: Entity, player: Entity) -> bool {
 
 /// port: ShopFront.PlayerOpenLoot — after StorageContainer's (`opened`): the customer side joins
 /// the panel; the player takes the free side they stand at, even when the panel was refused.
-/// TODO(exact): `MoveItem` into or out of the customer side (`CanAccept*Item`, `CanMoveFrom`).
 #[crate::probe::hit]
 pub fn player_open_loot(world: &mut World, e: Entity, player: Entity, opened: bool) -> bool {
     if opened {

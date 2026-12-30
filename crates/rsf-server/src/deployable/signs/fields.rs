@@ -16,7 +16,6 @@ const CLASSES: &[&str] = &[
     "SprayCan",
     "FishMount",
     "DeployedFigurine",
-    "WantedPoster",
 ];
 
 #[derive(Resource, Default)]

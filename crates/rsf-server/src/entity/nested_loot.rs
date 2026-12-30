@@ -47,6 +47,9 @@ pub fn run(world: &mut World, player: Entity, src: Entity, m: &Move, item: &Item
     for uid in &arrived {
         if let Some(i) = nested::item_mut(&mut cs, *uid).filter(|i| i.itemid == item.itemid) {
             crate::base::storage::taken_out(world, src, i, Some(*uid) == split);
+            if Some(*uid) == split {
+                crate::item_create::create_missing_entities(world, i);
+            }
         }
     }
     let Containers([root, held, _]) = cs;
@@ -89,6 +92,9 @@ pub fn entered_box(world: &mut World, looter: Option<Entity>, src: Entity, uid: 
     held_parent::on_entered_loot(world, &mut item, owner.filter(|_| holder.is_none()));
     if let Some(h) = &holder {
         held_parent::parent_to_item(world, h, &item);
+        if let Some(on) = super::associated::entity_inside(world, item.itemid, h, owner) {
+            super::associated::update_parent(world, &item, Some(on));
+        }
     }
     let held = item.held_entity;
     if let Some(mut l) = source::get_mut(world, looter, src)
@@ -100,7 +106,7 @@ pub fn entered_box(world: &mut World, looter: Option<Entity>, src: Entity, uid: 
 }
 
 /// `uid` in `c` or deeper, with the item it is inside of.
-fn find<'a>(c: &'a ItemContainer, holder: Option<&'a Item>, uid: u64) -> Option<(Option<&'a Item>, &'a Item)> {
+pub(crate) fn find<'a>(c: &'a ItemContainer, holder: Option<&'a Item>, uid: u64) -> Option<(Option<&'a Item>, &'a Item)> {
     let here = c.items.iter().find(|i| i.uid == uid).map(|i| (holder, i));
     here.or_else(|| c.items.iter().find_map(|i| find(i.contents.as_deref()?, Some(i), uid)))
 }

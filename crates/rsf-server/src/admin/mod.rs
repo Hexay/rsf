@@ -84,6 +84,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("watertreatmentflowratebroadcast.get_num_broadcasters", crate::io::treatment_cmd::get_num_broadcasters),
     ("watertreatmentwatertank.force_pressure", crate::io::treatment_cmd::force_pressure),
     ("watertreatmentwatertank.debug_wtp_pressure", crate::io::treatment_cmd::debug_wtp_pressure),
+    ("cassette.clearcassettes", crate::deployable::media::cassette::clear_cassettes),
+    ("cassette.clearcassettesbyuser", crate::deployable::media::cassette::clear_cassettes_by_user),
 ];
 
 /// The command named `name` (full, lowercase).

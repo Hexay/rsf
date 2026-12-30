@@ -46,6 +46,7 @@ pub struct FileRequests {
     states: HashMap<ConnId, ConnState>,
     pub(super) files: FileStorage,
     pub(super) db_tried: bool,
+    pub(super) db_complete: bool,
 }
 
 /// port: BaseEntity.SV_RequestFile — `crc`, `type`, the response function's pooled id, then
@@ -178,12 +179,15 @@ fn send_requested_file(
     length(data)
 }
 
-/// port: ImageStorageEntity.SendRequestedImage — a photo's `ReceiveImage(length, bytes)`; nothing without an image.
+/// port: ImageStorageEntity.SendRequestedImage — `ReceiveImage(length, bytes)` of a photo or a carried sign's first
+/// picture; nothing without an image.
 #[crate::probe::hit]
 fn send_requested_image(world: &mut World, conn: ConnId, e: Entity) -> u32 {
-    // TODO(exact): `CrcToLoad` is only PhotoEntity's; SignContent's `textureIDs[0]` is missing.
-    let crc = world.get::<Restored>(e).and_then(|r| r.0.photo.as_deref()).map_or(0, |p| p.image_crc);
-    let Some(data) = file_storage::get(world, e, crc, Kind::Jpg as u8, 0) else {
+    let (crc, kind) = match crate::deployable::signs::content::crc_to_load(world, e) {
+        Some(crc) => (crc, Kind::Png),
+        None => (world.get::<Restored>(e).and_then(|r| r.0.photo.as_deref()).map_or(0, |p| p.image_crc), Kind::Jpg),
+    };
+    let Some(data) = file_storage::get(world, e, crc, kind as u8, 0) else {
         tracing::debug!("Image entity has no image!");
         return 0;
     };

@@ -32,18 +32,15 @@ fn is_grid_node(io: &rsf_io::graph::Io, id: u64) -> bool {
 
 fn target(world: &World, e: Entity) -> Option<Target> {
     let id = world.get::<Networkable>(e)?.id.0;
-    if let Some(s) = world.get_resource::<IoState>()
-        && s.io.nodes.contains_key(&id)
-    {
-        return is_grid_node(&s.io, id).then_some(Target::Node(id));
+    // Gotcha: a vending machine is a ContainerIOEntity, so a rented shop's is a graph node too.
+    if ctx::is(world, e, "RentableShopVendingMachine") {
+        return Some(Target::Shop(e));
     }
     if ctx::is(world, e, "Recycler") {
-        Some(Target::Recycler(e))
-    } else if ctx::is(world, e, "RentableShopVendingMachine") {
-        Some(Target::Shop(e))
-    } else {
-        None
+        return Some(Target::Recycler(e));
     }
+    let s = world.get_resource::<IoState>()?;
+    (s.io.nodes.contains_key(&id) && is_grid_node(&s.io, id)).then_some(Target::Node(id))
 }
 
 /// port: PowergridStageChangeWorkQueue.RunList — every grid entity by distance to the power

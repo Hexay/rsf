@@ -49,6 +49,9 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
 /// TODO(exact): RidableHorse.OnDied's `HorseCorpse` (its flags, inventories and equipment).
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity) {
+    if crate::deployable::ctx::is(world, e, "FarmableAnimal") {
+        crate::deployable::farm::coop_hatch::on_animal_died(world, e);
+    }
     let drops = |p: &crate::truth::PrefabInfo| p.is("SimpleShark") || p.is("FarmableAnimal");
     if world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(drops) {
         drop_corpse(world, e);

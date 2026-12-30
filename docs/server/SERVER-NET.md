@@ -232,7 +232,7 @@ On the sender's own player (`FromOwner`):
 | Ignite / Extinguish on a torch | `ToggleableLightWeapon` — see GATHER.md § Melee |
 | Server_CancelGesture | CallsPerSecond(10) → Client_RemoteCancelledGesture to the group (`notify::gesture`; also on every disconnect; nothing starts a gesture yet) |
 | Server_RequestValidMissionsUpdate | CallsPerSecond(1) → `BaseMission.PlayerRequestedValidStatesUpdate` (`notify::missions`, § Missions) |
-| SV_RequestFile (any entity) | `ServerFileRequestQueue` byte budget; no FileStorage, so only `respondIfNotFound` gets an empty file on its response RPC (`entity::file_request`) |
+| SV_RequestFile (any entity) | `ServerFileRequestQueue` byte budget; the file on its response RPC, a missing one empty and only with `respondIfNotFound` (`entity::file_request`, `entity::file_storage`) |
 | UpdateSteamInventory, Ignite (other targets) | ignored, logged once |
 | anything else | conditionals + leading reads (`rpc_surface::dispatch::unported`), then ignored, logged once by id |
 

@@ -60,6 +60,27 @@ fn giveid_takes_quoted_ids_and_rejects_unknown_ones() {
     assert_eq!(replies(&out), ["Invalid Item!"]);
 }
 
+/// accept-shop-v2 2934 #15: vanilla's spoil jobs name the uid of the player's n-th give, which has another in ours.
+#[test]
+fn a_replayed_giveid_takes_over_the_spoil_jobs_of_the_same_give() {
+    let mut c = admin();
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.players = serde_json::from_value(serde_json::json!({
+        "given_uids_by_user": {"7": [[WOOD, 900_001], [12345, 0], [WOOD, 900_002], [PLANNER, 900_003]]}
+    }))
+    .unwrap();
+    c.h.sim.world_mut().insert_resource(pins);
+    let aliases = |c: &Crafter| c.h.sim.world().resource::<crate::gather::pins::SpawnPins>().clocks.spoil_alias.clone();
+    c.console(&format!("inventory.giveid {WOOD} 7"));
+    let uid = c.inventory().containers.0[MAIN].items.iter().chain(&c.inventory().containers.0[BELT].items).find(|i| i.itemid == WOOD).map(|i| i.uid);
+    assert_eq!(aliases(&c).get(&900_001).copied(), uid);
+    c.console("inventory.giveid 12345 1");
+    c.console(&format!("inventory.giveid {PLANNER} 1"));
+    assert_eq!(aliases(&c).len(), 1, "vanilla's third give was another item");
+    c.console(&format!("inventory.giveid {PLANNER} 1"));
+    assert!(aliases(&c).contains_key(&900_003));
+}
+
 #[test]
 fn clearinventory_empties_the_named_containers_or_all() {
     let mut c = admin();

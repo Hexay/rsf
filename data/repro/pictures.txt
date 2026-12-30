@@ -1,0 +1,174 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: the instant camera and uploaded pictures, also carried.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn sign.post.single 0 -240 456
+try spawn photoframe.landscape 0 -244 460
+try spawn wantedposter.deployed 0 -248 456
+try teleport -262 450
+wait 2500
+try meet 1
+try meet 2
+try meet 3
+try meet 4
+try give -2001260025 1
+try wield -2001260025
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035601011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try rpca photo.entity ImageStorageEntity.ImageRequested
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035501011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try rpca photo.entity ImageStorageEntity.ImageRequested
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035401011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try rpca photo.entity ImageStorageEntity.ImageRequested
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035301011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try rpca photo.entity ImageStorageEntity.ImageRequested
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035201011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try rpca photo.entity ImageStorageEntity.ImageRequested
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035701011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035601011100ffda0008010100003f001234ff0056ffd900
+wait 3300
+try self BasePlayer.ReqLightToggleEntity held:-2001260025
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e002bc01011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e002bd01011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e002be01011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+as 1
+try meet 1
+try give 200773292 1
+try front sign.post.single 1.5
+wait 900
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000002000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000003000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try front photoframe.landscape 1.5
+wait 900
+try rpca photoframe.landscape PhotoFrame.UpdateSign bytes:89504e470d0a1a0a0000000d4948445200000009000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try meet 2
+try meet 3
+try front sign.post.single 1.5
+wait 900
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes: bool:0
+wait 1800
+try meet 4
+try meet 5 2
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000004000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try wield 200773292
+wait 900
+try rpca sign.post.single BaseCombatEntity.RPC_PickupStart
+wait 1800
+try rpca signcontent ImageStorageEntity.ImageRequested
+wait 1800
+try place 1542290441 sign.post.single 0 -240 456
+wait 1800
+try front photoframe.landscape 1.5
+wait 900
+try wield 200773292
+wait 900
+try rpca photoframe.landscape BaseCombatEntity.RPC_PickupStart
+wait 1800
+try rpca signcontent ImageStorageEntity.ImageRequested
+wait 1800
+try meet 6 2
+try meet 7 2
+try front sign.post.single 1.5
+wait 900
+try rpca sign.post.single Signage.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000005000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082 bool:0
+wait 1800
+try wield 200773292
+wait 900
+try rpca sign.post.single BaseCombatEntity.RPC_PickupStart
+wait 1800
+try rpca signcontent ImageStorageEntity.ImageRequested
+wait 1800
+try drop 1542290441 1
+wait 2500
+try rpca signcontent ImageStorageEntity.ImageRequested
+wait 1800
+as 2
+try meet 1
+try meet 2
+try front sign.post.single 2
+wait 900
+try rpca sign.post.single BaseEntity.SV_RequestFile u32:2170598791 hex:00 u32:2050890860 u32:0 bool:0
+wait 1800
+try rpca sign.post.single BaseEntity.SV_RequestFile u32:2170598791 hex:00 u32:2050890860 u32:0 bool:0
+wait 1800
+try rpca sign.post.single BaseEntity.SV_RequestFile u32:2170598791 hex:00 u32:2050890860 u32:0 bool:0
+wait 1800
+try rpca sign.post.single BaseEntity.SV_RequestFile u32:3463206112 hex:00 u32:2050890860 u32:0 bool:1
+wait 1800
+try front photoframe.landscape 2
+wait 900
+try rpca photoframe.landscape BaseEntity.SV_RequestFile u32:690935613 hex:00 u32:2050890860 u32:0 bool:0
+wait 1800
+try meet 3
+try meet 4
+try front sign.post.single 2
+wait 900
+try rpca sign.post.single BaseEntity.SV_RequestFile u32:2170598791 hex:00 u32:2050890860 u32:0 bool:1
+wait 1800
+try meet 5 2
+try teleport -252 448
+try meet 6 2
+try front sign.post.single 2
+wait 900
+try rpca sign.post.single BaseEntity.SV_RequestFile u32:2588632509 hex:00 u32:2050890860 u32:0 bool:1
+wait 1800
+try meet 7 2
+as 3
+try meet 1
+try meet 2
+try meet 3
+try meet 4
+try give 696029452 1
+try wield 696029452
+wait 1800
+try heldargs 696029452 MapEntity.ImageUpdate hex:0100 u32:1 bytes:89504e470d0a1a0a0000000d4948445200000014000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try heldargs 696029452 MapEntity.ImageUpdate hex:0101 u32:1 bytes:89504e470d0a1a0a0000000d4948445200000015000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try heldargs 696029452 MapEntity.ImageUpdate hex:0102 u32:1 bytes:89504e470d0a1a0a0000000d4948445200000016000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try front wantedposter.deployed 1.5
+wait 900
+try rpca wantedposter.deployed BaseEntity.SV_RequestFile u32:12345 hex:00 u32:2050890860 u32:0 bool:1
+wait 1800
+try rpca wantedposter.deployed BaseEntity.SV_RequestFile u32:12345 hex:00 u32:2050890860 u32:0 bool:0
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:01fc8725ffff0f01 str:Bob bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0040001011100ffda0008010100003f001234ff0056ffd9
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:01fc8725ffff0f01 str:Bob bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0040101011100ffda0008010100003f001234ff0056ffd9
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:01fc8725ffff0f01 str:Bob bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e003e801011100ffda0008010100003f001234ff0056ffd9
+wait 1800
+try rpca wantedposter.deployed BaseEntity.SV_RequestFile u32:3069609219 hex:01 u32:2050890860 u32:0 bool:1
+wait 1800
+try rpca wantedposter.deployed BaseEntity.SV_RequestFile u32:2347554458 hex:01 u32:2050890860 u32:0 bool:1
+wait 1800
+try rpca wantedposter.deployed WantedPoster.ClearPlayer
+wait 1800
+try rpca wantedposter.deployed BaseEntity.SV_RequestFile u32:3069609219 hex:01 u32:2050890860 u32:0 bool:1
+wait 1800

@@ -3,11 +3,12 @@
 
 use bevy_ecs::prelude::*;
 
-use super::deposit_place::{leave_with_player, place, source_after, split_at_limit, split_part};
+use super::deposit_place::{leave_with_player, place, remove_if_spent, source_after, split_at_limit, split_part};
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
 use crate::deployable::ctx;
+use crate::deployable::display::shopfront_items;
 use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
@@ -27,7 +28,10 @@ pub fn looted_container(world: &World, player: Entity, container: u64) -> Option
         let src = l.source?;
         return source::get(world, player, src).and_then(|c| super::nested::container(super::nested::container(c, opened)?, container)).map(|_| src);
     }
-    let holds = |e: Entity| source::get(world, player, e).and_then(|c| super::nested::container(c, container)).is_some();
+    let holds = |e: Entity| {
+        let sides = [source::get(world, player, e), shopfront_items::other_side(world, e, player)];
+        sides.into_iter().flatten().any(|c| super::nested::container(c, container).is_some())
+    };
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
 }
@@ -70,6 +74,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
+    if shopfront_items::refuses_other_side(world, src, player, container, amount < item.amount) {
+        return;
+    }
     let Some(mut loot) = source::get(world, player, src).cloned() else {
         return;
     };
@@ -115,6 +122,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::building::errors::show_toast_overlay(world, player, reason, true, &[]);
         return;
     }
+    if Some(container) == root && !shopfront_items::can_accept(world, src, player, uid, amount < item.amount) {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no trader's own item {uid}");
+        return;
+    }
     if closed
         || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         || (Some(container) == root && !(crate::deployable::display::vending_guard::can_accept_item(world, src, player) && item_filter(world, src, &item, slot)))
@@ -134,13 +145,16 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     });
     if place(world.resource::<ItemDefinitions>(), target, &mut part, slot, &mut gate) == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
+        remove_if_spent(world, player, src, &part, kept.is_some());
         return;
     }
+    let spent = kept.is_some() || part.amount <= 0;
     let at_limit = if kept.is_none() { split_at_limit(world, player, target, &item, &part) } else { None };
-    let kept = at_limit.unwrap_or_else(|| source_after(kept, part.clone()));
+    let (kept, uid_in) = at_limit.unwrap_or_else(|| (source_after(kept, part.clone()), part.uid));
     leave_with_player(world, player, uid, kept.amount, kept.ownership);
     source::set(world, player, src, loot);
-    entered_box(world, Some(player), src, uid);
+    entered_box(world, Some(player), src, uid_in);
+    remove_if_spent(world, player, src, &part, spent);
     mark_dirty(world, player);
     if Some(container) == root {
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
@@ -150,8 +164,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
         workbench_upgrades::on_item_added_or_removed(world, src, part.itemid, slot, true);
         super::container_io::on_fuse_added_or_removed(world, src);
+        shopfront_items::changed(world, src);
     }
-    push_out_conflicting(world, player, src, container, uid);
+    push_out_conflicting(world, player, src, container, uid_in);
 }
 
 /// Item.RemoveConflictingSlots of the player's `uid`, now in `src`'s `container` (a gun in a box).
@@ -180,6 +195,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
         return crate::deployable::electric::torch_holder::item_filter(world, src, item.itemid);
     }
     if let Some(allowed) = crate::deployable::mailbox::item_filter(world, src, item.itemid) {
+        return allowed;
+    }
+    if let Some(allowed) = crate::deployable::media::cassette_player::item_filter(world, src, item.itemid) {
         return allowed;
     }
     !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)

@@ -13,6 +13,10 @@ pub struct AssociatedDef {
     pub allow_null_parenting: bool,
     /// `AllowHeldEntityParenting`: parented to the parent item's held entity as a last resort.
     pub allow_held_entity_parenting: bool,
+    /// An `ItemModSign`: an item with an entity doesn't stack.
+    pub sign: bool,
+    /// An `ItemModCassette`.
+    pub cassette: bool,
 }
 
 /// `(type, auto create, null parenting, held-entity parenting)` per subclass (the overrides).
@@ -42,6 +46,8 @@ pub fn parse(
             auto_create,
             allow_null_parenting,
             allow_held_entity_parenting,
+            sign: ty == "ItemModSign",
+            cassette: ty == "ItemModCassette",
         })
     })
 }

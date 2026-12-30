@@ -1,0 +1,16 @@
+entry = "accept-more-v3"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "internal"
+metric = "state≠"
+before = 83
+after = 96
+commit = "c9c47857d"
+wave = "20261230-003329-stack-1230c"
+branches = ["stack-1230c"]

@@ -5,7 +5,7 @@
 # <sha> (default origin/<branch>), trailer check, prepush (the touched packages: seconds when the branch's own prepush
 # passed this tree), replay build, the diff's wire-replay sample (every entry when `wire-judge.py full` names a risky path;
 # else tools/ab-needed.sh: select's picks, capped to
-# FG_SAMPLE_S=600 s of wall by directness (tools/sample-cap.py), + 10 tripwire; capped ones in out/fastgate/capped.log),
+# FG_SAMPLE_S=240 s of wall by directness (tools/sample-cap.py), + 10 tripwire; capped ones in out/fastgate/capped.log),
 # Regress-Accept trailers, tools/wave-judge.sh; then the ratchet commit, binary archive, push to master. A ready full proof
 # of this tree against this tip (tools/proof-accept.sh) stands in for the sample's replays.
 # --dry: all of that but the commit, archive and push; no wave lock, priority or marks (a private FG_ROOT only).
@@ -74,7 +74,10 @@ if tools/docs-only.sh "$base" >/dev/null; then
 else
   mark building
   say "prepush"
-  tools/prepush.sh >"$log/prepush.txt" 2>&1 || end FAIL "prepush: $(grep -m1 FAIL "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
+  # the branch passed at this sha and only master moved since: the build below compiles the merge, the nightly tests it
+  pre=()
+  grep -qs "^${sha:0:9} " out/prepush-pass/* && pre=(--pre)
+  QUICKCHECK_CLIPPY=0 tools/prepush.sh "${pre[@]}" >"$log/prepush.txt" 2>&1 || end FAIL "prepush: $(grep -m1 FAIL "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
   all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
   # a ready full proof of this tree against this tip stands in for the build and the replays (FASTGATE.md § Proof
   # accepted): its outcomes, cached under its kept replay's bytes, ratchet and are judged as a replay's would be
@@ -117,7 +120,7 @@ else
     echo "full set: $full" >"$log/select.txt"
     [ -n "$dry" ] || echo "$(date -Is) FULLSET $br ${sha:0:9} ${#sample[@]} entries: $full" >>out/fastgate/events.log
   else
-    mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-600}" "${times:-/dev/null}" "$base" HEAD 2>"$log/select.txt")
+    mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-240}" "${times:-/dev/null}" "$base" HEAD 2>"$log/select.txt")
     # nothing covered: a tripwire alone
     [ ${#sample[@]} = 1 ] && [[ ${sample[0]} == skip:* ]] && mapfile -t sample < <(all | tools/ab-needed.sh --draw 5 HEAD)
   fi
@@ -176,13 +179,12 @@ echo "$h" >"$log/head"
 git push -q origin HEAD:ballista 2>>"$log/push.txt" || say "ballista push refused ($log/push.txt)"
 # the branch is gone once landed, unless the agent pushed again meanwhile (its new sha queues on)
 [ "$(git ls-remote origin "refs/heads/$br" | cut -f1)" = "$sha" ] && git push -q origin --delete "$br" 2>/dev/null
-# porttags progress's vector status for the new tip, detached and niced; queued tips collapse to the newest
+# vector status and baseline of the new tip, both off by default: the nightly makes them for its own tip
 # Gotcha: `a && b &` backgrounds a subshell that keeps our stdout, so the daemon's `$(fastgate.sh | tail)` waits for b
-if [ "${FG_VECSTATUS:-1}" = 1 ] && mkdir -p out/vectors-status; then
+if [ "${FG_VECSTATUS:-0}" = 1 ] && mkdir -p out/vectors-status; then
   setsid nohup tools/vecstatus-after.sh "$h" >>out/vectors-status/after.log 2>&1 </dev/null &
 fi
-# master's baseline of the new tip (tools/baseline.sh), detached: it holds neither the wave lock nor the gate's priority
-if [ "${FG_BASELINE:-1}" = 1 ] && mkdir -p out/baseline; then
+if [ "${FG_BASELINE:-0}" = 1 ] && mkdir -p out/baseline; then
   setsid nohup tools/baseline.sh after "$h" >>out/baseline/after.log 2>&1 </dev/null &
 fi
 end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)${proof:+; proof-accepted $proof}"

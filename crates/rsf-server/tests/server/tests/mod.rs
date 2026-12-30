@@ -62,6 +62,7 @@ mod base_lock;
 mod used_up_items;
 mod base_loot_items;
 mod loot_refused;
+mod shop_front_moves;
 mod shop_front_players;
 mod simple_upgrade;
 mod pattern_firework;
@@ -231,6 +232,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_nested;
+#[cfg(feature = "physx")]
 mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
@@ -322,6 +325,12 @@ mod card_table;
 mod camper_beds;
 mod torch_holder;
 mod pumpkin_paint;
+mod signs_carried;
+mod signs_loaded;
+mod cassettes;
+mod cassettes_taken;
+mod split_entities;
+mod painted_item;
 mod push_trigger;
 mod spawn;
 mod spawn_data;

@@ -97,7 +97,7 @@ so IO `MarkDirty` queues are not modelled.
 |---|---|---|
 | `electric/` | IOEntity.Server_RequestData (`SendAdditionalData`: `Client_ReceiveAdditionalData(currentEnergy, passthrough, …)`); ElectricSwitch.RPC_Switch / SmartSwitch.ToggleSwitch / IndustrialConveyor.SvSwitch (On+Busy, immediate update, UnBusy 0.5 s); ElectricalBranch, SeismicSensor, RFReceiver frequency, CustomTimerSwitch.SERVER_SetTime, TimerSwitch.SVSwitch, PowerCounter, PressButton, conveyor filters, SmartAlarm, AppIOEntity.PairWithApp, AudioVisualisationEntity, Candle, TorchDeployableLightSource, SearchLight, Chandelier, FogMachine/SnowMachine, Detonator, RFBroadcaster, PagerEntity, TinCanAlarm arming, CardReader, CCTV, ComputerStation; IO side: § IO graph | TinCanAlarm endpoint, drones |
 | `signs/` | Signage/CarvablePumpkin/PhotoFrame/PartyBalloon lock, unlock, update (CanUpdateSign, PNG checks), NeonSign, OrnateFrame/PartyBalloon configure, WantedPoster, BaseSculpture, SprayCan (entity colour, spray decal, skin toasts), WallpaperPlanner, FishMount, DeployedFigurine; faithful no-ops (trophy, easel, image request, freehand points) | FileStorage images and CRCs, painted-item images, reskins, spray LOS/monument checks, condition loss |
-| `media/` | Telephone/MobilePhone (PhoneController call state machine, TelephoneManager numbers via `crate::rand`, directory, saved numbers, names, voicemail stubs; `telephone` snapshot), boomboxes (toggle, radio URL refused, volume), megaphone, microphone stand, instruments (`Client_PlayNote`/`StopNote`) | cassettes and voicemail storage, radio station list, hang-up on destroy |
+| `media/` | Telephone/MobilePhone (PhoneController call state machine, TelephoneManager numbers via `crate::rand`, directory, saved numbers, names, voicemail; `telephone` snapshot), cassettes (`cassette.rs`: recording, save; `cassette_player.rs`: what each player does when one comes or goes), boomboxes (toggle, radio URL refused, volume), megaphone, microphone stand, instruments (`Client_PlayNote`/`StopNote`) | `cassette.clearcassettes`/`clearcassettesbyuser`, radio station list, hang-up on destroy |
 | `games/` | SpinnerWheel spin/anyone-spin (decelerating spin, update per frame), RustigeEgg, DartsGameBoard (single/multiplayer, scoring), BaseCardGameEntity, BaseArcadeMachine, FrankensteinTable | pool tables (ball physics), darts multiplayer join on mount, card game rounds |
 | `farm/` | Growable pick/eat/clone/remove-dying (+ `*All`) and PlanterBox saturation (`crate::farming`, docs/server/FARMING.md), ChickenCoop stats, sun check (`SunSampler` from bones.json, CanSee) and egg production, FarmableAnimal rename/pet and needs (`farm/animal.rs`: TickHappiness decay, sleep flag, eat/drink from coop slots 1/2, eggs, heal/hurt; a restored chicken's tick phase and timers are unsaved and start as on a load; a replay pins a seen one's tick phase, FARMING.md § Pins), Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; repair bench, recipes as guarded no-ops | hatching, chicken movement, experiment/research results, recipes, tech tree, repair costs |
 | `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer (hide, and the nearby players' look that digs it up: `stash`), DoorCloser.RPC_Take | MarketTerminal |
@@ -143,13 +143,18 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   sends) and at a fresh spawn; a restored child's first run waits for its first post-load update.
   It drives ShutterFrame.OnFlagToggled and FlagTogglePhotoFrame.OnFlagToggled (`flagsToToggle`).
 - Uploads (Signage, pumpkin, PhotoFrame, WantedPoster, photos, maps) are kept by `entity::file_storage`: a cache of 1000
-  and `server/<identity>/sv.files.289.db`; only the cache without a cfg folder (replays, tests, `rsf.cfgdir none`) or in a
+  and `server/<identity>/sv.files.289.db`; in memory without a cfg folder (replays, tests, `rsf.cfgdir none`) or in a
   game install. `SV_RequestFile` and `ImageRequested` answer from it. The id is Ionic's CRC32 of the bytes + type byte
   (equal to vanilla's saved ids, repro `io-neon-frames`).
-- Deferred: Signage.Load's pass that clears ids whose file is gone and unlocks, SignContent (a painted sign picked up
-  loses its picture), editHistory networked for restored Signage, rentable shop
+- A painted sign, frame or pumpkin picked up gives its pictures to the item's `SignContent` entity and gets them back when
+  placed (`signs/content.rs`).
+- At boot a sign's picture without a file is cleared and a sign without any is unlocked, as vanilla's `Load` does
+  (`signs/loading.rs`). Not when the db is missing or was created beside a save with painted signs (`user_version` 1): the
+  log then warns at each start until the old server's db is put there. A replay takes `window.files.db` (`rsf.files.seed`,
+  in memory); without one its files count as missing, and a live snapshot has no such pass.
+- Deferred: editHistory networked for restored Signage, rentable shop
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
-  its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
+  its item), HeadEntity, BoomBox.CurrentRadioIp, easels,
   neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,
   DoServerDestroy/RemoveFromEasel
   (needs the easel's `paintable`), PartyBalloon's sync vars.

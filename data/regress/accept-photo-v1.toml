@@ -1,0 +1,40 @@
+note = "three bots: photos, picture frames and signs"
+source = "out/botfarm/accept-photo-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "739ae7e4101c5131fc26a1d724cb034cfbda1fa1f4be7cf0740d1181a63067b3"
+"tap.jsonl" = "ef8d96054ca51b42ffc75f447906ad0f6436a905c2b9fe19637c652298803bcf"
+"vanilla.log" = "f0f7446b3548ea02b44d931b5ff82037c1dae36bca5ecfb6b23cdf7f1536aad0"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "b8c3d90591692e9c350497ecabe431d89588e31c3e77a42bc637869d8bc463b6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "756637dd849d6002ea9f22c77afa39499e5ea0c66e9e52f646e8232873222c5e"
+"window.end.sav" = "e9d683544f466ec1a2ec19ffa6b0911779f269013ae03c94abe92f6ecefc4877"
+"window.navmesh" = "e521ce9ceb4545f2e577cbf8e085c611fbbc24c7a68965af129a9bc374705d0b"
+"window.sav" = "f44871bffc3bde4fb071f9b22b1f20604ee780ae68f7d3bce704d401d9b7b799"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 25
+max_payload_diffs = 25
+absent = []
+causes = ["rpc server_requesttrees missing destroy @ tree_manager: -"]

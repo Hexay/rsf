@@ -41,8 +41,8 @@ pub enum Action {
     },
     /// RPC ItemCmd "drop" on our player.
     Drop { item: u64, amount: i32 },
-    /// RPC ItemCmd "study" on our player.
-    Study(u64),
+    /// RPC ItemCmd with a command without arguments ("study") on our player.
+    ItemCmd(u64, String),
     /// console `inventory.endloot`.
     EndLoot,
     Console(String),
@@ -202,10 +202,10 @@ impl Client {
                 let own = self.own_id()?;
                 self.rpc(own, ids::ITEM_CMD, drop_args(item, amount))?;
             }
-            Action::Study(item) => {
-                info!(item, "ItemCmd study");
+            Action::ItemCmd(item, command) => {
+                info!(item, command, "ItemCmd");
                 let own = self.own_id()?;
-                self.rpc(own, ids::ITEM_CMD, item_cmd_args(item, "study"))?;
+                self.rpc(own, ids::ITEM_CMD, item_cmd_args(item, &command))?;
             }
             Action::EndLoot => self.console("inventory.endloot")?,
             Action::Console(line) => self.console(&line)?,

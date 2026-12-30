@@ -179,6 +179,7 @@ pub fn on_held_changed(world: &mut World, e: Entity) {
     crate::weapons::fishing::on_held_changed(world, e);
     crate::liquid::on_held_changed(world, e);
     crate::deployable::signs::spray::on_held_changed(world, e);
+    crate::deployable::media::cassette_player::on_held_changed(world, e);
 }
 
 /// port: HeldEntity.ServerCommand — empty on HeldEntity. TODO(exact): subclass overrides.

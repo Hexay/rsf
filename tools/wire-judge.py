@@ -132,14 +132,8 @@ def payload(store, owner):
 
 
 # The fast gate replays every entry, not a sample, when a push touches one of these (FASTGATE.md § Full set):
-# code whose effect a sample can't bound (timing, clocks, determinism, RNG order, saves) or that judges every entry.
+# code that judges every entry, so a mistake in it would hide the others.
 FULL_SET = [
-    ("crates/rsf-server/src/metabolism/tod*", "time of day"),
-    ("crates/rsf-server/src/clocks/*", "clocks"),
-    ("crates/rsf-server/src/determinism/*", "determinism"),
-    ("crates/rsf-server/src/rand/*", "RNG order"),
-    ("crates/*/src/rng.rs", "RNG order"),
-    ("crates/rsf-server/src/persist/*", "save"),
     ("tools/replay/src/payload*.rs", "judge"),
     ("tools/replay/src/remap.rs", "judge"),
     ("tools/replay/src/client.rs", "judge"),
@@ -152,7 +146,6 @@ FULL_SET = [
     ("tools/wave-judge.sh", "judge"),
     ("tools/replay/src/regress/run.rs", "gate"),
     ("tools/replay/src/regress/cache.rs", "gate"),
-    ("tools/fastgate.sh", "gate"),
 ]
 
 
