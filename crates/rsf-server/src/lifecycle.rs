@@ -137,6 +137,7 @@ pub fn init_restored(world: &mut World) {
         crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
     world.remove_resource::<crate::deep_sea_nav::DefaultNavBuilding>();
+    crate::deployable::signs::loading::load_files(world, &es);
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.
     if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {

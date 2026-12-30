@@ -16,8 +16,15 @@ const DB_NAME: &str = "sv.files.289.db";
 const TABLES: &str = "CREATE TABLE IF NOT EXISTS data ( crc INTEGER PRIMARY KEY, data BLOB, updated INTEGER, entid INTEGER, \
                       filetype INTEGER, part INTEGER ); CREATE INDEX IF NOT EXISTS entindex ON data ( entid );";
 
+/// `PRAGMA user_version` of a db that was missing when a save with uploads was loaded: later starts must know it too.
+const INCOMPLETE: i32 = 1;
+
 /// A `Mutex` only so the resource is `Sync`: the sim thread alone uses it.
-pub struct SqliteFiles(Mutex<Connection>);
+pub struct SqliteFiles {
+    db: Mutex<Connection>,
+    /// It was there before, and holds what its save's entities uploaded.
+    complete: bool,
+}
 
 impl SqliteFiles {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
@@ -28,13 +35,23 @@ impl SqliteFiles {
         Self::init(Connection::open_in_memory()?)
     }
 
+    /// A copy of a vanilla file (`rsf.files.seed`) in memory; the file is only read.
+    fn seeded(seed: &Path) -> rusqlite::Result<Self> {
+        let mut c = Connection::open_in_memory()?;
+        let src = Connection::open_with_flags(seed, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        rusqlite::backup::Backup::new(&src, &mut c)?.run_to_completion(64, std::time::Duration::ZERO, None)?;
+        Self::init(c)
+    }
+
     fn init(c: Connection) -> rusqlite::Result<Self> {
+        let there: bool = c.query_row("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE name = 'data')", [], |r| r.get(0))?;
+        let version: i32 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         c.execute_batch(TABLES)?;
-        Ok(Self(Mutex::new(c)))
+        Ok(Self { db: Mutex::new(c), complete: there && version != INCOMPLETE })
     }
 
     fn with<R: Default>(&mut self, f: impl FnOnce(&mut Connection) -> rusqlite::Result<R>) -> R {
-        let c = self.0.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let c = self.db.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
         f(c).unwrap_or_else(|e| {
             tracing::error!("{DB_NAME}: {e}");
             R::default()
@@ -104,19 +121,45 @@ fn path(world: &World) -> Option<PathBuf> {
 /// The store, its db opened on first use.
 fn storage(world: &mut World) -> Mut<'_, FileStorage> {
     if !world.get_resource_or_init::<FileRequests>().db_tried {
-        let path = path(world);
-        let db = match path.as_deref().map_or_else(SqliteFiles::memory, SqliteFiles::open) {
-            Ok(db) => Some(Box::new(db) as Box<dyn FileDb>),
-            Err(e) => {
-                tracing::error!("{DB_NAME} ({path:?}): {e}");
-                None
-            }
+        let (seed, path) = (seed(world), path(world));
+        let db = match (&seed, &path) {
+            (Some(seed), _) => SqliteFiles::seeded(seed),
+            (None, Some(path)) => SqliteFiles::open(path),
+            (None, None) => SqliteFiles::memory(),
         };
+        let db = db.map_err(|e| tracing::error!("{DB_NAME} ({:?}): {e}", seed.or(path))).ok();
         let mut r = world.resource_mut::<FileRequests>();
         r.db_tried = true;
-        r.files.db = db;
+        r.db_complete = db.as_ref().is_some_and(|db| db.complete);
+        r.files.db = db.map(|db| Box::new(db) as Box<dyn FileDb>);
     }
     world.resource_mut::<FileRequests>().map_unchanged(|r| &mut r.files)
+}
+
+fn seed(world: &World) -> Option<PathBuf> {
+    world.get_resource::<ServerConfig>()?.files_seed.clone()
+}
+
+/// Opened at boot, as vanilla does: the next start then finds it.
+pub fn init(world: &mut World) {
+    if seed(world).is_some() || path(world).is_some() {
+        storage(world);
+    }
+}
+
+/// Whether a file it lacks is really gone. Never so for a db that is only in memory.
+pub fn is_complete(world: &mut World) -> bool {
+    init(world);
+    world.get_resource::<FileRequests>().is_some_and(|r| r.db_complete)
+}
+
+/// [`is_complete`] stays false at the next starts, until the old server's file takes this one's place.
+pub fn mark_incomplete(world: &World) {
+    let Some(path) = path(world).filter(|_| seed(world).is_none()) else { return };
+    let mark = Connection::open(&path).and_then(|c| c.pragma_update(None, "user_version", INCOMPLETE));
+    if let Err(e) = mark {
+        tracing::error!("{DB_NAME} ({path:?}): {e}");
+    }
 }
 
 fn net_id(world: &World, e: Entity) -> u64 {

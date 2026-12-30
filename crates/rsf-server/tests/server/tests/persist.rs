@@ -28,10 +28,14 @@ use crate::stability::Stability;
 /// The world written and started again from its bytes (`+rsf.persist` on a restart), with no
 /// downtime: the new wall clock starts where the old sim time ended.
 pub fn restart(world: &World, content: crate::sim::Content) -> Harness {
+    restart_with(world, content, |_| {})
+}
+
+pub fn restart_with(world: &World, content: crate::sim::Content, cfg: impl FnOnce(&mut crate::config::ServerConfig)) -> Harness {
     let (bytes, _) = to_bytes(world);
     let mut c = content;
     c.save = Some(crate::world::sav::from_bytes(&bytes).unwrap());
-    let mut h = Harness::with_content(|_| {}, c);
+    let mut h = Harness::with_content(cfg, c);
     let t = f64::from(world.resource::<crate::sim::SimTime>().seconds());
     let epoch0 = world.resource::<crate::persist::Persist>().epoch0 + t;
     h.sim.world_mut().resource_mut::<crate::persist::Persist>().epoch0 = epoch0;

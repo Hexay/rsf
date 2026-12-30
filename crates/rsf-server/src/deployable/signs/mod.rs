@@ -8,6 +8,7 @@ pub mod decor;
 mod fields;
 pub mod frame_io;
 pub mod jpg;
+pub mod loading;
 mod reskin;
 mod save;
 pub mod scenario;
