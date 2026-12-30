@@ -70,7 +70,7 @@ impl Cells {
     /// `e`'s kinematic actor: its prefab's kept parts as one compound at `pos`, `q`.
     fn kinematic(&mut self, px: &mut rsf_physx::World, what: &Parts, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
         let prefab = what.prefab;
-        let Some(parts) = self.compound(what, (pos, q, scale), self.dropped_row) else { return Actor::None };
+        let Some(parts) = self.compound(what, (pos, q, scale), self.kept_layers) else { return Actor::None };
         match px.add_dynamic(pose7(pos, q), &body_shapes(&parts), &rsf_physx::Body::kinematic()) {
             Ok(id) => Actor::Kinematic(id),
             Err(err) => {
@@ -83,7 +83,7 @@ impl Cells {
     }
 
     fn statics(&mut self, px: &mut rsf_physx::World, what: &Parts, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
-        let (row, prefab) = (self.dropped_row, what.prefab);
+        let (row, prefab) = (self.kept_layers, what.prefab);
         let mut ids = Vec::new();
         for (k, pp, t) in &what.placed(&self.library, pos, q, scale) {
             let Some(a) = part_actor(row, pp, *t) else { continue };
@@ -99,7 +99,7 @@ impl Cells {
     /// `e` at its new transform: each actor's `setGlobalPose`, as Unity syncs a moved collider (no
     /// wake), when the same parts are placed; else rebuilt. `kind`: its actor on first placement.
     fn place(&mut self, px: &mut rsf_physx::World, e: Entity, what: &Parts, (pos, rot, uid): (Vec3, Vec3, u64), (q, scale): (Quat, Vec3), kind: Kind) {
-        let (row, held) = (self.dropped_row, what.held);
+        let (row, held) = (self.kept_layers, what.held);
         if let Some(old) = self.entities.get_mut(&e) {
             match &mut old.actor {
                 Actor::Kinematic(id) => px.set_body_pose(*id, pose7(pos, q), false),

@@ -112,7 +112,6 @@ fn add(world: &mut World, e: Entity) -> Result<(), String> {
         let mut s = world.get_non_send_mut::<Scene>().ok_or("no scene")?;
         let Scene { world: px, cells, rides, .. } = &mut *s;
         // every collider: the body rests on Vehicle World parts dropped items never touch
-        // TODO(exact): cells hold only statics on the dropped-item row (Deployed, Vehicle Large… missing)
         let parts = cells.compound(&what,(pose.0, q, scale), u32::MAX).ok_or("no kept part")?;
         let at = [pose.0.x, pose.0.y, pose.0.z, q.x, q.y, q.z, q.w];
         let id = px.add_dynamic(at, &rsf_physx::dropped::body_shapes(&parts), &body(&f)).map_err(|why| why.to_string())?;
