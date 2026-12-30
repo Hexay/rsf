@@ -6,6 +6,8 @@
 # --quick: `cargo check` + porttags lint/pins only, for iterating (the gate still runs everything).
 # --pre (tools/quickcheck.sh): the seconds-long stages, then fixgate's level-1 clippy + floatcast on the same packages,
 # with no build lock (rsf_server rustcs still take heavy: tools/rustc-wrap.sh); no build, no tests. ship.sh runs it first.
+# PREPUSH_LEAN=1 (a batch of branches whose quickcheck passed): the cargo stage is the tests alone; the gate builds replay,
+# the nightly runs clippy and builds botfarm.
 # A full run's cargo stage is skipped when the same tree and package set already passed (tree_key; PREPUSH_FRESH=1 reruns).
 # usage: tools/prepush.sh [--quick|--pre] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
 #        tools/prepush.sh --trailers BASE TIP   trailer check only (tools/fastgate.sh)
@@ -197,15 +199,17 @@ elif [ -n "$pk" ] && [ "${PREPUSH_FRESH:-}" != 1 ] && key=$(tree_key) && [ -s "o
 elif [ -n "$pk" ]; then
   key=$(tree_key) || key=
   # replay is untouched: the gate that landed our merge base built and tested it (docs/net/replay/FASTGATE.md step 4)
-  nobins=
-  if [ $all = 0 ]; then
+  nobins='' clippy=1
+  if [ "${PREPUSH_LEAN:-}" = 1 ]; then
+    nobins=1 clippy=0
+  elif [ $all = 0 ]; then
     python3 -I tools/replay_inputs.py touched "$(git merge-base origin/master HEAD)" >"$log/replay-inputs.txt" 2>&1
     [ $? = 3 ] && nobins=1 && echo "replay and botfarm not built: none of their inputs changed"
   fi
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
   # fixgate logs lock-wait (from PREPUSH_REQ) and each of its stages: clippy, build, porttags, pins, test-build, test
   PREPUSH_REQ=$(date +%s) PKGS="$flags" FIXGATE_NO_BINS="$nobins" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 LOCK_PUSH=1 stage cargo tools/locked.sh build nice -n 10 \
-    tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
+    tools/fixgate.sh --cargo "$log" $clippy || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   # an edit during the hold changes the key: no marker for a tree that wasn't the one built
   [ -n "$key" ] && [ "$(tree_key)" = "$key" ] && mkdir -p out/prepush-pass &&
