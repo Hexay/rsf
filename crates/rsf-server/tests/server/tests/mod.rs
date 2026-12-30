@@ -130,6 +130,7 @@ mod nested_saves;
 mod net_ids;
 mod notify;
 mod npc_loaded;
+mod npc_pinned_spawn;
 mod npc_player_data;
 mod npc_points;
 mod npc_door_navmesh;
