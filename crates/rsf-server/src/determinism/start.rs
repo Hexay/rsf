@@ -189,6 +189,8 @@ fn boot_world(world: &mut World, fresh: bool) {
         crate::clans::invoke_handle_events(world);
         super::boot_queue::phase_queued_repeats(world);
         crate::entity::invoke_fixed::phase_queued(world);
+    } else {
+        super::important::create_missing_on_load(world);
     }
 }
 

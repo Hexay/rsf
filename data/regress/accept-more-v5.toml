@@ -34,7 +34,7 @@ max_differ = 3
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 109
+max_state_diffs = 108
 max_payload_diffs = 13
 absent = [
     "rpc rpc_leavetable missing update @ cardtable.deployed: -",

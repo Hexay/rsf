@@ -76,7 +76,7 @@ the first step that lacks its target, item or effect ends the script with `SCRIP
 `heldargs <itemid> <Type.Method> <args…>` (wields the item, the same RPC on its held entity; `data/repro/wallpaper.txt`),
 `shoot <weapon itemid> <ammo itemid> <m/s> <prefab>` (from where it stands, one `CLProject` at the nearest one and its hit; `data/repro/accept-commands-1.txt`),
 `rpca <prefab> <Type.Method> <args…>` (the same RPC on the nearest one, also `looted:<n>`, the open loot's n-th item, and `phone:<prefab>`, that phone's number; `data/repro/accept-everyday-2.txt`),
-`say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
+`say <command…>` (a console command, `uid:<itemid>`, `net:<prefab>` and `sent:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
 `as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>[:<amount>]] [loot]` (one MoveItem of the whole stack, or `amount` of it (slot -1: any), into a container, an item's contents or, `worn`, the worn backpack's, onto `slot` when given, with the open loot kept; `loot1` is the open loot's second container (a car lift's modules), `loot2` its third; a last `loot` takes the item from there),
 `itemcmd <itemid> <command>` (ItemCmd of the first one, ours before the open loot's, contents included; `study <itemid>` = its study),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`

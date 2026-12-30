@@ -14,16 +14,35 @@ use crate::net::{Outbox, Priority, SendInfo, SendMethod};
 /// `StringPool.Get("assets/bundled/prefabs/system/server/community.prefab")`.
 pub const COMMUNITY_PREFAB: u32 = 2_528_878_115;
 
-/// port: ServerMgr.CreateImportantEntity<CommunityEntity> — the restored one, else spawned at the
-/// origin; its net id. Only with plugins on: the other important entities are not created without
-/// a save either (entity/global.rs).
-#[crate::probe::hit]
-pub(super) fn community(world: &mut World) -> Option<u64> {
-    if let Some(id) = find_community(world) {
-        return Some(id.0);
+/// The CommunityEntity's id for a host started before `CreateImportantEntities` gives it one: no entity ever has it, and
+/// what the host sends under it goes out under the real one ([`real`]).
+const COMMUNITY_ALIAS: u64 = 1 << 62;
+
+/// What the host is told at its start: the restored entity's net id, else [`COMMUNITY_ALIAS`].
+pub(super) fn community_for_host(world: &mut World) -> u64 {
+    find_community(world).map_or(COMMUNITY_ALIAS, |id| id.0)
+}
+
+/// The entity for a world that ran no `CreateImportantEntities` (replays, bare harnesses).
+pub(super) fn ensure_community(world: &mut World) {
+    if find_community(world).is_none() {
+        // Aside: turning plugins on must not shift the ids the world's entities get.
+        crate::entity::NetIds::aside(world, spawn);
     }
-    // Aside: turning plugins on must not shift the ids the world's entities get.
-    crate::entity::NetIds::aside(world, spawn)
+}
+
+fn real(world: &mut World, id: u64) -> u64 {
+    if id == COMMUNITY_ALIAS { find_community(world).map_or(id, |c| c.0) } else { id }
+}
+
+/// An RPC on [`COMMUNITY_ALIAS`] readdressed; its entity id follows the packet's type byte.
+fn readdress(world: &mut World, data: &mut [u8]) {
+    if data.first() != Some(&rsf_net::MessageType::RPCMessage.wire()) {
+        return;
+    }
+    if let Some(id) = data.get_mut(1..9).and_then(|b| <&mut [u8; 8]>::try_from(b).ok()) {
+        *id = real(world, u64::from_le_bytes(*id)).to_le_bytes();
+    }
 }
 
 /// `CommunityEntity.ServerInstance`'s net id, when it exists.
@@ -55,7 +74,9 @@ pub(super) fn send(world: &mut World, p: Packet) {
         priority: if p.priority == 0 { Priority::Immediate } else { Priority::Normal },
         channel: p.channel,
     };
-    let data = Bytes::from(p.data);
+    let mut data = p.data;
+    readdress(world, &mut data);
+    let data = Bytes::from(data);
     for user in p.users {
         let conn = crate::admin::find_by_id(world, user).and_then(|e| world.get::<Player>(e)).and_then(|pl| pl.owner);
         if let Some(conn) = conn {
@@ -67,6 +88,7 @@ pub(super) fn send(world: &mut World, p: Packet) {
 /// port: BasePlayer.SendEntitySnapshot — `net_id`'s snapshot to `user`.
 #[crate::probe::hit]
 pub(super) fn snapshot(world: &mut World, user: u64, net_id: u64) {
+    let net_id = real(world, net_id);
     let target = world.resource::<NetIndex>().0.get(&NetId(net_id)).copied();
     if let (Some(player), Some(target)) = (crate::admin::find_by_id(world, user), target) {
         crate::entity::save::send_snapshot(world, player, target);
