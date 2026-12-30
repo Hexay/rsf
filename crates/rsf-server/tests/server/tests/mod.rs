@@ -38,6 +38,7 @@ mod loopback;
 mod rcon;
 mod building_deploy;
 mod building_fixture;
+mod community_uid;
 mod construct;
 mod building_physics_fixture;
 mod building_harness;

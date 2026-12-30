@@ -111,6 +111,7 @@ pub mod siege_explosive;
 pub mod siege_raise;
 pub mod siege_tower;
 pub mod spawner;
+pub mod sliding_windows;
 pub mod snowmobile;
 pub mod spawned;
 mod taxi;
@@ -257,6 +258,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
     siege_raise::server_init(world, e);
+    sliding_windows::server_init(world, e);
     engine::server_init(world, e);
     parachute::server_init(world, e);
     engine::turret::server_init(world, e);

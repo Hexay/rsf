@@ -104,7 +104,7 @@ async fn call(bot: &mut Bot, target: u64, step: &str, method: &str, args: &[Stri
 }
 
 /// `say <command…>`: a console command whose `uid:<itemid>` words become our item's uid, `net:<prefab>` ones the
-/// nearest such entity's id.
+/// nearest such entity's id, `sent:<prefab>` ones as in [`encode`] (a corpse on a deck).
 pub async fn say(bot: &mut Bot, line: &str) -> Result<()> {
     let mut words = Vec::new();
     for w in line.split(' ') {
@@ -112,6 +112,8 @@ pub async fn say(bot: &mut Bot, line: &str) -> Result<()> {
             own_item(bot, item, |i| i.uid.0)?
         } else if let Some(prefab) = w.strip_prefix("net:") {
             nearest(bot, prefab).map(|n| n.id)
+        } else if w.starts_with("sent:") {
+            encode(bot, w)?.and_then(|b| b.try_into().ok()).map(u64::from_le_bytes)
         } else {
             words.push(w.to_owned());
             continue;

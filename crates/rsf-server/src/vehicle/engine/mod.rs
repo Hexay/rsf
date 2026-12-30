@@ -177,6 +177,7 @@ fn fixed_step(world: &mut World) {
     for (_, e) in bare {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
         crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+        crate::vehicle::sliding_windows::fixed_update(world, e);
         pinned_wake::fixed_step(world, e, crate::item_physics::FIXED_DT);
         crate::vehicle::parachute_step::fixed_step(world, e);
     }
@@ -202,6 +203,7 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
     crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
     if kind == Kind::ModularCar {
         crate::vehicle::modular_car::lift_hold::fixed_update(world, e);
+        crate::vehicle::sliding_windows::fixed_update(world, e);
     }
     with_engine(world, e, |env, v| {
         match v.kind {

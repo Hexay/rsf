@@ -285,6 +285,16 @@ AIBrainSenses.* state Memory.All.*.Entity
 AIBrainSenses.* state Memory.All.*.Position
 AIBrainSenses.* state Memory.All.*.Timestamp
 
+# What a carving sets on the block's colliders; the marched mesh is assigned before the 3 s reset.
+BaseSculpture.AdjustCollidersForPlayerIntersection state playerPushCollider.transform.localScale
+BaseSculpture.AdjustCollidersForPlayerIntersection state playerPushTrigger.pushVelocity
+BaseSculpture.AdjustCollidersForPlayerIntersection state sharedMeshCollider.excludeLayers
+BaseSculpture.ResetBlockExcludeLayers state playerPushTrigger.pushVelocity
+BaseSculpture.ResetBlockExcludeLayers state sharedMeshCollider.excludeLayers
+BaseSculpture.ResetBlockExcludeLayers state sharedMeshCollider.sharedMesh.vertexCount
+BaseSculpture.ResetBlockExcludeLayers state sharedMeshCollider.sharedMesh.vertices
+BaseSculpture.ResetBlockExcludeLayers state sharedMeshCollider.sharedMesh.triangles
+
 # RelationshipManager's save holds each relation without what the mugshot check reads.
 RelationshipManager.S* state relationships.*.Value.relations.*.Value.awaitingMugshot
 RelationshipManager.S* state relationships.*.Value.relations.*.Value.lastMugshotTime

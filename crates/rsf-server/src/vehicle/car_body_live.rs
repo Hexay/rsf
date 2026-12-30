@@ -135,10 +135,10 @@ pub(crate) fn append_colliders(world: &World, body: &mut Body, body_chain: &[Trs
     let child_bodies = ride(world, e).map_or(&[][..], |r| &r.child_bodies);
     let own = |c: &BodyCollider| c.attached() && part.map_or_else(|| !child_bodies.iter().any(|b| under(&c.path, b)), |p| under(&c.path, p));
     for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| own(c)) {
-        let mut chain = owner_chain.clone();
-        chain.extend(c.levels.iter().copied());
+        let levels = super::sliding_windows::stand(world, e, c.levels.clone());
+        let chain: Vec<Trs> = owner_chain.iter().chain(&levels).copied().collect();
         body.shapes.push(shape_words(c, &chain, body_chain)?);
-        body.owners.push(owner_words(id, c.shape.kind(), c.shape.center(), &c.levels, &collider_conditionals(def.as_ref(), &prefab.colliders, i)));
+        body.owners.push(owner_words(id, c.shape.kind(), c.shape.center(), &levels,&collider_conditionals(def.as_ref(), &prefab.colliders, i)));
         body.update_mass_distribution_com(body.unity_com)?;
     }
     Ok(())
