@@ -183,6 +183,25 @@ fn a_step_no_waiting_update_stands_for_is_a_send_of_its_own() {
     assert_eq!(snapshots_after_a_step(0, true), [1, 1], "the recording doesn't say whose");
 }
 
+/// gather8-auto-s12: a saved scrap heli settled 3 cm before anybody joined; its box refused a player vanilla lets pass.
+#[test]
+fn a_saved_body_that_settled_unseen_stands_where_vanilla_first_shows_it() {
+    let mut h = live();
+    let w = h.sim.world_mut();
+    let heli = spawn(w, HELI, Vec3::new(5.0, 1.0, 5.0));
+    let n = w.get::<Networkable>(heli).unwrap();
+    let (uid, prefab, group) = (n.id.0, n.prefab_id, n.group);
+    let mut pins = SpawnPins::default();
+    pins.vehicles.unseen_moves =
+        serde_json::from_value(serde_json::json!([{ "uid": uid, "prefab": prefab, "pos": [5.0, 1.03125, 5.0], "rot": [0.0, 90.0, 0.0], "group": group }])).unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    h.advance(Duration::from_secs_f64(FRAME));
+    let tf = h.sim.world().get::<Transform>(heli).unwrap();
+    assert_eq!((tf.position.y, tf.rotation.y), (1.03125, 90.0));
+}
+
 /// Every hovering step's force resets the wake counter to 0.4 s and the step takes one `fixedDeltaTime` off it.
 #[test]
 fn a_pinned_helicopter_hovering_stays_awake() {

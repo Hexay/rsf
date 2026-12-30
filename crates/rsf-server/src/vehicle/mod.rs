@@ -119,6 +119,7 @@ pub mod track;
 pub mod track_pins;
 pub mod track_sends;
 pub mod track_step;
+pub mod unseen_moves;
 mod velocity_vector;
 pub mod update;
 pub mod vine;
