@@ -117,11 +117,15 @@ player and differs on its missing inventory.
 Used-up items leave their container at `ServerMgr.DoHeartbeat`, every 1 s from the server's start, so
 the phase decides which side of a player's action the removal falls on. The replay pins vanilla's
 (`clock_ticks.heartbeat`; the server follows it once the window opens, `rsf_server::sim::heartbeat`):
-- only from `ServerMgr.DoHeartbeat` or `ItemManager.Heartbeat` lines in `probe.jsonl`. Each says a beat
+- first from `ServerMgr.DoHeartbeat` or `ItemManager.Heartbeat` lines in `probe.jsonl`. Each says a beat
   fell due after the frame of the clock record before it and by the start of the next record's (else, by its
   own time, between the frame before and its own); all of them must share one phase;
 - a single line pins too, logged as `1 line, not cross-checked`;
-- one line off the others' phase, no line, or no clock records: ours' own phase stays. Such a recording
+- else from vanilla's messages (`heartbeat/resends.rs`): the beat marks the container of a used-up item dirty again, so
+  the player's next inventory tick (0.1 s) sends the same contents a second time. Counted when the send before it had
+  lost an item and no command of the player came in between; two or more must share one phase. One alone pins nothing: other
+  things mark a container dirty too. `replay heartbeat` prints both phases, so the probed recordings check the rule;
+- one line off the others' phase, neither source, or no clock records: ours' own phase stays. Such a recording
   can differ where an action follows a used-up item within a second: a limit of the replay, not a
   server fault. To settle one, record again with an `ItemManager.Heartbeat` probe.
 Every run logs what the phase rests on (`heartbeat: …`); `replay heartbeat <tap.jsonl>…` prints the same per

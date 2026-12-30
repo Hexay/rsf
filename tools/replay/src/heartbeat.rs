@@ -1,11 +1,14 @@
 //! `rsf.pins` `clock_ticks.heartbeat` (rsf_server::sim::heartbeat): the phase of vanilla's 1 s
-//! `ServerMgr.DoHeartbeat`, set by the server's start and constant for the run. From its probe lines
-//! only, never by the replay's result. docs/net/replay/SESSIONS.md § Heartbeat phase.
+//! `ServerMgr.DoHeartbeat`, set by the server's start and constant for the run. From its probe lines or
+//! vanilla's messages, never by the replay's result. docs/net/replay/SESSIONS.md § Heartbeat phase.
 
+mod resends;
 pub mod survey;
 #[cfg(test)]
 mod tests;
 
+use capdiff::names::Names;
+use capdiff::session::Session;
 use rsf_server::clocks::grid::half_step;
 use serde_json::json;
 
@@ -13,6 +16,8 @@ use crate::clock_ticks::{self, ClockTicks};
 use crate::probes::Rec;
 
 const LINES: [&str; 2] = ["ServerMgr.DoHeartbeat", "ItemManager.Heartbeat"];
+/// What a [`Phase`] of the messages rests on.
+const RESENDS: &str = "resent container";
 const PERIOD: f64 = 1.0;
 
 /// A beat fell due in `(from, to]` (seconds on the pins' clock).
@@ -28,6 +33,8 @@ pub enum Phase {
     Lines { at: f64, width: f64, seen: Seen },
     /// The lines' frames share no one phase.
     Disagree(Seen),
+    /// One resent container: beside probed phases about one in eight had another cause, two that agree none (`replay heartbeat`).
+    LoneResend,
     /// Lines, but none that a frame of the recording places.
     Unusable,
     NoLine,
@@ -118,12 +125,11 @@ fn from_lines(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64, anchor: f6
 /// The phase the lines `bound` places share.
 fn shared(recs: &[Rec], bound: impl Fn(&Rec) -> Option<Bound>) -> Phase {
     let Some(name) = LINES.into_iter().find(|n| recs.iter().any(|r| r.f == *n)) else { return Phase::NoLine };
-    let bounds: Vec<Bound> = recs
-        .iter()
-        .filter(|r| r.f == name)
-        .filter_map(bound)
-        .filter(|b| b.to - b.from < PERIOD)
-        .collect();
+    of_bounds(name, recs.iter().filter(|r| r.f == name).filter_map(bound).collect())
+}
+
+fn of_bounds(name: &'static str, mut bounds: Vec<Bound>) -> Phase {
+    bounds.retain(|b| b.to - b.from < PERIOD);
     let Some(first) = bounds.first() else { return Phase::Unusable };
     let frame = bounds.iter().map(|b| b.to - b.from).fold(0.0, f64::max);
     let seen = Seen { name, lines: bounds.len(), spread: spread(&bounds), frame };
@@ -148,6 +154,7 @@ impl std::fmt::Display for Phase {
         match self {
             Self::Lines { at, width, seen } => write!(f, "phase {:.4} (width {width:.4}) from {seen}", at.rem_euclid(PERIOD)),
             Self::Disagree(seen) => write!(f, "{seen}: no one phase, ours' own stays"),
+            Self::LoneResend => write!(f, "1 {RESENDS}, nothing to check it by, ours' own phase stays"),
             Self::Unusable => write!(f, "no probe line within the recording's frames, ours' own phase stays"),
             Self::NoLine => write!(f, "no probe line, ours' own phase stays"),
             Self::NoClocks => write!(f, "no clock records, ours' own phase stays"),
@@ -161,9 +168,25 @@ fn phase(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f
     from_lines(recs, clocks, origin, anchor)
 }
 
-/// Sets `heartbeat` on `ct` when the capture's lines give a phase; logs what it rests on.
-pub fn pin(ct: &mut ClockTicks<'_>, recs: Option<&[Rec]>, clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f64>) {
-    let phase = phase(recs.unwrap_or_default(), clocks, origin, wall0);
+/// The phase `sessions`' resent containers share.
+fn from_resends<'a>(sessions: impl Iterator<Item = &'a Session>, names: &Names, clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f64>) -> Phase {
+    let Some(anchor) = wall0.map(|w| w - origin) else { return Phase::NoClocks };
+    let frames = frames(clocks, anchor);
+    let bounds: Vec<Bound> = sessions.flat_map(|s| resends::bounds(s, s.start - origin, &frames, names)).collect();
+    match bounds.len() {
+        0 => Phase::NoLine,
+        1 => Phase::LoneResend,
+        _ => of_bounds(RESENDS, bounds),
+    }
+}
+
+/// Sets `heartbeat` on `ct` when the capture's lines give a phase, or else its messages; logs what it rests on.
+pub fn pin<'a>(ct: &mut ClockTicks<'_>, recs: Option<&[Rec]>, sessions: impl Iterator<Item = &'a Session>, names: &Names, clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f64>) {
+    let mut phase = phase(recs.unwrap_or_default(), clocks, origin, wall0);
+    if !matches!(phase, Phase::Lines { .. }) {
+        tracing::info!("heartbeat: {phase}");
+        phase = from_resends(sessions, names, clocks, origin, wall0);
+    }
     tracing::info!("heartbeat: {phase}");
     if let Phase::Lines { at, .. } = phase {
         ct.set("heartbeat", json!(at));
