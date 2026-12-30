@@ -35,6 +35,8 @@ mod roots;
 mod scene;
 mod stages;
 mod target_poses;
+mod toggle_bake;
+mod toggled_parts;
 mod triggers;
 mod walk;
 mod walk_gibs;
@@ -58,6 +60,8 @@ pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
 pub use place::static_capsule_axis;
 pub use prevent::{ColliderMarks, PreventTag};
 pub use target_poses::TargetPoses;
+pub use toggle_bake::{ToggleInput, bake_toggles};
+pub use toggled_parts::{ToggledNode, ToggledParts};
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
 pub use walk::Skipped;
@@ -165,6 +169,10 @@ pub struct ColliderLibrary {
     creation: HashMap<u32, creation_order::Creation>,
     /// `BiomeVisuals` switches, from the `.biom` sidecar (`biome_visuals`).
     biomes: biome_visuals::BiomeSet,
+    /// Parts under toggled GameObjects, from the `.togl` sidecar (`toggled_parts`).
+    toggled: HashMap<u32, Vec<ToggledNode>>,
+    /// Where that sidecar's meshes start, after every other.
+    toggled_base: Option<usize>,
 }
 
 impl ColliderLibrary {

@@ -130,6 +130,11 @@ impl FlagToggle {
     }
 }
 
+/// The state `toggles`' last call under `flags` leaves the GameObject at `path` in; `None` when none sets it.
+pub fn set_active(toggles: &[FlagToggle], flags: i32, path: &str) -> Option<bool> {
+    toggles.iter().flat_map(|t| t.calls(flags)).rfind(|(p, _)| p == path).map(|c| c.1)
+}
+
 /// `None` for a client-side toggle or one that sets no GameObject.
 pub fn flag_toggle(c: &Value) -> Option<FlagToggle> {
     if !flag(c, "runServerside", true) {
