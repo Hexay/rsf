@@ -4,6 +4,7 @@ mod animal_deaths;
 mod animals;
 mod arcade_host;
 mod turret_rc;
+mod turret_trigger;
 mod backpack_closed;
 mod bear_trap;
 mod ballista;
@@ -118,6 +119,7 @@ mod locker_equip;
 mod sight_parent;
 mod sight_walls;
 mod decay;
+mod decay_cursor;
 mod deck_corpses;
 mod deck_drops;
 mod detonator_save;
@@ -267,6 +269,8 @@ mod physx_crane;
 mod physx_push;
 #[cfg(feature = "physx")]
 mod physx_heli;
+#[cfg(feature = "physx")]
+mod physx_heli_crash;
 #[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]

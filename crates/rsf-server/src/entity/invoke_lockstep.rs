@@ -63,6 +63,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         Invoke::ForceUpdateTriggers => Some(super::force_triggers::ACTION),
         Invoke::ResetEngineToNormal => Some(crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL),
+        #[cfg(feature = "physx")]
+        Invoke::DelayedImpactDamage => Some(crate::item_physics::physx::heli_collision::DELAYED_IMPACT_DAMAGE),
         Invoke::InflictRads => Some(super::loot_rads::INFLICT),
         Invoke::CheckRads => Some(super::loot_rads::CHECK),
         Invoke::DungeonCheckBlocked => Some(crate::spawn_group::dungeon_fresh::CHECK_BLOCKED),

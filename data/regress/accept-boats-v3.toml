@@ -33,7 +33,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 70
-max_payload_diffs = 6
+max_payload_diffs = 5
 absent = [
     "rpc doplace missing console gametip.showtoast_translated @ boat_planner.entity: -",
     "rpc doplace missing rpc client_ondeployed @ building_planner.entity: -",

@@ -173,11 +173,11 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect barricade_spawn @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
-    "ConsoleCommand missing effect barricade_spawn @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc clientondialfailed @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

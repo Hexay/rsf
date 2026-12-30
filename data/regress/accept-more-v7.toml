@@ -1,0 +1,45 @@
+note = "player turrets with recorded trigger entries, code lock digits, counter; 6 wrong: five turret shots one 0.2 s tick late, one relationships message"
+source = "out/botfarm/accept-more-v7/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "40e7b90a435e780bc798cd1967c07f224c255c35b584795786d6d29e1bc9b6a6"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d35ce142a958c983374962d9c4aa3b0f48b3a6179c994d91ca49c3ecaaf5ffb1"
+"tap.jsonl" = "77d4c27279a478359201c2c548b72109e03bb4bf4060d64a67b3c4949ff39350"
+"vanilla.log" = "0bfae123713f47ae8081a2399d7fa3f8708c427c021439ee1cdb74e6f724271b"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "2f70a7b6bfa50ca209d7242706573b8bb6437846de455b7a6ae487f7681aea74"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f86c14adb4eb62381727454797f97e37ff5a2cde3c248bcfa91ec456bb44e0ab"
+"window.end.sav" = "13f6d427d31b73406da58aa78aa7513c7b286fbf4e0941280b6e4785db4c5152"
+"window.navmesh" = "68628a1780b6a9c915b57324399961a5fb2999a2b2e64a2b40fbcf2eb3a3fa4f"
+"window.sav" = "90c739aebd51bd9f7bfe06e821c63872dfd40a8669b16fd71c7e6818a933de94"
+
+[expect]
+max_differ = 6
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 93
+max_payload_diffs = 0
+absent = []
+causes = [
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc toggledisplaymode extra rpc signalfromserverex @ counter: -",
+]

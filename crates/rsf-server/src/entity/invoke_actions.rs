@@ -171,6 +171,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::metabolism::offline::METHOD => crate::metabolism::offline::handler_run(world, e),
         crate::privilege::cupboard::DELAYED_UPDATE => crate::privilege::cupboard::delayed_update(world, e),
         crate::loot::player_loot::SEND_UPDATE => crate::loot::player_loot::run_send_update(world, e),
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::heli_collision::DELAYED_IMPACT_DAMAGE => crate::item_physics::physx::heli_collision::delayed(world, e),
         super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),
         super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
         crate::clans::HANDLE_EVENTS => crate::clans::tracker::handle_events(world),

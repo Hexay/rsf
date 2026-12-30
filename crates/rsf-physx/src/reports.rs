@@ -16,6 +16,7 @@ struct Raw {
     n: [f32; 3],
     impulse: [f32; 3],
     velocity: [f32; 3],
+    layers: [u32; 2],
 }
 
 unsafe extern "C" {
@@ -55,6 +56,8 @@ pub struct Report {
     pub impulse: [f32; 3],
     /// port: Collision.relativeVelocity — `b`'s linear velocity less `a`'s, before the solver.
     pub relative_velocity: [f32; 3],
+    /// Each shape's GameObject layer.
+    pub layers: [u32; 2],
 }
 
 impl World {
@@ -74,7 +77,7 @@ impl World {
         let mut buf = [Raw::default(); 256];
         loop {
             let n = unsafe { rsfpx_reports(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
-            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse, relative_velocity: r.velocity }));
+            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse, relative_velocity: r.velocity, layers: r.layers }));
             if n < buf.len() {
                 return out;
             }
@@ -123,6 +126,26 @@ mod tests {
         // 0.4 m of fall
         let speed = r.relative_velocity[1].abs();
         assert!((2.0..3.2).contains(&speed), "{r:?}");
+    }
+
+    /// Vanilla's minicopter let go 12 m up is told 12.47 m/s, its velocity as the step began (rides-v1).
+    #[test]
+    fn a_swept_touch_reports_the_speed_the_step_began_with() {
+        let _one = crate::one_world();
+        let mut w = World::new(&scene_cfg([u32::MAX; 32])).unwrap();
+        w.add_static([0.0, -0.5, 0.0, 0.0, 0.0, 0.0, 1.0], &[Shape { b: 0.5, ..cube(10.0) }]).unwrap();
+        let fast = Body { body_flags: crate::body_flag::ENABLE_CCD, ..body() };
+        let id = w.add_dynamic([0.0, 12.0, 0.0, 0.0, 0.0, 0.0, 1.0], &[cube(0.1)], &fast).unwrap();
+        w.set_reports(id);
+        let first = (0..64).find_map(|_| {
+            let before = w.state(id).v;
+            w.step(0.0625);
+            w.reports().first().map(|r| (before, *r))
+        });
+        let (before, r) = first.unwrap();
+        let sign = if r.a.0 == Actor::Dynamic(id) { -1.0 } else { 1.0 };
+        assert!(before[1] < -10.0, "{before:?}");
+        assert_eq!(r.relative_velocity.map(|x| x * sign), before, "{r:?}");
     }
 
     #[test]

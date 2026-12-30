@@ -11,7 +11,9 @@ use bevy_ecs::prelude::*;
 
 use super::{Brain, aim, realtime, scan, schedule, tick, with_brain};
 use crate::clocks::pins::Turret;
+use crate::clocks::sentry::trigger::Event;
 use crate::entity::Networkable;
+use crate::gather::pins::SpawnPins;
 
 const TICK: f32 = 0.2;
 const DO_REPEAT: f32 = 0.03;
@@ -42,6 +44,33 @@ pub fn scheduled_tick(world: &mut World, e: Entity, at: f32) -> bool {
         targeting
     })
     .unwrap_or(false)
+}
+
+/// The trigger's contents from vanilla's recorded entries (`clocks::sentry::trigger`), with what each does to the
+/// scan (`lastScanTime`, `OnEntityEnterTrigger`); `None`: the capture has none.
+pub(super) fn recorded_contents(world: &mut World, e: Entity, b: &mut Brain) -> Option<Vec<Entity>> {
+    let id = world.get::<Networkable>(e)?.id.0.to_string();
+    let now = super::time(world);
+    let clocks = &mut world.get_resource_mut::<SpawnPins>()?.clocks;
+    if !b.player || !clocks.sentries.follow_triggers(&clocks.real_read) {
+        return None;
+    }
+    let mut reads = clocks.real_read.remove(&id).unwrap_or_default();
+    let changes = b.recorded.take(world, &mut reads, now);
+    if !reads.is_empty() {
+        world.resource_mut::<SpawnPins>().clocks.real_read.insert(id, reads);
+    }
+    for change in changes {
+        match change.event {
+            Event::Marked { scanned, dirty } => {
+                b.last_scan = scanned;
+                scan::set_auth_dirty(world, e, b, dirty);
+            }
+            Event::Entered(t) => scan::on_entered(world, e, b, &[t]),
+            Event::Other => {}
+        }
+    }
+    Some(b.recorded.entities(world))
 }
 
 /// The recorded `IdleTick`'s aim becomes the brain's.

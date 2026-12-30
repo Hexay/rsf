@@ -1,5 +1,6 @@
 use serde_json::json;
 
+use super::resends::tests::belt;
 use super::*;
 
 /// Every beat of these captures: this + whole seconds.
@@ -15,7 +16,7 @@ fn clocks() -> Vec<clock_ticks::Rec> {
 fn pinned(lines: &[Rec]) -> (Phase, Option<f64>) {
     let clocks = clocks();
     let mut ct = clock_ticks::clock_ticks(&[], 0.0);
-    pin(&mut ct, Some(lines), &clocks, 100.0, Some(50.0));
+    pin(&mut ct, Some(lines), std::iter::empty(), &Names::from_pairs([]), &clocks, 100.0, Some(50.0));
     (phase(lines, &clocks, 100.0, Some(50.0)), ct.extra("heartbeat").and_then(serde_json::Value::as_f64))
 }
 
@@ -76,6 +77,24 @@ fn a_line_before_the_first_frame_is_not_used() {
     let (p, at) = pinned(&[line(ITEMS, -7.3, None), line(ITEMS, 3.402, None)]);
     assert!(off(at).abs() < 0.011, "{p:?}");
     assert_eq!(pinned(&[line(ITEMS, -7.3, None)]), (Phase::Unusable, None));
+}
+
+/// The phase pinned without probe lines, from a player whose belt loses an item at each of `lost` and goes out again 0.4 to 0.5 s later.
+fn from_messages(lost: &[f64]) -> Option<f64> {
+    let packets = lost.iter().flat_map(|&t| [belt(t - 0.5, &[1, 2], 20.0), belt(t, &[1], 20.0), belt(t + 0.45, &[1], 20.1)]).collect();
+    let s = Session { conn: 1, start: 100.0, userid: 1, own_id: Some(7), packets, notes: Vec::new() };
+    let mut ct = clock_ticks::clock_ticks(&[], 0.0);
+    let names = Names::from_pairs([(1, "updateditemcontainer".to_owned())]);
+    pin(&mut ct, None, std::iter::once(&s), &names, &clocks(), 100.0, Some(50.0));
+    ct.extra("heartbeat").and_then(serde_json::Value::as_f64)
+}
+
+#[test]
+fn resent_containers_that_agree_give_the_phase() {
+    let at = from_messages(&[5.0, 9.02, 14.03]);
+    assert!(off(at).abs() < 0.03, "{at:?}");
+    assert_eq!(from_messages(&[5.0]), None, "one alone");
+    assert_eq!(from_messages(&[5.0, 9.3]), None, "two that disagree");
 }
 
 #[test]
