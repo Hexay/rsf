@@ -53,6 +53,19 @@ fn a_new_water_jug_holds_500_water_in_a_container_made_before_its_held_entity() 
     assert!(stop, "{:?}", names(&out));
 }
 
+/// A water pistol: 500 water by default, a 250 limit. `Item.MoveToContainer` splits 250 off into the container and
+/// the first water is lost, so the content's id is one further.
+#[test]
+fn default_contents_over_the_containers_limit_are_split() {
+    let mut p = player();
+    let w = p.h.sim.world_mut();
+    let mut jug = crate::item_create::create(w, JUG, 1).unwrap();
+    jug.contents.as_deref_mut().unwrap().max_stack_size = 250;
+    crate::item_create::virgin_spawn(w, &mut jug, false);
+    let c = jug.contents.as_deref().unwrap();
+    assert_eq!(c.items.iter().map(|i| (i.uid, i.itemid, i.amount)).collect::<Vec<_>>(), [(jug.uid + 4, WATER, 250)]);
+}
+
 #[test]
 fn drinking_contents_plays_the_effect_and_uses_50_water() {
     let mut p = player();

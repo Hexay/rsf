@@ -91,6 +91,8 @@ struct Full {
     #[serde(default)]
     clock_ticks: crate::clocks::pins::ClockPins,
     #[serde(flatten)]
+    greetings: crate::npc::greeting_pins::GreetingPins,
+    #[serde(flatten)]
     teams: crate::teams::pins::TeamPins,
     #[serde(flatten)]
     notify: crate::notify::pins::NotifyPins,
@@ -190,6 +192,7 @@ pub struct SpawnPins {
     pub hack_ticks: HashMap<u64, Vec<f64>>,
     /// World clocks' recorded ticks and their state (`crate::clocks`).
     pub clocks: crate::clocks::pins::ClockPins,
+    pub greetings: crate::npc::greeting_pins::GreetingPins,
     pub teams: crate::teams::pins::TeamPins,
     pub notify: crate::notify::pins::NotifyPins,
     pub metabolism: crate::metabolism::pins::MetabolismPins,
@@ -275,6 +278,7 @@ impl SpawnPins {
             npc_throws: f.npc_throws,
             hack_ticks: by_user(f.hack_ticks)?,
             clocks: f.clock_ticks,
+            greetings: f.greetings,
             teams: f.teams,
             notify: f.notify,
             metabolism: f.metabolism,

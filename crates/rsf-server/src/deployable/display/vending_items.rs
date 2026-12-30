@@ -10,6 +10,7 @@ use crate::entity::NetIds;
 use crate::entity::inventory::PlayerInventory;
 use crate::farming::entity_of;
 use crate::gather::give::{GiveReason, give_item};
+use crate::guns::magazine::Magazine;
 use crate::item::gate::Gate;
 use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::{Item, ItemContainer};
@@ -20,8 +21,9 @@ use crate::truth::ItemDefinitions;
 #[derive(Resource)]
 pub(super) struct SoldPart(pub Item);
 
-pub fn stack_of(defs: &ItemDefinitions, i: &Item) -> Stack {
-    let def_max = defs.get(i.itemid).and_then(|d| d.max_condition);
+pub fn stack_of(world: &World, i: &Item) -> Stack {
+    let def_max = world.resource::<ItemDefinitions>().get(i.itemid).and_then(|d| d.max_condition);
+    let gun = entity_of(world, i.held_entity).and_then(|e| world.get::<Magazine>(e));
     Stack {
         uid: i.uid,
         itemid: i.itemid,
@@ -33,6 +35,7 @@ pub fn stack_of(defs: &ItemDefinitions, i: &Item) -> Stack {
         // every item's volume is 0 in items.json, never above `maxCurrencyVolume`
         volume: 0,
         attachments: i.contents.as_deref().filter(|c| c.capacity > 0 && c.flags & SHOW_SLOTS_ON_ICON != 0).map(|c| (c.items.iter().map(|a| a.itemid).collect(), c.capacity)),
+        magazine: gun.map(|m| (m.contents, m.ammo_type)),
         ..Default::default()
     }
 }

@@ -76,8 +76,7 @@ impl VendingEnv for WorldEnv<'_> {
 
     fn stock(&mut self, m: u64) -> Vec<Stack> {
         let Some(e) = self.entity(m) else { return Vec::new() };
-        let defs = self.0.resource::<ItemDefinitions>();
-        self.0.get::<LootInventory>(e).map(|c| c.0.items.iter().map(|i| stack_of(defs, i)).collect()).unwrap_or_default()
+        self.0.get::<LootInventory>(e).map(|c| c.0.items.iter().map(|i| stack_of(self.0, i)).collect()).unwrap_or_default()
     }
 
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32) {
@@ -191,9 +190,8 @@ impl VendingEnv for WorldEnv<'_> {
 
     fn buyer_items(&mut self, buyer: u64, itemid: i32) -> Vec<Stack> {
         let Some(p) = self.entity(buyer) else { return Vec::new() };
-        let defs = self.0.resource::<ItemDefinitions>();
         let Some(inv) = self.0.get::<PlayerInventory>(p) else { return Vec::new() };
-        [MAIN, BELT].iter().flat_map(|&c| inv.containers.0[c].items.iter()).filter(|i| i.itemid == itemid).map(|i| stack_of(defs, i)).collect()
+        [MAIN, BELT].iter().flat_map(|&c| inv.containers.0[c].items.iter()).filter(|i| i.itemid == itemid).map(|i| stack_of(self.0, i)).collect()
     }
 
     fn distance(&mut self, a: u64, b: u64) -> f32 {
