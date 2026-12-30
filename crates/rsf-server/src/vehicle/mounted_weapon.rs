@@ -1,6 +1,6 @@
 //! `MountedWeapon` (the PT boat's turrets): the guns `ServerInit` creates half a second in — the
 //! items' uids, held entities and contents in vanilla's order — and `AutoTurret.TryAddWeaponToTurret`
-//! networking each gun as the turret's child. The turret's aiming and firing are not ported.
+//! networking each gun as the turret's child. Aiming: `mounted_aim`. The turret's firing is not ported.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message as _;
@@ -26,12 +26,17 @@ pub const UPDATE_CLIENT: &str = "MountedWeapon.<ServerInit>b__124_1";
 /// `Snapshot`'s weaver id.
 const SNAPSHOT_VAR: u8 = 0;
 
-/// `_startTime` (realtime), `_worldYaw`, `_worldPitch`.
+/// `_startTime` (realtime), `_worldYaw`, `_worldPitch`, `Snapshot.time` once there is one, and the
+/// last client aim taken (`_lastAimRpcTime`, `_lastAimYaw`, `_lastAimPitch`).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Aim {
-    start: f32,
-    yaw: f32,
-    pitch: f32,
+    pub(super) start: f32,
+    pub(super) yaw: f32,
+    pub(super) pitch: f32,
+    pub(super) sent: Option<f32>,
+    pub(super) last_rpc: f32,
+    pub(super) last_yaw: f32,
+    pub(super) last_pitch: f32,
 }
 
 /// The guns' items (`_attachedEntity`, `_attachedEntity2` hold their held entities).
@@ -56,11 +61,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::AttachWeapons, ATTACH_DELAY);
     let start = crate::sim::realtime(world);
     let (yaw, pitch) = zero_in_world_angles(world, e);
-    world.entity_mut(e).insert(Aim { start, yaw, pitch });
+    world.entity_mut(e).insert(Aim { start, yaw, pitch, sent: None, last_rpc: start, last_yaw: yaw, last_pitch: pitch });
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::MountedWeaponUpdateClient, UPDATE_CLIENT_DELAY);
 }
 
-fn flip_pitch(world: &World, e: Entity) -> Option<bool> {
+pub(super) fn flip_pitch(world: &World, e: Entity) -> Option<bool> {
     super::prefab(world, e)?.io.as_ref()?.get("_flipPitch")?.as_bool()
 }
 
@@ -84,7 +89,7 @@ fn zero_in_world_angles(world: &World, e: Entity) -> (f32, f32) {
 /// port: MountedWeapon.TurretAngleToWorldAngle — the turret-space aim (`_flipPitch` negates
 /// pitch) through `transform`, as world yaw/pitch degrees.
 #[crate::probe::hit]
-fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret_pitch: f32) -> (f32, f32) {
+pub(super) fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret_pitch: f32) -> (f32, f32) {
     let num = if flip_pitch(world, e).unwrap_or(false) { -1.0 } else { 1.0 };
     let dir = u::rotate(u::euler(rsf_physics::v3(-turret_pitch * num, turret_yaw, 0.0)), u::FORWARD);
     let rot = crate::children::parenting::world_pose(world, e).map_or_else(|| crate::entity::bounds::transform_rotation(world, e), |(_, r)| r);
@@ -99,8 +104,11 @@ fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret
 /// `_worldPitch`, force}, sent at once (`SV_SyncVarSend`).
 #[crate::probe::hit]
 pub fn update_client(world: &mut World, e: Entity, force: bool) {
-    let Some(a) = world.get::<Aim>(e).copied() else { return };
-    let time = crate::sim::realtime(world) - a.start;
+    let now = crate::sim::realtime(world);
+    let Some(mut a) = world.get_mut::<Aim>(e) else { return };
+    let time = now - a.start;
+    a.sent = Some(time);
+    let a = *a;
     let snap = ServersideMountedWeaponSnapshot { time, pitch: a.pitch, yaw: a.yaw, force };
     let Ok(value) = snap.to_bytes() else { return };
     crate::entity::sync_vars::send_value(world, e, SNAPSHOT_VAR, value);

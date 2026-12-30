@@ -77,10 +77,8 @@ fn set_velocity(world: &mut World, e: Entity, v: Vec3, w: Vec3) {
     }
 }
 
-/// port: DroppedItem.OnParentChanging, with BaseEntity's — a body under a parent without a moving Rigidbody has its
-/// velocity in that parent's space.
-#[crate::probe::hit]
-fn on_dropped_parent_changing(world: &mut World, e: Entity, old: Option<Entity>, new: Option<Entity>) {
+/// `BaseEntity.OnParentChanging`: a body under a parent without a moving Rigidbody has its velocity in that parent's space.
+fn shift_velocity(world: &mut World, e: Entity, old: Option<Entity>, new: Option<Entity>) {
     if let Some((mut v, w)) = velocity(world, e).filter(|_| !is_kinematic(world, e)) {
         let before = v;
         if let Some(o) = old.filter(|&o| !on_dynamic(world, o)) {
@@ -93,6 +91,12 @@ fn on_dropped_parent_changing(world: &mut World, e: Entity, old: Option<Entity>,
             set_velocity(world, e, v, w);
         }
     }
+}
+
+/// port: DroppedItem.OnParentChanging, with BaseEntity's.
+#[crate::probe::hit]
+fn on_dropped_parent_changing(world: &mut World, e: Entity, old: Option<Entity>, new: Option<Entity>) {
+    shift_velocity(world, e, old, new);
     if new.is_some() && new != old {
         on_parented(world, e);
     } else if new.is_none() && old.is_some() {
@@ -104,6 +108,8 @@ fn on_dropped_parent_changing(world: &mut World, e: Entity, old: Option<Entity>,
 pub fn on_parent_changing(world: &mut World, e: Entity, old: Option<Entity>, new: Option<Entity>) {
     if world.get::<WorldItem>(e).is_some() {
         on_dropped_parent_changing(world, e, old, new);
+    } else if world.get::<Contacts>(e).is_some() {
+        shift_velocity(world, e, old, new);
     }
 }
 
@@ -227,8 +233,11 @@ fn settle_in_parent(world: &mut World, e: Entity) {
     }
 }
 
-fn parented_items(world: &mut World) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable), (With<WorldItem>, With<crate::weapons::world_object::Parented>), _>(world, |q, w| {
+/// Every entity a `TriggerParent` can hold by its body, under a parent.
+type InParent = (Or<(With<WorldItem>, With<Contacts>)>, With<crate::weapons::world_object::Parented>);
+
+fn parented_bodies(world: &mut World) -> Vec<Entity> {
+    let mut v: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable), InParent, _>(world, |q, w| {
         q.iter(w).map(|(e, n)| (n.id.0, e)).collect()
     });
     v.sort_unstable();
@@ -238,7 +247,7 @@ fn parented_items(world: &mut World) -> Vec<Entity> {
 /// Before a fixed step: an item goes with a parent the simulation doesn't move, and lies on any parent while it has no
 /// awake body of its own (`Physics.SyncTransforms`).
 pub fn carry(world: &mut World) {
-    for e in parented_items(world) {
+    for e in parented_bodies(world) {
         let Some(p) = parent_of(world, e) else { continue };
         let asleep = velocity(world, e).is_none() || super::is_sleeping(world, e);
         if !asleep && on_dynamic(world, p) {
@@ -256,7 +265,7 @@ pub fn carry(world: &mut World) {
 
 /// After the step: what a body's own world pose is in its parent's space.
 pub fn after_step(world: &mut World) {
-    for e in parented_items(world) {
+    for e in parented_bodies(world) {
         if velocity(world, e).is_none() || super::is_sleeping(world, e) {
             continue;
         }

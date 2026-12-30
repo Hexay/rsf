@@ -1,6 +1,6 @@
 //! port: TriggerParent (+ Enclosed, DelayedExit) for players: the physics step's enter/leave,
 //! `ShouldParent`, and `RunOnTick`'s per-frame re-check of the contents. The occupancy lives on
-//! the player (`Player::parent_triggers`), not on the host: no component or resource is added.
+//! the content ([`super::contacts`]), not on the host.
 
 use bevy_ecs::prelude::*;
 
@@ -29,8 +29,8 @@ pub struct Contact {
     pub(super) last_pos: rsf_physics::Vec3,
 }
 
-/// The parenting triggers a player is in.
-#[derive(Debug, Clone, Default, PartialEq)]
+/// The parenting triggers a content is in. A component on corpses and dropped containers only ([`super::contacts`]).
+#[derive(Component, Debug, Clone, Default, PartialEq)]
 pub struct Contacts {
     pub inside: Vec<Contact>,
     pub(super) old_local: super::moved::OldLocal,
@@ -198,7 +198,7 @@ pub fn step(world: &mut World) {
     let now = crate::vehicle::hurt::stepped_at(world);
     let hosts = hosts(world);
     let mut found = if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts) };
-    found.extend(contacts::item_overlaps(world, &hosts));
+    found.extend(contacts::body_overlaps(world, &hosts));
     for player in touched(world, &found) {
         let inside = contacts::inside(world, player);
         let holds = |host, i| inside.iter().any(|k| (k.host, k.trigger) == (host, i) && k.left.is_none());
