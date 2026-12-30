@@ -54,7 +54,7 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   (mass, drags, sleep threshold, collision mode) over the prefab's library
   colliders, `centerOfMass` from fieldposes.json. Its `syncPosition` tick runs once per fixed step.
   Its children's actors are released (`entity_actors`); a boat parented later loses its body. A
-  replay's boat with a recorded track follows it (push and driving aren't forces here);
+  replay's boat with a recorded track follows it; a push is `physx::push`;
   `physx-boat-rest` logs the rest against the unclaimed track nearest. Its direct children's library
   colliders are its shapes too. A booted save's boats join awake at the
   first step, afloat or not (`boat::adopt_loaded`), and drift with the shore's flow (`world::water_flow`) until
