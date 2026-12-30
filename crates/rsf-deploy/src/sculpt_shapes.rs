@@ -120,7 +120,8 @@ impl Shape {
             }
             Kind::Capsule => {
                 let l = local();
-                length(&[l[0], l[1] - l[1].clamp(-ey, ey), l[2]]) - ex
+                // clamp-ok: extents are positive
+                length(&[l[0], l[1] -l[1].clamp(-ey, ey), l[2]]) - ex
             }
             Kind::Cone => cone(local(), ex, ey),
             Kind::HexPrism => hex_prism(local(), ex, ey),
@@ -146,6 +147,7 @@ fn hex_prism(l: V3, ex: f32, ey: f32) -> f32 {
     let side = y - ex;
     // `math.sign(0)` is 0, `signum`'s is 1.
     let sign = if side == 0.0 { 0.0 } else { side.signum() };
+    // clamp-ok: extents are positive
     box_distance(&[length(&[x - x.clamp(-k[2] * ex, k[2] * ex), side]) * sign, z - ey])
 }
 
