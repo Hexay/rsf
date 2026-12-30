@@ -12,6 +12,7 @@ use bevy_ecs::prelude::*;
 use super::chicken::{EggPin, spawn_egg};
 use super::pins::{AnimalPin, BitePin, RpcPin, Step, hex};
 use crate::entity::groups::switch_group;
+use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
@@ -125,6 +126,17 @@ pub fn release(world: &mut World, uid: u64) -> bool {
     p.list.retain(|a| a.uid != uid);
     p.bites.retain(|b| b.attacker != uid);
     n != p.list.len()
+}
+
+/// Ours gives `uid` its loadout: the `UpdatedItemContainer`s vanilla sent in its spawn frame are dropped, later ones stay.
+pub fn drop_spawn_containers(world: &mut World, uid: u64) {
+    let Some(mut p) = world.get_resource_mut::<Puppets>() else { return };
+    // Gotcha: an NPC can have two entries, its steps in the animal pin's, its RPCs in the NPC pin's.
+    let first = p.list.iter().filter(|a| a.uid == uid).filter_map(|a| a.first_tt).min_by(f32::total_cmp);
+    let Some(spawned) = first else { return };
+    for a in p.list.iter_mut().filter(|a| a.uid == uid) {
+        a.events.retain(|(_, ev)| !matches!(ev, Event::Rpc(r) if r.name == UPDATED_ITEM_CONTAINER && r.tt == Some(spawned)));
+    }
 }
 
 fn entity(world: &World, uid: u64) -> Option<Entity> {

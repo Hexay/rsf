@@ -14,14 +14,12 @@ use super::harness::{Harness, packets};
 use super::held_tools::SCRAP;
 use super::rentable_machine::Market;
 use super::rentable_shop::VICTORY;
-use crate::animal::puppet::is_puppet;
 use crate::base::flags::RESERVED11;
 use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::player_cleanup::BotIds;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::spawn::create_entity;
-use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
-use crate::gather::pins::SpawnPins;
+use crate::entity::{NetIds, Networkable, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::npc::shopkeeper::VendingRef;
@@ -32,14 +30,14 @@ use crate::truth::StringPool;
 use crate::world::sav::SavFile;
 
 pub(super) const KEEPER: u32 = 2_404_773_048;
-const SCIENTIST: u32 = 0x7712_0101;
+pub(super) const SCIENTIST: u32 = 0x7712_0101;
 const MACHINE: u32 = 0x7712_0102;
 const WEAR: [(&str, i32); 5] =
     [("burlap.headwrap", 1_877_339_384), ("shirt.tanktop", 1_608_640_313), ("pants", 237_239_288), ("shoes.boots", -1_549_739_227), ("burlap.gloves", 1_366_282_552)];
 /// `ProtoBuf.Entity` at t 1798528041.98786 of the recording, `created_this_frame` left out.
-const VANILLA: &str = "0a1008c9c201108d8af8810118b8d9d7fa081296808080000a0f0d00da8ebe15007faa3e1d0030c83e252b8669421ac2818080000a023236101a1a9781808000128f8080800008cbc20110061d00007041200528011afc8080800008ccc20110081d00007041200328014802a2068c8080800008cdc20110f8d997ff062001a2068e8080800008cec20110b9ce87ff0518012001a2068d8080800008cfc20110f8f78f7118022001a206938080800008d0c20110a5b6839dfaffffffff0118032001a2068e8080800008d1c20110b8a2bf8b051804200132820058047d000080bf8501000080bf8d01000080bfea0100c5022b8669c2520408a9bb01c2010515098c5242c2040408c6c201";
+pub(super) const VANILLA: &str = "0a1008c9c201108d8af8810118b8d9d7fa081296808080000a0f0d00da8ebe15007faa3e1d0030c83e252b8669421ac2818080000a023236101a1a9781808000128f8080800008cbc20110061d00007041200528011afc8080800008ccc20110081d00007041200328014802a2068c8080800008cdc20110f8d997ff062001a2068e8080800008cec20110b9ce87ff0518012001a2068d8080800008cfc20110f8f78f7118022001a206938080800008d0c20110a5b6839dfaffffffff0118032001a2068e8080800008d1c20110b8a2bf8b051804200132820058047d000080bf8501000080bf8d01000080bfea0100c5022b8669c2520408a9bb01c2010515098c5242c2040408c6c201";
 
-fn vanilla() -> ProtoEntity {
+pub(super) fn vanilla() -> ProtoEntity {
     ProtoEntity::decode_exact(&crate::animal::pins::hex(VANILLA), Limits::NONE).unwrap()
 }
 
@@ -187,6 +185,24 @@ fn an_admins_entity_spawn_dresses_a_keeper() {
     assert_eq!(bp.inventory.unwrap().inv_wear.unwrap().contents.len(), WEAR.len());
 }
 
+/// `BasePlayer.ToString`: a keeper without a name shows its bot id twice.
+#[test]
+fn an_admins_entity_spawn_names_the_npc_it_made() {
+    for (file, prefab, name) in [("keeper", KEEPER, None), ("scientist", SCIENTIST, Some("Scientist"))] {
+        let mut h = harness();
+        crate::conn::connection_mut(h.sim.world_mut(), ConnId(1)).unwrap().auth_level = 2;
+        let out = super::death_marker::console(&mut h, 1, &format!("entity.spawn {file} 0,5,0"));
+        let w = h.sim.world_mut();
+        let mut q = w.query::<(Entity, &Networkable)>();
+        let e = q.iter(w).find(|(_, n)| n.prefab_id == prefab).map(|(e, _)| e).unwrap();
+        let id = seen(w, e, 1.0).base_player.unwrap().userid;
+        let name = name.map_or_else(|| id.to_string(), str::to_owned);
+        let replies: Vec<String> = packets(&out, 1).into_iter().filter_map(|p| if let Packet::ConsoleMessage(m) = p { Some(m.0) } else { None }).collect();
+        let want = format!("spawned {name}[{id}] at ");
+        assert!(replies.iter().any(|r| r.starts_with(&want)), "{want}: {replies:?}");
+    }
+}
+
 /// ServerInit's `Greeting` invoke, 5..10 s after the spawn.
 #[test]
 fn a_spawned_keeper_waves_at_a_player() {
@@ -203,66 +219,6 @@ fn a_spawned_keeper_waves_at_a_player() {
         packets(&out, 1).iter().any(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == EVENT && r.args == [4, 0, 0, 0]))
     });
     assert!(waved);
-}
-
-const PINNED: u64 = 24_905;
-
-/// A replay whose recording saw keeper [`PINNED`] (a child of `parent`) spawn, ours' next id being `next`.
-fn replayed(parent: u64, next: u64) -> Harness {
-    let mut h = harness();
-    let w = h.sim.world_mut();
-    let npcs = json!([{"uid": PINNED, "prefab": KEEPER, "parent": parent, "snapshot": VANILLA}]);
-    let mut pins = SpawnPins::default();
-    pins.npcs = serde_json::from_value(npcs).unwrap();
-    w.insert_resource(pins);
-    crate::npc::spawn::init(w);
-    crate::animal::puppet::init(w);
-    assert!(is_puppet(w, PINNED));
-    let mut ids = w.resource_mut::<NetIds>();
-    ids.take_next_as(next - 1);
-    if ids.last() < next - 1 {
-        ids.take();
-    }
-    ids.rewind(next - 1);
-    h
-}
-
-/// Vanilla's keeper and ours' take the same id of the one sequence: one entity, ours', its items' ids vanilla's.
-#[test]
-fn a_pinned_keeper_goes_when_ours_spawns_it() {
-    let mut h = replayed(0, PINNED);
-    let w = h.sim.world_mut();
-    let pin = w.resource::<NetIndex>().0[&NetId(PINNED)];
-    let ours = spawn_npc(w, KEEPER);
-    assert_eq!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
-    assert_eq!(w.resource::<NetIndex>().0[&NetId(PINNED)], ours);
-    assert!(w.get_entity(pin).is_err() && !is_puppet(w, PINNED));
-    let ids = |m: ProtoEntity| m.base_player.unwrap().inventory.unwrap().inv_wear.unwrap().contents.iter().map(|i| i.uid.0).collect::<Vec<_>>();
-    assert_eq!(ids(seen(w, ours, 1.0)), ids(vanilla()));
-}
-
-/// A keeper pinned under a shop the window built was never placed: its recorded sends stop all the same.
-#[test]
-fn a_pin_without_an_entity_stops_when_ours_spawns_it() {
-    let mut h = replayed(9_999_999, PINNED);
-    let w = h.sim.world_mut();
-    assert!(!w.resource::<NetIndex>().0.contains_key(&NetId(PINNED)));
-    let ours = spawn_npc(w, KEEPER);
-    assert_eq!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
-    assert!(!is_puppet(w, PINNED));
-}
-
-/// Another keeper of the same prefab, or another prefab under the id, is another NPC: the pin stays.
-#[test]
-fn a_pin_stays_for_another_npc() {
-    for (prefab, next) in [(KEEPER, PINNED - 1), (SCIENTIST, PINNED)] {
-        let mut h = replayed(0, next);
-        let w = h.sim.world_mut();
-        let pin = w.resource::<NetIndex>().0[&NetId(PINNED)];
-        let ours = spawn_npc(w, prefab);
-        assert_ne!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
-        assert!(w.get_entity(pin).is_ok() && is_puppet(w, PINNED));
-    }
 }
 
 #[test]

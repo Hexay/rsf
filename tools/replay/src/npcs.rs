@@ -212,7 +212,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                     if !p.shared && echo(&mut echoes, r.entity, p.t, p.conn, r.name_id, &r.args) {
                         continue;
                     }
-                    a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args: hex(&r.args) });
+                    a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args: hex(&r.args), tt: p.send_time });
                 }
             }
             _ => {}
