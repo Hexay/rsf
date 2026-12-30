@@ -2,8 +2,8 @@
 //! PhysX pose back to its transform, so a transform move no transform sync has pushed to PhysX
 //! yet is lost. While `autoSyncTransforms` is on, every physics query syncs. A body
 //! `CreateEntity` made at the origin and moved before `Spawn` (`FireBall.TryToSpread`) keeps its
-//! spot only when a query runs before the next frame with a fixed step; otherwise it starts that
-//! step from the origin, falls through the world and dies by `OnInvalidPosition`.
+//! spot only when a query or a frame's [`server_cycle`] runs before the next fixed step; otherwise it
+//! starts that step from the origin, falls through the world and dies by `OnInvalidPosition`.
 //! Probed with tools/tap `FireBallTap` (docs/server/HELI.md § Physics, wreck fireballs).
 
 use bevy_ecs::prelude::*;
@@ -55,6 +55,14 @@ pub fn resume(world: &mut World) {
     let Some(at) = p.paused.take() else { return };
     for b in p.bodies.iter_mut().filter(|b| b.this_frame) {
         b.seen += now - at;
+    }
+}
+
+/// `ServerMgr.Update`'s `Physics.SyncTransforms` before `BasePlayer.ServerCycle` (`physics.batchsynctransforms`, on by
+/// default): every move so far is synced, whether or not anything queried.
+pub fn server_cycle(world: &mut World) {
+    if let Some(mut p) = world.get_resource_mut::<PendingSync>() {
+        p.bodies.clear();
     }
 }
 

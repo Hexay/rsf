@@ -57,6 +57,7 @@ mod deposit_slots;
 mod base_door;
 mod everyday;
 mod flame_step;
+mod pose_sync;
 mod gesture_rps;
 mod gesture_door;
 mod gestures;
