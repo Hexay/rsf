@@ -215,6 +215,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     part.position = slot;
     let root = source::get(world, player, src).is_some_and(|c| c.uid == container);
     let owner = source::entity_owner(world, src).filter(|_| root);
+    // TODO(exact): vanilla parents `out` to the player before this
     on_put_in_loot(world, &part, owner);
     home(world, &mut |t| _ = t.remove(out_uid));
     if root {

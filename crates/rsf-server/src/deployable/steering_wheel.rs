@@ -23,6 +23,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "SteeringWheel.RPC_RequestNewCode" => Some(rpc_request_new_code),
         "SteeringWheel.ReceiveClientRotation" => Some(crate::vehicle::player_boat_steering::receive_client_rotation),
         "SteeringWheel.RequestFinishBuilding" => Some(request_finish_building),
+        "SteeringWheel.RequestEditBoat" => Some(request_edit_boat),
         _ => None,
     }
 }
@@ -164,13 +165,28 @@ fn rpc_request_new_code(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: SteeringWheel.RequestFinishBuilding — without `CanPlayerBuild`, unlike the station's own.
 /// TODO(exact): `GetCurrentBoatBuildingStation` is the trigger the player is in; ours, the area over their position.
+fn current_station(world: &World, player: Entity) -> Option<Entity> {
+    let at = crate::entity::bounds::position(world, player)?;
+    boat_station::get_station_overlapping_position(world, at, 0.0)
+}
+
+/// port: SteeringWheel.RequestFinishBuilding — without `CanPlayerBuild`, unlike the station's own.
 #[crate::probe::hit]
 fn request_finish_building(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let at = crate::entity::bounds::position(world, rpc.player);
-    if let Some(station) = at.and_then(|p| boat_station::get_station_overlapping_position(world, p, 0.0)) {
+    if let Some(station) = current_station(world, rpc.player) {
         boat_finish::finish_building(world, station, Some(rpc.player));
+    }
+    Ok(())
+}
+
+/// port: SteeringWheel.RequestEditBoat — a refusal starts no cooldown, unlike the station's own `EditBoat`.
+#[crate::probe::hit]
+fn request_edit_boat(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if let Some(station) = current_station(world, rpc.player)
+        && boat_station::can_enter_edit_mode(world, station, rpc.player, true)
+    {
+        boat_station::enter_edit_mode(world, station);
     }
     Ok(())
 }

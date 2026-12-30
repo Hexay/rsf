@@ -11,6 +11,7 @@
 //!                    [--target-poses <truth targetposes.json>]  (knocked-down target chains, .targ sidecar)
 //!                    [--door-sweeps <truth doorsweeps.json>]  (door swing samples, .dswp sidecar)
 //!                    [--crane-poses <truth craneposes.json>]  (magnet crane fixed-step poses, .crn sidecar)
+//!   rsf-physics toggles --install <dir> --library <colliders.bin> --components <truth components.json> --out <f.togl>
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -52,6 +53,7 @@ mod ray_check;
 mod report;
 mod sweep_check;
 mod terrain_check;
+mod toggles;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -63,6 +65,7 @@ fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let result = match argv.first().map(String::as_str) {
         Some("bake") => run_bake(&argv),
+        Some("toggles") => toggles::run(&argv),
         Some("bench") => bench::run(&argv),
         Some("sample") => bench::sample(&argv),
         Some("compare") => compare::compare(&argv),

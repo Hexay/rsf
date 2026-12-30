@@ -46,7 +46,7 @@ pub struct GestureConfig {
 }
 
 impl GestureConfig {
-    fn parse(o: &Map<String, Value>) -> Option<Self> {
+    pub fn parse(o: &Map<String, Value>) -> Option<Self> {
         let text = |k: &str| o.get(k).and_then(Value::as_str);
         let on = |k: &str| o.get(k).and_then(Value::as_bool);
         Some(Self {

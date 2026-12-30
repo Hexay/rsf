@@ -15,6 +15,7 @@ done
 
 colliders=out/physics/$build/colliders5.bin
 bv4=out/physics/$build/colliders5.bv4
+toggled=out/physics/$build/colliders5.togl
 # `task physics:scene` (boots vanilla per world): the road meshes no bundle holds.
 scenes="out/m2-$build/proceduralmap.1000.12345.289.map=out/physics/$build/scene.1000.12345.txt
 out/m2-$build-2000/proceduralmap.2000.2026.289.map=out/physics/$build/scene.2000.2026.txt"
@@ -62,6 +63,13 @@ if ! fresh "$colliders"; then
     --entity-prefixes "$prefixes" --entities "$truth/entities.json" \
     $(for s in $scenes; do printf -- '--scene %s ' "$s"; done) | tail -n 7
   made "$colliders"
+fi
+
+# Before the .bv4: its trees cover this sidecar's meshes too.
+if ! fresh "$toggled" || [ "$colliders" -nt "$toggled" ]; then
+  step "$toggled"
+  "$bin/rsf-physics" toggles --install "$SERVER_DIR" --library "$colliders" --components "$truth/components.json" --out "$toggled" | tail -n 1
+  made "$toggled"
 fi
 
 # PhysX's cooked BV4 trees: mesh sphere sweeps visit triangles in their order (docs/physics/PHYSICS.md).

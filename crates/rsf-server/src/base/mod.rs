@@ -22,6 +22,7 @@ pub mod door_push;
 pub mod door_reparent;
 pub mod door_scenario;
 pub mod door_wounded;
+pub mod gesture_door;
 pub mod firework;
 pub mod flags;
 pub mod heat;
@@ -131,6 +132,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
         crate::deployable::sail::on_flags_changed(world, e, old, new);
     }
     crate::deployable::boat_netting::on_flags_changed(world, e, old, new);
+    crate::deployable::rentable::colliders::on_flags_changed(world, e, old, new);
     crate::deployable::car_lift::flags_changed(world, e, old, new);
     crate::deep_sea::on_flags_changed(world, e, old, new);
 }
