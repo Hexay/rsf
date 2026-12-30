@@ -56,8 +56,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let start_clocks = save_gap::clocks(&save.entities);
     let red_signals = crate::signal_pins::red(&save.entities, cx.names);
     let drones = crate::terrain_gate::drones(&save.entities, cx.names);
+    let places = crate::unseen_moves::saved_places(&save.entities, cx.names);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
+    let saved_at = window.0;
     let conns = group::conns(&recs, sel.which)?;
     let mut g = group::build(&recs, &conns, window, &saved, cx.names)?;
     let marked_end = window.1;
@@ -125,6 +127,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             multi_pins::spare_survivors(&mut pins, end);
         }
         let end_at = end_save.as_ref().and_then(|e| e.at);
+        pins["unseen_moves"] = serde_json::json!(crate::unseen_moves::unseen_moves(&g.merged, &g.span, &places, saved_at));
         crate::signal_pins::pin(&mut pins, red_signals, sel.save_end.map(|(p, _)| (p, end_at)), g.origin(), cx.names);
         pins["standing"] = crate::standing::pins(&g, cx.names);
         if let Some(recs) = &recs {

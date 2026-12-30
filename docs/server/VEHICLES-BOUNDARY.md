@@ -58,6 +58,8 @@ Index: VEHICLES.md.
   `entity::cast_noclip`), and its velocity feeds `GetSpeed`. Its `PhysicsEffects` `PhysImpact`
   signals (a boat bumping the shore, a heli landing) are sent at vanilla's times (`impacts` →
   `item_physics::effects::PinnedImpacts`): no collision of ours stands for them.
+- `unseen_moves` (`unseen_moves.rs` on both sides): a saved root body whose first sighting has another
+  position than the save moved while nobody watched; it stands there from the start.
 - Temp ragdolls (`ragdoll.rs`, tools/replay `ragdoll_tracks.rs`): `BasePlayer.Ragdoll` (from
   `RidableHorse.AdminKill`'s `RagdollAllRiders`) spawns `player_temp_ragdoll` at its track's recorded
   spawn pose (`spawn_rot`; vanilla's root-bone offset), mounts the player, `Ragdolling`. Its
