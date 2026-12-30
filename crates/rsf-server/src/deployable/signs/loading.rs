@@ -26,6 +26,7 @@ pub fn load_files(world: &mut World, es: &[(u64, Entity)]) {
     if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
         return;
     }
+    super::sculpture_data::load_files(world, es);
     let signs: Vec<(Entity, Vec<u32>)> = es.iter().filter_map(|&(_, e)| Some((e, slots(world, e)?))).collect();
     if signs.is_empty() {
         return;

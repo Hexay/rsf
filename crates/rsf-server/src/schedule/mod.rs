@@ -214,7 +214,7 @@ pub fn add_schedules(world: &mut World) {
                 .chain(),
             (
                 player_updates().run_if(not(resource_exists::<StartFrame>)),
-                life_story::run_queue,
+                (crate::deployable::signs::sculpture_data::process_sculpture_updates, life_story::run_queue).chain(),
                 crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
                 crate::notify::missions::frame.run_if(resource_exists::<StartFrame>),
