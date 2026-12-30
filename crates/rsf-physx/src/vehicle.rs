@@ -70,7 +70,7 @@ unsafe extern "C" {
     fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
     fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
     fn rsfpx_vehicle_reset_sprung_masses(v: *mut c_void, wheels: *const Wheel);
-    fn rsfpx_vehicle_rest(v: *mut c_void);
+    fn rsfpx_vehicle_rest(v: *mut c_void, body: bool);
     fn rsfpx_vehicle_raycast(v: *mut c_void, out: *mut WheelRay);
     fn rsfpx_vehicle_update(v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut, inject: *const f32);
     fn rsfpx_vehicle_free(v: *mut c_void);
@@ -166,9 +166,14 @@ impl Vehicle {
         self.n
     }
 
-    /// The wheels as a WheelCollider just created has them: not turning, no last compression. The body stays as it is.
-    pub fn rest(&mut self) {
-        unsafe { rsfpx_vehicle_rest(self.raw) }
+    /// As Unity frees a vehicle: its constraints and wheel state go, the body stays as it is.
+    pub fn free_state(&mut self) {
+        unsafe { rsfpx_vehicle_rest(self.raw, false) }
+    }
+
+    /// As Unity makes a vehicle, `PxVehicleNoDrive::setToRestState`: a dynamic body loses its velocity and forces too.
+    pub fn renew(&mut self) {
+        unsafe { rsfpx_vehicle_rest(self.raw, true) }
     }
 
     /// WheelCollider.ResetSprungMasses: every wheel's sprung mass, centre and force points from `wheels`; its travel, radius

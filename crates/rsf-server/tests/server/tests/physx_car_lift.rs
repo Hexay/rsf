@@ -82,7 +82,8 @@ fn a_car_let_go_springs_from_where_it_is_held() {
             place(r.sim.world_mut(), r.car, SPAWN);
             r.run(fall);
         }
-        r.hold(4, at);
+        // past PhysX's 1 s low speed timers, short of CarPhysics' 10 s
+        r.hold(40, at);
         assert!(r.wheels_on());
         r.let_go()
     };

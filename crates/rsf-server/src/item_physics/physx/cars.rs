@@ -57,18 +57,6 @@ impl CarPx {
         px.add_force_torque(self.id, force, torque, 0);
     }
 
-    /// `wheelCollider.enabled = on`: switched on, it is created anew. CarPhysics switches all of a body's together.
-    pub fn set_wheel_enabled(&mut self, wheel: usize, on: bool) {
-        let root = self.root_wheels();
-        let Some(was) = self.enabled.get_mut(wheel).map(|x| std::mem::replace(x, on)) else { return };
-        if on && !was {
-            match self.door.as_mut().filter(|_| wheel >= root) {
-                Some(d) => d.veh.rest(),
-                None => self.veh.rest(),
-            }
-        }
-    }
-
     /// Gotcha: its joint and vehicle first (`Vehicle::set_constraint_ids`).
     pub(super) fn leave(self, px: &mut rsf_physx::World) {
         if let Some(d) = self.door {
@@ -291,7 +279,6 @@ pub fn follow_transforms(world: &mut World) {
     let mut doors = Vec::new();
     for (c, m) in cars.iter_mut().zip(moved) {
         if let Some((pose, at)) = m {
-            // a lift's car wakes too: CarPhysics runs on it, and puts its wheels out after 10 s
             px.set_body_pose(c.id, at, true);
             c.pose = pose;
             doors.extend(c.door.is_some().then_some(c.e));

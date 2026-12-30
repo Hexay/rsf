@@ -123,7 +123,13 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
     return v;
 }
 
-void rsfpx_vehicle_rest(RsfVehicle* v) { v->veh->mWheelsDynData.setToRestState(); }
+void rsfpx_vehicle_rest(RsfVehicle* v, bool body) {
+    if (body) v->veh->setToRestState();
+    else v->veh->mWheelsDynData.setToRestState();
+    const PxVehicleWheels4DynData* dyn = v->veh->mWheelsDynData.getWheel4DynData();
+    // PhysX keeps solving its own copy of the sticky tyres and suspension limits until told
+    for (uint32_t b = 0; b < (v->n + 3) / 4; b++) dyn[b].getVehicletConstraintShader().getPxConstraint()->markDirty();
+}
 
 
 // Overwrites the first `n` words of the first PxVehicleWheels4DynData (wheel speeds, corrected speeds, rotation
