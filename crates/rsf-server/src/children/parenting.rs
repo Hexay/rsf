@@ -51,6 +51,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
         crate::occlusion::send::destroy_on_client(world, e, conn);
     }
     crate::io::industrial::hopper::on_parent_changing(world, e, parent);
+    crate::item_physics::parented::on_parent_changing(world, e, was, parent);
     crate::base::oven_life::on_parent_changing(world, e, old.map(|o| o.parent), parent);
     crate::base::bag::on_parent_changing(world, e);
     crate::npc::brain::on_parent_changing(world, e, old.map(|o| o.parent), parent);
