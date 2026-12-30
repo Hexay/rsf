@@ -1,5 +1,5 @@
-//! `BoatBuildingStation` (BoatBuildingStation.cs:237-880, 1214-1313): the per-player station list,
-//! the station grid lookups and auto close. Live spawn, edit mode, cooldowns and the RPCs are
+//! `BoatBuildingStation` (BoatBuildingStation.cs:237-880, 1214-1313): the station grid lookups and auto close.
+//! The per-player list is live in `deployable::boat_station_owner`. Live spawn, edit mode, cooldowns and the RPCs are
 //! `deployable::boat_station`. Breadth pass: unwired; engine calls are [`StationEffect`]s, the
 //! build-area queries (`Vis.Entities` over the area OBB) are values.
 
@@ -9,7 +9,6 @@ use std::fmt::Write as _;
 use bevy_ecs::prelude::*;
 use rsf_ai::spatial::Grid;
 use rsf_physics::Vec3;
-use rsf_proto::generated::protobuf::BoatBuildingStation as ProtoBoatBuildingStation;
 
 /// The stations' statics: `bbsPerPlayer`, `max_bbs`, `serverStations`, the global cooldown and convars.
 #[derive(Resource)]
@@ -49,7 +48,6 @@ pub struct StationState {
     pub flags: i32,
     pub last_interaction_time: f32,
     pub auto_close_pass_count: i32,
-    pub bbs_owner_id: u64,
     pub clear_cooldown_invoking: bool,
     pub check_auto_close_invoking: bool,
 }
@@ -85,61 +83,6 @@ pub fn get_bbs_count(st: &BoatStations, user_id: u64) -> i32 {
         return 0;
     }
     st.per_player.get(&user_id).map_or(0, |v| v.len() as i32)
-}
-
-/// port: BoatBuildingStation.IsBBSInList — vanilla tests its own null `out` first: never found.
-#[crate::probe::hit]
-pub fn is_bbs_in_list(_list: &[u64], _net_id: u64) -> Option<u64> {
-    None
-}
-
-/// port: BoatBuildingStation.AddToBBSList — adds every time ([`is_bbs_in_list`]).
-#[crate::probe::hit]
-pub fn add_to_bbs_list(st: &mut BoatStations, id: u64, net_id: u64) {
-    let v = st.per_player.entry(id).or_default();
-    if is_bbs_in_list(v, net_id).is_none() {
-        v.push(net_id);
-    }
-}
-
-/// port: BoatBuildingStation.DoServerDestroy — after the base's.
-#[crate::probe::hit]
-pub fn do_server_destroy(s: &StationState, st: &mut BoatStations) {
-    if let Some(v) = st.per_player.get_mut(&s.bbs_owner_id)
-        && let Some(i) = v.iter().position(|&n| n == s.net_id)
-    {
-        v.remove(i);
-    }
-    st.server_stations.remove(&s.net_id);
-}
-
-/// port: BoatBuildingStation.OnPlaced — `OwnerID` = the player's (the caller's).
-#[crate::probe::hit]
-pub fn on_placed(s: &mut StationState, st: &mut BoatStations, user_id: u64) -> Vec<StationEffect> {
-    let mut out = Vec::new();
-    if let Some(v) = st.per_player.get(&user_id)
-        && v.len() as i32 >= st.max_bbs
-    {
-        out.push(StationEffect::KillGib(v[0]));
-    }
-    s.bbs_owner_id = user_id;
-    add_to_bbs_list(st, user_id, s.net_id);
-    out
-}
-
-/// port: BoatBuildingStation.Save — server only.
-#[crate::probe::hit]
-pub fn save(s: &StationState) -> ProtoBoatBuildingStation {
-    ProtoBoatBuildingStation { owner_id: s.bbs_owner_id }
-}
-
-/// port: BoatBuildingStation.Load — server only.
-#[crate::probe::hit]
-pub fn load(s: &mut StationState, st: &mut BoatStations, msg: Option<&ProtoBoatBuildingStation>) {
-    if let Some(m) = msg {
-        s.bbs_owner_id = m.owner_id;
-        add_to_bbs_list(st, s.bbs_owner_id, s.net_id);
-    }
 }
 
 /// port: BoatBuildingStation.StartGlobalEditFinishCoolDown

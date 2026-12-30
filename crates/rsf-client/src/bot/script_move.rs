@@ -34,6 +34,14 @@ pub async fn item_cmd(bot: &mut Bot, itemid: i32, command: &str) -> Result<()> {
     bot.intent("rpc", "PlayerInventory.ItemCmd", args, v.own_id, 900, |c| c.act(Action::ItemCmd(item, command.to_owned()))).await.map(drop)
 }
 
+/// `loot`: the first container of the open loot, `loot1` the second (a car lift's modules), …
+fn nth_loot(to: &str) -> Option<usize> {
+    match to.strip_prefix("loot")? {
+        "" => Some(0),
+        n => n.parse().ok(),
+    }
+}
+
 pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Result<()> {
     let v = bot.view();
     let (to, slot) = to.split_once(':').unwrap_or((to, "-1"));
@@ -48,7 +56,7 @@ pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Resul
         let container = match to {
             "main" => Some(v.main_uid),
             "belt" => Some(v.belt_uid),
-            "loot" => v.loot_containers.first().copied(),
+            to if to.starts_with("loot") => nth_loot(to).and_then(|n| v.loot_containers.get(n).copied()),
             "wear" => s.inventory.container_uid(WEAR),
             "worn" => s.inventory.containers[WEAR].iter().flat_map(|c| &c.contents).find_map(|i| i.contents.as_ref()).map(|c| c.uid.0),
             id => id.parse().ok().and_then(anywhere).and_then(|i| i.contents.as_ref()).map(|c| c.uid.0),
