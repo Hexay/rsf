@@ -204,8 +204,8 @@ pub fn ai_stop_engine(env: &mut dyn Env, v: &mut Vehicle) {
     }
 }
 
-/// port: MotorRowboat.EngineToggle — `On` as wanted if a forced `HasFuel` passes (the body's
-/// wake-up is the engine's).
+/// port: MotorRowboat.EngineToggle — `On` as wanted if a forced `HasFuel` passes, then the
+/// body's wake-up.
 pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
     traced(env, "MotorRowboat.EngineToggle", Some(v.id), &[("wantsOn", serde_json::Value::Bool(wants_on))], |env| {
         use crate::engine::EngineHook;
@@ -215,6 +215,7 @@ pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
             }
             apply(env, v, &[(ON, wants_on)]);
             if wants_on {
+                env.wake_boat(v.id);
                 env.engine_hook(EngineHook::Started, v.id, None);
             }
         }

@@ -256,6 +256,8 @@ mod physx_snowmobile;
 #[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
+mod boat_afloat;
+#[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_drops;

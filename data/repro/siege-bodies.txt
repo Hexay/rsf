@@ -1,0 +1,36 @@
+# botfarm repro script (docs/net/REPRO.md), `up --probes data/repro/siege-bodies.probes.toml`, rally -260,440, with
+# RSF_TAP_BODYSTEPS=SiegeTower,Catapult RSF_TAP_BODYSTEPS_SHAPES=1 (docs/net/TAP.md): a lying siege tower let go and raised; a
+# catapult reloaded by hand and fired full, reloaded in part and fired, reloaded by the admin command and fired.
+god
+strict
+joined
+flat -250 450 14
+clear 22
+animals 200
+teleport -268 456
+wait 500
+console entity.spawn siegetower.entity -280,7,456 0,1,0
+wait 7000
+stand 3
+rpca siegetower.entity SiegeTower.SV_RequestRaise
+wait 9000
+teleport -246 440
+wait 300
+spawn catapult.entity 0 -238 440
+wait 3000
+beside catapult.entity
+wait 300
+rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 7500
+rpca catapult.entity Catapult.SERVER_WantsFire
+wait 5000
+rpca catapult.entity Catapult.SERVER_ReloadStart
+wait 4000
+rpca catapult.entity Catapult.SERVER_CancelReload
+wait 600
+rpca catapult.entity Catapult.SERVER_WantsFire
+wait 5000
+console catapult.reload 1
+wait 1200
+console catapult.fire
+wait 5000

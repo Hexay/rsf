@@ -104,6 +104,8 @@ pub trait Env {
     fn water_test(&mut self, ent: u64) -> bool;
     /// `BaseBoat.VehicleFixedUpdate`'s `ApplyCorrectionForces` (not `dead`) and thrust on the body.
     fn boat_forces(&mut self, _boat: &mut crate::boat::Boat, _engine_on: bool, _dead: bool) {}
+    /// `rigidBody.WakeUp()`, `buoyancy.Wake()` of a boat whose engine starts.
+    fn wake_boat(&mut self, _ent: u64) {}
     /// The vehicle's `GetSpeed()` (its rigid body).
     fn speed(&mut self, ent: u64) -> f32;
     fn has_driver(&mut self, ent: u64) -> bool;
