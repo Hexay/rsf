@@ -17,6 +17,7 @@ pub mod mission_provider_port;
 pub mod mission_state;
 pub(crate) mod mission_vectors;
 pub mod missions;
+pub mod mugshots;
 pub mod pins;
 pub mod relationship_port;
 pub mod world_position_generator;

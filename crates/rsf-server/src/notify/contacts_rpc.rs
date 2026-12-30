@@ -19,6 +19,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         "SERVER_SendFreshContacts" => send_fresh_contacts,
         "SERVER_ChangeRelationship" => change_relationship,
         "SERVER_UpdatePlayerNote" => update_player_note,
+        "SERVER_ReceiveMugshot" => super::mugshots::receive_mugshot,
         _ => return Ok(false),
     };
     if crate::rpc_surface::dispatch::conditions(world, player, target, decl, msg)? {
@@ -48,7 +49,7 @@ fn change_relationship(world: &mut World, player: Entity, read: &mut NetReader) 
     let new_kind = read.i32()?.clamp(0, 3);
     get_relations(world, owner, other);
     if new_kind == kind::NONE {
-        if world.resource_mut::<Contacts>().forget(owner, other) {
+        if super::mugshots::forget(world, owner, other) {
             send_relationships_for(world, player);
         }
         return Ok(());
