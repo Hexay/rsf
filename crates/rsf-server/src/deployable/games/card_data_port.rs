@@ -39,10 +39,10 @@ pub struct CardPlayerData {
     pub last_action_time: f32,
     pub remaining_to_pay_out: i32,
     pub scrap_item_id: i32,
-    user_id: u64,
-    state: CardPlayerState,
-    left_round_early: bool,
-    send_card_details: bool,
+    pub(super) user_id: u64,
+    pub(super) state: CardPlayerState,
+    pub(super) left_round_early: bool,
+    pub(super) send_card_details: bool,
     has_completed_turn: bool,
 }
 

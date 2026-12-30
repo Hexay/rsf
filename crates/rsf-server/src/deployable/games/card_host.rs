@@ -28,11 +28,11 @@ pub struct CardTable {
     pub(super) seats: Vec<Entity>,
     pub(super) storages: Vec<Entity>,
     pot: Option<Entity>,
-    storage_linked: bool,
+    pub(super) storage_linked: bool,
     /// The state is out in a [`Table`]: `PlayerStorageChanged` finds a game in progress then.
     busy: bool,
     /// A `Save` sent the last action: the next update no longer carries it.
-    action_sent: AtomicBool,
+    pub(super) action_sent: AtomicBool,
 }
 
 struct Env {
