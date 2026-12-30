@@ -33,15 +33,18 @@ pub struct Evidence {
     /// Every connection's hits: unix seconds, the entity hit.
     client_hits: Vec<(f64, u64)>,
     /// [`bites`].
-    bites: Vec<(f64, u64, u64)>,
+    bites: Vec<NotifiedBite>,
 }
 
-/// The Bite hits whose `BaseCombatEntity.DoHitNotify` was probed: unix seconds, victim, `HitInfo.Initiator`.
-pub fn bites(recs: &[Rec]) -> Vec<(f64, u64, u64)> {
+/// Unix seconds, victim, `HitInfo.Initiator`.
+pub type NotifiedBite = (f64, u64, u64);
+
+/// The Bite hits whose `BaseCombatEntity.DoHitNotify` was probed.
+pub fn bites(recs: &[Rec]) -> Vec<NotifiedBite> {
     let bite = |r: &Rec| {
         let info = r.v.get("info")?;
-        let amount = info["damageTypes"].get(BITE)?.as_str()?;
-        Some((r.t, r.ent?, info["Initiator"].as_u64()?)).filter(|_| amount != "0x00000000")
+        info["damageTypes"].get(BITE)?.as_str().filter(|&a| a != "0x00000000")?;
+        Some((r.t, r.ent?, info["Initiator"].as_u64()?))
     };
     recs.iter().filter(|r| r.f == "BaseCombatEntity.DoHitNotify").filter_map(bite).collect()
 }
@@ -56,7 +59,7 @@ impl Evidence {
         Self { probed, client_hits: all.session.packets.iter().filter_map(hit).collect(), bites: Vec::new() }
     }
 
-    pub fn with_bites(mut self, bites: Vec<(f64, u64, u64)>) -> Self {
+    pub fn with_bites(mut self, bites: Vec<NotifiedBite>) -> Self {
         self.bites = bites;
         self
     }
