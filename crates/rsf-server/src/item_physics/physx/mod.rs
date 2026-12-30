@@ -26,6 +26,7 @@ pub mod heli_collision;
 pub mod heli_wheel_effects;
 mod impacts;
 pub mod interp;
+pub mod kayak;
 mod kinds;
 mod load_join;
 pub mod delivery_drone;
@@ -94,6 +95,8 @@ pub struct Scene {
     buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
     /// Bodies whose Buoyancy `Sleep` disabled (`buoyancy`); here for the same reason.
     buoyancy_off: bevy_ecs::entity::EntityHashSet,
+    /// Kayaks whose `BuoyancyPriority` is Low (`kayak`); here for the same reason.
+    low_priority: bevy_ecs::entity::EntityHashSet,
     /// Each submarine's hits since its last collision damage; here for the same reason.
     sub_hits: bevy_ecs::entity::EntityHashMap<sub_collision::Hits>,
     /// Each held player boat's own Buoyancy and state; here for the same reason.
@@ -145,6 +148,7 @@ fn init(world: &mut World) -> Result<(), String> {
         bodies: Vec::new(),
         buoyancy: Default::default(),
         buoyancy_off: Default::default(),
+        low_priority: Default::default(),
         sub_hits: Default::default(),
         player_boats: Default::default(),
         sail_waits: Default::default(),

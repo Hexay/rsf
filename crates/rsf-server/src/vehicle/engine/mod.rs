@@ -109,6 +109,9 @@ pub fn on_player_mounted(world: &mut World, seat: Entity) {
     if world.get::<Engine>(seat).is_some_and(|en| en.0.kind == Kind::Dpv) {
         with_engine(world, seat, |env, v| rsf_vehicle::dpv::send_client_fuel_info(env, v));
     }
+    if let Some(k) = engine_of(world, seat).filter(|&k| world.get::<Engine>(k).is_some_and(|en| en.0.kind == Kind::Kayak)) {
+        kayak::on_player_mounted(world, k);
+    }
     // a replay's pinned horse sends vanilla's UpdateClients runs (track::UpdatePins), this forced one among them
     let pinned = |h: Entity| world.get::<crate::vehicle::track::UpdatePins>(h).is_some();
     if let Some(h) = engine_of(world, seat).filter(|&h| world.get::<Engine>(h).is_some_and(|en| en.0.kind == Kind::Horse) && !pinned(h)) {

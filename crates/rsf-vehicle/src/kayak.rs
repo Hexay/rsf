@@ -1,7 +1,6 @@
-//! `Kayak` (a BaseBoat without an engine): the paddlers' `DriverInput` — per-seat cooldowns and the
-//! `OnPaddled` RPC; the paddle impulse, angular kick and velocity steer are the engine's — and
-//! `VehicleFixedUpdate`'s `fixedDragUpdate` (a `TimeCachedValue`: 0.5 s plus a `Random.Range(0, 0.2)`
-//! draw per refresh; the drag itself goes to the body).
+//! `Kayak` (a BaseBoat without an engine): the paddlers' `DriverInput` — per-seat cooldowns, the
+//! `OnPaddled` RPC and the strokes (`Env::paddle_stroke`) — and `VehicleFixedUpdate`'s
+//! `fixedDragUpdate` (a `TimeCachedValue`: 0.5 s plus a `Random.Range(0, 0.2)` draw per refresh).
 
 use crate::Vehicle;
 use crate::env::{Env, is_driver, traced};
@@ -59,8 +58,12 @@ fn driver_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: 
             return;
         }
         if let Some(dir) = paddle_dir(input) {
+            env.paddle_stroke(v.id, seat, dir);
             env.client_rpc_i32_pair(v.id, "OnPaddled", dir, seat as i32);
             v.kayak.paddled[seat] = now;
+            if dir < 2 {
+                env.paddle_steer(v.id);
+            }
         }
     })
 }
@@ -75,18 +78,22 @@ fn desired_drag(mounted: i32) -> f32 {
 }
 
 /// port: Kayak.VehicleFixedUpdate — BaseBoat's (no engine: the input it zeroes is unused here;
-/// BaseVehicle's `Reserved7` scope), then `fixedDragUpdate.Get(false)`. The tutorial cinematic and
-/// the flipped boat's `DismountAllPlayers` are not ported.
+/// BaseVehicle's `Reserved7` scope; a flipped one's riders leave), then `fixedDragUpdate.Get(false)`. The tutorial
+/// cinematic is not ported.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "Kayak.VehicleFixedUpdate", Some(v.id), &[], |env| {
         crate::base::stationary_scope(env, v, false);
+        if !env.skips_boat_update(v.id) && env.any_mounted(v.id) && crate::boat::is_flipped(env, v.id) {
+            env.dismount_all_players(v.id);
+        }
         let now = env.time();
-        if v.kayak.drag.is_some_and(|(zero, _)| now - zero < DRAG_COOLDOWN) {
-            return;
+        if let Some((_, drag)) = v.kayak.drag.filter(|&(zero, _)| now - zero < DRAG_COOLDOWN) {
+            return env.set_linear_drag(v.id, drag);
         }
         let r = 0.0 - env.random_range_at(DRAG_SITE, 0.0, DRAG_RANDOM);
         let drag = desired_drag(env.num_mounted(v.id));
         v.kayak.drag = Some((now - r, drag));
+        env.set_linear_drag(v.id, drag);
     })
 }
 
