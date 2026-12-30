@@ -59,6 +59,11 @@ fn crate_body(world: &World, e: Entity, info: &crate::truth::PrefabInfo) -> Opti
     if crate::loot::hackable::was_dropped(world, e) || crate::entity::bounds::parent_entity(world, e).is_some() {
         return None;
     }
+    root_rigidbody(info)
+}
+
+/// `info`'s root Rigidbody as its prefab has it.
+pub(super) fn root_rigidbody(info: &crate::truth::PrefabInfo) -> Option<RigidbodyDef> {
     let rb = info.components.root_body()?;
     Some(RigidbodyDef { mass: rb.mass?, drag: rb.drag?, angular_drag: rb.angular_drag?, collision: rb.collision_mode()?, constraints: rb.constraints? })
 }

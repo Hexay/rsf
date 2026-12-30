@@ -258,7 +258,8 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     for h in hits {
         let target = hit_entity(world, &h);
         if crate::deployable::media::recorder::is_recorder(world, e) {
-            crate::deployable::media::recorder::on_collision(world, e, &h, target);
+            let c = crate::children::bone_id::HitCollider::of(world, h.collider);
+            crate::deployable::media::recorder::on_collision(world, e, (h.point, h.normal, c), target);
             continue;
         }
         let last_bounce = world.get::<Body>(e).map_or(b.last_bounce, |b| b.last_bounce);
