@@ -18,6 +18,8 @@ use crate::truth::Prefabs;
 use crate::truth::modular_car::parse;
 use crate::truth::scriptables::Scriptables;
 use crate::vehicle::attached_modules::attached;
+use crate::vehicle::conditionals::body_data::{BodyCollider, BodyPrefab, BodyShape};
+use crate::vehicle::{car_body_live, car_sync};
 use crate::vehicle::conditionals::data::{Conditional, ModuleData, SocketSettings};
 use crate::vehicle::conditionals::ModuleConditionals;
 use crate::vehicle::modular_car::PresetModules;
@@ -123,6 +125,47 @@ fn modules_put_on_at_the_lift_move_with_the_car() {
     }
     let car = r.car;
     drive_away(r.w(), car);
+}
+
+/// The car's move assigns no module's local pose: its Rigidbody keeps every shape bit for bit, else PhysX makes the
+/// actor again each step.
+#[test]
+fn a_moving_car_keeps_its_modules_shapes() {
+    let mut r = rig();
+    let car = r.car;
+    let w = r.w();
+    let collider = BodyCollider {
+        path: "Box".into(),
+        enabled: true,
+        active: true,
+        trigger: false,
+        layer: LAYER,
+        levels: Vec::new(),
+        shape: BodyShape::Box { center: v3(0.3, 0.7, 0.1), size: v3(0.8, 0.8, 0.8) },
+        wheel: None,
+    };
+    let mut data = w.resource_mut::<ModuleData>();
+    for (prefab, rigidbody_mass) in [(CAR, Some(1000.0)), (TRUNK, None)] {
+        data.bodies.insert(prefab, BodyPrefab { colliders: vec![collider.clone()], rigidbody_mass, mass: None, centre_of_mass: None });
+    }
+    car_body_live::create(w, car);
+    send(&mut r, "RPC_OpenEditing");
+    for _ in 0..2 {
+        let uid = give(&mut r, TRUNK_ITEM, 1);
+        move_item(&mut r, uid, 0, -1);
+    }
+    let w = r.w();
+    let shapes = |w: &World| car_sync::synced(w, car).unwrap().unwrap().shapes;
+    car_sync::sync(w, car).unwrap();
+    let before = shapes(w);
+    assert_eq!(before.len(), 3, "the chassis' box and one per trunk");
+    for i in 0..12u8 {
+        let turn = f32::from(i) * 29.0;
+        let mut t = w.get_mut::<Transform>(car).unwrap();
+        (t.position, t.rotation) = (Vec3::new(TO.x + turn, TO.y, TO.z), Vec3::new(3.0 + turn / 40.0, turn, 5.0));
+        crate::entity::colliders::move_colliders(w, car);
+        assert_eq!(shapes(w), before, "turned {turn}");
+    }
 }
 
 #[test]

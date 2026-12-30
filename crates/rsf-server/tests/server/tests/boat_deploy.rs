@@ -51,6 +51,9 @@ fn a_station_deployed_from_the_wheel_takes_the_boat_into_edit_mode() {
     let sent = wheel_rpc(&mut b, wheel);
     assert!(sent.contains(&format!("note.inv \"{ITEM}\" \"-1\"")), "{sent:?}");
     assert_eq!(b.amount(ITEM), 0);
+    let me = b.player();
+    let listed = b.h.sim.world().get::<crate::entity::inventory::PlayerInventory>(me).unwrap().containers.0.iter().flat_map(|c| &c.items).any(|i| i.itemid == ITEM);
+    assert!(!listed, "Take ends in DoRemoves: the used-up item is out of its slot now");
     let new = b.spawned(STATION).into_iter().map(|(_, e)| e).find(|&e| e != station).expect("a second station");
     let w = b.h.sim.world();
     assert!(ctx::has(w, new, ON), "in edit mode");
