@@ -33,6 +33,18 @@ impl WorldList {
     pub fn get(&self, i: usize) -> Option<Entity> {
         self.list.get(i).copied()
     }
+
+    pub fn contains(&self, e: Entity) -> bool {
+        self.at.contains_key(&e)
+    }
+
+    /// The entities of `order` that are in the list come first, in that order.
+    pub fn arrange(&mut self, order: impl Iterator<Item = Entity>) {
+        let mut next = Self::default();
+        order.filter(|&e| self.contains(e)).for_each(|e| next.add(e));
+        self.list.iter().for_each(|&e| next.add(e));
+        *self = next;
+    }
 }
 
 /// DecayEntity.ServerInit's `BuildingManager.server.Add`, for one without a building. Called by
