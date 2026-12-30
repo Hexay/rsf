@@ -59,9 +59,14 @@ pub(super) fn created(world: &World) -> bool {
     world.get_resource::<InvokeHandlerFixedTime>().is_some_and(|h| h.created)
 }
 
+/// `IsInvokingFixedTime(method)`
+pub fn invoking(world: &World, e: Entity, method: &'static str) -> bool {
+    world.get_resource::<InvokeHandlerFixedTime>().is_some_and(|h| h.list.is_invoking(e, method))
+}
+
 /// Whether this handler runs `e`'s `NetworkPositionTick`.
 pub fn ticks(world: &World, e: Entity) -> bool {
-    world.get_resource::<InvokeHandlerFixedTime>().is_some_and(|h| h.list.is_invoking(e, crate::npc::poses::NPT))
+    invoking(world, e, crate::npc::poses::NPT)
 }
 
 fn action(world: &World, sender: Entity, method: &'static str) -> Option<InvokeAction> {
