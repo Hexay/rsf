@@ -76,10 +76,27 @@ pub struct Slider {
     pub collider: String,
     /// `flag_SliderOpen`
     pub flag: i32,
+    pub move_time: f32,
+    /// `slidingParts` with a transform.
+    pub parts: Vec<SlidingPart>,
+}
+
+/// `VehicleModuleSlidingComponent.SlidingPart`: `path` below the module, the two `localPosition`s.
+#[derive(Debug, Clone)]
+pub struct SlidingPart {
+    pub path: String,
+    pub open: Vec3,
+    pub closed: Vec3,
 }
 
 fn slider(s: &Value) -> Option<Slider> {
-    Some(Slider { collider: s.get("collider")?.as_str()?.to_owned(), flag: i32::try_from(s.get("flag")?.as_i64()?).ok()? })
+    let part = |p: &Value| Some(SlidingPart { path: p.get("path")?.as_str()?.to_owned(), open: vec3(p.get("open")?)?, closed: vec3(p.get("closed")?)? });
+    Some(Slider {
+        collider: s.get("collider")?.as_str()?.to_owned(),
+        flag: i32::try_from(s.get("flag")?.as_i64()?).ok()?,
+        move_time: s.get("moveTime").and_then(bits).unwrap_or(1.0),
+        parts: s.get("parts").and_then(Value::as_array).into_iter().flatten().filter_map(part).collect(),
+    })
 }
 
 fn switch(b: &Value) -> Option<String> {
