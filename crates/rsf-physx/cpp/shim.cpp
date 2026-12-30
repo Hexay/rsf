@@ -22,7 +22,8 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
         flags = PxPairFlag::eTRIGGER_DEFAULT;
         return PxFilterFlag::eDEFAULT;
     }
-    flags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
+    flags = PxPairFlag::eCONTACT_DEFAULT;
+    if (rsfpx_swept(a0, f0.word2, a1, f1.word2)) flags |= PxPairFlag::eDETECT_CCD_CONTACT;
     if (PxGetFilterObjectType(a0) == PxFilterObjectType::eRIGID_DYNAMIC && PxGetFilterObjectType(a1) == PxFilterObjectType::eRIGID_DYNAMIC)
         flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND;
     // word2 bit 0: a body whose collisions a script hears (`reports.cpp`); report flags leave the solver alone
@@ -294,6 +295,7 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         w->scene->addActor(*a);
         w->bodies.push_back(a);
         w->frozen.push_back(0);
+        w->ccd.push_back(0);
         return int(w->bodies.size() - 1);
     }
     uint32_t next = 0;
@@ -345,12 +347,14 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
     a->setMaxDepenetrationVelocity(b->max_depenetration_velocity);
     a->setSolverIterationCounts(b->pos_iters, b->vel_iters);
     a->setRigidBodyFlags(PxRigidBodyFlags(PxU16(b->body_flags)));
+    rsfpx_set_ccd_mode(a, b->body_flags);
     w->scene->addActor(*a);
     a->setLinearVelocity(PxVec3(b->lin_vel[0], b->lin_vel[1], b->lin_vel[2]));
     a->setAngularVelocity(PxVec3(b->ang_vel[0], b->ang_vel[1], b->ang_vel[2]));
     if (b->wake_counter >= 0.0f) a->setWakeCounter(b->wake_counter);
     w->bodies.push_back(a);
     w->frozen.push_back(b->frozen);
+    w->ccd.push_back(b->body_flags & RSFPX_CCD);
     return int(w->bodies.size() - 1);
 }
 

@@ -13,7 +13,8 @@ const IMPULSE: u32 = 1;
 const VELOCITY_CHANGE: u32 = 2;
 
 pub struct Pushed {
-    id: u32,
+    /// Its body in `Scene::world`.
+    pub id: u32,
     /// `Rigidbody.mass`
     pub mass: f32,
 }
@@ -46,6 +47,19 @@ pub fn wake(world: &mut World, vehicle: Entity, b: &Pushed) {
     if let Some(mut body) = world.get_mut::<PhysxBody>(vehicle) {
         *body = PhysxBody::Live { id: b.id, asleep: false };
     }
+}
+
+/// port: BaseVehicle.OnPhysicsNeighbourChanged — `rigidBody.WakeUp()`, awake or not.
+#[crate::probe::hit]
+pub fn on_physics_neighbour_changed(world: &mut World, vehicle: Entity) {
+    if !crate::deployable::ctx::is(world, vehicle, "BaseVehicle") {
+        return;
+    }
+    let Some(b) = body(world, vehicle) else { return };
+    if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        s.world.wake(b.id);
+    }
+    wake(world, vehicle, &b);
 }
 
 pub fn apply(world: &mut World, b: &Pushed, calls: &[Call]) {
