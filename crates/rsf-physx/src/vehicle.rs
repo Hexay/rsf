@@ -166,6 +166,7 @@ impl Vehicle {
         self.n
     }
 
+    /// The wheels as a WheelCollider just created has them: not turning, no last compression. The body stays as it is.
     pub fn rest(&mut self) {
         unsafe { rsfpx_vehicle_rest(self.raw) }
     }

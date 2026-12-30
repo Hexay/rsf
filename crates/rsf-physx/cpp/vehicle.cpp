@@ -123,7 +123,7 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
     return v;
 }
 
-void rsfpx_vehicle_rest(RsfVehicle* v) { v->veh->setToRestState(); }
+void rsfpx_vehicle_rest(RsfVehicle* v) { v->veh->mWheelsDynData.setToRestState(); }
 
 
 // Overwrites the first `n` words of the first PxVehicleWheels4DynData (wheel speeds, corrected speeds, rotation
