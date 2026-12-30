@@ -46,6 +46,7 @@ mod building_harness;
 mod building_vanilla;
 mod building_volume;
 mod admin_cmds;
+mod admin_entities;
 mod admin_give;
 mod broken_item;
 mod antihack_admin;

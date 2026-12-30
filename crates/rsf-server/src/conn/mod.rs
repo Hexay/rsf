@@ -2,7 +2,9 @@
 //! handlers, `ConnectionAuth`. One ECS entity per transport connection; the player entity is
 //! separate (`entity::player`), linked by `ConnId`.
 
+pub mod admin_entid;
 pub mod admin_entity;
+pub mod admin_spawn_item;
 pub mod auth;
 pub mod chat;
 pub mod chat_history;
