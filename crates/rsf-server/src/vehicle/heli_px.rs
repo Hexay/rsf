@@ -1,14 +1,16 @@
 //! `PlayerHelicopter`'s forces and wheels on a helicopter the PhysX scene simulates (`rsf.physx.rides`): with wheels as a
 //! car (item_physics/physx/cars), without as a plain body (item_physics/physx/rides).
-//! TODO(exact): the wheels have no tyre force: rsf-physx's vehicle.cpp has Unity's friction curves at stiffness 0 only, so
-//! motor, brake and `SetWheelFrictionMultiplier` turn no wheel. `ProcessCollision` (crash damage) is not wired.
+//! TODO(exact): `ProcessCollision` (crash damage) is not wired.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
+use rsf_physx::tire::{Friction, Tire};
+use rsf_physx::vehicle::Vehicle;
 use rsf_unity::arr;
 use rsf_vehicle::heli::Heli;
 use rsf_vehicle::heli_move::{self, HeliBody, HeliTune};
 
+use crate::item_physics::physx::car_shapes::WheelRig;
 use crate::item_physics::physx::{Scene, cars, push};
 
 /// PxForceMode eFORCE
@@ -23,6 +25,26 @@ fn tune(world: &World, e: Entity) -> Option<HeliTune> {
 /// Whether a wheeled helicopter's own wheels are in the scene.
 pub fn has_wheels(world: &World, e: Entity) -> bool {
     super::car_px::fields(world, e).is_some_and(|f| !f.wheels.is_empty()) && tune(world, e).is_some()
+}
+
+fn tyre(rig: &WheelRig) -> Tire {
+    let curve = |[extremum_slip, extremum_value, asymptote_slip, asymptote_value, stiffness]: [f32; 5]| Friction { extremum_slip, extremum_value, asymptote_slip, asymptote_value, stiffness };
+    let [forward, sideways] = rig.fields.friction.map(curve);
+    Tire { forward, sideways }
+}
+
+/// The prefab's friction curves and Unity's default substeps (no `ConfigureVehicleSubsteps` call).
+pub fn authored_tyres(veh: &mut Vehicle, rigs: &[WheelRig]) {
+    veh.set_substeps(5.0, 5, 1);
+    for (i, r) in rigs.iter().enumerate() {
+        veh.set_tire(i, &tyre(r));
+    }
+}
+
+/// port: PlayerHelicopter.SetWheelFrictionMultiplier
+#[crate::probe::hit]
+fn set_wheel_friction_multiplier(c: &mut cars::CarPx, wheel: usize, multiplier: f32) {
+    c.veh.set_tire(wheel, &tyre(&c.rigs[wheel]).stiff(multiplier));
 }
 
 /// Each `wheelCollider.isGrounded`; `None` for one the scene doesn't hold.
@@ -91,9 +113,10 @@ fn wheel_forces(world: &mut World, e: Entity, h: &Heli, t: &HeliTune) {
     let steering: Vec<bool> = super::car_px::fields(world, e).map(|f| f.wheels.iter().map(|w| w.0.steer_wheel).collect()).unwrap_or_default();
     let grounded = grounded_wheels(world, e).unwrap_or_default();
     cars::with_car(world, e, |_, c| {
-        for (i, control) in c.controls.iter_mut().enumerate().filter(|(i, _)| grounded.get(*i) == Some(&true)) {
+        for i in (0..c.controls.len()).filter(|&i| grounded.get(i) == Some(&true)) {
             let turn = if steering.get(i) == Some(&true) { turning } else { 0.0 };
-            *control = (gas * t.motor_force, brake * t.brake_force, 45.0 * turn);
+            c.controls[i] = (gas * t.motor_force, brake * t.brake_force, 45.0 * turn);
+            set_wheel_friction_multiplier(c, i, 1.0);
         }
     });
 }
@@ -108,8 +131,9 @@ pub fn handbrake(world: &mut World, e: Entity, h: &mut Heli, now: f32) {
         return;
     }
     cars::with_car(world, e, |_, c| {
-        for (motor, brake, _) in &mut c.controls {
-            (*motor, *brake) = (0.0, HANDBRAKE_TORQUE);
+        for i in 0..c.controls.len() {
+            (c.controls[i].0, c.controls[i].1) = (0.0, HANDBRAKE_TORQUE);
+            set_wheel_friction_multiplier(c, i, 3.0);
         }
     });
     if heli_move::handbrake_sleeps(h, state.v, now)

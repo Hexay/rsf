@@ -63,6 +63,7 @@ namespace Rsf.Tap
             SeenClockTap.Arm(harmony);
             RealReadTap.Arm(harmony);
             SentryAimTap.Arm(harmony);
+            TurretTriggerTap.Arm(harmony);
             SubsClockTap.Arm(harmony);
             GatherClockTap.Arm(harmony);
         }

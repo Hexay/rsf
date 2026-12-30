@@ -57,10 +57,12 @@ fn chain_changed(world: &World, mut e: Entity, car: Entity, since: Tick) -> bool
         }
         let Ok(r) = world.get_entity(e) else { return false };
         let newer = |t: Option<Tick>| t.is_some_and(|t| t.is_newer_than(since, now));
-        if newer(r.get_ref::<Transform>().map(|c| c.last_changed()))
-            || newer(r.get_ref::<Parented>().map(|c| c.last_changed()))
-            || newer(r.get_ref::<StoredRotation>().map(|c| c.last_changed()))
-        {
+        // a `Parented` one's local pose is there; its `Transform` is the world pose, written as the car moves
+        let assigned = match r.get_ref::<Parented>() {
+            Some(p) => newer(Some(p.last_changed())),
+            None => newer(r.get_ref::<Transform>().map(|c| c.last_changed())) || newer(r.get_ref::<StoredRotation>().map(|c| c.last_changed())),
+        };
+        if assigned {
             return true;
         }
         let Some(p) = parent(world, e) else { return false };

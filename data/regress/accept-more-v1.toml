@@ -30,12 +30,12 @@ console = false
 "window.sav" = "bd442586b179c13824238d28e05f8ae441c242893a4fa25b2251105a0b67d23d"
 
 [expect]
-max_differ = 0
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 74
-max_payload_diffs = 13
+max_state_diffs = 77
+max_payload_diffs = 12
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -112,4 +112,14 @@ absent = [
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
     "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
 ]
-causes = []
+causes = [
+    "rpc flipaim missing effect decal_bullet_flesh_entry_01 @ autoturret_deployed: -",
+    "rpc flipaim missing rpc client_firegun @ autoturret_deployed: -",
+    "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc requestturnonoff missing effect decal_bullet_flesh_exit_01 @ torchholder.deployed: -",
+    "rpc rpc_makebed missing rpc client_firegun @ bed_deployed: -",
+    "rpc rpc_showoncompass extra effect decal_bullet_flesh_entry_01 @ bed_deployed: -",
+    "rpc setwantson missing effect fleshbloodimpact @ spookyspeaker: -",
+]
+accepted = ["0 to 8; all follow from one trigger entry (scarecrow 26169 into sentry 1084) that this older recording doesn't hold, with it added the entry is exact; vanilla's real-time scan fits all 6 timed cases of accept-more-v6 [stack-1230ba] — let through: differ 8>0; state≠ 77>74"]

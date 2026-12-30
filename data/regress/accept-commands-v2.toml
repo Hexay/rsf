@@ -36,18 +36,17 @@ console = false
 "window.sav" = "bbe84ed465ca4a5eeec8db108f60fd9efc30995f0d0406351dac0dc598dfec8a"
 
 [expect]
-max_differ = 6
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 101
-max_payload_diffs = 24
-absent = []
+max_state_diffs = 99
+max_payload_diffs = 23
+absent = ["rpc requestdeployandeditboat extra rpc updateditemcontainer @ steeringwheel.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]"]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing effect water-enter-exit-silent @ -: -",
     "ConsoleCommand missing effect water-enter-exit-silent @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -",
-    "rpc requestdeployandeditboat extra rpc updateditemcontainer @ steeringwheel.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]

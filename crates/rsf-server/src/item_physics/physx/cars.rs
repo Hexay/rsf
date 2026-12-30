@@ -162,6 +162,11 @@ pub fn sync(world: &mut World) {
     }
 }
 
+/// Whether `e`'s actor was made with `shapes`.
+pub fn holds(world: &World, e: Entity, shapes: &[Vec<u32>]) -> bool {
+    world.get_non_send::<Scene>().is_some_and(|s| s.cars.iter().any(|c| c.e == e && c.shapes == shapes))
+}
+
 /// `e`'s colliders `moved` (index in `Car::body.shapes`, pose as Unity hands it over) to their new local poses, no mass
 /// rerun (an explicit tensor).
 pub fn move_shapes(world: &mut World, e: Entity, moved: &[(usize, Pose)]) {
@@ -224,6 +229,7 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
     let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
     let root = hinge.as_ref().and_then(|h| rigs.iter().position(|r| car_door::carries(h, r))).unwrap_or(rigs.len());
     let ccd = super::rb_flags::authored_ccd(world, prefab, "");
+    let heli = crate::vehicle::heli_px::has_wheels(world, e);
     let car_shapes = actor_shapes(world, e, &body);
     let shapes = car_shapes.shapes();
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
@@ -237,10 +243,13 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
     }
     let n = rigs.len();
     let mut sprung: Vec<f32> = wheels.iter().map(|w| w.sprung_mass).collect();
-    let Some(veh) = s.world.vehicle(id, &wheels, 0, 0) else {
+    let Some(mut veh) = s.world.vehicle(id, &wheels, 0, 0) else {
         s.world.remove_dynamic(id);
         return Err("vehicle setup failed".into());
     };
+    if heli {
+        crate::vehicle::heli_px::authored_tyres(&mut veh, &rigs);
+    }
     let door = match hinge.map(|h| car_door::add(world, e, id, &h, &rigs[root..], asleep)) {
         Some(Err(why)) => {
             drop(veh);
