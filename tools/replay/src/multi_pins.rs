@@ -22,6 +22,7 @@ fn shift(g: &Group, m: &Member) -> f64 {
 
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
 /// `probe_bites`: vanilla's probed bites and eats, which replace the wire's (players' included);
+/// `notified_bites`: `bite_evidence::bites`;
 /// `probed_despawns`: saved entities' timers its probes saw run (`saved::probed_despawns`).
 /// `uid_base`: vanilla's last given uid at the window's start (`world::runtime_world_since`).
 pub fn build(
@@ -30,7 +31,7 @@ pub fn build(
     (rand, aim, spawns): (&[draws::Rec], &[aim_ticks::Rec], &[capdiff::session::Spawn]),
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
-    (probe_bites, probed_despawns): (Option<Vec<animals::Bite>>, Vec<saved::SavedDespawn>),
+    (probe_bites, notified_bites, probed_despawns): (Option<Vec<animals::Bite>>, Vec<(f64, u64, u64)>, Vec<saved::SavedDespawn>),
     draws_from: Option<f64>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
@@ -46,7 +47,7 @@ pub fn build(
     let mut mission_at_once: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut new_players: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
-    let evidence = crate::bite_evidence::Evidence::new(probe_bites.is_some(), plan, names);
+    let evidence = crate::bite_evidence::Evidence::new(probe_bites.is_some(), plan, names).with_bites(notified_bites);
     let mut a = animals::animals(plan, span, names, &evidence);
     // A wire "bite" by a non-biter is a hurt trigger's hit (siege tower), which no probe bite replaces.
     let biters: HashSet<u64> = probe_bites.iter().flatten().map(|b| b.attacker).collect();

@@ -127,21 +127,31 @@ fn shot(r: &Rec, origin: f64, p: Pending) -> Option<Shot> {
     })
 }
 
-/// A shot's records: `ServerUse` runs in one call, so those within this of its effect, after the
-/// previous effect (`IsVisible` is rate-capped, `DoHitNotify` names every hit).
+/// Without the gun's ammo record, a shot's records are those within this of its effect.
 const SAME_CALL: f64 = 0.01;
 const EFFECT: &str = "BaseProjectile.CreateProjectileEffectClientside";
+const AMMO: &str = "BaseProjectile.ModifyAmmoCount";
 /// `ServerUse`'s first probed calls on the gun: the shot's records start at the last of them.
-const SHOT_START: [&str; 2] = ["AttackEntity.HasAttackCooldown", "BaseProjectile.ModifyAmmoCount"];
+const SHOT_START: [&str; 2] = ["AttackEntity.HasAttackCooldown", AMMO];
+
+/// The index in `recs` (up to the shot's effect `r`) its records start at, after the previous effect. `ServerUse`
+/// takes the round and plays the effect in one call, however long that took.
+fn call_start(recs: &[&Rec], r: &Rec) -> usize {
+    let after = recs.iter().rposition(|c| c.f == EFFECT).map_or(0, |j| j + 1);
+    let start = recs[after..].iter().rposition(|c| SHOT_START.contains(&c.f.as_str()) && c.ent == r.ent).map(|j| after + j);
+    let shot = |j: &usize| recs[*j].f == AMMO && recs[*j].v.get("amount").and_then(Value::as_i64).is_some_and(|n| n < 0);
+    start.filter(shot).unwrap_or_else(|| {
+        let near = recs.iter().rposition(|c| c.t < r.t - SAME_CALL).map_or(0, |j| j + 1);
+        start.unwrap_or(0).max(near).max(after)
+    })
+}
 
 pub fn shots(recs: &[Rec], origin: f64) -> Vec<Shot> {
     let recs: Vec<&Rec> = recs.iter().filter(|r| !r.capped).collect();
     let mut out = Vec::new();
     for (i, r) in recs.iter().enumerate().filter(|(_, r)| r.f == EFFECT) {
-        let first = recs[..i].iter().rposition(|c| c.f == EFFECT || c.t < r.t - SAME_CALL).map_or(0, |j| j + 1);
-        let first = recs[first..i].iter().rposition(|c| SHOT_START.contains(&c.f.as_str()) && c.ent == r.ent).map_or(first, |j| first + j);
         let mut p = Pending::default();
-        for c in &recs[first..i] {
+        for c in &recs[call_start(&recs[..i], r)..i] {
             p.take(c);
         }
         out.extend(shot(r, origin, p));
@@ -233,6 +243,26 @@ mod tests {
         assert_eq!((s[0].eyes, s[0].mounted, s[0].hits.clone()), (Some([1.0, 2.0, -3.0]), Some(true), hits), "IsVisible capped for the 2nd");
         assert!(s[1].hits.is_empty() && s[1].eyes.is_none(), "a miss, a second later");
         assert_eq!((s[1].scale, s[1].mounted), (s[0].scale, Some(true)), "the gun's");
+        Ok(())
+    }
+
+    /// accept-more-v6 49.40 s: 11.4 ms between the gun's round and its effect, the hit in between; the gun's wait before it is none of it.
+    #[test]
+    fn a_shot_keeps_its_hit_however_long_the_call_took() -> Result<(), String> {
+        let recs: Vec<Rec> = [
+            r#"{"t":110.9,"seq":1,"fn":"Projectile.CalculateDamage","v":{}}"#,
+            r#"{"t":110.9,"seq":2,"fn":"BaseCombatEntity.DoHitNotify","ent":444,"v":{}}"#,
+            r#"{"t":111.0,"seq":3,"fn":"AttackEntity.HasAttackCooldown","ent":9,"v":{"ret":false}}"#,
+            r#"{"t":111.0,"seq":4,"fn":"BaseProjectile.ModifyAmmoCount","ent":9,"v":{"amount":-1}}"#,
+            r#"{"t":111.001,"seq":5,"fn":"Projectile.CalculateDamage","v":{}}"#,
+            r#"{"t":111.004,"seq":6,"fn":"BaseCombatEntity.DoHitNotify","ent":7,"v":{}}"#,
+            r#"{"t":111.0114,"seq":7,"fn":"BaseProjectile.CreateProjectileEffectClientside","ent":9,"v":{"prefabName":"p","pos":["0x0","0x0","0x0"],"velocity":["0x0","0x0","0x0"],"seed":7,"forceClientsideEffects":true}}"#,
+        ]
+        .into_iter()
+        .map(rec)
+        .collect::<Result<_, _>>()?;
+        let hits: Vec<Vec<u64>> = shots(&recs, 100.0).iter().map(|s| s.hits.iter().map(|h| h.ent).collect()).collect();
+        assert_eq!(hits, vec![vec![7]]);
         Ok(())
     }
 

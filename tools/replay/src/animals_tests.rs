@@ -202,6 +202,31 @@ fn a_client_hit_on_a_god_player_is_no_bite() {
     assert_eq!(bites(Evidence::new(true, &plan, &names)), vec![]);
 }
 
+/// accept-more-v6 160.69 s: a biter with no montage and no pose near the player; `DoHitNotify` names it. A bullet's names none.
+#[test]
+fn a_god_players_bite_takes_the_biter_its_hit_record_names() -> Result<(), serde_json::Error> {
+    let record = |t: f64, kind: usize| {
+        let mut amounts = vec!["0x00000000"; 28];
+        amounts[kind] = "0x41400000";
+        serde_json::from_value(serde_json::json!({
+            "t": t, "seq": 1, "fn": "BaseCombatEntity.DoHitNotify", "ent": OWN, "v": { "info": { "Initiator": 10, "damageTypes": amounts } },
+        }))
+    };
+    let recs = [record(7.499, super::BITE)?, record(9.499, 9)?];
+    let packets = vec![ent(1.0, 10, BEAR, 40.0), rpc(7.5, OWN, 103, Vec::new()), rpc(9.5, OWN, 103, Vec::new())];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()), (103, "takedamagehit".to_owned())]);
+    let a = animals(&plan, &life, &names, &Evidence::default().with_bites(crate::bite_evidence::bites(&recs)));
+    assert_eq!(a.bites.iter().map(|b| (b.t, b.attacker)).collect::<Vec<_>>(), vec![(2.5, 10)]);
+    Ok(())
+}
+
 #[test]
 fn a_god_players_bite_skips_a_far_montage_for_a_wolf_in_reach() {
     let Ok(tick) = rsf_net::TickStream::default().encode(&rsf_proto::generated::global::PlayerTick {
