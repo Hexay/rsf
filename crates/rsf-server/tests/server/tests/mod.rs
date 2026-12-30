@@ -263,6 +263,8 @@ mod physx_push;
 #[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]
+mod physx_siege;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
