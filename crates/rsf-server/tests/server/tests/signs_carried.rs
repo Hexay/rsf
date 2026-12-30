@@ -43,14 +43,19 @@ fn as_sign(files: &mut [String], class: &str) {
         sign["fields"] = json!({"startHealth": 50.0, "paintableSources": [null], "pickup": {"enabled": true, "itemCount": 1,
             "itemTarget": format!("item:{SIGN_ITEM}"), "requireBuildingPrivilege": false, "requireEmptyInv": false,
             "requireHammer": false, "setConditionFromHealth": false, "subtractCondition": 0.0}});
-        entities.push(json!({"prefabID": CONTENT, "path": CONTENT_PATH, "type": "SignContent",
-            "typeChain": ["SignContent", "ImageStorageEntity", "BaseEntity"], "fields": {}}));
+        let kept = if class == "BaseSculpture" {
+            json!(["AssociatedSculptureStorage", "BaseEntity"])
+        } else {
+            json!(["SignContent", "ImageStorageEntity", "BaseEntity"])
+        };
+        entities.push(json!({"prefabID": CONTENT, "path": CONTENT_PATH, "type": kept[0], "typeChain": kept, "fields": {}}));
     });
+    let kind = if class == "BaseSculpture" { "ItemModSculpture" } else { "ItemModSign" };
     edit(&mut files[3], |items| {
         let item = items.iter_mut().find(|i| i["shortname"] == SIGN_ITEM).unwrap();
         item["stackable"] = json!(5);
         item["condition"] = json!({"enabled": false, "max": 0.0});
-        item["components"].as_array_mut().unwrap().push(json!({"$type": "ItemModSign", "entityPrefab": CONTENT_PATH}));
+        item["components"].as_array_mut().unwrap().push(json!({"$type": kind, "entityPrefab": CONTENT_PATH}));
     });
 }
 
@@ -84,7 +89,7 @@ pub fn place(b: &mut Builder, held: u64) -> (u64, Vec<Packet>) {
     (placed[0].0, sent)
 }
 
-fn sign_items(b: &Builder) -> Vec<Item> {
+pub fn sign_items(b: &Builder) -> Vec<Item> {
     let inv = b.h.sim.world().get::<PlayerInventory>(b.player()).unwrap();
     let named = b.h.sim.world().resource::<crate::truth::ItemDefinitions>().by_name(SIGN_ITEM).unwrap().itemid;
     inv.containers.0.iter().flat_map(|c| &c.items).filter(|i| i.itemid == named).cloned().collect()
