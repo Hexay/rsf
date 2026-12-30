@@ -6,6 +6,7 @@ use rsf_net::DestroyMode;
 
 use crate::entity::bounds::StoredRotation;
 use crate::entity::player::Player;
+use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::math::Vec3;
 use crate::truth::Prefabs;
@@ -72,15 +73,27 @@ pub fn spawn(world: &mut World, args: &str) -> String {
         crate::entity::colliders::move_colliders(world, e);
     }
     crate::entity::spawn::finish_entity(world, e);
-    let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    let name = world.resource::<Prefabs>().get(prefab).map_or_else(String::new, |p| to_string(&p.path, id, p.is("WorldItem")));
-    format!("spawned {name} at {}", rsf_vectors::cs_format::vector3(pos))
+    format!("spawned {} at {}", to_string(world, e), rsf_vectors::cs_format::vector3(pos))
+}
+
+/// `entity.ToString()`, by its override: a player and an NPC are `displayName[userID]`.
+fn to_string(world: &mut World, e: Entity) -> String {
+    if world.get::<Player>(e).is_some() {
+        return crate::entity::antihack_log::to_string(world, e);
+    }
+    let npc = world.get::<Restored>(e).and_then(|r| r.0.base_player.as_ref());
+    if let Some(p) = npc {
+        return format!("{}[{}]", p.name.as_deref().unwrap_or_default(), p.userid);
+    }
+    let Some(n) = world.get::<Networkable>(e) else { return String::new() };
+    let prefab = world.resource::<Prefabs>().get(n.prefab_id);
+    prefab.map_or_else(String::new, |p| base_to_string(&p.path, n.id.0, p.is("WorldItem")))
 }
 
 /// port: BaseEntity.ToString — `short[id]`; a `WorldItem` adds its GameObject name (the
 /// pool's lowercase path).
 #[crate::probe::hit]
-fn to_string(path: &str, id: u64, world_item: bool) -> String {
+fn base_to_string(path: &str, id: u64, world_item: bool) -> String {
     let short = stem(path).to_lowercase();
     if world_item { format!("{short}[{id}] {}", path.to_lowercase()) } else { format!("{short}[{id}]") }
 }

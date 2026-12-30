@@ -8,7 +8,7 @@ pub mod antihack_env;
 mod antihack_hook;
 pub mod accessory;
 mod antihack_life;
-mod antihack_log;
+pub mod antihack_log;
 pub mod antihack_speed;
 pub mod associated;
 pub mod attack;

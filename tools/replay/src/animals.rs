@@ -90,6 +90,8 @@ pub struct Rpc {
     pub t: f64,
     pub name: u32,
     pub args: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tt: Option<f32>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -321,7 +323,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                     }
                     if let Some(a) = out.get_mut(&r.entity).filter(|_| in_life(p.t)) {
                         let args = r.args.iter().map(|b| format!("{b:02x}")).collect();
-                        a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args });
+                        a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args, tt: p.send_time });
                     }
                 } else if name == "takedamagehit" && Some(r.entity) == own {
                     let hit = own_hits.hit(p.t);
