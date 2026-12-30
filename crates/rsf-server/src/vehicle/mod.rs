@@ -147,6 +147,8 @@ pub enum Kind {
     PlayerHelicopter,
     /// `RidableHorse.UpdateClients` (`CLIENT_HorseUpdate`) while ridden.
     Horse,
+    /// `TrainCar.UpdateClients` (`BaseTrainUpdate`) while not stationary.
+    Train,
     /// No client update of its own (yet).
     Other,
 }
@@ -170,6 +172,8 @@ impl Kind {
             Self::PlayerHelicopter
         } else if info.is("RidableHorse") {
             Self::Horse
+        } else if info.is("TrainCar") {
+            Self::Train
         } else {
             Self::Other
         }
@@ -186,6 +190,7 @@ impl Kind {
             Self::DiverPropulsion => Some(("DiverPropulsionVehicle.SendClientUpdate", 0.15, 0.02)),
             Self::PlayerHelicopter => Some((update::HELI_UPDATE, 0.2, 0.05)),
             Self::Horse => Some((engine::horse::UPDATE, 0.333, 0.1)),
+            Self::Train => Some((engine::train_car::UPDATE_CLIENTS, 0.15, 0.02)),
             Self::Other => None,
         }
     }
@@ -276,7 +281,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
         let saved = kind.cadence().and_then(|(method, ..)| crate::entity::invoke_lockstep::saved_delay(world, e, method));
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
+        // `train_car::server_init` queued its invoke
+        let lockstep = kind == Kind::Train && world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");

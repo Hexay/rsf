@@ -173,8 +173,7 @@ every spline. A fresh car whose `WorldSpaceBounds` hold a Vehicle World collider
 (`SpaceIsClear`, `space_is_clear`; the snap moves the car's colliders first; tests/train_space.rs
 checks its 14 baked Vehicle World parts and a second car on the spot); a car with no track within
 15 m dies too (`killofftracktrains`, loading included). Not ported: couplings, `TrainCarUnloadable`'s loot fields,
-`ConvarControlledSpawnPopulationRail` (no sidings on the 1000/12345 map: `sidings` is empty), the
-`UpdateClients` / `DecayTick` bodies (cadence only).
+`ConvarControlledSpawnPopulationRail` (no sidings on the 1000/12345 map: `sidings` is empty).
 
 ## Module conditionals (car modules' colliders; `entity/child_colliders.rs`, `vehicle/conditionals/`)
 

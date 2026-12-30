@@ -3,11 +3,25 @@
 //! `dismount`; an `rpc` while seated calls from the seat), `kill <prefab>` (`entid kill` of the
 //! nearest one, a global one however far: a patrol heli that would hurt later runs' bots).
 
+use rsf_net::Vector3;
 use serde_json::json;
 
 use super::agent::Bot;
 use super::script_ent::{approach, missing, nearest};
 use crate::error::Result;
+
+pub fn set_mouse(bot: &mut Bot, d: Vector3) -> Result<()> {
+    if let Some(m) = bot.client()?.mover_mut() {
+        m.mouse_delta = d;
+    }
+    Ok(())
+}
+
+pub async fn press(bot: &mut Bot, buttons: i32, ms: u64, (x, y): (f32, f32)) -> Result<()> {
+    set_mouse(bot, Vector3 { x, y, z: 0.0 })?;
+    bot.hold_buttons(buttons, ms).await?;
+    set_mouse(bot, Vector3::default())
+}
 
 pub async fn wield(bot: &mut Bot, itemid: i32) -> Result<()> {
     match bot.wield(itemid, 1).await? {

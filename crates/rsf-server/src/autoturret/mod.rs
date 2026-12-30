@@ -67,6 +67,8 @@ pub struct Brain {
     replay_think_armed: bool,
     /// The `TargetTrigger`'s contents last scan (`OnEntityEnterTrigger`).
     inside: Vec<Entity>,
+    /// Replays: the same as vanilla recorded it, when the capture did.
+    recorded: crate::clocks::sentry::trigger::Contents,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
     contents: rsf_physics::OwnersCache,
@@ -114,6 +116,7 @@ impl Brain {
             replay_do_due: None,
             replay_think_armed: false,
             inside: Vec::new(),
+            recorded: Default::default(),
             refused: Vec::new(),
             contents: Default::default(),
             weapon: weapon::Attached::default(),

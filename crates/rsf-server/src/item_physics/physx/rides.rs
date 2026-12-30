@@ -122,6 +122,7 @@ fn add(world: &mut World, e: Entity) -> Result<(), String> {
         let parts = cells.compound(&what,(pose.0, q, scale), u32::MAX).ok_or("no kept part")?;
         let at = [pose.0.x, pose.0.y, pose.0.z, q.x, q.y, q.z, q.w];
         let id = px.add_dynamic(at, &rsf_physx::dropped::body_shapes(&parts), &body).map_err(|why| why.to_string())?;
+        px.set_reports(id);
         if asleep {
             px.sleep(id);
         }

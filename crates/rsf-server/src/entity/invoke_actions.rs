@@ -10,7 +10,6 @@ use super::invoke_handler::{InvokeAction, cancel_invoke};
 pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("Bike.UpdateClients", "run by vehicle::update"),
     ("ModularCar.UpdateClients", "run by vehicle::update"),
-    ("TrainCar.UpdateClients", "run by vehicle::update"),
     ("BasePlayer.UpdateClanLastSeen", "run by clans::player"),
     ("DynamicNavMesh.FinishBuildingNavmesh", "lands Unity's navmesh build, nothing else"),
     ("BasePlayer.StatSave", "TODO"),
@@ -82,7 +81,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
         crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
-        crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
+        crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE | crate::vehicle::engine::train_car::UPDATE_CLIENTS => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
         crate::vehicle::engine::kayak::DECAY => crate::vehicle::engine::kayak::boat_decay(world, e),
@@ -172,6 +171,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::metabolism::offline::METHOD => crate::metabolism::offline::handler_run(world, e),
         crate::privilege::cupboard::DELAYED_UPDATE => crate::privilege::cupboard::delayed_update(world, e),
         crate::loot::player_loot::SEND_UPDATE => crate::loot::player_loot::run_send_update(world, e),
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::heli_collision::DELAYED_IMPACT_DAMAGE => crate::item_physics::physx::heli_collision::delayed(world, e),
         super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),
         super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
         crate::clans::HANDLE_EVENTS => crate::clans::tracker::handle_events(world),

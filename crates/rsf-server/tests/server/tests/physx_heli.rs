@@ -13,10 +13,11 @@ use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
 const FORWARD: i32 = rsf_vehicle::input::button::FORWARD;
 const MINICOPTER: &str = "assets/content/vehicles/minicopter/minicopter.entity.prefab";
 const SCRAP_HELI: &str = "assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab";
+const ATTACK_HELI: &str = "assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab";
 const TICK: Duration = Duration::from_micros(62_500);
 
 /// The flattest dry 12 m square of a coarse grid.
-fn flat(w: &World) -> Vec3 {
+pub fn flat(w: &World) -> Vec3 {
     let height = &w.resource::<crate::world::WorldInfo>().height;
     let spread = |x: f32, z: f32| {
         let around = [(0.0, 0.0), (6.0, 6.0), (-6.0, 6.0), (6.0, -6.0), (-6.0, -6.0)].map(|(a, b)| height.height(x + a, z + b));
@@ -62,13 +63,18 @@ fn climb(path: &str, rides: bool) -> f32 {
     }
     let seats = crate::vehicle::seats_of(h.sim.world_mut(), heli);
     let [pilot, next] = [0, 1].map(|i| crate::entity::bounds::world_frame(h.sim.world(), seats[i]).0);
-    let out = rsf_unity::arr::normalized([pilot.x - next.x, 0.0, pilot.z - next.z]);
+    let mut out = rsf_unity::arr::normalized([pilot.x - next.x, 0.0, pilot.z - next.z]);
+    if path == ATTACK_HELI {
+        // the engine is behind the pilot
+        out[0] -= 1.2;
+    }
     let beside = Vec3::new(pilot.x + out[0], pilot.y + 0.1, pilot.z + out[2]);
     h.sim.world_mut().get_mut::<Transform>(player).unwrap().position = beside;
     let entity = crate::deployable::ctx::net_id(h.sim.world(), heli);
     let mount = rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] };
     h.send(1, rsf_net::Payload::encode(&mount).unwrap());
-    assert_eq!(mounted_on(h.sim.world(), seats[0]), Some(player), "not at the controls");
+    let riders: Vec<_> = seats.iter().map(|&s| mounted_on(h.sim.world(), s)).collect();
+    assert_eq!(riders[0], Some(player), "not at the controls: {riders:?}, pilot {pilot:?}, next {next:?}");
     let start = h.sim.world().get::<Transform>(heli).unwrap().position.y;
     let mut top = f32::MIN;
     for _ in 0..192 {
@@ -77,8 +83,22 @@ fn climb(path: &str, rides: bool) -> f32 {
         top = top.max(h.sim.world().get::<Transform>(heli).unwrap().position.y);
     }
     assert!(crate::deployable::ctx::has(h.sim.world(), heli, crate::base::flags::ON), "engine off");
-    println!("climb {path} rides {rides}: {:.2} m", top - start);
+    let left = fuel(h.sim.world_mut(), heli);
+    println!("climb {path} rides {rides}: {:.2} m, fuel left {left}", top - start);
+    assert!(left < 100, "no fuel burnt");
     top - start
+}
+
+fn fuel(w: &mut World, heli: Entity) -> i32 {
+    let tank = crate::vehicle::loot::fuel_storage(w, heli).expect("a tank");
+    w.get::<crate::loot::LootInventory>(tank).unwrap().0.items.iter().map(|i| i.amount).sum()
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_pilot_lifts_an_attack_helicopter_off() {
+    let _lock = one_scene();
+    assert!(climb(ATTACK_HELI, true) > 5.0);
 }
 
 #[test]

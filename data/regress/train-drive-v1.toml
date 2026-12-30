@@ -1,0 +1,45 @@
+note = "harbor workcart fuelled and driven: junction both ways, brake, astern, end of line, a player pushed and one run over; 4 wrong: BaseTrainUpdate one too many, the cart's console spawn"
+source = "out/botfarm/train-drive-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8f080b916cfc2da60ee4cbd15cc5bb70079770ff00101ef894239f918388e5da"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d81098728d9867cdbab7af36765e640ac4e04f67074c580b25adfdbc8d0e950f"
+"tap.jsonl" = "5e69a43381e40c7435d8bb96599ffae50dc241edf8c3540b462f3991ae336a68"
+"vanilla.log" = "3fdf654d92b0fa8c75ab1afff155756f1001bab8fcfb3675ace07e3140431d2a"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "4c6c179b0ec8387fc690a486eb09adc63058fa91b6d6aecb5f59435e8bb554a7"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0da1aa5ed38b4c38b92da0d2159a2c848914c53a48a3a62462114389b713153b"
+"window.end.sav" = "11381799aa922f57d9b49b6944e3b9f72451bfefc235e6fb34baae538cee66c7"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "a9622c8f026cdcc013533f593f6aa46debf47900fd61a27c34bb58dce1c0e9cc"
+"window.navmesh" = "74c9cb45a705aa786938c6e3e216186fe84ed65344ac3b2d2ad0195479721b93"
+"window.sav" = "020d0f7d29f393850c2f014b591ec75bec4e4367786c9fad4ab308d5e7d45178"
+
+[expect]
+max_differ = 4
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 41
+max_payload_diffs = 16
+absent = []
+causes = [
+    "ConsoleCommand extra rpc basetrainupdate @ -: -",
+    "ConsoleCommand extra rpc basetrainupdate @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn workcart.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+]

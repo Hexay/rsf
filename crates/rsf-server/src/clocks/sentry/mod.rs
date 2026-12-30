@@ -67,6 +67,11 @@ pub struct Sentries {
 }
 
 impl Sentries {
+    /// Whether the turrets' triggers follow vanilla's recorded entries.
+    pub(crate) fn follow_triggers(&mut self, reads: &HashMap<String, std::collections::VecDeque<super::pins::Tick>>) -> bool {
+        *self.recorded_triggers.get_or_insert_with(|| trigger::recorded(reads))
+    }
+
     pub fn has_target(&self, world: &World, id: u64) -> bool {
         self.by_id.get(&id).is_some_and(|s| scan::has_target(world, s))
     }
@@ -102,7 +107,7 @@ pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &
 pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
     let ClockPins { turrets, sentries: all, real_read: steps, frame_tts, rt_steps, .. } = c;
     let rec = scan_clock::Recorded::of(world, frame_tts, rt_steps);
-    let recorded_triggers = *all.recorded_triggers.get_or_insert_with(|| trigger::recorded(steps));
+    let recorded_triggers = all.follow_triggers(steps);
     track_sleepers(world, &mut all.asleep_since, now.game);
     let asleep = all.asleep_since.clone();
     let asleep_for = move |w: &World, t: Entity| {
