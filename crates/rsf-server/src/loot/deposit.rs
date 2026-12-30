@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::deposit_place::{leave_with_player, place, source_after, split_at_limit, split_part};
+use super::deposit_place::{leave_with_player, place, remove_if_spent, source_after, split_at_limit, split_part};
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
@@ -145,13 +145,16 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     });
     if place(world.resource::<ItemDefinitions>(), target, &mut part, slot, &mut gate) == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
+        remove_if_spent(world, player, src, &part, kept.is_some());
         return;
     }
+    let spent = kept.is_some() || part.amount <= 0;
     let at_limit = if kept.is_none() { split_at_limit(world, player, target, &item, &part) } else { None };
-    let kept = at_limit.unwrap_or_else(|| source_after(kept, part.clone()));
+    let (kept, uid_in) = at_limit.unwrap_or_else(|| (source_after(kept, part.clone()), part.uid));
     leave_with_player(world, player, uid, kept.amount, kept.ownership);
     source::set(world, player, src, loot);
-    entered_box(world, Some(player), src, uid);
+    entered_box(world, Some(player), src, uid_in);
+    remove_if_spent(world, player, src, &part, spent);
     mark_dirty(world, player);
     if Some(container) == root {
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
@@ -163,7 +166,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         super::container_io::on_fuse_added_or_removed(world, src);
         shopfront_items::changed(world, src);
     }
-    push_out_conflicting(world, player, src, container, uid);
+    push_out_conflicting(world, player, src, container, uid_in);
 }
 
 /// Item.RemoveConflictingSlots of the player's `uid`, now in `src`'s `container` (a gun in a box).
@@ -192,6 +195,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
         return crate::deployable::electric::torch_holder::item_filter(world, src, item.itemid);
     }
     if let Some(allowed) = crate::deployable::mailbox::item_filter(world, src, item.itemid) {
+        return allowed;
+    }
+    if let Some(allowed) = crate::deployable::media::cassette_player::item_filter(world, src, item.itemid) {
         return allowed;
     }
     !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)

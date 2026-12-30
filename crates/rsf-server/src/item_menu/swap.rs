@@ -100,10 +100,8 @@ fn spawn_item(world: &mut World, cmd: Cmd, fields: &Fields, a: &Amount, tea: boo
         if item.amount <= item.stackable {
             break;
         }
-        let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
         let n = item.stackable;
-        let part = crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut item, n, uid, None);
-        if let Some(part) = part {
+        if let Some(part) = crate::item_create::split(world, &mut item, n) {
             give_out(world, cmd, fields, part);
         }
     }

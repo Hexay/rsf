@@ -64,10 +64,11 @@ pub struct ClockPins {
     /// Keyed by SteamID: `RelationshipUpdateQueue` runs (`notify::contacts_seen`).
     #[serde(default)]
     pub relations: HashMap<String, VecDeque<Tick>>,
-    /// Keyed by SteamID: the same runs from vanilla's probe records when ClockTap had none, as
-    /// (pins' clock seconds, deltaSeconds bits) (tools/replay probe_relations.rs).
+    /// Keyed by SteamID: the same runs off probe records, as (pins' clock, deltaSeconds bits) (tools/replay probe_relations.rs).
     #[serde(default)]
     pub relation_probes: HashMap<String, VecDeque<(f64, u32)>>,
+    #[serde(default)]
+    pub shuffle: HashMap<String, VecDeque<Tick>>,
     /// Keyed by SteamID: `BasePlayer.InventoryUpdate` runs (`entity::inventory`).
     #[serde(default)]
     pub inventory: HashMap<String, VecDeque<Tick>>,

@@ -45,7 +45,7 @@ fn entity(world: &World, id: u64) -> Option<Entity> {
     crate::entity::id_pins::pinned_entity(world, id)
 }
 
-fn now(world: &World) -> Now {
+pub(crate) fn now(world: &World) -> Now {
     Now {
         loaded: world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(f32::NEG_INFINITY, |l| l.time),
         game: world.resource::<crate::sim::SimTime>().seconds(),

@@ -5,6 +5,7 @@
 //! `ignoreChildrenOfIgnoreEntity`.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::math::unity::transform_point_native;
 use rsf_physics::{Vec3 as PVec3, v3};
 
 use crate::entity::Networkable;
@@ -91,7 +92,7 @@ fn points(world: &World, m: Entity) -> Vec<PVec3> {
     let (p, q) = world_frame(world, m);
     super::prefab(world, m)
         .and_then(|i| i.components.mount.as_ref())
-        .map(|mp| mp.dismounts.iter().map(|&l| p + q.rotate(l)).collect())
+        .map(|mp| mp.dismounts.iter().map(|&l| transform_point_native(q, p, v3(1.0, 1.0, 1.0), l)).collect())
         .unwrap_or_default()
 }
 

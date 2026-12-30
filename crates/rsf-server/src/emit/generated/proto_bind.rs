@@ -13,6 +13,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_BuildingPrivilege(&mut self) -> H { self.new_msg::<P::BuildingPrivilege>() }
     fn Facepunch_Pool__Get__ProtoBuf_BuildingPrivilegeRetro(&mut self) -> H { self.new_msg::<P::BuildingPrivilegeRetro>() }
     fn Facepunch_Pool__Get__ProtoBuf_BuildingPrivilegeRetroTool(&mut self) -> H { self.new_msg::<P::BuildingPrivilegeRetroTool>() }
+    fn Facepunch_Pool__Get__ProtoBuf_CardGame(&mut self) -> H { self.new_msg::<P::CardGame>() }
     fn Facepunch_Pool__Get__ProtoBuf_CommandBlock(&mut self) -> H { self.new_msg::<P::CommandBlock>() }
     fn Facepunch_Pool__Get__ProtoBuf_ComputerStation(&mut self) -> H { self.new_msg::<P::ComputerStation>() }
     fn Facepunch_Pool__Get__ProtoBuf_ConstructableEntity(&mut self) -> H { self.new_msg::<P::ConstructableEntity>() }
@@ -161,6 +162,10 @@ impl T_ProtoBuf_BuildingPrivilegeRetroTool for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_BuildingPrivilegeRetroTool__itemID(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::BuildingPrivilegeRetroTool| &mut m.item_id, v) }
     fn set_ProtoBuf_BuildingPrivilegeRetroTool__skinid(&mut self, this: Self::R, v: u64) { self.slot_set(this, |m: &mut P::BuildingPrivilegeRetroTool| &mut m.skinid, v) }
 }
+impl T_ProtoBuf_CardGame for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_CardGame__potRef(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::CardGame| &mut m.pot_ref) }
+    fn set_ProtoBuf_CardGame__potRef(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::CardGame| &mut m.pot_ref, v) }
+}
 impl T_ProtoBuf_CommandBlock for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_CommandBlock__currentCommand(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::CommandBlock| &mut m.current_command) }
     fn ProtoBuf_CommandBlock__lastPlayerID(&mut self, this: Self::R) -> u64 { self.slot_get(this, |m: &mut P::CommandBlock| &mut m.last_player_id) }
@@ -222,6 +227,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__boomBox(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.boom_box) }
     fn ProtoBuf_Entity__buildingPrivilege(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.building_privilege) }
     fn ProtoBuf_Entity__buildingPrivilegeRetro(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.building_privilege_retro) }
+    fn ProtoBuf_Entity__cardGame(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.card_game) }
     fn ProtoBuf_Entity__commandBlock(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.command_block) }
     fn ProtoBuf_Entity__computerStation(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.computer_station) }
     fn ProtoBuf_Entity__constructableEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.constructable_entity) }
@@ -278,6 +284,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__boomBox(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.boom_box, v) }
     fn set_ProtoBuf_Entity__buildingPrivilege(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.building_privilege, v) }
     fn set_ProtoBuf_Entity__buildingPrivilegeRetro(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.building_privilege_retro, v) }
+    fn set_ProtoBuf_Entity__cardGame(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.card_game, v) }
     fn set_ProtoBuf_Entity__commandBlock(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.command_block, v) }
     fn set_ProtoBuf_Entity__computerStation(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.computer_station, v) }
     fn set_ProtoBuf_Entity__constructableEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.constructable_entity, v) }

@@ -138,6 +138,7 @@ pub fn init_restored(world: &mut World) {
     }
     world.remove_resource::<crate::deep_sea_nav::DefaultNavBuilding>();
     crate::deployable::signs::loading::load_files(world, &es);
+    crate::deployable::media::cassette::load_all(world, &es);
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.
     if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
@@ -152,6 +153,7 @@ pub fn init_restored(world: &mut World) {
     crate::vehicle::balloon_equip::post_server_load(world);
     crate::io::splash_targets::post_server_load(world);
     crate::deployable::electric::torch_holder::post_server_load(world);
+    crate::deployable::games::card_host::post_server_load(world);
     crate::vehicle::siege_explosive::post_server_load(world);
     crate::weapons::explosive::stick::post_server_load(world);
     crate::events::excavator_signal::post_server_load(world);

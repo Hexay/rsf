@@ -47,7 +47,8 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
         set_owner_player(world, NetId(held), player);
     }
     if let Some(item) = item_of(world, player, item_uid).cloned() {
-        super::associated::update_parent(world, &item, Some(player));
+        let onto_entity = onto.as_ref().map_or(Some(player), |i| super::associated::entity_inside(world, item.itemid, i, Some(player)));
+        super::associated::update_parent(world, &item, onto_entity);
         match onto {
             Some(gun) => crate::persist::held_saving::set_mod_parent(world, &gun),
             None => crate::persist::held_saving::set_parent(world, &item, Some(player)),
@@ -120,18 +121,18 @@ fn parent_to_parent(world: &mut World, player: Entity, onto: &Item, itemid: i32,
 }
 
 /// port: Item.SplitItem's new item into the player's inventory — `ItemManager.Create`
-/// (ItemModEntity.OnItemCreated: a held entity unless `playerOnlyEntity`), then
+/// (OnItemCreated: a held entity unless `playerOnlyEntity`, a tape's entity), then
 /// `MoveToContainer` (OnParentChanged, which creates a player-only one).
+/// TODO(exact): a part that merged into a stack is not created and removed.
 #[crate::probe::hit]
 pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
-    let def = item_of(world, player, item_uid)
-        .filter(|i| i.held_entity == 0)
-        .and_then(|i| world.resource::<ItemDefinitions>().get(i.itemid))
-        .filter(|d| !d.player_only_entity)
-        .and_then(|d| d.held_entity);
-    if let Some(prefab) = def {
-        let held = spawn(world, prefab, item_uid).0;
-        set_held_entity(world, player, item_uid, held);
+    if let Some(mut part) = item_of(world, player, item_uid).cloned() {
+        crate::item_create::create_missing_entities(world, &mut part);
+        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+            && let Some(i) = nested::item_mut(&mut inv.containers, item_uid)
+        {
+            *i = part;
+        }
     }
     on_given_to_player(world, player, item_uid);
 }

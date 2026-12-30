@@ -10,16 +10,21 @@ use super::networkable_port::NetChildren;
 use super::player::Player;
 use super::save::should_network_to;
 use super::transfer_port::get_subscribers;
+use crate::base::slots::Child;
 
-/// `children` of `e` that are item entities, in add order.
+/// `children` of `e` that are item entities, in add order: gun mods, and the cassette in a recorder.
 pub fn of(world: &World, e: Entity) -> Vec<Entity> {
     let kids = world.get::<NetChildren>(e).map_or(&[][..], |c| &c.0[..]);
-    kids.iter().copied().filter(|&c| world.get::<Held>(c).is_some()).collect()
+    let follows = |&c: &Entity| world.get::<Held>(c).is_some() || crate::deployable::media::cassette::is_cassette(world, c);
+    kids.iter().copied().filter(follows).collect()
 }
 
-/// `GetParentEntity` of an item entity on anything but a player: the gun a mod is on.
+/// `GetParentEntity` of an item entity on anything but a player: the gun a mod is on, the recorder a cassette is in.
 pub fn holder(world: &World, e: Entity) -> Option<Entity> {
-    let owner = world.get::<Held>(e)?.owner?;
+    let owner = match world.get::<Held>(e) {
+        Some(h) => h.owner?,
+        None => world.get::<Child>(e).filter(|_| crate::deployable::media::cassette::is_cassette(world, e))?.parent,
+    };
     let p = world.resource::<NetIndex>().0.get(&owner).copied()?;
     (p != e && world.get::<Player>(p).is_none()).then_some(p)
 }

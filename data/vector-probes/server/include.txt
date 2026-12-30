@@ -22,6 +22,36 @@ Workbench.RPC_TechTreeUnlock state cachedPersistantPlayer.unlockedItems
 *.Save state creationFrame
 *.SaveComponent state creationFrame
 
+# A card game in memory only: the controller, its seats and cards are plain objects; the chips are the children's items.
+BaseCardGameEntity.Save graph children
+BaseCardGameEntity.Save state storageLinked
+BaseCardGameEntity.Save state PotInstance.uid
+BaseCardGameEntity.Save state _gameCont.<State>k__BackingField
+BaseCardGameEntity.Save state _gameCont.activePlayerIndex
+BaseCardGameEntity.Save state _gameCont.dealerIndex
+BaseCardGameEntity.Save state _gameCont.<BiggestRaiseThisTurn>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<LastAction>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<LastActionTarget>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<LastActionValue>k__BackingField
+BaseCardGameEntity.Save state _gameCont.communityCards.*.Suit
+BaseCardGameEntity.Save state _gameCont.communityCards.*.Rank
+BaseCardGameEntity.Save state _gameCont.dealerCards.*.Suit
+BaseCardGameEntity.Save state _gameCont.dealerCards.*.Rank
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.<UserID>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.<State>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.<LeftRoundEarly>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.<SendCardDetails>k__BackingField
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.availableInputs
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.betThisRound
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.betThisTurn
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.Cards.*.Suit
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.Cards.*.Rank
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.SplitCards.*.Suit
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.SplitCards.*.Rank
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.splitBetThisRound
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.insuranceBetThisRound
+BaseCardGameEntity.Save state _gameCont.<PlayerData>k__BackingField.*.playingSplitCards
+
 # Heli targets: `_targetList` holds plain targetinfo objects, which no graph edge makes nodes.
 PatrolHelicopterAI.* state _targetList.*.ply
 PatrolHelicopterAI.* graph _targetList.*.ply # the targeted players are built

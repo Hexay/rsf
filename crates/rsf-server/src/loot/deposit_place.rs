@@ -61,8 +61,8 @@ pub fn place(defs: &ItemDefinitions, loot: &mut ItemContainer, part: &mut Item, 
 }
 
 /// `MoveToContainer`'s `SplitItem(maxStackSize)` of a whole `item` that [`place`] put in only partly (`left` did not fit):
-/// the piece becomes a new item, the rest stays the player's. `Some`: that rest; `None`: no such split.
-pub(super) fn split_at_limit(world: &mut World, player: Entity, target: &mut ItemContainer, item: &Item, left: &Item) -> Option<Item> {
+/// the piece becomes a new item, the rest stays the player's. `Some`: that rest and the piece's uid; `None`: no such split.
+pub(super) fn split_at_limit(world: &mut World, player: Entity, target: &mut ItemContainer, item: &Item, left: &Item) -> Option<(Item, u64)> {
     if left.uid != item.uid || left.amount <= 0 {
         return None;
     }
@@ -71,12 +71,24 @@ pub(super) fn split_at_limit(world: &mut World, player: Entity, target: &mut Ite
     let mut rest = Item { amount: left.amount + n, ..left.clone() };
     let answer = crate::plugins::stack_hooks::item_split(world, player, &rest, n);
     let uid = world.resource_mut::<NetIds>().take().0;
-    let piece = crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut rest, n, uid, answer.as_ref())?;
+    let mut piece = crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut rest, n, uid, answer.as_ref())?;
+    crate::item_create::on_item_created(world, &mut piece);
     target.items[i] = Item { position, ..piece };
-    Some(rest)
+    Some((rest, uid))
+}
+
+/// `Item.Remove` of a moved `part` with nothing left of its own (`spent`: merged into a stack, or back into the one it
+/// was split off): its entities die, unless it is one of `player`'s items or in `src`.
+pub(crate) fn remove_if_spent(world: &mut World, player: Entity, src: Entity, part: &Item, spent: bool) {
+    let carried = world.get::<PlayerInventory>(player).is_some_and(|i| super::nested::item(&i.containers, part.uid).is_some());
+    let boxed = super::source::get(world, player, src).is_some_and(|c| crate::entity::nested_loot::find(c, None, part.uid).is_some());
+    if spent && !carried && !boxed {
+        crate::building::pay::remove_item(world, part);
+    }
 }
 
 /// `MoveItem`'s `SplitItem(amount)` of `holder`'s `item`: what moves, and what the source keeps (`None`: all of it moves).
+/// A part has its entities; [`remove_if_spent`] once it is placed.
 pub(crate) fn split_part(world: &mut World, holder: Entity, item: &Item, amount: i32) -> (Item, Option<Item>) {
     let answer = crate::plugins::stack_hooks::item_split(world, holder, item, amount);
     if amount >= item.amount {
@@ -85,7 +97,10 @@ pub(crate) fn split_part(world: &mut World, holder: Entity, item: &Item, amount:
     let uid = world.resource_mut::<NetIds>().take().0;
     let mut kept = item.clone();
     match crate::item::give::split_item(world.resource::<ItemDefinitions>(), &mut kept, amount, uid, answer.as_ref()) {
-        Some(part) => (part, Some(kept)),
+        Some(mut part) => {
+            crate::item_create::on_item_created(world, &mut part);
+            (part, Some(kept))
+        }
         None => (item.clone(), None),
     }
 }
