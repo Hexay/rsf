@@ -64,7 +64,7 @@ fn set_parent(world: &mut World, e: Entity, h: &mut PatrolHeli, host: Option<Ent
     let local = Local {
         position: transform::inverse_transform_point(&[frame], h.pos),
         rotation,
-        scale: rsf_physics::math::lossy::reparent_scale([(h.rot, PVec3::ONE)], [(frame.rotation, frame.scale), (rotation, PVec3::ONE)]),
+        scale: rsf_physics::math::lossy::reparent_scale([(h.rot, PVec3::ONE)], h.rot, [(frame.rotation, frame.scale)], rotation),
     };
     let par = HeliParent { host, frame, local };
     h.pos = transform::world_position(&par.chain());

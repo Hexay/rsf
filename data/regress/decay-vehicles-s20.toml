@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 5
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -113,14 +113,12 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
-]
-causes = [
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]
+causes = ["rpc sv_requestfile missing update @ homing_missile_launcher.entity: -"]
 accepted = [
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 297>291",

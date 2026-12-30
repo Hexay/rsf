@@ -30,7 +30,7 @@ max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 82
+max_state_diffs = 81
 max_payload_diffs = 83
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
