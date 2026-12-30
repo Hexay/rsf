@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// vehiclebodies.json: per PlayerHelicopter, Bike, RidableHorse, BatteringRam and MagnetCrane prefab its joint count, its colliders in
+    /// vehiclebodyflags.json: the same prefabs' Rigidbody settings, as authored (`prefab`) and spawned (`live`).
+    /// vehiclebodies.json: per BaseMountable prefab with a Rigidbody (not ModularCar: carbodies.json) its joint count, its colliders in
     /// `GetComponentsInChildren&lt;Collider&gt;(true)` order (CarBodyDump's record, wheels included) and, from one
     /// instance spawned at the origin and killed at once, the Rigidbody after ServerInit (its COM/inertia overrides:
     /// BaseHelicopter.com, ScrapTransportHelicopter's inertiaTensor, RidableHorse's centreOfMassTransform): mass,
@@ -23,27 +24,56 @@ namespace Rsf.Truth
         public static void Bodies(Out o)
         {
             var prefabs = Out.Obj();
+            var flags = Out.Obj();
             var origin = new Vector3(0f, TerrainMeta.HeightMap != null ? TerrainMeta.HeightMap.GetHeight(Vector3.zero) + 50f : 50f, 0f);
             foreach (var kv in Game.Entities())
             {
                 var go = Game.Prefab(kv.Key);
                 if (go == null) continue;
                 var ent = go.GetComponent<BaseEntity>();
-                if (!(ent is PlayerHelicopter) && !(ent is Bike) && !(ent is RidableHorse) && !(ent is BatteringRam) && !(ent is MagnetCrane)) continue;
+                if (!(ent is BaseMountable) || ent is ModularCar || go.GetComponentInChildren<Rigidbody>(true) == null) continue;
                 var cols = new List<object>();
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) cols.Add(CarBodyDump.Collider(c, go.transform));
                 var rec = Out.Obj();
                 rec["type"] = ent.GetType().Name;
                 rec["colliders"] = cols;
-                rec["live"] = Live(kv.Key, origin);
+                var name = kv.Key.ToLowerInvariant();
+                var own = Out.Obj();
+                foreach (var r in go.GetComponentsInChildren<Rigidbody>(true)) own[VehicleDump.Path(r.transform, go.transform)] = Flags(r);
+                var set = Out.Obj();
+                set["type"] = ent.GetType().Name;
+                set["prefab"] = own;
+                flags[name] = set;
+                // one prefab that can't spawn alone (a train car off its track) must not cost the others their records
+                try { rec["live"] = Live(kv.Key, origin, set); }
+                catch (Exception ex)
+                {
+                    rec["live"] = null;
+                    set["error"] = ex.ToString();
+                }
                 var hinges = new List<object>();
                 foreach (var j in go.GetComponentsInChildren<HingeJoint>(true)) hinges.Add(Hinge(j, go.transform));
                 if (hinges.Count > 0) rec["hinges"] = hinges;
                 rec["joints"] = go.GetComponentsInChildren<Joint>(true).Length;
-                prefabs[kv.Key.ToLowerInvariant()] = rec;
+                prefabs[name] = rec;
             }
             Debug.Log($"[rsf-truth] vehiclebodies: {prefabs.Count} prefabs");
             o.Write("vehiclebodies.json", prefabs, prefabs.Count);
+            o.Write("vehiclebodyflags.json", flags, flags.Count);
+        }
+
+        private static SortedDictionary<string, object> Flags(Rigidbody rb)
+        {
+            var k = Out.Obj();
+            k["constraints"] = (int)rb.constraints;
+            k["interpolation"] = rb.interpolation.ToString();
+            k["collisionDetectionMode"] = rb.collisionDetectionMode.ToString();
+            k["useGravity"] = rb.useGravity;
+            k["detectCollisions"] = rb.detectCollisions;
+            k["isKinematic"] = rb.isKinematic;
+            k["maxDepenetrationVelocity"] = H(rb.maxDepenetrationVelocity);
+            k["maxLinearVelocity"] = H(rb.maxLinearVelocity);
+            return k;
         }
 
         /// A HingeJoint as authored (a BatteringRam's door): bodies by path, frames, limits, spring, motor, as f32 bits.
@@ -93,12 +123,15 @@ namespace Rsf.Truth
             return rec;
         }
 
-        private static SortedDictionary<string, object> Live(string path, Vector3 origin)
+        private static SortedDictionary<string, object> Live(string path, Vector3 origin, SortedDictionary<string, object> set)
         {
             var e = GameManager.server.CreateEntity(path, origin, Quaternion.identity);
             if (e == null) return null;
             e.Spawn();
             var rec = Out.Obj();
+            var live = Out.Obj();
+            foreach (var r in e.GetComponentsInChildren<Rigidbody>(true)) live[VehicleDump.Path(r.transform, e.transform)] = Flags(r);
+            set["live"] = live;
             // other Rigidbodies under the entity (a ram's door), keyed by path
             var others = Out.Obj();
             foreach (var o in e.GetComponentsInChildren<Rigidbody>(true))

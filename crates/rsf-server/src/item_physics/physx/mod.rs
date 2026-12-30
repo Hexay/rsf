@@ -39,7 +39,7 @@ pub mod push;
 mod put_back;
 mod rb_flags;
 mod reference;
-mod rides;
+pub mod rides;
 mod saved;
 mod sub_collision;
 pub mod thrown;
