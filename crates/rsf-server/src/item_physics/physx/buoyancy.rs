@@ -42,6 +42,11 @@ pub fn submerged_fraction(world: &World, e: Entity) -> Option<f32> {
     Some(world.get_non_send::<Scene>()?.buoyancy.get(&e)?.submerged)
 }
 
+/// `buoyancy.timeOutOfWater` of a held body.
+pub fn time_out_of_water(world: &World, e: Entity) -> Option<f32> {
+    Some(world.get_non_send::<Scene>()?.buoyancy.get(&e)?.time_out_of_water)
+}
+
 /// `MotorRowboat.EngineToggle`'s `rigidBody.WakeUp()` and `buoyancy.Wake()`, which wakes it too.
 pub fn engine_started(world: &mut World, e: Entity) {
     if matches!(world.get::<PhysxBody>(e), Some(PhysxBody::Live { .. })) {

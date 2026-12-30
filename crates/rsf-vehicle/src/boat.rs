@@ -145,7 +145,7 @@ pub fn engine_on_eligible(env: &mut dyn Env, v: &mut Vehicle) -> bool {
 }
 
 /// `BaseVehicle.IsFlipped` (the body's pose).
-fn is_flipped(env: &mut dyn Env, id: u64) -> bool {
+pub(crate) fn is_flipped(env: &mut dyn Env, id: u64) -> bool {
     traced(env, "BaseVehicle.IsFlipped", Some(id), &[], |env| crate::base::is_flipped(env.up_y(id)))
 }
 
