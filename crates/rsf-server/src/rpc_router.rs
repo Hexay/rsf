@@ -82,6 +82,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
             || crate::notify::on_player_rpc(world, player, msg)?
             || on_player_rpc(world, player, msg)?
             || crate::entity::player_actions::on_rpc(world, player, target, msg)?
+            || crate::entity::accessory::on_rpc(world, player, msg)?
         {
             return Ok(());
         }
