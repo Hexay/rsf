@@ -11,7 +11,10 @@ without them holds neither the ticks' `dt` nor the retargets' draws, so its `CLI
 
 - `TargetScan` every frame: lose the target (dead, unseen and undamaged 3 s, out of
   `sightRange`, not hostile), then scan the `TargetTrigger` contents (colliders on AI or
-  Player (Server) within `sightRange`) when a player entered or 1 s (`sentry.scantimer`) passed.
+  Player (Server) within `sightRange`) when a player or NPC entered or 1 s of real time (`sentry.scantimer`) passed.
+  Both run on vanilla's recorded frames and fixed steps, from a spawn's next step on (`scan_clock`).
+  A capture that recorded the trigger's entries and exits (tools/tap `TurretTriggerTap.cs`) replaces ours' colliders (`trigger`):
+  a replayed NPC moves only by its sends, about every 0.1 s, so by its collider it would enter late.
   Hostile = `IsHostile` (`combat::state::is_hostile`, incl. the pinned `hostile_before`),
   scarecrows and non-scientist NPC players, or a sleeper asleep ≥ 1200 s (sleep start = first
   frame seen asleep: vanilla's `sleepStartTime` is not saved).

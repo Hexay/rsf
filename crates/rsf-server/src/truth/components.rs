@@ -47,6 +47,8 @@ pub struct Components {
     pub random_items: Option<RandomItems>,
     /// A mountable's anchor and dismount points (newer dumps only).
     pub mount: Option<super::vehicle_parts::MountParts>,
+    /// A train car's `TriggerTrainCollisions`.
+    pub train_ends: Vec<super::train_ends::TrainEnd>,
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
     pub flag_toggles: Vec<super::vehicle_parts::FlagToggle>,
     /// Every Rigidbody (`truth::rigidbody`; path `""` = root): colliders under one sit in the dynamic pruner (dumps since 2026-11-24).
@@ -253,6 +255,10 @@ fn parse_components(list: &[Value]) -> Components {
                 out.triggers.push(c.clone());
             }
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
+            "TriggerTrainCollisions" => {
+                out.train_ends.extend(super::train_ends::parse(c));
+                out.triggers.push(c.clone());
+            }
             _ if c.get("$interestLayers").is_some() => out.triggers.push(c.clone()),
             _ => {}
         }

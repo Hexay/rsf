@@ -64,10 +64,12 @@ pub fn real_time(world: &World, time: f32) -> f32 {
 /// `realtimeSinceStartup` − `Time.time` at sim time `time`, as [`real_time`] reads it.
 pub fn real_skew(world: &World, time: f32) -> f32 {
     let steps = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.clocks.rt_steps.as_slice()).unwrap_or_default();
-    match steps.partition_point(|&(t, _)| f32::from_bits(t) <= time) {
-        0 => world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0),
-        k => steps[k - 1].1,
-    }
+    skew_at(steps, world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0), time)
+}
+
+/// [`real_skew`] over `steps` themselves, `before` the first: for a caller that took the clocks out of `SpawnPins`.
+pub fn skew_at(steps: &[(u32, f32)], before: f32, time: f32) -> f32 {
+    steps.partition_point(|&(t, _)| f32::from_bits(t) <= time).checked_sub(1).map_or(before, |k| steps[k].1)
 }
 
 /// `realtimeSinceStartup` as the frame at `time` began. Gotcha: a pinned skew was read late in its frame, after that

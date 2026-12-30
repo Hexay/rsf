@@ -74,6 +74,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(p) = ctx::prefab(world, e) else { return };
     let player = !p.is("NPCAutoTurret");
     if !p.is("AutoTurret") || (replaying(world) && !player) {
+        crate::clocks::sentry::spawned(world, e);
         return;
     }
     let restored = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.autoturret.as_deref()).map(|a| rsf_physics::v3(a.aim_dir.x, a.aim_dir.y, a.aim_dir.z));

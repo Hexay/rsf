@@ -172,7 +172,7 @@ fn push(world: &mut World, userid: u64, p: &PushPin) {
     else {
         return;
     };
-    let near = vehicle_near(world, pos.into());
+    let near = vehicle_near(world, pos.into()) || super::push_trigger_volume::host_near(world, pos.into());
     let args = crate::animal::pins::hex(&p.args);
     super::push_shadow::recorded(world, id, p.t, &args);
     let leaves = args.starts_with(&[0; 12]);

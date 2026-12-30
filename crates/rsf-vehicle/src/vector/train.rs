@@ -36,6 +36,7 @@ pub fn train_of(n: &Node) -> Result<Train, String> {
             ran_update_tick: bool_of(n, &format!("{CT}ranUpdateTick")).ok_or("ranUpdateTick not recorded")?,
             lined_up: i(&format!("{CT}LinedUpToUnload"))?,
             asleep: false,
+            track: Default::default(),
         },
         syncs: [i(SYNCS[0])?, i(SYNCS[1])?, i(SYNCS[2])?],
     })
