@@ -25,8 +25,7 @@ fn a_bandit_gun_turns_as_vanillas_did() {
 #[test]
 fn a_sentrys_steps_are_taken_once_and_only_after_the_save() {
     let step = |tt: f32, dt: f32| json!({"t": 0.0, "tt": tt.to_bits(), "state": SENTRY_AIM, "rts": [dt.to_bits()]});
-    let mut pins = ClockPins::default();
-    pins.real_read = serde_json::from_value(json!({"9": [step(1.0, 0.01), step(2.0, 0.02), step(3.0, 0.03)]})).unwrap();
+    let mut pins: ClockPins = serde_json::from_value(json!({"real_read": {"9": [step(1.0, 0.01), step(2.0, 0.02), step(3.0, 0.03)]}})).unwrap();
     let q = pins.real_read.get_mut("9").unwrap();
     let at = |game| crate::clocks::due::Now { loaded: 1.5, game };
     assert_eq!(aim_steps(q, at(2.5)), [[0.02]]);
