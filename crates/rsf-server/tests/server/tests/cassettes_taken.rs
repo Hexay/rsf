@@ -1,9 +1,11 @@
 //! A recorded tape on the ways out of its recorder: dropped, swapped, and wiped by an admin.
 
 use rsf_deploy::file_storage::{Kind, crc};
+use rsf_net::Packet;
 
 use super::cassettes::{BOX, TAPE_ITEM, Tape, heard, ogg, saved};
 use super::damage_fixture::player;
+use super::harness::packets;
 use super::metabolism_fixture::{give, rpc};
 use crate::deployable::ctx;
 use crate::entity::inventory::PlayerInventory;
@@ -52,6 +54,36 @@ fn a_tape_swapped_inside_a_recorder_in_an_opened_box_takes_the_others_place() {
     t.f.wait(0.3);
     let holder = |id: u64| saved(t.f.h.sim.world(), id).cassette.unwrap().holder.0;
     assert_eq!((holder(t.id), holder(other_id)), (0, t.recorder.1));
+}
+
+/// Both swaps of `Item.MoveToContainer`: each tape's entity is unparented once and parented once, sent at each.
+#[test]
+fn tapes_swapped_between_a_player_and_a_box_each_change_parent_once() {
+    let mut t = Tape::new();
+    let (other, _) = give(&mut t.f.h, 1, TAPE_ITEM, 1);
+    let a = player(&t.f.h, 1);
+    let w = t.f.h.sim.world();
+    let (me, containers) = (ctx::net_id(w, a), &w.get::<PlayerInventory>(a).unwrap().containers);
+    let other_id = containers.item(other).unwrap().instance_data.as_ref().unwrap().sub_entity.0;
+    let home = containers.0.iter().find(|c| c.find(t.uid).is_some()).unwrap();
+    let (mine, slot) = (home.uid, home.items[home.find(t.uid).unwrap()].position);
+    let (e, chest) = t.deployed(BOX);
+    let chest_id = ctx::net_id(t.f.h.sim.world(), e);
+    let mut go = |item: u64, into: u64, slot: i32| {
+        let args = [&item.to_le_bytes()[..], &into.to_le_bytes(), &[slot as u8], &1u32.to_le_bytes(), &0i32.to_le_bytes()].concat();
+        let mut out = t.f.h.send(1, rpc(me, MOVE_ITEM, args));
+        out.extend(t.f.wait(0.3));
+        let sent = packets(&out, 1);
+        [t.id, other_id].map(|id| {
+            let w = t.f.h.sim.world();
+            let on = crate::children::parent_of(w, w.resource::<NetIndex>().0[&NetId(id)]).map(|p| ctx::net_id(w, p));
+            let updates = sent.iter().filter(|p| matches!(p, Packet::Entities(m) if m.entity.base_networkable.as_ref().is_some_and(|b| b.uid.0 == id)));
+            (on, updates.count())
+        })
+    };
+    assert_eq!(go(other, chest, 0)[1].0, Some(chest_id));
+    assert_eq!(go(other, mine, slot), [(Some(chest_id), 2), (Some(me), 2)], "taken onto the player's");
+    assert_eq!(go(other, chest, 0), [(Some(me), 2), (Some(chest_id), 2)], "put onto the box's");
 }
 
 #[test]
