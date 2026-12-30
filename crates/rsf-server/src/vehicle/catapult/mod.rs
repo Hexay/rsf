@@ -3,7 +3,7 @@
 
 pub mod fire;
 #[cfg(feature = "physx")]
-mod on_body;
+pub mod on_body;
 pub mod reload;
 
 use bevy_ecs::prelude::*;

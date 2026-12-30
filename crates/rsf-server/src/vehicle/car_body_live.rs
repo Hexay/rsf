@@ -220,6 +220,15 @@ pub fn create(world: &mut World, car: Entity) {
     }
 }
 
+/// A body held kinematic stands at its transform: the instantiation's mass rounds leave ours 5.6 mm off, a held siege
+/// tower of vanilla's is within 0.07 mm (data/repro/siege-bodies.txt). TODO(exact): which native write puts it there isn't read.
+pub fn stand_at_transform(world: &mut World, car: Entity) {
+    let chain = super::car_sync::chain(world, car);
+    if let (Some(root), Some(mut en)) = (chain.first(), world.get_mut::<Engine>(car)) {
+        en.0.car.body.set_global_pose(Pose { q: root.rotation, p: root.position });
+    }
+}
+
 /// BaseModularVehicle.ServerInit's `rigidBody.isKinematic = false`, then the hierarchies already parented under `car`.
 fn server_init(world: &mut World, car: Entity) {
     let Some(mut body) = car_body(world, car).filter(|_| world.get::<Engine>(car).is_some_and(|en| en.0.car.live_body)) else { return };

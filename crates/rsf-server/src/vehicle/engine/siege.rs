@@ -28,8 +28,13 @@ pub(super) fn server_init(world: &mut World, e: Entity, id: u64, kind: Kind) {
     let terrain = rsf_vehicle::terrain::Terrain::new(super::vanilla_time_zero(world), 0.0);
     world.entity_mut(e).insert(Engine(Vehicle { id, kind, terrain, ..Default::default() }));
     crate::vehicle::car_body_live::create(world, e);
+    #[cfg(feature = "physx")]
+    if kind == Kind::Catapult {
+        crate::vehicle::catapult::on_body::arm_moved(world, e);
+    }
     if kind != Kind::Catapult {
         crate::vehicle::modular_car::lift_hold::disable_physics(world, e);
+        crate::vehicle::car_body_live::stand_at_transform(world, e);
         crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::EnableSiegePhysics, ENABLE_PHYSICS_DELAY);
     }
 }
