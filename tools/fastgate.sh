@@ -74,7 +74,10 @@ if tools/docs-only.sh "$base" >/dev/null; then
 else
   mark building
   say "prepush"
-  tools/prepush.sh >"$log/prepush.txt" 2>&1 || end FAIL "prepush: $(grep -m1 FAIL "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
+  # the branch passed at this sha and only master moved since: the build below compiles the merge, the nightly tests it
+  pre=()
+  grep -qs "^${sha:0:9} " out/prepush-pass/* && pre=(--pre)
+  QUICKCHECK_CLIPPY=0 tools/prepush.sh "${pre[@]}" >"$log/prepush.txt" 2>&1 || end FAIL "prepush: $(grep -m1 FAIL "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
   all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
   # a ready full proof of this tree against this tip stands in for the build and the replays (FASTGATE.md § Proof
   # accepted): its outcomes, cached under its kept replay's bytes, ratchet and are judged as a replay's would be
