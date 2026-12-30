@@ -7,11 +7,11 @@ use super::card_round_port::Sound;
 use super::card_texas_port::{BIG_BLIND, SMALL_BLIND, poker_input::*};
 use crate::math::cast::MonoClamp;
 
-const MAX_TURN_TIME: f32 = 30.0;
+pub(super) const MAX_TURN_TIME: f32 = 30.0;
 const ALL_IN_AMOUNT: i32 = 999_999;
 
 impl Table<'_> {
-    fn seat(&mut self, i: usize) -> &mut CardPlayerData {
+    pub(super) fn seat(&mut self, i: usize) -> &mut CardPlayerData {
         &mut self.c.game.base.player_data_mut()[i]
     }
 
@@ -181,6 +181,9 @@ impl Table<'_> {
     /// port: Facepunch.CardGames.TexasHoldEmController.StartNextCycle
     #[crate::probe::hit]
     pub fn start_next_cycle(&mut self) {
+        if self.is_blackjack() {
+            return self.blackjack_next_cycle();
+        }
         let base = &mut self.c.game.base;
         base.is_waiting_between_turns = false;
         let n = self.c.game.base.num_players_in_game();

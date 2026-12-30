@@ -174,7 +174,7 @@ fn set_on(world: &mut World, e: Entity, on: bool) {
     }
     let rate = fields(world, e).map_or(5.0, |f| f.process_rate);
     if on {
-        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::ProcessResources, rate);
+        crate::entity::invoke::schedule_repeating(world, e, crate::entity::invoke::Invoke::ProcessResources, rate);
     } else {
         crate::entity::invoke::cancel(world, e, crate::entity::invoke::Invoke::ProcessResources);
     }

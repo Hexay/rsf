@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{CardGame, Entity as ProtoEntity};
 
+use super::card_blackjack_port::{Blackjack, NUM_DECKS};
 use super::card_controller_port::CardControllerEnv;
 use super::card_data_port::{CardPlayerData, CardTableEnv};
 use super::card_deck_port::StackOfCards;
@@ -24,6 +25,8 @@ pub const STORAGE: &str = "CardGamePlayerStorage";
 #[derive(Component, Debug, Default)]
 pub struct CardTable {
     pub game: TexasHoldEm,
+    /// Set: a `BlackjackController`, whose base and last action are `game`'s.
+    pub blackjack: Option<Blackjack>,
     pub deck: StackOfCards,
     pub(super) seats: Vec<Entity>,
     pub(super) storages: Vec<Entity>,
@@ -83,7 +86,9 @@ pub fn link(world: &mut World, table: Entity) {
     let Some(mut c) = world.get_mut::<CardTable>(table) else { return };
     if c.game.base.player_data().len() != seats.len() {
         c.game.base.scrap_item_id = scrap;
-        c.game.base.set_player_data((0..seats.len() as i32).map(|i| CardPlayerData::new(scrap, i, true)).collect());
+        let blackjack = c.blackjack.is_some();
+        let seat = |i| if blackjack { CardPlayerData::new_blackjack(scrap, i) } else { CardPlayerData::new(scrap, i, true) };
+        c.game.base.set_player_data((0..seats.len() as i32).map(seat).collect());
     }
     c.storage_linked |= !loading && !storages.is_empty();
     (c.seats, c.storages, c.pot) = (seats, storages, rest.first().copied());
@@ -92,9 +97,9 @@ pub fn link(world: &mut World, table: Entity) {
 /// A table's `InitShared`, spawned or loaded; its children link themselves to it.
 pub fn server_init(world: &mut World, e: Entity) {
     if ctx::is(world, e, CLASS) {
-        // TODO(exact): BlackjackController shuffles ten decks here
-        let deck = if ctx::is(world, e, "BlackjackMachine") { StackOfCards::default() } else { shuffled(world, 1) };
-        world.entity_mut(e).insert(CardTable { deck, ..CardTable::default() });
+        let blackjack = ctx::is(world, e, "BlackjackMachine").then(Blackjack::default);
+        let deck = shuffled(world, if blackjack.is_some() { NUM_DECKS } else { 1 });
+        world.entity_mut(e).insert(CardTable { deck, blackjack, ..CardTable::default() });
         link(world, e);
     } else if let Some(t) = crate::children::parent_of(world, e).filter(|&t| world.get::<CardTable>(t).is_some()) {
         link(world, t);
@@ -109,8 +114,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     // the loaded PotInstance.uid stands, whether or not its entity does
     let loaded = msg.card_game.as_ref().map_or(0, |g| g.pot_ref.0);
     out.pot_ref.0 = c.pot.map_or(loaded, |p| ctx::net_id(world, p));
-    if !info.for_disk && c.storage_linked && !ctx::is(world, e, "BlackjackMachine") {
+    if !info.for_disk && c.storage_linked {
         c.game.clone().save(&env_of(world, c), &mut out);
+        if let Some(b) = &c.blackjack {
+            out.texas_hold_em = None;
+            b.save(c.game.base.has_active_round(), c.game.base.player_data(), &mut out);
+        }
         c.action_sent.store(true, Ordering::Relaxed);
     }
     msg.card_game = Some(Box::new(out));
@@ -133,12 +142,8 @@ pub struct Table<'w> {
     pub c: CardTable,
 }
 
-/// Runs `f` on `e`'s game; `None` when it is no table with a poker game or its state is already out.
+/// Runs `f` on `e`'s game; `None` when it is no table or its state is already out.
 pub fn with<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Table) -> R) -> Option<R> {
-    // TODO(exact): BlackjackController
-    if ctx::is(world, e, "BlackjackMachine") {
-        return None;
-    }
     link(world, e);
     let c = take_out(world, e)?;
     let mut t = Table { world, e, c };
@@ -248,8 +253,7 @@ impl Table<'_> {
 }
 
 /// port: BaseCardGameEntity.PostServerLoad — chips a round left in the pot go back in equal shares to the storages that
-/// still hold some (none does: to all).
-/// TODO(exact): a table whose pot or a storage didn't load is killed.
+/// still hold some (none does: to all). A table whose pot or a storage didn't load dies, with what it stands on.
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
     let tables: Vec<Entity> = world.query_filtered::<Entity, With<CardTable>>().iter(world).collect();
@@ -260,6 +264,10 @@ pub fn post_server_load(world: &mut World) {
         let (storages, pot, seats) = (c.storages.clone(), c.pot, c.seats.len());
         let filled = |world: &World, s: Entity| world.get::<LootInventory>(s).is_some_and(|i| !i.0.items.is_empty());
         let full = storages.iter().filter(|&&s| filled(world, s)).count();
+        if pot.is_none() || storages.len() < seats {
+            let e = crate::children::parent_of(world, e).unwrap_or(e);
+            crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
+        }
         let Some(pot) = pot else { continue };
         let shares = if full > 0 { full } else { seats };
         let amount = scrap_in(world, pot).unwrap_or(0);
