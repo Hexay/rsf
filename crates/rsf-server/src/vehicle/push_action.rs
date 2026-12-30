@@ -81,6 +81,7 @@ impl Pose {
 }
 
 /// port: BaseVehicle.DoPushAction — `force` is `GetPushActionForce()`.
+#[crate::probe::hit]
 pub fn base(p: &Pose, mass: f32, force: f32) -> Vec<Call> {
     if !p.flipped {
         return vec![Call::Force(p.away() * force, Mode::Impulse)];
@@ -96,11 +97,13 @@ pub fn base(p: &Pose, mass: f32, force: f32) -> Vec<Call> {
 }
 
 /// port: Ballista.DoPushAction
+#[crate::probe::hit]
 pub fn ballista(p: &Pose, mass: f32) -> Vec<Call> {
     vec![Call::Force(p.away() * (mass * 2.4), Mode::Impulse)]
 }
 
 /// port: MotorRowboat.DoPushAction — less the effect (`push::boat_effect`), with BaseBoat.WakeUp's nudge.
+#[crate::probe::hit]
 pub fn motor_rowboat(p: &Pose, mass: f32) -> Vec<Call> {
     let mut calls = if p.flipped {
         let turn = if p.local_x(p.player - p.position) > 0.0 { -4.0 } else { 4.0 };
@@ -116,6 +119,7 @@ pub fn motor_rowboat(p: &Pose, mass: f32) -> Vec<Call> {
 }
 
 /// port: Kayak.DoPushAction — less the effect, with BaseBoat.WakeUp's nudge.
+#[crate::probe::hit]
 pub fn kayak(p: &Pose, mass: f32, in_water: bool) -> Vec<Call> {
     let speed = if in_water { 5.0 * 0.75 } else { 5.0 };
     let push = if p.flipped {
@@ -127,6 +131,7 @@ pub fn kayak(p: &Pose, mass: f32, in_water: bool) -> Vec<Call> {
 }
 
 /// port: PlayerHelicopter.DoPushAction — TODO(exact): `isPushing` (0.5 s without wheel brakes): no wheeled heli has a body yet.
+#[crate::probe::hit]
 pub fn player_helicopter(p: &Pose, mass: f32) -> Vec<Call> {
     let forward = v3(p.body_forward.x, 0.25, p.body_forward.z);
     vec![Call::ForceAt(forward * (mass * 2.0), p.near_side()), Call::Force(Vec3::UP * 3.0, Mode::Impulse)]
@@ -153,8 +158,8 @@ fn calls(world: &World, player: Entity, vehicle: Entity, mass: f32) -> Vec<Call>
     }
 }
 
-/// port: Kayak.IsInWater — TODO(exact): `buoyancy.timeOutOfWater < 0.1`; kayaks have no Buoyancy cycle here.
-pub fn kayak_in_water(world: &World, kayak: Entity) -> bool {
+/// TODO(exact): Kayak.IsInWater is `buoyancy.timeOutOfWater < 0.1`; kayaks have no Buoyancy cycle here.
+fn kayak_in_water(world: &World, kayak: Entity) -> bool {
     super::shore_drift::water_factor(world, kayak) > 0.0
 }
 
