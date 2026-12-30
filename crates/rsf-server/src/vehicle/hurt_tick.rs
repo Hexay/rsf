@@ -33,11 +33,11 @@ pub(super) fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Ent
         return;
     }
     let mut amount = t.damage_per_second / t.tick_rate;
-    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles and horses
+    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles, trains and horses
     // (hunt-12 s30: a standing horse's front trigger hurt for 0).
-    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle") || p.is("RidableHorse"));
+    let user = t.has_source && super::prefab(world, host).is_some_and(|p| ["GroundVehicle", "TrainCar", "RidableHorse"].iter().any(|c| p.is(c)));
     if t.use_source_multiplier && user {
-        amount *= speed(world, host).abs();
+        amount *= user_speed(world, host).abs();
     }
     if super::hurt_volume::is_npc(world, player) {
         amount *= t.npc_multiplier;
@@ -62,6 +62,14 @@ pub(super) fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Ent
     if t.hit_impacts && world.get_entity(player).is_ok() {
         impact_effect(world, &info, None);
     }
+}
+
+/// What a vehicle's own triggers go by: `TrainCar.GetTrackSpeed` of a car we move, else [`speed`].
+pub(super) fn user_speed(world: &World, e: Entity) -> f32 {
+    if super::engine::train_move::simulated(world, e) {
+        return world.get::<super::engine::Engine>(e).map_or(0.0, |en| en.0.train.ct.track_speed);
+    }
+    speed(world, e)
 }
 
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
