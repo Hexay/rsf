@@ -23,6 +23,7 @@ fn tape(world: &World, e: Entity) -> Option<Entity> {
 }
 
 /// port: PhoneController.MaxVoicemailSlots
+#[crate::probe::hit]
 fn slots(world: &World, e: Entity) -> usize {
     let n = tape(world, e).map_or(0, |c| crate::math::cast::f32_i32(cassette::field(world, c, "MaximumVoicemailSlots")));
     usize::try_from(n).unwrap_or(0)
