@@ -86,8 +86,7 @@ fn player_updates() -> ScheduleConfigs<ScheduleSystem> {
         .chain()
 }
 
-/// The frame's FixedUpdates: before its messages under lockstep, as in vanilla; elsewhere a step holds the
-/// messages of vanilla's next frame, so they run after them.
+/// The frame's FixedUpdates: before or after its messages, see `clocks::fixed::order_steps`.
 fn fixed_steps() -> ScheduleConfigs<ScheduleSystem> {
     (
         crate::clocks::fixed::begin_frame,
@@ -114,7 +113,8 @@ pub fn add_schedules(world: &mut World) {
                 life_story::update.run_if(not(resource_exists::<StartFrame>)),
                 crate::missions::frame.run_if(not(resource_exists::<StartFrame>)),
                 crate::metabolism::tod::update,
-                fixed_steps().run_if(resource_exists::<StartFrame>),
+                crate::clocks::fixed::order_steps,
+                fixed_steps().run_if(crate::clocks::fixed::steps_first),
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
                 (crate::vehicle::hurt_ex::frame, crate::vehicle::push_trigger::frame, crate::parent::trigger::step).chain(),
@@ -151,7 +151,7 @@ pub fn add_schedules(world: &mut World) {
             (
                 (
                     crate::vehicle::track_step::before_fixed,
-                    fixed_steps(),
+                    fixed_steps().run_if(not(crate::clocks::fixed::steps_first)),
                     crate::vehicle::track_step::after_fixed,
                     crate::item_physics::step_bodies,
                 )
@@ -214,7 +214,7 @@ pub fn add_schedules(world: &mut World) {
                 .chain(),
             (
                 player_updates().run_if(not(resource_exists::<StartFrame>)),
-                life_story::run_queue,
+                (crate::deployable::signs::sculpture_data::process_sculpture_updates, life_story::run_queue).chain(),
                 crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
                 crate::notify::missions::frame.run_if(resource_exists::<StartFrame>),

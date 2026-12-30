@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-pub use super::base_parts::{BagFields, DoorFields, LockFields};
+pub use super::base_parts::{BagFields, DoorFields, GestureDoorFields, LockFields};
 use super::fields::ref_name;
 
 /// `BaseOven`.
@@ -181,6 +181,14 @@ impl BaseFields {
             check_phys_boxes_on_open: b(v, "checkPhysBoxesOnOpen", false),
             vehicle_push_boxes: v.get("vehiclePhysBoxes").and_then(Value::as_array).is_some_and(|a| !a.is_empty()),
             push_boxes: None,
+            gesture: is("GestureDoor").then(|| GestureDoorFields {
+                push: s(v, "OpenGesture"),
+                kick: s(v, "KickGesture"),
+                push_delay: f(v, "PushAnimationDelay", 0.25),
+                kick_delay: f(v, "KickAnimationDelay", 1.0),
+                weapon_delay: f(v, "WeaponAdditiveDelay", 0.1),
+            }),
+            auto_close: is("DoorOneWayHandOpen").then(|| f(v, "AutoCloseTime", 5.0)),
         });
         let lock = is("BaseLock").then(|| LockFields {
             item_type: item(v, "itemType"),

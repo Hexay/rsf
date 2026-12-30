@@ -278,6 +278,11 @@ fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
         tf.position = at;
     }
     world.entity_mut(e).remove::<(crate::item_physics::ItemBody, crate::item_physics::net_position::PositionTick)>();
+    // TODO(exact): a BecomeActive (its support gone) gives it no body back
+    #[cfg(feature = "physx")]
+    if world.get::<crate::item_physics::physx::PhysxBody>(e).is_some() {
+        world.entity_mut(e).insert(crate::item_physics::physx::PhysxBody::Left);
+    }
     super::net_cache::invalidate(world, e);
     let stamp = world.get_resource::<crate::item_physics::PhysicsClock>().map_or(0.0, |c| c.0);
     super::network::send_position_at(world, e, stamp);

@@ -103,8 +103,8 @@ pub struct Shot<'a> {
     /// `attackEnt`; `None` (a mounted gun's shot, `BallistaGun`) records velocity scale 1 and
     /// `Modifier::DEFAULT` whatever the two fields below say.
     pub weapon: Option<Entity>,
-    /// `BaseProjectile.GetProjectileVelocityScale` (1 for a thrown melee weapon).
-    pub velocity_scale: f32,
+    /// `BaseProjectile.GetProjectileVelocityScale`, now and `getMax` (1 for a thrown melee weapon).
+    pub velocity_scale: [f32; 2],
     pub modifier: Modifier,
     pub ammo_itemid: i32,
     pub ammo: &'a AmmoDef,
@@ -120,9 +120,9 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
     if !shot.start_pos.is_finite() || !shot.start_vel.is_finite() {
         return log("ProjectileHack", &format!("Contains NaN ({name})"));
     }
-    let (scale, modifier) = match shot.weapon {
+    let ([scale, max_scale], modifier) = match shot.weapon {
         Some(_) => (shot.velocity_scale, shot.modifier),
-        None => (1.0, Modifier::DEFAULT),
+        None => ([1.0; 2], Modifier::DEFAULT),
     };
     if PROTECTION >= 1 {
         let speed = magnitude(shot.start_vel);
@@ -130,7 +130,7 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
             * scale
             * (1.0 - FORGIVENESS);
         let max = (shot.ammo.projectile_velocity + shot.ammo.projectile_velocity_spread)
-            * scale
+            * max_scale
             * (1.0 + FORGIVENESS);
         if speed < min {
             return log(

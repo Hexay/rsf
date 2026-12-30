@@ -44,6 +44,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
         Invoke::Deployable(t) => t.method(),
+        Invoke::Door(t) => t.method(),
+        Invoke::Bow(t) => Some(t.method()),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         Invoke::AdminBonus => Some(crate::vehicle::modular_car::ADMIN_BONUS),
@@ -86,6 +88,7 @@ fn repeat(kind: Invoke) -> f32 {
     match kind {
         Invoke::Event(t) => crate::events::lockstep::repeat(t),
         Invoke::SpinConditionLoss => 1.0,
+        Invoke::Bow(t) => t.period(),
         Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::PERIOD,
         Invoke::CraneUpdateParams => crate::vehicle::crane_params::PERIOD,
         Invoke::InflictRads => super::loot_rads::INFLICT_PERIOD,

@@ -1,0 +1,203 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440: tapes recorded, moved, played and asked for; voicemail;
+# a painted egg suit.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn boombox.static 0 -240 456
+try spawn boombox.deployed 0 -248 456
+try spawn telephone.deployed 0 -244 460
+try spawn box.wooden.large 0 -236 462
+try teleport -262 450
+wait 2500
+try meet 1
+try give -1530414568 1
+try give 1523403414 1
+try wield -1530414568
+wait 1200
+try rpca cassette.short.entity Cassette.Server_MakeNewFile bytes:4f676753000280a903000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000
+wait 1500
+try move 1523403414 -1530414568
+wait 1500
+try rpca cassette.short.entity Cassette.Server_MakeNewFile bytes:4f6767530002808509000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000
+wait 1500
+try rpca cassette.short.entity Cassette.Server_MakeNewFile bytes:4f676753000280a903000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000
+wait 1500
+try heldargs -1530414568 RecorderTool.OnCassetteRecordingEnded
+wait 900
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 1500
+try meet 2
+try meet 3
+try wield 963906841
+wait 1500
+try wield -1530414568
+wait 1200
+try heldargs -1530414568 RecorderTool.Server_TogglePlaying hex:01
+wait 900
+try move 1523403414 main
+wait 1500
+try move 1523403414 -1530414568
+wait 1500
+try rpca cassette.short.entity Cassette.Server_MakeNewFile bytes:4f6767530002006504000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000
+wait 1500
+try teleport -245 452
+wait 1500
+try throw -1530414568 boombox.static 0.4
+wait 3500
+try rpca cassetterecorder.deployed DeployedRecorder.ServerTogglePlay hex:01
+wait 1500
+try meet 4
+try meet 5
+try rpcs cassetterecorder.deployed StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 1523403414 main loot
+wait 1500
+try front boombox.static 1.5
+wait 900
+try rpcs boombox.static StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 1523403414 loot
+wait 1500
+try rpca boombox.static DeployableBoomBox.ServerTogglePlay hex:01
+wait 1500
+try meet 6
+try meet 7
+try rpcs boombox.static StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 1523403414 main loot
+wait 1500
+try drop 1523403414 1
+wait 2500
+as 1
+try meet 1
+try give 476066818 1
+try give 317398316 1
+try front boombox.deployed 1.5
+wait 900
+try rpcs boombox.deployed StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 317398316 loot
+wait 1200
+try move 476066818 loot
+wait 1500
+try move 476066818 main loot
+wait 1500
+try front telephone.deployed 1.5
+wait 900
+try rpca telephone.deployed Telephone.ServerSendVoicemail bytes:4f6767530002803202000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000 phone:telephone.deployed
+wait 1200
+try rpcs telephone.deployed StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 476066818 loot
+wait 1500
+try rpca telephone.deployed Telephone.ServerSendVoicemail bytes:4f676753000200f915000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000 phone:telephone.deployed
+wait 1200
+try rpca telephone.deployed Telephone.ServerSendVoicemail bytes:4f6767530002803202000000000001766f72626973000000000280bb00000000000000000000000000000000000000000000 phone:telephone.deployed
+wait 1200
+try rpca telephone.deployed Telephone.ServerPlayVoicemail u32:2722913317
+wait 1200
+try rpca telephone.deployed Telephone.ServerStopVoicemail
+wait 1200
+try rpca telephone.deployed Telephone.ServerDeleteVoicemail u32:2744268326
+wait 1200
+try meet 2
+try meet 3
+try rpcs telephone.deployed StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 476066818 main loot
+wait 1500
+try meet 4
+try meet 5
+try meet 6
+try meet 7
+as 2
+try meet 1
+try meet 2
+try teleport -258 450
+wait 900
+try rpca cassette.short.entity BaseEntity.SV_RequestFile u32:272028567 hex:02 u32:2050890860 u32:0 bool:1
+wait 1200
+try rpca telephone.deployed BaseEntity.SV_RequestFile u32:2722913317 hex:02 u32:2050890860 u32:0 bool:1
+wait 1200
+try meet 3
+try meet 4
+try front cassetterecorder.deployed 1.5
+wait 900
+try rpca cassette.short.entity BaseEntity.SV_RequestFile u32:1831430796 hex:02 u32:2050890860 u32:0 bool:1
+wait 1200
+try rpca cassette.short.entity BaseEntity.SV_RequestFile u32:272028567 hex:02 u32:2050890860 u32:0 bool:1
+wait 1200
+try meet 5
+try meet 6
+try front boombox.static 1.5
+wait 900
+try rpca cassette.short.entity BaseEntity.SV_RequestFile u32:1831430796 hex:02 u32:2050890860 u32:0 bool:1
+wait 1200
+try rpca telephone.deployed BaseEntity.SV_RequestFile u32:2722913317 hex:02 u32:2050890860 u32:0 bool:1
+wait 1200
+try meet 7
+as 3
+try meet 1
+try give -747743875 1
+wait 900
+try rpca item.painted.storage PaintedItemStorageEntity.Server_UpdateImage bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1500
+try rpca item.painted.storage PaintedItemStorageEntity.Server_UpdateImage bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1500
+try rpca item.painted.storage PaintedItemStorageEntity.Server_UpdateImage bytes:
+wait 1500
+try rpca item.painted.storage PaintedItemStorageEntity.Server_UpdateImage bytes:89504e470d0a1a0a0000000d4948445200000201000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1500
+try rpca item.painted.storage PaintedItemStorageEntity.Server_UpdateImage bytes:89504e470d0a1a0a0000000d4948445200000002000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1500
+try move -747743875 wear
+wait 1500
+try rpca item.painted.storage PaintedItemStorageEntity.Server_UpdateImage bytes:89504e470d0a1a0a0000000d4948445200000003000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1500
+try meet 2
+try meet 3
+try meet 4
+try meet 5
+try meet 6
+try meet 7
+try give -907422733 1
+try give -1962971928 3
+try give -1530414568 1
+try give 1523403414 1
+wait 600
+try move -907422733 wear
+wait 900
+try move -1962971928 worn
+wait 900
+try itemcmd -1962971928 consume
+wait 1200
+try itemcmd -1962971928 drop
+wait 1200
+try move 1523403414 -1530414568
+wait 1200
+try itemcmd 1523403414 drop
+wait 2000
+try give 143803535 3
+try give 1523403414 2
+try front box.wooden.large 1.5
+wait 900
+try rpcs box.wooden.large StorageContainer.RPC_OpenLoot ""
+wait 900
+try move 143803535 loot:-1:1
+wait 900
+try move 143803535 loot
+wait 900
+try move 143803535 main:20:1 loot
+wait 900
+try move 143803535 main:21:1 loot
+wait 900
+try move 1523403414 loot:-1:1
+wait 900
+try move 1523403414 main:22 loot
+wait 900
+try drop 143803535 1
+wait 1500

@@ -4,8 +4,13 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
+use rsf_net::RpcMessage;
 
 use super::{IoState, node_id, with_io};
+use crate::base::gesture_door::DoorTimer;
+use crate::entity::invoke::Invoke;
+use crate::entity::rpc_server::RpcError;
+use crate::rpc_surface::dispatch;
 use crate::entity::{Networkable, Transform};
 
 /// `Vis.Entities` mask of `DoorManipulator.FindDoor` (Construction).
@@ -80,9 +85,39 @@ pub fn find_requested(world: &mut World, ids: Vec<u64>) {
     }
 }
 
-/// port: CustomDoorManipulator.OnDeployed → PairDoorAttempt — deployed on a door, it pairs when
-/// the deployer has the door's lock permission (no lock: yes). Vanilla waits 0.25 s; ours pairs
-/// at once (no invoke kind for it yet).
+/// `CustomDoorManipulator.RPC_DoPair` (`IsVisible(3)`).
+const DO_PAIR: &str = "CustomDoorManipulator.RPC_DoPair";
+
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    let Some(decl) = dispatch::decl_for(world, target, msg.name_id).filter(|d| d.key == DO_PAIR) else { return Ok(false) };
+    if dispatch::conditions(world, player, target, decl, msg)? {
+        do_pair(world, player, target);
+    }
+    Ok(true)
+}
+
+/// port: CustomDoorManipulator.RPC_DoPair
+#[crate::probe::hit]
+fn do_pair(world: &mut World, player: Entity, e: Entity) {
+    let Some(door) = custom_find_door(world, e) else { return };
+    let paired = node_id(world, e).and_then(|id| match &world.get_resource::<IoState>()?.io.n(id).kind {
+        Kind::CustomDoor(c) => c.target_door,
+        _ => None,
+    });
+    if node_id(world, door) != paired {
+        pair_door_attempt(world, e, door, player);
+    }
+}
+
+/// port: CustomDoorManipulator.FindDoor — the parent, when it is a door.
+#[crate::probe::hit]
+fn custom_find_door(world: &World, e: Entity) -> Option<Entity> {
+    let parent = crate::children::parent_of(world, e)?;
+    let door = node_id(world, parent)?;
+    (world.get_resource::<IoState>()?.io.n(door).ty == "Door").then_some(parent)
+}
+
+/// port: CustomDoorManipulator.OnDeployed
 #[crate::probe::hit]
 pub fn on_deployed(world: &mut World, e: Entity, parent: Option<Entity>, player: Entity) {
     let Some(id) = node_id(world, e) else { return };
@@ -90,12 +125,27 @@ pub fn on_deployed(world: &mut World, e: Entity, parent: Option<Entity>, player:
     if world.get_resource::<IoState>().is_none_or(|s| !matches!(s.io.n(id).kind, Kind::CustomDoor(_)) || s.io.n(door).ty != "Door") {
         return;
     }
-    if let Some(l) = parent.and_then(|p| crate::base::slots::get_lock(world, p))
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Door(DoorTimer::PairAttempt(player)), 0.25);
+}
+
+/// `OnDeployed`'s `Invoke`: its door is the manipulator's parent.
+pub fn delayed_pair(world: &mut World, e: Entity, player: Entity) {
+    if let Some(door) = custom_find_door(world, e).filter(|_| world.get_entity(player).is_ok()) {
+        pair_door_attempt(world, e, door, player);
+    }
+}
+
+/// port: CustomDoorManipulator.PairDoorAttempt
+/// port: Door.GetPlayerLockPermission
+#[crate::probe::hit]
+fn pair_door_attempt(world: &mut World, e: Entity, door: Entity, player: Entity) {
+    let (Some(id), Some(target)) = (node_id(world, e), node_id(world, door)) else { return };
+    if let Some(l) = crate::base::slots::get_lock(world, door)
         && !crate::base::lock::get_player_lock_permission(world, l, player)
     {
         // GameTip.Styles.Blue_Normal, CustomDoorManipulator.pairAttemptPhrase
         crate::deployable::ctx::toast(world, player, 0, "doorcontroller.unlock", "Door must be unlocked for pairing!");
         return;
     }
-    with_io(world, |io| rsf_io::doors::custom_set_target_door(io, id, Some(door)));
+    with_io(world, |io| rsf_io::doors::custom_set_target_door(io, id, Some(target)));
 }

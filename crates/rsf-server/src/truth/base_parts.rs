@@ -23,6 +23,19 @@ pub struct DoorFields {
     pub vehicle_push_boxes: bool,
     /// The boxes' colliders and clip poses (doorboxes.json; `None`: not dumped, no trigger runs).
     pub push_boxes: Option<std::sync::Arc<Vec<super::door_boxes::PushBox>>>,
+    pub gesture: Option<GestureDoorFields>,
+    /// `DoorOneWayHandOpen.AutoCloseTime`
+    pub auto_close: Option<f32>,
+}
+
+/// `GestureDoor`; `push` / `kick` are the `GestureConfig` references.
+#[derive(Debug, Clone, Default)]
+pub struct GestureDoorFields {
+    pub push: Option<String>,
+    pub kick: Option<String>,
+    pub push_delay: f32,
+    pub kick_delay: f32,
+    pub weapon_delay: f32,
 }
 
 /// `BaseLock` + `CodeLock` + `KeyLock`.

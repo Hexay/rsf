@@ -1,0 +1,111 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-commands-1.probes.toml`, rally -260,440:
+# bot 0: bar doors pushed and kicked, a door controller paired, the one-way chainlink door, the compound bow at three hold times;
+# bot 1: a hull pushed, the boat edited from its wheel.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give 884424049 1
+give -1234735557 30
+give 1525520776 1
+# bar doors: pushed empty-handed, kicked, pushed with an item in hand
+give -151838493 2000
+give -1151332840 1
+teleport -254 440
+place 1525520776 foundation 4 -254 436
+try socket 1525520776 assets/prefabs/building%20core/wall.frame/wall.frame.prefab foundation foundation/sockets/wall-female/3
+try need wall.frame 5
+try socket -1151332840 door.double.hinged.bardoors wall.frame wall.frame/sockets/frame-female/1
+try need door.double.hinged.bardoors 5
+wait 1000
+try rpca door.double.hinged.bardoors Door.RPC_OpenDoor
+wait 7000
+try rpca door.double.hinged.bardoors Door.RPC_CloseDoor
+wait 3000
+try rpca door.double.hinged.bardoors GestureDoor.ServerKick
+wait 7000
+try rpca door.double.hinged.bardoors Door.RPC_CloseDoor
+wait 3000
+try wield 1525520776
+wait 600
+try rpca door.double.hinged.bardoors Door.RPC_OpenDoor
+wait 3000
+try rpca door.double.hinged.bardoors Door.RPC_CloseDoor
+wait 3000
+# a controller beside the closed doors
+spawn doorcontroller.deployed 0 -254 437.6
+wait 800
+try rpca doorcontroller.deployed CustomDoorManipulator.RPC_DoPair
+wait 1000
+# from its free side, then shut by itself after 5 s
+spawn door.hinged.chainlink.npconly 0 -262 456
+try front door.hinged.chainlink.npconly 1.4
+wait 800
+try rpca door.hinged.chainlink.npconly Door.RPC_OpenDoor
+wait 6500
+# the bow at a horse 8 m off: no hold, 1.5 s, more than 3 s, then a hold spent walking
+spawn ridablehorse 0 -250 446
+teleport -250 438
+wait 1200
+try wield 884424049
+wait 1300
+try heldargs 884424049 BowWeapon.BowReload
+wait 600
+try shoot 884424049 -1234735557 50 ridablehorse
+wait 1800
+try heldargs 884424049 BowWeapon.BowReload
+try heldargs 884424049 CompoundBowWeapon.RPC_StringHoldStatus bool:1
+wait 1500
+try shoot 884424049 -1234735557 75 ridablehorse
+wait 1800
+try heldargs 884424049 BowWeapon.BowReload
+try heldargs 884424049 CompoundBowWeapon.RPC_StringHoldStatus bool:1
+wait 4600
+try shoot 884424049 -1234735557 100 ridablehorse
+wait 1800
+try heldargs 884424049 BowWeapon.BowReload
+try heldargs 884424049 CompoundBowWeapon.RPC_StringHoldStatus bool:1
+wait 3000
+try walk -249 439
+try shoot 884424049 -1234735557 50 ridablehorse
+wait 1000
+
+as 1
+give -321247698 1
+give -151838493 3000
+give -946369541 200
+give -1866909924 1
+give -2115299615 1
+console global.teleportpos -901,2,-899.1
+wait 800
+console entity.spawn boatbuildingstation.deployed -900,0,-900 0,0,1
+wait 1500
+stand 4
+console global.teleportpos -900,-0.65,-904.5
+wait 600
+place -321247698 hull_square 4 -900 -908 0.5
+try need hull_square 12
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/2
+try onto -1866909924 steeringwheel.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try onto -2115299615 smallengine.deployed hull_square
+console global.teleportpos -901,0.2,-898.6
+wait 600
+rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 500
+try need playerboat 40
+wait 5500
+console global.teleportpos -900,-0.65,-904.5
+wait 600
+try rpca hull_square BoatBuildingBlock.RPC_WantsPushParentBoat
+wait 3000
+console global.teleportpos -901,0.65,-906.9
+wait 600
+try rpca steeringwheel.deployed SteeringWheel.RequestEditBoat
+wait 2000
+try flag boatbuildingstation.deployed 2 1
+wait 1000

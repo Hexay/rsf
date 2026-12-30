@@ -14,6 +14,7 @@ mod reskin;
 mod save;
 pub mod scenario;
 mod sculpture;
+pub mod sculpture_data;
 pub mod signage;
 pub(crate) mod spray;
 pub mod state;
@@ -101,6 +102,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 pub fn server_init(world: &mut World, e: Entity) {
     sync::server_init(world, e);
     frame_io::server_init(world, e);
+    sculpture_data::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {

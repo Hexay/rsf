@@ -22,6 +22,7 @@ pub mod door_push;
 pub mod door_reparent;
 pub mod door_scenario;
 pub mod door_wounded;
+pub mod gesture_door;
 pub mod firework;
 pub mod flags;
 pub mod heat;

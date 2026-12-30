@@ -53,7 +53,9 @@ mod base_door;
 mod everyday;
 mod flame_step;
 mod gesture_rps;
+mod gesture_door;
 mod gestures;
+mod taxi;
 mod base_door_groups;
 mod base_fixture;
 mod base_harness;
@@ -146,6 +148,7 @@ mod gather;
 mod gather_tools;
 mod ground_watch;
 mod burst_mod;
+mod compound_bow;
 mod gun_mods;
 mod gun_mods_effect;
 mod guns;
@@ -250,6 +253,8 @@ mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
+mod physx_car_lift;
+#[cfg(feature = "physx")]
 mod loaded_bodies;
 mod mover_colliders;
 mod player_world;
@@ -314,6 +319,7 @@ mod fuse_box_message;
 mod fuse_box_real;
 mod schedule;
 mod sculpture;
+mod sculpture_carved;
 mod server_projectile;
 mod shield;
 mod missions_acquire;
