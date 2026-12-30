@@ -225,7 +225,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             ct.set("tod_steps", serde_json::json!(tod_steps));
         }
         let engine_times = crate::clock_ticks::engine_times(sent());
-        let steps = crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time);
+        let steps = crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time, &tts);
         if !steps.is_empty() {
             ct.set("rt_steps", serde_json::json!(steps));
         }
