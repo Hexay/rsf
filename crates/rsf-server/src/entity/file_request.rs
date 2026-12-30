@@ -47,6 +47,8 @@ pub struct FileRequests {
     pub(super) files: FileStorage,
     pub(super) db_tried: bool,
     pub(super) db_complete: bool,
+    /// `BaseSculpture.ServerUpdateProcessQueue` with each one's voxels, not yet stored.
+    pub(crate) sculpts: Vec<(Entity, Vec<u8>)>,
 }
 
 /// port: BaseEntity.SV_RequestFile — `crc`, `type`, the response function's pooled id, then

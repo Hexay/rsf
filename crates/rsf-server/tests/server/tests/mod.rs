@@ -248,6 +248,8 @@ mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
+mod freed_crate;
+#[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_ram;
@@ -271,6 +273,7 @@ mod marketplace_spawn;
 mod marketplace_viewers;
 mod rentable_break_in;
 mod rentable_close;
+mod flag_colliders;
 mod rentable_colliders;
 mod rentable_handover;
 mod rentable_machine;
@@ -317,6 +320,7 @@ mod fuse_box_message;
 mod fuse_box_real;
 mod schedule;
 mod sculpture;
+mod sculpture_carved;
 mod server_projectile;
 mod shield;
 mod missions_acquire;

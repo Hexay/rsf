@@ -1,0 +1,80 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally -260,440, probes accept-fire-1.probes.toml: what older recordings lack.
+# Bots: 0 a bandit sentry firing at it (SentryAimTap); 1 gunner and 2 pilot in sight of each other; 3 a scientist's
+# shots, cupboards without a building (DecayOrderTap), a metal detector source spawned in the window.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn sentry.bandit.static 0 -250 452
+try spawn attackhelicopter.entity 0 -272 462
+try box
+wait 1000
+try swing -1252059217 woodbox_deployed 3 centre
+wait 7000
+try walk -246 448
+wait 5000
+try walk -254 446
+wait 5000
+try swing -1252059217 woodbox_deployed 2 centre
+try walk -250 444
+wait 7000
+try walk -247 447
+wait 5000
+try walk -253 445
+wait 7000
+as 1
+try teleport -270 459
+wait 6000
+try mount attackhelicopter.entity
+wait 1500
+try meet 2 2
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 12000
+try rpca attackhelicopter.entity AttackHelicopter.RPC_CloseGunnerView
+wait 8000
+try rpca attackhelicopter.entity AttackHelicopter.RPC_OpenGunnerView
+wait 12000
+as 2
+try teleport -272 459
+wait 9000
+try mount attackhelicopter.entity
+try meet 2 2
+wait 32000
+as 3
+try teleport -262 437
+wait 6000
+try spawn cupboard.tool.deployed 0 -264 439
+wait 200
+try rpc cupboard.tool.deployed BuildingPrivlidge.AddAuthorize
+try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
+wait 7000
+try spawn cupboard.tool.deployed 0 -260 439
+wait 200
+try rpc cupboard.tool.deployed BuildingPrivlidge.AddAuthorize
+try rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
+wait 7000
+try spawn cupboard.tool.deployed 0 -264 439
+wait 200
+try rpc cupboard.tool.deployed BuildingPrivlidge.AddAuthorize
+wait 5000
+try spawn metal_detector_source.entity 0 -262 440
+wait 2000
+try give 1168856825 1
+try wield 1168856825
+wait 1000
+try rpcb metal_detector.entity BaseMetalDetector.SV_SetSweetspotScanning 1
+try walk -261 440
+wait 3000
+try rpcx metal_detector.entity BaseMetalDetector.RPC_RequestFlag 000083c39a9959400000dc43
+wait 3000
+try rpcb metal_detector.entity BaseMetalDetector.SV_SetSweetspotScanning 0
+wait 1000
+try spawn scientistnpc_roam 0 -262 424
+wait 8000
+try walk -256 436
+wait 6000
+try walk -266 442
+wait 8000

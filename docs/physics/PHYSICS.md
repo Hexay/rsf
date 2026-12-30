@@ -110,7 +110,7 @@ keeps the asset's variant.
 `.togl` (`library/toggled_parts.rs`, `rsf-physics toggles`, `tools/bake-all.sh`) lists, per GameObject a server-side
 `EntityFlag_Toggle` on the entity's root switches, the library parts under it, and holds the solids of one the
 prefab stores inactive; its meshes come last, a `.bv4` older than it lacks their trees. The server uses it for
-rentable shops only (`deployable/rentable/colliders.rs`); no `.togl`: a shop keeps the prefab's state.
+prefabs without a Rigidbody (`entity/flag_colliders.rs`, exceptions there); no `.togl`: they keep the prefab's state.
 
 ### Load-time destroys (`library/destroy.rs`)
 

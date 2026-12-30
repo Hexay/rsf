@@ -98,6 +98,7 @@ namespace Rsf.Tap
             GrazeTap.Mark(label);
             FishTap.Mark(label);
             RealReadTap.Mark();
+            DecayOrderTap.Mark();
             ProbeTap.Mark();
             VehicleSleepTap.Mark();
             FoodSleepTap.Mark();

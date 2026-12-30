@@ -27,6 +27,7 @@ const COMPONENTS: &[(&str, Save)] = &[
 ];
 
 const CLASSES: &[(&str, Save)] = &[
+    ("AssociatedSculptureStorage", crate::deployable::signs::sculpture_data::save_storage),
     ("BaseFishingRod", fishing_rod),
     ("BaseMelee", melee),
     ("BasePortal", portal),

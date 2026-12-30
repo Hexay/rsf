@@ -29,8 +29,6 @@ pub mod racks;
 pub mod rentable;
 pub mod sail;
 pub mod sam;
-pub mod sculpture_port;
-pub mod sculpture_update_port;
 pub mod signs;
 pub mod sky_lantern_port;
 pub mod small;
