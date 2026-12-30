@@ -10,6 +10,7 @@ use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc_inventory::flush;
 use crate::building::errors::show_toast;
+use crate::deployable::display::shopfront_items;
 use crate::entity::move_guards::may_take;
 use crate::entity::nested_loot;
 use crate::entity::nested_move::Move;
@@ -52,6 +53,9 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(true);
     }
     let src = crate::deployable::car_lift::loot::storage_with(world, player, uid).unwrap_or(src);
+    if slot >= -1 && shopfront_items::refuses_take(world, src, player, uid) {
+        return Ok(true);
+    }
     let Some(mut c) = source::get(world, player, src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
             || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount)
@@ -92,7 +96,10 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
             return Ok(true);
         }
         let m =Move { uid, from, to: container, slot, amount: take };
-        if nested_loot::run(world, player, src, &m, &item) {
+        if shopfront_items::refuses_inside(world, src, player, &m, &item) {
+            flush(world, player);
+        } else if nested_loot::run(world, player, src, &m, &item) {
+            shopfront_items::changed(world, src);
             flush(world, player);
         } else {
             tracing::debug!(target: "rsf_server::validate", "MoveItem from loot: no container {container}");

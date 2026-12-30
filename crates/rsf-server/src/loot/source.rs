@@ -1,9 +1,10 @@
 //! The container of a looted entity: its `LootInventory`, a mailbox's `InputContainer` for a looter
-//! whose session shows that one, or the contents of a `WorldItem`'s item (a dropped backpack: `world_loot`).
+//! whose session shows that one, a shop front's customer side for its customer, or the contents of a
+//! `WorldItem`'s item (a dropped backpack: `world_loot`).
 
 use bevy_ecs::prelude::*;
 
-use super::LootInventory;
+use super::{CustomerInventory, LootInventory};
 use super::panel::Looting;
 use super::player_loot::LootRef;
 use crate::base::mailbox::MailboxInput;
@@ -14,18 +15,30 @@ fn shows_input(world: &World, looter: Option<Entity>, e: Entity) -> bool {
     looter.and_then(|p| world.get::<Looting>(p)).is_some_and(|l| l.containers.contains(&LootRef::Input(e)))
 }
 
+fn customer_side(world: &World, looter: Option<Entity>, e: Entity) -> bool {
+    looter.is_some_and(|p| crate::deployable::display::shopfront_items::is_customer(world, e, p))
+}
+
 /// `looter` `None`: the entity's own, whoever loots it.
 pub fn get(world: &World, looter: impl Into<Option<Entity>>, e: Entity) -> Option<&ItemContainer> {
-    if shows_input(world, looter.into(), e) {
+    let looter = looter.into();
+    if shows_input(world, looter, e) {
         return world.get::<MailboxInput>(e).map(|i| &i.0);
+    }
+    if customer_side(world, looter, e) {
+        return world.get::<CustomerInventory>(e).map(|i| &i.0);
     }
     let own = world.get::<LootInventory>(e).map(|i| &i.0);
     own.or_else(|| world.get::<WorldItem>(e)?.0.contents.as_deref())
 }
 
 pub fn get_mut(world: &mut World, looter: impl Into<Option<Entity>>, e: Entity) -> Option<Mut<'_, ItemContainer>> {
-    if shows_input(world, looter.into(), e) {
+    let looter = looter.into();
+    if shows_input(world, looter, e) {
         return world.get_mut::<MailboxInput>(e).map(|i| i.map_unchanged(|i| &mut i.0));
+    }
+    if customer_side(world, looter, e) {
+        return world.get_mut::<CustomerInventory>(e).map(|i| i.map_unchanged(|i| &mut i.0));
     }
     if world.get::<LootInventory>(e).is_some() {
         return world.get_mut::<LootInventory>(e).map(|i| i.map_unchanged(|i| &mut i.0));
@@ -35,7 +48,7 @@ pub fn get_mut(world: &mut World, looter: impl Into<Option<Entity>>, e: Entity) 
 
 pub fn set(world: &mut World, looter: impl Into<Option<Entity>>, e: Entity, c: ItemContainer) {
     let looter = looter.into();
-    if !shows_input(world, looter, e) && world.get::<LootInventory>(e).is_some() {
+    if !shows_input(world, looter, e) && !customer_side(world, looter, e) && world.get::<LootInventory>(e).is_some() {
         world.entity_mut(e).insert(LootInventory(c));
     } else if let Some(mut contents) = get_mut(world, looter, e) {
         *contents = c;
