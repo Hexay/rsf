@@ -84,6 +84,10 @@ fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
         (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
     }
     world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
+    #[cfg(feature = "physx")]
+    if world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx && c.physx_rides) {
+        crate::vehicle::car_body_live::create(world, e);
+    }
 }
 
 /// RidableHorse.AttemptMount's seat (its checks: `horse_mount`): a single saddle's is `mountPoints[0]`,
@@ -139,10 +143,15 @@ fn topology(world: &World, x: f32, z: f32) -> i32 {
 pub fn body(world: &World, e: Entity) -> Body {
     let (Some(before), Some(after)) = (pin(world, e, 0), pin(world, e, 1)) else {
         let p = crate::entity::bounds::world_frame(world, e).0;
-        let (grounded, normal_variation, last_sample_hit) = super::horse_ground::sample(world, e).unwrap_or_default();
+        let super::horse_ground::Ground { grounded, normal_variation, last_sample_hit, normals } = super::horse_ground::sample(world, e).unwrap_or_default();
         let tracked = world.get::<crate::vehicle::track::Track>(e).is_some();
         let (asleep, forward_speed) = if tracked { (crate::vehicle::track_pins::body_sleeping(world, e), crate::vehicle::hurt_tick::speed(world, e)) } else { (None, 0.0) };
-        return Body { asleep, forward_speed, topology: topology(world, p.x, p.z), grounded, normal_variation, last_sample_hit, ..Default::default() };
+        let body = Body { asleep, forward_speed, topology: topology(world, p.x, p.z), grounded, normal_variation, last_sample_hit, ..Default::default() };
+        #[cfg(feature = "physx")]
+        let body = if tracked { body } else { crate::vehicle::horse_px::body(world, e, normals, body) };
+        #[cfg(not(feature = "physx"))]
+        let _ = normals;
+        return body;
     };
     Body {
         asleep: Some(before.asleep),
@@ -155,6 +164,7 @@ pub fn body(world: &World, e: Entity) -> Body {
         obstacle: after.avoiding,
         avoid_dir: after.avoid_dir,
         stand_clear: before.stand_clear,
+        rig: None,
     }
 }
 

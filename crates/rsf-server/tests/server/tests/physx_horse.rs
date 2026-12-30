@@ -1,0 +1,100 @@
+//! A player on a horse the PhysX scene simulates (`rsf.physx.rides`): the mount RPC, then the keys held in the ticks.
+
+use std::time::Duration;
+
+use bevy_ecs::prelude::*;
+
+use super::harness::{A_ID, Harness, tick_with};
+use super::physx_heli::flat;
+use super::physx_player_boat::{boot, one_scene};
+use crate::entity::Transform;
+use crate::math::Vec3;
+use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
+use rsf_vehicle::input::button::{BACKWARD, FORWARD, RIGHT, SPRINT};
+
+const HORSE: &str = "assets/content/vehicles/horse/ridablehorse.prefab";
+const TICK: Duration = Duration::from_micros(62_500);
+
+struct Rider {
+    h: Harness,
+    stream: rsf_net::TickStream,
+    horse: Entity,
+    player: Entity,
+}
+
+impl Rider {
+    fn hold(&mut self, buttons: i32, ticks: u32) {
+        for _ in 0..ticks {
+            let at = self.h.sim.world().get::<Transform>(self.player).unwrap().position;
+            let t = tick_with(&mut self.stream, at, Vec3::ZERO, buttons);
+            self.h.send(1, t);
+            self.h.advance(TICK);
+        }
+    }
+
+    fn at(&self) -> Transform {
+        *self.h.sim.world().get::<Transform>(self.horse).unwrap()
+    }
+
+    fn ground_angle(&self) -> f32 {
+        self.h.sim.world().get::<crate::vehicle::engine::Engine>(self.horse).unwrap().0.horse.run.ground_angle
+    }
+
+    /// Metres a second along its nose.
+    fn speed(&self) -> f32 {
+        let v = crate::vehicle::car_px::velocity(self.h.sim.world(), self.horse).expect("not in the scene");
+        let q = crate::entity::bounds::rotation_of(self.h.sim.world(), self.horse);
+        v.dot(q.rotate(rsf_physics::v3(0.0, 0.0, 1.0)))
+    }
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_rider_gallops_a_horse() {
+    let _lock = one_scene();
+    let mut sim = boot();
+    let w = sim.world_mut();
+    w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
+    let at = flat(w);
+    let id = w.resource::<crate::truth::Prefabs>().id_of(HORSE).expect(HORSE);
+    let horse = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
+    let mut h = Harness::from_sim(sim);
+    h.join(1, A_ID);
+    let beside = Vec3::new(at.x - 1.2, at.y + 0.1, at.z);
+    let w = h.sim.world_mut();
+    let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
+    w.get_mut::<Transform>(player).unwrap().position = beside;
+    let (stream, _) = h.wake(1, beside);
+    let mut r = Rider { h, stream, horse, player };
+    r.hold(0, 32);
+    let start = r.at();
+    let entity = crate::deployable::ctx::net_id(r.h.sim.world(), horse);
+    let m = rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] };
+    r.h.send(1, rsf_net::Payload::encode(&m).unwrap());
+    let seat = crate::vehicle::seats_of(r.h.sim.world_mut(), horse)[0];
+    assert_eq!(mounted_on(r.h.sim.world(), seat), Some(player), "not in the saddle");
+    r.hold(BACKWARD, 48);
+    let (back, angle, fell) = (r.speed(), r.ground_angle(), start.position.y - r.at().position.y);
+    println!("horse: backs at {back:.2} m/s, ground {angle:.1} degrees, {fell:.2} m down");
+    // past 1.3 m/s vanilla pushes forward by 1 m/s² per m/s, so downhill gravity along the slope sets the limit
+    let limit = 1.3 + if fell > 0.0 { 9.81 * angle.to_radians().sin() } else { 0.0 };
+    assert!((-limit..-0.9).contains(&back), "backs at {back} m/s, {limit} at most");
+    r.hold(0, 16);
+    r.hold(FORWARD, 48);
+    let walk = r.speed();
+    r.hold(FORWARD | SPRINT, 80);
+    let gallop = r.speed();
+    let far = r.at();
+    let gone = (far.position.x - start.position.x).hypot(far.position.z - start.position.z);
+    println!("horse: walks {walk:.2} m/s, gallops {gallop:.2} m/s, {gone:.2} m, y {:.2} from {:.2}", far.position.y, start.position.y);
+    assert!((1.5..2.5).contains(&walk), "walks {walk} m/s");
+    assert!(gallop > 8.0 && gone > 20.0, "gallops {gallop} m/s, {gone} m");
+    r.hold(FORWARD | RIGHT, 16);
+    let turned = (r.at().rotation.y - far.rotation.y).rem_euclid(360.0);
+    assert!((10.0..180.0).contains(&turned), "turned {turned} degrees");
+    r.hold(0, 160);
+    let rest = r.speed();
+    assert!(rest.abs() < 0.2, "still at {rest} m/s, 10 s after the keys");
+    r.hold(BACKWARD, 48);
+    println!("horse: turned {turned:.1}, rests at {rest:.3}, backs at {:.2} m/s, ground {:.1} degrees", r.speed(), r.ground_angle());
+}

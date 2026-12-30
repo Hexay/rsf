@@ -23,6 +23,10 @@ impl<'w> CarEnv<'w> {
         CarEnv { world, e, inputs }
     }
 
+    pub fn into_snow(self) -> Option<super::snowmobile_px::SnowIcar> {
+        self.inputs.snow
+    }
+
     fn car<R: Default>(&mut self, f: impl FnOnce(&mut rsf_physx::World, &mut cars::CarPx) -> R) -> R {
         cars::with_car(self.world, self.e, f).unwrap_or_default()
     }
@@ -93,7 +97,7 @@ impl CarPhysicsEnv for CarEnv<'_> {
         self.inputs.max_forward_speed
     }
     fn handbrake_car(&mut self) -> bool {
-        self.inputs.bike.is_none() && self.inputs.crane.is_none() && self.inputs.ram.is_none()
+        self.inputs.bike.is_none() && self.inputs.crane.is_none() && self.inputs.ram.is_none() && self.inputs.snow.is_none()
     }
     /// ModularCar.GetAdjustedDriveForce: the engine modules' sum, rolled off; a bike's own.
     fn adjusted_drive_force(&mut self, abs_speed: f32, top_speed: f32) -> f32 {
@@ -108,6 +112,10 @@ impl CarPhysicsEnv for CarEnv<'_> {
         if let Some(r) = self.inputs.ram {
             return rsf_vehicle::ram::adjusted_drive_force(r.max, r.health_fraction, abs_speed, top_speed);
         }
+        // Snowmobile.GetAdjustedDriveForce: the same statements as BaseSiegeWeapon's
+        if let Some(s) = &self.inputs.snow {
+            return rsf_vehicle::ram::adjusted_drive_force(s.max_drive_force, s.health_fraction, abs_speed, top_speed);
+        }
         let sum = self.inputs.engines.iter().fold(0.0f32, |a, (m, max)| a + rsf_vehicle::module_engine::adjusted_drive_force(m, *max, abs_speed, top_speed));
         rsf_vehicle::ground_parts::car_roll_off_drive_force(sum)
     }
@@ -119,6 +127,12 @@ impl CarPhysicsEnv for CarEnv<'_> {
     }
     // TODO(exact): GroundVehicle dragMod, WaterFactor and TriggerVehicleDrag are not ported here
     fn modified_drag(&mut self) -> f32 {
+        let now = self.time();
+        if let Some(s) = &mut self.inputs.snow {
+            let (drag, slow) = s.terrain.modified_drag(0.0, now);
+            s.slow = Some(slow);
+            return drag;
+        }
         let (on, driver) = (self.inputs.is_on, self.inputs.has_driver);
         self.inputs.bike.map_or(0.0, |_| rsf_vehicle::bike_port::modified_drag(0.0, on, driver))
     }

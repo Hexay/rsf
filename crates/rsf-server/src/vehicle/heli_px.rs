@@ -27,7 +27,7 @@ pub fn has_wheels(world: &World, e: Entity) -> bool {
     super::car_px::fields(world, e).is_some_and(|f| !f.wheels.is_empty()) && tune(world, e).is_some()
 }
 
-fn tyre(rig: &WheelRig) -> Tire {
+pub(super) fn tyre(rig: &WheelRig) -> Tire {
     let curve = |[extremum_slip, extremum_value, asymptote_slip, asymptote_value, stiffness]: [f32; 5]| Friction { extremum_slip, extremum_value, asymptote_slip, asymptote_value, stiffness };
     let [forward, sideways] = rig.fields.friction.map(curve);
     Tire { forward, sideways }

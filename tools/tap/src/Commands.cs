@@ -100,6 +100,7 @@ namespace Rsf.Tap
             RealReadTap.Mark();
             DecayOrderTap.Mark();
             TurretTriggerTap.Mark();
+            ReputationTap.Mark();
             ProbeTap.Mark();
             VehicleSleepTap.Mark();
             FoodSleepTap.Mark();

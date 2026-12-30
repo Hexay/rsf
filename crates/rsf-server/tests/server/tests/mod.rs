@@ -46,6 +46,7 @@ mod building_harness;
 mod building_vanilla;
 mod building_volume;
 mod admin_cmds;
+mod admin_entities;
 mod admin_give;
 mod broken_item;
 mod antihack_admin;
@@ -57,6 +58,7 @@ mod deposit_slots;
 mod base_door;
 mod everyday;
 mod flame_step;
+mod pose_sync;
 mod gesture_rps;
 mod gesture_door;
 mod gestures;
@@ -247,6 +249,10 @@ mod player_water;
 mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
+#[cfg(feature = "physx")]
+mod physx_snowmobile;
+#[cfg(feature = "physx")]
+mod physx_horse;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]

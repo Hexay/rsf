@@ -11,10 +11,20 @@ use crate::math::unity::{angle_v, normalized_v, transform};
 const GROUND_MASK: i32 = 1503731969;
 const UP: Vec3 = v3(0.0, 1.0, 0.0);
 
-/// `isGrounded` (two hits or more), `normalVariation` (the mean angle of the sample normals to
-/// their average), and whether the last sample hit. `None`: no prefab samples or no physics.
-/// The rest of RidableHorse.UpdateGroundNormal is `rsf_vehicle::horse_move`'s.
-pub fn sample(world: &World, e: Entity) -> Option<(bool, f32, bool)> {
+#[derive(Default)]
+pub struct Ground {
+    /// `isGrounded`: two hits or more
+    pub grounded: bool,
+    /// The mean angle of the sample normals to their average
+    pub normal_variation: f32,
+    pub last_sample_hit: bool,
+    /// Up for a miss
+    pub normals: [[f32; 3]; 5],
+}
+
+/// `None`: no prefab samples or no physics. The rest of RidableHorse.UpdateGroundNormal is `rsf_vehicle::horse_move`'s
+/// and `horse_drive`'s.
+pub fn sample(world: &World, e: Entity) -> Option<Ground> {
     let n = world.get::<Networkable>(e)?;
     let offsets = world.resource::<crate::truth::Prefabs>().field_poses.all(n.prefab_id, "groundSampleOffsets");
     let physics = world.get_resource::<crate::physics::Physics>()?;
@@ -41,5 +51,6 @@ pub fn sample(world: &World, e: Entity) -> Option<(bool, f32, bool)> {
     let count = normals.len() as f32; // as-ok: a handful of samples
     let mean = normalized_v(v3(sum.x / count, sum.y / count, sum.z / count));
     let total = normals.iter().fold(0.0f32, |t, &v| t + angle_v(v, mean));
-    Some((hits >= 2, total / count, last))
+    let normals = std::array::from_fn(|i| rsf_unity::arr::arr(normals.get(i).copied().unwrap_or(UP)));
+    Some(Ground { grounded: hits >= 2, normal_variation: total / count, last_sample_hit: last, normals })
 }

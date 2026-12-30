@@ -15,6 +15,28 @@ fn reputation(h: &Harness) -> i32 {
     w.get::<Reputation>(crate::teams::find_player(w, B).unwrap()).unwrap().value
 }
 
+/// `activePlayerList` is a `ListHashSet`: the last to join takes the place of the first, who left.
+#[test]
+fn the_last_player_takes_a_leavers_turn_for_a_reputation() {
+    use crate::notify::relationship_port::{requesting_reputation_update, set_requesting_reputation_update, update_reputations};
+    let mut h = Harness::new();
+    for (conn, id) in [(1, A), (2, B), (3, OLD)] {
+        h.join(conn, id);
+    }
+    update_reputations(h.sim.world_mut());
+    let players = [B, OLD].map(|id| crate::teams::find_player(h.sim.world(), id).unwrap());
+    h.disconnect(1);
+    let w = h.sim.world_mut();
+    let mut s = w.resource::<crate::notify::relationship_port::ManagerState>().clone();
+    s.last_reputation_update_index = 0;
+    w.insert_resource(s);
+    for p in players {
+        set_requesting_reputation_update(w, p, true);
+    }
+    update_reputations(w);
+    assert_eq!(players.map(|p| requesting_reputation_update(w, p)), [true, false]);
+}
+
 /// A's list filled up to the limit with `n` of `kind` seen `last_seen`, the rest friends.
 fn fill(h: &mut Harness, n: u64, kind: i32, last_seen: f32) {
     let mut c = h.sim.world_mut().resource_mut::<Contacts>();
