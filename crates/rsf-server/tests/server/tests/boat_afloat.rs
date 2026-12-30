@@ -19,6 +19,7 @@ use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
 const TICK: Duration = Duration::from_micros(62_500);
 const LOW_GRADE: i32 = -946_369_541;
 const ROWBOAT: &str = "assets/content/vehicles/boats/rowboat/rowboat.prefab";
+const RHIB: &str = "assets/content/vehicles/boats/rhib/rhib.prefab";
 const TUGBOAT: &str = "assets/content/vehicles/boats/tugboat/tugboat.prefab";
 /// Open sea.
 const MOORING: Vec3 = Vec3::new(-700.0, 0.0, 0.0);
@@ -40,11 +41,14 @@ pub(super) fn alongside(path: &str, adrift: u32) -> Skipper {
     let lock = super::physx_player_boat::one_scene();
     let log = std::env::var("RUST_LOG").unwrap_or_else(|_| "error,rsf_server::validate=debug".into());
     let _ = tracing_subscriber::fmt().with_env_filter(log).with_ansi(false).with_test_writer().try_init();
-    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let mut sim = super::player_water::boot_with(|c| {
+        c.physx = true;
+        c.determ.start_follows = true;
+    });
     let w = sim.world_mut();
     if adrift > 200 {
-        // Gotcha: without it no `Buoyancy.CheckSleepState` runs and no boat sleeps
-        w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
+        // as `RunningServer::spawn` boots: it brings the InvokeHandler, whose `Buoyancy.CheckSleepState` sleeps boats
+        crate::determinism::start::install_free(w);
     }
     let prefab = w.resource::<crate::truth::Prefabs>().id_of(path).unwrap();
     let boat = crate::entity::spawn::create_entity(w, prefab, MOORING, Vec3::ZERO).unwrap();
@@ -181,6 +185,14 @@ fn a_rowboat_spawned_afloat_is_driven() {
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_tugboat_spawned_afloat_is_driven() {
     sails(TUGBOAT, 16, 10.0);
+}
+
+/// `Buoyancy.CheckSleepState` on a server booted as the binary boots.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_rowboat_and_a_rhib_left_alone_wake_for_a_player() {
+    sails(ROWBOAT, 320, 10.0);
+    sails(RHIB, 320, 10.0);
 }
 
 /// `Tugboat.BuoyancySleep` makes the Rigidbody kinematic, `BuoyancyWake` undoes it once a player is near.
