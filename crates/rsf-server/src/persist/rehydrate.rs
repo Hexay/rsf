@@ -205,6 +205,7 @@ pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
         if dropped.is_some_and(|d| d == prefab(world, e)) {
             crate::entity::world_item::start_despawn(world, e);
         }
+        crate::item_physics::stick::load(world, e, rec.base_entity.as_ref().map_or(0, |b| b.flags));
         if world.contains_resource::<crate::physics::Physics>() {
             crate::item_physics::net_position::start(world, e);
         }

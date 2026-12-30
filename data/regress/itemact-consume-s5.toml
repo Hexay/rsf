@@ -125,6 +125,7 @@ absent = [
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "rpc rpc_wantspush missing update @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -135,7 +136,7 @@ causes = [
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
-    "rpc rpc_wantspush missing update @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantspush missing update @ catapult.entity: RPC_WantsPush: no Rigidbody simulated, nothing moves",
     "rpc server_reloadstart missing destroy @ ballistagun.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_requestopenpanel extra spawn pistol_revolver.entity @ rfbroadcaster: -",
 ]
