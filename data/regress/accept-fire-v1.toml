@@ -1,0 +1,52 @@
+note = "four bots: bandit sentries firing with their aim steps, a scientist's shots, helicopter gunner and pilot, a cupboard without a building, a metal detector"
+source = "out/botfarm/accept-fire-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "f149ae58996c8973c9fdd22390090aca2c83dae5751357d43cf05a4ccec36c14"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "8c19ae837681c10441d78fdc8ff32ebbc0a8fea1024b50d5fbd843b8b12cec4c"
+"tap.jsonl" = "ac06428207b5655b3eb97835d18dcdb137e407a824af124d678b373251d4fc4a"
+"vanilla.log" = "56fcb977fdaa25a3120a698d4ecd6927e48726c5cd89672bc2dca9a8e4593e4f"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "6d495cee9b46b33b5e6bf0475c1d1d8b78cbfbdb11c9349dcd073f53aa027f06"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "df390cf1ce7e36ec6cad345844485b2768b3b4864a865cd2fc8f7ad2ac727b14"
+"window.end.sav" = "0e437505b37d48c05f88cd90163eed37cd444c98eb447650efc825c0751049f1"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "c8ab9225df3fa7dc9c8a696d8752e76eae763ff3a3a48f3de0411e297b386737"
+"window.navmesh" = "77082e7f2069122f3eaca23276d5910fc3039adbcba67d4b78042fb2574166e7"
+"window.sav" = "b3ef51512ad5bb65f45f457530763c668c85f3d6061383feab959ba426816810"
+
+[expect]
+max_differ = 10
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 59
+max_payload_diffs = 21
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ woodbox_deployed: -",
+    "rpc rpc_closegunnerview missing update @ attackhelicopter.entity: -",
+    "rpc rpc_opengunnerview missing effect decal_bullet_flesh_exit_01 @ attackhelicopter.entity: -",
+    "rpc rpc_wantsmount missing effect decal_bullet_flesh_entry_01 @ attackhelicopter.entity: -",
+    "rpc sv_setsweetspotscanning missing effect decal_bullet_flesh_entry_01 @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing effect decal_bullet_flesh_exit_01 @ metal_detector.entity: -",
+]
