@@ -88,7 +88,7 @@ pub fn directory(world: &mut World, ignore: i32, page: i32, per_page: usize) -> 
     dir
 }
 
-/// port: Telephone.Save (the `telephone` part; voicemail is never stored).
+/// port: Telephone.Save (the `telephone` part).
 /// port: MobilePhone.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
@@ -107,6 +107,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             at_end: false,
         })
     });
+    t.voicemail = p.voicemail.clone().unwrap_or_default();
     if !info.for_disk {
         t.using_player.0 = p.current_player.map_or(0, |u| ctx::net_id(world, u));
     }

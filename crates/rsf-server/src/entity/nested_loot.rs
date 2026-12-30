@@ -89,6 +89,9 @@ pub fn entered_box(world: &mut World, looter: Option<Entity>, src: Entity, uid: 
     held_parent::on_entered_loot(world, &mut item, owner.filter(|_| holder.is_none()));
     if let Some(h) = &holder {
         held_parent::parent_to_item(world, h, &item);
+        if let Some(on) = super::associated::entity_inside(world, item.itemid, h, owner) {
+            super::associated::update_parent(world, &item, Some(on));
+        }
     }
     let held = item.held_entity;
     if let Some(mut l) = source::get_mut(world, looter, src)

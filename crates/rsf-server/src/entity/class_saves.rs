@@ -31,6 +31,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("BaseMelee", melee),
     ("BasePortal", portal),
     ("BuildingPrivilegeRetro", privilege_retro),
+    ("Cassette", crate::deployable::media::cassette::save),
     ("FishMount", fish_mount),
     ("FrankensteinTable", frankenstein_table),
     ("HalloweenDungeon", halloween_dungeon),

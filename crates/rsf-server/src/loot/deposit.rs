@@ -182,6 +182,9 @@ fn item_filter(world: &World, src: Entity, item: &Item, slot: i32) -> bool {
     if let Some(allowed) = crate::deployable::mailbox::item_filter(world, src, item.itemid) {
         return allowed;
     }
+    if let Some(allowed) = crate::deployable::media::cassette_player::item_filter(world, src, item.itemid) {
+        return allowed;
+    }
     !ctx::is(world, src, "EngineStorage") || crate::vehicle::engine::storage::item_filter(world, src, item, slot)
 }
 

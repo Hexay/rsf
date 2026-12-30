@@ -47,7 +47,8 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
         set_owner_player(world, NetId(held), player);
     }
     if let Some(item) = item_of(world, player, item_uid).cloned() {
-        super::associated::update_parent(world, &item, Some(player));
+        let onto_entity = onto.as_ref().map_or(Some(player), |i| super::associated::entity_inside(world, item.itemid, i, Some(player)));
+        super::associated::update_parent(world, &item, onto_entity);
         match onto {
             Some(gun) => crate::persist::held_saving::set_mod_parent(world, &gun),
             None => crate::persist::held_saving::set_parent(world, &item, Some(player)),
