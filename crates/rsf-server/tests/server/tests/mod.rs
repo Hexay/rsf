@@ -316,6 +316,7 @@ mod shopkeeper_wave;
 mod vending_refill;
 mod sleeper;
 mod slot_machine;
+mod cancelled_invokes;
 mod card_table;
 mod camper_beds;
 mod torch_holder;

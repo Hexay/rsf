@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::entity::invoke::{Invoke, schedule, take_due};
+use crate::entity::invoke::{Invoke, begin, schedule, take_due};
 use crate::entity::invoke_lockstep::rearm;
 use crate::entity::{kill, torch, world_item};
 use crate::gather::{ore, stage, tree};
@@ -27,7 +27,7 @@ pub fn run_late_invokes(world: &mut World) {
 
 fn run(world: &mut World) {
     for (at, e, kind) in take_due(world) {
-        if world.get_entity(e).is_err() {
+        if world.get_entity(e).is_err() || !begin(world, e, kind) {
             continue;
         }
         match kind {
