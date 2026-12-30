@@ -90,6 +90,7 @@ struct RsfWorld {
     PxScene* scene = nullptr;
     std::vector<PxRigidDynamic*> bodies;  // removed: nullptr
     std::vector<uint32_t> frozen;  // each body's RsfBody::frozen
+    std::vector<uint32_t> ccd;  // each body's CCD flags, off while it is kinematic (ccd.cpp)
     std::vector<PxRigidStatic*> statics;  // removed: nullptr; userData = index + 1
     std::unordered_map<uint64_t, PxBase*> meshes;  // cooked meshes by RsfShape::mesh_key
     bool vehicle_sdk = false;  // it holds a foundation reference until closed
@@ -105,6 +106,11 @@ void rsfpx_events_detach(RsfWorld* w);
 
 void rsfpx_apply_constraints(PxRigidDynamic* a, uint32_t axes);  // constraints.cpp
 void rsfpx_apply_step_constraints(RsfWorld* w);
+
+// ccd.cpp: `flags`' mode on the body's shapes (filter word2); whether a pair of such shapes asks for CCD contacts.
+static const PxU32 RSFPX_CCD = PxU32(PxRigidBodyFlag::eENABLE_CCD) | PxU32(PxRigidBodyFlag::eENABLE_SPECULATIVE_CCD);
+extern "C" void rsfpx_set_ccd_mode(PxRigidDynamic* a, uint32_t flags);
+extern "C" bool rsfpx_swept(PxFilterObjectAttributes a0, uint32_t mode0, PxFilterObjectAttributes a1, uint32_t mode1);
 
 // shim.cpp: PxCookingParams for Unity's MeshColliderCookingOptions bits.
 extern "C" physx::PxCookingParams rsfpx_cooking_params(uint32_t unity);

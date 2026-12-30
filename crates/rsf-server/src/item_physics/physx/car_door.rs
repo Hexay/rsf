@@ -73,7 +73,7 @@ fn body(world: &World, ram: Entity, hinge: &ChildHinge, chain: &[Local]) -> Resu
     Ok(body)
 }
 
-/// The door of `ram`, whose actor is `ram_id`; `rigs`: its wheels', levels from the ram's root.
+/// The door (`collisionDetectionMode` Discrete) of `ram`, whose actor is `ram_id`; `rigs`: its wheels', levels from the ram's root.
 /// TODO(exact): a loaded ram's door starts at the prefab's closed pose, OpenDoor (`useSpring` off, the impulse) and the
 /// break forces are not simulated.
 pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHinge, rigs: &[WheelRig], asleep: bool) -> Result<(Door, Vec<f32>), String> {

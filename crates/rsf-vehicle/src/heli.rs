@@ -41,7 +41,9 @@ pub struct Heli {
     /// `BaseHelicopter.liftDotMax` (truth).
     pub lift_dot_max: f32,
     /// `rigidBody`'s sleep (`IsValidSAMTarget`).
+    /// TODO(exact): modelled for a helicopter the PhysX scene simulates too.
     pub body: crate::body_sleep::BodySleep,
+    pub flight: crate::heli_move::Flight,
 }
 
 /// `HotAirBalloon.serviceCeiling`'s default (`GetServiceCeiling`).
@@ -221,6 +223,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "PlayerHelicopter.VehicleFixedUpdate", Some(v.id), &[], |env| {
         v.heli.wheels_off_last_step = v.heli.wheels_asleep;
         v.heli.wheels_asleep = v.flags & crate::base::RESERVED7 != 0;
+        env.heli_wheels(v.id, !v.heli.wheels_asleep);
         crate::base::stationary_scope(env, v, false);
         if env.time() > v.heli.last_player_input_time + 0.5 {
             set_default_input_state(env, v);
@@ -231,8 +234,12 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             step.grounded = is_grounded(env, v);
             step.hover = !v.heli.ground_control || !is_grounded(env, v);
             step.lift = if step.hover { env.lift_pose(v.id) } else { None };
+            env.heli_movement(&mut v.heli, step.grounded, step.hover);
         } else if !has_driver(env, v.id) && env.time() - v.heli.last_push > 2.0 {
             step.handbrake_grounded = is_grounded(env, v);
+            if step.handbrake_grounded {
+                env.heli_handbrake(&mut v.heli);
+            }
         }
         if leaf(env, "TOD_Sky.get_IsNight", None, |e, _| e.is_night()) {
             env.set_flags(v, RESERVED6, 0);

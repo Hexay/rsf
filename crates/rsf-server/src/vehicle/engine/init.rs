@@ -144,4 +144,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     if kind == Kind::ModularCar || (matches!(kind, Kind::Bike | Kind::Crane | Kind::Ram) && world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx)) {
         crate::vehicle::car_body_live::create(world, e);
     }
+    #[cfg(feature = "physx")]
+    if kind == Kind::Heli
+        && world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx && c.physx_rides)
+        && crate::vehicle::heli_px::has_wheels(world, e)
+    {
+        crate::vehicle::car_body_live::create(world, e);
+    }
 }

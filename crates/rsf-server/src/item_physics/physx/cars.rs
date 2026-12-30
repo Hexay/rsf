@@ -69,7 +69,7 @@ impl CarPx {
 
 fn is_car(world: &World, e: Entity) -> bool {
     use rsf_vehicle::Kind;
-    let kind_ok = |k: Kind| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram) || k.is_siege() || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
+    let kind_ok = |k: Kind| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram | Kind::Heli) || k.is_siege() || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
     world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
 }
@@ -223,13 +223,14 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
     let names: Vec<&str> = info.wheels.iter().map(|(_, n)| n.as_str()).collect();
     let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
     let root = hinge.as_ref().and_then(|h| rigs.iter().position(|r| car_door::carries(h, r))).unwrap_or(rigs.len());
+    let ccd = super::rb_flags::authored_ccd(world, prefab, "");
     let car_shapes = actor_shapes(world, e, &body);
     let shapes = car_shapes.shapes();
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     let mask = s.collides[usize::from(rigs[0].layer) & 31];
     let wheels = vehicle_wheels(&chain, &rigs[..root], body.cmass.p, body.physx_mass(), mask).ok_or("sprung masses")?;
-    let px_body = rsf_physx::Body { lin_vel: v, ang_vel: w, ..px_body(&body, ride.as_ref().map(|r| &r.1)) };
+    let px_body = rsf_physx::Body { lin_vel: v, ang_vel: w, body_flags: ccd, ..px_body(&body, ride.as_ref().map(|r| &r.1)) };
     let id = add_body(&mut s.world, &body, &shapes, &px_body)?;
     if asleep {
         s.world.sleep(id);

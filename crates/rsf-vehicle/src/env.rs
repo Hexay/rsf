@@ -110,6 +110,12 @@ pub trait Env {
     fn is_grounded(&mut self, _ent: u64) -> bool {
         unimplemented!("PlayerHelicopter.IsGrounded")
     }
+    /// `PlayerHelicopter.TryWakeWheels` (`on`) or `SleepWheels`.
+    fn heli_wheels(&mut self, _ent: u64, _on: bool) {}
+    /// `PlayerHelicopter.MovementUpdate`: its wheels when `grounded`, its flight when `hover`.
+    fn heli_movement(&mut self, _heli: &mut crate::heli::Heli, _grounded: bool, _hover: bool) {}
+    /// `PlayerHelicopter.ApplyHandbrake` of a grounded helicopter.
+    fn heli_handbrake(&mut self, _heli: &mut crate::heli::Heli) {}
     /// `(Dot(up, transform.right), Dot(up, transform.forward))`.
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
         unimplemented!("tilt")

@@ -1,8 +1,8 @@
 //! Non-car vehicles' Rigidbodies as dynamic PhysX actors (physx mode): a prefab with a vehiclebodies.json record
 //! (vehicle/conditionals/ride_bodies.rs) is its entity_actors compound with vanilla's post-ServerInit mass frame,
 //! joining asleep when a live save had it at rest; poses written back each step. research/vehicles/vehicle-bodies.md.
-//! TODO(exact): WheelCollider rides (scrap heli, minicopter, bikes, horse) stay kinematic until their wheels are
-//! simulated; no VehicleFixedUpdate forces yet (a flown heli), and `Reserved7` still comes from the sleep model.
+//! Rides with WheelColliders are `cars`' (minicopter, scrap heli: vehicle/heli_px.rs, their forces too).
+//! TODO(exact): the horse stays kinematic, and `Reserved7` still comes from the sleep model.
 
 use bevy_ecs::prelude::*;
 use rsf_physx::Body;
@@ -114,13 +114,14 @@ fn add(world: &mut World, e: Entity) -> Result<(), String> {
     let scale = crate::entity::bounds::scale_of(world, e);
     let asleep = actor_pose::saved_asleep(world, e);
     let what = super::cells::Parts::of(world, e, prefab);
+    let body = Body { body_flags: super::rb_flags::authored_ccd(world, prefab, ""), ..body(&f) };
     {
         let mut s = world.get_non_send_mut::<Scene>().ok_or("no scene")?;
         let Scene { world: px, cells, rides, .. } = &mut *s;
         // every collider: the body rests on Vehicle World parts dropped items never touch
         let parts = cells.compound(&what,(pose.0, q, scale), u32::MAX).ok_or("no kept part")?;
         let at = [pose.0.x, pose.0.y, pose.0.z, q.x, q.y, q.z, q.w];
-        let id = px.add_dynamic(at, &rsf_physx::dropped::body_shapes(&parts), &body(&f)).map_err(|why| why.to_string())?;
+        let id = px.add_dynamic(at, &rsf_physx::dropped::body_shapes(&parts), &body).map_err(|why| why.to_string())?;
         if asleep {
             px.sleep(id);
         }

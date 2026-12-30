@@ -51,12 +51,24 @@ fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// `None` off a `ModularCar`, `Bike`, `MagnetCrane` or `BaseSiegeWeapon`.
+/// `PlayerHelicopter.wheels`; an attack helicopter has none.
+fn heli_wheels(v: &Value) -> Vec<(CarWheel, String)> {
+    let read = |w: &Value| {
+        let collider = w.get("wheelCollider")?.as_str()?.trim_start_matches("WheelCollider:").to_owned();
+        Some((CarWheel { steer_wheel: b(w, "steering"), power_wheel: true, tyre_friction: 0.0 }, collider))
+    };
+    v.get("wheels").and_then(Value::as_array).map(|w| w.iter().filter_map(read).collect()).unwrap_or_default()
+}
+
+/// `None` off a `ModularCar`, `Bike`, `MagnetCrane`, `BaseSiegeWeapon` or `PlayerHelicopter` (its wheels only).
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
     let is = |class: &str| chain.iter().any(|c| c == class);
     let (bike, crane, ram) = (is("Bike"), is("MagnetCrane"), is("BatteringRam"));
     let siege = is("BaseSiegeWeapon");
-    if !bike && !crane && !siege && !is("ModularCar") {
+    if is("PlayerHelicopter") {
+        return Some(CarFields { wheels: heli_wheels(v), ..CarFields::default() });
+    }
+    if!bike && !crane && !siege && !is("ModularCar") {
         return None;
     }
     let s = v.get("carSettings")?;

@@ -194,7 +194,28 @@ impl Env for WorldEnv<'_> {
 
     /// No body: any wheel rests; without `wheels`, vanilla's raycast (`ground::heli_ray_grounded`).
     fn is_grounded(&mut self, _ent: u64) -> bool {
+        #[cfg(feature = "physx")]
+        if let Some(wheels) = crate::vehicle::heli_px::grounded_wheels(self.world, self.e) {
+            let share = 1.0 / wheels.len() as f32;
+            return wheels.iter().filter(|&&on| !on).fold(1.0f32, |n, _| n - share) >= 0.5;
+        }
         super::ground::heli_grounded(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn heli_wheels(&mut self, _ent: u64, on: bool) {
+        crate::vehicle::heli_px::enable_wheels(self.world, self.e, on);
+    }
+
+    #[cfg(feature = "physx")]
+    fn heli_movement(&mut self, heli: &mut rsf_vehicle::heli::Heli, grounded: bool, hover: bool) {
+        crate::vehicle::heli_px::movement_update(self.world, self.e, heli, grounded, hover);
+    }
+
+    #[cfg(feature = "physx")]
+    fn heli_handbrake(&mut self, heli: &mut rsf_vehicle::heli::Heli) {
+        let now = self.time();
+        crate::vehicle::heli_px::handbrake(self.world, self.e, heli, now);
     }
 
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {

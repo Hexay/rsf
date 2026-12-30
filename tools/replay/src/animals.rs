@@ -225,6 +225,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     let mut client_attacked: HashMap<u64, f64> = HashMap::new();
     // A hurt's own `DirectionalDamage`, or metabolism damage's `UpdateMetabolism` (hunt-13 s31: cold).
     let mut last_explained = f64::NEG_INFINITY;
+    let mut last_directional = f64::NEG_INFINITY;
     let mut last_montage: Option<(f64, u64)> = None;
     let mut immortal_bites = Vec::new();
     let mut trigger_hits: Vec<f64> = Vec::new();
@@ -324,11 +325,14 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                     }
                 } else if name == "takedamagehit" && Some(r.entity) == own {
                     let hit = own_hits.hit(p.t);
+                    let named = evidence.biter(own, plan.session.start + p.t).filter(|a| seen.contains_key(a));
+                    let explained = if named.is_some() { last_directional } else { last_explained };
                     if !client_hits.take(p.t)
                         && !evidence.probed
-                        && p.t - last_explained > SAME_FRAME
+                        && p.t - explained > SAME_FRAME
                         && bite_in_life(p.t)
-                        && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
+                        && let Some(attacker) =
+                            named.or_else(|| immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos))
                     {
                         // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                         // still sends TakeDamageHit, right after the biter's montage.
@@ -336,6 +340,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                     }
                 } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
                     last_explained = p.t;
+                    if name == "directionaldamage" {
+                        last_directional = p.t;
+                    }
                     let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
                     let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind, own_hits.next()));
