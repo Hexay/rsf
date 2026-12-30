@@ -22,11 +22,11 @@ try socket -1151332840 door.double.hinged.bardoors wall.frame wall.frame/sockets
 try need door.double.hinged.bardoors 5
 wait 1000
 try rpca door.double.hinged.bardoors Door.RPC_OpenDoor
-wait 3000
+wait 7000
 try rpca door.double.hinged.bardoors Door.RPC_CloseDoor
 wait 3000
 try rpca door.double.hinged.bardoors GestureDoor.ServerKick
-wait 3000
+wait 7000
 try rpca door.double.hinged.bardoors Door.RPC_CloseDoor
 wait 3000
 try wield 1525520776
