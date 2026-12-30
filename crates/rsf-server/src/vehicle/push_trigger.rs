@@ -154,8 +154,9 @@ pub fn frame(world: &mut World) {
     }
     let now = crate::determinism::start::time(world);
     let mut held = super::hurt::take_pushing(world);
-    for p in held.values_mut() {
-        let gone = world.get_entity(p.host).is_err();
+    for (&(_, i), p) in &mut held {
+        // `OnDisable`, or the host's end
+        let gone = world.get_entity(p.host).is_err() || triggers(world, p.host).len() <= i;
         for e in p.contents.iter().map(|(e, _)| e).filter(|_| gone).collect::<Vec<_>>() {
             on_entity_leave(world, p, e);
         }

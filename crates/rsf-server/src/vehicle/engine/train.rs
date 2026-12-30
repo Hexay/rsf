@@ -103,6 +103,33 @@ pub fn schedule_hazards(world: &mut World, e: Entity, on: bool) {
     }
 }
 
+/// port: TrainCar.PlayerIsOnPlatform
+#[crate::probe::hit]
+fn player_is_on_platform(world: &World, e: Entity, player: Entity) -> bool {
+    crate::parent::of(world, player).is_some_and(|p| p.entity == e)
+}
+
+fn fields(world: &World, e: Entity) -> Option<&EngineFields> {
+    crate::vehicle::prefab(world, e)?.fields.vehicle.as_ref()?.engine.as_ref()
+}
+
+/// port: TrainEngine.CanMount — any other vehicle is no business of it.
+#[crate::probe::hit]
+pub fn can_mount(world: &World, e: Entity, player: Entity) -> bool {
+    let bound = crate::deployable::ctx::is(world, e, "TrainEngine") && fields(world, e).is_some_and(|f| f.mount_from_platform);
+    !bound || player_is_on_platform(world, e, player)
+}
+
+/// port: TrainEngine.CanBeLooted — the engine is alive here.
+#[crate::probe::hit]
+pub fn can_be_looted(world: &World, e: Entity, player: Entity) -> bool {
+    if crate::entity::player_flags::is_mounted(world, player) {
+        return false;
+    }
+    let anywhere = !fields(world, e).is_some_and(|f| f.loot_from_platform) && crate::vehicle::hurt_tick::user_speed(world, e).abs() < 2.0;
+    anywhere || player_is_on_platform(world, e, player)
+}
+
 /// port: TrainEngine.CheckForHazards (the invoke).
 #[crate::probe::hit]
 pub fn check_for_hazards(world: &mut World, e: Entity) {

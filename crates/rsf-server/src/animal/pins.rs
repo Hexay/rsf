@@ -85,6 +85,9 @@ pub struct RpcPin {
     /// Hex.
     #[serde(default)]
     pub args: String,
+    /// Its send frame's `Time.time`, as [`Step::tt`].
+    #[serde(default)]
+    pub tt: Option<f32>,
 }
 
 /// `State_AnimalBite.DoDamage`: `target.OnAttacked(Damage, DamageType, owner)`; with `attacker`
