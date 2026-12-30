@@ -133,6 +133,8 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
             if world.get::<crate::entity::player::Player>(e).is_some() {
                 crate::entity::player_triggers::on_physics_neighbour_changed(world, e);
             }
+            #[cfg(feature = "physx")]
+            crate::item_physics::physx::push::on_physics_neighbour_changed(world, e);
             // A GroundWatch kill: vanilla's later receivers run on a destroyed entity, sending nothing.
             if world.get::<crate::combat::hurt::Combat>(e).is_none_or(|c| !c.dead) && world.get_entity(e).is_ok() {
                 crate::deployable::display::on_physics_neighbour_changed(world, e);
