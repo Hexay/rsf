@@ -4,7 +4,6 @@ use bevy_ecs::prelude::*;
 use serde_json::Value;
 
 use super::{Cmd, Fields, int, item_ref, single, text};
-use crate::building::pay::use_items;
 use crate::entity::rpc::command;
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::item::Item;
@@ -58,7 +57,7 @@ pub(super) fn do_action(world: &mut World, cmd: Cmd, fields: &Fields) {
     if let Some(at) = crate::entity::bounds::position(world, cmd.player) {
         crate::combat::effects::run_at(world, text(fields, "actionEffect"), at, rsf_physics::v3(0.0, 1.0, 0.0), 0);
     }
-    use_items(world, cmd.player, cmd.uid, 1);
+    cmd.use_items(world, 1);
 }
 
 /// port: ItemModSwap.PickRandomChoice
@@ -114,8 +113,8 @@ fn give_out(world: &mut World, cmd: Cmd, fields: &Fields, item: Item) {
     if flag(fields, "sendPlayerPickupNotification") {
         note(world, cmd.player, item.itemid, item.amount);
     }
-    let Some(to) = cmd.container(world) else { return };
-    if let Err(item) = cmd.move_into(world, item, to, -1) {
+    let Some((parent, _)) = cmd.homes(world) else { return };
+    if let Err(item) = cmd.put(world, item, parent, -1) {
         give_item(world, cmd.player, item, GiveReason::Generic);
     }
 }

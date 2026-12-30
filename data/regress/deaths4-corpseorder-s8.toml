@@ -56,9 +56,10 @@ absent = [
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqdorestrainedpush missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
-    "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: -",
 ]
 accepted = ["differ 22, state≠ 69 (was 22, 68); metabolism temperature (already off) moves with the unpinned tick count after the join; owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 69>68"]

@@ -1,4 +1,4 @@
-//! A user's map markers (`State.pointsOfInterest`, kept beside the death note in [`PlayerNotes`]):
+//! A user's map markers (`State.pointsOfInterest`):
 //! `Server_AddMarker` / `UpdateMarker` / `RemovePointOfInterest`, each answered with
 //! `Client_ReceiveMarkers` and a `TeamUpdate` (a leader's markers are `leaderMapNotes`).
 
@@ -7,11 +7,12 @@ use rsf_net::NetReader;
 use rsf_proto::generated::protobuf::{MapNote, MapNoteList};
 use rsf_proto::{Limits, Message};
 
-use super::death_marker::{PlayerNotes, death_note, userid};
+use super::death_marker::{death_note, give_back, take_label, userid};
 use crate::entity::player::Player;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{Networkable, rpc};
 use crate::net::Outbox;
+use crate::persist::player_states;
 
 /// `ConVar.Server.maximumMapMarkers`.
 const MAXIMUM_MAP_MARKERS: usize = 5;
@@ -22,7 +23,7 @@ const MAX_LABEL: usize = 10;
 
 /// `State.pointsOfInterest` of `userid`, in the order they were added.
 pub fn points_of_interest(world: &World, userid: u64) -> &[MapNote] {
-    world.get_resource::<PlayerNotes>().map_or(&[], |n| n.points(userid))
+    player_states::cached(world, userid).map_or(&[], |s| &s.points_of_interest)
 }
 
 /// port: BasePlayer.Server_AddMarker
@@ -45,7 +46,7 @@ pub fn add_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), RpcEr
     if note.colour_index == -1 {
         note.colour_index = find_unused_point_of_interest_colour(points);
     }
-    world.get_resource_or_insert_with(PlayerNotes::default).points_mut(id).push(note);
+    player_states::change(world, id, |s| s.points_of_interest.push(note));
     changed(world, e);
     Ok(())
 }
@@ -62,17 +63,16 @@ pub fn update_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), Rp
     let mut note = read_note(world, &mut r)?;
     validate_map_note(&mut note);
     // the message's own note (`using`), disposed on the throw below too
-    let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
-    notes.give_back(1);
+    give_back(world, 1);
     let i = usize::try_from(index).map_err(|_| RpcError::Read)?;
-    notes.points_mut(id)[i] = note;
+    player_states::change(world, id, |s| s.points_of_interest[i] = note);
     changed(world, e);
     Ok(())
 }
 
 /// `msg.read.Proto<MapNote>()`: read into a note of the pool, which a malformed message never gives back.
 fn read_note(world: &mut World, r: &mut NetReader) -> Result<MapNote, RpcError> {
-    let label = world.get_resource_or_insert_with(PlayerNotes::default).take_label();
+    let label = take_label(world);
     let mut note: MapNote = r.game_proto(Limits::rpc())?;
     note.label = note.label.or(label);
     Ok(note)
@@ -85,9 +85,8 @@ pub fn remove_point_of_interest(world: &mut World, e: Entity, args: &[u8]) -> Re
     let index = NetReader::new(args).i32()?;
     let Ok(i) = usize::try_from(index) else { return Ok(()) };
     if i < points_of_interest(world, id).len() {
-        let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
-        notes.points_mut(id).remove(i);
-        notes.give_back(1);
+        player_states::change(world, id, |s| s.points_of_interest.remove(i));
+        give_back(world, 1);
         changed(world, e);
     }
     Ok(())

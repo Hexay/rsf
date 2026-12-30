@@ -105,6 +105,7 @@ mod damage_structure;
 mod drop_despawn;
 mod drop_invokes;
 mod drop_loot;
+mod drop_looted;
 mod drop_noise;
 mod death_marker;
 mod elevator_static;
@@ -195,6 +196,7 @@ mod inventory;
 mod inventory_split;
 mod item_actions;
 mod item_menu;
+mod item_reach;
 mod item_volume;
 mod pickup_rules;
 mod pickup_swap;
@@ -249,6 +251,10 @@ mod player_water;
 mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
+#[cfg(feature = "physx")]
+mod boat_afloat;
+#[cfg(feature = "physx")]
+mod kayak_afloat;
 #[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]

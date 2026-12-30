@@ -11,7 +11,7 @@ pub const LOW_PRIORITY: &str = "Kayak.LowPriorityCheck";
 
 /// port: Kayak.ServerInit — `InvokeRandomized(BoatDecay, Random.Range(30, 60), 60, 6)` and
 /// `InvokeRandomized(LowPriorityCheck, 0, 5, 2.5)`; `timeSinceLastUsed = 0` is the model's
-/// (`engine::server_init`). LowPriorityCheck's buoyancy priority is the engine's: cadence only.
+/// (`engine::server_init`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let first = crate::rand::unpinned_range(world, "Kayak.ServerInit", 30.0, 60.0);
@@ -28,6 +28,27 @@ pub fn boat_decay(world: &mut World, e: Entity) {
     let m = boat_minutes(world, "motorrowboat");
     let prevent = super::boat_decay::prevent_decay_indoors(world, e);
     water_vehicle_decay(world, e, BOAT_DECAY_TICK, since, m.outside, m.deep, m.start_delay, prevent);
+}
+
+/// port: Kayak.LowPriorityCheck — `buoyancy.LowPriorityCheck(AnyMounted())`; without PhysX a kayak has no Buoyancy.
+#[crate::probe::hit]
+pub fn low_priority_check(world: &mut World, e: Entity) {
+    #[cfg(feature = "physx")]
+    {
+        let ridden = super::car::seats(world, e).into_iter().any(|s| crate::vehicle::mount::mounted_on(world, s).is_some());
+        crate::item_physics::physx::kayak::low_priority_check(world, e, ridden);
+    }
+    #[cfg(not(feature = "physx"))]
+    let _ = (world, e);
+}
+
+/// port: Kayak.OnPlayerMounted — `buoyancy.LowPriorityCheck(true)`. TODO(exact): its achievement's TravelDistanceUpdate.
+#[crate::probe::hit]
+pub fn on_player_mounted(world: &mut World, e: Entity) {
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::kayak::low_priority_check(world, e, true);
+    #[cfg(not(feature = "physx"))]
+    let _ = (world, e);
 }
 
 fn kayak_engine(world: &World, e: Entity) -> Option<&rsf_vehicle::Vehicle> {

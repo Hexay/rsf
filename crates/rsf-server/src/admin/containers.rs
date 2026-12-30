@@ -1,4 +1,5 @@
-//! `global.fillcontainer[_radius]` and `global.clearcontainer[_radius]`: the container an admin looks at, or those around.
+//! `global.fillcontainer[_radius]` and `global.clearcontainer[_radius]`: the container an admin looks at, or those
+//! around; `global.fillinventory`: their own.
 
 use bevy_ecs::prelude::*;
 
@@ -6,7 +7,9 @@ use super::caller;
 use crate::conn::admin_entity::to_string;
 use crate::console::Arg;
 use crate::deployable::ctx::is;
-use crate::item::ItemContainer;
+use crate::entity::inventory::PlayerInventory;
+use crate::item::moves::{BELT, MAIN, MoveOpts, Moving};
+use crate::item::{Item, ItemContainer};
 use crate::loot::source;
 use crate::truth::ItemDefinitions;
 
@@ -68,28 +71,70 @@ fn with_inventory<T>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &m
     Some(out)
 }
 
+/// What FillContainerInternal picks from: (item, a full stack).
+fn fitting(world: &World, category: Option<&str>) -> Vec<(i32, i32)> {
+    let wanted = |d: &&crate::truth::ItemDefinition| !d.hidden && category.is_none_or(|c| d.category == c) && d.item_type != LIQUID;
+    world.resource::<ItemDefinitions>().iter().filter(wanted).map(|d| (d.itemid, d.stackable)).collect()
+}
+
+/// A full stack of one of `list`, spawned by `player`.
+fn random_item(world: &mut World, list: &[(i32, i32)], player: Entity) -> Option<Item> {
+    if list.is_empty() {
+        return None;
+    }
+    let i = crate::rand::range_int(world, "Admin.FillContainerInternal", 0, list.len() as i32); // as-ok: an item count
+    let (itemid, amount) = *list.get(usize::try_from(i).ok()?)?;
+    let mut item = crate::item_create::create(world, itemid, amount)?;
+    crate::item_create::virgin_spawn(world, &mut item, false);
+    crate::item_create::set_ownership_by(world, &mut item, player, crate::item::OWNERSHIP_SPAWNED);
+    Some(item)
+}
+
 /// port: ConVar.Admin.FillContainerInternal — `None`: no item fits the category, on which vanilla throws after its Clear.
 #[crate::probe::hit]
 fn fill(world: &mut World, e: Entity, category: Option<&str>, player: Entity) -> Option<bool> {
-    let defs = world.resource::<ItemDefinitions>();
-    let wanted = |d: &&crate::truth::ItemDefinition| !d.hidden && category.is_none_or(|c| d.category == c) && d.item_type != LIQUID;
-    let list: Vec<(i32, i32)> = defs.iter().filter(wanted).map(|d| (d.itemid, d.stackable)).collect();
+    let list = fitting(world, category);
     with_inventory(world, e, |world, c| {
         clear(world, c);
         let mut all = true;
         for _ in 0..c.capacity {
-            if list.is_empty() {
-                return None;
-            }
-            let i = crate::rand::range_int(world, "Admin.FillContainerInternal", 0, list.len() as i32); // as-ok: an item count
-            let (itemid, amount) = *list.get(usize::try_from(i).ok()?)?;
-            let mut item = crate::item_create::create(world, itemid, amount)?;
-            crate::item_create::virgin_spawn(world, &mut item, false);
-            crate::item_create::set_ownership_by(world, &mut item, player, crate::item::OWNERSHIP_SPAWNED);
+            let item = random_item(world, &list, player)?;
             all &= crate::loot::move_or_remove(world, Some(e), c, item);
         }
         Some(all)
     })?
+}
+
+/// FillContainerInternal on the player's own container `to`.
+fn fill_own(world: &mut World, player: Entity, to: usize, category: Option<&str>) -> Option<()> {
+    let list = fitting(world, category);
+    let mut c = world.get::<PlayerInventory>(player)?.containers.0[to].clone();
+    clear(world, &mut c);
+    let capacity = c.capacity;
+    world.get_mut::<PlayerInventory>(player)?.containers.0[to] = c;
+    for _ in 0..capacity {
+        let item = random_item(world, &list, player)?;
+        let placed = crate::gather::give::place(world, player, item, |cs, defs, item| {
+            cs.move_to_container(defs, Moving::Loose(item), to, -1, MoveOpts::default()).map(drop)
+        });
+        if let Err(item) = placed {
+            crate::building::pay::remove_item(world, &item);
+        }
+    }
+    Some(())
+}
+
+/// port: ConVar.Admin.fillInventory
+#[crate::probe::hit]
+pub fn fill_inventory(world: &mut World, arg: &Arg) -> String {
+    let Some(player) = caller(world, arg) else { return NO_PLAYER.into() };
+    let category = match category(arg.args.get(0)) {
+        Ok(c) => c,
+        Err(reply) => return reply,
+    };
+    // with nothing in the category the first one throws
+    let _ = fill_own(world, player, BELT, category).and_then(|()| fill_own(world, player, MAIN, category));
+    String::new()
 }
 
 /// port: ConVar.Admin.fillContainer

@@ -77,7 +77,8 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     pins["warm_caches"] = serde_json::json!(crate::warm_caches::warm_caches(plan));
     let (view, missions) = crate::player_state::player_state(plan);
     (pins["player_view_angles"], pins["player_missions"]) = (serde_json::json!(view), serde_json::json!(missions));
-    pins["accepted_missions"] = serde_json::json!(crate::player_state::accepted_missions(plan));
+    pins["player_points"] = serde_json::json!(crate::player_state::points_of_interest(plan, life.finish_loading, names));
+    pins["accepted_missions"] =serde_json::json!(crate::player_state::accepted_missions(plan));
     pins["clan_last_seen"] = serde_json::json!(crate::player_state::clan_last_seen(plan, names));
     let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
     pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());

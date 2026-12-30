@@ -104,6 +104,17 @@ pub trait Env {
     fn water_test(&mut self, ent: u64) -> bool;
     /// `BaseBoat.VehicleFixedUpdate`'s `ApplyCorrectionForces` (not `dead`) and thrust on the body.
     fn boat_forces(&mut self, _boat: &mut crate::boat::Boat, _engine_on: bool, _dead: bool) {}
+    /// A kayak's stroke on its body (`dir` as `OnPaddled`'s), then a forward one's turn of its velocity.
+    fn paddle_stroke(&mut self, _ent: u64, _seat: usize, _dir: i32) {}
+    fn paddle_steer(&mut self, _ent: u64) {}
+    /// `rigidBody.linearDamping`
+    fn set_linear_drag(&mut self, _ent: u64, _drag: f32) {}
+    /// `BaseBoat.SkipBoatForcedUpdate`
+    fn skips_boat_update(&mut self, _ent: u64) -> bool {
+        true
+    }
+    /// `rigidBody.WakeUp()`, `buoyancy.Wake()` of a boat whose engine starts.
+    fn wake_boat(&mut self, _ent: u64) {}
     /// The vehicle's `GetSpeed()` (its rigid body).
     fn speed(&mut self, ent: u64) -> f32;
     fn has_driver(&mut self, ent: u64) -> bool;

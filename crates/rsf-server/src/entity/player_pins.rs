@@ -13,7 +13,7 @@ use std::collections::{HashMap, VecDeque};
 use base64::Engine;
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
-use rsf_proto::generated::protobuf::Missions;
+use rsf_proto::generated::protobuf::{MapNote, MapNoteList, Missions};
 use serde::{Deserialize, Deserializer};
 
 use super::player::Player;
@@ -27,6 +27,9 @@ pub struct PlayerStatePins {
     /// userid → its first owner snapshot's `missions`, when that one, before EnterGame, had them.
     #[serde(default, rename = "player_missions", deserialize_with = "missions")]
     missions: HashMap<u64, Missions>,
+    /// userid → its `State.pointsOfInterest` from before the window, as a MapNoteList.
+    #[serde(default, rename = "player_points", deserialize_with = "points")]
+    points: HashMap<u64, Vec<MapNote>>,
     /// userid → the instances it accepted in the window, in order.
     #[serde(default, rename = "accepted_missions", deserialize_with = "missions")]
     accepted: HashMap<u64, Missions>,
@@ -64,16 +67,30 @@ fn by_id<'de, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, [f32; 3]>, D::E
         .collect()
 }
 
-fn missions<'de, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, Missions>, D::Error> {
+fn messages<'de, M: Message, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, M>, D::Error> {
     HashMap::<String, String>::deserialize(d)?
         .into_iter()
         .map(|(k, b64)| {
             let id = k.parse::<u64>().map_err(serde::de::Error::custom)?;
             let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(serde::de::Error::custom)?;
-            let m = Missions::decode(&bytes, rsf_proto::Limits::default()).map_err(serde::de::Error::custom)?;
+            let m = M::decode(&bytes, rsf_proto::Limits::default()).map_err(serde::de::Error::custom)?;
             Ok((id, m))
         })
         .collect()
+}
+
+fn missions<'de, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, Missions>, D::Error> {
+    messages(d)
+}
+
+fn points<'de, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, Vec<MapNote>>, D::Error> {
+    Ok(messages::<MapNoteList, D>(d)?.into_iter().map(|(id, l)| (id, l.notes)).collect())
+}
+
+/// The user's pinned points of interest, once.
+pub fn take_points(world: &mut World, userid: u64) -> Vec<MapNote> {
+    let pins = world.get_resource_mut::<crate::gather::pins::SpawnPins>();
+    pins.and_then(|mut p| p.players.points.remove(&userid)).unwrap_or_default()
 }
 
 fn pins(world: &World) -> Option<&PlayerStatePins> {
