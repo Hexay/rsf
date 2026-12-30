@@ -58,6 +58,8 @@ pub struct Body {
     pub avoid_dir: i32,
     /// `IsStandCollisionClear`
     pub stand_clear: bool,
+    /// The PhysX scene's body, if it holds the horse.
+    pub rig: Option<crate::horse_drive::Rig>,
 }
 
 impl Default for Body {
@@ -73,6 +75,7 @@ impl Default for Body {
             obstacle: false,
             avoid_dir: 0,
             stand_clear: true,
+            rig: None,
         }
     }
 }
@@ -112,6 +115,7 @@ pub struct Horse {
     pub asleep: bool,
     /// `modifiers.dirty`: set on a spawned horse until its first fixed step sends it.
     pub modifiers_dirty: bool,
+    pub run: crate::horse_drive::Run,
 }
 
 impl Default for Horse {
@@ -147,6 +151,7 @@ impl Default for Horse {
             breed: -1,
             asleep: false,
             modifiers_dirty: false,
+            run: crate::horse_drive::Run::default(),
         }
     }
 }
@@ -159,8 +164,12 @@ impl Horse {
 
     /// `GetTopSpeed` (no equipment, no modifiers).
     pub fn top_speed(&self) -> f32 {
-        let m = BREED_SPEED.get(self.breed as usize).map_or(1.0, |&b| f32::from_bits(b));
-        (GAITS[3].1 as f64 * m as f64) as f32
+        (GAITS[3].1 as f64 * self.breed_speed() as f64) as f32
+    }
+
+    /// `currentBreed.maxSpeed`
+    pub fn breed_speed(&self) -> f32 {
+        BREED_SPEED.get(self.breed as usize).map_or(1.0, |&b| f32::from_bits(b))
     }
 
     pub fn stamina_fraction(&self) -> f32 {

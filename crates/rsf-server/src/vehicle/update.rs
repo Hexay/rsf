@@ -273,7 +273,8 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
         Kind::Snowmobile => {
             let fuel = fuel_fraction(world, e);
             let (tb, steer, _) = inputs(world, e);
-            ("SnowmobileUpdate", Args(Vec::new()).f(steer).b(tb).f(0.0).f(fuel))
+            let wheel_vel = super::engine::ground_save::drive_wheel_velocity(world, e).unwrap_or(0.0);
+            ("SnowmobileUpdate", Args(Vec::new()).f(steer).b(tb).f(wheel_vel).f(fuel))
         }
         Kind::Submarine => {
             let fuel = fuel_amount(world, e);
