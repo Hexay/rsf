@@ -140,13 +140,38 @@ pub fn drop_held(
     velocity: rsf_physics::Vec3,
 ) -> Option<Entity> {
     item.position = slot;
-    drop_from(world, item, Some(holder), pos, velocity, None)
+    let release = world.get::<super::inventory::PlayerInventory>(holder).is_some();
+    drop_from(world, item, Some(HeldBy { onto: Some(holder), release }), pos, velocity, None)
+}
+
+/// [`drop_held`] of an item that was inside `parent` (a backpack, a gun, a recorder), which `holder` has.
+pub fn drop_nested(
+    world: &mut World,
+    mut item: Item,
+    (holder, parent, slot): (Entity, &Item, i32),
+    pos: Vec3,
+    velocity: rsf_physics::Vec3,
+) -> Option<Entity> {
+    item.position = slot;
+    let flags = crate::truth::items::def_flags::BACKPACK;
+    let backpack = world.resource::<crate::truth::ItemDefinitions>().get(parent.itemid).is_some_and(|d| d.has_flag(flags));
+    let onto = backpack.then_some(holder);
+    let release = parent.held_entity != 0 || world.get::<super::inventory::PlayerInventory>(holder).is_some();
+    drop_from(world, item, Some(HeldBy { onto, release }), pos, velocity, None)
+}
+
+/// The dropped item's place until `RemoveFromContainer`: the owner `GetEntityForParenting` finds there (`None`: it takes
+/// the world entity, before the parent item's held one), and whether its held entity has an owner or a parent to lose.
+#[derive(Clone, Copy)]
+struct HeldBy {
+    onto: Option<Entity>,
+    release: bool,
 }
 
 /// Item.RemoveFromContainer of the item `e` holds: OnParentChanged's held entity, then its associated entity.
-fn remove_from_container(world: &mut World, e: Entity, mut item: Item, holder: Entity) -> Item {
+fn remove_from_container(world: &mut World, e: Entity, mut item: Item, release: bool) -> Item {
     item.position = 0;
-    if world.get::<super::inventory::PlayerInventory>(holder).is_some() {
+    if release {
         super::held_parent::release_held(world, &mut item);
     }
     super::associated::update_parent(world, &item, Some(e));
@@ -160,7 +185,7 @@ fn remove_from_container(world: &mut World, e: Entity, mut item: Item, holder: E
 fn drop_from(
     world: &mut World,
     item: Item,
-    holder: Option<Entity>,
+    held: Option<HeldBy>,
     pos: Vec3,
     velocity: rsf_physics::Vec3,
     rotation: Option<rsf_physics::Quat>,
@@ -192,11 +217,11 @@ fn drop_from(
     super::network::send_network_update_immediate(world, e);
     set_world_entity(world, e);
     // SetWorldEntity → OnMovedToWorld: GetEntityForParenting is still the holder.
-    super::associated::update_parent(world, &item, Some(holder.unwrap_or(e)));
+    super::associated::update_parent(world, &item, Some(held.and_then(|h| h.onto).unwrap_or(e)));
     crate::persist::held_saving::restore(world, &item);
     crate::item_physics::launch(world, e, velocity);
-    let item = match holder {
-        Some(h) => remove_from_container(world, e, item, h),
+    let item = match held {
+        Some(h) => remove_from_container(world, e, item, h.release),
         None => item,
     };
     crate::plugins::world_hooks::item_dropped(world, e, &item);

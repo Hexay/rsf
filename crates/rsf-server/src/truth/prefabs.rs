@@ -228,6 +228,7 @@ impl Prefabs {
                 io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::deployable::farm::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::deployable::games::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
+                    || r.type_name == "Cassette"
                     || crate::vehicle::player_boat_damage::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::deployable::market::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || [crate::deployable::sail::CLASS, crate::deployable::rentable::CLASS, crate::deployable::display::shopfront::CLASS].contains(&r.type_name.as_str()))

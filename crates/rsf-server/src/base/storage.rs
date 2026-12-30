@@ -9,7 +9,7 @@ use super::{cook, oven};
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
-use crate::loot::deposit_place::{leave_with_player, source_after, split_part};
+use crate::loot::deposit_place::{leave_with_player, remove_if_spent, source_after, split_part};
 use crate::truth::{ItemDefinitions, Prefabs};
 use crate::vehicle::mount::Mounted;
 
@@ -123,12 +123,15 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
     let (part, kept) = split_part(world, player, &item, part.amount);
     let (moved, none_left) = (part.amount, Item { amount: 0, ..part.clone() });
     let pid = crate::deployable::ctx::net_id(world, player);
+    let part_gone = none_left.clone();
     let left = cook::move_into(world, src, part, slot, Some(pid)).err().unwrap_or(none_left);
+    let spent = kept.is_some() || left.amount <= 0;
     if left.amount < moved {
         let after = source_after(kept, left);
         leave_with_player(world, player, uid, after.amount, after.ownership);
         crate::loot::panel::mark_dirty(world, player);
     }
+    remove_if_spent(world, player, src, &part_gone, spent);
     true
 }
 
