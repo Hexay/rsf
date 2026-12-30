@@ -119,7 +119,7 @@ impl Brain {
             weapon: weapon::Attached::default(),
             viewer_count: 0,
             controlling_viewer: None,
-            target_visible: false,
+            target_visible: true,
             auth_dirty: false,
             io_changed_count: 0,
             io_last_change_time: 0.0,
