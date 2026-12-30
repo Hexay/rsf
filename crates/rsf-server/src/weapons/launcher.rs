@@ -27,7 +27,7 @@ use crate::truth::Prefabs;
 pub const SV_LAUNCH: u32 = 853_319_324;
 /// `BaseEntity.Signal.Attack`.
 const SIGNAL_ATTACK: i32 = 0;
-const SPAWN_MASK: i32 = 1_237_003_025;
+pub(super) const SPAWN_MASK: i32 = 1_237_003_025;
 
 /// port: AimConeUtil.GetModifiedAimConeDirection (anywhere inside the cone)
 #[crate::probe::hit]
@@ -129,6 +129,11 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
 /// The rocket: created at `at`, `creatorEntity` the shooter, `InitializeVelocity(dir × speed ×
 /// mult)` (facing it), spawned (`server_projectile::spawn`).
 pub fn launch(world: &mut World, creator: Option<Entity>, path: &str, at: PVec3, dir: PVec3, mult: f32) -> Option<Entity> {
+    launch_at(world, creator, path, at, |speed| dir * speed * mult)
+}
+
+/// [`launch`] with `velocity` of the projectile's own `speed`.
+pub fn launch_at(world: &mut World, creator: Option<Entity>, path: &str, at: PVec3, velocity: impl FnOnce(f32) -> PVec3) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let e = spawn::create_prefab(world, prefab, at.into(), crate::math::Vec3::ZERO, one)?;
@@ -137,7 +142,7 @@ pub fn launch(world: &mut World, creator: Option<Entity>, path: &str, at: PVec3,
         .server_projectile
         .unwrap_or_default()
         .speed;
-    let body = server_projectile::initialize_velocity(world, e, dir * speed * mult);
+    let body = server_projectile::initialize_velocity(world, e, velocity(speed));
     world.entity_mut(e).insert((Explosive::new(creator), body));
     server_projectile::spawn(world, e);
     Some(e)

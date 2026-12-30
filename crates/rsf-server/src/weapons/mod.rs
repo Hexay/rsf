@@ -11,6 +11,7 @@ pub mod bow;
 pub mod chainsaw;
 pub mod chainsaw_state_port;
 pub mod data;
+pub mod easter_basket;
 pub mod effects;
 pub mod explosive;
 pub mod fire_pins;
@@ -102,6 +103,12 @@ pub fn on_weapon_rpc(
             if active(world, player, target, "SV_Launch") {
                 launcher::sv_launch(world, player, target, &msg.args)
                     .map_err(|_| RpcError::InHandler("SV_Launch"))?;
+            }
+        }
+        easter_basket::THROW_EGG if is("EasterBasket") => {
+            if active(world, player, target, "ThrowEgg") {
+                easter_basket::throw_egg(world, player, target, &msg.args)
+                    .map_err(|_| RpcError::InHandler("ThrowEgg"))?;
             }
         }
         flamethrower::SET_FIRING | flamethrower::DO_RELOAD | flamethrower::TOGGLE_PILOT_LIGHT if is("FlameThrower") => {
