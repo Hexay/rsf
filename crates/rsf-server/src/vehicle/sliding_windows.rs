@@ -123,7 +123,7 @@ fn move_shapes(world: &mut World, car: Entity, module: Entity) {
     // the words of a shape under a window that stands elsewhere now, and its local pose
     let place = |words: &[u32]| {
         let mut o = owner(words).filter(|o| o.entity == id && o.kind == 1)?;
-        let moved = windows.iter().fold(false, |moved, s| s.apply(&mut o.levels) || moved);
+        let moved = windows.iter().any(|s| s.apply(&mut o.levels));
         let chain: Vec<Trs> = module_chain.iter().chain(&o.levels).copied().collect();
         moved.then(|| (owner_words(o.entity, o.kind, o.center, &o.levels, &o.conditionals), box_local_pose(&chain, o.center, &car_chain)))
     };
