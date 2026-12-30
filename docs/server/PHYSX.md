@@ -112,8 +112,8 @@ fixed step that has a body. It holds:
 - entity colliders (`EntityColliders`) inside loaded cells, synced every step. A moved entity's
   actors get `setGlobalPose`, as Unity syncs a moved static collider (no wake).
 
-Only layers that collide with layer 31 are added: Unity suppresses every other pair, so those
-neither touch nor count toward sleep.
+Only layers that some body collides with are added (`cells::BODY_LAYERS`): Unity suppresses every other
+pair, so those neither touch nor count toward sleep.
 
 World models come from `out/physics/<build>/worldmodels.bin` (`Physics::world_models`), baked
 from every world model items.json names and the burlap sack (`task physics:worldmodels`); the

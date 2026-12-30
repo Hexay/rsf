@@ -1,7 +1,7 @@
 //! The static scene: the terrain, world-generation meshes and every map placement at boot in map
 //! order, as vanilla creates its statics (RigidSim IDs, docs/physics/PHYSICS.md); entity colliders
 //! (`entity_actors`); saved bodies only in the 32 m cells around each body.
-//! Parts on layers a dropped item ignores are left out: Unity suppresses those pairs, so they
+//! Parts on layers every body ignores are left out: Unity suppresses those pairs, so they
 //! neither touch nor count towards sleep (research/physx-spike.md § Sleep rule).
 
 use std::collections::HashSet;
@@ -11,7 +11,8 @@ use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, PlacedPart};
 use rsf_physics::{Quat, Vec3};
-use rsf_physx::dropped::{DROPPED_LAYER, static_actor, trigger_actor};
+use rsf_physics::layers::layer;
+use rsf_physx::dropped::{static_actor, trigger_actor};
 
 use super::entity_actors::{Owned, Placed};
 use super::{PhysxBody, Scene};
@@ -31,20 +32,27 @@ pub struct Cells {
     pub(super) synced: bool,
     /// Entity prefabs with a part PhysX refused (warned once).
     pub(super) failed: HashSet<u32>,
-    /// The layers a dropped item collides with (its row of the layer matrix).
-    pub(super) dropped_row: u32,
+    /// The layers some body collides with (`met_by_bodies`).
+    pub(super) kept_layers: u32,
     /// Map-nested entities (placement prefab, entity, its statics) in map order, until a save load
     /// releases the paired ones (`entity_actors`).
     pub(super) map_entities: Vec<(u32, rsf_physics::library::NestedEntity, Vec<u32>)>,
 }
 
-pub(super) fn keeps(dropped_row: u32, layer: u8) -> bool {
-    layer != TERRAIN_LAYER && dropped_row & (1 << layer) != 0
+/// The layers a body's solid colliders are on: gibs and fireballs, corpses, vehicles, dropped items.
+const BODY_LAYERS: [u8; 6] = [layer::DEFAULT, layer::RAGDOLL, layer::VEHICLE_DETAILED, layer::VEHICLE_WORLD, layer::VEHICLE_LARGE, layer::PHYSICS_DEBRIS];
+
+fn met_by_bodies(collides: &crate::truth::layers::Matrix) -> u32 {
+    BODY_LAYERS.iter().fold(0, |row, &l| row | collides[usize::from(l)])
+}
+
+pub(super) fn keeps(kept_layers: u32, layer: u8) -> bool {
+    layer != TERRAIN_LAYER && kept_layers & (1 << layer) != 0
 }
 
 /// `pp`'s actor when kept: a trigger (`trigger_actor`) or a solid static.
-pub(super) fn part_actor(dropped_row: u32, pp: &PlacedPart, trigger: bool) -> Option<rsf_physx::statics::StaticActor> {
-    if !keeps(dropped_row, pp.part.layer) {
+pub(super) fn part_actor(kept_layers: u32, pp: &PlacedPart, trigger: bool) -> Option<rsf_physx::statics::StaticActor> {
+    if !keeps(kept_layers, pp.part.layer) {
         return None;
     }
     if trigger { trigger_actor(pp) } else { Some(static_actor(pp, String::new())) }
@@ -108,14 +116,14 @@ impl Cells {
         let parts = what.placed(&self.library, pos, q, scale);
         let part = match owned {
             Owned::Part(k) => parts.iter().find(|p| p.0 == k),
-            Owned::Kept(i) => parts.iter().filter(|(_, pp, t)| part_actor(self.dropped_row, pp, *t).is_some()).nth(i),
+            Owned::Kept(i) => parts.iter().filter(|(_, pp, t)| part_actor(self.kept_layers, pp, *t).is_some()).nth(i),
         };
         part.filter(|(_, _, trigger)| !trigger).map(|(_, pp, _)| pp.geom.aabb())
     }
 
     /// Adds the terrain, this map's world-generation meshes and its placements' kept parts.
     pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World, collides: &crate::truth::layers::Matrix) -> Result<Cells, String> {
-        let row = collides[DROPPED_LAYER as usize];
+        let row = met_by_bodies(collides);
         let t = rsf_physx::statics::terrain(map, rsf_physx::statics::TerrainOpts::default())?;
         px.add_static(t.pose, &[t.shape()])?;
         let key = rsf_physics::library::map_key(map);
@@ -161,7 +169,7 @@ impl Cells {
                 map_entities.push((p.id, n, own));
             }
         }
-        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), dropped_row: row, map_entities })
+        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), kept_layers: row, map_entities })
     }
 
     pub fn is_loaded(&self, p: Vec3) -> bool {
