@@ -1,0 +1,187 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`, rally -260,440: commands whose older recordings lack vanilla's
+# realtime reads and heartbeat, each accepted at least twice. Bots share a team, so its info goes out in between.
+# Bot 0: deployables; bot 1: held items, the locker and the phone.
+god
+strict
+joined
+as 0
+try flat -250 450 14
+try clear 24
+try animals 200
+try spawn electrical.branch.deployed 0 -256 456
+try spawn industrialconveyor.deployed 0 -253 456
+try spawn hazmat_youtooz.deployed 0 -250 456
+try spawn pooltable.deployed 0 -256 450
+try spawn mortarpattern 0 -250 452
+try spawn tincan.alarm.deployed 0 -247 456
+try spawn wantedposter.deployed 0 -247 452
+try spawn sign.post.single 0 -260 452
+try spawn spookyspeaker 0 -260 447
+try spawn cctv_deployed 0 -254 437
+try spawn smartalarm 0 -262 456
+try spawn workbench1.deployed 0 -243 446
+try spawn fusebox 0 -260 442
+try spawn latex_balloon.deployed 0 -243 441
+try spawn locker.deployed 0 -238 456
+try spawn loud.phonebooth.static 0 -234 456
+try spawn collectableegg 0 -250 446
+try spawn collectableegg 0 -247 446
+as 1
+try teleport -238 450
+as 0
+try console relationshipmanager.trycreateteam
+wait 1500
+meet 1
+try rpca electrical.branch.deployed ElectricalBranch.RPC_SetBranchOffPower i32:7
+wait 1800
+try rpca electrical.branch.deployed ElectricalBranch.RPC_SetBranchOffPower i32:12
+wait 1800
+try rpca industrialconveyor.deployed IndustrialConveyor.SvSwitch
+wait 1800
+try rpca industrialconveyor.deployed IndustrialConveyor.SvSwitch
+wait 1800
+try rpca hazmat_youtooz.deployed DeployedFigurine.Server_Poke
+wait 1800
+try rpca pooltable.deployed Pooltable.RPC_StartMultiplayerGame
+wait 1800
+try rpca pooltable.deployed Pooltable.RPC_StartMultiplayerGame
+wait 1800
+try rpca mortarpattern PatternFirework.StartOpenDesigner
+wait 1800
+try rpca mortarpattern PatternFirework.StartOpenDesigner
+wait 1800
+try rpca tincan.alarm.deployed TinCanAlarm.SERVER_StartArming
+wait 2600
+try front wantedposter.deployed 1.5
+wait 900
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted0 bytes:
+wait 1200
+try rpca wantedposter.deployed WantedPoster.ClearPlayer
+wait 1800
+try rpca wantedposter.deployed WantedPoster.UpdatePoster hex:06fc8725ffff0f01 str:Wanted1 bytes:
+wait 1200
+try rpca wantedposter.deployed WantedPoster.ClearPlayer
+wait 1800
+try give 1856217390 1
+try wield 1856217390
+wait 1800
+try rpca collectableegg CollectableEasterEgg.RPC_PickUp
+wait 1800
+try rpca collectableegg CollectableEasterEgg.RPC_PickUp
+wait 1800
+try rpca hazmat_youtooz.deployed DeployedFigurine.Server_Poke
+wait 1800
+try self BasePlayer.Server_AddMarker hex:0801120f0d000070c315000000001d0000dc4318012001
+wait 1300
+try self BasePlayer.Server_AddMarker hex:0801120f0d000048c315000000001d0000dc4318022002
+wait 1300
+try self BasePlayer.Server_UpdateMarker i32:0 hex:0801120f0d000020c315000000001d0000dc4318032003
+wait 1300
+try self BasePlayer.Server_UpdateMarker i32:1 hex:0801120f0d000020c315000000001d0000dc4318012001
+wait 1300
+try self BasePlayer.Server_RemovePointOfInterest i32:1
+wait 1300
+try self BasePlayer.Server_RemovePointOfInterest i32:0
+wait 1300
+try rpca sign.post.single Signage.LockSign
+wait 1500
+try rpca sign.post.single Signage.UnLockSign
+wait 1500
+try rpca sign.post.single Signage.LockSign
+wait 1500
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:1
+wait 1500
+try rpca spookyspeaker SpookySpeaker.SetWantsOn bool:0
+wait 1500
+try rpca smartalarm SmartAlarm.StartSetupNotification
+wait 1500
+try rpca smartalarm SmartAlarm.StartSetupNotification
+wait 1500
+try rpca workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+wait 1500
+try rpca workbench1.deployed Workbench.RPC_OpenUpgradeInventory
+wait 1500
+try rpca fusebox ItemBasedFlowRestrictor.RPC_OpenLoot
+wait 1500
+try rpca fusebox ItemBasedFlowRestrictor.RPC_OpenLoot
+wait 1500
+try rpca latex_balloon.deployed PartyBalloon.RPC_ConfigureBalloon str:Hi hex:0000803f000000000000003f0000803f000000000000803f0000003f0000803f
+wait 1500
+try rpca latex_balloon.deployed PartyBalloon.RPC_ConfigureBalloon str:Bye hex:0000803f000000000000003f0000803f000000000000803f0000003f0000803f
+wait 1500
+try give 1525520776 1
+try give -97956382 1
+try give -151838493 3000
+try give 104856514 20
+try teleport -250 436
+try place 1525520776 foundation 4 -250 432
+try need foundation 5
+try teleport -250 436
+try onto -97956382 cupboard.tool.deployed foundation
+try need cupboard.tool.deployed
+wait 1500
+try teleport -255.6 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1500
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID "" EYE1
+wait 1500
+try teleport -252.4 438.2
+wait 1500
+try rpca cctv_deployed CCTV_RC.Server_SetDir
+wait 1500
+try rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID EYE1 EYE2
+wait 1500
+try front cupboard.tool.deployed 1.4
+wait 900
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 01fc8725ffff0f01
+wait 1500
+try rpc cupboard.tool.deployed BuildingPrivlidge.RemoveSelfAuthorize
+wait 1500
+try rpcx cupboard.tool.deployed BuildingPrivlidge.AddAuthorize 00fc8725ffff0f01
+wait 1500
+try rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
+wait 2000
+as 1
+wait 1500
+meet 1
+try give 596469572 1
+try give -1815301988 1
+try give -707792719 1
+try give 935606207 1
+try give -2001260025 1
+try give -20045316 1
+try give 385645417 20
+wait 900
+try heldargs 596469572 Detonator.SetPressed bool:1
+wait 1800
+try heldargs 596469572 Detonator.SetPressed bool:0
+wait 1800
+try heldargs -1815301988 LiquidWeapon.StopFiring
+wait 1800
+try heldargs -1815301988 LiquidWeapon.StopFiring
+wait 1800
+try heldargs -707792719 PaintballGun.Server_PaintballColorChanged i32:2
+wait 1800
+try heldargs -707792719 PaintballGun.Server_PaintballColorChanged i32:3
+wait 1800
+try heldargs 935606207 SpinUpWeapon.Server_SetSpinButton bool:1
+wait 1800
+try heldargs 935606207 SpinUpWeapon.Server_SetSpinButton bool:0
+wait 1800
+try wield -2001260025
+wait 1800
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035601011100ffda0008010100003f001234ff0056ffd9
+wait 3300
+try heldargs -2001260025 InstantCameraTool.TakePhoto bytes:ffd8ffe000104a46494600010100000100010000ffc0000b0801e0035601011100ffda0008010100003f001234ff0056ffd9
+wait 1800
+try heldargs -20045316 MobilePhone.ServerStopVoicemail
+wait 1800
+try heldargs -20045316 MobilePhone.ServerStopVoicemail
+wait 1800
+try front locker.deployed 1.2
+wait 900
+try rpca locker.deployed Locker.RPC_Equip i32:0
+wait 2600
+try rpca locker.deployed Locker.RPC_Equip i32:0
+wait 2600
