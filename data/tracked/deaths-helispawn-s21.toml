@@ -134,3 +134,23 @@ after = 140
 commit = "45403031f"
 wave = "20261230-125602-stack-1230am"
 branches = ["stack-1230am"]
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "state≠"
+before = 84
+after = 85
+commit = "cdd041c88"
+wave = "20261230-144949-stack-1230ar"
+branches = ["stack-1230ar"]
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "payload≠"
+before = 121
+after = 140
+commit = "cdd041c88"
+wave = "20261230-144949-stack-1230ar"
+branches = ["stack-1230ar"]
