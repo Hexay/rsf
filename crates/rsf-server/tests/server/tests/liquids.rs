@@ -124,6 +124,34 @@ fn throwing_contents_empties_the_jug_into_a_water_ball() {
     assert!(snapshot(vessel) && spawned && played, "{:?}", names(&out));
 }
 
+/// Vanilla in alloweditems-bait-s10: updates 0.1 s after the drop and 0.1 s after the heartbeat that takes the water out.
+#[test]
+fn a_vessel_dropped_after_a_throw_is_sent_again_once_its_empty_water_is_removed() {
+    const UPDATE_ITEM: u32 = 7_500_001;
+    let mut p = player();
+    p.h.sim.world_mut().resource_mut::<crate::truth::StringPool>().insert("UpdateItem", UPDATE_ITEM);
+    let updates = |out: &[Packet]| out.iter().filter(|k| matches!(k, Packet::RpcMessage(r) if r.name_id == UPDATE_ITEM)).count();
+    let mut dropped = |throw: bool| {
+        let (uid, _) = give_jug(&mut p);
+        p.h.advance(std::time::Duration::from_secs(1));
+        let w = p.h.sim.world();
+        let me = w.resource::<NetIndex>().0[&NetId(A_ID)];
+        let held = w.get::<PlayerInventory>(me).unwrap().containers.item(uid).unwrap().held_entity;
+        if throw {
+            p.h.send(1, RpcMessage { entity: held, name_id: 3_038_767_821, args: Vec::new() }.encode().unwrap());
+        }
+        let mut n = updates(&packets(&p.h.send(1, super::item_physics::drop_cmd(uid)), 1));
+        for _ in 0..30 {
+            n += updates(&packets(&p.h.advance(std::time::Duration::from_millis(50)), 1));
+        }
+        let mut items = p.h.sim.world_mut().query::<&crate::entity::world_item::WorldItem>();
+        let left = items.iter(p.h.sim.world()).find(|i| i.0.uid == uid).unwrap().0.contents.as_deref().unwrap().items.len();
+        (n, left)
+    };
+    assert_eq!(dropped(false), (1, 1));
+    assert_eq!(dropped(true), (2, 0));
+}
+
 #[test]
 fn contents_survive_save_and_load() {
     let mut p = player();

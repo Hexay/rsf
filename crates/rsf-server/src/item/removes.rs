@@ -6,6 +6,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::world_item::WorldItem;
 use crate::item::Item;
 use crate::loot::nested;
 
@@ -19,6 +20,8 @@ pub enum Removal {
     Player(Entity, usize, u64),
     /// Item `.1` that went into a player's corpse ([`follow_to_corpse`]).
     Corpse(Entity, u64),
+    /// Item `.1` inside the item that world item `.0` holds ([`follow_to_world`]).
+    World(Entity, u64),
     /// An oven, whose removed items wait in its `Oven` state (`base::cook::purge`).
     Oven(Entity),
     /// A vehicle's callback for its used-up fuel item `.1` (`vehicle::engine::fuel_removed`), after its `Loot` entry.
@@ -48,6 +51,27 @@ pub fn queue_loot(world: &mut World, storage: Entity, uid: u64) {
 #[crate::probe::hit]
 pub fn queue_fuel(world: &mut World, vehicle: Entity, uid: u64) {
     world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Fuel(vehicle, uid));
+}
+
+fn dropped_contents(world: &World, e: Entity) -> Option<&crate::item::ItemContainer> {
+    world.get::<WorldItem>(e)?.0.contents.as_deref()
+}
+
+/// The queued items inside a dropped item now sit in its world item `e`.
+/// TODO(exact): one picked up again before the next heartbeat keeps them listed.
+pub fn follow_to_world(world: &mut World, e: Entity) {
+    if dropped_contents(world, e).is_none() {
+        return;
+    }
+    let mut queue = std::mem::take(&mut world.get_resource_or_init::<ItemRemoves>().0);
+    for r in &mut queue {
+        if let Removal::Player(_, _, uid) = *r
+            && dropped_contents(world, e).is_some_and(|c| nested::lists_removed(c, uid))
+        {
+            *r = Removal::World(e, uid);
+        }
+    }
+    world.resource_mut::<ItemRemoves>().0 = queue;
 }
 
 /// The queued items of `player` now sit in `corpse`.
@@ -139,6 +163,14 @@ pub fn do_removes(world: &mut World) {
                 {
                     nested::drop_removed(c, uid);
                     c.dirty = true;
+                }
+            }
+            Removal::World(e, uid) => {
+                if let Some(mut w) = world.get_mut::<WorldItem>(e)
+                    && let Some(c) = w.0.contents.as_deref_mut()
+                {
+                    nested::drop_removed(c, uid);
+                    crate::entity::world_item::on_item_dirty(world, e);
                 }
             }
             Removal::Fuel(e, uid) => crate::vehicle::engine::fuel_removed(world, e, uid),
