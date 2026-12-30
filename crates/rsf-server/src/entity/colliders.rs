@@ -114,6 +114,9 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
         phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if on_body(world, e, net.prefab_id) {
         phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
+    } else if let Some(windows) = crate::vehicle::sliding_windows::parts(world, e, &phys.library) {
+        let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+        parts.extend(windows.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(keep) = crate::vehicle::conditionals::keep(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
