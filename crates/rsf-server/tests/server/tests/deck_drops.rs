@@ -34,7 +34,7 @@ struct Deck {
     _lock: MutexGuard<'static, ()>,
 }
 
-fn one_scene() -> MutexGuard<'static, ()> {
+pub fn one_scene() -> MutexGuard<'static, ()> {
     #[cfg(feature = "physx")]
     return super::physx_player_boat::one_scene();
     #[cfg(not(feature = "physx"))]
@@ -44,7 +44,7 @@ fn one_scene() -> MutexGuard<'static, ()> {
     }
 }
 
-fn boot(edit: impl FnOnce(&mut ServerConfig)) -> Harness {
+pub fn boot(edit: impl FnOnce(&mut ServerConfig)) -> Harness {
     Harness::from_sim(super::player_water::boot_with(edit))
 }
 

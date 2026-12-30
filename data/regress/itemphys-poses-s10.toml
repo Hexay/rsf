@@ -24,12 +24,12 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 4
+max_differ = 3
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 184
-max_payload_diffs = 21
+max_state_diffs = 182
+max_payload_diffs = 20
 absent = [
     "ConsoleCommand missing destroy hull_square @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_StartClimb: not mounted",
@@ -158,10 +158,10 @@ absent = [
     "rpc playerattack missing effect confetticannon blast @ player: player hurt: # type # health # [player #]",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc sv_requestfile missing effect confetticannon blast @ militaryflamethrower.entity: player hurt: # type # health # [player #]",
+    "rpc rpc_startclimb missing update @ player: RPC_StartClimb: not mounted",
 ]
 causes = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_startclimb missing update @ player: RPC_StartClimb: not mounted",
     "rpc rpc_wantsmount extra spawn confetticannon.deployed @ 2module_camper: RPC_WantsMount: IsVisible(#)",
     "rpc setfiring extra rpc client_recievelocalrelationships @ militaryflamethrower.entity: -",
 ]

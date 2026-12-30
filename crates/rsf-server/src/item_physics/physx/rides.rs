@@ -30,6 +30,11 @@ pub(super) fn mass(world: &World, e: Entity) -> Option<f32> {
     Some(frame(world, e)?.mass)
 }
 
+/// `Rigidbody.linearDamping`
+pub(super) fn drag(world: &World, e: Entity) -> Option<f32> {
+    Some(frame(world, e)?.drag)
+}
+
 /// Whether `e` is a simulated ride (its colliders are its actor's, not entity_actors'); one whose actor failed stays
 /// kinematic.
 pub fn is_ride(world: &World, e: Entity) -> bool {

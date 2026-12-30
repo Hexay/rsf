@@ -29,7 +29,7 @@ max_unmapped = 0
 max_kicked = 5
 max_unequal_probes = 0
 max_state_diffs = 277
-max_payload_diffs = 23
+max_payload_diffs = 10
 absent = [
     "rpc server_receivemugshot extra rpc client_domugshot @ relationship_manager: -",
     "ConsoleCommand missing destroy @ -: -",

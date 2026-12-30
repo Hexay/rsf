@@ -213,6 +213,15 @@ pub fn invoke_frame_time(world: &World, due: f32, after: usize) -> Option<f32> {
     (k >= 1).then(|| g.tt.get(k + after).copied()).flatten()
 }
 
+/// Sim seconds of vanilla's frame that runs an `Invoke(_, delay)` made now, in the frame begun last;
+/// `None` without a grid, before its first frame or past its last.
+pub fn invoke_at(world: &World, delay: f32) -> Option<f32> {
+    let g = world.get_resource::<FrameGrid>()?;
+    let now = world.resource::<crate::sim::SimTime>().now;
+    let made = g.at.partition_point(|&a| a <= now + REACH).checked_sub(1)?;
+    g.at.get(g.invoke_frame(g.tt[made] + delay)).map(Duration::as_secs_f32)
+}
+
 /// The `Time.time` of the stepping grid's frame at `now` (vanilla's f32), `None` off its frames.
 pub fn time_of(world: &World, now: Duration) -> Option<f64> {
     stepping(world)?.time_of(now)

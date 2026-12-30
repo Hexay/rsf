@@ -49,6 +49,7 @@ pub struct FileRequests {
     pub(super) db_complete: bool,
     /// `BaseSculpture.ServerUpdateProcessQueue` with each one's voxels, not yet stored.
     pub(crate) sculpts: Vec<(Entity, Vec<u8>)>,
+    pub(crate) blocks: crate::deployable::signs::sculpture_mesh::Blocks,
     /// `RustEmojiLibrary.allServerEmoji`; `None` until its folder is read.
     pub(crate) emoji: Option<Vec<crate::notify::server_emoji::Emoji>>,
 }

@@ -33,7 +33,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 29
-max_payload_diffs = 13
+max_payload_diffs = 10
 absent = [
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc rpc_stir missing rpc client_setjustattacked @ biofuel_generator.deployed: -",

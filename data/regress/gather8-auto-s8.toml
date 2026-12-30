@@ -32,7 +32,7 @@ max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 333
 max_state_diffs = 342
-max_payload_diffs = 55
+max_payload_diffs = 48
 absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -52,6 +52,7 @@ absent = [
     "ConsoleCommand missing spawn woodenshield.entity @ -: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy player @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -89,7 +90,7 @@ causes = [
     "rpc itemcmd missing destroy mace.baseballbat @ -: -",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc moveitem missing destroy mace.baseballbat @ -: MoveItem: no item #",
-    "rpc moveitem missing destroy player @ -: -",
+    "rpc moveitem missing destroy player @ -: UpdateAccessoryOnItem: accessory # not owned",
     "rpc moveitem missing destroy tool_camera @ -: -",
     "rpc moveitem missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing rpc client_bodyvelocity @ -: SERVER_ReloadStart: attribute guard",
