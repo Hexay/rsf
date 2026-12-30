@@ -46,6 +46,7 @@ pub struct FileRequests {
     states: HashMap<ConnId, ConnState>,
     pub(super) files: FileStorage,
     pub(super) db_tried: bool,
+    pub(super) db_complete: bool,
 }
 
 /// port: BaseEntity.SV_RequestFile — `crc`, `type`, the response function's pooled id, then

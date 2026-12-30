@@ -87,6 +87,8 @@ pub fn unix_now() -> f64 {
 pub const CLANS_DB: &str = "window.clans.db";
 /// Likewise what its players had learned.
 pub const BLUEPRINTS_DB: &str = "window.blueprints.db";
+/// Likewise the uploaded pictures; without it they count as missing (`signs::loading`).
+pub const FILES_DB: &str = "window.files.db";
 
 #[derive(Clone)]
 pub struct ServerOpts {
@@ -129,8 +131,8 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
     if let Some(c) = &o.colliders {
         args.extend(["+rsf.colliders".into(), c.display().to_string()]);
     }
-    // Vanilla keeps clans and learned blueprints out of the save; botfarm copies their files beside window.sav.
-    for (file, seed) in [(CLANS_DB, "+rsf.clans.seed"), (BLUEPRINTS_DB, "+rsf.blueprints.seed")] {
+    // Vanilla keeps clans, learned blueprints and uploads out of the save; botfarm copies their files beside window.sav.
+    for (file, seed) in [(CLANS_DB, "+rsf.clans.seed"), (BLUEPRINTS_DB, "+rsf.blueprints.seed"), (FILES_DB, "+rsf.files.seed")] {
         let db = o.save.with_file_name(file);
         if db.is_file() {
             args.extend([seed.into(), db.display().to_string()]);

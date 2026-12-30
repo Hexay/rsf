@@ -32,8 +32,8 @@ max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 99
-max_payload_diffs = 20
+max_state_diffs = 97
+max_payload_diffs = 18
 absent = ["ConsoleCommand missing rpc updateloot @ -: -"]
 causes = [
     "ConsoleCommand missing rpc clientnotifyshopevent @ -: -",

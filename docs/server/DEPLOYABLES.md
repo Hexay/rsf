@@ -148,7 +148,11 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   (equal to vanilla's saved ids, repro `io-neon-frames`).
 - A painted sign, frame or pumpkin picked up gives its pictures to the item's `SignContent` entity and gets them back when
   placed (`signs/content.rs`).
-- Deferred: Signage.Load's pass that clears ids whose file is gone and unlocks, editHistory networked for restored Signage, rentable shop
+- At boot a sign's picture without a file is cleared and a sign without any is unlocked, as vanilla's `Load` does
+  (`signs/loading.rs`). Not when the db is missing or was created beside a save with painted signs (`user_version` 1): the
+  log then warns at each start until the old server's db is put there. A replay takes `window.files.db` (`rsf.files.seed`,
+  in memory); without one its files count as missing, and a live snapshot has no such pass.
+- Deferred: editHistory networked for restored Signage, rentable shop
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
   neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,

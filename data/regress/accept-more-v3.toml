@@ -30,22 +30,25 @@ console = false
 "window.sav" = "64825b88923eaef6fd8fc0a42c5d9aafd286bbf5ce8760fe189bd8e16fc09f53"
 
 [expect]
-max_differ = 34
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 96
-max_payload_diffs = 58
+max_state_diffs = 88
+max_payload_diffs = 51
 absent = [
     "rpc rpc_eatfruit missing effect metal_transaction_complete @ corn.entity: -",
     "rpc server_removepoint missing note.inv @ electric.bulbstringlights.deployed: -",
     "ConsoleCommand missing effect chicken-coop-chicken-hatch @ -: -",
     "rpc cancelclicked missing effect chicken-coop-chicken-hatch @ wall.frame.shopfront.metal: -",
     "rpc rpc_stir missing effect chicken-coop-chicken-hatch @ biofuel_generator.deployed: -",
+    "ConsoleCommand extra note.inv @ -: -",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc rpc_openloot extra rpc updateloot @ wall.frame.shopfront.metal: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
@@ -53,14 +56,11 @@ causes = [
     "rpc clearcurrentuser missing effect attack @ phonebooth.static: -",
     "rpc clearcurrentuser missing effect attack @ phonebooth.static: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc milkcow missing effect decal_bullet_flesh_entry_01 @ cow: -",
-    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
-    "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing rpc client_oncassetteinserted @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem to loot: no room for item #",
     "rpc requestanimalstats missing effect decal_bullet_flesh_entry_01 @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc requestanimalstats missing rpc client_oncassetteinserted @ cow: -",
-    "rpc rpc_openloot extra rpc updateloot @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: -",
     "rpc rpc_openloot missing effect fleshbloodimpact @ mailbox.deployed: -",
     "rpc rpc_submit missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

@@ -232,6 +232,7 @@ impl Sim {
         crate::clans::init(&mut world);
         crate::blueprints::init(&mut world);
         crate::persist::player_states::init(&mut world);
+        crate::entity::file_storage::init(&mut world);
         for line in &startup {
             crate::console::run_server(&mut world, line);
         }
