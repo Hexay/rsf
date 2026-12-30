@@ -124,6 +124,69 @@ fn entid_answers_by_verb() {
 }
 
 #[test]
+fn fillinventory_fills_belt_and_main() {
+    let (mut b, _, _) = boxed();
+    assert_eq!(run(&mut b, "fillinventory nope"), ["'nope' is not a valid item category!"]);
+    assert!(run(&mut b, "fillinventory").is_empty());
+    let player = b.player();
+    let inv = b.h.sim.world().get::<crate::entity::inventory::PlayerInventory>(player).unwrap();
+    for c in [crate::item::moves::BELT, crate::item::moves::MAIN] {
+        let c = &inv.containers.0[c];
+        assert!(!c.items.is_empty());
+        for i in &c.items {
+            assert!(i.amount == i.stackable && i.ownership.as_ref().is_none_or(|s| !s.is_empty()),"{} x{}", i.itemid, i.amount);
+        }
+    }
+}
+
+#[test]
+fn spawngrid_spawns_width_by_height_at_the_caller() {
+    let (mut b, _, _) = boxed();
+    let boxes = |b: &mut Builder| {
+        let w = b.h.sim.world_mut();
+        let mut q = w.query::<(&crate::entity::Networkable, &crate::entity::Transform)>();
+        q.iter(w).filter(|(n, _)| n.prefab_id == WOODBOX).map(|(_, t)| t.position).collect::<Vec<_>>()
+    };
+    let before = boxes(&mut b).len();
+    assert_eq!(run(&mut b, "entity.spawngrid"), ["No entity name provided"]);
+    assert_eq!(run(&mut b, "entity.spawngrid nosuchthing"), ["Entity type not found"]);
+    let reply = run(&mut b, "entity.spawngrid woodbox_deployed 2 3 4");
+    assert!(reply[0].starts_with("spawned (6) assets/") && reply[0].ends_with("woodbox_deployed.prefab"), "{reply:?}");
+    let at = boxes(&mut b).split_off(before);
+    assert_eq!(at.len(), 6);
+    let apart = |i: usize, j: usize| ((at[i].x - at[j].x).powi(2) + (at[i].z - at[j].z).powi(2)).sqrt();
+    assert!((apart(0, 1) - 4.0).abs() < 1e-3 && (apart(0, 3) - 4.0).abs() < 1e-3, "the depth runs first: {at:?}");
+}
+
+#[test]
+fn entid_setgrade_changes_a_block_and_upgrade_only_its_skin() {
+    let (mut b, id, _) = boxed();
+    let w = b.h.sim.world_mut();
+    let block = w.query::<(Entity, &crate::building::Block)>().iter(w).map(|(e, _)| e).next().unwrap();
+    let bid = w.get::<crate::entity::Networkable>(block).unwrap().id.0;
+    let grade = |b: &Builder| b.h.sim.world().get::<crate::building::Block>(block).unwrap().grade;
+    let was = grade(&b);
+    for verb in ["upgrade", "downgrade", "setgrade"] {
+        assert_eq!(run(&mut b, &format!("entid {verb} {id} 2")), [format!("'woodbox_deployed[{id}]' is not a building block")]);
+    }
+    // ChangeGrade hands ChangeGradeAndSkin the None it was given, not the grade it worked out
+    assert_eq!(run(&mut b, &format!("entid upgrade {bid} 1")), ["Upgraded/downgraded '1' building block(s)"]);
+    assert_eq!(grade(&b), was);
+    assert_eq!(run(&mut b, &format!("entid setgrade {bid} stone")), ["Upgraded/downgraded '1' building block(s)"]);
+    assert_eq!(grade(&b), 2);
+    assert_eq!(run(&mut b, &format!("entid setgrade {bid} 2")), ["Upgraded/downgraded '0' building block(s)"]);
+}
+
+#[test]
+fn entid_answers_for_signs_terminals_and_laptops() {
+    let (mut b, id, _) = boxed();
+    assert_eq!(run(&mut b, &format!("entid image {id}")), ["Entity is not a sign"]);
+    assert_eq!(run(&mut b, &format!("entid dronetax {id} 5")), ["Entity is not a market terminal!"]);
+    assert_eq!(run(&mut b, &format!("entid settime {id}")), ["Time not provided"]);
+    assert_eq!(run(&mut b, &format!("entid settime {id} 60")), ["Not looking at a laptop"]);
+}
+
+#[test]
 fn entid_auth_lists_a_cupboards_players() {
     let (mut b, f) = base(1.5, 0.0, 50);
     crate::conn::connection_mut(b.h.sim.world_mut(), ConnId(1)).unwrap().auth_level = 2;

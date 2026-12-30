@@ -13,7 +13,7 @@ use crate::entity::{associated, file_storage, held_port};
 use crate::item::Item;
 
 /// `GetTextureCRCs`
-fn texture_crcs(s: &Sign) -> Vec<u32> {
+pub(crate) fn texture_crcs(s: &Sign) -> Vec<u32> {
     if s.class == Class::PhotoFrame { vec![s.overlay_crc] } else { s.texture_ids.clone().unwrap_or_default() }
 }
 

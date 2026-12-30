@@ -178,8 +178,32 @@ fn open_box(h: &mut Harness, items: &[i32]) -> (Entity, u64, Vec<u64>) {
     let uids = made.iter().map(|i| i.uid).collect();
     made.into_iter().for_each(|i| c.insert(i).unwrap());
     w.entity_mut(src).insert(LootInventory(c));
-    w.entity_mut(me).insert(Looting { source: Some(src), send_at: None, containers: Vec::new() });
+    w.entity_mut(me).insert(Looting { source: Some(src), send_at: None, containers: vec![crate::loot::player_loot::LootRef::Inventory(src)] });
     (src, uid, uids)
+}
+
+#[test]
+fn a_gun_is_unloaded_inside_an_open_box() {
+    let mut h = harness();
+    let (src, _, uids) = open_box(&mut h, &[GUN]);
+    let gun = h.sim.world().get::<LootInventory>(src).unwrap().0.items[0].held_entity;
+    let e = at(&h, gun);
+    set_ammo_count(h.sim.world_mut(), e, 7);
+    super::item_menu::send_cmd(&mut h, uids[0], "unload_ammo");
+    assert_eq!((magazine(&h, gun).1, rounds(&h)), (0, vec![7]));
+}
+
+#[test]
+fn a_gun_split_off_at_a_containers_stack_limit_has_its_own_entity() {
+    let mut h = harness();
+    let w = h.sim.world_mut();
+    let mut c = ItemContainer::server_initialize(1, 6, 0, 0, Accept::Any);
+    c.max_stack_size = 1;
+    let gun = crate::item_create::create(w, GUN, 2).unwrap();
+    let whole = gun.held_entity;
+    assert!(crate::loot::move_to(w, &mut c, gun).is_none());
+    assert_eq!(c.items[0].amount, 1);
+    assert!(c.items[0].held_entity != 0 && c.items[0].held_entity != whole);
 }
 
 fn boxed(h: &Harness, src: Entity) -> Vec<(u64, i32)> {

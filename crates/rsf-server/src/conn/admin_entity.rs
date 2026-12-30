@@ -19,7 +19,7 @@ fn stem(path: &str) -> &str {
 /// (ignoring case); of several, the first in `GameManifest.entities` (path order: `stone-ore`
 /// = `ores/`, not `ores_sand/`) it names exactly.
 #[crate::probe::hit]
-fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
+pub(super) fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
     if name.is_empty() {
         return Err("No entity name provided".into());
     }

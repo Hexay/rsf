@@ -1,12 +1,14 @@
-//! `entity.spawnitem` and `debug.deleteentitybyid`.
+//! `entity.spawnitem`, `entity.spawngrid` and `debug.deleteentitybyid`.
 
 use bevy_ecs::prelude::*;
+use rsf_unity::unity::matrix;
 
-use super::admin_entity::to_string;
+use super::admin_entity::{prefab_by_name, to_string};
 use crate::console::Arg;
 use crate::entity::{NetId, NetIndex};
 use crate::item::OWNERSHIP_SPAWNED;
-use crate::truth::ItemDefinitions;
+use crate::math::Vec3;
+use crate::truth::{ItemDefinitions, Prefabs};
 
 /// The one item whose shortname contains `name`, or the one it names exactly.
 fn item_by_name(defs: &ItemDefinitions, name: &str) -> Result<(i32, String), String> {
@@ -45,6 +47,33 @@ pub fn spawn_item(world: &mut World, arg: &Arg) -> String {
         crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
     }
     format!("spawned {shown} at {}", rsf_vectors::cs_format::vector3(pos))
+}
+
+/// port: ConVar.Entity.svspawngrid — `name [width=5] [height=5] [spacing=5]` from the caller's feet, turned as they are.
+#[crate::probe::hit]
+pub fn spawn_grid(world: &mut World, arg: &Arg) -> String {
+    let args = &arg.args;
+    let name = args.get(0);
+    let prefab = match prefab_by_name(world.resource::<Prefabs>(), name) {
+        Ok(p) => p,
+        Err(reply) => return reply,
+    };
+    let path = world.resource::<Prefabs>().get(prefab).map(|p| p.path.to_lowercase()).unwrap_or_default();
+    let (width, height, spacing) = (args.int(1, 5), args.int(2, 5), args.float(3, 5.0));
+    let Some(player) = crate::admin::caller(world, arg) else { return String::new() };
+    let Some(at) = crate::entity::bounds::position(world, player) else { return String::new() };
+    let turn = crate::entity::bounds::rotation_of(world, player);
+    let grid = matrix::trs(at, turn, rsf_physics::Vec3::ONE);
+    let yaw = Vec3::new(0.0, crate::math::unity::euler_angles(turn).y, 0.0);
+    for i in 0..width {
+        for j in 0..height {
+            let pos = matrix::multiply_point(&grid, rsf_physics::v3(i as f32 * spacing, 0.0, j as f32 * spacing));
+            if crate::entity::spawn::spawn_prefab(world, prefab, pos.into(), yaw, Vec3::new(1.0, 1.0, 1.0)).is_none() {
+                return format!("Couldn't spawn {name}");
+            }
+        }
+    }
+    format!("spawned ({}) {path}", width.wrapping_mul(height))
 }
 
 /// port: ConVar.Debugging.deleteEntityById — `Kill()` of each id that names an entity.

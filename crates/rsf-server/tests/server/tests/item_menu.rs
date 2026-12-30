@@ -15,17 +15,17 @@ use crate::net::NetCommand;
 use crate::truth::ItemDefinitions;
 use crate::truth::item_loot::ItemLoots;
 
-const SMALL: i32 = -722_241_321;
-const MEDIUM: i32 = 756_517_185;
-const PAPER: i32 = 1_094_293_920;
-const GIFT: i32 = 204_970_153;
+pub(super) const SMALL: i32 = -722_241_321;
+pub(super) const MEDIUM: i32 = 756_517_185;
+pub(super) const PAPER: i32 = 1_094_293_920;
+pub(super) const GIFT: i32 = 204_970_153;
 const ANCHOVY: i32 = 342_438_846;
 const CHARGE: i32 = 1_248_356_124;
 const CLOTH: i32 = -858_312_878;
-const SCRAP: i32 = -932_201_673;
-const STONES: i32 = -2_099_697_608;
+pub(super) const SCRAP: i32 = -932_201_673;
+pub(super) const STONES: i32 = -2_099_697_608;
 
-fn me(p: &Player) -> bevy_ecs::prelude::Entity {
+pub(super) fn me(p: &Player) -> bevy_ecs::prelude::Entity {
     p.h.sim.world().resource::<NetIndex>().0[&NetId(A_ID)]
 }
 
@@ -44,12 +44,16 @@ fn give(p: &mut Player, itemid: i32, amount: i32) -> u64 {
     give_with(p, itemid, amount, |_, _| {})
 }
 
-fn cmd(p: &mut Player, uid: u64, command: &str) -> Vec<NetCommand> {
+pub(super) fn cmd(p: &mut Player, uid: u64, command: &str) -> Vec<NetCommand> {
+    send_cmd(&mut p.h, uid, command)
+}
+
+pub(super) fn send_cmd(h: &mut Harness, uid: u64, command: &str) -> Vec<NetCommand> {
     let mut args = uid.to_le_bytes().to_vec();
     args.extend(u32::try_from(command.len()).unwrap().to_le_bytes());
     args.extend(command.as_bytes());
     let rpc = RpcMessage { entity: A_ID, name_id: ITEM_CMD, args };
-    p.h.send(1, rsf_net::Payload::encode(&rpc).unwrap())
+    h.send(1, rsf_net::Payload::encode(&rpc).unwrap())
 }
 
 fn item(p: &Player, uid: u64) -> Option<Item> {
@@ -57,13 +61,13 @@ fn item(p: &Player, uid: u64) -> Option<Item> {
 }
 
 /// How many of `itemid` the main and belt containers hold.
-fn count(p: &Player, itemid: i32) -> i32 {
+pub(super) fn count(p: &Player, itemid: i32) -> i32 {
     let inv = p.h.sim.world().get::<PlayerInventory>(me(p)).unwrap();
     [MAIN, BELT].iter().flat_map(|&c| &inv.containers.0[c].items).filter(|i| i.itemid == itemid).map(|i| i.amount).sum()
 }
 
 /// itemloot.json as the dumper writes it: the small present holds 5 scrap.
-fn reveal_five_scrap(p: &mut Player) {
+pub(super) fn reveal_five_scrap(p: &mut Player) {
     let json = r#"[{"item":"xmas.present.small","unwrapToken":"ownership.xmas","revealList":{"$name":"L","items":[],"subSpawn":[
         {"weight":3,"extraSpawns":0,"category":{"$name":"S","items":[{"itemDef":"item:scrap","amount":5.0,"maxAmount":5.0}],"subSpawn":[]}}]}}]"#;
     p.h.sim.world_mut().resource_mut::<ItemDefinitions>().item_loot = ItemLoots::from_json(json).unwrap();
