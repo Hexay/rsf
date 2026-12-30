@@ -1,0 +1,37 @@
+note = "catapult reloaded and fired asleep and awake, siege tower raised and let go, every body and contact per step; 0 wrong"
+source = "out/botfarm/siege-bodies-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "76fcf5d3a6d16ddd30a6ea57d42b0d3cd1c85e725840562911fc90b086106d7d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ff06359b3ae25719c6f3da8c79c0b31c4e103c094e15b7ddd0d909fad0519736"
+"tap.jsonl" = "51608d39dec3bb2677a5aaf4ed0df33e388243e7177b7ccc1b6eaf36c98ce260"
+"vanilla.log" = "348d1bad906b5d4aeb8b790cc20ce1456ea6c55818557d4e97ee229eac30bcf4"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "5f5b72405def1101b4ed262fa46302ebb2a6a511823a514dc5cdee1c051ba3d3"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "973bbe0bba8e3f4815d8be1ed7b813bafbb5f1e5f633e690f27c7eb540c95084"
+"window.end.sav" = "9e4719d56f972457fdb242121938b59dc206ba539999749a0690f1a4598bf53e"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "c7c0fa9c287e1f8ed08d1fa6d34db2bcaa3f9685b3b90449d0754a7500f40b04"
+"window.navmesh" = "a801a96a5b83ee020ca2ea00acb4d5b6c495ab83e5f5ec9eb2e66d2d386dc9e0"
+"window.sav" = "10087ce10866f63014ebc38849d2313947b02c52b46c88ba224a82d194d56b37"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 138
+max_payload_diffs = 2
+absent = []
+causes = []
