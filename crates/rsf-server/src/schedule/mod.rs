@@ -158,7 +158,7 @@ pub fn add_schedules(world: &mut World) {
                 )
                     .chain()
                     .run_if(not(resource_exists::<StartFrame>)),
-                crate::vehicle::mount::player_sync_cycle,
+                (crate::item_physics::pose_sync::server_cycle, crate::vehicle::mount::player_sync_cycle).chain(),
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
                 // BotColliderWorkQueue (lockstep only: replays' player RefreshColliderSize draws share its stream),
                 // then GrowableEntity.BudgetedUpdate
