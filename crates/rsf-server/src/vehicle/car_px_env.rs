@@ -27,6 +27,15 @@ impl<'w> CarEnv<'w> {
         cars::with_car(self.world, self.e, f).unwrap_or_default()
     }
 
+    /// `f` unless the body is kinematic.
+    fn dynamic(&mut self, f: impl FnOnce(&mut rsf_physx::World, &mut cars::CarPx)) {
+        self.car(|px, c| {
+            if !c.kinematic {
+                f(px, c);
+            }
+        });
+    }
+
     fn state(&self) -> rsf_physx::State {
         cars::state(self.world, self.e).unwrap_or_default()
     }
@@ -137,11 +146,12 @@ impl CarPhysicsEnv for CarEnv<'_> {
     fn is_sleeping(&mut self) -> bool {
         self.state().sleeping == 1
     }
+    /// Rigidbody.WakeUp (0xda85a0) and Sleep (0xdac090) return on a kinematic body, as AddForceAtPosition does.
     fn wake_up(&mut self) {
-        self.car(|px, c| px.wake(c.id));
+        self.dynamic(|px, c| px.wake(c.id));
     }
     fn sleep(&mut self) {
-        self.car(|px, c| px.sleep(c.id));
+        self.dynamic(|px, c| px.sleep(c.id));
     }
     fn is_kinematic(&mut self) -> bool {
         super::modular_car::lift_hold::is_kinematic(self.world, self.e) || self.car(|_, c| c.kinematic)
@@ -177,7 +187,7 @@ impl CarPhysicsEnv for CarEnv<'_> {
     /// Unity's own SSE torque (0xda8150), not PxRigidBodyExt's; a zero force makes no PhysX call, so it doesn't wake.
     fn add_force_at_position(&mut self, force: V3, p: V3) {
         if let Some(f) = force_at_position(&self.frame(), vec(force), vec(p)) {
-            self.car(|px, c| c.add_force(px, arr(f.force), arr(f.torque)));
+            self.dynamic(|px, c| c.add_force(px, arr(f.force), arr(f.torque)));
         }
     }
     fn forward(&mut self) -> V3 {
@@ -220,11 +230,7 @@ impl CarPhysicsEnv for CarEnv<'_> {
         self.car(|_, c| c.enabled.get(wheel).copied().unwrap_or(false))
     }
     fn set_wheel_enabled(&mut self, wheel: usize, on: bool) {
-        self.car(|_, c| {
-            if let Some(x) = c.enabled.get_mut(wheel) {
-                *x = on;
-            }
-        });
+        self.car(|_, c| c.set_wheel_enabled(wheel, on));
     }
     fn set_wheel_torques(&mut self, wheel: usize, motor: f32, brake: f32, steer: Option<f32>) {
         self.car(|_, c| {

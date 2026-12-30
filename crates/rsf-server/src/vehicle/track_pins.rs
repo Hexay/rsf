@@ -191,7 +191,7 @@ pub fn apply_stationary(world: &mut World) {
 }
 
 /// `AnyMounted` as vanilla's last `VehicleFixedUpdate` read it, `live` being ours' now: vanilla's
-/// fixed steps precede the frame's messages and ours' follow them, so a step reads the mounts as
+/// fixed steps precede the frame's messages and this runs after them, so a step reads the mounts as
 /// the frame before left them.
 fn fixed_mounted(world: &mut World, e: Entity, live: bool) -> bool {
     let stepped = crate::clocks::fixed::due_steps(world) > 0;

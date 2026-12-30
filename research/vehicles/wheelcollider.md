@@ -194,6 +194,28 @@ vehicle constraint; vehicle updates 173/173 exact).
 - A ConstraintSim (so its id) is also destroyed and re-made when an attached actor leaves and re-enters the scene
   (ScConstraintSim.cpp), so re-inserts free and draw ids like rebuilds.
 
+## Kinematic
+
+What a car lift's hold and release do (BaseModularVehicle.DisablePhysics / EnablePhysics), read from UnityPlayer.so 26139947.
+- `isKinematic` (Rigidbody +0xbd; setter 0xda5640) makes each collider of a list (below) again, one by one. A WheelCollider's
+  Cleanup (0x1737b50) only frees its slot while other wheels hold the vehicle, and its Create (0x17370d0) takes that slot
+  again: the vehicle, its compressions and its low speed timers stay. Off also redoes the mass (0xda86a0), then wakes.
+- The vehicle manager (0x15c3af0, 0x15c4630) updates every vehicle, a kinematic body's too: compressions and timers
+  follow the held pose. CarPhysics' 1e-5 motor torque makes each update wake the body, so a held car stays awake.
+- So after 10 s without moving CarPhysics switches a held car's wheels off, as a free one's. The last wheel off frees the vehicle and its
+  constraints. Without a vehicle a held body falls asleep, and CarPhysics leaves the wheels of a sleeping kinematic body off.
+- A new vehicle (0x15bcb90, 0x1dcf620) runs `PxVehicleNoDrive::setToRestState`: a dynamic body's velocity and forces go
+  to zero when the first wheel comes on.
+- WakeUp (0xda85a0), Sleep (0xdac090) and AddForceAtPosition (0xda8150) return at once on a kinematic body; a pose set
+  from the Transform wakes it (0x15b0de0).
+- Let go with wheels: the springs act in the first step. Without: one step of free fall, the wheels come on in the next.
+- Which colliders `isKinematic` makes again: those of the Rigidbody's own list (+0x40), which activation (0xda5110) handles apart
+  from the actor's shapes; WheelCollider code tail-calls the same helper (0x1738cf0 → 0xd61120), so the list is taken to be the wheels.
+- Its one mass round (0xda86a0) leaves no trace in body2World: re-rounding it turns a freely falling car's exact 0° angles into
+  others (accept-more-v4, 74.753 and 88.191 s). Ours runs none on the actor. TODO(exact): why vanilla's shows none.
+- The wheels' frames are ours' from when the car joined; making them at the held pose changed no measured bit.
+- When: the FixedUpdate after the frame whose command seated the player (`clocks::fixed::order_steps`).
+
 ## Constraint ids
 
 Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene's constraints), rsf-server

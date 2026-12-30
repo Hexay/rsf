@@ -58,7 +58,8 @@ pub fn vehicle_updates(world: &mut World, dt: f32) {
         if let Some(d) = c.door.as_mut() {
             d.take_ids(wheel_ids.children(c.e).first().map(Vec::as_slice), wheel_ids.joints(c.e).first().copied());
         }
-        if c.kinematic || !c.enabled.iter().any(|&on| on) {
+        // a kinematic body's vehicle runs too, and its motor torque keeps the body awake
+        if !c.enabled.iter().any(|&on| on) {
             c.hits.iter_mut().for_each(|h| h.in_air = 1);
             continue;
         }
