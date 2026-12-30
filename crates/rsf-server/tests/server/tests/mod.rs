@@ -212,6 +212,7 @@ mod scheduled_death_effects;
 mod train_platform;
 mod train_sync;
 mod train_space;
+mod train_drive;
 mod loot_container_io;
 mod items;
 mod item_merge;
