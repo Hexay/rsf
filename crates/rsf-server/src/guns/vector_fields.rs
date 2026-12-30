@@ -14,6 +14,8 @@ crate::part_fields!(Magazine {
 
 crate::part_fields!(ReloadState {
     "modsChangedInitialized" => |s| s.mods_hooked;
+    "stringHoldTimeStart" => |s| s.string_hold_time_start;
+    "movementPenalty" => |s| s.movement_penalty;
 });
 
 fn scale(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity, f: fn(&WeaponFields) -> f32) -> Option<V> {

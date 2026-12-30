@@ -17,6 +17,7 @@ pub enum Invoke {
     /// A dead unconnected player's `Invoke(KillMessage, 0)`: LateUpdate's slot, after the frame's other work.
     KillMessage,
     Door(crate::base::gesture_door::DoorTimer),
+    Bow(crate::guns::compound_bow::BowTick),
     /// `TreeEntity.StopBonusGame`
     StopBonusGame,
     /// `OreResourceEntity.RespawnBonus`
@@ -77,8 +78,7 @@ pub enum Invoke {
     EnvSyncUpdateNetwork,
     /// `MagnetCrane.UpdateParams`, repeating (`vehicle::crane_params`)
     CraneUpdateParams,
-    /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` / `UpdateConditionLoss` (repeating every
-    /// second while held) (`autoturret::spin`)
+    /// `SpinUpWeapon`'s, `UpdateConditionLoss` repeating every second while held (`autoturret::spin`)
     SetFullySpun,
     StopMainTrigger,
     SpinConditionLoss,

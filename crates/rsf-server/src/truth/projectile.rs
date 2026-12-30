@@ -64,6 +64,7 @@ pub struct WeaponFields {
     pub condition_loss_spinning: f32,
     /// `SpinUpWeapon.projectileThicknessOverride` (`GetOverrideProjectileThickness`).
     pub projectile_thickness_override: Option<f32>,
+    pub bow_string: Option<super::bow_string::BowString>,
 }
 
 /// A `Projectile` prefab.
@@ -217,6 +218,7 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         spin_up_time: chain.iter().any(|c| c == "SpinUpWeapon").then(|| f(v, "spinUpTime", 1.0)),
         condition_loss_spinning: f(v, "conditionLossPerSecondSpinning", 1.0),
         projectile_thickness_override: chain.iter().any(|c| c == "SpinUpWeapon").then(|| f(v, "projectileThicknessOverride", 0.5)),
+        bow_string: super::bow_string::bow_string(v, chain),
     })
 }
 

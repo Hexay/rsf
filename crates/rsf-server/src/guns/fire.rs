@@ -110,6 +110,9 @@ pub fn cl_project(
     cleanup_expired(world, player);
     crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
     let modifier = super::attachments::projectile_modifier(world, w, &fields);
+    let velocity_scale = [false, true].map(|get_max| {
+        super::compound_bow::get_projectile_velocity_scale(world, w, &fields, get_max).unwrap_or(fields.projectile_velocity_scale)
+    });
     for p in &shoot.projectiles {
         if has_fired(world, player, p.projectile_id) {
             log(
@@ -127,7 +130,7 @@ pub fn cl_project(
             start_pos: start,
             start_vel: v(&p.start_vel),
             weapon: Some(w),
-            velocity_scale: fields.projectile_velocity_scale,
+            velocity_scale,
             modifier,
             ammo_itemid: mag.ammo_type,
             ammo: &ammo,
@@ -150,6 +153,7 @@ pub fn cl_project(
     start_attack_cooldown(world, w, Some(player), cooldown);
     mark_hostile_for(world, player);
     update_item_condition(world, w, ammo.barrel_condition_loss, infinite);
+    super::projectile_port::did_attack_serverside(world, w);
     Ok(())
 }
 

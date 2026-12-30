@@ -83,7 +83,8 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
     let aim_cone = f.get_aim_cone(burst, m.capacity, crate::guns::attachments::sight_aim_cone(world, w));
     let cone = ammo.projectile_spread + aim_cone + npc_owner.map_or(0.0, |o| ai_aim_cone(world, w, o));
     let radius = if p.use_bullet_thickness { f.projectile_thickness_override.unwrap_or(ammo.projectile.thickness) } else { 0.0 };
-    let scale = f.damage_scale * p.damage_modifier * if npc_owner.is_some() { npc_damage_scale(world, w) } else { f.turret_damage_scale };
+    let damage_scale = crate::guns::compound_bow::get_damage_scale(world, w, &f, false).unwrap_or(f.damage_scale);
+    let scale = damage_scale * p.damage_modifier * if npc_owner.is_some() { npc_damage_scale(world, w) } else { f.turret_damage_scale };
     let mounted = owner.is_some_and(|o| crate::entity::player_flags::is_mounted(world, o));
     for _ in 0..ammo.num_projectiles {
         let dir = crate::weapons::launcher::aim_cone_direction(world, cone, fwd);

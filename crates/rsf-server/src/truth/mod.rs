@@ -49,6 +49,7 @@ pub mod landmine;
 pub mod layers;
 pub mod turret;
 pub mod liquid_weapon;
+pub mod bow_string;
 pub mod excavator;
 pub mod mailbox;
 pub mod livestock;
