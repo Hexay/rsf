@@ -17,6 +17,7 @@ step() {
 # rsf-server alone: beside replay every build unifies to physx
 step plain-clippy tools/locked.sh build nice -n 10 cargo clippy -q -j 4 --profile sim --no-default-features -p rsf-server --tests -- -D warnings
 step plain-tests tools/locked.sh build nice -n 10 cargo test --no-fail-fast -j 4 --profile sim --no-default-features -p rsf-server --test server
+step botfarm tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p botfarm
 t=$(date +%s)
 tools/vecstatus-after.sh "$tip" >"$log/vecstatus.txt" 2>&1
 if [ -f "$base/out/vectors-baseline/$tip.json" ]; then
