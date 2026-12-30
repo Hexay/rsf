@@ -2,7 +2,7 @@
 //! [`Bot`](super::agent::Bot) steps, with a readiness check on the state model and the board.
 
 mod base;
-mod fight;
+pub mod fight;
 pub(super) mod siege;
 mod social;
 

@@ -73,6 +73,13 @@ pub async fn held(bot: &mut Bot, itemid: i32, method: &str, args: &[String]) -> 
     call(bot, h.entity, "heldargs", method, args).await
 }
 
+/// `shoot <weapon itemid> <ammo itemid> <m/s> <prefab>`: from where it stands, one shot at the nearest one and its hit.
+pub async fn shoot(bot: &mut Bot, weapon: i32, ammo: (i32, f32), prefab: &str) -> Result<()> {
+    let Some(h) = bot.wield(weapon, 1).await? else { return missing(bot, "shoot", "the item") };
+    let Some(t) = nearest(bot, prefab) else { return missing(bot, "shoot", prefab) };
+    super::templates::fight::fire_at(bot, h.entity, &t, ammo).await
+}
+
 /// `rpca <prefab> <Type.Method> <args…>`: walks up to the nearest one, unless seated, then `self`'s RPC on it.
 pub async fn on_prefab(bot: &mut Bot, prefab: &str, method: &str, args: &[String]) -> Result<()> {
     let Some(n) = nearest(bot, prefab) else { return missing(bot, "rpca", prefab) };
