@@ -106,6 +106,9 @@ Known divergences:
 
 - Bodies with `rsf.physx 1` (`engine/siege.rs`): catapult, ballista and siege tower are dynamic, the last two kinematic for
   their first second. Without it they stand still.
+- A siege tower's drawbridges are embedded entities, reparented at spawn (`embedded.rs`). In data/repro/siege-bodies.txt vanilla
+  holds each `Bone_bridge` at its prefab pose but `Bone_cog` at z 0.60973537, truth doorposes.json's `closed` value, whose
+  `Bone_bridge` is turned 90 degrees: no dumped door state is that mix, so ours keeps the prefab's cog. TODO(exact).
 - Catapult (`catapult/`): `SERVER_ReloadStart`/`CancelReload` and `ReloadProgress`
   (`reload.rs`), `SERVER_WantsFire` + `Fire` (`fire.rs`): `CanFire` (progress ≥ 0.4, not
   `Reserved4`), force = progress; the muzzle is truth `CatapultNodes.muzzle`; a blocked muzzle
@@ -118,8 +121,8 @@ Known divergences:
   `UpdateLoadedAmmo` is a per-frame poll of the ammo storage (`Unused23` + immediate update; a
   used-up item leaves at DoRemoves); `AttemptMount` refuses while loaded; `CanPushNow` refuses
   within 2 s of a shot. Its body (`on_body.rs`): solid colliders hang under the animated arm, so
-  each new `Reload` value wakes it, and a shot is `FireRecoil`'s two impulses. The arm's shapes
-  keep their prefab pose: TODO(exact). Admin `catapult.reload <0-5>` / `catapult.fire`. A passenger's ragdoll
+  each new `Reload` value wakes it, and a shot is `FireRecoil`'s two impulses. The arm's colliders
+  (`arm.rs`) follow the Animator's `Reload`, with and without PhysX; a player may stand under the raised arm. Admin `catapult.reload <0-5>` / `catapult.fire`. A passenger's ragdoll
   launch is not modelled (logged). Repro `data/repro/catapult.txt`.
 - `DeployableSiegeExplosive` (`siege_explosive.rs`): an unlit charge's `Hurt` deals nothing and
   lights it (`Reserved1`, `Invoke(ActuallyExplode, Range(min, max fuse))`), as does `Ignite`; a

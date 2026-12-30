@@ -67,8 +67,8 @@ pub fn test_named(world: &mut World, player: Entity, target: Entity, method: &'s
 }
 
 fn passes(world: &mut World, s: Site, g: Guard) -> bool {
-    let (p, t) = (s.player, s.ent);
-    match g {
+    let (p, t, name) = (s.player, s.ent, s.name);
+    let ok = match g {
         Guard::CallsPerSecond(n) => crate::entity::rpc_server::calls_per_second(world, p, s.id, n),
         Guard::IsVisible(d) => guard_hooks::visibility(world, s, d).unwrap_or_else(|| is_visible(world, t, p, d)),
         Guard::IsVisibleTwoWay(d) => is_visible_two_way(world, t, p, d),
@@ -82,7 +82,11 @@ fn passes(world: &mut World, s: Site, g: Guard) -> bool {
         Guard::FromMounted => from_mounted(world, p, t),
         Guard::FromOwnerOrMounted => from_owner(world, p, t) || from_mounted(world, p, t),
         Guard::InputValidation(_) => true,
+    };
+    if !ok {
+        tracing::debug!(target: "rsf_server::guard", "{name}: {g:?}, eyes {:?}", crate::entity::bounds::eyes_position(world, p));
     }
+    ok
 }
 
 /// port: BaseEntity.RPC_Server.FromOwner.Test — the player itself, its child, or its child's child.
