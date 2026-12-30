@@ -17,6 +17,33 @@ use crate::math::Vec3;
 const TOWER: &str = "assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab";
 const STEP: Duration = Duration::from_micros(62_500);
 
+/// Vanilla's pose and size words of some drawbridge shapes in data/repro/siege-bodies.txt: the three `Bone_bridge` and `Bone_cog2`.
+const BRIDGES: [&str; 4] = [
+    "bf3504f6 00000000 00000000 3f3504f0 bc8c4000 409a2680 4030926c 3f933333 3f800006 3d4cccd7",
+    "3f3504f3 00000000 00000000 bf3504f3 bcf90000 412d9580 40329728 3f900000 3f9f498d 3d16872b",
+    "bf3504f6 00000000 00000000 3f3504f0 bc8c4000 41013c40 4027198c 3f933333 3f800006 3d4cccd7",
+    "bf3504f6 00000000 00000000 3f3504f0 3b960000 40eaddc0 3fc339b8 3cccccd7 3f99999a",
+];
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn the_drawbridges_hang_as_vanillas() {
+    let mut h = Harness::from_sim(super::player_water::boot_with(|c| c.physx = true));
+    let w = h.sim.world_mut();
+    let id = w.resource::<crate::truth::Prefabs>().id_of(TOWER).unwrap();
+    let tower = crate::entity::spawn::create_entity(w, id, Vec3::new(-280.0, 7.0, 456.0), Vec3::ZERO).unwrap();
+    place(w, tower, [0xc38c0000, 0x40e00000, 0x43e40000, 0xbf3504f4, 0, 0, 0x3f3504f4]);
+    crate::vehicle::car_body_live::create(w, tower);
+    let shapes = &w.get::<crate::vehicle::engine::Engine>(tower).unwrap().0.car.body.shapes;
+    for words in BRIDGES {
+        let vanilla: Vec<u32> = words.split(' ').map(|x| u32::from_str_radix(x, 16).unwrap()).collect();
+        // x and y bit for bit; z is 2e-6 off, see `embedded::tower`. Without the SetParent all three are 3e-5 off.
+        let z = |w: &[u32]| f32::from_bits(w[6]);
+        let same = |s: &[u32]| s[..6] == vanilla[..6] && (z(s) - z(&vanilla)).abs() < 3e-6;
+        assert!(shapes.iter().any(|s| s.len() > 8 && same(&s[2..])), "{words}");
+    }
+}
+
 fn up(w: &World, e: Entity) -> f32 {
     crate::entity::bounds::world_frame(w, e).1.rotate(rsf_physics::Vec3::UP).y
 }
