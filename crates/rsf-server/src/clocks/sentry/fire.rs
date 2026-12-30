@@ -37,22 +37,22 @@ pub fn angle_to_target(world: &World, e: Entity, rig: &Rig, gun: Quat, t: Entity
 /// port: AutoTurret.TargetTick
 #[crate::probe::hit(vector = skip("replay stand-in: autoturret::tick owns the vectors"))]
 pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry, now: f32) {
-    let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| crate::autoturret::probe_sites::target_tick(w, e, st.aim, s.visible, f64::from(s.next_vis)));
+    let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| crate::autoturret::probe_sites::target_tick(w, e, st.aim, !s.hidden, f64::from(s.next_vis)));
     let Some(t) = s.target else { return };
     let gun = s.gun(world, e, rig, st.aim);
     if now >= s.next_vis {
         s.next_vis = now + rand::range(world, "AutoTurret.TargetTick", 0.2, 0.3);
         let seen = object_visible(world, e, rig, gun, t, s.peek);
-        s.visible = seen.is_some();
+        s.hidden = seen.is_none();
         if let Some(i) = seen {
             s.peek = i;
             on_target_seen(world, s, t, now);
         }
     }
-    if now < s.next_shot || !s.visible || angle_to_target(world, e, rig, gun, t).abs() >= MAX_ENGAGE_ANGLE {
+    if now < s.next_shot || s.hidden || angle_to_target(world, e, rig, gun, t).abs() >= MAX_ENGAGE_ANGLE {
         return;
     }
-    fire_gun(world, e, rig, gun, t, s.visible, &mut s.misses);
+    fire_gun(world, e, rig, gun, t, !s.hidden, &mut s.misses);
     s.next_shot = now + REFIRE;
 }
 
