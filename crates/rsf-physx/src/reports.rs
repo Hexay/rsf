@@ -128,6 +128,26 @@ mod tests {
         assert!((2.0..3.2).contains(&speed), "{r:?}");
     }
 
+    /// Vanilla's minicopter let go 12 m up is told 12.47 m/s, its velocity as the step began (rides-v1).
+    #[test]
+    fn a_swept_touch_reports_the_speed_the_step_began_with() {
+        let _one = crate::one_world();
+        let mut w = World::new(&scene_cfg([u32::MAX; 32])).unwrap();
+        w.add_static([0.0, -0.5, 0.0, 0.0, 0.0, 0.0, 1.0], &[Shape { b: 0.5, ..cube(10.0) }]).unwrap();
+        let fast = Body { body_flags: crate::body_flag::ENABLE_CCD, ..body() };
+        let id = w.add_dynamic([0.0, 12.0, 0.0, 0.0, 0.0, 0.0, 1.0], &[cube(0.1)], &fast).unwrap();
+        w.set_reports(id);
+        let first = (0..64).find_map(|_| {
+            let before = w.state(id).v;
+            w.step(0.0625);
+            w.reports().first().map(|r| (before, *r))
+        });
+        let (before, r) = first.unwrap();
+        let sign = if r.a.0 == Actor::Dynamic(id) { -1.0 } else { 1.0 };
+        assert!(before[1] < -10.0, "{before:?}");
+        assert_eq!(r.relative_velocity.map(|x| x * sign), before, "{r:?}");
+    }
+
     #[test]
     fn locked_rotation_keeps_a_spun_body_from_turning() {
         let _one = crate::one_world();

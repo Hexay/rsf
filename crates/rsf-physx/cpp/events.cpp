@@ -83,13 +83,23 @@ struct Events : PxSimulationEventCallback {
         return UINT32_MAX;
     }
 
+    // PhysX gives zero for a CCD pass's touch, vanilla the speed the step began with (data/repro/rides.txt).
+    PxVec3 velocity_of(const PxRigidActor* a, const PxVec3& given) const {
+        if (!given.isZero() || a->getType() == PxActorType::eRIGID_STATIC) return given;
+        const int32_t i = body_of(a);
+        return i >= 0 && size_t(i) < w->before.size() ? w->before[size_t(i)] : given;
+    }
+
     // Pair `i`'s: the last item set that starts at or before it (one per CCD pass).
-    static PxVec3 relative_velocity(const PxContactPairHeader& h, PxU32 i) {
-        PxVec3 v(0.0f);
+    PxVec3 relative_velocity(const PxContactPairHeader& h, PxU32 i) const {
+        PxVec3 a(0.0f), b(0.0f);
         PxContactPairExtraDataIterator it(h.extraDataStream, h.extraDataStreamSize);
         while (it.nextItemSet() && it.contactPairIndex <= i)
-            if (it.preSolverVelocity) v = it.preSolverVelocity->linearVelocity[1] - it.preSolverVelocity->linearVelocity[0];
-        return v;
+            if (it.preSolverVelocity) {
+                a = it.preSolverVelocity->linearVelocity[0];
+                b = it.preSolverVelocity->linearVelocity[1];
+            }
+        return velocity_of(h.actors[1], b) - velocity_of(h.actors[0], a);
     }
 
     void report(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) {
