@@ -141,8 +141,8 @@ pub fn get_acquaintance_max_dist() -> f32 {
 #[crate::probe::hit]
 pub fn get_reputation_for(c: &Contacts, starting: i32, player_id: u64) -> i32 {
     let mut n = starting;
-    for owner in &c.order {
-        let Some(r) = c.owners.get(owner).and_then(|l| l.iter().find(|r| r.player == player_id)) else { continue };
+    for owner in c.in_order() {
+        let Some(r) = c.owners.get(&owner).and_then(|l| l.iter().find(|r| r.player == player_id)) else { continue };
         match r.kind {
             FRIEND => n += 1,
             kind::ACQUAINTANCE if r.weight > 60 => n += 1,
