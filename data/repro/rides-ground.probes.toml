@@ -1,0 +1,36 @@
+# rides-ground.txt: each fixed step's inputs and body. The caps hold the map's eight wild horses too (16 records a second each).
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.flags", "this.throttleInput", "this.steerInput", "this.currentGait", "this.isGrounded", "this.isSkidding", "this.averagedUp", "this.targetUp", "this.groundAngle", "this.normalVariation", "this.nextGroundNormalCheckTime", "this.currentStamina", "this.currentMaxStamina", "this.airTime", "this.avoidanceSteeringInput", "this.currentAvoidanceState", "this.wheelCollider.isGrounded", "this.wheelCollider.motorTorque", "this.wheelCollider.brakeTorque", "this.wheelCollider.steerAngle", "this.wheelCollider.rpm"]
+cap = 400
+
+[[probe]]
+fn = "RidableHorse.UpdateGroundNormal"
+clock = true
+watch = ["this.averagedUp", "this.targetUp", "this.normalVariation", "this.groundAngle"]
+cap = 400
+
+[[probe]]
+fn = "RidableHorse.ProcessCollision"
+args = []
+clock = true
+watch = ["collision.relativeVelocity", "collision.collider.name", "collision.impulse"]
+cap = 400
+
+[[probe]]
+fn = "Snowmobile.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.flags", "this.ThrottleInput", "this.BrakeInput", "this.SteerInput", "this.carPhysics.SteerAngle", "this.carPhysics.DriveWheelVelocity", "this.carPhysics.wheelData.*.isGrounded", "this.carPhysics.wheelData.*.downforce", "this.carPhysics.wheelData.*.tyreForce", "this.carPhysics.wheelData.*.tyreSlip", "this.carPhysics.wheelData.*.angularVelocity", "this.carPhysics.wheelData.*.localVelocity"]
+cap = 100
+
+[[probe]]
+fn = "Snowmobile.RPC_OpenFuel"
+clock = true
+watch = ["this.flags"]

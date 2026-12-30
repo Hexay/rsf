@@ -1,0 +1,73 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 3 --probes data/repro/rides-ground.probes.toml`, rally -625,-185, with
+# RSF_TAP_BODYSTEPS=RidableHorse,Snowmobile: snowmobiles driven on level ground, over a foundation, down and up a 20 degree slope,
+# and a horse galloped on ground clear of rocks. A snowmobile's tank is its driver's only: mount, then fuel.
+# press: 2 forward, 4 back, 8 left, 16 right, 128 sprint.
+god
+strict
+joined
+as 0
+# level ground, x -680 to -560, z -240 to -155: ahead over the foundation, both turns, braked, backwards, coasting
+teleport -666.5 -168.5
+wait 1500
+try clear 60
+give -946369541 100
+console entity.spawn foundation -640,2.2,-170 0,0,1
+console entity.spawn snowmobile -665,2.5,-170 1,0,0
+wait 3000
+mount snowmobile
+wait 500
+fuel snowmobile -946369541 50
+press 2 500
+wait 4000
+press 2 9000
+press 18 4000
+press 10 4000
+press 2 3000
+press 4 3000
+press 4 3000
+press 20 2500
+press 0 3000
+press 130 3000
+press 0 4000
+dismount
+as 1
+# the terrace's edge at x -340, 16 m up, down to 2 m at x -410, then back up
+teleport -323.5 -329.5
+wait 1500
+try clear 60
+give -946369541 100
+console entity.spawn snowmobile -325,16.6,-328 -1,0,0
+wait 3000
+mount snowmobile
+wait 500
+fuel snowmobile -946369541 50
+press 2 500
+wait 4000
+press 2 12000
+press 0 3000
+press 4 3000
+press 18 9000
+press 2 9000
+press 0 6000
+dismount
+as 2
+# walk, gallop, released at the gallop, turns at every gait, backwards
+teleport -570 -227
+wait 1500
+try clear 60
+console entity.spawn ridablehorse -572,2.4,-225 -1,0,0
+wait 4000
+mount ridablehorse
+wait 1000
+press 2 2000
+press 130 6000
+press 0 4000
+press 18 4000
+press 130 2500
+press 138 3000
+press 130 1500
+press 4 3000
+press 12 2000
+press 0 3000
+dismount
+wait 7000

@@ -126,6 +126,7 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         }
         Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && free_or_me(driver_of(world, vehicle)),
         Rpc::TorpedoStorage => mounted_here,
+        Rpc::ItemStorage if info.is("Snowmobile") => mounted_here || !flags::has(world, vehicle, ON),
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
         Rpc::Fuel if info.is("TrainEngine") => super::engine::train::can_be_looted(world, vehicle, player),
         Rpc::Fuel if info.is("ModularCar") => car_can_be_looted(world, vehicle, player),
