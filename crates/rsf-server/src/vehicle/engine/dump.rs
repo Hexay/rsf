@@ -105,7 +105,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             format!("d={}:{}", b(rsf_vehicle::sub::up_down_input(&v, now)), b(now - v.sub.last_used))
         }
         Some((rsf_vehicle::Kind::Train, _)) => {
-            let t = model.as_ref().map(|v| v.train).unwrap_or_default();
+            let t = model.as_ref().map(|v| v.train.clone()).unwrap_or_default();
             let [fuel, cars, lined] = t.syncs;
             format!("t={}:{}:{}:{}:{fuel}:{cars}:{lined}", t.throttle, b(t.button_hold), b(t.ct.track_speed), t.track_selection)
         }

@@ -84,9 +84,13 @@ pub fn speed(world: &World, e: Entity) -> f32 {
     dot_forward(world, e, v)
 }
 
-/// `GroundVehicle.Velocity` where the model keeps it as vanilla does, from its last tick: a crane's.
+/// `GroundVehicle.Velocity` where the model keeps it as vanilla does, from its last tick: a crane's, a moving train's
+/// (`forward * GetTrackSpeed()`).
 pub(super) fn cached_velocity(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
     let v = &world.get::<super::engine::Engine>(e)?.0;
+    if v.kind == rsf_vehicle::Kind::Train && super::engine::train_move::simulated(world, e) {
+        return Some(rsf_unity::unity::rotate(rotation_of(world, e), rsf_physics::v3(0.0, 0.0, 1.0)) * v.train.ct.track_speed);
+    }
     (v.kind == rsf_vehicle::Kind::Crane).then(|| rsf_physics::v3(v.crane.velocity[0], v.crane.velocity[1], v.crane.velocity[2]))
 }
 

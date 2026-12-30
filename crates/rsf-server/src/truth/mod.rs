@@ -69,6 +69,7 @@ mod optional_tables;
 pub mod position_generators;
 pub mod modular_car;
 pub mod parent_triggers;
+pub mod train_ends;
 pub mod per_world;
 pub mod prefab_attributes;
 pub mod prefab_comps;
