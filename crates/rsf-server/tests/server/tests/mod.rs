@@ -117,6 +117,7 @@ mod locker_equip;
 mod sight_parent;
 mod sight_walls;
 mod decay;
+mod deck_corpses;
 mod deck_drops;
 mod detonator_save;
 mod director;

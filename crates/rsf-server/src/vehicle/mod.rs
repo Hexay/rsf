@@ -77,6 +77,7 @@ mod mount_anchor;
 mod mount_checks;
 mod mount_sync;
 mod module_use;
+mod mounted_aim;
 pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod parachute;
@@ -373,6 +374,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || balloon_equip::on_rpc(world, player, target, msg)?
         || mlrs::rpc::on_rpc(world, player, target, msg)?
         || module_use::on_rpc(world, player, target, msg)?
+        || mounted_aim::on_rpc(world, player, target, msg)?
         || siege_raise::on_rpc(world, player, target, msg)?
     {
         return Ok(true);

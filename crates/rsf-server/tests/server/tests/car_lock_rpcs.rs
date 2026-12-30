@@ -25,6 +25,7 @@ use crate::vehicle::mount::mounted_on;
 
 mod seats;
 mod tower;
+mod turret;
 mod usables;
 
 const CAR: u32 = 0x7400_0001;
@@ -35,6 +36,8 @@ const TRUNK: u32 = 0x7400_0005;
 const BOX: u32 = 0x7400_0006;
 const CODE_ENTRY_FAILED: u32 = 0x7400_0007;
 const TOWER: u32 = 0x7400_0008;
+const TURRET: u32 = 0x7400_0009;
+const TURRET_SEAT: u32 = 0x7400_000a;
 const FUEL_PATH: &str = "assets/test/fuel.prefab";
 const SEAT_PATH: &str = "assets/test/seat.prefab";
 const OPEN_FUEL: &str = "ModularCar.RPC_OpenFuel";
@@ -72,7 +75,10 @@ fn content() -> Content {
     add(SEAT, SEAT_PATH, &["ModularCarSeat", "MouseSteerableSeat", "BaseVehicleSeat", "BaseVehicleMountPoint"], &VEHICLE[1..], json!({"startHealth": 100.0}));
     add(TRUNK, "assets/test/trunk.prefab", &["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"], &VEHICLE, json!({"startHealth": 200.0, "mountPoints": [{"prefab": SEAT_PATH}]}));
     add(TOWER, "assets/test/tower.prefab", &["SiegeTower", "BaseSiegeWeapon", "GroundVehicle"], &VEHICLE, json!({"startHealth": 300.0, "uprightAngle": 0.6}));
-    add(FUEL, FUEL_PATH, &[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 1}));
+    add(TURRET, "assets/test/turret.prefab", &["MountedWeapon"], &VEHICLE[2..], json!({"startHealth": 300.0, "_weapon": "Item:gun", "_flipPitch": false}));
+    let aim = json!({"startHealth": 100.0, "yawClamp": {"x": -50.0, "y": 50.0}, "pitchClamp": {"x": -5.0, "y": 30.0}});
+    add(TURRET_SEAT, "assets/test/turretseat.prefab", &["MountedWeaponSeat", "BaseVehicleSeat"], &VEHICLE[1..], aim);
+    add(FUEL, FUEL_PATH, &[], &STORAGE,json!({"startHealth": 100.0, "inventorySlots": 1}));
     add(BOX, "assets/test/box.prefab",&[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 6}));
     files[1] = Value::Array(list).to_string();
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
