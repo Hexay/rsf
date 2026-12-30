@@ -33,7 +33,8 @@ pub struct BoatRb {
     pub max_angular: f32,
     /// `CollisionDetectionMode` as `kinds::ccd_flags` takes it.
     pub collision: u32,
-    pub com: [f32; 3],
+    /// None: Unity's, off the shapes.
+    pub com: Option<[f32; 3]>,
     /// A player boat's prefab mass, under which its parts join before `mass` is set (`player_boat`).
     pub prefab_mass: Option<f32>,
     /// Its `OnCollisionEnter` hears hits: a `BaseSubmarine` (`sub_collision`).
@@ -68,17 +69,20 @@ pub fn reparented_shapes(lib: &rsf_physics::library::ColliderLibrary, prefab: u3
 }
 
 /// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
-/// (`centreOfMassTransform`), a fishing bobber or a dropped canopy (`centreOfMassRoot`), with a dumped Rigidbody and that centre of mass.
+/// (`centreOfMassTransform`), a fishing bobber or a dropped canopy (`centreOfMassRoot`), with a dumped Rigidbody and that centre of mass,
+/// or an untied underwater crate.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
     let com_field = if info.is("BaseBoat") {
-        "centerOfMass"
+        Some("centerOfMass")
     } else if info.is("BaseSubmarine") {
-        "centreOfMassTransform"
+        Some("centreOfMassTransform")
     } else if info.is(BOBBER) {
-        "centerOfMass"
+        Some("centerOfMass")
     } else if info.is(CANOPY) {
-        "centreOfMassRoot"
+        Some("centreOfMassRoot")
+    } else if crate::loot::freeable::untied(world, e) {
+        None
     } else {
         return None;
     };
@@ -87,7 +91,10 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     }
     let rb = info.components.root_body()?;
     let collision = rb.collision_mode()?;
-    let com = crate::deployable::ctx::field_point(world, e, com_field)?;
+    let com = match com_field {
+        Some(f) => Some(crate::deployable::ctx::field_point(world, e, f).map(|c| [c.x, c.y, c.z])?),
+        None => None,
+    };
     let own = if info.is("PlayerBoat") { Some(super::player_boat::mass(world, e)?) } else { None };
     Some(BoatRb {
         mass: own.or(rb.mass)?,
@@ -97,7 +104,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         sleep: rb.sleep_threshold?,
         max_angular: rb.max_angular_velocity?,
         collision,
-        com: [com.x, com.y, com.z],
+        com,
         reports: info.is("BaseSubmarine"),
     })
 }
@@ -159,6 +166,11 @@ pub(super) fn join(world: &mut World, e: Entity) {
 /// time (the caller's).
 #[crate::probe::hit]
 pub fn bobber_server_init(world: &mut World, e: Entity) {
+    joins_at_rest(world, e);
+}
+
+/// `e`'s Rigidbody, no longer kinematic, joins at the next step at rest; its `syncPosition` tick is the caller's.
+pub fn joins_at_rest(world: &mut World, e: Entity) {
     if super::enabled(world) && rigidbody(world, e).is_some() {
         world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false });
     }

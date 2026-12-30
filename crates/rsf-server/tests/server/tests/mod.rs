@@ -244,6 +244,8 @@ mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
+mod freed_crate;
+#[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_ram;
