@@ -40,6 +40,8 @@ pub(super) const DRONE_BOX: u32 = 0x7500_000e;
 pub(super) const TRUNK_ITEM: i32 = 750_007;
 pub(super) const METAL: i32 = 750_010;
 pub(super) const CRUDE: i32 = 750_011;
+pub(super) const PHONE: i32 = 750_012;
+const PHONE_ENTITY: u32 = 0x7500_000f;
 const LIFT_PATH: &str = "assets/test/lift.prefab";
 /// Vehicle_World.
 const LAYER: u8 = 13;
@@ -69,7 +71,8 @@ fn content() -> Content {
     add(CAMPER, "camper", &[&["VehicleModuleCamper", "VehicleModuleSeating", "BaseVehicleModule"][..], &VEHICLE].concat(), json!({"startHealth": 200.0}));
     let oven = json!({"startHealth": 100.0, "inventorySlots": 12, "fuelSlots": 1, "inputSlots": 4, "outputSlots": 7, "allowByproductCreation": true});
     add(OVEN, "caroven", &["ModularCarOven", "BaseOven", "StorageContainer", "DecayEntity"], oven);
-    add(DRONE, "drone", &["Drone", "RemoteControlEntity"], json!({"startHealth": 100.0}));
+    add(PHONE_ENTITY, "mobileinventory", &["MobileInventoryEntity"], json!({}));
+    add(DRONE, "drone",&["Drone", "RemoteControlEntity"], json!({"startHealth": 100.0}));
     add(DRONE_BOX, "dronebox", &["DroneStorage", "StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 1}));
     let tank = json!({"ioType": "LiquidOil", "inputs": [], "outputs": [], "numSlots": 1, "maxStackSize": 2000, "allowedContents": "-1", "startHealth": 100.0});
     add(TANK, "tank", &["LiquidContainerCrude", "LiquidContainer", "ContainerIOEntity", "IOEntity", "DecayEntity"], tank);
@@ -88,7 +91,10 @@ fn content() -> Content {
         items.push(json!({"itemid": itemid, "shortname": name, "stackable": stack, "flags": "0", "itemType": "Generic","category": "Resources",
             "condition": {"enabled": false, "max": 0.0}, "components": []}));
     }
-    for (itemid, name) in [(COCKPIT_ITEM, "cockpit"), (ENGINE_ITEM, "engine"), (TRUNK_ITEM, "trunk")] {
+    items.push(json!({"itemid": PHONE, "shortname": "mobilephone", "stackable": 1, "flags": "0", "itemType": "Generic", "category": "Tool",
+        "condition": {"enabled": false, "max": 0.0},
+        "components": [{"$type": "ItemModAssociatedEntityMobile", "entityPrefab": "assets/test/mobileinventory.prefab"}]}));
+    for (itemid, name) in [(COCKPIT_ITEM,"cockpit"), (ENGINE_ITEM, "engine"), (TRUNK_ITEM, "trunk")] {
         items.push(json!({"itemid": itemid, "shortname": format!("vehicle.test.{name}"), "stackable": 1, "category": "Component",
             "condition": {"enabled": true, "max": 200.0, "repairable": true},
             "components": [{"$name": format!("{name}.item"), "$type": "ItemModVehicleModule", "entityPrefab": format!("assets/test/{name}.prefab"), "socketsTaken": 1}]}));
