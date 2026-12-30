@@ -13,7 +13,7 @@ use crate::vehicle::engine::train_car::space_is_clear;
 use crate::{ServerConfig, Sim};
 
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
-const WORKCART: &str = "assets/content/vehicles/trains/workcart/workcart.entity.prefab";
+pub(super) const WORKCART: &str = "assets/content/vehicles/trains/workcart/workcart.entity.prefab";
 /// fix-vehicles35's staged dump (installed at its merge as truth `trains.1000.12345.json`).
 const STAGED: &str = "truth-stage/veh35/trains.1000.12345.json";
 /// npcw1's first workcart as vanilla snapped it (f2003 bits 42b30326,c232d70a,4318fffb).
@@ -24,10 +24,15 @@ fn boot() -> Sim {
 }
 
 fn boot_on(map: &str) -> Sim {
+    boot_with(map, |_| {})
+}
+
+pub(super) fn boot_with(map: &str, set: impl FnOnce(&mut ServerConfig)) -> Sim {
     let out = Path::new(OUT);
     let mut c = ServerConfig::new(out.join(map));
     c.truth = out.join("truth/26139947");
     c.colliders = Some(out.join("physics/26139947/colliders5.bin"));
+    set(&mut c);
     let (map, content, combat) = crate::runtime::load_world(&c).unwrap();
     let mut sim = Sim::new(c, map, Box::new(DevAuth::default()), content);
     let w = sim.world_mut();
