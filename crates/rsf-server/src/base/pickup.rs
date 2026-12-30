@@ -164,6 +164,7 @@ fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f:
         *c = *max * (fraction - f.subtract_condition).clamp(0.0, 1.0);
     }
     crate::deployable::signs::content::on_picked_up_pre_item_move(world, e, &mut item);
+    crate::deployable::signs::sculpture_data::on_picked_up_pre_item_move(world, e, &mut item);
     give_item(world, player, item, GiveReason::PickedUp);
     if let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() {
         c.items.sort_by_key(|i| i.position);
