@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::bot::agent::Bot;
 use crate::bot::precond;
+use crate::bot::script_hold::set_mouse;
 use crate::bot::steps::{eye, item, prefab, v3};
 use crate::bot::view::Near;
 use crate::error::Result;
@@ -207,13 +208,6 @@ async fn aim(bot: &mut Bot) -> Result<()> {
     set_mouse(bot, d)?;
     bot.idle(600).await?;
     set_mouse(bot, Vector3::default())
-}
-
-fn set_mouse(bot: &mut Bot, d: Vector3) -> Result<()> {
-    if let Some(m) = bot.client()?.mover_mut() {
-        m.mouse_delta = d;
-    }
-    Ok(())
 }
 
 /// The static ballista's muzzle (`ValidateFirePos` wants the shot within 0.4 m of it) and its aim.

@@ -88,6 +88,7 @@ struct RsfWorld {
     std::vector<PxRigidDynamic*> bodies;  // removed: nullptr
     std::vector<uint32_t> frozen;  // each body's RsfBody::frozen
     std::vector<uint32_t> ccd;  // each body's CCD flags, off while it is kinematic (ccd.cpp)
+    std::vector<PxVec3> before;  // each body's linear velocity as the step began
     std::vector<PxRigidStatic*> statics;  // removed: nullptr; userData = index + 1
     std::unordered_map<uint64_t, PxBase*> meshes;  // cooked meshes by RsfShape::mesh_key
     std::vector<PxBase*> unkeyed;  // the other cooked meshes and height fields

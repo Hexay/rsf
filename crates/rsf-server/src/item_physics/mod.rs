@@ -226,6 +226,7 @@ fn step_fixed(world: &mut World) {
     #[cfg(feature = "physx")]
     if physx::enabled(world) {
         physx::interp::apply(world);
+        physx::heli_wheel_effects::update(world, now);
     }
 }
 

@@ -1,0 +1,161 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4 --probes data/repro/rides.probes.toml`, rally -625,-185, with
+# RSF_TAP_BODYSTEPS=Minicopter,ScrapTransportHelicopter,RidableHorse,Snowmobile,BatteringRam: vehicles steered by real input on a
+# flat 75 m square (x -660 to -585, z -215 to -155, ground 2.0 to 2.2), and helicopters spawned inside a battering ram.
+# press: 2 forward, 4 back, 8 left, 16 right, 64 duck, 128 sprint; its last two numbers are roll and pitch.
+god
+strict
+joined
+as 0
+# a minicopter started, flown, landed, rolled on its wheels
+teleport -652 -212
+wait 1500
+try clear 60
+meet 1
+give -946369541 300
+console entity.spawn minicopter.entity -650,2.4,-210 0,0,1
+wait 2500
+fuel minicopter.entity -946369541 100
+mount minicopter.entity
+press 2 1000
+wait 6000
+press 2 2700
+press 0 500 0 1
+press 0 400 0 -1
+press 16 700
+press 0 400 1 0
+press 0 400 -1 0
+press 0 3000
+press 4 1000
+press 0 4000
+press 4 3000
+press 66 2500
+press 82 1500
+press 64 1500
+dismount
+wait 500
+try kill minicopter.entity
+# a second one flown into a wall two rows high
+teleport -652 -200
+console entity.spawn wall.external.high.stone -655.5,2,-172 0,0,1
+console entity.spawn wall.external.high.stone -650,2,-172 0,0,1
+console entity.spawn wall.external.high.stone -644.5,2,-172 0,0,1
+console entity.spawn wall.external.high.stone -655.5,8,-172 0,0,1
+console entity.spawn wall.external.high.stone -650,8,-172 0,0,1
+console entity.spawn wall.external.high.stone -644.5,8,-172 0,0,1
+console entity.spawn minicopter.entity -650,2.4,-198 0,0,1
+wait 4000
+fuel minicopter.entity -946369541 100
+wait 1000
+mount minicopter.entity
+press 2 1000
+wait 6000
+press 2 900
+press 2 700 0 1
+press 2 5000
+wait 4000
+as 1
+teleport -590 -205
+wait 1500
+try clear 60
+meet 1
+give -946369541 100
+# falls from 12 m, 5 m and 25 m
+console entity.spawn minicopter.entity -600,14.1,-205 0,0,1
+wait 5000
+kill minicopter.entity
+console entity.spawn minicopter.entity -600,7.1,-205 0,0,1
+wait 4000
+kill minicopter.entity
+console entity.spawn minicopter.entity -600,27.1,-205 0,0,1
+wait 5000
+try kill minicopter.entity
+# a scrap helicopter started, flown, set down on its wheels; its pilot sits on the left
+teleport -605 -198
+console entity.spawn scraptransporthelicopter -600,2.6,-200 0,0,1
+wait 3500
+fuel scraptransporthelicopter -946369541 100
+mount scraptransporthelicopter
+press 2 1000
+wait 7000
+press 2 3500
+press 0 800 0 1
+press 0 800 0 -1
+press 16 1200
+press 0 600 1 0
+press 0 600 -1 0
+press 0 3000
+press 4 10000
+wait 2000
+dismount
+wait 1000
+as 2
+teleport -627 -212
+wait 1500
+meet 1
+console entity.spawn ridablehorse -625,2.3,-210 0,0,1
+wait 4000
+mount ridablehorse
+wait 1000
+# walk, trot, canter, gallop, turns both ways, braking, backwards
+press 2 4000
+press 18 2500
+press 130 3000
+press 146 3500
+press 138 3500
+press 146 3500
+press 2 3000
+press 0 3000
+press 4 3000
+press 12 2000
+wait 2000
+dismount
+wait 6500
+kill ridablehorse
+teleport -627 -212
+give -946369541 50
+console entity.spawn snowmobile -625,2.5,-210 0,0,1
+wait 3000
+fuel snowmobile -946369541 50
+mount snowmobile
+press 2 1000
+wait 3000
+press 2 3000
+press 18 2500
+press 10 2500
+press 4 2500
+press 4 2500
+press 0 3000
+dismount
+wait 5000
+as 3
+teleport -533 -161
+wait 1500
+meet 1
+# euler angles (the last 0): a scrap helicopter's origin 0.9 m from the ram's, four ways 1 cm apart at most;
+# over 40 m from bot 1's, which `kill` would take when this one is gone
+console entity.spawn batteringram.entity -540,2.4,-168 0,155,0 0
+wait 6000
+console entity.spawn scraptransporthelicopter -539.4,2.6,-168.7 0,215,0 0
+wait 6000
+try kill scraptransporthelicopter
+try kill batteringram.entity
+wait 1000
+console entity.spawn batteringram.entity -540,2.4,-168 0,155,0 0
+wait 6000
+console entity.spawn scraptransporthelicopter -539.39,2.6,-168.7 0,215,0 0
+wait 6000
+try kill scraptransporthelicopter
+try kill batteringram.entity
+wait 1000
+console entity.spawn batteringram.entity -540,2.4,-168 0,155,0 0
+wait 6000
+console entity.spawn scraptransporthelicopter -539.4,2.61,-168.7 0,215,0 0
+wait 6000
+try kill scraptransporthelicopter
+try kill batteringram.entity
+wait 1000
+console entity.spawn batteringram.entity -540,2.4,-168 0,155,0 0
+wait 6000
+console entity.spawn scraptransporthelicopter -539.4,2.6,-168.71 0,215,0 0
+wait 6000
+kill scraptransporthelicopter
