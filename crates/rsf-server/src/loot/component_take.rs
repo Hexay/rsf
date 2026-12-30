@@ -4,6 +4,7 @@
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 
+use crate::entity::held_parent::{on_given_to_player, on_taken_to_player};
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::item::Item;
 use crate::item::give::split_item;
@@ -65,11 +66,12 @@ pub fn move_out(
     });
     let part = none_left.clone();
     let rest = rest.unwrap_or(none_left);
+    let arrive = if kept.is_some() { on_given_to_player } else { on_taken_to_player };
     let spent = kept.is_some() || rest.amount <= 0;
     if rest.amount < take {
         settle(world, source_after(kept, rest));
         crate::missions::acquire::on_items_added(world);
-        crate::entity::held_parent::on_given_to_player(world, looter, moved);
+        arrive(world, looter, moved);
     }
     remove_if_spent(world, looter, src, &part, spent);
     if is_looting(world, looter) {

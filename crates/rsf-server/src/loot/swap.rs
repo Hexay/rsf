@@ -8,7 +8,7 @@ use super::panel::mark_dirty;
 use super::source;
 use crate::deployable::display::shopfront_items;
 use crate::deployable::farm::workbench_upgrades;
-use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
+use crate::entity::held_parent::{on_entered_loot, on_given_to_player, on_taken_to_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::give::split_item;
 use crate::item::{Item, ItemContainer};
@@ -92,7 +92,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     }
     super::container_io::on_fuse_added_or_removed(world, src);
     crate::missions::acquire::on_items_added(world);
-    on_given_to_player(world, player, uid);
+    on_taken_to_player(world, player, uid);
     crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
     crate::deployable::on_inventory_dirty(world, src);
     mark_dirty(world, player);
@@ -229,7 +229,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
         workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, slot, true);
     }
     super::container_io::on_fuse_added_or_removed(world, src);
-    on_given_to_player(world, player, out_uid);
+    on_taken_to_player(world, player, out_uid);
     if root {
         crate::deployable::signs::decor::on_fish_added_or_removed(world, src);
         crate::deployable::on_inventory_dirty(world, src);
