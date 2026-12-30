@@ -45,7 +45,7 @@ fn handler(info: &PrefabInfo, rpc: Rpc) -> Option<(&'static str, Guard)> {
     let is = |t| info.is(t);
     match rpc {
         Rpc::Fuel if is("PlayerHelicopter") => Some(("fuelStoragePrefab", Visible(6.0))),
-        Rpc::Fuel if ["Bike", "Snowmobile", "ModularCar", "BatteringRam", "BaseSubmarine", "DiverPropulsionVehicle", "MagnetCrane", "MotorRowboat", "HotAirBalloon"]
+        Rpc::Fuel if ["Bike", "Snowmobile", "ModularCar", "BatteringRam", "BaseSubmarine", "DiverPropulsionVehicle", "MagnetCrane", "MotorRowboat", "HotAirBalloon", "TrainEngine"]
             .into_iter()
             .any(is) =>
         {
@@ -127,6 +127,7 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && free_or_me(driver_of(world, vehicle)),
         Rpc::TorpedoStorage => mounted_here,
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
+        Rpc::Fuel if info.is("TrainEngine") => super::engine::train::can_be_looted(world, vehicle, player),
         Rpc::Fuel if info.is("ModularCar") => car_can_be_looted(world, vehicle, player),
         _ => true,
     }
