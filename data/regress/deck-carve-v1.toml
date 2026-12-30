@@ -1,0 +1,55 @@
+note = "scene deck-carve: drops, corpses and backpacks on a beached tugboat and a parked workcart, both destroyed; stone and ice sculpture carved with a player inside"
+source = "out/botfarm/deck-carve-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "bafd9c0810a138a70bfd5166f41d84b756123611c31b0544f47768f01b0d31e5"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ef6e28e668ac9bd8f78d2547ecabe2e6bb55f1ab76d7fad2a4bf7e99f9780ad5"
+"tap.jsonl" = "5e947bedc01abaa4c252c85dae5cf8bb7dd68dc46eac22c6c2542aec32d513e7"
+"vanilla.log" = "d88999930cca745d42031f5829ab63676f92e7405d8ea09ce48b976d2b3dc26a"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "c3f885d9ebf5c45d9aa54b543b34891449d717e21d29725539509fd62101d9e1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "fd2d559d253ffc1ee8115e2586071216d729e067d973a5cf1e988add5abe99a6"
+"window.end.sav" = "2e7d97af883c7bff3fca2a46420062a8cce18e6be836061573ca757c53d2e7cb"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "1daa3d447ff75a3c7a1731b4fd0bf2967aa7bab6414785fa342d963f18a719be"
+"window.navmesh" = "3ba71faceb8c0e58d058f582c1f2747a1f95b8d00f22cce4a70665c10de9950d"
+"window.sav" = "8dbcedc3649b37063a7c4d4a8f999e78a9a1e7d1fcb4b21ed028972687c3a7b1"
+
+[expect]
+max_differ = 14
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 106
+max_payload_diffs = 10
+absent = []
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn item_drop_backpack @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect splash @ -: -",
+    "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing destroy @ building_planner.entity: -",
+    "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing effect water-enter-exit @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy @ -: -",
+]
