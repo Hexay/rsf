@@ -81,6 +81,9 @@ Cost (bigmap, one bot, 300 s, ~245 fps): +303 KB on a 43.5 MB rand.jsonl (4.1 B/
 (`rts` = the uint `timeBorn`, not float bits); `ClanUtility.Timestamp` (`user` 0, `rts` = the milliseconds' high and low half,
 `clans::db::Db::stamp`); at each mark, per team (`ent` = team id), its unsaved
 `PlayerTeam.teamStartTime` (`rt`). `rsf_server::clocks::reads` feeds them to ours' calls in order.
+Two more taps write the same record (captures after 2026-12-30): `SentryAimTap.cs`, each `AutoTurret.UpdateAiming` that turned
+an NPC sentry's gun (`user` = the sentry, `rts` = dt, the gun's rotations before it, `aimDir`), and `DecayOrderTap.cs`, at each
+mark `ServerBuildingManager`'s decay cursors with the lists they point into (`user` 0).
 `FlameThrower.FlameTick` needs no tap: tools/replay `flame_ticks.rs` reads its step off the probe log's `Item.LoseCondition`
 (a capture whose probes leave that function out has none, and ours' own clock runs).
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;

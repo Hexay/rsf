@@ -42,6 +42,14 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(f);
 }
 
+/// `buoyancy.buoyancyScale` as `Release` sets it (the prefabs' is 0).
+pub const UNTIED_BUOYANCY: f32 = 1.0;
+
+/// `Release` ran: its Rigidbody isn't kinematic. A loaded crate's is again, tied down or not (`ServerInit`).
+pub fn untied(world: &World, e: Entity) -> bool {
+    world.get::<Freeable>(e).is_some_and(|f| !f.kinematic)
+}
+
 /// port: FreeableLootContainer.IsTiedDown
 #[crate::probe::hit]
 pub fn is_tied_down(world: &World, e: Entity) -> bool {
@@ -74,11 +82,14 @@ pub fn rpc_free_crate(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: FreeableLootContainer.Release — `freedEffect` is unset on both prefabs.
 #[crate::probe::hit]
 fn release(world: &mut World, e: Entity, player: Option<Entity>) {
-    // TODO(exact): the freed body floats up by its Buoyancy, which isn't simulated: the crate stays put.
     if let Some(mut f) = world.get_mut::<Freeable>(e) {
         *freeable_get_rb(&mut f.kinematic) = false;
     }
+    // TODO(exact): without PhysX the crate stays put
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::boat::joins_at_rest(world, e);
     flags::set(world, e, RESERVED8, false);
+    crate::item_physics::net_position::toggle_on(world, e);
     let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(POSITION_TICK_RATE);
     invoke_randomized(world, e, method, initial, repeat, random);
     let id = ctx::net_id(world, e);

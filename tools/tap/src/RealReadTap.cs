@@ -67,11 +67,11 @@ namespace Rsf.Tap
                 ClockTap.End(ClockTap.Begin("real_read", "ent", t.teamID).Append(",\"state\":\"PlayerTeam.teamStartTime\"").Bits("rt", t.teamStartTime));
         }
 
-        private static void Record(string site, ulong user, IEnumerable<uint> reads) =>
+        internal static void Record(string site, ulong user, IEnumerable<uint> reads) =>
             ClockTap.End(ClockTap.Begin("real_read", "user", user).Append(",\"state\":\"").Append(site).Append("\",\"rts\":[")
                 .Append(string.Join(",", reads.Select(r => r.ToString(CultureInfo.InvariantCulture)))).Append(']'));
 
-        private static uint Bits(float v) => (uint)System.BitConverter.SingleToInt32Bits(v);
+        internal static uint Bits(float v) => (uint)System.BitConverter.SingleToInt32Bits(v);
 
         public static float TeamLifetime(RelationshipManager.PlayerTeam team, BasePlayer receiver)
         {
