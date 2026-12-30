@@ -44,6 +44,33 @@ pub struct Heli {
     /// TODO(exact): modelled for a helicopter the PhysX scene simulates too.
     pub body: crate::body_sleep::BodySleep,
     pub flight: crate::heli_move::Flight,
+    pub impact: Impact,
+}
+
+/// `BaseHelicopter`'s crash fields: `pendingImpactDamage`, `nextDamageTime`, `nextEffectTime`, and
+/// `BaseVehicle.nextCollisionFXTime`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Impact {
+    pub pending: f32,
+    pub next_damage: f32,
+    pub next_effect: f32,
+    pub next_collision_fx: f32,
+}
+
+impl Impact {
+    /// `ProcessCollision`'s sums for a hit of strength `num` with `transform.up.y` = `upright`; whether its effect plays.
+    pub fn take(&mut self, num: f32, upright: f32, now: f32) -> bool {
+        self.pending += num.max(0.05);
+        if upright < 0.5 {
+            self.pending *= 5.0;
+        }
+        self.next_damage = now + 0.333;
+        let effect = now > self.next_effect;
+        if effect {
+            self.next_effect = now + 0.25;
+        }
+        effect
+    }
 }
 
 /// `HotAirBalloon.serviceCeiling`'s default (`GetServiceCeiling`).

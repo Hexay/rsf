@@ -245,6 +245,7 @@ fn heli(n: &Node) -> Result<crate::heli::Heli, String> {
         lift_dot_max: f32_of(n, "liftDotMax").unwrap_or(0.75),
         body: Default::default(),
         flight: Default::default(),
+        impact: Default::default(),
     })
 }
 

@@ -18,7 +18,8 @@
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
 //!   rsf-physics coast --map <f.map> --library <colliders.bin> --at x,z [--radius R] [--clear C] [--count N]
-//!   rsf-physics sweep-check < queries   (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
+//!   rsf-physics flats --map <f.map> --library <colliders.bin> --at x,z [--radius R] [--side S] [--count N]
+//!   rsf-physics sweep-check < queries  (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
 //!   rsf-physics box-sweep-check --oracle <physx_oracle> [--n N] [--seed S]   (box_check.rs)
 //!   rsf-physics force-check --oracle <physx_oracle> [--n N] [--seed S]       (force_check.rs)
 //!   rsf-physics closest-check --oracle <physx_oracle> [--n N] [--seed S]     (closest_check.rs)
@@ -42,6 +43,7 @@ mod closest_check;
 mod coast;
 mod collpose_check;
 mod compare;
+mod flats;
 mod force_check;
 mod libdiff;
 mod list;
@@ -74,6 +76,7 @@ fn main() -> ExitCode {
         Some("libdiff") => libdiff::run(&argv),
         Some("probe") => probe::run(&argv),
         Some("coast") => coast::run(&argv),
+        Some("flats") => flats::run(&argv),
         Some("sweep-check") => sweep_check::run(),
         Some("box-sweep-check") => box_check::run(&argv),
         Some("bounds-check") => bounds_check::run(&argv),

@@ -1,6 +1,6 @@
 //! `PlayerHelicopter`'s forces and wheels on a helicopter the PhysX scene simulates (`rsf.physx.rides`): with wheels as a
 //! car (item_physics/physx/cars), without as a plain body (item_physics/physx/rides).
-//! TODO(exact): `ProcessCollision` (crash damage) is not wired.
+//! Crashes: item_physics/physx/heli_collision.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
