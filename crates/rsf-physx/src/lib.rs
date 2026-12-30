@@ -2,6 +2,7 @@
 mod actor;
 pub mod batch;
 pub mod bv4;
+mod ccd;
 pub mod check;
 pub mod constraint_pool;
 pub mod contacts;
@@ -50,6 +51,8 @@ pub mod body_flag {
     pub const ENABLE_CCD: u32 = 1 << 2;
     pub const ENABLE_CCD_FRICTION: u32 = 1 << 3;
     pub const ENABLE_SPECULATIVE_CCD: u32 = 1 << 5;
+    /// Not PhysX's: with `ENABLE_CCD`, Unity's `Continuous` (swept against statics only; `filter_shader`).
+    pub const CCD_STATICS_ONLY: u32 = 1 << 16;
 }
 
 #[repr(C)]
