@@ -51,7 +51,7 @@ pub fn clear(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     {
         m.generic_int1 = 0;
     }
-    if let Some(m) = msg.relationship_manager.as_mut() {
+    if let Some(m) = crate::notify::contacts_save::record(msg) {
         m.team_list.clear();
         m.relationships.clear();
     }
