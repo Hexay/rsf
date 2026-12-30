@@ -208,6 +208,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         triggers: Default::default(),
         water: Default::default(),
         creation: Default::default(),
+        surfaces: Default::default(),
         biomes: Default::default(),
         toggled: HashMap::new(),
         toggled_base: None,
