@@ -1,6 +1,6 @@
 //! `ItemMod.ServerCommand` of the item menu: unwrap, open, upgrade, wrap (`reveal`), swaps (`swap`), reload, refill,
 //! frequencies, pagers and phones (`device`). No item of the build has `ItemModReveal` or `ItemModRecycleInto`.
-//! TODO(exact): `ItemModConversation` "squak"; an item in a worn backpack or the open loot (`FindItemByUID`).
+//! TODO(exact): `ItemModConversation` "squak".
 
 mod device;
 mod reveal;
@@ -16,6 +16,7 @@ use crate::entity::world_item;
 use crate::gather::give::place;
 use crate::item::Item;
 use crate::item::moves::{MoveOpts, Moving};
+use crate::loot::reach::{self, Home};
 use crate::truth::{ItemDefinition, ItemDefinitions};
 use crate::truth::item_mods::Component as Fields;
 
@@ -70,7 +71,17 @@ fn run_mod(world: &mut World, cmd: Cmd, mods: &Mods, at: usize, command: &str) {
 
 impl Cmd {
     fn item(self, world: &World) -> Option<Item> {
-        world.get::<PlayerInventory>(self.player)?.containers.item(self.uid).cloned()
+        reach::item(world, self.player, self.uid)
+    }
+
+    /// `item.parent` and `item.GetRootContainer()`.
+    fn homes(self, world: &World) -> Option<(Home, Home)> {
+        let found = reach::find(world, self.player, self.uid)?;
+        Some((found.parent, Home { uid: found.root_uid, ..found.parent }))
+    }
+
+    fn use_items(self, world: &mut World, n: i32) {
+        reach::use_items(world, self.player, self.uid, n);
     }
 
     /// `item.parent`'s index.
@@ -80,18 +91,21 @@ impl Cmd {
 
     /// `f` on the item, then its `MarkDirty`.
     fn edit(self, world: &mut World, f: impl FnOnce(&mut Item)) {
-        let Some(mut inv) = world.get_mut::<PlayerInventory>(self.player) else { return };
-        let Some((c, i)) = inv.containers.find(self.uid) else { return };
-        f(&mut inv.containers.0[c].items[i]);
-        inv.containers.0[c].dirty = true;
+        reach::edit(world, self.player, self.uid, f);
     }
 
     /// `item.RemoveFromContainer()`, with the `position` it had (`remove` clears it).
     fn take(self, world: &mut World) -> Option<(Item, i32)> {
-        let mut inv = world.get_mut::<PlayerInventory>(self.player)?;
-        let (c, i) = inv.containers.find(self.uid)?;
-        let slot = inv.containers.0[c].items[i].position;
-        Some((inv.containers.0[c].remove(self.uid)?, slot))
+        reach::take(world, self.player, self.uid)
+    }
+
+    /// `item.MoveToContainer(home, slot)` of a loose item; what does not fit comes back.
+    fn put(self, world: &mut World, item: Item, home: Home, slot: i32) -> Result<(), Item> {
+        let own = world.get::<PlayerInventory>(self.player).and_then(|inv| inv.containers.container_of_uid(home.uid));
+        match own {
+            Some(c) => self.move_into(world, item, c, slot),
+            None => reach::put(world, self.player, home, item, slot),
+        }
     }
 
     /// `successEffect` at the player's eyes.

@@ -90,10 +90,8 @@ pub fn drink(world: &mut World, player: Entity, vessel: u64) {
     if !crate::item_mod::can_consume(world, player) {
         return;
     }
-    let contents: Vec<(u64, i32)> = world
-        .get::<PlayerInventory>(player)
-        .and_then(|i| i.containers.item(vessel))
-        .and_then(|i| i.contents.as_deref())
+    let contents: Vec<(u64, i32)> = crate::loot::reach::item(world, player, vessel)
+        .and_then(|i| i.contents)
         .map(|c| c.items.iter().map(|i| (i.uid, i.itemid)).collect())
         .unwrap_or_default();
     let consumable = |world: &World, itemid: i32| {

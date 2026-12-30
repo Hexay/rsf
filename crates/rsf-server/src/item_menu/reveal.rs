@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::{Cmd, Fields, int, item_ref, single, text};
-use crate::building::pay::{remove_item, use_items};
+use crate::building::pay::remove_item;
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::item::moves::{BELT, MAIN};
 use crate::item_create::set_ownership_by;
@@ -25,7 +25,7 @@ pub(super) fn unwrap(world: &mut World, cmd: Cmd, fields: &Fields) {
         tracing::error!("unwrap {}: no revealList in {}", item.itemid, crate::truth::item_loot::FILE);
         return;
     };
-    use_items(world, cmd.player, cmd.uid, 1);
+    cmd.use_items(world, 1);
     let tries = rand::range_int(world, "ItemModUnwrap.ServerCommand", int(fields, "minTries"), int(fields, "maxTries") + 1);
     for _ in 0..tries {
         crate::loot::spawn_items(world, &list, 0, &mut |world, mut item| {
@@ -50,11 +50,11 @@ pub(super) fn upgrade(world: &mut World, cmd: Cmd, fields: &Fields) {
     }
     let chance = fields.get("upgradeSuccessChance").map_or(1.0, single);
     if rand::range(world, "ItemModUpgrade.ServerCommand", 0.0, 1.0) > chance {
-        use_items(world, cmd.player, cmd.uid, int(fields, "numToLoseOnFail"));
+        cmd.use_items(world, int(fields, "numToLoseOnFail"));
         let at = crate::entity::bounds::eyes_position(world, cmd.player);
         return crate::combat::effects::run_at(world, text(fields, "failEffect"), at, rsf_physics::Vec3::ZERO, 0);
     }
-    use_items(world, cmd.player, cmd.uid, needed);
+    cmd.use_items(world, needed);
     let made = item_ref(world, text(fields, "upgradedItem")).and_then(|id| create(world, id, int(fields, "numUpgradedItem")));
     if let Some(mut item) = made {
         set_ownership_by(world, &mut item, cmd.player, UPGRADED);
@@ -65,16 +65,16 @@ pub(super) fn upgrade(world: &mut World, cmd: Cmd, fields: &Fields) {
     cmd.success(world, fields);
 }
 
-/// port: ItemModOpenWrapped.ServerCommand — the content takes the gift's slot.
+/// port: ItemModOpenWrapped.ServerCommand — the content goes to the gift's slot number in the root container.
 #[crate::probe::hit]
 pub(super) fn open_wrapped(world: &mut World, cmd: Cmd, fields: &Fields) {
-    let Some(to) = cmd.container(world) else { return };
+    let Some((_, root)) = cmd.homes(world) else { return };
     if cmd.item(world).is_none_or(|i| i.amount <= 0 || i.contents.as_ref().is_none_or(|c| c.slot(0).is_none())) {
         return;
     }
     let Some((mut gift, slot)) = cmd.take(world) else { return };
     let Some(content) = take_content(&mut gift) else { return };
-    if let Err(content) = cmd.move_into(world, content, to, slot) {
+    if let Err(content) = cmd.put(world, content, root, slot) {
         give_item(world, cmd.player, content, GiveReason::Generic);
     }
     remove_item(world, &gift);
@@ -84,7 +84,7 @@ pub(super) fn open_wrapped(world: &mut World, cmd: Cmd, fields: &Fields) {
 /// port: ItemModWrap.ServerCommand — a `wrappedDefinition` with the paper's content in the paper's slot.
 #[crate::probe::hit]
 pub(super) fn wrap(world: &mut World, cmd: Cmd, fields: &Fields) {
-    let Some(to) = cmd.container(world) else { return };
+    let Some((parent, _)) = cmd.homes(world) else { return };
     if cmd.item(world).is_none_or(|i| i.amount <= 0 || i.contents.as_ref().is_none_or(|c| c.slot(0).is_none())) {
         return;
     }
@@ -99,7 +99,7 @@ pub(super) fn wrap(world: &mut World, cmd: Cmd, fields: &Fields) {
         }
         gift.contents = Some(inside);
     }
-    if let Err(gift) = cmd.move_into(world, gift, to, slot) {
+    if let Err(gift) = cmd.put(world, gift, parent, slot) {
         tracing::debug!(target: "rsf_server::validate", "wrap: gift {} found no slot", gift.uid);
     }
     remove_item(world, &paper);
