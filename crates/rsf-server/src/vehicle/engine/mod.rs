@@ -227,6 +227,8 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
             Kind::ModularCar => rsf_vehicle::base::car_stationary_scope(env, v),
             #[cfg(feature = "physx")]
             Kind::Bike if crate::vehicle::bike_px::simulated(env.world, env.e) => return crate::vehicle::bike_px::fixed_update(env, v),
+            #[cfg(feature = "physx")]
+            Kind::Snowmobile if crate::item_physics::physx::cars::state(env.world, env.e).is_some() => return crate::vehicle::snowmobile_px::fixed_update(env, v),
             _ => return rsf_vehicle::ride::fixed_update(env, v),
         }
         for i in (0..v.car.modules.len()).rev() {

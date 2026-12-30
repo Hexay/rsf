@@ -44,6 +44,23 @@ impl Terrain {
     pub fn new(zero: f32, bad_drag: f32) -> Self {
         Terrain { check: zero, mod_check: zero, bad_drag, ..Default::default() }
     }
+
+    /// port: Snowmobile.GetModifiedDrag — past `base`; the second is the `InSlowMode` it sets.
+    /// TODO(exact): `snowmobile.allterrain`
+    pub fn modified_drag(&mut self, base: f32, now: f32) -> (f32, bool) {
+        let mut num = base;
+        if self.grounded && !matches!(self.surface, Surface::Frictionless | Surface::Sand | Surface::Snow | Surface::Ice) {
+            let target = if num > self.bad_drag { num } else { self.bad_drag };
+            if target > self.prev_mod_drag {
+                self.prev_mod_drag = move_towards(self.prev_mod_drag, target, (0.33 * f64::from(now - self.mod_check)) as f32);
+            }
+            num = self.prev_mod_drag;
+        } else {
+            self.prev_mod_drag = 0.0;
+        }
+        self.mod_check = now;
+        (num, num >= self.bad_drag)
+    }
 }
 
 const ROAD: [&str; 5] = ["rock", "concrete", "gravel", "metal", "path"];
@@ -96,20 +113,7 @@ pub fn snowmobile_drag(env: &mut dyn Env, v: &mut Vehicle) {
         return;
     }
     traced(env, "Snowmobile.GetModifiedDrag", Some(v.id), &[], |env| {
-        let t = &mut v.terrain;
-        let mut num = 0.0f32;
-        let s = t.surface;
-        if t.grounded && !matches!(s, Surface::Frictionless | Surface::Sand | Surface::Snow | Surface::Ice) {
-            let target = if num > t.bad_drag { num } else { t.bad_drag };
-            if target > t.prev_mod_drag {
-                t.prev_mod_drag = move_towards(t.prev_mod_drag, target, (0.33 * f64::from(now - t.mod_check)) as f32);
-            }
-            num = t.prev_mod_drag;
-        } else {
-            t.prev_mod_drag = 0.0;
-        }
-        t.mod_check = now;
-        let slow = num >= t.bad_drag;
+        let (_, slow) = v.terrain.modified_drag(0.0, now);
         if (v.flags & RESERVED8 != 0) != slow {
             if slow { env.set_flags(v, RESERVED8, 0) } else { env.set_flags(v, 0, RESERVED8) }
         }

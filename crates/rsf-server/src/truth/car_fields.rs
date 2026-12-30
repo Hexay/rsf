@@ -14,6 +14,7 @@ pub struct CarFields {
     /// A MagnetCrane's `engineKW`.
     pub crane_kw: Option<i32>,
     pub ram: Option<RamIcar>,
+    pub snow: Option<rsf_vehicle::snowmobile::SnowTune>,
 }
 
 /// A BatteringRam's `engine.engineKW` and `maxForwardSpeed`; its last two wheels are the door's.
@@ -51,6 +52,9 @@ fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
+/// `Snowmobile.GetWheels()`
+const SNOW_WHEELS: [&str; 6] = ["wheelSkiFL", "wheelSkiFR", "wheelTreadFL", "wheelTreadFR", "wheelTreadRL", "wheelTreadRR"];
+
 /// `PlayerHelicopter.wheels`; an attack helicopter has none.
 fn heli_wheels(v: &Value) -> Vec<(CarWheel, String)> {
     let read = |w: &Value| {
@@ -60,15 +64,15 @@ fn heli_wheels(v: &Value) -> Vec<(CarWheel, String)> {
     v.get("wheels").and_then(Value::as_array).map(|w| w.iter().filter_map(read).collect()).unwrap_or_default()
 }
 
-/// `None` off a `ModularCar`, `Bike`, `MagnetCrane`, `BaseSiegeWeapon` or `PlayerHelicopter` (its wheels only).
+/// `None` off a `ModularCar`, `Bike`, `Snowmobile`, `MagnetCrane`, `BaseSiegeWeapon` or `PlayerHelicopter` (its wheels only).
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
     let is = |class: &str| chain.iter().any(|c| c == class);
     let (bike, crane, ram) = (is("Bike"), is("MagnetCrane"), is("BatteringRam"));
-    let siege = is("BaseSiegeWeapon");
+    let (siege, snow) = (is("BaseSiegeWeapon"), is("Snowmobile"));
     if is("PlayerHelicopter") {
         return Some(CarFields { wheels: heli_wheels(v), ..CarFields::default() });
     }
-    if!bike && !crane && !siege && !is("ModularCar") {
+    if !bike && !crane && !siege && !snow && !is("ModularCar") {
         return None;
     }
     let s = v.get("carSettings")?;
@@ -115,11 +119,18 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         let mut w = vec![wheel("wheelFront")?, wheel("wheelRear")?];
         w.extend(wheel("wheelExtra"));
         w
+    } else if snow {
+        SNOW_WHEELS.iter().map(|k| wheel(k)).collect::<Option<Vec<_>>>()?
     } else {
         ["wheelFL", "wheelFR", "wheelRL", "wheelRR"].iter().map(|k| wheel(k)).collect::<Option<Vec<_>>>()?
     };
     let bike = bike.then(|| bike_tune(v, &settings));
     let kw = |v: &Value| v.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32;
     let ram = ram.then(|| RamIcar { engine_kw: v.get("engine").map_or(0, kw), max_forward_speed: f(v, "maxForwardSpeed") });
-    Some(CarFields { settings, wheels, bike, crane_kw: crane.then(|| kw(v)), ram })
+    let snow = snow.then(|| rsf_vehicle::snowmobile::SnowTune {
+        engine_kw: kw(v),
+        air_control_stability: f(v, "airControlStability"),
+        air_control_power: f(v, "airControlPower"),
+    });
+    Some(CarFields { settings, wheels, bike, crane_kw: crane.then(|| kw(v)), ram, snow })
 }
