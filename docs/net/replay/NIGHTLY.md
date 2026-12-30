@@ -24,7 +24,7 @@ tip at 02:30 UTC and finds what the samples missed.
 - The ratchet of every entry that passed (from this run's cached outcomes): a push ratchets only its sample.
 
 ## Suites
-`tools/nightly-suites.sh`, last and idle class: clippy and the server suite without physx, then `tools/vecstatus-after.sh`
+`tools/nightly-suites.sh`, last and idle class: clippy and the server suite without physx, botfarm's build, then `tools/vecstatus-after.sh`
 (vectors, emitted bodies; its `out/vectors-baseline/<tip>.json` is what the next day's pushes compare with). A failure is
 `NIGHTLY SUITES …`.
 
