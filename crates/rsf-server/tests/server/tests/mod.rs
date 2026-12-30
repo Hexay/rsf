@@ -117,6 +117,7 @@ mod locker_equip;
 mod sight_parent;
 mod sight_walls;
 mod decay;
+mod deck_corpses;
 mod deck_drops;
 mod detonator_save;
 mod director;
@@ -263,6 +264,8 @@ mod physx_push;
 #[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]
+mod physx_siege;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
@@ -335,6 +338,7 @@ mod schedule;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;
+mod sculpture_solid;
 mod server_projectile;
 mod shield;
 mod missions_acquire;

@@ -6,6 +6,7 @@ use rsf_physics::{Geom, Obb, Quat, QueryFilter, Vec3, Volume};
 use serde_json::Value;
 
 use crate::deployable::ctx;
+use crate::deployable::signs::sculpture_mesh;
 use crate::entity::net_cached::net_cached;
 use crate::entity::player::Player;
 use crate::entity::trigger_frame::trigger_frame;
@@ -25,8 +26,8 @@ const HULL_PUSH_VELOCITY: f32 = 10.0;
 
 /// Hosts that switch their trigger or change its `pushVelocity` themselves.
 /// TODO(exact): `TrainCar.hurtOrRepelTriggersInternal` (on above `hurtTriggerMinSpeed`) and the wagons' other triggers,
-/// `TravellingVendor.forcer`, `SingleUseMissionStorageContainer.playerForcer`, `BaseSculpture`'s 5 or 0.25.
-const NOT_PORTED: [&str; 4] = ["TrainCar", "TravellingVendor", "SingleUseMissionStorageContainer", "BaseSculpture"];
+/// `TravellingVendor.forcer`, `SingleUseMissionStorageContainer.playerForcer`.
+const NOT_PORTED: [&str; 3] = ["TrainCar", "TravellingVendor", "SingleUseMissionStorageContainer"];
 
 /// A cull only: no trigger of a ported host reaches this far from its origin with a player's extent added.
 const NEAR: f32 = 12.0;
@@ -100,7 +101,11 @@ pub(super) fn triggers(world: &World, host: Entity) -> Vec<PushTrigger> {
 /// A components.json record.
 fn recorded(world: &World, host: Entity, r: &TriggerRecord) -> Option<PushTrigger> {
     let frame = trigger_frame(world, host);
-    let volumes = r.world_volumes(&frame);
+    let push = sculpture_mesh::push(world, host);
+    let volumes = match push {
+        Some(p) => r.scaled_y(p.scale_y).world_volumes(&frame),
+        None => r.world_volumes(&frame),
+    };
     let center = match volumes.first()? {
         Volume::Box(b) => b.center,
         Volume::Sphere { center, .. } => *center,
@@ -108,7 +113,7 @@ fn recorded(world: &World, host: Entity, r: &TriggerRecord) -> Option<PushTrigge
     };
     let flag = |k: &str| r.raw.get(k).and_then(Value::as_bool);
     Some(PushTrigger {
-        push_velocity: r.raw.get("pushVelocity")?.as_f64()? as f32,
+        push_velocity: push.map_or(r.raw.get("pushVelocity")?.as_f64()? as f32, |p| p.velocity),
         push_down: flag("pushDown")?,
         require_up_axis: flag("requireUpAxis")?,
         up: up(frame.rot.mul_native(r.rotation.unwrap_or(Quat::IDENTITY))),

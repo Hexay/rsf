@@ -26,15 +26,15 @@ const FIXED: Duration = Duration::from_micros(62_500);
 /// 5.5 s, 11 ± 1.1 s on: the second `SleepCheck` at the latest finds it lying.
 const TWO_CHECKS: u32 = 16 * 18;
 
-struct Deck {
-    h: Harness,
-    boat: Entity,
+pub struct Deck {
+    pub h: Harness,
+    pub boat: Entity,
     at: Vec3,
     /// Gotcha: dropped after `h`; one PhysX scene per process.
     _lock: MutexGuard<'static, ()>,
 }
 
-fn one_scene() -> MutexGuard<'static, ()> {
+pub fn one_scene() -> MutexGuard<'static, ()> {
     #[cfg(feature = "physx")]
     return super::physx_player_boat::one_scene();
     #[cfg(not(feature = "physx"))]
@@ -44,8 +44,14 @@ fn one_scene() -> MutexGuard<'static, ()> {
     }
 }
 
-fn boot(edit: impl FnOnce(&mut ServerConfig)) -> Harness {
-    Harness::from_sim(super::player_water::boot_with(edit))
+pub fn boot(edit: impl FnOnce(&mut ServerConfig)) -> Harness {
+    let mut sim = super::player_water::boot_with(|c| {
+        c.combat = Some(c.truth.join("../../combat/26139947/combat.json"));
+        edit(c);
+    });
+    // as `runtime::install_world_data`: a loaded corpse's box
+    crate::combat::corpse_box::add_to_restored(sim.world_mut());
+    Harness::from_sim(sim)
 }
 
 fn deep_water(w: &World) -> Vec3 {
@@ -57,7 +63,7 @@ fn deep_water(w: &World) -> Vec3 {
 
 impl Deck {
     /// A tugboat afloat.
-    fn new(physx: bool) -> Deck {
+    pub fn new(physx: bool) -> Deck {
         let lock = one_scene();
         let mut h = boot(|c| c.physx = physx);
         let w = h.sim.world_mut();
@@ -68,17 +74,43 @@ impl Deck {
         Deck { h, boat, at, _lock: lock }
     }
 
-    fn w(&self) -> &World {
+    /// Saved, and loaded by a new server.
+    pub fn reboot(self, physx: bool) -> Deck {
+        static SAVES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = SAVES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let file = std::env::temp_dir().join(format!("rsf-deck-{n}-{}.sav", std::process::id()));
+        std::fs::write(&file, crate::persist::write::to_bytes(self.w()).0).unwrap();
+        let boat_id = self.id(self.boat);
+        let Deck { h, at, _lock, .. } = self;
+        drop(h);
+        let h = boot(|c| {
+            c.physx = physx;
+            c.save = Some(file.clone());
+        });
+        std::fs::remove_file(&file).unwrap();
+        let boat = h.sim.world().resource::<NetIndex>().0.get(&boat_id).copied().expect("loaded");
+        Deck { h, boat, at, _lock }
+    }
+
+    pub fn id(&self, e: Entity) -> NetId {
+        self.w().get::<Networkable>(e).unwrap().id
+    }
+
+    pub fn find(&self, id: NetId) -> Entity {
+        self.w().resource::<NetIndex>().0.get(&id).copied().expect("loaded")
+    }
+
+    pub fn w(&self) -> &World {
         self.h.sim.world()
     }
 
-    fn run(&mut self, steps: u32) {
+    pub fn run(&mut self, steps: u32) {
         for _ in 0..steps {
             self.h.advance(FIXED);
         }
     }
 
-    fn above_deck(&self) -> Vec3 {
+    pub fn above_deck(&self) -> Vec3 {
         Vec3::new(self.at.x, self.at.y + 4.0, self.at.z - 6.0)
     }
 
@@ -93,16 +125,16 @@ impl Deck {
         drop_moving(self.h.sim.world_mut(), stones, at, rsf_physics::v3(0.0, -1.0, 0.0)).unwrap()
     }
 
-    fn local(&self, e: Entity) -> rsf_physics::Vec3 {
+    pub fn local(&self, e: Entity) -> rsf_physics::Vec3 {
         parenting::local_pose_of(self.w(), e).expect("Parented").0
     }
 
-    fn off_its_place(&self, e: Entity, local: rsf_physics::Vec3) -> f32 {
+    pub fn off_its_place(&self, e: Entity, local: rsf_physics::Vec3) -> f32 {
         let is = rsf_physics::Vec3::from(self.w().get::<Transform>(e).unwrap().position);
         (is - crate::parent::to_world(self.w(), self.boat, local)).length()
     }
 
-    fn move_boat(&mut self, dx: f32) {
+    pub fn move_boat(&mut self, dx: f32) {
         let boat = self.boat;
         let w = self.h.sim.world_mut();
         w.get_mut::<Transform>(boat).unwrap().position.x += dx;
@@ -167,20 +199,9 @@ fn survives_a_restart(physx: bool) {
     let item = d.drop();
     d.run(48 + TWO_CHECKS);
     let lies = d.local(item);
-    let id = |d: &Deck, e| d.w().get::<Networkable>(e).unwrap().id;
-    let (boat_id, item_id): (NetId, NetId) = (id(&d, d.boat), id(&d, item));
-    let file = std::env::temp_dir().join(format!("rsf-deck-{physx}-{}.sav", std::process::id()));
-    std::fs::write(&file, crate::persist::write::to_bytes(d.w()).0).unwrap();
-    let Deck { h, at, _lock, .. } = d;
-    drop(h);
-    let h = boot(|c| {
-        c.physx = physx;
-        c.save = Some(file.clone());
-    });
-    std::fs::remove_file(&file).unwrap();
-    let find = |id: NetId| h.sim.world().resource::<NetIndex>().0.get(&id).copied().expect("loaded");
-    let (boat, item) = (find(boat_id), find(item_id));
-    let mut d = Deck { h, boat, at, _lock };
+    let item_id = d.id(item);
+    let mut d = d.reboot(physx);
+    let (boat, item) = (d.boat, d.find(item_id));
     assert_eq!(parent_of(d.w(), item), Some(boat));
     assert!((d.local(item) - lies).length() < 0.001, "{:?} against {lies:?}", d.local(item));
     d.run(48 + TWO_CHECKS);
