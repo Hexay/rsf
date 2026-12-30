@@ -76,7 +76,8 @@ pub fn collision_mesh(cells: &[u8], grid: [usize; 3], offset: [f32; 3], scale: f
     march(&cells, size, origin, scale * step)
 }
 
-/// port: MarchFloatGenerateTrianglesJob.Execute, ProcessTrianglesJob.Execute
+/// port: MarchFloatGenerateTrianglesJob.Execute
+/// port: ProcessTrianglesJob.Execute
 fn march(cells: &[u8], [w, h, d]: [usize; 3], origin: [f32; 3], scale: f32) -> Mesh {
     let table: Vec<&[u8]> = TRIANGLES.split(',').map(str::as_bytes).collect();
     let mut by_edge = vec![u32::MAX; cells.len() * 3];
