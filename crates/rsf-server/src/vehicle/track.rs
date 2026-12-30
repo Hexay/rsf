@@ -273,6 +273,7 @@ fn claim_saved(world: &mut World) {
 pub fn frame(world: &mut World) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
     if !world.contains_resource::<SavedClaimed>() {
+        super::unseen_moves::place_all(world);
         claim_saved(world);
     }
     claim_pending(world, t);

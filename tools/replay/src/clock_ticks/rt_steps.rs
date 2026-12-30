@@ -14,8 +14,12 @@ const JITTER: f32 = 5e-4;
 
 /// (`Time.time` bits, realtime − `Time.time` from then on), in time order, after the start save's
 /// `Time.time` `save` (its frame keeps the save's own skew, which the disk clocks advance from).
-pub fn rt_steps(recs: &[Rec], pairs: &[(u32, u32)], save: Option<f64>) -> Vec<(u32, f32)> {
-    let frames = frames(recs);
+/// `tts`: the frames' own `Time.time`s (`frame_times`), the clock the server looks a step up by.
+pub fn rt_steps(recs: &[Rec], pairs: &[(u32, u32)], save: Option<f64>, tts: &[u32]) -> Vec<(u32, f32)> {
+    let mut frames = frames(recs);
+    for f in &mut frames {
+        f.tt = nearest(tts, f.tt);
+    }
     if frames.is_empty() {
         return Vec::new();
     }
@@ -37,6 +41,13 @@ struct Frame {
     tt: f32,
     capped: bool,
     rt: Option<f32>,
+}
+
+/// The frame time (ascending) closest to `t`, a sum of f32 dts some ulps off its own; `t` without any.
+fn nearest(tts: &[u32], t: f32) -> f32 {
+    let k = tts.partition_point(|&b| f32::from_bits(b) < t);
+    let around = tts[k.saturating_sub(1)..(k + 1).min(tts.len())].iter().map(|&b| f32::from_bits(b));
+    around.min_by(|a, b| (a - t).abs().total_cmp(&(b - t).abs())).unwrap_or(t)
 }
 
 /// The slice's frames (`frames` records; each `dts` entry is its frame's `deltaTime`).
@@ -96,7 +107,7 @@ mod tests {
     fn a_pair_to_pair_change_lands_on_the_capped_frames_between() {
         let recs = [frames_rec(10.0, &[0.01, 0.125, 0.01, 0.125], None, &[])];
         let pairs = [(9.0f32.to_bits(), 70.0f32.to_bits()), (11.0f32.to_bits(), 72.2f32.to_bits())];
-        let steps = rt_steps(&recs, &pairs, None);
+        let steps = rt_steps(&recs, &pairs, None, &[]);
         assert_eq!(steps.len(), 3, "{steps:?}");
         assert_eq!(steps[0], (9.0f32.to_bits(), 61.0));
         assert!((steps[1].1 - 61.1).abs() < 1e-3 && (steps[2].1 - 61.2).abs() < 1e-3, "{steps:?}");
@@ -105,10 +116,24 @@ mod tests {
     #[test]
     fn a_pairs_read_noise_above_a_later_pair_is_dropped() {
         let pairs = [(9.0f32, 70.006f32), (10.0, 71.0), (11.0, 72.003), (12.0, 73.0)].map(|(t, e)| (t.to_bits(), e.to_bits()));
-        let steps = rt_steps(&[frames_rec(9.5, &[0.01, 0.01], None, &[])], &pairs, None);
+        let steps = rt_steps(&[frames_rec(9.5, &[0.01, 0.01], None, &[])], &pairs, None, &[]);
         assert_eq!(steps.len(), 1, "{steps:?}");
         assert!((steps[0].1 - 61.0).abs() < 1e-4, "{steps:?}");
-        assert_eq!(rt_steps(&[], &pairs, None), vec![], "no frames: the save's skew throughout");
+        assert_eq!(rt_steps(&[], &pairs, None, &[]), vec![], "no frames: the save's skew throughout");
+    }
+
+    /// ai9-bears: a step keyed 6e-5 s after its frame gave that frame the skew before its 11 ms stall, so an
+    /// admin's exemption began that much early and refused the last tick it covers.
+    #[test]
+    fn a_step_starts_at_its_frames_own_time() {
+        let own = [467.0f32, 467.007_9, 467.015_8];
+        let dts = [0.01f32, 0.007_93, 0.007_93];
+        let summed = own[0] + dts[1] + dts[2];
+        assert!(summed > own[2]);
+        let a = 505.0f32.to_bits();
+        let recs = [frames_rec(own[0], &dts, Some(505.0), &[505.02f32.to_bits() - a, 505.04f32.to_bits() - 505.02f32.to_bits()])];
+        let steps = rt_steps(&recs, &[], None, &own.map(f32::to_bits));
+        assert_eq!(steps.iter().map(|s| f32::from_bits(s.0)).collect::<Vec<_>>(), own);
     }
 
     #[test]
@@ -116,7 +141,7 @@ mod tests {
         // realtime as bits steps by the drts' bit deltas: 100.0 then 100.25 (+0.125 stall)
         let (a, b) = (100.0f32.to_bits(), 100.25f32.to_bits());
         let recs = [frames_rec(10.0, &[0.01, 0.125], Some(100.0), &[b - a])];
-        assert_eq!(rt_steps(&recs, &[], None), vec![(10.0f32.to_bits(), 90.0), ((10.0f32 + 0.125).to_bits(), 100.25 - 10.125)]);
-        assert_eq!(rt_steps(&recs, &[], Some(10.0)), vec![((10.0f32 + 0.125).to_bits(), 100.25 - 10.125)]);
+        assert_eq!(rt_steps(&recs, &[], None, &[]), vec![(10.0f32.to_bits(), 90.0), ((10.0f32 + 0.125).to_bits(), 100.25 - 10.125)]);
+        assert_eq!(rt_steps(&recs, &[], Some(10.0), &[]), vec![((10.0f32 + 0.125).to_bits(), 100.25 - 10.125)]);
     }
 }
