@@ -177,7 +177,7 @@ fn authed(world: &World, e: Entity, player: Entity) -> bool {
 }
 
 /// `TargetTrigger.OnEntityEnterTrigger` for each of `entered` (in contents order).
-fn on_entered(world: &mut World, e: Entity, b: &mut Brain, entered: &[Entity]) {
+pub(super) fn on_entered(world: &mut World, e: Entity, b: &mut Brain, entered: &[Entity]) {
     if entered.is_empty() {
         return;
     }
@@ -219,7 +219,9 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
         set_target(world, e, b, None);
     }
     // a null targetTrigger: no trigger, so no OnEntityEnterTrigger and nothing inside
-    if let Some(overlap) = trigger_contents(world, e, sight_range(world, e), &mut b.contents) {
+    if let Some(inside) = super::replay::recorded_contents(world, e, b) {
+        b.inside = inside;
+    } else if let Some(overlap) = trigger_contents(world, e, sight_range(world, e), &mut b.contents) {
         let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
         let entered: Vec<Entity> = inside.iter().copied().filter(|t| !b.inside.contains(t)).collect();
         on_entered(world, e, b, &entered);
