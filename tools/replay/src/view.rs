@@ -28,13 +28,14 @@ pub fn corpse_owner(e: &Entity) -> u64 {
 /// `ItemRole::container` of the open loot panel's first container (the k-th is `LOOT + k`).
 pub const LOOT: usize = 3;
 
-/// An item by role: (`PlayerInventory.Type` or `LOOT + k`, slot, itemid) and its held entity.
+/// An item by role: (`PlayerInventory.Type` or `LOOT + k`, slot, itemid), its held entity and its contents' container uid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ItemRole {
     pub container: usize,
     pub slot: i32,
     pub itemid: i32,
     pub held: u64,
+    pub contents: u64,
 }
 
 #[derive(Debug, Default)]
@@ -165,6 +166,7 @@ impl View {
                     slot: i.slot,
                     itemid: i.itemid,
                     held: i.held_entity.0,
+                    contents: i.contents.as_ref().map_or(0, |c| c.uid.0),
                 },
             );
         }
@@ -185,5 +187,10 @@ impl View {
             .iter()
             .find(|(_, r)| r.held == id && id != 0)
             .map(|(&u, &r)| (u, r))
+    }
+
+    /// The item whose contents are the container `id`: a worn backpack, a recorder.
+    pub fn item_containing(&self, id: u64) -> Option<ItemRole> {
+        self.items.values().find(|r| r.contents == id && id != 0).copied()
     }
 }

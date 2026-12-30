@@ -134,7 +134,13 @@ pub fn virgin_spawn(world: &mut World, item: &mut Item, crafted: bool) {
         let Some(id) = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid) else {
             continue;
         };
-        let Some(content) = create(world, id, *amount) else { continue };
+        let Some(mut content) = create(world, id, *amount) else { continue };
+        let limit = item.contents.as_deref().map_or(0, |c| c.max_stack_size);
+        if limit > 0 && limit < content.amount {
+            // Gotcha: MoveToContainer moves the part it splits off; the rest stays without a parent
+            let Some(part) = split(world, &mut content, limit) else { continue };
+            content = part;
+        }
         let defs = world.resource::<ItemDefinitions>();
         if let Some(into) = item.contents.as_deref_mut() {
             _ = contents::move_into(into, defs, content);

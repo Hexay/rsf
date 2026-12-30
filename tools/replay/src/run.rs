@@ -77,6 +77,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
     let loot = loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t));
     draws::tag_derived_loot(&mut rand, &loot);
     impact_tags::tag(&mut rand, &recs, &names);
+    crate::shop_runs::add_rolls(&mut rand, &spawns);
     let flames = flame_ticks::derive(&a.capture, &clocks, |t| warp.at(t));
     clocks.extend([loot, decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t)), flames].concat());
     let out = a.path("out", "out/replay/latest");

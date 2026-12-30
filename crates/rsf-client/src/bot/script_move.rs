@@ -1,5 +1,5 @@
-//! `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>] [loot]` (docs/net/REPRO.md § Scripts): one MoveItem of
-//! the whole stack, with whatever loot is open; `worn`: into the contents of what we wear (a backpack).
+//! `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>[:<amount>]] [loot]` (docs/net/REPRO.md § Scripts): one MoveItem
+//! of the whole stack or `amount` of it, with whatever loot is open; `worn`: into the contents of what we wear (a backpack).
 
 use rsf_proto::generated::protobuf::{Item, ItemContainer};
 use serde_json::json;
@@ -37,7 +37,8 @@ pub async fn item_cmd(bot: &mut Bot, itemid: i32, command: &str) -> Result<()> {
 pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Result<()> {
     let v = bot.view();
     let (to, slot) = to.split_once(':').unwrap_or((to, "-1"));
-    let Ok(slot) = slot.parse::<i8>() else { return missing(bot, "move", "a slot number") };
+    let (slot, amount) = slot.split_once(':').unwrap_or((slot, "0"));
+    let (Ok(slot), Ok(amount)) = (slot.parse::<i8>(), amount.parse()) else { return missing(bot, "move", "a slot number or amount") };
     let (item, container) = {
         let s = &bot.client()?.state;
         let own: Vec<_> = s.inventory.containers.iter().flatten().collect();
@@ -57,7 +58,7 @@ pub async fn run(bot: &mut Bot, itemid: i32, to: &str, from_loot: bool) -> Resul
     let Some(item) = item else { return missing(bot, "move", "the item") };
     let Some(container) = container else { return missing(bot, "move", "the target") };
     bot.intent("rpc", "PlayerInventory.MoveItem", json!([itemid, item, to, container, slot]), v.own_id, 900, |c| {
-        c.act(Action::MoveItem { item, container, slot, amount: 0 })
+        c.act(Action::MoveItem { item, container, slot, amount })
     })
     .await
     .map(drop)

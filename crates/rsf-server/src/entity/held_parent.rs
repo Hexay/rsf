@@ -56,6 +56,15 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
     }
 }
 
+/// [`on_given_to_player`] of a whole item out of another container: `RemoveFromContainer`'s OnParentChanged first leaves its
+/// associated entity without a parent.
+pub fn on_taken_to_player(world: &mut World, player: Entity, item_uid: u64) {
+    if let Some(item) = item_of(world, player, item_uid).cloned() {
+        on_left_loot(world, &item);
+    }
+    on_given_to_player(world, player, item_uid);
+}
+
 fn item_of(world: &World, player: Entity, uid: u64) -> Option<&Item> {
     nested::item(&world.get::<PlayerInventory>(player)?.containers, uid)
 }
@@ -165,10 +174,22 @@ pub fn release_held(world: &mut World, item: &mut Item) {
 #[crate::probe::hit]
 pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>) {
     on_left_player(world, item);
+    on_put_in_loot(world, item, owner);
+}
+
+/// `on_entered_loot`'s second half, for an item already off the player.
+pub fn on_put_in_loot(world: &mut World, item: &Item, owner: Option<Entity>) {
     if owner.is_some() {
         super::associated::update_parent(world, item, owner);
     }
     crate::persist::held_saving::set_parent(world, item, owner);
+}
+
+/// port: Item.RemoveFromContainer out of a loot container — OnParentChanged without an owner: the
+/// associated entity is unparented. Its held entity already is, limited and disabled.
+#[crate::probe::hit]
+pub fn on_left_loot(world: &mut World, item: &Item) {
+    super::associated::update_parent(world, item, None);
 }
 
 /// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then

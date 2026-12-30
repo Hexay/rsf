@@ -3,6 +3,7 @@
 
 use rsf_proto::generated::protobuf::{CardGame, CardGameCardPlayer};
 
+use super::card_blackjack_port::BlackjackSeat;
 use super::card_deck_port::{PlayingCard, card_index};
 
 /// What a seat needs from its table.
@@ -44,6 +45,8 @@ pub struct CardPlayerData {
     pub(super) left_round_early: bool,
     pub(super) send_card_details: bool,
     has_completed_turn: bool,
+    /// Set: a `CardPlayerDataBlackjack`.
+    pub blackjack: Option<BlackjackSeat>,
 }
 
 impl CardPlayerData {
@@ -128,9 +131,10 @@ impl CardPlayerData {
     }
 
     /// port: Facepunch.CardGames.CardPlayerData.GetTotalBetThisRound
+    /// port: Facepunch.CardGames.CardPlayerDataBlackjack.GetTotalBetThisRound
     #[crate::probe::hit]
     pub fn get_total_bet_this_round(&self) -> i32 {
-        self.bet_this_round
+        self.bet_this_round + self.blackjack.as_ref().map_or(0, |b| b.split_bet_this_round + b.insurance_bet_this_round)
     }
 
     /// port: Facepunch.CardGames.CardPlayerData.SetHasCompletedTurn — not acted: the turn's bet resets.
@@ -175,7 +179,8 @@ impl CardPlayerData {
         }
     }
 
-    /// port: Facepunch.CardGames.CardPlayerData.ClearPerRoundData — TODO(exact): CardPlayerDataBlackjack's override not ported.
+    /// port: Facepunch.CardGames.CardPlayerData.ClearPerRoundData
+    /// port: Facepunch.CardGames.CardPlayerDataBlackjack.ClearPerRoundData
     #[crate::probe::hit]
     pub fn clear_per_round_data(&mut self) {
         self.cards.clear();
@@ -185,9 +190,13 @@ impl CardPlayerData {
         self.left_round_early = false;
         self.has_completed_turn = false;
         self.send_card_details = false;
+        if let Some(b) = &mut self.blackjack {
+            *b = BlackjackSeat::default();
+        }
     }
 
     /// port: Facepunch.CardGames.CardPlayerData.LeaveCurrentRound
+    /// port: Facepunch.CardGames.CardPlayerDataBlackjack.LeaveCurrentRound
     #[crate::probe::hit]
     pub fn leave_current_round(&mut self, env: &mut dyn CardTableEnv, clear_bets: bool, left_round_early: bool) {
         if !self.has_user_in_current_round() {
@@ -199,6 +208,9 @@ impl CardPlayerData {
         if clear_bets {
             self.bet_this_round = 0;
             self.bet_this_turn = 0;
+            if let Some(b) = &mut self.blackjack {
+                (b.split_bet_this_round, b.insurance_bet_this_round) = (0, 0);
+            }
         }
         self.state = CardPlayerState::InGame;
         self.left_round_early = left_round_early;
@@ -206,6 +218,8 @@ impl CardPlayerData {
     }
 
     /// port: Facepunch.CardGames.CardPlayerData.LeaveGame
+    /// port: Facepunch.CardGames.CardPlayerDataBlackjack.LeaveGame — asks `HasUserInGame` after its base cleared it, so the
+    /// split hand stays.
     #[crate::probe::hit]
     pub fn leave_game(&mut self) {
         if self.has_user_in_game() {

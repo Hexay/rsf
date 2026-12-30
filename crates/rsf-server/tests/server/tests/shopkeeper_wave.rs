@@ -106,6 +106,32 @@ fn a_keeper_waves_on_its_own_within_ten_seconds() {
     assert!(waved);
 }
 
+/// A replay: the first delay (5 s or more) and the period (3 s or more) are drawn in a call the recording doesn't name.
+#[test]
+fn a_replayed_keeper_looks_when_the_recordings_did() {
+    let mut s = Shop::new(4.0);
+    s.walk(4.0, 0.0);
+    let id = s.h.sim.world().get::<crate::entity::Networkable>(s.keeper).unwrap().id.0;
+    let w = s.h.sim.world_mut();
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.greetings = serde_json::from_value(json!({"greeting_runs": {id.to_string(): [2.5, 4.3]}})).unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    crate::npc::shopkeeper::server_init(w, s.keeper);
+    let mut turns = Vec::new();
+    let mut yaw = s.yaw();
+    for step in 1..=70 {
+        s.h.advance(std::time::Duration::from_millis(100));
+        if (s.yaw() - yaw).abs() > 1.0 {
+            yaw = s.yaw();
+            turns.push(step);
+        }
+    }
+    assert_eq!(turns.len(), 2, "to the player and back: {turns:?}");
+    assert!((25..=26).contains(&turns[0]) && (43..=44).contains(&turns[1]), "{turns:?}");
+}
+
 #[test]
 fn a_keeper_turns_to_the_player_it_waves_at_and_back_at_its_next_look() {
     let mut s = Shop::new(4.0);

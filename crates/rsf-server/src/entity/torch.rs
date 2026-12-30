@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::held::{Held, entity_flags, owner_item_lose_condition};
-use super::invoke::{Invoke, cancel, schedule};
+use super::invoke::{Invoke, cancel, schedule_repeating};
 use super::{NetworkDirty, Networkable};
 use crate::truth::Prefabs;
 
@@ -45,7 +45,7 @@ fn torch_set_is_on(world: &mut World, e: Entity, on: bool) {
         return;
     }
     if on {
-        schedule(world, e, Invoke::UseFuel, 1.0);
+        schedule_repeating(world, e, Invoke::UseFuel, 1.0);
     } else {
         cancel(world, e, Invoke::UseFuel);
     }

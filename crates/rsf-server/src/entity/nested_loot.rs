@@ -62,8 +62,10 @@ pub fn run(world: &mut World, player: Entity, src: Entity, m: &Move, item: &Item
     }
     for &uid in &arrived {
         let players = world.get::<PlayerInventory>(player).is_some_and(|i| nested::item(&i.containers, uid).is_some());
-        if players {
+        if players && Some(uid) == split {
             held_parent::on_given_to_player(world, player, uid);
+        } else if players {
+            held_parent::on_taken_to_player(world, player, uid);
         } else {
             entered_box(world, Some(player), src, uid);
         }

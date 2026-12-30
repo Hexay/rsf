@@ -232,6 +232,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_drops;
+#[cfg(feature = "physx")]
 mod physx_nested;
 #[cfg(feature = "physx")]
 mod physx_player_boat;
@@ -321,6 +323,9 @@ mod shopkeeper_wave;
 mod vending_refill;
 mod sleeper;
 mod slot_machine;
+mod blackjack;
+mod cancelled_invokes;
+mod card_seats;
 mod card_table;
 mod camper_beds;
 mod torch_holder;

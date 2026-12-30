@@ -1,0 +1,16 @@
+entry = "alloweditems-bait-s10"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base e51bf67cd fails it too (no branch touches its toml)"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "cause back: rpc itemcmd missing rpc updateitem @ -: -"
+before = ""
+after = ""
+commit = "830723c24"
+wave = "20261230-053858-stack-1230m"
+branches = ["stack-1230m"]

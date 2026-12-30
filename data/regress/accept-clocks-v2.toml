@@ -1,0 +1,44 @@
+note = "two bots: commands whose answers hold a clock (teams, relationships, container temperature), camera, locker, cupboard"
+source = "out/botfarm/accept-clocks-v2/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "715cf7d9f9f397032fa14e3d79089b1793bcceab3932ffea83420b82a4e2ad6d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "54683a2b5c0ed3d69933667084716ee7d6c725c8751d0aabebeda3d469787b25"
+"tap.jsonl" = "2bcd61e2b00081141a987246a883e67457e181b3e9f2a4ac94bee82007fd22c9"
+"vanilla.log" = "da7a8ada1561de32b47e5fbf4e6168a97cb2a719e51b98bb75185cecaebbab28"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "9d1b2c6f59d350eafd08b1e054568c1d2c2ab788ab36e08c5bf16267dbcd2442"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "abad17396b1b19a105c856ba92d2c73c76f287ad636ea4bd0d3c59d7258bb164"
+"window.end.sav" = "562727732f3aa6cb94bb0b735e31af5342ec52c2e85c7ab2344786b6e17ca965"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "aac72d9cf7ece1d3d4c917b8d7ca41c19537351bb70ddb6074fed83abff1b6ee"
+"window.navmesh" = "6fca2f6d94ca4e3e8d1e6676999f37c69532a9d28756bdb43d130e9d1cc96279"
+"window.sav" = "e1a4cea647bbc951575aa68ce08346e0444251b50a9b031e10b101c9dd0cbef5"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 47
+max_payload_diffs = 9
+absent = [
+    "rpc rpc_equip missing destroy mobileinventory.entity @ locker.deployed: -",
+    "rpc rpc_equip missing spawn mobileinventory.entity @ locker.deployed: -",
+    "rpc rpc_pickup missing destroy mobileinventory.entity @ collectableegg: -",
+]
+causes = []

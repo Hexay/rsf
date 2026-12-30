@@ -145,6 +145,7 @@ mod spawndiff;
 mod saved;
 mod server;
 mod shifts;
+mod shop_runs;
 mod signal_pins;
 mod standing;
 mod statediff;

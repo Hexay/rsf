@@ -80,7 +80,7 @@ pub fn server_init_greeting(world: &mut World, keeper: Entity) {
     // a window save's keeper was mid-run: its recorded due, none in a recording without them
     let mid_run = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     if let Some(delay) = invoke_lockstep::saved_delay(world, keeper, GREETING).or((!mid_run).then_some(initial)) {
-        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, delay);
+        invoke::schedule_repeating(world, keeper, Invoke::ShopkeeperGreeting, delay);
     }
 }
 
@@ -94,7 +94,8 @@ pub fn server_init(world: &mut World, keeper: Entity) {
     if invoke_lockstep::on_handler(world) {
         invoke_randomized(world, keeper, GREETING, initial, GREETING_REPEAT, random);
     } else {
-        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, initial);
+        let delay = super::greeting_pins::next_run(world, keeper).unwrap_or(initial);
+        invoke::schedule_repeating(world, keeper, Invoke::ShopkeeperGreeting, delay);
     }
 }
 
@@ -130,7 +131,10 @@ pub fn greeting_invoke(world: &mut World, keeper: Entity) {
     if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
         return;
     }
-    invoke_lockstep::rearm_jittered(world, keeper, Invoke::ShopkeeperGreeting, GREETING, (GREETING_REPEAT, random));
+    match super::greeting_pins::next_run(world, keeper) {
+        Some(delay) => invoke::repeat_in(world, keeper, Invoke::ShopkeeperGreeting, delay),
+        None => invoke_lockstep::rearm_jittered(world, keeper, Invoke::ShopkeeperGreeting, GREETING, (GREETING_REPEAT, random)),
+    }
     greeting(world, keeper);
 }
 

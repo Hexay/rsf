@@ -59,16 +59,18 @@ pub fn set_up_thrown_weapon(world: &mut World, tool: Entity, e: Entity) {
 }
 
 /// port: RecorderTool.OnCassetteRecordingEnded — without a cassette in it vanilla throws: the caller is kicked.
-/// Its client has no other word of it until the item is sent again, as in vanilla (no `MarkDirty`).
 #[crate::probe::hit]
 pub fn on_cassette_recording_ended(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let Some(tool) = crate::entity::held_port::get_item(world, rpc.target) else { return Ok(()) };
     let Some(mut cassette) = tool.contents.as_ref().and_then(|c| c.items.first()).cloned() else { return Err(rpc.err()) };
     crate::item_create::set_ownership_by(world, &mut cassette, rpc.player, "ownership.recorded");
     if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(rpc.player)
-        && let Some(i) = crate::loot::nested::item_mut(&mut inv.containers, cassette.uid)
+        && let Some(holder) = inv.containers.0.iter_mut().find_map(|c| crate::loot::nested::holder_mut(c, cassette.uid))
+        && let Some(i) = holder.find(cassette.uid)
     {
-        *i = cassette;
+        // AddItemOwnership's MarkDirty, which an item without shares never reaches
+        holder.dirty |= cassette.ownership.is_some();
+        holder.items[i] = cassette;
     }
     Ok(())
 }

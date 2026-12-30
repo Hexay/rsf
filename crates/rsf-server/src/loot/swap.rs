@@ -8,7 +8,7 @@ use super::panel::mark_dirty;
 use super::source;
 use crate::deployable::display::shopfront_items;
 use crate::deployable::farm::workbench_upgrades;
-use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
+use crate::entity::held_parent::{on_entered_loot, on_given_to_player, on_left_loot, on_left_player, on_put_in_loot};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::give::split_item;
 use crate::item::{Item, ItemContainer};
@@ -73,6 +73,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
         return true;
     };
     crate::base::storage::taken_out(world, src, &mut moved, false);
+    on_left_loot(world, &moved);
     out.position = item.position;
     moved.position = slot;
     let owner = source::entity_owner(world, src);
@@ -196,6 +197,8 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
         }
     });
     let (mut part, kept) = super::deposit_place::split_part(world, player, &item, amount.mono_clamp(1, item.amount));
+    on_left_player(world, &mut part);
+    on_left_loot(world, &out);
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else { return true };
     let Some(c) = inv.containers.0.iter_mut().find_map(|c| super::nested::container_mut(c, from)) else { return true };
     if let Some(k) = kept {
@@ -212,7 +215,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     part.position = slot;
     let root = source::get(world, player, src).is_some_and(|c| c.uid == container);
     let owner = source::entity_owner(world, src).filter(|_| root);
-    on_entered_loot(world, &mut part, owner);
+    on_put_in_loot(world, &part, owner);
     home(world, &mut |t| _ = t.remove(out_uid));
     if root {
         workbench_upgrades::on_item_added_or_removed(world, src, out_id, slot, false);

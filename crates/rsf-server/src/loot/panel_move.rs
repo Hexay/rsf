@@ -7,6 +7,7 @@ use rsf_plugins::{Hook, subscribed};
 
 use super::{Looting, clear, mark_dirty};
 use crate::entity::bounds::{distance, eyes_position};
+use crate::entity::held_parent::{on_given_to_player, on_taken_to_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc_inventory::flush;
 use crate::building::errors::show_toast;
@@ -161,7 +162,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         h.dirty = true;
         mark_dirty(world, player);
         crate::missions::acquire::on_items_added(world);
-        crate::entity::held_parent::on_given_to_player(world, player, moved.uid);
+        let arrive = if split { on_given_to_player } else { on_taken_to_player };
+        arrive(world, player, moved.uid);
         crate::base::storage::after_take(world, src, &orig, whole);
     }
     remove_if_spent(world, player, src, &moved, split || given == take);

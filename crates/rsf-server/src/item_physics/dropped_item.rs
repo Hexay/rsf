@@ -1,5 +1,5 @@
-//! `DroppedItem`'s rigidbody state machine (active/inactive, underwater drag, valid-position
-//! guard, mass). Unwired breadth-pass ports over plain state; physics queries are parameters.
+//! `DroppedItem`'s rigidbody state machine (active/inactive, underwater drag, mass). Unwired breadth-pass
+//! ports over plain state; physics queries are parameters. The live position guard is `valid_position`.
 
 use crate::item::graph::mods::ItemModKind;
 use crate::item::graph::item_tree::DespawnVars;
@@ -47,10 +47,6 @@ pub struct DroppedItem {
     pub original_layer: i32,
     pub has_last_pos: bool,
     pub had_parent: bool,
-    pub parent_ref: u64,
-    pub last_good_collider_centre: [f32; 3],
-    pub last_good_pos: [f32; 3],
-    pub last_good_rot: [f32; 4],
     pub prev_local_pos: [f32; 3],
     pub sync_position: bool,
 }
@@ -60,10 +56,6 @@ pub struct ChildCollider {
     pub layer: i32,
     pub enabled: bool,
     pub bounds_center: [f32; 3],
-}
-
-pub(super) fn add(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
 
 impl DroppedItem {
@@ -150,14 +142,6 @@ impl DroppedItem {
         rb.collision = CollisionMode::ContinuousSpeculative;
         self.original_collision_mode = rb.collision;
         rb.sleep_threshold = 0.05f32.max(physics_sleep);
-    }
-
-    /// port: DroppedItem.GetColliderCentre — bounds centre + 0.05 up, into the parent's local
-    /// space when parented (`to_parent_local`).
-    #[crate::probe::hit]
-    pub fn collider_centre(&self, to_parent_local: Option<&dyn Fn([f32; 3]) -> [f32; 3]>) -> [f32; 3] {
-        let v = add(self.child_collider.map_or([0.0; 3], |c| c.bounds_center), [0.0, 0.05, 0.0]);
-        to_parent_local.map_or(v, |f| f(v))
     }
 
     /// port: DroppedItem.UpdateUnderwaterDrag
@@ -259,15 +243,6 @@ impl DroppedItem {
             }
         } else if new == 0 && old != 0 {
             self.has_last_pos = false;
-        }
-    }
-
-    /// port: DroppedItem.OnPositionalNetworkUpdate — TODO(exact): needs
-    /// BaseEntity.OnPositionalNetworkUpdate first.
-    #[crate::probe::hit]
-    pub fn on_positional_network_update(&mut self, check: impl FnOnce(&mut Self)) {
-        if self.flags & FLAG_HOPPER_ANIMATING == 0 {
-            check(self);
         }
     }
 }

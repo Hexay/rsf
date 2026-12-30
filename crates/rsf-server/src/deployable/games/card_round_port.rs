@@ -5,7 +5,7 @@ use rsf_proto::Message;
 use rsf_proto::generated::protobuf::CardGameCardList;
 
 use super::Timer;
-use super::card_controller_port::{CardGameState, TEXAS_BUY_IN};
+use super::card_controller_port::{BLACKJACK_BUY_IN, BuyIn, CardGameState, TEXAS_BUY_IN};
 use super::card_deck_port::card_index;
 use super::card_host::Table;
 use super::card_texas_port::poker_input::FOLD;
@@ -13,9 +13,9 @@ use crate::deployable::ctx::{self, Args};
 use crate::metabolism::attribute::Kind;
 
 const IDLE_KICK_SECONDS: i32 = 240;
-const TIME_BETWEEN_ROUNDS: f32 = 8.0;
 const TIME_BETWEEN_TURNS: f32 = 1.0;
-const END_ROUND_DELAY: f32 = 0.0;
+/// `EndRoundDelay` and `TimeBetweenRounds`: poker, blackjack.
+const DELAYS: [(f32, f32); 2] = [(0.0, 8.0), (1.0, 4.0)];
 
 /// `CardGameSounds.SoundType`
 #[derive(Debug, Clone, Copy)]
@@ -37,8 +37,12 @@ impl Table<'_> {
         self.player_seats().filter(|&i| self.c.game.base.player_data()[i].has_user_in_current_round()).collect()
     }
 
+    fn buy_in(&self) -> &'static BuyIn {
+        if self.is_blackjack() { &BLACKJACK_BUY_IN } else { &TEXAS_BUY_IN }
+    }
+
     fn allowed(&self) -> i32 {
-        self.c.game.base.num_players_allowed_to_play(&self.env(), &TEXAS_BUY_IN, None)
+        self.c.game.base.num_players_allowed_to_play(&self.env(), self.buy_in(), None)
     }
 
     /// port: Facepunch.CardGames.CardGameController.JoinTable(System.UInt64)
@@ -66,7 +70,7 @@ impl Table<'_> {
             self.handle_player_leaving_table(seat);
         }
         self.c.game.base.player_data_mut()[seat].clear_all_data();
-        if self.c.game.base.has_active_round() && self.c.game.base.num_players_in_current_round() < TEXAS_BUY_IN.min_players {
+        if self.c.game.base.has_active_round() && self.c.game.base.num_players_in_current_round() < self.buy_in().min_players {
             self.end_round_with_delay();
         }
         self.update();
@@ -75,6 +79,9 @@ impl Table<'_> {
     /// port: Facepunch.CardGames.TexasHoldEmController.HandlePlayerLeavingTable
     #[crate::probe::hit]
     fn handle_player_leaving_table(&mut self, seat: usize) {
+        if self.is_blackjack() {
+            return self.blackjack_player_leaving(seat);
+        }
         let Some(active) = self.c.game.base.try_get_active_player() else { return };
         if seat == active {
             self.received_input(seat, FOLD, true, 0, false);
@@ -100,18 +107,18 @@ impl Table<'_> {
                 self.dismount(user);
             }
         }
-        if self.allowed() < TEXAS_BUY_IN.min_players {
+        if self.allowed() < self.buy_in().min_players {
             self.end_gameplay();
             return false;
         }
         for i in self.player_seats() {
             let env = self.env();
-            let ok = self.c.game.base.is_allowed_to_play(&env, &TEXAS_BUY_IN, &self.c.game.base.player_data()[i]);
+            let ok = self.c.game.base.is_allowed_to_play(&env, self.buy_in(), &self.c.game.base.player_data()[i]);
             let p = &mut self.c.game.base.player_data_mut()[i];
             if ok { p.join_round() } else { p.leave_game() }
         }
         self.c.game.base.set_state(CardGameState::InGameRound);
-        self.sub_start_round();
+        if self.is_blackjack() { self.blackjack_start_round() } else { self.sub_start_round() }
         self.update();
         true
     }
@@ -126,13 +133,19 @@ impl Table<'_> {
         });
     }
 
-    /// port: Facepunch.CardGames.CardGameController.EndRoundWithDelay
+    /// port: Facepunch.CardGames.CardGameController.BeginRoundEnd
     #[crate::probe::hit]
-    pub fn end_round_with_delay(&mut self) {
+    pub(super) fn begin_round_end(&mut self) {
         self.c.game.base.set_state(CardGameState::InGameRoundEnding);
         self.cancel_next_cycle();
         self.update();
-        self.invoke(Timer::CardEndRound, END_ROUND_DELAY);
+    }
+
+    /// port: Facepunch.CardGames.CardGameController.EndRoundWithDelay
+    #[crate::probe::hit]
+    pub fn end_round_with_delay(&mut self) {
+        self.begin_round_end();
+        self.invoke(Timer::CardEndRound, DELAYS[usize::from(self.is_blackjack())].0);
     }
 
     /// port: Facepunch.CardGames.CardGameController.EndRound
@@ -144,7 +157,7 @@ impl Table<'_> {
         let mut results = self.c.game.base.result_info().clone();
         results.results.clear();
         self.c.game.base.set_result_info(results);
-        self.sub_end_round();
+        if self.is_blackjack() { self.blackjack_end_round() } else { self.sub_end_round() }
         for i in self.in_round() {
             if let Some(p) = self.find_player(self.c.game.base.player_data()[i].user_id()).filter(|&p| crate::item_mod::can_consume(self.world, p)) {
                 let now = ctx::now(self.world);
@@ -156,17 +169,18 @@ impl Table<'_> {
         }
         self.update_all_available_inputs();
         self.update();
-        self.invoke(Timer::CardNewRound, TIME_BETWEEN_ROUNDS);
+        self.invoke(Timer::CardNewRound, DELAYS[usize::from(self.is_blackjack())].1);
     }
 
     /// port: Facepunch.CardGames.CardGameController.EndGameplay
     #[crate::probe::hit]
-    fn end_gameplay(&mut self) {
+    pub(super) fn end_gameplay(&mut self) {
         if !self.c.game.base.has_game_in_progress() {
             return;
         }
         self.cancel_next_cycle();
         self.c.game.community_cards.clear();
+        self.clear_dealer_cards();
         self.c.game.base.set_state(CardGameState::NotPlaying);
         self.c.game.base.player_data_mut().iter_mut().for_each(|p| p.leave_game());
         self.sync_all_local_player_cards();
@@ -204,6 +218,9 @@ impl Table<'_> {
     /// port: Facepunch.CardGames.TexasHoldEmController.OnTurnTimeout — the player on turn folds.
     #[crate::probe::hit]
     pub fn on_turn_timeout(&mut self, seat: usize) {
+        if self.is_blackjack() {
+            return self.blackjack_turn_timeout(seat);
+        }
         if self.c.game.base.has_round_in_progress_or_ending() && self.c.game.base.try_get_active_player() == Some(seat) {
             self.received_input(seat, FOLD, true, 0, false);
         }
@@ -219,7 +236,11 @@ impl Table<'_> {
             let now = crate::sim::unscaled_time(self.world);
             self.c.game.base.player_data_mut()[seat].last_action_time = now;
         }
-        self.sub_received_input(seat, input, value, count_as_action);
+        if self.is_blackjack() {
+            self.blackjack_received_input(seat, input, value, count_as_action);
+        } else {
+            self.sub_received_input(seat, input, value, count_as_action);
+        }
         if self.c.game.base.has_active_round() {
             self.update_all_available_inputs();
             self.update();
@@ -230,7 +251,7 @@ impl Table<'_> {
     #[crate::probe::hit]
     pub fn update_all_available_inputs(&mut self) {
         for i in self.player_seats() {
-            let v = self.available_inputs(i);
+            let v = if self.is_blackjack() { self.blackjack_inputs(i) } else { self.available_inputs(i) };
             self.c.game.base.player_data_mut()[i].available_inputs = v;
         }
     }

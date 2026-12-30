@@ -21,17 +21,10 @@ fn get_mount_point_index(world: &World, table: Entity, player: Entity) -> Option
     world.get::<CardTable>(table)?.seats.iter().position(|&s| s == seat)
 }
 
-fn refuse_blackjack(world: &World, rpc: &Rpc) {
-    if ctx::is(world, rpc.target, "BlackjackMachine") {
-        rpc.reject("BlackjackController not simulated");
-    }
-}
-
 /// port: BaseCardGameEntity.RPC_Play — a seated player joins the table's game.
 #[crate::probe::hit]
 pub fn card_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if player_is_mounted(world, rpc.target, rpc.player) {
-        refuse_blackjack(world, rpc);
         link(world, rpc.target);
         let (user, seat) = (ctx::userid(world, rpc.player), get_mount_point_index(world, rpc.target, rpc.player));
         if let Some(seat) = seat {
@@ -74,7 +67,6 @@ pub fn card_player_input(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let input = r.i32().or_kick(rpc)?;
     let value = r.i32().or_kick(rpc)?;
-    refuse_blackjack(world, rpc);
     let user = ctx::userid(world, rpc.player);
     with(world, rpc.target, |t| {
         if let Some(seat) = t.c.game.base.try_get_card_player_data_for(user) {
@@ -105,6 +97,7 @@ pub fn player_dismounted(world: &mut World, seat: Entity, player: Entity) {
 
 /// port: CardGamePlayerStorage.OnInventoryDirty
 /// port: BaseCardGameEntity.PlayerStorageChanged
+/// port: BlackjackMachine.PlayerStorageChanged — sends the machine too.
 /// port: Facepunch.CardGames.CardGameController.PlayerStorageChanged
 #[crate::probe::hit]
 pub fn player_storage_changed(world: &mut World, storage: Entity) {
@@ -112,6 +105,9 @@ pub fn player_storage_changed(world: &mut World, storage: Entity) {
     with(world, t, |t| {
         if !t.c.game.base.has_game_in_progress() {
             t.try_start_new_round();
+        }
+        if t.is_blackjack() {
+            t.update();
         }
     });
 }
@@ -124,6 +120,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
             t.try_start_new_round();
         }
         Timer::CardNextCycle => t.start_next_cycle(),
+        Timer::CardDealerPlay => t.dealer_play(),
         _ => {}
     });
 }

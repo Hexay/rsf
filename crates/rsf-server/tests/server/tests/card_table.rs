@@ -22,26 +22,36 @@ use crate::entity::save::SaveInfo;
 use crate::loot::LootInventory;
 use crate::math::Vec3;
 
-const TABLE: u32 = 0x7711_0001;
+pub(super) const TABLE: u32 = 0x7711_0001;
 const SEAT: u32 = 0x7711_0002;
 const STORAGE: u32 = 0x7711_0003;
 const POT: u32 = 0x7711_0004;
+pub(super) const MACHINE: u32 = 0x7711_0005;
 const CARDS: u32 = 0x7711_0101;
 const RESULTS: u32 = 0x7711_0102;
-const PLAY: &str = "BaseCardGameEntity.RPC_Play";
-const INPUT: &str = "BaseCardGameEntity.RPC_PlayerInput";
-const LEAVE: &str = "BaseCardGameEntity.RPC_LeaveTable";
+pub(super) const PLAY: &str = "BaseCardGameEntity.RPC_Play";
+pub(super) const INPUT: &str = "BaseCardGameEntity.RPC_PlayerInput";
+pub(super) const LEAVE: &str = "BaseCardGameEntity.RPC_LeaveTable";
 const OPEN: &str = "BaseCardGameEntity.RPC_OpenLoot";
 const CALL: i32 = 2;
 const CHECK: i32 = 8;
 
-fn add_prefabs(entities: &mut Vec<Value>, _: &mut Vec<Value>) {
+fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
+    // without a free dismount point standing up kills the player
+    for (id, name) in [(TABLE, "cardtable"), (MACHINE, "blackjackmachine"), (SEAT, "cardseat")] {
+        let bounds = json!({"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.2, "y": 0.5, "z": 0.2}});
+        components.push(json!({"prefabID": id, "path": format!("assets/test/{name}.prefab"), "bounds": bounds, "components": [
+            {"$type": "MountPoints", "dismountPositions": [{"x": 2.0, "y": 0.0, "z": 0.0}]}]}));
+    }
     let mut add = |id: u32, name: &str, chain: &[&str], fields: Value| {
         entities.push(json!({"prefabID": id, "path": format!("assets/test/{name}.prefab"), "type": chain[0], "flags": 0, "typeChain": chain, "fields": fields}));
     };
     let seat = json!({"isDriver": false, "prefab": "assets/test/cardseat.prefab"});
     add(TABLE, "cardtable", &["CardTable", "BaseCardGameEntity", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
         json!({"startHealth": 100.0, "mountPoints": [seat, seat]}));
+    let driver = json!({"isDriver": true, "prefab": "assets/test/cardseat.prefab"});
+    add(MACHINE, "blackjackmachine", &["BlackjackMachine", "BaseCardGameEntity", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
+        json!({"startHealth": 100.0, "mountPoints": [seat, driver]}));
     add(SEAT, "cardseat", &["CardTableSeat", "BaseVehicleSeat", "BaseMountable", "BaseCombatEntity", "BaseEntity"], json!({"startHealth": 100.0, "maxMountDistance": 2.0}));
     let storage = json!({"startHealth": 100.0, "inventorySlots": 1, "isLootable": true, "dropsLoot": true, "allowedContents": "0",
         "allowedItem": "item:scrap", "onlyAcceptCategory": "All", "panelName": "cardtable"});
@@ -49,18 +59,22 @@ fn add_prefabs(entities: &mut Vec<Value>, _: &mut Vec<Value>) {
     add(POT, "cardpot", &["StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"], storage);
 }
 
-struct Poker {
-    f: Fight,
-    players: [Entity; 2],
-    table: Entity,
-    seats: [Entity; 2],
-    storages: [Entity; 2],
-    pot: Entity,
+pub(super) struct Poker {
+    pub f: Fight,
+    pub players: [Entity; 2],
+    pub table: Entity,
+    pub seats: [Entity; 2],
+    pub storages: [Entity; 2],
+    pub pot: Entity,
 }
 
 impl Poker {
-    /// Two seated players with `scrap` in each seat storage.
     fn new(scrap: i32) -> Self {
+        Self::at(TABLE, scrap)
+    }
+
+    /// Two seated players with `scrap` in each seat storage.
+    pub fn at(prefab: u32, scrap: i32) -> Self {
         let mut content = content_with(add_prefabs);
         content.truth.pool.insert("ReceiveCardsForPlayer", CARDS);
         content.truth.pool.insert("OnResultsDeclared", RESULTS);
@@ -69,10 +83,11 @@ impl Poker {
         let pos = f.a_pos;
         let w = f.h.sim.world_mut();
         let here = Vec3::new(pos.x, pos.y, pos.z + 1.0);
-        let table = spawn(w, TABLE, here, None);
+        let table = spawn(w, prefab, here, None);
         let seats = [(); 2].map(|()| spawn(w, SEAT, here, Some(table)));
         let pot = spawn(w, POT, here, Some(table));
         let storages = [(); 2].map(|()| spawn(w, STORAGE, here, Some(table)));
+        crate::vehicle::spawned::link(w, table, &seats);
         for i in 0..2 {
             crate::vehicle::mount::mount_player(w, players[i], seats[i], pos);
         }
@@ -90,7 +105,7 @@ impl Poker {
         p
     }
 
-    fn w(&mut self) -> &mut World {
+    pub fn w(&mut self) -> &mut World {
         self.f.h.sim.world_mut()
     }
 
@@ -100,7 +115,7 @@ impl Poker {
     }
 
     /// Player 0 through the wire, player 1 through the same handler.
-    fn rpc(&mut self, who: usize, key: &'static str, args: &[i32]) {
+    pub fn rpc(&mut self, who: usize, key: &'static str, args: &[i32]) {
         let bytes: Vec<u8> = args.iter().flat_map(|v| v.to_le_bytes()).collect();
         let (table, player) = (self.table, self.players[who]);
         if who == 0 {
@@ -117,11 +132,22 @@ impl Poker {
         self.rpc(who, INPUT, &[input, 0]);
     }
 
-    fn t(&self) -> &CardTable {
+    /// The scrap in the player's main inventory.
+    pub fn carried(&self, who: usize) -> i32 {
+        let inv = self.f.h.sim.world().get::<PlayerInventory>(self.players[who]).unwrap();
+        inv.containers.0[crate::item::moves::MAIN].items.iter().filter(|i| i.itemid == SCRAP).map(|i| i.amount).sum()
+    }
+
+    pub fn stand_up(&mut self, who: usize) {
+        let (player, seat, pos) = (self.players[who], self.seats[who], self.f.a_pos);
+        crate::vehicle::dismount::dismount_player(self.w(), player, seat, Some(pos));
+    }
+
+    pub fn t(&self) -> &CardTable {
         self.f.h.sim.world().get(self.table).unwrap()
     }
 
-    fn state(&self) -> CardGameState {
+    pub fn state(&self) -> CardGameState {
         self.t().game.base.state()
     }
 
@@ -133,11 +159,11 @@ impl Poker {
         self.f.h.sim.world().get::<LootInventory>(e).unwrap().0.items.iter().map(|i| i.amount).sum()
     }
 
-    fn chips(&self) -> [i32; 3] {
+    pub fn chips(&self) -> [i32; 3] {
         [self.scrap(self.storages[0]), self.scrap(self.storages[1]), self.scrap(self.pot)]
     }
 
-    fn saved(&self, for_disk: bool) -> CardGame {
+    pub fn saved(&self, for_disk: bool) -> CardGame {
         let w = self.f.h.sim.world();
         let mut msg = Default::default();
         let info = SaveInfo { for_connection: crate::net::ConnId(1), time: 0.0, frame: 0, for_disk, real: None };
@@ -233,13 +259,11 @@ fn checking_to_the_river_ends_in_a_showdown_that_pays_the_whole_pot() {
 fn standing_up_in_a_round_takes_the_own_chips_and_leaves_the_bet() {
     let mut p = Poker::playing(200);
     let who = p.active();
-    let (left, player, seat) = (p.scrap(p.storages[who]), p.players[who], p.seats[who]);
-    let carried = |p: &Poker| p.f.h.sim.world().get::<PlayerInventory>(player).unwrap().containers.0[crate::item::moves::MAIN].items.iter().filter(|i| i.itemid == SCRAP).map(|i| i.amount).sum::<i32>();
-    let before = carried(&p);
-    let pos = p.f.a_pos;
-    crate::vehicle::dismount::dismount_player(p.w(), player, seat, Some(pos));
+    let left = p.scrap(p.storages[who]);
+    let before = p.carried(who);
+    p.stand_up(who);
     p.f.wait(0.3);
-    assert_eq!(carried(&p) - before, left);
+    assert_eq!(p.carried(who) - before, left);
     assert_eq!(p.scrap(p.storages[1 - who]) + left, 400);
     assert_eq!(p.scrap(p.pot), 0);
 }
