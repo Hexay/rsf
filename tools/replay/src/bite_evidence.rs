@@ -11,8 +11,9 @@ use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 
-use crate::animals::SAME_FRAME;
+use crate::animals::{BITE, SAME_FRAME};
 use crate::plan::Plan;
+use crate::probes::Rec;
 
 /// The entity a client `PlayerAttack` / `OnProjectileAttack` hit.
 pub fn hit_id(name: &str, args: &[u8]) -> Option<u64> {
@@ -31,6 +32,21 @@ pub struct Evidence {
     pub probed: bool,
     /// Every connection's hits: unix seconds, the entity hit.
     client_hits: Vec<(f64, u64)>,
+    /// [`bites`].
+    bites: Vec<NotifiedBite>,
+}
+
+/// Unix seconds, victim, `HitInfo.Initiator`.
+pub type NotifiedBite = (f64, u64, u64);
+
+/// The Bite hits whose `BaseCombatEntity.DoHitNotify` was probed.
+pub fn bites(recs: &[Rec]) -> Vec<NotifiedBite> {
+    let bite = |r: &Rec| {
+        let info = r.v.get("info")?;
+        info["damageTypes"].get(BITE)?.as_str().filter(|&a| a != "0x00000000")?;
+        Some((r.t, r.ent?, info["Initiator"].as_u64()?))
+    };
+    recs.iter().filter(|r| r.f == "BaseCombatEntity.DoHitNotify").filter_map(bite).collect()
 }
 
 impl Evidence {
@@ -40,7 +56,17 @@ impl Evidence {
             Packet::RpcMessage(r) if p.dir == Direction::ClientToServer => Some((all.session.start + p.t, hit_id(&names.get(r.name_id), &r.args)?)),
             _ => None,
         };
-        Self { probed, client_hits: all.session.packets.iter().filter_map(hit).collect() }
+        Self { probed, client_hits: all.session.packets.iter().filter_map(hit).collect(), bites: Vec::new() }
+    }
+
+    pub fn with_bites(mut self, bites: Vec<NotifiedBite>) -> Self {
+        self.bites = bites;
+        self
+    }
+
+    /// The recorded biter of the `TakeDamageHit` on `victim` at `t` (unix seconds).
+    pub fn biter(&self, victim: Option<u64>, t: f64) -> Option<u64> {
+        self.bites.iter().find(|b| Some(b.1) == victim && (0.0..=SAME_FRAME).contains(&(t - b.0))).map(|b| b.2)
     }
 
     /// The hits on `victim`, on the clock that starts at `start`.
