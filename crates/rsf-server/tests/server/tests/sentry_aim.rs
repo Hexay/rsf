@@ -22,6 +22,13 @@ fn a_bandit_gun_turns_as_vanillas_did() {
     }
 }
 
+/// `private bool targetVisible = true;`: a turret aims at its first target before its own first look at it.
+#[test]
+fn a_new_player_turret_takes_its_target_for_visible() {
+    let kind = rsf_io::kind::of_type("AutoTurret");
+    assert!(matches!(kind, Some(rsf_io::kind::Kind::AutoTurret(t)) if t.target_visible));
+}
+
 #[test]
 fn a_sentrys_steps_are_taken_once_and_only_after_the_save() {
     let step = |tt: f32, dt: f32| json!({"t": 0.0, "tt": tt.to_bits(), "state": SENTRY_AIM, "rts": [dt.to_bits()]});

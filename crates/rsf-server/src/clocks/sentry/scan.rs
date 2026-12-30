@@ -95,7 +95,7 @@ pub fn has_target(world: &World, s: &Sentry) -> bool {
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
 #[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
 pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32, aim: Option<Vec3>) {
-    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, s.visible));
+    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, !s.hidden));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
     }
@@ -109,7 +109,7 @@ pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Enti
     s.target = new;
     match new {
         None => {
-            s.visible = false;
+            s.hidden = true;
             s.next_vis = 0.0;
         }
         Some(t) => on_target_seen(world, s, t, now),
