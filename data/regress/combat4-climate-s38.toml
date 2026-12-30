@@ -27,7 +27,7 @@ max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 8
-max_state_diffs = 211
+max_state_diffs = 199
 max_payload_diffs = 89
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -168,6 +168,9 @@ absent = [
     "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
+    "rpc server_addmarker extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_cancelinvitation missing destroy junkpile_d @ clan_manager: RPC_WantsMount: seat taken",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -183,7 +186,7 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_i @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy stag @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
@@ -196,8 +199,8 @@ causes = [
     "rpc rpc_wantsmount missing destroy junkpile_d @ ballistagun.static.entity: -",
     "rpc rpc_wantsmount missing destroy junkpile_d @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing update @ ballistagun.static.entity: RPC_WantsMount: seat taken",
-    "rpc server_addmarker extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_cancelinvitation missing destroy junkpile_d @ clan_manager: RPC_WantsMount: seat taken",
+    "rpc server_addmarker extra rpc client_receiveteaminfo @ -: -",
+    "rpc server_cancelinvitation missing destroy junkpile_d @ clan_manager: -",
     "rpc server_clearmapmarkers extra spawn pistol_revolver.entity @ -: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
 ]
 accepted = [
