@@ -20,6 +20,7 @@ pub use sleeping::is_sleeping;
 pub mod pose_sync;
 pub mod pose_write;
 pub mod rest_pins;
+pub mod stick;
 #[cfg(feature = "physx")]
 pub mod physx;
 pub mod track;

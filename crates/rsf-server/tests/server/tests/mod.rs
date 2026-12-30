@@ -235,6 +235,8 @@ mod npc_world;
 mod npc_world_sci2;
 mod player_water;
 #[cfg(feature = "physx")]
+mod physx_arrow;
+#[cfg(feature = "physx")]
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
@@ -363,6 +365,7 @@ mod stability_vanilla;
 mod stall;
 mod teams;
 mod contacts_send;
+mod contacts_limit;
 mod conveyor_rpcs;
 mod deploy_slot;
 mod mailbox_visitor;

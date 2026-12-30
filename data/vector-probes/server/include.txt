@@ -284,3 +284,9 @@ AIBrainSenses.* state Memory.Friendlies.*
 AIBrainSenses.* state Memory.All.*.Entity
 AIBrainSenses.* state Memory.All.*.Position
 AIBrainSenses.* state Memory.All.*.Timestamp
+
+# RelationshipManager's save holds each relation without what the mugshot check reads.
+RelationshipManager.S* state relationships.*.Value.relations.*.Value.awaitingMugshot
+RelationshipManager.S* state relationships.*.Value.relations.*.Value.lastMugshotTime
+RelationshipManager.UpdateAcquaintancesFor state relationships.*.Value.relations.*.Value.awaitingMugshot
+RelationshipManager.UpdateAcquaintancesFor state relationships.*.Value.relations.*.Value.lastMugshotTime

@@ -29,9 +29,8 @@ pub fn save(world: &World, info: SaveInfo, msg: &mut ProtoEntity) {
     let n = c.owners.values().map(|l| l.len()).sum();
     let mut reads = super::contacts_clock::save_reads(world, id, info.time, n).unwrap_or_default().into_iter();
     rm.relationships = c
-        .order
-        .iter()
-        .map(|&owner| RelationshipManagerPlayerRelationships {
+        .in_order()
+        .map(|owner| RelationshipManagerPlayerRelationships {
             player_id: owner,
             relations: c.owners.get(&owner).into_iter().flat_map(|l| l.iter()).map(|r| r.to_proto(reads.next().unwrap_or(now))).collect(),
         })

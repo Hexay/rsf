@@ -6,6 +6,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::contacts::{Contacts, kind, manager};
+use super::relationship_port::{cleanup_old_contacts, set_requesting_reputation_update};
+use crate::entity::hierarchy_port::is_npc;
 use crate::entity::bounds::{center_point, eyes_position, position, world_eye_position};
 use crate::entity::guards::{VISIBLE_MASK, visible_specific_layers};
 use crate::entity::close_connections::close_connections;
@@ -148,20 +150,24 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
 
 /// port: RelationshipManager.SetRelationship — a type change restarts the weight; a mugshot is
 /// asked for when none is stored (or it is stale), the other is alive, this player is calm (not
-/// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. Old-contact
-/// eviction (`maxplayerrelationships` 128) is not ported. `send_now`: sent at once, not marked.
+/// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. `send_now`: sent at once, not marked.
 #[crate::probe::hit]
 pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32, send_now: bool) {
     let (Some(owner), Some(userid)) = (world.get::<Player>(player).map(|p| p.userid), world.get::<Player>(other).map(|p| p.userid))
     else {
         return;
     };
-    if player == other {
+    if player == other || is_npc(world, player) || is_npc(world, other) {
         return;
     }
-    super::contacts::get_relations(world, owner, userid);
-    // `lastMugshotTime` is realtime, not `Time.time`
+    world.get_resource_or_init::<Contacts>().owner(owner);
+    set_requesting_reputation_update(world, other, true);
+    // `lastSeenTime` and `lastMugshotTime` are realtime, not `Time.time`
     let now = crate::sim::real_time(world, crate::determinism::start::time(world));
+    if !cleanup_old_contacts(world, owner, owner, kind::ACQUAINTANCE, now) {
+        cleanup_old_contacts(world, owner, owner, kind::ENEMY, now);
+    }
+    super::contacts::get_relations(world, owner, userid);
     let r = {
         let mut c = world.resource_mut::<Contacts>();
         let r = c.relation(owner, userid, None);

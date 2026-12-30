@@ -113,6 +113,7 @@ pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, keep_bodie
     v.copy_clans(&dir.join("window.sav"))?;
     v.copy_blueprints(&dir.join("window.sav"))?;
     v.copy_files(&dir.join("window.sav"))?;
+    v.copy_emoji(&dir.join("window.sav"))?;
     v.copy_navmesh(&dir.join("window.sav"))?;
     let t0 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark start-{n}"))?;
