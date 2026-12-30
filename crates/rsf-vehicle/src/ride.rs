@@ -115,6 +115,7 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
 /// port: Snowmobile.VehicleFixedUpdate
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     fixed_update_head(env, v);
+    crate::terrain::snowmobile_drag(env, v);
     fixed_update_tail(env, v);
 }
 
@@ -130,7 +131,6 @@ fn grounded(env: &mut dyn Env, v: &Vehicle) -> bool {
 
 /// From `serverTerrainHandler.FixedUpdate()` on.
 pub fn fixed_update_tail(env: &mut dyn Env, v: &mut Vehicle) {
-    crate::terrain::snowmobile_drag(env, v);
     crate::terrain::fixed_update(env, v);
     let dt = f64::from(env.fixed_dt());
     let mut sprinting = false;

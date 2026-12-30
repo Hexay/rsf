@@ -115,8 +115,8 @@ teleport -627 -212
 give -946369541 50
 console entity.spawn snowmobile -625,2.5,-210 0,0,1
 wait 3000
-fuel snowmobile -946369541 50
 mount snowmobile
+fuel snowmobile -946369541 50
 press 2 1000
 wait 3000
 press 2 3000

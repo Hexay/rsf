@@ -107,6 +107,14 @@ fn snowmobile(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) 
     if let Some(v) = model(world, e) {
         (s.steer_input, s.throttle_input, s.brake_input) = (v.ride.steer, ride::throttle_input(&v), v.ride.brake);
     }
+    if let Some(vel) = drive_wheel_velocity(world, e) {
+        s.drive_wheel_vel = vel;
+    }
+}
+
+/// `carPhysics.DriveWheelVelocity`; `None` for a body the scene never stepped.
+pub fn drive_wheel_velocity(world: &World, e: Entity) -> Option<f32> {
+    Some(world.get::<Engine>(e)?.0.car.physics.as_ref()?.drive_wheel_velocity)
 }
 
 /// port: BaseSubmarine.Save

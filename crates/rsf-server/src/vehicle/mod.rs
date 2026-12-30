@@ -15,6 +15,8 @@ pub mod bike_px;
 pub mod car_px;
 #[cfg(feature = "physx")]
 pub mod ram_px;
+#[cfg(feature = "physx")]
+pub mod snowmobile_px;
 mod ride_server_init;
 #[cfg(feature = "physx")]
 mod car_px_env;
