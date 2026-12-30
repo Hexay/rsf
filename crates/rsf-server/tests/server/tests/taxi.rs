@@ -22,7 +22,7 @@ fn path(id: u32) -> String {
 }
 
 fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
-    for id in [CAR, TAXI, PASSENGER] {
+    for id in [CAR, TAXI, DRIVER, PASSENGER] {
         let bounds = json!({"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.2, "y": 0.5, "z": 0.2}});
         components.push(json!({"prefabID": id, "path": path(id), "bounds": bounds, "components": [
             {"$type": "MountPoints", "dismountPositions": [{"x": 2.0, "y": 0.0, "z": 0.0}]}]}));
@@ -80,6 +80,41 @@ fn a_button_in_front_of_the_driver_does_nothing() {
     let (mut f, taxi, seat) = ride(0.0);
     kick(&mut f, taxi);
     assert!(mounted_on(f.h.sim.world(), seat).is_some());
+}
+
+/// A before a car of two taxi modules: the first one's seat half a metre to the side of A's aim, the second's on it.
+fn two_modules() -> (Fight, Entity, Entity) {
+    let mut f = Fight::with(content_with(add_prefabs));
+    let p = f.a_pos;
+    let w = f.h.sim.world_mut();
+    let car = spawn(w, CAR, p, None);
+    let [side, ahead] = [0.5, 0.0].map(|x| {
+        let at = Vec3::new(p.x + x, p.y + 0.5, p.z + 1.0);
+        let module = spawn(w, TAXI, at, Some(car));
+        let seat = spawn(w, PASSENGER, at, Some(module));
+        w.entity_mut(module).insert(MountPointSeats(vec![(0, seat)]));
+        seat
+    });
+    (f, side, ahead)
+}
+
+#[test]
+fn a_mount_request_takes_the_nearest_seat_of_the_whole_car() {
+    let (mut f, side, ahead) = two_modules();
+    let target = id(f.h.sim.world(), side);
+    call(&mut f, target, "BaseMountable.RPC_WantsMount", vec![]);
+    let w = f.h.sim.world();
+    assert_eq!((mounted_on(w, side), mounted_on(w, ahead)), (None, Some(player(&f.h, 1))));
+}
+
+#[test]
+fn a_seat_swap_reaches_the_other_module() {
+    let (mut f, side, ahead) = two_modules();
+    let (a, p) = (player(&f.h, 1), f.a_pos);
+    mount_player(f.h.sim.world_mut(), a, side, p);
+    super::death_marker::console(&mut f.h, 1, "vehicle.swapseats");
+    let w = f.h.sim.world();
+    assert_eq!((mounted_on(w, side), mounted_on(w, ahead)), (None, Some(a)));
 }
 
 #[test]

@@ -150,7 +150,11 @@ pub(crate) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> 
     if super::dpv::refuses_mount(world, player, target) {
         return Ok(());
     }
-    let vehicle = super::vehicle_of(world, target).filter(|&v| v == target || !super::mountable_port::directly_mountable(world, target));
+    let vehicle = if super::mountable_port::directly_mountable(world, target) {
+        super::vehicle_of(world, target).filter(|&v| v == target)
+    } else {
+        super::base_vehicle::vehicle_parent(world, target).filter(|&v| super::dismount_pos::is_vehicle_mount_point(world, v, target))
+    };
     match vehicle {
         Some(v) if !super::engine::car::seats(world, v).is_empty() => vehicle_attempt_mount(world, player, v),
         _ => attempt_mount(world, player, target),
