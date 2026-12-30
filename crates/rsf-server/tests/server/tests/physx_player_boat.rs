@@ -199,7 +199,7 @@ fn a_boats_hull_drags_as_vanillas_did() {
 
 /// Vanilla's boat of data/scenarios/boat-motion.txt afloat on its sea, bit for bit: its mass frame, then position,
 /// velocity and spin after each fixed step until `BuoyancySleep` makes it kinematic.
-/// TODO(exact): fails from step 0 by an ulp or so: the tensor's last bits (item_physics/physx/player_boat.rs).
+/// TODO(exact): the spin fails from step 0: the tensor's last axis and its frame are still off by ulps.
 #[test]
 #[ignore = "not exact yet; needs out/boat-motion/det3.pbody.txt, out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_boat_floats_as_vanillas_did() {

@@ -19,7 +19,7 @@ use crate::children::templates::{Attach, ChildDef, ChildTemplates};
 use crate::deployable::ctx;
 
 pub(super) const HULL: u32 = 1_540_660_144;
-const STATION: u32 = 75_540_915;
+pub(super) const STATION: u32 = 75_540_915;
 const STATION_PATH: &str = "assets/test/station.prefab";
 /// The fixture pool's own numbers.
 pub(super) const CLIENT_ON_DEPLOYED: u32 = 0x7200_0051;
@@ -156,7 +156,7 @@ pub(super) fn lab_content() -> crate::sim::Content {
                 "mountAnchor": {"position": {"x": 0.0, "y": 0.0, "z": -0.7}, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}}]}));
         files[2] = comps.to_string();
         let mut items: Value = serde_json::from_str(&files[3]).unwrap();
-        items.as_array_mut().unwrap().extend([deploying_item(7001, "steeringwheel.boat", WHEEL_PATH), deploying_item(7002, "sail", SAIL_PATH)]);
+        items.as_array_mut().unwrap().extend([deploying_item(7001, "steeringwheel.boat", WHEEL_PATH), deploying_item(7002, "sail", SAIL_PATH), deploying_item(7003, "boatbuildingstation", STATION_PATH)]);
         files[3] = items.to_string();
     };
     let mut c = content_patched(&[], patch);

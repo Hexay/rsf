@@ -390,6 +390,7 @@ emit_table! {
     "BaseVehicle.PlayerDismounted" => emit_BaseVehicle__PlayerDismounted, this, (a0 "player": Ref, a1 "seat": Ref);
     "BaseVehicle.PlayerIsMounted" => emit_BaseVehicle__PlayerIsMounted, this, (a0 "player": Ref);
     "BaseVehicle.PostServerLoad" => emit_BaseVehicle__PostServerLoad, this, ();
+    "BaseVehicle.RPC_WantsPush" => emit_BaseVehicle__RPC_WantsPush, this, (a0 "msg": Ref);
     "BaseVehicle.ResetState" => emit_BaseVehicle__ResetState, this, ();
     "BaseVehicle.Save" => emit_BaseVehicle__Save, this, (a0 "info": Save);
     "BaseVehicle.SetupOwner" => emit_BaseVehicle__SetupOwner, this, (a0 "owner": Ref, a1 "newSafeAreaOrigin": Vec3, a2 "newSafeAreaRadius": F32);
@@ -439,6 +440,7 @@ emit_table! {
     "BoatAI.get_LoadMode" => emit_BoatAI__get_LoadMode, this, ();
     "BoatAI.set_LoadMode" => emit_BoatAI__set_LoadMode, this, (a0 "value": I32);
     "BoatAICoordination.WipeCoordination" => emit_BoatAICoordination__WipeCoordination, static, ();
+    "BoatBuildingBlock.RPC_WantsPushParentBoat" => emit_BoatBuildingBlock__RPC_WantsPushParentBoat, this, (a0 "msg": Ref);
     "BoatBuildingStation.CanEnterEditMode" => emit_BoatBuildingStation__CanEnterEditMode, this, (a0 "player": Ref, a1 "sendErrorToasts": Bool);
     "BoatBuildingStation.CanPlayerBuild" => emit_BoatBuildingStation__CanPlayerBuild, this, (a0 "player": Ref);
     "BoatBuildingStation.CanPlayerDemolish" => emit_BoatBuildingStation__CanPlayerDemolish, this, (a0 "player": Ref);
@@ -537,7 +539,16 @@ emit_table! {
     "CommandBlock.SERVER_RequestOpenPanel" => emit_CommandBlock__SERVER_RequestOpenPanel, this, (a0 "msg": Ref);
     "CommandBlock.Save" => emit_CommandBlock__Save, this, (a0 "info": Save);
     "CompleteTrain.get_IsLinedUpToUnload" => emit_CompleteTrain__get_IsLinedUpToUnload, this, ();
+    "CompoundBowWeapon.DidAttackServerside" => emit_CompoundBowWeapon__DidAttackServerside, this, ();
+    "CompoundBowWeapon.GetDamageScale" => emit_CompoundBowWeapon__GetDamageScale, this, (a0 "getMax": Bool);
+    "CompoundBowWeapon.GetDistanceScale" => emit_CompoundBowWeapon__GetDistanceScale, this, (a0 "getMax": Bool);
+    "CompoundBowWeapon.GetProjectileVelocityScale" => emit_CompoundBowWeapon__GetProjectileVelocityScale, this, (a0 "getMax": Bool);
+    "CompoundBowWeapon.GetStringBonusScale" => emit_CompoundBowWeapon__GetStringBonusScale, this, ();
+    "CompoundBowWeapon.OnHeldChanged" => emit_CompoundBowWeapon__OnHeldChanged, this, ();
     "CompoundBowWeapon.RPC_StringHoldStatus" => emit_CompoundBowWeapon__RPC_StringHoldStatus, this, (a0 "msg": Ref);
+    "CompoundBowWeapon.ServerMovementCheck" => emit_CompoundBowWeapon__ServerMovementCheck, this, ();
+    "CompoundBowWeapon.UpdateConditionLoss" => emit_CompoundBowWeapon__UpdateConditionLoss, this, ();
+    "CompoundBowWeapon.UpdateMovementPenalty" => emit_CompoundBowWeapon__UpdateMovementPenalty, this, (a0 "delta": F32);
     "ComputerStation.Save" => emit_ComputerStation__Save, this, (a0 "info": Save);
     "ConnectionQueue.JoinedGame" => emit_ConnectionQueue__JoinedGame, this, (a0 "connection": Ref);
     "ConstructableEntity.Save" => emit_ConstructableEntity__Save, this, (a0 "info": Save);
@@ -549,6 +560,8 @@ emit_table! {
     "ContainerIOEntity.Save" => emit_ContainerIOEntity__Save, this, (a0 "info": Save);
     "ConversationData.ConversationCondition.Passes" => emit_ConversationData_ConversationCondition__Passes, this, (a0 "player": Ref, a1 "provider": Ref);
     "ConversationData.GetFirstSpeechNodeFrom" => emit_ConversationData__GetFirstSpeechNodeFrom, this, (a0 "player": Ref, a1 "provider": Ref, a2 "guid": Ref, a3 "nodeIndex": I32 out);
+    "CustomDoorManipulator.FindDoor" => emit_CustomDoorManipulator__FindDoor, this, (a0 "allowLocked": Bool);
+    "CustomDoorManipulator.RPC_DoPair" => emit_CustomDoorManipulator__RPC_DoPair, this, (a0 "msg": Ref);
     "DartsGameBoard.AutoSaveSyncVars" => emit_DartsGameBoard__AutoSaveSyncVars, this, (a0 "save": Save);
     "DecayEntity.GetBuilding" => emit_DecayEntity__GetBuilding, this, ();
     "DecayEntity.GetEntityDecayDelay" => emit_DecayEntity__GetEntityDecayDelay, this, ();
@@ -595,12 +608,15 @@ emit_table! {
     "DiverPropulsionVehicle.get_IsActive" => emit_DiverPropulsionVehicle__get_IsActive, this, ();
     "DiverPropulsionVehicle.get_PositionTickFixedTime" => emit_DiverPropulsionVehicle__get_PositionTickFixedTime, this, ();
     "Door.CanUpgrade" => emit_Door__CanUpgrade, this, (a0 "player": Ref, a1 "upgradeItem": Ref);
+    "Door.CloseRequest" => emit_Door__CloseRequest, this, ();
+    "Door.DelayedDoorOpening" => emit_Door__DelayedDoorOpening, this, ();
     "Door.DoServerDestroy" => emit_Door__DoServerDestroy, this, ();
     "Door.DoSimpleUpgrade" => emit_Door__DoSimpleUpgrade, this, (a0 "msg": Ref);
     "Door.ReparentDisabledExplosives" => emit_Door__ReparentDisabledExplosives, this, ();
     "Door.Save" => emit_Door__Save, this, (a0 "info": Save);
     "Door.UpdateColliderStates" => emit_Door__UpdateColliderStates, this, ();
     "DoorManipulator.Init" => emit_DoorManipulator__Init, this, ();
+    "DoorOneWayHandOpen.OnPlayerOpenedDoor" => emit_DoorOneWayHandOpen__OnPlayerOpenedDoor, this, (a0 "p": Ref);
     "Drone.CanBeLooted" => emit_Drone__CanBeLooted, this, (a0 "player": Ref);
     "Drone.FixedUpdate" => emit_Drone__FixedUpdate, this, ();
     "Drone.SV_OpenStorage" => emit_Drone__SV_OpenStorage, this, (a0 "msg": Ref);
@@ -651,6 +667,9 @@ emit_table! {
     "FreeableLootContainer.RPC_FreeCrate" => emit_FreeableLootContainer__RPC_FreeCrate, this, (a0 "msg": Ref);
     "FreeableLootContainer.RPC_FreeCrateTimer" => emit_FreeableLootContainer__RPC_FreeCrateTimer, this, (a0 "msg": Ref);
     "GamePhysics.TraceRealm" => emit_GamePhysics__TraceRealm, unrunnable, (a0 "realm": I32, a1 "ray": Unsupported, a2 "radius": F32, a3 "hitInfo": Ref out, a4 "maxDistance": F32, a5 "layerMask": I32, a6 "triggerInteraction": I32, a7 "ignoreEntity": Ref);
+    "GestureDoor.OnPlayerOpenedDoor" => emit_GestureDoor__OnPlayerOpenedDoor, this, (a0 "p": Ref);
+    "GestureDoor.ServerKick" => emit_GestureDoor__ServerKick, this, (a0 "msg": Ref);
+    "GestureDoor.ShouldDelayOpen" => emit_GestureDoor__ShouldDelayOpen, this, (a0 "player": Ref, a1 "delay": F32 out);
     "GlobalNetworkHandler.TrySendNetworkUpdate" => emit_GlobalNetworkHandler__TrySendNetworkUpdate, this, (a0 "net": Ref);
     "GraveyardFence.ServerInit" => emit_GraveyardFence__ServerInit, this, ();
     "GroundVehicle.GetSpeed" => emit_GroundVehicle__GetSpeed, this, ();
@@ -1463,6 +1482,9 @@ emit_table! {
     "VehicleModuleSeating.IsOnThisModule" => emit_VehicleModuleSeating__IsOnThisModule, this, (a0 "player": Ref);
     "VehicleModuleStorage.Hurt" => emit_VehicleModuleStorage__Hurt, this, (a0 "info": Hit);
     "VehicleModuleStorage.TrySpawnExplosion" => emit_VehicleModuleStorage__TrySpawnExplosion, this, (a0 "info": Hit);
+    "VehicleModuleTaxi.CanKickPassengers" => emit_VehicleModuleTaxi__CanKickPassengers, this, (a0 "player": Ref);
+    "VehicleModuleTaxi.RPC_KickPassengers" => emit_VehicleModuleTaxi__RPC_KickPassengers, this, (a0 "msg": Ref);
+    "VehicleModuleTaxi.get_KickButtonPos" => emit_VehicleModuleTaxi__get_KickButtonPos, this, ();
     "VehiclePrivilege.AddSelfAuthorize" => emit_VehiclePrivilege__AddSelfAuthorize, this, (a0 "rpc": Ref);
     "VehiclePrivilege.CanModifyAuth" => emit_VehiclePrivilege__CanModifyAuth, this, (a0 "player": Ref);
     "VehiclePrivilege.ClearList" => emit_VehiclePrivilege__ClearList, this, (a0 "rpc": Ref);
