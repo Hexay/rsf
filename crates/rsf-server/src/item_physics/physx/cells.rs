@@ -9,7 +9,10 @@ use std::sync::Arc;
 
 use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
-use rsf_physics::library::{ColliderLibrary, PlacedPart};
+use rsf_physics::library::{ColliderLibrary, PlacedPart, Trs};
+use rsf_physics::math::unity::normalize_on_store;
+
+use crate::deployable::signs::sculpture_mesh::{self, Marched};
 use rsf_physics::{Quat, Vec3};
 use rsf_physics::layers::layer;
 use rsf_physx::dropped::{static_actor, trigger_actor};
@@ -69,21 +72,28 @@ pub(super) struct Parts {
     /// (trigger, index into the library's list)
     gone: Vec<(bool, u32)>,
     pub held: Option<usize>,
+    pub marched: Option<Arc<Marched>>,
 }
+
+/// The index of a sculpture's marched block among [`Parts::placed`], after any of its prefab's.
+pub(super) const MARCHED: usize = usize::MAX;
 
 impl Parts {
     pub fn of(world: &World, e: Entity, prefab: u32) -> Parts {
-        Parts { prefab, gone: crate::entity::nested_colliders::gone(world, e), held: crate::entity::nested_colliders::held(world, e) }
+        let (gone, held) = (crate::entity::nested_colliders::gone(world, e), crate::entity::nested_colliders::held(world, e));
+        Parts { prefab, gone, held, marched: sculpture_mesh::marched(world, e) }
     }
 
-    /// `placed_all`'s, each with its index there.
-    pub fn placed<'l>(&self, library: &'l ColliderLibrary, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(usize, PlacedPart<'l>, bool)> {
+    /// `placed_all`'s, each with its index there, and the marched block.
+    pub fn placed<'l>(&'l self, library: &'l ColliderLibrary, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(usize, PlacedPart<'l>, bool)> {
         let list = |t: bool| if t { library.triggers(self.prefab) } else { library.prefab(self.prefab).unwrap_or_default() };
         let gone = |pp: &PlacedPart<'_>, trigger: bool| {
             self.gone.iter().any(|&(t, i)| t == trigger && list(t).get(i as usize).is_some_and(|p| std::ptr::eq(p, pp.part)))
         };
         let all = placed_all(library, self.prefab, pos, q, scale).into_iter().enumerate();
-        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, pp, t)).collect()
+        let root = Trs { position: pos, rotation: normalize_on_store(q), scale };
+        let marched = self.marched.as_ref().and_then(|m| m.part.placed(&m.mesh, &root)).map(|pp| (MARCHED, pp, false));
+        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, pp, t)).chain(marched).collect()
     }
 }
 

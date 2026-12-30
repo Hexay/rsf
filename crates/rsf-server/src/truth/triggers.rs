@@ -158,6 +158,19 @@ impl TriggerRecord {
         f.point(local)
     }
 
+    /// With its own GameObject's `localScale.y` at `s`: for one that stands upright, its colliders capsules along y.
+    pub fn scaled_y(&self, s: f32) -> TriggerRecord {
+        let foot = self.position.map_or(0.0, |p| p.y);
+        let mut r = self.clone();
+        for c in &mut r.colliders {
+            if let Shape::Capsule { center, height, direction: 1, .. } = c {
+                center.y = foot + (center.y - foot) * s;
+                *height *= s;
+            }
+        }
+        r
+    }
+
     /// The enabled colliders in world space.
     pub fn world_volumes(&self, f: &HostFrame) -> Vec<Volume> {
         self.colliders.iter().map(|s| f.volume(s)).collect()

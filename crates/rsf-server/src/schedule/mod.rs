@@ -91,6 +91,7 @@ fn fixed_steps() -> ScheduleConfigs<ScheduleSystem> {
     (
         crate::clocks::fixed::begin_frame,
         crate::events::fixed_update,
+        crate::deployable::signs::sculpture_mesh::fixed_update,
         crate::deployable::excavator::fixed_update,
         crate::vehicle::engine::fixed_update,
         crate::vehicle::mlrs::fixed_update,
@@ -241,7 +242,7 @@ pub fn add_schedules(world: &mut World) {
                 (crate::entity::server_fall::update, crate::notify::gesture::late_update).chain(),
                 crate::events::bradley::late_update,
                 (crate::entity::invoke_tick::late_update_handlers, crate::vehicle::push_trigger::late_update).chain(),
-                crate::vehicle::ram_attack::late_update,
+                (crate::vehicle::ram_attack::late_update, crate::deployable::signs::sculpture_mesh::process_queue).chain(),
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,
                 // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's

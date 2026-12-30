@@ -331,6 +331,7 @@ mod schedule;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;
+mod sculpture_solid;
 mod server_projectile;
 mod shield;
 mod missions_acquire;

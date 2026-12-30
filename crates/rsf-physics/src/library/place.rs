@@ -78,6 +78,19 @@ impl Part {
     pub fn world_transform(&self, root: &Trs) -> (Vec3, Quat, Vec3) {
         transform(self, root)
     }
+
+    /// A part of no library, its mesh (made at run time) in `meshes`, under `root` as an entity's collider.
+    pub fn collider(&self, meshes: &[Arc<TriMesh>], root: &Trs, owner: crate::Owner) -> Option<crate::Collider> {
+        let (geom, px) = entity(meshes, self, root, None)?;
+        Some(crate::Collider { geom, layer: self.layer, owner, px })
+    }
+
+    /// [`Self::collider`]'s placement for PhysX.
+    pub fn placed(&self, meshes: &[Arc<TriMesh>], root: &Trs) -> Option<super::PlacedPart<'_>> {
+        let geom = place(meshes, self, root, None, Form::Static)?;
+        let (position, rotation, lossy) = transform(self, root);
+        Some(super::PlacedPart { position, rotation, lossy, part: self, material: None, geom })
+    }
 }
 
 impl super::ColliderLibrary {
