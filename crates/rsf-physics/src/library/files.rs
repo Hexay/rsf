@@ -1,11 +1,11 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
 //! `.trig` and `.wvis` (`codec_triggers`), `.biom` (`codec_biome`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
-//! (`part_bones`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`), `.crn` (`crane_poses`), `.cinf` and `.iwck` (`prevent`).
+//! (`part_bones`), `.surf` (`surfaces`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`), `.crn` (`crane_poses`), `.cinf` and `.iwck` (`prevent`).
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_biome, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, roots, target_poses};
+use super::{ColliderLibrary, codec, codec_biome, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, roots, surfaces, target_poses};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -53,6 +53,11 @@ impl ColliderLibrary {
                 return Err(codec::bad(&format!("creation-order sidecar is build {build}, colliders {}", lib.build)));
             }
             lib.creation = creation;
+        }
+        if let Ok(bytes) = std::fs::read(Self::surfaces_path(path))
+            && let Err(why) = lib.adopt_surfaces(&bytes)
+        {
+            eprintln!("warning: {}: left out, no collider has a surface name: {why}", Self::surfaces_path(path).display());
         }
         if let Ok(bytes) = std::fs::read(Self::roots_path(path)) {
             let (build, scales) = roots::decode(&bytes)?;
@@ -136,6 +141,9 @@ impl ColliderLibrary {
         }
         if !self.creation.is_empty() {
             std::fs::write(Self::creation_path(path), creation_order::encode(&self.build, &self.creation))?;
+        }
+        if !self.surfaces.is_empty() {
+            std::fs::write(Self::surfaces_path(path), surfaces::encode(self))?;
         }
         if !self.biomes.switches.is_empty() {
             let meshes = if self.biomes.mesh_base.is_some() { &self.meshes[self.own_mesh_count()..self.toggled_base.unwrap_or(self.meshes.len())] } else { &self.biomes.pending[..] };

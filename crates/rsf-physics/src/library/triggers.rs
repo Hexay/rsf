@@ -23,7 +23,7 @@ pub struct TriggerDestroyer {
     pub triggers: Vec<u32>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Triggers {
     /// Trigger mesh colliders' meshes; `Part`s here index this, not the library's.
     pub meshes: Vec<Arc<TriMesh>>,
