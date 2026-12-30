@@ -1,7 +1,6 @@
 //! `PhoneController` (telephones, phone booths, mobile phones): the call state machine and its
-//! client RPCs. No power circuit and no cassettes: an unpowered telephone hangs up as soon as
-//! someone picks it up (vanilla's `OnFlagsChanged`), answering machines never play, so an
-//! unanswered call times out on the caller.
+//! client RPCs. An unpowered telephone hangs up as soon as someone picks it up (vanilla's
+//! `OnFlagsChanged`). Answering machines: `voicemail`.
 
 use bevy_ecs::prelude::*;
 
@@ -9,6 +8,7 @@ use super::phone_book::{active_calls, register, telephone, unused_number};
 use super::{Timer, timer};
 use crate::base::flags::{BUSY, RESERVED1, RESERVED8};
 use crate::deployable::ctx::{self, Args};
+use rsf_proto::generated::protobuf::VoicemailEntry;
 
 /// `Telephone.CallState`.
 pub const IDLE: i32 = 0;
@@ -51,8 +51,8 @@ pub struct Phone {
     pub last_dialed: i32,
     /// `savedNumbers` (null until the first add, as vanilla's).
     pub saved_numbers: Option<Vec<(i32, String)>>,
-    /// `savedVoicemail` exists (a telephone loaded from a save); entries are never stored.
-    pub voicemail_list: bool,
+    /// `savedVoicemail` (null until the first one, but never on a telephone loaded from a save).
+    pub voicemail: Option<Vec<VoicemailEntry>>,
 }
 
 fn get(world: &World, e: Entity) -> Option<Phone> {
@@ -100,7 +100,7 @@ pub fn ensure(world: &mut World, e: Entity) {
         phone.saved_numbers = t
             .saved_numbers
             .map(|d| d.entries.into_iter().map(|x| (x.phone_number, x.phone_name.unwrap_or_default())).collect());
-        phone.voicemail_list = !mobile;
+        phone.voicemail = (!mobile).then_some(t.voicemail);
     } else if world.get_resource::<crate::stability::LoadingSave>().is_none() {
         phone.number = unused_number(world);
     }
@@ -201,7 +201,7 @@ pub fn on_dial_failed(world: &mut World, e: Entity, reason: i32) {
     set_state(world, e, IDLE);
     ctx::rpc_group(world, e, "ClientOnDialFailed", Args::new().i32(reason));
     with(world, e, |p| p.active_call = None);
-    for t in [Timer::PhoneTimeOutCall, Timer::PhoneTimeOutDialing] {
+    for t in [Timer::PhoneTimeOutCall, Timer::PhoneTriggerTimeOut, Timer::PhoneTimeOutDialing] {
         ctx::cancel(world, e, timer(t));
     }
 }
@@ -272,14 +272,19 @@ fn begin_call(world: &mut World, e: Entity) {
     ctx::invoke(world, e, timer(Timer::PhoneTimeOutCall), MAX_CALL_LENGTH);
 }
 
-/// port: PhoneController.TimeOutDialing — the caller's `ServerPlayAnsweringMessage` finds no
-/// cassette here and fails `TimedOut`; the callee keeps its `activeCallTo`, as vanilla's.
+/// port: PhoneController.TimeOutDialing — the callee keeps its `activeCallTo`, as vanilla's.
 #[crate::probe::hit]
 pub fn time_out_dialing(world: &mut World, e: Entity) {
     if let Some(caller) = get(world, e).and_then(|p| p.active_call).filter(|&c| world.get::<Phone>(c).is_some()) {
-        on_dial_failed(world, caller, fail::TIMED_OUT);
+        super::voicemail::play_answering_message(world, caller, e);
     }
     set_state(world, e, IDLE);
+}
+
+/// port: PhoneController.TriggerTimeOut — the answering message is over.
+#[crate::probe::hit]
+pub fn trigger_time_out(world: &mut World, e: Entity) {
+    on_dial_failed(world, e, fail::TIMED_OUT);
 }
 
 /// port: PhoneController.TimeOutCall

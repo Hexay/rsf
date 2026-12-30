@@ -28,12 +28,26 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
     if contents_first {
         add_contents(world, item, capacity);
     }
-    if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
+    create_held(world, item);
+    if !contents_first {
+        add_contents(world, item, capacity);
+    }
+    crate::entity::associated::on_item_created(world, item);
+}
+
+/// `ItemModEntity.OnItemCreated`
+fn create_held(world: &mut World, item: &mut Item) {
+    let def = world.resource::<ItemDefinitions>().get(item.itemid);
+    if let Some(prefab) = def.filter(|d| !d.player_only_entity).and_then(|d| d.held_entity) {
         item.held_entity = held::spawn(world, prefab, item.uid).0;
         item.ammo_count = crate::guns::magazine::item_ammo_count(world, item.held_entity);
     }
-    if !contents_first {
-        add_contents(world, item, capacity);
+}
+
+/// The entities of [`on_item_created`] for a split part that is in its container already; none twice.
+pub fn create_missing_entities(world: &mut World, item: &mut Item) {
+    if item.held_entity == 0 {
+        create_held(world, item);
     }
     crate::entity::associated::on_item_created(world, item);
 }

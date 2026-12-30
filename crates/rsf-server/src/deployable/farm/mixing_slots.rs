@@ -40,9 +40,9 @@ pub(super) fn return_excess(world: &mut World, e: Entity, recipe: &Recipe, quant
             let mut inv = world.get_mut::<LootInventory>(e)?;
             crate::item::give::split_item(&defs, &mut inv.0.items[i], excess, uid, None)
         });
-        if let Some(part) = part
-            && let Err(part) = to_player(world, part, player)
-        {
+        let Some(mut part) = part else { continue };
+        crate::item_create::on_item_created(world, &mut part);
+        if let Err(part) = to_player(world, part, player) {
             WorldEnv::new(world).drop_from(e, part);
         }
     }
