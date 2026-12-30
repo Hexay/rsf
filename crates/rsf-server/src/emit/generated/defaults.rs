@@ -50,6 +50,7 @@ impl T_BasePlayer___c__DisplayClass47_0 for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseVehicle_Enumerable for crate::emit::bind::EcsCx<'_> {}
 impl T_BearTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_BoundsEx for crate::emit::bind::EcsCx<'_> {}
+impl T_BowWeapon for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BaseMission_MissionInstance_ObjectiveStatus for crate::emit::bind::EcsCx<'_> {}
 impl T_BufferList_BasePlayer_OcclusionPlayerPair for crate::emit::bind::EcsCx<'_> {}
@@ -93,6 +94,7 @@ impl T_ConstructionGrade for crate::emit::bind::EcsCx<'_> {}
 impl T_ConstructionSkin for crate::emit::bind::EcsCx<'_> {}
 impl T_ConversationData_ActionEventMissionCompletedNodeData for crate::emit::bind::EcsCx<'_> {}
 impl T_ConversationData_BranchNodeData for crate::emit::bind::EcsCx<'_> {}
+impl T_CustomDoorManipulator for crate::emit::bind::EcsCx<'_> {}
 impl T_DDrawCommand for crate::emit::bind::EcsCx<'_> {}
 impl T_DamageProperties for crate::emit::bind::EcsCx<'_> {}
 impl T_Decay for crate::emit::bind::EcsCx<'_> {}
@@ -100,7 +102,6 @@ impl T_DeliveryDroneConfig for crate::emit::bind::EcsCx<'_> {}
 impl T_Detonator for crate::emit::bind::EcsCx<'_> {}
 impl T_DisplayingBoxStorage for crate::emit::bind::EcsCx<'_> {}
 impl T_DiverPropulsionVehicle for crate::emit::bind::EcsCx<'_> {}
-impl T_DoorManipulator for crate::emit::bind::EcsCx<'_> {}
 impl T_DroneStorage for crate::emit::bind::EcsCx<'_> {}
 impl T_DroppedItem for crate::emit::bind::EcsCx<'_> {}
 impl T_DynamicDungeon for crate::emit::bind::EcsCx<'_> {}

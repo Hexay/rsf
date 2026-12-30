@@ -452,6 +452,7 @@ impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
     fn BaseProjectile__fractionalInsertCounter(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile", "fractionalInsertCounter") }
     fn BaseProjectile__modsChangedInitialized(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "modsChangedInitialized") }
     fn BaseProjectile__primaryMagazine(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseProjectile", "primaryMagazine") }
+    fn BaseProjectile__projectileVelocityScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "projectileVelocityScale") }
     fn BaseProjectile__reloadFinished(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "reloadFinished") }
     fn BaseProjectile__reloadStarted(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "reloadStarted") }
     fn set_BaseProjectile__damageScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "damageScale", v) }
@@ -461,6 +462,7 @@ impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
     fn set_BaseProjectile__fractionalInsertCounter(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseProjectile", "fractionalInsertCounter", v) }
     fn set_BaseProjectile__modsChangedInitialized(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "modsChangedInitialized", v) }
     fn set_BaseProjectile__primaryMagazine(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseProjectile", "primaryMagazine", v) }
+    fn set_BaseProjectile__projectileVelocityScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "projectileVelocityScale", v) }
     fn set_BaseProjectile__reloadFinished(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "reloadFinished", v) }
     fn set_BaseProjectile__reloadStarted(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "reloadStarted", v) }
 }
@@ -797,7 +799,29 @@ impl T_CompleteTrain for crate::emit::bind::EcsCx<'_> {
     fn CompleteTrain__get_LinedUpToUnload(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "CompleteTrain.get_LinedUpToUnload", Some(this), |cx| cx.part_get_of(this, "CompleteTrain", "<LinedUpToUnload>k__BackingField")) }
 }
 impl T_CompoundBowWeapon for crate::emit::bind::EcsCx<'_> {
+    fn CompoundBowWeapon__GetStringBonusScale(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "CompoundBowWeapon.GetStringBonusScale", Some(this), |cx| crate::emit::emitted::emit_CompoundBowWeapon__GetStringBonusScale(cx, this)) }
+    fn CompoundBowWeapon__UpdateMovementPenalty(&mut self, this: Self::R, delta_: f32) { rsf_emit::Core::routed(self, "CompoundBowWeapon.UpdateMovementPenalty", Some(this), |cx| crate::emit::emitted::emit_CompoundBowWeapon__UpdateMovementPenalty(cx, this, delta_)) }
+    fn CompoundBowWeapon__conditionLossCheckTickRate(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "conditionLossCheckTickRate") }
+    fn CompoundBowWeapon__conditionLossHeldDelay(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "conditionLossHeldDelay") }
+    fn CompoundBowWeapon__conditionLossPerSecondHeld(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "conditionLossPerSecondHeld") }
+    fn CompoundBowWeapon__movementPenalty(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "movementPenalty") }
+    fn CompoundBowWeapon__movementPenaltyRampUpTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "movementPenaltyRampUpTime") }
+    fn CompoundBowWeapon__serverMovementCheckTickRate(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "serverMovementCheckTickRate") }
+    fn CompoundBowWeapon__stringBonusDamage(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "stringBonusDamage") }
+    fn CompoundBowWeapon__stringBonusDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "stringBonusDistance") }
+    fn CompoundBowWeapon__stringBonusVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "stringBonusVelocity") }
+    fn CompoundBowWeapon__stringHoldDurationMax(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "stringHoldDurationMax") }
     fn CompoundBowWeapon__stringHoldTimeStart(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompoundBowWeapon", "stringHoldTimeStart") }
+    fn set_CompoundBowWeapon__conditionLossCheckTickRate(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "conditionLossCheckTickRate", v) }
+    fn set_CompoundBowWeapon__conditionLossHeldDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "conditionLossHeldDelay", v) }
+    fn set_CompoundBowWeapon__conditionLossPerSecondHeld(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "conditionLossPerSecondHeld", v) }
+    fn set_CompoundBowWeapon__movementPenalty(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "movementPenalty", v) }
+    fn set_CompoundBowWeapon__movementPenaltyRampUpTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "movementPenaltyRampUpTime", v) }
+    fn set_CompoundBowWeapon__serverMovementCheckTickRate(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "serverMovementCheckTickRate", v) }
+    fn set_CompoundBowWeapon__stringBonusDamage(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "stringBonusDamage", v) }
+    fn set_CompoundBowWeapon__stringBonusDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "stringBonusDistance", v) }
+    fn set_CompoundBowWeapon__stringBonusVelocity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "stringBonusVelocity", v) }
+    fn set_CompoundBowWeapon__stringHoldDurationMax(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "stringHoldDurationMax", v) }
     fn set_CompoundBowWeapon__stringHoldTimeStart(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompoundBowWeapon", "stringHoldTimeStart", v) }
 }
 impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
@@ -1180,6 +1204,20 @@ impl T_Door for crate::emit::bind::EcsCx<'_> {
     fn set_Door__canNpcOpen(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "canNpcOpen", v) }
     fn set_Door__isSecurityDoor(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "isSecurityDoor", v) }
 }
+impl T_DoorManipulator for crate::emit::bind::EcsCx<'_> {
+    fn DoorManipulator__FindDoor(&mut self, this: Self::R, allowLocked_: bool) -> Self::R {
+        match self.dispatch(this, &["CustomDoorManipulator", "DoorManipulator"]) {
+            0 => rsf_emit::Core::routed(self, "CustomDoorManipulator.FindDoor", Some(this), |cx| crate::emit::emitted::emit_CustomDoorManipulator__FindDoor(cx, this, allowLocked_)),
+            _ => rsf_emit::unbound("DoorManipulator.FindDoor(Boolean): an override with no emitted body"),
+        }
+    }
+    fn DoorManipulator__targetDoor(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DoorManipulator", "targetDoor") }
+    fn set_DoorManipulator__targetDoor(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DoorManipulator", "targetDoor", v) }
+}
+impl T_DoorOneWayHandOpen for crate::emit::bind::EcsCx<'_> {
+    fn DoorOneWayHandOpen__AutoCloseTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DoorOneWayHandOpen", "AutoCloseTime") }
+    fn set_DoorOneWayHandOpen__AutoCloseTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DoorOneWayHandOpen", "AutoCloseTime", v) }
+}
 impl T_Drone for crate::emit::bind::EcsCx<'_> {
     fn Drone__altitudeAcceleration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Drone", "altitudeAcceleration") }
     fn Drone__altitudeSpeedOverride(&mut self) -> f32 { self.static_get_or("Drone.altitudeSpeedOverride", f32::from_bits(0x00000000)) }
@@ -1471,6 +1509,20 @@ impl T_Gen2_State_Dead for crate::emit::bind::EcsCx<'_> {
 }
 impl T_Gen2_Trans_Triggerable for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Trans_Triggerable__set_Triggered(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Trans_Triggerable.set_Triggered", Some(this), |cx| cx.part_set_of(this, "Trans_Triggerable", "<Triggered>k__BackingField", value_)) }
+}
+impl T_GestureDoor for crate::emit::bind::EcsCx<'_> {
+    fn GestureDoor__KickAnimationDelay(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "GestureDoor", "KickAnimationDelay") }
+    fn GestureDoor__KickGesture(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "GestureDoor", "KickGesture") }
+    fn GestureDoor__OpenGesture(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "GestureDoor", "OpenGesture") }
+    fn GestureDoor__PushAnimationDelay(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "GestureDoor", "PushAnimationDelay") }
+    fn GestureDoor__WeaponAdditiveDelay(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "GestureDoor", "WeaponAdditiveDelay") }
+    fn GestureDoor__wasKick(&mut self, this: Self::R) -> bool { self.part_get_of(this, "GestureDoor", "wasKick") }
+    fn set_GestureDoor__KickAnimationDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "GestureDoor", "KickAnimationDelay", v) }
+    fn set_GestureDoor__KickGesture(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "GestureDoor", "KickGesture", v) }
+    fn set_GestureDoor__OpenGesture(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "GestureDoor", "OpenGesture", v) }
+    fn set_GestureDoor__PushAnimationDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "GestureDoor", "PushAnimationDelay", v) }
+    fn set_GestureDoor__WeaponAdditiveDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "GestureDoor", "WeaponAdditiveDelay", v) }
+    fn set_GestureDoor__wasKick(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "GestureDoor", "wasKick", v) }
 }
 impl T_GlobalNetworkHandler for crate::emit::bind::EcsCx<'_> {
     fn GlobalNetworkHandler__TrySendNetworkUpdate(&mut self, this: Self::R, net_: Self::R) { rsf_emit::Core::routed(self, "GlobalNetworkHandler.TrySendNetworkUpdate", Some(this), |cx| crate::emit::emitted::emit_GlobalNetworkHandler__TrySendNetworkUpdate(cx, this, net_)) }
@@ -2727,6 +2779,7 @@ impl T_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
     fn PlayerMetabolism__GetMaxCalories(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "PlayerMetabolism.GetMaxCalories", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__GetMaxCalories(cx, this)) }
     fn PlayerMetabolism__RefreshCalorieCapacity(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerMetabolism.RefreshCalorieCapacity", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__RefreshCalorieCapacity(cx, this)) }
     fn PlayerMetabolism__Save(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerMetabolism.Save", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__Save(cx, this)) }
+    fn PlayerMetabolism__SendChanges(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerMetabolism.SendChanges", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__SendChanges(cx, this)) }
     fn PlayerMetabolism__UpdateWorkbenchFlags(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerMetabolism.UpdateWorkbenchFlags", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__UpdateWorkbenchFlags(cx, this)) }
     fn PlayerMetabolism___needsFullSnapshot(&mut self, this: Self::R) -> bool { self.part_get_of(this, "PlayerMetabolism", "_needsFullSnapshot") }
     fn PlayerMetabolism__bleeding(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerMetabolism", "bleeding") }
@@ -3638,6 +3691,14 @@ impl T_VehicleModuleSeating for crate::emit::bind::EcsCx<'_> {
         }
     }
     fn VehicleModuleSeating__IsOnThisModule__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleModuleSeating.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleSeating__IsOnThisModule(cx, this, player_)) }
+}
+impl T_VehicleModuleTaxi for crate::emit::bind::EcsCx<'_> {
+    fn VehicleModuleTaxi__CanKickPassengers(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleModuleTaxi.CanKickPassengers", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleTaxi__CanKickPassengers(cx, this, player_)) }
+    fn VehicleModuleTaxi__get_KickButtonPos(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "VehicleModuleTaxi.get_KickButtonPos", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleTaxi__get_KickButtonPos(cx, this)) }
+    fn VehicleModuleTaxi__kickButtonCollider(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleTaxi", "kickButtonCollider") }
+    fn VehicleModuleTaxi__maxKickVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "VehicleModuleTaxi", "maxKickVelocity") }
+    fn set_VehicleModuleTaxi__kickButtonCollider(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleTaxi", "kickButtonCollider", v) }
+    fn set_VehicleModuleTaxi__maxKickVelocity(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "VehicleModuleTaxi", "maxKickVelocity", v) }
 }
 impl T_VehiclePrivilege for crate::emit::bind::EcsCx<'_> {
     fn VehiclePrivilege__CanModifyAuth(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehiclePrivilege.CanModifyAuth", Some(this), |cx| crate::emit::emitted::emit_VehiclePrivilege__CanModifyAuth(cx, this, player_)) }
