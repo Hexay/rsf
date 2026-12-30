@@ -164,10 +164,22 @@ pub fn release_held(world: &mut World, item: &mut Item) {
 #[crate::probe::hit]
 pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>) {
     on_left_player(world, item);
+    on_put_in_loot(world, item, owner);
+}
+
+/// `on_entered_loot`'s second half, for an item already off the player.
+pub fn on_put_in_loot(world: &mut World, item: &Item, owner: Option<Entity>) {
     if owner.is_some() {
         super::associated::update_parent(world, item, owner);
     }
     crate::persist::held_saving::set_parent(world, item, owner);
+}
+
+/// port: Item.RemoveFromContainer out of a loot container — OnParentChanged without an owner: the
+/// associated entity is unparented. Its held entity already is, limited and disabled.
+#[crate::probe::hit]
+pub fn on_left_loot(world: &mut World, item: &Item) {
+    super::associated::update_parent(world, item, None);
 }
 
 /// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then

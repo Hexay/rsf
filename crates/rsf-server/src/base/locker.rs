@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
 
 use super::flags::{self, RESERVED1};
-use crate::entity::held_parent::{on_given_to_player, on_left_player};
+use crate::entity::held_parent::{on_given_to_player, on_left_loot, on_left_player, on_put_in_loot};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::player::{Player, life};
@@ -188,7 +188,9 @@ fn give_player(world: &mut World, player: Entity, item: Item, container: usize, 
 fn take_locker(world: &mut World, locker: Entity, slot: i32) -> Option<Item> {
     let mut l = world.get_mut::<LootInventory>(locker)?;
     let uid = l.0.items[l.0.slot(slot)?].uid;
-    l.0.remove(uid)
+    let item = l.0.remove(uid)?;
+    on_left_loot(world, &item);
+    Some(item)
 }
 
 /// `item.MoveToContainer(locker inventory, slot)` into a free slot; the item back when refused.
@@ -202,7 +204,12 @@ fn put_locker(world: &mut World, locker: Entity, mut item: Item, slot: i32) -> O
     }
     item.position = slot;
     let mut l = world.get_mut::<LootInventory>(locker)?;
-    l.0.insert(item).err()
+    let placed = item.clone();
+    let refused = l.0.insert(item).err();
+    if refused.is_none() {
+        on_put_in_loot(world, &placed, Some(locker));
+    }
+    refused
 }
 
 /// `item.Drop(GetDropPosition(), GetDropVelocity())`.
