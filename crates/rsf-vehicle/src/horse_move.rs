@@ -1,11 +1,12 @@
 //! `RidableHorse.VehicleFixedUpdate` and `MovementsUpdate` without the body: gait drops, terrain
-//! and ground-normal checks (their draws), auto-avoidance's cadence, the stand, sleep. Forces,
-//! torques, wheel friction, sliding, skids, landing damage, buoyancy and drowning are the engine's;
-//! what they tell the state machine comes in as a [`Body`].
+//! and ground-normal checks (their draws), auto-avoidance's cadence, the stand, sleep. A simulated body's
+//! forces are `horse_drive`'s; landing damage, buoyancy and drowning are missing. What the engine
+//! tells the state machine comes in as a [`Body`].
 
 use crate::Vehicle;
 use crate::env::{Env, traced};
 use crate::horse::{Body, CANTER, GAITS, GALLOP, update_clients, update_stamina};
+use crate::horse_drive::{self, Drive};
 
 pub const TERRAIN_SITE: &str = "RidableHorse.UpdateOnTerrain";
 pub const GROUND_SITE: &str = "RidableHorse.MovementsUpdate";
@@ -62,17 +63,23 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         // WakeUp with a rider or a leader
         let asleep = body.asleep.unwrap_or(v.horse.asleep) && !mounted && !leading;
         v.horse.asleep = asleep;
+        if body.rig.is_some() {
+            env.horse_awake(v.id, !asleep);
+        }
         if asleep {
             v.horse.was_sleeping = true;
             return;
         }
-        let speed = env.speed(v.id);
+        let speed = body.rig.map_or_else(|| env.speed(v.id), |r| crate::math::magnitude(r.velocity));
         let h = &mut v.horse;
         if h.was_sleeping || speed > 0.5 || body.angular_speed > 0.5 {
             h.last_moving = now;
         }
         if !mounted && !leading && f64::from(now) > f64::from(h.last_moving) + 5.0 {
             h.asleep = true;
+            if body.rig.is_some() {
+                env.horse_awake(v.id, false);
+            }
         } else {
             auto_avoid_obstacles(env, v, speed, &body);
             movements_update(env, v, speed, &body);
@@ -141,8 +148,22 @@ pub fn check_speed_for_retrograde(v: &mut Vehicle, speed: f32) {
     }
 }
 
-/// port: RidableHorse.MovementsUpdate — its state, not its forces.
+/// port: RidableHorse.MovementsUpdate — the forces, on a simulated body, are `horse_drive`'s.
 fn movements_update(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body) {
+    let mut drive = Drive::default();
+    step(env, v, speed, body, &mut drive);
+    let Some(rig) = &body.rig else { return };
+    horse_drive::finish(&mut drive, &v.horse, rig);
+    if drive.skid {
+        env.client_rpc(v.id, "CLIENT_Skid", None);
+    }
+    env.horse_drive(v.id, &drive);
+    if let Some(on) = drive.sliding {
+        env.set_flags(v, if on { SLIDING } else { 0 }, if on { 0 } else { SLIDING });
+    }
+}
+
+fn step(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body, drive: &mut Drive) {
     let now = env.time();
     let h = &mut v.horse;
     if (h.gait == CANTER && !h.can_canter(now)) || (h.gait == GALLOP && !h.can_gallop(now)) {
@@ -152,18 +173,34 @@ fn movements_update(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body)
     update_on_terrain(env, v, body);
     if now > v.horse.next_ground_check {
         update_ground_normal(v, now, body);
+        if let Some(rig) = &body.rig {
+            horse_drive::ground_normal(&mut v.horse, rig, env.fixed_dt());
+        }
         v.horse.next_ground_check = now + env.random_range_at(GROUND_SITE, GROUND_RATE, GROUND_RATE + 0.1);
     }
+    let dt = env.fixed_dt();
     if !(v.horse.grounded || swimming(v)) {
+        if let Some(rig) = &body.rig {
+            horse_drive::fall(drive, &mut v.horse, rig, dt);
+        }
         return;
+    }
+    if let Some(rig) = &body.rig {
+        horse_drive::hold(drive, v, rig, v.flags & SLIDING != 0, dt);
     }
     let frac = crate::math::clamp01(speed / v.horse.top_speed());
     let stopped = v.flags & SLIDING == 0 && frac < 0.05;
     let h = &mut v.horse;
     let reversing = body.forward_speed < -0.1;
-    if h.steer.abs() > 0.0 && frac < 0.3 && !reversing && !h.backward_down && !h.forward_down && !h.duck_down && now - h.steer_down > 1.0 {
+    if h.steer.abs() > 0.0 && frac < 0.3 && !reversing && !h.backward_down && !h.forward_down && !h.duck_down && !h.run.skidding && now - h.steer_down > 1.0 {
         h.throttle = 1.0;
     }
+    if let Some(rig) = &body.rig {
+        let sliding = drive.sliding.unwrap_or(v.flags & SLIDING != 0);
+        let state = (sliding, stopped, env.any_mounted(v.id), v.flags & LEADING != 0);
+        horse_drive::keys(drive, &v.horse, rig, state);
+    }
+    let h = &mut v.horse;
     if stopped && h.duck_double_tapped && h.next_stand <= now && body.stand_clear {
         h.next_stand = now + 4.0;
         h.standing = true;

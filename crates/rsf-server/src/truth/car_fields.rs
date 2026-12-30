@@ -64,13 +64,18 @@ fn heli_wheels(v: &Value) -> Vec<(CarWheel, String)> {
     v.get("wheels").and_then(Value::as_array).map(|w| w.iter().filter_map(read).collect()).unwrap_or_default()
 }
 
-/// `None` off a `ModularCar`, `Bike`, `Snowmobile`, `MagnetCrane`, `BaseSiegeWeapon` or `PlayerHelicopter` (its wheels only).
+/// `None` off a `ModularCar`, `Bike`, `Snowmobile`, `MagnetCrane`, `BaseSiegeWeapon`, `PlayerHelicopter` or `RidableHorse` (these two: wheels only).
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
     let is = |class: &str| chain.iter().any(|c| c == class);
     let (bike, crane, ram) = (is("Bike"), is("MagnetCrane"), is("BatteringRam"));
     let (siege, snow) = (is("BaseSiegeWeapon"), is("Snowmobile"));
     if is("PlayerHelicopter") {
         return Some(CarFields { wheels: heli_wheels(v), ..CarFields::default() });
+    }
+    if is("RidableHorse") {
+        let name = v.get("wheelCollider")?.as_str()?.trim_start_matches("WheelCollider:").to_owned();
+        let wheel = CarWheel { steer_wheel: false, power_wheel: true, tyre_friction: 0.0 };
+        return Some(CarFields { wheels: vec![(wheel, name)], ..CarFields::default() });
     }
     if !bike && !crane && !siege && !snow && !is("ModularCar") {
         return None;
