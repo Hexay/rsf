@@ -52,6 +52,8 @@ pub mod engine;
 pub mod fire_projectile;
 pub mod force_mount;
 pub mod heli_damage;
+#[cfg(feature = "physx")]
+pub mod heli_px;
 pub mod horse_claim;
 pub mod horse_inventory;
 pub mod horse_lead;
@@ -109,6 +111,7 @@ pub mod siege_explosive;
 pub mod siege_raise;
 pub mod siege_tower;
 pub mod spawner;
+pub mod sliding_windows;
 pub mod snowmobile;
 pub mod spawned;
 mod taxi;
@@ -255,6 +258,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
     siege_raise::server_init(world, e);
+    sliding_windows::server_init(world, e);
     engine::server_init(world, e);
     parachute::server_init(world, e);
     engine::turret::server_init(world, e);

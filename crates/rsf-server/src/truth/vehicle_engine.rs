@@ -39,6 +39,20 @@ pub struct EngineFields {
     pub bad_terrain_drag: f32,
     /// `BaseHelicopter.liftDotMax`
     pub lift_dot_max: f32,
+    pub heli: Option<rsf_vehicle::heli_move::HeliTune>,
+}
+
+fn heli_tune(v: &Value) -> rsf_vehicle::heli_move::HeliTune {
+    let axis = |k: &str| v.get("torqueScale").map_or(0.0, |t| f(t, k, 0.0));
+    rsf_vehicle::heli_move::HeliTune {
+        engine_thrust_max: f(v, "engineThrustMax", 0.0),
+        torque_scale: [axis("x"), axis("y"), axis("z")],
+        alt_force_dot_min: f(v, "altForceDotMin", 0.85),
+        lift_fraction: f(v, "liftFraction", 0.25),
+        thrust_lerp_speed: f(v, "thrustLerpSpeed", 1.0),
+        motor_force: f(v, "motorForceConstant", 0.0),
+        brake_force: f(v, "brakeForceConstant", 0.0),
+    }
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
@@ -66,6 +80,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             max_fuel_per_sec: f(v, "fuelPerSec", 0.25),
             fuel_powered: true,
             lift_dot_max: f(v, "liftDotMax", 0.75),
+            heli: Some(heli_tune(v)),
             ..Default::default()
         });
     }

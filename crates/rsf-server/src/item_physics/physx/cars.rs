@@ -69,7 +69,7 @@ impl CarPx {
 
 fn is_car(world: &World, e: Entity) -> bool {
     use rsf_vehicle::Kind;
-    let kind_ok = |k: Kind| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram) || k.is_siege() || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
+    let kind_ok = |k: Kind| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram | Kind::Heli) || k.is_siege() || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
     world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
 }
@@ -160,6 +160,11 @@ pub fn sync(world: &mut World) {
             });
         }
     }
+}
+
+/// Whether `e`'s actor was made with `shapes`.
+pub fn holds(world: &World, e: Entity, shapes: &[Vec<u32>]) -> bool {
+    world.get_non_send::<Scene>().is_some_and(|s| s.cars.iter().any(|c| c.e == e && c.shapes == shapes))
 }
 
 /// `e`'s colliders `moved` (index in `Car::body.shapes`, pose as Unity hands it over) to their new local poses, no mass

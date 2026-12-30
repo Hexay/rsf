@@ -41,7 +41,7 @@ pub fn deploy_and_edit(world: &mut World, boat: Entity, player: Entity) -> bool 
     true
 }
 
-/// `inventory.Take(null, itemid, 1)`: main, belt, then wear; the item is used up, not split.
+/// `inventory.Take(null, itemid, 1)`: main, belt, then wear; the item is used up, not split, and DoRemoves runs at once.
 fn take_one(world: &mut World, player: Entity, item: i32) {
     let uid = world.get::<PlayerInventory>(player).and_then(|inv| {
         let mut items = inv.containers.0.iter().flat_map(|c| &c.items);
@@ -50,6 +50,7 @@ fn take_one(world: &mut World, player: Entity, item: i32) {
     if let Some(uid) = uid {
         pay::use_item(world, player, uid);
     }
+    crate::item::removes::do_removes(world);
 }
 
 /// port: PlayerBoat.CanDeployAndEdit — every check on, with toasts, as the wheel asks.
