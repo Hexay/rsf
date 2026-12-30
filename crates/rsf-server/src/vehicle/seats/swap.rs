@@ -1,5 +1,5 @@
 //! Seat swaps: `vehicle.swapseats` / `vehicle.swaptoseat` (`ConVar.vehicle.TryMovePlayerToSeat`)
-//! → `BaseVehicle.SwapSeats`. TODO: child vehicles' mount points.
+//! → `BaseVehicle.SwapSeats`.
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
@@ -9,7 +9,7 @@ use crate::math::unity as u;
 use crate::entity::player::Player;
 use crate::entity::player_flags::is_restrained;
 use crate::vehicle::mount::{anchor_position, mount_player, mounted_on};
-use crate::vehicle::{Mounted, clipping, dismount, engine, prefab, vehicle_of};
+use crate::vehicle::{Mounted, base_vehicle, clipping, dismount, engine, prefab, vehicle_of};
 
 /// `BasePlayer.nextSeatSwapTime`.
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -31,7 +31,8 @@ pub fn try_move_player_to_seat(world: &mut World, player: Entity, seat: i32) {
         return;
     }
     let Some(mounted) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
-    let Some(vehicle) = vehicle_of(world, mounted) else { return };
+    let own = vehicle_of(world, mounted).filter(|&v| v == mounted);
+    let Some(vehicle) = own.or_else(|| base_vehicle::vehicle_parent(world, mounted)) else { return };
     swap_seats(world, vehicle, player, seat, false);
 }
 
