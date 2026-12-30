@@ -334,6 +334,7 @@ mod fuse_box_real;
 mod schedule;
 mod sculpture;
 mod sculpture_carved;
+mod sculpture_commands;
 mod server_projectile;
 mod shield;
 mod missions_acquire;

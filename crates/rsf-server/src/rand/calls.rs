@@ -134,6 +134,17 @@ pub fn rotation(world: &mut World, site: &str) -> [f32; 4] {
     })
 }
 
+/// `Random.rotationUniform` (three draws) in `site`: `[x, y, z, w]`.
+#[track_caller]
+pub fn rotation_uniform(world: &mut World, site: &str) -> [f32; 4] {
+    draw_keyed_n(world, site, site, 3, Location::caller(), UnityRandom::rotation_uniform, |g: &mut SimRng| {
+        let u = g.range(0.0, 1.0);
+        let (a, b) = (g.range(0.0, std::f32::consts::TAU), g.range(0.0, std::f32::consts::TAU));
+        let (i, j) = ((1.0 - u).sqrt(), u.sqrt());
+        [i * a.sin(), i * a.cos(), j * b.sin(), j * b.cos()]
+    })
+}
+
 /// `Random.onUnitSphere` (two draws) in `site`.
 #[track_caller]
 pub fn on_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {

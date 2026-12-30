@@ -150,18 +150,18 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
 
 /// port: RelationshipManager.SetRelationship — a type change restarts the weight; a mugshot is
 /// asked for when none is stored (or it is stale), the other is alive, this player is calm (not
-/// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. `send_now`: sent at once, not marked.
+/// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. `send_immediate`: sent at once, not marked.
 #[crate::probe::hit]
-pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32, send_now: bool) {
-    let (Some(owner), Some(userid)) = (world.get::<Player>(player).map(|p| p.userid), world.get::<Player>(other).map(|p| p.userid))
+pub(super) fn set_relationship(world: &mut World, player: Entity, other_player: Entity, r#type: i32, weight: i32, send_immediate: bool) {
+    let (Some(owner), Some(userid)) = (world.get::<Player>(player).map(|p| p.userid), world.get::<Player>(other_player).map(|p| p.userid))
     else {
         return;
     };
-    if player == other || is_npc(world, player) || is_npc(world, other) {
+    if player == other_player || is_npc(world, player) || is_npc(world, other_player) {
         return;
     }
     world.get_resource_or_init::<Contacts>().owner(owner);
-    set_requesting_reputation_update(world, other, true);
+    set_requesting_reputation_update(world, other_player, true);
     // `lastSeenTime` and `lastMugshotTime` are realtime, not `Time.time`
     let now = crate::sim::real_time(world, crate::determinism::start::time(world));
     if !cleanup_old_contacts(world, owner, owner, kind::ACQUAINTANCE, now) {
@@ -171,15 +171,15 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
     let r = {
         let mut c = world.resource_mut::<Contacts>();
         let r = c.relation(owner, userid, None);
-        let changed = r.kind != new_kind;
+        let changed = r.kind != r#type;
         if changed {
             r.weight = 0;
         }
-        r.kind = new_kind;
+        r.kind = r#type;
         r.weight = r.weight.saturating_add(weight);
         (changed, r.mugshot_crc, now - r.last_mugshot)
     };
-    if (r.0 || r.1 == 0 || r.2 >= MUGSHOT_INTERVAL) && wants_mugshot(world, player, other) {
+    if (r.0 || r.1 == 0 || r.2 >= MUGSHOT_INTERVAL) && wants_mugshot(world, player, other_player) {
         let mut c = world.resource_mut::<Contacts>();
         let rel = c.relation(owner, userid, None);
         rel.awaiting_mugshot = true;
@@ -188,7 +188,7 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
             super::rpc_to_player(world, rm, player, "CLIENT_DoMugshot", userid.to_le_bytes().to_vec());
         }
     }
-    if send_now {
+    if send_immediate {
         super::contacts::send_relationships_for(world, player);
     } else {
         world.resource_mut::<Contacts>().mark_dirty(player);

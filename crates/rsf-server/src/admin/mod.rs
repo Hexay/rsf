@@ -12,6 +12,7 @@ pub mod status;
 use bevy_ecs::prelude::*;
 
 use crate::console::Arg;
+use crate::deployable::signs::sculpture_commands as sculpture;
 use crate::entity::player::{Player, flags};
 use crate::net::ConnId;
 
@@ -39,6 +40,11 @@ const COMMANDS: &[(&str, Command)] = &[
     ("server.resetserveremoji", crate::notify::server_emoji::reset),
     ("relationshipmanager.wipecontacts", crate::notify::contacts_wipe::wipecontacts),
     ("relationshipmanager.wipe_all_contacts", crate::notify::contacts_wipe::wipe_all_contacts),
+    ("basesculpture.listsavedsculptures", sculpture::list_saved_sculptures),
+    ("basesculpture.savesculpture", sculpture::save_sculpture),
+    ("basesculpture.loadsculpture", sculpture::load_sculpture),
+    ("basesculpture.applyrandomshapes", sculpture::apply_random_shapes),
+    ("basesculpture.printcrc", sculpture::print_crc),
     ("global.mute", mute::mute),
     ("global.unmute", mute::unmute),
     ("global.mutelist", mute::mutelist),

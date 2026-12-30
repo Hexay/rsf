@@ -14,6 +14,7 @@ mod reskin;
 mod save;
 pub mod scenario;
 mod sculpture;
+pub mod sculpture_commands;
 pub mod sculpture_data;
 pub mod signage;
 pub(crate) mod spray;

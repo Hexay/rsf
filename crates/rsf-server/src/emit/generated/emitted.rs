@@ -6940,6 +6940,39 @@ pub fn emit_BaseScriptableObject__op_Inequality<C: Cx>(cx: &mut C, mut a: C::R, 
     unreachable!()
 }
 
+/// emit: BaseSculpture.CanUpdateSculpture — `BaseSculpture::CanUpdateSculpture(BasePlayer,System.Boolean)` (IL hash 4dea99163a84a07bff30ff002603b8fc)
+pub fn emit_BaseSculpture__CanUpdateSculpture<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut ignoreLock: bool) -> bool {
+    if (!ignoreLock && cx.BaseEntity__IsLocked(this)) {
+        return false;
+    }
+    if (cx.BasePlayer__get_IsAdmin(player) || cx.BasePlayer__get_IsDeveloper(player)) {
+        return true;
+    }
+    if !cx.BasePlayer__CanBuild__0(player) {
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
+/// emit: BaseSculpture.SV_LockSculpture — `BaseSculpture::SV_LockSculpture(BaseEntity/RPCMessage)` (IL hash 97ec628d64bb618f035be43c91fb3750)
+pub fn emit_BaseSculpture__SV_LockSculpture<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if (!{ let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t0) } || !{ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseSculpture__CanUpdateSculpture(this, t1, false) }) {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 1i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 16i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
 /// emit: BaseSculpture.SV_SendSculptureUpdate — `BaseSculpture::SV_SendSculptureUpdate(BaseEntity/RPCMessage)` (IL hash aca1a42a5b66a5774d478b2f7fa0c25d)
 pub fn emit_BaseSculpture__SV_SendSculptureUpdate<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
     let mut buffer: C::R = C::null();
@@ -6961,6 +6994,24 @@ pub fn emit_BaseSculpture__SV_SendSculptureUpdate<C: Cx>(cx: &mut C, this: C::R,
         }
     }
     if sculpt != C::null() { cx.ProtoBuf_Sculpt__Dispose(sculpt); }
+    return;
+}
+
+/// emit: BaseSculpture.SV_UnlockSculpture — `BaseSculpture::SV_UnlockSculpture(BaseEntity/RPCMessage)` (IL hash c3a2a9735a0258afe0cdfddd9051c972)
+pub fn emit_BaseSculpture__SV_UnlockSculpture<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if (!{ let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.BasePlayer__CanInteract__0(t0) } || !{ let t1 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseSculpture__CanUpdateSculpture(this, t1, true) }) {
+        return;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 1i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 16i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
     return;
 }
 
