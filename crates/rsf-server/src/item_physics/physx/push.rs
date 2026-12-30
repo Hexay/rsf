@@ -8,6 +8,7 @@ use super::{PhysxBody, Scene, boat, rides};
 use crate::vehicle::push_action::{Call, Mode};
 
 /// PxForceMode
+const FORCE: u32 = 0;
 const IMPULSE: u32 = 1;
 const VELOCITY_CHANGE: u32 = 2;
 
@@ -64,6 +65,28 @@ pub fn apply(world: &mut World, b: &Pushed, calls: &[Call]) {
                 }
             }
         }
+    }
+}
+
+/// `vehicle`'s `rigidBody.angularVelocity`
+pub fn spin(world: &World, vehicle: Entity) -> Option<Vec3> {
+    let id = body(world, vehicle)?.id;
+    let [x, y, z] = world.get_non_send::<Scene>()?.world.state(id).w;
+    Some(v3(x, y, z))
+}
+
+/// `rigidBody.AddTorque(torque)`
+pub fn add_torque(world: &mut World, b: &Pushed, torque: [f32; 3]) {
+    if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        s.world.add_force_torque(b.id, [0.0; 3], torque, FORCE);
+    }
+}
+
+/// `rigidBody.angularDamping = damping`; a ride's drag stays.
+pub fn set_angular_damping(world: &mut World, vehicle: Entity, b: &Pushed, damping: f32) {
+    let Some(drag) = rides::drag(world, vehicle) else { return };
+    if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        s.world.set_damping(b.id, drag, damping);
     }
 }
 

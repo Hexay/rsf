@@ -52,6 +52,13 @@ pub fn player_can_use(world: &World, car: Entity, player: Entity, door: bool) ->
     has_lock_permission(world, car, player)
 }
 
+/// port: ModularCarCodeLock.ToggleCentralLocking
+#[crate::probe::hit]
+pub fn toggle_central_locking(world: &mut World, car: Entity) {
+    let on = rsf_vehicle::modular::central_locking_is_on(Some(flags::get(world, car)));
+    flags::set(world, car, flags::RESERVED2, !on);
+}
+
 /// A `ModularCarSeat`'s `associatedSeatingModule` (its parent) and that module's `DoorsAreLockable`.
 fn seating_module(world: &World, seat: Entity) -> Option<(Entity, bool)> {
     if !crate::vehicle::prefab(world, seat).is_some_and(|i| i.is("ModularCarSeat")) {
