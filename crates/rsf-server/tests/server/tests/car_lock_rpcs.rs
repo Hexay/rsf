@@ -24,6 +24,7 @@ use crate::vehicle::modular_car::lock;
 use crate::vehicle::mount::mounted_on;
 
 mod seats;
+mod tower;
 mod usables;
 
 const CAR: u32 = 0x7400_0001;

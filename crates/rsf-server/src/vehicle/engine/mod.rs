@@ -188,6 +188,8 @@ fn fixed_step(world: &mut World) {
         #[cfg(feature = "physx")]
         crate::item_physics::physx::wheel_ids::after_update(world, e);
     }
+    #[cfg(feature = "physx")]
+    crate::vehicle::siege_raise::fixed_step(world);
     crate::vehicle::crane_colliders::animator_step(world);
     crate::deployable::car_lift::fixed_step(world);
     crate::deployable::market::drone_step::fixed_step(world);

@@ -105,6 +105,7 @@ mod seats;
 pub mod shore_drift;
 pub mod siege;
 pub mod siege_explosive;
+pub mod siege_raise;
 pub mod siege_tower;
 pub mod spawner;
 pub mod snowmobile;
@@ -252,6 +253,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     horse_inventory::server_init(world, e);
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
+    siege_raise::server_init(world, e);
     engine::server_init(world, e);
     parachute::server_init(world, e);
     engine::turret::server_init(world, e);
@@ -371,6 +373,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || balloon_equip::on_rpc(world, player, target, msg)?
         || mlrs::rpc::on_rpc(world, player, target, msg)?
         || module_use::on_rpc(world, player, target, msg)?
+        || siege_raise::on_rpc(world, player, target, msg)?
     {
         return Ok(true);
     }
