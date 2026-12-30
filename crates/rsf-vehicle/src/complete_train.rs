@@ -6,13 +6,14 @@
 use crate::env::{Env, traced};
 use crate::flags::ON;
 use crate::train::get_throttle_force;
+use crate::train_collide::EndState;
 use crate::Vehicle;
 
 /// `TrainCar.TRAINCAR_MAX_SPEED`
 pub const TRAINCAR_MAX_SPEED: f32 = 25.0;
 
 /// The train's shared state.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CompleteTrain {
     pub track_speed: f32,
     pub prev_track_speed: f32,
@@ -23,12 +24,30 @@ pub struct CompleteTrain {
     pub lined_up: i32,
     /// The bodies asleep (`SleepAll` since the last move), where the engine has no answer.
     pub asleep: bool,
+    pub track: OnTrack,
+}
+
+/// Where the car stands on the line and what its two ends touch.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct OnTrack {
+    /// `staticCollidingAtFront` / `Rear` with their monitored contents.
+    pub front: EndState,
+    pub rear: EndState,
+    /// `frontAtEndOfLine` / `rearAtEndOfLine`
+    pub front_at_end: bool,
+    pub rear_at_end: bool,
+    /// `RearTrackSection`
+    pub rear_section: Option<usize>,
+    /// `distFrontToBackWheel`
+    pub front_to_back: f32,
+    /// A physics step has run since the car came: its triggers have contents.
+    pub stepped: bool,
 }
 
 impl Default for CompleteTrain {
     /// `LinedUpToUnload` starts at -1 (none).
     fn default() -> Self {
-        Self { track_speed: 0.0, prev_track_speed: 0.0, last_moving_time: 0.0, total_forces: 0.0, total_mass: 0.0, ran_update_tick: false, lined_up: -1, asleep: false }
+        Self { track_speed: 0.0, prev_track_speed: 0.0, last_moving_time: 0.0, total_forces: 0.0, total_mass: 0.0, ran_update_tick: false, lined_up: -1, asleep: false, track: OnTrack::default() }
     }
 }
 
@@ -123,7 +142,7 @@ fn movement_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
     let (speed, mass) = (ct.track_speed, ct.total_mass);
     let f = rsf_vectors::format::f32_val;
     let args = [("trackSpeed", f(speed)), ("totalMass", f(mass)), ("deltaTime", f(dt))];
-    let s = traced(env, "CompleteTrain.ApplyCollisionsToTrackSpeed", None, &args, |env| env.train_collisions(v.id, speed));
+    let s = traced(env, "CompleteTrain.ApplyCollisionsToTrackSpeed", None, &args, |env| env.train_collisions(v, speed));
     let ct = &mut v.train.ct;
     ct.track_speed = crate::math::clamp(s, -(TRAINCAR_MAX_SPEED - 1.0), TRAINCAR_MAX_SPEED - 1.0);
     if ct.track_speed == 0.0 && ct.total_forces == 0.0 {
@@ -132,5 +151,5 @@ fn movement_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
     ct.asleep = false;
     let sel = v.train.track_selection;
     let args = [("trackSelection", serde_json::Value::from(sel)), ("dt", f(dt))];
-    traced(env, "TrainCar.FrontTrainCarTick", Some(v.id), &args, |env| env.train_move(v.id, sel, dt));
+    traced(env, "TrainCar.FrontTrainCarTick", Some(v.id), &args, |env| env.train_move(v, sel, dt));
 }

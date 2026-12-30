@@ -76,6 +76,11 @@ fn all_hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
     })
 }
 
+/// Whether a host of ours, a carved stone too, stands where its trigger could reach `at`.
+pub(super) fn host_near(world: &mut World, at: Vec3) -> bool {
+    all_hosts(world).iter().any(|&(_, e)| crate::entity::bounds::position(world, e).is_some_and(|p| (p - at).length() <= NEAR))
+}
+
 /// The hosts worth a look, in net id order: occupied (`holding`) or near a player.
 pub(super) fn hosts_due(world: &mut World, holding: &[Entity]) -> Vec<(u64, Entity)> {
     let all = all_hosts(world);
