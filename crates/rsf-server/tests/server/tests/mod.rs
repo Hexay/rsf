@@ -255,6 +255,8 @@ mod freed_crate;
 #[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
+mod physx_push;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;

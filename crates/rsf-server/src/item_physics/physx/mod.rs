@@ -35,6 +35,7 @@ mod player_boat_points;
 pub mod player_boat_sails;
 mod player_boat_speed;
 pub mod player_boat_step;
+pub mod push;
 mod put_back;
 mod rb_flags;
 mod reference;
@@ -99,6 +100,8 @@ pub struct Scene {
     sail_waits: bevy_ecs::entity::EntityHashMap<f32>,
     /// Sails whose `ToggleColliders` never ran: both cloth colliders are active; here for the same reason.
     fresh_sails: bevy_ecs::entity::EntityHashSet,
+    /// `MotorRowboat.startedFlip` of each rowboat pushed upright; here for the same reason.
+    flips: bevy_ecs::entity::EntityHashMap<f32>,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
@@ -144,6 +147,7 @@ fn init(world: &mut World) -> Result<(), String> {
         player_boats: Default::default(),
         sail_waits: Default::default(),
         fresh_sails: Default::default(),
+        flips: Default::default(),
     });
     Ok(())
 }
