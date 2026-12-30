@@ -41,6 +41,8 @@ pub struct CarPx {
     pub(super) ids: Vec<u32>,
     /// A ram's; the last of `rigs`, `hits`, `controls`, `enabled` and `sprung` are its wheels'.
     pub door: Option<car_door::Door>,
+    /// Per wheel, a helicopter's touchdown effect.
+    pub touches: Vec<super::heli_wheel_effects::WheelTouch>,
 }
 
 impl CarPx {
@@ -273,7 +275,7 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
         car_trace::setup(uid, &wheels);
         car_trace::shapes(uid, &body);
     }
-    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false, ids: Vec::new(), door });
+    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false, ids: Vec::new(), door, touches: Vec::new() });
     if crate::vehicle::modular_car::lift_hold::is_kinematic(world, e) {
         super::car_hold::set_kinematic(world, e, true);
     }

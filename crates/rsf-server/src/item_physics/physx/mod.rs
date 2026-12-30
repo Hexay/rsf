@@ -23,6 +23,7 @@ mod entity_actors;
 mod grid;
 mod ids;
 pub mod heli_collision;
+pub mod heli_wheel_effects;
 mod impacts;
 pub mod interp;
 mod kinds;

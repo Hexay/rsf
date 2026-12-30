@@ -13,10 +13,11 @@ use crate::math::Vec3;
 
 const MINICOPTER: &str = "assets/content/vehicles/minicopter/minicopter.entity.prefab";
 const CRASH: &str = "assets/content/vehicles/minicopter/debris_effect.prefab";
+const WHEEL: &str = "assets/content/vehicles/minicopter/effects/minicopter-wheel-impact.prefab";
 const TICK: Duration = Duration::from_micros(62_500);
 
-/// (health lost, crash effects the player got) of a minicopter let go `drop` metres up, after 6 s.
-fn fall(drop: f32) -> (f32, usize) {
+/// (health lost, crash effects and wheel bumps the player got) of a minicopter let go `drop` metres up, after 6 s.
+fn fall(drop: f32) -> (f32, usize, usize) {
     let mut sim = boot();
     let w = sim.world_mut();
     w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
@@ -36,18 +37,30 @@ fn fall(drop: f32) -> (f32, usize) {
         h.send(1, tick_with(&mut stream, beside, Vec3::ZERO, 0));
         out.extend(h.advance(TICK));
     }
-    let fx = h.sim.world().resource::<crate::truth::StringPool>().get(CRASH);
-    let played = packets(&out, 1).iter().filter(|p| matches!(p, Packet::Effect(e) if e.0.pooledstringid == fx)).count();
+    let played = |path: &str| {
+        let fx = h.sim.world().resource::<crate::truth::StringPool>().get(path);
+        packets(&out, 1).iter().filter(|p| matches!(p, Packet::Effect(e) if e.0.pooledstringid == fx)).count()
+    };
+    let (crashes, bumps) = (played(CRASH), played(WHEEL));
     let lost = full - h.sim.world().get_entity(heli).map_or(0.0, |_| health(h.sim.world(), heli));
-    println!("climb: fell {drop} m: lost {lost:.1} of {full}, {played} effects");
-    (lost, played)
+    println!("climb: fell {drop} m: lost {lost:.1} of {full}, {crashes} crash effects, {bumps} wheel bumps");
+    (lost, crashes, bumps)
 }
 
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_falling_minicopter_is_damaged_where_a_set_down_one_is_not() {
     let _lock = one_scene();
-    assert_eq!(fall(0.5), (0.0, 0));
-    let (lost, played) = fall(12.0);
-    assert!(lost > 50.0 && played > 0, "lost {lost}, {played} effects");
+    let (lost, crashes, _) = fall(0.5);
+    assert_eq!((lost, crashes), (0.0, 0));
+    let (lost, crashes, _) = fall(12.0);
+    assert!(lost > 50.0 && crashes > 0, "lost {lost}, {crashes} effects");
+}
+
+/// Vanilla's minicopter spawned 0.34 m up bumps once per wheel (rides-v1).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn each_wheel_bumps_once_as_a_minicopter_is_set_down() {
+    let _lock = one_scene();
+    assert_eq!(fall(0.34).2, 3);
 }
