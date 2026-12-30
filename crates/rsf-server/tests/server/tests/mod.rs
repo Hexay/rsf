@@ -19,6 +19,7 @@ mod boat_aboard;
 mod boat_block;
 mod boat_damage;
 mod boat_drive;
+mod boat_deploy;
 mod boat_edit;
 mod boat_finished;
 mod boat_fixture;
@@ -114,6 +115,7 @@ mod locker_equip;
 mod sight_parent;
 mod sight_walls;
 mod decay;
+mod deck_drops;
 mod detonator_save;
 mod director;
 mod disconnect;
@@ -253,6 +255,8 @@ mod freed_crate;
 #[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
+mod physx_push;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
@@ -261,7 +265,9 @@ mod loaded_bodies;
 mod mover_colliders;
 mod player_world;
 mod event_world_cases;
+mod sentry_aim;
 mod vehicle_push;
+mod vehicle_updates;
 mod vehicle_world;
 mod io_wire;
 mod join;

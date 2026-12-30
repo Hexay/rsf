@@ -43,7 +43,11 @@ fn position(world: &World, player: Entity) -> Option<PVec3> {
 #[crate::probe::hit]
 fn is_inside(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> bool {
     let Some(pos) = position(world, player) else { return false };
-    let at = if t.pivot_point { pos } else { pos + rsf_antihack::noclip::noclip_offset() };
+    let at = match (t.pivot_point, world.get::<Player>(player)) {
+        (true, _) => pos,
+        (false, Some(_)) => pos + rsf_antihack::noclip::noclip_offset(),
+        (false, None) => crate::entity::bounds::world_bounds(world, player).map_or(pos, |b| b.position),
+    };
     let b = obb(world, host, t, t.padding);
     let d = b.rotation.rotate_inv(at - b.center);
     d.x.abs() <= b.half.x && d.y.abs() <= b.half.y && d.z.abs() <= b.half.z
@@ -154,16 +158,18 @@ fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTri
     let down = rot.mul_native(t.rotation).rotate(PVec3::UP * -1.0);
     let me = world.get::<Networkable>(player).map(|n| n.id.0);
     let filter = QueryFilter { mask: UNDER_FEET_MASK, ignore_owner: me, hit_triggers: false };
-    let origin = pos + PVec3::UP * 0.1;
+    let up = if world.get::<Player>(player).is_some() { PVec3::UP } else { crate::entity::bounds::world_frame(world, player).1.rotate(PVec3::UP) };
+    let origin = pos + up * 0.1;
     let Some(hit) = world.resource::<Physics>().world.raycast(origin, down, t.height + 0.1, &filter) else { return false };
     !(hit.owner != 0 && entity_of(world, hit.owner).is_some_and(|e| has_in_parents(world, e, host)))
 }
 
 /// `BaseEntity.FindTrigger<TriggerParentExclusion>` and its ladder exemption.
 /// Gotcha: the job path (`InitialShouldParentChecks`) has the test inverted: it excludes only a climber the trigger ignores.
-fn excluded(world: &World, player: Entity, p: &Player, batched: bool) -> bool {
-    let found = p.parent_triggers.inside.iter().find_map(|c| super::trigger::triggers(world, c.host).get(c.trigger).filter(|t| t.kind == Kind::Exclusion));
-    found.is_some_and(|t| (t.ignore_if_on_ladder && crate::entity::standing::on_ladder(world, player)) == batched)
+fn excluded(world: &World, player: Entity, batched: bool) -> bool {
+    let inside = super::contacts::inside(world, player);
+    let found = inside.iter().find_map(|c| super::trigger::triggers(world, c.host).get(c.trigger).filter(|t| t.kind == Kind::Exclusion));
+    found.is_some_and(|t| (t.ignore_if_on_ladder && world.get::<Player>(player).is_some() && crate::entity::standing::on_ladder(world, player)) == batched)
 }
 
 /// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: a mounted player's
@@ -171,18 +177,19 @@ fn excluded(world: &World, player: Entity, p: &Player, batched: bool) -> bool {
 /// `batched`: RunOnTick's job path, whose clip test is the base one (no virtual `IsClipping`).
 #[crate::probe::hit]
 pub(super) fn should_parent(world: &mut World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool, batched: bool) -> bool {
-    let Some(p) = world.get::<Player>(player) else { return false };
     if t.kind == Kind::Exclusion {
         return false;
     }
+    let is_player = world.get::<Player>(player).is_some();
     let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();
-    if !bypass_other && !t.override_other_triggers && (mounted || p.parent.is_some_and(|par| par.entity != host)) {
+    let other = super::trigger::current(world, player).is_some_and(|p| p != host);
+    if !bypass_other && !t.override_other_triggers && (mounted || other) {
         return false;
     }
-    if excluded(world, player, p, batched) {
+    if excluded(world, player, batched) {
         return false;
     }
-    if !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
+    if is_player && !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
         return false;
     }
     if t.do_clipping_check {
@@ -193,6 +200,9 @@ pub(super) fn should_parent(world: &mut World, player: Entity, host: Entity, t: 
     }
     if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {
         return false;
+    }
+    if !is_player {
+        return !t.enclosed() || is_inside(world, player, host, t);
     }
     if !t.parent_mounted_players && player_flags::is_mounted(world, player) {
         return false;

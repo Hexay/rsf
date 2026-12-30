@@ -35,6 +35,7 @@ mod player_boat_points;
 pub mod player_boat_sails;
 mod player_boat_speed;
 pub mod player_boat_step;
+pub mod push;
 mod put_back;
 mod rb_flags;
 mod reference;
@@ -54,7 +55,8 @@ use rsf_physics::library::ColliderLibrary;
 use crate::config::ServerConfig;
 
 pub use bodies::{launch_spinning, spawned};
-pub(super) use put_back::{has_body, live_pose, stop_at};
+pub use put_back::move_body;
+pub(super) use put_back::{drop_body, has_body, live_pose, set_velocities, stop_at, velocities};
 pub use reference::claim as claim_reference;
 
 /// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity and
@@ -98,6 +100,8 @@ pub struct Scene {
     sail_waits: bevy_ecs::entity::EntityHashMap<f32>,
     /// Sails whose `ToggleColliders` never ran: both cloth colliders are active; here for the same reason.
     fresh_sails: bevy_ecs::entity::EntityHashSet,
+    /// `MotorRowboat.startedFlip` of each rowboat pushed upright; here for the same reason.
+    flips: bevy_ecs::entity::EntityHashMap<f32>,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
@@ -143,6 +147,7 @@ fn init(world: &mut World) -> Result<(), String> {
         player_boats: Default::default(),
         sail_waits: Default::default(),
         fresh_sails: Default::default(),
+        flips: Default::default(),
     });
     Ok(())
 }

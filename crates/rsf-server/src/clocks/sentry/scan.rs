@@ -238,7 +238,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         if base_player(world, t) && ignore(world, e, t) {
             continue;
         }
-        if hostile_for(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, e, t) && object_visible(world, e, rig, s.gun(st.aim), t, s.peek).is_some() {
+        if hostile_for(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, e, t) && object_visible(world, e, rig, s.gun(world, e, rig, st.aim), t, s.peek).is_some() {
             tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
             set_target(world, e, s, Some(t), now, Some(st.aim));
             break;

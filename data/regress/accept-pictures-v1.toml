@@ -1,0 +1,45 @@
+note = "two bots: sculptures carved, fetched, locked, picked up and placed again; contacts, mugshots, relationship changes"
+source = "out/botfarm/accept-pictures-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "589487d925a94a2d80731aafd8a77037b69de5eac72c7517fbbef96f335d61f4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d2594f56d72eb071ee8464f19af67d3346a7867014d36e882c57a3aab9b37648"
+"tap.jsonl" = "ff85e5f51e0de2f2f9000ff593f02afb42c0867c7ed1052294e13d12359ef795"
+"vanilla.log" = "8e6cdaf746967cb32c2284f7ff27c46bac21d6824fb2178b63b4dd90a3c78da7"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "b31cda935cd1f14b66a60c73d808afbf1c6225886e42b600e15876c16b4e4bbe"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2013201dd65472381cf36904ee5835fbeafef9b3b6e95abf92a583b3929434e1"
+"window.end.sav" = "0c5601fb3fc70a62273c27da3e2bdb15f435ef76536304c728e0997c114c0c90"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "b972d4a1f69fda5bc715466c4e4d2a6f86828664f3cc21a2e190e7af885e3417"
+"window.navmesh" = "e426ca1f995040fee30d680167385799abd2b67ab823910e631fa4b269118fe8"
+"window.sav" = "d070a2610fdf128a0bcae6430c29271e11d81cc769c5f1f12cfc35bab9ec4939"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 21
+max_payload_diffs = 17
+absent = []
+causes = [
+    "ConsoleCommand missing rpc client_treespawned @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_treespawned @ relationship_manager: -",
+]

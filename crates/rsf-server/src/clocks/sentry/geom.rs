@@ -29,8 +29,17 @@ pub enum Eye {
     Root(Vec3),
 }
 
-const BANDIT: Rig = Rig {
-    pivot: v3(0.0, 0.825, 0.0),
+impl Rig {
+    pub fn merged(&self) -> bool {
+        self.pitch.is_none()
+    }
+}
+
+/// `gunAimInitialPitchOrTotalRot` of the Merged rigs (the bandit sentry's and `autoturret_deployed`'s `gun_yaw`).
+pub const MERGED_ROT: Quat = Quat { x: 4.371_139e-8, y: -4.371_138_5e-8, z: 4.371_139_2e-8, w: 1.0 };
+
+pub const BANDIT: Rig = Rig {
+    pivot: v3(0.0, 0.7 + 0.125_000_18, 0.0),
     pitch: None,
     center: v3(0.0, 0.0, 0.0),
     eye: Eye::Gun(v3(0.0, 0.0, 0.0)),
@@ -74,22 +83,33 @@ pub fn rig(world: &World, e: Entity) -> Option<&'static Rig> {
     }
 }
 
-/// The gun's world rotation (`gunAimTotalRotWS`; Merged rigs: the pitch's world rotation),
-/// converged on `aim` until `UpdateAiming` first runs (a replay starts mid-session).
-pub fn gun_or(gun: Option<Quat>, aim: Vec3) -> Quat {
-    gun.unwrap_or_else(|| unity::look_rotation(aim, Vec3::UP))
+/// A Merged rig's unturned pitch in the world.
+pub fn merged_base(root: Quat) -> Quat {
+    unity::mul(root, MERGED_ROT)
+}
+
+/// The gun's world rotation: `gun` is `gunAimTotalRotWS`, on Merged rigs the local
+/// `gunAimPitchOrTotalRotLS`; converged on `aim` until `UpdateAiming` first runs (a replay starts
+/// mid-session).
+pub fn total(rig: &Rig, root: Quat, gun: Option<Quat>, aim: Vec3) -> Quat {
+    match gun {
+        None => unity::look_rotation(aim, Vec3::UP),
+        Some(g) if rig.merged() => unity::mul(merged_base(root), g),
+        Some(g) => g,
+    }
 }
 
 /// port: AutoTurret.UpdateAiming — the gun turns toward `aim` only while further than Unity's
 /// quaternion `==` tolerance (~0.16°), so it rests short of it (see docs/server/TURRETS.md).
-/// TODO(exact): Merged rigs lerp the pitch's local rotation; lerping its world rotation is the
-/// same rotation up to rounding (`gunAimInitialPitchOrTotalRot` is not read off the bundles).
 #[crate::probe::hit]
-pub fn update_aiming(gun: &mut Option<Quat>, aim: Vec3, speed: f32, dt: f32) {
+pub fn update_aiming(rig: &Rig, root: Quat, gun: &mut Option<Quat>, aim: Vec3, speed: f32, dt: f32) {
     if aim == Vec3::ZERO {
         return;
     }
-    let want = unity::look_rotation(aim, Vec3::UP);
+    let mut want = unity::look_rotation(aim, Vec3::UP);
+    if rig.merged() {
+        want = unity::mul(unity::inverse(merged_base(root)), want);
+    }
     match *gun {
         None => *gun = Some(want),
         Some(g) if !unity::eq(g, want) => *gun = Some(unity::mathx_lerp(g, want, speed, dt)),

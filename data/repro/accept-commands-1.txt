@@ -1,6 +1,6 @@
 # botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/accept-commands-1.probes.toml`, rally -260,440:
 # bot 0: bar doors pushed and kicked, a door controller paired, the one-way chainlink door, the compound bow at three hold times;
-# bot 1: a hull pushed, the boat edited from its wheel.
+# bot 1: a hull pushed, the boat edited from its wheel; then both in a taxi whose driver puts the passenger out.
 god
 strict
 joined
@@ -11,7 +11,17 @@ animals 200
 give 884424049 1
 give -1234735557 30
 give 1525520776 1
-# bar doors: pushed empty-handed, kicked, pushed with an item in hand
+# a car lift with a bare chassis, for the taxi at the end
+give -626174997 1
+give 170758448 1
+give -144417939 1
+spawn electrical.modularcarlift.deployed 0 -242 440
+spawn generator.small 0 -236 440
+teleport -246.5 440
+wait 1500
+try wire generator.small 0 electrical.modularcarlift.deployed 0
+try console entity.spawn car_chassis_3module.entity -242,5.4,440
+# bar doors:pushed empty-handed, kicked, pushed with an item in hand
 give -151838493 2000
 give -1151332840 1
 teleport -254 440
@@ -72,6 +82,26 @@ wait 3000
 try walk -249 439
 try shoot 884424049 -1234735557 50 ridablehorse
 wait 1000
+# the taxi: engine cockpit and taxi module onto the bare chassis, then the driver puts the passenger out
+teleport -246.5 440
+wait 800
+stand 3.6
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_OpenEditing
+wait 1200
+try move 170758448 loot1:0
+wait 800
+try move -626174997 loot1:1
+wait 800
+console inventory.endloot
+wait 1500
+try mount modularcardriverseat
+meet 1
+meet 2
+wait 1500
+try rpca 1module_taxi VehicleModuleTaxi.RPC_KickPassengers
+wait 2000
+dismount
+wait 500
 
 as 1
 give -321247698 1
@@ -109,3 +139,11 @@ try rpca steeringwheel.deployed SteeringWheel.RequestEditBoat
 wait 2000
 try flag boatbuildingstation.deployed 2 1
 wait 1000
+# to the taxi, not before bot 0 is nearly there: `meet` gives up after a while
+wait 45000
+teleport -245 443
+meet 1
+wait 500
+try mount modularcarpassengerseatlesslegroomleft
+meet 2
+wait 5000

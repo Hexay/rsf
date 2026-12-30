@@ -25,6 +25,8 @@ index). The handshake sends vanilla's GiveUserInformation with our `rsf_net::PRO
 current build's (docs/proto/PROTO-PIPELINE.md). Corpus tasks (`task replay`, `task replay:new`)
 need out/corpus (absent on the Linux devbox; docs/corpus/CORPUS.md).
 
+An NPC sentry's gun turns by vanilla's recorded `dt` of each aim step (`AutoTurret.UpdateAiming`, docs/net/TAP-CLOCKS.md); without the records it turns every frame.
+
 Reference, by topic (docs/net/replay/): HOW-IT-WORKS.md (session, handshake, remap, pins, diff,
 allow-list) · SESSIONS.md (several sessions, marker windows, frame grid) · REGRESS.md (regression set,
 cache, quick tier, selective gate, port progress, pins ratchet) · CHECKPOINTS.md · STREAMS.md (draw log,

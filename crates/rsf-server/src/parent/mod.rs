@@ -6,6 +6,7 @@
 pub mod antihack;
 pub mod boat_triggers;
 pub(crate) mod checks;
+mod contacts;
 pub(crate) mod contents;
 pub mod disk;
 mod moved;

@@ -76,6 +76,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::deployable::car_lift::zone::on_car_killed(world, e);
     children_on_parent_removed(world, e, id);
     crate::deployable::small::legacy_shelter::do_server_destroy(world, e);
+    crate::deployable::boat_station_owner::do_server_destroy(world, e);
     crate::vehicle::car_body_detach::destroyed(world, e);
     super::sync_vars::stop_sync_vars(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
@@ -183,6 +184,8 @@ fn children_on_parent_removed(world: &mut World, e: Entity, id: super::NetId) {
     for child in crate::children::links::in_add_order(world, e, kids) {
         if riders.contains(&child) {
             crate::parent::on_parent_removed(world, child);
+        } else if world.get::<super::world_item::WorldItem>(child).is_some() {
+            crate::item_physics::parented::on_parent_removed(world, child);
         } else {
             kill(world, child);
         }

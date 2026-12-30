@@ -1305,11 +1305,15 @@ macro_rules! T_BaseVehicle_generated { () => {
     #[allow(non_snake_case)]
     fn BaseVehicle__OnlyOwnerAccessible(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicle.OnlyOwnerAccessible", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__OnlyOwnerAccessible(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseVehicle__RPC_WantsPush(&mut self, this: Self::R, msg_: Self::R) { rsf_emit::Core::routed(self, "BaseVehicle.RPC_WantsPush", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__RPC_WantsPush(cx, this, msg_)) }
+    #[allow(non_snake_case)]
     fn BaseVehicle__Save__nv(&mut self, this: Self::R, info_: Self::R) { rsf_emit::Core::routed(self, "BaseVehicle.Save", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__Save(cx, this, info_)) }
     #[allow(non_snake_case)]
     fn BaseVehicle__clearRecentDriverAction(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicle", "clearRecentDriverAction") }
     #[allow(non_snake_case)]
     fn BaseVehicle__dismountStyle(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseVehicle", "dismountStyle") }
+    #[allow(non_snake_case)]
+    fn BaseVehicle__get_RecentlyPushed(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicle.get_RecentlyPushed", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__get_RecentlyPushed(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseVehicle__get_allMountPoints(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseVehicle.get_allMountPoints", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__get_allMountPoints(cx, this)) }
     #[allow(non_snake_case)]

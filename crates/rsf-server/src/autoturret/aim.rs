@@ -16,7 +16,7 @@ use crate::metabolism::environment::water_factor;
 /// `gun_yaw`'s local pose; `gun_pitch` is (0, 0.125, 0) under it, `WeaponAttachmentPoint` at
 /// the pitch.
 const YAW_POS: Vec3 = v3(0.0, 0.7, 0.0);
-const YAW_ROT: Quat = Quat { x: 4.371_139e-8, y: -4.371_138_5e-8, z: 4.371_139_2e-8, w: 1.0 };
+const YAW_ROT: Quat = sentry_geom::MERGED_ROT;
 const PITCH_POS: Vec3 = v3(0.0, 0.125_000_18, 0.0);
 /// `Physics.gravity.y`.
 const GRAVITY: f32 = -9.81;
@@ -47,9 +47,15 @@ pub fn eye(world: &World, e: Entity) -> Vec3 {
 /// `eyePos.position` of a player turret or a sentry (its gun converged on `aimDir`).
 pub fn eye_of(world: &World, e: Entity, b: &Brain) -> Vec3 {
     match sentry_geom::rig(world, e) {
-        Some(rig) => sentry_geom::eye(world, e, rig, sentry_geom::gun_or(b.gun_ws, b.aim_dir)),
+        Some(rig) => sentry_geom::eye(world, e, rig, sentry_gun(world, e, rig, b)),
         None => eye(world, e),
     }
+}
+
+/// A sentry's gun in the world.
+pub fn sentry_gun(world: &World, e: Entity, rig: &sentry_geom::Rig, b: &Brain) -> Quat {
+    let gun = if rig.merged() { Some(b.gun_ls) } else { b.gun_ws };
+    sentry_geom::total(rig, rotation_of(world, e), gun, b.aim_dir)
 }
 
 /// port: AutoTurret.GetCenterMuzzle (Merged) — (position, forward).
@@ -70,8 +76,8 @@ pub fn angle_to(world: &World, e: Entity, b: &Brain, at: Vec3) -> f32 {
 /// port: AutoTurret.UpdateAiming — Merged rig.
 #[crate::probe::hit]
 fn update_aiming(world: &World, e: Entity, b: &mut Brain, has_target: bool, dt: f32) {
-    if !b.player {
-        sentry_geom::update_aiming(&mut b.gun_ws, b.aim_dir, sentry_geom::aim_speed(has_target), dt);
+    if let Some(rig) = sentry_geom::rig(world, e).filter(|r| !r.merged()) {
+        sentry_geom::update_aiming(rig, rotation_of(world, e), &mut b.gun_ws, b.aim_dir, sentry_geom::aim_speed(has_target), dt);
         return;
     }
     if b.aim_dir == Vec3::ZERO {

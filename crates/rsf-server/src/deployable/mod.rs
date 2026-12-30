@@ -9,6 +9,7 @@ pub mod boat_lock;
 pub mod boat_netting;
 pub mod boat_station;
 pub mod boat_station_blockers;
+pub mod boat_station_owner;
 pub mod boat_station_wheel;
 mod boat_vector;
 pub mod car_lift;

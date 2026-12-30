@@ -1,0 +1,46 @@
+note = "two bots: bar doors, one-way chainlink door, door controller, hull push, edit mode, compound bow at three hold times, taxi kick"
+source = "out/botfarm/accept-commands-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "bde0cf027a0cf1e2f40c54934b6e87629c9c83ca730d22e9e12e8c117c4add97"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "aa1eccb36e4400c0df23a40810a7c85ffd6f73742af0aeeefc4b7a351855d036"
+"tap.jsonl" = "233a5b3a17f40277e27dd54db4c741b32c81524adb6e028bbb1c70781434f579"
+"vanilla.log" = "5dc9a9b7cd11e30073b96391ab754c1946f0ca6ba1cb2c9e2a865778ff893576"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "d445c1a3b3b0f251decbc92ea672984706ccda77fa664993ae8887955d5abe07"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9da9105d317534de265801ca80c6e6a567db400d6e477fab581f5e6519db8b93"
+"window.end.sav" = "c941a914c6e385ac724f4c3f318c3cc3198802e094917ba99ffdf03875d574ef"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "3beed5013e1b513772cd805ab745dea3f3d09815dec85e0f547ef1b04bb41651"
+"window.navmesh" = "6ba843120348764b76bad8d56cf2fe5317f06a595092dec9e22af4afffbb866a"
+"window.sav" = "1ba327971964a0083d2927bbbf23825b5ef5ac81bf2a8723c55b14250713c538"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 83
+max_payload_diffs = 10
+absent = []
+causes = [
+    "rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -",
+    "rpc onprojectileattack missing destroy generic_world @ -: -",
+    "rpc rpc_kickpassengers extra rpc client_recievelocalrelationships @ 1module_taxi: -",
+    "rpc rpc_wantsdismount missing rpc client_domugshot @ modularcarpassengerseatlesslegroomleft: -",
+    "rpc rpc_wantsmount extra update @ modularcarpassengerseatlesslegroomleft: -",
+]
