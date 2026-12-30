@@ -82,8 +82,8 @@ store; `math::unity`).
   166/166, strafe 672/672, flee 482/482; casts walk vanilla's pruner tree, docs/physics/PHYSICS.md
   § Pruner order):
   - Main's wreck fireballs (counted, not failing; 0 dumps differ on main and out/ev23/heli-f3): a spread child (`TryToSpread`: `CreateEntity`
-    at the origin, then moved) whose move no physics query syncs before the next frame with a
-    fixed step starts that step from the origin (Unity writes an interpolated body's PhysX pose
+    at the origin, then moved) whose move neither a physics query nor a `ServerMgr.Update`
+    (`Physics.SyncTransforms`) syncs before the next fixed step starts that step from the origin (Unity writes an interpolated body's PhysX pose
     back first), falls and dies by `OnInvalidPosition` (`item_physics::pose_sync`; every
     `PhysicsWorld` query counts as a sync, a trigger contact does not; the fixed grid runs on
     `Time.time`; fireballs run their `syncPosition` tick; children are generation + 1). Probed
