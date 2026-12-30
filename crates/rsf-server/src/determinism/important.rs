@@ -28,6 +28,12 @@ pub fn create_important_entities(world: &mut World) {
     create_deep_sea(world);
 }
 
+/// `CreateImportantEntities` on a loaded world: the CommunityEntity a save written without plugins lacks.
+/// TODO(exact): the others too, once a loaded world's `PowergridManager` spawns no access points.
+pub fn create_missing_on_load(world: &mut World) {
+    create_important(world, "CommunityEntity", "assets/bundled/prefabs/system/server/community.prefab", Vec3::new(0.0, 0.0, 0.0));
+}
+
 /// port: ServerMgr.CreateDeepSea — the manager (its ServerInit spawns the entrance portals).
 /// TODO: `Physics.SetBounds` per `DeepSea.enabled`.
 #[crate::probe::hit]
