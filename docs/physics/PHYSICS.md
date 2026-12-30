@@ -107,6 +107,10 @@ keeps the variant for `TerrainMeta.BiomeMap.GetBiomeMaxType` at the component (o
 from the map's own biome layer (`rsf_map::biome_max_type`). Its meshes join the library's after
 `colliders5.bin`'s, so the `.bv4` cooked with a `.biom` covers them. No `.biom`: every placement
 keeps the asset's variant.
+`.togl` (`library/toggled_parts.rs`, `rsf-physics toggles`, `tools/bake-all.sh`) lists, per GameObject a server-side
+`EntityFlag_Toggle` on the entity's root switches, the library parts under it, and holds the solids of one the
+prefab stores inactive; its meshes come last, a `.bv4` older than it lacks their trees. The server uses it for
+rentable shops only (`deployable/rentable/colliders.rs`); no `.togl`: a shop keeps the prefab's state.
 
 ### Load-time destroys (`library/destroy.rs`)
 
