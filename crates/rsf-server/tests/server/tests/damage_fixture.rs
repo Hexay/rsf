@@ -181,6 +181,11 @@ impl Fight {
         let pool = h.sim.world().resource::<StringPool>().clone();
         let combat = CombatData::from_json(combat, &pool).unwrap();
         h.sim.world_mut().insert_resource(combat);
+        Self::joined(h)
+    }
+
+    /// Both players joined on `h`, 1 m apart.
+    pub fn joined(mut h: Harness) -> Self {
         h.join(1, 7);
         h.join(2, 8);
         // StartHealth's roll, fixed for the numbers the tests pin.

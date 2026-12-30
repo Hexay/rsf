@@ -11,14 +11,14 @@ use rsf_proto::generated::protobuf::{
 };
 
 use super::damage_fixture::{Fight, SPINE2, player};
-use super::harness::{A_ID, B_ID};
+use super::harness::B_ID;
 use super::weapons_fixture::*;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::world_item::WorldItem;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::guns::magazine::Magazine;
 use crate::net::NetCommand;
-use crate::weapons::world_object::{EntityFlags, Parented, flags};
+use crate::weapons::world_object::{Parented, flags};
 
 fn v(p: PVec3) -> rsf_proto::generated::unityengine::Vector3 {
     rsf_proto::generated::unityengine::Vector3 {
@@ -77,10 +77,11 @@ pub fn strike(f: &mut Fight, id: i32, target: u64, bone: u32, hit: PVec3, vel: P
         hit_distance: crate::entity::tick_history::magnitude(hit - start),
         travel_time: t,
     };
-    rpc(f, A_ID, crate::guns::ON_PROJECTILE_ATTACK, a.to_bytes().unwrap())
+    let shooter = f.h.sim.world().get::<Networkable>(player(&f.h, 1)).unwrap().id.0;
+    rpc(f, shooter, crate::guns::ON_PROJECTILE_ATTACK, a.to_bytes().unwrap())
 }
 
-fn world_items(f: &mut Fight) -> Vec<(bevy_ecs::entity::Entity, WorldItem)> {
+pub fn world_items(f: &mut Fight) -> Vec<(bevy_ecs::entity::Entity, WorldItem)> {
     let w = f.h.sim.world_mut();
     w.query::<(bevy_ecs::entity::Entity, &WorldItem)>()
         .iter(w)
@@ -98,16 +99,21 @@ fn b_health(f: &Fight) -> f32 {
     f.b_health()
 }
 
-const SPINE3: u32 = 1_031_402_764;
+pub const SPINE3: u32 = 1_031_402_764;
 
-/// A bow in hand and drawn: reloaded with `BowReload` from 10 arrows in the main inventory.
 fn archer(arrow_break: f32) -> (Fight, u64) {
     let mut f = fight(arrow_break);
-    let (bow, held) = give_a(&mut f, BOW, 1, true);
-    give_a(&mut f, ARROW, 10, false);
-    hold(&mut f, bow, 1.2);
-    rpc(&mut f, held, crate::weapons::bow::BOW_RELOAD, Vec::new());
+    let held = draw_bow(&mut f);
     (f, held)
+}
+
+/// A bow in hand and drawn: reloaded with `BowReload` from 10 arrows in the main inventory.
+pub fn draw_bow(f: &mut Fight) -> u64 {
+    let (bow, held) = give_a(f, BOW, 1, true);
+    give_a(f, ARROW, 10, false);
+    hold(f, bow, 1.2);
+    rpc(f, held, crate::weapons::bow::BOW_RELOAD, Vec::new());
+    held
 }
 
 #[test]
@@ -132,7 +138,7 @@ fn bow_reload_fills_the_magazine_and_the_arrow_sticks_in_the_player_it_hurts() {
     assert_eq!((item.0.itemid, item.0.amount), (ARROW, 1));
     let p = w.get::<Parented>(*e).expect("stuck in B");
     assert_eq!((p.parent, p.bone), (f.b(), SPINE3));
-    assert_eq!(w.get::<EntityFlags>(*e).unwrap().0 & flags::RESERVED1, flags::RESERVED1);
+    assert!(flags::has(w, *e, flags::RESERVED1));
     // Its network form: parented to B's bone at the hit's local position (StickIn's Reserved1).
     let info = crate::entity::save::SaveInfo {
         for_connection: crate::net::ConnId(1),
@@ -208,7 +214,7 @@ fn a_thrown_rock_leaves_the_belt_lands_as_its_item_and_is_picked_up() {
     assert_eq!(item.0.condition.unwrap().0, 96.0);
     assert_eq!(item.0.held_entity, super::damage_fixture::A_ROCK_HELD, "the same item and held entity");
     let w = f.h.sim.world();
-    assert!(w.get::<Parented>(e).is_none() && w.get::<EntityFlags>(e).is_none(), "loose, not stuck");
+    assert!(w.get::<Parented>(e).is_none() && !flags::has(w, e, flags::RESERVED1), "loose, not stuck");
     let id = w.get::<Networkable>(e).unwrap().id.0;
     let p = player(&f.h, 1);
     f.a_pos = crate::math::Vec3::new(hit.x - 1.0, f.a_pos.y, hit.z);
