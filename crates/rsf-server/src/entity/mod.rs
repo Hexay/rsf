@@ -6,6 +6,7 @@ pub mod admission;
 pub mod antihack;
 pub mod antihack_env;
 mod antihack_hook;
+pub mod accessory;
 mod antihack_life;
 mod antihack_log;
 pub mod antihack_speed;
