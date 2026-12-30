@@ -100,6 +100,32 @@ pub(super) fn edit(b: &mut Builder, station: Entity) {
     call(b, station, "BoatBuildingStation.EditBoat");
 }
 
+fn ask(b: &mut Builder, target: Entity, key: &str) {
+    let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
+    rpc(b, target, name_id);
+}
+
+#[test]
+fn the_wheel_asks_the_station_for_edit_mode() {
+    let Finished { mut b, station, wheel, .. } = finished();
+    b.h.advance(std::time::Duration::from_secs(6));
+    stand(&mut b, wheel, rsf_physics::v3(0.0, 0.8, 1.0));
+    ask(&mut b, wheel, "SteeringWheel.RequestEditBoat");
+    assert!(ctx::has(b.h.sim.world(), station, ON), "in edit mode");
+    assert!(b.spawned(BOAT).is_empty());
+}
+
+#[test]
+fn a_push_on_a_hull_pushes_its_boat() {
+    let Finished { mut b, boat, hull, .. } = finished();
+    let mut prefabs = b.h.sim.world_mut().resource_mut::<crate::truth::Prefabs>();
+    prefabs.get_mut(BOAT).unwrap().fields.vehicle.as_mut().unwrap().has_rigid_body = true;
+    let pushed = |b: &Builder| b.h.sim.world().get::<crate::vehicle::push::LastPush>(boat).is_some();
+    assert!(!pushed(&b));
+    ask(&mut b, hull, "BoatBuildingBlock.RPC_WantsPushParentBoat");
+    assert!(pushed(&b));
+}
+
 /// The player to `at` from `e`, along the world's axes.
 pub(super) fn stand(b: &mut Builder, e: Entity, at: rsf_physics::Vec3) {
     let player = b.player();
