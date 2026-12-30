@@ -23,7 +23,10 @@ fn only_the_driver_seat_sets_the_driver_flag() {
 fn chips_given_back_on_standing_up_wait_for_the_inventory_update() {
     let mut p = Poker::at(MACHINE, 200);
     let player = p.players[0];
-    let dirty = |p: &mut Poker| p.w().get::<PlayerInventory>(player).unwrap().containers.0[MAIN].dirty;
+    let dirty = |p: &mut Poker| {
+        let c = &p.w().get::<PlayerInventory>(player).unwrap().containers.0[MAIN];
+        c.dirty || c.unsent
+    };
     p.f.wait(1.0);
     assert!(!dirty(&mut p));
     p.stand_up(0);
