@@ -33,6 +33,10 @@ pub struct Happiness {
 }
 
 impl Happiness {
+    fn with_stats([hunger, thirst, love, sunlight]: [f32; 4]) -> Self {
+        Self { hunger, thirst, love, sunlight, last_tick: 0.0, last_eat: 0.0, last_drink: 0.0, next_egg: 0.0, next_health: 0.0, woken_up: 0.0 }
+    }
+
     /// `HappinessNormalised`.
     fn normalised(&self) -> f32 {
         ((w(self.hunger) + w(self.thirst) + w(self.love) + w(self.sunlight)) / 4.0 / 100.0) as f32
@@ -91,23 +95,19 @@ pub fn server_init(world: &mut World, e: Entity) {
     let f = fields(world, e);
     crate::rand::unpinned_range(world, SITE, f.reposition.0, f.reposition.1);
     let egg = (w(crate::rand::unpinned_range(world, SITE, f.egg_min, f.egg_max)) * 60.0) as f32;
-    let saved = world.get::<Restored>(e).and_then(|r| r.0.farmable_animal.clone()).unwrap_or_default();
-    let restored = world.get::<Restored>(e).is_some_and(|r| r.0.farmable_animal.is_some());
-    let stat = |v: f32| if restored { v } else { MAX_STAT };
+    let saved = world.get::<Restored>(e).and_then(|r| r.0.farmable_animal.as_ref()).map(|s| [s.hunger, s.thirst, s.love, s.sunlight]);
+    let started = world.get::<Happiness>(e).map(|h| [h.hunger, h.thirst, h.love, h.sunlight]);
     let now = ctx::now(world);
-    world.entity_mut(e).insert(Happiness {
-        hunger: stat(saved.hunger),
-        thirst: stat(saved.thirst),
-        love: stat(saved.love),
-        sunlight: stat(saved.sunlight),
-        last_tick: now,
-        last_eat: 0.0,
-        last_drink: 0.0,
-        next_egg: until(now, egg),
-        next_health: 0.0,
-        woken_up: 0.0,
-    });
+    let stats = saved.or(started).unwrap_or([MAX_STAT; 4]);
+    world.entity_mut(e).insert(Happiness { last_tick: now, next_egg: until(now, egg), ..Happiness::with_stats(stats) });
     ctx::invoke(world, e, timer(Timer::HappinessTick), 10.0);
+}
+
+/// port: FarmableAnimal.ApplyStartingStats — the stats, before `Spawn`; the caller sets the name.
+#[crate::probe::hit]
+pub(super) fn apply_starting_stats(world: &mut World, e: Entity, site: &str) {
+    let stats = std::array::from_fn(|_| crate::rand::unpinned_range(world, site, 20.0, 40.0));
+    world.entity_mut(e).insert(Happiness::with_stats(stats));
 }
 
 /// The restored animals with recorded snapshots (`super::pins`), with hunger's decay per second.
