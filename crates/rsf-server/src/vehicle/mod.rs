@@ -52,6 +52,8 @@ pub mod engine;
 pub mod fire_projectile;
 pub mod force_mount;
 pub mod heli_damage;
+#[cfg(feature = "physx")]
+pub mod heli_px;
 pub mod horse_claim;
 pub mod horse_inventory;
 pub mod horse_lead;
