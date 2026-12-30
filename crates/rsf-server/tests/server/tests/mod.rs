@@ -19,6 +19,7 @@ mod boat_aboard;
 mod boat_block;
 mod boat_damage;
 mod boat_drive;
+mod boat_deploy;
 mod boat_edit;
 mod boat_finished;
 mod boat_fixture;

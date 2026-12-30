@@ -64,7 +64,7 @@ pub enum DeployHit {
 /// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged. `building_block`:
 /// `volume.IsBuildingBlock`.
 #[crate::probe::hit]
-fn check_triggers(cx: &Cx, v: &DeployVolume, building_block: bool, vol: &Volume, mask: i32) -> Option<DeployHit> {
+fn check_triggers(cx: &Cx, v: &DeployVolume, building_block: bool, vol: &Volume, mask: i32, ignored: Ignore) -> Option<DeployHit> {
     if v.layers & mask & PREVENT_BUILDING == 0 {
         return None;
     }
@@ -81,7 +81,7 @@ fn check_triggers(cx: &Cx, v: &DeployVolume, building_block: bool, vol: &Volume,
     map.or_else(|| {
         super::entity_prevent::overlapping(cx.world, vol).into_iter().find_map(|(e, tag)| {
             let prefab = cx.world.get::<Networkable>(e).map(|n| n.prefab_id);
-            (!skip(&tag) && applies_to(v, prefab)).then_some(DeployHit::EntityPrevent(e, tag.monument))
+            (!ignored.skips(cx.world, e) && !skip(&tag) && applies_to(v, prefab)).then_some(DeployHit::EntityPrevent(e, tag.monument))
         })
     })
 }
@@ -100,21 +100,29 @@ pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
     phys.world.prevent_building(&sphere).iter().any(|t| !t.monument.is_empty())
 }
 
-/// port: DeployVolume.CheckFlags (no type filter; `ignored` is `ignoredEntity`).
+/// `ignoredEntity`, `ignoreChildrenOfEntity` and the type filter `Ignore` with DebrisEntity (no class derives from it).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Ignore {
+    pub entity: Option<Entity>,
+    pub children: bool,
+    pub debris: bool,
+}
+
+impl Ignore {
+    fn skips(&self, world: &World, e: Entity) -> bool {
+        let root = || self.children.then(|| crate::entity::networkable_port::get_root_parent_entity(world, e));
+        self.entity.is_some_and(|i| e == i || root() == Some(i)) || (self.debris && crate::deployable::ctx::is(world, e, "DebrisEntity"))
+    }
+}
+
+/// port: DeployVolume.CheckFlags
 #[crate::probe::hit]
-fn check_flags(
-    cx: &Cx,
-    v: &DeployVolume,
-    building_block: bool,
-    vol: Volume,
-    mask: i32,
-    ignored: Option<Entity>,
-) -> Option<DeployHit> {
+fn check_flags(cx: &Cx, v: &DeployVolume, building_block: bool, vol: Volume, mask: i32, ignored: Ignore) -> Option<DeployHit> {
     // Gotcha: PhysX's order is unknown. The captures fit the map's triggers first (batch-1: solids
     // first turned 7 Harbor toasts into Not enough space) and players (rigidbodies) last
     // (bigmap-build2: vanilla named a box where ours named a player); between triggers and a
     // box's own Prevent_Building collider vanilla goes either way.
-    if let Some(hit) = check_triggers(cx, v, building_block, &vol, mask) {
+    if let Some(hit) = check_triggers(cx, v, building_block, &vol, mask, ignored) {
         return Some(hit);
     }
     let (players, rest): (Vec<_>, Vec<_>) = vis::colliders(cx.phys, &vol, v.layers & mask)
@@ -127,10 +135,10 @@ fn check_flags(
 }
 
 /// `CheckFlags`' loop over the colliders the overlap returned, in order.
-fn check_solids(cx: &Cx, v: &DeployVolume, hits: Vec<vis::Hit>, ignored: Option<Entity>) -> Option<DeployHit> {
+fn check_solids(cx: &Cx, v: &DeployVolume, hits: Vec<vis::Hit>, ignored: Ignore) -> Option<DeployHit> {
     for h in hits {
         let e = vis::entity_of(cx.world, h.owner);
-        if ignored.is_some() && e == ignored {
+        if e.is_some_and(|e| ignored.skips(cx.world, e)) {
             continue;
         }
         if e.is_none()
@@ -150,15 +158,7 @@ fn check_solids(cx: &Cx, v: &DeployVolume, hits: Vec<vis::Hit>, ignored: Option<
 }
 
 /// One volume's `Check(position, rotation, mask)`.
-fn check_one(
-    cx: &Cx,
-    c: &Construction,
-    v: &DeployVolume,
-    pos: Vec3,
-    q: Quat,
-    mask: i32,
-    ignored: Option<Entity>,
-) -> Option<DeployHit> {
+fn check_one(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask: i32, ignored: Ignore) -> Option<DeployHit> {
     let vol = match &v.shape {
         VolumeShape::Obb { center, size } => {
             let p = pos + rot(q, rot(v.rotation, *center) + v.position);
@@ -272,27 +272,15 @@ pub fn prevents_building_in(world: &World, other: Entity, placed: u32, test: &rs
 
 /// port: DeployVolume.Check(Vector3,Quaternion,DeployVolume[],Int32) — any volume blocked.
 #[crate::probe::hit]
-pub fn check(
-    cx: &Cx,
-    c: &Construction,
-    pos: Vec3,
-    q: Quat,
-    mask: i32,
-    ignored: Option<Entity>,
-) -> bool {
+pub fn check(cx: &Cx, c: &Construction, pos: Vec3, q: Quat, mask: i32, ignored: Option<Entity>) -> bool {
     check_hit(cx, c, pos, q, mask, ignored).is_some()
 }
 
 /// `DeployVolume.Check` with `LastDeployHit`: the first blocking volume's hit.
-pub fn check_hit(
-    cx: &Cx,
-    c: &Construction,
-    pos: Vec3,
-    q: Quat,
-    mask: i32,
-    ignored: Option<Entity>,
-) -> Option<DeployHit> {
-    c.volumes
-        .iter()
-        .find_map(|v| check_one(cx, c, v, pos, q, mask, ignored))
+pub fn check_hit(cx: &Cx, c: &Construction, pos: Vec3, q: Quat, mask: i32, ignored: Option<Entity>) -> Option<DeployHit> {
+    check_ignoring(cx, c, pos, q, mask, Ignore { entity: ignored, ..Default::default() })
+}
+
+pub fn check_ignoring(cx: &Cx, c: &Construction, pos: Vec3, q: Quat, mask: i32, ignored: Ignore) -> Option<DeployHit> {
+    c.volumes.iter().find_map(|v| check_one(cx, c, v, pos, q, mask, ignored))
 }

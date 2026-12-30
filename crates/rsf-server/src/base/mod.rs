@@ -116,6 +116,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
     bag::on_placed(world, e, player);
     crate::deployable::small::legacy_shelter::on_placed(world, e, player);
+    crate::deployable::boat_station_owner::on_placed(world, e, player);
 }
 
 /// `OnFlagsChanged` of base-life entities.

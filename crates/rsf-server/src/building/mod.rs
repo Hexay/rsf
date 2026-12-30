@@ -50,6 +50,7 @@ pub mod target;
 pub mod tier_upgrade;
 pub mod unplanned;
 mod upgrade_vector;
+pub mod valid_point;
 pub mod vis;
 pub mod volume;
 pub mod wallpaper;

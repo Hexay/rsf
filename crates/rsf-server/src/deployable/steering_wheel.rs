@@ -1,8 +1,7 @@
 //! `SteeringWheel` (SteeringWheel.cs:474-690): its deployment, record, code lock RPCs and the station finish it asks for.
 //! Its privilege's list: `privilege::vehicle_privilege`; the lock: [`super::boat_lock`].
 //! `ServerSteeringRotation` once turned: `vehicle::player_boat_steering`.
-//! TODO(exact): `RequestFinishBuildingFromWheel`, `RequestEditBoat`, `RequestDeployAndEditBoat`, `CheckSeatClipping`
-//! while mounted.
+//! TODO(exact): `RequestFinishBuildingFromWheel`, `CheckSeatClipping` while mounted.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -24,6 +23,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "SteeringWheel.ReceiveClientRotation" => Some(crate::vehicle::player_boat_steering::receive_client_rotation),
         "SteeringWheel.RequestFinishBuilding" => Some(request_finish_building),
         "SteeringWheel.RequestEditBoat" => Some(request_edit_boat),
+        "SteeringWheel.RequestDeployAndEditBoat" => Some(request_deploy_and_edit_boat),
         _ => None,
     }
 }
@@ -176,6 +176,15 @@ fn current_station(world: &World, player: Entity) -> Option<Entity> {
 fn request_finish_building(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if let Some(station) = current_station(world, rpc.player) {
         boat_finish::finish_building(world, station, Some(rpc.player));
+    }
+    Ok(())
+}
+
+/// port: SteeringWheel.RequestDeployAndEditBoat
+#[crate::probe::hit]
+fn request_deploy_and_edit_boat(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if let Some(boat) = crate::events::cargo::sub_entities_port::get_parent_player_boat(world, Some(rpc.target), false) {
+        crate::vehicle::player_boat_deploy::deploy_and_edit(world, boat, rpc.player);
     }
     Ok(())
 }
