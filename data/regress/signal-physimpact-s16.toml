@@ -71,6 +71,7 @@ absent = [
     "rpc consume extra rpc updateditemcontainer @ food_pie_generic.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_addping extra rpc updateditemcontainer @ -: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ building_planner.entity: -",
+    "rpc rpc_wantspush missing update @ pedalbike: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -85,7 +86,7 @@ causes = [
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ modular_car_fuel_storage: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ woodbox_deployed: -",
     "rpc onfeedbackreport missing rpc client_setjustattacked @ -: -",
-    "rpc rpc_wantspush missing update @ pedalbike: -",
+    "rpc rpc_wantspush missing update @ pedalbike: RPC_WantsPush: no Rigidbody simulated, nothing moves",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: fuelStoragePrefab loot RPC: vehicle refused",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
