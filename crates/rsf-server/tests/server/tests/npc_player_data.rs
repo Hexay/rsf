@@ -19,7 +19,7 @@ use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::player_cleanup::BotIds;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::spawn::create_entity;
-use crate::entity::{NetId, NetIds, Networkable, Transform};
+use crate::entity::{NetIds, Networkable, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::npc::shopkeeper::VendingRef;
