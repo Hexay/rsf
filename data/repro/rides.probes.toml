@@ -1,0 +1,74 @@
+# rides.txt: each fixed step's inputs and body of what a player steers, and every crash with the speed vanilla was told.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "BaseHelicopter.ProcessCollision"
+args = []
+clock = true
+watch = ["collision.relativeVelocity", "collision.impulse", "collision.contactCount", "collision.contacts.0.point", "collision.contacts.0.normal", "collision.collider.name", "collision.collider.gameObject.layer", "this.rigidBody", "this.transform.up", "this.pendingImpactDamage", "this.nextDamageTime", "this.nextEffectTime"]
+cap = 200
+
+[[probe]]
+fn = "BaseHelicopter.DelayedImpactDamage"
+clock = true
+watch = ["this.pendingImpactDamage", "this._health"]
+
+[[probe]]
+fn = "PlayerHelicopter.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.solverIterations", "this.rigidBody.maxDepenetrationVelocity", "this.flags", "this.currentInputState.throttle", "this.currentInputState.roll", "this.currentInputState.yaw", "this.currentInputState.pitch", "this.currentInputState.groundControl", "this.currentThrottle", "this.avgThrust", "this.avgTerrainHeight", "this.damageTorque", "this.lastPlayerInputTime", "this.isPushing", "this.wheels.*.wheelCollider.isGrounded", "this.wheels.*.wheelCollider.motorTorque", "this.wheels.*.wheelCollider.brakeTorque", "this.wheels.*.wheelCollider.steerAngle"]
+cap = 100
+
+[[probe]]
+fn = "BaseHelicopter.MovementUpdate"
+clock = true
+watch = ["this.rigidBody", "this.currentThrottle", "this.avgThrust"]
+cap = 100
+
+[[probe]]
+fn = "ScrapTransportHelicopterWheelEffects.DoImpactEffect"
+clock = true
+watch = ["this.impactEffect", "this.minTimeBetweenEffects", "this.minDistBetweenEffects", "this.lastEffectPlayed", "this.lastCollisionPos", "this.transform.position", "this.transform.up", "this.wheelCollider.name"]
+cap = 100
+
+[[probe]]
+fn = "RidableHorse.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.flags", "this.throttleInput", "this.steerInput", "this.currentGait", "this.isGrounded", "this.isSkidding", "this.averagedUp", "this.targetUp", "this.groundAngle", "this.normalVariation", "this.nextGroundNormalCheckTime", "this.currentStamina", "this.currentMaxStamina", "this.airTime", "this.avoidanceSteeringInput", "this.currentAvoidanceState", "this.wheelCollider.isGrounded", "this.wheelCollider.motorTorque", "this.wheelCollider.brakeTorque", "this.wheelCollider.steerAngle", "this.wheelCollider.rpm"]
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.UpdateGroundNormal"
+clock = true
+watch = ["this.averagedUp", "this.targetUp", "this.normalVariation", "this.groundAngle"]
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.ProcessCollision"
+args = []
+clock = true
+watch = ["collision.relativeVelocity", "collision.collider.name", "collision.impulse"]
+cap = 40
+
+[[probe]]
+fn = "Snowmobile.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.flags", "this.ThrottleInput", "this.BrakeInput", "this.SteerInput", "this.carPhysics.DriveWheelVelocity", "this.carPhysics.wheelData.*.isGrounded", "this.carPhysics.wheelData.*.downforce", "this.carPhysics.wheelData.*.tyreForce", "this.carPhysics.wheelData.*.tyreSlip", "this.carPhysics.wheelData.*.angularVelocity", "this.carPhysics.wheelData.*.localVelocity"]
+cap = 40
+
+[[probe]]
+fn = "BatteringRam.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.maxDepenetrationVelocity", "this.rigidBody.mass", "this.doorRigidBody", "this.doorRigidBody.maxDepenetrationVelocity", "this.flags"]
+cap = 60
+
+[[probe]]
+fn = "PhysicsEffects.OnCollisionEnter"
+args = []
+clock = true
+watch = ["collision.relativeVelocity", "collision.collider.name", "this.name"]
+cap = 60
