@@ -82,7 +82,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     mark_server_sculpture_dirty(world, e, cells);
 }
 
-/// port: SculptFormat.LoadDisposableSculptFromStorage — `None` where vanilla's LZ4 or protobuf decoder throws.
+/// port: SculptFormat.LoadDisposableSculptFromStorage(ArraySegment) —`None` where vanilla's LZ4 or protobuf decoder throws.
 #[crate::probe::hit(vector = skip("no world"))]
 pub(super) fn load_from_storage(block: &[u8]) -> Option<Sculpt> {
     rsf_net::NetReader::new(&lz4net::decode(block, DECODED_MAX)?).proto::<Sculpt>(Limits::rpc()).ok()
