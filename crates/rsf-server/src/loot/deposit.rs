@@ -8,6 +8,7 @@ use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
 use crate::deployable::ctx;
+use crate::deployable::display::shopfront_items;
 use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::nested_loot::{box_mods_changed, entered_box};
@@ -27,7 +28,10 @@ pub fn looted_container(world: &World, player: Entity, container: u64) -> Option
         let src = l.source?;
         return source::get(world, player, src).and_then(|c| super::nested::container(super::nested::container(c, opened)?, container)).map(|_| src);
     }
-    let holds = |e: Entity| source::get(world, player, e).and_then(|c| super::nested::container(c, container)).is_some();
+    let holds = |e: Entity| {
+        let sides = [source::get(world, player, e), shopfront_items::other_side(world, e, player)];
+        sides.into_iter().flatten().any(|c| super::nested::container(c, container).is_some())
+    };
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
 }
@@ -70,6 +74,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
+    if shopfront_items::refuses_other_side(world, src, player, container, amount < item.amount) {
+        return;
+    }
     let Some(mut loot) = source::get(world, player, src).cloned() else {
         return;
     };
@@ -115,6 +122,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::building::errors::show_toast_overlay(world, player, reason, true, &[]);
         return;
     }
+    if Some(container) == root && !shopfront_items::can_accept(world, src, player, uid, amount < item.amount) {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no trader's own item {uid}");
+        return;
+    }
     if closed
         || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         || (Some(container) == root && !(crate::deployable::display::vending_guard::can_accept_item(world, src, player) && item_filter(world, src, &item, slot)))
@@ -150,6 +161,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
         workbench_upgrades::on_item_added_or_removed(world, src, part.itemid, slot, true);
         super::container_io::on_fuse_added_or_removed(world, src);
+        shopfront_items::changed(world, src);
     }
     push_out_conflicting(world, player, src, container, uid);
 }

@@ -6,6 +6,7 @@ use crate::math::cast::MonoClamp;
 
 use super::panel::mark_dirty;
 use super::source;
+use crate::deployable::display::shopfront_items;
 use crate::deployable::farm::workbench_upgrades;
 use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
 use crate::entity::inventory::PlayerInventory;
@@ -50,6 +51,9 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     if !crate::plugins::item_hooks::can_accept_item(world, into, &item, slot, Some(player))
         || !crate::plugins::item_hooks::accepts_into(world, src, &occupant, item.position, Some(player))
     {
+        return true;
+    }
+    if shopfront_items::swapped_back(world, src, player, [uid, occupant.uid]) {
         return true;
     }
     let limit = source::get(world, player, src).map_or(0, |c| c.max_stack_size);
@@ -162,6 +166,9 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
         .and_then(|inv| super::nested::find(&inv.containers, from))
         .is_some_and(|c| c.can_accept_item(defs, &occupant, back_slot));
     if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, from, &occupant, back_slot, Some(player)) {
+        return true;
+    }
+    if shopfront_items::swapped_back(world, src, player, [uid, occupant.uid]) {
         return true;
     }
     let limit = world.get::<PlayerInventory>(player).and_then(|inv| super::nested::find(&inv.containers, from)).map_or(0, |c| c.max_stack_size);

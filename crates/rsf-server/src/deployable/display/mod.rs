@@ -5,6 +5,7 @@
 pub mod confetti;
 mod misc;
 pub mod shopfront;
+pub mod shopfront_items;
 pub mod stash;
 pub mod vending;
 pub(super) mod vending_admin;
