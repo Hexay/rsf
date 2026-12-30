@@ -84,6 +84,35 @@ fn a_reload_wakes_a_sleeping_catapult() {
     assert!(s.stationary(), "asleep again");
 }
 
+/// Vanilla's core in data/repro/siege-bodies.txt: inverse inertia at rest with the arm down and all the way back.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn the_arm_changes_the_tensor() {
+    let mut s = Siege::new();
+    let inverse = |s: &Siege| s.h.sim.world().get::<crate::vehicle::engine::Engine>(s.catapult).unwrap().0.car.body.inv_inertia;
+    let near = |a: rsf_physics::Vec3, b: [f32; 3]| [a.x, a.y, a.z].iter().zip(b).all(|(a, b)| (a / b - 1.0).abs() < 1e-5);
+    let down = inverse(&s);
+    assert!(near(down, [5.97829e-5, 6.65449e-5, 0.000231812]), "arm down: {down:?}");
+    s.rpc("Catapult.SERVER_ReloadStart");
+    s.run(8.0);
+    let back = inverse(&s);
+    assert!(near(back, [6.16837e-5, 6.55383e-5, 0.0002803]), "arm back: {back:?}");
+}
+
+/// Two of siege-bodies.txt's three shots, fired asleep: 0.015 m/s down and 0.08 m/s along the next step, no kick.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_sleeping_catapult_loses_its_recoil() {
+    let mut s = Siege::new();
+    s.rpc("Catapult.SERVER_ReloadStart");
+    s.run(25.0);
+    assert!(s.asleep(), "it sleeps again");
+    s.rpc("Catapult.SERVER_WantsFire");
+    s.run(0.0625);
+    let v = s.state().v;
+    assert!(!s.asleep() && v[1].abs() < 0.1, "awake, not lifted: {v:?}");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_shot_pushes_the_catapult() {
