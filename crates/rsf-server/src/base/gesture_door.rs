@@ -99,9 +99,10 @@ pub fn run(world: &mut World, e: Entity, timer: DoorTimer) {
     }
 }
 
+/// `Door.CloseRequest` of an entity without door fields is `deployable::display`'s.
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     let timer = [DoorTimer::DelayedOpening, DoorTimer::CloseRequest].into_iter().find(|t| t.method() == Some(method));
-    timer.filter(|_| fields(world, e).is_some()).map(|t| run(world, e, t)).is_some()
+    timer.filter(|t| *t == DoorTimer::DelayedOpening || fields(world, e).is_some()).map(|t| run(world, e, t)).is_some()
 }
 
 fn set_open(world: &mut World, door: Entity, open: bool) {
