@@ -85,7 +85,7 @@ pub fn spawn_construction(
     let decay = is(world, c.prefab_id, "DecayEntity");
     let demolishable = decay && (block.is_some() || c.can_be_demolished);
     let rotatable = block.is_some() && c.can_rotate_after_placement && !c.grades.is_empty();
-    let mut fl = 0;
+    let mut fl = crate::base::flags::get(world, e);
     if demolishable {
         fl |= flags::DEMOLISH;
     }

@@ -157,6 +157,12 @@ impl DynamicSet {
             .filter(|s| s.generation == handle.generation)
     }
 
+    /// `false` if the handle is stale.
+    pub(crate) fn set_owner(&mut self, handle: DynamicHandle, owner: crate::shape::Owner) -> bool {
+        let slot = self.slots.get_mut(handle.index as usize).and_then(Option::as_mut).filter(|s| s.generation == handle.generation);
+        slot.map(|s| s.collider.owner = owner).is_some()
+    }
+
     pub(crate) fn set_geom(&mut self, handle: DynamicHandle, geom: Geom, px: Option<crate::math::px_bounds::PxShape>) -> bool {
         let Some((old, layer)) = self.slot(handle).map(|s| (s.aabb, s.collider.layer)) else {
             return false;

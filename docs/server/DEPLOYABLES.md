@@ -142,10 +142,12 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   parent notified; `rsf_deploy::signs::io_flag`, vectors over every toggle the scenario spawns) runs after each of its network updates (`queue_network_updates`, immediate
   sends) and at a fresh spawn; a restored child's first run waits for its first post-load update.
   It drives ShutterFrame.OnFlagToggled and FlagTogglePhotoFrame.OnFlagToggled (`flagsToToggle`).
-- Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic
-  CRC32 of the bytes + type byte; equal to vanilla's saved ids, repro `io-neon-frames`).
-- Deferred: FileStorage's store (sv.files.db, `SendRequestedFile` answers, the Load pass that
-  clears ids whose file is gone and unlocks), WantedPoster's JPG id, editHistory networked for restored Signage, rentable shop
+- Uploads (Signage, pumpkin, PhotoFrame, WantedPoster, photos, maps) are kept by `entity::file_storage`: a cache of 1000
+  and `server/<identity>/sv.files.289.db`; only the cache without a cfg folder (replays, tests, `rsf.cfgdir none`) or in a
+  game install. `SV_RequestFile` and `ImageRequested` answer from it. The id is Ionic's CRC32 of the bytes + type byte
+  (equal to vanilla's saved ids, repro `io-neon-frames`).
+- Deferred: Signage.Load's pass that clears ids whose file is gone and unlocks, SignContent (a painted sign picked up
+  loses its picture), editHistory networked for restored Signage, rentable shop
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
   neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,

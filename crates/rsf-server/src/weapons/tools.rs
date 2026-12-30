@@ -21,6 +21,7 @@ fn handler(key: &str) -> Option<Handler> {
         "BaseFishingRod.Server_RequestCast" => fishing::request_cast,
         "BaseFishingRod.Server_Cancel" => fishing::cancel,
         "BaseFishingRod.Server_OverfishingCheck" => fishing::overfished::overfishing_check,
+        "InstantCameraTool.TakePhoto" => super::instant_camera::take_photo,
         "PaintballGun.Server_PaintballColorChanged" => crate::guns::paintball::color_changed,
         "Shield.ServerToggleBlock" => crate::entity::shield::server_toggle_block,
         _ => return None,

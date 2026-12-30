@@ -3,7 +3,7 @@
 //! `OnAnchoredChanged` run one each (UnityPlayer 0x15c2aa0) about `BaseBoat.ServerInit`'s centre of mass.
 //! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): SetParent rewrites
 //! a turned block's localScale by an ulp or two, ours keeps 1 (so the tensor's last bits, unless vanilla's stays 1 too:
-//! accept-boats-v5b's first boat); `math::lossy::reparent_scale` doesn't give boat-motion's; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
+//! accept-boats-v5b's first boat): `math::lossy::reparent_scale` has it, `children::parenting::set_parent` doesn't store it yet; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
 //! blocks lost after `Init` leave vanilla's mass as it was.
 
 use bevy_ecs::prelude::*;

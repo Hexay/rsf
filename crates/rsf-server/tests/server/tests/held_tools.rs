@@ -33,12 +33,17 @@ pub const FIRST_RPC: u32 = 7_000_001;
 
 /// The held tools and what `more` adds to the prefabs and their components.
 pub fn content_with(more: impl FnOnce(&mut Vec<Value>, &mut Vec<Value>)) -> Content {
+    content_and_items(more, vec![])
+}
+
+pub fn content_and_items(more: impl FnOnce(&mut Vec<Value>, &mut Vec<Value>), added: Vec<Value>) -> Content {
     let mut files = truth_files();
     let mut entities: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let mut components: Value = serde_json::from_str(&files[2]).unwrap();
     more(&mut entities, components["prefabs"].as_array_mut().unwrap());
     files[2] = components.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
+    items.extend(added);
     for (id, name, class) in [
         (DETECTOR, "metal.detector", "BaseMetalDetector"),
         (CUFFS, "handcuffs", "Handcuffs"),

@@ -256,6 +256,11 @@ impl PhysicsWorld {
         self.write_dynamic(|set| set.set_geom(handle, geom, px))
     }
 
+    /// Which entity a dynamic collider names; it stays where it is in a query's order.
+    pub fn set_dynamic_owner(&self, handle: DynamicHandle, owner: crate::shape::Owner) -> bool {
+        self.write_dynamic(|set| set.set_owner(handle, owner))
+    }
+
     pub fn remove_dynamic(&self, handle: DynamicHandle) -> Option<Collider> {
         self.write_dynamic(|set| set.remove(handle))
     }

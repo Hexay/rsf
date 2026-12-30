@@ -14,6 +14,9 @@ use crate::gather::give::{GiveReason, give_item};
 use crate::loot::player_loot::{LootRef, add_container, send_immediate};
 use crate::loot::{CustomerInventory, LootInventory};
 
+/// Its raw fields are kept (`truth::prefabs`).
+pub const CLASS: &str = "ShopFront";
+
 /// `vendorPlayer` / `customerPlayer` (net ids).
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Traders {
@@ -69,6 +72,13 @@ impl ShopEnv for World2<'_> {
         };
         if let Some(item) = item {
             give_item(self.0, p, item, GiveReason::Generic);
+        }
+    }
+
+    fn trade_effect(&mut self, s: u64) {
+        let Some(e) = entity_of(self.0, s) else { return };
+        if let Some(fx) = ctx::prefab(self.0, e).and_then(|p| p.io.as_ref()?.get("transactionCompleteEffect")?.as_str().map(str::to_owned)) {
+            crate::combat::effects::run_on(self.0, &fx, e, 0, rsf_physics::Vec3::UP, rsf_physics::Vec3::ZERO, 0, 0);
         }
     }
 

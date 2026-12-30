@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "6aec7d7c4165cb8829e02b06f4129ef4687c3cf808a80eaffe6fd90f82962552"
 
 [expect]
-max_differ = 13
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 57
+max_state_diffs = 56
 max_payload_diffs = 29
 absent = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
@@ -58,6 +58,8 @@ absent = [
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
@@ -65,9 +67,7 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: -",
     "ConsoleCommand missing destroy timer @ -: -",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
     "rpc doimmediatedemolish extra destroy timer @ timer: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_takeclone missing destroy timer @ potato.entity: -",
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ timer: -",
     "rpc server_settime missing update @ timer: -",

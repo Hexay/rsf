@@ -22,6 +22,7 @@ pub mod handcuff_victim;
 pub mod handcuffs;
 pub mod prisoner_hood;
 pub mod restrained;
+pub mod instant_camera;
 pub mod jackhammer;
 pub mod launcher;
 pub mod map_images;

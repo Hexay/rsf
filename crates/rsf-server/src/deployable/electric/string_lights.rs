@@ -17,6 +17,7 @@ use crate::entity::rpc_server::RpcError;
 use crate::entity::saved::Restored;
 use crate::io::wire_check::can_player_use_wires;
 use crate::math::mathf;
+use crate::gather::give;
 use crate::math::unity::transform::{Local, inverse_transform_direction, inverse_transform_point, transform_point};
 use crate::math::unity::{distance_v, normalized_v};
 
@@ -222,7 +223,6 @@ pub fn remove_point(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: StringLights.GiveItemAmount
-/// TODO(exact): a new stack comes with `GiveItemReason.PickedUp`'s notice.
 #[crate::probe::hit]
 fn give_item_amount(world: &mut World, e: Entity, player: Entity, amount: i32) {
     if amount <= 0 {
@@ -237,7 +237,11 @@ fn give_item_amount(world: &mut World, e: Entity, player: Entity, amount: i32) {
             crate::item::take::reduce_ownership(&mut c.items[i], amount);
             c.dirty = true;
         }
-        (Some(id), None) => crate::guns::ammo::give_to_inventory(world, player, id, amount),
+        (Some(id), None) => {
+            if let Some(item) = give::create(world, id, amount) {
+                give::give_item(world, player, item, give::GiveReason::PickedUp);
+            }
+        }
         _ => {}
     }
 }

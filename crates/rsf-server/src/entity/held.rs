@@ -68,7 +68,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
         item_uid,
         owner: None,
         bone: info.hand_bone.unwrap_or(0),
-        flags: entity_flags::DISABLED,
+        flags: info.flags | entity_flags::DISABLED,
         vis: Vis::Invis,
         holster_visible: false,
     };

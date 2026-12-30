@@ -190,6 +190,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
     let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
     let then_parent = SPAWN_THEN_PARENT.iter().any(|t| crate::deployable::ctx::is(world, root, t));
     let mut top: Option<Entity> = None;
+    let scales = crate::entity::nested_colliders::detached_scales(world, root, &defs);
     for d in defs.iter() {
         if matches!(d.attach, Attach::Parent { index: 0, .. } | Attach::Loose)
             && let Some(t) = top.take()
@@ -228,7 +229,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         };
         let m = match parent {
             Some((p, bone)) if p.e == root && !d.embedded && then_parent => spawn_then_parent(world, d, p, bone, root),
-            _ => spawn_one(world, d, at, parent, root, in_server_init),
+            _ => spawn_one(world, d, (at, scales.get(&(made.len() - 1)).copied()), parent, root, in_server_init),
         };
         if let (Some((p, _)), Some(m)) = (parent, m) {
             crate::deployable::small::legacy_shelter::on_child_added(world, p.e, m.e);
@@ -264,6 +265,9 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
     }
     if let Some(g) = world.get::<Networkable>(root).and_then(|n| n.group).filter(|_| in_server_init) {
         inherit_group(world, &made, &kids, 0, g);
+    }
+    if defs.iter().any(|d| d.embedded && keep(d)) {
+        crate::entity::nested_colliders::settle(world, root);
     }
 }
 
@@ -316,14 +320,14 @@ const SPAWN_THEN_PARENT: [&str; 4] = ["SlotMachine", "Lift", "ProceduralLift", "
 #[crate::probe::hit]
 fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, root: Entity) -> Option<Made> {
     let origin = Made { e: root, pos: d.pos, rot: d.rot };
-    let made = spawn_one(world, d, origin, None, root, false)?;
+    let made = spawn_one(world, d, (origin, None), None, root, false)?;
     super::parenting::set_parent(world, made.e, Some(parent.e), bone, false, false);
     crate::deployable::games::slot_machine::set_storage(world, parent.e, made.e);
     let t = world.get::<Transform>(made.e)?;
     Some(Made { pos: t.position.into(), rot: crate::entity::bounds::rotation_of(world, made.e), ..made })
 }
 
-fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
+fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>), parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
     let info = world.resource::<Prefabs>().get(d.prefab)?.clone();
     let id = world.resource_mut::<NetIds>().take();
     let mut disk = d.disk.clone();
@@ -349,6 +353,9 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     } else {
         world.spawn((net, tf, restored, crate::persist::save_list::Unsaved)).id()
     };
+    if let Some(s) = scale {
+        world.entity_mut(e).insert(crate::entity::bounds::EntityScale(s));
+    }
     // CookingWorkbench.SpawnOven's and CreateMapMarker's `OwnerID = base.OwnerID`
     if ["CookingWorkbench", "DeliveryDrone"].iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
         let owner = access::owner(world, root);

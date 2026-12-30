@@ -65,15 +65,8 @@ fn npc_model(def: &NpcDef, in_deep_sea: bool) -> Npc {
     }
 }
 
-/// A fresh machine's prefab flags (vendingmachine.deployed: Broadcasting, entities.json); every
-/// NPC machine's `skinID` (NPCVendingMachine.ServerInit).
-fn spawn_state(world: &mut World, e: Entity, npc: bool, def: &NpcDef, loading: bool) {
-    let flags = if npc { def.flags } else { crate::base::flags::RESERVED4 };
-    if !loading {
-        for bit in (0..31).map(|b| 1 << b).filter(|b| flags & b != 0) {
-            ctx::set_local(world, e, bit, true);
-        }
-    }
+/// Every NPC machine's `skinID` (NPCVendingMachine.ServerInit).
+fn npc_skin(world: &mut World, e: Entity, npc: bool) {
     if !npc {
         return;
     }
@@ -106,7 +99,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let restored = world.get::<Restored>(e).and_then(|r| r.0.vending_machine.as_deref().cloned());
     let record = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone());
     let def = vending_defs::of(world, e);
-    spawn_state(world, e, npc, &def, record.is_some());
+    npc_skin(world, e, npc);
     let prefab_name = (npc && !def.shop_name.is_empty()).then(|| def.shop_name.clone());
     let mut m = Machine {
         id: ctx::net_id(world, e),
