@@ -79,9 +79,11 @@ pub(crate) fn passenger(world: &mut World, e: Entity) -> Option<Entity> {
 /// port: Catapult.Fire — `force` sets the launch speed (`30·Lerp(0.5, 1, f)`) and gravity
 /// (`×Lerp(2, 1, f)`). A muzzle inside something (CheckSphere 1 m, then the trace up from the
 /// base hits within 10 m) fires from under the hit and every projectile `ForceExplode`s. A
-/// passenger is flung instead (`Ragdoll`: not modelled; nothing fires). `FireRecoil` is physics.
+/// passenger is flung instead (`Ragdoll`: not modelled; nothing fires).
 #[crate::probe::hit]
 pub fn fire(world: &mut World, e: Entity, shooter: Entity, force: f32) -> bool {
+    #[cfg(feature = "physx")]
+    super::on_body::fire_recoil(world, e);
     let num = mathf::lerp_exact(2.0, 1.0, mathf::clamp01(force));
     let num2 = mathf::lerp_exact(0.5, 1.0, mathf::clamp01(force));
     let (mpos, mrot) = muzzle(world, e);

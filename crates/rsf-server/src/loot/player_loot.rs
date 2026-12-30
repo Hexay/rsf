@@ -44,6 +44,34 @@ impl LootRef {
             LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Input(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => Some(e),
         }
     }
+
+    /// The looted entity.
+    pub fn holder(self) -> Entity {
+        match self {
+            LootRef::Player(e, _) | LootRef::World(e) | LootRef::Contents(e, _) => e,
+            LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Input(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => e,
+        }
+    }
+}
+
+/// `f` on the container [`container`] gives.
+pub fn with_mut<R>(world: &mut World, c: LootRef, f: impl FnOnce(&mut ItemContainer) -> R) -> Option<R> {
+    container(world, c)?;
+    match c {
+        LootRef::Inventory(e) => world.get_mut::<super::LootInventory>(e).map(|mut i| f(&mut i.0)),
+        LootRef::Customer(e) => world.get_mut::<super::CustomerInventory>(e).map(|mut i| f(&mut i.0)),
+        LootRef::Input(e) => world.get_mut::<MailboxInput>(e).map(|mut i| f(&mut i.0)),
+        LootRef::Player(e, i) => world.get_mut::<crate::entity::inventory::PlayerInventory>(e).map(|mut inv| f(&mut inv.containers.0[i])),
+        LootRef::Corpse(e, i) => world.get_mut::<crate::combat::corpse::PlayerCorpse>(e).map(|mut c| f(&mut c.containers[i])),
+        LootRef::Horse(e, storage) => world
+            .get_mut::<crate::vehicle::horse_inventory::HorseInventories>(e)
+            .map(|mut inv| f(if storage { &mut inv.0 } else { &mut inv.1 })),
+        LootRef::Modular(e, chassis) => world
+            .get_mut::<crate::vehicle::modular_car::ModularInventory>(e)
+            .map(|mut inv| f(if chassis { &mut inv.chassis } else { &mut inv.modules })),
+        LootRef::World(e) => super::source::get_mut(world, None, e).map(|mut c| f(&mut c)),
+        LootRef::Contents(e, uid) => super::nested::container_mut(&mut world.get_mut::<super::LootInventory>(e)?.0, uid).map(f),
+    }
 }
 
 /// Settles `c`'s pending `MarkDirty`s and takes its `onDirty`; only the entity's own `inventory`

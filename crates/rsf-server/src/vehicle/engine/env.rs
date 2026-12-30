@@ -436,6 +436,16 @@ impl Env for WorldEnv<'_> {
         super::horse::body(self.world, self.e)
     }
 
+    #[cfg(feature = "physx")]
+    fn horse_awake(&mut self, _ent: u64, awake: bool) {
+        crate::vehicle::horse_px::awake(self.world, self.e, awake);
+    }
+
+    #[cfg(feature = "physx")]
+    fn horse_drive(&mut self, _ent: u64, drive: &rsf_vehicle::horse_drive::Drive) {
+        crate::vehicle::horse_px::drive(self.world, self.e, drive);
+    }
+
     fn client_rpc_horse(&mut self, _ent: u64, (stamina, max, gait, inputs, nv): (f32, f32, u8, u8, u8)) {
         super::net::group_rpc(self.world, self.e, "CLIENT_HorseUpdate", [&stamina.to_le_bytes()[..], &max.to_le_bytes(), &[gait, inputs, nv]].concat());
     }

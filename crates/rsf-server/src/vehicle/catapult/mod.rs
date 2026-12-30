@@ -1,8 +1,9 @@
 //! `Catapult`: reload (`reload`), fire (`fire`), the loaded ammo (`CatapultAmmoContainer`'s
-//! `OnItemAddedOrRemoved` → `UpdateLoadedAmmo`, polled per frame). The recoil and the arm's
-//! animation are vanilla's rigidbody/animator: a replay's pinned poses carry them.
+//! `OnItemAddedOrRemoved` → `UpdateLoadedAmmo`, polled per frame), its Rigidbody (`on_body`).
 
 pub mod fire;
+#[cfg(feature = "physx")]
+pub mod on_body;
 pub mod reload;
 
 use bevy_ecs::prelude::*;
@@ -62,6 +63,14 @@ pub fn set_reload_progress(world: &mut World, e: Entity, v: f32) {
     if let Some(mut r) = world.get_mut::<Restored>(e) {
         r.0.catapult.get_or_insert_with(Default::default).reload_progress = v;
     }
+}
+
+/// `reloadProgress = v; animator.SetFloat("Reload", v)`.
+/// TODO(exact): InitShared's, 0.25 s after a load.
+fn set_animated_progress(world: &mut World, e: Entity, v: f32) {
+    set_reload_progress(world, e, v);
+    #[cfg(feature = "physx")]
+    on_body::arm_moved(world, e);
 }
 
 /// `timeSinceLastFire`: since the server started (`TimeSince` 0) until the first shot.
@@ -142,7 +151,7 @@ pub fn frame(world: &mut World) {
         let stop = c.stop_reload_at.take_if(|t| *t <= now).is_some();
         world.entity_mut(e).insert(c);
         if zero {
-            set_reload_progress(world, e, 0.0);
+            set_animated_progress(world, e, 0.0);
         }
         if stop {
             reload::stop_reload(world, e);

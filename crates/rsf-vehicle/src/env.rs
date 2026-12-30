@@ -64,6 +64,10 @@ pub trait Env {
     fn horse_body(&mut self, _ent: u64) -> crate::horse::Body {
         crate::horse::Body::default()
     }
+    /// A simulated horse's Rigidbody and WheelCollider: awake and on, or asleep and off.
+    fn horse_awake(&mut self, _ent: u64, _awake: bool) {}
+    /// One step's forces on a simulated horse.
+    fn horse_drive(&mut self, _ent: u64, _drive: &crate::horse_drive::Drive) {}
     /// A led horse's `inputProvider` `(GetMoveInput, GetSteerInput)`; `None`: its leader is gone, the lead ended.
     fn end_lead_or_inputs(&mut self, _ent: u64) -> Option<(f32, f32)> {
         None

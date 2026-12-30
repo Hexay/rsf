@@ -11,6 +11,7 @@ use crate::item::container_flags::IS_LOCKED;
 use crate::item::give::split_item;
 use crate::item::item_flags;
 use crate::loot::nested::holder_mut;
+use crate::loot::reach::{self, Root};
 use crate::math::Vec3;
 use crate::truth::ItemDefinitions;
 
@@ -39,16 +40,14 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> Result<Option
         Some((c, parent.cloned(), inside.uid, inside.flags, inside.items[inside.find(uid)?].clone()))
     });
     let Some((from, parent, inside, flags, item)) = own else {
-        if cmd == crate::blueprints::study::COMMAND && crate::blueprints::study::reachable(world, player, uid) {
-            let stopped = crate::plugins::player_hooks::item_action(world, player, uid, &cmd);
-            return Ok((!stopped).then_some((uid, cmd)));
+        if cmd != "drop" {
+            let allowed = reachable(world, player, uid) && !crate::plugins::player_hooks::item_action(world, player, uid, &cmd);
+            return Ok(allowed.then_some((uid, cmd)));
         }
-        if cmd == "drop" {
-            let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
-            if !drop_blocked(world, player) {
-                let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
-                drop_from_loot(world, player, uid, amount, angle)?;
-            }
+        let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
+        if !drop_blocked(world, player) {
+            let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
+            drop_from_loot(world, player, uid, amount, angle)?;
         }
         return Ok(None);
     };
@@ -119,6 +118,15 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> Result<Option
         server_update(world, player);
     }
     Ok(None)
+}
+
+/// `FindItemByUID` finds `uid` in the open loot, unlocked, and `CanMoveItemsFrom` lets the player at it.
+fn reachable(world: &mut World, player: Entity, uid: u64) -> bool {
+    let Some(found) = reach::find(world, player, uid).filter(|f| !f.locked) else { return false };
+    match found.parent.root {
+        Root::Own(_) => true,
+        Root::Loot(r) => super::move_guards::may_command(world, player, r.holder(), &found.item),
+    }
 }
 
 /// Item.SplitItem's `Assert.IsTrue(split_Amount > 0)`, which throws.

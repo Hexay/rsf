@@ -39,6 +39,11 @@ pub fn may_take(world: &mut World, player: Entity, entity: Entity, item: &Item) 
     false
 }
 
+/// ItemCmd's `CanMoveItemsFrom`: no toast. TODO(exact): a vending machine's still shows its own.
+pub(super) fn may_command(world: &mut World, player: Entity, entity: Entity, item: &Item) -> bool {
+    crate::deployable::display::vending_guard::can_move_from(world, entity, player) && can_move_items_from(world, player, entity, item).is_ok()
+}
+
 /// port: PlayerInventory.CanMoveItemsFrom — the entity's `ICanMoveFrom` (a vending machine's: [`may_take`]).
 /// TODO(exact): DroneStorage's sweep, GameModeSoftcore's rule.
 #[crate::probe::hit(vector = super::move_guards_vector::can_move_items_from)]

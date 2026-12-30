@@ -46,6 +46,7 @@ mod building_harness;
 mod building_vanilla;
 mod building_volume;
 mod admin_cmds;
+mod admin_entities;
 mod admin_give;
 mod broken_item;
 mod antihack_admin;
@@ -57,6 +58,7 @@ mod deposit_slots;
 mod base_door;
 mod everyday;
 mod flame_step;
+mod pose_sync;
 mod gesture_rps;
 mod gesture_door;
 mod gestures;
@@ -193,6 +195,7 @@ mod inventory;
 mod inventory_split;
 mod item_actions;
 mod item_menu;
+mod item_reach;
 mod item_volume;
 mod pickup_rules;
 mod pickup_swap;
@@ -252,6 +255,10 @@ mod boat_afloat;
 #[cfg(feature = "physx")]
 mod kayak_afloat;
 #[cfg(feature = "physx")]
+mod physx_snowmobile;
+#[cfg(feature = "physx")]
+mod physx_horse;
+#[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_drops;
@@ -279,6 +286,10 @@ mod physx_heli_crash;
 mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_siege;
+#[cfg(feature = "physx")]
+mod physx_siege_tower;
+#[cfg(feature = "physx")]
+mod physx_catapult;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]

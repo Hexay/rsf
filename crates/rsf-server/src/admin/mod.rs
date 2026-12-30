@@ -3,6 +3,7 @@
 //! an admin source runs them (`console::Source::is_admin`); and the admin `Paste` RPC (`paste`).
 //! docs/server/ADMIN.md.
 
+pub mod containers;
 pub mod groups;
 pub mod kick;
 pub mod mute;
@@ -19,6 +20,15 @@ use crate::net::ConnId;
 pub type Command = fn(&mut World, &Arg) -> String;
 
 const COMMANDS: &[(&str, Command)] = &[
+    ("global.entid", crate::conn::admin_entid::entid),
+    ("global.fillcontainer", containers::fill_container),
+    ("global.fillcontainer_radius", containers::fill_container_radius),
+    ("global.clearcontainer", containers::clear_container),
+    ("global.clearcontainer_radius", containers::clear_container_radius),
+    ("global.fillinventory", containers::fill_inventory),
+    ("entity.spawngrid", crate::conn::admin_spawn_item::spawn_grid),
+    ("entity.spawnitem",crate::conn::admin_spawn_item::spawn_item),
+    ("debug.deleteentitybyid", crate::conn::admin_spawn_item::delete_entity_by_id),
     ("global.kick", kick::kick),
     ("global.skick", kick::skick),
     ("global.kickall", kick::kickall),
@@ -100,6 +110,11 @@ const COMMANDS: &[(&str, Command)] = &[
 /// The command named `name` (full, lowercase).
 pub fn find(name: &str) -> Option<Command> {
     COMMANDS.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
+}
+
+/// `arg.Player()`: the player whose console it came from.
+pub fn caller(world: &World, arg: &Arg) -> Option<Entity> {
+    world.resource::<crate::entity::groups::SubscriberIndex>().0.get(&arg.source.connection()?).copied()
 }
 
 /// Whether `name` (as typed: `banid` or `global.banid`) is one of these commands.

@@ -22,6 +22,7 @@ pub mod pickup;
 mod pickup_wear;
 pub mod player_loot;
 pub(crate) mod place;
+pub mod reach;
 pub mod refresh;
 pub mod refresh_clock;
 pub mod dropped_container;

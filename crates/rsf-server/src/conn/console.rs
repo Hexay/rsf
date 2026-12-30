@@ -111,10 +111,6 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::combat::commands::sleep(world, player);
             None
         }
-        ("global", "entid") if admin => {
-            super::admin_entity::entid(world, args);
-            None
-        }
         ("global", "respawn_sleepingbag") => {
             crate::base::respawn::respawn_sleepingbag(world, player, args)
         }

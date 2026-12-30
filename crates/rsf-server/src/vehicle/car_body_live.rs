@@ -103,7 +103,7 @@ pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<
 /// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes, magnet cranes and siege weapons in physx mode (`create`).
 fn lives(kind: rsf_vehicle::Kind) -> bool {
     use rsf_vehicle::Kind;
-    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram | Kind::Heli) || kind.is_siege()
+    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram | Kind::Heli | Kind::Snowmobile | Kind::Horse) || kind.is_siege()
 }
 
 /// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
@@ -217,6 +217,15 @@ pub fn create(world: &mut World, car: Entity) {
     change_mass(world, car, car, true);
     if modular {
         server_init(world, car);
+    }
+}
+
+/// A body held kinematic stands at its transform: the instantiation's mass rounds leave ours 5.6 mm off, a held siege
+/// tower of vanilla's is within 0.07 mm (data/repro/siege-bodies.txt). TODO(exact): which native write puts it there isn't read.
+pub fn stand_at_transform(world: &mut World, car: Entity) {
+    let chain = super::car_sync::chain(world, car);
+    if let (Some(root), Some(mut en)) = (chain.first(), world.get_mut::<Engine>(car)) {
+        en.0.car.body.set_global_pose(Pose { q: root.rotation, p: root.position });
     }
 }
 

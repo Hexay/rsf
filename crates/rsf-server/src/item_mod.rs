@@ -3,13 +3,13 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::building::pay::use_items;
 use crate::combat::effects::run_on;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, model_flags};
 use crate::entity::rpc::{SIGNAL_GESTURE, signal_broadcast};
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::item::Item;
+use crate::loot::reach::{self, Root};
 use crate::math::curve;
 use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
@@ -20,7 +20,7 @@ use crate::truth::consume::ConsumeDef;
 pub struct LastConsume(pub f32);
 
 fn item_of(world: &World, player: Entity, uid: u64) -> Option<Item> {
-    crate::loot::nested::item(&world.get::<PlayerInventory>(player)?.containers, uid).cloned()
+    reach::item(world, player, uid)
 }
 
 /// port: Item.ServerCommand — the item mods' half: `ItemModMenuOption.ServerCommand` (the
@@ -125,11 +125,14 @@ fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pin
         return;
     };
     match t.parent {
+        Some(_) if reach::find(world, player, t.uid).is_some_and(|f| matches!(f.parent.root, Root::Loot(_))) => {
+            reach::use_items(world, player, t.uid, crate::math::cast::f32_i32(used));
+        }
         Some(parent) => use_content(world, player, parent, t.uid, crate::math::cast::f32_i32(used)),
         None if def.condition_fraction_to_lose > 0.0 => {
             lose_condition(world, player, t.uid, def.condition_fraction_to_lose);
         }
-        None => use_items(world, player, t.uid, crate::math::cast::f32_i32(used)),
+        None => reach::use_items(world, player, t.uid, crate::math::cast::f32_i32(used)),
     }
 }
 
@@ -194,13 +197,14 @@ fn consume_effects(world: &mut World, player: Entity, item: &Item, def: &Consume
     Some(used)
 }
 
-/// `item.LoseCondition(fraction × maxCondition)`.
+/// `item.LoseCondition(fraction × maxCondition)`. TODO(exact): in a worn backpack or the open loot one that
+/// breaks runs no `OnBroken`.
 fn lose_condition(world: &mut World, player: Entity, uid: u64, fraction: f32) {
-    let Some(max) = world
-        .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.find(uid).map(|(c, i)| inv.containers.0[c].items[i].condition.map_or(0.0, |(_, m)| m)))
-    else {
-        return;
-    };
-    crate::entity::held::item_lose_condition(world, player, uid, fraction * max);
+    let Some(found) = reach::find(world, player, uid) else { return };
+    let lost = fraction * found.item.condition.map_or(0.0, |(_, max)| max);
+    if matches!(found.parent.root, Root::Own(_)) && found.parent.uid == found.root_uid {
+        crate::entity::held::item_lose_condition(world, player, uid, lost);
+    } else {
+        reach::edit(world, player, uid, |i| i.condition = i.condition.map(|(c, max)| ((c - lost).max(0.0), max)));
+    }
 }

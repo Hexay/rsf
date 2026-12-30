@@ -146,16 +146,11 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     if command != "unload_ammo" {
         return;
     }
-    let held = world
-        .get::<crate::entity::inventory::PlayerInventory>(player)
-        .and_then(|i| i.containers.item(uid))
-        .map_or(0, |i| i.held_entity);
-    let e = world
-        .resource::<crate::entity::NetIndex>()
-        .0
-        .get(&crate::entity::NetId(held))
-        .copied();
-    if let Some(w) = e.filter(|&w| world.get::<magazine::Magazine>(w).is_some()) {
-        load::unload_ammo(world, player, w);
+    let held = crate::loot::reach::held_entity(world, player, uid);
+    let Some(w) = held.filter(|&w| world.get::<magazine::Magazine>(w).is_some()) else { return };
+    let before = world.get::<magazine::Magazine>(w).map(|m| m.contents);
+    load::unload_ammo(world, player, w);
+    if world.get::<magazine::Magazine>(w).map(|m| m.contents) != before {
+        crate::loot::reach::mark_dirty(world, player, uid);
     }
 }

@@ -85,7 +85,8 @@ Three more taps write the same record (captures after 2026-12-30): `SentryAimTap
 an NPC sentry's gun (`user` = the sentry, `rts` = dt, the gun's rotations before it, `aimDir`); `DecayOrderTap.cs`, at each
 mark `ServerBuildingManager`'s decay cursors with the lists they point into (`user` 0); `TurretTriggerTap.cs`, each entity that
 entered or left an AutoTurret's `targetTrigger` (`user` = the turret, `rts` = its net id), and at each mark the turret's
-`lastScanTime`, `authDirty`, target and trigger contents.
+`lastScanTime`, `authDirty`, target and trigger contents. Recorded for a later reader: the same tap's `AutoTurret.TargetTick`, each look
+at the target (`nextVisCheck`, whether it is visible), and `ReputationTap.cs`, at each mark whose turn `UpdateReputations` is at.
 `FlameThrower.FlameTick` needs no tap: tools/replay `flame_ticks.rs` reads its step off the probe log's `Item.LoseCondition`
 (a capture whose probes leave that function out has none, and ours' own clock runs).
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
