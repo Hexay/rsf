@@ -8,7 +8,10 @@
 #                               lands it when enabled)
 #   wire / error                tools/regress-bisect.sh from the last nightly's tip (first 5): FIRST BAD → a revert
 #                               proposal for main; no FIRST BAD (it fails there too) → quarantine, in the same branch
-# Then clippy over rsf-server's physx,steam (tools/clippy-features.sh), which no push runs; a failure is reported every night.
+# Beside them: the tip's baseline and every report (out/ab-runs/<stamp>-nightly), actions newly wrong since the last night
+# (tools/newly-wrong.py), and the ratchet of entries the pushes' samples skipped.
+# Then clippy over rsf-server's physx,steam (tools/clippy-features.sh) and tools/nightly-suites.sh, which no push runs; a
+# failure is reported every night.
 # Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, payload.tsv, fields.tsv, bisect-<e>.txt, report.txt); one line per finding in
 # out/fastgate/events.log (NIGHTLY …) and the report's path last. --dry: no accept, branch or ship.
 set -uo pipefail
@@ -32,8 +35,9 @@ flock -n 9 || { echo "nightly: another run holds out/nightly/.lock" >&2; exit 1;
 ev() { echo "$(date -Is) NIGHTLY $*" | tee -a "$log/report.txt" >>"$base/out/fastgate/events.log"; }
 say() { echo "[$(date +%T)] $*" | tee -a "$log/report.txt"; }
 # a night that ends before clippy does must not read as a pass
-lint="not run"
-trap '[ "$lint" != "not run" ] || ev "CLIPPY rsf-server physx,steam not run: the nightly ended first"' EXIT
+lint="not run" suites="not run"
+trap '[ "$lint" != "not run" ] || ev "CLIPPY rsf-server physx,steam not run: the nightly ended first"
+  [ "$suites" != "not run" ] || ev "SUITES not run: the nightly ended first"' EXIT
 trap 'exit 143' TERM
 wt=${NIGHTLY_WT:-$(dirname "$base")/rf-nightly}
 [ -d "$wt" ] || tools/worktree-add.sh "$wt" --detach "$tip" >/dev/null || exit 2
@@ -51,6 +55,28 @@ say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
 say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
+# the tip's baseline from this run, then every entry's report beside its sums, laid out as a full proof's ab-run
+tools/baseline.sh harvest "$tip" "$log" >"$log/baseline.txt" 2>&1
+tools/baseline.sh after "$tip" >>"$log/baseline.txt" 2>&1
+ab=out/ab-runs/$stamp-nightly
+before=$(ls -d "$base"/out/ab-runs/*-nightly 2>/dev/null | sort | tail -n 1)
+mkdir -p "$base/$ab/b" "$base/out/prove/nightly/$stamp"
+. tools/rundir-lib.sh
+cat "$log"/regress*.txt >"$base/$ab/b.regress.txt"
+while IFS=$'\t' read -r e _; do
+  d=$(last_run_dir "$e" "$log"/regress*.txt)
+  [ -n "$d" ] && [ -f "$base/$d/report.json" ] || continue
+  mkdir -p "$base/$ab/b/$e" && cp --reflink=auto "$base/$d"/report.{json,txt} "$base/$ab/b/$e/"
+  cp "$base/out/baseline/$tip/sums/$e.sums" "$base/$ab/b/" 2>>"$log/baseline.txt"
+done < <(regress_table "$log"/regress*.txt)
+kept=$(ls "$base/$ab"/b/*/report.json 2>/dev/null | wc -l)
+echo "nightly ${tip:0:9}: of $kept ($ab)" >"$base/out/prove/nightly/$stamp/ab.txt"
+say "reports kept: $kept ($ab)"
+if [ -n "$before" ]; then
+  python3 -I tools/newly-wrong.py "$before" "$base/$ab" >"$log/newly-wrong.txt" 2>&1
+  say "since ${before##*/}: $(tail -n 1 "$log/newly-wrong.txt") ($log/newly-wrong.txt)"
+  ! grep -q '^NEWLY ' "$log/newly-wrong.txt" || ev "NEWLY-WRONG $(grep -c '^NEWLY ' "$log/newly-wrong.txt") actions ($log/newly-wrong.txt)"
+fi
 # a report only: whatever it ends with, the night goes on
 known=$(ls "$base"/out/nightly/2*/fields.tsv 2>/dev/null | sort | tail -n 1)
 if timeout 1800 "$bin" fields mine --out "$log/fields.tsv" ${known:+--since "$known"} >"$log/fields.txt" 2>&1; then
@@ -107,7 +133,12 @@ while IFS=$'\t' read -r e st cls why; do
   fi
 done <"$log/verdicts.tsv"
 echo "$tip" >"$log/tip"
-n=$((${#internal[@]} + ${#quarantine[@]}))
+# the pushes ratchet only their samples: this run's outcomes, from the cache, lower the rest
+mapfile -t pass < <(regress_table "$log"/regress*.txt | awk -F'\t' '$2 == "PASS" { print $1 }')
+[ ${#pass[@]} = 0 ] || "$bin" regress run --update --cached-only -j 7 "${pass[@]}" >"$log/ratchet.txt" 2>&1
+moved=$(git diff --name-only -- data/regress | wc -l)
+say "ratchet: $moved entries improved"
+n=$((${#internal[@]} + ${#quarantine[@]} + moved))
 if [ "$n" -gt 0 ] && [ -z "$dry" ]; then
   for e in "${internal[@]}"; do
     why=$(awk -F'\t' -v e="$e" '$1 == e { print $4 }' "$log/verdicts.tsv")
@@ -122,10 +153,12 @@ if [ "$n" -gt 0 ] && [ -z "$dry" ]; then
   # a new name per run (a rerun the same day must not push onto a queued branch); ship.sh queues it when enabled
   nb=nightly-$stamp line=
   git switch -q -c "$nb" && git add data/regress data/tracked &&
-    git commit -q -m "nightly $day: ${#internal[@]} internal, ${#quarantine[@]} quarantined (tracked items)" &&
+    git commit -q -m "nightly $day: ${#internal[@]} internal, ${#quarantine[@]} quarantined (tracked items), $moved ratcheted" &&
     line=$(tools/ship.sh 2>&1 | tail -n 1)
   ev "SHIP ${line:-not shipped: branch $nb failed}"
-  git -C "$wt" checkout -q -f --detach "$tip"
 fi
-say "nightly done: $(wc -l <"$log/verdicts.tsv") failing, ${#internal[@]} new internal, ${#quarantine[@]} quarantined; clippy physx,steam: $lint"
+git -C "$wt" checkout -q -f --detach "$tip"
+suites=$(tools/nightly-suites.sh "$log" "$tip" | tee -a "$log/report.txt")
+! grep -q ' FAIL ' <<<"$suites" || ev "SUITES $(grep ' FAIL ' <<<"$suites" | paste -sd';' | cut -c1-600) ($log)"
+say "nightly done: $(wc -l <"$log/verdicts.tsv") failing, ${#internal[@]} new internal, ${#quarantine[@]} quarantined, $moved ratcheted; clippy physx,steam: $lint"
 echo "$log/report.txt"

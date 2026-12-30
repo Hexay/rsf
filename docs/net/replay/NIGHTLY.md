@@ -17,6 +17,16 @@ tip at 02:30 UTC and finds what the samples missed.
 - `tools/clippy-features.sh`: clippy over rsf-server's `physx,steam`, which no push runs. A failure is a
   `NIGHTLY CLIPPY …` line every night until fixed. It waits in the idle class for at most `NIGHTLY_CLIPPY_IDLE_S`
   (3600) s, then queues as a plain build.
+- The tip's baseline (`tools/baseline.sh harvest`) and every entry's report and sums in `out/ab-runs/<stamp>-nightly/`, laid
+  out as a full proof's run; `out/prove/nightly/<stamp>/ab.txt` names it for the RPC count.
+- `tools/newly-wrong.py` against the last night's run: actions that were right then. Totals hide one behind a fix, so this
+  is the only check for it: `NIGHTLY NEWLY-WRONG …`, list in newly-wrong.txt.
+- The ratchet of every entry that passed (from this run's cached outcomes): a push ratchets only its sample.
+
+## Suites
+`tools/nightly-suites.sh`, last and idle class: clippy and the server suite without physx, then `tools/vecstatus-after.sh`
+(vectors, emitted bodies; its `out/vectors-baseline/<tip>.json` is what the next day's pushes compare with). A failure is
+`NIGHTLY SUITES …`.
 
 ## Fields
 The replay compares an entity message by kind and count, so a leaked or missing field fails nothing. `replay fields mine
@@ -42,7 +52,7 @@ rows the last fields.tsv lacks (at most `NIGHTLY_FIELDS_MAX`, 20; all in fields.
 
 A failure in an entry that a fast-gate merge since the last nightly capped out of its sample names those merges
 (`the fast gate skipped it in <branch>@<sha>`; FASTGATE.md § Sample cap). Only the first `NIGHTLY_BISECT_MAX` (5) wire
-failures bisect: one regression often fails many entries. The tracked items and accepted ceilings go out as branch
+failures bisect: one regression often fails many entries. The tracked items, accepted ceilings and ratchet go out as branch
 `nightly-<stamp>` through `tools/ship.sh`.
 
 ## Output
