@@ -9,8 +9,13 @@ use super::physx_crane::place;
 use crate::item_physics::physx::{Scene, cars, simulate};
 use crate::math::Vec3;
 use crate::sim::Sim;
-use crate::vehicle::modular_car::lift_hold::{disable_physics, enable_physics};
+use crate::vehicle::modular_car::lift_hold::{disable_physics, enable_physics, is_kinematic};
+use super::car_lift_car;
+use super::damage_fixture::player;
+use super::harness::Harness;
 
+const LIFT: &str = "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab";
+const COCKPIT: &str = "assets/content/vehicles/modularcar/module_entities/1module_cockpit.prefab";
 const CHASSIS: &str = "assets/content/vehicles/modularcar/car_chassis_2module.entity.prefab";
 /// 3.3 m above the ground.
 const SPAWN: [u32; 7] = [0x4150_0000, 0x418f_f921, 0xc2f6_0000, 0, 0, 0, 0x3f80_0000];
@@ -90,6 +95,48 @@ fn a_car_let_go_springs_from_where_it_is_held() {
     let (rested, falling) = (first(0), first(6));
     assert!(f32::from_bits(rested[1]) > 0.0, "the springs lift it: {rested:08x?}");
     assert_eq!(rested, falling, "how it moved before the lift took it doesn't count");
+}
+
+/// A joined player's server with a real lift under a chassis with a cockpit: the lift grabs it by itself, the player
+/// takes a seat, the lift lets go.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_player_who_mounts_a_long_held_car_falls_one_step_before_it_springs() {
+    let mut r = Rig::new();
+    r.run(60);
+    let mut h = Harness::from_sim(r.sim);
+    let step = |h: &mut Harness, n: u32| (0..n).for_each(|_| drop(h.advance(Duration::from_micros(62_500))));
+    h.now = Duration::from_micros(62_500) * r.steps;
+    h.join(1, 7);
+    let (me, car) = (player(&h, 1), r.car);
+    let w = h.sim.world_mut();
+    let at = w.get::<crate::entity::Transform>(car).unwrap().position;
+    let id_of = |w: &World, path: &str| w.resource::<crate::truth::Prefabs>().id_of(path).unwrap();
+    let cockpit = car_lift_car::spawn(w, id_of(w, COCKPIT), at, Some(car));
+    let uid = car_lift_car::id(w, cockpit);
+    crate::vehicle::attached_modules::set_attached(w, car, &[uid]);
+    crate::entity::colliders::rebuild_colliders(w, car);
+    car_lift_car::spawn(w, id_of(w, LIFT), Vec3::new(at.x, at.y - 0.6, at.z), None);
+    step(&mut h, 200);
+    assert!(is_kinematic(h.sim.world(), car), "the lift holds it");
+    let wheels = |h: &Harness| h.sim.world().non_send::<Scene>().cars.iter().find(|c| c.e == car).unwrap().enabled.contains(&true);
+    assert!(!wheels(&h), "held more than 10 s");
+    let w = h.sim.world_mut();
+    let (seat, _) = crate::vehicle::base_vehicle::all_mount_points(w, car)[0];
+    crate::vehicle::mount::mount_player(w, me, seat, at);
+    let mut fell = 0;
+    for _ in 0..20 {
+        step(&mut h, 1);
+        if is_kinematic(h.sim.world(), car) {
+            continue;
+        }
+        if wheels(&h) {
+            break;
+        }
+        fell += 1;
+    }
+    assert_eq!(fell, 1);
+    assert!(wheels(&h));
 }
 
 #[test]
