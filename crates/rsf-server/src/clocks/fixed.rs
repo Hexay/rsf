@@ -19,6 +19,8 @@ pub struct FixedSteps {
     next: Option<f64>,
     due: Vec<f32>,
     pub(crate) now: Option<f32>,
+    /// This frame's steps run before its messages.
+    first: bool,
 }
 
 /// The grid's offset in `Time.time`: a replay's from its recording, else 0. Vanilla's is per process: Unity
@@ -50,10 +52,25 @@ pub fn frame_before_step(world: &World) -> Option<f32> {
 }
 
 /// The first fixed step after the frame whose commands run now: that frame's own steps came before them.
-/// Gotcha: ours' physics steps after the commands, except in lockstep (`schedule`).
+/// Gotcha: ours' own order is [`order_steps`]'.
 pub fn first_step_after_commands(world: &World) -> f32 {
     let frame = super::frames::frame_now(world).unwrap_or_else(|| crate::determinism::start::time(world));
     grid_above(f64::from(frame), phase(world)) as f32
+}
+
+/// At the frame's start: whether its fixed steps come before its messages, as in vanilla. So under lockstep, and in a
+/// replay when the recorded frame those messages belong to had reached the step; else they came in the frame before it.
+/// TODO(exact): a free clock without recorded frames runs its steps after the messages.
+pub fn order_steps(world: &mut World) {
+    let next = world.get_resource::<FixedSteps>().and_then(|s| s.next);
+    let recorded = || super::frames::frame_now(world).zip(next).is_some_and(|(frame, step)| step <= f64::from(frame));
+    let first = world.contains_resource::<crate::determinism::start::StartFrame>() || recorded();
+    world.get_resource_or_insert_with(FixedSteps::default).first = first;
+}
+
+/// Run condition: [`order_steps`]' answer for this frame.
+pub fn steps_first(s: Option<Res<FixedSteps>>) -> bool {
+    s.is_some_and(|s| s.first)
 }
 
 /// Once per frame, before the fixed-update systems: the steps this frame reaches.

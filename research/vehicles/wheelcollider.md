@@ -197,7 +197,7 @@ vehicle constraint; vehicle updates 173/173 exact).
 ## Kinematic
 
 What a car lift's hold and release do (BaseModularVehicle.DisablePhysics / EnablePhysics), read from UnityPlayer.so 26139947.
-- `isKinematic` (Rigidbody +0xbd; setter 0xda5640) creates each attached collider again, one by one. A WheelCollider's
+- `isKinematic` (Rigidbody +0xbd; setter 0xda5640) makes each collider of a list (below) again, one by one. A WheelCollider's
   Cleanup (0x1737b50) only frees its slot while other wheels hold the vehicle, and its Create (0x17370d0) takes that slot
   again: the vehicle, its compressions and its low speed timers stay. Off also redoes the mass (0xda86a0), then wakes.
 - The vehicle manager (0x15c3af0, 0x15c4630) updates every vehicle, a kinematic body's too: compressions and timers
@@ -209,7 +209,12 @@ What a car lift's hold and release do (BaseModularVehicle.DisablePhysics / Enabl
 - WakeUp (0xda85a0), Sleep (0xdac090) and AddForceAtPosition (0xda8150) return at once on a kinematic body; a pose set
   from the Transform wakes it (0x15b0de0).
 - Let go with wheels: the springs act in the first step. Without: one step of free fall, the wheels come on in the next.
-- TODO(exact): creating the colliders again also reorders the actor's shapes; ours keeps their order.
+- Which colliders `isKinematic` makes again: those of the Rigidbody's own list (+0x40), which activation (0xda5110) handles apart
+  from the actor's shapes; WheelCollider code tail-calls the same helper (0x1738cf0 → 0xd61120), so the list is taken to be the wheels.
+- Its one mass round (0xda86a0) leaves no trace in body2World: re-rounding it turns a freely falling car's exact 0° angles into
+  others (accept-more-v4, 74.753 and 88.191 s). Ours runs none on the actor. TODO(exact): why vanilla's shows none.
+- The wheels' frames are ours' from when the car joined; making them at the held pose changed no measured bit.
+- When: the FixedUpdate after the frame whose command seated the player (`clocks::fixed::order_steps`).
 
 ## Constraint ids
 
