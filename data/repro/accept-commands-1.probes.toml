@@ -1,4 +1,4 @@
-# accept-commands-1.txt's vectors (docs/net/PROBES.md § Vectors), by hand.
+# accept-commands-1.txt's clocks; its vectors: data/vector-probes/server/commands.toml, appended to this file for the run.
 
 [[probe]]
 fn = "ServerMgr.DoHeartbeat"
@@ -9,74 +9,3 @@ cap = 10
 fn = "ItemManager.DoRemoves"
 clock = true
 cap = 40
-
-[[probe]]
-fn = "CompoundBowWeapon.OnHeldChanged"
-save = true
-clock = true
-state = ["stringHoldTimeStart", "movementPenalty"]
-
-[[probe]]
-fn = "CompoundBowWeapon.RPC_StringHoldStatus"
-save = true
-clock = true
-state = ["stringHoldTimeStart"]
-
-[[probe]]
-fn = "CompoundBowWeapon.UpdateMovementPenalty"
-save = true
-clock = true
-state = ["movementPenalty"]
-
-[[probe]]
-fn = "CompoundBowWeapon.UpdateConditionLoss"
-save = true
-clock = true
-state = ["stringHoldTimeStart", "movementPenalty"]
-
-[[probe]]
-fn = "CompoundBowWeapon.GetStringBonusScale"
-save = true
-clock = true
-ret = true
-state = ["stringHoldTimeStart", "movementPenalty"]
-
-[[probe]]
-fn = "CompoundBowWeapon.GetDamageScale"
-save = true
-clock = true
-ret = true
-state = ["stringHoldTimeStart", "movementPenalty"]
-
-[[probe]]
-fn = "CompoundBowWeapon.GetProjectileVelocityScale"
-save = true
-clock = true
-ret = true
-state = ["stringHoldTimeStart", "movementPenalty"]
-
-[[probe]]
-fn = "GestureDoor.ServerKick"
-save = true
-clock = true
-
-[[probe]]
-fn = "GestureDoor.ShouldDelayOpen"
-save = true
-clock = true
-ret = true
-
-[[probe]]
-fn = "CustomDoorManipulator.RPC_DoPair"
-save = true
-clock = true
-
-[[probe]]
-fn = "BoatBuildingBlock.RPC_WantsPushParentBoat"
-save = true
-clock = true
-
-[[probe]]
-fn = "SteeringWheel.RequestEditBoat"
-save = true
-clock = true

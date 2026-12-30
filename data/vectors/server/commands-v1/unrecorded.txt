@@ -1,0 +1,1 @@
+VehicleModuleTaxi.get_KickButtonPos r1#1904 # its car is no node: the module's save has only the pose under it
