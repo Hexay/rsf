@@ -35,6 +35,7 @@ mod player_boat_points;
 pub mod player_boat_sails;
 mod player_boat_speed;
 pub mod player_boat_step;
+mod put_back;
 mod rb_flags;
 mod reference;
 mod rides;
@@ -53,6 +54,7 @@ use rsf_physics::library::ColliderLibrary;
 use crate::config::ServerConfig;
 
 pub use bodies::{launch_spinning, spawned};
+pub(super) use put_back::{has_body, live_pose, stop_at};
 pub use reference::claim as claim_reference;
 
 /// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity and
