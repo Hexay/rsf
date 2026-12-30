@@ -119,6 +119,15 @@ pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
     Some(f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect())
 }
 
+/// How many of the frames [`take_due`] hands out this step began after `Time.time` `at`.
+pub fn due_after(world: &mut World, at: f32) -> Option<usize> {
+    take_due(world)?;
+    let lag = world.get_resource::<SpawnPins>()?.clocks.frame_lag;
+    let f = world.get_resource::<VanillaFrames>()?;
+    let due = f.frames.get(f.taken?.1..f.next)?;
+    Some(due.iter().filter(|&&(end, dt)| end - lag - f64::from(dt) > f64::from(at) + FRAME_REACH).count())
+}
+
 /// The `deltaTime`s of vanilla's frames begun by now and not handed out yet, the one whose
 /// packets ours handles now included (its `ServerCycle` runs after them); one caller, once per
 /// step. `None` as [`take_due`].

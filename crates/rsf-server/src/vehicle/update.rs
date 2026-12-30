@@ -150,6 +150,7 @@ pub fn update_clients(world: &mut World, e: Entity) {
         Some(Kind::Submarine) => submarine_update_clients(world, e),
         Some(Kind::ModularCar) => car_update_clients(world, e),
         Some(Kind::Horse) => horse_update_clients(world, e),
+        Some(Kind::Train) => super::engine::train_car::update_clients(world, e),
         _ => update_clients_forced(world, e, false),
     }
 }
@@ -293,7 +294,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
             let (stamina, max, gait, inputs, nv) = model.unwrap_or((stamina, max, GAIT_WALK, HORSE_INPUTS_IDLE, 0));
             ("CLIENT_HorseUpdate", Args(Vec::new()).f(stamina).f(max).b(gait).b(inputs).b(nv))
         }
-        Kind::PlayerHelicopter | Kind::Other => return,
+        Kind::PlayerHelicopter | Kind::Train | Kind::Other => return,
     };
     let id = world.resource::<StringPool>().get(name);
     rpc_to_group(world, e, id, args.0);

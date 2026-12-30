@@ -243,6 +243,9 @@ impl Env for WorldEnv<'_> {
         if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
             return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
         }
+        if let Some(still) = super::train_move::stationary(self.world, self.e) {
+            return Some(still);
+        }
         // TODO(exact): a live server's unsimulated crane doesn't know (`UnsimulatedBody::asleep` None) and keeps its flag
         let crane = self.world.get::<super::Engine>(self.e).filter(|en| en.0.kind == rsf_vehicle::Kind::Crane);
         if let Some(asleep) = crane.and_then(|en| en.0.crane.body.asleep) {

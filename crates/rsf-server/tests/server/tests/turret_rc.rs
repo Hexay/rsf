@@ -37,7 +37,7 @@ fn spawn(h: &mut Harness, at: Vec3) -> Entity {
     e
 }
 
-fn setup() -> (Harness, Entity, Entity, Entity) {
+pub(super) fn setup() -> (Harness, Entity, Entity, Entity) {
     let mut h = Harness::with_content(|_| {}, content());
     h.join(1, 7);
     let p = player(&h, 1);

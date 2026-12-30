@@ -229,6 +229,52 @@ fn the_drivers_left_and_right_pick_the_branch_of_a_junction() {
     });
 }
 
+/// `BaseTrainUpdate`: network time and both bogie yaws, every 0.15 s (+-0.02) while the cart moves.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_moving_workcart_tells_clients_how_its_bogies_turn() {
+    both(|physx| {
+        let mut d = in_cab(physx, 34, 12.0, true);
+        crate::vehicle::engine::add_fuel(d.h.sim.world_mut(), d.car, 100).expect("a tank");
+        let name =d.h.sim.world().resource::<crate::truth::StringPool>().get("BaseTrainUpdate");
+        let turns =|d: &mut Driver, ticks: u32| -> Vec<[f32; 3]> {
+            let out: Vec<_> = (0..ticks).flat_map(|_| d.tick(0)).collect();
+            super::harness::packets(&out, 1)
+                .iter()
+                .filter_map(|p| match p {
+                    rsf_net::Packet::RpcMessage(r) if r.name_id == name => Some(&r.args),
+                    _ => None,
+                })
+                .map(|a| {
+                    assert_eq!(a.len(), 12);
+                    [0, 4, 8].map(|i| f32::from_le_bytes(a[i..i + 4].try_into().unwrap()))
+                })
+                .collect()
+        };
+        assert_eq!(turns(&mut d, 32), [[0.0f32; 3]; 0], "asleep and empty");
+        assert!(d.takes_the_controls(), "not at the controls");
+        assert!(!turns(&mut d, 32).is_empty(), "no sleep under a driver");
+        d.full_ahead();
+        let sent = turns(&mut d, 160);
+        println!("physx {physx}: {} in 10 s, last {:?}", sent.len(), sent.last());
+        assert!((58..=78).contains(&sent.len()), "{} in 10 s", sent.len());
+        assert!(sent.windows(2).all(|w| w[0][0] < w[1][0]), "time stands still");
+        assert!(sent.iter().any(|s| s[1].abs() > 0.5 && s[2].abs() > 0.5), "no bogie turned in the curve");
+        // left at the end of the line it sleeps after two steps at rest, not after `SleepAll`'s 10 s
+        let mut d = aboard(physx, 28, 90.0, true, 100);
+        d.full_ahead();
+        d.hold(0, 80);
+        assert!(d.speed() < 0.2 && d.train().ct.last_moving_time > 0.0, "{} m/s", d.speed());
+        let seat = crate::vehicle::seats_of(d.h.sim.world_mut(), d.car)[0];
+        let entity = ctx::net_id(d.h.sim.world(), seat);
+        let m = rsf_net::RpcMessage { entity, name_id: crate::vehicle::mount::RPC_WANTS_DISMOUNT, args: vec![] };
+        d.h.send(1, rsf_net::Payload::encode(&m).unwrap());
+        assert_ne!(mounted_on(d.h.sim.world(), seat), Some(d.player), "still at the controls");
+        d.hold(0, 4);
+        assert_eq!(turns(&mut d, 32), [[0.0f32; 3]; 0], "at rest and empty");
+    });
+}
+
 /// Spline 28 has no next track.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
