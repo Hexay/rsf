@@ -175,11 +175,12 @@ pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3], rot: [f32; 3])
     let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
     let (ours, ours_rot) = (rsf_physics::Vec3::from(tf.position), [tf.rotation.x, tf.rotation.y, tf.rotation.z]);
     tracing::info!(
-        "physx-car uid {uid} t {t:.3} ours {:.4} static {:.4} rot ours {:.3} static {:.3}",
+        "physx-car uid {uid} t {t:.3} ours {:.4} static {:.4} rot ours {:.3} static {:.3} exact {}",
         (ours - vanilla).length(),
         (start - vanilla).length(),
         euler_gap(ours_rot),
-        euler_gap(start_rot)
+        euler_gap(start_rot),
+        ours == vanilla && ours_rot == rot
     );
     true
 }
