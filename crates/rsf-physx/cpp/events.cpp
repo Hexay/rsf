@@ -125,12 +125,7 @@ struct Events : PxSimulationEventCallback {
     void onAdvance(const PxRigidBody* const*, const PxTransform*, const PxU32) override {}
 };
 
-std::unordered_map<RsfWorld*, Events*> g_events;
-
-Events* events_of(RsfWorld* w) {
-    auto it = g_events.find(w);
-    return it == g_events.end() ? nullptr : it->second;
-}
+Events* events_of(RsfWorld* w) { return static_cast<Events*>(w->events); }
 
 }  // namespace
 
@@ -142,15 +137,13 @@ bool rsfpx_contacts_on() {
 void rsfpx_events_attach(RsfWorld* w) {
     Events* e = new Events();
     e->w = w;
-    g_events[w] = e;
+    w->events = e;
     w->scene->setSimulationEventCallback(e);
 }
 
 void rsfpx_events_detach(RsfWorld* w) {
-    Events* e = events_of(w);
-    if (!e) return;
-    delete e;
-    g_events.erase(w);
+    delete events_of(w);
+    w->events = nullptr;
 }
 
 extern "C" {

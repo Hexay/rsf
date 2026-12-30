@@ -122,11 +122,11 @@ fn moved_elsewhere(path: &str) -> bool {
 /// A rigid body vanilla's physics moves: a vehicle, or any other root entity that moved after
 /// its first sighting and is none of [`moved_elsewhere`]'s (hackable crates settling, pushed
 /// deployables).
-fn is_tracked(path: &str) -> bool {
+pub fn is_tracked(path: &str) -> bool {
     is_vehicle(path) || path == crate::ragdoll_tracks::PREFAB || (!path.starts_with("assets/content/vehicles/") && !moved_elsewhere(path))
 }
 
-fn pose(b: &rsf_proto::generated::protobuf::BaseEntity) -> ([f32; 3], [f32; 3]) {
+pub fn pose(b: &rsf_proto::generated::protobuf::BaseEntity) -> ([f32; 3], [f32; 3]) {
     ([b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z])
 }
 

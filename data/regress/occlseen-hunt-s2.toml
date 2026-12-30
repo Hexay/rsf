@@ -79,9 +79,10 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_remotecancelledgesture @ relationship_manager: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc updateditemcontainer @ timer: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra update @ attackhelicopter.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy generic_deploy @ -: -",
     "ConsoleCommand extra destroy hammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",

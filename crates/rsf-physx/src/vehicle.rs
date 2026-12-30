@@ -67,7 +67,7 @@ pub struct VehicleOut {
 }
 
 unsafe extern "C" {
-    fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
+    fn rsfpx_vehicle_mode(mode: u32);
     fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
     fn rsfpx_vehicle_reset_sprung_masses(v: *mut c_void, wheels: *const Wheel);
     fn rsfpx_vehicle_rest(v: *mut c_void, body: bool);
@@ -100,9 +100,7 @@ pub struct Vehicle {
 impl World {
     /// `mode` 0: velocity change, 1: acceleration (process-wide, PxVehicleSetUpdateMode).
     pub fn vehicle(&mut self, body: u32, wheels: &[Wheel], sim_flags: u32, mode: u32) -> Option<Vehicle> {
-        if !unsafe { rsfpx_vehicle_sdk(self.0, mode) } {
-            return None;
-        }
+        unsafe { rsfpx_vehicle_mode(mode) };
         let raw = unsafe { rsfpx_vehicle_new(self.0, body, wheels.as_ptr(), wheels.len() as u32, sim_flags) };
         (!raw.is_null()).then_some(Vehicle { raw, n: wheels.len() })
     }
