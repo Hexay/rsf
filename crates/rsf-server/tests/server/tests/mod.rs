@@ -255,6 +255,8 @@ mod freed_crate;
 #[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
+mod physx_push;
+#[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
@@ -359,6 +361,7 @@ mod stability_vanilla;
 mod stall;
 mod teams;
 mod contacts_send;
+mod contacts_limit;
 mod conveyor_rpcs;
 mod deploy_slot;
 mod mailbox_visitor;

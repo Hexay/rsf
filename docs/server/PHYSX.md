@@ -54,7 +54,7 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   (mass, drags, sleep threshold, collision mode) over the prefab's library
   colliders, `centerOfMass` from fieldposes.json. Its `syncPosition` tick runs once per fixed step.
   Its children's actors are released (`entity_actors`); a boat parented later loses its body. A
-  replay's boat with a recorded track follows it (push and driving aren't forces here);
+  replay's boat with a recorded track follows it; a push is `physx::push`;
   `physx-boat-rest` logs the rest against the unclaimed track nearest. Its direct children's library
   colliders are its shapes too. A booted save's boats join awake at the
   first step, afloat or not (`boat::adopt_loaded`), and drift with the shore's flow (`world::water_flow`) until
@@ -112,8 +112,8 @@ fixed step that has a body. It holds:
 - entity colliders (`EntityColliders`) inside loaded cells, synced every step. A moved entity's
   actors get `setGlobalPose`, as Unity syncs a moved static collider (no wake).
 
-Only layers that collide with layer 31 are added: Unity suppresses every other pair, so those
-neither touch nor count toward sleep.
+Only layers that some body collides with are added (`cells::BODY_LAYERS`): Unity suppresses every other
+pair, so those neither touch nor count toward sleep.
 
 World models come from `out/physics/<build>/worldmodels.bin` (`Physics::world_models`), baked
 from every world model items.json names and the burlap sack (`task physics:worldmodels`); the

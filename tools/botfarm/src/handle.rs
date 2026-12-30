@@ -145,6 +145,16 @@ impl Handle {
         self.copy_db("sv.files.289.db", &dest_sav.with_file_name("window.files.db"))
     }
 
+    /// The pictures in the `serveremoji` folder, as `window.emoji.<file>`.
+    pub fn copy_emoji(&self, dest_sav: &Path) -> Result<(), String> {
+        let Ok(files) = std::fs::read_dir(self.server_dir.join("server").join(IDENTITY).join("serveremoji")) else { return Ok(()) };
+        for file in files.flatten().filter(|f| f.path().is_file()) {
+            let dest = dest_sav.with_file_name(format!("window.emoji.{}", file.file_name().to_string_lossy()));
+            std::fs::copy(file.path(), &dest).map_err(|e| format!("{} → {}: {e}", file.path().display(), dest.display()))?;
+        }
+        Ok(())
+    }
+
     fn copy_db(&self, name: &str, dest: &Path) -> Result<(), String> {
         let src = self.server_dir.join("server").join(IDENTITY).join(name);
         for suffix in ["", "-wal"] {

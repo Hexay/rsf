@@ -36,6 +36,27 @@ fn a_rhib_drives_on_its_thrust() {
     assert!(driven > adrift.abs() + 5.0, "drifted {adrift} m in 4 s, drove {driven} m");
 }
 
+/// Vehicle World meets Vehicle World in Unity's layer matrix, though a dropped item meets neither.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_boat_lands_on_another_vehicle() {
+    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let w = sim.world_mut();
+    let mut spawn = |path: &str, y: f32| {
+        let prefab = w.resource::<crate::truth::Prefabs>().id_of(path).unwrap();
+        crate::entity::spawn::create_entity(w, prefab, Vec3::new(0.0, y, 0.0), Vec3::ZERO).unwrap()
+    };
+    let catapult = spawn("assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab", 100.0);
+    let boat = spawn(BOATS[1], 106.0);
+    let mut above = f32::MAX;
+    for i in 0..=48u32 {
+        sim.step(Duration::from_micros(62_500) * i, Vec::new());
+        let y = |e| sim.world().get::<crate::entity::Transform>(e).unwrap().position.y;
+        above = above.min(y(boat) - y(catapult));
+    }
+    assert!(above > 0.0, "the boat fell through, to {above} m");
+}
+
 /// `InvokeHandlerFixedTime.LateUpdate` runs after the physics step: each frame's tick sends the pose that frame's step gave.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]

@@ -89,6 +89,8 @@ pub const CLANS_DB: &str = "window.clans.db";
 pub const BLUEPRINTS_DB: &str = "window.blueprints.db";
 /// Likewise the uploaded pictures; without it they count as missing (`signs::loading`).
 pub const FILES_DB: &str = "window.files.db";
+/// Before the name of each file of the identity's `serveremoji` folder.
+const EMOJI: &str = "window.emoji.";
 
 #[derive(Clone)]
 pub struct ServerOpts {
@@ -103,6 +105,30 @@ pub struct ServerOpts {
 /// Boots the server for one life; its capture goes to `capture`.
 pub fn boot(o: &ServerOpts, spawn: [f32; 3], yaw: f32, capture: &Path) -> Result<RunningServer, String> {
     RunningServer::spawn(config(o, Some((spawn, yaw)), capture)?, Box::new(DevAuth::default())).map_err(|e| format!("server: {e}"))
+}
+
+/// The recording's emoji pictures beside `save`, `window.emoji.<file>`, in the folder's order.
+pub fn emoji_files(save: &Path) -> Vec<String> {
+    let dir = save.parent().and_then(|d| std::fs::read_dir(d).ok());
+    let names = dir.into_iter().flatten().flatten().filter_map(|f| f.file_name().into_string().ok());
+    names.filter(|n| n.starts_with(EMOJI)).collect()
+}
+
+/// The server's own folder beside `capture`, new for each replay, with the recorded emoji in it; none without any.
+fn server_folder(save: &Path, capture: &Path) -> Result<Option<PathBuf>, String> {
+    let files = emoji_files(save);
+    let Some(out) = capture.parent().filter(|_| !files.is_empty() && !capture.as_os_str().is_empty()) else { return Ok(None) };
+    let root = out.join("serverfolder");
+    let folder = root.join("serveremoji");
+    let failed = |e: std::io::Error| format!("{}: {e}", root.display());
+    if root.exists() {
+        std::fs::remove_dir_all(&root).map_err(failed)?;
+    }
+    std::fs::create_dir_all(&folder).map_err(failed)?;
+    for name in files {
+        std::fs::copy(save.with_file_name(&name), folder.join(&name[EMOJI.len()..])).map_err(failed)?;
+    }
+    Ok(Some(root))
 }
 
 /// The server settings for one life (with its forced spawn) or for several players (whose
@@ -137,6 +163,9 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
         if db.is_file() {
             args.extend([seed.into(), db.display().to_string()]);
         }
+    }
+    if let Some(folder) = server_folder(&o.save, capture)? {
+        args.extend(["+rsf.serverfolder".into(), folder.display().to_string()]);
     }
     args.extend(o.extra.iter().cloned());
     ServerConfig::from_args(args)
