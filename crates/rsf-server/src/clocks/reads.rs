@@ -21,6 +21,8 @@ pub const LIFE_START: &str = "BasePlayer.LifeStoryStart";
 
 /// Wall clock milliseconds: the record holds the high and the low half.
 pub const CLAN_STAMP: &str = "ClanUtility.Timestamp";
+const WORLD_DECAY: &str = "ServerBuildingManager.WorldDecayTick";
+const BUILDING_DECAY: &str = "ServerBuildingManager.BuildingDecayTick";
 
 /// One tick's `realtimeSinceStartup - lastFlameTick`: the record holds the difference, not the reads (tools/replay `flame_ticks.rs`).
 pub const FLAME_TICK: &str = "FlameThrower.FlameTick";
@@ -73,6 +75,14 @@ pub fn clan_stamps(world: &World) -> Option<VecDeque<(f32, i64)>> {
         .filter_map(|t| Some((f32::from_bits(t.tt?), ms(&t.rts)?)))
         .collect();
     (!all.is_empty()).then_some(all)
+}
+
+/// `ServerBuildingManager`'s decay cursors and lists at the first mark (tools/tap DecayOrderTap): the world record, then
+/// the building one; `None` without them.
+pub fn decay_order(world: &World) -> Option<(Vec<u32>, Vec<u32>)> {
+    let q = world.get_resource::<SpawnPins>()?.clocks.real_read.get("0")?;
+    let first = |state: &str| q.iter().find(|t| t.state.as_deref() == Some(state)).map(|t| t.rts.to_vec());
+    Some((first(WORLD_DECAY)?, first(BUILDING_DECAY)?))
 }
 
 fn is_aim_step(t: &Tick) -> bool {
