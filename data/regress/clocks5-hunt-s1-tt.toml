@@ -29,7 +29,7 @@ frame_grid = true
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 17
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -133,9 +133,11 @@ absent = [
     "rpc server_claim extra update @ ridablehorse: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc rpc_openturret missing rpc rpc_openlootpanel @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
+    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
+    "rpc removeselfauthorize extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
+    "rpc rpc_requestcancelgame extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
@@ -143,8 +145,8 @@ causes = [
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc clearlist missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
     "rpc paste missing destroy mobileinventory.entity @ copy_paste: -",
-    "rpc removeselfauthorize extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
-    "rpc rpc_requestcancelgame extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: -",
+    "rpc rpc_requestshoot extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: RPC_Rotate rejected: CanBuild/hammer",
+    "rpc rpc_rotate extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: RPC_Rotate rejected: CanBuild/hammer",
     "rpc server_claim extra update @ ridablehorse: SERVER_Claim: not for sale",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: Ignite/Extinguish: IsActiveItem failed",
     "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
