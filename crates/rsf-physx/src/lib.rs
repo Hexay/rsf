@@ -22,6 +22,7 @@ pub mod replay;
 pub mod reports;
 pub mod statics;
 mod touches;
+pub mod tire;
 pub mod vehicle;
 
 use std::ffi::c_void;

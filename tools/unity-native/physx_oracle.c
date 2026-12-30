@@ -16,7 +16,8 @@
 //   "sc cmass body2World newCmass"                     PxRigidDynamic::setCMassLocalPose (oracle_rigid.c)
 //   "ma mass com? com n shapes… [bounds pose]"         PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
 //   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
-//   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
+//   "tf curves slips radius load"                      WheelCollider's tyre force (oracle_tire.c)
+//   "bn/bc/bd/bm/bh/bq …"                             BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
 //   "cb type a b c q p inflation"                      Gu::computeBounds of a sphere/capsule/box geometry
 //   "cm type tight scale center extents q p infl n v…" Gu::computeBounds of a convex/triangle mesh geometry
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
@@ -147,6 +148,7 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
 #include "oracle_rigid.c"
 #include "oracle_mass.c"
 #include "oracle_pose.c"
+#include "oracle_tire.c"
 #include "oracle_b2.c"
 #include "oracle_hfray.c"
 #include "oracle_convex.c"
@@ -234,6 +236,8 @@ int main(int argc, char** argv) {
             ma_line(tok, n, base);
         } else if (!strcmp(tok[0], "rp") && n >= 25) {
             rp_line(tok, n, base);
+        } else if (!strcmp(tok[0], "tf") && n >= 15) {
+            tf_line(tok, base);
         } else if (!strcmp(tok[0], "cb") && n >= 13) {
             // "cb type a b c q p inflation": Gu::computeBounds (0x201ec50, contactOffset 0, no local bounds),
             // the static pruner's input (SQ_PRUNER_INFLATION 1.01 at add; research/physics/query-order.md)

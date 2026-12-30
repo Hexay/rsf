@@ -60,7 +60,6 @@ fn climb(path: &str, rides: bool) -> f32 {
         h.send(1, tick_with(&mut stream, beside, Vec3::ZERO, 0));
         h.advance(TICK);
     }
-    // Gotcha: a parked body slides (no tyre force yet), so the pilot's side is known only now
     let seats = crate::vehicle::seats_of(h.sim.world_mut(), heli);
     let [pilot, next] = [0, 1].map(|i| crate::entity::bounds::world_frame(h.sim.world(), seats[i]).0);
     let out = rsf_unity::arr::normalized([pilot.x - next.x, 0.0, pilot.z - next.z]);
@@ -88,6 +87,35 @@ fn a_pilot_lifts_a_minicopter_off_only_as_a_physx_body() {
     let _lock = one_scene();
     assert!(climb(MINICOPTER, false).abs() < 0.01);
     assert!(climb(MINICOPTER, true) > 5.0);
+}
+
+/// Metres over the ground a landed `path` moves in 10 s, 2 s after it was set down.
+fn parked_slide(path: &str) -> f32 {
+    let mut sim = boot();
+    let w = sim.world_mut();
+    w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
+    let at = flat(w);
+    let id = w.resource::<crate::truth::Prefabs>().id_of(path).expect(path);
+    let heli = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.5, at.z), Vec3::ZERO).unwrap();
+    let mut h = Harness::from_sim(sim);
+    let mut wait = |s: u32| {
+        for _ in 0..16 * s {
+            h.advance(TICK);
+        }
+        h.sim.world().get::<Transform>(heli).unwrap().position
+    };
+    let (a, b) = (wait(2), wait(10));
+    let slid = (b.x - a.x).hypot(b.z - a.z);
+    println!("climb: parked {path} slid {slid:.4} m");
+    slid
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_parked_helicopter_stands_still() {
+    let _lock = one_scene();
+    let slid = [MINICOPTER, SCRAP_HELI].map(parked_slide);
+    assert!(slid.iter().all(|&s| s < 0.02), "{slid:?}");
 }
 
 #[test]

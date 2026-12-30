@@ -38,12 +38,6 @@ static PxVec3 v3(const float* f) { return PxVec3(f[0], f[1], f[2]); }
 static void put(float* f, const PxVec3& v) { f[0] = v.x; f[1] = v.y; f[2] = v.z; }
 
 // mode 0: velocity change (PhysX's default), 1: acceleration.
-// Unity's WheelCollider friction curves at stiffness 0 (all CarPhysics uses): no tyre force, no wheel torque.
-static void zero_tire(const void*, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32,
-                      PxF32& wheel_torque, PxF32& long_force, PxF32& lat_force, PxF32& align_moment) {
-    wheel_torque = long_force = lat_force = align_moment = 0.0f;
-}
-
 bool rsfpx_vehicle_sdk(RsfWorld* w, uint32_t mode) {
     if (!w->vehicle_sdk && !PxInitVehicleSDK(*w->physics)) return false;
     w->vehicle_sdk = true;
@@ -107,10 +101,11 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
     v->pairs = PxVehicleDrivableSurfaceToTireFrictionPairs::allocate(1, 1);
     v->pairs->setup(1, 1, mats, types);
     // A nonzero pair friction keeps PhysX's sticky-tyre timers and constraints running (they're skipped at zero);
-    // the tyre forces themselves come from zero_tire.
+    // the tyre forces don't read it.
     v->pairs->setTypePairFriction(0, 0, 1.0f);
-    v->veh->mWheelsDynData.setTireForceShaderFunction(zero_tire);
-    for (uint32_t i = 0; i < n; i++) v->veh->mWheelsDynData.setTireForceShaderData(i, v);
+    v->tires.resize(n);
+    v->veh->mWheelsDynData.setTireForceShaderFunction(rsf_tire_force);
+    for (uint32_t i = 0; i < n; i++) v->veh->mWheelsDynData.setTireForceShaderData(i, &v->tires[i]);
     v->results.resize(n);
     v->hits.resize(n);
     v->wheels.resize(n);
