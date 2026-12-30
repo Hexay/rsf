@@ -150,7 +150,7 @@ check "heavy push: ... and ran" 0 grep -q '^synth .* rc=0 ' "$k/out/.locks.log"
 unset -f hj le horder order
 check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
 
-# A gate caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
+# A gate caps agents' local build slots (4 here): 1 while it builds and while it is pending; WAVE_*_SLOTS override
 capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
   local m t
   sleep 60 & m=$!
@@ -168,10 +168,10 @@ capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; w
 }
 check "gate caps: no gate, all 4 slots" 0 test "$(capped none)" = 4
 check "gate caps: 1 agent build slot while a gate builds" 0 test "$(capped building)" = 1
-check "gate caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
+check "gate caps: 1 once it is pending" 0 test "$(capped pending)" = 1
 check "gate caps: WAVE_PENDING_SLOTS=3 lets 3 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
 check "gate caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
-check "gate caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
+check "gate caps: WAVE_PENDING_SLOTS=0 waits out the replays" 0 test "$(capped pending WAVE_PENDING_SLOTS=0)" = 0
 # Virtual slots: <n> live heavy waiters lend n extra build slots (at most BUILD_VIRTUAL); how many of 7 jobs (10 s each) start in 8 s
 vslots() {
   local m t i

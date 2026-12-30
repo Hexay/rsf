@@ -235,6 +235,7 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
     let time = crate::determinism::start::time(world);
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(time, |c| c.0) } else { time };
     send_position_at(world, e, stamp);
+    super::valid_position::on_positional_network_update(world, e);
     crate::animal::brain::food::transform_changed(world, e);
     crate::npc::navbuild::settle::transform_changed(world, e);
 }

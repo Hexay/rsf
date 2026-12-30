@@ -30,15 +30,15 @@ console = false
 "window.sav" = "e1a4cea647bbc951575aa68ce08346e0444251b50a9b031e10b101c9dd0cbef5"
 
 [expect]
-max_differ = 3
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 47
 max_payload_diffs = 9
-absent = []
-causes = [
+absent = [
     "rpc rpc_equip missing destroy mobileinventory.entity @ locker.deployed: -",
     "rpc rpc_equip missing spawn mobileinventory.entity @ locker.deployed: -",
     "rpc rpc_pickup missing destroy mobileinventory.entity @ collectableegg: -",
 ]
+causes = []

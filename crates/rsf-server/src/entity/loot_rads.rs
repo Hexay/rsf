@@ -64,10 +64,10 @@ fn has_opened_loot(world: &mut World, player: Entity) {
 pub fn run_on_clock(world: &mut World, player: Entity, kind: Invoke, at: f32) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     if kind == Invoke::InflictRads {
-        super::invoke::schedule(world, player, kind, at + INFLICT_PERIOD - now);
+        super::invoke::repeat_in(world, player, kind, at + INFLICT_PERIOD - now);
         inflict_rads_from_container(world, player);
     } else {
-        super::invoke::schedule(world, player, kind, at + CHECK_PERIOD - now);
+        super::invoke::repeat_in(world, player, kind, at + CHECK_PERIOD - now);
         check_rads_in_container(world, player);
     }
 }

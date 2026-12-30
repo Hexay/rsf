@@ -8,7 +8,7 @@ use rsf_physics::Vec3 as PVec3;
 use super::{FlameThrower, TICK_RATE, fields, infinite, reduce_ammo, set_flame_state};
 use crate::entity::bounds::eyes_position;
 use crate::entity::held::{owner_item_lose_condition, owner_player};
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::{Invoke, repeat_in};
 use crate::entity::NetworkDirty;
 use crate::physics::Physics;
 use crate::sim::SimTime;
@@ -28,7 +28,7 @@ const FIREBALL_MASK: i32 = 1_084_293_377;
 #[crate::probe::hit]
 pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     let next = at + TICK_RATE - world.resource::<SimTime>().seconds();
-    schedule(world, w, Invoke::FlameTick, next);
+    repeat_in(world, w,Invoke::FlameTick, next);
     let now = crate::sim::realtime(world);
     let Some(mut s) = world.get_mut::<FlameThrower>(w) else { return };
     let own = now - s.last_flame_tick;

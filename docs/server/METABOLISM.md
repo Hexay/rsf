@@ -203,7 +203,9 @@ rigid-body sim (PhysX bodies: § Dropped items with PhysX), so:
   ticks), its pose sent at once. The pivot's height above the hit is the world model's
   `bounds.min` depth, not in the truth dump: ours uses the sphere's radius; a replay's eggs carry
   vanilla's rest pose (an egg's is 0.054 m above the terrain, hunt-5).
-- Not ported: `CheckValidPosition` (stuck-through-wall recovery), parenting, hoppers,
+- An item through the ground or a wall goes back to its last good pose (`item_physics::valid_position`,
+  docs/server/PHYSX.md § Through the ground).
+- Not ported: that check for a parented item, parenting, hoppers,
   `OnParentRemoved`'s re-arm, buried items.
 - Tests: `tests::item_physics`: a drop falls (½ g t (t + dt) at 0.5 s) to the terrain and sleeps;
   a 4 m/s throw lands 1.8–3.5 m ahead; an `ItemCmd` drop leaves along the view at 4 m/s; a falling

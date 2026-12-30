@@ -43,7 +43,7 @@ gate_due() {
   [ -s "$f/enabled" ] && [ -s "$f/queue.txt" ] && p=$(cat "$f/pid" 2>/dev/null) && kill -0 "$p" 2>/dev/null
 }
 # local slots for agents' builds during a gate's replays (LOCKS.md § Gate priority)
-pending_cap() { echo "${WAVE_PENDING_SLOTS:-0}"; }
+pending_cap() { echo "${WAVE_PENDING_SLOTS:-1}"; }
 # what a gate takes from everyone else (LOCKS.md § Gate priority): the second heavy slot while it builds, and from idle
 # jobs any new build or heavy slot
 gate_first() {

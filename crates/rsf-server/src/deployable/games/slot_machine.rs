@@ -279,7 +279,7 @@ pub fn on_player_dismounted(world: &mut World, machine: Entity, player: Entity) 
     let Some(main) = world.get::<PlayerInventory>(player).map(|inv| inv.containers.0[MAIN].uid) else { return };
     let uid = item.uid;
     let all = item.amount;
-    component_take::take_out(world, player, storage, item, main, -1, all, |world, left| {
+    component_take::move_out(world, player, storage, item, main, -1, all, |world, left| {
         if let Some(mut inv) = world.get_mut::<LootInventory>(storage) {
             component_take::settle_in(&mut inv.0, uid, left);
         }

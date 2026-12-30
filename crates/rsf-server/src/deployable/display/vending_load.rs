@@ -154,7 +154,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         crate::entity::invoke_handler::invoke_randomized(world, e, REFILL, 1.0, refill, REFILL_RANDOM);
         // TODO(exact): a saved machine's `refillTimes` are not in its save, so off the handler it never restocks
         if record.is_none() && !invoke_lockstep::on_handler(world) {
-            invoke::schedule(world, e, Invoke::MachineRefill, 1.0);
+            invoke::schedule_repeating(world, e, Invoke::MachineRefill, 1.0);
         }
         crate::entity::invoke_handler::invoke_randomized(world, e, "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1);
     }

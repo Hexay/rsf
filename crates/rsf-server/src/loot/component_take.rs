@@ -15,9 +15,7 @@ use crate::loot::panel::mark_dirty;
 use crate::loot::player_loot::is_looting;
 use crate::truth::ItemDefinitions;
 
-/// `item` (found in `src`) split to `amount` into the looter's `container` (or the ideal one);
-/// once something was given, `settle(world, left)` updates the source's copy (`left.amount <= 0`:
-/// removed).
+/// [`move_out`] and `MoveItem`'s closing `ServerUpdate(0f)`.
 #[allow(clippy::too_many_arguments)]
 pub fn take_out(
     world: &mut World,
@@ -29,8 +27,29 @@ pub fn take_out(
     amount: i32,
     settle: impl FnOnce(&mut World, Item),
 ) -> bool {
+    move_out(world, looter, src, item, container, slot, amount, settle);
+    if slot >= -1 {
+        server_update(world, looter);
+    }
+    true
+}
+
+/// `item` (found in `src`) split to `amount` into the looter's `container` (or the ideal one);
+/// once something was given, `settle(world, left)` updates the source's copy (`left.amount <= 0`:
+/// removed). The looter's containers stay dirty until the next `ServerUpdate`, as after a bare `Item.MoveToContainer`.
+#[allow(clippy::too_many_arguments)]
+pub fn move_out(
+    world: &mut World,
+    looter: Entity,
+    src: Entity,
+    item: Item,
+    container: u64,
+    slot: i32,
+    amount: i32,
+    settle: impl FnOnce(&mut World, Item),
+) {
     if slot < -1 {
-        return true;
+        return;
     }
     let take = if amount <= 0 { item.amount } else { amount.mono_clamp(1, item.amount) };
     let (item, kept) = split_part(world, src, &item, take);
@@ -58,8 +77,6 @@ pub fn take_out(
     if is_looting(world, looter) {
         mark_dirty(world, looter);
     }
-    server_update(world, looter);
-    true
 }
 
 /// Slot 0 of `e`'s inventory, a stack at most: split off, or all of it unlocked (`LockUnlock(false)`).

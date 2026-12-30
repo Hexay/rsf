@@ -15,7 +15,7 @@ use super::metabolism_fixture::{give, rpc};
 use super::persist::restart;
 use crate::base::flags::{ON, RESERVED1};
 use crate::deployable::ctx;
-use crate::entity::inventory::PlayerInventory;
+use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
 use crate::entity::rpc_inventory::MOVE_ITEM;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::{NetId, NetIndex};
@@ -218,12 +218,23 @@ fn only_the_recorders_owner_records_and_not_longer_than_the_tape() {
     assert_eq!(t.state().0, 0, "another player's");
     t.record(&ogg(12));
     assert_eq!(t.state().0, crc(&ogg(12), Kind::Ogg));
-    let held = t.recorder.1;
-    call(&mut t.f, held, "RecorderTool.OnCassetteRecordingEnded", vec![]);
+}
+
+#[test]
+fn a_finished_recording_names_its_maker_and_shows_the_owner() {
+    let mut t = Tape::new();
+    t.insert();
+    t.f.wait(0.6);
     let me = player(&t.f.h, 1);
-    let tape = crate::loot::nested::item(&t.f.h.sim.world().get::<PlayerInventory>(me).unwrap().containers, t.uid).unwrap().clone();
-    // only an item that supports ownership has shares
-    assert!(tape.ownership.is_none_or(|s| s[0].reason.as_deref() == Some("ownership.recorded")));
+    let (held, uid) = (t.recorder.1, t.uid);
+    let mut inv = t.f.h.sim.world_mut().get_mut::<PlayerInventory>(me).unwrap();
+    crate::loot::nested::item_mut(&mut inv.containers, uid).unwrap().ownership = Some(vec![]);
+    let mut out = call(&mut t.f, held, "RecorderTool.OnCassetteRecordingEnded", vec![]);
+    out.extend(t.f.wait(0.3));
+    let tape = crate::loot::nested::item(&t.f.h.sim.world().get::<PlayerInventory>(me).unwrap().containers, uid).unwrap().clone();
+    assert_eq!(tape.ownership.unwrap()[0].reason.as_deref(), Some("ownership.recorded"));
+    let updates = packets(&out, 1).iter().filter(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == UPDATED_ITEM_CONTAINER)).count();
+    assert_eq!(updates, 1, "AddItemOwnership's MarkDirty");
 }
 
 #[test]
