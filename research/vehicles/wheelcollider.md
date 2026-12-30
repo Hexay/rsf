@@ -36,6 +36,18 @@ bit for bit, and what does Unity add on top? Notes on Unity's native code are de
   Ours: query word2 ≠ 0 marks a trigger and `wheel_filter` skips it.
 - Not found: the code that writes 0x4000. The trigger reading comes from these readers, not from a writer.
 
+### Tyres
+
+- Unity installs its own PxVehicleComputeTireForce, 0x15bd1e0 (set in 0x15bd4b0 and 0x15bcb90). Its shader data is the
+  native WheelCollider's two friction curves as serialized, forward then sideways, five floats each: extremum slip and
+  value, asymptote slip and value, stiffness. Camber, PhysX's tyre friction and the ground's material are ignored.
+- Ours is cpp/tire.cpp. `physx_oracle`'s `tf` line calls Unity's; rsf-physx's test holds 1,000 answers, all bit-equal.
+- The slips that feed it (0x1e0bbb8 on) read as stock computeTireSlips.
+- A new vehicle gets setSubStepCount(5, 5, 1) and minLongSlipDenominator 4 (0x15bcb90). CarPhysics replaces the
+  substeps by (1000, 1, 1); helicopters and the horse never call ConfigureVehicleSubsteps.
+- With friction: minicopter, scrap helicopter, horse. CarPhysics' vehicles (cars, bikes, snowmobiles, siege weapons,
+  crane) set stiffness 0.
+
 ## Rust side (CarPhysics)
 
 - CarPhysics sets every WheelCollider's forward and sideways friction to stiffness 0 and calls
