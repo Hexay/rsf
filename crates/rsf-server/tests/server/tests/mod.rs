@@ -189,6 +189,7 @@ mod heat_triggers;
 mod holster;
 mod sail;
 mod sash;
+mod idle_timers;
 mod impact_effect_draws;
 mod impact_effect_water;
 mod instant_camera;

@@ -2,7 +2,6 @@
 //! `InvokeRandomized(QueueEggDropCheck, 30, 30, 15)`; `CheckEggDrop` lays when
 //! `Random.Range(0, 100) > 50` and a connection is within 100 m. The phase and the roll are
 //! vanilla's, so a replay pins each egg (`rsf.pins` `animals.eggs`, tools/replay `eggs.rs`).
-//! TODO(exact): lockstep's invoke is cadence only: EggWorkQueue's CheckEggDrop roll and egg aren't run live.
 
 use serde::Deserialize;
 
@@ -29,12 +28,49 @@ fn vec3(a: [f32; 3]) -> Vec3 {
     Vec3::new(a[0], a[1], a[2])
 }
 
+pub const QUEUE_CHECK: &str = "Chicken.QueueEggDropCheck";
+/// `CheckEggDrop`'s `HasCloseConnections` radius.
+const CONNECTION_RANGE: f32 = 100.0;
+
+/// `EggDefinition` and `EggDropLocalPos`; `None` for a chicken that lays nothing (the tutorial's).
+fn egg_fields(world: &World, e: Entity) -> Option<(i32, rsf_physics::Vec3)> {
+    let info = crate::deployable::ctx::prefab(world, e).filter(|p| p.is("Chicken"))?;
+    let io = info.io.as_ref()?;
+    let name = io.get("EggDefinition")?.as_str()?.strip_prefix("item:")?;
+    let at = io.get("EggDropLocalPos")?;
+    let axis = |k: &str| at.get(k)?.as_f64().map(|v| v as f32);
+    let item = world.resource::<crate::truth::ItemDefinitions>().by_name(name)?.itemid;
+    Some((item, rsf_physics::v3(axis("x")?, axis("y")?, axis("z")?)))
+}
+
 /// port: Chicken.ServerInit — after `base.ServerInit()`.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if crate::entity::trigger_subclass_port::prefab_is(world, e, "Chicken") {
+    if egg_fields(world, e).is_some() {
         let every = rsf_ai::animal::chicken::EGG_DROP_FREQUENCY;
-        crate::entity::invoke_handler::invoke_randomized(world, e, "Chicken.QueueEggDropCheck", every, every, every * 0.5);
+        crate::entity::invoke_handler::invoke_randomized(world, e, QUEUE_CHECK, every, every, every * 0.5);
+    }
+}
+
+/// port: Chicken.CheckEggDrop, SpawnEgg — a recorded world's eggs are pins ([`spawn_egg`]).
+/// TODO(exact): EggWorkQueue runs it in a later `ServerMgr.Update`; ours lays on the invoke itself.
+#[crate::probe::hit]
+pub fn check_egg_drop(world: &mut World, e: Entity) {
+    const SITE: &str = "Chicken.CheckEggDrop";
+    if crate::determinism::start::is_recorded(world) {
+        return;
+    }
+    let Some((itemid, local)) = egg_fields(world, e) else { return };
+    let roll = crate::rand::range_int(world, SITE, 0, 100);
+    crate::rand::end_call(world, SITE);
+    let Some(at) = crate::entity::bounds::position(world, e) else { return };
+    if roll <= 50 || !crate::entity::close_connections::has_close_connections(world, at.into(), CONNECTION_RANGE) {
+        return;
+    }
+    let pose = crate::math::unity::transform::local(at, crate::entity::bounds::transform_rotation(world, e));
+    let point = crate::vehicle::ballista::pose::transform_point(&[pose], local);
+    if let Some(item) = crate::item_create::create(world, itemid, 1) {
+        drop_at_rest(world, item, point.into(), None);
     }
 }
 

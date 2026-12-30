@@ -122,39 +122,6 @@ pub fn log_building_event(st: &BoatStations, pos: Vec3, player: Option<LogPlayer
     Some(b)
 }
 
-/// port: BoatBuildingStation.CheckAutoClose — `trigger_players` = `AutoClosePlayerTrigger.contents`
-/// count, `area_entities` = every entity in the build area; `finish` runs `FinishBuilding()`.
-#[crate::probe::hit]
-pub fn check_auto_close(
-    s: &mut StationState,
-    st: &BoatStations,
-    trigger_players: usize,
-    area_entities: usize,
-    pos: Vec3,
-    now: f32,
-    finish: impl FnOnce() -> bool,
-) -> Vec<StationEffect> {
-    let mut out = Vec::new();
-    if trigger_players != 0 {
-        s.auto_close_pass_count = 0;
-        return out;
-    }
-    if area_entities > 1 {
-        s.auto_close_pass_count = 0;
-        return out;
-    }
-    s.auto_close_pass_count += 1;
-    if s.auto_close_pass_count >= st.auto_close_player_check_trigger_count {
-        if let Some(l) = log_building_event(st, pos, None, None, "Finish building requested by CheckAutoClose.", now) {
-            out.push(StationEffect::Log(l));
-        }
-        if finish() && std::mem::take(&mut s.check_auto_close_invoking) {
-            out.push(StationEffect::CancelInvoke(StationInvoke::CheckAutoClose));
-        }
-    }
-    out
-}
-
 /// port: BoatBuildingStation.GetPlayerBoats — the area's `PlayerBoat`s (layer mask 134217728);
 /// `boats_in_area` is that `Vis.Entities` result.
 #[crate::probe::hit]

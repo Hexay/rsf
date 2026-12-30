@@ -107,10 +107,11 @@ pub fn base_on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
         on_died(world, e, info);
     } else {
         super::stage::on_health_changed(world, e);
+        crate::monument_blocker::sync_health(world, e);
     }
 }
 
-/// port: ResourceEntity.OnDied — trees fall first (`tree::on_died`); the rest is `Kill()`.
+/// port: ResourceEntity.OnDied — trees fall first (`tree::on_died`); the rest is `Kill()`, a monument blocker's with gibs.
 #[crate::probe::hit]
 fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if self::info(world, e).is_some_and(|p| p.is("TreeEntity")) {
@@ -122,7 +123,8 @@ fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if let Some(mut r) = world.get_mut::<Resource>(e) {
         r.killed = true;
     }
-    kill::kill(world, e);
+    let mode = crate::monument_blocker::kill_mode(world, e);
+    kill::kill_mode(world, e, mode);
 }
 
 /// port: ResourceDispenser.DoGather — the tool's `GatherPropertyEntry` for this resource type

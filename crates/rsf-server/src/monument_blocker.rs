@@ -1,7 +1,6 @@
 //! `MonumentBlocker`'s auto-saved sync var `HealthSync` (weaver id 0, f32): set from health at
-//! `ServerInit`, so a fresh blocker queues its `PackedSyncVar` send. Decay: `determinism::start`
-//! TABLE (cadence), `clocks::queues::decay_tick` (grace timer). Not ported: `OnHealthChanged`'s
-//! HealthSync, `UpdateStage`, `RebuildNavigation`.
+//! `ServerInit`, so a fresh blocker queues its `PackedSyncVar` send, and from every health change; the decay once its
+//! grace period is over. TODO(exact): ServerInit's `UpdateStage` and the `RebuildNavigation` of ServerInit and DestroyShared.
 
 use std::ops::Range;
 
@@ -42,10 +41,88 @@ fn set_health_sync(world: &mut World, e: Entity, old: f32, v: f32) {
     sync_vars::queue(world, e, HEALTH_SYNC, layout);
 }
 
-/// port: MonumentBlocker.ServerInit — `HealthSync = health` (the decay invoke: see the module doc).
+pub const DECAY_TICK: &str = "MonumentBlocker.DecayTick";
+
+/// `gracePeriodTimer` and when `lastDecayTick` was reset, seconds.
+#[derive(Debug, Clone, Copy)]
+pub struct DecayClock {
+    grace: f32,
+    last: f32,
+}
+
+/// port: MonumentBlocker.DecayTick — past its grace a blocker is hit for `DecayPerMinuteTick`. A recorded world's
+/// timer runs on vanilla's ticks (`clocks::queues`).
+#[crate::probe::hit]
+pub fn decay_tick(world: &mut World, e: Entity) {
+    if crate::determinism::start::is_recorded(world) {
+        return;
+    }
+    let field = |k: &str| crate::deployable::ctx::prefab(world, e)?.io.as_ref()?.get(k)?.as_f64().map(|v| v as f32);
+    let (Some(minutes), Some(damage)) = (field("DecayGracePeriodMinutes"), field("DecayPerMinuteTick")) else { return };
+    let now = crate::determinism::start::time(world);
+    let Some(clock) = clocks(world).get_mut(&e) else { return };
+    clock.grace += now - clock.last;
+    clock.last = now;
+    if clock.grace > minutes * 60.0 {
+        let at = crate::entity::bounds::position(world, e).unwrap_or(rsf_physics::Vec3::ZERO);
+        let decay = crate::truth::fields::damage_type("Decay").unwrap_or(19);
+        let mut info = crate::combat::hit::HitInfo::new_damage(None, e, decay, damage, at, rsf_physics::Vec3::ZERO);
+        crate::gather::resource::on_attacked(world, e, &mut info);
+    }
+}
+
+fn clocks(world: &mut World) -> &mut rustc_hash::FxHashMap<Entity, DecayClock> {
+    &mut world.resource_mut::<crate::entity::NetIndex>().into_inner().1.blockers
+}
+
+/// port: MonumentBlocker.Save — on disk, the grace timer.
+#[crate::probe::hit]
+pub fn save_disk(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if crate::determinism::start::is_recorded(world) {
+        return;
+    }
+    if let Some(c) = world.get_resource::<crate::entity::NetIndex>().and_then(|n| n.1.blockers.get(&e)) {
+        msg.monument_blocker = Some(Box::new(rsf_proto::generated::protobuf::MonumentBlocker { grace_period_timer: c.grace }));
+    }
+}
+
+/// `ServerInit`'s decay: `lastDecayTick = 0`, `InvokeRepeating(DecayTick, 60, 60)` (a loaded blocker's comes from the
+/// start list).
+fn start_decay(world: &mut World, e: Entity) {
+    let last = crate::determinism::start::time(world);
+    let grace = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.monument_blocker.as_deref()).map_or(0.0, |m| m.grace_period_timer);
+    clocks(world).insert(e, DecayClock { grace, last });
+    crate::entity::invoke_handler::invoke_randomized(world, e, DECAY_TICK, 60.0, 60.0, 0.0);
+}
+
+/// port: MonumentBlocker.OnDied — `Kill(Gib)`.
+pub fn kill_mode(world: &World, e: Entity) -> rsf_net::DestroyMode {
+    if is_blocker(world, e) { rsf_net::DestroyMode::GIB } else { rsf_net::DestroyMode::NONE }
+}
+
+/// The blocker's side of `OnHealthChanged`: `HealthSync = health`.
+pub fn sync_health(world: &mut World, e: Entity) {
+    if is_blocker(world, e) {
+        let health = world.get::<crate::gather::resource::Resource>(e).map_or(0.0, |r| r.health);
+        crate::monument_blocker_port::set_health_sync(world, e, health);
+    }
+}
+
+/// The blocker's side of `UpdateNetworkStage`: a new stage on a live blocker shows its gibs.
+pub fn spawn_gib_stage(world: &mut World, e: Entity, old: i32, new: i32) {
+    let health = world.get::<crate::gather::resource::Resource>(e).map_or(0.0, |r| r.health);
+    if is_blocker(world, e)
+        && let Some(stage) = crate::monument_blocker_port::update_network_stage_gib(old, new, health)
+    {
+        crate::deployable::ctx::rpc_group(world, e, "Client_SpawnGibStage", crate::deployable::ctx::Args::new().i32(stage));
+    }
+}
+
+/// port: MonumentBlocker.ServerInit — `HealthSync = health`, then the decay.
 #[crate::probe::hit(vector = server_init_vector)]
 pub fn server_init(world: &mut World, e: Entity) {
     if is_blocker(world, e) {
+        start_decay(world, e);
         let health = world.get::<crate::gather::resource::Resource>(e).map_or(0.0, |r| r.health);
         // gotcha: SaveRestore runs Spawn before Load, so even a loaded blocker's var is still the
         // fresh object's 0 here: every blocker queues its send

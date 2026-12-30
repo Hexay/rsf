@@ -28,7 +28,7 @@ pub const BLOCK_MASK: i32 = 134_217_728;
 pub const EDIT_FINISH_USE_INTERVAL: f32 = 5.0;
 /// `AutoClosePlayerCheckInterval` (server var, default): `InvokeRandomized(CheckAutoClose, i, i, i·0.1)`.
 const AUTO_CLOSE_INTERVAL: f32 = 150.0;
-const CHECK_AUTO_CLOSE: &str = "BoatBuildingStation.CheckAutoClose";
+pub const CHECK_AUTO_CLOSE:&str = "BoatBuildingStation.CheckAutoClose";
 
 /// The station RPCs, by `Class.Method`.
 pub fn handler(key: &str) -> Option<Handler> {
@@ -41,7 +41,7 @@ pub fn handler(key: &str) -> Option<Handler> {
 }
 
 /// port: BoatBuildingStation.EditBoat (guards IsVisible(3), CallsPerSecond(3)).
-/// TODO(exact): `SetLastInteractionTime` (read only by the unported CheckAutoClose).
+/// `SetLastInteractionTime` is left out: only `PrintAllStationsInfo` reads it.
 #[crate::probe::hit]
 fn rpc_edit_boat(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError> {
     if can_enter_edit_mode(world, rpc.target, rpc.player, true) {
@@ -137,11 +137,15 @@ pub fn clear_cooldown(world: &mut World, e: Entity) {
     ctx::set(world, e, BUSY, false);
 }
 
-/// port: BoatBuildingStation.StartAutoCloseInvoke — TODO(exact): CheckAutoClose's run is unported.
+/// port: BoatBuildingStation.StartAutoCloseInvoke
 #[crate::probe::hit]
 fn start_auto_close_invoke(world: &mut World, e: Entity) {
     crate::entity::invoke_handler::cancel_invoke(world, e, CHECK_AUTO_CLOSE);
-    crate::entity::invoke_handler::invoke_randomized(world, e, CHECK_AUTO_CLOSE, AUTO_CLOSE_INTERVAL, AUTO_CLOSE_INTERVAL, AUTO_CLOSE_INTERVAL * 0.1);
+    if let Some(mut p) = world.get_mut::<crate::building::Placed>(e) {
+        p.boat.auto_close_passes = 0;
+    }
+    let every = crate::conn::convars::float(world, "boatbuildingstation.autocloseplayercheckinterval", AUTO_CLOSE_INTERVAL);
+    crate::entity::invoke_handler::invoke_randomized(world, e, CHECK_AUTO_CLOSE, every, every, every * 0.1);
 }
 
 /// port: BoatBuildingStation.StopAutoCloseInvoke
