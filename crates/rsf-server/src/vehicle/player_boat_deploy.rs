@@ -35,10 +35,7 @@ pub fn deploy_and_edit(world: &mut World, boat: Entity, player: Entity) -> bool 
     let Some(placed) = crate::entity::spawn::create_entity_rotated(world, prefab, at.into(), rot) else { return false };
     crate::entity::network::send_network_update(world, placed);
     boat_station_owner::on_placed(world, placed, player);
-    let effect = world.resource::<crate::building::BuildingDefs>().get(prefab).and_then(|c| c.deployable.as_ref()?.place_effect.clone());
-    if let Some(fx) = effect {
-        crate::combat::effects::run_at(world, &fx, at, Vec3::UP, 0);
-    }
+    // no placeEffect: server prefabs lose their Deployable (PrefabAttribute.PreProcess), so vanilla's GetComponent is null
     take_one(world, player, item);
     crate::entity::rpc::command(world, player, "note.inv", &[item.to_string(), "-1".to_owned()]);
     true
