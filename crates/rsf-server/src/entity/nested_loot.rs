@@ -103,7 +103,7 @@ pub fn entered_box(world: &mut World, looter: Option<Entity>, src: Entity, uid: 
 }
 
 /// `uid` in `c` or deeper, with the item it is inside of.
-fn find<'a>(c: &'a ItemContainer, holder: Option<&'a Item>, uid: u64) -> Option<(Option<&'a Item>, &'a Item)> {
+pub(super) fn find<'a>(c: &'a ItemContainer, holder: Option<&'a Item>, uid: u64) -> Option<(Option<&'a Item>, &'a Item)> {
     let here = c.items.iter().find(|i| i.uid == uid).map(|i| (holder, i));
     here.or_else(|| c.items.iter().find_map(|i| find(i.contents.as_deref()?, Some(i), uid)))
 }

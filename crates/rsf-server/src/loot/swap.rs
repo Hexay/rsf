@@ -208,8 +208,14 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     if root {
         workbench_upgrades::on_item_added_or_removed(world, src, out_id, slot, false);
     }
+    let part_uid = part.uid;
     let mut part = Some(part);
     home(world, &mut |t| _ = part.take().map(|p| t.insert(p)));
+    if !root {
+        crate::entity::nested_loot::entered_box(world, Some(player), src, part_uid);
+        // removed, then added
+        (0..2).for_each(|_| crate::entity::nested_loot::box_mods_changed(world, player, src, container));
+    }
     if root {
         workbench_upgrades::on_item_added_or_removed(world, src, item.itemid, slot, true);
     }

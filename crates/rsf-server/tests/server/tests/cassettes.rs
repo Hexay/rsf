@@ -26,11 +26,11 @@ use crate::net::NetCommand;
 use crate::sim::Content;
 
 const RECORDER_ITEM: i32 = 762_101;
-const TAPE_ITEM: i32 = 762_102;
+pub(super) const TAPE_ITEM: i32 = 762_102;
 const ROCK_ITEM: i32 = 762_103;
 const RECORDER: u32 = 0x7621_0001;
 const TAPE: u32 = 0x7621_0002;
-const BOX: u32 = 0x7621_0003;
+pub(super) const BOX: u32 = 0x7621_0003;
 const PHONE: u32 = 0x7621_0004;
 const REQUEST_FILE: u32 = 7_100_002;
 const RECEIVE_FILE: u32 = 7_100_003;
@@ -79,7 +79,7 @@ fn content() -> Content {
 }
 
 /// An ogg of `seconds`, as far as `GetOggLength` reads one.
-fn ogg(seconds: i64) -> Vec<u8> {
+pub(super) fn ogg(seconds: i64) -> Vec<u8> {
     [b"OggS\0\0", &(seconds * 48_000).to_le_bytes()[..], b"vorbis\0\0\0\0\0", &48_000i32.to_le_bytes(), &[0; 32]].concat()
 }
 
@@ -87,17 +87,17 @@ fn sized(data: &[u8]) -> Vec<u8> {
     [&u32::try_from(data.len()).unwrap().to_le_bytes(), data].concat()
 }
 
-struct Tape {
-    f: Fight,
-    uid: u64,
-    id: u64,
+pub(super) struct Tape {
+    pub f: Fight,
+    pub uid: u64,
+    pub id: u64,
     /// The recorder's item and entity.
-    recorder: (u64, u64),
+    pub recorder: (u64, u64),
 }
 
 impl Tape {
     /// A carries a recorder and, beside it, a tape.
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut f = Fight::with(content());
         let recorder = give(&mut f.h, 1, RECORDER_ITEM, 1);
         let (uid, _) = give(&mut f.h, 1, TAPE_ITEM, 1);
@@ -108,7 +108,7 @@ impl Tape {
         Self { f, uid, id, recorder }
     }
 
-    fn inside_recorder(&self) -> u64 {
+    pub fn inside_recorder(&self) -> u64 {
         let inv = self.f.h.sim.world().get::<PlayerInventory>(player(&self.f.h, 1)).unwrap();
         inv.containers.item(self.recorder.0).unwrap().contents.as_ref().unwrap().uid
     }
@@ -122,13 +122,13 @@ impl Tape {
         out
     }
 
-    fn insert(&mut self) -> Vec<NetCommand> {
+    pub fn insert(&mut self) -> Vec<NetCommand> {
         let into = self.inside_recorder();
         self.move_item(self.uid, into)
     }
 
     /// A deployed thing 1.5 m from A, opened: its entity and container.
-    fn deployed(&mut self, prefab: u32) -> (Entity, u64) {
+    pub fn deployed(&mut self, prefab: u32) -> (Entity, u64) {
         let at = Vec3::new(self.f.a_pos.x, self.f.a_pos.y, self.f.a_pos.z + 1.5);
         let w = self.f.h.sim.world_mut();
         let e = spawn(w, prefab, at, None);
@@ -138,25 +138,25 @@ impl Tape {
         (e, self.f.h.sim.world().get::<LootInventory>(e).unwrap().0.uid)
     }
 
-    fn record(&mut self, data: &[u8]) -> Vec<NetCommand> {
+    pub fn record(&mut self, data: &[u8]) -> Vec<NetCommand> {
         let mut out = call(&mut self.f, self.id, NEW_FILE, sized(data));
         out.extend(self.f.wait(1.1));
         out
     }
 
-    fn state(&self) -> (u32, u64) {
+    pub fn state(&self) -> (u32, u64) {
         let c = saved(&self.f.h.sim.world(), self.id).cassette.unwrap();
         (c.audio_id, c.holder.0)
     }
 }
 
-fn saved(w: &World, id: u64) -> ProtoEntity {
+pub(super) fn saved(w: &World, id: u64) -> ProtoEntity {
     let e = w.resource::<NetIndex>().0[&NetId(id)];
     save(w, e, SaveInfo { for_connection: SaveInfo::NO_CONNECTION, time: 0.0, frame: 0, for_disk: false, real: None }).unwrap()
 }
 
 /// The RPCs about tapes that `conn` got, with their first eight bytes.
-fn heard(out: &[NetCommand], conn: u64) -> Vec<(&'static str, u64)> {
+pub(super) fn heard(out: &[NetCommand], conn: u64) -> Vec<(&'static str, u64)> {
     let ours = |p| match p {
         Packet::RpcMessage(r) => {
             let name = *HEARD.get(r.name_id.checked_sub(FIRST_RPC)? as usize)?;
