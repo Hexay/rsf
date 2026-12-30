@@ -100,8 +100,13 @@ impl Shape {
         (sub(self.position, half), map(self.position, half, |p, h| p + h))
     }
 
-    /// port: Shape.SphereDistance, Shape.AABBDistance, Shape.OBBDistance, Shape.CylinderDistance, Shape.CapsuleDistance,
-    /// Shape.ConeDistance, Shape.HexPrismDistance
+    /// port: Shape.SphereDistance
+    /// port: Shape.AABBDistance
+    /// port: Shape.OBBDistance
+    /// port: Shape.CylinderDistance
+    /// port: Shape.CapsuleDistance
+    /// port: Shape.ConeDistance
+    /// port: Shape.HexPrismDistance
     fn distance(&self, p: V3) -> f32 {
         let [ex, ey, _] = self.extents;
         let [qx, qy, qz, qw] = self.rotation;
