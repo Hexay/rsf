@@ -108,6 +108,16 @@ fn a_mount_request_takes_the_nearest_seat_of_the_whole_car() {
 }
 
 #[test]
+fn a_mount_request_on_a_module_stays_in_the_module() {
+    let (mut f, side, ahead) = two_modules();
+    let module = crate::children::parent_of(f.h.sim.world(), side).unwrap();
+    let target = id(f.h.sim.world(), module);
+    call(&mut f, target, "BaseMountable.RPC_WantsMount", vec![]);
+    let w = f.h.sim.world();
+    assert_eq!((mounted_on(w, side), mounted_on(w, ahead)), (Some(player(&f.h, 1)), None));
+}
+
+#[test]
 fn a_seat_swap_reaches_the_other_module() {
     let (mut f, side, ahead) = two_modules();
     let (a, p) = (player(&f.h, 1), f.a_pos);
