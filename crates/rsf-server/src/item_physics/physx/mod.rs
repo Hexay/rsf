@@ -54,7 +54,8 @@ use rsf_physics::library::ColliderLibrary;
 use crate::config::ServerConfig;
 
 pub use bodies::{launch_spinning, spawned};
-pub(super) use put_back::{drop_body, has_body, live_pose, move_body, set_velocities, stop_at, velocities};
+pub use put_back::move_body;
+pub(super) use put_back::{drop_body, has_body, live_pose, set_velocities, stop_at, velocities};
 pub use reference::claim as claim_reference;
 
 /// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity and

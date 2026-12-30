@@ -114,6 +114,7 @@ mod locker_equip;
 mod sight_parent;
 mod sight_walls;
 mod decay;
+mod deck_drops;
 mod detonator_save;
 mod director;
 mod disconnect;
@@ -234,8 +235,6 @@ mod player_water;
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
-#[cfg(feature = "physx")]
-mod physx_deck_drops;
 #[cfg(feature = "physx")]
 mod physx_drops;
 #[cfg(feature = "physx")]
