@@ -9,7 +9,7 @@ use crate::math::cast::MonoClamp;
 use super::throw::fields;
 use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::invoke::{Invoke, cancel, schedule};
+use crate::entity::invoke::{Invoke, cancel, schedule_repeating};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{NetworkDirty, Transform};
@@ -67,7 +67,7 @@ pub fn stop_filling(world: &mut World, vessel: Entity) {
 fn start_filling(world: &mut World, vessel: Entity) {
     let since = now(world) - last_fill(world, vessel);
     stop_filling(world, vessel);
-    schedule(world, vessel, Invoke::FillCheck, 0.0);
+    schedule_repeating(world, vessel, Invoke::FillCheck, 0.0);
     if since > 0.2 && can_fill_from_world(world, vessel) {
         let owner = owner_player(world, vessel);
         if let (Some(fx), Some(owner)) = (fields(world, vessel).and_then(|f| f.fill_from_world), owner) {

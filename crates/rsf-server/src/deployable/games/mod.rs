@@ -4,6 +4,9 @@
 pub mod arcade;
 mod card_bets_port;
 mod card_chips;
+mod card_blackjack_deal_port;
+pub mod card_blackjack_input_port;
+pub mod card_blackjack_port;
 pub mod card_controller_port;
 pub mod card_data_port;
 pub mod card_deck_port;
@@ -110,6 +113,8 @@ pub enum Timer {
     CardNewRound,
     /// `CardGameController.StartNextCycle`
     CardNextCycle,
+    /// `BlackjackController.DealerPlayInvoke`
+    CardDealerPlay,
 }
 
 impl Timer {
@@ -141,7 +146,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::PoolUpdateNow => pool::update_now_timer(world, e),
         Timer::SlotCheckPayout => slot_machine::check_payout(world, e),
         Timer::SlotSpinningReset => slot_machine::delayed_spinning_reset(world, e),
-        Timer::CardTurn(_) | Timer::CardEndRound | Timer::CardNewRound | Timer::CardNextCycle => card_rpc::run_timer(world, e, t),
+        Timer::CardTurn(_) | Timer::CardEndRound | Timer::CardNewRound | Timer::CardNextCycle | Timer::CardDealerPlay => card_rpc::run_timer(world, e, t),
     }
 }
 

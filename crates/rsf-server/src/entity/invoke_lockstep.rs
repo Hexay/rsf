@@ -131,15 +131,20 @@ pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
-        None => invoke::schedule(world, e, kind, delay),
+        None => schedule(world, e, kind, delay, repeat(kind)),
     }
+}
+
+fn schedule(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
+    let start = if repeat >= 0.0 { invoke::schedule_repeating } else { invoke::schedule };
+    start(world, e, kind, delay);
 }
 
 /// [`invoke`] from a `ServerInit` or `Load`: held for the start list while a boot fills its world.
 pub fn invoke_spawning(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     match method(kind).filter(|_| on_handler(world)) {
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
-        None => invoke::schedule(world, e, kind, delay),
+        None => schedule(world, e, kind, delay, repeat(kind)),
     }
 }
 
@@ -164,7 +169,7 @@ pub fn saved_random(world: &World, e: Entity, method: &str) -> Option<f32> {
 pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
     match method(kind).filter(|_| on_handler(world)) {
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat, 0.0),
-        None => invoke::schedule(world, e, kind, delay),
+        None => schedule(world, e, kind, delay, repeat),
     }
 }
 
@@ -177,7 +182,7 @@ pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
     let late = invoke::fired_at(world, e, kind).map_or(0.0, |due| world.resource::<crate::sim::SimTime>().seconds() - due);
     // repeat 0 runs every frame (vanilla's `% 0` is NaN, which never holds a due back)
     let delay = if repeat > 0.0 { repeat - late % repeat } else { repeat };
-    invoke::schedule(world, e, kind, delay);
+    invoke::repeat_in(world, e, kind, delay);
 }
 
 /// `InvokeRandomized(kind, delay, repeat, random)`: the first run is at `delay` sharp, as `InvokeHandlerBase` adds the
@@ -185,7 +190,7 @@ pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
 pub fn invoke_randomized(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32, random: f32) {
     match method(kind).filter(|_| on_handler(world)) {
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat, random),
-        None => invoke::schedule(world, e, kind, delay),
+        None => schedule(world, e, kind, delay, repeat),
     }
 }
 
@@ -200,7 +205,7 @@ pub fn rearm_jittered(world: &mut World, e: Entity, kind: Invoke, method: &str, 
         None => crate::rand::unpinned_range(world, method, -random, random),
     };
     let next = super::invoke_tick::reschedule(now, due, repeat) + jitter;
-    invoke::schedule_from(world, e, kind, next, 0.0);
+    invoke::repeat_at(world, e, kind, next);
 }
 
 /// [`rearm`] for an [`invoke_randomized`] kind: `Range(-random, random)` on top, drawn at `site`.
@@ -210,7 +215,7 @@ pub fn rearm_randomized(world: &mut World, e: Entity, kind: Invoke, repeat: f32,
     }
     let late = invoke::fired_at(world, e, kind).map_or(0.0, |due| world.resource::<crate::sim::SimTime>().seconds() - due);
     let jitter = crate::rand::range(world, site, -random, random);
-    invoke::schedule(world, e, kind, repeat - late % repeat + jitter);
+    invoke::repeat_in(world, e, kind, repeat - late % repeat + jitter);
 }
 
 /// `CancelInvoke(kind)` on the running clock.

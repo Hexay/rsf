@@ -15,7 +15,7 @@ const PRIMARY_WINNER: i32 = 1;
 const SECONDARY_WINNER: i32 = 2;
 
 impl Table<'_> {
-    fn bet(&self, i: usize) -> i32 {
+    pub(super) fn bet(&self, i: usize) -> i32 {
         self.c.game.base.player_data()[i].bet_this_round
     }
 
@@ -77,7 +77,7 @@ impl Table<'_> {
     /// port: Facepunch.CardGames.CardGameController.AddRoundResult
     /// TODO(exact): TexasHoldEmController's `won_hand_texas_holdem` Steam stat.
     #[crate::probe::hit]
-    fn add_round_result(&mut self, i: usize, winnings: i32, result_code: i32) {
+    pub(super) fn add_round_result(&mut self, i: usize, winnings: i32, result_code: i32) {
         let id = self.c.game.base.player_data()[i].user_id();
         let mut r = self.c.game.base.result_info().clone();
         match r.results.iter_mut().find(|x| x.id == id) {
@@ -93,7 +93,7 @@ impl Table<'_> {
         if self.c.game.base.has_game_in_progress() {
             let in_game: Vec<usize> = self.player_seats().filter(|&i| self.c.game.base.player_data()[i].has_user_in_game()).collect();
             for &i in &in_game {
-                self.pay_out(i, self.bet(i));
+                self.pay_out(i, self.c.game.base.player_data()[i].get_total_bet_this_round());
             }
             // TODO(exact): chips but nobody in the game divides by zero in vanilla
             let share = i32::try_from(in_game.len()).ok().filter(|&n| n > 0).map_or(0, |n| self.pot() / n);
@@ -118,11 +118,12 @@ pub fn to_player(world: &mut World, storage: Entity, player: Entity) -> bool {
     let Some(item) = c.slot(0).map(|i| c.items[i].clone()) else { return false };
     let Some(main) = world.get::<PlayerInventory>(player).map(|inv| inv.containers.0[MAIN].uid) else { return false };
     let (uid, all) = (item.uid, item.amount);
-    component_take::take_out(world, player, storage, item, main, -1, all, |world, left| {
+    component_take::move_out(world, player, storage, item, main, -1, all, |world, left| {
         if let Some(mut inv) = world.get_mut::<LootInventory>(storage) {
             component_take::settle_in(&mut inv.0, uid, left);
         }
-    })
+    });
+    true
 }
 
 /// port: BaseCardGameEntity.DoServerDestroy — the players' chips back, then whatever is left dropped.

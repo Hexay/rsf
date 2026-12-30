@@ -9,7 +9,7 @@ use rsf_net::{NetReader, RpcMessage};
 use rsf_proto::generated::protobuf::{BaseProjectile as ProtoProjectile, Entity as ProtoEntity, Magazine as ProtoMagazine};
 
 use crate::entity::held::{Held, entity_flags, owner_player};
-use crate::entity::invoke::{Invoke, cancel, schedule};
+use crate::entity::invoke::{Invoke, cancel, schedule_repeating};
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::rpc_server::RpcError;
@@ -140,7 +140,7 @@ pub fn set_flame_state(world: &mut World, w: Entity, mut wants_on: bool) {
         s.next_flame_time = now + first;
         s.last_flame_tick = now;
     }
-    schedule(world, w, Invoke::FlameTick, TICK_RATE);
+    schedule_repeating(world, w, Invoke::FlameTick, TICK_RATE);
 }
 
 /// port: FlameThrower.OnHeldChanged (then AttackEntity's, by the caller)
