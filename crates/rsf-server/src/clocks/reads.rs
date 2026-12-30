@@ -78,11 +78,12 @@ pub fn clan_stamps(world: &World) -> Option<VecDeque<(f32, i64)>> {
 }
 
 /// `ServerBuildingManager`'s decay cursors and lists at the first mark (tools/tap DecayOrderTap): the world record, then
-/// the building one; `None` without them.
-pub fn decay_order(world: &World) -> Option<(Vec<u32>, Vec<u32>)> {
+/// the building one, after the mark's `Time.time`; `None` without them.
+pub fn decay_order(world: &World) -> Option<(f32, Vec<u32>, Vec<u32>)> {
     let q = world.get_resource::<SpawnPins>()?.clocks.real_read.get("0")?;
-    let first = |state: &str| q.iter().find(|t| t.state.as_deref() == Some(state)).map(|t| t.rts.to_vec());
-    Some((first(WORLD_DECAY)?, first(BUILDING_DECAY)?))
+    let first = |state: &str| q.iter().find(|t| t.state.as_deref() == Some(state));
+    let loose = first(WORLD_DECAY)?;
+    Some((loose.at(), loose.rts.to_vec(), first(BUILDING_DECAY)?.rts.to_vec()))
 }
 
 fn is_aim_step(t: &Tick) -> bool {

@@ -33,14 +33,13 @@ impl DecayCursor {
 /// A replay's first cycle goes on where vanilla's stood at the recording's start (static state no save holds).
 // TODO(exact): buildings are visited by id, vanilla's `buildingDictionary` in insertion order
 fn recorded(world: &mut World) -> DecayCursor {
-    let Some((loose, built)) = crate::clocks::reads::decay_order(world) else { return DecayCursor::default() };
+    let Some((_, loose, built)) = crate::clocks::reads::decay_order(world) else { return DecayCursor::default() };
     let entity = |world: &World, id: u32| world.resource::<NetIndex>().0.get(&NetId(u64::from(id))).copied();
     let mut cur = DecayCursor::default();
     if let [at, ids @ ..] = &loose[..] {
         let order: Vec<Option<Entity>> = ids.iter().map(|&id| entity(world, id)).collect();
-        let mut m = world.get_resource_or_init::<BuildingManager>();
-        cur.world = order.iter().take(*at as usize).flatten().filter(|&&e| m.loose.contains(e)).count();
-        m.loose.arrange(order.into_iter().flatten());
+        world.get_resource_or_init::<BuildingManager>().loose.arrange(order.into_iter());
+        cur.world = *at as usize;
     }
     if let [building, at, groups @ ..] = &built[..] {
         let mut groups = groups;
@@ -62,13 +61,22 @@ pub fn frames(world: &mut World) {
     if world.contains_resource::<crate::determinism::start::StartFrame>() {
         return cycle(world);
     }
+    // the save is older than the mark that recorded the cursors: the frames between them are vanilla's, before its record
+    let mark = if world.contains_resource::<DecayCursor>() { None } else { crate::clocks::reads::decay_order(world).map(|o| o.0) };
+    let due = match mark {
+        Some(at) => crate::clocks::frames::due_after(world, at),
+        None => crate::clocks::frames::take_due(world).map(|dts| dts.len()),
+    };
+    if mark.is_some() && due == Some(0) {
+        return;
+    }
     if !world.contains_resource::<DecayCursor>() {
         let cur = recorded(world);
         world.insert_resource(cur);
     }
-    if let Some(dts) = crate::clocks::frames::take_due(world) {
+    if let Some(n) = due {
         world.resource_mut::<DecayCursor>().frames_until = None;
-        return dts.iter().for_each(|_| cycle(world));
+        return (0..n).for_each(|_| cycle(world));
     }
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let mut cur = *world.get_resource_or_init::<DecayCursor>();
@@ -116,8 +124,10 @@ pub fn cycle(world: &mut World) {
     // the live list: a tick's Kill moves its last entity into the gap
     let mut num = PER_FRAME;
     let mut k = cur.world;
-    while num > 0 && let Some(e) = world.get_resource::<BuildingManager>().and_then(|m| m.loose.get(k)) {
-        tick(world, e);
+    while num > 0 && world.get_resource::<BuildingManager>().is_some_and(|m| k < m.loose.len()) {
+        if let Some(e) = world.resource::<BuildingManager>().loose.get(k) {
+            tick(world, e);
+        }
         num -= 1;
         if num <= 0 {
             cur.world = k;

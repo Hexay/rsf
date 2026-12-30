@@ -2,7 +2,7 @@
 //! too), a `ListHashSet`: appended, removed by moving the last one into the gap. Its order and length
 //! set the frame `ServerBuildingManager.Cycle` visits each.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
 
@@ -10,7 +10,8 @@ use super::{BuildingManager, Decay};
 
 #[derive(Debug, Default)]
 pub struct WorldList {
-    list: Vec<Entity>,
+    /// `None`: a replay's entity vanilla's list held and ours lacks (no save holds it).
+    list: Vec<Option<Entity>>,
     at: HashMap<Entity, usize>,
 }
 
@@ -18,32 +19,44 @@ impl WorldList {
     pub fn add(&mut self, e: Entity) {
         if !self.at.contains_key(&e) {
             self.at.insert(e, self.list.len());
-            self.list.push(e);
+            self.list.push(Some(e));
         }
     }
 
     pub fn remove(&mut self, e: Entity) {
         let Some(i) = self.at.remove(&e) else { return };
         self.list.swap_remove(i);
-        if let Some(&moved) = self.list.get(i) {
+        if let Some(&Some(moved)) = self.list.get(i) {
             self.at.insert(moved, i);
         }
     }
 
+    pub fn len(&self) -> usize {
+        self.list.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
     pub fn get(&self, i: usize) -> Option<Entity> {
-        self.list.get(i).copied()
+        self.list.get(i).copied().flatten()
     }
 
     pub fn contains(&self, e: Entity) -> bool {
         self.at.contains_key(&e)
     }
 
-    /// The entities of `order` that are in the list come first, in that order.
-    pub fn arrange(&mut self, order: impl Iterator<Item = Entity>) {
-        let mut next = Self::default();
-        order.filter(|&e| self.contains(e)).for_each(|e| next.add(e));
-        self.list.iter().for_each(|&e| next.add(e));
-        *self = next;
+    /// The list as `order`, whose `None`s are entities ours lacks. Ours' own that `order` does not name take their slots.
+    // TODO(exact): which slot is whose (an unsaved child's id is ours' own), and the unsaved ones vanilla adds later
+    pub fn arrange(&mut self, order: impl Iterator<Item = Option<Entity>>) {
+        let mut list: Vec<Option<Entity>> = order.map(|e| e.filter(|&e| self.contains(e))).collect();
+        let named: HashSet<Entity> = list.iter().flatten().copied().collect();
+        let mut own = self.list.iter().flatten().copied().filter(|e| !named.contains(e));
+        list.iter_mut().filter(|slot| slot.is_none()).zip(own.by_ref()).for_each(|(slot, e)| *slot = Some(e));
+        list.extend(own.map(Some));
+        self.at = list.iter().enumerate().filter_map(|(i, e)| Some(((*e)?, i))).collect();
+        self.list = list;
     }
 }
 
