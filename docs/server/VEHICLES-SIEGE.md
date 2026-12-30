@@ -117,7 +117,9 @@ Known divergences:
   and `MarkHostileFor`; then the loaded ammo's fire effect (broadcast) and `CLIENT_Fire`.
   `UpdateLoadedAmmo` is a per-frame poll of the ammo storage (`Unused23` + immediate update; a
   used-up item leaves at DoRemoves); `AttemptMount` refuses while loaded; `CanPushNow` refuses
-  within 2 s of a shot. Admin `catapult.reload <0-5>` / `catapult.fire`. A passenger's ragdoll
+  within 2 s of a shot. Its body (`on_body.rs`): solid colliders hang under the animated arm, so
+  each new `Reload` value wakes it, and a shot is `FireRecoil`'s two impulses. The arm's shapes
+  keep their prefab pose: TODO(exact). Admin `catapult.reload <0-5>` / `catapult.fire`. A passenger's ragdoll
   launch is not modelled (logged). Repro `data/repro/catapult.txt`.
 - `DeployableSiegeExplosive` (`siege_explosive.rs`): an unlit charge's `Hurt` deals nothing and
   lights it (`Reserved1`, `Invoke(ActuallyExplode, Range(min, max fuse))`), as does `Ignite`; a
