@@ -18,6 +18,7 @@ use crate::math::unity::euler_angles;
 /// A launch (`item_physics::launch_spinning`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {
     world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
+    crate::item_physics::valid_position::start(world, e);
 }
 
 /// A spawn group's spawn that is a free Rigidbody in vanilla (a hackable crate, an item pickup) falls from its
@@ -51,6 +52,7 @@ pub fn adopt_saved(world: &mut World) {
             None => PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false },
         };
         world.entity_mut(e).insert(body);
+        crate::item_physics::valid_position::start(world, e);
         super::reference::adopt_track(world, e);
         if world.get::<PositionTick>(e).is_none() {
             net_position::start_with(world, e, net_position::RATE, false);
