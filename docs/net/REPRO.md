@@ -76,7 +76,7 @@ the first step that lacks its target, item or effect ends the script with `SCRIP
 `heldargs <itemid> <Type.Method> <args…>` (wields the item, the same RPC on its held entity; `data/repro/wallpaper.txt`),
 `rpca <prefab> <Type.Method> <args…>` (the same RPC on the nearest one, also `looted:<n>`, the open loot's n-th item, and `phone:<prefab>`, that phone's number; `data/repro/accept-everyday-2.txt`),
 `say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
-`as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>] [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, onto `slot` when given, with the open loot kept; a last `loot` takes the item from there),
+`as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>[:<amount>]] [loot]` (one MoveItem of the whole stack, or `amount` of it (slot -1: any), into a container, an item's contents or, `worn`, the worn backpack's, onto `slot` when given, with the open loot kept; a last `loot` takes the item from there),
 `itemcmd <itemid> <command>` (ItemCmd of the first one, ours before the open loot's, contents included; `study <itemid>` = its study),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`
