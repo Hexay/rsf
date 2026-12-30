@@ -14,6 +14,19 @@ fn a_machine_whose_prefab_has_no_map_marker_gets_none() {
     assert!(!m.s.w().get::<Vending>(vm).unwrap().m.has_marker_prefab);
 }
 
+/// RefreshSellOrderStockLevel: an offered gun's order carries its magazine (accept-shop-v1's double barrel).
+#[test]
+fn a_guns_stack_carries_its_magazine() {
+    use super::guns_fixture::{AK, RIFLE_AMMO, gunner};
+    use rsf_deploy::vending::VendingEnv;
+    let mut g = gunner();
+    let loaded = g.magazine().contents;
+    assert!(loaded > 0);
+    let mut env = crate::deployable::display::vending_env::WorldEnv(g.h.sim.world_mut());
+    let stacks = env.buyer_items(super::harness::A_ID, AK);
+    assert_eq!(stacks.iter().map(|s| s.magazine).collect::<Vec<_>>(), [Some((loaded, RIFLE_AMMO))]);
+}
+
 #[test]
 fn a_spawned_machine_restocks_every_refill_delay() {
     let mut m = Market::new();
