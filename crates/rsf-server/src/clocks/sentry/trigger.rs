@@ -1,4 +1,4 @@
-//! A replayed sentry's `targetTrigger.entityContents`, from the entries and exits vanilla recorded (`rsf.pins`
+//! A replayed turret's (sentry's or player's) `targetTrigger.entityContents`, from the entries and exits vanilla recorded (`rsf.pins`
 //! `clock_ticks` `real_read`, tools/tap TurretTriggerTap). A capture without them leaves the trigger to ours' physics.
 
 use std::collections::{HashMap, VecDeque};
@@ -66,36 +66,65 @@ impl Contents {
         }
     }
 
-    /// Takes the records up to `now` (`Time.time`): the first mark's state, then each entry and exit after it.
+    /// A sentry's [`Contents::take`]: its timer follows.
     pub fn follow(&mut self, world: &World, clock: &mut ScanClock, reads: &mut VecDeque<Tick>, now: f32) {
+        for Change { at, event, occupied } in self.take(world, reads, now) {
+            match event {
+                Event::Marked { scanned, dirty } => clock.restore(scanned, dirty.then_some(at)),
+                // OnEntityEnterTrigger: sentries authorize nobody
+                Event::Entered(e) if base_player(world, e) => clock.set_dirty(Some(at)),
+                Event::Entered(_) | Event::Other => {}
+            }
+            clock.occupy(at, occupied);
+        }
+    }
+
+    /// Takes the records up to `now` (`Time.time`): the first mark's state, then each entry and exit after it.
+    pub fn take(&mut self, world: &World, reads: &mut VecDeque<Tick>, now: f32) -> Vec<Change> {
+        let mut changes = Vec::new();
         reads.retain(|t| {
             let due = is_entry(t) && t.at() <= now;
             if due {
-                self.apply(world, clock, t);
+                let event = self.apply(world, t);
+                changes.push(Change { at: t.at(), event, occupied: !self.is_empty() });
             }
             !due
         });
+        changes
     }
 
-    fn apply(&mut self, world: &World, clock: &mut ScanClock, t: &Tick) {
-        let at = t.at();
+    fn apply(&mut self, world: &World, t: &Tick) -> Event {
         match (t.state.as_deref(), &t.rts[..]) {
             (Some(HELD), &[high, low, dirty, _, ref ids @ ..]) if !self.marked => {
                 *self = Self { slots: ids.iter().copied().map(Some).collect(), free: Vec::new(), marked: true };
-                clock.restore(f64::from_bits(u64::from(high) << 32 | u64::from(low)), (dirty != 0).then_some(at));
+                return Event::Marked { scanned: f64::from_bits(u64::from(high) << 32 | u64::from(low)), dirty: dirty != 0 };
             }
             (Some(ENTER), &[id]) => {
                 self.add(id);
-                // OnEntityEnterTrigger: sentries authorize nobody
-                if entity(world, id).is_some_and(|e| base_player(world, e)) {
-                    clock.set_dirty(Some(at));
-                }
+                return entity(world, id).map_or(Event::Other, Event::Entered);
             }
             (Some(LEAVE), &[id]) => self.remove(id),
             _ => {}
         }
-        clock.occupy(at, !self.is_empty());
+        Event::Other
     }
+}
+
+/// A record taken: when, and whether the trigger holds someone after it.
+#[derive(Debug)]
+pub struct Change {
+    pub at: f32,
+    pub event: Event,
+    pub occupied: bool,
+}
+
+#[derive(Debug)]
+pub enum Event {
+    /// The first mark's `lastScanTime` and `authDirty`.
+    Marked { scanned: f64, dirty: bool },
+    Entered(Entity),
+    /// An exit, a later mark, or an entity ours lacks.
+    Other,
 }
 
 fn entity(world: &World, id: u32) -> Option<Entity> {

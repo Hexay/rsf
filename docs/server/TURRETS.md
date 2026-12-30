@@ -63,7 +63,8 @@ without them holds neither the ticks' `dt` nor the retargets' draws, so its `CLI
 - Replays (`replay.rs`): player turrets get the brain without invokes. The tap records
   `IdleTick` only, so ours runs `OfflineTick` (aim up) every frame while offline, `ServerDo`
   every frame, `TargetTick` on the 0.2 s grid from the last recorded tick (a recorded idle tick
-  while ours targets runs `TargetTick`), `TargetScan` from the scan list; the clocks' aim (save,
+  while ours targets runs `TargetTick`), `TargetScan` from the scan list, its trigger from vanilla's
+  recorded entries when the capture has them (`clocks::sentry::trigger`); the clocks' aim (save,
   `SendAimDir`) follows the brain. Gotcha: `TargetScan` waits while `aimDir == up`, so a turret
   acquires only after its first idle tick past `SetOnline` (turret-power probes).
 - Targeting (`scan.rs`): trigger contents within `sightRange`, hostility/auth/peacekeeper rules,
