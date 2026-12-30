@@ -227,7 +227,10 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         }
     }
     let step = crate::clocks::fixed::fixed_time(world);
-    if s.clock.new_step(step)
+    let new_step = s.clock.new_step(step);
+    if let Some(recorded) = &s.recorded {
+        s.inside = recorded.entities(world);
+    } else if new_step
         && let Some(overlap) = trigger_contents(world, e, rig.sight_range, &mut s.contents)
     {
         let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
@@ -239,7 +242,8 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
     if has_target(world, s) || st.aim == Vec3::UP {
         return;
     }
-    let Some(now) = s.clock.scan(rec, !s.inside.is_empty()) else { return };
+    let occupied = s.recorded.as_ref().map_or(!s.inside.is_empty(), |c| !c.is_empty());
+    let Some(now) = s.clock.scan(rec, occupied) else { return };
     tracing::debug!("sentry {e:?}: scan at {now} of {:?}", s.inside);
     for t in s.inside.clone() {
         if base_player(world, t) && ignore(world, e, t) {

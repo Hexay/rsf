@@ -77,6 +77,17 @@ impl ScanClock {
         self.dirty = Some(at.unwrap_or(self.last));
     }
 
+    /// `lastScanTime` and `authDirty` (since `at`) as a mark found them.
+    pub fn restore(&mut self, scanned: f64, at: Option<f32>) {
+        self.scanned = scanned;
+        self.dirty = at;
+    }
+
+    /// From `at` on the trigger holds someone, or nobody.
+    pub fn occupy(&mut self, at: f32, occupied: bool) {
+        self.occupied = occupied.then(|| self.occupied.unwrap_or(at));
+    }
+
     /// The frame that scans, if one begun by now does; `occupied`: the trigger holds someone.
     pub fn scan(&mut self, rec: Recorded, occupied: bool) -> Option<f32> {
         self.occupied = occupied.then(|| self.occupied.or(self.step).unwrap_or(self.last));

@@ -8,6 +8,7 @@ pub(crate) mod fire;
 pub mod geom;
 pub mod scan;
 pub mod scan_clock;
+pub mod trigger;
 
 use std::collections::HashMap;
 
@@ -48,6 +49,8 @@ pub struct Sentry {
     recorded_steps: bool,
     /// The `TargetTrigger`'s contents at the last physics step (`OnEntityEnterTrigger` sets `authDirty`).
     inside: Vec<Entity>,
+    /// The same as vanilla recorded it, when the capture did.
+    recorded: Option<trigger::Contents>,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
     contents: rsf_physics::OwnersCache,
@@ -59,6 +62,8 @@ pub struct Sentry {
 pub struct Sentries {
     pub by_id: HashMap<u64, Sentry>,
     asleep_since: HashMap<u64, f32>,
+    /// `trigger::recorded`, asked once: the replay takes the records as it goes.
+    recorded_triggers: Option<bool>,
 }
 
 impl Sentries {
@@ -97,6 +102,7 @@ pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &
 pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
     let ClockPins { turrets, sentries: all, real_read: steps, frame_tts, rt_steps, .. } = c;
     let rec = scan_clock::Recorded::of(world, frame_tts, rt_steps);
+    let recorded_triggers = *all.recorded_triggers.get_or_insert_with(|| trigger::recorded(steps));
     track_sleepers(world, &mut all.asleep_since, now.game);
     let asleep = all.asleep_since.clone();
     let asleep_for = move |w: &World, t: Entity| {
@@ -109,8 +115,14 @@ pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
         let (Some(e), Some(st)) = (super::entity(world, id), turrets.get_mut(&id)) else { continue };
         let Some(rig) = geom::rig(world, e) else { continue };
         let s = all.by_id.entry(id).or_default();
+        let mut steps = steps.get_mut(&id.to_string());
+        if recorded_triggers {
+            let held = s.recorded.get_or_insert_default();
+            if let Some(q) = steps.as_deref_mut() {
+                held.follow(world, &mut s.clock, q, now.game);
+            }
+        }
         scan::target_scan(world, e, rig, st, s, (now.game, rec), &asleep_for);
-        let steps = steps.get_mut(&id.to_string());
         s.recorded_steps |= steps.as_ref().is_some_and(|q| reads::has_aim_steps(q));
         if !s.recorded_steps {
             face_target(world, e, rig, st, s);

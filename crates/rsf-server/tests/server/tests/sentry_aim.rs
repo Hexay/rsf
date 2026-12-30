@@ -7,6 +7,7 @@ use crate::clocks::reads::{SENTRY_AIM, aim_steps, has_aim_steps};
 use crate::clocks::sentry::geom::{BANDIT, aim_speed, update_aiming};
 use crate::clocks::sentry::scan::entered;
 use crate::clocks::sentry::scan_clock::{Recorded, ScanClock};
+use crate::clocks::sentry::trigger::{Contents, ENTER, HELD, LEAVE};
 use rsf_physics::{Quat, v3};
 
 #[test]
@@ -65,6 +66,52 @@ fn an_npc_entering_a_sentrys_trigger_makes_it_scan() {
     let (npc, other) = (world.spawn(crate::npc::Npc).id(), world.spawn_empty().id());
     assert!(entered(&world, &[other], &[other, npc]));
     assert!(!entered(&world, &[npc], &[npc, other]));
+}
+
+fn triggers(rows: &[(f32, &str, &[u32])]) -> std::collections::VecDeque<crate::clocks::pins::Tick> {
+    let rows: Vec<_> = rows.iter().map(|(tt, state, rts)| json!({"t": 0.0, "tt": tt.to_bits(), "state": state, "rts": rts})).collect();
+    serde_json::from_value(json!(rows)).unwrap()
+}
+
+/// accept-more-v1, sentry 1084: the NPC entered at the physics step 135.3125 (vanilla's scans then: 135.3156, 136.3188).
+#[test]
+fn a_recorded_entry_makes_the_sentry_scan_in_vanillas_frame() {
+    let mut world = bevy_ecs::prelude::World::new();
+    let npc = world.spawn(crate::npc::Npc).id();
+    world.init_resource::<crate::entity::NetIndex>();
+    world.resource_mut::<crate::entity::NetIndex>().0.insert(crate::entity::NetId(26169), npc);
+    let scanned = 134.9f64.to_bits();
+    let half = |bits: u64| u32::try_from(bits & 0xffff_ffff).unwrap();
+    let mut q = triggers(&[(135.0, HELD, &[half(scanned >> 32), half(scanned), 0, 0, 7]), (135.3125, ENTER, &[26169]), (136.0, LEAVE, &[7])]);
+    let frames = [135.29f32, 135.3156, 135.33, 136.3105, 136.3188, 136.33];
+    let bits: Vec<u32> = frames.iter().map(|t| t.to_bits()).collect();
+    let rec = Recorded { frames: &bits, ..Default::default() };
+    let (mut clock, mut held) = (ScanClock::default(), Contents::default());
+    let scans: Vec<f32> = frames[..5].iter().filter_map(|&t| {
+        clock.look(rec, t);
+        held.follow(&world, &mut clock, &mut q, t);
+        clock.scan(rec, !held.is_empty())
+    }).collect();
+    assert_eq!(scans, [135.3156, 136.3188]);
+    assert_eq!(held.entities(&world), [npc]);
+    assert!(q.is_empty());
+}
+
+/// `HashSet<BaseEntity>`'s order picks the target: a freed slot is taken before a new one, and a later mark changes nothing.
+#[test]
+fn recorded_trigger_contents_keep_vanillas_order() {
+    let (world, mut clock, mut held) = (bevy_ecs::prelude::World::new(), ScanClock::default(), Contents::default());
+    let mut q = triggers(&[
+        (1.0, HELD, &[0, 0, 0, 0, 1, 2, 3]),
+        (1.1, LEAVE, &[1]),
+        (1.2, LEAVE, &[3]),
+        (1.3, ENTER, &[4]),
+        (1.4, ENTER, &[5]),
+        (1.5, ENTER, &[6]),
+        (1.6, HELD, &[0, 0, 0, 0, 9]),
+    ]);
+    held.follow(&world, &mut clock, &mut q, 2.0);
+    assert_eq!(held.ids().collect::<Vec<_>>(), [5, 2, 4, 6]);
 }
 
 /// `private bool targetVisible = true;`: a turret aims at its first target before its own first look at it.

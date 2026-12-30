@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// Who is in each AutoTurret's (sentries included) targetTrigger, as RealReadTap records ("user" = the turret):
+    /// "TriggerBase.OnEntityEnter" / "TriggerBase.OnEntityLeave" `rts` = [the entity's net id], `tt` = the physics step's time;
+    /// at each mark "AutoTurret.targetTrigger" `rts` = [lastScanTime's high and low half (double bits), authDirty,
+    /// the target's net id (0 = none), the net ids in entityContents in its order]. Consumed by rsf_server::clocks::sentry::trigger.
+    /// </summary>
+    internal static class TurretTriggerTap
+    {
+        private static readonly AccessTools.FieldRef<AutoTurret, double> LastScan = AccessTools.FieldRefAccess<AutoTurret, double>("lastScanTime");
+        private static readonly AccessTools.FieldRef<AutoTurret, bool> AuthDirty = AccessTools.FieldRefAccess<AutoTurret, bool>("authDirty");
+        /// By instance id: a destroyed entity has lost its `net` when it leaves.
+        private static readonly Dictionary<int, uint> Ids = new Dictionary<int, uint>();
+
+        public static void Arm(Harmony harmony)
+        {
+            var self = typeof(TurretTriggerTap);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerBase), "OnEntityEnter"), postfix: new HarmonyMethod(self, nameof(Entered)));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerBase), "OnEntityLeave"), postfix: new HarmonyMethod(self, nameof(Left)));
+            Debug.Log("[rsf-tap] turret triggers armed");
+        }
+
+        public static void Mark()
+        {
+            if (!RandTap.OnMain) return;
+            foreach (var turret in BaseNetworkable.serverEntities.OfType<AutoTurret>())
+            {
+                if (turret.net == null || turret.targetTrigger == null) continue;
+                var scan = (ulong)BitConverter.DoubleToInt64Bits(LastScan(turret));
+                var rts = new List<uint> { (uint)(scan >> 32), (uint)scan, AuthDirty(turret) ? 1u : 0u, Id(turret.target) };
+                if (turret.targetTrigger.entityContents != null) rts.AddRange(turret.targetTrigger.entityContents.Select(Id));
+                RealReadTap.Record("AutoTurret.targetTrigger", turret.net.ID.Value, rts);
+            }
+        }
+
+        private static void Entered(TriggerBase __instance, BaseEntity ent) => Write("TriggerBase.OnEntityEnter", __instance, ent);
+
+        private static void Left(TriggerBase __instance, BaseEntity ent) => Write("TriggerBase.OnEntityLeave", __instance, ent);
+
+        private static void Write(string site, TriggerBase trigger, BaseEntity ent)
+        {
+            if (!(trigger is TargetTrigger) || !RandTap.OnMain || ReferenceEquals(ent, null)) return;
+            var turret = trigger.GetComponentInParent<AutoTurret>(true);
+            if (turret == null || turret.net == null || turret.targetTrigger != trigger) return;
+            RealReadTap.Record(site, turret.net.ID.Value, new[] { Id(ent) });
+        }
+
+        private static uint Id(BaseEntity ent)
+        {
+            if (ReferenceEquals(ent, null)) return 0;
+            if (ent.net != null) return Ids[ent.GetInstanceID()] = (uint)ent.net.ID.Value;
+            return Ids.TryGetValue(ent.GetInstanceID(), out var id) ? id : 0;
+        }
+    }
+}
