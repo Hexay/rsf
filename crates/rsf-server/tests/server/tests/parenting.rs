@@ -61,6 +61,30 @@ fn setup() -> (Harness, TickStream, Entity, Entity, Vec3) {
     (h, s, a, host, spawn)
 }
 
+/// out/boat-motion/det3: a floor turned 90° under a boat turned by an ulp or so. Vanilla writes its localScale, and its shapes
+/// have lossyScale 1 + 1 ulp.
+#[test]
+fn a_reparented_entity_gets_vanillas_local_scale() {
+    use crate::entity::bounds::{StoredRotation, local_scale, scale_of};
+    let mut h = Harness::new();
+    let w = h.sim.world_mut();
+    let mut turned = |id, q: [u32; 4]| {
+        let [x, y, z, r] = q.map(f32::from_bits);
+        let stored = StoredRotation::new(rsf_physics::quat(x, y, z, r));
+        let tf = Transform { position: Vec3::ZERO, rotation: stored.euler };
+        w.spawn((Networkable { id: NetId(id), prefab_id: 0, group: None, creation_frame: 0 }, tf, stored)).id()
+    };
+    let floor = turned(PARENT_ID + 1, [0, 0x3f35_04f4, 0, 0x3f35_04f2]);
+    let boat = turned(PARENT_ID, [0, 0x33bb_bd2e, 0, 0x3f80_0000]);
+    let x = |w: &World| [local_scale(w, floor).x.to_bits(), scale_of(w, floor).x.to_bits()];
+    crate::children::parenting::set_parent(w, floor, Some(boat), 0, true, false);
+    assert_eq!(x(w), [0x3f7f_fffe, 0x3f80_0001]);
+    crate::children::parenting::set_parent(w, floor, Some(boat), 0, true, false);
+    assert_eq!(x(w), [0x3f7f_fffe, 0x3f80_0001], "the same parent again changes nothing");
+    crate::children::parenting::set_parent(w, floor, None, 0, true, false);
+    assert_eq!(x(w), [0x3f80_0001; 2], "freed: the old lossyScale");
+}
+
 #[test]
 fn a_parented_player_moves_in_its_parents_space_and_follows_it() {
     let (mut h, mut s, a, host, spawn) = setup();
