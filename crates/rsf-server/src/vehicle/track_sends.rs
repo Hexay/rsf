@@ -1,15 +1,16 @@
 //! A pinned snapshot step is a capture of vanilla's `SendNetworkUpdate`; when ours' own send of
-//! that body (a mount's flags) just went out, the step is that send's delivery, not another one.
+//! that body (a mount's flags) just went out, or still waits in the queue of the viewer the
+//! snapshot went to, the step is that send's delivery, not another one.
 
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 
-use crate::entity::NetworkDirty;
+use crate::entity::{NetworkDirty, Networkable};
 use crate::sim::SimTime;
 
-/// Seconds after ours' own send within which a step is its delivery (helispawn-s27's horse
-/// mounts: steps 0.6 and 5.7 ms after the mount's own update).
+/// Seconds after ours' own send within which a step is its delivery, for one no queue holds any more: sent at
+/// once, or drained by ours before the step's stamp (helispawn-s27's horse mounts: 0.6 to 40 ms).
 const DELIVERY: f32 = 0.05;
 
 /// Sim time of a tracked body's last `SendNetworkUpdate` not made by a step.
@@ -19,7 +20,7 @@ pub struct OwnSend(Option<f32>);
 /// `NetworkDirty`'s insert hook (`SendNetworkUpdate`): stamps a tracked body's send; the
 /// save cache is cleared.
 pub fn on_dirty(mut world: DeferredWorld, ctx: HookContext) {
-    if let Some(n) = world.get::<crate::entity::Networkable>(ctx.entity) {
+    if let Some(n) = world.get::<Networkable>(ctx.entity) {
         crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
         crate::persist::boot_cache::cleared(world.id(), n.id.0);
     }
@@ -38,11 +39,18 @@ pub fn on_immediate(world: &mut World, e: Entity) {
     }
 }
 
-/// A step's `SendNetworkUpdate`, unless ours' own send is the one it captured.
-pub fn step_send(world: &mut World, e: Entity) {
+/// Whether ours' update of `e` still waits for `viewer` (userid; 0 unknown).
+fn queued_for(world: &World, e: Entity, viewer: u64) -> bool {
+    let sub = crate::entity::admission::viewer_of(world, viewer).and_then(|v| world.get::<crate::entity::groups::Subscriber>(v));
+    sub.zip(world.get::<Networkable>(e)).is_some_and(|(s, n)| s.update_queue.contains(&n.id))
+}
+
+/// A step's `SendNetworkUpdate`, unless ours' own send is the one it captured. `viewer`: the player the snapshot
+/// went to (accept-everyday-v8a #27: a released crate's update reached its second viewer 0.27 s after the release).
+pub fn step_send(world: &mut World, e: Entity, viewer: u64) {
     let now = world.resource::<SimTime>().seconds();
     let own = world.get::<OwnSend>(e).and_then(|o| o.0).is_some_and(|t| now - t <= DELIVERY);
-    if !own {
+    if !own && !queued_for(world, e, viewer) {
         world.entity_mut(e).insert(NetworkDirty);
     }
     if let Some(mut o) = world.get_mut::<OwnSend>(e) {

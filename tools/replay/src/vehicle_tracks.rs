@@ -4,12 +4,16 @@
 use std::collections::{HashMap, HashSet};
 
 use capdiff::names::Names;
-use capdiff::session::Session;
 use capdiff::{PHYS_IMPACT, signal_args};
 use rsf_net::{Direction, Packet};
 use serde::Serialize;
 
 use crate::plan::{Life, Plan};
+use crate::snapshot_viewers::{Viewers, micros};
+
+#[cfg(test)]
+#[path = "vehicle_tracks_tests.rs"]
+mod tests;
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Step {
@@ -19,6 +23,13 @@ pub struct Step {
     /// From a snapshot (`SendNetworkUpdate`) and its group; else an `EntityPosition`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<u32>,
+    /// A snapshot's recipient (userid; 0: several, or unknown).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub viewer: u64,
+}
+
+fn is_zero(v: &u64) -> bool {
+    *v == 0
 }
 
 #[derive(Debug, Serialize)]
@@ -70,46 +81,6 @@ fn pins_stationary(path: &str) -> bool {
     is_vehicle(path) && !path.contains("ballista") && !path.contains("batteringram")
 }
 
-/// Per-viewer facts about the merged capture's snapshots, keyed `(uid, unix µs)`.
-#[derive(Default)]
-pub struct Viewers {
-    /// Each snapshot that repeated an entity's flags to the same viewer, with no `GroupEnter`,
-    /// `GroupLeave` or `EntityDestroy` between (a (re)subscribe resends unchanged; a respawn enters
-    /// every group again without leaving).
-    pub repeats: HashSet<(u64, i64)>,
-    /// Each single-viewer snapshot's viewer (its connection; `send_rounds`).
-    pub conn: HashMap<(u64, i64), u64>,
-}
-
-/// [`Viewers`] of every member session.
-pub fn viewers<'a>(sessions: impl Iterator<Item = &'a Session>) -> Viewers {
-    let mut out = Viewers::default();
-    for s in sessions {
-        let mut last: HashMap<u64, (u32, i32)> = HashMap::new();
-        for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-            match p.packet(){
-                Some(Packet::Entities(e)) => {
-                    let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
-                    let key = (n.uid.0, micros(s.start + p.t));
-                    if !p.shared {
-                        out.conn.insert(key, s.conn);
-                    }
-                    if last.insert(n.uid.0, (n.group, b.flags)).is_some_and(|(_, f)| f == b.flags) {
-                        out.repeats.insert(key);
-                    }
-                }
-                Some(Packet::GroupLeave(g)) => last.retain(|_, v| v.0 != g.0),
-                Some(Packet::GroupEnter(g)) => last.retain(|_, v| v.0 != g.0),
-                Some(Packet::EntityDestroy(d)) => {
-                    last.remove(&d.id);
-                }
-                _ => {}
-            }
-        }
-    }
-    out
-}
-
 /// A repeat is a flap only this soon after a real flip (drive repro r7: 0.12, 0.25 s); a body
 /// that never flips repeats on other fields' sends (vehicles4's magnet crane, every 0.125 s).
 const FLAP_WINDOW: f64 = 0.3;
@@ -117,10 +88,6 @@ const FLAP_WINDOW: f64 = 0.3;
 /// The time of the last pin that changed the flag.
 fn last_flip(pins: &[(f64, bool)]) -> Option<f64> {
     pins.windows(2).rev().find(|w| w[0].1 != w[1].1).map(|w| w[1].0)
-}
-
-fn micros(unix: f64) -> i64 {
-    (unix * 1e6).round() as i64
 }
 
 /// The `UpdateClients` RPCs (rsf_server::vehicle::update).
@@ -174,7 +141,10 @@ pub fn tracks(
     gun_ticks: &[(u64, f64, u32)],
     viewers: &Viewers,
 ) -> Vec<Track> {
+    let users = capdiff::session::users(&plan.session.packets);
     let mut rounds = crate::send_rounds::Rounds::default();
+    // A flap's snapshot reaches each viewer once: one pin (accept-more-v4 #45: four viewers, four pins).
+    let mut flaps = crate::send_rounds::Rounds::default();
     let mut max_uid = 0;
     let mut parented: HashSet<u64> = HashSet::new();
     let mut parent_of: HashMap<u64, u64> = HashMap::new();
@@ -202,7 +172,11 @@ pub fn tracks(
                 let copy = viewers.conn.get(&key).is_some_and(|&c| rounds.copy(uid, p.t, c));
                 if let Some(&i) = index.get(&uid) {
                     let t = &mut out[i];
-                    let repeat = repeat && last_flip(&t.stationary).is_some_and(|f| p.t - fl - f <= FLAP_WINDOW);
+                    let drained = viewers.conn.get(&key).is_some_and(|&c| flaps.copy(uid, p.t, c));
+                    let repeat = repeat && !drained && last_flip(&t.stationary).is_some_and(|f| p.t - fl - f <= FLAP_WINDOW);
+                    if repeat {
+                        flaps.stepped(uid, p.t);
+                    }
                     if pins_stationary(&names.get(t.prefab)) && (repeat || t.stationary.last().is_none_or(|s| s.1 != still)) {
                         t.stationary.push(((p.t - fl).max(0.0), still));
                     }
@@ -229,11 +203,12 @@ pub fn tracks(
                 if copy {
                     continue;
                 }
-                (uid, Step { t: p.t - fl, pos, rot, group: Some(n.group) })
+                let viewer = users.get(&p.conn).copied().filter(|_| !p.shared).unwrap_or(0);
+                (uid, Step { t: p.t - fl, pos, rot, group: Some(n.group), viewer })
             }
             Some(Packet::EntityPosition(e)) if index.contains_key(&e.id) => {
                 let (pos, rot) = ([e.position.x, e.position.y, e.position.z], [e.rotation.x, e.rotation.y, e.rotation.z]);
-                (e.id, Step { t: p.t - fl, pos, rot, group: None })
+                (e.id, Step { t: p.t - fl, pos, rot, group: None, viewer: 0 })
             }
             Some(Packet::RpcMessage(r)) if UPDATE_RPCS.iter().any(|n| names.get(r.name_id) == *n) => {
                 // Two runs a frame apart are vanilla's invoke catching up after a hitch.

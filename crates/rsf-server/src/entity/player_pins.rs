@@ -8,7 +8,7 @@
 //!   DB, not captured) holds them from an earlier session's EnterGame; BasePlayer.Save sends the
 //!   cached ones to their owner from PlayerInit on.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use base64::Engine;
 use bevy_ecs::prelude::*;
@@ -33,6 +33,20 @@ pub struct PlayerStatePins {
     /// Clan id → member → `lastSeen` in vanilla's first ClanInfo of the clan (string keys, see [`by_id`]).
     #[serde(default)]
     clan_last_seen: HashMap<String, HashMap<String, i64>>,
+    /// userid → each `inventory.giveid` of theirs, in order: itemid, vanilla's uid (0: not known).
+    #[serde(default, rename = "given_uids_by_user")]
+    given_uids: HashMap<String, VecDeque<(i32, u64)>>,
+}
+
+/// `userid`'s next `inventory.giveid` made `ours`: vanilla's spoil jobs on the item of the same give are its.
+pub fn given(world: &mut World, userid: u64, itemid: i32, ours: Option<u64>) {
+    let Some(mut pins) = world.get_resource_mut::<crate::gather::pins::SpawnPins>() else { return };
+    let Some((item, vanilla)) = pins.players.given_uids.get_mut(&userid.to_string()).and_then(VecDeque::pop_front) else { return };
+    match ours {
+        Some(ours) if item == itemid => crate::clocks::alias_spoil(world, vanilla, ours),
+        Some(_) => tracing::warn!("pins: user {userid} gave themselves {itemid}, vanilla's give was {item}"),
+        None => {}
+    }
 }
 
 /// `clan_last_seen`, by clan and SteamID.
