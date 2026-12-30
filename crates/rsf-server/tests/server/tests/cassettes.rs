@@ -145,7 +145,7 @@ impl Tape {
     }
 
     pub fn state(&self) -> (u32, u64) {
-        let c = saved(&self.f.h.sim.world(), self.id).cassette.unwrap();
+        let c = saved(self.f.h.sim.world(), self.id).cassette.unwrap();
         (c.audio_id, c.holder.0)
     }
 }
