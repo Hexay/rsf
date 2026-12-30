@@ -11,11 +11,14 @@ namespace Rsf.Tap
     /// "TriggerBase.OnEntityEnter" / "TriggerBase.OnEntityLeave" `rts` = [the entity's net id], `tt` = the physics step's time;
     /// at each mark "AutoTurret.targetTrigger" `rts` = [lastScanTime's high and low half (double bits), authDirty,
     /// the target's net id (0 = none), the net ids in entityContents in its order]. Consumed by rsf_server::clocks::sentry::trigger.
+    /// "AutoTurret.TargetTick", each look at the target: `rts` = [nextVisCheck's high and low half, targetVisible]. No consumer yet.
     /// </summary>
     internal static class TurretTriggerTap
     {
         private static readonly AccessTools.FieldRef<AutoTurret, double> LastScan = AccessTools.FieldRefAccess<AutoTurret, double>("lastScanTime");
         private static readonly AccessTools.FieldRef<AutoTurret, bool> AuthDirty = AccessTools.FieldRefAccess<AutoTurret, bool>("authDirty");
+        private static readonly AccessTools.FieldRef<AutoTurret, double> NextVis = AccessTools.FieldRefAccess<AutoTurret, double>("nextVisCheck");
+        private static readonly AccessTools.FieldRef<AutoTurret, bool> Visible = AccessTools.FieldRefAccess<AutoTurret, bool>("targetVisible");
         /// By instance id: a destroyed entity has lost its `net` when it leaves.
         private static readonly Dictionary<int, uint> Ids = new Dictionary<int, uint>();
 
@@ -24,7 +27,20 @@ namespace Rsf.Tap
             var self = typeof(TurretTriggerTap);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerBase), "OnEntityEnter"), postfix: new HarmonyMethod(self, nameof(Entered)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(TriggerBase), "OnEntityLeave"), postfix: new HarmonyMethod(self, nameof(Left)));
-            Debug.Log("[rsf-tap] turret triggers armed");
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(AutoTurret), "TargetTick"),
+                prefix: new HarmonyMethod(self, nameof(BeforeLook)), postfix: new HarmonyMethod(self, nameof(AfterLook)));
+            Debug.Log("[rsf-tap] turret triggers and looks armed");
+        }
+
+        private static void BeforeLook(AutoTurret __instance, out double __state) => __state = NextVis(__instance);
+
+        // Its draw is Random.Range(0.2, 0.3) on a 0.2 s tick: which tick looks next hangs on it
+        private static void AfterLook(AutoTurret __instance, double __state)
+        {
+            var next = NextVis(__instance);
+            if (next == __state || !RandTap.OnMain || __instance.net == null) return;
+            var bits = (ulong)BitConverter.DoubleToInt64Bits(next);
+            RealReadTap.Record("AutoTurret.TargetTick", __instance.net.ID.Value, new[] { (uint)(bits >> 32), (uint)bits, Visible(__instance) ? 1u : 0u });
         }
 
         public static void Mark()
