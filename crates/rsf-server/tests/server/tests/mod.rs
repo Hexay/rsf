@@ -105,6 +105,7 @@ mod damage_structure;
 mod drop_despawn;
 mod drop_invokes;
 mod drop_loot;
+mod drop_looted;
 mod drop_noise;
 mod death_marker;
 mod elevator_static;

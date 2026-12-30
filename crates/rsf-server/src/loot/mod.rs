@@ -7,6 +7,7 @@ pub mod container_io;
 pub mod deposit;
 pub mod deposit_place;
 pub mod drone;
+pub mod drop;
 pub mod fill;
 pub mod first_looter;
 mod destroy;
