@@ -11,8 +11,9 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    merge.emitgen.driver true`, then `tools/emit-gen.sh`.
 2. Trailer check (`tools/prepush.sh --trailers`; MERGING.md § Trailers).
 3. Docs-only diff (`tools/docs-only.sh`): straight to step 8.
-4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. Seconds when the branch's own
-   prepush passed the same tree, i.e. when it had merged the current master. It builds `replay` and `botfarm` only when
+4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. Only its seconds-long stages (`--pre`)
+   when the branch's own prepush passed at this sha, whatever landed since: step 5 compiles the merge, and the nightly
+   runs the suite on it. Else it builds `replay` and `botfarm` only when
    the diff touches one of their inputs (`tools/replay_inputs.py touched`).
 5. Replay build, skipped when a proof is accepted (its kept replay does steps 6-8), then `tools/replay_inputs.py outside`:
    a tracked file the compile read that step 4 doesn't count fails the push (add it to the script; prove.sh runs the same
@@ -29,11 +30,10 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    else wire-visible fails the push.
 8. Ratchet commit (data/regress, data/tracked), `tools/bin-archive.sh`, push `HEAD:master` and `HEAD:ballista`, then
    delete the branch unless it was pushed again meanwhile.
-9. Detached: `tools/vecstatus-after.sh <landed sha>` (`FG_VECSTATUS=0` skips it) runs `tools/vector-check.sh` on the new
-   tip in `../rf-vecstatus`, idle class → `out/vectors-status/<sha>.json`, `<sha>.emit.json` and
-   `out/vectors-baseline/<sha>.json`. Tips that land while one runs collapse to the newest. Log:
-   `out/vectors-status/runs.log`. Beside it (`FG_BASELINE=0` skips it), `tools/baseline.sh after <landed sha>`: master's
-   baseline (§ Baseline).
+9. Off by default, the nightly does both for its tip (NIGHTLY.md): `FG_VECSTATUS=1` runs `tools/vecstatus-after.sh <landed
+   sha>` detached (`tools/vector-check.sh` in `../rf-vecstatus`, idle class → `out/vectors-status/<sha>.json`,
+   `<sha>.emit.json`, `out/vectors-baseline/<sha>.json`; tips that land meanwhile collapse to the newest; log
+   `out/vectors-status/runs.log`), `FG_BASELINE=1` runs `tools/baseline.sh after <landed sha>` (§ Baseline).
 
 Gate priority: `.merge-building.<pid>` during 4-5 and `.merge-pending.<pid>` during 6-7 (LOCKS.md § Gate priority).
 Last line, also appended to `out/fastgate/log`: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`; logs in
@@ -125,14 +125,14 @@ vecstatus and the baseline (the proof's sums) follow as on any landing; the PASS
 
 ## Sample cap
 `ab-needed.sh --cap S <times>` hands its picks to `tools/sample-cap.py`, which ranks them by directness and keeps what
-fits `FG_SAMPLE_S` (600) s of wall alongside the tripwire; changed tomls are always kept (ranking and estimate: its
+fits `FG_SAMPLE_S` (240) s of wall alongside the tripwire; changed tomls are always kept (ranking and estimate: its
 docstring). Skipped picks go to `<run>/capped.txt` and, as `<landed sha> <branch> <entries>`, to
 `out/fastgate/capped.log`: the nightly names those merges as suspects for a failure in a skipped entry.
 
 ## Full set
-A change to timing, clocks, determinism, RNG order, saves, the judge or the gate itself (regress runner, outcome
-cache, fastgate.sh) moves entries no sample can predict (a clock
-change on a 120-entry sample regressed 9 entries outside it, 2026-12-14). The path list is `FULL_SET` in
+A change to the judge or the regress runner and its outcome cache would hide every other fault, the nightly's included.
+Server code that no sample can predict (clocks, RNG order, saves: a clock change once regressed 9 entries outside a
+120-entry sample) waits for the nightly's bisect instead; `prove.sh --full` first when such a change is risky. The path list is `FULL_SET` in
 `tools/wire-judge.py`, its one home; `git diff --name-only <base> HEAD | tools/wire-judge.py full` decides. A hit
 replays every entry, uncapped, and logs `FULLSET <branch> <sha> <n> entries: <reasons>: <path> (+N more)` in
 `out/fastgate/events.log`.

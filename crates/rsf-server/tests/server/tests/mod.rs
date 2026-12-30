@@ -232,6 +232,8 @@ mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
+mod physx_nested;
+#[cfg(feature = "physx")]
 mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
@@ -320,6 +322,7 @@ mod slot_machine;
 mod camper_beds;
 mod torch_holder;
 mod pumpkin_paint;
+mod signs_carried;
 mod push_trigger;
 mod spawn;
 mod spawn_data;

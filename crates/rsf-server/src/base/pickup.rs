@@ -123,8 +123,8 @@ fn cannot_complete(world: &mut World, e: Entity, p: &PrefabInfo, f: &PickupField
 }
 
 /// port: BaseCombatEntity.RPC_PickupStart — the item (`itemCount`, skin, the entity's `ItemOwnership`
-/// or `ownership.pick_up`, condition from health), `GiveItem(PickedUp)`, `OnPickedUp` (storage hands
-/// its items over), `Kill()`.
+/// or `ownership.pick_up`, condition from health), a sign's `OnPickedUpPreItemMove`, `GiveItem(PickedUp)`,
+/// `OnPickedUp` (storage hands its items over), `Kill()`.
 #[crate::probe::hit]
 fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f: &PickupFields) {
     if !crate::loot::pickup::can_interact(world, player) || !should_display(world, player, e, p, f) {
@@ -163,6 +163,7 @@ fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f:
         let fraction = if start > 0.0 { health / start } else { 0.0 };
         *c = *max * (fraction - f.subtract_condition).clamp(0.0, 1.0);
     }
+    crate::deployable::signs::content::on_picked_up_pre_item_move(world, e, &mut item);
     give_item(world, player, item, GiveReason::PickedUp);
     if let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() {
         c.items.sort_by_key(|i| i.position);

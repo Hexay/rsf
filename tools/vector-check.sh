@@ -11,7 +11,7 @@ out=$(realpath "$out")
 rc=0
 base=
 if s=$(git merge-base HEAD origin/master 2>/dev/null); then
-  for _ in $(seq 0 50); do
+  for _ in $(seq 0 200); do
     [ -f "out/vectors-baseline/$s.json" ] && { base=$PWD/out/vectors-baseline/$s.json; break; }
     s=$(git rev-parse -q --verify "$s^") || break
   done

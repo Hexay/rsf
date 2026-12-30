@@ -78,7 +78,7 @@ cp "$wt/tools/fastgate.sh" "$wt/tools/docs-only.sh" "$l/tools/"
 printf '#!/bin/sh\nexit 0\n' | tee "$l/tools/emit-merge-regen.sh" >"$l/tools/prepush.sh"
 printf '#!/bin/sh\necho "start $1" >>"%s.rec"\nsleep 5\necho end >>"%s.rec"\n' "$l" "$l" >"$l/tools/vecstatus-after.sh"
 chmod +x "$l/tools/"*.sh
-line=$(env -u FG_LOCKED -u FG_VECSTATUS FG_ROOT="$l" "$l/tools/fastgate.sh" doc 2>&1 | tail -n 1)
+line=$(env -u FG_LOCKED FG_VECSTATUS=1 FG_ROOT="$l" "$l/tools/fastgate.sh" doc 2>&1 | tail -n 1)
 grep -qx end "$l.rec" 2>/dev/null && late=1 || late=
 check "fastgate: a docs-only branch lands" 0 bash -c '[[ $0 == *" FASTGATE PASS doc "* ]]' "$line"
 check "fastgate: stdout closes while the vecstatus child still runs" 0 test -z "$late"
@@ -86,12 +86,12 @@ for _ in $(seq 100); do grep -qx end "$l.rec" 2>/dev/null && break; sleep 0.1; d
 check "fastgate: the vecstatus child gets the landed tip and outlives the gate" 0 \
   test "$(paste -sd' ' "$l.rec")" = "start $(git -C "$f/origin.git" rev-parse master) end"
 
-# full set (FASTGATE.md § Full set): a risky path anywhere in the diff picks every entry, with its reasons
+# full set (FASTGATE.md § Full set): a judge path anywhere in the diff picks every entry, with its reasons
 full() { printf '%s\n' "$@" | python3 -I "$wt/tools/wire-judge.py" full; }
-check "fastgate: a clock or judge change asks for the full set" 0 \
-  test "$(full docs/x.md crates/rsf-server/src/clocks/due.rs tools/wave-judge.sh)" = "clocks, judge: crates/rsf-server/src/clocks/due.rs (+1 more)"
-check "fastgate: an RNG in any crate asks for the full set" 0 full crates/rsf-ai/src/rng.rs
-check "fastgate: a port fn change keeps the sample" 1 full crates/rsf-server/src/metabolism/food.rs tools/replay/src/sendcounts.rs
+check "fastgate: a judge or runner change asks for the full set" 0 \
+  test "$(full docs/x.md tools/wave-judge.sh tools/replay/src/regress/run.rs)" = "judge, gate: tools/wave-judge.sh (+1 more)"
+check "fastgate: a server change keeps the sample, clocks and RNG too" 1 \
+  full crates/rsf-server/src/clocks/due.rs crates/rsf-ai/src/rng.rs tools/replay/src/sendcounts.rs
 # an outcome served from the cache ends `[0.7s cached]`: its reasons are read as a replay's
 printf 'FAIL    a   0/1 differ, 3 state≠ — WORSE: state≠ 3>2 [0.7s%s] out/regress/a/last-x-1\n' '' >"$f/j1"
 printf 'FAIL    a   0/1 differ, 3 state≠ — WORSE: state≠ 3>2 [0.7s%s] out/regress/a/last-x-1\n' ' cached' >"$f/j2"

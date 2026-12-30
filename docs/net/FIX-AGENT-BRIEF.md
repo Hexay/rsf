@@ -37,11 +37,11 @@ All the rules for working here. One doc, kept short: change a rule here, don't a
 ## Before pushing
 - A branch that adds vectors or bench rules (`src/vector/`) first passes the shuffled run, as prepush does (state one vector
   leaves for the next): `RSF_VECTORS_SHUFFLE=1 tools/vector-check.sh out/<area>/vec`. quickcheck runs no vectors.
-- `tools/prove.sh [--entries …|--reach|--full] [--capture <dir>]`, backgrounded after committing: the one A/B and pre-push check;
-  master's side comes from its baseline, never a second run (FASTGATE.md § Prove). `--ship` ships when it says ready.
+- Your own tests, `tools/quickcheck.sh` and the 1-4 recordings the fix is about, once. Nothing the gate or the nightly runs.
 - `tools/ship.sh`, backgrounded: merges master, checks, pushes and queues the fast gate. `--vector` when the change is
   fn-local and its vectors pass. Never push by hand or onto a queued branch; nothing else is needed as proof.
-- The gate lands a branch that is wire-exact on its sample (docs/net/replay/FASTGATE.md); the nightly runs everything.
+- The gate lands a branch that is wire-exact on its sample (docs/net/replay/FASTGATE.md); the nightly runs everything else.
+- `tools/prove.sh` (every recording before landing) is main's, for a change the nightly's bisect couldn't untangle.
 - A change that must move no byte (perf, query reshape): `tools/ab-bytes.sh`. An order-sensitive one (component
   insert/remove, HashMap walk, sort ties): `tools/det-twice.sh`.
 - Trailers, parsed by prepush: `Vector-Skip: <T.M>: <why>`, `Pin-Add: <T.M>: <why>`,

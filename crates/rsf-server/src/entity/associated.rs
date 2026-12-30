@@ -36,16 +36,25 @@ pub fn from_save<R>(world: &mut World, on: bool, f: impl FnOnce(&mut World) -> R
 /// already carries instance data; spawned at the origin, its id in `instanceData.subEntity`.
 #[crate::probe::hit]
 pub fn on_item_created(world: &mut World, item: &mut Item) {
-    let Some(d) = def(world, item.itemid).filter(|d| d.auto_create) else {
-        return;
-    };
-    if item.instance_data.is_some() || FROM_SAVE.get() {
-        return;
+    if def(world, item.itemid).is_some_and(|d| d.auto_create) && !FROM_SAVE.get() {
+        create(world, item);
+    }
+}
+
+/// `ItemModSign` on the item's definition.
+pub fn is_sign(world: &World, itemid: i32) -> bool {
+    def(world, itemid).is_some_and(|d| d.sign)
+}
+
+/// port: ItemModAssociatedEntity.CreateAssociatedEntity(Item)
+#[crate::probe::hit]
+pub fn create(world: &mut World, item: &mut Item) -> Option<Entity> {
+    let d = def(world, item.itemid)?;
+    if item.instance_data.is_some() {
+        return None;
     }
     let one = Vec3::new(1.0, 1.0, 1.0);
-    let Some(e) = super::spawn::create_prefab(world, d.prefab, Vec3::ZERO, Vec3::ZERO, one) else {
-        return;
-    };
+    let e = super::spawn::create_prefab(world, d.prefab, Vec3::ZERO, Vec3::ZERO, one)?;
     crate::deployable::electric::server_init(world, e);
     send_network_update_immediate(world, e);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
@@ -53,6 +62,7 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
         sub_entity: NetworkableId(id),
         ..Default::default()
     }));
+    Some(e)
 }
 
 /// port: ItemModAssociatedEntity.GetAssociatedEntity(Item,bool)

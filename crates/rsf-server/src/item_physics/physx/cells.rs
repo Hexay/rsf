@@ -13,7 +13,7 @@ use rsf_physics::library::{ColliderLibrary, PlacedPart};
 use rsf_physics::{Quat, Vec3};
 use rsf_physx::dropped::{DROPPED_LAYER, static_actor, trigger_actor};
 
-use super::entity_actors::Placed;
+use super::entity_actors::{Owned, Placed};
 use super::{PhysxBody, Scene};
 use crate::entity::Transform;
 
@@ -55,6 +55,30 @@ pub(super) fn placed_all(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Q
     placed_in(library, library.creation_order(prefab), prefab, pos, q, scale)
 }
 
+/// The colliders of an entity: its prefab's, less those of nested entities no longer under it.
+pub(super) struct Parts {
+    pub prefab: u32,
+    /// (trigger, index into the library's list)
+    gone: Vec<(bool, u32)>,
+    pub held: Option<usize>,
+}
+
+impl Parts {
+    pub fn of(world: &World, e: Entity, prefab: u32) -> Parts {
+        Parts { prefab, gone: crate::entity::nested_colliders::gone(world, e), held: crate::entity::nested_colliders::held(world, e) }
+    }
+
+    /// `placed_all`'s, each with its index there.
+    pub fn placed<'l>(&self, library: &'l ColliderLibrary, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(usize, PlacedPart<'l>, bool)> {
+        let list = |t: bool| if t { library.triggers(self.prefab) } else { library.prefab(self.prefab).unwrap_or_default() };
+        let gone = |pp: &PlacedPart<'_>, trigger: bool| {
+            self.gone.iter().any(|&(t, i)| t == trigger && list(t).get(i as usize).is_some_and(|p| std::ptr::eq(p, pp.part)))
+        };
+        let all = placed_all(library, self.prefab, pos, q, scale).into_iter().enumerate();
+        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, pp, t)).collect()
+    }
+}
+
 /// `placed_all` in the order `Object.Instantiate` joins them to a dynamic prefab's Rigidbody.
 pub(super) fn placed_instantiated(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
     placed_in(library, library.instantiate_order(prefab), prefab, pos, q, scale)
@@ -78,6 +102,17 @@ fn cell_of(x: f32, z: f32) -> Cell {
 }
 
 impl Cells {
+    /// World bounds (`Collider.bounds`) of `owned`, a shape of `what`'s actor at `pos`, `q`, `scale`, indexed as
+    /// `entity_actors` builds them; None for a trigger (never a contact).
+    pub(super) fn part_bounds(&self, what: &Parts, (pos, q, scale): (Vec3, Quat, Vec3), owned: Owned) -> Option<rsf_physics::Aabb> {
+        let parts = what.placed(&self.library, pos, q, scale);
+        let part = match owned {
+            Owned::Part(k) => parts.iter().find(|p| p.0 == k),
+            Owned::Kept(i) => parts.iter().filter(|(_, pp, t)| part_actor(self.dropped_row, pp, *t).is_some()).nth(i),
+        };
+        part.filter(|(_, _, trigger)| !trigger).map(|(_, pp, _)| pp.geom.aabb())
+    }
+
     /// Adds the terrain, this map's world-generation meshes and its placements' kept parts.
     pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World, collides: &crate::truth::layers::Matrix) -> Result<Cells, String> {
         let row = collides[DROPPED_LAYER as usize];

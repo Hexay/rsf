@@ -206,13 +206,10 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let image = bytes_or_null(&mut r, rpc)?;
     poster(world, rpc.target, |p| (p.player_id, p.player_name) = (id, Some(name)));
     ctx::set_local(world, rpc.target, RESERVED1, true);
-    if let Some(jpg) = &image {
-        let size = fields::field(world, rpc.target, "TextureSize");
-        let dim = |k: &str| size.as_ref().and_then(|s| s[k].as_i64()).unwrap_or(0) as i32;
-        if !super::jpg::is_valid_jpg(jpg, dim("x"), dim("y"), false) {
-            rpc.reject("IsValidJPG");
-            return Ok(());
-        }
+    // `TextureSize`: a constant getter, not a prefab field.
+    if image.as_ref().is_some_and(|jpg| !super::jpg::is_valid_jpg(jpg, 1024, 1024, false)) {
+        rpc.reject("IsValidJPG");
+        return Ok(());
     }
     let crc = replace_poster(world, rpc.target, image.as_deref());
     poster(world, rpc.target, |p| p.image_crc = crc);
