@@ -249,6 +249,7 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
     };
     if heli {
         crate::vehicle::heli_px::authored_tyres(&mut veh, &rigs);
+        s.world.set_reports(id);
     }
     let door = match hinge.map(|h| car_door::add(world, e, id, &h, &rigs[root..], asleep)) {
         Some(Err(why)) => {

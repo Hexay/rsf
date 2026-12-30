@@ -16,6 +16,7 @@ struct Raw {
     n: [f32; 3],
     impulse: [f32; 3],
     velocity: [f32; 3],
+    layers: [u32; 2],
 }
 
 unsafe extern "C" {
@@ -55,6 +56,8 @@ pub struct Report {
     pub impulse: [f32; 3],
     /// port: Collision.relativeVelocity — `b`'s linear velocity less `a`'s, before the solver.
     pub relative_velocity: [f32; 3],
+    /// Each shape's GameObject layer.
+    pub layers: [u32; 2],
 }
 
 impl World {
@@ -74,7 +77,7 @@ impl World {
         let mut buf = [Raw::default(); 256];
         loop {
             let n = unsafe { rsfpx_reports(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
-            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse, relative_velocity: r.velocity }));
+            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse, relative_velocity: r.velocity, layers: r.layers }));
             if n < buf.len() {
                 return out;
             }

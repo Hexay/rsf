@@ -22,6 +22,7 @@ mod contact_trace;
 mod entity_actors;
 mod grid;
 mod ids;
+pub mod heli_collision;
 mod impacts;
 pub mod interp;
 mod kinds;
@@ -230,6 +231,7 @@ pub fn simulate(world: &mut World, now: f32) {
     sub_collision::on_reports(world, &reports);
     parachute::on_reports(world, &reports);
     impacts::on_reports(world, &reports, now);
+    heli_collision::on_reports(world, &reports, now);
 }
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls

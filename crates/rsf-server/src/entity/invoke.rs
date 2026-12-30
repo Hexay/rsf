@@ -124,6 +124,9 @@ pub enum Invoke {
     ForceUpdateTriggers,
     /// `TrainEngine.ResetEngineToNormal` (`vehicle::engine::train_damage`)
     ResetEngineToNormal,
+    /// `BaseHelicopter.DelayedImpactDamage` (`item_physics::physx::heli_collision`)
+    #[cfg(feature = "physx")]
+    DelayedImpactDamage,
     /// `BasePlayer.InflictRadsFromContainer` / `CheckRadsInContainer`, repeating (`entity::loot_rads`)
     InflictRads,
     CheckRads,

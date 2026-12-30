@@ -24,6 +24,7 @@ struct RsfReport {
     uint32_t sa, sb;
     float p[3], n[3], impulse[3];
     float velocity[3];  // actor b's linear velocity less a's, before the solver
+    uint32_t layers[2];
 };
 
 }  // extern "C"
@@ -97,7 +98,7 @@ struct Events : PxSimulationEventCallback {
             if (!(c.events & PxPairFlag::eNOTIFY_TOUCH_FOUND) || (c.flags & (PxContactPairFlag::eREMOVED_SHAPE_0 | PxContactPairFlag::eREMOVED_SHAPE_1))) continue;
             if (!((c.shapes[0]->getSimulationFilterData().word2 | c.shapes[1]->getSimulationFilterData().word2) & 1)) continue;
             PxContactPairPoint pt[64];
-            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}, {}, {}};
+            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}, {}, {}, {c.shapes[0]->getQueryFilterData().word0, c.shapes[1]->getQueryFilterData().word0}};
             const PxVec3 v = relative_velocity(h, i);
             r.velocity[0] = v.x; r.velocity[1] = v.y; r.velocity[2] = v.z;
             const PxU32 k = c.extractContacts(pt, 64);
