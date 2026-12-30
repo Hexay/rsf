@@ -124,6 +124,9 @@ model is the sphere path's (`item_physics::world_model::item_model`, docs/server
 
 ## Merges (`on_touches`)
 
+A vehicle's `collisionDetectionMode` is its prefab's (components.json, `rb_flags::authored_ccd`), Discrete while it is
+kinematic; `Continuous` is swept against statics only (rsf-physx `cpp/ccd.cpp`).
+
 `DroppedItem.ServerInit` adds `EntityCollisionMessage`, whose `OnCollisionEnter` calls
 `OnCollision` (→ `merge::on_collision` → `OnDroppedOn`). The filter shader asks for
 `eNOTIFY_TOUCH_FOUND` on dynamic–dynamic pairs (a report flag; the solver is unchanged), and

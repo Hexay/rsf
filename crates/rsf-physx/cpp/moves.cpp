@@ -30,10 +30,6 @@ void rsfpx_set_shape_pose(RsfWorld* w, uint32_t id, uint32_t index, const float*
     if (a && a->getShapes(&s, 1, index) == 1) s->setLocalPose(pose7(pose));
 }
 
-void rsfpx_set_kinematic(RsfWorld* w, uint32_t id, uint32_t on) {
-    if (PxRigidDynamic* a = body(w, id)) a->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, on != 0);
-}
-
 void rsfpx_add_velocity_change(RsfWorld* w, uint32_t id, const float* dv) {
     if (PxRigidDynamic* a = body(w, id)) a->addForce(PxVec3(dv[0], dv[1], dv[2]), PxForceMode::eVELOCITY_CHANGE);
 }
