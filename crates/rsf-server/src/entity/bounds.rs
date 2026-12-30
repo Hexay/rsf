@@ -94,9 +94,17 @@ pub struct EntityScale(pub PVec3);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct NetworkEntityScale;
 
-/// `transform.lossyScale` of a root entity: its spawn scale, the saved `baseEntity.scale`, else
-/// its prefab root's `localScale`.
+/// `transform.lossyScale`. TODO(exact): a parented entity without an [`EntityScale`] has its [`local_scale`].
 pub fn scale_of(world: &World, e: Entity) -> PVec3 {
+    let parented = world.get::<EntityScale>(e).and_then(|_| crate::children::parenting::world_pose(world, e));
+    match parented {
+        Some((_, q)) => rsf_physics::math::lossy::lossy_scale(crate::children::parenting::scale_levels(world, e), q),
+        None => local_scale(world, e),
+    }
+}
+
+/// `transform.localScale`: its spawn scale or `SetParent`'s, the saved `baseEntity.scale`, else its prefab root's.
+pub fn local_scale(world: &World, e: Entity) -> PVec3 {
     if let Some(EntityScale(s)) = world.get::<EntityScale>(e) {
         return *s;
     }

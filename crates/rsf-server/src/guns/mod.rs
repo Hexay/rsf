@@ -10,6 +10,7 @@ pub mod weapon_mod_port;
 pub mod attack;
 pub mod attack_check;
 pub mod broadcast;
+pub mod compound_bow;
 pub mod eye;
 pub mod fire;
 pub mod fired;
@@ -58,6 +59,15 @@ pub fn on_weapon_rpc(
 ) -> Result<bool, RpcError> {
     if msg.name_id == SET_SPIN_BUTTON && crate::autoturret::spin::is_spin_up(world, w) {
         return set_spin_button(world, player, w, msg).map(|()| true);
+    }
+    if msg.name_id == compound_bow::STRING_HOLD_STATUS && compound_bow::string(world, w).is_some() {
+        if crate::rpc_surface::guards::from_owner(world, player, w) {
+            let held = NetReader::new(&msg.args).bool().map_err(|_| RpcError::InHandler("RPC_StringHoldStatus"))?;
+            compound_bow::rpc_string_hold_status(world, w, held);
+        } else {
+            tracing::debug!(target: "rsf_server::validate", "RPC {}: FromOwner failed", msg.name_id);
+        }
+        return Ok(true);
     }
     let ids = [
         CL_PROJECT,

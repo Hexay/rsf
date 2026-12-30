@@ -28,7 +28,7 @@ console = false
 "window.sav" = "7c0eebacc86958d3cb5422b07e150dc2977a90b7d26284c7b704f077e3d941fa"
 
 [expect]
-max_differ = 3
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -38,9 +38,8 @@ absent = [
     "ConsoleCommand extra rpc clientnotifyshopevent @ -: -",
     "rpc buyitem missing note.inv @ shopkeeper_vm_invis_waterwell: -",
     "rpc rpc_buyitem missing rpc clientnotifyshopevent @ shopkeeper_vm_rentableshop: -",
-]
-causes = [
     "rpc buyitem extra rpc clientnotifyshopevent @ shopkeeper_vm_invis_waterwell: -",
     "rpc moveitem missing rpc clientnotifyshopevent @ -: -",
     "rpc server_openstore missing rpc clientnotifyshopevent @ rentable_shop_a: -",
 ]
+causes = []

@@ -62,6 +62,7 @@ namespace Rsf.Tap
             Debug.Log("[rsf-tap] save clocks: 4 methods patched");
             SeenClockTap.Arm(harmony);
             RealReadTap.Arm(harmony);
+            SentryAimTap.Arm(harmony);
             SubsClockTap.Arm(harmony);
             GatherClockTap.Arm(harmony);
         }

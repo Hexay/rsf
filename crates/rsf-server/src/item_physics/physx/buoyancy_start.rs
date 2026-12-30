@@ -60,7 +60,7 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, Arc<Def>, super::boat
                 start(world, e, &def, |w| crate::rand::shared::isolated_or_recorded_range(w, "BuoyancyPoint", START, 0.0, 20.0))
             });
             let st = Buoyancy {
-                scale: def.scale,
+                scale: if crate::loot::freeable::untied(world, e) { crate::loot::freeable::UNTIED_BUOYANCY } else { def.scale },
                 submerged: 0.0,
                 time_in_water: 0.0,
                 time_out_of_water: 0.0,

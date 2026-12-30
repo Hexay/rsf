@@ -1,9 +1,7 @@
 //! A finished `PlayerBoat`'s Rigidbody: `PlayerBoat.Init` parents blocks and deployables while it is kinematic, so
 //! their colliders join its actor with no mass update, then `isKinematic = false`, `CalculateMass` and
 //! `OnAnchoredChanged` run one each (UnityPlayer 0x15c2aa0) about `BaseBoat.ServerInit`'s centre of mass.
-//! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): SetParent rewrites
-//! a turned block's localScale by an ulp or two, ours keeps 1 (so the tensor's last bits, unless vanilla's stays 1 too:
-//! accept-boats-v5b's first boat): `math::lossy::reparent_scale` has it, `children::parenting::set_parent` doesn't store it yet; a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
+//! The join order is `children` depth first, as vanilla's actor lists them. TODO(exact): a loaded boat (`PostServerLoad`); a door's, a sail's or a child's collider that changes later;
 //! blocks lost after `Init` leave vanilla's mass as it was.
 
 use bevy_ecs::prelude::*;
@@ -55,8 +53,8 @@ pub(super) fn mass(world: &World, boat: Entity) -> Option<f32> {
 /// `OnAnchoredChanged` on a held boat's body; one not yet in the scene takes both as it joins.
 pub fn anchored_changed(world: &mut World, boat: Entity, anchored: bool) {
     let (Some(rb), Some(&PhysxBody::Live { id, .. })) = (super::boat::held(world, boat), world.get::<PhysxBody>(boat)) else { return };
-    let Some(mut s) = world.get_non_send_mut::<super::Scene>() else { return };
-    s.world.unity_set_mass_about(id, rb.mass, rb.com);
+    let (Some(mut s), Some(com)) = (world.get_non_send_mut::<super::Scene>(), rb.com) else { return };
+    s.world.unity_set_mass_about(id, rb.mass, com);
     if let Some(own) = s.player_boats.get_mut(&boat) {
         std::sync::Arc::make_mut(&mut own.def).flow_force_disabled = anchored;
     }
@@ -100,7 +98,7 @@ fn add_shapes(world: &World, lib: &ColliderLibrary, e: Entity, above: &[Trs], at
         return;
     }
     let mut chain = above.to_vec();
-    chain.push(Trs { position, rotation, scale: crate::entity::bounds::scale_of(world, e) });
+    chain.push(Trs { position, rotation, scale: crate::entity::bounds::local_scale(world, e) });
     let sail = crate::deployable::sail::keep(world, e);
     let keep = |part: &Part| sail.as_ref().is_none_or(|k| k(part));
     match crate::building::skin::models(world, e) {

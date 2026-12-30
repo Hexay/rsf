@@ -19,8 +19,8 @@ const CL_PROJECT: u32 = 3_168_282_921;
 const ON_PROJECTILE_ATTACK: u32 = 363_681_694;
 const START_RELOAD: u32 = 555_589_155;
 const RELOAD: u32 = 1_720_368_164;
-/// `ammo.pistol`'s muzzle speed, m/s.
-const PISTOL_SPEED: f32 = 300.0;
+/// `ammo.pistol` and its muzzle speed, m/s.
+const PISTOL: (i32, f32) = (item::PISTOL_AMMO, 300.0);
 
 /// An awake other player if one is near, else a damageable world entity.
 pub fn pick_target(bot: &mut Bot) -> Option<Near> {
@@ -130,7 +130,7 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     if t.dist > 12.0 {
         bot.go_to(&t.pos, 8.0).await?;
     }
-    fire_at(bot, h.entity, &t).await?;
+    fire_at(bot, h.entity, &t, PISTOL).await?;
     reload(bot, h.entity).await?;
     bot.holster().await
 }
@@ -177,7 +177,7 @@ pub async fn hunt(bot: &mut Bot) -> Result<()> {
         if n.dist > 20.0 {
             bot.go_to(&n.pos, 15.0).await?;
         }
-        fire_at(bot, h.entity, &n).await?;
+        fire_at(bot, h.entity, &n, PISTOL).await?;
         if shot % MAGAZINE == 0 {
             reload(bot, h.entity).await?;
         }
@@ -185,18 +185,18 @@ pub async fn hunt(bot: &mut Bot) -> Result<()> {
     bot.holster().await
 }
 
-/// One revolver shot at `t` (`CLProject`) and its reported hit (`OnProjectileAttack`).
-async fn fire_at(bot: &mut Bot, held: u64, t: &Near) -> Result<()> {
+/// One shot of `ammo` (item, muzzle speed) at `t` (`CLProject`) and its reported hit (`OnProjectileAttack`).
+pub async fn fire_at(bot: &mut Bot, held: u64, t: &Near, (ammo_type, speed): (i32, f32)) -> Result<()> {
     let aim = Vector3 { y: t.pos.y + 1.0, ..t.pos.clone() };
     bot.face(&aim)?;
     let from = eye(&bot.view());
     let d = Vector3 { x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z };
     let dist = (d.x * d.x + d.y * d.y + d.z * d.z).sqrt().max(0.1);
     let dir = Vector3 { x: d.x / dist, y: d.y / dist, z: d.z / dist };
-    let vel = Vector3 { x: dir.x * PISTOL_SPEED, y: dir.y * PISTOL_SPEED, z: dir.z * PISTOL_SPEED };
+    let vel = Vector3 { x: dir.x * speed, y: dir.y * speed, z: dir.z * speed };
     let id = 1 + bot.rng.below(1 << 20) as i32;
     let shot = ProjectileShoot {
-        ammo_type: item::PISTOL_AMMO,
+        ammo_type,
         projectiles: vec![ProjectileShootProjectile {
             projectile_id: id,
             start_pos: v3(&from),
@@ -222,7 +222,7 @@ async fn fire_at(bot: &mut Bot, held: u64, t: &Near) -> Result<()> {
         })),
         hit_velocity: v3(&vel),
         hit_distance: dist,
-        travel_time: dist / PISTOL_SPEED,
+        travel_time: dist / speed,
     };
     let own = bot.view().own_id;
     let bytes = attack.to_bytes().unwrap_or_default();

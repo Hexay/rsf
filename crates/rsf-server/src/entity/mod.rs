@@ -34,6 +34,7 @@ pub mod entity_updates;
 pub mod estimated;
 pub mod file_request;
 pub mod file_storage;
+pub mod flag_colliders;
 pub mod global;
 pub mod global_handler_port;
 pub mod group_order;
@@ -261,9 +262,11 @@ impl NetIds {
         self.known.insert(id.0);
     }
 
-    /// Ends `reserve`: the id is `take`'s again.
+    /// Ends `reserve`: the id is `take`'s again, unless it was given out meanwhile.
     pub fn unreserve(&mut self, id: NetId) {
-        self.known.remove(&id.0);
+        if !self.issued.contains(&id.0) {
+            self.known.remove(&id.0);
+        }
     }
 
     /// Undoes `register`: nothing holds the id any more, and `take` may reach it.
@@ -303,8 +306,12 @@ impl NetIds {
 
     /// Runs `f` with takes far past any id vanilla gives in a window, then resumes where they
     /// were: entities vanilla had made before the window that ours makes at startup.
+    /// Gotcha: a save holding such an id restores the counter past `ASIDE`; takes then just go on.
     pub fn aside<R>(world: &mut World, f: impl FnOnce(&mut World) -> R) -> R {
-        let last = std::mem::replace(&mut world.resource_mut::<NetIds>().last, Self::ASIDE);
+        if world.resource::<NetIds>().last >= Self::ASIDE {
+            return f(world);
+        }
+        let last =std::mem::replace(&mut world.resource_mut::<NetIds>().last, Self::ASIDE);
         let r = f(world);
         let mut ids = world.resource_mut::<NetIds>();
         let taken = ids.last;
