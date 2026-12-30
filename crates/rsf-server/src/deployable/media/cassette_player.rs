@@ -87,8 +87,8 @@ pub fn on_held_changed(world: &mut World, e: Entity) {
 
 /// port: DeployableBoomBox.ItemFilter
 /// port: DeployedRecorder.ItemFilter
-/// — `ValidCassettes`: every cassette item. `None`: not one of theirs.
-/// TODO(exact): a boom box's list is on its `BoomBox` component, which the truth dump lacks.
+/// — `ValidCassettes`: the three cassette items on every prefab with a filter (`rsf-assets-scan --behaviour BoomBox`).
+/// `None`: not one of theirs.
 #[crate::probe::hit]
 pub fn item_filter(world: &World, e: Entity, itemid: i32) -> Option<bool> {
     let theirs = ctx::is(world, e, "DeployableBoomBox") || ctx::is(world, e, "DeployedRecorder");

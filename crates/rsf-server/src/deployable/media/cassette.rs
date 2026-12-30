@@ -7,6 +7,7 @@ use rsf_proto::generated::protobuf::{Cassette, Entity as ProtoEntity};
 
 use super::{Timer, cassette_player as player, timer};
 use crate::conn::convars::ConsoleVars;
+use crate::console::Arg;
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::signs::signage::bytes_or_null;
 use crate::entity::rpc_server::RpcError;
@@ -148,6 +149,44 @@ pub fn make_new_file(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let id = file_storage::store(world, e, &ogg, Kind::Ogg, 0);
     set_audio_id(world, e, id, ctx::userid(world, rpc.player));
     Ok(())
+}
+
+/// port: Cassette.ClearSavedAudio
+#[crate::probe::hit]
+fn clear_saved_audio(world: &mut World, e: Entity) -> bool {
+    file_storage::remove_all_by_entity(world, e);
+    if record(world, e).is_none_or(|c| c.audio_id == 0) {
+        return false;
+    }
+    set_audio_id(world, e, 0, 0);
+    true
+}
+
+/// Every tape, by net id (`serverEntities` is in spawn order).
+fn all(world: &World) -> Vec<Entity> {
+    let mut tapes: Vec<(NetId, Entity)> =
+        world.resource::<NetIndex>().0.iter().map(|(&id, &e)| (id, e)).filter(|&(_, e)| is_cassette(world, e)).collect();
+    tapes.sort_by_key(|&(id, _)| id.0);
+    tapes.into_iter().map(|(_, e)| e).collect()
+}
+
+/// port: Cassette.ClearCassettes
+#[crate::probe::hit]
+pub fn clear_cassettes(world: &mut World, _arg: &Arg) -> String {
+    let n = all(world).into_iter().filter(|&e| clear_saved_audio(world, e)).count();
+    format!("Deleted the contents of {n} cassettes")
+}
+
+/// port: Cassette.ClearCassettesByUser
+#[crate::probe::hit]
+pub fn clear_cassettes_by_user(world: &mut World, arg: &Arg) -> String {
+    let user = arg.args.uint64(0, 0);
+    let mut tapes = all(world);
+    tapes.retain(|&e| record(world, e).map_or(0, |c| c.creator_steam_id) == user);
+    for &e in &tapes {
+        clear_saved_audio(world, e);
+    }
+    format!("Deleted {} cassettes recorded by {user}", tapes.len())
 }
 
 /// port: Cassette.SetAudioId
