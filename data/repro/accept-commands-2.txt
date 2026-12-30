@@ -1,0 +1,218 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4 --probes data/repro/accept-commands-2.probes.toml`, rally -260,440:
+# bot 0: an armoured car with a code lock, its windows, central locking and seats; bot 1: rides with the code; bot 2: the stranger,
+# then a tipped siege tower, thrown eggs and candy, server emoji; bot 3: a station deployed from a boat's wheel, a PT boat's turret.
+god
+strict
+joined
+as 0
+flat -250 450 14
+clear 22
+animals 200
+give 1874610722 1
+give -1615281216 1
+give 170758448 1
+give 69511070 300
+spawn electrical.modularcarlift.deployed 0 -242 440
+spawn generator.small 0 -236 440
+teleport -246.5 440
+wait 1500
+try wire generator.small 0 electrical.modularcarlift.deployed 0
+try console entity.spawn car_chassis_3module.entity -242,5.4,440
+wait 1000
+stand 3.6
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_OpenEditing
+wait 1200
+try move 1874610722 loot1:0
+wait 800
+try move -1615281216 loot1:1
+wait 800
+try move 170758448 loot1:2
+wait 800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestAddLock str:1234
+wait 800
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_RequestNewCode str:2468
+wait 800
+console inventory.endloot
+wait 1500
+try mount modularcardriverseat
+wait 1000
+meet 1 3
+meet 2 3
+# the owner in the seat, the player with the code in the car
+try rpca 1module_cockpit_armored BaseVehicleModule.RPC_Use str:Window_R_COL
+wait 1500
+try rpca 1module_cockpit_armored BaseVehicleModule.RPC_Use str:Window_L_COL
+wait 1500
+try rpca 1module_cockpit_armored BaseVehicleModule.RPC_Use str:Window_R_COL
+wait 1500
+try rpca 1module_cockpit_armored BaseVehicleModule.RPC_Use str:CentralLockingInteraction
+wait 1500
+meet 3 3
+# unlocked: the stranger tries; then locked again
+wait 3500
+try rpca 1module_cockpit_armored BaseVehicleModule.RPC_Use str:CentralLockingInteraction
+wait 1500
+say vehicle.swapseats
+wait 1500
+say vehicle.swapseats
+wait 1500
+say vehicle.swapseats
+wait 1500
+try rpca 1module_passengers_armored BaseVehicleModule.RPC_Use str:Window_FR_COL
+wait 1500
+dismount
+wait 1000
+try rpca 1module_cockpit_armored BaseVehicleModule.RPC_Use str:Window_R_COL
+wait 1500
+
+as 1
+teleport -245 444
+meet 1 3
+try rpca car_chassis_3module.entity ModularCar.RPC_TryMountWithKeycode str:1234
+wait 1500
+try rpca car_chassis_3module.entity ModularCar.RPC_TryMountWithKeycode str:2468
+wait 2000
+meet 2 3
+wait 1000
+try rpca 1module_passengers_armored BaseVehicleModule.RPC_Use str:Window_FL_COL
+wait 1500
+try rpca 1module_passengers_armored BaseVehicleModule.RPC_Use str:Window_FR_COL
+wait 1500
+meet 3 3
+say vehicle.swapseats
+wait 1500
+say vehicle.swapseats
+wait 1500
+dismount
+wait 1000
+
+as 2
+give 1856217390 1
+give -126305173 10
+give 1346158228 1
+give -888153050 10
+teleport -246 436
+meet 1 3
+# no code: both refused
+try mount modularcarpassengerseatright
+wait 1000
+try rpca car_chassis_3module.entity ModularCar.RPC_TryMountWithKeycode str:1111
+wait 1000
+meet 2 3
+meet 3 3
+try rpca car_chassis_3module.entity ModularCar.RPC_TryMountWithKeycode str:1111
+wait 1000
+try mount modularcarpassengerseatright
+wait 1000
+dismount
+wait 800
+teleport -268 456
+wait 1000
+spawn chair.deployed 0 -268 452
+try console entity.spawn siegetower.entity -280,7,456 0,1,0
+wait 500
+try wield 1856217390
+wait 1500
+try heldargs 1856217390 EasterBasket.ThrowEgg at:0,1.5,0 vec:0,0.2,1 bool:0
+wait 1200
+try heldargs 1856217390 EasterBasket.ThrowEgg at:0,1.5,0 vec:0.5,0.2,1 bool:0
+wait 1200
+try heldargs 1856217390 EasterBasket.ThrowEgg at:0,1.5,0 vec:-0.5,0.2,1 bool:1
+wait 1200
+try wield 1346158228
+wait 1500
+try heldargs 1346158228 EasterBasket.ThrowEgg at:0,1.5,0 vec:0,0.2,1 bool:0
+wait 1200
+try heldargs 1346158228 EasterBasket.ThrowEgg at:0,1.5,0 vec:0.5,0.2,1 bool:0
+wait 1200
+try mount chair.deployed
+wait 1500
+try heldargs 1346158228 EasterBasket.ThrowEgg vec:0,1.2,0 vec:0,0.2,1 bool:1
+wait 1200
+try wield 1856217390
+wait 1500
+try heldargs 1856217390 EasterBasket.ThrowEgg vec:0,1.2,0 vec:0,0.2,1 bool:1
+wait 1200
+dismount
+wait 800
+stand 3
+try rpca siegetower.entity SiegeTower.SV_RequestRaise
+wait 9000
+say server.resetserveremoji
+wait 1500
+self BasePlayer.RequestServerEmoji
+wait 1500
+self BasePlayer.ServerRequestEmojiData str:smile
+wait 500
+self BasePlayer.ServerRequestEmojiData str:wave
+wait 500
+self BasePlayer.ServerRequestEmojiData str:toowide
+wait 500
+self BasePlayer.ServerRequestEmojiData str:nothere
+wait 1500
+
+as 3
+give -321247698 1
+give -151838493 3000
+give -946369541 200
+give -1866909924 1
+give -2115299615 1
+give 1993693904 1
+console global.teleportpos -901,2,-899.1
+wait 800
+console entity.spawn boatbuildingstation.deployed -900,0,-900 0,0,1
+wait 1500
+stand 4
+console global.teleportpos -900,-0.65,-904.5
+wait 600
+place -321247698 hull_square 4 -900 -908 0.5
+try need hull_square 12
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/2
+try onto -1866909924 steeringwheel.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try onto -2115299615 smallengine.deployed hull_square
+console global.teleportpos -901,0.2,-898.6
+wait 600
+rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 500
+try need playerboat 40
+wait 2000
+# the old station out of the way, then the item's from the wheel
+try kill boatbuildingstation.deployed
+wait 4000
+try ride playerboat 0 1 0 3000
+try rpca steeringwheel.deployed SteeringWheel.RequestDeployAndEditBoat
+wait 3000
+try need boatbuildingstation.deployed 40
+# the front turret of a PT boat
+console entity.spawn ptboat -930,0.5,-930 0,0,1
+wait 3000
+console global.teleportpos -930,1.8,-926.5
+wait 1000
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 150000a0c01d00002041
+wait 500
+try mount internalmounteddouble50calturretseat
+wait 1500
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 150000a0c01d00002041
+wait 200
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000000c11d0000c841
+wait 200
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000040c11d00002042
+wait 200
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000040c01d0000a041
+wait 200
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000020c11d0000f0c1
+wait 1000
+console mountedweapon.antihack_level 3
+wait 500
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000040c01d00002a43
+wait 500
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000000001d00000000
+wait 500
+try rpcx ptboat_turret_front MountedWeapon.SV_ReceiveClientAim 15000040c01d0000a041
+wait 500
+console mountedweapon.antihack_level 0
+wait 500
+dismount
+wait 1000
