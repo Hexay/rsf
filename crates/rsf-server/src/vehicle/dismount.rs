@@ -123,7 +123,7 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
     if super::base_vehicle::vehicle_parent(world, seat).is_some() {
         super::base_vehicle::pre_player_dismount();
     }
-    // TODO(exact): BaseCardGameEntity.PrePlayerDismount (the seat's card back to the player).
+    crate::deployable::games::card_rpc::pre_player_dismount(world, seat, player);
     super::engine::attack::pre_player_dismount(world, player, seat);
     world.entity_mut(player).remove::<Mounted>();
     crate::entity::colliders::refresh_player_collider(world, player);
