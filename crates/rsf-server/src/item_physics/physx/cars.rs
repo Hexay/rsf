@@ -279,7 +279,7 @@ pub fn follow_transforms(world: &mut World) {
     let mut doors = Vec::new();
     for (c, m) in cars.iter_mut().zip(moved) {
         if let Some((pose, at)) = m {
-            px.set_body_pose(c.id, at, !c.kinematic);
+            px.set_body_pose(c.id, at, true);
             c.pose = pose;
             doors.extend(c.door.is_some().then_some(c.e));
         }
