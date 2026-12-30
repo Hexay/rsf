@@ -110,6 +110,12 @@ pub trait Env {
     fn is_grounded(&mut self, _ent: u64) -> bool {
         unimplemented!("PlayerHelicopter.IsGrounded")
     }
+    /// `PlayerHelicopter.TryWakeWheels` (`on`) or `SleepWheels`.
+    fn heli_wheels(&mut self, _ent: u64, _on: bool) {}
+    /// `PlayerHelicopter.MovementUpdate`: its wheels when `grounded`, its flight when `hover`.
+    fn heli_movement(&mut self, _heli: &mut crate::heli::Heli, _grounded: bool, _hover: bool) {}
+    /// `PlayerHelicopter.ApplyHandbrake` of a grounded helicopter.
+    fn heli_handbrake(&mut self, _heli: &mut crate::heli::Heli) {}
     /// `(Dot(up, transform.right), Dot(up, transform.forward))`.
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
         unimplemented!("tilt")
@@ -239,7 +245,7 @@ pub trait Env {
         false
     }
     /// `CompleteTrain.ApplyCollisionsToTrackSpeed` (trigger contents, other bodies).
-    fn train_collisions(&mut self, _ent: u64, track_speed: f32) -> f32 {
+    fn train_collisions(&mut self, _v: &mut Vehicle, track_speed: f32) -> f32 {
         track_speed
     }
     /// `CompleteTrain.CheckLinedUpToUnload` (`CoalingTower`): the lined-up car's index or -1.
@@ -247,7 +253,7 @@ pub trait Env {
         -1
     }
     /// `TrainCar.FrontTrainCarTick` (moves the wheels along the spline).
-    fn train_move(&mut self, _ent: u64, _selection: i32, _dt: f32) {}
+    fn train_move(&mut self, _v: &mut Vehicle, _selection: i32, _dt: f32) {}
     /// `CompleteTrain.AnyPlayersOnTrain` (mounted, or in a car's platform `TriggerParent`).
     fn any_players_on_train(&mut self, ent: u64) -> bool {
         self.any_mounted(ent)

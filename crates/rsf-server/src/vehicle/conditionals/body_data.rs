@@ -58,9 +58,12 @@ pub struct BodyCollider {
     pub wheel: Option<WheelFields>,
 }
 
-/// A WheelCollider's serialized settings (its friction curves: CarPhysics zeroes them).
+/// A WheelCollider's serialized settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WheelFields {
+    /// `forwardFriction`, `sidewaysFriction` (extremum slip, value, asymptote slip, value, stiffness); zeros where the file
+    /// has none (CarPhysics zeroes them anyway).
+    pub friction: [[f32; 5]; 2],
     pub center: Vec3,
     pub radius: f32,
     pub mass: f32,
@@ -114,8 +117,13 @@ fn collider(c: &Value) -> Option<BodyCollider> {
     let b = |k: &str| c.get(k).and_then(Value::as_bool).unwrap_or(false);
     let spring = c.get("suspensionSpring");
     let sf = |k: &str| spring.and_then(|s| s.get(k)).and_then(bits);
+    let friction = |k: &str| {
+        let curve = c.get(k);
+        ["extremumSlip", "extremumValue", "asymptoteSlip", "asymptoteValue", "stiffness"].map(|f| curve.and_then(|c| c.get(f)).and_then(bits).unwrap_or(0.0))
+    };
     let wheel = (shape == BodyShape::Wheel).then(|| {
         Some(WheelFields {
+            friction: [friction("forwardFriction"), friction("sidewaysFriction")],
             center: vec3(c.get("center")?)?,
             radius: f("radius")?,
             mass: f("mass")?,

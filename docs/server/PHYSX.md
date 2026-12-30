@@ -8,8 +8,8 @@ still builds without it. rsf-physx is excluded from the workspace. The C++ PhysX
 per OUT_DIR (~1 min; each new worktree's build-dir pays it once); after that, a shim change rebuilds
 only the shim. Tests' PhysX branches: `RSF_TEST_PHYSX=1` with the feature (`event_world_cases.rs`).
 
-One PxFoundation per process: a second live `rsf_physx::World` is `None`. rsf-physx's tests that
-build a World hold `one_world()` (they segfaulted when run in parallel before it). The scene's
+One PxFoundation and PxPhysics per process, shared by all live `rsf_physx::World`s (`cpp/process.cpp`); each has its
+own scene, cooker, actors and meshes, so Worlds run side by side (`tests/worlds_side_by_side.rs`). The scene's
 layer matrix is truth `layers.json` (`truth::layers`).
 
 Modular cars join the same scene with a PxVehicleNoDrive (`physx::cars`): research/vehicles/wheelcollider.md

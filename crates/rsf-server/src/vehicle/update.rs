@@ -215,7 +215,16 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     if kind == Kind::PlayerHelicopter {
         let mut changed = false;
         let asleep = world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.heli.wheels_asleep);
-        if asleep || world.get::<crate::entity::Networkable>(e).is_some_and(|n| n.creation_frame != 0) {
+        #[cfg(feature = "physx")]
+        let simulated = super::heli_px::grounded_wheels(world, e);
+        #[cfg(not(feature = "physx"))]
+        let simulated: Option<Vec<bool>> = None;
+        if let Some(on) = simulated {
+            let wheels = super::prefab(world, e).and_then(|i| Some(i.fields.vehicle.as_ref()?.wheel_flags.clone())).unwrap_or_default();
+            for (f, on) in wheels.into_iter().zip(on) {
+                changed |= crate::base::flags::set_local(world, e, f, on);
+            }
+        } else if asleep || world.get::<crate::entity::Networkable>(e).is_some_and(|n| n.creation_frame != 0) {
             let wheels = super::prefab(world, e).and_then(|i| Some(i.fields.vehicle.as_ref()?.wheel_flags.clone())).unwrap_or_default();
             for f in wheels {
                 changed |= crate::base::flags::set_local(world, e, f, !asleep);

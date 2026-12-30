@@ -41,7 +41,7 @@ pub trait TrainCollideEnv: BodyEnv {
 
 /// port: CompleteTrain.HandleStaticCollisions(Boolean,Boolean,Single,StaticCollisionState&,TriggerTrainCollisions)
 /// — `trigger_contents` is the trigger's `staticContents` (`None`: no trigger).
-pub fn handle_static_collisions(env: &mut dyn TrainCollideEnv, colliding: bool, front: bool, mut track_speed: f32, end: &mut EndState, trigger_contents: Option<&[u64]>) -> f32 {
+pub fn handle_static_collisions(alive: &mut dyn FnMut(u64) -> bool, colliding: bool, front: bool, mut track_speed: f32, end: &mut EndState, trigger_contents: Option<&[u64]>) -> f32 {
     let num = if front { -5.0 } else { 5.0 };
     if colliding && (if front { track_speed > num } else { track_speed < num }) {
         track_speed = num;
@@ -58,7 +58,7 @@ pub fn handle_static_collisions(env: &mut dyn TrainCollideEnv, colliding: bool, 
     } else if end.state == StaticCollision::StayingStill {
         let mut flag = if front { track_speed > 0.01 } else { track_speed < -0.01 };
         let flag2 = !flag && if front { track_speed < -0.01 } else { track_speed > 0.01 };
-        if flag && !end.monitored.is_empty() && !end.monitored.iter().any(|&o| env.game_object_alive(o)) {
+        if flag && !end.monitored.is_empty() && !end.monitored.iter().any(|&o| alive(o)) {
             flag = false;
         }
         if flag {

@@ -213,6 +213,8 @@ mod scheduled_death_effects;
 mod train_platform;
 mod train_sync;
 mod train_space;
+mod train_drive;
+mod train_hurt;
 mod loot_container_io;
 mod items;
 mod item_merge;
@@ -263,6 +265,8 @@ mod freed_crate;
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_push;
+#[cfg(feature = "physx")]
+mod physx_heli;
 #[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]

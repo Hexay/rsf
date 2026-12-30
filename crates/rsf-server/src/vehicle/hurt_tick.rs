@@ -33,11 +33,11 @@ pub(super) fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Ent
         return;
     }
     let mut amount = t.damage_per_second / t.tick_rate;
-    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles and horses
+    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles, trains and horses
     // (hunt-12 s30: a standing horse's front trigger hurt for 0).
-    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle") || p.is("RidableHorse"));
+    let user = t.has_source && super::prefab(world, host).is_some_and(|p| ["GroundVehicle", "TrainCar", "RidableHorse"].iter().any(|c| p.is(c)));
     if t.use_source_multiplier && user {
-        amount *= speed(world, host).abs();
+        amount *= user_speed(world, host).abs();
     }
     if super::hurt_volume::is_npc(world, player) {
         amount *= t.npc_multiplier;
@@ -64,6 +64,14 @@ pub(super) fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Ent
     }
 }
 
+/// What a vehicle's own triggers go by: `TrainCar.GetTrackSpeed` of a car we move, else [`speed`].
+pub(super) fn user_speed(world: &World, e: Entity) -> f32 {
+    if super::engine::train_move::simulated(world, e) {
+        return world.get::<super::engine::Engine>(e).map_or(0.0, |en| en.0.train.ct.track_speed);
+    }
+    speed(world, e)
+}
+
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
 #[crate::probe::hit]
 pub fn speed(world: &World, e: Entity) -> f32 {
@@ -84,9 +92,13 @@ pub fn speed(world: &World, e: Entity) -> f32 {
     dot_forward(world, e, v)
 }
 
-/// `GroundVehicle.Velocity` where the model keeps it as vanilla does, from its last tick: a crane's.
+/// `GroundVehicle.Velocity` where the model keeps it as vanilla does, from its last tick: a crane's, a moving train's
+/// (`forward * GetTrackSpeed()`).
 pub(super) fn cached_velocity(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
     let v = &world.get::<super::engine::Engine>(e)?.0;
+    if v.kind == rsf_vehicle::Kind::Train && super::engine::train_move::simulated(world, e) {
+        return Some(rsf_unity::unity::rotate(rotation_of(world, e), rsf_physics::v3(0.0, 0.0, 1.0)) * v.train.ct.track_speed);
+    }
     (v.kind == rsf_vehicle::Kind::Crane).then(|| rsf_physics::v3(v.crane.velocity[0], v.crane.velocity[1], v.crane.velocity[2]))
 }
 

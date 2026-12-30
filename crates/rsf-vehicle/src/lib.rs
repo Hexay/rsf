@@ -35,6 +35,7 @@ pub mod env;
 pub mod fuel;
 pub mod fuel_misc_port;
 pub mod heli;
+pub mod heli_move;
 pub mod horse;
 mod horse_input;
 pub mod horse_body;

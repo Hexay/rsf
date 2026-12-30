@@ -1,0 +1,16 @@
+entry = "vehicles5-carshove"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "internal"
+metric = "state≠"
+before = 55
+after = 56
+commit = "70b35a13d"
+wave = "20261230-174359-stack-1230bb"
+branches = ["stack-1230bb"]

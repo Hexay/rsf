@@ -127,7 +127,22 @@ impl Env for WorldEnv<'_> {
     }
 
     fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
+        if super::train_move::simulated(self.world, self.e) {
+            return None;
+        }
         Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e)))
+    }
+
+    fn train_colliding(&mut self, _ent: u64) -> bool {
+        super::train_move::has_any_collisions(self.world, self.e)
+    }
+
+    fn train_collisions(&mut self, v: &mut Vehicle, track_speed: f32) -> f32 {
+        super::train_move::apply_collisions_to_track_speed(self.world, self.e, v, track_speed)
+    }
+
+    fn train_move(&mut self, v: &mut Vehicle, selection: i32, dt: f32) {
+        super::train_move::front_train_car_tick(self.world, self.e, v, selection, dt);
     }
 
     fn any_players_on_train(&mut self, _ent: u64) -> bool {
@@ -179,7 +194,28 @@ impl Env for WorldEnv<'_> {
 
     /// No body: any wheel rests; without `wheels`, vanilla's raycast (`ground::heli_ray_grounded`).
     fn is_grounded(&mut self, _ent: u64) -> bool {
+        #[cfg(feature = "physx")]
+        if let Some(wheels) = crate::vehicle::heli_px::grounded_wheels(self.world, self.e) {
+            let share = 1.0 / wheels.len() as f32;
+            return wheels.iter().filter(|&&on| !on).fold(1.0f32, |n, _| n - share) >= 0.5;
+        }
         super::ground::heli_grounded(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn heli_wheels(&mut self, _ent: u64, on: bool) {
+        crate::vehicle::heli_px::enable_wheels(self.world, self.e, on);
+    }
+
+    #[cfg(feature = "physx")]
+    fn heli_movement(&mut self, heli: &mut rsf_vehicle::heli::Heli, grounded: bool, hover: bool) {
+        crate::vehicle::heli_px::movement_update(self.world, self.e, heli, grounded, hover);
+    }
+
+    #[cfg(feature = "physx")]
+    fn heli_handbrake(&mut self, heli: &mut rsf_vehicle::heli::Heli) {
+        let now = self.time();
+        crate::vehicle::heli_px::handbrake(self.world, self.e, heli, now);
     }
 
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {

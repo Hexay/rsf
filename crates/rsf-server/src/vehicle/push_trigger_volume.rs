@@ -25,9 +25,8 @@ const HULL_INTEREST_LAYERS: i32 = 133_120;
 const HULL_PUSH_VELOCITY: f32 = 10.0;
 
 /// Hosts that switch their trigger or change its `pushVelocity` themselves.
-/// TODO(exact): `TrainCar.hurtOrRepelTriggersInternal` (on above `hurtTriggerMinSpeed`) and the wagons' other triggers,
-/// `TravellingVendor.forcer`, `SingleUseMissionStorageContainer.playerForcer`.
-const NOT_PORTED: [&str; 3] = ["TrainCar", "TravellingVendor", "SingleUseMissionStorageContainer"];
+/// TODO(exact): `TravellingVendor.forcer`, `SingleUseMissionStorageContainer.playerForcer`.
+const NOT_PORTED: [&str; 2] = ["TravellingVendor", "SingleUseMissionStorageContainer"];
 
 /// A cull only: no trigger of a ported host reaches this far from its origin with a player's extent added.
 const NEAR: f32 = 12.0;
@@ -76,6 +75,11 @@ fn all_hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
     })
 }
 
+/// Whether a host of ours, a carved stone too, stands where its trigger could reach `at`.
+pub(super) fn host_near(world: &mut World, at: Vec3) -> bool {
+    all_hosts(world).iter().any(|&(_, e)| crate::entity::bounds::position(world, e).is_some_and(|p| (p - at).length() <= NEAR))
+}
+
 /// The hosts worth a look, in net id order: occupied (`holding`) or near a player.
 pub(super) fn hosts_due(world: &mut World, holding: &[Entity]) -> Vec<(u64, Entity)> {
     let all = all_hosts(world);
@@ -94,7 +98,9 @@ pub(super) fn triggers(world: &World, host: Entity) -> Vec<PushTrigger> {
     }
     let running = ctx::has(world, host, crate::base::flags::ON);
     let while_on = info.fields.vehicle.as_ref().map_or(&[][..], |v| &v.on_triggers[..]);
-    let on = |r: &TriggerRecord| r.active && (running || !while_on.iter().any(|g| r.path.rsplit('/').next() == Some(g.as_str())));
+    // Gotcha: a trigger is known by its index here; a train's go on and off together
+    let repels = |r: &TriggerRecord| super::hurt_volume::train_repels(world, host, info, &r.path).unwrap_or(true);
+    let on = |r: &TriggerRecord| r.active && repels(r) && (running || !while_on.iter().any(|g| r.path.rsplit('/').next() == Some(g.as_str())));
     info.components.of_type(TYPE).filter(|r| on(r)).filter_map(|r| recorded(world, host, r)).collect()
 }
 

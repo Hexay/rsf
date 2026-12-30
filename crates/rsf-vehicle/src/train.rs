@@ -25,7 +25,7 @@ const CLEAR_RECENT_DRIVER: &str = "ClearRecentDriver";
 const SEND_SYNC_VARS: &str = "SendPackedSyncVarQueue";
 
 /// The engine's driver state and prefab fields, with its train.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Train {
     /// `CurThrottleSetting`
     pub throttle: i32,

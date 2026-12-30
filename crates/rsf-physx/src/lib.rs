@@ -22,11 +22,12 @@ pub mod replay;
 pub mod reports;
 pub mod statics;
 mod touches;
+pub mod tire;
 pub mod vehicle;
 
 use std::ffi::c_void;
 
-/// Held by every test that builds a [`World`]: one PxFoundation per process (`rsfpx_new`).
+/// TODO: drop it; worlds share the process' PhysX since `cpp/process.cpp` and may live side by side.
 #[cfg(test)]
 pub(crate) fn one_world() -> std::sync::MutexGuard<'static, ()> {
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -294,7 +295,8 @@ pub struct Pair {
     pub kind: u8,
 }
 
-/// One PxPhysics + PxScene. Not Send: PhysX objects stay on the creating thread here.
+/// One PxScene; its PxPhysics is the process', shared by every live World. Not Send: PhysX objects stay on the creating
+/// thread here.
 pub struct World(*mut c_void);
 
 impl World {
