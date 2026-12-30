@@ -32,8 +32,6 @@ fn can_be_used_now_by(world: &mut World, module: Entity, player: Entity) -> Opti
 }
 
 /// port: BaseVehicleModule.RPC_Use — arg: the name of the collider looked at. A slider and a button can both match.
-/// TODO(exact): VehicleModuleSlidingComponent.ServerUpdateTick, which moves the window's collider (`Slider::parts`);
-/// shots meet it where the prefab has it.
 #[crate::probe::hit]
 fn rpc_use(world: &mut World, player: Entity, module: Entity, args: &[u8]) -> Result<(), rsf_net::NetError> {
     let Some(car) = can_be_used_now_by(world, module, player) else {

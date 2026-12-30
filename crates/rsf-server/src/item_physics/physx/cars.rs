@@ -162,6 +162,11 @@ pub fn sync(world: &mut World) {
     }
 }
 
+/// Whether `e`'s actor was made with `shapes`.
+pub fn holds(world: &World, e: Entity, shapes: &[Vec<u32>]) -> bool {
+    world.get_non_send::<Scene>().is_some_and(|s| s.cars.iter().any(|c| c.e == e && c.shapes == shapes))
+}
+
 /// `e`'s colliders `moved` (index in `Car::body.shapes`, pose as Unity hands it over) to their new local poses, no mass
 /// rerun (an explicit tensor).
 pub fn move_shapes(world: &mut World, e: Entity, moved: &[(usize, Pose)]) {

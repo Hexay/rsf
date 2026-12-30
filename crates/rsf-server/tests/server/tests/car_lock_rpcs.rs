@@ -27,6 +27,7 @@ mod seats;
 mod tower;
 mod turret;
 mod usables;
+mod windows;
 
 const CAR: u32 = 0x7400_0001;
 const FUEL: u32 = 0x7400_0002;
@@ -115,12 +116,18 @@ struct Car {
 impl Car {
     /// A car locked `1234` by someone else, the awake player beside it.
     fn locked() -> Self {
+        Self::locked_in(|_| {})
+    }
+
+    /// [`Car::locked`] in a world `prepare`d before the car spawns.
+    fn locked_in(prepare: impl FnOnce(&mut World)) -> Self {
         let mut h = Harness::with_content(|_| {}, content());
         h.join(1, 7);
         let me = player(&h, 1);
         let start = crate::entity::bounds::position(h.sim.world(), me).unwrap();
         let (ticks, _) = h.wake(1, Vec3::new(start.x, start.y, start.z));
         let w = h.sim.world_mut();
+        prepare(w);
         // a live server's invokes run by method name (`entity::invoke_actions`)
         w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
         crate::entity::antihack::teleport(w, me, NEAR);
