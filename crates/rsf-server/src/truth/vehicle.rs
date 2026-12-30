@@ -34,6 +34,8 @@ pub struct VehicleFields {
     /// `BaseHelicopter.explosionEffect` / `fireBall` (paths).
     pub explosion_effect: Option<String>,
     pub fireball: Option<String>,
+    /// `BaseHelicopter.crashEffect` (path).
+    pub crash_effect: Option<String>,
     /// `BaseMountable.allowSleeperMounting`.
     pub allow_sleeper_mounting: bool,
     /// `BaseMountable.AllowForceMountWhenRestrained`.
@@ -268,6 +270,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .collect(),
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
         fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
+        crash_effect: v.get("crashEffect").and_then(Value::as_str).map(str::to_owned),
         allow_sleeper_mounting: v.get("allowSleeperMounting").and_then(Value::as_bool).unwrap_or(false),
         allow_force_mount_when_restrained: v.get("AllowForceMountWhenRestrained").and_then(Value::as_bool).unwrap_or(false),
         has_rigid_body: v.get("rigidBody").is_some_and(|r| !r.is_null()),

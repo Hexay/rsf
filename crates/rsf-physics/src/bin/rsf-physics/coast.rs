@@ -7,7 +7,7 @@ use rsf_physics::{PhysicsWorld, Volume, v3};
 
 use crate::{flag, load_library, load_map, required};
 
-fn pair(s: &str) -> Result<(f32, f32), String> {
+pub fn pair(s: &str) -> Result<(f32, f32), String> {
     let v: Vec<f32> = s.split(',').filter_map(|c| c.trim().parse().ok()).collect();
     match v.as_slice() {
         [x, z] => Ok((*x, *z)),
@@ -15,7 +15,7 @@ fn pair(s: &str) -> Result<(f32, f32), String> {
     }
 }
 
-fn clear_of_monuments(world: &PhysicsWorld, x: f32, z: f32, clear: f32) -> bool {
+pub fn clear_of_monuments(world: &PhysicsWorld, x: f32, z: f32, clear: f32) -> bool {
     let n = (clear / 2.0) as i32;
     (-n..=n).flat_map(|i| (-n..=n).map(move |j| (x + i as f32 * 2.0, z + j as f32 * 2.0))).all(|(px, pz)| {
         let g = world.terrain_height(px, pz).max(0.0);

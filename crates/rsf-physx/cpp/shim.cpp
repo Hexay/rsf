@@ -369,6 +369,9 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
 }
 
 void rsfpx_step(RsfWorld* w, float dt) {
+    w->before.assign(w->bodies.size(), PxVec3(0.0f));
+    for (size_t i = 0; i < w->bodies.size(); i++)
+        if (w->bodies[i]) w->before[i] = w->bodies[i]->getLinearVelocity();
     w->scene->simulate(dt);
     w->scene->fetchResults(true);
     rsfpx_apply_step_constraints(w);
