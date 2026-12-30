@@ -5,6 +5,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use super::admin_entity::{admin_kill, to_string};
 use crate::base::{flags, lock};
+use crate::building::{Block, defs::BuildingDefs};
 use crate::combat::{health_port, max_health::max_health, repair_enabled};
 use crate::console::{Arg, text::TextTable};
 use crate::deployable::ctx::is;
@@ -14,10 +15,11 @@ use crate::entity::state_port::owner_id;
 use crate::entity::{NetId, NetIndex, NetworkDirty};
 
 const CONSTRUCTION: i32 = 2_097_152;
-const NOBODY: &str = "Nobody is authed to this entity";
+/// `BuildingGrade.Enum.None`.
+const GRADE_NONE: i32 = -1;
+const NOBODY:&str = "Nobody is authed to this entity";
 
-/// port: ConVar.Admin.entid. TODO(exact): `upgrade`, `downgrade`, `setgrade` (ChangeGrade), `dronetax`, `image` and
-/// `settime`, which reply nothing here.
+/// port: ConVar.Admin.entid. TODO(exact): `dronetax` on a terminal and `settime` on a wipe laptop, which reply nothing here.
 #[crate::probe::hit]
 pub fn entid(world: &mut World, arg: &Arg) -> String {
     let args = &arg.args;
@@ -38,10 +40,70 @@ pub fn entid(world: &mut World, arg: &Arg) -> String {
         "repair" => repair(world, e, args.float(2, 0.0)),
         "maxhp" => return max_hp(world, e, args.float(2, 0.0)),
         "scale" => return scale(world, e, args.get(2)),
-        verb @ ("upgrade" | "downgrade" | "setgrade" | "dronetax" | "image" | "settime") => tracing::debug!("entid {verb}: not ported"),
+        "upgrade" => return change_grade(world, e, args.int(2, 1), 0, None, args.float(3, 0.0)),
+        "downgrade" => return change_grade(world, e, 0, args.int(2, 1), None, args.float(3, 0.0)),
+        "setgrade" => {
+            // vanilla throws on a name it doesn't know
+            let Some(skin) = building_skin(world, args.get(2)) else { return String::new() };
+            return change_grade(world, e, 0, 0, Some(skin), args.float(3, 0.0));
+        }
+        "image" => return image(world, e),
+        "dronetax" if !is(world, e, "Marketplace") && !is(world, e, "MarketTerminal") => return "Entity is not a market terminal!".into(),
+        "dronetax" => tracing::debug!("entid dronetax: not ported"),
+        "settime" if args.int(2, -1) == -1 => return "Time not provided".into(),
+        "settime" if !is(world, e, "WipeLaptopEntity") => return "Not looking at a laptop".into(),
+        "settime" => tracing::debug!("entid settime: not ported"),
         _ => return "Unknown command".into(),
     }
     String::new()
+}
+
+/// port: ConVar.Admin.FindBuildingSkin — the `BuildingGrade`'s (grade, skin).
+#[crate::probe::hit]
+fn building_skin(world: &World, name: &str) -> Option<(i32, u64)> {
+    let asset = match name {
+        "twig" | "0" => "twigs",
+        "wood" | "1" => "wood",
+        "stone" | "2" => "stone",
+        "metal" | "sheetmetal" | "3" => "metal",
+        "hqm" | "armored" | "armoured" | "4" => "toptier",
+        "shipping" | "shippingcontainer" | "container" => "shipping_container",
+        "brutal" | "brutalist" => "brutalist",
+        "jungle" | "jungleruin" => "jungle",
+        "frontier" | "legacy" => "frontier",
+        "space" | "spacestation" => "space_station",
+        "adobe" | "brick" | "crypt" | "gingerbread" => name,
+        _ => return None,
+    };
+    world.resource::<BuildingDefs>().grade_asset(asset).map(|g| (g.grade, g.skin))
+}
+
+/// port: ConVar.Admin.ChangeGrade — ChangeGradeAndSkin gets the target it was given, None for `upgrade` and
+/// `downgrade`: those only take the skin off.
+#[crate::probe::hit]
+fn change_grade(world: &mut World, e: Entity, up: i32, down: i32, target: Option<(i32, u64)>, radius: f32) -> String {
+    if world.get::<Block>(e).is_none() {
+        return format!("'{}' is not a building block", to_string(world, e));
+    }
+    let mut total = 0;
+    for block in in_radius(world, e, radius, CONSTRUCTION) {
+        let Some(was) = world.get::<Block>(block).map(|b| b.grade) else { continue };
+        let grade = target.map_or_else(|| was.wrapping_add(up).min(4).wrapping_sub(down).max(0), |(grade, _)| grade);
+        if grade != was {
+            let (to, skin) = target.unwrap_or((GRADE_NONE, 0));
+            crate::building::hammer::change_grade_and_skin(world, block, to, skin);
+            total += 1;
+        }
+    }
+    format!("Upgraded/downgraded '{total}' building block(s)")
+}
+
+/// `entid image`: the sign's `GetTextureCRCs`.
+fn image(world: &World, e: Entity) -> String {
+    let Some(sign) = crate::deployable::signs::state::current(world, e) else { return "Entity is not a sign".into() };
+    let crcs = crate::deployable::signs::content::texture_crcs(&sign);
+    let lines: String = crcs.iter().map(|crc| format!("{crc}\n")).collect();
+    format!("{} Image CRCs\n{lines}", crcs.len())
 }
 
 /// port: ConVar.Admin.RunInRadius — over `BaseCombatEntity`: `initial` itself for no radius.

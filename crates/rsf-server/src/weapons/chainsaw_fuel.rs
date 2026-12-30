@@ -6,7 +6,6 @@ use super::{Chainsaw, ammo, fields, is_attacking};
 use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::network::send_network_update_immediate;
-use crate::entity::{NetId, NetIndex};
 use crate::guns::ammo::{amount_of, find_items_by_itemid, use_item};
 use crate::truth::ItemDefinitions;
 
@@ -87,8 +86,7 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     if command != "unload_ammo" {
         return;
     }
-    let held = world.get::<PlayerInventory>(player).and_then(|i| i.containers.item(uid)).map_or(0, |i| i.held_entity);
-    let Some(w) = world.resource::<NetIndex>().0.get(&NetId(held)).copied() else { return };
+    let Some(w) = crate::loot::reach::held_entity(world, player, uid) else { return };
     if collected_for_crafting(world, player, w) {
         mark_item_dirty(world, w);
     }
