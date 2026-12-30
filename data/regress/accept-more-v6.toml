@@ -1,0 +1,45 @@
+note = "sentries, NPCs and turrets with real trigger entries recorded; 2 wrong are action windows cut inside a frame"
+source = "out/botfarm/accept-more-v6/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "9f90266aba5a0b6eb4118a692e9c23e97fa8c2808b4a85b91354cdd7051a77c9"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "fbf7b02ce422b9024c731a5f318f71ccd2c432f526800bc4b008a107abf7bdd4"
+"tap.jsonl" = "d9b27447d102a982a2e3c32231b1cfe57be5e6c14fcf7ff189022c245fca9502"
+"vanilla.log" = "6ffd7f0aa121ca59c8699b3204202137ad06dc20864cda04f6167e0f4a2bc15f"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "e448985d65e6999e5a2d96c9e4ef61e47dd8819e1b2420acc4eee6cfa5b24782"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2e25d4577150d90db34c21cecc7949ed5b3966d538e4a442203a01e0cdb4a375"
+"window.end.sav" = "7597fae6020a934b6b770bcfc08f1b0e326ca7f338adecfa81507f7745d8e6f9"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "47163a29afddc0063960369e22856751d913ba182c5e897cca745ffdcf39907c"
+"window.navmesh" = "95be7b5ba34f775f8d7d96504bc1a97f0dfc9b4dbf12c6a40b580a2f360babcb"
+"window.sav" = "c03f4b6b5ff49bfd1a5fd20061008dd34859fd9df04b956b93f7226cfaff277d"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 64
+max_payload_diffs = 6
+absent = []
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "rpc server_requesttrees missing destroy @ tree_manager: -",
+]
