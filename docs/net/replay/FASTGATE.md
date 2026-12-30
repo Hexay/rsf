@@ -11,8 +11,9 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    merge.emitgen.driver true`, then `tools/emit-gen.sh`.
 2. Trailer check (`tools/prepush.sh --trailers`; MERGING.md § Trailers).
 3. Docs-only diff (`tools/docs-only.sh`): straight to step 8.
-4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. Seconds when the branch's own
-   prepush passed the same tree, i.e. when it had merged the current master. It builds `replay` and `botfarm` only when
+4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. Only its seconds-long stages (`--pre`)
+   when the branch's own prepush passed at this sha, whatever landed since: step 5 compiles the merge, and the nightly
+   runs the suite on it. Else it builds `replay` and `botfarm` only when
    the diff touches one of their inputs (`tools/replay_inputs.py touched`).
 5. Replay build, skipped when a proof is accepted (its kept replay does steps 6-8), then `tools/replay_inputs.py outside`:
    a tracked file the compile read that step 4 doesn't count fails the push (add it to the script; prove.sh runs the same
