@@ -36,6 +36,27 @@ fn sunk(item: &str) -> usize {
 
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_laid_egg_does_not_roll() {
+    let lock = one_scene();
+    let mut sim = boot();
+    let w = sim.world_mut();
+    let id = w.resource::<ItemDefinitions>().by_name("egg").map(|d| d.itemid).unwrap();
+    let egg = create(w, id, 1).unwrap();
+    let y = w.resource::<WorldInfo>().height.height(-270.0, 430.0);
+    let e = crate::entity::world_item::drop_at_rest(w, egg, Vec3::new(-270.0, y + 1.0, 430.0), None).unwrap();
+    let laid = w.get::<Transform>(e).unwrap().position;
+    assert!(laid.y < y + 0.5, "settled on the ground");
+    for i in 1..=80 {
+        sim.step(FIXED * i, Vec::new());
+    }
+    let after = sim.world().get::<Transform>(e).unwrap().position;
+    drop(sim);
+    drop(lock);
+    assert_eq!(after, laid);
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn thin_items_stay_on_the_ground() {
     assert_eq!([sunk("cassette"), sunk("mushroom")], [0, 0], "cassettes and mushrooms under the ground");
 }
