@@ -118,7 +118,7 @@ pub fn apply_collisions(env: &mut dyn ApplyCollisionsEnv, mut track_speed: f32, 
     }
     let mut num = if flag { (magnitude(vector) as f64 * clamp(e.our_total_mass, 1.0, 13000.0) as f64) as f32 } else { 0.0 };
     let statics = env.static_contents(e.at_our_front);
-    track_speed = handle_static_collisions(env, flag, e.at_our_front, track_speed, ours, Some(&statics));
+    track_speed = handle_static_collisions(&mut |o| env.game_object_alive(o), flag, e.at_our_front, track_speed, ours, Some(&statics));
     if !flag && e.other_end_state == StaticCollision::Free {
         for t in env.train_contents(e.at_our_front) {
             let vector2 = scale(t.forward, t.prev_track_speed);

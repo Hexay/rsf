@@ -259,7 +259,7 @@ impl Env for VehOracle<'_> {
         self.leaf_bool("CompleteTrain.HasAnyCollisions")
     }
 
-    fn train_collisions(&mut self, _ent: u64, _track_speed: f32) -> f32 {
+    fn train_collisions(&mut self, _v: &mut crate::Vehicle, _track_speed: f32) -> f32 {
         let f = "CompleteTrain.ApplyCollisionsToTrackSpeed";
         self.recorded(f).and_then(|x| rsf_vectors::format::f32_of(&x)).unwrap_or_else(|| unrecorded(f))
     }

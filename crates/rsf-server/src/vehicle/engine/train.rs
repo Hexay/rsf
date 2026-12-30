@@ -20,7 +20,10 @@ pub const HAZARDS: &str = "TrainEngine.CheckForHazards";
 #[crate::probe::hit]
 pub fn model(world: &World, e: Entity, f: &EngineFields) -> Train {
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.train_engine.as_ref().map(|t| t.throttle_setting));
+    let body = crate::vehicle::prefab(world, e).and_then(|i| i.components.rigidbodies.iter().find(|b| b.path.is_empty()));
     Train {
+        mass: body.and_then(|b| b.mass).unwrap_or(0.0),
+        damping: body.and_then(|b| b.drag).unwrap_or(0.0),
         throttle: saved.unwrap_or(rsf_vehicle::train::ZERO),
         idle_fuel_per_sec: f.idle_fuel_per_sec,
         max_fuel_per_sec: f.max_fuel_per_sec,

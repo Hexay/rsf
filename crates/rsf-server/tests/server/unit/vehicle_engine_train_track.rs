@@ -31,9 +31,9 @@ fn walk_crosses_a_reversed_connection() {
     let a = track(vec![Link { track: 1, reverse: true }], vec![]);
     let b = track(vec![Link { track: 0, reverse: true }], vec![]);
     let t = TrainTracks { splines: vec![a, b], datas: vec![straight()], cars: Default::default() };
-    let m = move_along(&t, 0, 8.0, v3(0.0, 0.0, 1.0), 3.0);
+    let m = move_along(&t, 0, 8.0, v3(0.0, 0.0, 1.0), 3.0, Default::default());
     assert_eq!((m.spline, m.dist, m.at_end_of_line), (1, 9.0, false));
-    let back = move_along(&t, 0, 2.0, v3(0.0, 0.0, 1.0), -3.0);
+    let back = move_along(&t, 0, 2.0, v3(0.0, 0.0, 1.0), -3.0, Default::default());
     assert!(back.at_end_of_line && back.dist == 0.0);
     assert_eq!(find_track_near(&t, v3(0.2, 0.0, 4.0), 15.0).map(|f| f.1), Some(4.0));
 }
