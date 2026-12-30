@@ -4,7 +4,6 @@
 
 pub mod break_in;
 pub mod close;
-pub mod colliders;
 mod fields;
 pub mod machine;
 pub mod open;

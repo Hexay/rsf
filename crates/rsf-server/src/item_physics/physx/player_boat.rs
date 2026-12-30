@@ -55,8 +55,8 @@ pub(super) fn mass(world: &World, boat: Entity) -> Option<f32> {
 /// `OnAnchoredChanged` on a held boat's body; one not yet in the scene takes both as it joins.
 pub fn anchored_changed(world: &mut World, boat: Entity, anchored: bool) {
     let (Some(rb), Some(&PhysxBody::Live { id, .. })) = (super::boat::held(world, boat), world.get::<PhysxBody>(boat)) else { return };
-    let Some(mut s) = world.get_non_send_mut::<super::Scene>() else { return };
-    s.world.unity_set_mass_about(id, rb.mass, rb.com);
+    let (Some(mut s), Some(com)) = (world.get_non_send_mut::<super::Scene>(), rb.com) else { return };
+    s.world.unity_set_mass_about(id, rb.mass, com);
     if let Some(own) = s.player_boats.get_mut(&boat) {
         std::sync::Arc::make_mut(&mut own.def).flow_force_disabled = anchored;
     }
