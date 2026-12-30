@@ -35,7 +35,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 68
-max_payload_diffs = 10
+max_payload_diffs = 3
 absent = [
     "rpc onprojectileattack missing destroy generic_world @ -: -",
     "rpc rpc_kickpassengers extra rpc client_recievelocalrelationships @ 1module_taxi: -",

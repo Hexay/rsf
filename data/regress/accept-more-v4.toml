@@ -34,8 +34,8 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 43
-max_payload_diffs = 74
+max_state_diffs = 42
+max_payload_diffs = 72
 absent = [
     "ConsoleCommand missing effect batteringram_hit_metal @ -: -",
     "ConsoleCommand missing effect batteringram_hit_metal @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

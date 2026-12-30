@@ -144,8 +144,11 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let inputs = match (f.crane_kw, f.ram) {
         (Some(kw), _) => crane_inputs(env, v, kw),
         (None, Some(ram)) => super::ram_px::inputs(env, v, ram),
+        (None, None) if v.kind.is_siege() => super::engine::siege::inputs(env, v),
         (None, None) => inputs(env, v, f.bike),
     };
+    let disable_handbrakes = f.settings.disable_handbrakes || super::engine::siege::handbrakes_disabled(v);
+    let settings = rsf_vehicle::car_physics::Settings { disable_handbrakes, ..f.settings };
     let wheels: Vec<CarWheel> = f.wheels.iter().map(|(w, _)| *w).collect();
     // CarPhysics' ctor stamps lastMovingTime with realtime; the sleep check reads Time.time
     let now = crate::sim::realtime(env.world);
@@ -154,7 +157,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
         Some(st) => st,
         None => rsf_vehicle::car_physics_update::new(&mut cenv, wheels.len(), mid, now),
     };
-    rsf_vehicle::car_physics_update::fixed_update(&mut cenv, &mut st, &f.settings, &wheels, dt, speed);
+    rsf_vehicle::car_physics_update::fixed_update(&mut cenv, &mut st, &settings, &wheels, dt, speed);
     crate::item_physics::physx::car_trace::tyres(v.id, speed, &st);
     v.car.physics = Some(st);
 }

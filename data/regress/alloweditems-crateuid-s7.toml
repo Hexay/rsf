@@ -29,7 +29,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 132
-max_payload_diffs = 35
+max_payload_diffs = 20
 absent = [
     "ConsoleCommand missing effect waterthrow3p @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -91,6 +91,7 @@ absent = [
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
+    "rpc updateaccessoryonitem missing spawn calfmale @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -125,7 +126,7 @@ causes = [
     "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
     "rpc server_receivemugshot missing destroy bear @ relationship_manager: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "rpc updateaccessoryonitem missing spawn calfmale @ -: -",
+    "rpc updateaccessoryonitem missing spawn calfmale @ -: UpdateAccessoryOnItem: accessory # not owned",
 ]
 accepted = [
     "vanilla kick RPC_WantsMount, probe seq 462813 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0",

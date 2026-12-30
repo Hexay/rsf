@@ -1,4 +1,4 @@
-//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra`, `MagnetCrane`'s and `BatteringRam`'s `wheels` (`CarPhysics`,
+//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra`, `MagnetCrane`'s and `BaseSiegeWeapon`'s `wheels` (`CarPhysics`,
 //! vehicle/car_px.rs).
 
 use rsf_vehicle::car_physics::{CarWheel, Settings};
@@ -51,11 +51,12 @@ fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// `None` off a `ModularCar`, `Bike`, `MagnetCrane` or `BatteringRam`.
+/// `None` off a `ModularCar`, `Bike`, `MagnetCrane` or `BaseSiegeWeapon`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
     let is = |class: &str| chain.iter().any(|c| c == class);
     let (bike, crane, ram) = (is("Bike"), is("MagnetCrane"), is("BatteringRam"));
-    if !bike && !crane && !ram && !is("ModularCar") {
+    let siege = is("BaseSiegeWeapon");
+    if !bike && !crane && !siege && !is("ModularCar") {
         return None;
     }
     let s = v.get("carSettings")?;
@@ -95,7 +96,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         Some((CarWheel { steer_wheel: b(w, "steerWheel"), power_wheel: b(w, "powerWheel"), tyre_friction: f(w, "tyreFriction") }, collider))
     };
     let wheel = |k: &str| read(v.get(k)?);
-    let wheels = if crane || ram {
+    let wheels = if crane || siege {
         v.get("wheels")?.as_array()?.iter().map(read).collect::<Option<Vec<_>>>()?
     } else if bike {
         // Bike.GetWheels: wheelExtra only with its WheelCollider (rsf_vehicle::bike_port::get_wheels)

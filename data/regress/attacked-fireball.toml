@@ -29,7 +29,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 97
-max_payload_diffs = 102
+max_payload_diffs = 52
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy player @ -: -",

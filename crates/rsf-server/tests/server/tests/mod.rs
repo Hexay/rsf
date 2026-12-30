@@ -27,6 +27,8 @@ mod boat_netting;
 mod boat_parts;
 mod boat_wheel;
 mod building;
+mod accessories;
+mod easter_basket;
 mod car_attach;
 mod car_body;
 mod car_detach;
@@ -258,6 +260,10 @@ mod freed_crate;
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_push;
+#[cfg(feature = "physx")]
+mod physx_rides;
+#[cfg(feature = "physx")]
+mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]

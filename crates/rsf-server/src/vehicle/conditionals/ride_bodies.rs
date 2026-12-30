@@ -1,6 +1,7 @@
-//! Truth vehiclebodies.json (tools/truth `VehicleBodyDump`): per PlayerHelicopter, Bike, RidableHorse, BatteringRam and MagnetCrane prefab its
+//! Truth vehiclebodies.json (tools/truth `VehicleBodyDump`): per BaseMountable prefab with a Rigidbody (not ModularCar) its
 //! colliders in attach order (carbodies.json's record) and its Rigidbody after ServerInit, read off a spawned
 //! instance (research/vehicles/vehicle-bodies.md). Floats as f32 bits.
+//! TODO(exact): inertiaTensor(+Rotation) differs in its last bits between two dumps; probably the spawn position's rounding.
 
 use std::collections::HashMap;
 

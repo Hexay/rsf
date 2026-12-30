@@ -57,6 +57,7 @@ fn run(world: &mut World) {
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
             Invoke::CarCodeEntryUnblock => crate::vehicle::modular_car::lock::clear_code_entry_blocked(world, e),
             Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
+            Invoke::EnableSiegePhysics => crate::vehicle::modular_car::lift_hold::enable_physics(world, e),
             Invoke::StartRagdoll => crate::animal::brain::start_ragdoll(world, e),
             Invoke::DropRemoveMe => crate::combat::drop_loot::remove_me(world, e),
             Invoke::ClearRecentDriver => crate::vehicle::base_vehicle::clear_recent_driver(world, e),
