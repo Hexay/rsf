@@ -40,6 +40,10 @@ impl FileDb for Db {
         self.rows().retain(|r| (r.2, r.3) != (ent, part));
     }
 
+    fn reassign(&mut self, from: u64, to: u64) {
+        self.rows().iter_mut().filter(|r| r.2 == from).for_each(|r| r.2 = to);
+    }
+
     fn insert_or_replace(&mut self, crc: u32, data: &[u8], ent: u64, kind: Kind, part: u32) {
         let mut rows = self.rows();
         rows.retain(|r| r.0 != crc);

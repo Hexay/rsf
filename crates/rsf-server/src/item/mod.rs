@@ -245,7 +245,7 @@ impl Item {
     }
 
     /// port: Item.CanStack — `self` is the stack (its `MaxStackable()` = `max`), `b` the incoming
-    /// item. TODO(exact): name, iconImageId, IsOn, level-3 blueprints, signs, BlockStackFoodItem.
+    /// item. TODO(exact): name, iconImageId, IsOn, level-3 blueprints, BlockStackFoodItem.
     #[crate::probe::hit]
     pub fn can_stack(&self, defs: &crate::truth::ItemDefinitions, max: i32, b: &Item) -> bool {
         let full = |i: &Item| {
@@ -253,7 +253,11 @@ impl Item {
             i.condition.is_none_or(|(c, _)| Some(c) == max)
         };
         let genes = |i: &Item| i.instance_data.as_ref().map_or(-1, |d| d.data_int);
+        let sign = defs.get(self.itemid).is_some_and(|d| d.associated.is_some_and(|a| a.sign));
+        let painted = |i: &Item| sign && i.instance_data.as_ref().is_some_and(|d| d.sub_entity.0 != 0);
         self.uid != b.uid
+            && !painted(self)
+            && !painted(b)
             && (genes(self) == genes(b) || !defs.get(self.itemid).is_some_and(|d| d.genetics))
             && max > 1
             && b.stackable > 1

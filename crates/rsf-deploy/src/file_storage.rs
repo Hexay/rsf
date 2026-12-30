@@ -32,6 +32,8 @@ pub trait FileDb: Send + Sync {
     fn delete_exact(&mut self, crc: u32, kind: u8, ent: u64, part: u32);
     /// `DELETE FROM data WHERE entid = ? AND part = ?`
     fn delete_part(&mut self, ent: u64, part: u32);
+    /// `UPDATE data SET entid = ? WHERE entid = ?`
+    fn reassign(&mut self, from: u64, to: u64);
     /// `INSERT OR REPLACE INTO data ( crc, data, entid, filetype, part )`
     fn insert_or_replace(&mut self, crc: u32, data: &[u8], ent: u64, kind: Kind, part: u32);
     /// `SELECT data FROM data WHERE crc = ? AND filetype = ? AND entid = ? AND part = ? LIMIT 1`
@@ -114,6 +116,13 @@ pub fn remove_all_by_entity(fs: &mut FileStorage, ent: u64) {
         db.delete_by_entity(ent);
     }
     fs.cache.retain(|c| c.ent != ent);
+}
+
+/// port: FileStorage.ReassignEntityId — the rows only: a cached file keeps its old entity, whose removal drops it from the cache.
+pub fn reassign_entity_id(fs: &mut FileStorage, from: u64, to: u64) {
+    if let Some(db) = fs.db.as_mut() {
+        db.reassign(from, to);
+    }
 }
 
 fn crc32(bytes: impl Iterator<Item = u8>) -> u32 {
