@@ -23,19 +23,19 @@ use crate::truth::Prefabs;
 pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_world.prefab";
 
 /// `WorldItem.item`, and whether its `Item.worldEnt` is set: [`WorldItem::created`] leaves it unset
-/// until [`set_world_entity`]. Then `pickupStartTime`, and `DroppedItem`'s `lastGood…` (`None`: `!hasLastPos`).
+/// until [`set_world_entity`]. Then `pickupStartTime`, and `DroppedItem`'s own state.
 #[derive(Component, Debug, Clone)]
-pub struct WorldItem(pub Item, pub bool, pub f32, pub Option<crate::item_physics::valid_position::LastGood>);
+pub struct WorldItem(pub Item, pub bool, pub f32, pub crate::item_physics::parented::Dropped);
 
 impl WorldItem {
     pub fn new(item: Item) -> Self {
-        Self(item, true, 0.0, None)
+        Self(item, true, 0.0, Default::default())
     }
 
     /// Item.CreateWorldObject's: InitializeItem's `SetWorldEntity(this)` runs before Spawn, while
     /// the entity isn't valid, so it clears `worldEnt`.
     pub fn created(item: Item) -> Self {
-        Self(item, false, 0.0, None)
+        Self(item, false, 0.0, Default::default())
     }
 }
 

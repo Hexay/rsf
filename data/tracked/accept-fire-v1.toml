@@ -1,0 +1,16 @@
+entry = "accept-fire-v1"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base d252d9ecc fails it too (no branch touches its toml)"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "differ"
+before = 10
+after = 11
+commit = "ae7fb2f43"
+wave = "20261230-100034-stack-1230ad"
+branches = ["stack-1230ad"]

@@ -6,7 +6,8 @@ use rsf_physics::{Quat, Vec3};
 
 use super::ItemBody;
 use crate::base::flags::{self, RESERVED3};
-use crate::entity::bounds::{parent_entity, world_frame};
+use crate::children::{parent_of, parenting};
+use crate::entity::bounds::world_frame;
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, Transform};
 use crate::math::unity::{euler_angles, magnitude, normalized_v};
@@ -15,15 +16,16 @@ use crate::physics::Physics;
 /// `smallVerticalOffset`
 const LIFT: Vec3 = Vec3 { x: 0.0, y: 0.05, z: 0.0 };
 
-/// `lastGoodColliderCentre`, `lastGoodPos` and `lastGoodRot`.
+/// `lastGoodColliderCentre`, `lastGoodPos` and `lastGoodRot`, in the space of `parentRef`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LastGood {
     centre: Vec3,
     pos: Vec3,
     rot: Quat,
+    parent: Option<Entity>,
 }
 
-fn pose(world: &World, e: Entity) -> (Vec3, Quat) {
+pub(super) fn pose(world: &World, e: Entity) -> (Vec3, Quat) {
     #[cfg(feature = "physx")]
     if let Some(p) = super::physx::live_pose(world, e) {
         return p;
@@ -31,7 +33,8 @@ fn pose(world: &World, e: Entity) -> (Vec3, Quat) {
     world_frame(world, e)
 }
 
-/// port: DroppedItem.GetColliderCentre — of an unparented item; `None`: its world model has no collider.
+/// port: DroppedItem.GetColliderCentre — `None`: its world model has no collider. In world space; [`good_now`] takes
+/// it into the parent's.
 #[crate::probe::hit]
 fn collider_centre(world: &World, e: Entity, (pos, rot): (Vec3, Quat)) -> Option<Vec3> {
     let model = super::world_model::model_of(world, e)?;
@@ -41,9 +44,14 @@ fn collider_centre(world: &World, e: Entity, (pos, rot): (Vec3, Quat)) -> Option
     Some((b.min + b.max) * 0.5 + LIFT)
 }
 
+/// TODO(exact): the parent's matrices are taken as a pose (no scale)
 fn good_now(world: &World, e: Entity) -> Option<LastGood> {
     let (pos, rot) = pose(world, e);
-    collider_centre(world, e, (pos, rot)).map(|centre| LastGood { centre, pos, rot })
+    let centre = collider_centre(world, e, (pos, rot))?;
+    let Some((parent, (lp, lr))) = parent_of(world, e).zip(parenting::local_pose_of(world, e)) else {
+        return Some(LastGood { centre, pos, rot, parent: None });
+    };
+    Some(LastGood { centre: crate::parent::to_local(world, parent, centre), pos: lp, rot: lr, parent: Some(parent) })
 }
 
 /// `hasLastPos = false` and a check, as `PostInitShared` and `SettleOnGround` do: where `e` is now is good.
@@ -53,7 +61,7 @@ pub fn start(world: &mut World, e: Entity) {
     }
     let good = good_now(world, e);
     if let Some(mut w) = world.get_mut::<WorldItem>(e) {
-        w.3 = good;
+        w.3.last_good = good;
     }
 }
 
@@ -73,41 +81,89 @@ pub fn on_positional_network_update(world: &mut World, e: Entity) {
 }
 
 /// port: DroppedItem.CheckValidPosition
-/// TODO(exact): a parented item (its last centre moves with the parent) is not checked
 #[crate::probe::hit]
 fn check(world: &mut World, e: Entity) {
-    if !has_body(world, e) || parent_entity(world, e).is_some() {
+    if !has_body(world, e) {
         return;
     }
     let Some(now) = good_now(world, e) else { return };
     let own = world.get::<Networkable>(e).map(|n| n.id.0);
-    let last = world.get::<WorldItem>(e).and_then(|w| w.3);
-    let through = last.filter(|l| {
-        let d = now.centre - l.centre;
-        crate::physics::game_port::trace_realm(world, l.centre, normalized_v(d), 0.0, magnitude(d), super::MASK, own).is_some()
+    let last = world.get::<WorldItem>(e).and_then(|w| w.3.last_good).filter(|l| l.parent == now.parent);
+    let in_world = |c: Vec3| now.parent.map_or(c, |p| crate::parent::to_world(world, p, c));
+    let through = last.and_then(|l| {
+        let from = in_world(l.centre);
+        let d = in_world(now.centre) - from;
+        let hit = crate::physics::game_port::trace_realm(world, from, normalized_v(d), 0.0, magnitude(d), super::MASK, own)?;
+        Some((l, hit.owner))
     });
     match through {
-        Some(l) => put_back(world, e, l.pos + LIFT, l.rot),
+        Some((l, owner)) => {
+            put_back(world, e, &l);
+            stop(world, e, now.parent, owner);
+        }
         None => {
             if let Some(mut w) = world.get_mut::<WorldItem>(e) {
-                w.3 = Some(now);
+                w.3.last_good = Some(now);
             }
         }
     }
 }
 
-/// The last good pose, at rest. Gotcha: no `hasChanged` for the tick: `NetworkPositionTick` clears it after this.
-fn put_back(world: &mut World, e: Entity, pos: Vec3, rot: Quat) {
-    if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = pos.into();
-        tf.rotation = euler_angles(rot).into();
+/// `hitInfo.rigidbody`: a parented item that went through a body keeps its velocity, and is made kinematic when the
+/// body is its parent's or stands on it. Any other stops.
+fn stop(world: &mut World, e: Entity, parent: Option<Entity>, owner: u64) {
+    let hit = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(owner)).copied().filter(|_| owner != 0);
+    if let Some((parent, hit)) = parent.zip(hit)
+        && has_rigidbody(world, hit)
+    {
+        if hit == parent || crate::vehicle::ballista::pose::root_parent(world, hit) == parent {
+            super::parented::become_inactive(world, e);
+        }
+        return;
     }
-    crate::entity::colliders::move_colliders(world, e);
     if let Some(mut b) = world.get_mut::<ItemBody>(e) {
         b.velocity = Vec3::ZERO;
     }
     #[cfg(feature = "physx")]
-    super::physx::stop_at(world, e, pos, rot);
+    {
+        let (pos, rot) = world_frame(world, e);
+        super::physx::stop_at(world, e, pos, rot);
+    }
+}
+
+/// `Collider.attachedRigidbody`: the entity's own or one above it.
+/// TODO(exact): prefab bodies at the root only
+fn has_rigidbody(world: &World, e: Entity) -> bool {
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let mut at = Some(e);
+    while let Some(x) = at {
+        if world.get::<Networkable>(x).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.components.root_body().is_some()) {
+            return true;
+        }
+        at = parent_of(world, x);
+    }
+    false
+}
+
+/// The last good local pose, `LIFT` up in the parent's axes. Gotcha: no `hasChanged` for the tick:
+/// `NetworkPositionTick` clears it after this.
+fn put_back(world: &mut World, e: Entity, l: &LastGood) {
+    let local = l.pos + LIFT;
+    if let Some(p) = l.parent {
+        let (at, turn) = crate::parent::frame(world, p);
+        parenting::set_world_pose(world, e, at + turn.rotate(local), turn.mul_native(l.rot));
+    } else {
+        if let Some(mut tf) = world.get_mut::<Transform>(e) {
+            tf.position = local.into();
+            tf.rotation = euler_angles(l.rot).into();
+        }
+        crate::entity::colliders::move_colliders(world, e);
+    }
+    #[cfg(feature = "physx")]
+    {
+        let (pos, rot) = if l.parent.is_some() { world_frame(world, e) } else { (local, l.rot) };
+        super::physx::move_body(world, e, pos, rot);
+    }
 }
 
 fn has_body(world: &World, e: Entity) -> bool {

@@ -5,6 +5,7 @@
 use bevy_ecs::prelude::*;
 
 use super::checks::{associated, is_clipping, overlaps, should_parent};
+use super::contacts::{self, get_mut as contacts_mut, touched};
 use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
@@ -71,20 +72,37 @@ pub(crate) fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
 /// port: TriggerParent.Parent
 #[crate::probe::hit]
 fn parent(world: &mut World, player: Entity, host: Entity) {
-    if super::of(world, player).map(|p| p.entity) != Some(host) {
-        super::set_parent(world, player, Some(host));
+    if crate::children::parent_of(world, host) == Some(player) || current(world, player) == Some(host) {
+        return;
     }
+    if is_player(world, player) {
+        super::set_parent(world, player, Some(host));
+    } else {
+        crate::children::parenting::set_parent(world, player, Some(host), 0, true, true);
+    }
+}
+
+fn is_player(world: &World, e: Entity) -> bool {
+    world.get::<Player>(e).is_some()
+}
+
+/// `GetParentEntity()` of a content.
+pub(super) fn current(world: &World, e: Entity) -> Option<Entity> {
+    if is_player(world, e) { super::of(world, e).map(|p| p.entity) } else { crate::children::parent_of(world, e) }
 }
 
 /// port: TriggerParent.Unparent — another trigger the player is in that would take it
 /// (`FindSuitableParent`), else `SetParent(null)` and the AntiHack pauses.
 #[crate::probe::hit]
 fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTrigger>) {
-    if super::of(world, player).map(|p| p.entity) != Some(host) {
+    if current(world, player) != Some(host) {
         return;
     }
     if let Some(c) = find_suitable_parent(world, player) {
         return parent(world, player, c.host);
+    }
+    if !is_player(world, player) {
+        return crate::children::parenting::set_parent(world, player, None, 0, true, true);
     }
     super::unparent(world, player);
     if let Some((m, t)) = t.filter(|t| t.do_clipping_check).and_then(|t| Some((associated(world, host, t)?, t)))
@@ -98,14 +116,9 @@ fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTr
 /// parent's own other triggers included (the excavator's core → its arms), a waiting leave not (`LeaveTrigger` ran).
 #[crate::probe::hit]
 fn find_suitable_parent(world: &mut World, player: Entity) -> Option<Contact> {
-    let inside = world.get::<Player>(player)?.parent_triggers.inside.clone();
-    inside.into_iter().filter(|c| c.left.is_none()).find(|c| {
+    contacts::inside(world, player).into_iter().filter(|c| c.left.is_none()).find(|c| {
         trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
     })
-}
-
-fn contacts_mut(world: &mut World, player: Entity) -> Option<Mut<'_, Contacts>> {
-    world.get_mut::<Player>(player).map(|p| p.map_unchanged(|p| &mut p.parent_triggers))
 }
 
 /// port: TriggerParent.OnEntityEnter (DelayedExit: a waiting leave is cancelled).
@@ -161,8 +174,8 @@ fn on_exit(world: &mut World, player: Entity, host: Entity, i: usize, now: f32) 
         c.left = Some(now);
     }
     let delayed = trigger(world, host, i).is_some_and(|t| t.kind == Kind::DelayedExit);
-    let held = world.get::<Player>(player).is_some_and(|p| p.lifestate == life::ALIVE && !p.has(flags::SLEEPING));
-    if !delayed || !held || find_suitable_parent(world, player).is_some() {
+    let held = world.get::<Player>(player).is_none_or(|p| p.lifestate == life::ALIVE && !p.has(flags::SLEEPING));
+    if !delayed || !held || is_player(world, player) && find_suitable_parent(world, player).is_some() {
         leave(world, player, host, i);
     }
 }
@@ -176,18 +189,6 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
     }
 }
 
-/// The players in a parenting trigger or among `found`, by net id.
-fn touched(world: &mut World, found: &[(Entity, Entity, usize)]) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
-        q.iter(world)
-            .filter(|(e, _, p)| !p.parent_triggers.inside.is_empty() || found.iter().any(|f| f.0 == *e))
-            .map(|(e, n, _)| (n.id.0, e))
-            .collect()
-    });
-    v.sort_unstable();
-    v.into_iter().map(|(_, e)| e).collect()
-}
-
 /// The physics step's enters and leaves, before the frame's messages (`Update`); the hosts still stand where the step
 /// before left them, as PhysX finds its pairs before it moves the bodies (accept-boats-v6 r1#98094, parenting-ship-r1).
 pub fn step(world: &mut World) {
@@ -196,11 +197,13 @@ pub fn step(world: &mut World) {
     }
     let now = crate::vehicle::hurt::stepped_at(world);
     let hosts = hosts(world);
-    let found = if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts) };
+    let mut found = if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts) };
+    found.extend(contacts::item_overlaps(world, &hosts));
     for player in touched(world, &found) {
-        let inside = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()).unwrap_or_default();
+        let inside = contacts::inside(world, player);
         let holds = |host, i| inside.iter().any(|k| (k.host, k.trigger) == (host, i) && k.left.is_none());
-        for k in inside.iter().filter(|k| k.left.is_none() && !found.contains(&(player, k.host, k.trigger))) {
+        let stays = contacts::stays(world, player);
+        for k in inside.iter().filter(|k| k.left.is_none() && !stays && !found.contains(&(player, k.host, k.trigger))) {
             on_exit(world, player, k.host, k.trigger, now);
         }
         for &(_, host, i) in found.iter().filter(|f| f.0 == player && !holds(f.1, f.2)) {
@@ -222,7 +225,7 @@ pub fn frame(world: &mut World) {
 /// TriggerParentDelayedExit.TickLeaveContents for one player's contents.
 #[crate::probe::hit]
 fn run_on_tick(world: &mut World, player: Entity, now: f32) {
-    let Some(inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
+    let inside = contacts::inside(world, player);
     if inside.is_empty() {
         return;
     }
@@ -240,7 +243,8 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
         let should = should_parent(world, player, k.host, &t, false, true);
         if let Some(left) = k.left {
             let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
-            if sleeping || find_suitable_parent(world, player).is_some() || !should || now - left > DELAYED_EXIT {
+            // TODO(exact): TickLeaveContents also clip-tests under a trigger that doesn't itself (none does here)
+            if sleeping || is_player(world, player) && find_suitable_parent(world, player).is_some() || !should || now - left > DELAYED_EXIT {
                 leave(world, player, k.host, k.trigger);
                 continue;
             }

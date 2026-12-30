@@ -53,8 +53,8 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     idle_destroy(world, from);
     a.amount = sum;
     let despawn = despawn_duration(world, &a);
-    let last_good = world.get::<WorldItem>(into).and_then(|w| w.3);
-    world.entity_mut(into).insert(WorldItem(a, true, 0.0, last_good));
+    let dropped = world.get::<WorldItem>(into).map(|w| w.3.clone()).unwrap_or_default();
+    world.entity_mut(into).insert(WorldItem(a, true, 0.0, dropped));
     crate::entity::world_item::on_item_dirty(world, into);
     crate::entity::invoke_lockstep::invoke(world, into, Invoke::IdleDestroy, despawn);
     crate::combat::effects::run_on(world, STACK_FX, into, 0, PVec3::ZERO, PVec3::ZERO, 0, 0);

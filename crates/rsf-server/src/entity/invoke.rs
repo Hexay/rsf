@@ -52,6 +52,8 @@ pub enum Invoke {
     DelayedServerFall,
     /// `DroppedItem.IdleDestroy`
     IdleDestroy,
+    /// `DroppedItem.SleepCheck` (`item_physics::parented`)
+    ItemSleepCheck,
     /// `PlayerInventory.UpdatedVisibleHolsteredItems` (on the player)
     UpdatedVisibleHolsteredItems,
     /// `Locker.ClearEquipping`

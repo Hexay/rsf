@@ -13,6 +13,10 @@ pub mod integrate;
 pub mod live_water;
 pub mod merge;
 pub mod net_position;
+pub mod parented;
+pub mod parented_load;
+mod sleeping;
+pub use sleeping::is_sleeping;
 pub mod pose_sync;
 pub mod pose_write;
 pub mod rest_pins;
@@ -93,6 +97,39 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
 /// [`launch`] with an angular velocity (only a PhysX body spins).
 pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec3) {
     let now = world.get_resource_or_init::<PhysicsClock>().0;
+    let physx = insert_body(world, e, velocity, spin);
+    parented::server_init(world, e);
+    let is_item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
+    if is_item && world.get::<net_position::PositionTick>(e).is_none() {
+        net_position::start(world, e);
+    }
+    if world.get::<effects::PinnedImpacts>(e).is_some() {
+        return;
+    }
+    match crate::populate::pinned::impacts(world, e) {
+        Some((pin, scattered)) => {
+            // A spill's scatter draw is unrecorded: the body starts where vanilla's did.
+            if scattered && let Some(mut tf) = world.get_mut::<Transform>(e) {
+                tf.position = crate::math::Vec3::new(pin.pos[0], pin.pos[1], pin.pos[2]);
+                valid_position::start(world, e);
+            }
+            world.entity_mut(e).insert((effects::PinnedImpacts(pin.signals.into_iter().collect()), merge::PinnedBody(pin.uid)))
+        }
+        None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
+    };
+    #[cfg(feature = "physx")]
+    if physx {
+        physx::claim_reference(world, e);
+        return;
+    }
+    let _ = physx;
+    if is_item {
+        track::claim_fresh(world, e);
+    }
+}
+
+/// The moving body itself; whether PhysX has it.
+fn insert_body(world: &mut World, e: Entity, velocity: PVec3, spin: PVec3) -> bool {
     #[cfg(feature = "physx")]
     let physx = physx::takes(world, e);
     #[cfg(not(feature = "physx"))]
@@ -118,32 +155,7 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
         });
         valid_position::start(world, e);
     }
-    let is_item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
-    if is_item && world.get::<net_position::PositionTick>(e).is_none() {
-        net_position::start(world, e);
-    }
-    if world.get::<effects::PinnedImpacts>(e).is_some() {
-        return;
-    }
-    match crate::populate::pinned::impacts(world, e) {
-        Some((pin, scattered)) => {
-            // A spill's scatter draw is unrecorded: the body starts where vanilla's did.
-            if scattered && let Some(mut tf) = world.get_mut::<Transform>(e) {
-                tf.position = crate::math::Vec3::new(pin.pos[0], pin.pos[1], pin.pos[2]);
-                valid_position::start(world, e);
-            }
-            world.entity_mut(e).insert((effects::PinnedImpacts(pin.signals.into_iter().collect()), merge::PinnedBody(pin.uid)))
-        }
-        None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
-    };
-    #[cfg(feature = "physx")]
-    if physx {
-        physx::claim_reference(world, e);
-        return;
-    }
-    if is_item {
-        track::claim_fresh(world, e);
-    }
+    physx
 }
 
 /// A corpse's or a dropped bag's rigidbody from `velocity` (no impacts, no merges): it falls
@@ -166,16 +178,6 @@ pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), sh
     world.entity_mut(e).insert(ItemBody { velocity, radius: Some(radius), offset, drag, resting: 0.0, touching: false });
     net_position::start_with(world, e, tick_rate, false);
     track::claim_fresh(world, e);
-}
-
-/// `Rigidbody.IsSleeping`: no moving body left (ours drops an item's once asleep).
-/// TODO(exact): treats a saved body PhysX hasn't adopted yet (`physx::bodies::adopt_saved`, which adopts it awake) as asleep.
-pub fn is_sleeping(world: &World, e: Entity) -> bool {
-    #[cfg(feature = "physx")]
-    if let Some(b) = world.get::<physx::PhysxBody>(e) {
-        return matches!(b, physx::PhysxBody::Live { asleep: true, .. });
-    }
-    world.get::<ItemBody>(e).is_none()
 }
 
 /// Unity's physics phase, after the frame's FixedUpdates and before its Update: the fixed steps due by now with
@@ -205,12 +207,14 @@ fn step_fixed(world: &mut World) {
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {
         done += FIXED_DT;
+        parented::carry(world);
         #[cfg(feature = "physx")]
         if physx::enabled(world) {
             physx::simulate(world, done);
             physx::interp::after_step(world);
         }
         simulate(world, done);
+        parented::after_step(world);
         crate::liquid::throw::fly(world);
         steps += 1;
     }
