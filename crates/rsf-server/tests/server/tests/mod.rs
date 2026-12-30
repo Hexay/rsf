@@ -321,6 +321,7 @@ mod torch_holder;
 mod pumpkin_paint;
 mod signs_carried;
 mod signs_loaded;
+mod painted_item;
 mod push_trigger;
 mod spawn;
 mod spawn_data;

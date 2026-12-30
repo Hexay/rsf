@@ -206,7 +206,8 @@ pub fn reassign_entity_id(world: &mut World, from: Entity, to: Entity) {
 }
 
 /// Classes whose `DoServerDestroy` removes the entity's files.
-const OWN_FILES: &[&str] = &["PhotoEntity", "SignContent", "Signage", "CarvablePumpkin", "PhotoFrame", "WantedPoster"];
+const OWN_FILES: &[&str] =
+    &["PhotoEntity", "SignContent", "Signage", "CarvablePumpkin", "PhotoFrame", "WantedPoster", "PaintedItemStorageEntity"];
 
 /// port: PhotoEntity.DoServerDestroy — its files go with it, as those of [`OWN_FILES`] do.
 #[crate::probe::hit]

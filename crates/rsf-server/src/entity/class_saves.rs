@@ -36,6 +36,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("HalloweenDungeon", halloween_dungeon),
     ("HuntingTrophy", hunting_trophy),
     ("LockOnLauncher", lock_on_launcher),
+    ("PaintedItemStorageEntity", crate::deployable::signs::painted_item::save),
     ("PatternFirework", pattern_firework),
     ("PhotoEntity", photo),
     ("SignContent", crate::deployable::signs::content::save),

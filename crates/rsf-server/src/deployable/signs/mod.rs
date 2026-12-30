@@ -9,6 +9,7 @@ mod fields;
 pub mod frame_io;
 pub mod jpg;
 pub mod loading;
+pub mod painted_item;
 mod reskin;
 mod save;
 pub mod scenario;
@@ -62,6 +63,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "HuntingTrophy.ServerRequestSubmit" => decor::trophy_submit,
         "HuntingTrophy.ServerRequestClear" => decor::trophy_clear,
         "EaselDeployable.Server_StartPainting" | "EaselDeployable.Server_StopPainting" => decor::easel_noop,
+        "PaintedItemStorageEntity.Server_UpdateImage" => painted_item::update_image,
         "ImageStorageEntity.ImageRequested" => decor::image_requested,
         _ => return None,
     })
