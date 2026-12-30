@@ -89,6 +89,7 @@ pub fn create_world_object(
     };
     if let Some(p) = parent {
         world.entity_mut(e).insert(p);
+        crate::item_physics::parented::on_parented(world, e);
     }
     switch_group(world, e, group);
     // Spawn's SendNetworkUpdateImmediate.

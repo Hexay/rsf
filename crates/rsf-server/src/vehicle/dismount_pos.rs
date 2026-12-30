@@ -66,7 +66,7 @@ fn points_owner(world: &World, seat: Entity) -> Entity {
 /// its prefab in `mountPoints`, and that vehicle is `vehicle` or one of its child vehicles' (car
 /// modules', `childVehicles`) chain.
 #[crate::probe::hit]
-fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
+pub(super) fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
     let Some(mut owner) = super::parent_of(world, seat) else { return false };
     let (Some(v), Some(s)) = (super::prefab(world, owner), super::prefab(world, seat)) else {
         return false;
