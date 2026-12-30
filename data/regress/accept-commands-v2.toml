@@ -1,0 +1,53 @@
+note = "scene accept-commands-2: car lock and central locking, armoured windows, seat swaps, turret aim, egg and candy throws, siege tower raise, station from the wheel, server emoji"
+source = "out/botfarm/accept-commands-v2/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b5fbb02410961e634143d3024bc8927541417327d322da5e12b5266430bd0910"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "974634bcfc350b540d7a19b89b256866ae718c0f43fcfa160b5507bb4253e800"
+"tap.jsonl" = "af363f5bfe27faf2052d1f73c345f0e3eedb2e5551dd0064cfe79dfc5eb53f6f"
+"vanilla.log" = "3ef7378caf462cc2deca41af39e9336912a578f831536590426eed9e5a0b53f5"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "8ea67fdb5c89ba6dd251635c62ec8273aec2ec80b4b624085ccded3d82a3f6f9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "20b5de1be1e048faca885a2445bfff1d849553a8eef88005dfd0916319a3c787"
+"window.emoji.readme.txt" = "b05acb67df6dd6c7cfd71b8b3664efc981d0aa5bdd76e9cccf00e079c695b2af"
+"window.emoji.smile.png" = "1b1cde7e7373f43460e8429463a0f2c04cdb2f44e68cfbbb738aa83c31bb063a"
+"window.emoji.toowide.png" = "9e6ceb74953da49ce484d36e61acd926ee4bd910f7f8931f49676521e44a9462"
+"window.emoji.wave.jpg" = "2b01b21d2cf7e50fa5214e68d49046489bb1f49ba4495531b1e3c8d32b95fc5b"
+"window.end.sav" = "b5a4776e70cef8f4d2ab8d583a6ac27ff982f268aa88dbf67f60883fad2698f8"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "788e389892241f331898cbecacac787c88eef10608c83428806c0d4c3a8be08d"
+"window.navmesh" = "d3f5bb38b56896a569f89940672f20300cbb1ff6b803e9ad791ab3aefac5759a"
+"window.sav" = "bbe84ed465ca4a5eeec8db108f60fd9efc30995f0d0406351dac0dc598dfec8a"
+
+[expect]
+max_differ = 6
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 101
+max_payload_diffs = 24
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing effect water-enter-exit-silent @ -: -",
+    "ConsoleCommand missing effect water-enter-exit-silent @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -",
+    "rpc requestdeployandeditboat extra rpc updateditemcontainer @ steeringwheel.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+]
