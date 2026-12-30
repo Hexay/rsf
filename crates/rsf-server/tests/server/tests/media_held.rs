@@ -24,6 +24,7 @@ const BOX_ITEM: i32 = 761_101;
 const RECORDER_ITEM: i32 = 761_102;
 const DEPLOYED: u32 = 0x7611_0003;
 const DEPLOYED_RECORDER: u32 = 0x7611_0004;
+const STATIC: u32 = 0x7611_0005;
 const URL: &str = "http://127.0.0.1/a";
 const RADIO_CHANGED: u32 = 0x7611_1003;
 
@@ -50,10 +51,15 @@ fn content() -> Content {
     prefabs.push(json!({"prefabID": DEPLOYED_RECORDER, "path": "assets/test/cassetterecorder.deployed.prefab", "type": "DeployedRecorder",
         "typeChain": ["DeployedRecorder", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 100.0, "inventorySlots": 1}}));
+    prefabs.push(json!({"prefabID": STATIC, "path": "assets/test/boombox.static.prefab", "type": "DeployableBoomBox",
+        "typeChain": ["DeployableBoomBox", "StorageContainer", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0, "inventorySlots": 1}}));
     let half = json!({"x": 0.5, "y": 0.5, "z": 0.5});
     let mut parts: Value = serde_json::from_str(&files[2]).unwrap();
-    parts["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": DEPLOYED_RECORDER, "path": "assets/test/cassetterecorder.deployed.prefab",
-        "bounds": {"center": {"x": 0.0, "y": 0.0, "z": 0.0}, "extents": half}, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": []}));
+    for (prefab, path) in [(DEPLOYED_RECORDER, "assets/test/cassetterecorder.deployed.prefab"), (STATIC, "assets/test/boombox.static.prefab")] {
+        parts["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": prefab, "path": path,
+            "bounds": {"center": {"x": 0.0, "y": 0.0, "z": 0.0}, "extents": half}, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": []}));
+    }
     files[2] = parts.to_string();
     files[1] = Value::Array(prefabs).to_string();
     files[3] = Value::Array(items).to_string();
@@ -176,6 +182,26 @@ fn a_thrown_recorder_plays_and_stops() {
         send(&mut f, recorder, "DeployedRecorder.ServerTogglePlay", vec![byte]);
         assert_eq!(ctx::has(f.h.sim.world(), e, ON), on);
     }
+}
+
+#[test]
+fn a_playing_static_box_takes_a_fortieth_a_second() {
+    let mut f = fight("");
+    let at = Vec3::new(f.a_pos.x, f.a_pos.y + 1.0, f.a_pos.z + 1.5);
+    let e = spawn(f.h.sim.world_mut(), STATIC, at, None);
+    let boom_box = id(f.h.sim.world(), e);
+    let health = |f: &Fight| f.h.sim.world().get::<crate::combat::hurt::Combat>(e).unwrap().health;
+    f.wait(0.1);
+    f.h.send(1, rpc(boom_box, rpc_id("DeployableBoomBox.ServerTogglePlay"), vec![1]));
+    for _ in 0..5 {
+        f.h.advance(Duration::from_millis(500));
+    }
+    assert_eq!(health(&f), 100.0f32 - 0.025 - 0.025);
+    f.h.send(1, rpc(boom_box, rpc_id("DeployableBoomBox.ServerTogglePlay"), vec![0]));
+    for _ in 0..4 {
+        f.h.advance(Duration::from_millis(500));
+    }
+    assert_eq!(health(&f), 100.0f32 - 0.025 - 0.025, "a stopped box");
 }
 
 #[test]

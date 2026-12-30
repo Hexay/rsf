@@ -115,24 +115,36 @@ pub fn condition_clock(world: &mut World, e: Entity, play: bool) {
     }
 }
 
-/// port: BoomBox.DeductCondition → HeldBoomBox.HurtCallback — a sleeping owner stops it, else the
-/// item wears. A deployed box's `Hurt` (static boxes only, they are the powered ones) is not
-/// ported; a car radio has no callback.
+/// port: BoomBox.DeductCondition → the box's HurtCallback; a car radio has none.
 #[crate::probe::hit]
 pub fn deduct_condition(world: &mut World, e: Entity) {
     ctx::rearm(world, e, timer(Timer::BoomBoxCondition), 1.0);
-    if !ctx::is(world, e, "HeldBoomBox") {
-        return;
+    let vars = world.get_resource::<ConsoleVars>();
+    let scale = vars.and_then(|v| v.get("decay.scale")).and_then(rsf_vectors::cs_parse::single).unwrap_or(1.0);
+    let amount = condition_loss_rate(world, e) * scale;
+    if ctx::is(world, e, "HeldBoomBox") {
+        hurt_held(world, e, amount);
+    } else if ctx::is(world, e, "DeployableBoomBox") {
+        hurt_deployed(world, e, amount);
     }
+}
+
+/// port: DeployableBoomBox.HurtCallback
+#[crate::probe::hit]
+fn hurt_deployed(world: &mut World, e: Entity, amount: f32) {
+    crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, None, true);
+}
+
+/// port: HeldBoomBox.HurtCallback — a sleeping owner stops it, else the item wears.
+#[crate::probe::hit]
+fn hurt_held(world: &mut World, e: Entity, amount: f32) {
     let asleep = crate::entity::held::owner_player(world, e)
         .and_then(|o| world.get::<crate::entity::player::Player>(o))
         .is_some_and(|p| p.has(crate::entity::player::flags::SLEEPING));
     if asleep {
         set_playing(world, e, false);
     } else {
-        let vars = world.get_resource::<ConsoleVars>();
-        let scale = vars.and_then(|v| v.get("decay.scale")).and_then(rsf_vectors::cs_parse::single).unwrap_or(1.0);
-        lose_item_condition(world, e, condition_loss_rate(world, e) * scale);
+        lose_item_condition(world, e, amount);
     }
 }
 
