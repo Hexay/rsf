@@ -28,6 +28,8 @@ pub enum Removal {
     Fuel(Entity, u64),
     /// A used-up item (`uid`) left listed at 0 in a storage until now (a submarine's torpedo).
     Loot(Entity, u64),
+    /// Item `.1` a command used up in the open loot (`loot::reach`).
+    Looted(crate::loot::player_loot::LootRef, u64),
     /// A restrictor's used-up passthrough item (`io::fuse::item_removed`).
     Restrictor(Entity),
 }
@@ -174,6 +176,7 @@ pub fn do_removes(world: &mut World) {
                 }
             }
             Removal::Fuel(e, uid) => crate::vehicle::engine::fuel_removed(world, e, uid),
+            Removal::Looted(c, uid) => crate::loot::reach::do_remove(world, c, uid),
             Removal::Restrictor(e) => crate::io::fuse::item_removed(world, e),
             Removal::Loot(e, uid) => {
                 if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(e) {

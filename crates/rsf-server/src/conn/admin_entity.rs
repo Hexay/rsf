@@ -1,5 +1,4 @@
-//! Admin entity commands the botfarm's bots set up with: `entity.spawn` (any prefab, by file
-//! name) and `entid kill`.
+//! `entity.spawn` (any prefab, by file name), an entity's `ToString` and `AdminKill`.
 
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
@@ -7,7 +6,7 @@ use rsf_net::DestroyMode;
 use crate::entity::bounds::StoredRotation;
 use crate::entity::player::Player;
 use crate::entity::saved::Restored;
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::Networkable;
 use crate::math::Vec3;
 use crate::truth::Prefabs;
 
@@ -20,7 +19,7 @@ fn stem(path: &str) -> &str {
 /// (ignoring case); of several, the first in `GameManifest.entities` (path order: `stone-ore`
 /// = `ores/`, not `ores_sand/`) it names exactly.
 #[crate::probe::hit]
-fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
+pub(super) fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
     if name.is_empty() {
         return Err("No entity name provided".into());
     }
@@ -77,7 +76,7 @@ pub fn spawn(world: &mut World, args: &str) -> String {
 }
 
 /// `entity.ToString()`, by its override: a player and an NPC are `displayName[userID]`.
-fn to_string(world: &mut World, e: Entity) -> String {
+pub(crate) fn to_string(world: &mut World, e: Entity) -> String {
     if world.get::<Player>(e).is_some() {
         return crate::entity::antihack_log::to_string(world, e);
     }
@@ -98,27 +97,11 @@ fn base_to_string(path: &str, id: u64, world_item: bool) -> String {
     if world_item { format!("{short}[{id}] {}", path.to_lowercase()) } else { format!("{short}[{id}]") }
 }
 
-/// port: ConVar.Admin.entid — `kill <id>`: `AdminKill` (gibs) of any entity but a player; the
-/// other verbs (lock, open, debug …) are not run here.
-#[crate::probe::hit]
-pub fn entid(world: &mut World, args: &str) {
-    let mut a = args.split_whitespace().map(|s| s.trim_matches('"'));
-    let (Some("kill"), Some(id)) = (a.next(), a.next().and_then(|s| s.parse::<u64>().ok())) else {
-        return;
-    };
-    let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(id)) else {
-        return;
-    };
-    if world.get::<Player>(e).is_none() {
-        admin_kill(world, e);
-    }
-}
-
 /// port: BaseNetworkable.AdminKill (`Kill(Gib)`) with the overrides that redirect it: a vehicle
 /// module kills its vehicle (nothing off one), a car's or boat's part and an elevator lift their
 /// parent, monument islands and apartment rooms refuse.
 #[crate::probe::hit]
-fn admin_kill(world: &mut World, e: Entity) {
+pub(super) fn admin_kill(world: &mut World, e: Entity) {
     let Some(info) = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))

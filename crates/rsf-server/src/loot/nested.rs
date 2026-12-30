@@ -71,6 +71,13 @@ pub fn drop_removed(c: &mut ItemContainer, uid: u64) {
     }
 }
 
+/// `ItemContainer.FindItemByUID` with the container that holds the item.
+pub fn holder(c: &ItemContainer, uid: u64) -> Option<(&ItemContainer, &Item)> {
+    let valid = || c.items.iter().filter(|i| i.is_valid());
+    let here = valid().find(|i| i.uid == uid).map(|i| (c, i));
+    here.or_else(|| valid().filter_map(|i| i.contents.as_deref()).find_map(|n| holder(n, uid)))
+}
+
 /// Whether item `uid` lies in `c`, nested included.
 pub fn holds(c: &ItemContainer, uid: u64) -> bool {
     first(c, &|i| i.uid == uid).is_some()

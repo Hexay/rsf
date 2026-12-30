@@ -170,6 +170,32 @@ impl Env for WorldEnv<'_> {
         crate::item_physics::physx::boat_forces::fixed_update(self.world, self.e, boat, engine_on, dead);
     }
 
+    #[cfg(feature = "physx")]
+    fn paddle_stroke(&mut self, _ent: u64, seat: usize, dir: i32) {
+        let mounted = self.mounted_count();
+        crate::item_physics::physx::kayak::stroke(self.world, self.e, seat, dir, mounted);
+    }
+
+    #[cfg(feature = "physx")]
+    fn paddle_steer(&mut self, _ent: u64) {
+        crate::item_physics::physx::kayak::steer(self.world, self.e);
+    }
+
+    #[cfg(feature = "physx")]
+    fn set_linear_drag(&mut self, _ent: u64, drag: f32) {
+        crate::item_physics::physx::kayak::set_drag(self.world, self.e, drag);
+    }
+
+    #[cfg(feature = "physx")]
+    fn skips_boat_update(&mut self, _ent: u64) -> bool {
+        crate::item_physics::physx::kayak::skips_boat_update(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn wake_boat(&mut self, _ent: u64) {
+        crate::item_physics::physx::buoyancy::engine_started(self.world, self.e);
+    }
+
     fn speed(&mut self, _ent: u64) -> f32 {
         super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e))
     }
@@ -329,9 +355,12 @@ impl Env for WorldEnv<'_> {
         self.torpedo_listed()
     }
 
-    /// The world check's pinned `Reserved9` (buoyancy is physics); else as it is.
+    /// The world check's pinned `Reserved9`, else the PhysX body's; as it is without one.
     fn boat_submerged(&mut self, _ent: u64) -> Option<bool> {
-        super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED9 != 0)
+        let pinned = super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED9 != 0);
+        #[cfg(feature = "physx")]
+        let pinned = pinned.or_else(|| crate::item_physics::physx::buoyancy::submerged_fraction(self.world, self.e).map(|s| s > 0.85));
+        pinned
     }
 
     fn recently_pushed(&mut self, _ent: u64) -> bool {

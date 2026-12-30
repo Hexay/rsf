@@ -1,5 +1,6 @@
 //! `ServerMgr.playerStateManager` over `player.states.289.db`, the file vanilla keeps beside the save: one row
-//! per user, `state` a PlayerState. Ours fills its stamp and `missions`; a row's other fields are kept as read.
+//! per user, `state` a PlayerState. Ours fills its stamp, `missions`, `toastOnReconnect` and the map notes
+//! (`combat::{death_marker, map_markers, pings}`); a row's other fields are kept as read.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -104,12 +105,30 @@ pub fn with<T>(world: &mut World, userid: u64, f: impl FnOnce(&mut rsf_proto::ge
     manager.get(userid, store, now).map(f)
 }
 
-/// `BasePlayer.State`'s first use for a connecting player: later snapshots find it cached. A replay's pinned
-/// missions are a state this save's server already stamped.
+/// `f` on the user's state, then `DirtyPlayerState()`.
+pub fn change<T>(world: &mut World, userid: u64, f: impl FnOnce(&mut rsf_proto::generated::protobuf::PlayerState) -> T) -> Option<T> {
+    let out = with(world, userid, f);
+    if let Some(mut p) = world.get_resource_mut::<Persist>() {
+        p.states.dirty.insert(userid);
+    }
+    out
+}
+
+/// `playerStateManager.GetCached(userid)`
+pub fn cached(world: &World, userid: u64) -> Option<&rsf_proto::generated::protobuf::PlayerState> {
+    world.get_resource::<Persist>()?.states.manager.get_cached(userid)
+}
+
+/// `playerStateManager.Get(userid)`: `BasePlayer.State`'s first use for a connecting player, or an offline team
+/// leader's; later reads find it cached. A replay's pinned missions are a state this save's server already stamped.
 pub fn load(world: &mut World, userid: u64) {
+    let points = crate::entity::player_pins::take_points(world, userid);
     let pinned = crate::entity::player_pins::cached_missions(world, userid);
     let here = stamp(world);
     with(world, userid, |s| {
+        if s.points_of_interest.is_empty() {
+            s.points_of_interest = points;
+        }
         if s.missions.is_none() && let Some(m) = pinned {
             (s.protocol, s.seed, s.save_created_time) = (here.protocol, here.seed, here.save_created_time);
             s.missions = Some(Box::new(m));
@@ -119,15 +138,11 @@ pub fn load(world: &mut World, userid: u64) {
 
 /// `GetCached(userID).missions`
 pub fn cached_missions(world: &World, userid: u64) -> Option<&Missions> {
-    world.get_resource::<Persist>()?.states.manager.get_cached(userid)?.missions.as_deref()
+    cached(world, userid)?.missions.as_deref()
 }
 
-/// `State.missions = …; DirtyPlayerState()`
 pub fn set_missions(world: &mut World, userid: u64, missions: Missions) {
-    with(world, userid, |s| s.missions = Some(Box::new(missions)));
-    if let Some(mut p) = world.get_resource_mut::<Persist>() {
-        p.states.dirty.insert(userid);
-    }
+    change(world, userid, |s| s.missions = Some(Box::new(missions)));
 }
 
 fn stamp(world: &World) -> PlayerStateStamp {

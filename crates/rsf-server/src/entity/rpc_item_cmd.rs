@@ -11,6 +11,7 @@ use crate::item::container_flags::IS_LOCKED;
 use crate::item::give::split_item;
 use crate::item::item_flags;
 use crate::loot::nested::holder_mut;
+use crate::loot::reach::{self, Root};
 use crate::math::Vec3;
 use crate::truth::ItemDefinitions;
 
@@ -39,20 +40,18 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> Result<Option
         Some((c, parent.cloned(), inside.uid, inside.flags, inside.items[inside.find(uid)?].clone()))
     });
     let Some((from, parent, inside, flags, item)) = own else {
-        if cmd == crate::blueprints::study::COMMAND && crate::blueprints::study::reachable(world, player, uid) {
-            let stopped = crate::plugins::player_hooks::item_action(world, player, uid, &cmd);
-            return Ok((!stopped).then_some((uid, cmd)));
+        let allowed = reachable(world, player, uid) && !crate::plugins::player_hooks::item_action(world, player, uid, &cmd);
+        if cmd != "drop" || !allowed {
+            return Ok(allowed.then_some((uid, cmd)));
         }
-        if cmd == "drop" {
-            let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
-            if !drop_blocked(world, player) {
-                let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
-                drop_from_loot(world, player, uid, amount, angle)?;
-            }
+        let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
+        if !drop_blocked(world, player) {
+            let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
+            drop_from_loot(world, player, uid, amount, angle)?;
         }
         return Ok(None);
     };
-    if crate::plugins::player_hooks::item_action(world, player, uid, &cmd) {
+    if super::player_stall::is_restrained_or_surrendering(world, player) || crate::plugins::player_hooks::item_action(world, player, uid, &cmd) {
         return Ok(None);
     }
     let Some(inv) = world.get::<PlayerInventory>(player) else {
@@ -121,6 +120,15 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> Result<Option
     Ok(None)
 }
 
+/// `FindItemByUID` finds `uid` in the open loot, unlocked, and `CanMoveItemsFrom` lets the player at it.
+fn reachable(world: &mut World, player: Entity, uid: u64) -> bool {
+    let Some(found) = reach::find(world, player, uid).filter(|f| !f.locked) else { return false };
+    match found.parent.root {
+        Root::Own(_) => true,
+        Root::Loot(r) => super::move_guards::may_command(world, player, r.holder(), &found.item),
+    }
+}
+
 /// Item.SplitItem's `Assert.IsTrue(split_Amount > 0)`, which throws.
 fn split_asserts(split: i32, amount: i32) -> Result<(), RpcError> {
     if split < amount && split <= 0 { Err(RpcError::InHandler("ItemCmd")) } else { Ok(()) }
@@ -149,15 +157,27 @@ fn eyes(world: &World, player: Entity) -> Vec3 {
     super::bounds::eyes_position(world, player).into()
 }
 
+/// The same out of any other kind of looted container.
+fn drop_from_other(world: &mut World, player: Entity, uid: u64, amount: Option<i32>, angle: f32) -> Result<(), RpcError> {
+    let Some(item) = reach::item(world, player, uid) else { return Ok(()) };
+    let n = amount.unwrap_or(item.amount);
+    super::life_story::add_life_stat(world, player, "item_drop", 1);
+    split_asserts(n, item.amount)?;
+    let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
+    let eyes = eyes(world, player);
+    crate::loot::drop::drop_out(world, player, uid, n, eyes, velocity);
+    super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
+    Ok(())
+}
+
 /// ItemCmd "drop" of an item in the open loot container (`FindItemByUID` ends with
 /// `loot.FindItem`): split off `amount` (all when `None`), dropped from the player's eyes, the
 /// loot panel re-sent. Vanilla's drop branch has no `ServerUpdate`.
 fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i32>, angle: f32) -> Result<(), RpcError> {
-    let Some(src) = crate::loot::deposit::open_loot(world, player) else {
-        return Ok(());
-    };
-    let Some(mut loot) = crate::loot::source::get(world, player, src).cloned() else {
-        return Ok(());
+    let open = crate::loot::deposit::open_loot(world, player);
+    let opened = open.and_then(|src| Some((src, crate::loot::source::get(world, player, src).cloned()?)));
+    let Some((src, mut loot)) = opened.filter(|(_, c)| find(c, None, uid).is_some()) else {
+        return drop_from_other(world, player, uid, amount, angle);
     };
     let parent = find(&loot, None, uid).and_then(|(p, _)| p.cloned());
     let Some((c, i)) = holder_mut(&mut loot, uid).and_then(|c| c.find(uid).map(|i| (c, i))) else {

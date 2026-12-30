@@ -24,7 +24,14 @@ pub(crate) fn move_to_with(defs: &ItemDefinitions, c: &mut ItemContainer, item: 
 }
 
 fn place_in(world: &mut World, c: &mut ItemContainer, item: Item, gate: &mut Gate) -> Placed {
-    world.resource_scope(|world, defs: Mut<ItemDefinitions>| place(&defs, c, item, gate, || world.resource_mut::<NetIds>().take().0))
+    let mut part = None;
+    let placed = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        place(&defs, c, item, gate, || *part.insert(world.resource_mut::<NetIds>().take().0))
+    });
+    if let Some(i) = part.and_then(|uid| c.find(uid)) {
+        crate::item_create::on_item_created(world, &mut c.items[i]);
+    }
+    placed
 }
 
 /// [`move_to`] into `owner`'s loot container `c` (in the world or taken out of it).

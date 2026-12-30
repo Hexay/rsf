@@ -1,6 +1,5 @@
 //! A tipped-over siege tower and the raise command that rights it (`SiegeTower.CheckIfTipped`, `SV_RequestRaise`).
-//! TODO(exact): ServerInit's DisablePhysics and EnablePhysics 1 s later; the tower's wheels, without which physx holds no
-//! body for it (`physx::rides`): until then no tower falls or rises by itself.
+//! Without `rsf.physx 1` it has no body, so none falls or rises by itself.
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;

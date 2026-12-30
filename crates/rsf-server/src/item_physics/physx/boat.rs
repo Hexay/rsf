@@ -1,10 +1,10 @@
-//! A dry `BaseBoat` or `BaseSubmarine` as a PhysX body. `BaseBoat.ServerInit` makes its Rigidbody
+//! A `BaseBoat` or `BaseSubmarine` as a PhysX body. `BaseBoat.ServerInit` makes its Rigidbody
 //! non-kinematic; a submarine's prefab Rigidbody already is and nothing makes it kinematic (only
 //! CargoShip, PlayerBoat and Tugboat call `SetToKinematic`), and riderless its `VehicleFixedUpdate`
 //! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own colliders (not its
 //! children's: `kinds::build`) from the next FixedUpdate. Its Buoyancy and drag run before each step
 //! (`buoyancy_cycle`, `buoyancy_defs`); a dry pool's stale water volume floats it too; its thrust and
-//! correction forces: `boat_forces`. TODO(exact): one spawned in water, a running server's saved one and a released one
+//! correction forces: `boat_forces`. TODO(exact): a running server's saved one and a released one
 //! (`RHIB.Server_Release`) stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
 //! `item_tracks` are: players can't push it (layer 17 collides with no vehicle layer).
 //! TODO(exact): other dynamic vehicle classes (helis, bikes, snowmobiles) need their own FixedUpdates.
@@ -120,8 +120,8 @@ pub fn holds(world: &World, e: Entity) -> bool {
     held(world, e).is_some()
 }
 
-/// port: BaseBoat.ServerInit — `rigidBody.isKinematic = false` on a PhysX scene, for a fresh boat
-/// out of the water (`WaterFactor` 0); a loaded one's points start here, its body at the first step ([`adopt_loaded`]).
+/// port: BaseBoat.ServerInit — `rigidBody.isKinematic = false` on a PhysX scene, for a fresh boat, afloat or not; a
+/// loaded one's points start here, its body at the first step ([`adopt_loaded`]).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::enabled(world) {
@@ -134,20 +134,18 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         return;
     }
-    if rigidbody(world, e).is_none() || crate::vehicle::shore_drift::water_factor(world, e) > 0.0 {
-        return;
+    if rigidbody(world, e).is_some() {
+        join(world, e);
     }
-    join(world, e);
 }
 
 /// The boats of a booted save: vanilla's Rigidbodies are awake at load, afloat or not.
-/// TODO(exact): Tugboat and PlayerBoat (their `SetToKinematic`), Kayak (its Low priority cycle).
+/// TODO(exact): PlayerBoat (its `SetToKinematic`).
 pub(super) fn adopt_loaded(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &crate::vehicle::Vehicle), Without<PhysxBody>>();
     let loaded: Vec<Entity> = q.iter(world).filter(|(_, v)| !v.buoyancy_offsets.is_empty()).map(|(e, _)| e).collect();
     for e in loaded {
-        let other = ["Tugboat", "PlayerBoat", "Kayak"].iter().any(|t| crate::deployable::ctx::is(world, e, t));
-        if !other && rigidbody(world, e).is_some() {
+        if !crate::deployable::ctx::is(world, e, "PlayerBoat") && rigidbody(world, e).is_some() {
             join(world, e);
         }
     }

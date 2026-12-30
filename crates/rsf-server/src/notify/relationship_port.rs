@@ -31,6 +31,8 @@ pub struct Reputation {
 #[derive(Resource, Debug, Clone, Default)]
 pub struct ManagerState {
     pub last_reputation_update_index: usize,
+    /// `activePlayerList`'s order, as of the last `UpdateReputations`.
+    pub active: Vec<Entity>,
     pub starting_reputation: i32,
     pub server_instance: Option<Entity>,
     pub database: Option<String>,
@@ -153,15 +155,31 @@ pub fn get_reputation_for(c: &Contacts, starting: i32, player_id: u64) -> i32 {
     n
 }
 
+/// `ListHashSet`: a new one goes last, the last one fills a removed one's place.
+fn follow(active: &mut Vec<Entity>, online: &[Entity]) {
+    while let Some(gone) = active.iter().position(|e| !online.contains(e)) {
+        active.swap_remove(gone);
+    }
+    for &e in online {
+        if !active.contains(&e) {
+            active.push(e);
+        }
+    }
+}
+
 /// port: RelationshipManager.UpdateReputations — one active player per call, round robin: a
 /// requested update recomputes its reputation (network update on a change).
+/// TODO(exact): a replay starts at index 0, vanilla's window anywhere (tools/tap ReputationTap records it).
 #[crate::probe::hit]
 pub fn update_reputations(world: &mut World) {
-    let players = crate::admin::active_players(world);
+    let online = crate::admin::active_players(world);
+    let mut s = world.get_resource::<ManagerState>().cloned().unwrap_or_default();
+    follow(&mut s.active, &online);
+    let players = s.active.clone();
     if !CONTACTS || players.is_empty() {
+        world.insert_resource(s);
         return;
     }
-    let mut s = world.get_resource::<ManagerState>().cloned().unwrap_or_default();
     if s.last_reputation_update_index >= players.len() {
         s.last_reputation_update_index = 0;
     }

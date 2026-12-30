@@ -1,0 +1,42 @@
+# siege-bodies.txt: what the scripts give the two bodies, beside bodysteps.jsonl's steps and contacts.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "SiegeTower.CheckIfTipped"
+clock = true
+watch = ["this.rigidBody", "this.flags"]
+cap = 60
+
+[[probe]]
+fn = "SiegeTower.SV_RequestRaise"
+args = []
+clock = true
+watch = ["this.rigidBody", "this.flags"]
+cap = 5
+
+[[probe]]
+fn = "SiegeTower.UprightIfRaise"
+clock = true
+watch = ["this.rigidBody", "this.shouldRaise", "this.raiseTimer"]
+cap = 800
+
+[[probe]]
+fn = "Catapult.ReloadProgress"
+clock = true
+watch = ["this.rigidBody", "this.reloadProgress"]
+cap = 200
+
+[[probe]]
+fn = "Catapult.FireRecoil"
+clock = true
+watch = ["this.rigidBody", "this.reloadProgress", "this.flags"]
+cap = 10
+
+[[probe]]
+fn = "Catapult.AdminReload"
+clock = true
+cap = 10

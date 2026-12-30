@@ -32,8 +32,30 @@ pub(super) fn disabled(s: &Scene, e: Entity) -> bool {
     s.buoyancy_off.contains(&e)
 }
 
+/// `rigidBody.isKinematic` of a held body: only `Tugboat.BuoyancySleep` sets it.
+fn kinematic(world: &World, s: &Scene, e: Entity) -> bool {
+    disabled(s, e) && is(world, e, "Tugboat")
+}
+
+/// `buoyancy.submergedFraction` of a held body.
+pub fn submerged_fraction(world: &World, e: Entity) -> Option<f32> {
+    Some(world.get_non_send::<Scene>()?.buoyancy.get(&e)?.submerged)
+}
+
+/// `buoyancy.timeOutOfWater` of a held body.
+pub fn time_out_of_water(world: &World, e: Entity) -> Option<f32> {
+    Some(world.get_non_send::<Scene>()?.buoyancy.get(&e)?.time_out_of_water)
+}
+
+/// `MotorRowboat.EngineToggle`'s `rigidBody.WakeUp()` and `buoyancy.Wake()`, which wakes it too.
+pub fn engine_started(world: &mut World, e: Entity) {
+    if matches!(world.get::<PhysxBody>(e), Some(PhysxBody::Live { .. })) {
+        wake(world, e);
+    }
+}
+
 /// port: Buoyancy.CheckSleepState
-/// TODO(exact): an unadopted saved body's sleep state (`item_physics::is_sleeping`); `rigidBody.isKinematic`; HasLocalPlayers at a child Buoyancy's own position (ours: the
+/// TODO(exact): an unadopted saved body's sleep state (`item_physics::is_sleeping`); HasLocalPlayers at a child Buoyancy's own position (ours: the
 /// root's); a free item's `timeInWater` (ours 0: only held boats run the cycle); the
 /// `DoCycle(forced: true)` when players arrive at a disabled one.
 #[crate::probe::hit]
@@ -42,8 +64,8 @@ pub fn check_sleep_state(world: &mut World, e: Entity) {
     if world.get::<PhysxBody>(e).is_none() && kinds::kind(world, e).is_none() {
         return;
     }
-    let asleep = crate::item_physics::is_sleeping(world, e);
     let Some(s) = world.get_non_send::<Scene>() else { return };
+    let asleep = crate::item_physics::is_sleeping(world, e) || kinematic(world, s, e);
     let (enabled, time_in_water) = (!disabled(s, e), s.buoyancy.get(&e).map_or(0.0, |b| b.time_in_water));
     let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
     let local = crate::entity::close_connections::has_close_connections(world, pos, 100.0);
@@ -72,15 +94,20 @@ pub fn wake(world: &mut World, e: Entity) {
 }
 
 /// `forEntity.BuoyancySleep/Wake` (base: false → the Rigidbody's `Sleep` / `WakeUp`), then `enabled`.
-/// TODO(exact): the overrides (PlayerCorpse ragdoll, PlayerBoat, Tugboat) only toggle `enabled` here.
+/// `Tugboat.BuoyancySleep` / `BuoyancyWake`: `SetToKinematic` / `SetToNonKinematic`.
+/// TODO(exact): the overrides of PlayerCorpse (its ragdoll) and PlayerBoat only toggle `enabled` here.
 fn set_body(world: &mut World, e: Entity, asleep: bool) {
-    let overridden = ["PlayerCorpse", "PlayerBoat", "Tugboat"].iter().any(|t| is(world, e, t));
+    let tugboat = is(world, e, "Tugboat");
+    let overridden = ["PlayerCorpse", "PlayerBoat"].iter().any(|t| is(world, e, t));
     let body = match world.get::<PhysxBody>(e) {
         Some(&PhysxBody::Live { id, .. }) if !overridden => Some(id),
         _ => None,
     };
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     if let Some(id) = body {
+        if tugboat {
+            s.world.set_kinematic(id, asleep);
+        }
         if asleep { s.world.sleep(id) } else { s.world.wake(id) }
     }
     if asleep { s.buoyancy_off.insert(e) } else { s.buoyancy_off.remove(&e) };
