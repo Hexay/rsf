@@ -88,6 +88,7 @@ pub mod pins;
 pub mod player_boat;
 pub mod player_boat_aboard;
 pub mod player_boat_damage;
+pub mod player_boat_deploy;
 pub mod player_boat_edit;
 pub mod player_boat_anchored;
 pub mod player_boat_steering;
