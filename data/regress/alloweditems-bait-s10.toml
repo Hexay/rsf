@@ -29,7 +29,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 99
-max_payload_diffs = 60
+max_payload_diffs = 54
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -133,13 +133,14 @@ absent = [
     "rpc rpc_pickupstart missing spawn player @ fishtrophy.deployed: -",
     "rpc rpc_useportal missing effect disappear @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_updateradioip extra destroy woodbox_deployed @ boomboxportable.weapon: -",
+    "rpc itemcmd missing rpc updateitem @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: player hurt: #.# type # health #.# [player #]",
     "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
-    "rpc itemcmd missing rpc updateitem @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc rpc_pickupstart missing destroy @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc updateloot @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",

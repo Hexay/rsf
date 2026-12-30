@@ -1,0 +1,16 @@
+entry = "accept-shop-v2"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base e51bf67cd fails it too (no branch touches its toml)"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "differ"
+before = 5
+after = 6
+commit = "830723c24"
+wave = "20261230-053858-stack-1230m"
+branches = ["stack-1230m"]
