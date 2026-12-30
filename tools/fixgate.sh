@@ -63,14 +63,14 @@ if [ "${1:-}" = --cargo ]; then
   # every vector twice in two orders, failing on any changed outcome (a state leak, livestock SpawnPins): ~+15 s
   export RSF_VECTORS_SHUFFLE=${RSF_VECTORS_SHUFFLE:-1}
   # passes lost against master (tests/vectors.rs RSF_VECTORS_BASELINE): the nearest first-parent landing's, written by
-  # tools/vector-check.sh after each landing
+  # tools/vector-check.sh once a night (two commits a landing)
   if [ -z "${RSF_VECTORS_BASELINE:-}" ] && s=$(git merge-base HEAD origin/master 2>/dev/null); then
-    for _ in $(seq 0 50); do
+    for _ in $(seq 0 200); do
       [ -f "out/vectors-baseline/$s.json" ] && { export RSF_VECTORS_BASELINE="$PWD/out/vectors-baseline/$s.json"; break; }
       s=$(git rev-parse -q --verify "$s^") || break
     done
     # 105 landings went unchecked (2026-12-12..13) while nothing wrote baselines
-    [ -n "${RSF_VECTORS_BASELINE:-}" ] || echo "vectors WARNING: no baseline in 50 landings: lost passes go unchecked (out/vectors-baseline)"
+    [ -n "${RSF_VECTORS_BASELINE:-}" ] || echo "vectors WARNING: no baseline in 200 commits: lost passes go unchecked (out/vectors-baseline)"
   fi
   # shellcheck disable=SC2086
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk $px
