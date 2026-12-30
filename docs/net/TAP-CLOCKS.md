@@ -30,7 +30,9 @@ And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `tur
 realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per dung timer start
 (`dt` = duration), `terrain` per player in AntiHack's terrain time slice that frame (`user`,
 `ent`, `f` = frameCount; tools/replay terrain_gate.rs); the spoil and
-livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
+livestock-needs work queues batched per frame and dt (`ids`, needs `flags`), `shuffle` per
+`StackOfCards.ShuffleDeck` (`ShuffleTap.cs`: `ent` = cards in the deck, `rts` = its
+`RandomNumberGenerator.GetInt32` results, OS randomness no state replays) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_blow`
 (a Kick/KickBehind/Headbutt `DoDamage` about to run: `other` = the senses' target, 0 = none, its `pos`/`rot`;

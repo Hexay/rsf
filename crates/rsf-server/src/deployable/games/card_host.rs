@@ -12,7 +12,7 @@ use super::card_deck_port::StackOfCards;
 use super::card_texas_port::TexasHoldEm;
 use super::{Timer, timer};
 use crate::deployable::ctx;
-use super::card_chips::{draw, move_scrap, scrap_id, scrap_in};
+use super::card_chips::{move_scrap, scrap_id, scrap_in, shuffled};
 use crate::entity::save::SaveInfo;
 use crate::loot::LootInventory;
 use crate::vehicle::mount::Mounted;
@@ -92,7 +92,9 @@ pub fn link(world: &mut World, table: Entity) {
 /// A table's `InitShared`, spawned or loaded; its children link themselves to it.
 pub fn server_init(world: &mut World, e: Entity) {
     if ctx::is(world, e, CLASS) {
-        world.entity_mut(e).insert(CardTable::default());
+        // TODO(exact): BlackjackController shuffles ten decks here
+        let deck = if ctx::is(world, e, "BlackjackMachine") { StackOfCards::default() } else { shuffled(world, 1) };
+        world.entity_mut(e).insert(CardTable { deck, ..CardTable::default() });
         link(world, e);
     } else if let Some(t) = crate::children::parent_of(world, e).filter(|&t| world.get::<CardTable>(t).is_some()) {
         link(world, t);
@@ -241,8 +243,7 @@ impl Table<'_> {
 
     /// A fresh shuffled deck.
     pub fn new_deck(&mut self) {
-        let world = &mut *self.world;
-        self.c.deck = StackOfCards::new(1, &mut |n| draw(world, n));
+        self.c.deck = shuffled(self.world, 1);
     }
 }
 

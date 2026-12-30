@@ -2,7 +2,9 @@
 
 use bevy_ecs::prelude::*;
 
+use super::card_deck_port::StackOfCards;
 use crate::entity::NetIds;
+use crate::gather::pins::SpawnPins;
 use crate::item::Item;
 use crate::item::give::split_item;
 use crate::loot::LootInventory;
@@ -51,6 +53,23 @@ pub fn move_scrap(world: &mut World, from: Entity, to: Entity, max: i32) -> i32 
         }
     }
     n
+}
+
+/// `new StackOfCards(decks)`: the recording's next shuffle of that many cards in a window's replay, else new draws.
+pub fn shuffled(world: &mut World, decks: i32) -> StackOfCards {
+    let mut taped = recorded_shuffle(world, 52 * decks).unwrap_or_default().into_iter();
+    StackOfCards::new(decks, &mut |n| taped.next().and_then(|v| i32::try_from(v).ok()).filter(|&v| v < n).unwrap_or_else(|| draw(world, n)))
+}
+
+/// Tables of the start save shuffle at its own time, which vanilla did before the recording.
+fn recorded_shuffle(world: &mut World, cards: i32) -> Option<Vec<u32>> {
+    let now = crate::clocks::now(world);
+    let mut pins = world.get_resource_mut::<SpawnPins>()?;
+    let q = pins.clocks.shuffle.get_mut(&cards.to_string()).filter(|_| now.game > now.loaded)?;
+    while q.front().is_some_and(|t| t.at() <= now.loaded) {
+        q.pop_front();
+    }
+    Some(q.pop_front()?.rts.clone())
 }
 
 /// `RandomNumberGenerator.GetInt32(n)`: the OS's randomness, as vanilla, so no player can work out the deck; a replay

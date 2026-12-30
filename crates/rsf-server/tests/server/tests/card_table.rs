@@ -274,17 +274,33 @@ fn a_loaded_table_shares_the_pot_among_the_storages_with_chips() {
     assert_eq!(p.state(), CardGameState::NotPlaying);
 }
 
+fn deck(p: &mut Poker) -> Vec<i32> {
+    let table = p.table;
+    with(p.w(), table, |t| {
+        t.new_deck();
+        t.c.deck.cards.iter().map(|c| c.suit * 13 + c.rank).collect()
+    }).unwrap()
+}
+
+/// `RandomNumberGenerator.GetInt32` leaves no state to replay: the recording holds its results.
+#[test]
+fn a_recorded_shuffle_gives_the_recorded_deck_once() {
+    let zeros = json!({"t": 1.0, "tt": f32::to_bits(1.0e6), "rts": vec![0; 51]});
+    let of_the_save = json!({"t": 0.0, "tt": f32::to_bits(-1.0), "rts": vec![1; 51]});
+    let mut p = Poker::new(0);
+    p.f.h.advance(std::time::Duration::from_secs(1));
+    p.w().insert_resource(crate::persist::clocks::LoadedAt { time: 0.0, ..Default::default() });
+    p.w().insert_resource(super::pins::load(&json!({"clock_ticks": {"shuffle": {"52": [of_the_save, zeros]}}}).to_string()));
+    // every draw 0: the top card changes places with the bottom one, then the next, …
+    let want: Vec<i32> = (1..52).chain([0]).collect();
+    assert_eq!(deck(&mut p), want);
+    assert_ne!(deck(&mut p), want);
+}
+
 /// A live server never shuffles from a stream (its seed is public); a replay always does.
 #[test]
 fn a_live_deck_is_not_drawn_from_a_stream() {
     const SITE: &str = "StackOfCards.ShuffleDeck";
-    fn deck(p: &mut Poker) -> Vec<i32> {
-        let table = p.table;
-        with(p.w(), table, |t| {
-            t.new_deck();
-            t.c.deck.cards.iter().map(|c| c.suit * 13 + c.rank).collect()
-        }).unwrap()
-    }
     let next = |p: &mut Poker| p.w().resource::<crate::rand::SimStreams>().peek(SITE).range_int(0, i32::MAX);
     let mut live = Poker::new(0);
     let before = next(&mut live);
