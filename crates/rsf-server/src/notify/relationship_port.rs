@@ -204,10 +204,8 @@ pub fn cleanup_old_contacts(world: &mut World, owner: u64, player_id: u64, relat
             set_requesting_reputation_update(world, p, true);
         }
     }
-    if let Some(mut c) = world.get_resource_mut::<Contacts>() {
-        for &id in &stale {
-            c.forget(owner, id);
-        }
+    for &id in &stale {
+        super::mugshots::forget(world, owner, id);
     }
     n - (stale.len() as i32) < MAX_PLAYER_RELATIONSHIPS
 }

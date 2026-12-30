@@ -178,13 +178,31 @@ pub fn get(world: &mut World, e: Entity, crc: u32, kind: u8, part: u32) -> Optio
     files::get(&mut storage(world), crc, kind, ent, part)
 }
 
+/// `RustEmojiLibrary.EmojiStorageNetworkId`
+const EMOJI_ENTITY: u64 = 0;
+
+/// `FileStorage.server.Store(data, type, EmojiStorageNetworkId)`
+pub fn store_emoji(world: &mut World, data: &[u8], kind: Kind) -> u32 {
+    files::store(&mut storage(world), data, kind, EMOJI_ENTITY, 0)
+}
+
+/// `FileStorage.server.Get(crc, type, EmojiStorageNetworkId)`
+pub fn get_emoji(world: &mut World, crc: u32, kind: Kind) -> Option<Arc<[u8]>> {
+    files::get(&mut storage(world), crc, kind as u8, EMOJI_ENTITY, 0)
+}
+
 /// An image slot's new crc: its `old` file removed (`RemoveExact`), then `new` stored; 0 without one.
 pub fn replace(world: &mut World, e: Entity, old: u32, new: Option<&[u8]>, kind: Kind, part: u32) -> u32 {
     if old != 0 {
-        let ent = net_id(world, e);
-        files::remove_exact(&mut storage(world), old, kind, ent, part);
+        remove_exact(world, e, old, kind, part);
     }
     new.map_or(0, |data| store(world, e, data, kind, part))
+}
+
+/// `FileStorage.server.RemoveExact(crc, type, e.net.ID, part)`
+pub fn remove_exact(world: &mut World, e: Entity, crc: u32, kind: Kind, part: u32) {
+    let ent = net_id(world, e);
+    files::remove_exact(&mut storage(world), crc, kind, ent, part);
 }
 
 /// `FileStorage.server.Remove(crc, type, e.net.ID)`

@@ -30,6 +30,7 @@ pub mod ids {
     pub const CLIENT_KEEP_CONNECTION_ALIVE: u32 = 935_768_323;
     pub const ON_PLAYER_LANDED: u32 = 1_998_170_713;
     pub const REQUEST_SERVER_EMOJI: u32 = 1_774_681_338;
+    pub const SERVER_REQUEST_EMOJI_DATA: u32 = 2_192_544_725;
     pub const BROADCAST_SIGNAL_FROM_CLIENT: u32 = 1_552_640_099;
 }
 
@@ -154,9 +155,15 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
             crate::combat::fall::on_player_landed(world, e, velocity);
         }
         ids::BROADCAST_SIGNAL_FROM_CLIENT => broadcast_signal_from_client(world, e, e, msg)?,
-        // RustEmojiLibrary.allServerEmoji is empty without server emoji files: no reply.
         ids::REQUEST_SERVER_EMOJI => {
-            calls_per_second(world, e, msg.name_id, 1);
+            if calls_per_second(world, e, msg.name_id, 1) {
+                crate::notify::server_emoji::request_server_emoji(world, e);
+            }
+        }
+        ids::SERVER_REQUEST_EMOJI_DATA => {
+            if calls_per_second(world, e, msg.name_id, 3) {
+                crate::notify::server_emoji::server_request_emoji_data(world, e, &msg.args)?;
+            }
         }
         _ => return Ok(false),
     }

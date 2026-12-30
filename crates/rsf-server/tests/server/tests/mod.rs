@@ -117,6 +117,8 @@ mod decay;
 mod detonator_save;
 mod director;
 mod disconnect;
+mod mugshots;
+mod server_emoji;
 mod nested_colliders;
 mod nested_saves;
 mod net_ids;
