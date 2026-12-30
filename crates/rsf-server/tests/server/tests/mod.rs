@@ -4,6 +4,7 @@ mod animal_deaths;
 mod animals;
 mod arcade_host;
 mod turret_rc;
+mod turret_trigger;
 mod backpack_closed;
 mod bear_trap;
 mod ballista;
