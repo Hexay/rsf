@@ -118,11 +118,12 @@ pub fn to_player(world: &mut World, storage: Entity, player: Entity) -> bool {
     let Some(item) = c.slot(0).map(|i| c.items[i].clone()) else { return false };
     let Some(main) = world.get::<PlayerInventory>(player).map(|inv| inv.containers.0[MAIN].uid) else { return false };
     let (uid, all) = (item.uid, item.amount);
-    component_take::take_out(world, player, storage, item, main, -1, all, |world, left| {
+    component_take::move_out(world, player, storage, item, main, -1, all, |world, left| {
         if let Some(mut inv) = world.get_mut::<LootInventory>(storage) {
             component_take::settle_in(&mut inv.0, uid, left);
         }
-    })
+    });
+    true
 }
 
 /// port: BaseCardGameEntity.DoServerDestroy — the players' chips back, then whatever is left dropped.
