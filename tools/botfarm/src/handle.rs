@@ -140,6 +140,11 @@ impl Handle {
         self.copy_db("player.blueprints.18.db", &dest_sav.with_file_name("window.blueprints.db"))
     }
 
+    /// The uploaded pictures and sounds (`sv.files.289.db`), likewise as `window.files.db`.
+    pub fn copy_files(&self, dest_sav: &Path) -> Result<(), String> {
+        self.copy_db("sv.files.289.db", &dest_sav.with_file_name("window.files.db"))
+    }
+
     fn copy_db(&self, name: &str, dest: &Path) -> Result<(), String> {
         let src = self.server_dir.join("server").join(IDENTITY).join(name);
         for suffix in ["", "-wal"] {

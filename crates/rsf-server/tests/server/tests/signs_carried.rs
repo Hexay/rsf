@@ -26,8 +26,8 @@ const CONTENT_PATH: &str = "assets/test/signcontent.prefab";
 const RECEIVE_IMAGE: u32 = 7_100_001;
 const POSTER: u32 = 0x7714_0002;
 /// The fixture's workbench stands in for the sign.
-const SIGN: u32 = WORKBENCH;
-const SIGN_ITEM: &str = "workbench1";
+pub const SIGN: u32 = WORKBENCH;
+pub const SIGN_ITEM: &str = "workbench1";
 
 fn edit(file: &mut String, f: impl FnOnce(&mut Vec<Value>)) {
     let mut all: Vec<Value> = serde_json::from_str(file).unwrap();
@@ -54,13 +54,21 @@ fn as_sign(files: &mut [String], class: &str) {
     });
 }
 
-fn with_sign(class: &str) -> Builder {
+pub fn sign_content(class: &str) -> crate::sim::Content {
     let mut content = content_patched(&[], |files| as_sign(files, class));
     content.truth.pool.insert("ReceiveImage", RECEIVE_IMAGE);
-    Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), content))
+    content
 }
 
-fn send(b: &mut Builder, entity: u64, key: &str, args: Vec<u8>) -> Vec<Packet> {
+pub fn at_spawn(c: &mut crate::config::ServerConfig) {
+    c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0)));
+}
+
+fn with_sign(class: &str) -> Builder {
+    Builder::new(Harness::with_content(at_spawn, sign_content(class)))
+}
+
+pub fn send(b: &mut Builder, entity: u64, key: &str, args: Vec<u8>) -> Vec<Packet> {
     let decls = crate::rpc_surface::by_id();
     let name_id = *decls.iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
     let mut out: Vec<NetCommand> = b.h.send(1, RpcMessage { entity, name_id, args }.encode().unwrap());
@@ -68,7 +76,7 @@ fn send(b: &mut Builder, entity: u64, key: &str, args: Vec<u8>) -> Vec<Packet> {
     packets(&out, 1)
 }
 
-fn place(b: &mut Builder, held: u64) -> (u64, Vec<Packet>) {
+pub fn place(b: &mut Builder, held: u64) -> (u64, Vec<Packet>) {
     let at = aim(b, SIGN, rsf_physics::v3(2.0, h(2.0), 0.0), slope_normal(), 0.0);
     let sent = b.place(held, &at);
     let placed = b.spawned(SIGN);
@@ -141,6 +149,25 @@ fn carried(class: &str, update: &str, args: Vec<u8>, crcs: impl Fn(&rsf_proto::g
 fn a_painted_sign_keeps_its_picture_when_it_is_moved() {
     let ids = |e: &rsf_proto::generated::protobuf::Entity| e.sign.as_ref().unwrap().image_ids.clone();
     carried("Signage", "Signage.UpdateSign", drawing_of(0, PNG), ids);
+}
+
+/// A record's list is never null once read, not even an empty one, so vanilla's `foreach` over it holds too.
+#[test]
+fn a_painted_sign_loaded_without_an_edit_history_is_picked_up() {
+    let mut b = with_sign("Signage");
+    let held = b.hold(SIGN_ITEM);
+    let (sign, _) = place(&mut b, held);
+    send(&mut b, sign, "Signage.UpdateSign", drawing_of(0, PNG));
+    let e = b.spawned(SIGN)[0].1;
+    crate::deployable::signs::state::edit(b.h.sim.world_mut(), e, |_, s| s.edit_history.clear());
+
+    let h = super::persist::restart_with(b.h.sim.world(), sign_content("Signage"), at_spawn);
+    let mut b = Builder::new(h);
+    let sent = send(&mut b, sign, "BaseCombatEntity.RPC_PickupStart", vec![]);
+    assert!(b.spawned(SIGN).is_empty(), "picked up");
+    let content = sign_items(&b)[0].instance_data.as_ref().expect("its picture's entity").sub_entity.0;
+    let kept = record(&sent, content).expect("sent to the item's owner").paintable_sign.unwrap();
+    assert_eq!(kept.crcs, [crc(PNG, Kind::Png)]);
 }
 
 #[test]
