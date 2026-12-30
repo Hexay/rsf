@@ -53,6 +53,7 @@ mod base_door;
 mod everyday;
 mod flame_step;
 mod gesture_rps;
+mod gesture_door;
 mod gestures;
 mod base_door_groups;
 mod base_fixture;

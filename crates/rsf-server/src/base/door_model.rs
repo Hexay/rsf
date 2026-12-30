@@ -28,6 +28,8 @@ pub struct DoorState {
     /// `ReverseDoorAnimation`'s start of the next clip (normalizedTime), for its `Busy` span.
     pub play_from: Option<f32>,
     pub next_knock: f32,
+    /// `GestureDoor.wasKick`
+    pub was_kick: bool,
     pub decay_reset_last: Option<f32>,
     pub can_npc_open: bool,
     /// `canHandOpen` / `isSecurityDoor`: the prefab's, or a restored record's (`Load`).
@@ -117,6 +119,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         busy_until: None,
         play_from: None,
         next_knock: f32::NEG_INFINITY,
+        was_kick: false,
         decay_reset_last: None,
         can_npc_open: f.can_npc_open,
         can_hand_open: f.can_hand_open,
