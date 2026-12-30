@@ -99,13 +99,18 @@ pub fn update_parent(world: &mut World, item: &Item, parent: Option<Entity>) {
     let (Some(e), Some(d)) = (entity_of(world, item), def(world, item.itemid)) else {
         return;
     };
-    let parent = parent
+    let to = parent
         .and_then(|p| world.get::<Networkable>(p))
         .and_then(|n| Some((n.id, n.group?)));
-    match parent {
-        Some(p) => set_parent(world, e, Some(p)),
-        None if d.allow_null_parenting => set_parent(world, e, None),
-        None => {}
+    if to.is_some() || d.allow_null_parenting {
+        set_parent(world, e, to);
+    }
+    if d.owned_by_parent {
+        let player = parent.filter(|_| to.is_some());
+        if player.is_none_or(|p| world.get::<super::player::Player>(p).is_some()) {
+            let owner = player.map_or(0, |p| crate::deployable::ctx::userid(world, p));
+            super::state_port::set_owner_id(world, e, owner);
+        }
     }
 }
 
