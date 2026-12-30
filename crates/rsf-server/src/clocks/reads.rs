@@ -6,6 +6,8 @@ use std::collections::VecDeque;
 
 use bevy_ecs::prelude::*;
 
+use super::due::Now;
+use super::pins::Tick;
 use crate::gather::pins::SpawnPins;
 
 pub const TEAM_CREATE: &str = "RelationshipManager.CreateTeam";
@@ -22,6 +24,9 @@ pub const CLAN_STAMP: &str = "ClanUtility.Timestamp";
 
 /// One tick's `realtimeSinceStartup - lastFlameTick`: the record holds the difference, not the reads (tools/replay `flame_ticks.rs`).
 pub const FLAME_TICK: &str = "FlameThrower.FlameTick";
+
+/// One `ServerDo` that turned an NPC sentry's gun: its dt, then vanilla's state for diagnosis (tools/tap SentryAimTap).
+pub const SENTRY_AIM: &str = "AutoTurret.UpdateAiming";
 
 /// How far a recorded call may be from ours, in `Time.time` seconds, and still be it.
 pub const CALL_REACH: f32 = 1.0;
@@ -68,6 +73,27 @@ pub fn clan_stamps(world: &World) -> Option<VecDeque<(f32, i64)>> {
         .filter_map(|t| Some((f32::from_bits(t.tt?), ms(&t.rts)?)))
         .collect();
     (!all.is_empty()).then_some(all)
+}
+
+fn is_aim_step(t: &Tick) -> bool {
+    t.state.as_deref() == Some(SENTRY_AIM)
+}
+
+pub fn has_aim_steps(q: &VecDeque<Tick>) -> bool {
+    q.iter().any(is_aim_step)
+}
+
+/// Takes a sentry's recorded aim steps up to `now`; those before the loaded save are dropped.
+pub fn aim_steps(q: &mut VecDeque<Tick>, now: Now) -> Vec<Vec<f32>> {
+    let mut steps = Vec::new();
+    q.retain(|t| {
+        let due = is_aim_step(t) && t.at() <= now.game;
+        if due && t.at() > now.loaded {
+            steps.push(t.rts.iter().copied().map(f32::from_bits).collect());
+        }
+        !due
+    });
+    steps
 }
 
 fn take(world: &mut World, site: &str, key: u64) -> Option<Vec<u32>> {

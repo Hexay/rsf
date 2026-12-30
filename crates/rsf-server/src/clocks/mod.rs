@@ -7,7 +7,7 @@
 //! docs/server/PERSISTENCE.md § Disk form.
 
 pub(crate) mod decay;
-mod due;
+pub mod due;
 pub mod fixed;
 pub mod persistent_timer_port;
 pub mod frames;
@@ -220,7 +220,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
             }
         }
     }
-    sentry::frame(world, &mut c.turrets, &mut c.sentries, now.game);
+    sentry::frame(world, c, now);
     crate::autoturret::replay::frame(world, &mut c.turrets, now.game);
     for (_, id, tick) in due(&mut c.decay, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
