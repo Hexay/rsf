@@ -81,10 +81,7 @@ struct RsfErrors : PxDefaultErrorCallback {
 };
 
 struct RsfWorld {
-    PxDefaultAllocator alloc;
-    RsfErrors err;
-    PxFoundation* foundation = nullptr;
-    PxPhysics* physics = nullptr;
+    PxPhysics* physics = nullptr;  // the process' (process.cpp)
     PxCooking* cooking = nullptr;
     PxDefaultCpuDispatcher* dispatcher = nullptr;
     PxScene* scene = nullptr;
@@ -93,10 +90,15 @@ struct RsfWorld {
     std::vector<uint32_t> ccd;  // each body's CCD flags, off while it is kinematic (ccd.cpp)
     std::vector<PxRigidStatic*> statics;  // removed: nullptr; userData = index + 1
     std::unordered_map<uint64_t, PxBase*> meshes;  // cooked meshes by RsfShape::mesh_key
-    bool vehicle_sdk = false;  // it holds a foundation reference until closed
+    std::vector<PxBase*> unkeyed;  // the other cooked meshes and height fields
+    void* events = nullptr;  // events.cpp
 };
 
 }  // extern "C"
+
+// process.cpp: one enter per user of PhysX, one leave when it is done; null when PhysX can't start.
+PxPhysics* rsfpx_process_enter();
+void rsfpx_process_leave();
 
 // events.cpp: the scene's one contact callback (touches + the RSF_PX_CONTACTS dump), made with
 // the scene and freed after it.

@@ -69,6 +69,33 @@ fn ballista_and_siege_tower_hang_for_a_second() {
     }
 }
 
+/// Its own body tells whether it is stationary: a replay's recorded `Reserved7` written over it each frame, and the
+/// body's back in each fixed step, sent an update every network tick (accept-more-v4's ballista 23998).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_recorded_stationary_flag_leaves_a_simulated_body_alone() {
+    use crate::base::flags::{self, RESERVED7};
+    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let w = sim.world_mut();
+    let id = w.resource::<crate::truth::Prefabs>().id_of(BALLISTA).unwrap();
+    let ballista = crate::entity::spawn::create_entity(w, id, Vec3::new(13.0, 21.0, -123.0), Vec3::ZERO).unwrap();
+    let step = |sim: &mut crate::sim::Sim, i: u32| drop(sim.step(Duration::from_micros(62_500) * i, Vec::new()));
+    // DisablePhysics holds it for its first second: a kinematic body that doesn't move reads as asleep
+    let asleep = (0..=8).find(|&i| {
+        step(&mut sim, i);
+        crate::item_physics::physx::cars::state(sim.world(), ballista).is_some_and(|s| s.sleeping == 1)
+    });
+    let asleep = asleep.expect("it falls asleep");
+    let w = sim.world_mut();
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    crate::vehicle::track_pins::claim_stationary(w, ballista, [(0.0, false), (1e6, true)].into(), None);
+    for i in asleep + 1..=asleep + 4 {
+        step(&mut sim, i);
+        assert!(flags::has(sim.world(), ballista, RESERVED7), "asleep and nobody on it, step {i}");
+    }
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn without_physx_siege_weapons_get_no_engine() {
