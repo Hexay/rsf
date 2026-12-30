@@ -19,6 +19,7 @@ mod boat_aboard;
 mod boat_block;
 mod boat_damage;
 mod boat_drive;
+mod boat_deploy;
 mod boat_edit;
 mod boat_finished;
 mod boat_fixture;
@@ -248,6 +249,8 @@ mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
 mod fishing_water;
 #[cfg(feature = "physx")]
+mod freed_crate;
+#[cfg(feature = "physx")]
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_ram;
@@ -271,6 +274,7 @@ mod marketplace_spawn;
 mod marketplace_viewers;
 mod rentable_break_in;
 mod rentable_close;
+mod flag_colliders;
 mod rentable_colliders;
 mod rentable_handover;
 mod rentable_machine;

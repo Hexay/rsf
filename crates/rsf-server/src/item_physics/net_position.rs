@@ -63,6 +63,16 @@ pub fn start_synced(world: &mut World, e: Entity) {
 /// [`start_synced`] with the `Random.Range` jitter and on vanilla's clock ([`run_late`]).
 pub fn start_synced_late(world: &mut World, e: Entity) {
     start_synced(world, e);
+    late(world, e);
+}
+
+/// `ToggleNetworkPositionTick(true)` of an entity whose prefab has `syncPosition` off, on [`run_late`]'s clock.
+pub fn toggle_on(world: &mut World, e: Entity) {
+    start_with(world, e, RATE, false);
+    late(world, e);
+}
+
+fn late(world: &mut World, e: Entity) {
     let now = crate::clocks::vanilla::time(world) as f32;
     let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
     t.next = now + t.rate;

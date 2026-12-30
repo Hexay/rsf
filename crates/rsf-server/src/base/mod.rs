@@ -116,6 +116,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
     bag::on_placed(world, e, player);
     crate::deployable::small::legacy_shelter::on_placed(world, e, player);
+    crate::deployable::boat_station_owner::on_placed(world, e, player);
 }
 
 /// `OnFlagsChanged` of base-life entities.
@@ -132,7 +133,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
         crate::deployable::sail::on_flags_changed(world, e, old, new);
     }
     crate::deployable::boat_netting::on_flags_changed(world, e, old, new);
-    crate::deployable::rentable::colliders::on_flags_changed(world, e, old, new);
+    crate::entity::flag_colliders::on_flags_changed(world, e, old, new);
     crate::deployable::car_lift::flags_changed(world, e, old, new);
     crate::deep_sea::on_flags_changed(world, e, old, new);
 }

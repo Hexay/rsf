@@ -297,7 +297,7 @@ pub fn build(s: &Scene, kind: Kind, carried: Vec<StaticActor>, (p, q): ([f32; 3]
             actors.extend(carried);
             let mut body = rigidbody(rb.prefab_mass.unwrap_or(rb.mass), (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
             body.max_angular_velocity = rb.max_angular;
-            (body.compute_mass, body.com_pose) = (2, [rb.com[0], rb.com[1], rb.com[2], 0.0, 0.0, 0.0, 1.0]);
+            if let Some([x, y, z]) = rb.com { (body.compute_mass, body.com_pose) = (2, [x, y, z, 0.0, 0.0, 0.0, 1.0]) }
             if actors.is_empty() {
                 return Err("no colliders".into());
             }

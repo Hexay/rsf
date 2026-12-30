@@ -100,7 +100,7 @@ pub(super) fn edit(b: &mut Builder, station: Entity) {
     call(b, station, "BoatBuildingStation.EditBoat");
 }
 
-fn ask(b: &mut Builder, target: Entity, key: &str) {
+pub(super) fn ask(b: &mut Builder, target: Entity, key: &str) {
     let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
     rpc(b, target, name_id);
 }

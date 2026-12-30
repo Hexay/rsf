@@ -200,8 +200,11 @@ const BUILD_AREA_SCALE: PVec3 = v3(18.0, 10.5, 33.0);
 /// mode, a static one moves to the water surface. TODO(exact): a static station's `On` +
 /// `FinishBuilding`, and a loaded `On` station's re-entry into edit mode.
 pub fn server_init(world: &mut World, e: Entity) {
-    if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) || world.get_resource::<crate::stability::LoadingSave>().is_some() {
+    if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) {
         return;
+    }
+    if world.get_resource::<crate::stability::LoadingSave>().is_some() {
+        return super::boat_station_owner::load(world, e);
     }
     if !ctx::prefab(world, e).is_some_and(|p| p.fields.base.boat_station.as_ref().is_some_and(|s| s.is_static)) {
         enter_edit_mode(world, e);

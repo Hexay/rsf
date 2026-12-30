@@ -1,0 +1,1 @@
+VehicleModuleTaxi.get_KickButtonPos r1#1904 # ModularCar#25179: the module's save has only its pose under the car
