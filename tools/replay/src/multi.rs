@@ -237,7 +237,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             pins["update_frames_by_user"] = serde_json::json!(update_frames);
         }
         if all_clocks.iter().any(|r| r.clock == "frames" && r.tt.is_some()) {
-            // TODO: derive the invoke's fire frame from the recorded frames (first Time.time ≥ due).
+            // the recorded frames give each run: rsf_server::clocks::grid::invoke_at
             pins.as_object_mut().map(|p| p.remove("group_switches_by_user"));
         }
         // Gotcha: `inject` sends a console's gives as the player's own, which shifts the count of theirs.
