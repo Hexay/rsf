@@ -32,7 +32,7 @@ console = false
 "window.sav" = "b3ef51512ad5bb65f45f457530763c668c85f3d6061383feab959ba426816810"
 
 [expect]
-max_differ = 10
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -42,16 +42,17 @@ absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc rpc_closegunnerview missing update @ attackhelicopter.entity: -",
     "rpc sv_setsweetspotscanning missing effect decal_bullet_flesh_entry_01 @ metal_detector.entity: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "rpc addauthorize missing effect decal_bullet_flesh_entry_01 @ cupboard.tool.deployed: -",
+    "rpc rpc_opengunnerview missing effect fleshbloodimpact @ attackhelicopter.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
-    "rpc addauthorize missing effect decal_bullet_flesh_entry_01 @ cupboard.tool.deployed: -",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ woodbox_deployed: -",
     "rpc rpc_opengunnerview missing effect decal_bullet_flesh_exit_01 @ attackhelicopter.entity: -",
-    "rpc rpc_opengunnerview missing effect fleshbloodimpact @ attackhelicopter.entity: -",
     "rpc rpc_wantsmount missing effect decal_bullet_flesh_entry_01 @ attackhelicopter.entity: -",
+    "rpc sv_setsweetspotscanning missing effect decal_bullet_flesh_entry_01 @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing effect decal_bullet_flesh_exit_01 @ metal_detector.entity: -",
 ]

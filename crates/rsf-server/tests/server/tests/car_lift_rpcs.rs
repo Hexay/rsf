@@ -92,7 +92,7 @@ pub(super) fn chassis() -> Rig {
     let mut data = ModuleData::default();
     data.chassis.insert(CAR, vec![socket(1.0), socket(-1.0)]);
     for m in [COCKPIT, ENGINE, TRUNK] {
-        data.modules.insert(m, ModuleDef { visual_group: 0, sockets: 1, conditionals: Vec::new() });
+        data.modules.insert(m, ModuleDef { visual_group: 0, sockets: 1, conditionals: Vec::new(), sliders: Vec::new(), switches: Vec::new() });
     }
     r.w().insert_resource(data);
     r.run(3.0);

@@ -14,3 +14,13 @@ after = 647
 commit = "e272a7109"
 wave = "20261212-180502-exact-items-1"
 branches = ["exact-items-1"]
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "differ"
+before = 8
+after = 9
+commit = "45403031f"
+wave = "20261230-125602-stack-1230am"
+branches = ["stack-1230am"]

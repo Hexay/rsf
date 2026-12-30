@@ -30,17 +30,16 @@ console = false
 "window.sav" = "1ba327971964a0083d2927bbbf23825b5ef5ac81bf2a8723c55b14250713c538"
 
 [expect]
-max_differ = 5
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 83
-max_payload_diffs = 10
-absent = []
-causes = [
-    "rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -",
+max_state_diffs = 68
+max_payload_diffs = 3
+absent = [
     "rpc onprojectileattack missing destroy generic_world @ -: -",
     "rpc rpc_kickpassengers extra rpc client_recievelocalrelationships @ 1module_taxi: -",
     "rpc rpc_wantsdismount missing rpc client_domugshot @ modularcarpassengerseatlesslegroomleft: -",
     "rpc rpc_wantsmount extra update @ modularcarpassengerseatlesslegroomleft: -",
 ]
+causes = ["rpc finishbuilding missing effect splash @ boatbuildingstation.deployed: -"]

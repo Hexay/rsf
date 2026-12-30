@@ -27,6 +27,8 @@ mod boat_netting;
 mod boat_parts;
 mod boat_wheel;
 mod building;
+mod accessories;
+mod easter_basket;
 mod car_attach;
 mod car_body;
 mod car_detach;
@@ -235,6 +237,8 @@ mod npc_world;
 mod npc_world_sci2;
 mod player_water;
 #[cfg(feature = "physx")]
+mod physx_arrow;
+#[cfg(feature = "physx")]
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
 mod physx_boats;
@@ -256,6 +260,10 @@ mod freed_crate;
 mod physx_crane;
 #[cfg(feature = "physx")]
 mod physx_push;
+#[cfg(feature = "physx")]
+mod physx_rides;
+#[cfg(feature = "physx")]
+mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
@@ -328,6 +336,8 @@ mod fuse_box_real;
 mod schedule;
 mod sculpture;
 mod sculpture_carved;
+mod sculpture_commands;
+mod sculpture_solid;
 mod server_projectile;
 mod shield;
 mod missions_acquire;

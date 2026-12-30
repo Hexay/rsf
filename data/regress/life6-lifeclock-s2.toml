@@ -29,8 +29,8 @@ max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1477
-max_state_diffs = 501
-max_payload_diffs = 148
+max_state_diffs = 499
+max_payload_diffs = 84
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
@@ -104,6 +104,7 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc server_fireclientprojectile missing rpc updateditemcontainer @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing update @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc starttutorial extra update @ player: -",
     "rpc unlocksign missing effect barricade_spawn @ sign.post.single: -",
 ]
 accepted = [

@@ -18,6 +18,8 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
     let env = &mut WorldEnv::new(world, e);
     Some(match v.kind {
         Kind::ModularCar => ([car::get_throttle_input(env, &v), car::get_brake_input(env, &v), car::get_steer_input(env, &v)], car::get_handbrake_input(env, &v)),
+        #[cfg(feature = "physx")]
+        Kind::Catapult | Kind::Ballista | Kind::SiegeTower => ([0.0, super::siege::brake_input(&v), 0.0], false),
         Kind::Train | Kind::Horse => ([0.0; 3], false),
         Kind::Dpv => ([rsf_vehicle::dpv::throttle_input(&v), 0.0, v.sub.rudder], false),
         Kind::Ram => ([rsf_vehicle::ram::throttle_input(&v), v.ride.brake, v.ride.steer], false),

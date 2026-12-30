@@ -14,7 +14,9 @@ mod reskin;
 mod save;
 pub mod scenario;
 mod sculpture;
+pub mod sculpture_commands;
 pub mod sculpture_data;
+pub mod sculpture_mesh;
 pub mod signage;
 pub(crate) mod spray;
 pub mod state;
@@ -76,13 +78,16 @@ pub enum Timer {
     SprayOutOfAuth,
     FishClearBusy,
     FigurineClearBusy,
+    SculptureResetBlock,
 }
 
 impl Timer {
-    pub const ALL: [Self; 4] = [Self::SprayClearBusy, Self::SprayOutOfAuth, Self::FishClearBusy, Self::FigurineClearBusy];
+    pub const ALL: [Self; 5] =
+        [Self::SprayClearBusy, Self::SprayOutOfAuth, Self::FishClearBusy, Self::FigurineClearBusy, Self::SculptureResetBlock];
 
     pub fn method(self) -> &'static str {
         match self {
+            Self::SculptureResetBlock => "BaseSculpture.ResetBlockExcludeLayers",
             Self::SprayClearBusy => "SprayCan.ClearBusy",
             Self::SprayOutOfAuth => "SprayCanSpray.ApplyOutOfAuthConditionPenalty",
             Self::FishClearBusy => "FishMount.ClearBusy",
@@ -96,6 +101,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::SprayClearBusy => spray::clear_busy(world, e),
         Timer::SprayOutOfAuth => decal::out_of_auth_penalty(world, e),
         Timer::FishClearBusy | Timer::FigurineClearBusy => decor::clear_busy(world, e),
+        Timer::SculptureResetBlock => sculpture_mesh::reset_block_exclude_layers(world, e),
     }
 }
 

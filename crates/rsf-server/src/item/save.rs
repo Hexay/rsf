@@ -16,6 +16,19 @@ pub fn save_item(item: &Item) -> ProtoItem {
     save_item_with(item, true)
 }
 
+impl Item {
+    /// `Item.attachment`: a charm's Steam definition id, 0 without one.
+    pub fn attachment(&self) -> u64 {
+        self.unmodelled.as_deref().map_or(0, |u| u.attachmentid)
+    }
+
+    pub fn set_attachment(&mut self, id: u64) {
+        let mut u = self.unmodelled.take().unwrap_or_default();
+        u.attachmentid = id;
+        self.unmodelled = (*u != ProtoItem::default()).then_some(u);
+    }
+}
+
 /// port: Item.Save(bool,bool) — `bIncludeContainer`;`ammoCount` is mirrored on the item; what the server does
 /// not simulate comes back as it loaded (`Item.unmodelled`).
 #[crate::probe::hit]

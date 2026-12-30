@@ -55,8 +55,11 @@ pub(super) fn update_stationary(world: &mut World) {
         q.iter(world).filter(|(e, _)| set.contains(e)).map(|(e, n)| (e, moving.contains(&n.id))).collect()
     });
     for (e, moved) in ballistas {
-        let still = !moved && !flags::has(world, e, IN_USE);
-        flags::set(world, e, RESERVED7, still);
+        // a PhysX body's: engine::siege::fixed_update
+        if body_velocity(world, e).is_none() {
+            let still = !moved && !flags::has(world, e, IN_USE);
+            flags::set(world, e, RESERVED7, still);
+        }
         vehicle_fixed_update(world, e);
     }
 }
@@ -65,23 +68,37 @@ pub(super) fn update_stationary(world: &mut World) {
 const MAX_MOUNTED_SPEED: f32 = 5.0;
 
 /// port: Ballista.VehicleFixedUpdate — `DismountAllPlayers` above 5 m/s or while `IsFlipping`.
-/// The speed is the pinned track's (no rigidbody: at rest without one), so `IsFlipping`'s angular
-/// velocity term is 0. `RotateDismountPositions` is not ported (the dismount points come from the pins).
+/// Without a PhysX body the speed is the pinned track's (at rest without one) and `IsFlipping`'s angular
+/// velocity 0. `RotateDismountPositions` is not ported (the dismount points come from the pins).
 #[crate::probe::hit]
 fn vehicle_fixed_update(world: &mut World, e: Entity) {
-    let speed = world.get::<track::Track>(e).and_then(|t| t.velocity()).map_or(0.0, crate::math::unity::magnitude);
+    let velocity = body_velocity(world, e).map(|(v, _)| v).or_else(|| world.get::<track::Track>(e)?.velocity());
+    let speed = velocity.map_or(0.0, crate::math::unity::magnitude);
     if speed > MAX_MOUNTED_SPEED || is_flipping(world, e) {
         crate::vehicle::boat_load::dismount_all_players(world, e);
     }
 }
 
-/// port: BaseVehicle.IsFlipping — not once flipped; else angular velocity x or z > 0.5 (none
-/// here), or `Dot(up, transform.up) <= 0.4`.
+/// port: BaseVehicle.IsFlipping — not once flipped; else angular velocity x or z > 0.5, or `Dot(up, transform.up) <= 0.4`.
 #[crate::probe::hit]
 fn is_flipping(world: &World, e: Entity) -> bool {
     if crate::vehicle::base_vehicle::is_flipped(world, e) {
         return false;
     }
+    let spinning = body_velocity(world, e).is_some_and(|(_, w)| w.x > 0.5 || w.z > 0.5);
     let (_, q) = crate::entity::bounds::world_frame(world, e);
-    q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y <= 0.4
+    spinning || q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y <= 0.4
+}
+
+/// `rigidBody.linearVelocity` and `angularVelocity` of a body the PhysX scene holds.
+#[cfg(feature = "physx")]
+fn body_velocity(world: &World, e: Entity) -> Option<(rsf_physics::Vec3, rsf_physics::Vec3)> {
+    let st = crate::item_physics::physx::cars::state(world, e)?;
+    let v = |a: [f32; 3]| rsf_physics::v3(a[0], a[1], a[2]);
+    Some((v(st.v), v(st.w)))
+}
+
+#[cfg(not(feature = "physx"))]
+fn body_velocity(_: &World, _: Entity) -> Option<(rsf_physics::Vec3, rsf_physics::Vec3)> {
+    None
 }

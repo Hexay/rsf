@@ -100,10 +100,10 @@ pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<
     Some((n.id.0, prefab.clone(), d.modules.get(&n.prefab_id).cloned()))
 }
 
-/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes, magnet cranes and rams in physx mode (`create`).
+/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes, magnet cranes and siege weapons in physx mode (`create`).
 fn lives(kind: rsf_vehicle::Kind) -> bool {
     use rsf_vehicle::Kind;
-    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram)
+    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane | Kind::Ram) || kind.is_siege()
 }
 
 /// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
@@ -195,10 +195,13 @@ pub fn create(world: &mut World, car: Entity) {
     let kind = world.get::<Engine>(car).map(|en| en.0.kind);
     let (crane, ram) = (kind == Some(rsf_vehicle::Kind::Crane), kind == Some(rsf_vehicle::Kind::Ram));
     // TODO(exact): a bike's or trike's rounds aren't measured; a kinematic chassis runs none
-    let built = built.and_then(|()| if crane || ram { body.unity_awake_from_load() } else { Ok(()) });
+    let siege = kind.is_some_and(rsf_vehicle::Kind::is_siege);
+    let built = built.and_then(|()| if crane || ram || siege { body.unity_awake_from_load() } else { Ok(()) });
     let built = built.and_then(|()| match frame {
         Some(f) if crane => super::ride_server_init::crane(&mut body, &prefab, f.centre_of_mass),
         Some(f) if ram => super::ride_server_init::ram(&mut body, &prefab, &chain, f.centre_of_mass),
+        // BaseSiegeWeapon.ServerInit. TODO(exact): a siege tower's embedded drawbridges are reparented like a ram's head
+        Some(f) if siege => body.unity_set_center_of_mass(f.centre_of_mass),
         Some(f) => {
             body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
             body.set_mass_space_inertia_tensor(f.inertia);

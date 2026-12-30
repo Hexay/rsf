@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "9dae8020f39818316c746749682ed23a26f80a86a201eae3b3011289d127bd84"
 
 [expect]
-max_differ = 10
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -93,17 +93,17 @@ absent = [
     "rpc broadcastsignalfromclient missing destroy rabbit @ motorbike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc onprojectilericochet extra destroy rabbit @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsmount missing destroy rabbit @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc updateitem @ -: -",
+    "rpc sv_requestfile missing rpc updateitem @ sign.hanging: -",
 ]
 causes = [
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: AntiHack ReloadHack: Request skipped (paintballgun.entity)",
-    "ConsoleCommand missing rpc updateitem @ -: -",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc clearlist missing console gametip.showtoast_translated @ cupboard.tool.retro.deployed: -",
     "rpc dodemolish extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.retro.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc startdurationplace extra destroy cupboard.tool.retro.deployed @ building_planner.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_requestfile missing rpc #0 @ cupboard.tool.retro.deployed: -",
-    "rpc sv_requestfile missing rpc updateitem @ sign.hanging: -",
 ]
 accepted = [
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 190>188",

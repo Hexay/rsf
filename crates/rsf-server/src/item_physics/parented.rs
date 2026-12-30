@@ -186,7 +186,7 @@ fn sleep_check(world: &mut World, e: Entity) {
 
 /// port: DroppedItem.BecomeActive — TODO(exact): its `CheckUnderwaterStatus` and drag wait for the next check
 #[crate::probe::hit]
-fn become_active(world: &mut World, e: Entity) {
+pub(super) fn become_active(world: &mut World, e: Entity) {
     let (v, w) = match parent_of(world, e).filter(|&p| on_dynamic(world, p)) {
         Some(p) => (crate::deployable::sam::velocity::world_velocity(world, p), parent_spin(world, p)),
         None => (Vec3::ZERO, Vec3::ZERO),
@@ -279,10 +279,7 @@ pub fn on_parent_removed(world: &mut World, e: Entity) {
     parenting::set_pose(world, e, pos, rot);
     #[cfg(feature = "physx")]
     super::physx::move_body(world, e, pos, rot);
-    if stuck(world, e) {
-        crate::deployable::ctx::set(world, e, RESERVED1, false);
-        become_active(world, e);
-    }
+    super::stick::unstick(world, e);
     // Gotcha: one that SleepCheck made kinematic and that wasn't stuck stays hanging where its parent died, as in vanilla
     crate::entity::world_item::start_despawn(world, e);
 }

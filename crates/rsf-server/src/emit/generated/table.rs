@@ -366,7 +366,10 @@ emit_table! {
     "BaseProjectile.UpdateAttachmentsState" => emit_BaseProjectile__UpdateAttachmentsState, this, ();
     "BaseScriptableObject.Equals" => emit_BaseScriptableObject__Equals, this, (a0 "o": Ref);
     "BaseScriptableObject.op_Inequality" => emit_BaseScriptableObject__op_Inequality, static, (a0 "a": Ref, a1 "b": Ref);
+    "BaseSculpture.CanUpdateSculpture" => emit_BaseSculpture__CanUpdateSculpture, this, (a0 "player": Ref, a1 "ignoreLock": Bool);
+    "BaseSculpture.SV_LockSculpture" => emit_BaseSculpture__SV_LockSculpture, this, (a0 "msg": Ref);
     "BaseSculpture.SV_SendSculptureUpdate" => emit_BaseSculpture__SV_SendSculptureUpdate, this, (a0 "msg": Ref);
+    "BaseSculpture.SV_UnlockSculpture" => emit_BaseSculpture__SV_UnlockSculpture, this, (a0 "msg": Ref);
     "BaseSculpture.Save" => emit_BaseSculpture__Save, this, (a0 "info": Save);
     "BaseSculpture.ServerSculptureUpdate" => emit_BaseSculpture__ServerSculptureUpdate, this, ();
     "BaseSculpture.ShouldInvalidateCache" => emit_BaseSculpture__ShouldInvalidateCache, this, (a0 "id": U8);

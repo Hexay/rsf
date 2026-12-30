@@ -30,11 +30,17 @@ pub(super) fn mass(world: &World, e: Entity) -> Option<f32> {
     Some(frame(world, e)?.mass)
 }
 
+/// `Rigidbody.linearDamping`
+pub(super) fn drag(world: &World, e: Entity) -> Option<f32> {
+    Some(frame(world, e)?.drag)
+}
+
 /// Whether `e` is a simulated ride (its colliders are its actor's, not entity_actors'); one whose actor failed stays
 /// kinematic.
 pub fn is_ride(world: &World, e: Entity) -> bool {
     // off by default: contact outcomes diverge, so the replay-pinned kinematic actor scores better (research/car-sim-handover.md)
     world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx_rides)
+        && crate::deployable::ctx::is(world, e, "PlayerHelicopter")
         && frame(world, e).is_some()
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
         && !world.get_non_send::<Scene>().is_some_and(|s| s.rides_failed.contains(&e))

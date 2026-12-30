@@ -31,7 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1838
 max_state_diffs = 30
-max_payload_diffs = 64
+max_payload_diffs = 27
 absent = [
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

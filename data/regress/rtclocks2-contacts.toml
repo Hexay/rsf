@@ -28,8 +28,8 @@ max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 61
-max_payload_diffs = 88
+max_state_diffs = 60
+max_payload_diffs = 62
 absent = [
     "rpc requestrespawninformation missing rpc client_recievelocalrelationships @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

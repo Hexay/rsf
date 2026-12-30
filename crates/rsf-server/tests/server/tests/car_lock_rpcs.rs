@@ -23,6 +23,10 @@ use crate::sim::Content;
 use crate::vehicle::modular_car::lock;
 use crate::vehicle::mount::mounted_on;
 
+mod seats;
+mod tower;
+mod usables;
+
 const CAR: u32 = 0x7400_0001;
 const FUEL: u32 = 0x7400_0002;
 const COCKPIT: u32 = 0x7400_0003;
@@ -30,6 +34,7 @@ const SEAT: u32 = 0x7400_0004;
 const TRUNK: u32 = 0x7400_0005;
 const BOX: u32 = 0x7400_0006;
 const CODE_ENTRY_FAILED: u32 = 0x7400_0007;
+const TOWER: u32 = 0x7400_0008;
 const FUEL_PATH: &str = "assets/test/fuel.prefab";
 const SEAT_PATH: &str = "assets/test/seat.prefab";
 const OPEN_FUEL: &str = "ModularCar.RPC_OpenFuel";
@@ -65,14 +70,18 @@ fn content() -> Content {
     let cockpit = json!({"startHealth": 200.0, "seating": {"doorsAreLockable": true}, "mountPoints": [{"isDriver": true, "prefab": SEAT_PATH}]});
     add(COCKPIT, "assets/test/cockpit.prefab", &["VehicleModuleSeating", "BaseVehicleModule"], &VEHICLE, cockpit);
     add(SEAT, SEAT_PATH, &["ModularCarSeat", "MouseSteerableSeat", "BaseVehicleSeat", "BaseVehicleMountPoint"], &VEHICLE[1..], json!({"startHealth": 100.0}));
-    add(TRUNK, "assets/test/trunk.prefab", &["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"], &VEHICLE, json!({"startHealth": 200.0}));
+    add(TRUNK, "assets/test/trunk.prefab", &["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"], &VEHICLE, json!({"startHealth": 200.0, "mountPoints": [{"prefab": SEAT_PATH}]}));
+    add(TOWER, "assets/test/tower.prefab", &["SiegeTower", "BaseSiegeWeapon", "GroundVehicle"], &VEHICLE, json!({"startHealth": 300.0, "uprightAngle": 0.6}));
     add(FUEL, FUEL_PATH, &[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 1}));
     add(BOX, "assets/test/box.prefab",&[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 6}));
     files[1] = Value::Array(list).to_string();
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
     let points = json!([{"$type": "MountPoints", "dismountPositions": [{"x": 2.0, "y": 0.0, "z": 0.0}]}]);
     let bounds = json!({"center": {"x": 0.0, "y": 1.0, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.5}});
+    let small = json!({"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.2, "y": 0.5, "z": 0.2}});
+    c["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": SEAT, "path": SEAT_PATH, "bounds": small, "components": points}));
     c["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": CAR, "path": "assets/test/car.prefab", "bounds": bounds, "components": points}));
+    c["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": TOWER, "path": "assets/test/tower.prefab", "bounds": bounds, "components": []}));
     files[2] = c.to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
 }
@@ -220,24 +229,6 @@ fn the_storage_opens_to_the_code_within_3_m() {
     assert_eq!(c.send(trunk, OPEN_BOX, None), Did::Opened(store), "whitelisted");
     c.at(FAR);
     assert_eq!(c.send(trunk, OPEN_BOX, None), Did::Nothing, "MaxDistance(3)");
-}
-
-#[test]
-fn the_door_code_mounts_an_able_player_within_3_m() {
-    let mut c = Car::locked();
-    c.heal();
-    let (car, me, seat) = (c.car, c.me, c.seat);
-    assert_eq!(c.send(car, MOUNT_CODE, Some("0000")), Did::Refused);
-    c.at(FAR);
-    assert_eq!(c.send(car, MOUNT_CODE, Some("1234")), Did::Nothing, "MaxDistance(3)");
-    assert!(!c.whitelisted());
-    c.at(NEAR);
-    c.world().get_mut::<Player>(me).unwrap().flags ^= WOUNDED;
-    c.send(car, MOUNT_CODE, Some("1234"));
-    assert!(c.whitelisted() && mounted_on(c.world(), seat).is_none(), "the code counts, a wounded player mounts nothing");
-    c.world().get_mut::<Player>(me).unwrap().flags ^= WOUNDED;
-    c.send(car, MOUNT_CODE, Some("1234"));
-    assert_eq!(mounted_on(c.world(), seat), Some(me));
 }
 
 /// The code and fuel handlers ask only whether the player is dead (`HasLockPermission`); a wounded one loots.

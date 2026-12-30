@@ -148,6 +148,8 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
     let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
     super::nested_colliders::name(world, e, &phys.library, &mut parts, &mut triggers);
     parts.extend(crate::deep_sea_terrain::runtime_parts(net.prefab_id).iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
+    let marched = crate::deployable::signs::sculpture_mesh::marched(world, e);
+    parts.extend(marched.and_then(|m| m.part.collider(&m.mesh, &root, owner(net.id))));
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
     if parts.is_empty() && is_player {

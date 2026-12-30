@@ -33,7 +33,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 39
-max_payload_diffs = 3
+max_payload_diffs = 1
 absent = [
     "rpc server_purchase extra spawn deliverydronemarker @ marketterminal: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/marketplace/marketplace.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_purchase extra spawn deliverydronemarker @ marketterminal: body #: quiet in vanilla, no whole-window subscriber; starts changed",

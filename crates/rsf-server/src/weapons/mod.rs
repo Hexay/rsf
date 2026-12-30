@@ -11,6 +11,7 @@ pub mod bow;
 pub mod chainsaw;
 pub mod chainsaw_state_port;
 pub mod data;
+pub mod easter_basket;
 pub mod effects;
 pub mod explosive;
 pub mod fire_pins;
@@ -47,7 +48,7 @@ use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::melee::is_active_item;
 use crate::truth::Prefabs;
-use world_object::{EntityFlags, Parented, flags};
+use world_object::{Parented, flags};
 
 fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
     world
@@ -102,6 +103,12 @@ pub fn on_weapon_rpc(
             if active(world, player, target, "SV_Launch") {
                 launcher::sv_launch(world, player, target, &msg.args)
                     .map_err(|_| RpcError::InHandler("SV_Launch"))?;
+            }
+        }
+        easter_basket::THROW_EGG if is("EasterBasket") => {
+            if active(world, player, target, "ThrowEgg") {
+                easter_basket::throw_egg(world, player, target, &msg.args)
+                    .map_err(|_| RpcError::InHandler("ThrowEgg"))?;
             }
         }
         flamethrower::SET_FIRING | flamethrower::DO_RELOAD | flamethrower::TOGGLE_PILOT_LIGHT if is("FlameThrower") => {
@@ -170,11 +177,12 @@ fn orphans(world: &mut World) {
         }
         world.entity_mut(e).remove::<Parented>();
         crate::children::parenting::clear_saved_parent(world, e);
-        if let Some(mut f) = world.get_mut::<EntityFlags>(e) {
-            f.0 &= !flags::RESERVED1;
-        }
         world.entity_mut(e).insert(NetworkDirty);
-        crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
+        if crate::base::flags::has(world, e, flags::RESERVED1) {
+            crate::item_physics::stick::unstick(world, e);
+        } else {
+            crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
+        }
     }
 }
 

@@ -6,16 +6,22 @@
 //! all its colliders. Bodies' own entities are skipped. A save load first releases the map statics of
 //! each map-nested entity the save respawns (`ColliderLibrary::pair_saved`), as `ClearMapEntities` does.
 
+use std::sync::Arc;
+
 use bevy_ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 use rsf_physx::dropped::{body_parts, body_shapes};
 
-use super::cells::{Cells, Parts, part_actor};
+use super::cells::{Cells, MARCHED, Parts, part_actor};
 use super::{PhysxBody, Scene};
+use crate::deployable::signs::sculpture_mesh::{Marched, marched};
 use crate::entity::colliders::{EntityColliders, EntityTriggers};
 use crate::entity::nested_colliders::held;
 use crate::entity::{Networkable, Transform};
+
+mod owner;
+pub(super) use owner::{Owned, owner, owner_uid};
 
 pub(super) enum Actor {
     /// One static per kept part, by part index.
@@ -33,6 +39,12 @@ pub(super) struct Placed {
     actor: Actor,
     /// `nested_colliders::held` as it was placed. TODO(exact): a kinematic actor keeps a later killed nested entity's shapes.
     held: Option<usize>,
+    /// The sculpture's block it has. TODO(exact): a kinematic actor keeps the block of its first placement.
+    marched: Option<Arc<Marched>>,
+}
+
+fn same_block(a: Option<&Arc<Marched>>, b: Option<&Arc<Marched>>) -> bool {
+    a.map(Arc::as_ptr) == b.map(Arc::as_ptr)
 }
 
 fn pose7(p: Vec3, q: Quat) -> [f32; 7] {
@@ -82,10 +94,21 @@ impl Cells {
         }
     }
 
-    fn statics(&mut self, px: &mut rsf_physx::World, what: &Parts, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
+    /// The static with the block `e` had goes, one with the block it has now comes.
+    fn swap_block(&mut self, px: &mut rsf_physx::World, e: Entity, what: &Parts, at: (Vec3, Quat, Vec3)) {
+        let block = self.statics(px, what, at, |k| k == MARCHED);
+        let Some(old) = self.entities.get_mut(&e) else { return };
+        old.marched = what.marched.clone();
+        if let Actor::Statics(ids) = &mut old.actor {
+            ids.extract_if(.., |x| x.0 == MARCHED).for_each(|(_, id)| px.remove_static(id));
+            ids.extend(block);
+        }
+    }
+
+    fn statics(&mut self, px: &mut rsf_physx::World, what: &Parts, (pos, q, scale): (Vec3, Quat, Vec3), wanted: impl Fn(usize) -> bool) -> Vec<(usize, u32)> {
         let (row, prefab) = (self.kept_layers, what.prefab);
         let mut ids = Vec::new();
-        for (k, pp, t) in &what.placed(&self.library, pos, q, scale) {
+        for (k, pp, t) in what.placed(&self.library, pos, q, scale).iter().filter(|p| wanted(p.0)) {
             let Some(a) = part_actor(row, pp, *t) else { continue };
             match px.add_static(a.pose, &[a.shape()]) {
                 Ok(id) => ids.push((*k, id)),
@@ -93,13 +116,16 @@ impl Cells {
                 Err(_) => {}
             }
         }
-        Actor::Statics(ids)
+        ids
     }
 
     /// `e` at its new transform: each actor's `setGlobalPose`, as Unity syncs a moved collider (no
     /// wake), when the same parts are placed; else rebuilt. `kind`: its actor on first placement.
     fn place(&mut self, px: &mut rsf_physx::World, e: Entity, what: &Parts, (pos, rot, uid): (Vec3, Vec3, u64), (q, scale): (Quat, Vec3), kind: Kind) {
         let (row, held) = (self.kept_layers, what.held);
+        if self.entities.get(&e).is_some_and(|p| matches!(p.actor, Actor::Statics(_)) && !same_block(p.marched.as_ref(), what.marched.as_ref())) {
+            self.swap_block(px, e, what, (pos, q, scale));
+        }
         if let Some(old) = self.entities.get_mut(&e) {
             match &mut old.actor {
                 Actor::Kinematic(id) => px.set_body_pose(*id, pose7(pos, q), false),
@@ -115,8 +141,8 @@ impl Cells {
                         if let Some(old) = self.entities.remove(&e) {
                             remove(px, old.actor);
                         }
-                        let actor = self.statics(px, what, (pos, q, scale));
-                        self.entities.insert(e, Placed { pos, rot, uid, actor, held });
+                        let actor = Actor::Statics(self.statics(px, what, (pos, q, scale), |_| true));
+                        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone() });
                         return;
                     }
                     for (id, (_, pp, _)) in ids.iter().filter_map(|&(k, id)| Some((id, at(k)?))) {
@@ -128,7 +154,7 @@ impl Cells {
             return;
         }
         let actor = match kind {
-            Kind::Statics => self.statics(px, what, (pos, q, scale)),
+            Kind::Statics => Actor::Statics(self.statics(px, what, (pos, q, scale), |_| true)),
             Kind::Kinematic => self.kinematic(px, what, (pos, q, scale)),
             Kind::None => Actor::None,
         };
@@ -137,25 +163,8 @@ impl Cells {
             Actor::Kinematic(id) => format!("kinematic {id} rid {:?}", px.rigid_id(*id, false)),
             Actor::None => "none".into(),
         });
-        self.entities.insert(e, Placed { pos, rot, uid, actor, held });
+        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone() });
     }
-}
-
-/// A reported shape of an entity's actor: a static's library part index, or a kinematic actor's
-/// shape index (its kept parts in order).
-pub(super) enum Owned {
-    Part(usize),
-    Kept(usize),
-}
-
-/// The entity whose actor `a` is, and which of its shapes `shape` is.
-pub(super) fn owner(cells: &Cells, a: rsf_physx::reports::Actor, shape: u32) -> Option<(Entity, Owned)> {
-    use rsf_physx::reports::Actor as Px;
-    cells.entities.iter().find_map(|(e, p)| match (&p.actor, a) {
-        (Actor::Statics(ids), Px::Static(id)) => ids.iter().find(|x| x.1 == id).map(|&(k, _)| (*e, Owned::Part(k))),
-        (Actor::Kinematic(k), Px::Dynamic(id)) if *k == id => Some((*e, Owned::Kept(shape as usize))),
-        _ => None,
-    })
 }
 
 #[derive(Clone, Copy)]
@@ -205,7 +214,10 @@ pub fn sync_entities(world: &mut World) {
     let boats = super::boat::bodies(world);
     {
         let Some(s) = world.get_non_send::<Scene>() else { return };
-        let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && (p.held.is_none() || p.held == held(world, x.0)));
+        let same_colliders = |p: &Placed, e: Entity| {
+            (p.held.is_none() || p.held == held(world, e)) && (!matches!(p.actor, Actor::Statics(_)) || same_block(p.marched.as_ref(), marched(world, e).as_ref()))
+        };
+        let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && same_colliders(p, x.0));
         // a car that started simulating takes its hierarchy's kinematic actors into its own
         if !s.cars.is_empty() {
             for (e, p) in &s.cells.entities {
@@ -277,14 +289,4 @@ pub fn sync_entities(world: &mut World) {
             remove(px, p.actor);
         }
     }
-}
-
-/// The uid of the entity owning contact actor `a` (a dynamic index, or −(static index + 1)).
-pub(super) fn owner_uid(c: &super::cells::Cells, a: i32) -> Option<u64> {
-    let hit = |p: &&Placed| match &p.actor {
-        Actor::Kinematic(id) => u32::try_from(a).is_ok_and(|a| *id == a),
-        Actor::Statics(ids) => a < 0 && ids.iter().any(|&(_, id)| i64::from(id) == -i64::from(a) - 1),
-        Actor::None => false,
-    };
-    c.entities.values().find(hit).map(|p| p.uid)
 }

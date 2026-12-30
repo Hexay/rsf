@@ -1,8 +1,6 @@
 //! A sculpture's carved block: queued when sent, placed or loaded (`BaseSculpture.ServerUpdateProcessQueue`), then stored as
 //! an LZ4 `Sculpt` whose crc is the sculpture's one sync var; and `AssociatedSculptureStorage`, which keeps it for a picked-up
-//! item. Its crc is its record's `baseSculpture`.
-//! TODO(exact): the marching-cubes collision mesh (`EnqueueMarchingCubesUpdate`) and the stone's push trigger
-//! (`AdjustCollidersForPlayerIntersection`).
+//! item. Its crc is its record's `baseSculpture`. What the block is to the physics: `sculpture_mesh`.
 
 use std::ops::Range;
 
@@ -14,6 +12,7 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseSculpture, Entity as ProtoEntity, Sculpt};
 use rsf_proto::generated::unityengine::Vector3;
 
+use super::sculpture_mesh;
 use crate::deployable::ctx;
 use crate::entity::file_request::FileRequests;
 use crate::entity::save::SaveInfo;
@@ -29,13 +28,16 @@ const ICE_GRID: [u16; 3] = [32, 40, 32];
 /// `AssociatedSculptureStorage.Crc` before it is set.
 const NO_CRC: u32 = u32::MAX;
 
-fn is_sculpture(world: &World, e: Entity) -> bool {
+pub(super) fn is_sculpture(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "BaseSculpture")
 }
 
-fn grid(world: &World, e: Entity) -> [u16; 3] {
-    let stone = ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().ends_with(STONE.0));
-    if stone { STONE.1 } else { ICE_GRID }
+pub(super) fn is_stone(world: &World, e: Entity) -> bool {
+    ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().ends_with(STONE.0))
+}
+
+pub(super) fn grid(world: &World, e: Entity) -> [u16; 3] {
+    if is_stone(world, e) { STONE.1 } else { ICE_GRID }
 }
 
 fn full_block(world: &World, e: Entity) -> Vec<u8> {
@@ -46,7 +48,7 @@ fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
     (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
 
-fn crc_of(world: &World, e: Entity) -> u32 {
+pub(super) fn crc_of(world: &World, e: Entity) -> u32 {
     sync_vars::bytes(world, e).and_then(|b| b.get(..4)?.try_into().ok()).map_or(0, u32::from_le_bytes)
 }
 
@@ -100,17 +102,33 @@ pub(super) fn carve(world: &mut World, e: Entity, cells: Vec<u8>) {
         return mark_server_sculpture_dirty(world, e, cells);
     }
     tracing::error!("Trying to load non-matching sized grid");
+    let now = current_cells(world, e);
+    mark_server_sculpture_dirty(world, e, now);
+}
+
+/// `SDFSet.Chunks[0].DataArray`: what is queued, else what is stored.
+pub(super) fn current_cells(world: &mut World, e: Entity) -> Vec<u8> {
     let queued = world.get_resource::<FileRequests>().and_then(|f| f.sculpts.iter().find(|(q, _)| *q == e)).map(|q| q.1.clone());
     let crc = crc_of(world, e);
-    let now = queued.or_else(|| stored_cells(world, e, crc)).unwrap_or_else(|| full_block(world, e));
-    mark_server_sculpture_dirty(world, e, now);
+    queued.or_else(|| stored_cells(world, e, crc)).unwrap_or_else(|| full_block(world, e))
+}
+
+/// port: SculptFormat.SerializeToSculpt
+/// port: SculptFormat.GetStorageReadyBuffer
+#[crate::probe::hit]
+pub(super) fn storage_block(world: &World, e: Entity, cells: Vec<u8>) -> Option<Vec<u8>> {
+    let [x, y, z] = grid(world, e).map(f32::from);
+    let sculpt = Sculpt { bounds: Vector3 { x, y, z }, data: Some(cells), owner_id: NetworkableId(ctx::net_id(world, e)) };
+    Some(lz4net::encode(&rsf_proto::Message::to_bytes(&sculpt).ok()?))
 }
 
 /// port: BaseSculpture.ProcessSculptureUpdates — ServerMgr.Update, every frame.
 #[crate::probe::hit]
 pub fn process_sculpture_updates(world: &mut World) {
     let Some(mut files) = world.get_resource_mut::<FileRequests>().filter(|f| !f.sculpts.is_empty()) else { return };
-    for (e, cells) in std::mem::take(&mut files.sculpts) {
+    let queued = std::mem::take(&mut files.sculpts);
+    sculpture_mesh::forget_dead(world);
+    for (e, cells) in queued {
         if world.get_entity(e).is_ok() {
             server_sculpture_update(world, e, cells);
         }
@@ -120,13 +138,13 @@ pub fn process_sculpture_updates(world: &mut World) {
 /// port: BaseSculpture.ServerSculptureUpdate
 #[crate::probe::hit]
 fn server_sculpture_update(world: &mut World, e: Entity, cells: Vec<u8>) {
-    let [x, y, z] = grid(world, e).map(f32::from);
-    let sculpt = Sculpt { bounds: Vector3 { x, y, z }, data: Some(cells), owner_id: NetworkableId(ctx::net_id(world, e)) };
-    let Ok(bytes) = rsf_proto::Message::to_bytes(&sculpt) else { return };
+    let Some(block) = storage_block(world, e, cells.clone()) else { return };
+    sculpture_mesh::enqueue(world, e);
     let old = crc_of(world, e);
     file_storage::remove(world, e, old, Kind::Sculpt);
-    let crc = file_storage::store(world, e, &lz4net::encode(&bytes), Kind::Sculpt, 0);
+    let crc = file_storage::store(world, e, &block, Kind::Sculpt, 0);
     set_crc(world, e, crc);
+    sculpture_mesh::adjust_colliders_for_player_intersection(world, e, &cells);
 }
 
 /// port: BaseSculpture.OnSyncVar_crc — the boot's sculptures: the stored block, or an uncarved one, stored once more.

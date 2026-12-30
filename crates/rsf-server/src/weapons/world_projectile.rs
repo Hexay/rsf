@@ -7,10 +7,9 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::normalized_managed as normalized;
 
-use super::world_object::{EntityFlags, Parented, create_and_gib, create_world_object, flags, look_euler};
+use super::world_object::{Parented, create_and_gib, create_world_object, look_euler};
 use crate::building::geom::{inverse, look_rotation, mul, rot};
 use crate::combat::hit::HitInfo;
-use crate::entity::NetworkDirty;
 use crate::entity::bounds::rotation_of;
 use crate::item::Item;
 use crate::rand;
@@ -69,9 +68,8 @@ pub fn create(world: &mut World, info: &HitInfo, itemid: i32, def: &ProjectileDe
     let world_rot = parent.map_or(facing, |p| {
         super::world_object::euler_of(mul(rotation_of(world, p.parent), p.local_rot))
     });
-    let Some(e) = create_world_object(world, item, at, world_rot, parent) else {
-        return;
-    };
-    // port: DroppedItem.StickIn — Reserved1, then `SendNetworkUpdate` after the spawn snapshot.
-    world.entity_mut(e).insert((EntityFlags(flags::RESERVED1), NetworkDirty));
+    let made = rand::with_nested(world, SITE, |w| create_world_object(w, item, at, world_rot, parent));
+    if let Some(e) = made {
+        crate::item_physics::stick::stick_in(world, e);
+    }
 }
