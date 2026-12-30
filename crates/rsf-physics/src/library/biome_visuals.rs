@@ -159,9 +159,9 @@ impl ColliderLibrary {
         self.biomes = set;
     }
 
-    /// `meshes()` less the variant meshes (what `colliders5.bin` holds).
+    /// `meshes()` less the sidecars' (what `colliders5.bin` holds).
     pub fn own_mesh_count(&self) -> usize {
-        self.biomes.mesh_base.unwrap_or(self.meshes.len())
+        self.biomes.mesh_base.or(self.toggled_base).unwrap_or(self.meshes.len())
     }
 
     /// port: BiomeVisuals.SetChoice — every variant but the choice is destroyed (pooled ones

@@ -21,6 +21,7 @@ impl ColliderLibrary {
             }
             lib.adopt_biomes(biomes, meshes);
         }
+        lib.read_toggled(path)?;
         let bv4 = Self::bv4_path(path);
         if let Ok(mapped) = crate::mesh::bv4_map::Mapped::open(&bv4) {
             let (attached, cooked) = mapped.attach(&lib.meshes).map_err(io::Error::other)?;
@@ -137,7 +138,7 @@ impl ColliderLibrary {
             std::fs::write(Self::creation_path(path), creation_order::encode(&self.build, &self.creation))?;
         }
         if !self.biomes.switches.is_empty() {
-            let meshes = if self.biomes.mesh_base.is_some() { &self.meshes[self.own_mesh_count()..] } else { &self.biomes.pending[..] };
+            let meshes = if self.biomes.mesh_base.is_some() { &self.meshes[self.own_mesh_count()..self.toggled_base.unwrap_or(self.meshes.len())] } else { &self.biomes.pending[..] };
             std::fs::write(Self::biomes_path(path), codec_biome::encode(&self.build, &self.biomes, meshes))?;
         }
         if !self.root_scales.is_empty() {

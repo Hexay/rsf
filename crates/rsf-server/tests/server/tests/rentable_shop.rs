@@ -32,7 +32,13 @@ pub(super) const OPEN: &str = "RentableShop.Server_OpenStore";
 const CUSTOMERS: &str = "RentableShop.Server_Shop";
 
 fn add_prefabs(entities: &mut Vec<Value>, components: &mut Vec<Value>) {
-    components.push(json!({"prefabID": SHOP, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": [],
+    let calls = |open: bool| {
+        let set = |path: &str, on: bool| json!({"type": "GameObject", "method": "SetActive", "path": path, "bool": on});
+        json!([set("ShopOpenRoot", open), set("ShopClosedRoot", !open)])
+    };
+    let toggle = json!({"$type": "EntityFlag_Toggle", "$path": "", "flag": "On", "flagCheck": "All", "notFlag": "0", "runServerside": true,
+        "$onFlagEnabled": calls(true), "$onFlagDisabled": calls(false)});
+    components.push(json!({"prefabID": SHOP, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0}, "components": [toggle],
         "bounds": {"center": {"x": 0.0, "y": 0.5, "z": 0.0}, "extents": {"x": 0.5, "y": 0.5, "z": 0.2}}}));
     entities.push(json!({"prefabID": SHOP, "path": "assets/test/rentable_shop.prefab", "type": "RentableShop", "flags": 0,
         "typeChain": ["RentableShop", "BaseEntity"],
@@ -58,7 +64,12 @@ pub(super) struct Street {
 impl Street {
     /// A 1 m in front of a free shop, with `scrap`.
     pub fn new(scrap: i32) -> Self {
+        Self::with(scrap, |_| {})
+    }
+
+    pub fn with(scrap: i32, edit: impl FnOnce(&mut crate::sim::Content)) -> Self {
         let mut content = content_with(add_prefabs);
+        edit(&mut content);
         let banned = json!({"ItemListScriptableObject:Banned": {"Items": ["item:sulfur"]},
             "GestureCollection:GestureCollection": {"AllGestures": ["GestureConfig:Victory"]},
             "GestureConfig:Victory": {"gestureId": VICTORY, "convarName": "victory", "duration": 3.0, "animationType": "OneShot",
