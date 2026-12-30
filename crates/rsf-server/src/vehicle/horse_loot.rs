@@ -95,7 +95,7 @@ pub fn move_from(world: &mut World, looter: Entity, horse: Entity, uid: u64, to:
 /// port: RidableHorse.OnInventoryDirty (either container's `onDirty`) — `EquipmentUpdate`, whose
 /// `SendNetworkUpdate` goes out for a spawned horse.
 #[crate::probe::hit]
-fn on_inventory_dirty(world: &mut World, horse: Entity) {
+pub fn on_inventory_dirty(world: &mut World, horse: Entity) {
     equipment_update(world, horse);
     world.entity_mut(horse).insert(NetworkDirty);
 }

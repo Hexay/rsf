@@ -65,6 +65,33 @@ fn markers_are_updated_and_removed_by_index() {
     assert_eq!(call(&mut h, ids::SERVER_REQUEST_MARKERS, Vec::new()), Some(Vec::new()));
 }
 
+#[test]
+fn markers_and_the_death_marker_are_still_there_after_a_restart() {
+    let file = std::env::temp_dir().join(format!("rsf-markers-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&file);
+    let boot = || {
+        let mut h = Harness::with(|c| c.player_states = Some(Some(file.clone())));
+        h.join(1, 7);
+        h
+    };
+    let mut h = boot();
+    add(&mut h, "home");
+    let me = h.sim.world().resource::<crate::entity::NetIndex>().0[&crate::entity::NetId(A_ID)];
+    let at = rsf_physics::Vec3 { x: 5.0, y: 6.0, z: 7.0 };
+    crate::combat::death_marker::log_death_marker(h.sim.world_mut(), me, at);
+    let before = call(&mut h, ids::SERVER_REQUEST_MARKERS, Vec::new()).unwrap();
+    assert_eq!(before.iter().map(|n| n.note_type).collect::<Vec<_>>(), [0, 1]);
+    crate::persist::player_states::save_player_states(h.sim.world_mut());
+    drop(h);
+    let mut h = boot();
+    assert_eq!(call(&mut h, ids::SERVER_REQUEST_MARKERS, Vec::new()), Some(before));
+    call(&mut h, ids::SERVER_CLEAR_MAP_MARKERS, Vec::new());
+    crate::persist::player_states::save_player_states(h.sim.world_mut());
+    drop(h);
+    assert_eq!(call(&mut boot(), ids::SERVER_REQUEST_MARKERS, Vec::new()), Some(Vec::new()));
+    std::fs::remove_file(&file).unwrap();
+}
+
 /// The bodies are from vanilla's taps (combat2-eats-s18, clans-roles-s18).
 #[test]
 fn a_note_ends_at_a_zero_key_and_kicks_only_when_malformed() {

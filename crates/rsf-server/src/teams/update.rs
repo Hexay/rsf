@@ -113,6 +113,9 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
             team_update(world, p, false);
         }
     }
+    if crate::persist::player_states::cached(world, team.leader).is_none() {
+        crate::persist::player_states::load(world, team.leader);
+    }
     msg.leader_map_notes = crate::combat::map_markers::points_of_interest(world, team.leader).to_vec();
     match msg.to_bytes() {
         Ok(args) => own_rpc(world, player, "CLIENT_ReceiveTeamInfo", args),

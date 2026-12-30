@@ -1,4 +1,4 @@
-//! A user's pings (`State.pings`, in [`PlayerNotes`]): placed and removed by RPC, expired by `TickPings`; the
+//! A user's pings (`State.pings`): placed and removed by RPC, expired by `TickPings`; the
 //! owner hears `Client_ReceivePings`, the team a full `TeamUpdate` (`teamPings`).
 
 use bevy_ecs::prelude::*;
@@ -6,9 +6,10 @@ use rsf_net::NetReader;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{MapNote, MapNoteList};
 
-use super::death_marker::{PlayerNotes, userid};
+use super::death_marker::{PlayerNotes, take_label, userid};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{Networkable, player_flags, player_held};
+use crate::persist::player_states;
 use crate::truth::Prefabs;
 
 /// `ConVar.Server.maximumPings` / `pingDuration`.
@@ -20,7 +21,7 @@ const STYLES: [(i32, i32); 7] = [(4, 3), (0, 2), (1, 1), (11, 0), (10, 4), (9, 5
 
 /// `State.pings` of `userid`, in the order they were added.
 pub fn pings(world: &World, userid: u64) -> &[MapNote] {
-    world.get_resource::<PlayerNotes>().map_or(&[], |n| n.pings(userid))
+    player_states::cached(world, userid).map_or(&[], |s| &s.pings)
 }
 
 fn is(world: &World, e: Entity, class: &str) -> bool {
@@ -67,14 +68,8 @@ pub fn add_ping(world: &mut World, player: Entity, read: &mut NetReader) -> Resu
     if pings(world, id).iter().any(|p| p.icon == icon && near(p)) {
         return Ok(());
     }
-    let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
-    let label = notes.take_label();
-    let pings = notes.pings_mut(id);
-    if pings.len() >= MAXIMUM_PINGS {
-        pings.remove(0);
-    }
-    pings.push(MapNote {
-        label,
+    let ping = MapNote {
+        label: take_label(world),
         world_position: at,
         is_ping: true,
         time_remaining: PING_DURATION,
@@ -82,6 +77,12 @@ pub fn add_ping(world: &mut World, player: Entity, read: &mut NetReader) -> Resu
         icon,
         colour_index,
         ..Default::default()
+    };
+    player_states::change(world, id, |s| {
+        if s.pings.len() >= MAXIMUM_PINGS {
+            s.pings.remove(0);
+        }
+        s.pings.push(ping);
     });
     changed(world, player);
     Ok(())
@@ -95,7 +96,7 @@ pub fn remove_ping(world: &mut World, player: Entity, read: &mut NetReader) -> R
     if let Ok(i) = usize::try_from(num)
         && i < pings(world, id).len()
     {
-        world.get_resource_or_insert_with(PlayerNotes::default).pings_mut(id).remove(i);
+        player_states::change(world, id, |s| s.pings.remove(i));
         changed(world, player);
     }
     Ok(())
@@ -137,14 +138,17 @@ pub fn tick_pings(world: &mut World, player: Entity) {
         return;
     }
     *last = now;
-    if notes.pings(id).is_empty() {
+    if pings(world, id).is_empty() {
         return;
     }
-    let pings = notes.pings_mut(id);
-    let count = pings.len();
-    pings.iter_mut().for_each(|p| p.time_remaining -= since);
-    pings.retain(|p| p.time_remaining > 0.0);
-    if pings.len() < count {
+    let expired = player_states::with(world, id, |s| {
+        let count = s.pings.len();
+        s.pings.iter_mut().for_each(|p| p.time_remaining -= since);
+        s.pings.retain(|p| p.time_remaining > 0.0);
+        s.pings.len() < count
+    });
+    if expired == Some(true) {
+        player_states::change(world, id, |_| {});
         changed(world, player);
     }
 }
