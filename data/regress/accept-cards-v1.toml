@@ -30,14 +30,13 @@ console = false
 "window.sav" = "644aaee8d9d759f4aa095c523d8dff063536dc1da8ced5cd8a30ce567ab2c65e"
 
 [expect]
-max_differ = 46
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 69
-max_payload_diffs = 5
-absent = []
-causes = [
+max_state_diffs = 63
+max_payload_diffs = 1
+absent = [
     "ConsoleCommand extra rpc updateloot @ -: -",
     "ConsoleCommand missing rpc clientplaysound @ -: -",
     "ConsoleCommand missing rpc clientplaysound @ -: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
@@ -57,3 +56,4 @@ causes = [
     "rpc rpc_playerinput missing rpc onresultsdeclared @ cardtable.deployed: -",
     "rpc rpc_playerinput missing update @ blackjackmachine.caboose: BaseCardGameEntity.RPC_PlayerInput: BlackjackController not simulated",
 ]
+causes = []
