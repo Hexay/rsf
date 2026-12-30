@@ -328,7 +328,10 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                         && !evidence.probed
                         && p.t - last_explained > SAME_FRAME
                         && bite_in_life(p.t)
-                        && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
+                        && let Some(attacker) = evidence
+                            .biter(own, plan.session.start + p.t)
+                            .filter(|a| seen.contains_key(a))
+                            .or_else(|| immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos))
                     {
                         // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                         // still sends TakeDamageHit, right after the biter's montage.
