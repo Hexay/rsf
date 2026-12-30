@@ -78,6 +78,15 @@ impl UnityRandom {
         q.map(|c| c / n)
     }
 
+    /// `Random.rotationUniform`, read off UnityPlayer.so (build 26139947, 0x7f9ed0).
+    pub fn rotation_uniform(&mut self) -> [f32; 4] {
+        let u = self.range(0.0, 1.0);
+        let (a, b) = (self.range(0.0, 2.0 * PI), self.range(0.0, 2.0 * PI));
+        let (i, j) = ((1.0 - u).sqrt(), u.sqrt());
+        let q = [i * sin(a), i * cos(a), j * sin(b), j * cos(b)];
+        if q[3] < 0.0 { q.map(|c| -c) } else { q }
+    }
+
     /// `Random.insideUnitSphere`: a direction, then `value^(1/3)` (`value`, not `Range(0, 1)`).
     pub fn inside_unit_sphere(&mut self) -> [f32; 3] {
         let d = self.on_unit_sphere();
