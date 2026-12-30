@@ -26,16 +26,16 @@ use crate::math::unity;
 /// `RunScheduledTick`'s period (`InvokeRepeating(ServerThink, …, 0.2)`).
 const TICK: f32 = 0.2;
 
-/// One sentry's targeting state (times on the sim clock).
+/// One sentry's targeting state (times on the sim clock, the f64 ones `realtimeSinceStartupAsDouble`).
 #[derive(Debug, Clone, Default)]
 pub struct Sentry {
     target: Option<Entity>,
     /// `!targetVisible`: the field's initializer is true.
     hidden: bool,
-    next_vis: f32,
+    next_vis: f64,
     next_shot: f32,
-    seen: f32,
-    damaged: f32,
+    seen: f64,
+    damaged: f64,
     clock: scan_clock::ScanClock,
     misses: u32,
     peek: usize,
@@ -80,22 +80,23 @@ pub fn spawned(world: &mut World, e: Entity) {
     pins.clocks.sentries.by_id.insert(id, Sentry { clock, ..Default::default() });
 }
 
-/// A recorded `RunScheduledTick` at `at`: with a target ours runs `TargetTick` (true), else the
+/// A recorded `RunScheduledTick` at `at` (`real` then): with a target ours runs `TargetTick` (true), else the
 /// caller runs the recorded `IdleTick`.
-pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &mut Sentries, at: f32) -> bool {
+pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &mut Sentries, (at, real): (f32, f64)) -> bool {
     let Some(rig) = geom::rig(world, e) else { return false };
     let s = all.by_id.entry(id).or_default();
     s.next_tick = at + TICK;
     if !scan::has_target(world, s) {
         return false;
     }
-    fire::target_tick(world, e, rig, st, s, at);
+    fire::target_tick(world, e, rig, st, s, (at, real));
     true
 }
 
 /// Every frame: each sentry's `TargetScan`, `ServerDo` (its recorded steps in `real_read`), and its unrecorded target ticks.
 pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
-    let ClockPins { turrets, sentries: all, real_read: steps, frame_tts, .. } = c;
+    let ClockPins { turrets, sentries: all, real_read: steps, frame_tts, rt_steps, .. } = c;
+    let rec = scan_clock::Recorded::of(world, frame_tts, rt_steps);
     track_sleepers(world, &mut all.asleep_since, now.game);
     let asleep = all.asleep_since.clone();
     let asleep_for = move |w: &World, t: Entity| {
@@ -108,7 +109,7 @@ pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
         let (Some(e), Some(st)) = (super::entity(world, id), turrets.get_mut(&id)) else { continue };
         let Some(rig) = geom::rig(world, e) else { continue };
         let s = all.by_id.entry(id).or_default();
-        scan::target_scan(world, e, rig, st, s, (now.game, frame_tts.as_slice()), &asleep_for);
+        scan::target_scan(world, e, rig, st, s, (now.game, rec), &asleep_for);
         let steps = steps.get_mut(&id.to_string());
         s.recorded_steps |= steps.as_ref().is_some_and(|q| reads::has_aim_steps(q));
         if !s.recorded_steps {
@@ -118,7 +119,7 @@ pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
         }
         if scan::has_target(world, s) && s.next_tick > 0.0 && s.next_tick <= now.game {
             s.next_tick += TICK;
-            fire::target_tick(world, e, rig, st, s, now.game);
+            fire::target_tick(world, e, rig, st, s, (now.game, rec.real(now.game)));
         }
         if s.recorded_steps {
             // vanilla's ServerDo is a LateUpdate invoke: after the frame's scan and tick
@@ -185,8 +186,9 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
         let now = world.resource::<crate::sim::SimTime>().seconds();
         let combat = by.filter(|&i| world.get::<Player>(i).is_some() || world.get::<crate::combat::hurt::Combat>(i).is_some());
         let aim = world.resource::<SpawnPins>().clocks.turrets.get(&id).filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).map(|t| t.aim);
-        scan::set_target(world, e, &mut s, combat, now, aim);
-        s.damaged = now;
+        let real = f64::from(now) + f64::from(crate::sim::real_skew(world, now));
+        scan::set_target(world, e, &mut s, combat, real, aim);
+        s.damaged = real;
     }
     world.resource_mut::<SpawnPins>().clocks.sentries.by_id.insert(id, s);
 }

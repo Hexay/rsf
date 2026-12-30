@@ -5,7 +5,8 @@ use serde_json::json;
 use crate::clocks::pins::ClockPins;
 use crate::clocks::reads::{SENTRY_AIM, aim_steps, has_aim_steps};
 use crate::clocks::sentry::geom::{BANDIT, aim_speed, update_aiming};
-use crate::clocks::sentry::scan_clock::ScanClock;
+use crate::clocks::sentry::scan::entered;
+use crate::clocks::sentry::scan_clock::{Recorded, ScanClock};
 use rsf_physics::{Quat, v3};
 
 #[test]
@@ -33,13 +34,37 @@ fn a_spawned_sentrys_scan_timer_runs_on_vanillas_frames() {
     let mut scans = Vec::new();
     for ours in [28.4375f32, 28.453, 28.4724, 28.4801, 29.4745, 30.4742, 31.4795, 31.483] {
         let step = (ours * 16.0).floor() / 16.0;
-        clock.look(&frames, ours);
+        let rec = Recorded { frames: &frames, ..Default::default() };
+        clock.look(rec, ours);
         if clock.new_step(step) && scans.is_empty() {
             clock.set_dirty(Some(step));
         }
-        scans.extend(clock.scan(&frames, true));
+        scans.extend(clock.scan(rec, true));
     }
     assert_eq!(scans, [28.4719, 29.4738, 30.474, 31.479]);
+}
+
+/// `lastScanTime` is `realtimeSinceStartupAsDouble`: a stall between two scans brings the next one forward in `Time.time`.
+#[test]
+fn a_sentrys_scan_timer_runs_on_real_time() {
+    let ours: Vec<f32> = (0u8..10).map(|k| 10.0 + f32::from(k) * 0.25).collect();
+    let frames: Vec<u32> = ours.iter().map(|t| t.to_bits()).collect();
+    let rec = Recorded { frames: &frames, skews: &[(10.5f32.to_bits(), 40.35)], skew: 40.0 };
+    let mut clock = ScanClock::default();
+    let scans: Vec<f32> = ours[..9].iter().filter_map(|&t| {
+        clock.look(rec, t);
+        clock.scan(rec, true)
+    }).collect();
+    assert_eq!(scans, [10.0, 10.75, 11.75]);
+}
+
+/// `OnEntityEnterTrigger`: `entity is BasePlayer`, so an NPC sets `authDirty` as well.
+#[test]
+fn an_npc_entering_a_sentrys_trigger_makes_it_scan() {
+    let mut world = bevy_ecs::prelude::World::new();
+    let (npc, other) = (world.spawn(crate::npc::Npc).id(), world.spawn_empty().id());
+    assert!(entered(&world, &[other], &[other, npc]));
+    assert!(!entered(&world, &[npc], &[npc, other]));
 }
 
 /// `private bool targetVisible = true;`: a turret aims at its first target before its own first look at it.

@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
 
 use super::geom::{self, Rig};
+use super::scan_clock::Recorded;
 use super::Sentry;
 use crate::clocks::pins::Turret;
 use crate::combat::state::{is_dead, is_hostile};
@@ -94,7 +95,7 @@ pub fn has_target(world: &World, s: &Sentry) -> bool {
 
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
 #[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
-pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32, aim: Option<Vec3>) {
+pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, real: f64, aim: Option<Vec3>) {
     let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, !s.hidden));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
@@ -112,12 +113,12 @@ pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Enti
             s.hidden = true;
             s.next_vis = 0.0;
         }
-        Some(t) => on_target_seen(world, s, t, now),
+        Some(t) => on_target_seen(world, s, t, real),
     }
 }
 
-pub fn on_target_seen(world: &World, s: &mut Sentry, t: Entity, now: f32) {
-    s.seen = now;
+pub fn on_target_seen(world: &World, s: &mut Sentry, t: Entity, real: f64) {
+    s.seen = real;
     s.last_offset = aim_offset(world, t);
 }
 
@@ -198,14 +199,20 @@ pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_p
     Some(found.into_iter().filter(|&t| t != e && world.get_entity(t).is_ok_and(|r| ids.iter().flatten().any(|&id| r.contains_id(id)))).collect())
 }
 
-/// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`, `frames` as [`super::scan_clock`]'s.
+/// `OnEntityEnterTrigger`'s `authDirty`: a player or an NPC (`BasePlayer`) is new in the trigger.
+pub fn entered(world: &World, before: &[Entity], inside: &[Entity]) -> bool {
+    inside.iter().any(|t| !before.contains(t) && base_player(world, *t))
+}
+
+/// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`.
 #[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
-pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, (now, frames): (f32, &[u32]), asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
-    s.clock.look(frames, now);
+pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, (now, rec): (f32, Recorded), asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
+    s.clock.look(rec, now);
+    let real = rec.real(now);
     if let Some(t) = s.target {
         let why = if !alive(world, t) {
             "dead"
-        } else if now - s.seen > 3.0 && now - s.damaged > 3.0 {
+        } else if real - s.seen > 3.0 && real - s.damaged > 3.0 {
             "unseen"
         } else if unity::magnitude(position(world, e).unwrap_or_default() - position(world, t).unwrap_or_default()) > rig.sight_range {
             "out of range"
@@ -216,7 +223,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         };
         if !why.is_empty() {
             tracing::debug!("sentry {e:?}: target {t:?} lost ({why})");
-            set_target(world, e, s, None, now, Some(st.aim));
+            set_target(world, e, s, None, real, Some(st.aim));
         }
     }
     let step = crate::clocks::fixed::fixed_time(world);
@@ -224,7 +231,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         && let Some(overlap) = trigger_contents(world, e, rig.sight_range, &mut s.contents)
     {
         let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
-        if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
+        if entered(world, &s.inside, &inside) {
             s.clock.set_dirty(Some(step));
         }
         s.inside = inside;
@@ -232,14 +239,15 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
     if has_target(world, s) || st.aim == Vec3::UP {
         return;
     }
-    let Some(now) = s.clock.scan(frames, !s.inside.is_empty()) else { return };
+    let Some(now) = s.clock.scan(rec, !s.inside.is_empty()) else { return };
+    tracing::debug!("sentry {e:?}: scan at {now} of {:?}", s.inside);
     for t in s.inside.clone() {
         if base_player(world, t) && ignore(world, e, t) {
             continue;
         }
         if hostile_for(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, e, t) && object_visible(world, e, rig, s.gun(world, e, rig, st.aim), t, s.peek).is_some() {
             tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
-            set_target(world, e, s, Some(t), now, Some(st.aim));
+            set_target(world, e, s, Some(t), rec.real(now), Some(st.aim));
             break;
         }
     }
