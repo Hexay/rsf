@@ -77,7 +77,7 @@ the first step that lacks its target, item or effect ends the script with `SCRIP
 `rpca <prefab> <Type.Method> <args…>` (the same RPC on the nearest one, also `looted:<n>`, the open loot's n-th item, and `phone:<prefab>`, that phone's number; `data/repro/accept-everyday-2.txt`),
 `say <command…>` (a console command, `uid:<itemid>` and `net:<prefab>` words replaced by the id), `facing <prefab>` (looks at the nearest one),
 `as <bot>` (the lines from here on are that bot's), `move <itemid> <main|belt|wear|worn|loot|itemid>[:<slot>] [loot]` (one MoveItem of the whole stack into a container, an item's contents or, `worn`, the worn backpack's, onto `slot` when given, with the open loot kept; a last `loot` takes the item from there),
-`study <itemid>` (ItemCmd study of the first one, ours before the open loot's),
+`itemcmd <itemid> <command>` (ItemCmd of the first one, ours before the open loot's, contents included; `study <itemid>` = its study),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`
 (raw argument bytes: a `msg.read.Proto<T>()` body hand-encoded, e.g. `data/repro/io-clock-alarm.txt`), `rpch <itemid> <Type.Method> <target prefab> <hex>` (wield the item, call its held entity's RPC with the nearest target's net id, then the bytes), `deploy <itemid> <prefab>` (`script_deploy.rs`: a slot
