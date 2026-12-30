@@ -49,7 +49,8 @@ pub fn pin(args: &[String]) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut files = BTreeMap::new();
     let map_name = map.file_name().and_then(|f| f.to_str()).ok_or(format!("bad map path {}", map.display()))?;
-    let segs = super::checkpoint::seg_files(src);
+    let mut segs = super::checkpoint::seg_files(src);
+    segs.extend(crate::server::emoji_files(&src.join("window.sav")));
     let copies = FILES.iter().map(|f| (src.join(f), *f)).chain([(map.clone(), map_name)]).chain(segs.iter().map(|f| (src.join(f), f.as_str())));
     for (from, to) in copies {
         if !from.exists() {

@@ -359,6 +359,7 @@ mod stability_vanilla;
 mod stall;
 mod teams;
 mod contacts_send;
+mod contacts_limit;
 mod conveyor_rpcs;
 mod deploy_slot;
 mod mailbox_visitor;

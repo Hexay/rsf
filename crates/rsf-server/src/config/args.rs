@@ -85,6 +85,7 @@ impl ServerConfig {
                 "rsf.climate" => cfg.climate = value.into(),
                 "server.identity" => cfg.identity = value,
                 "rsf.cfgdir" => cfg_dir = Some(value),
+                "rsf.serverfolder" => cfg.server_folder = Some(value.into()),
                 "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.persist" => cfg.persist = Some(value.into()),
                 "rsf.savecheck" => cfg.save_check = Some(value.into()),

@@ -100,6 +100,8 @@ pub struct ServerConfig {
     /// `ServerUsers`' cfg dir: `server/<identity>/cfg` from the command line, `rsf.cfgdir <dir>`
     /// to move it, `none` (and [`ServerConfig::new`]) for memory only.
     pub cfg_dir: Option<PathBuf>,
+    /// `rsf.serverfolder <dir>`: [`ServerConfig::folder`]'s root without a cfg dir (a replay's).
+    pub server_folder: Option<PathBuf>,
     /// Command-line `+<admin command> <value>` lines (`+moderatorid <id>`), run as the server
     /// console after `ServerUsers.Load`.
     pub startup: Vec<String>,
@@ -192,6 +194,7 @@ impl ServerConfig {
             combat: Some(PathBuf::from(DEFAULT_COMBAT)),
             identity: "my_server_identity".into(),
             cfg_dir: None,
+            server_folder: None,
             startup: Vec::new(),
             convars: Vec::new(),
             director: None,
@@ -217,6 +220,12 @@ impl ServerConfig {
             determ: Default::default(),
             plugins: Default::default(),
         }
+    }
+
+    /// `Server.GetServerFolder(name)`
+    pub fn folder(&self, name: &str) -> Option<PathBuf> {
+        let root = self.server_folder.as_deref().or(self.cfg_dir.as_deref().and_then(std::path::Path::parent))?;
+        Some(root.join(name))
     }
 
     pub fn network_period(&self) -> Duration {

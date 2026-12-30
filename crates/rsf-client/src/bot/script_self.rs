@@ -15,7 +15,7 @@ fn own_item<T>(bot: &mut Bot, itemid: &str, of: impl Fn(&Item) -> T) -> Result<O
 }
 
 /// `uid:<itemid>`, `held:<itemid>` (its entity), `i32:<n>`, `u32:<n>`, `bool:<0|1>`, `str:<word>`, `at:<dx>,<dy>,<dz>` (off our position), `vec:<x>,<y>,<z>`,
-/// `looted:<n>` (uid of the open loot's n-th item, from 0), `phone:<prefab>` (the nearest such phone's number), `net:<prefab>` (its
+/// `crc:<prefab>` (the nearest sculpture's), `looted:<n>` (uid of the open loot's n-th item, from 0),`phone:<prefab>` (the nearest such phone's number), `net:<prefab>` (its
 /// id), `sent:<prefab>` (the newest such one's id, however far), `to:<prefab>` (unit vector from our eyes to 1 m above it), `hex:<raw>`, `bytes:<hex>` (with its length in front).
 fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
     let (kind, v) = arg.split_once(':').unwrap_or((arg, ""));
@@ -28,6 +28,10 @@ fn encode(bot: &mut Bot, arg: &str) -> Result<Option<Vec<u8>>> {
         "phone" => {
             let id = nearest(bot, v).map(|n| n.id);
             id.and_then(|id| bot.client().ok()?.cache.get(id)?.phone_number).map(|n| n.to_le_bytes().to_vec())
+        }
+        "crc" => {
+            let id = nearest(bot, v).map(|n| n.id);
+            id.and_then(|id| bot.client().ok()?.cache.get(id)?.sync_vars.get(..4).map(<[u8]>::to_vec))
         }
         "net" if v == "self" => Some(bot.view().own_id.to_le_bytes().to_vec()),
         "net" => nearest(bot, v).map(|n| n.id.to_le_bytes().to_vec()),
