@@ -7,6 +7,7 @@ use super::player::Player;
 use super::player_inv_events::CanMoveFromResponse;
 use super::player_stall::is_restrained_or_surrendering;
 use crate::deployable::ctx;
+use crate::deployable::display::{shopfront, shopfront_items};
 use crate::item::{Item, item_flags};
 use crate::item::moves::BELT;
 use crate::loot::LootInventory;
@@ -39,11 +40,14 @@ pub fn may_take(world: &mut World, player: Entity, entity: Entity, item: &Item) 
 }
 
 /// port: PlayerInventory.CanMoveItemsFrom — the entity's `ICanMoveFrom` (a vending machine's: [`may_take`]).
-/// TODO(exact): DroneStorage's sweep, a shop front's trade, GameModeSoftcore's rule.
+/// TODO(exact): DroneStorage's sweep, GameModeSoftcore's rule.
 #[crate::probe::hit(vector = super::move_guards_vector::can_move_items_from)]
 pub(super) fn can_move_items_from(world: &mut World, player: Entity, entity: Entity, item: &Item) -> CanMoveFromResponse {
     if world.get::<Player>(entity).is_some() {
         return player_can_move_from(world, entity, item);
+    }
+    if ctx::is(world, entity, shopfront::CLASS) && !shopfront_items::can_move_from(world, entity, player, item.uid) {
+        return Err(shopfront_items::TRADE_UNSUCCESSFUL);
     }
     let in_root = world.get::<LootInventory>(entity).is_some_and(|c| c.0.find(item.uid).is_some());
     if ctx::is(world, entity, "PowergridFuseBox") && in_root {
