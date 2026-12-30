@@ -6,6 +6,7 @@
 // stored boxes with zero contact distance. RSF_PX_BVH=0 turns it off.
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 #include "foundation/PxBounds3.h"
@@ -79,8 +80,11 @@ void rsfpx_bvh_boxes(const void* manager, const PxBounds3* bounds, const PxReal*
                      const PxU32* added, PxU32 n_added, const PxU32* updated, PxU32 n_updated, PxU32 capacity,
                      const PxBounds3** out_bounds, const PxReal** out_cd) {
     if (!enabled()) return;
+    static std::mutex lock;
     static std::unordered_map<const void*, Stored> states;
-    Stored& st = states[manager];
+    lock.lock();
+    Stored& st = states[manager];  // stays where it is when the map grows
+    lock.unlock();
     update(st.boxes, bounds, cd, groups, added, n_added, true);
     update(st.boxes, bounds, cd, groups, updated, n_updated, false);
     if (st.boxes.size() < capacity) st.boxes.resize(capacity);

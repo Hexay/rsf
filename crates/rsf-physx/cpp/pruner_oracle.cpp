@@ -73,14 +73,14 @@ PxBounds3 bounds_of(const float* b) { return PxBounds3(PxVec3(b[0], b[1], b[2]),
 extern "C" {
 
 void* rsfpx_pruner_new(uint32_t rate) {
-    // The pruner allocates through the foundation; one per process (no scene needed).
-    static RsfErrors err;
-    static PxDefaultAllocator alloc;
-    static PxFoundation* foundation = PxCreateFoundation(PX_PHYSICS_VERSION, alloc, err);
-    (void)foundation;
+    // The pruner allocates through the foundation (no scene needed).
+    if (!rsfpx_process_enter()) return nullptr;
     return new Oracle(rate);
 }
-void rsfpx_pruner_free(void* o) { delete static_cast<Oracle*>(o); }
+void rsfpx_pruner_free(void* o) {
+    delete static_cast<Oracle*>(o);
+    rsfpx_process_leave();
+}
 
 uint32_t rsfpx_pruner_add(void* p, const float* b, uint64_t payload) {
     Oracle& o = *static_cast<Oracle*>(p);

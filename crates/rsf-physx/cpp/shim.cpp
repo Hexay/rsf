@@ -95,6 +95,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         PxConvexMesh* cm = w->cooking->createConvexMesh(d, w->physics->getPhysicsInsertionCallback(), &result);
         if (!cm) return nullptr;
         if (s.mesh_key) w->meshes[s.mesh_key] = cm;
+        else w->unkeyed.push_back(cm);
         shape = w->physics->createShape(PxConvexMeshGeometry(cm, scale), *m, true);
         break;
     }
@@ -114,6 +115,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         PxTriangleMesh* tm = w->cooking->createTriangleMesh(d, w->physics->getPhysicsInsertionCallback());
         if (!tm) return nullptr;
         if (s.mesh_key) w->meshes[s.mesh_key] = tm;
+        else w->unkeyed.push_back(tm);
         shape = w->physics->createShape(PxTriangleMeshGeometry(tm, scale), *m, true);
         break;
     }
@@ -129,6 +131,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         d.samples.data = flat.data();
         PxHeightField* hf = w->cooking->createHeightField(d, w->physics->getPhysicsInsertionCallback());
         if (!hf) return nullptr;
+        w->unkeyed.push_back(hf);
         d.samples.data = s.tris;
         hf->modifySamples(0, 0, d, false);
         shape = w->physics->createShape(PxHeightFieldGeometry(hf, PxMeshGeometryFlags(), s.a, s.b, s.c), *m, true);
@@ -150,16 +153,14 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
 
 RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     RsfWorld* w = new RsfWorld();
-    w->foundation = PxCreateFoundation(PX_PHYSICS_VERSION, w->alloc, w->err);
-    // one PxFoundation per process: a second live World gets null
-    if (!w->foundation) {
+    w->physics = rsfpx_process_enter();
+    if (!w->physics) {
         delete w;
         return nullptr;
     }
     PxTolerancesScale tol;
-    w->physics = PxCreatePhysics(PX_PHYSICS_VERSION, *w->foundation, tol);
     PxCookingParams cp(tol);
-    w->cooking = PxCreateCooking(PX_PHYSICS_VERSION, *w->foundation, cp);
+    w->cooking = PxCreateCooking(PX_PHYSICS_VERSION, w->physics->getFoundation(), cp);
     w->dispatcher = PxDefaultCpuDispatcherCreate(c->threads);
     PxSceneDesc d(tol);
     d.gravity = PxVec3(c->gravity[0], c->gravity[1], c->gravity[2]);
@@ -178,7 +179,13 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     d.ccdMaxPasses = c->ccd_max_passes;
     d.ccdThreshold = c->ccd_threshold;
     w->scene = w->physics->createScene(d);
-    if (!w->scene) { delete w; return nullptr; }
+    if (!w->scene) {
+        w->dispatcher->release();
+        w->cooking->release();
+        delete w;
+        rsfpx_process_leave();
+        return nullptr;
+    }
     rsfpx_events_attach(w);
     if (c->broadphase == PxBroadPhaseType::eMBP) {
         PxBroadPhaseRegion r;
@@ -195,10 +202,13 @@ void rsfpx_free(RsfWorld* w) {
     rsfpx_events_detach(w);
     w->dispatcher->release();
     w->cooking->release();
-    if (w->vehicle_sdk) PxCloseVehicleSDK();
-    w->physics->release();
-    w->foundation->release();
+    // PxPhysics outlives this world when another is live
+    for (PxRigidDynamic* a : w->bodies) if (a) a->release();
+    for (PxRigidStatic* a : w->statics) if (a) a->release();
+    for (auto& m : w->meshes) m.second->release();
+    for (PxBase* m : w->unkeyed) m->release();
     delete w;
+    rsfpx_process_leave();
 }
 
 int rsfpx_add_static(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n) {
