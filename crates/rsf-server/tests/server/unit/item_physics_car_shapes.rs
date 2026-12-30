@@ -33,6 +33,7 @@ fn the_wheels_follow_the_centre_of_mass() {
         damping_rate: 0.25,
         spring: 20000.0,
         damper: 2500.0,
+        friction: [[0.0; 5]; 2],
     };
     let at = |x: f32, y: f32, z: f32| Local { position: v3(x, y, z), rotation: quat(0.0, 0.0, 0.0, 1.0), scale: Vec3::ONE };
     let rigs = [(-1.0, 2.0), (1.0, 2.0), (-1.0, -2.0), (1.0, -2.0)].map(|(x, z)| WheelRig { levels: vec![at(x, 0.0, z)], layer: 0, fields });
