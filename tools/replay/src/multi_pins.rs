@@ -31,7 +31,7 @@ pub fn build(
     (rand, aim, spawns): (&[draws::Rec], &[aim_ticks::Rec], &[capdiff::session::Spawn]),
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
-    (probe_bites, notified_bites, probed_despawns): (Option<Vec<animals::Bite>>, Vec<(f64, u64, u64)>, Vec<saved::SavedDespawn>),
+    (probe_bites, notified_bites, probed_despawns): (Option<Vec<animals::Bite>>, Vec<crate::bite_evidence::NotifiedBite>, Vec<saved::SavedDespawn>),
     draws_from: Option<f64>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
