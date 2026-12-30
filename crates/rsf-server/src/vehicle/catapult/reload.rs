@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{Catapult, reload_progress, set_reload_progress};
+use super::{Catapult, reload_progress, set_animated_progress};
 use crate::base::flags::{self, RESERVED4, RESERVED12};
 use crate::console::Arg;
 use crate::entity::NetworkDirty;
@@ -56,7 +56,7 @@ fn reload_tick(world: &mut World, target: Entity, r: Reloader) {
     if v >= 1.0 {
         v = 1.0;
     }
-    set_reload_progress(world, target, v);
+    set_animated_progress(world, target, v);
     if v >= 1.0 {
         stop_reload(world, target);
     }
@@ -83,7 +83,7 @@ pub fn admin_reload(world: &mut World, e: Entity, ammo: i32) {
         return;
     }
     flags::set(world, e, RESERVED4, true);
-    set_reload_progress(world, e, 1.0);
+    set_animated_progress(world, e, 1.0);
     if ammo != 0 {
         fill_storage(world, e, ammo);
     }

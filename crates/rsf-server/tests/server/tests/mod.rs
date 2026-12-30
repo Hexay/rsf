@@ -251,6 +251,10 @@ mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
+mod physx_snowmobile;
+#[cfg(feature = "physx")]
+mod physx_horse;
+#[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_drops;
@@ -278,6 +282,10 @@ mod physx_heli_crash;
 mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_siege;
+#[cfg(feature = "physx")]
+mod physx_siege_tower;
+#[cfg(feature = "physx")]
+mod physx_catapult;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]

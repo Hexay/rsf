@@ -40,6 +40,8 @@ pub struct Inputs {
     pub crane: Option<f32>,
     /// A ram's for `BaseSiegeWeapon.GetAdjustedDriveForce` (no `IHandbrakeCar` either).
     pub ram: Option<RamForce>,
+    /// A snowmobile's (no `IHandbrakeCar` either).
+    pub snow: Option<super::snowmobile_px::SnowIcar>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -135,8 +137,8 @@ fn bike_inputs(env: &mut WorldEnv, v: &Vehicle, tune: rsf_vehicle::bike_port::Bi
 pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let e = env.e;
     let Some(f) = fields(env.world, e) else { return };
-    // Bike's wheelRear, BatteringRam's `wheels[5]`, a car's wheelRL
-    let rear = if f.bike.is_some() { 1 } else if f.ram.is_some() { 5 } else { 2 };
+    // Bike's wheelRear, BatteringRam's `wheels[5]`, Snowmobile's wheelTreadRL, a car's wheelRL
+    let rear = if f.bike.is_some() { 1 } else if f.ram.is_some() { 5 } else if f.snow.is_some() { 4 } else { 2 };
     // MagnetCrane.GetWheelsMidPos is 0
     let Some(mid) = cars::with_car(env.world, e, |_, c| if f.crane_kw.is_some() { 0.0 } else { mid_wheel_pos(c, rear) }) else { return };
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
@@ -145,7 +147,10 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
         (Some(kw), _) => crane_inputs(env, v, kw),
         (None, Some(ram)) => super::ram_px::inputs(env, v, ram),
         (None, None) if v.kind.is_siege() => super::engine::siege::inputs(env, v),
-        (None, None) => inputs(env, v, f.bike),
+        (None, None) => match &f.snow {
+            Some(tune) => super::snowmobile_px::inputs(env, v, tune),
+            None => inputs(env, v, f.bike),
+        },
     };
     let disable_handbrakes = f.settings.disable_handbrakes || super::engine::siege::handbrakes_disabled(v);
     let settings = rsf_vehicle::car_physics::Settings { disable_handbrakes, ..f.settings };
@@ -160,6 +165,9 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     rsf_vehicle::car_physics_update::fixed_update(&mut cenv, &mut st, &settings, &wheels, dt, speed);
     crate::item_physics::physx::car_trace::tyres(v.id, speed, &st);
     v.car.physics = Some(st);
+    if let Some(snow) = cenv.into_snow() {
+        super::snowmobile_px::store_drag(env, v, snow);
+    }
 }
 
 /// `GetWheelsMidPos()`: the front (FL) and `rear` (a car's RL, a bike's wheelRear) WheelColliders' `localPosition.z`.

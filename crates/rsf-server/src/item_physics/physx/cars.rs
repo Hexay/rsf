@@ -71,7 +71,7 @@ impl CarPx {
 
 fn is_car(world: &World, e: Entity) -> bool {
     use rsf_vehicle::Kind;
-    let kind_ok = |k: Kind| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram | Kind::Heli) || k.is_siege() || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
+    let kind_ok = |k: Kind| matches!(k, Kind::ModularCar | Kind::Crane | Kind::Ram | Kind::Heli | Kind::Snowmobile | Kind::Horse) || k.is_siege() || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
     world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
 }
@@ -232,6 +232,7 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
     let root = hinge.as_ref().and_then(|h| rigs.iter().position(|r| car_door::carries(h, r))).unwrap_or(rigs.len());
     let ccd = super::rb_flags::authored_ccd(world, prefab, "");
     let heli = crate::vehicle::heli_px::has_wheels(world, e);
+    let horse = world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Horse);
     let car_shapes = actor_shapes(world, e, &body);
     let shapes = car_shapes.shapes();
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
@@ -249,8 +250,11 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
         s.world.remove_dynamic(id);
         return Err("vehicle setup failed".into());
     };
-    if heli {
+    if heli || horse {
         crate::vehicle::heli_px::authored_tyres(&mut veh, &rigs);
+    }
+    // TODO(exact): RidableHorse.ProcessCollision
+    if heli {
         s.world.set_reports(id);
     }
     let door = match hinge.map(|h| car_door::add(world, e, id, &h, &rigs[root..], asleep)) {

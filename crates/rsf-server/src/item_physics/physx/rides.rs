@@ -1,8 +1,9 @@
 //! Non-car vehicles' Rigidbodies as dynamic PhysX actors (physx mode): a prefab with a vehiclebodies.json record
 //! (vehicle/conditionals/ride_bodies.rs) is its entity_actors compound with vanilla's post-ServerInit mass frame,
 //! joining asleep when a live save had it at rest; poses written back each step. research/vehicles/vehicle-bodies.md.
-//! Rides with WheelColliders are `cars`' (minicopter, scrap heli: vehicle/heli_px.rs, their forces too).
-//! TODO(exact): the horse stays kinematic, and `Reserved7` still comes from the sleep model.
+//! Rides with WheelColliders are `cars`' (minicopter, scrap heli: vehicle/heli_px.rs, horse: vehicle/horse_px.rs, their
+//! forces too).
+//! TODO(exact): `Reserved7` still comes from the sleep model.
 
 use bevy_ecs::prelude::*;
 use rsf_physx::Body;

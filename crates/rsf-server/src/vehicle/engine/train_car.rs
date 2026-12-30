@@ -1,5 +1,5 @@
-//! `TrainCar`'s spawn-time side: `ServerInit`'s invokes (`UpdateClients` runs in `vehicle::update`,
-//! `DecayTick` is `train_decay`),`Spawn`'s snap onto the track (`train_track`) and the
+//! `TrainCar`'s spawn-time side: `ServerInit`'s invokes (`DecayTick` is
+//! `train_decay`), `Spawn`'s snap onto the track (`train_track`) and the
 //! spawned car's `baseTrain` save.
 
 use bevy_ecs::prelude::*;
@@ -48,6 +48,18 @@ pub fn server_init(world: &mut World, e: Entity) -> Option<OnTrack> {
     let first = crate::rand::unpinned_range(world, "TrainCar.ServerInit", 20.0, 40.0);
     invoke_randomized(world, e, DECAY_TICK, first, DECAY_TICK_SPACING, DECAY_TICK_SPACING * 0.1);
     spawn(world, e)
+}
+
+/// port: TrainCar.UpdateClients
+#[crate::probe::hit]
+pub fn update_clients(world: &mut World, e: Entity) {
+    if !crate::vehicle::base_vehicle::is_moving(world, e) {
+        return;
+    }
+    let (front, rear) = world.get::<BogieYaws>(e).map_or((0.0, 0.0), |y| (y.front, y.rear));
+    let args = [crate::clocks::fixed::fixed_time(world), front, rear].iter().flat_map(|v| v.to_le_bytes()).collect();
+    let id = world.resource::<crate::truth::StringPool>().get("BaseTrainUpdate");
+    crate::entity::rpc::rpc_to_group(world, e, id, args);
 }
 
 /// port: TrainCar.Spawn (instant move) — onto the track nearest

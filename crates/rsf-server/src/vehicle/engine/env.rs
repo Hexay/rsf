@@ -243,6 +243,9 @@ impl Env for WorldEnv<'_> {
         if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
             return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
         }
+        if let Some(still) = super::train_move::stationary(self.world, self.e) {
+            return Some(still);
+        }
         // TODO(exact): a live server's unsimulated crane doesn't know (`UnsimulatedBody::asleep` None) and keeps its flag
         let crane = self.world.get::<super::Engine>(self.e).filter(|en| en.0.kind == rsf_vehicle::Kind::Crane);
         if let Some(asleep) = crane.and_then(|en| en.0.crane.body.asleep) {
@@ -402,6 +405,16 @@ impl Env for WorldEnv<'_> {
 
     fn horse_body(&mut self, _ent: u64) -> rsf_vehicle::horse::Body {
         super::horse::body(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn horse_awake(&mut self, _ent: u64, awake: bool) {
+        crate::vehicle::horse_px::awake(self.world, self.e, awake);
+    }
+
+    #[cfg(feature = "physx")]
+    fn horse_drive(&mut self, _ent: u64, drive: &rsf_vehicle::horse_drive::Drive) {
+        crate::vehicle::horse_px::drive(self.world, self.e, drive);
     }
 
     fn client_rpc_horse(&mut self, _ent: u64, (stamina, max, gait, inputs, nv): (f32, f32, u8, u8, u8)) {

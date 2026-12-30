@@ -15,6 +15,8 @@ use crate::truth::Prefabs;
 const POSED: &[&str] = &[
     "assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab",
     "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab",
+    // where the recording's CreateEntity probe has the pose; else tools/replay group_spawns.rs
+    "assets/content/vehicles/trains/workcart/workcart.entity.prefab",
 ];
 
 pub fn posed(world: &World, prefab: u32) -> bool {
