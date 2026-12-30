@@ -20,6 +20,7 @@ pub mod missions;
 pub mod mugshots;
 pub mod pins;
 pub mod relationship_port;
+pub mod server_emoji;
 pub mod world_position_generator;
 
 use bevy_ecs::prelude::*;
