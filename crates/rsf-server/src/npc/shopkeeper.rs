@@ -94,7 +94,8 @@ pub fn server_init(world: &mut World, keeper: Entity) {
     if invoke_lockstep::on_handler(world) {
         invoke_randomized(world, keeper, GREETING, initial, GREETING_REPEAT, random);
     } else {
-        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, initial);
+        let delay = super::greeting_pins::next_run(world, keeper).unwrap_or(initial);
+        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, delay);
     }
 }
 
@@ -130,7 +131,10 @@ pub fn greeting_invoke(world: &mut World, keeper: Entity) {
     if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
         return;
     }
-    invoke_lockstep::rearm_jittered(world, keeper, Invoke::ShopkeeperGreeting, GREETING, (GREETING_REPEAT, random));
+    match super::greeting_pins::next_run(world, keeper) {
+        Some(delay) => invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, delay),
+        None => invoke_lockstep::rearm_jittered(world, keeper, Invoke::ShopkeeperGreeting, GREETING, (GREETING_REPEAT, random)),
+    }
     greeting(world, keeper);
 }
 

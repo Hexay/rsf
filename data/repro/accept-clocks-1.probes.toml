@@ -1,0 +1,72 @@
+# Probes of accept-clocks-1.txt, by hand: what the replay pins from probe lines, no vectors.
+# The heartbeat's phase (tools/replay/src/heartbeat.rs) and an NPC's shots (tools/replay/src/probe_npc_shots.rs).
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 10
+
+[[probe]]
+fn = "ItemManager.Heartbeat"
+clock = true
+cap = 10
+
+[[probe]]
+fn = "ItemManager.DoRemoves"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "BaseProjectile.CreateProjectileEffectClientside"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "Projectile.CalculateDamage"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "Rust.DamageTypeList.ScaleAll"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "BaseEntity.IsVisible"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "BaseCombatEntity.DoHitNotify"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "BasePlayer.IsImmortalTo"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "Effect+server.Run"
+tags = ["Effect.server.Run"]
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "AttackEntity.HasAttackCooldown"
+ret = true
+auto = true
+cap = 40
+
+[[probe]]
+fn = "BaseProjectile.ModifyAmmoCount"
+ret = true
+auto = true
+cap = 40

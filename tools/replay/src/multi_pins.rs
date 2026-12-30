@@ -166,6 +166,7 @@ pub fn build(
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("team_runs_recorded", json!(team_runs.is_some())),
+        ("greeting_runs", json!(crate::shop_runs::greetings(rand, g.origin()))),
         ("team_first_lifetimes", json!(teams::first_lifetimes(plan, span, names))),
         ("inventory_periods_by_user", json!(periods)),
         ("mission_sends_by_user", json!(mission_sends)),
