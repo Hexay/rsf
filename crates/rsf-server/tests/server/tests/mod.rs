@@ -260,6 +260,7 @@ mod mover_colliders;
 mod player_world;
 mod event_world_cases;
 mod vehicle_push;
+mod vehicle_updates;
 mod vehicle_world;
 mod io_wire;
 mod join;

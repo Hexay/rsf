@@ -166,13 +166,17 @@ impl Kind {
         }
     }
 
-    /// `ServerInit`'s `InvokeRandomized(UpdateClients, 0, repeat, random)`.
-    fn cadence(self) -> Option<(f32, f32)> {
+    /// `ServerInit`'s `InvokeRandomized(method, 0, repeat, random)`.
+    fn cadence(self) -> Option<(&'static str, f32, f32)> {
         match self {
-            Self::BatteringRam | Self::Bike { .. } => Some((0.1, 0.01)),
-            Self::Snowmobile | Self::Submarine | Self::ModularCar | Self::DiverPropulsion => Some((0.15, 0.02)),
-            Self::PlayerHelicopter => Some((0.2, 0.05)),
-            Self::Horse => Some((0.333, 0.1)),
+            Self::BatteringRam => Some(("BatteringRam.UpdateClients", 0.1, 0.01)),
+            Self::Bike { .. } => Some(("Bike.UpdateClients", 0.1, 0.01)),
+            Self::Snowmobile => Some(("Snowmobile.UpdateClients", 0.15, 0.02)),
+            Self::Submarine => Some((update::SUB_UPDATE, 0.15, 0.02)),
+            Self::ModularCar => Some(("ModularCar.UpdateClients", 0.15, 0.02)),
+            Self::DiverPropulsion => Some(("DiverPropulsionVehicle.SendClientUpdate", 0.15, 0.02)),
+            Self::PlayerHelicopter => Some((update::HELI_UPDATE, 0.2, 0.05)),
+            Self::Horse => Some((engine::horse::UPDATE, 0.333, 0.1)),
             Self::Other => None,
         }
     }
@@ -260,7 +264,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
+        let saved = kind.cadence().and_then(|(method, ..)| crate::entity::invoke_lockstep::saved_delay(world, e, method));
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");
@@ -337,13 +342,14 @@ pub fn frame(world: &mut World) {
     pins::frame(world);
 }
 
-/// `InvokeHandlerBase`'s repeat: the next run keeps the period's phase, plus the jitter.
+/// `InvokeHandlerBase`'s repeat: the next run keeps the period's phase, plus the jitter (a replay's recorded draw).
 fn reschedule(world: &mut World, e: Entity, now: f32) {
+    let Some((kind, id)) = world.get::<Vehicle>(e).map(|v| v.kind).zip(world.get::<Networkable>(e).map(|n| n.id.0)) else { return };
+    let Some((method, repeat, random)) = kind.cadence() else { return };
+    let recorded = crate::rand::jitter::pinned(world, method, id, random);
     let Some(mut v) = world.get_mut::<Vehicle>(e) else { return };
-    let Some((repeat, random)) = v.kind.cadence() else { return };
-    let late = now - v.next_update;
-    let jitter = v.jitter.range(-random, random);
-    v.next_update = now + repeat - late % repeat + jitter;
+    let jitter = recorded.unwrap_or_else(|| v.jitter.range(-random, random));
+    v.next_update = crate::entity::invoke_tick::reschedule(now, v.next_update, repeat) + jitter;
 }
 
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
