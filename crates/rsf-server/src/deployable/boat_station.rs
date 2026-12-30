@@ -74,7 +74,7 @@ fn rpc_finish_building(world: &mut World, rpc: &ctx::Rpc) -> Result<(), RpcError
 
 /// port: BoatBuildingStation.CanEnterEditMode — `EditEnabled` (server var, default) true.
 #[crate::probe::hit]
-fn can_enter_edit_mode(world: &mut World, e: Entity, player: Entity, send_error_toasts: bool) -> bool {
+pub(super) fn can_enter_edit_mode(world: &mut World, e: Entity, player: Entity, send_error_toasts: bool) -> bool {
     if is_on_edit_finish_cooldown(world, e) || has_player_inside_netting_blocker_trigger(world, e) {
         return false;
     }
@@ -113,7 +113,7 @@ pub(super) fn is_on_edit_finish_cooldown(world: &World, e: Entity) -> bool {
 
 /// port: BoatBuildingStation.EnterEditMode
 #[crate::probe::hit]
-fn enter_edit_mode(world: &mut World, e: Entity) {
+pub(super) fn enter_edit_mode(world: &mut World, e: Entity) {
     if ctx::has(world, e, ON) {
         return;
     }

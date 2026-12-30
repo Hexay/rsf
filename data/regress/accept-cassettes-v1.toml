@@ -1,0 +1,45 @@
+note = "three bots: cassettes, boom boxes, voicemail, split stacks, drops out of a backpack"
+source = "out/botfarm/accept-cassettes-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c7a01059237d688c6433c0670f2da1f0451c4a738dee38f0819de9a082174bdd"
+"tap.jsonl" = "f78be341b1fd278bb764d6d0af0119d19523da5e41f32cef3fc7aa8eabca0afe"
+"vanilla.log" = "d3db8e52c3aec736e9e8c75432acbba97e8a57225f7f35296ee405418e51f2c9"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "ac6d9f5196b19238e85f04a2b2beb1bee308c7c801a56493564778cf62eff032"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "abe61b68e4ed7bb03ca6df85f0fe276e2906852e3bae4b15c30c289f88908edc"
+"window.end.sav" = "d07ef0edd10873c4b62a8363a48cf1f307267655476811e1795376f3a2b01401"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "f8a34dad60c3a00248d666c03c1df6abd43d9a37229731a4877711aef9151ff0"
+"window.navmesh" = "99df3d2919d4928aacbd61920ae9190ace0c8b3549d6889f35e029bc9e790d68"
+"window.sav" = "350d9cde013e3908dea09a882b5d51303d289df216159e539083697b40859bf3"
+
+[expect]
+max_differ = 2
+max_unmapped = 2
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 34
+max_payload_diffs = 32
+absent = []
+causes = [
+    "rpc oncassetterecordingended extra destroy item.painted.storage @ cassetterecorder.weapon: -",
+    "rpc sv_requestfile extra rpc client_remotecancelledgesture @ telephone.deployed: -",
+]

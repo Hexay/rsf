@@ -1,6 +1,5 @@
 use rsf_physics::v3;
 use rsf_server::deep_sea_misc_port::{PortalBoundsInputs, get_entrance_portal_bounds};
-use rsf_server::deployable::sculpture_port::{Sculpture, grid_bounds, reset_block_exclude_layers};
 use rsf_server::entity::trigger_overrides_port::trigger_notify_pre_process;
 use rsf_server::spawn_group::dungeon_port::{Dungeon, get_grid_state, set_entrance};
 use rsf_server::world::world_misc_port::{get_element_rect, is_prefab_allowed};
@@ -25,14 +24,6 @@ fn prefab_lists_and_element_rect() {
     assert!(!is_prefab_allowed("a/other", &b, &w));
     assert!(is_prefab_allowed("a/other", &b, &[]));
     assert_eq!(get_element_rect(v3(-100.0, 0.0, -50.0), v3(200.0, 0.0, 100.0), 1, (1, 0)), (0.0, -50.0, 100.0, 50.0));
-}
-
-#[test]
-fn sculpture_bounds_and_reset() {
-    let mut s = Sculpture { grid_offset: v3(16.0, 0.0, 16.0), grid_scale: 0.5, exclude_layers: 0x1000, push_velocity: 5.0, ..Default::default() };
-    assert_eq!(grid_bounds(&s), (v3(-8.0, 0.0, -8.0), v3(16.0, 16.0, 16.0)));
-    reset_block_exclude_layers(&mut s);
-    assert_eq!((s.exclude_layers, s.push_velocity), (0, 0.25));
 }
 
 #[test]

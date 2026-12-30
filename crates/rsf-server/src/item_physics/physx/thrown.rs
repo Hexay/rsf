@@ -1,4 +1,4 @@
-//! A thrown `TimedExplosive`'s own Rigidbody as a PhysX body: launched with `DoThrowImpl`'s
+//! A thrown `TimedExplosive`'s or `DeployedRecorder`'s own Rigidbody as a PhysX body: launched with `DoThrowImpl`'s
 //! velocity, gone at `SetMotionEnabled(false)` (stuck, or exploding on contact), back from rest at
 //! `SetMotionEnabled(true)` (`UnStick`). Its touches call `TimedExplosive.OnCollision`; its pose
 //! and velocities feed `weapons::flight`'s fixed-time position ticks and `Client_BodyVelocity`.
@@ -13,6 +13,7 @@ use rsf_physx::reports::{Actor, Report};
 use super::entity_actors::owner;
 use super::{PhysxBody, Scene};
 use crate::children::bone_id::HitCollider;
+use crate::deployable::media::recorder::{self, is_recorder};
 use crate::entity::Networkable;
 use crate::weapons::data::RigidbodyDef;
 use crate::weapons::explosive::Explosive;
@@ -20,12 +21,17 @@ use crate::weapons::flight::Body;
 use crate::weapons::world_object::Parented;
 
 /// `e`'s Rigidbody while it has one: a free (unparented) `TimedExplosive` moving under gravity
-/// with an explosives.json Rigidbody. `SetMotionEnabled(true)`'s new one keeps mass, drags and
-/// collision mode only: no constraints.
+/// with an explosives.json Rigidbody, or a `DeployedRecorder`. `SetMotionEnabled(true)`'s new one keeps
+/// mass, drags and collision mode only: no constraints.
 fn eligible(world: &World, e: Entity, b: &Body) -> Option<RigidbodyDef> {
-    if world.get::<Explosive>(e).is_none() || world.get::<Parented>(e).is_some() || !b.moving || !b.def.use_gravity || b.def.server_projectile.is_some() {
+    if world.get::<Parented>(e).is_some() || !b.moving || !b.def.use_gravity || b.def.server_projectile.is_some() {
         return None;
     }
+    if is_recorder(world, e) {
+        let prefab = world.get::<Networkable>(e)?.prefab_id;
+        return super::kinds::root_rigidbody(world.resource::<crate::truth::Prefabs>().get(prefab)?);
+    }
+    world.get::<Explosive>(e)?;
     let mut rb = b.def.rigidbody?;
     if b.had_rb {
         rb.constraints = 0;
@@ -162,7 +168,7 @@ fn hear(world: &mut World, live: &HashMap<u32, Entity>, before: &HashMap<Entity,
     let Actor::Dynamic(id) = me.0 else { return };
     let Some(&e) = live.get(&id) else { return };
     let Some(&(stuck, velocity)) = before.get(&e) else { return };
-    if stuck || world.get_entity(e).is_err() || world.get::<Explosive>(e).is_none() {
+    if stuck || world.get_entity(e).is_err() || (world.get::<Explosive>(e).is_none() && !is_recorder(world, e)) {
         return;
     }
     let Some(b) = world.get::<Body>(e).copied() else { return };
@@ -173,6 +179,11 @@ fn hear(world: &mut World, live: &HashMap<u32, Entity>, before: &HashMap<Entity,
     }
     let point = rsf_physics::v3(r.point[0], r.point[1], r.point[2]);
     let normal = rsf_physics::v3(r.normal[0] * sign, r.normal[1] * sign, r.normal[2] * sign);
+    if is_recorder(world, e) {
+        recorder::on_collision(world, e, (point, normal, collider), target);
+        crate::weapons::flight::moved(world, e);
+        return;
+    }
     let speed = crate::entity::tick_history::magnitude(velocity);
     crate::weapons::explosive::stick::on_contact(world, e, (point, normal, collider), target, speed, b.last_bounce);
 }

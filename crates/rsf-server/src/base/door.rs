@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::flags::{self, OPEN, RESERVED1, RESERVED3};
 use super::door_wounded::{self, Swing};
-use super::{lock, slots};
+use super::{gesture_door, lock, slots};
 use crate::combat::wounded::is_wounded;
 use crate::entity::bounds::position;
 use crate::entity::flags_port::{is_busy, is_locked, is_open};
@@ -60,7 +60,8 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     if !matches!(
         name,
         RPC_OPEN_DOOR | RPC_CLOSE_DOOR | RPC_KNOCK_DOOR | RPC_TOGGLE_HATCH
-    ) {
+    ) && !(name == gesture_door::RPC_SERVER_KICK && d.gesture.is_some())
+    {
         return false;
     }
     if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::distance(3.0)) {
@@ -71,13 +72,17 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         RPC_OPEN_DOOR => open(world, player, target, &d),
         RPC_CLOSE_DOOR => close(world, player, target, &d),
         RPC_KNOCK_DOOR => knock(world, player, target, &d),
+        gesture_door::RPC_SERVER_KICK => {
+            gesture_door::server_kick(world, target);
+            open(world, player, target, &d);
+        }
         _ => toggle_hatch(world, player, target, &d),
     }
     true
 }
 
-/// port: Door.RPC_OpenDoor — no delayed opening (GestureDoor), nav links; the push-box invokes are
-/// engine triggers.
+/// port: Door.RPC_OpenDoor — no nav links; the push-box invokes are engine triggers.
+/// TODO: `SmallRamp.CanDoorBeOpened` (`IsBoundsClearOfWorldObstacles`).
 #[crate::probe::hit]
 fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     if !can_interact(world, player, true)
@@ -85,6 +90,7 @@ fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
         || is_open(world, door)
         || is_busy(world, door)
         || is_locked(world, door)
+        || gesture_door::opening(world, door)
         || is_wounded(world, player) && !door_wounded::take(world, player, door, Swing::Open)
     {
         return;
@@ -99,8 +105,9 @@ fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
         let side = reverse_side(world, door, player);
         flags::set_local(world, door, RESERVED1, side);
     }
-    flags::set_local(world, door, OPEN, true);
-    network::send_network_update_immediate(world, door);
+    let delay = gesture_door::should_delay_open(world, player, door, d);
+    gesture_door::open_after(world, door, delay);
+    gesture_door::on_player_opened_door(world, player, door, d);
     crate::plugins::world_hooks::door_opened(world, door, player);
     crate::deployable::small::legacy_shelter::on_player_opened_door(world, door);
 }

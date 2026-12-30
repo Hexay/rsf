@@ -91,6 +91,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
         return crate::entity::rpc_server::broadcast_signal_from_client(world, player, target, msg);
     } else if on_gameplay_rpc(world, player, target, msg)?
         || crate::base::on_rpc(world, player, target, msg)?
+        || crate::io::door::on_rpc(world, player, target, msg)?
         || crate::privilege::on_rpc(world, player, target, msg).map_err(RpcError::InHandler)?
         || crate::vehicle::on_rpc(world, player, target, msg)?
         || crate::deployable::on_rpc(world, player, target, msg)?

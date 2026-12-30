@@ -47,7 +47,7 @@ pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity
 /// port: BaseMountable.AttemptDismount — not while transferring, both the seat and its vehicle
 /// parent allow it, then `DismountPlayer` (the caller checked `player == _mounted`).
 #[crate::probe::hit]
-fn attempt_dismount(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> bool {
+pub(super) fn attempt_dismount(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> bool {
     if crate::entity::flags_port::is_transferring(world, seat) {
         return false;
     }

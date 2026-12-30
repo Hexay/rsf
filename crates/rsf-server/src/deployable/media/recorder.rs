@@ -90,9 +90,8 @@ fn take_cassette(world: &mut World, player: Entity, tool: Entity) -> Option<crat
 /// port: DeployedRecorder.OnCollision — `DoCollisionStick` with the first contact.
 /// port: DeployedRecorder.DoCollisionStick
 #[crate::probe::hit]
-pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: Option<Entity>) {
-    let c = HitCollider::of(world, h.collider);
-    do_stick(world, e, h.point, h.normal, target, c);
+pub fn on_collision(world: &mut World, e: Entity, (point, normal, collider): (PVec3, PVec3, Option<HitCollider>), target: Option<Entity>) {
+    do_stick(world, e, point, normal, target, collider);
 }
 
 /// port: DeployedRecorder.DoStick — as `TimedExplosive.DoStick` (stick::place_on), but on any
@@ -110,6 +109,8 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, en
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
     }
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::thrown::set_motion(world, e, false);
     match target {
         Some(t) if is_own_child(world, e, t) => {}
         Some(t) => place_on(world, e, position, normal, t, collider),
