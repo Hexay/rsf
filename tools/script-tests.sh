@@ -508,12 +508,13 @@ check "locked.sh thin: 2 holders hold" 0 holding thin 2
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
 release
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
-# gate priority: a live .merge-pending mark grants agents no local build slot; the gate itself (LOCK_PRIO) still gets one
+# gate priority: a live .merge-pending mark grants agents one local build slot, or WAVE_PENDING_SLOTS; the gate itself
+# (LOCK_PRIO) always gets one
 bl() { (cd "$m" && REMOTE_SLOTS=0 LOCK_REPORT_S=3600 tools/locked.sh build true); }
 mkdir -p "$m/out/regress" && : >"$m/out/regress/.merge-pending.$$"
-check "locked.sh build: a pending gate grants an agent no slot (124)" 124 timeout 3 bash -c "$(declare -f bl); m=$m; bl"
-check "locked.sh build: ... the gate's own request gets one" 0 timeout 30 env LOCK_PRIO=1 bash -c "$(declare -f bl); m=$m; bl"
-check "locked.sh build: ... WAVE_PENDING_SLOTS=1 restores one" 0 timeout 30 env WAVE_PENDING_SLOTS=1 bash -c "$(declare -f bl); m=$m; bl"
+check "locked.sh build: a pending gate grants an agent one slot" 0 timeout 30 bash -c "$(declare -f bl); m=$m; bl"
+check "locked.sh build: ... with WAVE_PENDING_SLOTS=0 none (124)" 124 timeout 3 env WAVE_PENDING_SLOTS=0 bash -c "$(declare -f bl); m=$m; bl"
+check "locked.sh build: ... the gate's own request still gets one" 0 timeout 30 env WAVE_PENDING_SLOTS=0 LOCK_PRIO=1 bash -c "$(declare -f bl); m=$m; bl"
 rm -f "$m/out/regress/.merge-pending.$$"
 # admission: new slots wait while the build queue's live waiters fill the slots
 mkdir -p "$m/out/.locks.queue/build" && for i in 1 2 3 4; do : >"$m/out/.locks.queue/build/2.$i.$$"; done
