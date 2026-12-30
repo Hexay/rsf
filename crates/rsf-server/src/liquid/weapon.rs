@@ -9,7 +9,7 @@ use rsf_proto::generated::protobuf::{BaseProjectile as ProtoProjectile, Entity a
 
 use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::invoke::{Invoke, cancel, schedule};
+use crate::entity::invoke::{Invoke, cancel, schedule_repeating};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::player::{Player, model_flags};
 use crate::entity::{NetworkDirty, Networkable};
@@ -122,7 +122,7 @@ fn start_firing(world: &mut World, player: Entity, e: Entity, f: &LiquidWeaponFi
         set_pressure(world, e, f.max_pressure);
     }
     if can_fire(world, e, f, Some(player)) {
-        schedule(world, e, Invoke::LiquidFireTick, 0.0);
+        schedule_repeating(world, e, Invoke::LiquidFireTick, 0.0);
         set_on(world, e, true);
         start_cooldown(world, e, f.fire_rate);
         send_network_update_immediate(world, e);

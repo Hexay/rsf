@@ -80,7 +80,7 @@ pub fn server_init_greeting(world: &mut World, keeper: Entity) {
     // a window save's keeper was mid-run: its recorded due, none in a recording without them
     let mid_run = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     if let Some(delay) = invoke_lockstep::saved_delay(world, keeper, GREETING).or((!mid_run).then_some(initial)) {
-        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, delay);
+        invoke::schedule_repeating(world, keeper, Invoke::ShopkeeperGreeting, delay);
     }
 }
 
@@ -94,7 +94,7 @@ pub fn server_init(world: &mut World, keeper: Entity) {
     if invoke_lockstep::on_handler(world) {
         invoke_randomized(world, keeper, GREETING, initial, GREETING_REPEAT, random);
     } else {
-        invoke::schedule(world, keeper, Invoke::ShopkeeperGreeting, initial);
+        invoke::schedule_repeating(world, keeper, Invoke::ShopkeeperGreeting, initial);
     }
 }
 

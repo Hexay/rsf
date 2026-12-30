@@ -1,8 +1,11 @@
 //! `MonoBehaviour.Invoke` / `InvokeRepeating` for world and held entities: delayed calls,
 //! run when due by `schedule::invokes::run_late_invokes`, in `InvokeHandler.LateUpdate`'s slot.
 
+mod repeat;
+
 use bevy_ecs::prelude::*;
 
+pub use self::repeat::{repeat_at, repeat_in, schedule_repeating};
 use super::net_cached::with_query;
 use crate::sim::SimTime;
 
@@ -161,12 +164,15 @@ impl Invoke {
 
 /// Pending calls as `(due, kind, seq)`; `seq` is the scheduling order ([`take_due`]'s run order).
 #[derive(Component, Debug, Clone, Default)]
-pub struct Invokes(pub Vec<(f32, Invoke, u64)>, Next, Fired);
+pub struct Invokes(pub Vec<(f32, Invoke, u64)>, Next, Fired, Repeating);
 
-/// The due times of the kinds `take_due` last fired on the entity (`invoke_lockstep::rearm`'s phase), and whether one was
-/// cancelled since.
+/// The calls `take_due` last fired on the entity (`invoke_lockstep::rearm`'s phase).
 #[derive(Debug, Clone, Default)]
-struct Fired(Vec<(Invoke, f32, bool)>);
+struct Fired(Vec<repeat::Run>);
+
+/// The pending kinds with an `InvokeAction.repeat >= 0`.
+#[derive(Debug, Clone, Default)]
+struct Repeating(Vec<Invoke>);
 
 /// A lower bound on the earliest due time (`take_due` skips the entity while it is later than
 /// now); NaN times never fire, so `refresh` drops them.
@@ -192,23 +198,31 @@ static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// `StartBonusGame`) replace a pending call.
 pub fn schedule(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     let at = world.resource::<SimTime>().seconds() + delay;
-    schedule_at(world, e, kind, at);
+    schedule_at(world, e, kind, at, false, next_seq());
 }
 
 /// [`schedule`] from a caller's `Time.time` `now` (a pinned tick's `tt`, not this step's clock):
 /// due at `now + delay`.
 pub fn schedule_from(world: &mut World, e: Entity, kind: Invoke, now: f32, delay: f32) {
-    schedule_at(world, e, kind, now + delay);
+    schedule_at(world, e, kind, now + delay, false, next_seq());
 }
 
-fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
+fn next_seq() -> u64 {
+    SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32, repeating: bool, seq: u64) {
     let mut inv = world.get::<Invokes>(e).cloned().unwrap_or_default();
     if kind.keeps_first() && inv.0.iter().any(|(_, k, _)| *k == kind) {
         return;
     }
     inv.0.retain(|(_, k, _)| *k != kind);
-    inv.2.0.iter_mut().filter(|f| f.0 == kind).for_each(|f| f.2 = false);
-    inv.0.push((at, kind, SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    inv.2.0.iter_mut().filter(|f| f.kind == kind).for_each(|f| f.cancelled = false);
+    inv.0.push((at, kind, seq));
+    inv.3.0.retain(|k| *k != kind);
+    if repeating {
+        inv.3.0.push(kind);
+    }
     inv.refresh();
     // Gotcha: a weapon its own use broke is already gone; Unity drops a destroyed behaviour's invokes.
     if let Ok(mut e) = world.get_entity_mut(e) {
@@ -220,19 +234,20 @@ fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
 pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
     if let Some(mut inv) = world.get_mut::<Invokes>(e) {
         inv.0.retain(|(_, k, _)| *k != kind);
-        inv.2.0.iter_mut().filter(|f| f.0 == kind).for_each(|f| f.2 = true);
+        inv.2.0.iter_mut().filter(|f| f.kind == kind).for_each(|f| f.cancelled = true);
     }
 }
 
 /// `DoTick` before a due `kind` of [`take_due`] runs: not when an earlier call of the tick cancelled it. One started again
-/// by then runs now all the same, and its `QueueRemove` drops the new start.
-/// TODO(exact): a repeating one started again keeps the new start (`time + initial`).
+/// by then runs now all the same, and its `QueueRemove` drops the new start; a repeating one has none and keeps it.
+/// TODO(exact): cancelled or started again in its due frame but before the tick (an RPC), it is no longer due here.
 pub fn begin(world: &mut World, e: Entity, kind: Invoke) -> bool {
     let Some(mut inv) = world.get_mut::<Invokes>(e) else { return true };
-    if inv.2.0.iter().any(|f| f.0 == kind && f.2) {
+    let fired = inv.2.0.iter().find(|f| f.kind == kind);
+    if fired.is_some_and(|f| f.cancelled) {
         return false;
     }
-    if inv.0.iter().any(|(_, k, _)| *k == kind) {
+    if !fired.is_some_and(|f| f.repeating) && inv.0.iter().any(|(_, k, _)| *k == kind) {
         inv.0.retain(|(_, k, _)| *k != kind);
     }
     true
@@ -245,7 +260,7 @@ pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
 
 /// The due `kind` last fired at on `e`, while its run re-arms it.
 pub fn fired_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
-    world.get::<Invokes>(e)?.2.0.iter().find(|f| f.0 == kind).map(|f| f.1)
+    world.get::<Invokes>(e)?.2.0.iter().find(|f| f.kind == kind).map(|f| f.at)
 }
 
 /// Takes every invoke due at `now`: `(due time, entity, kind)` in scheduling order. Vanilla's
@@ -267,15 +282,17 @@ pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
             continue;
         }
         let mut fired = Vec::new();
+        let repeating = std::mem::take(&mut inv.3);
         inv.0.retain(|&(at, kind, seq)| {
             let fire = at <= now && !(kind.on_vanilla_frame() && held.contains(&at));
             if fire {
                 due.push((seq, at, e, kind));
-                fired.push((kind, at, false));
+                fired.push(repeat::Run { kind, at, seq, cancelled: false, repeating: repeating.0.contains(&kind) });
             }
             !fire
         });
         inv.2 = Fired(fired);
+        inv.3 = repeating;
         inv.refresh();
     }
     due.sort_by_key(|d| d.0);

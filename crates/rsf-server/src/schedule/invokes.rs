@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::entity::invoke::{Invoke, begin, schedule, take_due};
+use crate::entity::invoke::{Invoke, begin, repeat_in, take_due};
 use crate::entity::invoke_lockstep::rearm;
 use crate::entity::{kill, torch, world_item};
 use crate::gather::{ore, stage, tree};
@@ -91,7 +91,7 @@ fn run(world: &mut World) {
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {
                 let next = at + 1.0 - world.resource::<SimTime>().seconds();
-                schedule(world, e, kind, next);
+                repeat_in(world, e, kind, next);
                 crate::autoturret::spin::update_condition_loss(world, e);
             }
             Invoke::InflictRads | Invoke::CheckRads => crate::entity::loot_rads::run_on_clock(world, e, kind, at),
@@ -114,24 +114,24 @@ fn run(world: &mut World) {
                 torch::use_fuel(world, e);
                 // InvokeRepeating keeps its own period, not the frame it ran on.
                 let next = at + 1.0 - world.resource::<SimTime>().seconds();
-                schedule(world, e, kind, next);
+                repeat_in(world, e, kind, next);
             }
             Invoke::WaterBallLand => crate::liquid::throw::on_land(world, e),
             Invoke::FillCheck => {
                 let next = at + crate::liquid::fill::FILL_PERIOD - world.resource::<SimTime>().seconds();
-                schedule(world, e, kind, next);
+                repeat_in(world, e, kind, next);
                 crate::liquid::fill::fill_check(world, e);
             }
             Invoke::LiquidFireTick => {
                 let rate = crate::liquid::weapon::fields(world, e).map_or(0.2, |f| f.fire_rate);
                 let next = at + rate - world.resource::<SimTime>().seconds();
-                schedule(world, e, kind, next);
+                repeat_in(world, e, kind, next);
                 crate::liquid::weapon::fire_tick(world, e);
             }
             Invoke::ProcessResources => {
                 let rate = crate::deployable::quarry::fields(world, e).map_or(5.0, |f| f.process_rate);
                 let next = at + rate - world.resource::<SimTime>().seconds();
-                schedule(world, e, kind, next);
+                repeat_in(world, e, kind, next);
                 crate::deployable::quarry::process_resources(world, e);
             }
         }
