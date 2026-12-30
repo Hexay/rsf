@@ -43,12 +43,17 @@ pub fn yield_to_own(world: &mut World, id: Option<NetId>, prefab: u32) {
     }
 }
 
-/// Ours spawned the NPC `e` under a pin's id: the pin's recorded sends stop.
-// TODO(exact): not an AI's, whose moves ours doesn't make in a replay without live brains
+/// Ours spawned the NPC `e` under a pin's id: the pin's recorded sends stop, an AI's only where ours' spawn sends them.
+// TODO(exact): the rest of an AI's, whose moves ours doesn't make in a replay without live brains
 pub fn own_spawned(world: &mut World, e: Entity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let ai = ["HumanNPC", "ScarecrowNPC", "BasePet"].iter().any(|t| crate::deployable::ctx::is(world, e, t));
-    if !ai && pinned_entity(world, id) == Some(e) {
+    if pinned_entity(world, id) != Some(e) {
+        return;
+    }
+    if ai {
+        puppet::drop_spawn_containers(world, id);
+    } else {
         puppet::release(world, id);
     }
 }

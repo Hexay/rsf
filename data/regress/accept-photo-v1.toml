@@ -30,11 +30,11 @@ console = false
 "window.sav" = "f44871bffc3bde4fb071f9b22b1f20604ee780ae68f7d3bce704d401d9b7b799"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 24
-max_payload_diffs = 15
-absent = []
-causes = ["rpc server_requesttrees missing destroy @ tree_manager: -"]
+max_state_diffs = 23
+max_payload_diffs = 11
+absent = ["rpc server_requesttrees missing destroy @ tree_manager: -"]
+causes = []

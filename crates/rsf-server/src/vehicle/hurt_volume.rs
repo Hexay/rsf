@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Obb, QueryFilter, Volume};
 
-use super::hurt_tick::speed;
+use super::hurt_tick::user_speed;
 use super::track::Track;
 use crate::entity::bounds::rotation_of;
 use crate::entity::net_cached::net_cached;
@@ -26,6 +26,12 @@ pub(super) fn speed_gated(world: &World, host: Entity, t: &HurtTrigger) -> bool 
         && hurt_prefab(world, host).is_some_and(|p| SPEED_TOGGLED.iter().any(|c| p.is(c)))
 }
 
+/// `TrainCar.hurtOrRepelTriggersInternal`: whether the object at `path`, one of them, is on (both ways, coupled or not).
+pub(super) fn train_repels(world: &World, e: Entity, p: &crate::truth::PrefabInfo, path: &str) -> Option<bool> {
+    let list = world.resource::<Prefabs>().field_poses.all(p.id, "hurtOrRepelTriggersInternal");
+    list.iter().flatten().any(|g| g.path == path).then(|| user_speed(world, e).abs() > 1.0)
+}
+
 /// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
 pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     let Some(p) = hurt_prefab(world, e) else {
@@ -33,11 +39,9 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     };
     // Bike / Snowmobile / ModularCar / TrainCar FixedUpdate: the front trigger only above
     // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
-    // Their other triggers (a car's PlayerRepelTrigger: hunt-13 s16/s31) stay on, a train's
-    // `hurtOrRepelTriggersInternal` aside (approximated: off).
+    // Their other triggers (a car's PlayerRepelTrigger: hunt-13 s16/s31) stay on, a train's [`train_repels`] aside.
     let toggles = SPEED_TOGGLED.iter().any(|c| p.is(c));
-    let train = p.is("TrainCar");
-    let v = if toggles { speed(world, e) } else { 0.0 };
+    let v = if toggles { user_speed(world, e) } else { 0.0 };
     // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling
     // jitter included (hunt-10 s27), set before the step whose overlap takes the box at the current
     // pose: the velocity carried into it (siege-wire-s4: a fresh heli's first pose turns them on,
@@ -68,7 +72,7 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
             } else if rear {
                 !toggles || v < -1.0
             } else {
-                !train
+                train_repels(world, e, p, &t.path).unwrap_or(true)
             };
             let name = t.path.rsplit('/').next().unwrap_or(&t.path);
             (t.clone(), on && (engine_on || !on_only.iter().any(|g| g == name)))

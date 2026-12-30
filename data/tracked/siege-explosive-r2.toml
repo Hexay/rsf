@@ -1,0 +1,16 @@
+entry = "siege-explosive-r2"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "internal"
+metric = "state≠"
+before = 38
+after = 40
+commit = "ac7159d5b"
+wave = "20261230-183428-stack-1230be"
+branches = ["stack-1230be"]

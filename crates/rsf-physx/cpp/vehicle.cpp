@@ -37,13 +37,9 @@ static PxQueryHitType::Enum wheel_filter(PxFilterData q, PxFilterData o, const v
 static PxVec3 v3(const float* f) { return PxVec3(f[0], f[1], f[2]); }
 static void put(float* f, const PxVec3& v) { f[0] = v.x; f[1] = v.y; f[2] = v.z; }
 
-// mode 0: velocity change (PhysX's default), 1: acceleration.
-bool rsfpx_vehicle_sdk(RsfWorld* w, uint32_t mode) {
-    if (!w->vehicle_sdk && !PxInitVehicleSDK(*w->physics)) return false;
-    w->vehicle_sdk = true;
-    PxVehicleSetBasisVectors(PxVec3(0, 1, 0), PxVec3(0, 0, 1));
+// Every world's. mode 0: velocity change (PhysX's default), 1: acceleration.
+void rsfpx_vehicle_mode(uint32_t mode) {
     PxVehicleSetUpdateMode(mode ? PxVehicleUpdateMode::eACCELERATION : PxVehicleUpdateMode::eVELOCITY_CHANGE);
-    return true;
 }
 
 static void set_offsets(PxVehicleWheelsSimData& sim, uint32_t i, const RsfWheel& x) {

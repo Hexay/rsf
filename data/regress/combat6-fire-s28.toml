@@ -259,6 +259,7 @@ absent = [
     "rpc performancereport missing rpc forcepositiontoparentoffset @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc rpc_wantsdismount extra position generic_world @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -303,7 +304,7 @@ causes = [
     "rpc moveitem missing spawn player @ -: -",
     "rpc rpc_reqforcemountnearest missing rpc client_clearteam @ -: -",
     "rpc rpc_reqforceswapseat extra rpc updateditemcontainer @ -: -",
-    "rpc rpc_wantsdismount extra position generic_world @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra position generic_world @ vineswingmountable: -",
     "rpc rpc_wantsdismount extra rpc updateditemcontainer @ 1module_taxi: VineMountable.SV_Descend: mounted",
     "rpc rpc_wantsdismount missing spawn player @ vineswingmountable: -",
     "rpc server_getscoreevents extra rpc updateditemcontainer @ clan_manager: -",

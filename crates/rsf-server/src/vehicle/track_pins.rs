@@ -169,6 +169,11 @@ pub fn apply_stationary(world: &mut World) {
     for (e, flip, mut sleeping, rest) in pinned {
         let mounted = any_mounted(world, e);
         let stepped = fixed_mounted(world, e, mounted);
+        // its own body decides (`engine::env::stationary`)
+        #[cfg(feature = "physx")]
+        if crate::item_physics::physx::cars::start(world, e).is_some() {
+            continue;
+        }
         if rest {
             flags::set_local(world, e, RESERVED7, !stepped);
             continue;
