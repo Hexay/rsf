@@ -42,7 +42,9 @@ void rsfpx_set_velocity(RsfWorld* w, uint32_t id, const float* v, const float* a
 }
 
 void rsfpx_add_force_torque(RsfWorld* w, uint32_t id, const float* f, const float* t, uint32_t mode) {
-    if (PxRigidDynamic* a = body(w, id)) {
+    PxRigidDynamic* a = body(w, id);
+    // Gotcha: PhysX's release build doesn't check it; Unity's Rigidbody.AddForce ignores a kinematic body.
+    if (a && !(a->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC)) {
         a->addForce(PxVec3(f[0], f[1], f[2]), PxForceMode::Enum(mode));
         a->addTorque(PxVec3(t[0], t[1], t[2]), PxForceMode::Enum(mode));
     }
