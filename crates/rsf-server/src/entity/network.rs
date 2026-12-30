@@ -9,6 +9,7 @@ use super::player::{Player, flags, update_network_group};
 use super::save::{send_snapshot, should_network_to};
 use super::visibility::VisibilityGrid;
 use super::{Networkable, PositionDirty, Transform};
+use crate::clocks::grid;
 use crate::math::Vec3;
 use crate::net::{ConnId, Outbox, SendInfo, encode};
 use crate::occlusion::Occlusion;
@@ -61,7 +62,8 @@ pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
         let e = ent.id();
         return ent.world_scope(|w| super::position_net::try_schedule_update_network_group(w, e));
     }
-    ent.insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling: true });
+    let at = grid::invoke_at(ent.world(), GROUP_UPDATE_DELAY).unwrap_or(now + GROUP_UPDATE_DELAY);
+    ent.insert(PendingGroupUpdate { at: Some(at), calling: true });
 }
 
 /// A lockstep sender's `isCallingUpdateNetworkGroup = true` beside its `InvokeHandler` invoke (`position_net`).
@@ -222,7 +224,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 pub fn send_network_positions(world: &mut World) {
     let time = world.resource::<SimTime>();
     let stamp = crate::determinism::start::frame_time_of(world.get_resource(), time);
-    let due = time.seconds() + GROUP_UPDATE_DELAY;
+    let due = grid::invoke_at(world, GROUP_UPDATE_DELAY).unwrap_or(time.seconds() + GROUP_UPDATE_DELAY);
     let mut moved = super::net_cached::with_query::<MovedPlayer, With<PositionDirty>, _>(world, |q, world| {
         let sends = q.iter(world).map(|(e, net, tf, p, pending)| {
             let at = crate::parent::network_position(p, tf);
