@@ -5,6 +5,7 @@ use serde_json::json;
 use crate::clocks::pins::ClockPins;
 use crate::clocks::reads::{SENTRY_AIM, aim_steps, has_aim_steps};
 use crate::clocks::sentry::geom::{BANDIT, aim_speed, update_aiming};
+use crate::clocks::sentry::scan_clock::ScanClock;
 use rsf_physics::{Quat, v3};
 
 #[test]
@@ -20,6 +21,32 @@ fn a_bandit_gun_turns_as_vanillas_did() {
         update_aiming(&BANDIT, root, &mut gun, aim, aim_speed(true), dt);
         assert_eq!(gun, Some(want), "after {dt} s");
     }
+}
+
+/// accept-fire-v1, sentry 23947: spawned in vanilla's frame at 28.4365, the physics step at 28.4375 ran in the next one.
+/// Vanilla found its target in the frame at 35.4948; a timer on ours' own steps, or from the frame of the spawn, is late or early.
+#[test]
+fn a_spawned_sentrys_scan_timer_runs_on_vanillas_frames() {
+    let frames = [28.4296f32, 28.4365, 28.4719, 28.4801, 29.4699, 29.4738, 30.474, 30.478, 31.479, 31.4829, 32.4829];
+    let frames: Vec<u32> = frames.iter().map(|t| t.to_bits()).collect();
+    let mut clock = ScanClock::spawned(28.375);
+    let mut scans = Vec::new();
+    for ours in [28.4375f32, 28.453, 28.4724, 28.4801, 29.4745, 30.4742, 31.4795, 31.483] {
+        let step = (ours * 16.0).floor() / 16.0;
+        clock.look(&frames, ours);
+        if clock.new_step(step) && scans.is_empty() {
+            clock.set_dirty(Some(step));
+        }
+        scans.extend(clock.scan(&frames, true));
+    }
+    assert_eq!(scans, [28.4719, 29.4738, 30.474, 31.479]);
+}
+
+/// `private bool targetVisible = true;`: a turret aims at its first target before its own first look at it.
+#[test]
+fn a_new_player_turret_takes_its_target_for_visible() {
+    let kind = rsf_io::kind::of_type("AutoTurret");
+    assert!(matches!(kind, Some(rsf_io::kind::Kind::AutoTurret(t)) if t.target_visible));
 }
 
 #[test]

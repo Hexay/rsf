@@ -7,6 +7,7 @@
 pub(crate) mod fire;
 pub mod geom;
 pub mod scan;
+pub mod scan_clock;
 
 use std::collections::HashMap;
 
@@ -29,13 +30,13 @@ const TICK: f32 = 0.2;
 #[derive(Debug, Clone, Default)]
 pub struct Sentry {
     target: Option<Entity>,
-    visible: bool,
+    /// `!targetVisible`: the field's initializer is true.
+    hidden: bool,
     next_vis: f32,
     next_shot: f32,
     seen: f32,
     damaged: f32,
-    scanned: f32,
-    auth_dirty: bool,
+    clock: scan_clock::ScanClock,
     misses: u32,
     peek: usize,
     last_offset: Vec3,
@@ -45,7 +46,7 @@ pub struct Sentry {
     last_do: f32,
     /// The capture holds this sentry's `UpdateAiming` steps.
     recorded_steps: bool,
-    /// The `TargetTrigger`'s contents last frame (`OnEntityEnterTrigger` sets `authDirty`).
+    /// The `TargetTrigger`'s contents at the last physics step (`OnEntityEnterTrigger` sets `authDirty`).
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
@@ -66,6 +67,19 @@ impl Sentries {
     }
 }
 
+/// `AutoTurret.ServerInit` of a sentry spawned in a recorded window: `TargetScan` runs from the next physics step on, before
+/// the first recorded tick (whose `aim0` is this zero `aimDir`).
+pub fn spawned(world: &mut World, e: Entity) {
+    let restored = world.contains_resource::<crate::stability::LoadingSave>() || world.get::<crate::entity::saved::Restored>(e).is_some();
+    let Some(id) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0).filter(|_| !restored && geom::rig(world, e).is_some()) else {
+        return;
+    };
+    let clock = scan_clock::ScanClock::spawned(super::fixed::fixed_time(world));
+    let Some(mut pins) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded) else { return };
+    pins.clocks.turrets.insert(id, Turret { aim: Vec3::ZERO, target: unity::FORWARD, last_sent: unity::FORWARD });
+    pins.clocks.sentries.by_id.insert(id, Sentry { clock, ..Default::default() });
+}
+
 /// A recorded `RunScheduledTick` at `at`: with a target ours runs `TargetTick` (true), else the
 /// caller runs the recorded `IdleTick`.
 pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &mut Sentries, at: f32) -> bool {
@@ -81,7 +95,7 @@ pub fn scheduled_tick(world: &mut World, e: Entity, id: u64, st: &Turret, all: &
 
 /// Every frame: each sentry's `TargetScan`, `ServerDo` (its recorded steps in `real_read`), and its unrecorded target ticks.
 pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
-    let ClockPins { turrets, sentries: all, real_read: steps, .. } = c;
+    let ClockPins { turrets, sentries: all, real_read: steps, frame_tts, .. } = c;
     track_sleepers(world, &mut all.asleep_since, now.game);
     let asleep = all.asleep_since.clone();
     let asleep_for = move |w: &World, t: Entity| {
@@ -94,7 +108,7 @@ pub fn frame(world: &mut World, c: &mut ClockPins, now: Now) {
         let (Some(e), Some(st)) = (super::entity(world, id), turrets.get_mut(&id)) else { continue };
         let Some(rig) = geom::rig(world, e) else { continue };
         let s = all.by_id.entry(id).or_default();
-        scan::target_scan(world, e, rig, st, s, now.game, &asleep_for);
+        scan::target_scan(world, e, rig, st, s, (now.game, frame_tts.as_slice()), &asleep_for);
         let steps = steps.get_mut(&id.to_string());
         s.recorded_steps |= steps.as_ref().is_some_and(|q| reads::has_aim_steps(q));
         if !s.recorded_steps {
@@ -126,7 +140,7 @@ fn turn(world: &World, e: Entity, rig: &geom::Rig, st: &Turret, s: &mut Sentry, 
 /// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries), its `UpdateAiming` is [`turn`].
 #[crate::probe::hit]
 fn face_target(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &Sentry) {
-    if let Some(t) = s.target.filter(|_| s.visible) {
+    if let Some(t) = s.target.filter(|_| !s.hidden) {
         let eye = geom::eye(world, e, rig, s.gun(world, e, rig, st.aim));
         let mut at = scan::aim_offset(world, t);
         if s.peek != 0 {
@@ -167,7 +181,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
     };
     let by = info.initiator.filter(|&i| world.get_entity(i).is_ok());
     let excluded = by.is_some_and(|i| ["AutoTurret", "SamSite", "GunTrap"].iter().any(|c| crate::deployable::ctx::is(world, i, c)));
-    if (!scan::has_target(world, &s) || !s.visible) && !excluded {
+    if (!scan::has_target(world, &s) || s.hidden) && !excluded {
         let now = world.resource::<crate::sim::SimTime>().seconds();
         let combat = by.filter(|&i| world.get::<Player>(i).is_some() || world.get::<crate::combat::hurt::Combat>(i).is_some());
         let aim = world.resource::<SpawnPins>().clocks.turrets.get(&id).filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).map(|t| t.aim);

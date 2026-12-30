@@ -60,7 +60,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "RFReceiver" => Kind::RfReceiver { frequency: 0 },
         "OilSwitchBroadcast" => Kind::OilSwitch { multiplier: 1.0 },
         "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
-        "AutoTurret" => Kind::AutoTurret(Turret::default()),
+        "AutoTurret" => Kind::AutoTurret(Turret { target_visible: true, ..Turret::default() }),
         "SolarPanel" => Kind::Solar(Default::default()),
         "ElectricWaterWheel" => Kind::Wheel(Default::default()),
         "ElectricalDFlipFlop" => Kind::FlipFlop(Default::default()),

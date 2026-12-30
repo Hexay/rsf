@@ -95,7 +95,7 @@ pub fn has_target(world: &World, s: &Sentry) -> bool {
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
 #[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
 pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32, aim: Option<Vec3>) {
-    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, s.visible));
+    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, !s.hidden));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
     }
@@ -104,12 +104,12 @@ pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Enti
         let at = position(world, e).unwrap_or_default();
         crate::combat::effects::run_at(world, path, at, Vec3::UP, 0);
         s.next_shot += 0.1;
-        s.auth_dirty = true;
+        s.clock.set_dirty(None);
     }
     s.target = new;
     match new {
         None => {
-            s.visible = false;
+            s.hidden = true;
             s.next_vis = 0.0;
         }
         Some(t) => on_target_seen(world, s, t, now),
@@ -198,9 +198,10 @@ pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_p
     Some(found.into_iter().filter(|&t| t != e && world.get_entity(t).is_ok_and(|r| ids.iter().flatten().any(|&id| r.contains_id(id)))).collect())
 }
 
-/// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`.
+/// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`, `frames` as [`super::scan_clock`]'s.
 #[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
-pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, now: f32, asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
+pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, (now, frames): (f32, &[u32]), asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
+    s.clock.look(frames, now);
     if let Some(t) = s.target {
         let why = if !alive(world, t) {
             "dead"
@@ -218,22 +219,20 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
             set_target(world, e, s, None, now, Some(st.aim));
         }
     }
-    if let Some(overlap) = trigger_contents(world, e, rig.sight_range, &mut s.contents) {
+    let step = crate::clocks::fixed::fixed_time(world);
+    if s.clock.new_step(step)
+        && let Some(overlap) = trigger_contents(world, e, rig.sight_range, &mut s.contents)
+    {
         let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
         if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
-            s.auth_dirty = true;
+            s.clock.set_dirty(Some(step));
         }
         s.inside = inside;
     }
     if has_target(world, s) || st.aim == Vec3::UP {
         return;
     }
-    let due = !s.inside.is_empty() && now - s.scanned >= SCAN_TIMER;
-    if !s.auth_dirty && !due {
-        return;
-    }
-    s.auth_dirty = false;
-    s.scanned = now;
+    let Some(now) = s.clock.scan(frames, !s.inside.is_empty()) else { return };
     for t in s.inside.clone() {
         if base_player(world, t) && ignore(world, e, t) {
             continue;
