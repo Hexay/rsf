@@ -17,8 +17,8 @@ namespace Rsf.Tap
     /// settings, its colliders (type, layer, material, trigger) and its PhysX shapes (PxShapes.Record words). `step`: at
     /// every FixedUpdate, before the scripts and the step, the transform and `core`, the 0x100 bytes of the actor's
     /// Sc::BodyCore (offsets in ProbePx), read from memory: no Rigidbody getter runs per step, since one may sync transforms.
-    /// RSF_TAP_BODYSTEPS_SHAPES=1 adds the shapes' words to every `step`: an Animator moves a parachute's.
-    /// `contact`: after the step, each of its contact pairs (`providesContacts` only adds PhysX's reports).
+    /// RSF_TAP_BODYSTEPS_SHAPES=1 adds the shapes' words and `anim` (Animated) to every `step`: an Animator moves a parachute's.
+    /// `contact`: after the step, each of its contact pairs, both colliders (`providesContacts` only adds PhysX's reports).
     /// </summary>
     internal static class BodyStepTap
     {
@@ -87,7 +87,8 @@ namespace Rsf.Tap
                     var core = actor == 0 ? null : PxIds.Bytes(actor + Core, CoreBytes);
                     _out.WriteLine(Head("step", e).Append(Transform(e)).Append(",\"core\":\"")
                         .Append(core == null ? "" : BitConverter.ToString(core).Replace("-", "").ToLowerInvariant()).Append('"')
-                        .Append(Shapes && actor != 0 ? ",\"shapes\":[" + string.Join(",", PxShapes.List(actor).Select(s => F(PxShapes.Record(s)))) + "]" : "").Append('}'));
+                        .Append(Shapes && actor != 0 ? ",\"shapes\":[" + string.Join(",", PxShapes.List(actor).Select(s => F(PxShapes.Record(s)))) + "]" : "")
+                        .Append(Shapes ? Animated(e) : "").Append('}'));
                 }
                 catch (Exception ex) { Debug.LogError("[rsf-tap] bodysteps " + id + ": " + ex); Live.Remove(id); }
             }
@@ -105,16 +106,62 @@ namespace Rsf.Tap
                     {
                         var body = kv.Value.rb;
                         if (body == null || (h.bodyInstanceID != body.GetInstanceID() && h.otherBodyInstanceID != body.GetInstanceID())) continue;
-                        var other = h.bodyInstanceID == body.GetInstanceID() ? p.otherCollider : p.collider;
+                        var first = h.bodyInstanceID == body.GetInstanceID();
+                        var other = first ? p.otherCollider : p.collider;
+                        var own = first ? p.collider : p.otherCollider;
                         var points = new List<string>();
                         for (int j = 0; j < p.contactCount; j++)
                         {
                             ref readonly var c = ref p.GetContactPoint(j);
                             points.Add(F(c.position.x, c.position.y, c.position.z, c.normal.x, c.normal.y, c.normal.z, c.separation, c.impulse.x, c.impulse.y, c.impulse.z));
                         }
-                        _out.WriteLine(Head("contact", kv.Value.e).Append($",\"other\":\"{(other == null ? "" : other.name)}\",\"points\":[").Append(string.Join(",", points)).Append("]}"));
+                        _out.WriteLine(Head("contact", kv.Value.e).Append($",\"other\":\"{(other == null ? "" : other.name)}\",\"own\":{Side(own)},\"with\":{Side(other)},\"points\":[").Append(string.Join(",", points)).Append("]}"));
                     }
                 }
+        }
+
+        /// One collider of a contact pair: type, path, layer, its entity's net id (-1: none), material (null: none).
+        private static string Side(Collider c)
+        {
+            if (c == null) return "null";
+            var net = c.GetComponentInParent<BaseNetworkable>()?.net;
+            return $"{{\"t\":\"{c.GetType().Name}\",\"path\":\"{PathOf(c)}\",\"layer\":{c.gameObject.layer},\"id\":{(net == null ? -1 : (long)net.ID.Value)},\"mat\":{Material(c)}}}";
+        }
+
+        private static string PathOf(Collider c)
+        {
+            var path = c.name;
+            for (var t = c.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+            return path;
+        }
+
+        private static string Material(Collider c)
+        {
+            var m = c.sharedMaterial;
+            return m == null ? "null" : $"[{(int)m.frictionCombine},{(int)m.bounceCombine},{F(m.staticFriction, m.dynamicFriction, m.bounciness)}]";
+        }
+
+        /// `anim`: per Animator under the entity its update and culling mode, state, next state, both times, float parameters and
+        /// the local transform of every solid collider's chain up to the entity.
+        private static string Animated(BaseEntity e)
+        {
+            var rows = new List<string>();
+            foreach (var a in e.GetComponentsInChildren<Animator>(true))
+            {
+                if (!a.isActiveAndEnabled || a.runtimeAnimatorController == null) continue;
+                AnimatorStateInfo now = a.GetCurrentAnimatorStateInfo(0), next = a.GetNextAnimatorStateInfo(0);
+                var floats = a.parameters.Where(p => p.type == AnimatorControllerParameterType.Float).Select(p => $"[\"{p.name}\",{F(a.GetFloat(p.nameHash))}]");
+                var cols = a.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).Select(c => $"[\"{c.name}\",{Chain(e.transform, c.transform)}]");
+                rows.Add($"{{\"mode\":[{(int)a.updateMode},{(int)a.cullingMode}],\"state\":[{now.fullPathHash},{next.fullPathHash}],\"time\":{F(now.normalizedTime, next.normalizedTime)},\"floats\":[{string.Join(",", floats)}],\"cols\":[{string.Join(",", cols)}]}}");
+            }
+            return rows.Count == 0 ? "" : ",\"anim\":[" + string.Join(",", rows) + "]";
+        }
+
+        private static string Chain(Transform root, Transform t)
+        {
+            var links = new List<string>();
+            for (; t != null && t != root; t = t.parent) links.Add($"[{V(t.localPosition)},{Q(t.localRotation)},{V(t.localScale)}]");
+            return "[" + string.Join(",", links) + "]";
         }
 
         private static StringBuilder Body(BaseEntity e, Rigidbody rb, long actor)
@@ -146,15 +193,11 @@ namespace Rsf.Tap
         /// A static collider beside the body: its transform, its actor's global pose (q, p) and shape words.
         private static string Near(Collider c)
         {
-            var path = c.name;
-            for (var t = c.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
             var sim = PxIds.Find(c, "col");
             var core = sim == 0 ? 0 : PxIds.P(sim + PxIds.O[5]);
             var pose = core == 0 ? new float[0] : Enumerable.Range(0, 7).Select(i => BitConverter.Int32BitsToSingle((int)PxIds.U(core + 16 + 4 * i))).ToArray();
             var shapes = core == 0 ? "" : string.Join(",", PxShapes.List(core - PxIds.O[1]).Select(s => F(PxShapes.Record(s).Take(17).ToArray())));
-            var m = c.sharedMaterial;
-            var mat = m == null ? "null" : $"[{(int)m.frictionCombine},{(int)m.bounceCombine},{F(m.staticFriction, m.dynamicFriction, m.bounciness)}]";
-            return $"{{\"t\":\"{c.GetType().Name}\",\"path\":\"{path}\",\"layer\":{c.gameObject.layer},\"offset\":{F(c.contactOffset)},\"mat\":{mat},\"p\":{V(c.transform.position)},\"q\":{Q(c.transform.rotation)},\"s\":{V(c.transform.lossyScale)},\"pose\":{F(pose)},\"shapes\":[{shapes}]}}";
+            return $"{{\"t\":\"{c.GetType().Name}\",\"path\":\"{PathOf(c)}\",\"layer\":{c.gameObject.layer},\"offset\":{F(c.contactOffset)},\"mat\":{Material(c)},\"p\":{V(c.transform.position)},\"q\":{Q(c.transform.rotation)},\"s\":{V(c.transform.lossyScale)},\"pose\":{F(pose)},\"shapes\":[{shapes}]}}";
         }
 
         private static StringBuilder Head(string kind, BaseEntity e) => new StringBuilder(1024)
