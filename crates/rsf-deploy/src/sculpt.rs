@@ -2,19 +2,24 @@
 //! 255 outside.
 
 /// `SDFSet.iso`: solid at or below it.
-const ISO: u8 = 128;
+pub(crate) const ISO: u8 = 128;
 
 /// The uncarved block, what `BaseSculpture.ResetSet` leaves: its box has twice the grid's size, so every cell is solid
 /// (`CalculateDistanceFieldJob`) until `CleanupIslandsJob` and `ClearBoundariesJob` empty the six outer faces.
-pub fn full_block([w, h, d]: [usize; 3]) -> Vec<u8> {
+pub fn full_block(grid: [usize; 3]) -> Vec<u8> {
+    let mut cells = vec![0; grid.iter().product()];
+    clear_boundaries(&mut cells, grid);
+    cells
+}
+
+/// port: ClearBoundariesJob.Execute
+pub(crate) fn clear_boundaries(cells: &mut [u8], [w, h, d]: [usize; 3]) {
     let edge = |i: usize, n: usize| i == 0 || i + 1 == n;
-    let mut cells = Vec::with_capacity(w * h * d);
-    for z in 0..d {
-        for y in 0..h {
-            cells.extend((0..w).map(|x| if edge(x, w) || edge(y, h) || edge(z, d) { 255 } else { 0 }));
+    for (i, cell) in cells.iter_mut().enumerate() {
+        if edge(i % w, w) || edge(i / w % h, h) || edge(i / (w * h), d) {
+            *cell = 255;
         }
     }
-    cells
 }
 
 /// port: SDFSet.GetMaxYLayer — the highest layer with a solid cell, 0 without one (`FindMaxYLayerJob`).

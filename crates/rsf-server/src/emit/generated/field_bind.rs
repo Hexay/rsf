@@ -486,6 +486,7 @@ impl T_BaseScriptableObject for crate::emit::bind::EcsCx<'_> {
     fn set_BaseScriptableObject__FilenameStringId(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseScriptableObject", "FilenameStringId", v) }
 }
 impl T_BaseSculpture for crate::emit::bind::EcsCx<'_> {
+    fn BaseSculpture__CanUpdateSculpture(&mut self, this: Self::R, player_: Self::R, ignoreLock_: bool) -> bool { rsf_emit::Core::routed(self, "BaseSculpture.CanUpdateSculpture", Some(this), |cx| crate::emit::emitted::emit_BaseSculpture__CanUpdateSculpture(cx, this, player_, ignoreLock_)) }
     fn BaseSculpture__SDFSet(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseSculpture", "SDFSet") }
     fn BaseSculpture__get_crc(&mut self, this: Self::R) -> u32 { rsf_emit::Core::routed(self, "BaseSculpture.get_crc", Some(this), |cx| cx.part_get_of(this, "BaseSculpture", "<crc>k__BackingField")) }
     fn BaseSculpture__sculptureDirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseSculpture", "sculptureDirty") }

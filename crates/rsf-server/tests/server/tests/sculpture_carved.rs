@@ -18,16 +18,16 @@ use super::signs_carried::{SIGN, SIGN_ITEM, at_spawn, place, send, sign_content,
 const REQUEST_FILE: u32 = 7_100_002;
 const RECEIVE_FILE: u32 = 7_100_003;
 /// The fixture's path is not the stone's.
-const ICE: [u16; 3] = [32, 40, 32];
+pub const ICE: [u16; 3] = [32, 40, 32];
 
 /// What a client sends, or the server stores, for `cells` of a sculpture with that net id.
-fn block([x, y, z]: [u16; 3], cells: &[u8], owner: u64) -> Vec<u8> {
+pub fn block([x, y, z]: [u16; 3], cells: &[u8], owner: u64) -> Vec<u8> {
     let bounds = Vector3 { x: x.into(), y: y.into(), z: z.into() };
     let sculpt = Sculpt { bounds, data: Some(cells.to_vec()), owner_id: NetworkableId(owner) };
     lz4net::encode(&rsf_proto::Message::to_bytes(&sculpt).unwrap())
 }
 
-fn carved() -> Vec<u8> {
+pub fn carved() -> Vec<u8> {
     let mut cells = sculpt::full_block(ICE.map(usize::from));
     cells[20_000..21_000].fill(255);
     cells
@@ -38,7 +38,7 @@ fn sized(data: &[u8]) -> Vec<u8> {
 }
 
 /// The crcs announced for `entity`.
-fn announced(sent: &[Packet], entity: u64) -> Vec<u32> {
+pub fn announced(sent: &[Packet], entity: u64) -> Vec<u32> {
     let of = |p: &Packet| match p {
         Packet::SyncVar(v) if v.entity == entity && v.var == 0 => Some(u32::from_le_bytes(v.value[..].try_into().unwrap())),
         _ => None,
@@ -46,19 +46,19 @@ fn announced(sent: &[Packet], entity: u64) -> Vec<u32> {
     sent.iter().filter_map(of).collect()
 }
 
-fn content() -> crate::sim::Content {
+pub fn content() -> crate::sim::Content {
     let mut c = sign_content("BaseSculpture");
     c.truth.pool.insert("SV_RequestFile", REQUEST_FILE);
     c.truth.pool.insert("CL_ReceiveFile", RECEIVE_FILE);
     c
 }
 
-fn placed(b: &mut Builder) -> (u64, Vec<Packet>) {
+pub fn placed(b: &mut Builder) -> (u64, Vec<Packet>) {
     let held = b.hold(SIGN_ITEM);
     place(b, held)
 }
 
-fn carve(b: &mut Builder, e: u64, cells: &[u8]) -> Vec<Packet> {
+pub fn carve(b: &mut Builder, e: u64, cells: &[u8]) -> Vec<Packet> {
     b.h.advance(Duration::from_millis(1100));
     send(b, e, "BaseSculpture.SV_SendSculptureUpdate", sized(&block(ICE, cells, 0)))
 }
