@@ -12,6 +12,7 @@ use crate::net::NetCommand;
 use crate::sim::Content;
 
 pub const BOW: i32 = 1_443_579_727;
+pub const COMPOUND: i32 = 884_424_049;
 pub const ARROW: i32 = -1_234_735_557;
 pub const ROCK: i32 = 963_906_841;
 pub const SPEAR: i32 = 1_540_934_679;
@@ -25,6 +26,7 @@ pub const C4_DEPLOYED: u32 = 3_898_309_212;
 pub const ROCKET: u32 = 3_046_924_118;
 
 const BOW_PATH: &str = "assets/prefabs/weapons/bow/bow_hunting.entity.prefab";
+const COMPOUND_PATH: &str = "assets/prefabs/weapons/compound bow/compound_bow.entity.prefab";
 const SPEAR_PATH: &str = "assets/prefabs/weapons/wooden spear/spear_wooden.entity.prefab";
 const SILENCER_PATH: &str = "assets/prefabs/weapons/mods/silencers/silencer.entity.prefab";
 const SATCHEL_HELD: &str = "assets/prefabs/weapons/satchelcharge/explosive.satchel.entity.prefab";
@@ -53,6 +55,7 @@ const POOL: &[(&str, u32)] = &[
 fn chain(t: &str) -> Vec<&'static str> {
     match t {
         "BowWeapon" => vec!["BowWeapon", "ArrowWeapon", "BaseProjectile", "AttackEntity", "HeldEntity", "BaseEntity"],
+        "CompoundBowWeapon" => vec!["CompoundBowWeapon", "BowWeapon", "ArrowWeapon", "BaseProjectile", "AttackEntity", "HeldEntity", "BaseEntity"],
         "BaseLauncher" => vec!["BaseLauncher", "BaseProjectile", "AttackEntity", "HeldEntity", "BaseEntity"],
         "BaseMelee" => vec!["BaseMelee", "AttackEntity", "HeldEntity", "BaseEntity"],
         "ThrownWeapon" => vec!["ThrownWeapon", "AttackEntity", "HeldEntity", "BaseEntity"],
@@ -87,6 +90,11 @@ fn entities() -> Vec<Value> {
         ent(2_836_331_625, BOW_PATH, "BowWeapon", json!({"handBone": "l_prop", "attackFX": "assets/prefabs/weapons/bow/effects/attack.prefab",
             "deployDelay": 1.0, "repeatDelay": 1.25, "animationDelay": 0.6, "reloadTime": 1.0, "aimCone": 1.0,
             "projectileVelocityScale": 1.0, "damageScale": 1.0, "distanceScale": 1.0, "primaryMagazine": magazine("arrow.wooden", "BOW_ARROW")})),
+        ent(1_537_401_592, COMPOUND_PATH, "CompoundBowWeapon", json!({"handBone": "l_prop", "attackFX": "assets/prefabs/weapons/bow/effects/attack.prefab",
+            "deployDelay": 1.0, "repeatDelay": 1.25, "animationDelay": 0.6, "reloadTime": 1.0, "aimCone": 0.2,
+            "projectileVelocityScale": 1.0, "damageScale": 1.0, "distanceScale": 1.0, "primaryMagazine": magazine("arrow.wooden", "BOW_ARROW"),
+            "stringHoldDurationMax": 3.0, "stringBonusDamage": 1.0, "stringBonusDistance": 1.0, "stringBonusVelocity": 1.0,
+            "movementPenaltyRampUpTime": 0.25, "conditionLossPerSecondHeld": 0.5, "conditionLossHeldDelay": 3.0})),
         ent(2_828_546_575, SPEAR_PATH, "BaseMelee", json!({"handBone": "r_prop", "canThrowAsProjectile": true, "ThrowFullStack": true,
             "maxDistance": 2.6, "repeatDelay": 1.5, "deployDelay": 1.0, "damageProperties": "DamageProperties:Damage.Melee",
             "damageTypes": dmg(&[("Stab", 25.0)])})),
@@ -149,6 +157,7 @@ fn items(arrow_break: f32) -> Vec<Value> {
     let rock = "assets/prefabs/weapons/rock/rock.entity.prefab";
     vec![
         item(BOW, "bow.hunting", 1, Some(50.0), vec![held(BOW_PATH)], Value::Null),
+        item(COMPOUND, "bow.compound", 1, Some(100.0), vec![held(COMPOUND_PATH)], Value::Null),
         item(ARROW, "arrow.wooden", 64, None,
             vec![ammo_mod("assets/prefabs/ammo/arrow/arrow_wooden.prefab", "BOW_ARROW", 50.0, 0.0, "arrow")],
             projectile("arrow_wooden", &[("Arrow", 50.0)], "Damage.Arrow", json!({"breakProbability": arrow_break,

@@ -104,10 +104,12 @@ pub fn repeat_delay(world: &mut World, gun: Entity) -> (f32, f32) {
 pub fn projectile_modifier(world: &mut World, gun: Entity, w: &WeaponFields) -> super::fired::Modifier {
     let damage = mul_and_sum(world, gun, |m| m.projectile_damage);
     let distance = mul_and_sum(world, gun, |m| m.projectile_distance);
+    let damage_scale = super::compound_bow::get_damage_scale(world, gun, w, false).unwrap_or(w.damage_scale);
+    let distance_scale = super::compound_bow::get_distance_scale(world, gun, w, false).unwrap_or(w.distance_scale);
     super::fired::Modifier {
-        damage_scale: damage.0 * w.damage_scale,
+        damage_scale: damage.0 * damage_scale,
         damage_offset: damage.1,
-        distance_scale: distance.0 * w.distance_scale,
+        distance_scale: distance.0 * distance_scale,
         distance_offset: distance.1,
         far_damage_scale: w.far_damage_scale,
         far_distance_scale: w.far_distance_scale,
