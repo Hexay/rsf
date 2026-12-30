@@ -51,7 +51,9 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 - On unparent: a sleeper's delayed `SetServerFall`.
 - AntiHack: the hot air balloon's noclip exemption for 5 s after unparenting
   (`IsColliderBlocking`), the elevator-lift recheck, tick history in parent space.
-- Non-player entities (corpses, dropped items, deployables) are never trigger-parented; NPCs neither.
+- Dropped items are parented by triggers whose `interestLayers` hold layer 31: tugboats, player boats, trains, the cargo
+  ship, ghost ships, balloons, lifts, planks, not rowboats, RHIBs or cars (`parent/contacts.rs`, `item_physics/parented.rs`).
+- Corpses, dropped backpacks, vehicles and NPCs are not trigger-parented yet.
 - The batched re-check uses the base clip test, so `TriggerParentElevator.IgnoreParentEntityColliders`
   only matters on enter; a ride stays parented because the floors' shaft-top colliders are off
   below the top floor (`deployable/elevator/colliders.rs`).
