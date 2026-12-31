@@ -17,7 +17,9 @@ pub struct Rec {
     pub flags: i32,
     /// A snowmobile's `linearDamping` and `angularDamping`.
     pub damping: Option<[f32; 2]>,
-    /// The probe's type.
+    pub realtime: f32,
+    pub frame: i64,
+    /// The recorded entity's, not the probed function's.
     class: String,
     pub v: Value,
 }
@@ -49,7 +51,9 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
             asleep: b["sleeping"] == true,
             flags: v["this.flags"].as_i64().unwrap() as i32,
             damping: v.get("this.rigidBody.linearDamping").map(|l| [float(l), float(&v["this.rigidBody.angularDamping"])]),
-            class: r["fn"].as_str().unwrap().split('.').next().unwrap().to_owned(),
+            realtime: float(&r["pre"]["rrt"]),
+            frame: r["pre"]["clk"][2].as_i64().unwrap(),
+            class: r["pre"]["nodes"][0]["type"].as_str().unwrap().to_owned(),
             v,
         }
     });
@@ -64,11 +68,23 @@ impl Rec {
     }
 
     pub fn f(&self, name: &str) -> f32 {
-        float(&self.v[format!("this.{name}")])
+        float(self.raw(name))
+    }
+
+    pub fn raw(&self, name: &str) -> &Value {
+        &self.v[format!("this.{name}")]
+    }
+
+    pub fn list(&self, name: &str) -> Vec<f32> {
+        self.raw(name).as_array().unwrap().iter().map(float).collect()
+    }
+
+    pub fn is_boat(&self) -> bool {
+        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c))
     }
 
     pub fn on(&self, name: &str) -> bool {
-        self.v[format!("this.{name}")] == true
+        *self.raw(name) == true
     }
 
     pub fn burnout(&self) -> bool {
@@ -81,17 +97,25 @@ impl Rec {
 
     pub fn prefab(&self) -> &'static str {
         match self.class.as_str() {
+            "MotorRowboat" => "assets/content/vehicles/boats/rowboat/rowboat.prefab",
+            "RHIB" => "assets/content/vehicles/boats/rhib/rhib.prefab",
+            "Tugboat" => "assets/content/vehicles/boats/tugboat/tugboat.prefab",
+            "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
             "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
             "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
             // entities.json: only the human-powered ones have the hop
             "Bike" if self.f("rigidBody.mass") < 200.0 => "assets/content/vehicles/bikes/pedalbike.prefab",
             "Bike" => "assets/content/vehicles/bikes/motorbike.prefab",
-            _ => "assets/content/vehicles/snowmobiles/snowmobile.prefab",
+            "Snowmobile" => "assets/content/vehicles/snowmobiles/snowmobile.prefab",
+            other => panic!("no reader for {other}"),
         }
     }
 
     /// What the steps are grouped by.
     pub fn kind(&self) -> String {
+        if self.is_boat() {
+            return super::physx_one_step_boat::kind(self);
+        }
         if self.is("Bike") || self.is("ModularCar") {
             return super::physx_one_step_wheels::kind(self);
         }

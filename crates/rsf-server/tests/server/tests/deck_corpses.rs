@@ -81,6 +81,10 @@ fn both_survive_a_restart(physx: bool) {
         assert!((d.local(e) - l).length() < 0.001, "{:?} against {l:?}", d.local(e));
     }
     d.run(48);
+    if physx {
+        // a PhysX boat's body puts its Transform back: `both_are_driven_along`
+        return;
+    }
     let before = on_deck.map(|e| d.w().get::<Transform>(e).unwrap().position);
     d.move_boat(3.0);
     d.run(4);
@@ -91,6 +95,54 @@ fn both_survive_a_restart(physx: bool) {
         let now = d.w().get::<Transform>(e).unwrap().position;
         assert!((now.x - was.x - 3.0).abs() < 0.5, "carried: {now:?} from {was:?}");
     }
+}
+
+/// Fuelled, started and driven 8 s by a player's messages, after a restart or not: both keep their place on the deck.
+#[cfg(feature = "physx")]
+fn both_are_driven_along(restart: bool) {
+    use rsf_vehicle::input::button::{FORWARD, LEFT};
+    let mut d = Deck::new(true);
+    let mut on_deck = both_on_deck(&mut d);
+    if restart {
+        let ids = on_deck.map(|e| d.id(e));
+        d = d.reboot(true);
+        on_deck = ids.map(|i| d.find(i));
+    }
+    d.run(48);
+    let boat = d.boat;
+    let mut s = d.sail();
+    s.mount();
+    s.refuel(100);
+    s.call("RPC_EngineToggle", vec![1]);
+    assert!(s.on(), "engine off");
+    let lies = |s: &super::boat_afloat::Skipper, e| crate::children::parenting::local_pose_of(s.h.sim.world(), e).map(|p| p.0);
+    let pos = |s: &super::boat_afloat::Skipper, e| rsf_physics::Vec3::from(s.h.sim.world().get::<Transform>(e).unwrap().position);
+    let (before, from, was) = (on_deck.map(|e| lies(&s, e).expect("on the deck")), pos(&s, boat), on_deck.map(|e| pos(&s, e)));
+    s.hold(FORWARD, 96);
+    s.hold(FORWARD | LEFT, 32);
+    let went = (pos(&s, boat) - from).length();
+    for ((e, l), was) in on_deck.into_iter().zip(before).zip(was) {
+        let (now, moved) = (lies(&s, e), (pos(&s, e) - was).length());
+        let place = now.map(|now| (pos(&s, e) - crate::parent::to_world(s.h.sim.world(), boat, now)).length());
+        println!("measured restart {restart}: boat {went} m, it {moved} m, lay at {l:?}, now {now:?}, {place:?} m off its place");
+        assert!(went > 10.0, "the boat went {went} m");
+        assert_eq!(parent_of(s.h.sim.world(), e), Some(boat));
+        assert!((now.unwrap() - l).length() < 0.5 && place.unwrap() < 0.05);
+    }
+}
+
+#[cfg(feature = "physx")]
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_corpse_and_a_backpack_are_driven_along() {
+    both_are_driven_along(false);
+}
+
+#[cfg(feature = "physx")]
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_corpse_and_a_backpack_are_driven_along_after_a_restart() {
+    both_are_driven_along(true);
 }
 
 macro_rules! both_modes {

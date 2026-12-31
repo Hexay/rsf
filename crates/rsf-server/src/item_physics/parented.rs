@@ -273,6 +273,8 @@ pub fn after_step(world: &mut World) {
         let rot = super::valid_position::pose(world, e).1;
         parenting::set_world_pose(world, e, pos, rot);
     }
+    // a parent the step moved: its Transform's children are there at once
+    carry(world);
 }
 
 /// port: DroppedItem.OnParentRemoved

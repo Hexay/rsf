@@ -56,8 +56,7 @@ pub fn engine_started(world: &mut World, e: Entity) {
 
 /// port: Buoyancy.CheckSleepState
 /// TODO(exact): an unadopted saved body's sleep state (`item_physics::is_sleeping`); HasLocalPlayers at a child Buoyancy's own position (ours: the
-/// root's); a free item's `timeInWater` (ours 0: only held boats run the cycle); the
-/// `DoCycle(forced: true)` when players arrive at a disabled one.
+/// root's); a free item's `timeInWater` and `DoCycle(forced: true)` (only held boats run the cycle).
 #[crate::probe::hit]
 pub fn check_sleep_state(world: &mut World, e: Entity) {
     // `rigidBody == null`: neither a PhysX body nor a kind PhysX would make one
@@ -76,9 +75,22 @@ pub fn check_sleep_state(world: &mut World, e: Entity) {
     if enabled && sleep {
         return invoke_randomized(world, e, SLEEP, 0.0, -1.0, 0.0);
     }
+    if !enabled && local && had_players(world, e, None) == Some(false) {
+        super::buoyancy_cycle::forced(world, e);
+    }
     if !enabled && (!asleep || local) {
         invoke_randomized(world, e, WAKE, 0.0, -1.0, 0.0);
     }
+    had_players(world, e, Some(local));
+}
+
+/// `hadLocalPlayers` of a held boat, then set to `now`.
+fn had_players(world: &mut World, e: Entity, now: Option<bool>) -> Option<bool> {
+    let mut s = world.get_non_send_mut::<Scene>()?;
+    let had = &mut s.buoyancy.get_mut(&e)?.had_players;
+    let before = *had;
+    *had = now.unwrap_or(before);
+    Some(before)
 }
 
 /// port: Buoyancy.Sleep
