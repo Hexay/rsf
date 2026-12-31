@@ -48,7 +48,7 @@ pub(super) fn rigidbody(world: &World, e: Entity, b: &Body) -> Option<RigidbodyD
 /// `DoThrowImpl`'s `SetVelocity`/`SetAngularVelocity` on a PhysX scene: the body joins at the
 /// next step. Whether PhysX took it.
 pub fn launch(world: &mut World, e: Entity, v: PVec3, w: PVec3) -> bool {
-    let ok = super::enabled(world) && world.get::<Body>(e).is_some_and(|b| eligible(world, e, b).is_some());
+    let ok = (super::enabled(world) || super::thrown_only::on(world)) && world.get::<Body>(e).is_some_and(|b| eligible(world, e, b).is_some());
     if ok {
         world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
     }

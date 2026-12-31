@@ -339,6 +339,8 @@ mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_sidecar;
 #[cfg(feature = "physx")]
+mod physx_thrown;
+#[cfg(feature = "physx")]
 mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_siege_tower;

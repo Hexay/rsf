@@ -119,6 +119,8 @@ impl RunningServer {
                 }
                 crate::probe::trace::flush(sim.world());
             }
+            #[cfg(feature = "physx")]
+            crate::item_physics::physx::thrown_only::boot(sim.world_mut());
             sim
         };
         let sim = match sim_thread::spawn(boot, move |mut sim| sim_loop(&mut sim, &input_rx, &cmd_tx)) {
