@@ -43,6 +43,7 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
+use crate::vehicle::engine::coaling_tower;
 use ctx::Rpc;
 
 pub type Handler = fn(&mut World, &Rpc) -> Result<(), RpcError>;
@@ -62,6 +63,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| rentable::handler(key))
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
+        .or_else(|| coaling_tower::handler(key))
         .or_else(|| boat_station::handler(key))
         .or_else(|| steering_wheel::handler(key))
         .or_else(|| crate::privilege::vehicle_privilege::handler(key))
@@ -100,6 +102,7 @@ pub enum Timer {
     Rentable(rentable::Timer),
     PlayerBoat(crate::vehicle::player_boat_damage::Timer),
     Market(market::Timer),
+    CoalingTower(coaling_tower::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
     ExcavatorProduce,
     /// `FlameTurret.MovementUpdate` (repeating 0.1 s)
@@ -137,6 +140,7 @@ impl Timer {
             Self::PlayerBoat(t) => Some(t.method()),
             Self::Games(t) => t.method(),
             Self::Market(t) => Some(t.method()),
+            Self::CoalingTower(t) => Some(t.method()),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
             Self::CheckWallpaper => Some(crate::building::wallpaper::loss::CHECK_WALLPAPER),
             _ => None,
@@ -158,6 +162,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(crate::vehicle::player_boat_damage::Timer::ALL.map(Timer::PlayerBoat))
         .chain(games::Timer::LOCKSTEP.map(Timer::Games))
         .chain(market::Timer::ALL.map(Timer::Market))
+        .chain(coaling_tower::Timer::ALL.map(Timer::CoalingTower))
         .chain([Timer::FlameMovement, Timer::CheckWallpaper]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);
@@ -177,6 +182,7 @@ pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
         electric::torch_holder::on_item_added_or_removed(world, storage);
     }
     small_engine::on_inventory_dirty(world, storage);
+    crate::vehicle::engine::coaling_unload::on_inventory_dirty(world, storage);
 }
 
 /// Runs a due [`Timer`].
@@ -187,6 +193,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Media(t) => media::run_timer(world, e, t),
         Timer::Games(t) => games::run_timer(world, e, t),
         Timer::Market(t) => market::run_timer(world, e, t),
+        Timer::CoalingTower(t) => coaling_tower::run_timer(world, e, t),
         Timer::Farm(t) => farm::run_timer(world, e, t),
         Timer::Display(t) => display::run_timer(world, e, t),
         Timer::Racks(t) => racks::run_timer(world, e, t),
@@ -227,6 +234,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     quarry::server_init(world, e);
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
+    coaling_tower::init_shared(world, e);
     boat_station::server_init(world, e);
     if world.get_resource::<crate::stability::LoadingSave>().is_none() {
         steering_wheel::server_init(world, e);
@@ -276,6 +284,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     mailbox::save(world, e, msg);
     quarry::save(world, e, info, msg);
     excavator::save(world, e, info, msg);
+    coaling_tower::save(world, e, msg);
     elevator::save(world, e, msg);
     car_lift::save(world, e, msg);
     small::beehive::save(world, e, info, msg);
