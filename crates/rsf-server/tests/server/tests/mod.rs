@@ -302,6 +302,8 @@ mod physx_drops;
 #[cfg(feature = "physx")]
 mod physx_floor;
 #[cfg(feature = "physx")]
+mod physx_mlrs;
+#[cfg(feature = "physx")]
 mod physx_nested;
 #[cfg(feature = "physx")]
 mod physx_player_boat;

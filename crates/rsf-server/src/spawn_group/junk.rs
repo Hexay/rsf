@@ -127,6 +127,14 @@ pub fn awake(world: &mut World, e: Entity) -> Option<Pile> {
     Some(Pile { water, live, initial })
 }
 
+/// [`awake`] of a pile no population placed (`entity.spawn`, a plugin's); a recorded one's spawns are pins themselves, a
+/// ghost ship's come with its deep sea ([`spawn_whole`]). TODO(exact): a water pile isn't moved to the surface.
+pub fn awake_unplaced(world: &mut World, e: Entity) -> Option<Pile> {
+    let prefab = world.get::<Networkable>(e)?.prefab_id;
+    let own = world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is("JunkPile") && !i.is("GhostShip"));
+    if own && !crate::populate::pinned::active(world) { awake(world, e) } else { None }
+}
+
 #[crate::probe::hit]
 /// port: JunkPile.ServerInit of a spawned pile, after base.ServerInit — StartTimeout (GhostShip's is
 /// empty), `StartCoroutine(SpawnInitialCoroutine)`; then JunkPileWater.ServerInit's
