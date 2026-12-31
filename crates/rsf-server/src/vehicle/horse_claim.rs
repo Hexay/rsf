@@ -123,6 +123,6 @@ pub fn server_request_saddle_swap(world: &mut World, player: Entity, horse: Enti
 /// `GetPurchaseToken` that `ItemIsSaddle`: its uid and `GetSaddleItemSeatCount`.
 fn saddle_token(world: &World, player: Entity, itemid: i32) -> Option<(u64, i32)> {
     let item = crate::entity::player_inv_find::find_item_by_item_id(world, player, itemid)?;
-    let seats = world.resource::<ItemDefinitions>().get(item.itemid)?.animal_equipment?.saddle_seats;
+    let seats = world.resource::<ItemDefinitions>().get(item.itemid)?.animal_equipment.as_ref()?.saddle_seats;
     (seats > 0).then_some((item.uid, seats))
 }

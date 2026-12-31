@@ -159,8 +159,17 @@ pub fn get_max_drive_force(env: &mut dyn Env, v: &Vehicle) -> f32 {
                 sum += module_engine::get_max_drive_force(env, e);
             }
         }
-        (pow(0.999_917_5, sum) as f64 * sum as f64) as f32
+        roll_off_drive_force(sum)
     })
+}
+
+fn roll_off_drive_force(sum: f32) -> f32 {
+    (pow(0.999_917_5, sum) as f64 * sum as f64) as f32
+}
+
+/// [`get_max_drive_force`] for a caller without an `Env`; not traced.
+pub fn max_drive_force(v: &Vehicle) -> f32 {
+    roll_off_drive_force(v.car.modules.iter().filter_map(|m| m.engine.as_ref()).fold(0.0, |sum, e| sum + module_engine::max_drive_force(e)))
 }
 
 /// port: ModularCar.HasAnyWorkingEngines
