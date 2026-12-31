@@ -38,7 +38,7 @@ pub(super) fn aboard(physx: bool, spline: usize, dist: f32, along: bool, fuel: i
 }
 
 /// [`aboard`] before the mount: the player stands in the cab.
-fn in_cab(physx: bool, spline: usize, dist: f32, along: bool) -> Driver {
+pub(super) fn in_cab(physx: bool, spline: usize, dist: f32, along: bool) -> Driver {
     let mut sim = boot_with("m2-26139947/proceduralmap.1000.12345.289.map", |c| {
         c.physx = physx;
         c.physx_rides = physx;

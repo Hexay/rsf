@@ -82,6 +82,8 @@ pub struct VehicleFields {
     pub decay_time_multiplier: f32,
     /// `TrainCarUnloadable.wagonType` is Ore or Fuel.
     pub ore_or_fuel_wagon: bool,
+    /// `TrainCarUnloadable.wagonType`
+    pub wagon_type: Option<String>,
     /// `RidableHorse.pullingPlayerModifiers`.
     pub pulling_player_modifiers: Vec<super::modifier_defs::ModifierDef>,
     /// `HotAirBalloonArmor.AdditionalHealth` (an equipment entity's only vehicle field).
@@ -269,7 +271,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(k, _)| k.ends_with("StoragePrefab") || *k == "storageUnitPrefab" || *k == "headPrefab" || k.starts_with("drawBridge"))
+            .filter(|(k, _)| k.ends_with("StoragePrefab") || *k == "storagePrefab" || *k == "storageUnitPrefab" || *k == "headPrefab" || k.starts_with("drawBridge"))
             .filter_map(|(k, p)| Some((k.clone(), p.as_str()?.to_lowercase())))
             .collect(),
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
@@ -318,6 +320,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         has_building_privilege: v.get("HasBuildingPrivilege").and_then(Value::as_bool).unwrap_or(false),
         decay_time_multiplier: v.get("decayTimeMultiplier").and_then(Value::as_f64).unwrap_or(1.0) as f32,
         ore_or_fuel_wagon: matches!(v.get("wagonType").and_then(Value::as_str), Some("Ore" | "Fuel")),
+        wagon_type: v.get("wagonType").and_then(Value::as_str).map(str::to_owned),
         hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
         pulling_player_modifiers: super::modifier_defs::parse_defs(v.get("pullingPlayerModifiers")),
         clip: seat_clip(v),

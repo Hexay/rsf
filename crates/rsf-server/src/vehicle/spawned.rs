@@ -77,6 +77,7 @@ pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
     if let Some(t) = base_train {
         msg.base_train = Some(Box::new(t));
     }
+    super::engine::wagon_loot::on_child_added(world, e);
 }
 
 /// port: VehicleModuleStorage.Spawn — `CreateStorageEntity`'s `storageUnitInstance` (the storage

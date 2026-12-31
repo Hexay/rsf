@@ -51,18 +51,20 @@ pub fn hittables(j: &Value) -> HashMap<u32, Hittable> {
     .collect()
 }
 
-/// `<truth>/traincars.json` (`RSF_TRAINCARS_JSON` overrides: a staged dump); without it barricades are walls.
+/// `HittableByTrains` of [`json`]; without the file barricades are walls.
 pub fn load(truth: &std::path::Path) -> HashMap<u32, Hittable> {
+    hittables(&json(truth))
+}
+
+/// `<truth>/traincars.json` (`RSF_TRAINCARS_JSON` overrides: a staged dump), null without it.
+pub fn json(truth: &std::path::Path) -> Value {
     let path = std::env::var_os("RSF_TRAINCARS_JSON").map_or_else(|| truth.join("traincars.json"), Into::into);
     let Ok(text) = std::fs::read_to_string(&path) else {
         tracing::debug!("train hits: no {}", path.display());
-        return HashMap::new();
+        return Value::Null;
     };
-    serde_json::from_str(&text).map_or_else(
-        |e| {
-            tracing::warn!("{}: {e}", path.display());
-            HashMap::new()
-        },
-        |j| hittables(&j),
-    )
+    serde_json::from_str(&text).unwrap_or_else(|e| {
+        tracing::warn!("{}: {e}", path.display());
+        Value::Null
+    })
 }

@@ -14,23 +14,27 @@ use crate::vehicle::engine::train_track::point_and_tangent_world;
 const WAGON: &str = "assets/content/vehicles/trains/wagons/trainwagona.entity.prefab";
 const LINE: usize = 30;
 /// Workcart front coupling 5.549 m ahead of its origin, a wagon's rear one 8.179 m behind.
-const COUPLED: f32 = 5.549 + 8.179;
+pub(super) const COUPLED: f32 = 5.549 + 8.179;
 
 fn wagon(d: &mut Driver, dist: f32, along: bool) -> Entity {
+    wagon_of(d, WAGON, dist, along)
+}
+
+pub(super) fn wagon_of(d: &mut Driver, path: &str, dist: f32, along: bool) -> Entity {
     let w = d.h.sim.world_mut();
     let (at, tangent) = point_and_tangent_world(w.resource::<TrainTracks>(), LINE, dist);
     let facing = if along { tangent } else { -tangent };
     let rot = crate::math::unity::euler_angles(crate::math::unity::look_rotation(facing, rsf_physics::Vec3::UP));
     let prefabs = w.resource::<crate::truth::Prefabs>();
-    let prefab = prefabs.id_of(WAGON).expect("a wagon prefab");
+    let prefab = prefabs.id_of(path).expect("a wagon prefab");
     crate::entity::spawn::create_entity(w, prefab, Vec3::new(at.x, at.y, at.z), rot.into()).expect("a wagon")
 }
 
-fn at(d: &Driver, e: Entity) -> Vec3 {
+pub(super) fn at(d: &Driver, e: Entity) -> Vec3 {
     d.h.sim.world().get::<Transform>(e).unwrap().position
 }
 
-fn apart(a: Vec3, b: Vec3) -> f32 {
+pub(super) fn apart(a: Vec3, b: Vec3) -> f32 {
     ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt()
 }
 
@@ -41,11 +45,11 @@ fn uncouple(d: &mut Driver, target: Entity, front: bool) {
     d.h.send(1, rsf_net::Payload::encode(&m).unwrap());
 }
 
-fn has(d: &Driver, e: Entity, flag: i32) -> bool {
+pub(super) fn has(d: &Driver, e: Entity, flag: i32) -> bool {
     ctx::has(d.h.sim.world(), e, flag)
 }
 
-fn drive_into_it(physx: bool, along: bool) -> (Driver, Entity, i32) {
+pub(super) fn drive_into_it(physx: bool, along: bool) -> (Driver, Entity, i32) {
     let mut d = aboard(physx, LINE, 5.0, true, 100);
     // facing back, the wagon's front coupling (8.176) is the near one
     let wagon = wagon(&mut d, 5.0 + COUPLED + 3.0, along);
