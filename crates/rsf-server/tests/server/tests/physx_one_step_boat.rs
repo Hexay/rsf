@@ -64,7 +64,7 @@ pub fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
         set(w, e, "buoyancy.points.*.randomOffset", &offsets);
     }
     let v = &mut w.get_mut::<Engine>(e).unwrap().0;
-    if r.class() == "Kayak" {
+    if r.is("Kayak") {
         // what `fixedDragUpdate` gave the step: its clock isn't recorded
         v.kayak.drag = Some((now, next.damping.unwrap()[0]));
     } else {

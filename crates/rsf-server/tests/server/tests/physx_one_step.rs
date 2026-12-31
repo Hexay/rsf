@@ -116,6 +116,30 @@ fn summary(rows: &[Row]) -> String {
     out
 }
 
+/// A `clear`'s x, z and radius.
+type Clear = [f32; 3];
+/// A foundation's place and yaw.
+type Floor = ([f32; 3], f32);
+
+/// What `data/repro/<name>.txt`, played in run `<name>-v<n>`, does to the ground its vehicles meet.
+fn scene(run: &Path) -> (Vec<Clear>, Vec<Floor>) {
+    let name = run.file_name().unwrap().to_str().unwrap().rsplit_once("-v").expect("<script>-v<n>").0;
+    let text = std::fs::read_to_string(super::physx_player_boat::root().join(format!("data/repro/{name}.txt"))).unwrap();
+    let list = |s: &str| s.split([',', ' ']).filter_map(|n| n.parse::<f32>().ok()).collect::<Vec<_>>();
+    let (mut at, mut clears, mut floors) = ([0.0; 2], Vec::new(), Vec::new());
+    for line in text.lines() {
+        if let Some(to) = line.strip_prefix("teleport ") {
+            at = list(to)[..2].try_into().unwrap();
+        } else if let Some(r) = line.strip_prefix("try clear ") {
+            clears.push([at[0], at[1], r.parse().unwrap()]);
+        } else if let Some(f) = line.strip_prefix("console entity.spawn foundation ") {
+            let n = list(f);
+            floors.push(([n[0], n[1], n[2]], n[3].atan2(n[5])));
+        }
+    }
+    (clears, floors)
+}
+
 fn var(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
@@ -155,13 +179,16 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
         let id = w.resource::<crate::truth::Prefabs>().id_of(name).expect(name);
         crate::entity::spawn::create_entity_rotated(w, id, Vec3::new(x, y, z), quat(q[0], q[1], q[2], q[3])).unwrap()
     };
-    // data/repro/rides-ground.txt's own: `clear 60`, the foundation
+    let (clears, floors) = scene(run);
     let mut roots = w.query_filtered::<(Entity, &Transform), (With<crate::entity::Networkable>, Without<Player>, Without<crate::weapons::world_object::Parented>)>();
-    let off = |t: &Transform| (t.position.x - first.position[0]).hypot(t.position.z - first.position[2]);
-    let cleared: Vec<Entity> = roots.iter(w).filter(|r| off(r.1) < 60.0).map(|r| r.0).collect();
-    println!("cleared {}", cleared.len());
+    let clear = |t: &Transform| clears.iter().any(|&[x, z, r]| (t.position.x - x).hypot(t.position.z - z) < r);
+    let cleared: Vec<Entity> = roots.iter(w).filter(|r| clear(r.1)).map(|r| r.0).collect();
+    println!("cleared {}, floors {}", cleared.len(), floors.len());
     cleared.into_iter().for_each(|r| crate::entity::kill::kill(w, r));
-    spawn(w, "assets/prefabs/building core/foundation/foundation.prefab", [-640.0, 2.2, -170.0], [0.0, 0.0, 0.0, 1.0]);
+    for (at, yaw) in floors {
+        let half = yaw / 2.0;
+        spawn(w, "assets/prefabs/building core/foundation/foundation.prefab", at, [0.0, half.sin(), 0.0, half.cos()]);
+    }
     let e = spawn(w, first.prefab(), first.position, if first.is_boat() { [0.0, 0.0, 0.0, 1.0] } else { first.rotation });
     if first.is_boat() {
         boat::load_sea(w);
