@@ -8,11 +8,15 @@
 //! transforms and `math.inverse` (ulps at a box face).
 
 use bevy_ecs::prelude::*;
+use rsf_physics::layers::layer;
 use rsf_physics::vanilla::{Bounds, Obb, dot_managed, rotate_managed};
-use rsf_physics::{Quat, Vec3, v3};
+use rsf_physics::{Quat, QueryFilter, Vec3, v3};
 use serde_json::Value;
 
+use crate::building::vis::entity_of;
 use crate::entity::Networkable;
+use crate::entity::player::Player;
+use crate::physics::Physics;
 use crate::truth::Prefabs;
 use crate::truth::bones::{BoneTree, Node};
 use crate::world::water_level_port::WaterInfo;
@@ -29,6 +33,7 @@ pub struct Volume {
     uid: u64,
     obb: Obb,
     natural: bool,
+    interest: i32,
     /// Each cut-off plane's world position, rotation and its `up`.
     planes: Vec<(Vec3, Quat, Vec3)>,
 }
@@ -86,6 +91,7 @@ fn volume(world: &World, e: Entity, moved: Option<(Vec3, Quat)>) -> Option<Volum
         uid: net.id.0,
         obb: Obb::new(vp, Vec3::ONE, vq, Bounds { center: c, extents: x }),
         natural: rec.get("naturalSource").and_then(Value::as_bool).unwrap_or(false),
+        interest: rec.get("interestLayers").and_then(Value::as_i64).and_then(|m| i32::try_from(m).ok()).unwrap_or(0),
         planes,
     })
 }
@@ -103,6 +109,34 @@ fn node(world: &World, e: Entity, name: &str) -> Option<(Vec3, Quat)> {
     let n = tree_node(world, e, name)?;
     let (p, q) = crate::entity::bounds::world_frame(world, e);
     Some((p + rotate_managed(q, n.root.pos), rsf_unity::unity::mul(q, n.root.rot)))
+}
+
+/// The first [`live`] volume, in net id order, whose trigger touches `reach` and that passes `test`; for the entity of
+/// net id `owner`, only one whose `interestLayers` took a collider of its own.
+pub fn touched(
+    world: &World,
+    phys: &Physics,
+    reach: &rsf_physics::Volume,
+    owner: Option<u64>,
+    test: impl Fn(&Volume) -> Option<WaterInfo>,
+) -> Option<WaterInfo> {
+    let mut refs = Vec::new();
+    phys.world.trigger_overlap(reach, &QueryFilter::mask(1 << layer::TRIGGER).with_triggers(), &mut refs);
+    let mut hosts: Vec<u64> = refs.into_iter().filter_map(|r| Some(phys.world.describe(r)?.1)).filter(|&o| o != 0).collect();
+    hosts.sort_unstable();
+    hosts.dedup();
+    // the query world holds no player's collider
+    let player = owner.and_then(|o| entity_of(world, o)).is_some_and(|e| world.get::<Player>(e).is_some());
+    let entered = |v: &Volume| owner.is_none_or(|o| player || v.took(phys, o));
+    hosts.into_iter().filter_map(|h| live(world, entity_of(world, h)?)).filter(entered).find_map(|v| test(&v))
+}
+
+impl Volume {
+    fn took(&self, phys: &Physics, owner: u64) -> bool {
+        let b = &self.obb;
+        let volume = rsf_physics::Volume::Box(rsf_physics::Obb { center: b.position, rotation: b.rotation, half: b.extents });
+        phys.world.overlap_owners(&volume, &QueryFilter::mask(self.interest)).contains(&owner)
+    }
 }
 
 /// port: PaddlingPool.UpdatePoolFillAmount — a pool's volume as its fill level leaves it: its

@@ -1,0 +1,12 @@
+# WaterLevel.Test with the sea it read (docs/net/PROBES.md § Vectors). Scenario data/scenarios/water-test.txt.
+
+[[probe]]
+fn = "WaterLevel.Test"
+args = ["pos", "waves", "volumes", "forEntity"]
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+statics = ["WaterSystem.<WaveTime>k__BackingField", "WaterSystem.oceanLevel", "Climate.Instance.WeatherState.OceanScale"]
+max = 200
+cap = 200
