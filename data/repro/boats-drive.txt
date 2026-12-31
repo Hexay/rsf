@@ -1,0 +1,142 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4 --probes data/repro/boats-drive.probes.toml`, rally -260,440, with
+# RSF_TAP_BODYSTEPS=MotorRowboat,RHIB,Tugboat,Kayak: one boat per bot on 49 m deep sea of bigmap's south-west corner. Each is mounted,
+# fuelled, started, driven straight, turned both ways, driven astern, stopped and left by everybody until it sleeps, then driven again.
+# The kayak is spawned with nobody within 30 m (Buoyancy.LowPriorityCheck), and left and approached again.
+# The seat a mount takes is the one nearest to 1 m ahead of the eyes: each `ride` stands behind the driver's,
+# and `facing` sends the look a tick before the mount call.
+# The 9 s after each teleport: a client is sent a new place's entities over several seconds.
+# press: 2 forward, 4 back, 8 left, 16 right. The bots that wait do so on land at the rally.
+strict
+joined
+as 0
+give -946369541 100
+console global.teleportpos -960,1,-960
+wait 9000
+console entity.spawn rowboat -960,0.3,-955 0,0,1
+wait 3000
+ride rowboat 0.6 0.6 -2.2 1000
+facing rowboat
+wait 300
+mount rowboat
+fuel rowboat -946369541 50
+rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+press 2 10000
+press 18 5000
+press 10 5000
+press 4 4000
+press 0 4000
+rpcx rowboat MotorRowboat.RPC_EngineToggle 00
+wait 3000
+dismount
+teleport -260 440
+wait 25000
+console global.teleportpos -960,1,-880
+wait 9000
+ride rowboat 0.6 0.6 -2.2 1000
+facing rowboat
+wait 300
+mount rowboat
+rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+press 2 6000
+dismount
+as 1
+give -946369541 100
+console global.teleportpos -960,1,-660
+wait 9000
+console entity.spawn rhib -960,0.3,-655 0,0,1
+wait 4000
+ride rhib 0 1.2 -1 1000
+facing rhibdriver
+wait 300
+mount rhibdriver
+fuel rhib -946369541 50
+rpcx rhib MotorRowboat.RPC_EngineToggle 01
+press 2 10000
+press 18 5000
+press 10 5000
+press 4 4000
+press 0 4000
+rpcx rhib MotorRowboat.RPC_EngineToggle 00
+wait 3000
+dismount
+teleport -260 440
+wait 25000
+console global.teleportpos -960,1,-560
+wait 9000
+ride rhib 0 1.2 -1 1000
+facing rhibdriver
+wait 300
+mount rhibdriver
+rpcx rhib MotorRowboat.RPC_EngineToggle 01
+press 2 6000
+dismount
+as 2
+# the wheelhouse is 6 m up: no walk to the boat's origin
+stand 20
+give -946369541 100
+console global.teleportpos -740,1,-960
+wait 9000
+console entity.spawn tugboat -740,0.3,-940 -1,0,0
+wait 3000
+ride tugboat 0 5.95 3.3 1000
+rpc tugboat BaseMountable.RPC_WantsMount
+fuel tugboat -946369541 50
+rpcx tugboat MotorRowboat.RPC_EngineToggle 01
+press 2 10000
+press 18 5000
+press 10 5000
+press 4 4000
+press 0 4000
+rpcx tugboat MotorRowboat.RPC_EngineToggle 00
+wait 3000
+dismount
+teleport -260 440
+wait 25000
+console global.teleportpos -780,1,-960
+wait 9000
+ride tugboat 0 5.95 3.3 1000
+rpc tugboat BaseMountable.RPC_WantsMount
+rpcx tugboat MotorRowboat.RPC_EngineToggle 01
+press 2 6000
+dismount
+as 3
+give 1491189398 1
+console global.teleportpos -800,1,-720
+wait 9000
+console entity.spawn kayak -860,0.3,-720 -1,0,0
+# Low priority from its first check on
+wait 7000
+ride kayak 0 1 0 500
+wield 1491189398
+mount kayak
+wield 1491189398
+press 8 700
+press 16 700
+press 8 700
+press 16 700
+press 8 700
+press 16 700
+press 8 700
+press 16 700
+press 8 700
+press 16 700
+press 8 3000
+press 16 3000
+press 12 2000
+press 20 2000
+press 0 3000
+dismount
+# past 30 m: Low again; past 100 m: asleep
+teleport -260 440
+wait 25000
+console global.teleportpos -870,1,-780
+wait 9000
+ride kayak 0 1 0 500
+mount kayak
+wield 1491189398
+press 8 700
+press 16 700
+press 8 700
+press 16 700
+press 0 1000
+dismount

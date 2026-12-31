@@ -199,8 +199,9 @@ pub fn create(world: &mut World, car: Entity) {
     let built = built.and_then(|()| if crane || ram || siege { body.unity_awake_from_load() } else { Ok(()) });
     let built = built.and_then(|()| match frame {
         Some(f) if crane => super::ride_server_init::crane(&mut body, &prefab, f.centre_of_mass),
-        Some(f) if ram => super::ride_server_init::ram(&mut body, &prefab, &chain, f.centre_of_mass),
-        // BaseSiegeWeapon.ServerInit. TODO(exact): a siege tower's embedded drawbridges are reparented like a ram's head
+        Some(f) if ram => super::embedded::ram(&mut body, &prefab, &chain, f.centre_of_mass),
+        Some(f) if kind == Some(rsf_vehicle::Kind::SiegeTower) => super::embedded::tower(&mut body, &prefab, &chain, f.centre_of_mass),
+        // BaseSiegeWeapon.ServerInit
         Some(f) if siege => body.unity_set_center_of_mass(f.centre_of_mass),
         Some(f) => {
             body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });

@@ -297,6 +297,7 @@ mod physx_siege;
 mod physx_siege_tower;
 #[cfg(feature = "physx")]
 mod physx_catapult;
+mod catapult_arm;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]

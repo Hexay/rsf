@@ -1,0 +1,96 @@
+entry = "turret-flap-s12"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base e4f2cbd08 fails it too (no branch touches its toml)"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: -"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand missing spawn generic_world @ -: player hurt: # type # health #.# [player #]"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: SprayCan.ChangeItemSkin: IsActiveItem"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: AntiHack ProjectileHack: Missing ID (#)"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health # [player #]"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand missing rpc client_firegun @ -: player hurt: #.# type # health # [player #]"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"
+before = ""
+after = ""
+commit = "89101c00a"
+wave = "20261231-000135-stack-1230bx"
+branches = ["stack-1230bx"]
