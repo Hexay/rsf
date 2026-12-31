@@ -221,6 +221,7 @@ fn flag(name: &str) -> Option<i32> {
         "Reserved1" => RESERVED1,
         "Reserved3" => RESERVED3,
         "Reserved4" => RESERVED4,
+        "Reserved8" => RESERVED8,
         "Busy" => BUSY,
         _ => return None,
     })
