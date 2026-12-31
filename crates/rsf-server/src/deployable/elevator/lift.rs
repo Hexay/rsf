@@ -178,6 +178,7 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     }
     ctx::set(world, l, BUSY, true);
     schedule(world, e, Timer::ClearBusy, time + end_delay);
+    super::statics::notify_new_floor(world, l, target, floor(world, e));
     for x in super::broadcast(world, e) {
         ctx::set(world, x, BUSY, true);
     }
