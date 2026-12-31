@@ -28,7 +28,7 @@ pub struct Heli {
     pub failed_flare_rpc: f32,
     /// `cacheGrounded`: `IsGrounded`'s last answer.
     pub cache_grounded: bool,
-    /// `timeSinceLastPush`'s zero time (`ServerInit`: never pushed).
+    /// `timeSinceLastPush`'s zero time (never pushed: the TimeSince's 0 stamp).
     pub last_push: f32,
     /// `SleepWheels` disabled the wheel colliders (`vehicle.disable_wheels_when_sleeping`, on by
     /// default): no wheel is grounded until `TryWakeWheels`.

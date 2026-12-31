@@ -70,6 +70,7 @@ fn wants_push(world: &mut World, player: Entity, target: Entity) {
     world.entity_mut(target).insert(LastPush(now));
     // the sleep model of a heli without a simulated body: WakeUp, then DoPushAction's AddForces, never zero
     if let Some(mut en) = world.get_mut::<super::engine::Engine>(target).filter(|en| en.0.kind == rsf_vehicle::Kind::Heli) {
+        en.0.heli.last_push = now;
         en.0.heli.body.add_force();
     } else {
         super::engine::pinned_wake::pushed(world, target);
