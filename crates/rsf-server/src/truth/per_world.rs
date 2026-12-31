@@ -26,9 +26,13 @@ pub const FILES: [(&str, &str, &str); 17] = [
     ("validbounds", "json", "world bounds are not checked"),
 ];
 
-/// The [`FILES`] this world has no copy of: file name, what it lacks.
+/// Stems a world does without: the file of every map prefab they are worked out from.
+const DERIVED: [(&str, &str); 2] = [("mapspawn", crate::entity::map_prefabs::FILE), ("mapentities", crate::entity::map_prefabs::FILE)];
+
+/// The [`FILES`] this world has no copy of and can't work out: file name, what it lacks.
 pub fn missing(truth: &Path, size: u32, seed: u32) -> Vec<(String, &'static str)> {
-    let named = FILES.iter().map(|(stem, ext, lacks)| (format!("{stem}.{size}.{seed}.{ext}"), *lacks));
+    let derived = |stem: &str| DERIVED.iter().any(|(s, from)| *s == stem && truth.join(from).exists());
+    let named = FILES.iter().filter(|f| !derived(f.0)).map(|(stem, ext, lacks)| (format!("{stem}.{size}.{seed}.{ext}"), *lacks));
     named.filter(|(file, _)| !truth.join(file).exists()).collect()
 }
 
