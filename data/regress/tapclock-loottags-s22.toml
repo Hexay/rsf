@@ -127,11 +127,12 @@ absent = [
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
     "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
+    "ConsoleCommand missing destroy m92.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
 ]
 causes = [
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing destroy m92.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "ConsoleCommand missing destroy m92.entity @ -: -",
     "ConsoleCommand missing destroy m92.entity @ -: DoImmediateDemolish rejected: CanInteract",
 ]
 accepted = [

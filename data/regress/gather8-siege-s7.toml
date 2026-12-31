@@ -26,37 +26,39 @@ console = false
 "window.sav" = "447579f2b27db0513324f90fa773fd4833f71104f3edbba39ed645831059a239"
 
 [expect]
-max_differ = 20
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1208
-max_state_diffs = 33
+max_state_diffs = 27
 max_payload_diffs = 6
 absent = [
     "rpc moveitem missing destroy @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing destroy @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra spawn bush_spicebush_c_snow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn bush_spicebush_c_snow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc doplace missing spawn building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc moveitem extra destroy mortar_shell_basic @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc onprojectilericochet extra spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc doplace extra effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy mortar_shell_basic @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
 ]
 accepted = ["Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: differ 22>21"]
