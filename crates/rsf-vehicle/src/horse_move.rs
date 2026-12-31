@@ -1,12 +1,14 @@
 //! `RidableHorse.VehicleFixedUpdate` and `MovementsUpdate` without the body: gait drops, terrain
 //! and ground-normal checks (their draws), auto-avoidance's cadence, the stand, sleep. A simulated body's
-//! forces are `horse_drive`'s; landing damage, buoyancy and drowning are missing. What the engine
+//! forces are `horse_drive`'s, its water `horse_water`'s, its damage `horse_harm`'s. What the engine
 //! tells the state machine comes in as a [`Body`].
 
 use crate::Vehicle;
 use crate::env::{Env, traced};
 use crate::horse::{Body, CANTER, GAITS, GALLOP, update_clients, update_stamina};
 use crate::horse_drive::{self, Drive};
+use crate::horse_harm::{self, DROWNED, Harm};
+use crate::horse_water::{self, WATER_TOPOLOGY};
 
 pub const TERRAIN_SITE: &str = "RidableHorse.UpdateOnTerrain";
 pub const GROUND_SITE: &str = "RidableHorse.MovementsUpdate";
@@ -27,8 +29,8 @@ pub(crate) fn swimming(v: &Vehicle) -> bool {
     v.flags & SWIMMING != 0
 }
 
-/// port: RidableHorse.VehicleFixedUpdate (modifiers, towing, dung, drowning and
-/// collision damage are not ported; `nextCollisionDamageTime` keeps its cadence).
+/// port: RidableHorse.VehicleFixedUpdate (TODO(exact): modifiers, towing, dung; drowning and
+/// collision damage only for a simulated body, else `nextCollisionDamageTime` keeps its cadence).
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     if v.flags & RAGDOLL != 0 {
         return;
@@ -43,9 +45,17 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         let dt = env.fixed_dt();
         update_stamina(env, v, dt, swimming(v));
         let now = env.time();
-        let h = &mut v.horse;
-        if now >= h.next_collision_damage {
-            h.next_collision_damage = now + 0.33;
+        if body.rig.is_some() && horse_water::drowns(v, now) && !env.horse_harm(v, Harm::Hurt(75.0, DROWNED)) {
+            return;
+        }
+        if now >= v.horse.next_collision_damage {
+            v.horse.next_collision_damage = now + 0.33;
+            let damage = std::mem::take(&mut v.horse.run.collision);
+            if let Some(rig) = body.rig.as_ref().filter(|_| damage > 0.0)
+                && !horse_harm::do_collision_damage(env, v, rig, damage)
+            {
+                return;
+            }
         }
         let mounted = env.any_mounted(v.id);
         let double = v.flags & DOUBLE_SADDLE != 0;
@@ -77,6 +87,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         }
         if !mounted && !leading && f64::from(now) > f64::from(h.last_moving) + 5.0 {
             h.asleep = true;
+            h.run.air_time = 0.0;
             if body.rig.is_some() {
                 env.horse_awake(v.id, false);
             }
@@ -121,11 +132,11 @@ fn update_on_terrain(env: &mut dyn Env, v: &mut Vehicle, body: &Body) {
     }
     v.horse.next_terrain_check = now + env.random_range_at(TERRAIN_SITE, 0.5, 1.0);
     v.horse.on_ideal = body.topology & IDEAL_TOPOLOGY != 0;
+    v.horse.run.water.over = body.topology & WATER_TOPOLOGY != 0;
 }
 
 /// port: RidableHorse.UpdateGroundNormal — its state from the engine's rays.
-fn update_ground_normal(v: &mut Vehicle, now: f32, body: &Body) {
-    let swim = swimming(v);
+fn update_ground_normal(v: &mut Vehicle, now: f32, body: &Body, swim: bool) {
     let h = &mut v.horse;
     h.grounded = body.grounded;
     if !body.last_sample_hit && h.throttle == 0.0 && !swim {
@@ -151,19 +162,28 @@ pub fn check_speed_for_retrograde(v: &mut Vehicle, speed: f32) {
 /// port: RidableHorse.MovementsUpdate — the forces, on a simulated body, are `horse_drive`'s.
 fn movements_update(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body) {
     let mut drive = Drive::default();
-    step(env, v, speed, body, &mut drive);
+    let swims = swimming(v);
+    if !step(env, v, speed, body, &mut drive) {
+        return;
+    }
     let Some(rig) = &body.rig else { return };
-    horse_drive::finish(&mut drive, &v.horse, rig);
+    if swims {
+        horse_water::swim(&mut drive, &v.horse, rig, env.time(), env.fixed_dt());
+    }
+    horse_drive::finish(&mut drive, &mut v.horse, rig);
     if drive.skid {
         env.client_rpc(v.id, "CLIENT_Skid", None);
     }
     env.horse_drive(v.id, &drive);
-    if let Some(on) = drive.sliding {
-        env.set_flags(v, if on { SLIDING } else { 0 }, if on { 0 } else { SLIDING });
+    let changes = [(drive.sliding, SLIDING), (drive.swimming, SWIMMING), (drive.wading, horse_water::WADING)];
+    let bits = |want| changes.iter().filter(|c| c.0 == Some(want)).fold(0, |b, c| b | c.1);
+    if bits(true) | bits(false) != 0 {
+        env.set_flags(v, bits(true), bits(false));
     }
 }
 
-fn step(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body, drive: &mut Drive) {
+/// False once the horse died in it.
+fn step(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body, drive: &mut Drive) -> bool {
     let now = env.time();
     let h = &mut v.horse;
     if (h.gait == CANTER && !h.can_canter(now)) || (h.gait == GALLOP && !h.can_gallop(now)) {
@@ -171,21 +191,30 @@ fn step(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body, drive: &mut
     }
     check_speed_for_retrograde(v, speed);
     update_on_terrain(env, v, body);
+    let swims = swimming(v);
+    if let Some(rig) = &body.rig {
+        horse_water::check(env, v, drive, rig, swims);
+    }
+    let was_grounded = v.horse.grounded;
     if now > v.horse.next_ground_check {
-        update_ground_normal(v, now, body);
+        update_ground_normal(v, now, body, drive.swimming.unwrap_or(swims));
         if let Some(rig) = &body.rig {
             horse_drive::ground_normal(&mut v.horse, rig, env.fixed_dt());
         }
         v.horse.next_ground_check = now + env.random_range_at(GROUND_SITE, GROUND_RATE, GROUND_RATE + 0.1);
     }
     let dt = env.fixed_dt();
-    if !(v.horse.grounded || swimming(v)) {
+    if !(v.horse.grounded || swims) {
         if let Some(rig) = &body.rig {
             horse_drive::fall(drive, &mut v.horse, rig, dt);
+            horse_harm::fell_too_long(env, v);
         }
-        return;
+        return true;
     }
     if let Some(rig) = &body.rig {
+        if !was_grounded && !horse_harm::on_landed(env, v) {
+            return false;
+        }
         horse_drive::hold(drive, v, rig, v.flags & SLIDING != 0, dt);
     }
     let frac = crate::math::clamp01(speed / v.horse.top_speed());
@@ -198,7 +227,7 @@ fn step(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body, drive: &mut
     if let Some(rig) = &body.rig {
         let sliding = drive.sliding.unwrap_or(v.flags & SLIDING != 0);
         let state = (sliding, stopped, env.any_mounted(v.id), v.flags & LEADING != 0);
-        horse_drive::keys(drive, &v.horse, rig, state);
+        horse_drive::keys(drive, &v.horse, rig, swims, state);
     }
     let h = &mut v.horse;
     if stopped && h.duck_double_tapped && h.next_stand <= now && body.stand_clear {
@@ -210,6 +239,7 @@ fn step(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body, drive: &mut
     if h.standing && h.next_stand < now {
         h.standing = false;
     }
+    true
 }
 
 /// port: RidableHorse.PlayerMounted — the forced `UpdateClients` (hitching, leading and the

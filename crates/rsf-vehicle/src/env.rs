@@ -66,6 +66,14 @@ pub trait Env {
     }
     /// A simulated horse's Rigidbody and WheelCollider: awake and on, or asleep and off.
     fn horse_awake(&mut self, _ent: u64, _awake: bool) {}
+    /// The water around a simulated horse's bounds.
+    fn horse_water(&mut self, _ent: u64) -> Option<crate::horse_water::Line> {
+        None
+    }
+    /// Damage and falls of a simulated horse and its riders; `v.flags` follow. False once the horse is dead or gone.
+    fn horse_harm(&mut self, _v: &mut Vehicle, _harm: crate::horse_harm::Harm) -> bool {
+        true
+    }
     /// One step's forces on a simulated horse.
     fn horse_drive(&mut self, _ent: u64, _drive: &crate::horse_drive::Drive) {}
     /// A led horse's `inputProvider` `(GetMoveInput, GetSteerInput)`; `None`: its leader is gone, the lead ended.
