@@ -210,10 +210,7 @@ fn step_fixed(world: &mut World) {
         done += FIXED_DT;
         parented::carry(world);
         #[cfg(feature = "physx")]
-        if physx::enabled(world) {
-            physx::simulate(world, done);
-            physx::interp::after_step(world);
-        }
+        physx::fixed_step(world, done);
         simulate(world, done);
         parented::after_step(world);
         crate::liquid::throw::fly(world);

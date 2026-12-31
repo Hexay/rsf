@@ -62,6 +62,7 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
         ("+rsf.cfgdir", "none".into()),
         ("+rsf.physx", "1".into()),
         ("+rsf.physx.rides", "0".into()),
+        ("+rsf.physx.thrown", "0".into()),
         ("+rsf.lockstep", spec.dt.to_string()),
         ("+rsf.detseed", spec.seed.to_string()),
         ("+rsf.randlog", p(&out.join("randlog.jsonl"))),

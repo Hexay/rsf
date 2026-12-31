@@ -16,6 +16,7 @@ use crate::console::{Arg, Source, cfg_files, file_lines};
 /// `Bootstrap.Start`'s command line again. An unreadable cfg file is logged, the boot goes on.
 #[crate::probe::hit]
 pub fn init_config(args: Vec<String>) -> Result<ServerConfig, String> {
+    let args = live_defaults(args);
     let first = ServerConfig::from_args(args.iter().cloned())?;
     let Some(dir) = first.cfg_dir else { return Ok(first) };
     let path = first.truth.join("convars.json");
@@ -45,6 +46,12 @@ pub fn init_config(args: Vec<String>) -> Result<ServerConfig, String> {
     }
     boot.server_id(&dir);
     boot.command_line(args, startup)
+}
+
+/// What only a live server has on, before its own command line, which wins: thrown bodies on PhysX.
+fn live_defaults(args: Vec<String>) -> Vec<String> {
+    let on: &[&str] = if cfg!(feature = "physx") { &["+rsf.physx.thrown", "1"] } else { &[] };
+    on.iter().map(|s| (*s).to_owned()).chain(args).collect()
 }
 
 struct Boot {
