@@ -195,6 +195,7 @@ fn npc_end_sleeping(world: &mut World, e: Entity) {
     super::player::end_sleeping_invokes(world, e);
     super::colliders::refresh_due(world, e, true);
     super::bot_colliders::add(world, e);
+    super::server_fall::set_server_fall(world, e, false);
     cancel_invoke(world, e, "BasePlayer.OfflineMetabolism");
     crate::plugins::hooks::player_sleep_ended(world, e);
 }
