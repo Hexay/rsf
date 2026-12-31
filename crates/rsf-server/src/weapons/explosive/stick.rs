@@ -228,13 +228,32 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// port: TimedExplosive.UnStick (OnParentRemoved) — unparented where it is, motion back on.
+/// Whether `e` is of a class with `DoStick` / `UnStick`.
+pub fn sticks(world: &World, e: Entity) -> bool {
+    world.get::<Explosive>(e).is_some() || crate::deployable::media::recorder::is_recorder(world, e)
+}
+
+/// What is stuck to `parent` (any order); on its `closest` bone it carries no `SpawnedBy` (`place_on`).
+pub fn stuck_on(world: &mut World, parent: Entity) -> Vec<Entity> {
+    let mut v = crate::entity::net_cached::with_query::<(Entity, &Parented), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, p)| p.parent == parent).map(|(e, _)| e).collect::<Vec<_>>()
+    });
+    v.retain(|&e| sticks(world, e));
+    v
+}
+
+/// port: TimedExplosive.UnStick — unparented where it is, motion back on.
+/// port: DeployedRecorder.UnStick
 #[crate::probe::hit]
 pub fn unstick(world: &mut World, e: Entity) {
-    if world.entity_mut(e).take::<Parented>().is_none() {
+    use crate::children::parenting;
+    if crate::children::parent_of(world, e).is_none() {
         return;
     }
-    crate::children::parenting::clear_saved_parent(world, e);
+    if let Some((pos, rot)) = parenting::world_pose(world, e) {
+        parenting::set_pose(world, e, pos, rot);
+    }
+    parenting::set_parent(world, e, None, 0, true, true);
     let next = crate::weapons::body_pins::next_fixed_step(world);
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.resume();
@@ -242,5 +261,4 @@ pub fn unstick(world: &mut World, e: Entity) {
     }
     #[cfg(feature = "physx")]
     crate::item_physics::physx::thrown::set_motion(world, e, true);
-    world.entity_mut(e).insert(NetworkDirty);
 }

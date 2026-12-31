@@ -159,6 +159,7 @@ mod farm_draws;
 mod rack_swap;
 mod fish_mount;
 mod media_held;
+mod parent_removed;
 mod loot_freeable;
 mod prefab_flags;
 mod coop_hatch;
