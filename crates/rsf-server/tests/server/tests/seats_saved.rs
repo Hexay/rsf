@@ -86,13 +86,17 @@ fn a_vehicle_saved_with_a_driver_loads_without_one() {
     use crate::base::flags;
     let ridden = flags::IN_USE | flags::RESERVED11 | flags::RESERVED17;
     let (mut sim, ids) = spawned();
-    let (sofa, bike) = (entity(sim.world(), ids[0]), entity(sim.world(), ids[3]));
-    for v in [sofa, bike] {
+    let car = spawn(sim.world_mut(), "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab", 200.0);
+    let ids = [ids[0], ids[3], car];
+    for id in ids {
+        let v = entity(sim.world(), id);
         flags::set(sim.world_mut(), v, ridden, true);
     }
-    let again = boot(Some(saved(sim.world())));
-    let left = [ids[0], ids[3]].map(|id| flags::get(again.world(), entity(again.world(), id)) & ridden);
-    assert_eq!(left, [0, 0]);
+    let mut again = boot(Some(saved(sim.world())));
+    let left = ids.map(|id| flags::get(again.world(), entity(again.world(), id)) & ridden);
+    assert_eq!(left, [0, 0, 0]);
+    let car = entity(again.world(), car);
+    assert!(!crate::vehicle::engine::car::seats(again.world_mut(), car).is_empty(), "a car with seats on its modules");
 }
 
 /// `CheckAndSpawnMountPoints`: a save that lacks them (ours made such ones) gets new ones, and a player sits down.
