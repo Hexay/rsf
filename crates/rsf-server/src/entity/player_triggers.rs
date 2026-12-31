@@ -63,8 +63,12 @@ pub fn on_physics_neighbour_changed(world: &mut World, player: Entity) {
     }
 }
 
-/// port: BasePlayer.DelayedServerFall
+/// port: BasePlayer.DelayedServerFall — a newly set flag is sent (`SetPlayerFlag`).
 #[crate::probe::hit]
 pub fn delayed_server_fall(world: &mut World, player: Entity) {
+    let old = super::player_flags::get(world, player);
     super::server_fall::set_server_fall(world, player, true);
+    if super::player_flags::get(world, player) != old {
+        world.entity_mut(player).insert(super::NetworkDirty);
+    }
 }
