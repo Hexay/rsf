@@ -25,6 +25,8 @@ pub struct Door {
     kinematic: bool,
     /// Whether a step has moved it since it joined.
     pub moved: bool,
+    /// Whether its vehicle has CarPhysics' substeps.
+    pub(super) configured: bool,
     ids: (Vec<u32>, Option<u32>),
 }
 
@@ -33,6 +35,12 @@ impl Door {
         drop(self.joint);
         drop(self.veh);
         px.remove_dynamic(self.id);
+    }
+
+    /// `ConfigureVehicleSubsteps(1000, 1, 1)` on one of its wheels, which CarPhysics calls when it switches one back on.
+    pub(super) fn configure_substeps(&mut self) {
+        self.veh.set_substeps(1000.0, 1, 1);
+        self.configured = true;
     }
 
     /// Its wheels' and its joint's constraint ids (`wheel_ids`).
@@ -97,17 +105,19 @@ pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHing
     if asleep {
         s.world.sleep(id);
     }
-    let Some(veh) = s.world.vehicle(id, &wheels, 0, 0) else {
+    let Some(mut veh) = s.world.vehicle(id, &wheels, 0, 0) else {
         s.world.remove_dynamic(id);
         return Err("door vehicle setup failed".into());
     };
+    // Unity's default: CarPhysics' constructor configures `wheelData[0]`'s vehicle only, the ram's or the bike's
+    veh.set_substeps(5.0, 5, 1);
     let Some(joint) = hinge.joint.join(&mut s.world, id, ram_id, hinge.joint.frames(&chain, &ram_chain)) else {
         drop(veh);
         s.world.remove_dynamic(id);
         return Err("door joint setup failed".into());
     };
     let sprung = wheels.iter().map(|w| w.sprung_mass).collect();
-    Ok((Door { id, veh, joint, levels, kinematic: false, moved: false, ids: Default::default() }, sprung))
+    Ok((Door { id, veh, joint, levels, kinematic: false, moved: false, configured: false, ids: Default::default() }, sprung))
 }
 
 /// The door's local pose from its actor's, after the ram's own Transform was written.
