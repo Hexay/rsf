@@ -39,6 +39,7 @@
 "spawn_ids" = ["Server.TakeUID"]
 "subfill_ids" = ["Server.TakeUID"]
 "taken_ids" = ["Server.TakeUID", "NPCSpawner.LateSpawn"]
+"deep_sea" = ["DeepSeaManager.GetNextPrefab"]
 "inventory_ticks" = ["BasePlayer.InventoryUpdate"]
 "inventory_ticks_by_user" = ["BasePlayer.InventoryUpdate"]
 "inventory_frames_by_user" = ["BasePlayer.InventoryUpdate"]
