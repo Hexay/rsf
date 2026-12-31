@@ -61,3 +61,9 @@ fn a_flap_is_pinned_once_for_all_its_viewers() {
     let seen = [both(1.0, false), both(2.0, true), both(2.12, true), both(2.24, true)].concat();
     assert_eq!(track(&seen).stationary,[(1.0, false), (2.0, true), (2.12, true), (2.24, true)]);
 }
+
+#[test]
+fn a_vine_swings_by_itself() {
+    assert!(!super::is_tracked("assets/prefabs/building/swinging.vine/vineswingmountable.prefab"));
+    assert!(super::is_tracked("assets/prefabs/deployable/hot air balloon/hotairballoon.prefab"));
+}

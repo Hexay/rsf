@@ -1,0 +1,55 @@
+# vines-swing.txt: every frame of a swing, with the rider's side of it.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "VineMountable.ProcessMovement"
+watch = ["this.transform.position", "this.transform.rotation", "this.currentTime", "this.isDescending", "this.flags"]
+frame = true
+cap = 400
+
+[[probe]]
+fn = "VineMountable.OnArrived"
+args = []
+watch = ["this.transform.position", "this.transform.rotation", "this.currentTime", "this.flags"]
+frame = true
+cap = 40
+
+[[probe]]
+fn = "VineMountable.Swing"
+args = ["shouldMount"]
+watch = ["this.transform.position", "this.transform.rotation", "this.flags", "forPlayer.transform.position", "forPlayer.eyes.rotation"]
+frame = true
+cap = 40
+
+[[probe]]
+fn = "VineMountable.Descend"
+args = []
+watch = ["this.transform.position", "this.transform.rotation", "forPlayer.transform.position", "forPlayer.eyes.rotation"]
+frame = true
+cap = 40
+
+[[probe]]
+fn = "VineMountable.StopReplcatingPos"
+watch = ["this.transform.position", "this.transform.rotation", "this.wantsToSyncPos"]
+frame = true
+cap = 40
+
+[[probe]]
+fn = "VineLaunchPoint.FindVacantArrivalPoint"
+args = []
+watch = ["this.transform.position"]
+ret = true
+frame = true
+cap = 40
+
+[[probe]]
+fn = "BaseMountable.GetDismountPosition"
+args = []
+watch = ["player.transform.position", "this.transform.position", "this.transform.rotation"]
+ret = true
+frame = true
+cap = 40
