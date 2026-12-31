@@ -207,6 +207,7 @@ pub fn load_world(
             map.prefabs.len(),
             map.paths.len()
         );
+        crate::truth::per_world::warn_missing(&cfg.truth, map.size, map.seed);
         let mut truth = joined(started.truth.join())?;
         for (k, v) in &cfg.convars {
             if truth.convars.get(k).is_none() {

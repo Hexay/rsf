@@ -131,6 +131,7 @@ pub mod unseen_moves;
 mod velocity_vector;
 pub mod update;
 pub mod vine;
+pub mod zipline;
 pub mod waterwheel;
 
 use bevy_ecs::prelude::*;
@@ -390,6 +391,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || catapult::on_rpc(world, player, target, msg.name_id)
         || ballista::rpc::on_rpc(world, player, target, msg)?
         || vine::on_rpc(world, player, target, msg)?
+        || zipline::on_rpc(world, player, target, msg)
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
         || engine::train_couple::on_rpc(world, player, target, msg)?
@@ -412,6 +414,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     ballista::save(world, e, msg);
     mlrs::save::save(world, e, msg);
     vine::save(world, e, info, msg);
+    zipline::ride::save(world, e, msg);
     engine::save(world, e, msg);
     engine::ground_save::save(world, e, info, msg);
     boat_load::save(world, e, msg);
@@ -430,6 +433,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     waterwheel::player_server_input(world, player, seat);
     parachute::player_server_input(world, player, seat);
     vine::ride::player_server_input(world, player, seat);
+    zipline::ride::player_server_input(world, player, seat);
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 

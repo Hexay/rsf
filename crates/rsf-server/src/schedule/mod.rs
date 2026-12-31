@@ -237,7 +237,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::mid_frame,
                 crate::events::bradley::deploy::mid_frame,
                 crate::deep_sea_open::mid_frame,
-                (crate::deployable::car_lift::platform::animate, invokes::run_late_invokes).chain(),
+                // ZiplineMountable.Update: after ServerMgr's, which stood first
+                (crate::vehicle::zipline::ride::frame, crate::deployable::car_lift::platform::animate, invokes::run_late_invokes).chain(),
                 // an `Invoke`: InvokeHandler.LateUpdate every frame, not the 16 Hz Network pass
                 (crate::entity::group_pins::seed, network::update_network_groups).chain(),
                 (crate::entity::server_fall::update, crate::notify::gesture::late_update).chain(),

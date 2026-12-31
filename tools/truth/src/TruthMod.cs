@@ -25,7 +25,7 @@ namespace Rsf.Truth
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"), postfix: new HarmonyMethod(typeof(TruthMod), nameof(UpdatePostfix)));
                 if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1") MapSpawnDump.Arm(_harmony);
                 if (LiveSpawn.Armed) LiveSpawn.Arm(_harmony);
-                if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1" && (MonumentTriggerDump.Selected || MonumentZoneDump.Selected)) MonumentTriggerDump.Arm(_harmony);
+                if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1" && (MonumentTriggerDump.Selected || MonumentZoneDump.Selected || ZiplineDump.Selected)) MonumentTriggerDump.Arm(_harmony);
                 Debug.Log("[rsf-truth] armed");
             }
             catch (Exception ex) { Debug.LogError("[rsf-truth] load failed: " + ex); }
@@ -188,6 +188,8 @@ namespace Rsf.Truth
             o.Run("trains", TrainDump.Trains);
             o.Run("traincars", TrainCarDump.TrainCars);
             o.Run("worldsplines", PrefabSplineDump.Splines);
+            o.Run("ziplineprefabs", ZiplineDump.Prefabs);
+            o.Run("ziplines", ZiplineDump.Scene);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("gen2", Gen2Dump.Gen2);
