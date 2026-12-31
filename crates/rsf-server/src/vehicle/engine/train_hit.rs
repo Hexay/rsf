@@ -38,8 +38,9 @@ fn body_mass(world: &World, e: Entity) -> f32 {
 }
 
 /// port: CompleteTrain.ApplyCollisionsToTrackSpeed — `None`: the train is gone.
-#[crate::probe::hit]
-pub(super) fn apply_collisions_to_track_speed(world: &mut World, e: Entity, ends: [(Entity, bool); 2], mut speed: f32, mass: f32, dt: f32) -> Option<f32> {
+#[crate::probe::port(ent = None)]
+pub(super) fn apply_collisions_to_track_speed(world: &mut World, e: Entity, ends: [(Entity, bool); 2], track_speed: f32, total_mass: f32, delta_time: f32) -> Option<f32> {
+    let mut speed = track_speed;
     let now = crate::determinism::start::time(world);
     for at_front in [true, false] {
         let (owner, trigger) = ends[usize::from(!at_front)];
@@ -51,13 +52,13 @@ pub(super) fn apply_collisions_to_track_speed(world: &mut World, e: Entity, ends
             forward: arr(train_forward(world, owner)),
             at_our_front: at_front,
             at_end_of_line: if at_front { track.front_at_end } else { track.rear_at_end },
-            our_total_mass: mass,
+            our_total_mass: total_mass,
             other_end_state: theirs,
             time_since_last_change: since,
         };
         let at = world_frame(world, owner);
         let mut env = Hits { world, e, owner, trigger, at };
-        speed = apply_collisions(&mut env, speed, end, &mut ours, owner.to_bits(), dt);
+        speed = apply_collisions(&mut env, speed, end, &mut ours, owner.to_bits(), delta_time);
         *end_state(set_mut(world, e)?, at_front) = ours;
     }
     let held: Vec<u64> = ends.iter().filter_map(|&(c, front)| Some(car(world, c)?.contents[usize::from(!front)].bodies.clone())).flatten().collect();
@@ -144,15 +145,15 @@ impl ApplyCollisionsEnv for Hits<'_> {
     }
 }
 
-fn hit_fields(world: &World, e: Entity) -> Option<crate::truth::train_hits::CarHit> {
+pub(super) fn hit_fields(world: &World, e: Entity) -> Option<crate::truth::train_hits::CarHit> {
     crate::vehicle::prefab(world, e)?.fields.vehicle.as_ref()?.train_hit.clone()
 }
 
 /// port: TrainCar.ApplyCollisionDamage
 #[crate::probe::hit]
-fn apply_collision_damage(world: &mut World, e: Entity, force: f32) -> f32 {
+fn apply_collision_damage(world: &mut World, e: Entity, force_magnitude: f32) -> f32 {
     let Some(f) = hit_fields(world, e) else { return 0.0 };
-    let amount = if force > f.derail_force { f32::MAX } else { mathf::pow(force, 1.3) / f.damage_divide };
+    let amount = if force_magnitude > f.derail_force { f32::MAX } else { mathf::pow(force_magnitude, 1.3) / f.damage_divide };
     crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::COLLISION, Some(e), false);
     amount
 }
@@ -173,8 +174,8 @@ fn try_show_collision_fx(world: &mut World, e: Entity, (pos, rot): (Vec3, rsf_ph
 }
 
 /// port: CompleteTrain.HandleTrainCollision — `e` a car of ours, `at` our end car's position.
-#[crate::probe::hit]
-fn train_collision(world: &World, (e, at): (Entity, Vec3), mut speed: f32, end: CollisionEnd, theirs: Entity, dt: f32, ours: &mut EndState) -> f32 {
+#[crate::probe::port(ent = None)]
+pub(super) fn train_collision(world: &World, (e, at): (Entity, Vec3), mut speed: f32, end: CollisionEnd, theirs: Entity, dt: f32, ours: &mut EndState) -> f32 {
     let (front, fwd) = (end.at_our_front, vec3(end.forward));
     let push = if front { fwd } else { fwd * -1.0 };
     let angle = u::angle_v(push, forward(world, theirs));
@@ -205,9 +206,9 @@ fn train_collision(world: &World, (e, at): (Entity, Vec3), mut speed: f32, end: 
 
 /// The colliding end's `StaticCollisionState` as `ApplyCollisions` has it by now (`ref`).
 #[derive(Clone, Copy)]
-struct Own {
-    e: Entity,
-    state: StaticCollision,
+pub(super) struct Own {
+    pub e: Entity,
+    pub state: StaticCollision,
 }
 
 /// The cars at the end of `e`'s train that faces `push`: `None` for a train already asked.
@@ -225,17 +226,17 @@ fn pushed_end(world: &World, e: Entity, push: Vec3, fwd: Vec3, prev: &mut Vec<u6
 }
 
 /// port: CompleteTrain.GetTotalPushingMass
-#[crate::probe::hit]
-fn total_pushing_mass(world: &World, own: Own, e: Entity, push: Vec3, fwd: Vec3, prev: &mut Vec<u64>) -> f32 {
+#[crate::probe::port(ent = None)]
+pub(super) fn total_pushing_mass(world: &World, own: Own, e: Entity, push_direction: Vec3, our_forward: Vec3, prev: &mut Vec<u64>) -> f32 {
     let first = prev.is_empty();
-    let (Some((front, held)), Some(set)) = (pushed_end(world, e, push, fwd, prev), set_of(world, e)) else { return 0.0 };
+    let (Some((front, held)), Some(set)) = (pushed_end(world, e, push_direction, our_forward, prev), set_of(world, e)) else { return 0.0 };
     let mut mass = if first { 0.0 } else { set.mass };
     let state = if e == own.e { own.state } else if front { set.front.state } else { set.rear.state };
     if state != StaticCollision::Free {
         return -1.0;
     }
     for t in held.trains {
-        let m = total_pushing_mass(world, own, t, push, train_forward(world, t), prev);
+        let m = total_pushing_mass(world, own, t, push_direction, train_forward(world, t), prev);
         if m < 0.0 {
             return -1.0;
         }
@@ -246,17 +247,17 @@ fn total_pushing_mass(world: &World, own: Own, e: Entity, push: Vec3, fwd: Vec3,
 }
 
 /// port: CompleteTrain.GetTotalPushingForces — the force and `nextTrainTrackSpeed`.
-#[crate::probe::hit]
-fn total_pushing_forces(world: &World, e: Entity, push: Vec3, fwd: Vec3, prev: &mut Vec<u64>) -> (f32, f32) {
+#[crate::probe::port(ent = None)]
+pub(super) fn total_pushing_forces(world: &World, e: Entity, push_direction: Vec3, our_forward: Vec3, prev: &mut Vec<u64>) -> (f32, f32) {
     let first = prev.is_empty();
-    let (Some((front, held)), Some(set)) = (pushed_end(world, e, push, fwd, prev), set_of(world, e)) else { return (0.0, 0.0) };
+    let (Some((front, held)), Some(set)) = (pushed_end(world, e, push_direction, our_forward, prev), set_of(world, e)) else { return (0.0, 0.0) };
     let mut force = if first { 0.0 } else { set.forces };
     if !front {
         force *= -1.0;
     }
     let mut next = 0.0;
     for t in held.trains {
-        force += total_pushing_forces(world, t, push, train_forward(world, t), prev).0;
+        force += total_pushing_forces(world, t, push_direction, train_forward(world, t), prev).0;
         if next == 0.0 {
             next = set_of(world, t).map_or(0.0, |s| s.track_speed);
         }

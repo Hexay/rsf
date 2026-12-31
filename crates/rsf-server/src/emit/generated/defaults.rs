@@ -29,6 +29,7 @@ impl T_Arr_System_Object for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_String for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
+impl T_Arr_UnityEngine_BoxCollider for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_Color for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_GameObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_RaycastHit for crate::emit::bind::EcsCx<'_> {}
@@ -135,6 +136,8 @@ impl T_EntityRef_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_ProceduralDynamicDungeon for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_RepairableVehiclePad for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_StorageContainer for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_TrainCar for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_TrainCarUnloadable for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_VehicleSpawner for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_VendingMachine for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_WaterWheelMountable for crate::emit::bind::EcsCx<'_> {}
@@ -264,6 +267,7 @@ impl T_Generic_List_Enumerator_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_System_UInt64 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TechTreeData_NodeInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_TrainCar for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TriggerBase for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TriggerPlayer for crate::emit::bind::EcsCx<'_> {}
@@ -329,6 +333,7 @@ impl T_Generic_List_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_UInt64 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TechTreeData_NodeInstance for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_TrainCar for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TriggerBase for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_TriggerPlayer for crate::emit::bind::EcsCx<'_> {}
@@ -416,6 +421,7 @@ impl T_Network_NetWrite for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_SendInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_TimeAverageValueLookup_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_TimeEx for crate::emit::bind::EcsCx<'_> {}
+impl T_NetworkedProperty_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Nexus_NexusPlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectEx for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_BaseFishingRod for crate::emit::bind::EcsCx<'_> {}
@@ -427,6 +433,7 @@ impl T_OrientableLight for crate::emit::bind::EcsCx<'_> {}
 impl T_OvergrazedArea for crate::emit::bind::EcsCx<'_> {}
 impl T_PartialMobileStaticGrid_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_PatrolHelicopterAI_DangerZone for crate::emit::bind::EcsCx<'_> {}
+impl T_PercentFullStorageContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_PersistentObjectWorkQueue_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_PersistentObjectWorkQueue_GunTrap for crate::emit::bind::EcsCx<'_> {}
 impl T_PersistentObjectWorkQueue_SwimmingNPC for crate::emit::bind::EcsCx<'_> {}
@@ -516,6 +523,7 @@ impl T_TimeSince for crate::emit::bind::EcsCx<'_> {}
 impl T_TimeUntil for crate::emit::bind::EcsCx<'_> {}
 impl T_TorchDeployableLightSource for crate::emit::bind::EcsCx<'_> {}
 impl T_TrainTrackSpline_ITrainTrackUser for crate::emit::bind::EcsCx<'_> {}
+impl T_TrainWagonLootData for crate::emit::bind::EcsCx<'_> {}
 impl T_TriggerComfort for crate::emit::bind::EcsCx<'_> {}
 impl T_TriggerNoRespawnZone for crate::emit::bind::EcsCx<'_> {}
 impl T_TriggerParent for crate::emit::bind::EcsCx<'_> {}

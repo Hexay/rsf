@@ -17,7 +17,7 @@ use rsf_vectors::reason;
 use serde_json::{Map, Value};
 
 use super::Json;
-use super::fields::{self, SPAWN_KEYS};
+use super::fields::{self, NULLABLE, SPAWN_KEYS};
 use super::statics::{Excludes, unread_ref};
 use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 use crate::net::Outbox;
@@ -173,7 +173,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             let path = path_of(k);
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
             let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
-            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) && !unread_ref(v, k, val)
+            if (!val.is_null() || NULLABLE.contains(&k.as_str())) && !spawned && !cfg.excludes.field_excluded(k) && !unread_ref(v, k, val)
                 && let Err(why) = super::gen2::set_field(world, e, n, at.is_some(), k, &path, val)
             {
                 let at = if why == fields::UNMODELLED { &mut unmodelled } else { &mut unset };

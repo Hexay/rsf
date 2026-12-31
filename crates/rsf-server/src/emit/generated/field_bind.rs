@@ -780,6 +780,21 @@ impl T_ClothingMovementProperties for crate::emit::bind::EcsCx<'_> {
     fn set_ClothingMovementProperties__speedReduction(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ClothingMovementProperties", "speedReduction", v) }
     fn set_ClothingMovementProperties__waterSpeedBonus(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ClothingMovementProperties", "waterSpeedBonus", v) }
 }
+impl T_CoalingTower for crate::emit::bind::EcsCx<'_> {
+    fn CoalingTower__CheckWagonLineUpCB(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CoalingTower", "CheckWagonLineUpCB") }
+    fn CoalingTower__LootTypeIndex(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CoalingTower", "LootTypeIndex") }
+    fn CoalingTower__activeTrainCarRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CoalingTower", "activeTrainCarRef") }
+    fn CoalingTower__activeUnloadableRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CoalingTower", "activeUnloadableRef") }
+    fn CoalingTower__get_UnloadingPos(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "CoalingTower.get_UnloadingPos", Some(this), |cx| cx.part_get_of(this, "CoalingTower", "<UnloadingPos>k__BackingField")) }
+    fn CoalingTower__tcUnloadingNow(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CoalingTower", "tcUnloadingNow") }
+    fn CoalingTower__vacuumStartDelay(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CoalingTower", "vacuumStartDelay") }
+    fn set_CoalingTower__CheckWagonLineUpCB(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CoalingTower", "CheckWagonLineUpCB", v) }
+    fn set_CoalingTower__LootTypeIndex(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CoalingTower", "LootTypeIndex", v) }
+    fn set_CoalingTower__activeTrainCarRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CoalingTower", "activeTrainCarRef", v) }
+    fn set_CoalingTower__activeUnloadableRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CoalingTower", "activeUnloadableRef", v) }
+    fn set_CoalingTower__tcUnloadingNow(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CoalingTower", "tcUnloadingNow", v) }
+    fn set_CoalingTower__vacuumStartDelay(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CoalingTower", "vacuumStartDelay", v) }
+}
 impl T_CodeLock for crate::emit::bind::EcsCx<'_> {
     fn CodeLock__effectUnlocked(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CodeLock", "effectUnlocked") }
     fn CodeLock__whitelistPlayers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CodeLock", "whitelistPlayers") }
@@ -797,7 +812,34 @@ impl T_CommandBlock for crate::emit::bind::EcsCx<'_> {
     fn set_CommandBlock__lastPlayerID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "CommandBlock", "lastPlayerID", v) }
 }
 impl T_CompleteTrain for crate::emit::bind::EcsCx<'_> {
+    fn CompleteTrain__disposed(&mut self, this: Self::R) -> bool { self.part_get_of(this, "CompleteTrain", "disposed") }
+    fn CompleteTrain__frontCollisionTrigger(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CompleteTrain", "frontCollisionTrigger") }
     fn CompleteTrain__get_LinedUpToUnload(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "CompleteTrain.get_LinedUpToUnload", Some(this), |cx| cx.part_get_of(this, "CompleteTrain", "<LinedUpToUnload>k__BackingField")) }
+    fn CompleteTrain__get_PrimaryTrainCar(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "CompleteTrain.get_PrimaryTrainCar", Some(this), |cx| cx.part_get_of(this, "CompleteTrain", "<PrimaryTrainCar>k__BackingField")) }
+    fn CompleteTrain__isShunting(&mut self, this: Self::R) -> bool { self.part_get_of(this, "CompleteTrain", "isShunting") }
+    fn CompleteTrain__prevTrackSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompleteTrain", "prevTrackSpeed") }
+    fn CompleteTrain__rearCollisionTrigger(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CompleteTrain", "rearCollisionTrigger") }
+    fn CompleteTrain__shuntDirection(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "CompleteTrain", "shuntDirection") }
+    fn CompleteTrain__shuntDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompleteTrain", "shuntDistance") }
+    fn CompleteTrain__shuntEndCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CompleteTrain", "shuntEndCallback") }
+    fn CompleteTrain__shuntStartPos2D(&mut self, this: Self::R) -> Vec2 { self.part_get_of(this, "CompleteTrain", "shuntStartPos2D") }
+    fn CompleteTrain__shuntTarget(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CompleteTrain", "shuntTarget") }
+    fn CompleteTrain__timeSinceShuntStart(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CompleteTrain", "timeSinceShuntStart") }
+    fn CompleteTrain__trackSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CompleteTrain", "trackSpeed") }
+    fn CompleteTrain__trainCars(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CompleteTrain", "trainCars") }
+    fn set_CompleteTrain__disposed(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "CompleteTrain", "disposed", v) }
+    fn set_CompleteTrain__frontCollisionTrigger(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CompleteTrain", "frontCollisionTrigger", v) }
+    fn set_CompleteTrain__isShunting(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "CompleteTrain", "isShunting", v) }
+    fn set_CompleteTrain__prevTrackSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompleteTrain", "prevTrackSpeed", v) }
+    fn set_CompleteTrain__rearCollisionTrigger(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CompleteTrain", "rearCollisionTrigger", v) }
+    fn set_CompleteTrain__shuntDirection(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "CompleteTrain", "shuntDirection", v) }
+    fn set_CompleteTrain__shuntDistance(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompleteTrain", "shuntDistance", v) }
+    fn set_CompleteTrain__shuntEndCallback(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CompleteTrain", "shuntEndCallback", v) }
+    fn set_CompleteTrain__shuntStartPos2D(&mut self, this: Self::R, v: Vec2) { self.part_set_of(this, "CompleteTrain", "shuntStartPos2D", v) }
+    fn set_CompleteTrain__shuntTarget(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CompleteTrain", "shuntTarget", v) }
+    fn set_CompleteTrain__timeSinceShuntStart(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CompleteTrain", "timeSinceShuntStart", v) }
+    fn set_CompleteTrain__trackSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CompleteTrain", "trackSpeed", v) }
+    fn set_CompleteTrain__trainCars(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CompleteTrain", "trainCars", v) }
 }
 impl T_CompoundBowWeapon for crate::emit::bind::EcsCx<'_> {
     fn CompoundBowWeapon__GetStringBonusScale(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "CompoundBowWeapon.GetStringBonusScale", Some(this), |cx| crate::emit::emitted::emit_CompoundBowWeapon__GetStringBonusScale(cx, this)) }
@@ -997,8 +1039,10 @@ impl T_ConVar_Weather for crate::emit::bind::EcsCx<'_> {
 impl T_ConVar_vehicle for crate::emit::bind::EcsCx<'_> {
     fn ConVar_vehicle__boat_corpse_seconds(&mut self) -> f32 { self.static_get_or("ConVar.vehicle.boat_corpse_seconds", f32::from_bits(0x43960000)) }
     fn ConVar_vehicle__carwrecks(&mut self) -> bool { self.static_get_or("ConVar.vehicle.carwrecks", true) }
+    fn ConVar_vehicle__cinematictrains(&mut self) -> bool { self.static_get_or("ConVar.vehicle.cinematictrains", false) }
     fn set_ConVar_vehicle__boat_corpse_seconds(&mut self, v: f32) { self.static_set("ConVar.vehicle.boat_corpse_seconds", v) }
     fn set_ConVar_vehicle__carwrecks(&mut self, v: bool) { self.static_set("ConVar.vehicle.carwrecks", v) }
+    fn set_ConVar_vehicle__cinematictrains(&mut self, v: bool) { self.static_set("ConVar.vehicle.cinematictrains", v) }
 }
 impl T_ConstructableEntity for crate::emit::bind::EcsCx<'_> {
     fn ConstructableEntity__currentMaterials(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ConstructableEntity", "currentMaterials") }
@@ -1670,6 +1714,10 @@ impl T_HelicopterTurret for crate::emit::bind::EcsCx<'_> {
     fn set_HelicopterTurret__lastFireTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HelicopterTurret", "lastFireTime", v) }
     fn set_HelicopterTurret__loseTargetAfter(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HelicopterTurret", "loseTargetAfter", v) }
     fn set_HelicopterTurret__timeBetweenBursts(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HelicopterTurret", "timeBetweenBursts", v) }
+}
+impl T_HittableByTrains for crate::emit::bind::EcsCx<'_> {
+    fn HittableByTrains__minVelToDestroy(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HittableByTrains", "minVelToDestroy") }
+    fn set_HittableByTrains__minVelToDestroy(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "HittableByTrains", "minVelToDestroy", v) }
 }
 impl T_HotAirBalloon for crate::emit::bind::EcsCx<'_> {
     fn HotAirBalloon__NextUpgradeTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HotAirBalloon", "NextUpgradeTime") }
@@ -3542,12 +3590,14 @@ impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
             _ => rsf_emit::unbound("TrainCar.GetDecayMinutes(Boolean): an override with no emitted body"),
         }
     }
+    fn TrainCar__GetTrackSpeed(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "TrainCar.GetTrackSpeed", Some(this), |cx| crate::emit::emitted::emit_TrainCar__GetTrackSpeed(cx, this)) }
     fn TrainCar__TrainTurretInaccuratePerVelocity(&mut self) -> f32 { self.static_get_or("TrainCar.TrainTurretInaccuratePerVelocity", f32::from_bits(0x3dcccccd)) }
     fn TrainCar__completeTrain(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCar", "completeTrain") }
     fn TrainCar__decayTimeMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainCar", "decayTimeMultiplier") }
     fn TrainCar__decayingFor(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainCar", "decayingFor") }
     fn TrainCar__decayminutes(&mut self) -> f32 { self.static_get_or("TrainCar.decayminutes", f32::from_bits(0x41f00000)) }
     fn TrainCar__lastDecayTick(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainCar", "lastDecayTick") }
+    fn TrainCar__localTrackSelection(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "TrainCar", "localTrackSelection") }
     fn TrainCar__platformParentTrigger(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCar", "platformParentTrigger") }
     fn TrainCar__spawnOrigin(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "TrainCar", "spawnOrigin") }
     fn set_TrainCar__TrainTurretInaccuratePerVelocity(&mut self, v: f32) { self.static_set("TrainCar.TrainTurretInaccuratePerVelocity", v) }
@@ -3556,8 +3606,17 @@ impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
     fn set_TrainCar__decayingFor(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "TrainCar", "decayingFor", v) }
     fn set_TrainCar__decayminutes(&mut self, v: f32) { self.static_set("TrainCar.decayminutes", v) }
     fn set_TrainCar__lastDecayTick(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "TrainCar", "lastDecayTick", v) }
+    fn set_TrainCar__localTrackSelection(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "TrainCar", "localTrackSelection", v) }
     fn set_TrainCar__platformParentTrigger(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TrainCar", "platformParentTrigger", v) }
     fn set_TrainCar__spawnOrigin(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "TrainCar", "spawnOrigin", v) }
+}
+impl T_TrainCarUnloadable for crate::emit::bind::EcsCx<'_> {
+    fn TrainCarUnloadable__lootTypeIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "TrainCarUnloadable", "lootTypeIndex") }
+    fn TrainCarUnloadable__unloadingAreas(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCarUnloadable", "unloadingAreas") }
+    fn TrainCarUnloadable__wagonType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "TrainCarUnloadable", "wagonType") }
+    fn set_TrainCarUnloadable__lootTypeIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "TrainCarUnloadable", "lootTypeIndex", v) }
+    fn set_TrainCarUnloadable__unloadingAreas(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TrainCarUnloadable", "unloadingAreas", v) }
+    fn set_TrainCarUnloadable__wagonType(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "TrainCarUnloadable", "wagonType", v) }
 }
 impl T_TrainSignal for crate::emit::bind::EcsCx<'_> {
     fn TrainSignal__HasOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TrainSignal.HasOccupant", Some(this), |cx| crate::emit::emitted::emit_TrainSignal__HasOccupant(cx, this)) }
