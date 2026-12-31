@@ -131,9 +131,17 @@ fn server_folder(save: &Path, capture: &Path) -> Result<Option<PathBuf>, String>
     Ok(Some(root))
 }
 
+/// Recorded vehicles stay on their recorded poses whatever a live server's default is; an entry's or a run's own server
+/// args come later and win.
+const PHYSX: [&str; 4] = ["+rsf.physx", "0", "+rsf.physx.rides", "0"];
+
 /// The server settings for one life (with its forced spawn) or for several players (whose
 /// spawns are pinned per player).
 pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) -> Result<ServerConfig, String> {
+    ServerConfig::from_args(args(o, spawn, capture)?)
+}
+
+fn args(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) -> Result<Vec<String>, String> {
     let mut args: Vec<String> = vec![
         "+rsf.map".into(),
         o.map.display().to_string(),
@@ -150,6 +158,7 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
         "+rsf.cfgdir".into(),
         "none".into(),
     ];
+    args.extend(PHYSX.map(String::from));
     if let Some((p, yaw)) = spawn {
         args.extend(["+rsf.spawnpoint".into(), format!("{},{},{},{yaw}", p[0], p[1], p[2])]);
     }
@@ -168,5 +177,22 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
         args.extend(["+rsf.serverfolder".into(), folder.display().to_string()]);
     }
     args.extend(o.extra.iter().cloned());
-    ServerConfig::from_args(args)
+    Ok(args)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_replay_names_both_physx_convars_and_its_own_args_win() {
+        let mut o = ServerOpts { map: "m".into(), save: "s".into(), truth: "t".into(), colliders: None, extra: Vec::new() };
+        let last = |o: &ServerOpts, name: &str| {
+            let a = args(o, None, Path::new("c")).unwrap();
+            a.iter().rposition(|x| x == name).map(|i| a[i + 1].clone())
+        };
+        assert_eq!((last(&o, "+rsf.physx").as_deref(), last(&o, "+rsf.physx.rides").as_deref()), (Some("0"), Some("0")));
+        o.extra = ["+rsf.physx", "1", "+rsf.physx.rides", "1"].map(String::from).to_vec();
+        assert_eq!((last(&o, "+rsf.physx").as_deref(), last(&o, "+rsf.physx.rides").as_deref()), (Some("1"), Some("1")));
+    }
 }
