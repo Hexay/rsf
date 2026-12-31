@@ -151,6 +151,40 @@ fn a_leader_letting_go_hitches_the_horse_and_it_eats_from_the_next_flag_change()
     assert!(meals.last_eat <= now && meals.last_eat > now - 5.0 && meals.next_decay > now + 5.0 && meals.next_eat > meals.last_eat + 2.0, "{meals:?}");
 }
 
+/// An apple's `Health` 2, times 4, on top of what the horse has; never above `MaxHealth`.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn an_apple_heals_a_hurt_horse_by_eight() {
+    for (before, after) in [(100.0, 108.0), (398.0, 400.0)] {
+        let mut y = Yard::new();
+        y.lead(true);
+        y.lead(false);
+        let (horse, trough) = (y.horse, y.trough);
+        let w = y.h.sim.world_mut();
+        let apple = crate::item_create::create(w, APPLE, 1).unwrap();
+        w.get_mut::<LootInventory>(trough).unwrap().0.items.push(apple);
+        y.lead(true);
+        y.h.sim.world_mut().get_mut::<crate::combat::hurt::Combat>(horse).unwrap().health = before;
+        y.h.advance(Duration::from_millis(2100));
+        assert_eq!(crate::combat::state::health(y.h.sim.world(), horse), after);
+    }
+}
+
+/// `BaseCombatEntity.Heal` of what is no player: the magnet crane's self heal is `Heal(1000)`.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn a_crane_heals_on_top_of_its_health_up_to_its_maximum() {
+    let mut sim = boot(None);
+    let w = sim.world_mut();
+    let crane = spawn(w, "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab", Vec3::new(0.0, HEIGHT, 0.0), 0.0);
+    let max = crate::combat::max_health::max_health(w, crane);
+    w.get_mut::<crate::combat::hurt::Combat>(crane).unwrap().health = 100.0;
+    crate::metabolism::update::heal(w, crane, 50.0);
+    assert_eq!(crate::combat::state::health(w, crane), 150.0);
+    crate::metabolism::update::heal(w, crane, max);
+    assert_eq!(crate::combat::state::health(w, crane), max);
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn a_hitched_horse_is_hitched_after_a_restart_and_free_once_the_trough_is_gone() {
