@@ -174,7 +174,8 @@ pub fn find_zipline_target(world: &mut World, position: Vec3, forward: Vec3, sla
         let to = item.position;
         let length = (f64::from(distance_v(position, to)) + (f64::from(to.y) - f64::from(position.y))) as f32;
         let (ahead, points) = score(length, item);
-        if !(ahead > 0.2) || !item.is_valid_position(position) || !(position.y + 3.0 > to.y) || !(length > 10.0) || !(points > best) {
+        let fits = ahead > 0.2 && item.is_valid_position(position) && position.y + 3.0 > to.y && length > 10.0 && points > best;
+        if !fits {
             continue;
         }
         if sees(position, to) {
