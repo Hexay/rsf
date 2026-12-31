@@ -6,7 +6,6 @@
 use crate::env::{Env, traced};
 use crate::flags::ON;
 use crate::train::get_throttle_force;
-use crate::train_collide::EndState;
 use crate::Vehicle;
 
 /// `TrainCar.TRAINCAR_MAX_SPEED`
@@ -14,7 +13,7 @@ pub const TRAINCAR_MAX_SPEED: f32 = 25.0;
 
 /// PhysX puts a kinematic body (every train car's) to sleep after two steps without a move, not by its `sleepThreshold`
 /// (train-drive-v1: moved in its first step, `Reserved7` set by the fourth's `DetermineIfStationary`).
-const KINEMATIC_SLEEP_STEPS: u8 = 2;
+pub const KINEMATIC_SLEEP_STEPS: u8 = 2;
 
 /// The train's shared state.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,30 +29,26 @@ pub struct CompleteTrain {
     pub asleep: bool,
     /// Update ticks since the last that changed the car's pose (`Env::train_move` zeroes it).
     pub still: u8,
-    pub track: OnTrack,
+    /// `NumTrainCars`
+    pub num_cars: i32,
 }
 
-/// Where the car stands on the line and what its two ends touch.
+/// Where the car stands on the line.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct OnTrack {
-    /// `staticCollidingAtFront` / `Rear` with their monitored contents.
-    pub front: EndState,
-    pub rear: EndState,
-    /// `frontAtEndOfLine` / `rearAtEndOfLine`
+    ///`frontAtEndOfLine` / `rearAtEndOfLine`
     pub front_at_end: bool,
     pub rear_at_end: bool,
     /// `RearTrackSection`
     pub rear_section: Option<usize>,
     /// `distFrontToBackWheel`
     pub front_to_back: f32,
-    /// A physics step has run since the car came: its triggers have contents.
-    pub stepped: bool,
 }
 
 impl Default for CompleteTrain {
     /// `LinedUpToUnload` starts at -1 (none); a train that never moved sleeps in its first tick.
     fn default() -> Self {
-        Self { track_speed: 0.0, prev_track_speed: 0.0, last_moving_time: f32::MIN, total_forces: 0.0, total_mass: 0.0, ran_update_tick: false, lined_up: -1, asleep: false, still: 0, track: OnTrack::default() }
+        Self { track_speed: 0.0, prev_track_speed: 0.0, last_moving_time: f32::MIN, total_forces: 0.0, total_mass: 0.0, ran_update_tick: false, lined_up: -1, asleep: false, still: 0, num_cars: 1 }
     }
 }
 
@@ -67,7 +62,7 @@ fn colliding(env: &mut dyn Env, v: &Vehicle) -> bool {
 
 /// port: CompleteTrain.UpdateTick (reset by `PostVehicleFixedUpdate`: [`reset_update_tick`]).
 pub fn update_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
-    if v.train.ct.ran_update_tick {
+    if v.train.ct.ran_update_tick || env.train_tick(v, dt) {
         return;
     }
     v.train.ct.ran_update_tick = true;
@@ -129,24 +124,26 @@ pub fn get_forces(env: &mut dyn Env, v: &Vehicle) -> f32 {
 /// `Physics.gravity.y`
 const GRAVITY_Y: f32 = -9.81;
 
+/// `MovementTick`'s speed after one step: the forces, then the first car's damping towards zero.
+pub fn integrate(speed: f32, forces: f32, mass: f32, damping: f32, dt: f32) -> f32 {
+    let (dt, damp) = (f64::from(dt), f64::from(damping));
+    let speed = (f64::from(speed) + f64::from(forces) * dt / f64::from(mass)) as f32;
+    if speed > 0.0 {
+        ((f64::from(speed) - damp * 4.0 * dt) as f32).max(0.0)
+    } else if speed < 0.0 {
+        ((f64::from(speed) + damp * 4.0 * dt) as f32).min(0.0)
+    } else {
+        speed
+    }
+}
+
 /// port: CompleteTrain.MovementTick — neither cinematic nor shunting; a lone engine is never an
 /// unloadable car, so the unloader's extra damping does not apply.
 fn movement_tick(env: &mut dyn Env, v: &mut Vehicle, dt: f32) {
+    let damping = v.train.damping;
     let ct = &mut v.train.ct;
     ct.prev_track_speed = ct.track_speed;
-    let (dt64, damp) = (f64::from(dt), f64::from(v.train.damping));
-    ct.track_speed = (f64::from(ct.track_speed) + f64::from(ct.total_forces) * dt64 / f64::from(ct.total_mass)) as f32;
-    if ct.track_speed > 0.0 {
-        ct.track_speed = (f64::from(ct.track_speed) - damp * 4.0 * dt64) as f32;
-        if ct.track_speed < 0.0 {
-            ct.track_speed = 0.0;
-        }
-    } else if ct.track_speed < 0.0 {
-        ct.track_speed = (f64::from(ct.track_speed) + damp * 4.0 * dt64) as f32;
-        if ct.track_speed > 0.0 {
-            ct.track_speed = 0.0;
-        }
-    }
+    ct.track_speed = integrate(ct.track_speed, ct.total_forces, ct.total_mass, damping, dt);
     let (speed, mass) = (ct.track_speed, ct.total_mass);
     let f = rsf_vectors::format::f32_val;
     let args = [("trackSpeed", f(speed)), ("totalMass", f(mass)), ("deltaTime", f(dt))];

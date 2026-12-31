@@ -228,6 +228,7 @@ mod invoke_effects;
 mod junk_pile_effects;
 mod vehicle_decay_effects;
 mod scheduled_death_effects;
+mod train_couple;
 mod train_platform;
 mod train_sync;
 mod train_space;

@@ -390,6 +390,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || vine::on_rpc(world, player, target, msg)?
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
+        || engine::train_couple::on_rpc(world, player, target, msg)?
         || balloon_equip::on_rpc(world, player, target, msg)?
         || mlrs::rpc::on_rpc(world, player, target, msg)?
         || module_use::on_rpc(world, player, target, msg)?

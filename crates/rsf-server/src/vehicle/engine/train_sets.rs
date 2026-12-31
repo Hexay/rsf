@@ -1,0 +1,225 @@
+//! The `CompleteTrain` objects of the cars our server moves: who is in which, in what order, at what speed.
+//! Couplings themselves are the cars' saved `baseTrain` ids and flags `Reserved2` / `Reserved3`.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use rsf_vehicle::complete_train::OnTrack;
+use rsf_vehicle::train_collide::EndState;
+
+use super::Engine;
+use super::train_move::Contents;
+use crate::base::flags::{self, RESERVED2, RESERVED3};
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIndex};
+use crate::truth::trains::TrainTracks;
+
+/// One `CompleteTrain`.
+#[derive(Debug, Clone, Default)]
+pub struct Set {
+    pub cars: Vec<Entity>,
+    pub track_speed: f32,
+    pub prev_track_speed: f32,
+    pub last_moving_time: f32,
+    /// `ranUpdateTick`
+    pub ran: bool,
+    /// `staticCollidingAtFront` / `Rear` with their monitored contents.
+    pub front: EndState,
+    pub rear: EndState,
+}
+
+/// A `TrainCar`'s side of it.
+#[derive(Debug, Clone, Default)]
+pub struct Car {
+    pub set: u64,
+    /// `coupledBackwards`
+    pub backwards: bool,
+    pub mass: f32,
+    pub damping: f32,
+    pub track: OnTrack,
+    /// The body sleeps; update ticks since the last that moved it.
+    pub asleep: bool,
+    pub still: u8,
+    /// What the front and rear `TriggerTrainCollisions` hold since the last physics step.
+    pub contents: [Contents; 2],
+    /// `timeSinceCouplingBlock`'s origin and the next `TrainContentsTick`, front and rear.
+    pub blocked_at: [Option<f32>; 2],
+    pub next_try: [Option<f32>; 2],
+    /// Its first step on the server is over (`PostServerLoad`'s uncoupling has run).
+    pub started: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct CompleteTrains {
+    next: u64,
+    pub sets: HashMap<u64, Set>,
+    pub cars: HashMap<Entity, Car>,
+}
+
+pub fn car(world: &World, e: Entity) -> Option<&Car> {
+    world.get_resource::<TrainTracks>()?.live.cars.get(&e)
+}
+
+pub fn car_mut(world: &mut World, e: Entity) -> Option<&mut Car> {
+    world.get_resource_mut::<TrainTracks>()?.into_inner().live.cars.get_mut(&e)
+}
+
+pub fn set_of(world: &World, e: Entity) -> Option<&Set> {
+    let live = &world.get_resource::<TrainTracks>()?.live;
+    live.sets.get(&live.cars.get(&e)?.set)
+}
+
+fn live(world: &mut World) -> &mut CompleteTrains {
+    &mut world.resource_mut::<TrainTracks>().into_inner().live
+}
+
+/// `ServerInit`'s `UpdateCompleteTrain` of a car that is coupled to nothing yet.
+pub fn register(world: &mut World, e: Entity, track: OnTrack) {
+    let body = crate::vehicle::prefab(world, e).and_then(|i| i.components.rigidbodies.iter().find(|b| b.path.is_empty()));
+    let (mass, damping) = body.map_or((0.0, 0.0), |b| (b.mass.unwrap_or(0.0), b.drag.unwrap_or(0.0)));
+    if mass <= 0.0 {
+        return;
+    }
+    live(world).cars.insert(e, Car { mass, damping, track, ..Default::default() });
+    make(world, vec![e]);
+}
+
+/// port: TrainCar.GetTrackSpeed
+#[crate::probe::hit]
+pub fn track_speed(world: &World, e: Entity) -> f32 {
+    let Some(s) = set_of(world, e) else { return 0.0 };
+    if car(world, e).is_some_and(|c| c.backwards) { -s.track_speed } else { s.track_speed }
+}
+
+/// `TrainCoupling.CoupledTo`: the other car and whether it holds on by its front.
+pub fn coupled_to(world: &World, e: Entity, front: bool) -> Option<(Entity, bool)> {
+    let b = world.get::<Restored>(e)?.0.base_train.as_deref()?;
+    let (id, to_front) = if front { (b.front_coupling_id.0, b.front_coupling_to_front) } else { (b.rear_coupling_id.0, b.rear_coupling_to_front) };
+    let &other = world.resource::<NetIndex>().0.get(&NetId(id)).filter(|_| id != 0)?;
+    Some((other, to_front))
+}
+
+pub fn coupling_flag(front: bool) -> i32 {
+    if front { RESERVED2 } else { RESERVED3 }
+}
+
+/// port: TrainCouplingController.GetAll
+#[crate::probe::hit]
+fn get_all(world: &World, owner: Entity) -> Vec<Entity> {
+    let mut all = vec![owner];
+    for front in [false, true] {
+        let mut at = coupled_to(world, owner, front);
+        while let Some((e, end)) = at.filter(|&(e, end)| flags::has(world, e, coupling_flag(end)) && !all.contains(&e)) {
+            if front { all.push(e) } else { all.insert(0, e) }
+            at = coupled_to(world, e, !end);
+        }
+    }
+    all
+}
+
+/// port: CompleteTrain.GetIsCoupledBackwards(Int32)
+#[crate::probe::hit]
+fn is_coupled_backwards(world: &World, cars: &[Entity], i: usize) -> bool {
+    match (cars.len(), i) {
+        (1, _) => false,
+        (_, 0) => flags::has(world, cars[0], RESERVED2),
+        _ => coupled_to(world, cars[i], true).is_none_or(|(e, _)| e != cars[i - 1]),
+    }
+}
+
+/// port: TrainCar.UpdateCompleteTrain
+#[crate::probe::hit]
+pub fn update_complete_train(world: &mut World, e: Entity) {
+    let all: Vec<_> = get_all(world, e).into_iter().filter(|&c| car(world, c).is_some()).collect();
+    if !all.is_empty() {
+        make(world, all);
+    }
+}
+
+/// port: CompleteTrain.Init — the mean of the cars' speeds, each by its direction in the new train.
+#[crate::probe::hit]
+fn make(world: &mut World, cars: Vec<Entity>) {
+    let now = crate::determinism::start::time(world);
+    let saved: Vec<f32> = cars.iter().map(|&c| track_speed(world, c)).collect();
+    let backwards: Vec<bool> = (0..cars.len()).map(|i| is_coupled_backwards(world, &cars, i)).collect();
+    let mut sum = 0.0f32;
+    for (i, &c) in cars.iter().enumerate() {
+        remove_from_complete_train(world, c);
+        sum = if backwards[i] { sum - saved[i] } else { sum + saved[i] };
+    }
+    let speed = sum / cars.len() as f32;
+    let live = live(world);
+    live.next += 1;
+    let id = live.next;
+    for (i, c) in cars.iter().enumerate() {
+        if let Some(c) = live.cars.get_mut(c) {
+            c.set = id;
+            c.backwards = backwards[i];
+        }
+    }
+    live.sets.insert(id, Set { cars, track_speed: speed, prev_track_speed: speed, last_moving_time: now, ..Default::default() });
+}
+
+/// port: TrainCar.RemoveFromCompleteTrain
+/// port: CompleteTrain.RemoveTrainCar — the rest runs on, its speed turned round when its first car now faces the other way.
+#[crate::probe::hit]
+fn remove_from_complete_train(world: &mut World, e: Entity) {
+    let live = live(world);
+    let Some(id) = live.cars.get(&e).map(|c| c.set) else { return };
+    let Some(set) = live.sets.get_mut(&id) else { return };
+    let Some(i) = set.cars.iter().position(|&c| c == e) else { return };
+    if set.cars.len() == 1 {
+        live.sets.remove(&id);
+        return;
+    }
+    // `coupledBackwards` of a car stays as it was when it joined
+    let back = |c: Entity| live.cars.get(&c).is_some_and(|c| c.backwards);
+    let was = back(set.cars[usize::from(i == 0)]);
+    set.cars.remove(i);
+    if back(set.cars[0]) != was {
+        set.track_speed *= -1.0;
+    }
+}
+
+/// `TrainCar.DoServerDestroy`: uncoupled at both ends, out of its train.
+pub fn on_destroy(world: &mut World, e: Entity) {
+    if car(world, e).is_none() {
+        return;
+    }
+    super::train_couple::uncouple(world, e, true);
+    super::train_couple::uncouple(world, e, false);
+    remove_from_complete_train(world, e);
+    live(world).cars.remove(&e);
+}
+
+/// What an engine's own model reads of its train.
+pub fn mirror(world: &World, e: Entity, v: &mut rsf_vehicle::Vehicle) {
+    let (Some(set), Some(c)) = (set_of(world, e), car(world, e)) else { return };
+    let sign = if c.backwards { -1.0 } else { 1.0 };
+    v.train.ct.track_speed = sign * set.track_speed;
+    v.train.ct.prev_track_speed = sign * set.prev_track_speed;
+    v.train.ct.last_moving_time = set.last_moving_time;
+    v.train.ct.asleep = c.asleep;
+    v.train.ct.num_cars = i32::try_from(set.cars.len()).unwrap_or(1);
+}
+
+/// [`mirror`] for every engine of `e`'s train.
+pub fn mirror_all(world: &mut World, e: Entity) {
+    let cars = set_of(world, e).map(|s| s.cars.clone()).unwrap_or_default();
+    for c in cars {
+        let Some(mut v) = world.get::<Engine>(c).map(|en| en.0.clone()) else { continue };
+        mirror(world, c, &mut v);
+        if let Some(mut en) = world.get_mut::<Engine>(c) {
+            en.0.train.ct = v.train.ct;
+        }
+    }
+}
+
+/// port: CompleteTrain.ResetUpdateTick — `PostVehicleFixedUpdate` of all cars, after every car's `VehicleFixedUpdate`.
+#[crate::probe::hit]
+pub fn reset_update_ticks(world: &mut World) {
+    let Some(tracks) = world.get_resource_mut::<TrainTracks>() else { return };
+    for s in tracks.into_inner().live.sets.values_mut() {
+        s.ran = false;
+    }
+}

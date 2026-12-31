@@ -151,10 +151,10 @@ BaseVehicle's `ClearRecentDriver` invoke), `LightToggle`, `VehicleFixedUpdate` (
 the ±24 clamp, sleep after 10 s still —, the engine check, the burn `Lerp(idle, max, |throttle|)`,
 the sync vars: `FuelAmountSync` / `NumConnectedCarsSync` queue a `PackedSyncVar` through
 `WarmupSyncVars`, `LinedUpToUnloadSync` goes out at once as a `SyncVar` — `engine/train.rs`
-`store_syncs`, `entity::sync_vars::send_now`; the three LE i32s are the saved `syncVars`). Physics stays the engine's: the spline walk (`FrontTrainCarTick`), collisions,
-`IsAllAsleep`; truth has no rigid-body mass or damping, so the server takes the track speed from
-the world check's pins or the body (`Env::pinned_track_speed`); the integration is vector-only.
-Not ported: coupling (a workcart has none), the coaling tower's unload line-up, hazard spline
+`store_syncs`, `entity::sync_vars::send_now`; the three LE i32s are the saved `syncVars`). The server's trains, wagons included, are `engine/train_sets.rs`
+(who is in which `CompleteTrain`), `train_tick.rs` (its tick) and `train_couple.rs` (couplings, `RPC_WantsUncouple`),
+kept in `TrainTracks.live`; a pinned car takes its speed from the recording (`Env::pinned_track_speed`).
+Not ported: trains and bodies hitting each other, collision damage, the coaling tower, hazard spline
 walks (pinned `Reserved6`). World check: `task trains:world` (`rsf.spawnat` puts a workcart and its driver on
 the tunnel track; dumps add `t=throttle:holdTime:trackSpeed:selection:fuel:cars:linedUp`).
 
@@ -172,7 +172,7 @@ per send). A spawn group's vehicle gets its ServerInit children
 every spline. A fresh car whose `WorldSpaceBounds` hold a Vehicle World collider not its own dies
 (`SpaceIsClear`, `space_is_clear`; the snap moves the car's colliders first; tests/train_space.rs
 checks its 14 baked Vehicle World parts and a second car on the spot); a car with no track within
-15 m dies too (`killofftracktrains`, loading included). Not ported: couplings, `TrainCarUnloadable`'s loot fields,
+15 m dies too (`killofftracktrains`, loading included). Not ported: `TrainCarUnloadable`'s loot fields,
 `ConvarControlledSpawnPopulationRail` (no sidings on the 1000/12345 map: `sidings` is empty).
 
 ## Module conditionals (car modules' colliders; `entity/child_colliders.rs`, `vehicle/conditionals/`)
