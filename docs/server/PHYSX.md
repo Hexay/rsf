@@ -167,6 +167,11 @@ The csv has a row per step; its note holds both sides' own state and the collide
 in `physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse). Clocks the probe lacks (the
 terrain check's) run on ours, so a surface change may come up to 0.25 s off.
 
+Two bodies that touch (`tests/physx_pair.rs`): `RSF_PAIR=<run> RSF_PAIR_UIDS=<standing>,<spawned> RSF_PX_CONTACTS=1 …
+-- pair_from_its` puts both where vanilla's bodysteps.jsonl has them, with vanilla's RigidSim ids, and prints each
+step's contact points and poses. Compare the points as a set: their order, and so the solver's result, differs between
+two of vanilla's own spawns 1 cm apart.
+
 ## Replay reference
 
 In a replay, a body's recorded track (`item_tracks`) is kept as a reference and not followed
