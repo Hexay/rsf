@@ -67,6 +67,15 @@ pub struct LootInventory(pub ItemContainer);
 #[derive(Component, Debug, Clone)]
 pub struct CustomerInventory(pub ItemContainer);
 
+/// A storage nested in its root's prefab can override `allowedItems` there (the catapult's ammo box adds the bee
+/// bomb); entities.json has only the storage's own prefab, children.json's save the instance.
+pub fn nested_allowed_items(world: &mut World, e: Entity, disk: &rsf_proto::generated::protobuf::Entity) {
+    let Some(saved) = disk.storage_box.as_deref().and_then(|b| b.contents.as_deref()) else { return };
+    if let Some(mut c) = world.get_mut::<LootInventory>(e) {
+        c.0.allowed_items.clone_from(&saved.allowed_items);
+    }
+}
+
 /// port: StorageContainer.ServerInit → CreateInventory + LootContainer.ServerInit — a saved
 /// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
 /// `BlockPlayerItemInput` sets `NoItemInput`; the refresh countdown in `refresh`. Not yet:
