@@ -644,3 +644,23 @@ after = 155
 commit = "492c5f1b5"
 wave = "20261231-094623-stack-1231am"
 branches = ["stack-1231am"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "ddc616235"
+wave = "20261231-101010-stack-1231an"
+branches = ["stack-1231an"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "ddc616235"
+wave = "20261231-101010-stack-1231an"
+branches = ["stack-1231an"]
