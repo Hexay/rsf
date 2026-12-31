@@ -80,6 +80,13 @@ impl Rec {
         self.raw(name).as_array().unwrap().iter().map(float).collect()
     }
 
+    /// A sidecar's own Rigidbody: pose (place, rotation), velocity and spin.
+    pub fn sidecar(&self) -> Option<([f32; 7], [f32; 3], [f32; 3])> {
+        let b = self.v.get("this.sidecarRigidBody").filter(|b| b.is_object())?;
+        let (p, q) = (floats::<3>(&b["position"]), floats::<4>(&b["rotation"]));
+        Some(([p[0], p[1], p[2], q[0], q[1], q[2], q[3]], floats(&b["linearVelocity"]), floats(&b["angularVelocity"])))
+    }
+
     pub fn is_boat(&self) -> bool {
         ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c)) || self.is_sub()
     }
@@ -116,6 +123,7 @@ impl Rec {
             "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
             "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
             // entities.json: only the human-powered ones have the hop
+            "Bike" if self.sidecar().is_some() => "assets/content/vehicles/bikes/motorbike_sidecar.prefab",
             "Bike" if self.f("rigidBody.mass") < 200.0 => "assets/content/vehicles/bikes/pedalbike.prefab",
             "Bike" => "assets/content/vehicles/bikes/motorbike.prefab",
             "Snowmobile" => "assets/content/vehicles/snowmobiles/snowmobile.prefab",
