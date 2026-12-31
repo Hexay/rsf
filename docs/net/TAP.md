@@ -81,7 +81,8 @@ Clock records have no `s1` and are not draws.
 
 Named bodies per fixed step (`BodyStepTap.cs`, `RSF_TAP_BODYSTEPS=<net id or type name,…>`, bodysteps.jsonl): settings, colliders,
 shapes and nearby statics at the first `FixedUpdate`, then the transform and `Sc::BodyCore` at each and the step's
-contact points. `RSF_TAP_BODYSTEPS_ALL=1` adds every awake body and contact pair per step, `RSF_TAP_BODYSTEPS_SHAPES=1` the shapes at each.
+contact points. `RSF_TAP_BODYSTEPS_ALL=1` adds every awake body and contact pair per step, `RSF_TAP_BODYSTEPS_SHAPES=1` the shapes at each,
+`RSF_TAP_BODYSTEPS_NEAR=<m>` the radius for the colliders around it (1).
 A vehicle's first steps from ServerInit on (`VehicleStepTap.cs`, `RSF_TAP_VEHICLESTEPS=<short name>`, vehiclesteps.txt): script
 calls, Unity's PhysX writes between them, shapes, hulls, wheels, joints.
 
