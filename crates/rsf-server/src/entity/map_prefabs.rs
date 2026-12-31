@@ -31,7 +31,7 @@ struct Carried {
 }
 
 /// Floats are bits; a chain link is position, rotation, scale, the prefab's root first.
-type Link = [String; 10];
+pub(crate) type Link = [String; 10];
 
 #[derive(Deserialize)]
 struct Nested {
@@ -88,8 +88,15 @@ fn floats<const N: usize>(s: &[String; N]) -> Option<[f32; N]> {
     Some(v)
 }
 
+/// A map record's pose, as its prefab's root stands: Instantiate keeps the rotation it is given, unnormalized.
+pub(crate) fn root_pose(p: &rsf_proto::generated::protobuf::PrefabData) -> Local {
+    let mut root = local(v3(p.position.x, p.position.y, p.position.z), euler(p.rotation.x, p.rotation.y, p.rotation.z));
+    root.scale = v3(p.scale.x, p.scale.y, p.scale.z);
+    root
+}
+
 /// The chain with the map record's pose for the prefab's root.
-fn placed(root: Local, chain: &[Link]) -> Option<Vec<Local>> {
+pub(crate) fn placed(root: Local, chain: &[Link]) -> Option<Vec<Local>> {
     let below = chain.iter().skip(1).map(|l| {
         let v = floats(l)?;
         Some(Local { position: v3(v[0], v[1], v[2]), rotation: quat(v[3], v[4], v[5], v[6]), scale: v3(v[7], v[8], v[9]) })
@@ -110,7 +117,7 @@ fn scaled(s: Vec3) -> Option<[f32; 3]> {
 
 impl Nested {
     fn rec(&self, root: Local, all: &[Nested]) -> Option<Rec> {
-        // TODO(exact): elevator, vent and bunker hatch doors stand up to 0.6 mm elsewhere in vanilla (tests/map_prefabs.rs)
+        // TODO(exact): root motion drifts elevator, vent and bunker hatch doors up to 0.6 mm by then (tests/map_prefabs.rs)
         let chain = placed(root, &self.chain)?;
         let (p, r) = (world_position(&chain), world_rotation(&chain));
         let wire = |w: &NestedWire| {
@@ -158,8 +165,7 @@ pub fn find(world: &World) -> Option<Vec<Rec>> {
     let mut out = Vec::new();
     for p in &map.prefabs {
         let Some(carried) = file.prefabs.get(&pool.name(p.id).to_ascii_lowercase()) else { continue };
-        let mut root = local(v3(p.position.x, p.position.y, p.position.z), store(euler(p.rotation.x, p.rotation.y, p.rotation.z)));
-        root.scale = v3(p.scale.x, p.scale.y, p.scale.z);
+        let root = root_pose(p);
         out.extend(carried.entities.iter().filter(|n| n.active).filter_map(|n| n.rec(root, &carried.entities)));
         for s in carried.spawners.iter().filter(|s| s.active) {
             let Some(chain) = placed(root, &s.chain) else { continue };
