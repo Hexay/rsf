@@ -180,6 +180,9 @@ pub struct NetIds {
     known: FxHashSet<u64>,
     /// `last` before `rebase`.
     outer: Option<u64>,
+    /// `raise`'s `last`, and whether the running `rebase` is onto an id up to it.
+    mark: u64,
+    old: bool,
     /// Ids taken or registered within `ISSUED_SPAN` of `last` (`take_next_as`).
     issued: std::collections::BTreeSet<u64>,
     /// Highest `last` a `rewind` set back from: ids up to it may be given again, as vanilla's would.
@@ -188,7 +191,7 @@ pub struct NetIds {
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default(), rewound: 0 }
+        Self { last: 1024, known: FxHashSet::default(), outer: None, mark: 0, old: false, issued: Default::default(), rewound: 0 }
     }
 }
 
@@ -212,9 +215,15 @@ impl NetIds {
     #[crate::probe::hit]
     fn take_uid(&mut self) -> NetId {
         self.last += 1;
+        if self.past_mark() {
+            self.last = Self::ASIDE + 1;
+        }
         // Rebased below ids already given out (a pin spawned after a later uid): never reissue one.
         while self.known.contains(&self.last) || (self.outer.is_some() && self.issued.contains(&self.last)) {
             self.last += 1;
+            if self.past_mark() {
+                self.last = Self::ASIDE + 1;
+            }
         }
         if self.outer.is_some() {
             self.known.insert(self.last);
@@ -256,8 +265,15 @@ impl NetIds {
     }
 
     /// Vanilla's counter stood at `last`: takes go on after it. Whose id `last` is stays open, so a `rebase` may give it.
+    /// An entity older than that never takes one after it: ours' contents can be more than vanilla's were, and go aside.
     pub fn raise(&mut self, last: u64) {
         self.last = self.last.max(last);
+        self.mark = last;
+    }
+
+    /// Rebased onto an entity made before the mark, and out of ids from before it.
+    fn past_mark(&self) -> bool {
+        self.old && self.last > self.mark && self.last < Self::ASIDE
     }
 
     pub fn registered(&self) -> impl Iterator<Item = u64> {
@@ -292,13 +308,15 @@ impl NetIds {
     pub fn rebase(&mut self, base: u64) {
         self.outer.get_or_insert(self.last);
         self.last = base;
+        self.old = base <= self.mark;
     }
 
     /// Ends `rebase`: takes go on after the highest id given out.
     pub fn restore(&mut self) {
         if let Some(outer) = self.outer.take() {
-            self.last = self.last.max(outer);
+            self.last = if self.old { outer } else { self.last.max(outer) };
         }
+        self.old = false;
     }
 
     pub fn last(&self) -> u64 {

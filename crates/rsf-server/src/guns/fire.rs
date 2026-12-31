@@ -14,6 +14,7 @@ use super::fired::{Shot, cleanup_expired, has_fired, note_fired};
 use super::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields};
 use super::reload::{ReloadState, has_reload_cooldown};
 use super::verify::{log, short_name, verify_client_attack};
+use crate::combat::health_port::{ActionVolume, make_noise};
 use crate::entity::NetworkDirty;
 use crate::entity::attack::start_attack_cooldown;
 use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
@@ -144,7 +145,10 @@ pub fn cl_project(
         }
     }
     crate::plugins::combat_hooks::weapon_fired(world, w, player, mag.ammo_type, args);
-    // MakeNoise, Steam stats and EAC logging have no subject yet.
+    // Steam stats and EAC logging have no subject yet.
+    if let Some(at) = world.get::<crate::entity::Transform>(player).map(|t| t.position.into()) {
+        make_noise(world, player, at, ActionVolume::Loud);
+    }
     crate::animal::brain::noise::weapon_shot(world, player, Some(w));
     let fired = format!("{}_fired", ammo.category);
     crate::entity::life_story::add_life_stat(world, player, &fired, shoot.projectiles.len() as i32);
