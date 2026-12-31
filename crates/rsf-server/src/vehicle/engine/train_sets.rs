@@ -142,7 +142,7 @@ pub fn coupling_flag(front: bool) -> i32 {
 
 /// port: TrainCouplingController.GetAll
 #[crate::probe::hit]
-fn get_all(world: &World, owner: Entity) -> Vec<Entity> {
+pub(super) fn get_all(world: &World, owner: Entity) -> Vec<Entity> {
     let mut all = vec![owner];
     for front in [false, true] {
         let mut at = coupled_to(world, owner, front);
@@ -155,12 +155,40 @@ fn get_all(world: &World, owner: Entity) -> Vec<Entity> {
 }
 
 /// port: CompleteTrain.GetIsCoupledBackwards(Int32)
-#[crate::probe::hit]
-fn is_coupled_backwards(world: &World, cars: &[Entity], i: usize) -> bool {
+#[crate::probe::port(ent = None)]
+pub(super) fn is_coupled_backwards(world: &World, cars: &[Entity], i: usize) -> bool {
     match (cars.len(), i) {
         (1, _) => false,
         (_, 0) => flags::has(world, cars[0], RESERVED2),
         _ => coupled_to(world, cars[i], true).is_none_or(|(e, _)| e != cars[i - 1]),
+    }
+}
+
+/// `cars` as one `CompleteTrain` with `e`'s state (the vector bench's: `Init` would take the mean speed).
+pub(super) fn share(world: &mut World, e: Entity, cars: Vec<Entity>) {
+    let Some(set) = set_of(world, e).filter(|s| s.cars != cars).cloned() else { return };
+    let live = live(world);
+    live.next += 1;
+    let id = live.next;
+    for c in &cars {
+        if let Some(c) = live.cars.get_mut(c) {
+            c.set = id;
+        }
+    }
+    live.sets.insert(id, Set { cars, ..set });
+    let held: std::collections::HashSet<u64> = live.cars.values().map(|c| c.set).collect();
+    live.sets.retain(|id, _| held.contains(id));
+    face(world, e);
+}
+
+/// `coupledBackwards` of every car of `e`'s train as its couplings are now (the vector bench's).
+pub(super) fn face(world: &mut World, e: Entity) {
+    let cars = set_of(world, e).map(|s| s.cars.clone()).unwrap_or_default();
+    for (i, &c) in cars.iter().enumerate() {
+        let back = is_coupled_backwards(world, &cars, i);
+        if let Some(c) = car_mut(world, c) {
+            c.backwards = back;
+        }
     }
 }
 
@@ -174,7 +202,7 @@ pub fn update_complete_train(world: &mut World, e: Entity) {
 }
 
 /// port: CompleteTrain.Init — the mean of the cars' speeds, each by its direction in the new train.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 fn make(world: &mut World, cars: Vec<Entity>) {
     let now = crate::determinism::start::time(world);
     let saved: Vec<f32> = cars.iter().map(|&c| track_speed(world, c)).collect();

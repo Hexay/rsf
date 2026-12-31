@@ -32,7 +32,7 @@ pub(super) fn set_mut(world: &mut World, e: Entity) -> Option<&mut Set> {
 }
 
 /// port: CompleteTrain.UpdateTick
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
     let Some(set) = set_mut(world, e).filter(|s| !s.ran) else { return };
     set.ran = true;
@@ -46,8 +46,7 @@ pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
     }
     let ends = ends(world, &cars);
     let engine_on = cars.iter().any(|&c| world.get::<Engine>(c).is_some() && flags::has(world, c, ON));
-    // HasAnyCollisions
-    let colliding = ends.iter().any(|&(c, front)| car(world, c).is_some_and(|c| c.contents[usize::from(!front)].any()));
+    let colliding = has_any_collisions(world, &ends);
     if all_asleep && !engine_on && !colliding && !shunting {
         if let Some(s) = set_mut(world, e) {
             s.track_speed = 0.0;
@@ -80,6 +79,12 @@ pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
     }
 }
 
+/// port: CompleteTrain.HasAnyCollisions
+#[crate::probe::port(ent = None)]
+pub(super) fn has_any_collisions(world: &World, ends: &[(Entity, bool); 2]) -> bool {
+    ends.iter().any(|&(c, front)| car(world, c).is_some_and(|c| c.contents[usize::from(!front)].any()))
+}
+
 /// `frontCollisionTrigger` and `rearCollisionTrigger`: whose, and whether it is that car's front one.
 pub(super) fn ends(world: &World, cars: &[Entity]) -> [(Entity, bool); 2] {
     let (first, last) = (cars[0], cars[cars.len() - 1]);
@@ -90,7 +95,7 @@ pub(super) fn ends(world: &World, cars: &[Entity]) -> [(Entity, bool); 2] {
 }
 
 /// port: CompleteTrain.ParamsTick — forces by direction; the heaviest car's whole mass, the others' at 0.4.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub(super) fn params_tick(world: &mut World, cars: &[Entity]) -> (f32, f32) {
     let infos: Vec<(f32, bool)> = cars.iter().map(|&c| car(world, c).map_or((0.0, false), |c| (c.mass, c.backwards))).collect();
     let (mut heaviest, mut most) = (0, 0.0);
@@ -125,8 +130,8 @@ fn car_forces(world: &mut World, c: Entity, mass: f32) -> f32 {
 }
 
 /// port: CompleteTrain.MovementTick
-#[crate::probe::hit]
-fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends: [(Entity, bool); 2], forces: f32, mass: f32, dt: f32) {
+#[crate::probe::port(ent = None)]
+pub(super) fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends: [(Entity, bool); 2], forces: f32, mass: f32, dt: f32) {
     let damping = car(world, cars[0]).map_or(0.0, |c| c.damping);
     let Some(set) = set_mut(world, e) else { return };
     set.prev_track_speed = set.track_speed;
@@ -156,8 +161,8 @@ fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends: [(Entity, 
 }
 
 /// port: CompleteTrain.GetTrackSelection — the first engine's choice, mirrored when it faces against the leading car.
-#[crate::probe::hit]
-fn track_selection(world: &World, cars: &[Entity], primary: Entity) -> i32 {
+#[crate::probe::port(ent = None)]
+pub(super) fn track_selection(world: &World, cars: &[Entity], primary: Entity) -> i32 {
     let backwards = |e: Entity| car(world, e).is_some_and(|c| c.backwards);
     for &c in cars {
         let own = world.get::<Engine>(c).map_or(0, |en| en.0.train.track_selection);
@@ -172,11 +177,11 @@ fn track_selection(world: &World, cars: &[Entity], primary: Entity) -> i32 {
 
 /// port: TrainCar.FrontTrainCarTick
 #[crate::probe::hit]
-fn front_train_car_tick(world: &mut World, e: Entity, selection: i32, dt: f32) {
+fn front_train_car_tick(world: &mut World, e: Entity, track_selection: i32, dt: f32) {
     let Some(from) = world.get::<TrackUser>(e).copied() else { return };
     let dist = train_sets::track_speed(world, e) * dt;
     let alt = car(world, e).and_then(|c| c.track.rear_section).filter(|&r| r != from.spline);
-    train_move::move_front_wheels(world, e, Move { from, dist, alt, selection });
+    train_move::move_front_wheels(world, e, Move { from, dist, alt, selection: track_selection });
 }
 
 /// `DistFrontWheelToFrontCoupling` / `BackCoupling`.
@@ -189,17 +194,22 @@ fn coupling_dist(world: &World, e: Entity, front: bool) -> f32 {
 }
 
 /// port: CompleteTrain.MoveOtherTrainCar
-/// port: TrainCar.OtherTrainCarTick
-#[crate::probe::hit]
-fn move_other_train_car(world: &mut World, e: Entity, prev: Entity) {
+#[crate::probe::port(ent = None)]
+pub(super) fn move_other_train_car(world: &mut World, e: Entity, prev: Entity) {
     let front = coupled_to(world, e, true).filter(|c| c.0 == prev);
     let Some((ours, (_, theirs))) = front.map(|c| (true, c)).or_else(|| coupled_to(world, e, false).filter(|c| c.0 == prev).map(|c| (false, c))) else {
         return;
     };
     let dist = coupling_dist(world, e, ours) + coupling_dist(world, prev, theirs);
     let Some(from) = world.get::<TrackUser>(prev).copied() else { return };
+    other_train_car_tick(world, e, from, if ours { -dist } else { dist });
+}
+
+/// port: TrainCar.OtherTrainCarTick
+#[crate::probe::hit]
+pub(super) fn other_train_car_tick(world: &mut World, e: Entity, from: TrackUser, distance_offset: f32) {
     let alt = world.get::<TrackUser>(e).map(|t| t.spline);
-    train_move::move_front_wheels(world, e, Move { from, dist: if ours { -dist } else { dist }, alt, selection: 0 });
+    train_move::move_front_wheels(world, e, Move { from, dist: distance_offset, alt, selection: 0 });
 }
 
 /// `TrainCar.GetLocalVelocityServer`
