@@ -44,8 +44,10 @@ pub fn explode(world: &mut World, e: Entity) {
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     let crater = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("craterPrefab")?.as_str().map(str::to_owned));
     let charge = crate::plugins::stack_hooks::survey_charge(world, e);
+    // before the blast: ours kills the charge at once, vanilla's still has its net id and triggers
+    let wet = crate::item_physics::live_water::test(world, pos, true, true, Some(e));
     crate::weapons::explosive::explode(world, e);
-    if crate::liquid::water::test(world, pos) {
+    if wet {
         return;
     }
     let cell = get_or_create(world, [pos.x, pos.y, pos.z]);

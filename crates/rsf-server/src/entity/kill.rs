@@ -106,6 +106,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         super::held::unparent(world, e);
     }
     crate::determinism::spawnlog::parented(world, e, None);
+    crate::vehicle::engine::train_sets::on_destroy(world, e);
     super::regroup::kill_regroup(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;

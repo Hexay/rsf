@@ -100,6 +100,7 @@ namespace Rsf.Tap
             ScenarioBoatBody.Register(add, Cmd);
             ScenarioBoatPieces.Register(add, Cmd);
             ScenarioHorse.Register(add, Cmd);
+            ScenarioTrain.Register(add, Cmd);
             ScenarioRpc.Register(add, Cmd);
             ScenarioParse.Register(add, Cmd);
             ScenarioTalk.Register(add, Cmd);

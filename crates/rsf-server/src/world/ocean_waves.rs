@@ -157,19 +157,19 @@ static LOADED: Mutex<Vec<(PathBuf, Option<&'static Ocean>)>> = Mutex::new(Vec::n
 
 /// The truth dir's ocean, if dumped.
 pub(super) fn of(world: &World) -> Option<&'static Ocean> {
-    let truth = world.get_resource::<crate::config::ServerConfig>()?.truth.clone();
+    let truth = &world.get_resource::<crate::config::ServerConfig>()?.truth;
     let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, o)) = loaded.iter().find(|(p, _)| *p == truth) {
+    if let Some((_, o)) = loaded.iter().find(|(p, _)| p == truth) {
         return *o;
     }
-    let o = match Ocean::load(&truth) {
+    let o = match Ocean::load(truth) {
         Ok(o) => Some(&*Box::leak(Box::new(o))),
         Err(e) => {
             tracing::debug!("ocean waves: {e}; the sea is calm");
             None
         }
     };
-    loaded.push((truth, o));
+    loaded.push((truth.clone(), o));
     o
 }
 
@@ -183,22 +183,31 @@ pub enum Waves {
     Update,
 }
 
+impl Waves {
+    /// What the code running now sees: a fixed step's or not.
+    pub fn now(world: &World) -> Self {
+        if crate::clocks::fixed::in_step(world) { Self::FixedStep } else { Self::Update }
+    }
+}
+
 /// The pick a reader sees: `WaveTime = realtimeSinceStartup` at its `WaterSystem.Update`
 /// (`Water.scaled_time` and `Weather.ocean_time` at their defaults) and the Climate's mainland
 /// `OceanScale`. None without weather presets.
 pub(super) fn pick(world: &World, ocean: &Ocean, waves: Waves) -> Option<Pick> {
     // Gotcha: not `start::time`, a fixed step's own: that lies up to a frame before its frame's
     let now = crate::determinism::start::frame_time(world);
+    let recorded = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| (p.clocks.wave_time, p.clocks.ocean_scale));
+    let (recorded_time, recorded_scale) = recorded.unwrap_or_default();
     // TODO(exact): an `Update` reader in a replay's long frame reads a skew taken after that frame's commands
-    let wave_time = match waves {
+    let wave_time = recorded_time.unwrap_or_else(|| match waves {
         Waves::Update => crate::sim::real_time(world, now),
         Waves::FixedStep => match crate::clocks::fixed::frame_before_step(world) {
             Some(frame) => crate::sim::frame_start_real_time(world, frame),
             // no frame came before the first
             None => crate::sim::real_time(world, now - crate::determinism::start::delta(world)).max(0.0),
         },
-    };
-    let beaufort = crate::metabolism::weather::ocean_scale(world)?;
+    });
+    let beaufort = recorded_scale.or_else(|| crate::metabolism::weather::ocean_scale(world))?;
     tracing::trace!("ocean waves: time {wave_time} beaufort {beaufort}");
     Some(ocean.update(wave_time, beaufort))
 }

@@ -99,6 +99,11 @@ pub fn fixed_time(world: &World) -> f32 {
     s.now.or_else(|| s.next.map(|n| (n - FIXED_DT) as f32)).unwrap_or(0.0)
 }
 
+/// `Time.inFixedTimeStep`.
+pub fn in_step(world: &World) -> bool {
+    world.get_resource::<FixedSteps>().is_some_and(|s| s.now.is_some())
+}
+
 /// Sets (or clears) the step running now: a vector bench's call recorded inside vanilla's `FixedUpdate`.
 pub fn set_step(world: &mut World, t: Option<f32>) {
     world.get_resource_or_insert_with(FixedSteps::default).now = t;

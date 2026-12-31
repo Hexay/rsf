@@ -1,0 +1,58 @@
+# WaterLevel.Test under waves for rsf-server's vector bench: a hemp's CalculateGroundQuality(firstCheck) tests its own origin.
+# Six stand between trough and crest 700 m out (sea state 3, then 6), two at the waterline and one under the terrain.
+# A RHIB under way tests its thrust and waterlogged points in each fixed step.
+# Probes data/vector-probes/server/water-test.toml, FRAMES=auto, into data/vectors/server/water-test.
+1 ai.think false
+1 weather.ocean_scale 3
+32 rsf.spawnat a1 assets/prefabs/plants/hemp/hemp.entity.prefab -700 0.6 0
+32 rsf.spawnat a2 assets/prefabs/plants/hemp/hemp.entity.prefab -704 0.3 40
+32 rsf.spawnat a3 assets/prefabs/plants/hemp/hemp.entity.prefab -708 0.1 80
+32 rsf.spawnat a4 assets/prefabs/plants/hemp/hemp.entity.prefab -712 -0.1 120
+32 rsf.spawnat a5 assets/prefabs/plants/hemp/hemp.entity.prefab -716 -0.3 160
+32 rsf.spawnat a6 assets/prefabs/plants/hemp/hemp.entity.prefab -720 -0.6 200
+32 rsf.spawnat s1 assets/prefabs/plants/hemp/hemp.entity.prefab -112 0.02 -300
+32 rsf.spawnat rh assets/content/vehicles/boats/rhib/rhib.prefab -700 0.3 -200
+32 rsf.spawnat pl assets/prefabs/player/player.prefab -700 0.3 -201
+40 rsf.fuel rh 20
+64 rsf.call rh AttemptMount pl False
+70-79/1 rsf.input pl -
+80 rsf.call rh EngineToggle True
+90-229/1 rsf.input pl FORWARD
+32 rsf.spawn l1 assets/prefabs/plants/hemp/hemp.entity.prefab -112 -150
+32 rsf.spawn l2 assets/prefabs/plants/hemp/hemp.entity.prefab -108 -150 0 -3
+64 rsf.call a1 CalculateGroundQuality True
+64 rsf.call a2 CalculateGroundQuality True
+64 rsf.call a3 CalculateGroundQuality True
+64 rsf.call a4 CalculateGroundQuality True
+64 rsf.call a5 CalculateGroundQuality True
+64 rsf.call a6 CalculateGroundQuality True
+64 rsf.call s1 CalculateGroundQuality True
+64 rsf.call l1 CalculateGroundQuality True
+64 rsf.call l2 CalculateGroundQuality True
+96 rsf.call a1 CalculateGroundQuality True
+96 rsf.call a2 CalculateGroundQuality True
+96 rsf.call a3 CalculateGroundQuality True
+96 rsf.call a4 CalculateGroundQuality True
+96 rsf.call a5 CalculateGroundQuality True
+96 rsf.call a6 CalculateGroundQuality True
+96 rsf.call s1 CalculateGroundQuality True
+128 rsf.call a1 CalculateGroundQuality True
+128 rsf.call a2 CalculateGroundQuality True
+128 rsf.call a3 CalculateGroundQuality True
+128 rsf.call a4 CalculateGroundQuality True
+128 rsf.call a5 CalculateGroundQuality True
+128 rsf.call a6 CalculateGroundQuality True
+160 weather.ocean_scale 6
+192 rsf.call a1 CalculateGroundQuality True
+192 rsf.call a2 CalculateGroundQuality True
+192 rsf.call a3 CalculateGroundQuality True
+192 rsf.call a4 CalculateGroundQuality True
+192 rsf.call a5 CalculateGroundQuality True
+192 rsf.call a6 CalculateGroundQuality True
+192 rsf.call s1 CalculateGroundQuality True
+224 rsf.call a1 CalculateGroundQuality True
+224 rsf.call a2 CalculateGroundQuality True
+224 rsf.call a3 CalculateGroundQuality True
+224 rsf.call a4 CalculateGroundQuality True
+224 rsf.call a5 CalculateGroundQuality True
+224 rsf.call a6 CalculateGroundQuality True

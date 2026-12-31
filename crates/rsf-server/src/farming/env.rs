@@ -15,7 +15,7 @@ pub struct ServerEnv<'w> {
 }
 
 impl Env for ServerEnv<'_> {
-    fn leaf(&mut self, leaf: Leaf, _ent: u64, pos: [f32; 3]) -> f32 {
+    fn leaf(&mut self, leaf: Leaf, ent: u64, pos: [f32; 3]) -> f32 {
         let at = v3(pos[0], pos[1], pos[2]);
         match leaf {
             Leaf::SunRaycast => sun_raycast(self.world, at),
@@ -26,7 +26,7 @@ impl Env for ServerEnv<'_> {
             Leaf::Outside => 1.0,
             Leaf::GroundType => ground_type_value(self.world, at),
             Leaf::Biome => biome(self.world, at) as f32,
-            Leaf::UnderWater => f32::from(u8::from(crate::liquid::water::test(self.world, at))),
+            Leaf::UnderWater => f32::from(u8::from(crate::item_physics::live_water::test(self.world, at, true, true, super::entity_of(self.world, ent)))),
         }
     }
 }

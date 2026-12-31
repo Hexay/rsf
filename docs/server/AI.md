@@ -80,7 +80,7 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 - Overlap (`overlap.rs`): AABB, then a SAT of the collider's boxes/triangles against the tile box
   (an AABB-only hit widens the tile's y extent in the header).
 - Vehicles (`settle.rs`): moved > 1 m → `CheckNavmeshSettled` (1 s, 0.25 s) → old and new bounds.
-- Check: `navbuild_statics` (ignored test) rebuilds npcw7's boot tiles from statics alone;
+- Check: `navbuild_statics` (ignored test) rebuilds the boot tiles from statics alone (capture: docs/net/PROBES.md § World check);
   `+rsf.navtiles` compares every landing and FailTile in the world check; `RSF_NAVTILES_DUMP=<dir>`
   writes differing pairs. Recast input per build (`DumpTileGeometry` v3): ours `RSF_NAVGEO_DUMP=<dir>`
   (`build/geo.rs`), vanilla's det capture `RSF_TAP_NAVGEO=<dir>` (tools/tap `NavTileTap`), both
