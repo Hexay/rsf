@@ -70,6 +70,8 @@ fn run(world: &mut World) {
             Invoke::DelayedModsChanged => crate::guns::mods_changed::delayed_mods_changed(world, e),
             Invoke::ForceUpdateTriggers => crate::entity::force_triggers::action(world, e),
             Invoke::ResetEngineToNormal => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
+            Invoke::DestroyThisBarrier => crate::vehicle::engine::train_barricade::destroy_this_barrier(world, e),
+            Invoke::PushForceTick => crate::vehicle::engine::train_barricade::push_force_tick(world, e),
             Invoke::DismountAllPlayers => crate::vehicle::boat_load::dismount_all_players(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
             Invoke::SiegeExplode => crate::vehicle::siege_explosive::actually_explode(world, e),

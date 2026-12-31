@@ -186,6 +186,7 @@ namespace Rsf.Truth
             o.Run("visgrid", VisGridDump.VisGrid);
             o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
+            o.Run("traincars", TrainCarDump.TrainCars);
             o.Run("worldsplines", PrefabSplineDump.Splines);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);

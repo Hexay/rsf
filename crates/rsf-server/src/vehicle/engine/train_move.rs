@@ -1,9 +1,9 @@
 //! A train car on its track without a solver: `TrainCar.MoveFrontWheelsAlongTrackSpline` and what its two
 //! `TriggerTrainCollisions` hold.
-//! TODO(exact): `ITrainCollidable` (barricades), the "Railway" tag (such an object is no static content).
+//! TODO(exact): the "Railway" tag (such an object is no static content).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Obb, QueryFilter, Volume, v3};
+use rsf_physics::{Aabb, Obb, QueryFilter, Volume, v3};
 
 use super::train_car::{self, BogieYaws};
 use super::train_sets::{self, car_mut};
@@ -30,19 +30,22 @@ pub fn stationary(world: &World, e: Entity) -> Option<bool> {
     simulated(world, e).then(|| super::train_tick::asleep(world, e) && !crate::vehicle::base_vehicle::any_mounted(world, e))
 }
 
-/// A `TriggerTrainCollisions`' contents: `staticContents` by owner (0 the map), `trainContents`, and whether
-/// another body is in it.
+/// A `TriggerTrainCollisions`' contents: `staticContents` by owner (0 the map), `trainContents`, `otherRigidbodyContents` by net id.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Contents {
     pub statics: Vec<u64>,
     pub trains: Vec<Entity>,
-    pub bodies: bool,
+    pub bodies: Vec<u64>,
+    /// Barricades in it that were never static (`CustomCollision` was true).
+    pub through: Vec<u64>,
+    /// The bounds of `colliderContents`' first.
+    pub first: Option<Aabb>,
 }
 
 impl Contents {
     /// `HasAnyContents`
     pub fn any(&self) -> bool {
-        self.bodies || !self.statics.is_empty() || !self.trains.is_empty()
+        !self.bodies.is_empty() || !self.statics.is_empty() || !self.trains.is_empty()
     }
 }
 
@@ -54,11 +57,18 @@ pub fn contents_key(world: &World, e: Entity, front: bool) -> ContentsKey {
     let pose = [p.x, p.y, p.z, q.x, q.y, q.z, q.w].map(f32::to_bits);
     let phys = &world.resource::<Physics>().world;
     let end = crate::vehicle::prefab(world, e).and_then(|i| i.components.train_ends.iter().find(|t| t.front == front));
-    (pose, end.map_or((0, 0), |t| phys.region_stamp(&end_box(t, p, q))))
+    (pose, end.map_or((0, 0), |t| phys.region_stamp(&Volume::Box(end_box(t, p, q)))))
 }
 
-fn end_box(t: &crate::truth::train_ends::TrainEnd, pos: rsf_physics::Vec3, rot: rsf_physics::Quat) -> Volume {
-    Volume::Box(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
+fn end_box(t: &crate::truth::train_ends::TrainEnd, pos: rsf_physics::Vec3, rot: rsf_physics::Quat) -> Obb {
+    Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 }
+}
+
+/// The `triggerCollider` at one end, in the world.
+pub fn end_boxes(world: &World, e: Entity, front: bool) -> impl Iterator<Item = Obb> {
+    let (pos, rot) = world_frame(world, e);
+    let ends = crate::vehicle::prefab(world, e).map_or(&[][..], |i| &i.components.train_ends);
+    ends.iter().filter(move |t| t.front == front).map(move |t| end_box(t, pos, rot))
 }
 
 /// One end of a car after the last physics step. An entity counts only on the end's own side of the box (`OnObjectAdded`).
@@ -70,28 +80,32 @@ pub fn contents(world: &World, e: Entity, front: bool) -> Contents {
     let phys = world.resource::<Physics>();
     for t in prefab.components.train_ends.iter().filter(|t| t.front == front) {
         let center = pos + rot.rotate(t.center);
-        let volume = end_box(t, pos, rot);
+        let volume = Volume::Box(end_box(t, pos, rot));
         let mut refs = Vec::new();
         phys.world.trigger_overlap(&volume, &QueryFilter::mask(t.interest_layers), &mut refs);
-        for owner in refs.into_iter().filter_map(|r| phys.world.describe(r)).map(|(_, owner)| owner) {
-            sort_in(world, e, owner, (forward, center, front), &mut out);
+        for r in refs {
+            let Some((_, owner)) = phys.world.describe(r) else { continue };
+            if sort_in(world, e, owner, (forward, center, front), &mut out) && out.first.is_none() {
+                out.first = phys.world.dynamic_bounds(r);
+            }
         }
     }
     out
 }
 
-fn sort_in(world: &World, car: Entity, owner: u64, (forward, center, front): (rsf_physics::Vec3, rsf_physics::Vec3, bool), out: &mut Contents) {
+/// Whether the collider is in `colliderContents`. A barricade counts as static here; `train_couple::enter` asks it.
+fn sort_in(world: &World, car: Entity, owner: u64, (forward, center, front): (rsf_physics::Vec3, rsf_physics::Vec3, bool), out: &mut Contents) -> bool {
     if out.statics.contains(&owner) {
-        return;
+        return true;
     }
     if owner == 0 {
         out.statics.push(owner);
-        return;
+        return true;
     }
-    let Some(&o) = world.resource::<NetIndex>().0.get(&NetId(owner)) else { return };
+    let Some(&o) = world.resource::<NetIndex>().0.get(&NetId(owner)) else { return false };
     let root = crate::vehicle::ballista::pose::root_parent(world, o);
     if root == car || !crate::entity::bounds::world_bounds(world, o).is_none_or(|b| (u::dot_v(forward, b.position - center) > 0.0) == front) {
-        return;
+        return false;
     }
     let body = |x: Entity| crate::vehicle::prefab(world, x).is_some_and(|p| !p.components.rigidbodies.is_empty());
     if train_sets::car(world, root).is_some() {
@@ -99,10 +113,14 @@ fn sort_in(world: &World, car: Entity, owner: u64, (forward, center, front): (rs
             out.trains.push(root);
         }
     } else if body(o) || body(root) {
-        out.bodies = true;
+        let id = crate::deployable::ctx::net_id(world, if body(o) { o } else { root });
+        if !out.bodies.contains(&id) {
+            out.bodies.push(id);
+        }
     } else {
         out.statics.push(owner);
     }
+    true
 }
 
 /// `MoveFrontWheelsAlongTrackSpline`'s arguments: from where, how far, `preferredAltTrack`, the driver's choice.
