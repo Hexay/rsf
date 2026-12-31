@@ -16,6 +16,10 @@ pub struct Balloon {
     pub inflation: f32,
     pub last_blast: f32,
     pub last_failed_decay: [f32; 3],
+    /// `currentBuoyancy`, `avgTerrainHeight` and `currentWindVec` ([`crate::balloon_lift`]).
+    pub buoyancy: f32,
+    pub avg_terrain: f32,
+    pub wind: [f32; 3],
 }
 
 impl Balloon {

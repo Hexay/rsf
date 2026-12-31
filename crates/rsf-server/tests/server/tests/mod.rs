@@ -17,6 +17,8 @@ mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
 #[cfg(feature = "physx")]
+mod balloon_flight;
+#[cfg(feature = "physx")]
 mod boarding_rules;
 mod boat_aboard;
 mod boat_block;
@@ -270,7 +272,11 @@ mod physx_snowmobile;
 #[cfg(feature = "physx")]
 mod physx_one_step;
 #[cfg(feature = "physx")]
+mod physx_one_step_balloon;
+#[cfg(feature = "physx")]
 mod physx_one_step_boat;
+#[cfg(feature = "physx")]
+mod physx_one_step_dpv;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
@@ -391,6 +397,8 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod schedule;
+#[cfg(feature = "physx")]
+mod scooter_drive;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;

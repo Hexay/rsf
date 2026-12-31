@@ -544,3 +544,63 @@ after = 155
 commit = "462c3391a"
 wave = "20261231-080929-stack-1231af"
 branches = ["stack-1231af"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "e7d402fad"
+wave = "20261231-082952-stack-1231ah"
+branches = ["stack-1231ah"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "e7d402fad"
+wave = "20261231-082952-stack-1231ah"
+branches = ["stack-1231ah"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "a564f9e38"
+wave = "20261231-084120-stack-1231ai"
+branches = ["stack-1231ai"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "a564f9e38"
+wave = "20261231-084120-stack-1231ai"
+branches = ["stack-1231ai"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "b907f5687"
+wave = "20261231-085442-stack-1231aj"
+branches = ["stack-1231aj"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "b907f5687"
+wave = "20261231-085442-stack-1231aj"
+branches = ["stack-1231aj"]

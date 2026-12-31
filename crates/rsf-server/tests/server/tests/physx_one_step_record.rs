@@ -38,10 +38,11 @@ pub fn floats<const N: usize>(x: &Value) -> [f32; N] {
 pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
     let text = std::fs::read_to_string(path).unwrap();
     let mine = format!("\"ent\":{uid},");
-    let rows = text.lines().filter(|l| l.contains(".VehicleFixedUpdate\"") && l.contains(&mine)).map(|l| {
+    let step = |l: &&str| l.contains(".VehicleFixedUpdate\"") || l.contains("\"HotAirBalloon.FixedUpdate\"");
+    let rows = text.lines().filter(step).filter(|l| l.contains(&mine)).map(|l| {
         let r: Value = serde_json::from_str(l).unwrap();
         let v = r["v"].clone();
-        let b = &v["this.rigidBody"];
+        let b = v.get("this.rigidBody").unwrap_or(&v["this.myRigidbody"]);
         Rec {
             time: float(&r["pre"]["fxt"]),
             position: floats(&b["position"]),
@@ -80,11 +81,19 @@ impl Rec {
     }
 
     pub fn is_boat(&self) -> bool {
-        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c)) || self.is_sub()
+        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c)) || self.is_sub() || self.is_dpv()
+    }
+
+    pub fn is_dpv(&self) -> bool {
+        self.is("DiverPropulsionVehicle")
     }
 
     pub fn is_sub(&self) -> bool {
         self.is("BaseSubmarine") || self.is("SubmarineDuo")
+    }
+
+    pub fn is_balloon(&self) -> bool {
+        self.is("HotAirBalloon")
     }
 
     pub fn on(&self, name: &str) -> bool {
@@ -107,6 +116,8 @@ impl Rec {
             "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
             "BaseSubmarine" => "assets/content/vehicles/submarine/submarinesolo.entity.prefab",
             "SubmarineDuo" => "assets/content/vehicles/submarine/submarineduo.entity.prefab",
+            "DiverPropulsionVehicle" => "assets/content/vehicles/dpv/dpv.deployed.prefab",
+            "HotAirBalloon" =>"assets/prefabs/deployable/hot air balloon/hotairballoon.prefab",
             "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
             "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
             // entities.json: only the human-powered ones have the hop
@@ -121,6 +132,9 @@ impl Rec {
     pub fn kind(&self) -> String {
         if self.is_boat() {
             return super::physx_one_step_boat::kind(self);
+        }
+        if self.is_balloon() {
+            return super::physx_one_step_balloon::kind(self);
         }
         if self.is("Bike") || self.is("ModularCar") {
             return super::physx_one_step_wheels::kind(self);

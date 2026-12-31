@@ -108,6 +108,7 @@ causes = [
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "rpc rpc_lootplayer extra rpc signalfromserverex @ player: -",
     "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
+    "rpc rpc_wantsmount extra update @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
 ]
 accepted = [

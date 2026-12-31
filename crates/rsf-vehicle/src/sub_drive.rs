@@ -47,10 +47,17 @@ impl SubDrive {
 }
 
 /// `targetClimbSpeed` after the step's MoveTowards: 0.7 m/s² while already going that way, else 4.
-fn climb_target(climb: f32, f: &SubFields, up_down: f32, dt: f32) -> f32 {
-    let to = f.depth_change_target_speed * up_down;
+pub(crate) fn climb_target(climb: f32, to: f32, up_down: f32, dt: f32) -> f32 {
     let speeding_up = (up_down > 0.0 && to > climb && climb > 0.0) || (up_down < 0.0 && to < climb && climb < 0.0);
     move_towards(climb, to, if speeding_up { 0.7 } else { 4.0 } * dt)
+}
+
+/// `buoyancy.buoyancyScale` against rising at `v_y` where `climb` is wanted; returned is how much too fast it rises.
+pub(crate) fn sink_or_float(buoyancy_scale: &mut f32, v_y: f32, climb: f32, dt: f32) -> f32 {
+    let off = v_y - climb;
+    let value = (f64::from(*buoyancy_scale) - f64::from(off) * 50.0 * f64::from(dt)) as f32;
+    *buoyancy_scale = clamp(value, 0.01, 1.0);
+    off
 }
 
 /// `targetClimbSpeed` and `buoyancy.buoyancyScale`; returned are the righting torque (Force) and the velocity change of a
@@ -60,10 +67,8 @@ pub fn climb(climb: &mut f32, buoyancy_scale: &mut f32, f: &SubFields, body: &Su
         *buoyancy_scale = lerp(*buoyancy_scale, 0.0, dt);
         return None;
     }
-    *climb = climb_target(*climb, f, d.up_down, dt);
-    let off = body.v[1] - *climb;
-    let value = (f64::from(*buoyancy_scale) - f64::from(off) * 50.0 * f64::from(dt)) as f32;
-    *buoyancy_scale = clamp(value, 0.01, 1.0);
+    *climb = climb_target(*climb, f.depth_change_target_speed * d.up_down, d.up_down, dt);
+    let off = sink_or_float(buoyancy_scale, body.v[1], *climb, dt);
     let degrees = (f64::from(magnitude(body.w)) * f64::from(57.295_78_f32) * 10.0 / 200.0) as f32;
     let ahead = rsf_unity::unity::native::angle_axis(degrees, vec3(body.w));
     let leaning = rotate([ahead.x, ahead.y, ahead.z, ahead.w], rotate(body.rotation, UP));

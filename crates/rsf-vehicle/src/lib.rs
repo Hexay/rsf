@@ -7,6 +7,7 @@
 pub mod attack_heli;
 pub mod air_misc_port;
 pub mod balloon;
+pub mod balloon_lift;
 pub mod base;
 pub mod bike_port;
 pub mod bike_stab_port;
@@ -29,6 +30,7 @@ pub mod car_save;
 pub mod car_tyres;
 pub mod car_tick;
 pub mod dpv;
+pub mod dpv_drive;
 pub mod engine;
 pub mod engine_storage;
 pub mod env;
