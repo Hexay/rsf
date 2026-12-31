@@ -131,6 +131,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(n) = &v.m.npc {
         let def = super::vending_defs::of(world, e);
         vm.translation_token = Some(def.translation_token);
+        // `IsInDeepSeaCached`: ServerInit's, but an NPC machine never moves
+        vm.in_deep_sea = crate::deep_sea::is_entity_inside_deep_sea(world, e);
         // InvisibleVendingMachine.Save: vmoManifest.GetIndex(vendingOrders)
         if v.m.invisible && !def.manifest.is_empty() {
             let name = n.orders.as_ref().map(|o| o.name.as_str());

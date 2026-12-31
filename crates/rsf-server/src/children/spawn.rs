@@ -269,6 +269,10 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
     if defs.iter().any(|d| d.embedded && keep(d)) {
         crate::entity::nested_colliders::settle(world, root);
     }
+    // a floating city's keepers come before their machines.
+    // TODO(exact): by `NPCShopKeeper.machine` as the city's prefab sets it, which children.json lacks
+    let made: Vec<Entity> = made.iter().skip(1).flatten().map(|m| m.e).collect();
+    crate::entity::init_flags::attach_shopkeepers(world, &made);
 }
 
 /// port: BaseNetworkable.OnNetworkGroupChange — the children of `made[i]` (a drone's global marker too) join `group`, each
