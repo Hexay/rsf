@@ -165,7 +165,14 @@ fn set_coupled(w: &mut World, e: Entity, front: bool, change: impl FnOnce(&mut O
 
 fn set_owner(w: &mut World, e: Entity, v: &Value, front: bool) -> Result<(), String> {
     let owner = Option::<Entity>::from_json(v, w)?;
-    set_coupled(w, e, front, |to| *to = owner.map(|o| (o, to.is_some_and(|t| t.1))))
+    let recorded = w.get::<Restored>(e).and_then(|r| r.0.base_train.as_deref()).is_some_and(|b| if front { b.front_coupling_to_front } else { b.rear_coupling_to_front });
+    // couplings are mutual: not every recording names the end, the other car's own `CoupledTo` does
+    let theirs = owner.and_then(|o| [true, false].into_iter().find(|&end| train_sets::coupled_to(w, o, end).is_some_and(|c| c.0 == e)));
+    set_coupled(w, e, front, |to| *to = owner.map(|o| (o, theirs.unwrap_or(recorded))))?;
+    if let (Some(o), Some(end)) = (owner, theirs) {
+        set_coupled(w, o, end, |to| *to = Some((e, front)))?;
+    }
+    Ok(())
 }
 field!("coupling.frontCoupling.CoupledTo.owner", |w, e| coupled_owner(w, e, true), Some(|w, e, v| set_owner(w, e, v, true)));
 field!("coupling.rearCoupling.CoupledTo.owner", |w, e| coupled_owner(w, e, false), Some(|w, e, v| set_owner(w, e, v, false)));

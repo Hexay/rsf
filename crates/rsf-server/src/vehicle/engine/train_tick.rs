@@ -146,12 +146,13 @@ pub(super) fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends:
     let speed = crate::math::mathf::clamp(speed, 0.0 - (TRAINCAR_MAX_SPEED - 1.0), TRAINCAR_MAX_SPEED - 1.0);
     let Some(set) = set_mut(world, e) else { return };
     set.track_speed = speed;
-    if speed == 0.0 && forces == 0.0 {
-        return;
-    }
     let mut order = cars.to_vec();
     if speed < 0.0 || (speed == 0.0 && forces < 0.0) {
         order.reverse();
+    }
+    set.primary = order.first().copied();
+    if speed == 0.0 && forces == 0.0 {
+        return;
     }
     let selection = track_selection(world, cars, order[0]);
     front_train_car_tick(world, order[0], selection, dt);
