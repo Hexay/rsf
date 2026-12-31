@@ -97,11 +97,15 @@ pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHing
     let chain: Vec<Local> = ram_chain.iter().chain(&levels).copied().collect();
     let body = body(world, ram, hinge, &chain)?;
     let shapes = actor_shapes(world, ram, &body);
+    // collisionDetectionMode, which vehiclebodies.json lacks: the ram's door Discrete, the sidecar ContinuousDynamic
+    let bike = world.get::<crate::vehicle::Vehicle>(ram).is_some_and(|v| matches!(v.kind, crate::vehicle::Kind::Bike { .. }));
+    let mode = if bike { 2 } else { 0 };
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     let rigs = below(rigs, levels.len());
     let mask = s.collides[usize::from(rigs.first().ok_or("a door without wheels")?.layer) & 31];
     let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.physx_mass(), mask).ok_or("door sprung masses")?;
-    let id = super::cars::add_body(&mut s.world, &body, &shapes.shapes(), &px_body(&body, Some(&hinge.frame)))?;
+    let px_body = rsf_physx::Body { body_flags: super::rb_flags::ccd_flags(mode), ..px_body(&body, Some(&hinge.frame)) };
+    let id = super::cars::add_body(&mut s.world, &body, &shapes.shapes(), &px_body)?;
     if asleep {
         s.world.sleep(id);
     }
