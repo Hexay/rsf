@@ -100,6 +100,12 @@ impl<'w> GamePhysics<'w> {
         touched
     }
 
+    /// port: GamePhysics.CapsuleSweep — whether it lists any hit; triggers ignored.
+    pub fn capsule_sweep_any(&self, a: Vec3, b: Vec3, radius: f32, direction: Vec3, distance: f32, layer_mask: i32) -> bool {
+        let m = self.handle_ignore_collision(b, self.handle_ignore_collision(a, layer_mask));
+        self.world.capsule_cast_any(a, b, radius, direction, distance, &QueryFilter::mask(m))
+    }
+
     /// port: GamePhysics.TraceAllUnordered (GamePhysics.cs:829): every hit plus, with the water
     /// bit, `WaterSystem.Trace`'s (`water`), Verify-filtered.
     #[allow(clippy::too_many_arguments)]
