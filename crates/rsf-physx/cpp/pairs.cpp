@@ -29,4 +29,27 @@ uint32_t rsfpx_pairs(RsfWorld* w, uint32_t id, uint32_t* out, uint32_t cap, uint
     return sim->getNumCountedInteractions();
 }
 
+// Writes the other actor of each of body `id`'s contact pairs, asleep or not: a body index, or −(static index + 1).
+// Returns how many there are, which may be more than `cap`.
+uint32_t rsfpx_partners(RsfWorld* w, uint32_t id, int32_t* out, uint32_t cap) {
+    if (id >= w->bodies.size() || !w->bodies[id]) return 0;
+    Sc::BodySim* sim = static_cast<NpRigidDynamic*>(w->bodies[id])->getScbBodyFast().getScBody().getSim();
+    if (!sim) return 0;
+    Sc::Interaction** it = sim->getActorInteractions();
+    uint32_t n = 0;
+    for (PxU32 i = 0, count = sim->getActorInteractionCount(); i < count; i++) {
+        if (it[i]->getType() != Sc::InteractionType::eOVERLAP) continue;
+        Sc::ElementSimInteraction* e = static_cast<Sc::ElementSimInteraction*>(it[i]);
+        Sc::ElementSim& other = (&e->getElement0().getActor() == sim) ? e->getElement1() : e->getElement0();
+        PxActor* a = static_cast<Sc::ShapeSim&>(other).getRbSim().getPxActor();
+        int32_t who = -int32_t(size_t(a->userData));
+        if (a->getType() != PxActorType::eRIGID_STATIC)
+            for (size_t k = 0; k < w->bodies.size(); k++)
+                if (w->bodies[k] == a) who = int32_t(k);
+        if (n < cap) out[n] = who;
+        n++;
+    }
+    return n;
+}
+
 }  // extern "C"

@@ -47,6 +47,7 @@ pub mod push;
 mod put_back;
 mod rb_flags;
 mod reference;
+mod resting;
 pub mod rides;
 mod saved;
 mod step_times;
@@ -98,6 +99,8 @@ pub struct Scene {
     cells: cells::Cells,
     /// Live body ids as of the last step (`bodies::remove_gone`).
     bodies: Vec<u32>,
+    /// `resting::disturbed`'s; None since the last step.
+    touched_at_rest: Option<bevy_ecs::entity::EntityHashSet>,
     /// Each held boat's `Buoyancy` state; here rather than a component, which would move the
     /// boat's archetype and reorder queries (docs on Bevy order).
     buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
@@ -158,6 +161,7 @@ fn init(world: &mut World) -> Result<(), String> {
         models,
         cells,
         bodies: Vec::new(),
+        touched_at_rest: None,
         buoyancy: Default::default(),
         buoyancy_off: Default::default(),
         low_priority: Default::default(),

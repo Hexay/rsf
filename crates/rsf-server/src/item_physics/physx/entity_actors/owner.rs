@@ -1,5 +1,6 @@
 //! Whose actor a contact report names.
 
+use bevy_ecs::entity::EntityHashSet;
 use bevy_ecs::prelude::*;
 
 use super::{Actor, Cells, Placed};
@@ -19,6 +20,17 @@ pub(in crate::item_physics::physx) fn owner(cells: &Cells, a: rsf_physx::reports
         (Actor::Kinematic(k), Px::Dynamic(id)) if *k == id => Some((*e, Owned::Kept(shape as usize))),
         _ => None,
     })
+}
+
+/// The entities whose actors are among `actors`.
+pub(in crate::item_physics::physx) fn owners(cells: &Cells, actors: &[rsf_physx::reports::Actor]) -> EntityHashSet {
+    use rsf_physx::reports::Actor as Px;
+    let owns = |p: &Placed| match &p.actor {
+        Actor::Statics(ids) => ids.iter().any(|x| actors.contains(&Px::Static(x.1))),
+        Actor::Kinematic(id) => actors.contains(&Px::Dynamic(*id)),
+        Actor::None => false,
+    };
+    cells.entities.iter().filter(|(_, p)| owns(p)).map(|(e, _)| *e).collect()
 }
 
 /// The uid of the entity owning contact actor `a` (a dynamic index, or −(static index + 1)).

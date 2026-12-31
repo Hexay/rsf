@@ -3,7 +3,8 @@
 Off at runtime by default, but for thrown bodies: `+rsf.physx.thrown` is 1 on a live server built with the feature
 (`config::boot::live_defaults`) and 0 in replays and det runs. Without `rsf.physx` it makes thrown explosives and
 recorders the scene's only bodies (`physx::thrown_only`). The scene and every entity's colliders are made at server
-start (0.7 s and 0.08 GB on a 2000 map); while none of them moves, a fixed step does nothing.
+start (0.7 s and 0.08 GB on a 2000 map); while none of them moves, a fixed step only
+asks the entities a sleeping body touches whether they are still in place (`physx::resting`), and steps when one isn't.
 
 tools/replay always builds rsf-server with the feature (its Cargo.toml),
 so one replay binary serves plain runs (flag off: byte-identical to a featureless build on all 300
