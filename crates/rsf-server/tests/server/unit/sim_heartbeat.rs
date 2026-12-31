@@ -54,6 +54,30 @@ fn a_window_takes_the_recordings_phase_when_it_opens() {
 }
 
 #[test]
+fn a_beat_due_between_two_recorded_frames_runs_in_the_later_one() {
+    let mut w = opened(Some(0.25));
+    w.insert_resource(rsf_server::ServerConfig::new("x.map"));
+    {
+        let mut pins = w.resource_mut::<SpawnPins>();
+        let times = [50.125_f32, 50.248, 50.254, 51.25, 51.254];
+        pins.clocks.frame_tts = times.iter().map(|t| t.to_bits()).collect();
+        pins.clocks.frames = times.iter().map(|_| 0.004_f32.to_bits()).collect();
+        pins.clocks.frame_origin = Some(50.0);
+    }
+    start_clock(&mut w);
+    rsf_server::clocks::grid::start(&mut w);
+    let mut h = Heartbeat::new(ms(9_600));
+    h.follow_pins(&w);
+    let near = |a: Duration, b: Duration| a.abs_diff(b) < Duration::from_micros(10);
+    assert!(near(h.next(), ms(10_254)), "{:?}", h.next());
+    assert_eq!(h.due(ms(10_252), None), None, "a packet the frame before still reads");
+    assert!(h.due(ms(10_255), None).is_some_and(|at| near(at, ms(10_254))));
+    assert!(near(h.next(), ms(11_250)), "a frame at the due time itself: {:?}", h.next());
+    assert!(h.due(ms(11_251), None).is_some());
+    assert!(near(h.next(), ms(12_250)), "past the last frame the phase alone: {:?}", h.next());
+}
+
+#[test]
 fn without_a_recorded_phase_the_servers_own_stays() {
     let mut w = opened(None);
     start_clock(&mut w);
