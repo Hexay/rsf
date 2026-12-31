@@ -39,13 +39,27 @@ pub enum Status {
     TrainHasThrottle,
 }
 
+impl Status {
+    pub(super) const ALL: [Self; 9] = [
+        Self::NoError,
+        Self::GenericError,
+        Self::NoTrainCar,
+        Self::NoNextTrainCar,
+        Self::NoPrevTrainCar,
+        Self::TrainIsMoving,
+        Self::OutputIsFull,
+        Self::AlreadyShunting,
+        Self::TrainHasThrottle,
+    ];
+}
+
 /// What a tower keeps between calls.
 #[derive(Debug, Clone, Default)]
 pub struct Tower {
     /// Cars whose colliders are in `WagonDetector`.
     inside: Vec<Entity>,
     /// `activeTrainCarRef`; `activeUnloadableRef` is the same car if it is a `TrainCarUnloadable`.
-    active: Option<Entity>,
+    pub(super) active: Option<Entity>,
     /// `tcUnloadingNow`
     pub unloading: Option<Entity>,
     pub loot_type_index: i32,
@@ -254,7 +268,7 @@ fn rpc_prev(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: CoalingTower.TryShuntTrain
 #[crate::probe::hit]
-fn try_shunt_train(world: &mut World, e: Entity, next: bool) -> Result<(), Status> {
+pub(super) fn try_shunt_train(world: &mut World, e: Entity, next: bool) -> Result<(), Status> {
     if !ctx::has(world, e, RESERVED8) || ctx::has(world, e, RESERVED3) || ctx::has(world, e, RESERVED4) {
         return Err(Status::GenericError);
     }

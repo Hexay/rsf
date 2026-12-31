@@ -157,6 +157,8 @@ mod npc_dwelling_restart;
 mod npc_ship_navmesh;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
+#[cfg(feature = "physx")]
+mod npc_throw;
 mod npcs;
 mod explosive_fall;
 mod explosives;
@@ -237,6 +239,7 @@ mod livestock_needs;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
+mod junk_pile_misplaced;
 mod vehicle_decay_effects;
 mod scheduled_death_effects;
 mod train_couple;

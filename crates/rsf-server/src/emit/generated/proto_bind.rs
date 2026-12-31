@@ -112,6 +112,12 @@ impl T_ProtoBuf_BaseResource for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_BaseResource__health(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::BaseResource| &mut m.health) }
     fn set_ProtoBuf_BaseResource__health(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::BaseResource| &mut m.health, v) }
 }
+impl T_ProtoBuf_BaseTrain for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_BaseTrain__lootPercent(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::BaseTrain| &mut m.loot_percent) }
+    fn ProtoBuf_BaseTrain__lootTypeIndex(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::BaseTrain| &mut m.loot_type_index) }
+    fn set_ProtoBuf_BaseTrain__lootPercent(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::BaseTrain| &mut m.loot_percent, v) }
+    fn set_ProtoBuf_BaseTrain__lootTypeIndex(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::BaseTrain| &mut m.loot_type_index, v) }
+}
 impl T_ProtoBuf_BaseVehicle for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_BaseVehicle__mountPoints(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::BaseVehicle| &mut m.mount_points) }
     fn set_ProtoBuf_BaseVehicle__mountPoints(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::BaseVehicle| &mut m.mount_points, v) }
@@ -222,6 +228,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__baseMelee(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_melee) }
     fn ProtoBuf_Entity__baseNetworkable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_networkable) }
     fn ProtoBuf_Entity__baseProjectile(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_projectile) }
+    fn ProtoBuf_Entity__baseTrain(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_train) }
     fn ProtoBuf_Entity__baseVehicle(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_vehicle) }
     fn ProtoBuf_Entity__bike(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.bike) }
     fn ProtoBuf_Entity__boomBox(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.boom_box) }
@@ -279,6 +286,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__baseMelee(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_melee, v) }
     fn set_ProtoBuf_Entity__baseNetworkable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_networkable, v) }
     fn set_ProtoBuf_Entity__baseProjectile(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_projectile, v) }
+    fn set_ProtoBuf_Entity__baseTrain(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_train, v) }
     fn set_ProtoBuf_Entity__baseVehicle(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_vehicle, v) }
     fn set_ProtoBuf_Entity__bike(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.bike, v) }
     fn set_ProtoBuf_Entity__boomBox(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.boom_box, v) }

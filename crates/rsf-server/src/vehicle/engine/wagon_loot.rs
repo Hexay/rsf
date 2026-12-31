@@ -24,7 +24,7 @@ fn truth(world: &World) -> Option<&WagonLoot> {
     world.get_resource::<TrainTracks>()?.wagon_loot.as_ref()
 }
 
-fn loot_type_index(world: &World, car: Entity) -> Option<i32> {
+pub(super) fn loot_type_index(world: &World, car: Entity) -> Option<i32> {
     Some(world.get::<Restored>(car)?.0.base_train.as_deref()?.loot_type_index)
 }
 
@@ -87,7 +87,7 @@ pub fn on_child_added(world: &mut World, car: Entity) {
 
 /// port: TrainCarUnloadable.FillWithLoot
 #[crate::probe::hit]
-pub fn fill_with_loot(world: &mut World, car: Entity, storage: Entity) {
+pub fn fill_with_loot(world: &mut World, car: Entity, sc: Entity) {
     let wagon_type = crate::vehicle::prefab(world, car).and_then(|i| i.fields.vehicle.as_ref()?.wagon_type.clone());
     let (Some(wagon_type), Some(options)) = (wagon_type, truth(world).cloned()) else { return };
     let picked = options.get_loot_option(&wagon_type, || crate::rand::unpinned_value(world, "TrainWagonLootData.GetLootOption"));
@@ -96,10 +96,10 @@ pub fn fill_with_loot(world: &mut World, car: Entity, storage: Entity) {
     if let Some(b) = world.get_mut::<Restored>(car).and_then(|r| r.into_inner().0.base_train.as_deref_mut()) {
         b.loot_type_index = index;
     }
-    crate::admin::containers::with_inventory(world, storage, |w, c: &mut ItemContainer| {
+    crate::admin::containers::with_inventory(world, sc, |w, c: &mut ItemContainer| {
         crate::admin::containers::clear(w, c);
         crate::item::removes::do_removes(w);
-        add_item(w, Some(storage), c, option.itemid, amount, LimitStack::All);
+        add_item(w, Some(sc), c, option.itemid, amount, LimitStack::All);
         c.flags |= IS_LOCKED;
         c.dirty = true;
     });

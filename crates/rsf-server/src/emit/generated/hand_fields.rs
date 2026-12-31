@@ -880,6 +880,7 @@ macro_rules! T_BaseNetworkable_generated { () => {
             223 => rsf_emit::Core::routed(self, "SteeringWheel.Save", Some(this), |cx| crate::emit::emitted::emit_SteeringWheel__Save(cx, this, info_)),
             225 => rsf_emit::Core::routed(self, "StringLights.Save", Some(this), |cx| crate::emit::emitted::emit_StringLights__Save(cx, this, info_)),
             226 => rsf_emit::Core::routed(self, "Telephone.Save", Some(this), |cx| crate::emit::emitted::emit_Telephone__Save(cx, this, info_)),
+            232 => rsf_emit::Core::routed(self, "TrainCarUnloadable.Save", Some(this), |cx| crate::emit::emitted::emit_TrainCarUnloadable__Save(cx, this, info_)),
             239 => rsf_emit::Core::routed(self, "VendingMachine.Save", Some(this), |cx| crate::emit::emitted::emit_VendingMachine__Save(cx, this, info_)),
             241 => rsf_emit::Core::routed(self, "VineMountable.Save", Some(this), |cx| crate::emit::emitted::emit_VineMountable__Save(cx, this, info_)),
             245 => rsf_emit::Core::routed(self, "WantedPoster.Save", Some(this), |cx| crate::emit::emitted::emit_WantedPoster__Save(cx, this, info_)),

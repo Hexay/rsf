@@ -72,7 +72,10 @@ pub fn spawn(world: &mut World, args: &str) -> String {
         crate::entity::colliders::move_colliders(world, e);
     }
     crate::entity::spawn::finish_entity(world, e);
-    format!("spawned {} at {}", to_string(world, e), rsf_vectors::cs_format::vector3(pos))
+    // a `Spawn` that ended in `Kill` leaves no `net`: ToString is the ShortPrefabName
+    let gone = world.get_entity(e).is_err();
+    let named = if gone { world.resource::<Prefabs>().get(prefab).map_or_else(String::new, |p| stem(&p.path).to_lowercase()) } else { to_string(world, e) };
+    format!("spawned {named} at {}", rsf_vectors::cs_format::vector3(pos))
 }
 
 /// `entity.ToString()`, by its override: a player and an NPC are `displayName[userID]`.

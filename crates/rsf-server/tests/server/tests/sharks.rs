@@ -26,13 +26,17 @@ const FRAME: Duration = Duration::from_millis(50);
 
 /// The synthetic truth with one more prefab.
 pub(super) fn content_with(entity: Value, component: Value) -> Content {
+    content_of(vec![entity], component)
+}
+
+pub(super) fn content_of(added: Vec<Value>, component: Value) -> Content {
     let mut files = synthetic_truth_files();
     let i = files.iter().position(|f| f.contains("\"prefabs\"")).unwrap();
     let mut components: Value = serde_json::from_str(&files[i]).unwrap();
     components["prefabs"].as_array_mut().unwrap().push(component);
     files[i] = components.to_string();
     let mut entities: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
-    entities.push(entity);
+    entities.extend(added);
     files[1] = Value::Array(entities).to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
 }
