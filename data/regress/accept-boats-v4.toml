@@ -28,20 +28,20 @@ console = false
 "window.sav" = "f013c09a79b3073882f33489665704a93efa04489f545306acb0a81fe149f734"
 
 [expect]
-max_differ = 5
+max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 47
-max_payload_diffs = 8
+max_state_diffs = 46
+max_payload_diffs = 7
 absent = [
     "rpc editboat missing update @ boatbuildingstation.deployed: -",
     "rpc playerattack missing rpc client_setjustattacked @ steeringwheel.deployed: AntiHack EffectHack: Tried to run an impact effect outside of entity 'steeringwheel.deployed' bounds by #.#m",
     "rpc rpc_wantsdismount extra rpc forcepositionto @ steeringwheel.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "rpc playerattack missing rpc client_setjustattacked @ hull_square: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: -#.#, y: #.#, z: -#.# })))",
 ]
