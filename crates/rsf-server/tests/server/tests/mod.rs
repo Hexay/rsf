@@ -180,6 +180,7 @@ mod kill_regroup;
 mod ladder_count;
 mod skin_fixture;
 mod vine;
+mod vine_stump;
 mod vine_swing;
 mod wall_skin;
 mod wallpaper;
@@ -274,6 +275,8 @@ mod physx_one_step;
 mod physx_one_step_balloon;
 #[cfg(feature = "physx")]
 mod physx_one_step_boat;
+#[cfg(feature = "physx")]
+mod physx_one_step_dpv;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
@@ -395,6 +398,8 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod schedule;
+#[cfg(feature = "physx")]
+mod scooter_drive;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;

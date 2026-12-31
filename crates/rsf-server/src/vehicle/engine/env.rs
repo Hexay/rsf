@@ -316,13 +316,23 @@ impl Env for WorldEnv<'_> {
     }
 
     fn dismount_all_players(&mut self, _ent: u64) {
+        // a DPV is its own seat (`BaseMountable.DismountAllPlayers`)
+        if crate::deployable::ctx::is(self.world, self.e, "DiverPropulsionVehicle") {
+            return crate::vehicle::dismount::dismount_all_players(self.world, self.e);
+        }
         crate::vehicle::boat_load::dismount_all_players(self.world, self.e);
     }
 
-    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else as it is.
+    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`), else a PhysX body's; else as it is.
     fn body_asleep(&mut self, _ent: u64) -> bool {
-        super::dump::pinned_flags(self.world, self.e)
-            .map_or_else(|| flags::has(self.world, self.e, flags::RESERVED6), |f| f & flags::RESERVED6 != 0)
+        let pinned = super::dump::pinned_flags(self.world, self.e);
+        #[cfg(feature = "physx")]
+        if pinned.is_none()
+            && let Some((_, asleep)) = crate::item_physics::physx::push::motion(self.world, self.e)
+        {
+            return asleep;
+        }
+        pinned.map_or_else(|| flags::has(self.world, self.e, flags::RESERVED6), |f| f & flags::RESERVED6 != 0)
     }
 
     fn client_rpc_fuel(&mut self, _ent: u64, amount: u16, ticks: u8) {
@@ -355,6 +365,16 @@ impl Env for WorldEnv<'_> {
         #[cfg(feature = "physx")]
         let depth = depth.or_else(|| crate::item_physics::physx::sub_drive::depth(self.world, self.e));
         depth.unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
+    }
+
+    #[cfg(feature = "physx")]
+    fn dpv_water_and_drag(&mut self, mounted: bool) -> Option<rsf_vehicle::dpv_drive::DpvWater> {
+        crate::item_physics::physx::dpv_drive::water_and_drag(self.world, self.e, mounted)
+    }
+
+    #[cfg(feature = "physx")]
+    fn dpv_forces(&mut self, sub: &mut rsf_vehicle::sub::Sub, drive: &rsf_vehicle::dpv_drive::DpvDrive) {
+        crate::item_physics::physx::dpv_drive::fixed_update(self.world, self.e, sub, drive);
     }
 
     #[cfg(feature = "physx")]

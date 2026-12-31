@@ -24,6 +24,8 @@ const BOBBER: &str = "FishingBobber";
 const CANOPY: &str = "ParachuteUnpacked";
 /// No Buoyancy: its own forces (`balloon`).
 const BALLOON: &str = "HotAirBalloon";
+/// A `BaseMountable` with a Buoyancy (`dpv_drive`).
+const SCOOTER: &str = "DiverPropulsionVehicle";
 
 /// The boat's Rigidbody (components.json) with `ServerInit`'s `centerOfMass`.
 #[derive(Debug, Clone, Copy)]
@@ -37,6 +39,8 @@ pub struct BoatRb {
     pub collision: u32,
     /// None: Unity's, off the shapes.
     pub com: Option<[f32; 3]>,
+    /// Its prefab's own `inertiaTensor` about `com` (a scooter); None: Unity's, off the shapes.
+    pub tensor: Option<[f32; 3]>,
     /// A player boat's prefab mass, under which its parts join before `mass` is set (`player_boat`).
     pub prefab_mass: Option<f32>,
     /// Its `OnCollisionEnter` hears hits: a `BaseSubmarine` (`sub_collision`).
@@ -83,7 +87,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         Some("centerOfMass")
     } else if info.is(CANOPY) {
         Some("centreOfMassRoot")
-    } else if crate::loot::freeable::untied(world, e) {
+    } else if info.is(SCOOTER) || crate::loot::freeable::untied(world, e) {
         None
     } else {
         return None;
@@ -95,7 +99,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let collision = rb.collision_mode()?;
     let com = match com_field {
         Some(f) => Some(crate::deployable::ctx::field_point(world, e, f).map(|c| [c.x, c.y, c.z])?),
-        None => None,
+        None => rb.mass_frame.map(|m| m.0),
     };
     let own = if info.is("PlayerBoat") { Some(super::player_boat::mass(world, e)?) } else { None };
     Some(BoatRb {
@@ -107,6 +111,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         max_angular: rb.max_angular_velocity?,
         collision,
         com,
+        tensor: com_field.is_none().then_some(rb.mass_frame).flatten().map(|m| m.1),
         reports: info.is("BaseSubmarine"),
     })
 }
@@ -148,7 +153,8 @@ pub(super) fn adopt_loaded(world: &mut World) {
     let mut loaded: Vec<Entity> = q.iter(world).filter(|(_, v)| !v.buoyancy_offsets.is_empty()).map(|(e, _)| e).collect();
     if !live_save(world) {
         let mut engines = world.query_filtered::<(Entity, &crate::vehicle::engine::Engine), Without<PhysxBody>>();
-        loaded.extend(engines.iter(world).filter(|(_, en)| en.0.kind == rsf_vehicle::Kind::Balloon).map(|(e, _)| e));
+        let joins = |k| matches!(k, rsf_vehicle::Kind::Balloon | rsf_vehicle::Kind::Dpv);
+        loaded.extend(engines.iter(world).filter(|(_, en)| joins(en.0.kind)).map(|(e, _)| e));
     }
     for e in loaded {
         if !crate::deployable::ctx::is(world, e, "PlayerBoat") && rigidbody(world, e).is_some() {

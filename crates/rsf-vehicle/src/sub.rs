@@ -39,6 +39,9 @@ pub struct Sub {
     pub climb: f32,
     /// `PhysicalRudderAngle`
     pub rudder_angle: f32,
+    /// A DPV's `targetPitch`, `targetRoll`.
+    pub pitch: f32,
+    pub roll: f32,
 }
 
 impl Sub {

@@ -282,7 +282,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let boat = info.is("BaseBoat");
     let balloon = info.is("HotAirBalloon");
     #[cfg(feature = "physx")]
-    let sub = info.is("BaseSubmarine");
+    let dives = info.is("BaseSubmarine") || info.is("DiverPropulsionVehicle");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
@@ -324,7 +324,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
     #[cfg(feature = "physx")]
-    if boat || sub || balloon {
+    if boat || dives || balloon {
         crate::item_physics::physx::boat::server_init(world, e);
     }
 }
@@ -408,7 +408,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     horse_inventory::save(world, e, info, msg);
     ballista::save(world, e, msg);
     mlrs::save::save(world, e, msg);
-    vine::save(world, e, msg);
+    vine::save(world, e, info, msg);
     engine::save(world, e, msg);
     engine::ground_save::save(world, e, info, msg);
     boat_load::save(world, e, msg);
@@ -426,7 +426,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
     parachute::player_server_input(world, player, seat);
-    vine::swing::player_server_input(world, player, seat);
+    vine::ride::player_server_input(world, player, seat);
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 

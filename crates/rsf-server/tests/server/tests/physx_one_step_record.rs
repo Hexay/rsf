@@ -81,7 +81,11 @@ impl Rec {
     }
 
     pub fn is_boat(&self) -> bool {
-        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c)) || self.is_sub()
+        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c)) || self.is_sub() || self.is_dpv()
+    }
+
+    pub fn is_dpv(&self) -> bool {
+        self.is("DiverPropulsionVehicle")
     }
 
     pub fn is_sub(&self) -> bool {
@@ -112,7 +116,8 @@ impl Rec {
             "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
             "BaseSubmarine" => "assets/content/vehicles/submarine/submarinesolo.entity.prefab",
             "SubmarineDuo" => "assets/content/vehicles/submarine/submarineduo.entity.prefab",
-            "HotAirBalloon" => "assets/prefabs/deployable/hot air balloon/hotairballoon.prefab",
+            "DiverPropulsionVehicle" => "assets/content/vehicles/dpv/dpv.deployed.prefab",
+            "HotAirBalloon" =>"assets/prefabs/deployable/hot air balloon/hotairballoon.prefab",
             "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
             "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
             // entities.json: only the human-powered ones have the hop
