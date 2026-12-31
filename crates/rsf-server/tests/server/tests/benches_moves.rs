@@ -198,6 +198,7 @@ fn the_cooking_benchs_oven_has_the_benchs_owner() {
         embedded: false,
         nested_at: None,
         reparent: None,
+        keeper: None,
         disk: ProtoEntity { base_entity: Some(Box::new(BaseEntity::default())), ..Default::default() },
     };
     let w = l.c.h.sim.world_mut();
