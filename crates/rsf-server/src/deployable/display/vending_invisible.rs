@@ -2,10 +2,13 @@
 //! and the shopkeeper events its overrides send (the overrides: `vending`, `vending_guard`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::vending::Vending;
 use crate::base::flags::RESERVED11;
 use crate::deployable::ctx;
+use crate::deployable::small::npc_vending_port::invisible_save;
+use crate::entity::save::SaveInfo;
 use crate::notify::gesture;
 
 /// `cachedShopKeeper`'s net id, set by `SetAttachedNPC` (`entity::init_flags::attach_shopkeepers`)
@@ -54,6 +57,14 @@ pub fn load(world: &mut World, vm: Entity, attached_npc: Option<u64>) {
     if let Some(id) = attached_npc.filter(|_| is_invisible(world, vm)) {
         world.entity_mut(vm).insert(AttachedNpc(id));
     }
+}
+
+/// port: InvisibleVendingMachine.Save — `npcVendingMachine`; after `persist::clocks::advance`, which moves a record's.
+#[crate::probe::hit]
+pub fn save(world: &World, vm: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    let Some(v) = world.get::<Vending>(vm).filter(|v| v.m.invisible) else { return };
+    let attached = world.get::<AttachedNpc>(vm).map_or(0, |n| n.0);
+    msg.npc_vending_machine = Some(Box::new(invisible_save(attached, v.next_order_refresh, info.game_time(world))));
 }
 
 /// `cachedShopKeeper.Get`.

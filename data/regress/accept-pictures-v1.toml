@@ -32,14 +32,14 @@ console = false
 "window.sav" = "d070a2610fdf128a0bcae6430c29271e11d81cc769c5f1f12cfc35bab9ec4939"
 
 [expect]
-max_differ = 2
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 21
+max_state_diffs = 18
 max_payload_diffs = 5
-absent = []
-causes = [
+absent = [
     "ConsoleCommand missing rpc client_treespawned @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_sendfreshcontacts missing rpc client_treespawned @ relationship_manager: -",
 ]
+causes = []

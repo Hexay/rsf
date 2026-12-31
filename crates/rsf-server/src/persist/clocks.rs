@@ -53,7 +53,7 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     if let Some(r) = rec.battering_ram.as_mut() {
         r.time = fixed_time(world, info.game_time(world));
     }
-    // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`.
+    // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`; a live machine's is `vending_invisible::save`'s.
     if let Some(v) = rec.npc_vending_machine.as_mut() {
         v.next_refresh -= dt;
     }
@@ -89,19 +89,6 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
             io.generic_float1 = alive(io.generic_float1);
         }
         io.generic_float2 = alive(io.generic_float2);
-    }
-}
-
-/// The loaded record's clock fields that a viewer's snapshot also carries: InvisibleVendingMachine.Save's
-/// `nextOrderRefresh.LeftFrom`. TODO(exact): the others `advance` moves on for the disk only.
-pub fn advance_network(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    if let Some(v) = msg.npc_vending_machine.as_mut()
-        && let Some(at) = world.get_resource::<LoadedAt>()
-        && world.get::<super::disk::DiskOnly>(e).is_some()
-    {
-        // lockstep's `Time.time` is 0 from the load to its start frame
-        let lockstep = world.contains_resource::<crate::determinism::start::StartFrame>();
-        v.next_refresh -= if lockstep { info.game_time(world) } else { info.time - at.time };
     }
 }
 
