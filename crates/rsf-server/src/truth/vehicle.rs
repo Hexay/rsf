@@ -102,6 +102,7 @@ pub struct VehicleFields {
     pub boat: Option<super::boat_fields::BoatFields>,
     pub sub: Option<rsf_vehicle::sub_drive::SubFields>,
     pub balloon: Option<rsf_vehicle::balloon_lift::BalloonFields>,
+    pub dpv: Option<rsf_vehicle::dpv_drive::DpvFields>,
 }
 
 /// `MotorRowboat`'s drag fields, C# initializers as defaults.
@@ -335,5 +336,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         boat: super::boat_fields::parse(v, chain),
         sub: super::boat_fields::parse_sub(v, chain),
         balloon: super::boat_fields::parse_balloon(v, chain),
+        dpv: super::boat_fields::parse_dpv(v, chain),
     })
 }

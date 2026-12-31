@@ -282,7 +282,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let boat = info.is("BaseBoat");
     let balloon = info.is("HotAirBalloon");
     #[cfg(feature = "physx")]
-    let sub = info.is("BaseSubmarine");
+    let dives = info.is("BaseSubmarine") || info.is("DiverPropulsionVehicle");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
@@ -324,7 +324,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
     #[cfg(feature = "physx")]
-    if boat || sub || balloon {
+    if boat || dives || balloon {
         crate::item_physics::physx::boat::server_init(world, e);
     }
 }

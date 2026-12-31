@@ -30,6 +30,7 @@ pub mod car_save;
 pub mod car_tyres;
 pub mod car_tick;
 pub mod dpv;
+pub mod dpv_drive;
 pub mod engine;
 pub mod engine_storage;
 pub mod env;

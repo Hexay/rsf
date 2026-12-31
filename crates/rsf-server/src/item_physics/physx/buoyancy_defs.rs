@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
+use rsf_unity::unity::transform::Local;
 use serde_json::Value;
 
 use super::Scene;
@@ -44,6 +45,8 @@ pub(super) struct Def {
     pub flow_force_disabled: bool,
     pub flow_movement_scale: f32,
     pub water_impact: Option<String>,
+    /// Its own Transform below the root, root first; empty when that is the root's pose.
+    pub nodes: Vec<Local>,
     pub points: Vec<Point>,
     /// `points` indices in `BuoyancyPoint.Start` order: the prefab's pre-order (`$siblings`), else `points` order.
     pub start_order: Vec<usize>,
@@ -77,9 +80,19 @@ fn vec(v: Option<&Value>) -> Option<Vec3> {
     Some(v3(float(a.first())?, float(a.get(1))?, float(a.get(2))?))
 }
 
-/// The prefab's Buoyancy on its root Rigidbody (`rigidBody` ""). TODO(exact): its transform is
-/// taken as the root's; true of the boats and SubmarineDuo (out/thrown/subframe.py), not checked
-/// for the rest.
+/// `$nodes`, empty when every one lies on the root.
+fn nodes(v: &Value) -> Option<Vec<Local>> {
+    let node = |n: &Value| {
+        let q = n.get("localRotation")?.as_array()?;
+        let rotation = rsf_physics::quat(float(q.first())?, float(q.get(1))?, float(q.get(2))?, float(q.get(3))?);
+        Some(Local { position: vec(n.get("localPosition"))?, rotation, scale: vec(n.get("localScale"))? })
+    };
+    let all = v.get("$nodes")?.as_array()?.iter().map(node).collect::<Option<Vec<_>>>()?;
+    let root = Local { position: Vec3::ZERO, rotation: rsf_physics::Quat::IDENTITY, scale: Vec3::ONE };
+    Some(if all.iter().all(|n| *n == root) { Vec::new() } else { all })
+}
+
+/// The prefab's Buoyancy on its root Rigidbody (`rigidBody` "").
 fn parse_def(prefab: &Value) -> Option<Def> {
     let v = prefab.get("buoyancy")?.as_array()?.iter().find(|b| b.get("rigidBody").and_then(Value::as_str) == Some(""))?;
     let f = |k: &str, d: f32| float(v.get(k)).unwrap_or(d);
@@ -122,6 +135,7 @@ fn parse_def(prefab: &Value) -> Option<Def> {
         flow_force_disabled: b("FlowForceDisabled", false),
         flow_movement_scale: f("flowMovementScale", 1.0),
         water_impact: v.get("waterImpacts").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
+        nodes: nodes(v).unwrap_or_default(),
         points,
         start_order,
     })

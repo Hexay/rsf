@@ -2,6 +2,7 @@
 
 use rsf_vehicle::balloon_lift::BalloonFields;
 use rsf_vehicle::boat_port::{Correction, CorrectionForceMode};
+use rsf_vehicle::dpv_drive::DpvFields;
 use rsf_vehicle::sub_drive::SubFields;
 use serde_json::Value;
 
@@ -16,6 +17,26 @@ pub(super) fn parse_sub(v: &Value, chain: &[String]) -> Option<SubFields> {
         turn_power: f("turnPower", 0.25),
         depth_change_target_speed: f("depthChangeTargetSpeed", 1.0),
         max_rudder_angle: f("maxRudderAngle", 35.0),
+    })
+}
+
+/// `DiverPropulsionVehicle`'s own fields (`item_physics::physx::dpv_drive`), C# initializers as defaults.
+pub(super) fn parse_dpv(v: &Value, chain: &[String]) -> Option<DpvFields> {
+    if !chain.iter().any(|c| c == "DiverPropulsionVehicle") {
+        return None;
+    }
+    let f = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32;
+    Some(DpvFields {
+        engine_kw: f("engineKW", 25.0),
+        turn_power: f("turnPower", 0.1),
+        depth_change_target_speed: f("depthChangeTargetSpeed", 1.0),
+        min_water_depth: f("minWaterDepth", 0.75),
+        rot_stability: f("rotStability", 0.05),
+        rot_power: f("rotPower", 1.0),
+        rot_target_change_rate: f("rotTargetChangeRate", 1.0),
+        vert_stability: f("vertStability", 0.1),
+        max_pitch: f("maxPitchDegrees", 20.0),
+        max_roll: f("maxRollDegrees", 30.0),
     })
 }
 
