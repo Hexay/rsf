@@ -91,7 +91,8 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   `Explode`). A thrown charge is a swept sphere under gravity (PhysX damping) on that mask
   without layer 20 [inferred]; on contact `OnCollision`: `DoStick` onto an entity
   (`CanStickTo`: a dud only while burning), bounce effect; unstuck it stops (on a floor) or drops
-  (off a wall) — a stand-in for PhysX until W4. A sweep misses a shape it starts in: on its first
+  (off a wall) — a stand-in for PhysX until W4. A cassette recorder sweeps its own box too
+  (`box_sweep`): its first contact is final, ground included. A sweep misses a shape it starts in: on its first
   step a body inside entity colliders (thrown from inside a Bradley turret) gets one contact per
   collider its sphere overlaps (`start_contacts`; at its position, facing back: PhysX's per-shape
   depenetration point, normal and report order are TODO(exact); with `+rsf.physx 1` PhysX's own
