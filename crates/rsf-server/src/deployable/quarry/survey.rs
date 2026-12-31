@@ -45,7 +45,7 @@ pub fn explode(world: &mut World, e: Entity) {
     let crater = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("craterPrefab")?.as_str().map(str::to_owned));
     let charge = crate::plugins::stack_hooks::survey_charge(world, e);
     // before the blast: ours kills the charge at once, vanilla's still has its net id and triggers
-    let wet = crate::item_physics::live_water::test(world, e, pos);
+    let wet = crate::item_physics::live_water::test(world, pos, true, true, Some(e));
     crate::weapons::explosive::explode(world, e);
     if wet {
         return;

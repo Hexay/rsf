@@ -19,17 +19,11 @@ struct LiveWater<'w> {
     reader: Waves,
 }
 
-/// port: WaterLevel.Test(Vector3,bool,bool,BaseEntity) — with waves and volumes, for `e`. Pools count once
-/// `bones::tree` is loaded.
+/// port: WaterLevel.Test(Vector3,bool,bool,BaseEntity) — pools count once `bones::tree` is loaded.
 #[crate::probe::hit]
-pub fn test(world: &World, e: Entity, pos: Vec3) -> bool {
-    let id = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
-    test_for(world, id, pos)
-}
-
-/// [`test`] for the entity of net id `id`.
-pub fn test_for(world: &World, id: Option<u64>, pos: Vec3) -> bool {
-    get_water_info(&LiveWater { world, reader: Waves::now(world) }, pos, true, true, id).is_valid
+pub fn test(world: &World, pos: Vec3, waves: bool, volumes: bool, for_entity: Option<Entity>) -> bool {
+    let id = for_entity.and_then(|e| world.get::<crate::entity::Networkable>(e)).map(|n| n.id.0);
+    get_water_info(&LiveWater { world, reader: Waves::now(world) }, pos, waves, volumes, id).is_valid
 }
 
 /// `WaterLevel.GetWaterInfo(pos, waves, volumes)` in `ServerMgr.Update`.

@@ -165,7 +165,7 @@ impl Env for WorldEnv<'_> {
         let field = |f| crate::deployable::ctx::field_point(self.world, self.e, f);
         let local = crate::vehicle::prefab(self.world, self.e).and_then(|i| i.components.waterlogged);
         let local = local.or_else(|| field("waterSample")).or_else(|| field("engineHeight"));
-        crate::item_physics::live_water::test(self.world, self.e, local.map_or(p, |l| p + q.rotate(l)))
+        crate::item_physics::live_water::test(self.world, local.map_or(p, |l| p + q.rotate(l)), true, true, Some(self.e))
     }
 
     #[cfg(feature = "physx")]

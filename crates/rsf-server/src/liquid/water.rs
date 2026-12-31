@@ -92,7 +92,7 @@ pub fn sv_drink(world: &mut World, player: Entity, target: Entity, args: &[u8]) 
     let at: PVec3 = world.get::<Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());
     let d = pos - at;
     let near = (d.x * d.x + d.y * d.y + d.z * d.z).sqrt() <= 5.0;
-    if !pos.is_finite() || !can_consume(world, player) || !near || !crate::item_physics::live_water::test(world, target, pos) || !can_drink_mounted(world, target) {
+    if !pos.is_finite() || !can_consume(world, player) || !near || !crate::item_physics::live_water::test(world, pos, true, true, Some(target)) || !can_drink_mounted(world, target) {
         tracing::debug!(target: "rsf_server::validate", "SV_Drink refused at {pos:?} (player at {at:?})");
         return Ok(());
     }

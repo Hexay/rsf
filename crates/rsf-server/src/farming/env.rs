@@ -26,7 +26,7 @@ impl Env for ServerEnv<'_> {
             Leaf::Outside => 1.0,
             Leaf::GroundType => ground_type_value(self.world, at),
             Leaf::Biome => biome(self.world, at) as f32,
-            Leaf::UnderWater => f32::from(u8::from(crate::item_physics::live_water::test_for(self.world, Some(ent), at))),
+            Leaf::UnderWater => f32::from(u8::from(crate::item_physics::live_water::test(self.world, at, true, true, super::entity_of(self.world, ent)))),
         }
     }
 }

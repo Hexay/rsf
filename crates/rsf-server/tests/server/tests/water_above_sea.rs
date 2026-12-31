@@ -60,7 +60,7 @@ fn a_lake_drowns_a_ridden_engine_and_dry_land_starts_it_again() {
         for (place, p) in [("dry land", rsf_physics::v3(at.x, at.y + 60.0, at.z)), ("open sea", rsf_physics::v3(-700.0, -0.5, 0.0))] {
             let start = std::time::Instant::now();
             for _ in 0..10_000 {
-                std::hint::black_box(crate::item_physics::live_water::test(s.h.sim.world(), e, p));
+                std::hint::black_box(crate::item_physics::live_water::test(s.h.sim.world(), p, true, true, Some(e)));
             }
             println!("\nmeasured test, {place}: {:?} per call", start.elapsed() / 10_000);
         }
