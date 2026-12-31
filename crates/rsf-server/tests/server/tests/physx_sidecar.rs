@@ -55,6 +55,32 @@ fn a_sidecar_motorbike_drives() {
     assert!(off.length() < 0.02, "the sidecar came off its hinge: {off:?}");
 }
 
+/// Loaded and saved at once, PhysX off and on: the angle the save had.
+#[test]
+#[ignore = "needs out/botfarm/sidecar-drive-v2, out/truth/26139947 and out/physics/26139947"]
+fn a_loaded_sidecar_motorbike_keeps_its_angle() {
+    use crate::entity::saved::Restored;
+    use crate::entity::save::{SaveInfo, save};
+    let _lock = one_scene();
+    let run = super::physx_player_boat::root().join("out/botfarm/sidecar-drive-v2");
+    let angle = |m: &rsf_proto::generated::protobuf::Entity| m.bike.as_ref().map_or(0.0, |b| b.sidecar_angle);
+    for physx in [false, true] {
+        let mut sim = super::player_water::boot_with(|c| {
+            c.map = run.join("vanilla/proceduralmap.2000.2026.289.map");
+            c.save = Some(run.join("r1/window.sav"));
+            (c.physx, c.physx_rides) = (physx, physx);
+        });
+        let w = sim.world_mut();
+        let loaded: Vec<(Entity, f32)> = w.query::<(Entity, &Restored)>().iter(w).map(|(e, r)| (e, angle(&r.0))).filter(|a| a.1 != 0.0).collect();
+        assert!(!loaded.is_empty(), "the save has no sidecar at an angle");
+        for (e, had) in loaded {
+            let m = save(w, e, SaveInfo::disk(1.0, 1)).unwrap();
+            println!("speed: physx {physx}, loaded at {had}, saves {}", angle(&m));
+            assert_eq!(angle(&m), had, "physx {physx}");
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_sidecar_motorbike_sends_its_sidecar_angle() {

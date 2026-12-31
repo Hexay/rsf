@@ -32,14 +32,14 @@ pub fn ram_wheel_and_door(world: &World, e: Entity) -> (f32, f32) {
         .map_or((0.0, RAM_DOOR_CLOSED), |r| (r.drive_wheel_vel, r.door_angle))
 }
 
-/// `Bike.SidecarAngle`; 0 until a step has moved the sidecar.
+/// `Bike.SidecarAngle`, the hinge Transform's: the PhysX scene's once it has moved the sidecar, else a restored bike's
+/// saved one, else a fresh bike's 0. Vanilla's Load doesn't read it: a restarted server's is 0 until its first step.
 pub fn sidecar_angle(world: &World, e: Entity) -> f32 {
     #[cfg(feature = "physx")]
     if let Some(a) = crate::item_physics::physx::car_door::angles(world, e) {
         return a.z;
     }
-    let _ = (world, e);
-    0.0
+    world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.bike.as_deref()).map_or(0.0, |b| b.sidecar_angle)
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
