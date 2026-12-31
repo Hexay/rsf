@@ -1,0 +1,16 @@
+entry = "accept-boats-v4"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 3d88c8167 fails it too (no branch touches its toml)"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 7
+after = 8
+commit = "0f1a1309a"
+wave = "20261231-180221-stack-1231bo"
+branches = ["stack-1231bo"]

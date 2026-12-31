@@ -30,6 +30,9 @@ pub struct Set {
     pub body_speeds: Vec<(u64, f32)>,
     /// `ranUpdateTick`
     pub ran: bool,
+    pub shunt: Option<super::train_shunt::Shunt>,
+    /// `LinedUpToUnload` and `unloaderPos`
+    pub lined_up: Option<(usize, rsf_physics::Vec3)>,
     /// `staticCollidingAtFront` / `Rear` with their monitored contents.
     pub front: EndState,
     pub rear: EndState,
@@ -67,6 +70,21 @@ pub struct CompleteTrains {
     pub cars: HashMap<Entity, Car>,
     /// By barricade: `HittableByTrains.hitTrain` and whether `hitTrainTrigger` is that car's front one.
     pub hit_by: HashMap<Entity, (Entity, bool)>,
+    /// `CoalingTower.unloadersInWorld`
+    pub towers: Vec<(Entity, super::coaling_tower::Tower)>,
+    /// By `PercentFullStorageContainer`: `prevPercentFull`.
+    pub percent_full: HashMap<Entity, f32>,
+}
+
+/// port: CompleteTrain.TryGetAdjacentTrainCar
+#[crate::probe::hit]
+pub fn try_get_adjacent_train_car(world: &World, train_car: Entity, next: bool, forward_dir: rsf_physics::Vec3) -> Option<Entity> {
+    let cars = &set_of(world, train_car)?.cars;
+    let forward = crate::math::unity::rotate(crate::entity::bounds::world_frame(world, train_car).1, rsf_physics::v3(0.0, 0.0, 1.0));
+    let forward = if car(world, train_car)?.backwards { forward * -1.0 } else { forward };
+    let next = next == (crate::math::unity::dot_v(forward, forward_dir) >= 0.0);
+    let i = cars.iter().position(|&c| c == train_car)?;
+    cars.get(if next { i + 1 } else { i.checked_sub(1)? }).copied()
 }
 
 pub fn car(world: &World, e: Entity) -> Option<&Car> {

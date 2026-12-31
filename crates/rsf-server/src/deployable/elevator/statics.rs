@@ -121,6 +121,15 @@ pub fn clear_busy(world: &mut World, top: Entity) {
     notify_lift_doors_open(world, top, true);
 }
 
+/// port: ElevatorLiftStatic.NotifyNewFloor — whether it can go up and down from there.
+#[crate::probe::hit]
+pub fn notify_new_floor(world: &mut World, lift: Entity, new: i32, total: i32) {
+    if ctx::is(world, lift, "ElevatorLiftStatic") {
+        ctx::set(world, lift, RESERVED3, new < total);
+        ctx::set(world, lift, crate::base::flags::RESERVED4, new > 0);
+    }
+}
+
 const PULSE: super::lift::Timer = super::lift::Timer::ClearPowerOutput;
 
 /// port: ElevatorStatic.OnLiftArrivedAtFloor

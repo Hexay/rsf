@@ -39,6 +39,10 @@ reserved first) get only their unsaved `MapMarker` children (vending markers, cr
 the save carries the rest; other unsaved children (monument spawn groups, NPC kits) belong to
 systems not ported.
 
+References between nested children (IO wires, a lift and its floors, a card table's storages, a slot machine's stake)
+are dumped with the dump's net ids: `children::sibling_links` looks them up among the root's own children. A floating
+city's children then run `PostMapEntitySpawn`. Zipline targets are not in truth yet.
+
 ## Kill cascade
 
 `kill_mode` kills, children first, every entity with `SpawnedBy(e)` (vanilla `DoServerDestroy` →
