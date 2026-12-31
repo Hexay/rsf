@@ -135,7 +135,7 @@ pub(super) fn server_fall(world: &mut World, e: Entity) {
         to = to + -PVec3::UP * num5;
         set_fall(world, e, Some(fall));
         super::estimated::update(world, e, position, to, num);
-        if crate::liquid::water::test(world, to) || inside_terrain(world, to) {
+        if crate::item_physics::live_water::test(world, e, to) || inside_terrain(world, to) {
             land(world, e);
         }
     }

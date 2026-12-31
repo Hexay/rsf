@@ -1,7 +1,5 @@
 //! Water in the world: which liquid a point holds (`WaterResource`) and drinking from it
-//! (`BasePlayer.SV_Drink`). The water surface is the ocean at rest (TODO: waves and the map's
-//! water layer, as `metabolism::environment`); no `WaterBody` is radioactive here (TODO: the
-//! Water-layer colliders `FindWaterBodyAtPos` traces).
+//! (`BasePlayer.SV_Drink`). No `WaterBody` is radioactive here (TODO: the Water-layer colliders `FindWaterBodyAtPos` traces).
 
 use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
@@ -14,7 +12,6 @@ use crate::truth::ItemDefinitions;
 
 /// `TerrainTopology` River | Riverside | Lake | Lakeside: `WaterResource.IsFreshWater`'s mask.
 pub const FRESH_TOPOLOGY: i32 = 245_760;
-const OCEAN_LEVEL: f32 = 0.0;
 
 /// port: WaterResource.SV_GetAtPoint — fresh water on river/lake topology, else salt water.
 #[crate::probe::hit]
@@ -46,15 +43,6 @@ pub fn merge(world: &World, first: i32, second: i32) -> i32 {
         }
     }
     first
-}
-
-/// port: WaterLevel.Test(Vector3,bool,bool,BaseEntity) — under the surface, at most 1 m under the terrain.
-#[crate::probe::hit]
-pub fn test(world: &World, pos: PVec3) -> bool {
-    let terrain = world
-        .get_resource::<crate::world::WorldInfo>()
-        .map_or(0.0, |w| w.height.height(pos.x, pos.z));
-    pos.y <= OCEAN_LEVEL && pos.y >= terrain - 1.0
 }
 
 /// port: LiquidContainer.SVDrink (guard `MaxDistance(3)`) — the first item of its inventory the
@@ -104,7 +92,7 @@ pub fn sv_drink(world: &mut World, player: Entity, target: Entity, args: &[u8]) 
     let at: PVec3 = world.get::<Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());
     let d = pos - at;
     let near = (d.x * d.x + d.y * d.y + d.z * d.z).sqrt() <= 5.0;
-    if !pos.is_finite() || !can_consume(world, player) || !near || !test(world, pos) || !can_drink_mounted(world, target) {
+    if !pos.is_finite() || !can_consume(world, player) || !near || !crate::item_physics::live_water::test(world, target, pos) || !can_drink_mounted(world, target) {
         tracing::debug!(target: "rsf_server::validate", "SV_Drink refused at {pos:?} (player at {at:?})");
         return Ok(());
     }
