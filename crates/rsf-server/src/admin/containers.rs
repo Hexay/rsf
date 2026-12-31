@@ -52,7 +52,7 @@ fn around(world: &World, player: Entity, radius: i32) -> Vec<Entity> {
 
 /// port: ItemContainer.Clear
 #[crate::probe::hit]
-fn clear(world: &mut World, c: &mut ItemContainer) {
+pub fn clear(world: &mut World, c: &mut ItemContainer) {
     let items = std::mem::take(&mut c.items);
     c.dirty |= !items.is_empty();
     for item in &items {
@@ -62,7 +62,7 @@ fn clear(world: &mut World, c: &mut ItemContainer) {
 
 /// `f` on `e`'s inventory, then what the entity does about a change. TODO(exact): the `onItemAddedRemoved` of the
 /// classes `loot::deposit` runs by item (planter fertilizer, workbench upgrades, beehive).
-fn with_inventory<T>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut ItemContainer) -> T) -> Option<T> {
+pub fn with_inventory<T>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut ItemContainer) -> T) -> Option<T> {
     let mut c = source::get(world, None, e)?.clone();
     let out = f(world, &mut c);
     source::set(world, None, e, c);
