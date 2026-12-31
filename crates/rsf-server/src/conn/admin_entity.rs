@@ -131,8 +131,9 @@ pub(super) fn admin_kill(world: &mut World, e: Entity) {
     {
         admin_kill(world, p);
     }
-    // RidableHorse.AdminKill. TODO(exact): its hitch, tow and traveled-distance parts.
+    // RidableHorse.AdminKill. TODO(exact): its tow and traveled-distance parts.
     if info.is("RidableHorse") {
+        crate::vehicle::horse_hitch::try_leave_hitch(world, e);
         crate::vehicle::ragdoll::ragdoll_all_riders(world, e);
     }
     crate::entity::kill::kill_mode(world, e, DestroyMode::GIB);

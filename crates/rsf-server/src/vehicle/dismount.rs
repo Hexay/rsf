@@ -136,6 +136,7 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
     }
     super::engine::player_dismounted(world, seat);
     super::update::horse_dismounted(world, seat);
+    super::horse_hitch::player_dismounted(world, seat);
     super::waterwheel::on_player_dismounted(world, seat);
     super::vine::ride::on_player_dismounted(world, seat, player);
     crate::deployable::electric::computer::on_player_dismounted(world, seat, player);
