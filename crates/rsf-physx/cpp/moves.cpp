@@ -1,5 +1,7 @@
 // Moving actors already in the scene, as Unity does on a transform sync, and sleep control.
 #include "shim.h"
+#include "NpRigidDynamic.h"
+#include "ScBodySim.h"
 
 extern "C" {
 
@@ -63,6 +65,24 @@ void rsfpx_sleep(RsfWorld* w, uint32_t id) {
 
 void rsfpx_wake(RsfWorld* w, uint32_t id) {
     if (PxRigidDynamic* a = body(w, id)) a->wakeUp();
+}
+
+static Sc::BodySim* sim_of(RsfWorld* w, uint32_t id) {
+    PxRigidDynamic* a = body(w, id);
+    return a ? static_cast<NpRigidDynamic*>(a)->getScbBodyFast().getScBody().getSim() : nullptr;
+}
+
+// How far a kinematic body without a target is on its way to sleep (BodySim::deactivateKinematic).
+uint32_t rsfpx_kinematic_settling(RsfWorld* w, uint32_t id) {
+    const Sc::BodySim* s = sim_of(w, id);
+    return s ? s->readInternalFlag(Sc::BodySim::BF_KINEMATIC_MOVE_FLAGS) : 0;
+}
+
+void rsfpx_set_kinematic_settling(RsfWorld* w, uint32_t id, uint32_t flags) {
+    if (Sc::BodySim* s = sim_of(w, id)) {
+        s->clearInternalFlag(Sc::BodySim::BF_KINEMATIC_MOVE_FLAGS);
+        s->raiseInternalFlag(Sc::BodySim::InternalFlags(flags & Sc::BodySim::BF_KINEMATIC_MOVE_FLAGS));
+    }
 }
 
 }  // extern "C"

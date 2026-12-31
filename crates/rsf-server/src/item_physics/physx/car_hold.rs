@@ -6,6 +6,17 @@ use bevy_ecs::prelude::*;
 use super::cars::{CarPx, with_car};
 
 impl CarPx {
+    /// A rebuilt body stays kinematic and as far from sleep as the old one (`World::kinematic_settling`): in vanilla a
+    /// module's colliders join the same actor.
+    /// TODO(exact): join the shapes to the actor. Rebuilt in the step it falls asleep, it reads awake at its next sleep.
+    pub(super) fn keep_kinematic(&mut self, px: &mut rsf_physx::World, settling: u32) {
+        if !self.kinematic {
+            self.kinematic = true;
+            px.set_kinematic(self.id, true);
+        }
+        px.set_kinematic_settling(self.id, settling);
+    }
+
     /// `wheelCollider.enabled = on`: a body's last wheel switched off frees its vehicle, the next one on makes a new one.
     pub fn set_wheel_enabled(&mut self, wheel: usize, on: bool) {
         let root = self.root_wheels();

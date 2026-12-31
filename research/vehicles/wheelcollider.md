@@ -213,7 +213,8 @@ What a car lift's hold and release do (BaseModularVehicle.DisablePhysics / Enabl
   Cleanup (0x1737b50) only frees its slot while other wheels hold the vehicle, and its Create (0x17370d0) takes that slot
   again: the vehicle, its compressions and its low speed timers stay. Off also redoes the mass (0xda86a0), then wakes.
 - The vehicle manager (0x15c3af0, 0x15c4630) updates every vehicle, a kinematic body's too: compressions and timers
-  follow the held pose. CarPhysics' 1e-5 motor torque makes each update wake the body, so a held car stays awake.
+  follow the held pose. CarPhysics' 1e-5 motor torque makes an update wake a body that sleeps, and
+  PhysX puts a held one to sleep two steps later (`BodySim::deactivateKinematic`): a held car sleeps every third step.
 - So after 10 s without moving CarPhysics switches a held car's wheels off, as a free one's. The last wheel off frees the vehicle and its
   constraints. Without a vehicle a held body falls asleep, and CarPhysics leaves the wheels of a sleeping kinematic body off.
 - A new vehicle (0x15bcb90, 0x1dcf620) runs `PxVehicleNoDrive::setToRestState`: a dynamic body's velocity and forces go

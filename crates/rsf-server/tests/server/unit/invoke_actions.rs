@@ -64,6 +64,10 @@ fn every_scheduled_invoke_has_an_action() {
     let excused: BTreeSet<&str> = CADENCE_ONLY.iter().map(|r| r.0).collect();
     let mut missing: Vec<String> = scan.unresolved.iter().map(|s| format!("{s}: the scan can't tell what it schedules")).collect();
     for (name, file) in &scan.names {
+        // the scan reads physx-only code in every build
+        if !cfg!(feature = "physx") && name == "BaseHelicopter.DelayedImpactDamage" {
+            continue;
+        }
         let ran = handled(name.clone().leak());
         if ran == excused.contains(name.as_str()) {
             missing.push(format!("{name} ({file}): {}", if ran { "in CADENCE_ONLY but has an action" } else { "no action" }));
