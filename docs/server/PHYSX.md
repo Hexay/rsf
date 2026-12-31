@@ -189,7 +189,9 @@ terrain check's) run on ours, so a surface change may come up to 0.25 s off.
 Two bodies that touch (`tests/physx_pair.rs`): `RSF_PAIR=<run> RSF_PAIR_UIDS=<standing>,<spawned> RSF_PX_CONTACTS=1 …
 -- pair_from_its` puts both where vanilla's bodysteps.jsonl has them, with vanilla's RigidSim ids, and prints each
 step's contact points and poses. Compare the points as a set: their order, and so the solver's result, differs between
-two of vanilla's own spawns 1 cm apart.
+two of vanilla's own spawns 1 cm apart. Unity's broadphase hands its new pairs over from 16 hash tables keyed by the two
+shapes' volume handles (UnityPlayer.so 0x1ffc3c0), and the handles are reused ones, so the order hangs on every collider the
+server ever made. It only shows where a body is wedged in several others at once: there one outcome can't be compared.
 
 ## Replay reference
 
