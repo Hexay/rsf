@@ -251,7 +251,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::end_of_frame,
                 crate::events::bradley::deploy::end_of_frame,
                 crate::populate::tick::end_of_frame,
-                crate::npc::navbuild::end_of_frame,
+                (crate::npc::navbuild::end_of_frame, crate::persist::save_regularly).chain(),
             )
                 .chain(),
         )
@@ -277,7 +277,6 @@ pub fn add_schedules(world: &mut World) {
             auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
             crate::populate::drain_despawned,
-            crate::persist::save_regularly,
         )
             .chain(),
     );

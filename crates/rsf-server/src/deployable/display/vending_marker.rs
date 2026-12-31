@@ -116,6 +116,22 @@ impl MarkerEnv for WorldEnv<'_> {
     }
 }
 
+pub const TRY_UPDATE_POSITION: &str = "VendingMachineMapMarker.TryUpdatePosition";
+
+/// port: VendingMachineMapMarker.TryUpdatePosition — only a machine on something else moves its marker.
+#[crate::probe::hit]
+pub fn try_update_position(world: &mut World, e: Entity) {
+    let Some(vm) = world.get::<VendMarker>(e).and_then(|m| m.vm).and_then(|id| entity_of(world, id)) else { return };
+    if crate::children::parent_of(world, vm).is_none() {
+        return;
+    }
+    let Some(at) = crate::entity::bounds::position(world, vm) else { return };
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.position = at.into();
+    }
+    crate::entity::position_net::network_position_tick(world, e);
+}
+
 /// `VendingMachine.IsLocalized`, a prefab constant.
 fn is_localized(world: &World, machine: Entity) -> bool {
     ctx::prefab(world, machine).and_then(|p| p.io.as_ref()?.get("IsLocalized")?.as_bool()).unwrap_or(false)
