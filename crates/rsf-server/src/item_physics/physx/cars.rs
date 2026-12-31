@@ -142,7 +142,7 @@ pub fn sync(world: &mut World) {
             }
             let mut old = s.cars.remove(i);
             let st = s.world.state(old.id);
-            wheels_kept.push((e, std::mem::take(&mut old.enabled), std::mem::take(&mut old.controls), old.kinematic));
+            wheels_kept.push((e, std::mem::take(&mut old.enabled), std::mem::take(&mut old.controls), old.kinematic.then(|| s.world.kinematic_settling(old.id))));
             old.leave(&mut s.world);
             kept_vel.push((e, st.v, st.w, st.sleeping == 1));
         }
@@ -152,12 +152,11 @@ pub fn sync(world: &mut World) {
         if let Err(why) = add(world, e, vel, asleep) {
             tracing::debug!("physx car: {why}");
         }
-        if let Some((_, enabled, controls, kinematic)) = wheels_kept.pop() {
+        if let Some((_, enabled, controls, settling)) = wheels_kept.pop() {
             with_car(world, e, |px, c| {
                 (c.enabled, c.controls) = (enabled, controls);
-                if kinematic && !c.kinematic {
-                    c.kinematic = true;
-                    px.set_kinematic(c.id, true);
+                if let Some(settling) = settling {
+                    c.keep_kinematic(px, settling);
                 }
             });
         }
