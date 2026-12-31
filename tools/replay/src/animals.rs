@@ -223,6 +223,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     let mut out: HashMap<u64, Animal> = HashMap::new();
     let mut bite_damage: HashMap<u32, (f32, usize)> = HashMap::new();
     let mut player_bites = Vec::new();
+    let mut sleeper_bites = Vec::new();
     let mut jumps = Vec::new();
     let mut client_attacked: HashMap<u64, f64> = HashMap::new();
     // A hurt's own `DirectionalDamage`, or metabolism damage's `UpdateMetabolism` (hunt-13 s31: cold).
@@ -340,6 +341,13 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                         // still sends TakeDamageHit, right after the biter's montage.
                         immortal_bites.push((p.t, attacker, hit));
                     }
+                } else if name == "directionaldamage" && p.unheard && own != Some(r.entity) {
+                    // a sleeper's: sent to its player's connection, which is gone (`multi_pins` names the player)
+                    if let Some((at, kind, amount)) = directional(&r.args).filter(|d| ANIMAL_DAMAGE.contains(&d.1) && bite_in_life(p.t))
+                        && let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE)
+                    {
+                        sleeper_bites.push(Bite { t: p.t - t0, attacker, target: r.entity, userid: 0, damage: amount as f32, damage_type: kind, pos: None, victim: r.entity });
+                    }
                 } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
                     last_explained = p.t;
                     if name == "directionaldamage" {
@@ -363,7 +371,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     // An explosion plays its effect in the hit's frame, a Bradley's gun its `CLIENT_FireGun` ending at
     // the player (r30), any other hit but an animal's an impact: no bite even with an animal nearby.
     let triggered = |t: f64, hit: usize| own_hits.impacted(hit) || trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
-    let mut bites = Vec::new();
+    let mut bites: Vec<Bite> = sleeper_bites;
     for (t, attacker, damage, damage_type, _) in player_bites.into_iter().filter(|b| !triggered(b.0, b.4)) {
         bite_damage.entry(seen[&attacker].prefab).or_insert((damage, damage_type));
         if bite_in_life(t) {
