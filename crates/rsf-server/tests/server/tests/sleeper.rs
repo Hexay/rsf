@@ -70,6 +70,19 @@ fn a_leaving_player_sleeps_where_it_was_and_the_others_see_it() {
 }
 
 #[test]
+fn a_sleeper_whose_ground_went_sends_its_server_fall_flag() {
+    let mut h = two_players();
+    h.disconnect(2);
+    h.advance(NET);
+    let e = player(&h, B_ID).unwrap();
+    let w = h.sim.world_mut();
+    assert!(w.get::<crate::entity::NetworkDirty>(e).is_none(), "at rest");
+    crate::entity::player_triggers::delayed_server_fall(w, e);
+    assert!(w.get::<crate::entity::NetworkDirty>(e).is_some(), "SetPlayerFlag's SendNetworkUpdate");
+    assert!(flags_of(&h, B_ID) & flags::SERVER_FALL != 0);
+}
+
+#[test]
 fn the_same_user_resumes_its_sleeper_with_its_inventory() {
     let mut h = two_players();
     h.disconnect(2);

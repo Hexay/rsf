@@ -252,7 +252,8 @@ PhysX vehicle SDK: research/physx-stage14-vehicles.md.
   `mounts` pin's position) and sets `On` + `Reserved2`; `SV_Swing` finds no destination (a short
   read kicks). While `On` (`OnFlagsChanged`, also from the save) `ProcessMovement` runs every
   frame: `Reserved3` off, `DismountAllPlayers` — `On` never clears, so a rider is put off the
-  frame after any mount (vanilla's probes: `DismountPlayer` 3–4 ms after each `MountPlayer`).- Restrained players' seat moves (`RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat`); seat swaps
+  frame after any mount (vanilla's probes: `DismountPlayer` 3–4 ms after each `MountPlayer`).
+- Restrained players' seat moves (`RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat`); seat swaps
   themselves (`vehicle.swapseats` / `swaptoseat`) are ported (`vehicle/seats/swap.rs`; car code
   locks: `vehicle/modular_car/lock.rs`, a loaded car's `lockCode`/whitelist, also in
   `MountEligable` and module looting; `TryAddALock` not ported), but for horse
