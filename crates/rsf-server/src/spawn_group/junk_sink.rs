@@ -41,7 +41,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     true
 }
 
-fn pile(world: &World, e: Entity) -> Option<(NetId, u32, JunkKind, Vec3)> {
+pub(super) fn pile(world: &World, e: Entity) -> Option<(NetId, u32, JunkKind, Vec3)> {
     let net = world.get::<Networkable>(e)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id).filter(|i| i.is("JunkPile"))?;
     let kind = if info.is("DiveSite") {
@@ -111,7 +111,7 @@ fn kill_if_on_sleeping_bag(world: &mut World, e: Entity) {
     apply(world, e, effects);
 }
 
-fn apply(world: &mut World, e: Entity, effects: Vec<JunkEffect>) {
+pub(super) fn apply(world: &mut World, e: Entity, effects: Vec<JunkEffect>) {
     for effect in effects {
         match effect {
             JunkEffect::Invoke { what: JunkInvoke::TimeOut, delay } => invoke_randomized(world, e, TIME_OUT, delay, -1.0, 0.0),

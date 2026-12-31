@@ -85,6 +85,9 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
                 s.handler.add_instance(i, p.prefab, position);
             }
             super::pin_live::place_children(world, p);
+            if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied().filter(|_| p.at.is_some()) {
+                crate::spawn_group::junk_misplaced::kill_misplaced(world, e);
+            }
             placed += 1;
         } else {
             dropped(world, p, "place failed");
