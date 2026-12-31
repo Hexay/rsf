@@ -184,9 +184,8 @@ fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32
 }
 
 impl OcclusionState {
-    /// port: BasePlayer.OcclusionLeavePlayersGroup — whoever left `group` since the last pass is forgotten. A disconnect
-    /// empties the group without it (OcclusionOnDisconnect), so what was seen before a rejoin is remembered.
-    #[crate::probe::hit]
+    /// What BasePlayer.OcclusionLeavePlayersGroup forgets at each leave, taken once a pass: whoever left `group` since the last.
+    /// A disconnect empties the group without it (OcclusionOnDisconnect), so what was seen before a rejoin is remembered.
     fn forget_left(&mut self, group: HashSet<u64>, conn: Option<ConnId>) {
         let before = std::mem::replace(&mut self.group, group);
         if std::mem::replace(&mut self.conn, conn) == conn {
