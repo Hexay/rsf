@@ -57,6 +57,11 @@ pub fn marched(world: &World, e: Entity) -> Option<Arc<Marched>> {
     world.get_resource::<FileRequests>()?.blocks.marched.get(&e).cloned()
 }
 
+/// Every sculpture with a block collider of its own.
+pub fn carved(world: &World) -> Vec<Entity> {
+    world.get_resource::<FileRequests>().map(|f| f.blocks.marched.keys().copied().collect()).unwrap_or_default()
+}
+
 /// The stone's push trigger as its last carving left it; `None`: as in the prefab.
 pub fn push(world: &World, e: Entity) -> Option<Push> {
     world.get_resource::<FileRequests>()?.blocks.push.get(&e).copied()

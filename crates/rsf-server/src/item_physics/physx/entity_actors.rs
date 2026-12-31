@@ -23,6 +23,8 @@ use crate::entity::{Networkable, Transform};
 use crate::vehicle::mlrs::colliders::{Turn, turn};
 
 mod owner;
+mod touched;
+pub(super) use touched::Touched;
 pub(super) use owner::{Owned, owner, owner_uid};
 
 pub(super) enum Actor {
@@ -200,11 +202,8 @@ fn in_simulated_car(s: &Scene, car: Option<Entity>) -> bool {
 
 /// See the module doc.
 pub fn sync_entities(world: &mut World) {
-    // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, simulated by ours
-    // a trigger-only prefab (every BushEntity) has EntityTriggers and no EntityColliders
-    let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (Or<(With<EntityColliders>, With<EntityTriggers>)>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
-    let mut seen: Vec<(Entity, u32, Vec3, Vec3, u64)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into(), n.id.0)).collect();
-    let Some(first) = world.get_non_send::<Scene>().map(|s| !s.cells.synced) else { return };
+    let Some((first, mut touched)) = world.get_non_send_mut::<Scene>().map(|mut s| (!s.cells.synced, std::mem::take(&mut s.cells.touched))) else { return };
+    let mut seen = touched.rows(world, first);
     let saved = (first && world.contains_resource::<crate::entity::map_entities::MapEntityBase>()).then(|| crate::physics::map_entities::saved_entities(world));
     if first {
         let rank: EntityHashMap<usize> = crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i)).collect();
@@ -214,33 +213,18 @@ pub fn sync_entities(world: &mut World) {
     }
     // (index into seen, world rotation, scale, kind) of each entity new or moved since its placement
     let mut todo = Vec::new();
-    let mut taken = Vec::new();
     let boats = super::boat::bodies(world);
+    let taken;
     {
         let Some(s) = world.get_non_send::<Scene>() else { return };
+        taken = touched.taken(world, s, &boats);
         let same_colliders = |p: &Placed, e: Entity| {
             p.skin.as_ref() == world.get::<Skin>(e)
                 && (p.held.is_none() || p.held == held(world, e))
                 && (p.turn.is_none() || p.turn == turn(world, e))
                 && (!matches!(p.actor, Actor::Statics(_)) || same_block(p.marched.as_ref(), marched(world, e).as_ref()))
         };
-        let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && same_colliders(p, x.0));
-        // a car that started simulating takes its hierarchy's kinematic actors into its own
-        if !s.cars.is_empty() {
-            for (e, p) in &s.cells.entities {
-                if matches!(p.actor, Actor::Kinematic(_)) && in_simulated_car(s, crate::vehicle::car_body_live::car_above(world, *e)) {
-                    taken.push(*e);
-                }
-            }
-        }
-        // a boat body's children: their actors would sit inside it (TODO(exact): vanilla's are its shapes)
-        if !boats.is_empty() {
-            for (e, p) in &s.cells.entities {
-                if !matches!(p.actor, Actor::None) && super::boat::carried(world, &boats, *e) {
-                    taken.push(*e);
-                }
-            }
-        }
+        let same = |x: &touched::Row| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && same_colliders(p, x.0));
         for (i, x) in seen.iter_mut().enumerate() {
             let child = world.get::<crate::entity::child_colliders::BodyChild>(x.0).is_some();
             if !child && same(x) {
@@ -248,6 +232,7 @@ pub fn sync_entities(world: &mut World) {
             }
             let (pos, q) = crate::entity::child_colliders::pose(world, x.0);
             if child {
+                touched.watch(x.0);
                 // a body child's Transform is parent-local: key it by its world pose
                 (x.2, x.3) = (pos, rsf_physics::v3(q.x, q.y, q.z));
                 if same(x) {
@@ -282,18 +267,22 @@ pub fn sync_entities(world: &mut World) {
     for (i, q, scale, k, what) in todo {
         let (e, _, pos, rot, uid) = seen[i];
         c.place(px, e, &what, (pos, rot, uid), (q, scale), k);
+        if let Some(p) = c.entities.get(&e) {
+            touched.placed(e, p);
+        }
     }
     if first {
         // compare: the vanilla census's `pool` line (tools/tap/src/PxCensusTap.cs)
         let p = px.rigid_pool(1 << 17);
         tracing::debug!(target: "physx_trace", "boot pool current {} free {} pending {}", p.current.saturating_sub(rsf_physx::ids::UNFORCED_BASE), p.free.len(), p.pending);
     }
-    let alive: EntityHashSet = seen.iter().map(|x| x.0).collect();
-    let mut gone: Vec<(u64, Entity)> = c.entities.iter().filter(|&(e, _)| !alive.contains(e)).map(|(e, p)| (p.uid, *e)).collect();
-    gone.sort_unstable();
+    let mut placed = std::mem::take(&mut c.entities);
+    let gone = touched.gone(world, &placed);
+    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     for (_, e) in gone {
-        if let Some(p) = c.entities.remove(&e) {
-            remove(px, p.actor);
+        if let Some(p) = placed.remove(&e) {
+            remove(&mut s.world, p.actor);
         }
     }
+    (s.cells.entities, s.cells.touched) = (placed, touched);
 }
