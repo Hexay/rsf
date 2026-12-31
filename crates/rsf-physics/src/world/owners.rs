@@ -62,6 +62,12 @@ impl PhysicsWorld {
         out
     }
 
+    /// The world and the stamp of `volume`'s surroundings: unchanged as long as no entity collider there came, went or
+    /// moved (statics never change). For callers that keep an overlap's result themselves.
+    pub fn region_stamp(&self, volume: &Volume) -> (u64, u64) {
+        (self.id, self.read_dynamic().region_stamp(&volume.aabb()))
+    }
+
     /// `overlap_owners` of a sphere through `cache`, sorted (still one query for `query_count`).
     pub fn overlap_owners_cached<'c>(&self, center: Vec3, radius: f32, filter: &QueryFilter, cache: &'c mut OwnersCache) -> &'c [Owner] {
         let volume = Volume::Sphere { center, radius };

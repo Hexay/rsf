@@ -55,6 +55,8 @@ pub struct TrainTracks {
     pub datas: Vec<SplineData>,
     /// By prefab id.
     pub cars: std::collections::HashMap<u32, CarDef>,
+    /// The `CompleteTrain`s running on them: no truth, but here because a new Resource shifts Bevy's ids.
+    pub live: crate::vehicle::engine::train_sets::CompleteTrains,
 }
 
 pub(super) fn bits(v: &Value) -> f32 {
@@ -136,6 +138,7 @@ impl TrainTracks {
             splines: arr("splines").iter().map(spline).collect(),
             datas: arr("datas").iter().map(data).collect(),
             cars,
+            live: Default::default(),
         }
     }
 }

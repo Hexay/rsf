@@ -37,12 +37,15 @@ mod tank;
 pub mod torpedo;
 pub mod train;
 pub mod train_car;
+pub mod train_couple;
 pub mod train_damage;
 pub mod train_decay;
 pub mod train_move;
 pub mod train_phantom;
+pub mod train_sets;
 pub mod train_signal;
 mod train_signal_fields;
+pub mod train_tick;
 pub mod train_track;
 pub mod world_spline_port;
 pub mod turret;
@@ -172,11 +175,20 @@ pub fn fixed_update(world: &mut World) {
 fn fixed_step(world: &mut World) {
     #[cfg(feature = "physx")]
     crate::item_physics::physx::cars_before_fixed_update(world);
+    train_couple::trigger_step(world);
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
-    due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     // a replay's pinned bodies have no Engine; their VehicleFixedUpdate seat checks still run
     let mut bare: Vec<(u64, Entity)> =
         with_query::<(Entity, &Networkable), (With<crate::vehicle::Vehicle>, Without<Engine>), _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e)).collect());
+    // a wagon we move takes its turn among the engines
+    bare.retain(|&(id, e)| {
+        let wagon = train_move::simulated(world, e);
+        if wagon {
+            due.push((id, e, Kind::Train));
+        }
+        !wagon
+    });
+    due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     bare.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     for (_, e) in bare {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
@@ -195,6 +207,7 @@ fn fixed_step(world: &mut World) {
         #[cfg(feature = "physx")]
         crate::item_physics::physx::wheel_ids::after_update(world, e);
     }
+    train_sets::reset_update_ticks(world);
     #[cfg(feature = "physx")]
     crate::vehicle::siege_raise::fixed_step(world);
     crate::vehicle::crane_colliders::animator_step(world);
@@ -205,6 +218,9 @@ fn fixed_step(world: &mut World) {
 fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
     crate::vehicle::clipping::vehicle_fixed_update(world, e);
     crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+    if kind == Kind::Train && world.get::<Engine>(e).is_none() {
+        return train_tick::wagon_fixed_update(world, e);
+    }
     if kind == Kind::ModularCar {
         crate::vehicle::modular_car::lift_hold::fixed_update(world, e);
         crate::vehicle::sliding_windows::fixed_update(world, e);

@@ -37,7 +37,7 @@ pub fn train_of(n: &Node) -> Result<Train, String> {
             lined_up: i(&format!("{CT}LinedUpToUnload"))?,
             asleep: false,
             still: 0,
-            track: Default::default(),
+            num_cars: 1,
         },
         syncs: [i(SYNCS[0])?, i(SYNCS[1])?, i(SYNCS[2])?],
     })
