@@ -155,6 +155,20 @@ impl FrameGrid {
     }
 }
 
+/// A recorded frame as Unity's own timers see it.
+#[derive(Debug, Clone, Copy)]
+pub struct TimerFrame {
+    pub start: Duration,
+    /// The latest due time it still runs: its `Time.time`'s double lies up to [`half_step`] past the f32.
+    pub takes: Duration,
+}
+
+/// Vanilla's frames for a timer (stepping or placing only), empty without a grid.
+pub fn timer_frames(world: &World) -> Vec<TimerFrame> {
+    let Some(g) = world.get_resource::<FrameGrid>() else { return Vec::new() };
+    g.at.iter().zip(&g.tt).map(|(&start, &tt)| TimerFrame { start, takes: start + Duration::from_secs_f64(half_step(tt)) }).collect()
+}
+
 /// The next frame after `now` while the grid lasts; `None` without one (free clock).
 pub fn next_after(world: &World, now: Duration) -> Option<Duration> {
     stepping(world)?.next_after(now)
