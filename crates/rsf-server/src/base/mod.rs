@@ -137,6 +137,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     crate::entity::flag_colliders::on_flags_changed(world, e, old, new);
     crate::deployable::car_lift::flags_changed(world, e, old, new);
     crate::deep_sea::on_flags_changed(world, e, old, new);
+    crate::vehicle::horse_hitch::flags_changed(world, e, old, new);
 }
 
 /// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue, fireworks.

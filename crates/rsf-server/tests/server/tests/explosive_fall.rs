@@ -53,6 +53,51 @@ fn knock_loose(pin: Option<BodyPin>) -> Vec<Tick> {
     ticks(&b, &out, id)
 }
 
+/// `DoStick` on a model bone of the wall (throws-v1's storage box), which the fixture's wall doesn't have.
+const WALL_BONE: u32 = 0x7100_00b0;
+
+/// A C4 that breaks the wall and `item` beside it, both on the wall's bone: the second outlives the wall, falls and
+/// goes off at its own time, on the twig foundation beside it.
+fn second_charge_outlives_the_wall(item: &str) {
+    let (mut b, foundation, wall) = base();
+    let wall_e = entity(&b, wall).unwrap();
+    crate::combat::hurt::set_health(b.h.sim.world_mut(), wall_e, 200.0);
+    let mut charges = Vec::new();
+    for (item, z) in [("explosive.timed", 0.0), (item, 0.6)] {
+        let (mut s, held, at) = take(&mut b, item, 1.8, z);
+        throw_rpc(&mut b, &mut s, at, held, crate::weapons::thrown::DO_DROP, pv3(2.5, h(4.0) + 1.0, z), None);
+        let (e, parent) = explosives(&mut b).into_iter().find(|x| charges.iter().all(|(c, _, _)| *c != x.0)).unwrap();
+        assert_eq!(parent, Some(wall_e), "{item} sticks to the wall");
+        crate::children::parenting::set_parent(b.h.sim.world_mut(), e, Some(wall_e), WALL_BONE, true, false);
+        charges.push((e, s, at));
+    }
+    let (second, mut s, at) = charges.pop().unwrap();
+    let w = b.h.sim.world_mut();
+    let now = crate::determinism::start::time(w);
+    let mut x = w.get_mut::<crate::weapons::explosive::Explosive>(second).unwrap();
+    (x.explode_at, x.dud_chance) = (Some(now + 9.5), 0.0);
+    let y = |b: &Builder| b.h.sim.world().get::<crate::entity::Transform>(second).unwrap().position.y;
+    let stuck_at = y(&b);
+    wait(&mut b, &mut s, at, 9);
+    assert!(entity(&b, wall).is_none(), "the first charge breaks the wall");
+    assert_eq!(explosives(&mut b), vec![(second, None)], "the second lost its parent and is still there");
+    assert!(y(&b) < stuck_at - 0.3, "it fell: {} from {stuck_at}", y(&b));
+    assert!(entity(&b, foundation).is_some());
+    wait(&mut b, &mut s, at, 1);
+    assert!(explosives(&mut b).is_empty(), "it went off at its own time");
+    assert!(entity(&b, foundation).is_none(), "with its damage");
+}
+
+#[test]
+fn a_c4_on_a_wall_another_c4_breaks_falls_and_explodes() {
+    second_charge_outlives_the_wall("explosive.timed");
+}
+
+#[test]
+fn a_satchel_on_a_wall_a_c4_breaks_falls_and_explodes() {
+    second_charge_outlives_the_wall("explosive.satchel");
+}
+
 const G: f32 = -9.81 * 0.0625;
 
 fn falling(t: &[Tick]) -> usize {

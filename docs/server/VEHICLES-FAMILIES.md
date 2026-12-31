@@ -19,8 +19,8 @@ check pins it from vanilla's ` p=` dumps, else a resting body. Saved horses (and
 restored, in windows too (`entity::saved` defer_reason): their pinned tracks move them, storage
 capacity is the saved `numStorageSlots`, health is clamped to the breed's max; a window replay's fresh horse takes the draws and the saddle but runs no model (its body is a
 pinned track, its `CLIENT_HorseUpdate`s are pinned).
-Not ported: leading, hitching/troughs, equipment and the double saddle, `ReplenishStaminaCore`
-(eating), towing, collision damage, swimming forces, the ragdoll.
+Hitching to a trough and eating from it: `vehicle/horse_hitch.rs` (a meal starts at the first flag change after the hitch, as in vanilla).
+Not ported: food dropped before a horse, a meal's modifiers and dung, towing, collision damage, swimming forces, the ragdoll.
 World check: data/scenarios/horse.txt (circle at a walk, sprint to a gallop and release, coast,
 double tap stand, reverse, steer alone, dismount, sleep; dumps add ` r=` model and ` p=` body),
 `task horse:world`. Vectors: data/vector-probes/horse.toml
