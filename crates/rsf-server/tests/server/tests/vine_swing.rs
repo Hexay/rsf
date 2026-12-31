@@ -173,6 +173,45 @@ fn a_swinging_vine_says_where_it_is_every_twentieth_second() {
     assert!((36..=42).contains(&told), "BaseMountable.PositionTickRate is 0.05: {told} in 2 s");
 }
 
+/// vines-swing-v2's `ProcessMovement` probes (float bits): rotation, position before and after, deltaTime, rotation after.
+const TURNS: &str = "\
+3c5881f3 bf3ac74c 3c671421 3f2f003a c2c8de29 41f5ed94 c4180017 c2cadcd0 41f59df7 c4180440 3b800130 3c58d907 bf3ac6b7 3c66b6b8 3f2f00da
+3c58d907 bf3ac6b7 3c66b6b8 3f2f00da c2cadcd0 41f59df7 c4180440 c2cade03 41f5993a c4180443 3c16ca0b 3c68b8a6 bf3ac79c 3c7641dd 3f2efd4e
+3cd65566 bf3ac178 3cd4c871 3f2ed730 c2cb5389 41f3cb79 c4180538 c2cb5ade 41f3aedc c4180547 3b800098 3cd9af36 bf3ac114 3cd7b13c 3f2ed5ad
+3e51f217 3e20a766 bc6513d1 3f774bc0 c31e722b 419f1d60 c403e39c c31e6ef6 419f05e6 c403e112 3b8001aa 3e5224e0 3e20a6fa bc63f725 3f774923
+3db8d4a1 3e184428 3cf753e0 3f7bfaa0 c31b26f7 41c23e0f c401483c c31b263c 41c2530a c40147a8 3b8000d5 3db77def 3e183c58 3cf87133 3f7bfe8e
+bca0dfde 3f38ca78 3bed64a2 3f311623 c30c481d 41b7b9f7 c40128d8 c30c3d90 41b7f3c4 c40128f6 3b800089 bca34da3 3f38cb1e 3bf7159a 3f3114b3
+3d1c8fd7 bf4967d2 bd48fd62 3f1d386e c0243b8e 42160434 c40114f2 c024b956 42160c13 c4011511 3b800130 3d1a7388 bf496833 bd4acc87 3f1d37b5";
+
+#[test]
+fn a_swinging_vine_turns_as_vanillas_does() {
+    let rows = std::env::var("VINE_ROWS").map_or(TURNS.to_owned(), |f| std::fs::read_to_string(f).unwrap());
+    let (mut all, mut same) = (0, 0);
+    for row in rows.lines() {
+        let v: Vec<f32> = row.split(' ').map(|w| f32::from_bits(u32::from_str_radix(w, 16).unwrap())).collect();
+        let quat = |i: usize| Quat { x: v[i], y: v[i + 1], z: v[i + 2], w: v[i + 3] };
+        let at = |i: usize| v3(v[i], v[i + 1], v[i + 2]);
+        let q = crate::entity::bounds::StoredRotation::new(crate::vehicle::vine::swing::turned(quat(0), at(4), at(7), v[10], 0.4)).q;
+        all += 1;
+        if [q.x, q.y, q.z, q.w].map(f32::to_bits) == [v[11], v[12], v[13], v[14]].map(f32::to_bits) {
+            same += 1;
+        } else if all - same < 8 {
+            println!("{row}: {q:?} for {:?}", quat(11));
+        }
+    }
+    assert_eq!(same, all);
+}
+
+#[test]
+fn a_vine_moves_in_the_frame_it_is_swung() {
+    let mut j = Jungle::new(&PAIR);
+    let vine = j.vines()[0];
+    let from = j.z(vine);
+    j.h.now += Duration::from_millis(500);
+    j.rpc(vine, SV_SWING, vec![1]);
+    assert!(j.z(vine) > from + 0.5, "InvokeHandler.LateUpdate follows the RPC: {from} to {}", j.z(vine));
+}
+
 #[test]
 fn a_rider_holding_use_changes_to_the_next_vine() {
     // the middle tree's vine, which hangs beside the far launch point, goes on to the third tree
