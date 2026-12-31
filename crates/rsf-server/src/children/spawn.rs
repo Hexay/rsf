@@ -225,6 +225,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         let turn = if crate::deployable::display::vending_marker::is_marker(world, d.prefab) { Quat::IDENTITY } else { mul(frame.rot, d.rot) };
         let at = match crate::io::purifier::unparented_storage(world, root, d) {
             Some(pos) => Made { e: root, pos, rot: d.rot },
+            None if let Some(at) = detached_pose(world, d, base) => at,
             None => Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn },
         };
         let m = match parent {
@@ -272,6 +273,8 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
     if defs.iter().any(|d| d.embedded && keep(d)) {
         crate::entity::nested_colliders::settle(world, root);
     }
+    let made: Vec<Option<Entity>> = made.iter().skip(1).map(|m| m.map(|m| m.e)).collect();
+    super::sibling_links::link(world, root, &defs, &made);
 }
 
 /// port: BaseNetworkable.OnNetworkGroupChange — the children of `made[i]` (a drone's global marker too) join `group`, each
@@ -286,6 +289,18 @@ fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], 
             switch_group_then(world, m.e, group, |w| inherit_group(w, made, kids, j, group));
         }
     }
+}
+
+/// port: Transform.SetParent(Transform,bool) — `SetParent(null, true)`: a nested child that leaves its root keeps the world
+/// pose its nodes give it.
+#[crate::probe::hit]
+fn detached_pose(world: &World, d: &ChildDef, root: Made) -> Option<Made> {
+    use super::templates::Reparent;
+    use crate::math::unity::transform::{self, Local};
+    let Some(Reparent::Nodes { via, local }) = d.reparent.as_ref().filter(|_| matches!(d.attach, Attach::Loose)) else { return None };
+    let at = Local { position: root.pos, rotation: root.rot, scale: crate::entity::bounds::scale_of(world, root.e) };
+    let chain: Vec<Local> = std::iter::once(at).chain(via.iter().copied()).chain([*local]).collect();
+    Some(Made { e: root.e, pos: transform::world_position(&chain), rot: transform::world_rotation(&chain) })
 }
 
 /// port: Transform.SetParent(Transform,bool) — `worldPositionStays: true`: the local position `OnParentSpawning`

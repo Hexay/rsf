@@ -200,9 +200,7 @@ const BUILD_AREA_POS: PVec3 = v3(0.0, 2.2, -18.14);
 const BUILD_AREA_SCALE: PVec3 = v3(18.0, 10.5, 33.0);
 
 #[crate::probe::hit]
-/// port: BoatBuildingStation.ServerInit — outside a save load: a deployed station enters edit
-/// mode, a static one moves to the water surface. TODO(exact): a static station's `On` +
-/// `FinishBuilding`, and a loaded `On` station's re-entry into edit mode.
+/// port: BoatBuildingStation.ServerInit — TODO(exact): a loaded `On` station's re-entry into edit mode.
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) {
         return;
@@ -220,6 +218,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         t.position.y = y;
     }
     crate::entity::colliders::move_colliders(world, e);
+    // the island's template was dumped during this cooldown
+    ctx::set_local(world, e, BUSY, false);
+    ctx::set(world, e, ON, true);
+    finish_building(world, e, None);
 }
 
 /// port: BoatBuildingStation.OnKilled — `KilledDuringWheelFinish` is set only by the steering
