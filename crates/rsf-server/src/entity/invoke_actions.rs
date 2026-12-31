@@ -44,6 +44,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         || crate::guns::compound_bow::run_method(world, e, a.key.method)
         || crate::notify::gesture::run_method(world, e, a.key.method)
         || crate::vehicle::vine::run_method(world, e, a.key.method)
+        || crate::vehicle::zipline::run_method(world, e, a.key.method)
     {
         return true;
     }

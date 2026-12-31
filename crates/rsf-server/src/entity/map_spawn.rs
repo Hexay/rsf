@@ -159,6 +159,7 @@ pub fn spawn_fresh(world: &mut World) {
     for &(k, e) in &placed {
         crate::io::map_wires::post_map_entity_spawn(world, e);
         super::map_post::elevator_static(world, e);
+        crate::vehicle::zipline::post_map_entity_spawn(world, e);
         if let Some(mic) = super::map_post::microphone_stand(world, e) {
             let measured = crate::io::map_wires::measured_chain(world, &dump.entities[k].key).unwrap_or_default();
             let measured: Vec<Entity> = measured.iter().filter_map(|s| by_key.get(s.as_str()).copied()).collect();

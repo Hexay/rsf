@@ -107,7 +107,7 @@ fn level(f: Vec3) -> Quat {
 }
 
 /// The vine's transform set: its position tick sees it changed, its collider follows.
-fn place(world: &mut World, e: Entity, pos: Vec3, rot: Quat) {
+pub(super) fn place(world: &mut World, e: Entity, pos: Vec3, rot: Quat) {
     let stored = StoredRotation::new(rot);
     if let Some(mut t) = world.get_mut::<Transform>(e) {
         t.position = pos.into();
@@ -258,7 +258,7 @@ fn descend(world: &mut World, player: Entity, vine: Entity) {
 
 /// `MountPlayer` without `AttemptMount`'s checks: at vanilla's recorded position when it took the
 /// mount, else the anchor.
-fn mount_unchecked(world: &mut World, player: Entity, seat: Entity) {
+pub(super) fn mount_unchecked(world: &mut World, player: Entity, seat: Entity) {
     let userid = world.get::<crate::entity::player::Player>(player).map_or(0, |p| p.userid);
     let pos = match super::pins::outcome(world, userid, true) {
         super::pins::Outcome::Accept { pos, .. } => crate::math::Vec3::new(pos[0], pos[1], pos[2]),

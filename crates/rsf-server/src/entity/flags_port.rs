@@ -199,7 +199,10 @@ impl FlagsUpdateScope {
         if self.old_flags != now {
             on_flags_changed(world, self.owner, self.old_flags, now);
             crate::base::on_flags_changed(world, self.owner, self.old_flags, now);
-            handle_flags_update_mode(world, self.owner, self.mode);
+            // OnFlagsChanged may kill it (a zipline's mountable): no update for a destroyed entity
+            if world.get_entity(self.owner).is_ok() {
+                handle_flags_update_mode(world, self.owner, self.mode);
+            }
         }
     }
 }

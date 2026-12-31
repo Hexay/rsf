@@ -285,6 +285,8 @@ pub fn antihack_velocity(world: &World, e: Entity) -> f32 {
         25.0
     } else if is("VineMountable") {
         crate::vehicle::vine::ride::antihack_velocity(world, e)
+    } else if is("ZiplineMountable") {
+        crate::vehicle::zipline::ride::antihack_velocity(world, e)
     } else if is("Parachute") {
         13.5
     } else if is("BaseSubmarine") {
