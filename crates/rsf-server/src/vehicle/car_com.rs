@@ -17,8 +17,10 @@ pub fn refresh(env: &mut WorldEnv, v: &mut Vehicle) {
     if m == v.car.prev_com_multiplier {
         return;
     }
-    let c = v.car.real_local_com;
+    let (c, had) = (v.car.real_local_com, v.car.body.unity_com);
     match v.car.body.unity_set_center_of_mass(rsf_physics::v3(c[0] * m[0], c[1] * m[1], c[2] * m[2])) {
+        // Gotcha: the setter ignores an equal value (a parked car's first step); a store alone already moves the body
+        Ok(()) if v.car.body.unity_com == had => {}
         Ok(()) => cars::store_mass(env.world, env.e, &v.car.body, true),
         Err(why) => return tracing::debug!("car centre of mass: {why}"),
     }
