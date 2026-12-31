@@ -67,7 +67,7 @@ fn process_collision(world: &mut World, e: Entity, r: &Report, normal: Vec3, now
         return;
     }
     if impact.take(num, upright, now) && !pinned {
-        crash_effect(world, e, vec(r.point), now);
+        collision_fx(world, e, vec(r.point), now);
     }
     if let Some(b) = push::body(world, e) {
         push::apply(world, &b, &[Call::ForceAt(normal * (1.0 + 3.0 * num) * b.mass, vec(r.point))]);
@@ -77,9 +77,9 @@ fn process_collision(world: &mut World, e: Entity, r: &Report, normal: Vec3, now
     }
 }
 
-/// port: BaseVehicle.TryShowCollisionFX(Vector3) — `GetCollisionFX()` is `crashEffect`.
+/// port: BaseVehicle.TryShowCollisionFX(Vector3) — `GetCollisionFX()` is `crash_effect`.
 #[crate::probe::hit]
-fn crash_effect(world: &mut World, e: Entity, contact: Vec3, now: f32) {
+pub(super) fn collision_fx(world: &mut World, e: Entity, contact: Vec3, now: f32) {
     let Some(path) = ctx::prefab(world, e).and_then(|i| i.fields.vehicle.as_ref()?.crash_effect.clone()) else { return };
     let Some(mut engine) = world.get_mut::<Engine>(e) else { return };
     let next = &mut engine.0.heli.impact.next_collision_fx;

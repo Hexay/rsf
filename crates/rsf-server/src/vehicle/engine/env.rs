@@ -442,6 +442,17 @@ impl Env for WorldEnv<'_> {
     }
 
     #[cfg(feature = "physx")]
+    fn horse_water(&mut self, _ent: u64) -> Option<rsf_vehicle::horse_water::Line> {
+        crate::vehicle::horse_px::water(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn horse_harm(&mut self, v: &mut Vehicle, harm: rsf_vehicle::horse_harm::Harm) -> bool {
+        let now = self.time();
+        crate::item_physics::physx::horse_collision::harm(self.world, self.e, v, harm, now)
+    }
+
+    #[cfg(feature = "physx")]
     fn horse_drive(&mut self, _ent: u64, drive: &rsf_vehicle::horse_drive::Drive) {
         crate::vehicle::horse_px::drive(self.world, self.e, drive);
     }

@@ -15,15 +15,59 @@ use rsf_vehicle::input::button::{BACKWARD, FORWARD, RIGHT, SPRINT};
 const HORSE: &str = "assets/content/vehicles/horse/ridablehorse.prefab";
 const TICK: Duration = Duration::from_micros(62_500);
 
-struct Rider {
-    h: Harness,
+pub(super) struct Rider {
+    pub h: Harness,
     stream: rsf_net::TickStream,
-    horse: Entity,
-    player: Entity,
+    pub horse: Entity,
+    pub player: Entity,
 }
 
 impl Rider {
-    fn hold(&mut self, buttons: i32, ticks: u32) {
+    /// On a horse of its own on flat ground, by the mount RPC.
+    pub fn mounted() -> Rider {
+        let mut sim = boot();
+        let w = sim.world_mut();
+        w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
+        let at = flat(w);
+        let id = w.resource::<crate::truth::Prefabs>().id_of(HORSE).expect(HORSE);
+        let horse = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
+        let mut h = Harness::from_sim(sim);
+        h.join(1, A_ID);
+        let beside = Vec3::new(at.x - 1.2, at.y + 0.1, at.z);
+        let w = h.sim.world_mut();
+        let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
+        w.get_mut::<Transform>(player).unwrap().position = beside;
+        let (stream, _) = h.wake(1, beside);
+        let mut r = Rider { h, stream, horse, player };
+        r.hold(0, 32);
+        let entity = crate::deployable::ctx::net_id(r.h.sim.world(), horse);
+        let m = rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] };
+        r.h.send(1, rsf_net::Payload::encode(&m).unwrap());
+        assert!(r.rides(), "not in the saddle");
+        r
+    }
+
+    /// Whether the player sits in the saddle.
+    pub fn rides(&mut self) -> bool {
+        let seat = crate::vehicle::seats_of(self.h.sim.world_mut(), self.horse)[0];
+        mounted_on(self.h.sim.world(), seat) == Some(self.player)
+    }
+
+    /// Lifted there, at rest.
+    pub fn put(&mut self, at: Vec3) {
+        self.h.sim.world_mut().get_mut::<Transform>(self.horse).unwrap().position = at;
+        self.hold(0, 1);
+    }
+
+    pub fn has(&self, flag: i32) -> bool {
+        crate::base::flags::has(self.h.sim.world(), self.horse, flag)
+    }
+
+    pub fn health(&self, e: Entity) -> f32 {
+        crate::combat::state::health(self.h.sim.world(), e)
+    }
+
+    pub fn hold(&mut self, buttons: i32, ticks: u32) {
         for _ in 0..ticks {
             let at = self.h.sim.world().get::<Transform>(self.player).unwrap().position;
             let t = tick_with(&mut self.stream, at, Vec3::ZERO, buttons);
@@ -32,7 +76,7 @@ impl Rider {
         }
     }
 
-    fn at(&self) -> Transform {
+    pub fn at(&self) -> Transform {
         *self.h.sim.world().get::<Transform>(self.horse).unwrap()
     }
 
@@ -41,7 +85,7 @@ impl Rider {
     }
 
     /// Metres a second along its nose.
-    fn speed(&self) -> f32 {
+    pub fn speed(&self) -> f32 {
         let v = crate::vehicle::car_px::velocity(self.h.sim.world(), self.horse).expect("not in the scene");
         let q = crate::entity::bounds::rotation_of(self.h.sim.world(), self.horse);
         v.dot(q.rotate(rsf_physics::v3(0.0, 0.0, 1.0)))
@@ -52,27 +96,8 @@ impl Rider {
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_rider_gallops_a_horse() {
     let _lock = one_scene();
-    let mut sim = boot();
-    let w = sim.world_mut();
-    w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
-    let at = flat(w);
-    let id = w.resource::<crate::truth::Prefabs>().id_of(HORSE).expect(HORSE);
-    let horse = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
-    let mut h = Harness::from_sim(sim);
-    h.join(1, A_ID);
-    let beside = Vec3::new(at.x - 1.2, at.y + 0.1, at.z);
-    let w = h.sim.world_mut();
-    let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
-    w.get_mut::<Transform>(player).unwrap().position = beside;
-    let (stream, _) = h.wake(1, beside);
-    let mut r = Rider { h, stream, horse, player };
-    r.hold(0, 32);
+    let mut r = Rider::mounted();
     let start = r.at();
-    let entity = crate::deployable::ctx::net_id(r.h.sim.world(), horse);
-    let m = rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] };
-    r.h.send(1, rsf_net::Payload::encode(&m).unwrap());
-    let seat = crate::vehicle::seats_of(r.h.sim.world_mut(), horse)[0];
-    assert_eq!(mounted_on(r.h.sim.world(), seat), Some(player), "not in the saddle");
     r.hold(BACKWARD, 48);
     let (back, angle, fell) = (r.speed(), r.ground_angle(), start.position.y - r.at().position.y);
     println!("horse: backs at {back:.2} m/s, ground {angle:.1} degrees, {fell:.2} m down");
