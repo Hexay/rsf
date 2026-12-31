@@ -78,8 +78,9 @@ off; every input resets `timeSinceLastUsed`), `MeetsEngineRequirements` = AnyMou
 `ServerFlagsChanged` (lights `Reserved5` on with `On`), `VehicleFixedUpdate` (BaseVehicle's
 `Reserved7`; nothing while stationary and off; oxygen: refills at the surface, drains below with a
 rider, `oxygenminutes` 10; `CheckEngineState`; the burn `Lerp(idle, max, |throttle|)`; `Reserved6` =
-a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (water raycast) is the
-engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
+a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` is the
+engine's: with PhysX the water raycast, else the waves and volumes at the body; without it the flat ocean (level 0);
+pinned in the world check. `SubmarineUpdate`
 sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
 `timeUntilAutoSurface`), fuel and oxygen. Torpedo fire (the driver's primary fire, in the water
 and past `reloadTime`: the driver's `InSafeZone` (SERVER-WORLD.md § Safe zones) only resets the reload; else
@@ -93,7 +94,8 @@ still sees it. The firing point is truth components.json's `TorpedoFiringPoint` 
 `torpedo_inaccuracy`: `Lerp(shallow, deep, InverseLerp(cutoff, cutoff + 2, depth))` degrees about
 up, a `Vector3Ex.GetWithInaccuracy` draw on the server stream; depth under the ocean at rest).
 Gap: the projectile's water steering in flight.
-Not ported: collision damage (`ProcessCollision` impulses), the body's forces. Vectors:
+With PhysX: climb, buoyancy scale, righting torque, thrust and rudder (`rsf-vehicle` `sub_drive.rs`, `physx/sub_drive.rs`),
+drag (`buoyancy_defs`), collision damage (`sub_collision`). A rider's water factor is 0 and its air the submarine's oxygen. Vectors:
 data/vector-probes/submarine.toml on data/scenarios/submarine.txt (the one collision-damage tick
 dropped from data/vectors: physics; `rsf.torpedo <sub> <n>` loads torpedoes).
 

@@ -53,9 +53,20 @@ const OCEAN_LEVEL: f32 = 0.0;
 /// The standing `playerCollider` (centre at half its height); a sleeper's is a sphere at that centre.
 const COLLIDER_HEIGHT: f32 = 1.8;
 
+/// port: BaseSubmarine.AirFactor — `Oxygen` of the submarine `player` rides (its `BlocksWaterFor`), through its seat's.
+#[crate::probe::hit]
+pub fn submarine_oxygen(world: &World, player: Entity) -> Option<f32> {
+    let root = world.get::<crate::vehicle::mount::Mounted>(player)?.root;
+    let v = &world.get::<crate::vehicle::engine::Engine>(root)?.0;
+    (v.kind == rsf_vehicle::Kind::Submarine).then_some(v.sub.oxygen)
+}
+
 /// `BasePlayer.WaterFactor()`: how far up the player's capsule the water reaches (`world::player_water`).
-/// TODO(exact): a mount's `WaterFactorForPlayer`; the deep sea, where the sea at rest stands in.
+/// TODO(exact): the `WaterFactorForPlayer` of mounts but submarines; the deep sea, where the sea at rest stands in.
 pub fn water_factor(world: &World, e: Entity) -> f32 {
+    if submarine_oxygen(world, e).is_some() {
+        return 0.0;
+    }
     crate::world::player_water::unmounted(world, e).unwrap_or_else(|| at_rest(world, e))
 }
 
