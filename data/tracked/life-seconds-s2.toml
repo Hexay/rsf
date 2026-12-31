@@ -1,0 +1,16 @@
+entry = "life-seconds-s2"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 2e0ece14b fails it too (no branch touches its toml)"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 65
+after = 75
+commit = "065461b86"
+wave = "20261231-103109-stack-1231ap"
+branches = ["stack-1231ap"]

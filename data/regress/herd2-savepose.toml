@@ -20,12 +20,12 @@ frame_grid = true
 "window.sav" = "e001fa4e0c2ab9b6ccbfc104cc7ad393a7d42835b0e4ea318c22b6e7656d6de7"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 226
 max_payload_diffs = 0
-absent = []
-causes = ["ConsoleCommand missing effect barricade_spawn @ -: -"]
+absent = ["ConsoleCommand missing effect barricade_spawn @ -: -"]
+causes = []
 accepted = ["differ 1, state≠ 243 (was 1, 242); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 243>242"]

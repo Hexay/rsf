@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 21
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1589
@@ -66,13 +66,14 @@ absent = [
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_reqremovehood extra rpc updateditemcontainer @ player: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
-    "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -83,7 +84,7 @@ causes = [
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ dpv.deployed: DoDemolish rejected: CanDemolish",
-    "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: CL_TooShallowToMount, water # m deep",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: DoDemolish rejected: CanDemolish",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
