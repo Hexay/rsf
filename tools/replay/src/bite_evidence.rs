@@ -49,16 +49,10 @@ pub fn bites(recs: &[Rec]) -> Vec<NotifiedBite> {
     recs.iter().filter(|r| r.f == "BaseCombatEntity.DoHitNotify").filter_map(bite).collect()
 }
 
-/// One session: the player's net id, its userid, the connection's start and the life's end on the bites' clock.
-pub type Online = (Option<u64>, u64, f64, f64);
-
-/// A bitten sleeper that is a replayed player goes by its userid, since ours gives it another net id. Not while that
-/// user is connected again.
-/// TODO(exact): clocks3-loot-w8 is bitten 3.7 s into its rejoin, still loading; landing that bite makes ours differ more.
-pub fn name_sleepers(bites: &mut [Bite], sessions: &[Online]) {
+/// A bitten sleeper that is a replayed player goes by its userid, since ours gives it another net id.
+pub fn name_sleepers(bites: &mut [Bite], user_of: impl Fn(u64) -> Option<u64>) {
     for b in bites.iter_mut().filter(|b| b.victim != 0 && b.target == b.victim) {
-        let Some(user) = sessions.iter().find(|s| s.0 == Some(b.victim)).map(|s| s.1) else { continue };
-        if !sessions.iter().any(|s| s.1 == user && (s.2..=s.3).contains(&b.t)) {
+        if let Some(user) = user_of(b.victim) {
             (b.target, b.userid) = (0, user);
         }
     }
