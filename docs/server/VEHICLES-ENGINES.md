@@ -215,6 +215,8 @@ lockstep (`determinism::start::off_fixed_grid`) skips `CheckGlobal` (grounding s
 `CanEquipToHAB`): its frames hit the 1/16 s grid
 only by chance, so `FixedUpdate`'s fuel-off never ends an `On`'s global broadcast and a later kill
 sends far viewers a destroy (siege-wire-s2). Not world-checked.
+With `rsf.physx 1` its body flies: buoyancy, lift, wind and `DecayTick`'s push (`rsf-vehicle` `balloon_lift.rs`,
+server `item_physics/physx/balloon.rs`, whose head names what is missing; check: PHYSX.md § One step).
 
 Equipment (`balloon_equip/`): `RPC_ReqEquipItem` (IsVisible 3; the first item of that id, main,
 belt, wear; items.json `ItemModHABEquipment`) → `CanEquipToHAB` (`NextUpgradeTime`, count of that

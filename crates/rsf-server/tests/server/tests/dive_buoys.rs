@@ -60,7 +60,7 @@ fn a_buoy_near_a_player_bobs_turns_and_is_sent() {
     let sent = told(&mut h, b, 200);
     assert!((90..=110).contains(&sent.len()), "every 0.1 s: {}", sent.len());
     for p in &sent {
-        // its position tick stands before UpdateMovement in the invoke list: it sends the last frame's place
+        // a finished invoke's slot goes to the last one, the position tick (ListDictionary.Remove): it now runs before UpdateMovement
         let bob = ((p.time - FRAME.as_secs_f32()) * 3.0).sin() * 0.075;
         assert!((p.position.y - bob).abs() < 1e-5, "{} at {}, not {bob}", p.position.y, p.time);
         assert_eq!((p.position.x, p.position.z), (SEA.x + 20.0, SEA.z));

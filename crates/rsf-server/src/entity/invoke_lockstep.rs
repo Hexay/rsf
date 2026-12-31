@@ -101,6 +101,7 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::SendNearestDistance => crate::weapons::metal_detector::NEAREST_TICK,
         Invoke::ShieldBlockTick | Invoke::CatchProcess | Invoke::ProcessInitialCast => 0.0,
         Invoke::DoBoomerangMove | Invoke::CheckReturnToHand => 0.0,
+        Invoke::Vine(crate::vehicle::vine::VineTimer::ProcessMovement) => 0.0,
         Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => crate::weapons::chainsaw::TICK,
         _ => -1.0,
     }

@@ -225,7 +225,8 @@ What a car lift's hold and release do (BaseModularVehicle.DisablePhysics / Enabl
 - Which colliders `isKinematic` makes again: those of the Rigidbody's own list (+0x40), which activation (0xda5110) handles apart
   from the actor's shapes; WheelCollider code tail-calls the same helper (0x1738cf0 → 0xd61120), so the list is taken to be the wheels.
 - Its one mass round (0xda86a0) leaves no trace in body2World: re-rounding it turns a freely falling car's exact 0° angles into
-  others (accept-more-v4, 74.753 and 88.191 s). Ours runs none on the actor. TODO(exact): why vanilla's shows none.
+  others (accept-more-v4, 74.753 and 88.191 s). Ours hands the actor its frame only when that changed while held (modules
+  joined on the lift: accept-commands-v2's car 24941). TODO(exact): why vanilla's shows none.
 - The wheels' frames are ours' from when the car joined; making them at the held pose changed no measured bit.
 - When: the FixedUpdate after the frame whose command seated the player (`clocks::fixed::order_steps`).
 

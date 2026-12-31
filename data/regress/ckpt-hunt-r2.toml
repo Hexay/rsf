@@ -30,14 +30,15 @@ frame_grid = true
 "window.sav" = "a134e71eb0ee9fcbf8929cba9eff21a4da62bfb81ab55200637cfd867602f469"
 
 [expect]
-max_differ = 2
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 1523
-max_payload_diffs = 2
-absent = []
-causes = [
+max_state_diffs = 2159
+max_payload_diffs = 1
+absent = [
     "rpc onprojectileattack missing rpc client_treespawned @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc startreload missing rpc client_treespawned @ pistol_revolver.entity: -",
 ]
+causes = []
+accepted = ["wrong actions 2 to 0, state differences 1523 to 2159; the deep sea islands and floating city now stand where vanilla has them, so 545 more entities differ inside instead of counting as missing plus extra (missing 794 and extra 667 before), mostly shops with random stock [stack-1231ag] — let through: state≠ 2159>1523"]

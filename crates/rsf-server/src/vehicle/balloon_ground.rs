@@ -67,10 +67,18 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
 }
 
 /// port: HotAirBalloon.Save
-/// Only `velocity = myRigidbody.linearVelocity`, for a balloon its pinned track drives
+/// Only `velocity = myRigidbody.linearVelocity`: its PhysX body's, else that of a balloon its pinned track drives
 /// (`vehicle::track`): the last step's velocity, zero at rest (a sleeping body's).
 #[crate::probe::hit]
 pub fn save_velocity(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    #[cfg(feature = "physx")]
+    if is_balloon(world, e)
+        && let Some((v, _)) = crate::item_physics::physx::push::motion(world, e)
+    {
+        let h = msg.hot_air_balloon.get_or_insert_with(Default::default);
+        h.velocity = rsf_proto::generated::unityengine::Vector3 { x: v.x, y: v.y, z: v.z };
+        return;
+    }
     let (Some(t), Some(h)) = (world.get::<super::track::Track>(e), msg.hot_air_balloon.as_mut()) else { return };
     let mut v = t.velocity().unwrap_or_default();
     // PhysX sleep: ½|v|² (mass-normalised) < sleepThreshold (physics.sleepthreshold 0.01) zeroes a body's velocity

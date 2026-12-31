@@ -127,6 +127,39 @@ fn a_held_cars_sleep_cycle_survives_its_modules() {
     assert!(asleep.windows(4).all(|w| w[0] == w[3]), "{asleep:?}");
 }
 
+/// accept-commands-v2's car 24941 got its modules on the lift: let go, its actor kept the bare chassis's mass frame.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_car_given_a_module_on_the_lift_is_let_go_with_its_new_mass_frame() {
+    let frame = |r: &Rig| {
+        let s = r.sim.world().non_send::<Scene>();
+        let m = s.world.mass_frame(s.cars.iter().find(|c| c.e == r.car).unwrap().id);
+        (m.mass, m.inertia, m.com_pose)
+    };
+    let mut r = Rig::new();
+    r.run(60);
+    disable_physics(r.sim.world_mut(), r.car);
+    r.run(3);
+    let bare = frame(&r);
+    let w = r.sim.world_mut();
+    let at = w.get::<crate::entity::Transform>(r.car).unwrap().position;
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of(COCKPIT).unwrap();
+    let cockpit = car_lift_car::spawn(w, prefab, at, Some(r.car));
+    crate::vehicle::car_body_live::attach(w, r.car, cockpit);
+    r.run(3);
+    enable_physics(r.sim.world_mut(), r.car);
+    let body = r.sim.world().get::<crate::vehicle::engine::Engine>(r.car).unwrap().0.car.body.clone();
+    let (now, want) = (frame(&r), body.cmass.p);
+    assert_ne!(now, bare);
+    assert_eq!(now.2[..3], [want.x, want.y, want.z]);
+    let i = body.inertia();
+    for (a, b) in now.1.into_iter().zip([i.x, i.y, i.z]) {
+        assert!((a - b).abs() <= b * 1e-6, "{:?} against {i:?}", now.1);
+    }
+    enable_physics(r.sim.world_mut(), r.car);
+    assert_eq!(frame(&r), now);
+}
+
 /// A joined player's server with a real lift under a chassis with a cockpit: the lift grabs it by itself, the player
 /// takes a seat, the lift lets go.
 #[test]
