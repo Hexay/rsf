@@ -95,6 +95,7 @@ pub fn physical_rudder(now: f32, max: f32, turn: f32, moving_or_on: bool, dt: f3
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
