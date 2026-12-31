@@ -88,6 +88,12 @@ pub fn speed(world: &World, e: Entity) -> f32 {
         }
         return dot_forward(world, e, v);
     }
+    // TODO(exact): BaseSubmarine keeps `Velocity` from its last VehicleFixedUpdate; ours is the body's now
+    #[cfg(feature = "physx")]
+    if crate::item_physics::physx::sub_drive::holds(world, e) {
+        let v = super::base_vehicle::local_velocity_server(world, e);
+        return if super::base_vehicle::is_moving(world, e) { dot_forward(world, e, v) } else { 0.0 };
+    }
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     dot_forward(world, e, v)
 }

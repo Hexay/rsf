@@ -1,0 +1,82 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4 --probes data/repro/subs-drive.probes.toml`, rally -260,440, with
+# RSF_TAP_BODYSTEPS=SubmarineSolo,SubmarineDuo,DiverPropulsionVehicle,HotAirBalloon: one vehicle per bot. The submarines and the
+# scooter on the deep sea of bigmap's south-west corner (as boats-drive.txt), the balloon on land by the rally.
+# Solo: ahead, dive turning, level, dive on, left submerged (its engine stops). Duo: ahead, dive, up turning, astern, left afloat.
+# The mount call names the vehicle, as a player's does: `mount` would take the seat nearest to the bot, the duo's passenger's.
+# press: 2 forward, 4 back, 8 left, 16 right, 64 down (duck), 128 up (sprint).
+strict
+joined
+as 0
+# it stays in the water by the submarine it leaves
+god
+give -946369541 100
+console global.teleportpos -960,1,-960
+wait 9000
+console entity.spawn submarinesolo.entity -960,-0.5,-955 0,0,1
+wait 4000
+ride submarinesolo.entity 0 1 -1 1000
+facing submarinesolo.entity
+wait 300
+rpc submarinesolo.entity BaseMountable.RPC_WantsMount
+fuel submarinesolo.entity -946369541 50
+press 2 10000
+press 66 6000
+press 74 6000
+press 2 4000
+press 82 4000
+press 0 3000
+dismount
+wait 25000
+as 1
+give -946369541 100
+console global.teleportpos -960,1,-660
+wait 9000
+console entity.spawn submarineduo.entity -960,-0.5,-655 0,0,1
+wait 4000
+ride submarineduo.entity 0 1 -1 1000
+facing submarineduo.entity
+wait 300
+rpc submarineduo.entity BaseMountable.RPC_WantsMount
+fuel submarineduo.entity -946369541 50
+press 2 8000
+press 66 10000
+press 146 5000
+press 138 5000
+press 128 5000
+press 4 5000
+press 20 3000
+press 0 3000
+dismount
+teleport -260 440
+wait 25000
+as 2
+give -946369541 100
+console global.teleportpos -740,1,-960
+wait 9000
+console entity.spawn dpv.deployed -740,-0.5,-957 0,0,1
+wait 3000
+ride dpv.deployed 0 1 -1 1000
+facing dpv.deployed
+wait 300
+fuel dpv.deployed -946369541 50
+rpc dpv.deployed BaseMountable.RPC_WantsMount
+press 2 8000
+press 66 6000
+press 10 5000
+press 130 6000
+press 18 4000
+press 4 3000
+press 0 3000
+dismount
+wait 5000
+as 3
+give -946369541 100
+flat -250 450 14
+clear 25
+spawn hotairballoon 6
+wait 2000
+fuel hotairballoon -946369541 50
+rpcb hotairballoon HotAirBalloon.EngineSwitch 1
+wait 40000
+rpcb hotairballoon HotAirBalloon.EngineSwitch 0
+wait 60000

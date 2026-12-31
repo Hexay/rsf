@@ -212,5 +212,6 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     }
     let name = world.resource::<StringPool>().get("TreeFall");
     rpc_to_group(world, e, name, vector_arg(dir.into()));
+    crate::vehicle::vine::trees::on_fall_server(world, e);
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::TREE), duration + 1.0);
 }

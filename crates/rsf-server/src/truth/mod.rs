@@ -87,6 +87,7 @@ pub mod terrain;
 pub mod trains;
 pub mod triggers;
 pub mod usernames;
+pub mod vines;
 pub mod vis_grid;
 pub mod world_splines;
 pub mod vehicle;
