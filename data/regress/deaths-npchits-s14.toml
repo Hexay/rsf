@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e4511068fd6acfb0cb889d501c2257d76c737f8b248b49d3afd056e309022beb"
 
 [expect]
-max_differ = 37
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1458
@@ -81,14 +81,16 @@ absent = [
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     'rpc updateaccessoryonitem missing destroy cow @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_mortar_uneven_ground", ""))',
+    "rpc updateaccessoryonitem missing destroy cow @ -: UpdateAccessoryOnItem: accessory # not owned",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -105,7 +107,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn cactus-3 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing destroy paddlingpool.deployed @ paddlingpool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_mortar_uneven_ground", ""))',
     "rpc doplace missing destroy @ building_planner.entity: -",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
     'rpc doplace missing destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -114,7 +115,6 @@ causes = [
     "rpc doplace missing rpc cl_playadditivemontage @ building_planner.entity: -",
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc updateaccessoryonitem missing destroy cow @ -: UpdateAccessoryOnItem: accessory # not owned",
 ]
 accepted = [
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

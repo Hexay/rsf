@@ -28,6 +28,9 @@ tip at 02:30 UTC and finds what the samples missed.
 (vectors, emitted bodies; its `out/vectors-baseline/<tip>.json` is what the next day's pushes compare with). A failure is
 `NIGHTLY SUITES …`.
 
+`tools/data-tests.sh <log dir> [<filter>]` is one of them: the server tests with physx and the ones that need the game's data
+(`#[ignore]`), which no push runs. It fails only on a test the last night's data-tests-failing.txt lacks.
+
 ## Fields
 The replay compares an entity message by kind and count, so a leaked or missing field fails nothing. `replay fields mine
 --out fields.tsv --since <the last night's>` reads the runs' files and lists each field path that only one side ever

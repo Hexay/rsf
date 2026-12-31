@@ -279,6 +279,32 @@ fn an_expired_order_kills_its_drone_and_frees_the_goods_for_the_customer_alone()
 }
 
 #[test]
+fn an_admins_drone_tax_is_what_an_order_costs_until_the_restart() {
+    let mut s = Shop::new(100);
+    let ids = [s.market, s.terminal, s.machine].map(|e| id(s.w(), e));
+    let tax = |s: &mut Shop, id: u64, to: &str| {
+        let line = format!("entid dronetax {id} {to}");
+        crate::console::run(s.w(), &crate::console::Source::Server, &line).unwrap_or_default()
+    };
+    assert_eq!(tax(&mut s, ids[2], "7"), "Entity is not a market terminal!");
+    assert_eq!(tax(&mut s, ids[1], "0no"), "'0no' is not a tax amount or valid item!");
+    assert_eq!(tax(&mut s, ids[0], "7"), "Set drone tax to '7'", "all of a marketplace's terminals");
+    s.buy(1);
+    assert_eq!(s.scrap(), 100 - 7 - 10);
+    assert_eq!(tax(&mut s, ids[1], "good"), "Set drone tax item to 'goods'");
+    let t = s.terminal;
+    let disk = SaveInfo::disk(0.0, 0);
+    let sent = |s: &mut Shop, info: SaveInfo| {
+        let mut msg = s.w().get::<Restored>(t).unwrap().0.clone();
+        crate::deployable::market::terminal::save(s.w(), t, info, &mut msg);
+        let m = msg.market_terminal.unwrap();
+        (m.delivery_fee_amount, m.delivery_fee_currency)
+    };
+    assert_eq!(sent(&mut s, disk), (0, 0));
+    assert_eq!(sent(&mut s, SaveInfo { for_disk: false, ..disk }), (7, super::held_tools::GOODS));
+}
+
+#[test]
 fn a_marketplace_with_an_empty_buffer_takes_no_orders_until_the_grid_is_off() {
     let mut s = Shop::new(0);
     let (m, t) = (s.market, s.terminal);

@@ -36,8 +36,16 @@ pub fn int_field(world: &World, e: Entity, name: &str) -> i32 {
     v.and_then(|v| i32::try_from(v).ok()).unwrap_or(0)
 }
 
-/// `deliveryFeeCurrency.itemid`
+/// `deliveryFeeAmount`: `dronetax`'s, else the prefab's.
+pub fn fee(world: &World, e: Entity) -> i32 {
+    state(world, e).map(|t| t.delivery_fee_amount).filter(|&n| n != 0).unwrap_or_else(|| int_field(world, e, "deliveryFeeAmount"))
+}
+
+/// `deliveryFeeCurrency.itemid`: `dronetax`'s, else the prefab's.
 pub fn currency(world: &World, e: Entity) -> i32 {
+    if let Some(set) = state(world, e).map(|t| t.delivery_fee_currency).filter(|&id| id != 0) {
+        return set;
+    }
     let name = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("deliveryFeeCurrency")?.as_str()?.strip_prefix("item:"));
     name.and_then(|n| world.resource::<ItemDefinitions>().by_name(n)).map_or(0, |d| d.itemid)
 }
@@ -68,8 +76,41 @@ pub fn server_init(world: &mut World, e: Entity) {
         // the template's record names the marketplace of the world it was dumped in
         t.marketplace_id = NetworkableId(0);
         (t.customer_steam_id, t.customer_name, t.time_until_expiry) = (0, None, 0.0);
+        (t.delivery_fee_amount, t.delivery_fee_currency) = (0, 0);
         t.orders.clear();
     }
+}
+
+/// `entid dronetax`: a tax amount, or else an item's partial name, on a terminal or all of a marketplace's.
+pub fn set_drone_tax(world: &mut World, e: Entity, value: &str) -> String {
+    let terminals = if ctx::is(world, e, marketplace::CLASS) {
+        let all = crate::children::children_of(world, e);
+        all.into_iter().filter(|&t| ctx::is(world, t, CLASS)).collect()
+    } else {
+        vec![e]
+    };
+    let amount = value.trim().parse::<i32>().ok().filter(|&n| n > 0);
+    let item = world.resource::<ItemDefinitions>().by_partial_name(value).map(|d| (d.itemid, d.shortname.clone()));
+    let mut reply = String::new();
+    for t in terminals {
+        let Some(mut state) = state_mut(world, t) else { continue };
+        reply = match (amount, &item) {
+            (Some(n), _) => {
+                state.delivery_fee_amount = n;
+                format!("Set drone tax to '{n}'")
+            }
+            (None, Some((id, name))) => {
+                state.delivery_fee_currency = *id;
+                format!("Set drone tax item to '{name}'")
+            }
+            (None, None) => {
+                reply = format!("'{value}' is not a tax amount or valid item!");
+                continue;
+            }
+        };
+        ctx::update(world, t);
+    }
+    reply
 }
 
 /// port: MarketTerminal.Setup
@@ -90,7 +131,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         o.time_until_expiry -= info.time;
     }
     (t.delivery_fee_amount, t.delivery_fee_currency) =
-        if info.for_disk { (0, 0) } else { (int_field(world, e, "deliveryFeeAmount"), currency(world, e)) };
+        if info.for_disk { (0, 0) } else { (fee(world, e), currency(world, e)) };
 }
 
 /// port: MarketTerminal.CanPlayerInteract — no customer, an expired one, or the customer.
