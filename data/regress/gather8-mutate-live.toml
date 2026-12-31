@@ -35,7 +35,7 @@ server = [
 "window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -65,12 +65,12 @@ absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "World extra rpc client_recievelocalrelationships @ -: -",
-    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: player hurt: #.# type # health # [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ 2module_camper: player hurt: #.# type # health # [player #]",
     "rpc server_getclanmetadata missing rpc client_recievelocalrelationships @ -: RPC_StartClimb: not mounted",

@@ -269,9 +269,8 @@ pub fn attach(world: &mut World, car: Entity, child: Entity) {
 }
 
 /// `GetCOMMultiplier()`: airborne unless `carPhysics.IsGrounded() && IsOn()`.
-/// TODO(exact): IsGrounded is the WheelColliders' ground contact (not ported): an engine that is on counts as grounded.
-fn com_multiplier(world: &World, car: Entity) -> [f32; 3] {
-    if crate::entity::flags_port::is_on(world, car) { [0.25, 0.3, 0.25] } else { [0.25, 0.75, 0.25] }
+pub fn com_multiplier(grounded_and_on: bool) -> [f32; 3] {
+    if grounded_and_on { [0.25, 0.3, 0.25] } else { [0.25, 0.75, 0.25] }
 }
 
 /// AddMass (`add`) or RemoveMass of `e` (`Mass`, `CentreOfMass`, `transform.position`) on `car`: SetMass, then SetCOM's
@@ -285,7 +284,9 @@ pub fn change_mass(world: &mut World, car: Entity, e: Entity, add: bool) {
     let local = crate::math::unity::transform::inverse_transform_point(&super::ballista::pose::entity_chain(world, car), at);
     let f = if add { rsf_vehicle::vehicle_base::add_mass } else { rsf_vehicle::vehicle_base::remove_mass };
     let (total, real) = f(total, real, mass, [com.x, com.y, com.z], [local.x, local.y, local.z]);
-    let m = com_multiplier(world, car);
+    // TODO(exact): a car without CarPhysics (PhysX off) counts as grounded
+    let grounded = en.0.car.physics.as_ref().is_none_or(rsf_vehicle::car_physics_update::is_grounded);
+    let m = com_multiplier(grounded && crate::entity::flags_port::is_on(world, car));
     let Some(mut en) = world.get_mut::<Engine>(car) else { return };
     let car_state = &mut en.0.car;
     car_state.total_mass = total;

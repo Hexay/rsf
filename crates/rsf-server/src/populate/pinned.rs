@@ -37,9 +37,11 @@ pub fn init(world: &mut World) {
     }
     let (mut later, now): (Vec<WorldPin>, Vec<WorldPin>) =
         pinned.iter().cloned().partition(|p| p.at.is_some());
-    if let Some(max) = now.iter().map(|p| p.uid).max().max(uid_base) {
-        world.resource_mut::<NetIds>().register(NetId(max));
+    let mut ids = world.resource_mut::<NetIds>();
+    if let Some(max) = now.iter().map(|p| p.uid).max() {
+        ids.register(NetId(max));
     }
+    ids.raise(uid_base.unwrap_or(0));
     if let Some(s) = world.remove_resource::<Spawner>() {
         let placed = |w: &World, p: &WorldPin| places(w, &s, p);
         crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
