@@ -34,9 +34,12 @@ pub struct Evidence {
     client_hits: Vec<(f64, u64)>,
     /// [`bites`].
     bites: Vec<NotifiedBite>,
-    /// Per animal: unix seconds and position.
-    poses: Vec<(u64, Vec<(f64, [f32; 3])>)>,
+    /// Per animal.
+    poses: Vec<(u64, Vec<Pose>)>,
 }
+
+/// Unix seconds, position.
+type Pose = (f64, [f32; 3]);
 
 /// Unix seconds, victim, `HitInfo.Initiator`.
 pub type NotifiedBite = (f64, u64, u64);
@@ -85,7 +88,7 @@ impl Evidence {
     /// The animal nearest `p` within `range` at `t` (unix seconds) by its last pose sent to anyone: a joining player is
     /// bitten before its own queue sends it the biter (clocks3-loot-w8: 2 s).
     pub fn animal_at(&self, t: f64, p: [f32; 3], range: f32) -> Option<u64> {
-        let last = |poses: &[(f64, [f32; 3])]| poses.iter().rev().find(|s| s.0 <= t).map(|s| dist(s.1, p));
+        let last = |poses: &[Pose]| poses.iter().rev().find(|s| s.0 <= t).map(|s| dist(s.1, p));
         let near = self.poses.iter().filter_map(|(uid, poses)| Some((last(poses)?, *uid))).filter(|n| n.0 <= range);
         near.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))).map(|n| n.1)
     }
