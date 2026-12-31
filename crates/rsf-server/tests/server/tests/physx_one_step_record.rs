@@ -17,11 +17,12 @@ pub struct Rec {
     pub flags: i32,
     /// A snowmobile's `linearDamping` and `angularDamping`.
     pub damping: Option<[f32; 2]>,
-    horse: bool,
-    v: Value,
+    /// The probe's type.
+    class: String,
+    pub v: Value,
 }
 
-fn float(x: &Value) -> f32 {
+pub fn float(x: &Value) -> f32 {
     match x.as_str() {
         Some(s) => f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap()),
         None => x.as_f64().unwrap() as f32,
@@ -48,7 +49,7 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
             asleep: b["sleeping"] == true,
             flags: v["this.flags"].as_i64().unwrap() as i32,
             damping: v.get("this.rigidBody.linearDamping").map(|l| [float(l), float(&v["this.rigidBody.angularDamping"])]),
-            horse: r["fn"].as_str().unwrap().starts_with("RidableHorse"),
+            class: r["fn"].as_str().unwrap().split('.').next().unwrap().to_owned(),
             v,
         }
     });
@@ -58,21 +59,43 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
 }
 
 impl Rec {
-    fn f(&self, name: &str) -> f32 {
+    pub fn is(&self, class: &str) -> bool {
+        self.class == class
+    }
+
+    pub fn f(&self, name: &str) -> f32 {
         float(&self.v[format!("this.{name}")])
     }
 
-    fn wheel(&self, name: &str, i: usize) -> &Value {
+    pub fn on(&self, name: &str) -> bool {
+        self.v[format!("this.{name}")] == true
+    }
+
+    pub fn burnout(&self) -> bool {
+        self.on("inBurnoutMode")
+    }
+
+    pub fn wheel(&self, name: &str, i: usize) -> &Value {
         &self.v[format!("this.carPhysics.wheelData.*.{name}")][i]
     }
 
     pub fn prefab(&self) -> &'static str {
-        if self.horse { "assets/content/vehicles/horse/ridablehorse.prefab" } else { "assets/content/vehicles/snowmobiles/snowmobile.prefab" }
+        match self.class.as_str() {
+            "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
+            "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
+            // entities.json: only the human-powered ones have the hop
+            "Bike" if self.f("rigidBody.mass") < 200.0 => "assets/content/vehicles/bikes/pedalbike.prefab",
+            "Bike" => "assets/content/vehicles/bikes/motorbike.prefab",
+            _ => "assets/content/vehicles/snowmobiles/snowmobile.prefab",
+        }
     }
 
     /// What the steps are grouped by.
     pub fn kind(&self) -> String {
-        if self.horse {
+        if self.is("Bike") || self.is("ModularCar") {
+            return super::physx_one_step_wheels::kind(self);
+        }
+        if self.is("RidableHorse") {
             let on = |n: &str| self.v[format!("this.{n}")] == true;
             let air = if on("isGrounded") { "" } else { " air" };
             let (slide, skid) = (if self.flags & SLIDING != 0 { " slide" } else { "" }, if on("isSkidding") { " skid" } else { "" });
@@ -101,6 +124,9 @@ impl Rec {
             h.run.skidding = self.v["this.isSkidding"] == true;
             return;
         }
+        if self.is("Bike") || self.is("ModularCar") {
+            return super::physx_one_step_wheels::model(self, v);
+        }
         (v.ride.throttle, v.ride.brake, v.ride.steer) = (self.f("ThrottleInput"), self.f("BrakeInput"), self.f("SteerInput"));
         let Some(st) = &mut v.car.physics else { return };
         (st.steer_angle, st.drive_wheel_velocity) = (self.f("carPhysics.SteerAngle"), self.f("carPhysics.DriveWheelVelocity"));
@@ -123,6 +149,9 @@ impl Rec {
                 h.run.ground_angle, self.f("groundAngle"), h.grounded, self.v["this.isGrounded"], h.gait, self.v["this.currentGait"], h.run.skidding, self.v["this.isSkidding"], h.run.averaged_up
             );
             return (off.max((h.run.ground_angle - self.f("groundAngle")).abs()), note);
+        }
+        if self.is("Bike") || self.is("ModularCar") {
+            return super::physx_one_step_wheels::own_state(self, v);
         }
         let Some(st) = &v.car.physics else { return (0.0, String::new()) };
         let mut off = 0.0f32;

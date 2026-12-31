@@ -48,6 +48,21 @@ fn a_ridden_horse_swims_and_drowns_when_spent() {
 
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_horse_that_drowns_is_gone_and_the_server_goes_on() {
+    let _lock = one_scene();
+    let mut r = Rider::mounted();
+    let at = deep(r.h.sim.world());
+    r.put(at);
+    r.hold(0, 32);
+    let w = r.h.sim.world_mut();
+    w.get_mut::<crate::vehicle::engine::Engine>(r.horse).unwrap().0.horse.stamina = 0.0;
+    w.get_mut::<crate::combat::hurt::Combat>(r.horse).unwrap().health = 50.0;
+    r.hold(0, 64);
+    assert!(r.h.sim.world().get_entity(r.horse).is_err(), "still there");
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_fall_hurts_the_horse_and_throws_its_rider() {
     let _lock = one_scene();
     let mut r = Rider::mounted();

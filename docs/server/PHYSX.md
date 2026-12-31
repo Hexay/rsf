@@ -163,8 +163,10 @@ one real 62.5 ms step runs, and the next record says what it had to be, so error
 
 `RSF_ONE_STEP=<run> RSF_ONE_STEP_UID=<net id> [RSF_ONE_STEP_OUT=<csv>] cargo test … --features physx --test server -- one_step_from --include-ignored --nocapture`
 
-The csv has a row per step; its note holds both sides' own state and the collider below. A vehicle type needs its reader
-in `physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse). Clocks the probe lacks (the
+`RSF_ONE_STEP_SCRIPT=<name>` is the run's `data/repro/<name>.txt` (default `rides-ground`): its `clear`s and foundations are
+the ground. The csv has a row per step; its note holds both sides' own state and the collider below. A vehicle type needs its
+reader in `physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse, ModularCar and Bike in
+`physx_one_step_wheels.rs` from `data/repro/wheels-drive.probes.toml`). Clocks the probe lacks (the
 terrain check's) run on ours, so a surface change may come up to 0.25 s off.
 
 Two bodies that touch (`tests/physx_pair.rs`): `RSF_PAIR=<run> RSF_PAIR_UIDS=<standing>,<spawned> RSF_PX_CONTACTS=1 …
