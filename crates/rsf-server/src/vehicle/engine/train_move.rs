@@ -46,6 +46,21 @@ impl Contents {
     }
 }
 
+/// The car's pose bits and the stamp of what stands around the trigger.
+pub type ContentsKey = ([u32; 7], (u64, u64));
+
+pub fn contents_key(world: &World, e: Entity, front: bool) -> ContentsKey {
+    let (p, q) = world_frame(world, e);
+    let pose = [p.x, p.y, p.z, q.x, q.y, q.z, q.w].map(f32::to_bits);
+    let phys = &world.resource::<Physics>().world;
+    let end = crate::vehicle::prefab(world, e).and_then(|i| i.components.train_ends.iter().find(|t| t.front == front));
+    (pose, end.map_or((0, 0), |t| phys.region_stamp(&end_box(t, p, q))))
+}
+
+fn end_box(t: &crate::truth::train_ends::TrainEnd, pos: rsf_physics::Vec3, rot: rsf_physics::Quat) -> Volume {
+    Volume::Box(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
+}
+
 /// One end of a car after the last physics step. An entity counts only on the end's own side of the box (`OnObjectAdded`).
 pub fn contents(world: &World, e: Entity, front: bool) -> Contents {
     let mut out = Contents::default();
@@ -55,7 +70,7 @@ pub fn contents(world: &World, e: Entity, front: bool) -> Contents {
     let phys = world.resource::<Physics>();
     for t in prefab.components.train_ends.iter().filter(|t| t.front == front) {
         let center = pos + rot.rotate(t.center);
-        let volume = Volume::Box(Obb { center, rotation: rot.mul_native(t.rotation), half: t.size * 0.5 });
+        let volume = end_box(t, pos, rot);
         let mut refs = Vec::new();
         phys.world.trigger_overlap(&volume, &QueryFilter::mask(t.interest_layers), &mut refs);
         for owner in refs.into_iter().filter_map(|r| phys.world.describe(r)).map(|(_, owner)| owner) {

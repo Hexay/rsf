@@ -36,10 +36,13 @@ pub fn trigger_step(world: &mut World) {
         }
         for front in [true, false] {
             let i = usize::from(!front);
-            let contents = train_move::contents(world, e, front);
-            let trains = contents.trains.clone();
+            let key = train_move::contents_key(world, e, front);
+            let fresh = car(world, e).is_none_or(|c| c.seen[i] != Some(key)).then(|| train_move::contents(world, e, front));
             let Some(c) = car_mut(world, e) else { continue };
-            c.contents[i] = contents;
+            if let Some(contents) = fresh {
+                (c.contents[i], c.seen[i]) = (contents, Some(key));
+            }
+            let trains = c.contents[i].trains.clone();
             let due = c.next_try[i].is_none_or(|t| now >= t);
             c.next_try[i] = if trains.is_empty() { None } else if due { Some(now + TICK_RATE) } else { c.next_try[i] };
             if due {

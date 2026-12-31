@@ -8,7 +8,7 @@ use rsf_vehicle::complete_train::OnTrack;
 use rsf_vehicle::train_collide::EndState;
 
 use super::Engine;
-use super::train_move::Contents;
+use super::train_move::{Contents, ContentsKey};
 use crate::base::flags::{self, RESERVED2, RESERVED3};
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex};
@@ -42,6 +42,8 @@ pub struct Car {
     pub still: u8,
     /// What the front and rear `TriggerTrainCollisions` hold since the last physics step.
     pub contents: [Contents; 2],
+    /// What `contents` were read under: nothing has moved there since while it stays the same.
+    pub seen: [Option<ContentsKey>; 2],
     /// `timeSinceCouplingBlock`'s origin and the next `TrainContentsTick`, front and rear.
     pub blocked_at: [Option<f32>; 2],
     pub next_try: [Option<f32>; 2],
