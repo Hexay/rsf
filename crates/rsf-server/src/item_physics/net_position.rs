@@ -68,8 +68,13 @@ pub fn start_synced_late(world: &mut World, e: Entity) {
 
 /// `ToggleNetworkPositionTick(true)` of an entity whose prefab has `syncPosition` off, on [`run_late`]'s clock.
 pub fn toggle_on(world: &mut World, e: Entity) {
-    start_with(world, e, RATE, false);
+    start_with(world, e, toggled_rate(world, e), false);
     late(world, e);
+}
+
+/// `PositionTickRate` of an entity [`toggle`]d: `BaseMountable`'s override (a vine), else [`RATE`].
+fn toggled_rate(world: &World, e: Entity) -> f32 {
+    if crate::deployable::ctx::is(world, e, "BaseMountable") { 0.05 } else { RATE }
 }
 
 /// port: BaseEntity.ToggleNetworkPositionTick of an entity whose prefab has `syncPosition` off: [`toggle_on`]'s state and
@@ -80,7 +85,7 @@ pub fn toggle(world: &mut World, e: Entity, on: bool) {
     if world.get::<PositionTick>(e).is_some() == on {
         return;
     }
-    let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(RATE);
+    let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(toggled_rate(world, e));
     if on {
         toggle_on(world, e);
         invoke_randomized(world, e, method, initial, repeat, random);

@@ -1,0 +1,45 @@
+# repro: vine swings between bigmap's jungle trees. Bot 0 changes to a second vine with USE, lands and descends a third;
+# bot 1 swings one tree on, sends the vine back empty, then swings home and back; bot 2 changes vines where the first has three
+# destinations; bot 3 descends, climbs back up, and changes onto the vine that leads back to its own tree.
+# The vines are the world save's: out/m2-26139947-2000. Each bot stands behind its vine, on the far side from where it swings.
+strict
+joined
+stand 3
+as 0
+console global.teleportpos -161.55,25.2,-537.4
+wait 8000
+need vineswingmountable 3
+rpcb vineswingmountable VineMountable.SV_Swing 1
+press 256 6000
+wait 4000
+need vineswingmountable 5
+rpc vineswingmountable VineMountable.SV_Descend
+wait 9000
+as 1
+console global.teleportpos -76.53,26.26,-627.76
+wait 8000
+need vineswingmountable 3
+rpcb vineswingmountable VineMountable.SV_Swing 1
+wait 7000
+need vineswingmountable 5
+rpcb vineswingmountable VineMountable.SV_Swing 0
+wait 6000
+as 2
+console global.teleportpos -99.13,29.74,-607.92
+wait 8000
+need vineswingmountable 3
+rpcb vineswingmountable VineMountable.SV_Swing 1
+press 256 6000
+wait 6000
+as 3
+console global.teleportpos 18.4,40.85,-511.2
+wait 8000
+need vineswingmountable 3
+rpc vineswingmountable VineMountable.SV_Descend
+wait 14000
+console global.teleportpos 18.4,40.85,-511.2
+wait 4000
+need vineswingmountable 3
+rpcb vineswingmountable VineMountable.SV_Swing 1
+press 256 6000
+wait 5000
