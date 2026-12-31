@@ -404,6 +404,7 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
         }
         Some(p) => {
             world.entity_mut(e).insert(p);
+            super::seat_pose::follow_bone(world, e, d);
             crate::vehicle::ballista::on_parent_changing(world, e, p.parent);
             crate::entity::network::send_network_update_immediate(world, e);
         }
