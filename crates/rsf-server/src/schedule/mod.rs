@@ -197,7 +197,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
-                crate::animal::swim_tick::frame,
+                (crate::animal::swim_tick::frame, crate::animal::shark::frame).chain(),
                 crate::npc::brain::frame,
                 crate::events::dump::late,
                 crate::vehicle::frame,
