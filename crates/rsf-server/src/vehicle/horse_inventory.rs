@@ -52,18 +52,35 @@ pub fn server_init(world: &mut World, e: Entity) {
     equipment_update(world, e);
 }
 
+/// The equipped items' `ItemModAnimalEquipment`, by slot.
+pub fn gear(world: &World, e: Entity) -> Vec<crate::truth::horse::AnimalEquipment> {
+    let Some(HorseInventories(_, equipment)) = world.get::<HorseInventories>(e) else { return Vec::new() };
+    let defs = world.resource::<ItemDefinitions>();
+    (0..equipment.capacity)
+        .filter_map(|i| equipment.items.iter().find(|it| it.position == i))
+        .filter_map(|it| defs.get(it.itemid)?.animal_equipment.clone())
+        .collect()
+}
+
+/// `equipmentSpeedMod` as EquipmentUpdate leaves it.
+pub fn equipment_speed_mod(world: &World, e: Entity) -> f32 {
+    gear(world, e).iter().fold(0.0, |sum, g| sum + g.speed_modifier)
+}
+
 /// port: RidableHorse.EquipmentUpdate — clears `Reserved4/8/6/Unused23`, sets each equipped
 /// item's `WearableFlag` (`Reserved4` for `hideHair`); storage capacity = the items'
-/// `additionalInventorySlots`, items past it dropped. Protections and speed mod not modelled;
+/// `additionalInventorySlots`, items past it dropped. The protections are `gear_protection`'s, read per hit;
 /// its `SendNetworkUpdate` is the caller's (a no-op in ServerInit, before spawn).
 #[crate::probe::hit]
 pub fn equipment_update(world: &mut World, e: Entity) {
-    let Some(HorseInventories(_, equipment)) = world.get::<HorseInventories>(e) else { return };
-    let defs = world.resource::<ItemDefinitions>();
-    let gear: Vec<_> = (0..equipment.capacity)
-        .filter_map(|i| equipment.items.iter().find(|it| it.position == i))
-        .filter_map(|it| defs.get(it.itemid)?.animal_equipment)
-        .collect();
+    if world.get::<HorseInventories>(e).is_none() {
+        return;
+    }
+    let gear = gear(world, e);
+    let speed = equipment_speed_mod(world, e);
+    if let Some(mut v) = world.get_mut::<super::engine::Engine>(e) {
+        v.0.horse.equipment_speed_mod = speed;
+    }
     for f in [flags::RESERVED4, flags::RESERVED8, flags::RESERVED6, flags::UNUSED23] {
         flags::set_local(world, e, f, false);
     }
@@ -95,7 +112,7 @@ pub fn equipment_update(world: &mut World, e: Entity) {
 }
 
 /// port: RidableHorse.SaveContainer (forDisk) — and of `Save`: `numStorageSlots` (= storage capacity),
-/// the model's stamina, breed and gait, the leader's id. TODO(exact): no `equipmentSpeedMod` or tow id; a horse
+/// the model's stamina, breed, gait and `equipmentSpeedMod`, the leader's id. TODO(exact): no tow id; a horse
 /// without a model (a replay's) keeps its record's.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
@@ -114,6 +131,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         (h.stamina, h.max_stamina, h.breed_index) = (m.stamina, m.max_stamina, m.breed);
         if !info.for_disk {
             h.gait = i32::from(m.gait);
+            h.equipment_speed_mod = m.equipment_speed_mod;
             h.player_leading_id = NetworkableId(world.get::<super::Vehicle>(e).map_or(0, |v| v.lead.id));
         }
         h.modifiers.get_or_insert_default();
