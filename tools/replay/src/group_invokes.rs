@@ -15,17 +15,24 @@ use rsf_net::{Direction, Packet};
 use crate::group::{Group, Member};
 
 /// `BaseEntity.TryScheduleUpdateNetworkGroup`'s delay (s).
-const DELAY: f64 = 5.0;
+pub const DELAY: f64 = 5.0;
 
-/// An RPC after which a GroupChange can be a direct `UpdateNetworkGroup`: a respawn's
-/// StartLoading, a mount/dismount's `SetParent`.
-fn direct(rpc: &str) -> bool {
-    rpc == "startloading" || rpc.contains("mount")
+/// A packet after which a GroupChange can be a direct `UpdateNetworkGroup`: a respawn's
+/// StartLoading, a mount/dismount's `SetParent`, a respawn or teleport command.
+pub fn direct_cause(p: &capdiff::session::Pkt, names: &Names) -> bool {
+    match p.packet() {
+        Some(Packet::RpcMessage(r)) => {
+            let rpc = names.get(r.name_id);
+            rpc == "startloading" || rpc.contains("mount")
+        }
+        Some(Packet::ConsoleCommandC2S(c)) => ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)),
+        _ => false,
+    }
 }
 
 /// Per userid, each session's `[join, run]` on the pins' clock, in join order: the join, and the
 /// pending invoke's run ([`loading_switch`], else its first own GroupChange after FinishLoading
-/// with no direct `UpdateNetworkGroup` cause before it: a respawn or teleport command, [`direct`] RPCs).
+/// with no [`direct_cause`] before it).
 /// siege-wire-s4: a dead joiner's `respawn`. vehicles3-deepsea user 0: session 1's run at +1.15
 /// (after a `teleportpos`), session 5's at 81.81; one entry per user kept only the last.
 pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
@@ -41,8 +48,7 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
             .iter()
             .enumerate()
             .map_while(|(i, p)| match p.packet(){
-                Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => None,
-                Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => None,
+                _ if direct_cause(p, names) => None,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own => Some(Some(i)),
                 _ => Some(None),
             })
@@ -79,10 +85,10 @@ fn loading_switch(g: &Group, m: &Member, own: u64, from: f64) -> Option<f64> {
 }
 
 /// A direct cause this long before a switch makes it the cause's, not the invoke's.
-const DIRECT_WINDOW: f64 = 0.1;
+pub const DIRECT_WINDOW: f64 = 0.1;
 
 /// rsf.pins `group_switches_by_user`: per userid, the pins'-clock start of each own GroupChange
-/// with no direct cause ([`direct`] RPC, respawn or teleport command) in the [`DIRECT_WINDOW`]
+/// with no [`direct_cause`] in the [`DIRECT_WINDOW`]
 /// before it: an `UpdateNetworkGroup` invoke's run, whose frame is vanilla's frame timing
 /// (rsf_server::entity::group_pins). Captures with ClockTap `frames` don't pin it (multi.rs).
 pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> {
@@ -97,8 +103,7 @@ pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> 
         let mut cause = f64::NEG_INFINITY;
         for (i, p) in after.iter().enumerate() {
             match p.packet(){
-                Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => cause = p.t,
-                Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => cause = p.t,
+                _ if direct_cause(p, names) => cause = p.t,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own && p.t - cause > DIRECT_WINDOW => {
                     let start = switch_start(&after[..=i]);
                     let lead = if update_follows(&after[i + 1..], start, &entered(&after[..i]), &held) { FRAME } else { 0.0 };
