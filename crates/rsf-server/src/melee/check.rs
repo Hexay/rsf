@@ -151,6 +151,7 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
         && !is(world, t, "ResourceEntity")
         && !is(world, t, "CollectibleEntity")
         && !is(world, t, "BaseLock")
+        && !NO_COLLIDER_CHECK.iter().any(|c| is(world, t, c))
         && !overlap_sphere_has_entity(world, t, hit)
     {
         ok = reject("Entity hit too far from collider");
@@ -158,13 +159,19 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
     ok
 }
 
-/// port: BaseEntity.IsOnMovingObject — `syncPosition` on it or up its parents: a running position
-/// tick here, or any corpse (its prefab's flag, ticking or not once restored).
+/// The combat entities whose `ValidateMeleeColliderAntihack` is false.
+const NO_COLLIDER_CHECK: [&str; 7] =
+    ["BaseDiggableEntity", "CeilingLight", "ConstructableEntity", "DoorManipulator", "GrowableEntity", "SamSite", "Workbench"];
+
+/// port: BaseEntity.IsOnMovingObject — `syncPosition` on it or up its parents: its prefab's, or a position tick
+/// turned on here (nothing whose prefab has it turns it off while alive).
 #[crate::probe::hit]
 fn is_on_moving_object(world: &World, e: Entity) -> bool {
+    let prefabs = world.resource::<Prefabs>();
+    let synced = |x: Entity| world.get::<Networkable>(x).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.position_tick.is_some());
     let mut at = Some(e);
     while let Some(x) = at {
-        if world.get::<PositionTick>(x).is_some() || is(world, x, "BaseCorpse") {
+        if synced(x) || world.get::<PositionTick>(x).is_some() || is(world, x, "BaseCorpse") {
             return true;
         }
         at = crate::children::parent_of(world, x);

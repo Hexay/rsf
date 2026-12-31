@@ -31,9 +31,12 @@ pub struct EngineModule {
 
 /// port: VehicleModuleEngine.GetMaxDriveForce
 pub fn get_max_drive_force(env: &mut dyn Env, m: &EngineModule) -> f32 {
-    traced(env, "VehicleModuleEngine.GetMaxDriveForce", Some(m.id), &[], |_| {
-        if !m.is_usable { 0.0 } else { (m.kw as f64 * 12.75f32 as f64 * m.perf_top_speed as f64) as f32 }
-    })
+    traced(env, "VehicleModuleEngine.GetMaxDriveForce", Some(m.id), &[], |_| max_drive_force(m))
+}
+
+/// [`get_max_drive_force`] for a caller without an `Env`; not traced.
+pub fn max_drive_force(m: &EngineModule) -> f32 {
+    if !m.is_usable { 0.0 } else { (m.kw as f64 * 12.75f32 as f64 * m.perf_top_speed as f64) as f32 }
 }
 
 /// port: VehicleModuleEngine.RefreshPerformanceStats — `parts` = `GetContainer() as EngineStorage`.
