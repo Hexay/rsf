@@ -104,7 +104,7 @@ fn a_player_drinks_from_a_lake() {
     let lock = one_scene();
     let (h, e, at) = parked(BALLOON);
     let mut s = standing(h, e, Vec3::new(at.x + 4.0, at.y, at.z), 0.0, lock);
-    let mut drinks = |s: &mut super::boat_afloat::Skipper| {
+    let drinks = |s: &mut super::boat_afloat::Skipper| {
         let p = s.h.sim.world().get::<Transform>(s.player).unwrap().position;
         let args = [p.x, p.y + 0.2, p.z].iter().flat_map(|f| f.to_le_bytes()).collect();
         let id = s.h.sim.world().resource::<crate::truth::StringPool>().get("SV_Drink");
@@ -179,7 +179,7 @@ fn a_lake_hides_the_ore_and_kills_the_ground() {
     let w = sim.world_mut();
     let at = super::physx_heli::flat(w);
     let id = w.resource::<crate::truth::Prefabs>().id_of(SURVEY_CHARGE).expect(SURVEY_CHARGE);
-    let mut surveyed = |w: &mut World| {
+    let surveyed = |w: &mut World| {
         let e = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
         crate::weapons::explosive::explode_virtual(w, e);
         w.get_resource::<ResourceDeposits>().is_some_and(|d| !d.0.is_empty())
