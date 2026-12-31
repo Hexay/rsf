@@ -57,6 +57,35 @@ fn drives(path: &str) {
     assert!(astern < -4.0, "{path}: {astern} m astern");
 }
 
+/// Whether a player boarding at the stern, by the passenger's seat, drives.
+fn boards_at_the_stern(restrained: bool) -> bool {
+    use crate::entity::player_flags::pf::IS_RESTRAINED;
+    let mut s = alongside(DUO, 16);
+    let at = s.at();
+    s.goes(Vec3::new(at.x + 2.2, at.y, at.z - 2.0));
+    crate::entity::sash::set_player_flag(s.h.sim.world_mut(), s.player, IS_RESTRAINED, restrained);
+    s.mount();
+    crate::vehicle::has_driver(s.h.sim.world_mut(), s.boat)
+}
+
+/// `BaseSubmarine.AttemptMount`: `mountPoints[0]` with nobody driving, wherever the player stands.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn the_first_aboard_a_duo_drives() {
+    assert!(boards_at_the_stern(false));
+}
+
+/// `BaseVehicle.GetIdealMountPoint` passes over a driver's seat for a restrained player.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_restrained_player_never_drives() {
+    assert!(!boards_at_the_stern(true));
+    let mut s = alongside(super::boat_afloat::ROWBOAT, 16);
+    crate::entity::sash::set_player_flag(s.h.sim.world_mut(), s.player, crate::entity::player_flags::pf::IS_RESTRAINED, true);
+    s.mount();
+    assert!(!crate::vehicle::has_driver(s.h.sim.world_mut(), s.boat), "drives the rowboat");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_solo_submarine_dives_turns_and_surfaces() {
