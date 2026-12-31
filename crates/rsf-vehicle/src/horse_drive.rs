@@ -104,13 +104,14 @@ fn add(a: V3, b: V3) -> V3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
 
-/// port: RidableHorse.GetCurrentMaxSpeed()
+/// port: RidableHorse.GetCurrentMaxSpeed() — only the gallop scales by equipment and breed.
+/// TODO(exact): the HorseGallopSpeed modifier and towingMaxSpeedBoost
 fn max_speed(h: &Horse) -> f32 {
     if h.gait != crate::horse::GALLOP {
         return crate::horse::current_gait(h).1;
     }
     let base = crate::horse::current_gait(h).1 + if h.on_ideal { ROAD_BONUS } else { 0.0 };
-    base * h.breed_speed()
+    (base + h.equipment_speed_mod) * h.breed_speed()
 }
 
 /// The rest of RidableHorse.UpdateGroundNormal: `averagedUp`, `targetUp`, `groundAngle`.
