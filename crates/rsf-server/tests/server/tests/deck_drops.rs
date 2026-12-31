@@ -92,6 +92,14 @@ impl Deck {
         Deck { h, boat, at, _lock }
     }
 
+    /// Its boat with a player beside the wheel, on the clock of a server booted as the binary boots.
+    #[cfg(feature = "physx")]
+    pub fn sail(mut self) -> super::boat_afloat::Skipper {
+        crate::determinism::start::install_free(self.h.sim.world_mut());
+        let Deck { h, boat, _lock, .. } = self;
+        super::boat_afloat::skipper(h, boat, 0.0, _lock)
+    }
+
     pub fn id(&self, e: Entity) -> NetId {
         self.w().get::<Networkable>(e).unwrap().id
     }
