@@ -188,7 +188,7 @@ mod tests {
     fn a_replay_names_both_physx_convars_and_its_own_args_win() {
         let mut o = ServerOpts { map: "m".into(), save: "s".into(), truth: "t".into(), colliders: None, extra: Vec::new() };
         let last = |o: &ServerOpts, name: &str| {
-            let a = args(o, None, Path::new("c")).unwrap();
+            let a = args(o, None, Path::new("c")).ok()?;
             a.iter().rposition(|x| x == name).map(|i| a[i + 1].clone())
         };
         assert_eq!((last(&o, "+rsf.physx").as_deref(), last(&o, "+rsf.physx.rides").as_deref()), (Some("0"), Some("0")));
