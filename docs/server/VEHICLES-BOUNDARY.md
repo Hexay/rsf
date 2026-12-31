@@ -180,7 +180,7 @@ phase) run on vanilla's recorded runs: each `IsOutside()` call they make past th
 the probe records (tools/replay `decay_ticks.rs`). A car's modules each take the largest module's
 `MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (restored or
 dormant) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
-Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's push.
+Not modelled: a dead car's decay (no `IsOutside` call).
 `Bike.BikeDecay` (`MaxHealth / 1440` outside, none inside), `PlayerHelicopter.DecayTick` (`/480`
 outside, `/2880` inside) and `BaseBoat.WaterVehicleDecay` (rowboat, RHIB, submarine: `/180`
 outside, none inside, past 12 m of ocean depth the `deepwaterdecayminutes` rate; depth = ocean over
