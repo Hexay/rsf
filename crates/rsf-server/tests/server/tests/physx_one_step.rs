@@ -12,6 +12,7 @@ use rsf_physics::{Vec3 as PVec3, quat, v3};
 use super::harness::{A_ID, Harness};
 use super::physx_one_step_balloon as balloon;
 use super::physx_one_step_boat as boat;
+use super::physx_one_step_horse as horse;
 use super::physx_one_step_record::{Rec, load};
 use crate::entity::Transform;
 use crate::entity::player::Player;
@@ -42,6 +43,10 @@ fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
     }
     if r.is_balloon() {
         return balloon::put(w, e, r, next);
+    }
+    if r.is("RidableHorse") {
+        boat::sea_clock(w, r, next);
+        crate::combat::hurt::set_health(w, e, r.f("_health"));
     }
     {
         let v = &mut w.get_mut::<Engine>(e).unwrap().0;
@@ -142,8 +147,13 @@ fn summary(rows: &[Row]) -> String {
 
 /// A `clear`'s x, z and radius.
 type Clear = [f32; 3];
-/// A foundation's place and yaw.
-type Floor = ([f32; 3], f32);
+/// What a script puts in a vehicle's way: the console's name and the prefab.
+const SPAWNS: [(&str, &str); 2] = [
+    ("foundation", "assets/prefabs/building core/foundation/foundation.prefab"),
+    ("barricade.concrete", "assets/prefabs/deployable/barricades/barricade.concrete.prefab"),
+];
+/// A spawn's prefab, place and yaw.
+type Floor = (&'static str, [f32; 3], f32);
 
 /// What `data/repro/<name>.txt`, played in run `<name>-v<n>`, does to the ground its vehicles meet.
 fn scene(run: &Path) -> (Vec<Clear>, Vec<Floor>) {
@@ -156,9 +166,11 @@ fn scene(run: &Path) -> (Vec<Clear>, Vec<Floor>) {
             at = list(to)[..2].try_into().unwrap();
         } else if let Some(r) = line.strip_prefix("try clear ") {
             clears.push([at[0], at[1], r.parse().unwrap()]);
-        } else if let Some(f) = line.strip_prefix("console entity.spawn foundation ") {
-            let n = list(f);
-            floors.push(([n[0], n[1], n[2]], n[3].atan2(n[5])));
+        } else if let Some((name, at)) = line.strip_prefix("console entity.spawn ").and_then(|s| s.split_once(' '))
+            && let Some(&(_, prefab)) = SPAWNS.iter().find(|s| s.0 == name)
+        {
+            let n = list(at);
+            floors.push((prefab, [n[0], n[1], n[2]], n[3].atan2(n[5])));
         }
     }
     (clears, floors)
@@ -209,12 +221,13 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
     let cleared: Vec<Entity> = roots.iter(w).filter(|r| clear(r.1)).map(|r| r.0).collect();
     println!("cleared {}, floors {}", cleared.len(), floors.len());
     cleared.into_iter().for_each(|r| crate::entity::kill::kill(w, r));
-    for (at, yaw) in floors {
+    for (prefab, at, yaw) in floors {
         let half = yaw / 2.0;
-        spawn(w, "assets/prefabs/building core/foundation/foundation.prefab", at, [0.0, half.sin(), 0.0, half.cos()]);
+        spawn(w, prefab, at, [0.0, half.sin(), 0.0, half.cos()]);
     }
     let e = spawn(w, first.prefab(), first.position, if first.is_boat() { [0.0, 0.0, 0.0, 1.0] } else { first.rotation });
-    if first.is_boat() {
+    let horse = first.is("RidableHorse");
+    if first.is_boat() || horse {
         boat::load_sea(w);
     }
     let mut h = Harness::from_sim(sim);
@@ -239,14 +252,27 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
     crate::vehicle::engine::add_fuel(h.sim.world_mut(), e, 100);
     let (mut rows, mut run) = (Vec::new(), 0);
     for (r, next) in recs.iter().zip(&recs[1..]) {
-        if (next.time - r.time - 0.0625).abs() > 1e-3 || r.asleep {
+        // ours has its rider already, theirs sleeps
+        if (next.time - r.time - 0.0625).abs() > 1e-3 || r.asleep || (horse && next.asleep) {
             run = 0;
             continue;
+        }
+        if horse && run == 0 {
+            // `ApplyBuoyancy` waves with `Time.time`
+            let now = crate::determinism::start::time(h.sim.world());
+            h.advance(Duration::from_secs_f32(r.time - 0.0625 - now));
+            crate::clocks::fixed::set_last_step(h.sim.world_mut(), Some(r.time - 0.0625));
         }
         if wheels {
             super::physx_one_step_wheels::seat(h.sim.world_mut(), e, player, next);
         }
+        if horse {
+            horse::seat(h.sim.world_mut(), e, player, next);
+        }
         put(h.sim.world_mut(), e, r, next);
+        if horse {
+            horse::lead(h.sim.world_mut(), e, player, r, next);
+        }
         h.advance(TICK);
         run += 1;
         // GetGroundHit is the step before's, its suspension speed from the step before that: neither is there after a gap

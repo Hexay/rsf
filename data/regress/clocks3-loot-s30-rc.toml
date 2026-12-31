@@ -30,7 +30,7 @@ max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 81
+max_state_diffs = 75
 max_payload_diffs = 56
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
@@ -99,6 +99,7 @@ absent = [
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: -",
     "rpc rpc_wantsdismount missing destroy cupboard.tool.shockbyte.deployed @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra destroy cupboard.tool.shockbyte.deployed @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -108,7 +109,7 @@ causes = [
     "rpc doimmediatedemolish missing destroy cupboard.tool.shockbyte.deployed @ cupboard.tool.shockbyte.deployed: -",
     "rpc moveitem missing destroy chicken @ -: -",
     "rpc removeselfauthorize missing update @ cupboard.tool.shockbyte.deployed: -",
-    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: CL_TooShallowToMount, water # m deep",
     "rpc server_requesttrees extra destroy powergrid_fusebox_big @ tree_manager: -",
 ]
 accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 98>94"]

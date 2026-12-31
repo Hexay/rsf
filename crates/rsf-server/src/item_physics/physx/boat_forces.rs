@@ -57,7 +57,7 @@ pub fn fixed_update(world: &mut World, e: Entity, boat: &mut Boat, engine_on: bo
     }
 }
 
-pub(super) fn frame(world: &World, body: u32) -> Option<BodyFrame> {
+pub(crate) fn frame(world: &World, body: u32) -> Option<BodyFrame> {
     let s = world.get_non_send::<Scene>()?;
     let (st, com) = (s.world.state(body), s.world.mass_frame(body).com_pose);
     Some(BodyFrame { q: rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]), p: v3(st.p[0], st.p[1], st.p[2]), com: v3(com[0], com[1], com[2]) })

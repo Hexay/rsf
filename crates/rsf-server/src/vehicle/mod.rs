@@ -103,6 +103,7 @@ pub mod player_boat_deploy;
 pub mod player_boat_edit;
 pub mod player_boat_anchored;
 pub mod player_boat_steering;
+pub mod pool_vehicle;
 pub mod push;
 pub mod push_action;
 pub mod ragdoll;

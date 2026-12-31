@@ -281,6 +281,8 @@ mod physx_one_step_boat;
 #[cfg(feature = "physx")]
 mod physx_one_step_dpv;
 #[cfg(feature = "physx")]
+mod physx_one_step_horse;
+#[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
 mod physx_one_step_sub;
@@ -384,6 +386,7 @@ mod persist_vanilla;
 mod pins;
 mod plugin_moves;
 mod plugins;
+mod pool_vehicles;
 mod privilege;
 mod privilege_fixture;
 mod quarry;
