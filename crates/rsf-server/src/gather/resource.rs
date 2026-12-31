@@ -65,6 +65,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     };
     if is[0] {
         tree::on_attacked(world, e, info);
+        crate::vehicle::vine::trees::on_attacked(world, e, info.initiator);
     } else if is[1] {
         ore::on_attacked(world, e, info);
     } else if is[2] {

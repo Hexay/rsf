@@ -126,6 +126,8 @@ pub struct Prefabs {
     pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
     /// fieldposes.json; empty = no file.
     pub field_poses: std::sync::Arc<super::field_poses::FieldPoses>,
+    /// vines.json (`VineSwingingTree.LaunchPoints`); empty = no file.
+    pub vines: std::sync::Arc<super::vines::LaunchPoints>,
     /// monumenttriggers.json (required by `truth::load`).
     pub monument_triggers: std::sync::Arc<super::triggers::MonumentTriggers>,
     /// monumentzones.json (required by `truth::load`).
