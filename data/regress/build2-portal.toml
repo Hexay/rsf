@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 12
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 29
@@ -91,6 +91,7 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc stopfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra position generic_world @ -: -",
@@ -99,7 +100,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc dragrpc extra rpc client_receiveteaminfo @ community: -",
     "rpc itemcmd missing rpc cl_addpredatorhuntingplayer @ -: -",
-    "rpc moveitem missing destroy @ -: -",
     "rpc onprojectileupdate extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
