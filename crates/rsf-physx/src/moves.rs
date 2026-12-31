@@ -18,6 +18,8 @@ unsafe extern "C" {
     fn rsfpx_unity_set_mass(w: *mut c_void, id: u32, mass: f32, com: *const f32);
     fn rsfpx_sleep(w: *mut c_void, id: u32);
     fn rsfpx_wake(w: *mut c_void, id: u32);
+    fn rsfpx_kinematic_settling(w: *mut c_void, id: u32) -> u32;
+    fn rsfpx_set_kinematic_settling(w: *mut c_void, id: u32, flags: u32);
 }
 
 impl World {
@@ -84,6 +86,15 @@ impl World {
     /// `PxRigidDynamic::wakeUp` (`Rigidbody.WakeUp`).
     pub fn wake(&mut self, id: u32) {
         unsafe { rsfpx_wake(self.0, id) }
+    }
+
+    /// PhysX's count of the steps until a kinematic body without a target sleeps, for [`World::set_kinematic_settling`].
+    pub fn kinematic_settling(&self, id: u32) -> u32 {
+        unsafe { rsfpx_kinematic_settling(self.0, id) }
+    }
+
+    pub fn set_kinematic_settling(&mut self, id: u32, settling: u32) {
+        unsafe { rsfpx_set_kinematic_settling(self.0, id, settling) }
     }
 }
 
