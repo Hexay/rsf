@@ -1,0 +1,71 @@
+# botfarm repro script (docs/net/REPRO.md): a flare, an F1, a beancan, a satchel and C4, each thrown against a wooden box's
+# side, on the ground beside it and over open ground, at full and at half strength. Record with
+# RSF_TAP_BODYSTEPS=TimedExplosive,DudTimedExplosive,RoadFlare; where each ends, what it sticks to and when it explodes is the point.
+# The grenades stack to 3, and a second stack is only given once the first is thrown: the bot wields the first it finds.
+god
+flat -250 450 14
+clear 30
+spawn box.wooden.large 0 -258 443
+spawn box.wooden.large 0 -250 443
+spawn box.wooden.large 0 -242 443
+spawn box.wooden.large 0 -258 457
+spawn box.wooden.large 0 -242 457
+wait 1000
+give 304481038 5
+give 143803535 3
+give 1840822026 3
+give -1878475007 5
+give 1248356124 5
+teleport -258 441
+throw 304481038 box.wooden.large
+wait 1500
+heldargs 304481038 ThrownWeapon.DoThrow at:0,1.5,0 vec:0.541,-0.541,0.644 hex:0000803f00000000
+wait 1500
+heldargs 304481038 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000803f00000000
+wait 1500
+throw 304481038 box.wooden.large 0.5
+wait 1500
+heldargs 304481038 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000003f00000000
+wait 1000
+teleport -250 441
+throw 143803535 box.wooden.large
+wait 1500
+heldargs 143803535 ThrownWeapon.DoThrow at:0,1.5,0 vec:0.541,-0.541,0.644 hex:0000803f00000000
+wait 1500
+heldargs 143803535 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000803f00000000
+wait 1500
+give 143803535 3
+throw 143803535 box.wooden.large 0.5
+wait 1500
+heldargs 143803535 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000003f00000000
+wait 5000
+teleport -242 441
+throw 1840822026 box.wooden.large
+wait 1500
+heldargs 1840822026 ThrownWeapon.DoThrow at:0,1.5,0 vec:0.541,-0.541,0.644 hex:0000803f00000000
+wait 1500
+heldargs 1840822026 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000803f00000000
+wait 1500
+give 1840822026 3
+throw 1840822026 box.wooden.large 0.5
+wait 1500
+heldargs 1840822026 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000003f00000000
+wait 5000
+teleport -258 455
+throw -1878475007 box.wooden.large
+wait 1500
+heldargs -1878475007 ThrownWeapon.DoThrow at:0,1.5,0 vec:0.541,-0.541,0.644 hex:0000803f00000000
+wait 1500
+heldargs -1878475007 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000803f00000000
+wait 1500
+throw -1878475007 box.wooden.large 0.5
+wait 1500
+teleport -242 455
+throw 1248356124 box.wooden.large
+wait 1500
+heldargs 1248356124 ThrownWeapon.DoThrow at:0,1.5,0 vec:0.541,-0.541,0.644 hex:0000803f00000000
+wait 1500
+heldargs 1248356124 ThrownWeapon.DoThrow at:0,1.5,0 vec:0,0.199,-0.98 hex:0000803f00000000
+wait 1500
+throw 1248356124 box.wooden.large 0.5
+wait 16000
