@@ -17,7 +17,10 @@ pub struct Rec {
     pub flags: i32,
     /// A snowmobile's `linearDamping` and `angularDamping`.
     pub damping: Option<[f32; 2]>,
+    pub realtime: f32,
+    pub frame: i64,
     horse: bool,
+    class: String,
     v: Value,
 }
 
@@ -48,7 +51,10 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
             asleep: b["sleeping"] == true,
             flags: v["this.flags"].as_i64().unwrap() as i32,
             damping: v.get("this.rigidBody.linearDamping").map(|l| [float(l), float(&v["this.rigidBody.angularDamping"])]),
+            realtime: float(&r["pre"]["rrt"]),
+            frame: r["pre"]["clk"][2].as_i64().unwrap(),
             horse: r["fn"].as_str().unwrap().starts_with("RidableHorse"),
+            class: r["pre"]["nodes"][0]["type"].as_str().unwrap_or_default().to_owned(),
             v,
         }
     });
@@ -58,8 +64,35 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
 }
 
 impl Rec {
-    fn f(&self, name: &str) -> f32 {
-        float(&self.v[format!("this.{name}")])
+    pub fn f(&self, name: &str) -> f32 {
+        float(self.raw(name))
+    }
+
+    pub fn raw(&self, name: &str) -> &Value {
+        &self.v[format!("this.{name}")]
+    }
+
+    pub fn list(&self, name: &str) -> Vec<f32> {
+        self.raw(name).as_array().unwrap().iter().map(float).collect()
+    }
+
+    /// The recorded entity's class.
+    pub fn class(&self) -> &str {
+        &self.class
+    }
+
+    pub fn is_boat(&self) -> bool {
+        self.boat_prefab().is_some()
+    }
+
+    fn boat_prefab(&self) -> Option<&'static str> {
+        Some(match self.class() {
+            "MotorRowboat" => "assets/content/vehicles/boats/rowboat/rowboat.prefab",
+            "RHIB" => "assets/content/vehicles/boats/rhib/rhib.prefab",
+            "Tugboat" => "assets/content/vehicles/boats/tugboat/tugboat.prefab",
+            "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
+            _ => return None,
+        })
     }
 
     fn wheel(&self, name: &str, i: usize) -> &Value {
@@ -67,11 +100,17 @@ impl Rec {
     }
 
     pub fn prefab(&self) -> &'static str {
+        if let Some(boat) = self.boat_prefab() {
+            return boat;
+        }
         if self.horse { "assets/content/vehicles/horse/ridablehorse.prefab" } else { "assets/content/vehicles/snowmobiles/snowmobile.prefab" }
     }
 
     /// What the steps are grouped by.
     pub fn kind(&self) -> String {
+        if self.is_boat() {
+            return super::physx_one_step_boat::kind(self);
+        }
         if self.horse {
             let on = |n: &str| self.v[format!("this.{n}")] == true;
             let air = if on("isGrounded") { "" } else { " air" };

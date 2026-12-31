@@ -32,9 +32,12 @@ pub(super) fn start_loaded(world: &mut World, e: Entity) {
     }
 }
 
+/// A held boat, its body, definition and Rigidbody.
+pub(super) type Held = (Entity, u32, Arc<Def>, super::boat::BoatRb);
+
 /// The held boats with a Buoyancy, in `ListComponent<Buoyancy>` order (spawn order: net id here), each started before
 /// its first FixedUpdate.
-pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, Arc<Def>, super::boat::BoatRb)> {
+pub(super) fn held(world: &mut World) -> Vec<Held> {
     let mut q = world.query::<(Entity, &PhysxBody, &Networkable)>();
     let mut live: Vec<(u64, Entity, u32)> = q
         .iter(world)
@@ -63,6 +66,7 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, Arc<Def>, super::boat
                 random_offset,
                 was_submerged: vec![false; def.points.len()],
                 artificial_height: false,
+                had_players: false,
                 damping: (rb.drag, rb.angular_drag),
                 default_damping: (rb.drag, rb.angular_drag),
             };
