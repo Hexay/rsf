@@ -1,0 +1,172 @@
+# Vector probes for the coaling tower, the wagons' storages and what train-yard's recording lacks: the couplings' cars, a barricade's
+# train, the monitored contents (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Trains). data/scenarios/train-tower.txt drives it.
+
+[[probe]]
+fn = "TrainCar.OnChildAdded"
+state = ["flags", "prefabID", "IsDestroyed", "_health", "_maxHealth", "children", "parentEntity.uid", "transform.position",
+  "transform.rotation", "transform.localPosition", "transform.localEulerAngles", "FrontWheelSplineDist", "frontAtEndOfLine", "rearAtEndOfLine",
+  "_frontTrackSection.dataIndex", "RearTrackSection.dataIndex", "localTrackSelection", "initialSpawnTime",
+  "DistFrontWheelToFrontCoupling", "DistFrontWheelToBackCoupling", "frontBogieYRot", "rearBogieYRot", "savedTrackSpeed",
+  "rigidBody.mass", "rigidBody.linearDamping", "rigidBody.position", "rigidBody.rotation", "rigidBody.isKinematic",
+  "collisionDamageDivide", "derailCollisionForce", "CurThrottleSetting", "engineForce", "maxSpeed",
+  "owner", "frontCoupling.CoupledTo.owner", "rearCoupling.CoupledTo.owner", "frontCoupling.CoupledTo.isFrontCoupling",
+  "rearCoupling.CoupledTo.isFrontCoupling", "frontCoupling.timeSinceCouplingBlock", "rearCoupling.timeSinceCouplingBlock",
+  "coupling.frontCoupling.CoupledTo.owner", "coupling.frontCoupling.CoupledTo.isFrontCoupling", "coupling.frontCoupling.timeSinceCouplingBlock",
+  "coupling.rearCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.isFrontCoupling", "coupling.rearCoupling.timeSinceCouplingBlock",
+  "completeTrain.trackSpeed", "completeTrain.prevTrackSpeed", "completeTrain.TotalForces", "completeTrain.TotalMass",
+  "completeTrain.trainCars", "completeTrain.PrimaryTrainCar", "completeTrain.ranUpdateTick", "completeTrain.lastMovingTime",
+  "completeTrain.timeSinceLastChange", "completeTrain.staticCollidingAtFront", "completeTrain.staticCollidingAtRear",
+  "completeTrain.LinedUpToUnload", "completeTrain.isShunting", "completeTrain.shuntDirection", "completeTrain.shuntDistance",
+  "completeTrain.shuntStartPos2D", "completeTrain.shuntTarget",
+  "trackSpeed", "prevTrackSpeed", "TotalForces", "TotalMass", "trainCars", "PrimaryTrainCar", "ranUpdateTick", "lastMovingTime",
+  "timeSinceLastChange", "staticCollidingAtFront", "staticCollidingAtRear", "monitoredStaticContentF", "monitoredStaticContentR", "timeSinceShuntStart",
+  "prevTrackSpeeds", "LinedUpToUnload", "disposed", "isShunting", "shuntDirection", "shuntDistance", "shuntStartPos2D", "shuntTarget",
+  "frontCollisionTrigger.owner", "rearCollisionTrigger.owner", "frontCollisionTrigger.trainContents", "rearCollisionTrigger.trainContents",
+  "frontCollisionTrigger.staticContents", "rearCollisionTrigger.staticContents",
+  "frontCollisionTrigger.HasAnyStaticContents", "rearCollisionTrigger.HasAnyStaticContents",
+  "frontCollisionTrigger.otherRigidbodyContents", "rearCollisionTrigger.otherRigidbodyContents",
+  "lootTypeIndex", "storageInstance.uid", "itemStorageInstance.uid", "wagonType",
+  "hitTrain", "hitTrainTrigger.owner", "hitTrainTrigger.location", "completeTrain.LinedUpToUnload",
+  "activeTrainCarRef.uid", "activeUnloadableRef.uid", "oreStorageInstance.uid", "fuelStorageInstance.uid", "LootTypeIndex.Value",
+  "tcUnloadingNow", "currentEnergy", "prevPercentFull", "lootContainers.*.uid","bounds.center", "bounds.extents"]
+graph = ["owner", "trainCars", "children", "parentEntity.uid", "completeTrain.trainCars", "hitTrain", "hitTrainTrigger.owner", "activeTrainCarRef.uid",
+  "tcUnloadingNow", "coupling.frontCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.owner", "shuntTarget",
+  "frontCollisionTrigger.trainContents", "rearCollisionTrigger.trainContents"]
+statics = ["UnityEngine.Time.fixedDeltaTime", "TrainCar.TRAINCAR_MAX_SPEED"]
+clock = true
+rng = true
+invokes = true
+overrides = true
+save = true
+cap = 40
+
+[[probe]]
+fn = "TrainCarUnloadable.FillWithLoot"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "TrainCarUnloadable.RPC_Open"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "TrainCarUnloadable.Save"
+like = "TrainCar.OnChildAdded"
+cap = 20
+
+[[probe]]
+fn = "TrainCarUnloadable.GetOrePercent"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "TrainCarUnloadable.TryGetLootType"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "TrainCarUnloadable.IsEmpty"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "TrainCarUnloadable.IsLinedUpToUnload"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "TrainCarUnloadable.EndEmptyProcess"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "TrainCouplingController.GetAll"
+like = "TrainCar.OnChildAdded"
+cap = 40
+
+[[probe]]
+fn = "TrainCouplingController.TryCouple"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "TrainCouplingController.Uncouple"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "HittableByTrains.PushForceTick"
+like = "TrainCar.OnChildAdded"
+cap = 30
+
+[[probe]]
+fn = "CompleteTrain.TryShuntCarTo"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "CompleteTrain.EndShunting"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "CompleteTrain.CheckLinedUpToUnload"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "CompleteTrain.HasAnyCollisions"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 30
+
+[[probe]]
+fn = "CoalingTower.SetActiveTrainCar"
+like = "TrainCar.OnChildAdded"
+cap = 20
+
+[[probe]]
+fn = "CoalingTower.TryUnloadActiveWagon"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "CoalingTower.WagonBeginUnloadAnim"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "CoalingTower.EmptyTenPercent"
+like = "TrainCar.OnChildAdded"
+cap = 40
+
+[[probe]]
+fn = "CoalingTower.EndEmptyProcess"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "CoalingTower.TryShuntTrain"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "CoalingTower.ShuntEnded"
+like = "TrainCar.OnChildAdded"
+cap = 10
+
+[[probe]]
+fn = "CoalingTower.OutputBinIsFull"
+like = "TrainCar.OnChildAdded"
+ret = true
+cap = 20
