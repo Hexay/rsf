@@ -10,6 +10,7 @@ pub mod mount_points;
 pub mod parenting;
 pub mod restored;
 mod seat_pose;
+mod sibling_links;
 pub mod spawn;
 pub mod templates;
 

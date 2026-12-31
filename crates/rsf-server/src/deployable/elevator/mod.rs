@@ -51,7 +51,7 @@ fn state(world: &World, e: Entity) -> Elevator {
     world.get::<Elevator>(e).copied().unwrap_or_default()
 }
 
-fn update_state(world: &mut World, e: Entity, f: impl FnOnce(&mut Elevator)) {
+pub(crate) fn update_state(world: &mut World, e: Entity, f: impl FnOnce(&mut Elevator)) {
     let mut s = state(world, e);
     f(&mut s);
     world.entity_mut(e).insert(s);

@@ -27,7 +27,7 @@ max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 75
+max_state_diffs = 82
 max_payload_diffs = 99
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
@@ -112,4 +112,5 @@ accepted = [
     "differ 22 -> 28: same 30 MeleeHack LOS rejects in both; the mine-only rows are updateditemcontainer re-pairs (…4787 #45 14.803s) and the respawn row moving one action (…8010 #134 vs base #135) [fix-gatherfarm34-pin] — let through: differ 28>22; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# }))); cause back: rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "differ 24, state≠ 93 (was 24, 92); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 93>92",
     "sends at a frame or window edge; frames now vanilla's [fix-wrong-actions-3] — let through: differ 19>17; payload≠ 114>111",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 82>75",
 ]

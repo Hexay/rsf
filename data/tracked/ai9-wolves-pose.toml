@@ -1,0 +1,16 @@
+entry = "ai9-wolves-pose"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 29
+after = 35
+commit = "588d5f482"
+wave = "20261231-175014-stack-1231bn"
+branches = ["stack-1231bn"]

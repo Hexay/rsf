@@ -824,3 +824,43 @@ after = 155
 commit = "634ed1367"
 wave = "20261231-163727-stack-1231bl"
 branches = ["stack-1231bl"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "794bc0a86"
+wave = "20261231-171054-stack-1231bm"
+branches = ["stack-1231bm"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "794bc0a86"
+wave = "20261231-171054-stack-1231bm"
+branches = ["stack-1231bm"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "0f1a1309a"
+wave = "20261231-180221-stack-1231bo"
+branches = ["stack-1231bo"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "0f1a1309a"
+wave = "20261231-180221-stack-1231bo"
+branches = ["stack-1231bo"]

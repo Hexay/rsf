@@ -200,9 +200,7 @@ const BUILD_AREA_POS: PVec3 = v3(0.0, 2.2, -18.14);
 const BUILD_AREA_SCALE: PVec3 = v3(18.0, 10.5, 33.0);
 
 #[crate::probe::hit]
-/// port: BoatBuildingStation.ServerInit — outside a save load: a deployed station enters edit
-/// mode, a static one moves to the water surface. TODO(exact): a static station's `On` +
-/// `FinishBuilding`, and a loaded `On` station's re-entry into edit mode.
+/// port: BoatBuildingStation.ServerInit — TODO(exact): a loaded `On` station's re-entry into edit mode.
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) {
         return;
@@ -220,6 +218,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         t.position.y = y;
     }
     crate::entity::colliders::move_colliders(world, e);
+    // On, then FinishBuilding; the island's own parts (this frame's) are still its children there and don't count
+    let frame = world.resource::<crate::sim::SimTime>().frame;
+    let older = |d: &Entity| world.get::<crate::entity::Networkable>(*d).is_some_and(|n| n.creation_frame != frame);
+    let busy_area = !boat_blocks(world, e).is_empty() || get_deployed_entities(world, e, 1.5).iter().any(older);
+    start_cooldown(world, e);
+    ctx::set(world, e, ON, busy_area);
 }
 
 /// port: BoatBuildingStation.OnKilled — `KilledDuringWheelFinish` is set only by the steering
