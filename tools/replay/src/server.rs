@@ -133,7 +133,7 @@ fn server_folder(save: &Path, capture: &Path) -> Result<Option<PathBuf>, String>
 
 /// Recorded vehicles stay on their recorded poses whatever a live server's default is; an entry's or a run's own server
 /// args come later and win.
-const PHYSX: [&str; 4] = ["+rsf.physx", "0", "+rsf.physx.rides", "0"];
+const PHYSX: [&str; 6] = ["+rsf.physx", "0", "+rsf.physx.rides", "0", "+rsf.physx.thrown", "0"];
 
 /// The server settings for one life (with its forced spawn) or for several players (whose
 /// spawns are pinned per player).
@@ -185,13 +185,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_replay_names_both_physx_convars_and_its_own_args_win() {
+    fn a_replay_names_every_physx_convar_and_its_own_args_win() {
         let mut o = ServerOpts { map: "m".into(), save: "s".into(), truth: "t".into(), colliders: None, extra: Vec::new() };
         let last = |o: &ServerOpts, name: &str| {
             let a = args(o, None, Path::new("c")).ok()?;
             a.iter().rposition(|x| x == name).map(|i| a[i + 1].clone())
         };
         assert_eq!((last(&o, "+rsf.physx").as_deref(), last(&o, "+rsf.physx.rides").as_deref()), (Some("0"), Some("0")));
+        assert_eq!(last(&o, "+rsf.physx.thrown").as_deref(), Some("0"));
         o.extra = ["+rsf.physx", "1", "+rsf.physx.rides", "1"].map(String::from).to_vec();
         assert_eq!((last(&o, "+rsf.physx").as_deref(), last(&o, "+rsf.physx.rides").as_deref()), (Some("1"), Some("1")));
     }
