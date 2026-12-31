@@ -16,13 +16,13 @@ pub fn spawn_water_storage(world: &mut World, e: Entity) {
     }
 }
 
-/// HitchTrough.PostServerLoad's `SpawnWaterStorage(load: true)` for every trough, in net id
-/// order. TODO AttemptToHitch (hitching is not modelled).
+/// HitchTrough.PostServerLoad for every trough, in net id order.
 pub fn post_server_load(world: &mut World) {
     let mut ts: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
     ts.retain(|&(_, e)| ctx::is(world, e, "HitchTrough"));
     ts.sort_unstable();
     for (_, e) in ts {
         spawn_water_storage(world, e);
+        crate::vehicle::horse_hitch::post_server_load(world, e);
     }
 }

@@ -124,10 +124,11 @@ pub fn on_player_mounted(world: &mut World, seat: Entity) {
     if let Some(h) = engine_of(world, seat).filter(|&h| world.get::<Engine>(h).is_some_and(|en| en.0.kind == Kind::Horse) && !pinned(h)) {
         with_engine(world, h, |env, v| rsf_vehicle::horse::player_mounted(env, v));
     }
-    if let Some(h) = crate::vehicle::vehicle_of(world, seat).filter(|&h| world.get::<Engine>(h).is_some_and(|en| en.0.kind == Kind::Horse))
-        && crate::emit::live::getters::horse_is_leading(world, h)
-    {
-        crate::vehicle::horse_lead::set_leading(world, h, None);
+    if let Some(h) = crate::vehicle::vehicle_of(world, seat).filter(|&h| world.get::<Engine>(h).is_some_and(|en| en.0.kind == Kind::Horse)) {
+        crate::vehicle::horse_hitch::try_leave_hitch(world, h);
+        if crate::emit::live::getters::horse_is_leading(world, h) {
+            crate::vehicle::horse_lead::set_leading(world, h, None);
+        }
     }
 }
 
