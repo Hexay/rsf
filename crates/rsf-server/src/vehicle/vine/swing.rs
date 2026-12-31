@@ -12,7 +12,7 @@ use crate::deployable::small::vine_port::{LaunchPoint, PointKey, get_swing_point
 use crate::determinism::start;
 use crate::entity::{NetworkDirty, bounds, invoke::Invoke};
 use crate::math::mathf::{clamp01, inverse_lerp_exact, move_towards, smooth_step};
-use crate::math::unity::{add_v, angle_v, distance_v, euler, euler_angles, normalized_v, rotate, scale_v, slerp, sub_v};
+use crate::math::unity::{add_v, angle_v, distance_v, euler, euler_angles, mul, normalized_v, rotate, scale_v, slerp, sub_v};
 
 const DESCEND_MASK: i32 = 1_218_519_297;
 const CONSTRUCTION: i32 = 2_097_152;
@@ -191,13 +191,14 @@ fn descend_step(world: &mut World, vine: Entity, origin: &LaunchPoint, old: i32,
 }
 
 /// `ProcessMovement`'s rotation: turned towards the way it moves, by `rotationSpeed`.
-fn turned(q: rsf_physics::Quat, last: Vec3, to: Vec3, dt: f32, speed: f32) -> rsf_physics::Quat {
+pub fn turned(q: rsf_physics::Quat, last: Vec3, to: Vec3, dt: f32, speed: f32) -> rsf_physics::Quat {
     let way = normalized_v(sub_v(to, last));
     let along = if way.x * way.x + way.y * way.y + way.z * way.z > f32::from_bits(1) { look(way) } else { q };
-    let most = clamp01(inverse_lerp_exact(0.0, 6.0, ((to.y - last.y) / dt).abs()));
+    let rise = ((f64::from(to.y) - f64::from(last.y)) / f64::from(dt)) as f32;
+    let most = clamp01(inverse_lerp_exact(0.0, 6.0, rise.abs()));
     let e = euler_angles(q);
     let y = euler_angles(along).y.max(0.0 - most).min(most);
-    slerp(q, euler(v3(e.x, y, e.z)).mul_native(along), dt * speed)
+    slerp(q, mul(euler(v3(e.x, y, e.z)), along), dt * speed)
 }
 
 /// `GamePhysics.CapsuleSweep` of `ThisCollider` at the next point finds construction.

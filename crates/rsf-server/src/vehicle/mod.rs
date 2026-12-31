@@ -359,7 +359,6 @@ pub fn frame(world: &mut World) {
     track::frame(world);
     track_pins::apply_stationary(world);
     ragdoll::frame(world);
-    vine::frame(world);
     mount::sync(world);
     siege::frame(world);
     catapult::frame(world);
