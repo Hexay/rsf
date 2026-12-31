@@ -72,6 +72,12 @@ pub(super) fn bump_generation(mut world: DeferredWorld, _: HookContext) {
     }
 }
 
+/// Another number than before whenever a networkable came or went.
+#[cfg(feature = "physx")]
+pub fn generation(world: &World) -> u64 {
+    world.get_resource::<NetIndex>().map_or(0, |i| i.1.generation)
+}
+
 struct Value<K, T> {
     generation: u64,
     key: K,

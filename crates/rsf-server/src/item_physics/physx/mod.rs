@@ -20,6 +20,7 @@ mod car_update;
 pub mod balloon;
 pub mod cars;
 mod cells;
+mod census;
 mod contact_trace;
 pub mod dpv_drive;
 mod entity_actors;
@@ -48,6 +49,7 @@ mod rb_flags;
 mod reference;
 pub mod rides;
 mod saved;
+mod step_times;
 mod sub_collision;
 pub mod sub_drive;
 pub mod thrown;
@@ -114,6 +116,8 @@ pub struct Scene {
     fresh_sails: bevy_ecs::entity::EntityHashSet,
     /// `MotorRowboat.startedFlip` of each rowboat pushed upright; here for the same reason.
     flips: bevy_ecs::entity::EntityHashMap<f32>,
+    times: step_times::StepTimes,
+    census: census::Census,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
@@ -162,6 +166,8 @@ fn init(world: &mut World) -> Result<(), String> {
         sail_waits: Default::default(),
         fresh_sails: Default::default(),
         flips: Default::default(),
+        times: Default::default(),
+        census: Default::default(),
     });
     Ok(())
 }
@@ -200,28 +206,37 @@ pub fn simulate(world: &mut World, now: f32) {
     if !ensure_scene(world) {
         return;
     }
+    let mut laps = step_times::Laps::start();
     wheel_ids::sync(world);
+    laps.lap("wheel ids");
     buoyancy::pinned_wakes(world);
     buoyancy::server_wakes(world);
     boat::follow_bobbers(world);
+    laps.lap("wakes");
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
     if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() && rides::wanted(world).is_empty() {
         bodies::remove_gone(world);
         cars::sync(world);
         rides::sync(world);
         entity_actors::sync_entities(world);
+        laps.lap("idle");
         if let Some(mut s) = world.get_non_send_mut::<Scene>() {
             s.wheel_ids.step_done();
+            s.times.log(laps);
         }
         return;
     }
     bodies::remove_gone(world);
     cells::load_around_bodies(world);
+    laps.lap("cells");
     bodies::adopt_saved(world);
     bodies::add_pending(world, now);
+    laps.lap("bodies in");
     cars::sync(world);
     rides::sync(world);
+    laps.lap("vehicles in");
     entity_actors::sync_entities(world);
+    laps.lap("statics");
     cars::follow_transforms(world);
     rides::follow_transforms(world);
     wheel_stand_ins::update(world, super::FIXED_DT);
@@ -229,16 +244,19 @@ pub fn simulate(world: &mut World, now: f32) {
     buoyancy_defs::vehicle_drag(world, now);
     buoyancy_cycle::cycle(world, now);
     crate::vehicle::crane_body::write_animator_nodes(world);
+    laps.lap("vehicles");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
         s.wheel_ids.step_done();
     }
+    laps.lap("PhysX");
     contact_trace::log_step(world, now);
     bodies::write_back(world, now);
     cars::write_back(world);
     crate::vehicle::crane_body::pose_bones(world);
     rides::write_back(world);
+    laps.lap("poses");
     on_touches(world);
     let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
     thrown::on_reports(world, &reports);
@@ -247,6 +265,10 @@ pub fn simulate(world: &mut World, now: f32) {
     impacts::on_reports(world, &reports, now);
     heli_collision::on_reports(world, &reports, now);
     horse_collision::on_reports(world, &reports, now);
+    laps.lap("contacts");
+    if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        s.times.log(laps);
+    }
 }
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls

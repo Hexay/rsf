@@ -280,6 +280,8 @@ mod kayak_afloat;
 #[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]
+mod physx_statics;
+#[cfg(feature = "physx")]
 mod physx_one_step;
 #[cfg(feature = "physx")]
 mod physx_one_step_balloon;

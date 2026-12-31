@@ -33,6 +33,7 @@ pub struct Cells {
     /// Cells around bodies: where saved bodies join.
     loaded_cells: HashSet<Cell>,
     pub(super) entities: EntityHashMap<Placed>,
+    pub(super) touched: super::entity_actors::Touched,
     /// `sync_entities` has run once (the boot save's colliders exist).
     pub(super) synced: bool,
     /// Entity prefabs with a part PhysX refused (warned once).
@@ -198,7 +199,7 @@ impl Cells {
                 map_entities.push((p.id, n, own));
             }
         }
-        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), kept_layers: row, map_entities })
+        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), touched: Default::default(), synced: false, failed: HashSet::new(), kept_layers: row, map_entities })
     }
 
     pub fn is_loaded(&self, p: Vec3) -> bool {
