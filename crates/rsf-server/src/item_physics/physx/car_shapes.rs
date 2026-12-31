@@ -161,7 +161,7 @@ pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
     let Some(data) = world.get_resource::<ModuleData>() else { return CarShapes::default() };
     let Ok(list) = rsf_physics::rigid::record::shape_list(&body.shapes) else { return CarShapes::default() };
     let library = world.get_non_send::<super::Scene>().map(|s| &*s.cells.library);
-    let (mut shapes, mut verts) = (Vec::new(), Vec::new());
+    let (mut shapes, mut verts, mut seen) = (Vec::new(), Vec::new(), HashMap::new());
     for (s, owner) in list.iter().zip(&body.owners) {
         // PxShapeFlag: eSIMULATION_SHAPE 1, eTRIGGER_SHAPE 4
         if s.flags & 1 == 0 || s.flags & 4 != 0 {
@@ -170,8 +170,11 @@ pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
         let found = rsf_physics::rigid::shape_pose::owner(owner).and_then(|o| {
             let id = *prefabs.get(&o.entity)?;
             let prefab = data.bodies.get(&id).or_else(|| data.rides.get(&id).map(|r| &r.prefab))?;
-            let c = prefab.colliders.iter().find(|c| c.attached() && c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels)?;
-            Some((id, c))
+            let mut twins = prefab.colliders.iter().filter(|c| c.attached() && !c.trigger && c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels);
+            // twins in one place on other layers (a WorldCollider and its DetailedCollider): the n-th shape is the n-th collider's
+            let nth = seen.entry(owner).and_modify(|n| *n += 1).or_insert(0usize);
+            let first = twins.next()?;
+            Some((id, nth.checked_sub(1).and_then(|n| twins.nth(n)).unwrap_or(first)))
         });
         let layer = found.map_or(15, |(_, c)| u32::from(c.layer));
         let mut out = match &s.geom {

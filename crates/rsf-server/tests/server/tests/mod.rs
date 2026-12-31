@@ -264,6 +264,8 @@ mod physx_one_step;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
+mod physx_pair;
+#[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
 mod physx_boats;
