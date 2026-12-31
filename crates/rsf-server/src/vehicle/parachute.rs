@@ -189,7 +189,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
         p.distance_travelled += crate::stability::socket::distance(p.last_position, pos);
         p.last_position = pos;
     });
-    if crate::liquid::water::test(world, pos) {
+    if crate::item_physics::live_water::test(world, v, pos) {
         // BaseVehicle.DismountAllPlayers over its mount points: a parachute has the one
         super::dismount::dismount_all_players(world, seat);
         return;

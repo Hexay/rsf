@@ -157,19 +157,19 @@ static LOADED: Mutex<Vec<(PathBuf, Option<&'static Ocean>)>> = Mutex::new(Vec::n
 
 /// The truth dir's ocean, if dumped.
 pub(super) fn of(world: &World) -> Option<&'static Ocean> {
-    let truth = world.get_resource::<crate::config::ServerConfig>()?.truth.clone();
+    let truth = &world.get_resource::<crate::config::ServerConfig>()?.truth;
     let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, o)) = loaded.iter().find(|(p, _)| *p == truth) {
+    if let Some((_, o)) = loaded.iter().find(|(p, _)| p == truth) {
         return *o;
     }
-    let o = match Ocean::load(&truth) {
+    let o = match Ocean::load(truth) {
         Ok(o) => Some(&*Box::leak(Box::new(o))),
         Err(e) => {
             tracing::debug!("ocean waves: {e}; the sea is calm");
             None
         }
     };
-    loaded.push((truth, o));
+    loaded.push((truth.clone(), o));
     o
 }
 
@@ -181,6 +181,13 @@ pub enum Waves {
     FixedStep,
     /// `ServerMgr.Update`'s: this frame's.
     Update,
+}
+
+impl Waves {
+    /// What the code running now sees: a fixed step's or not.
+    pub fn now(world: &World) -> Self {
+        if crate::clocks::fixed::in_step(world) { Self::FixedStep } else { Self::Update }
+    }
 }
 
 /// The pick a reader sees: `WaveTime = realtimeSinceStartup` at its `WaterSystem.Update`
