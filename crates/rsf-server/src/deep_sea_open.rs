@@ -251,6 +251,11 @@ fn place(world: &mut World, stage: usize, p: (f32, f32), queue: &mut VecDeque<u3
         None => refs[rand::range_int(world, site, 0, refs.len() as i32) as usize],
     };
     let yaw = rand::range(world, site, 0.0, 360.0);
+    let pin = world.get_resource_mut::<crate::gather::pins::SpawnPins>().and_then(|mut s| s.stream.take_content(refs));
+    if let Some(pin) = &pin {
+        world.resource_mut::<crate::entity::NetIds>().take_next_as(pin.uid);
+    }
+    let (prefab, p, yaw) = pin.map_or((prefab, p, yaw), |c| (c.prefab, (c.pos[0], c.pos[2]), c.yaw));
     let rot = crate::math::unity::euler(rsf_physics::v3(0.0, yaw, 0.0));
     let Some(root) = crate::entity::spawn::create_entity_rotated(world, prefab, Vec3::new(p.0, 0.0, p.1), rot) else { return };
     if stage == ISLANDS || stage == GHOST_SHIPS {

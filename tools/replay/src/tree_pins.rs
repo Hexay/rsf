@@ -9,7 +9,7 @@ use capdiff::names::Names;
 use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{Entity, Tree};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::plan::{Life, Plan};
 use crate::world::WorldPin;
@@ -57,22 +57,57 @@ fn pins(known: &HashSet<u64>, trees: &BTreeMap<u64, (u32, f64)>, end: &[Entity],
     trees.iter().filter(|(uid, _)| !known.contains(uid)).filter_map(pin).collect()
 }
 
-/// Adds them to the `world` pins that lack them.
-pub fn merge(world: &mut Vec<Value>, plan: &Plan, life: &Life, end: &Path, names: &Names) {
-    let trees = announced(plan, life, names);
+/// `DeepSeaManager.GenerateContentAsync`'s refs.
+const ISLAND: &str = "/deepsea/islands/deepsea_island_";
+const CONTENT: [&str; 3] = [ISLAND, "/deepsea/deepsea_floatingcity", "/misc/ghostships/ghostship"];
+
+/// The deep sea content the opening spawned in the window, by uid (rsf.pins `deep_sea`): where vanilla's draws put it.
+fn content(before: &HashSet<u64>, end: &[Entity], names: &Names) -> Vec<(u64, String, Value)> {
+    let pin = |e: &Entity| {
+        let (n, b) = (e.base_networkable.as_deref()?, e.base_entity.as_deref()?);
+        let path = names.get(n.prefab_id);
+        (!before.contains(&n.uid.0) && CONTENT.iter().any(|c| path.contains(c))).then(|| {
+            let pin = json!({"uid": n.uid.0, "prefab": n.prefab_id, "pos": [b.pos.x, b.pos.y, b.pos.z], "yaw": b.rot.y});
+            (n.uid.0, path, pin)
+        })
+    };
+    let mut out: Vec<_> = end.iter().filter_map(pin).collect();
+    out.sort_by_key(|c| c.0);
+    out
+}
+
+/// Without the islands' own trees, which spawn with their island: the first run of successive uids after it.
+fn drop_island_trees(trees: &mut BTreeMap<u64, (u32, f64)>, content: &[(u64, String, Value)]) {
+    for (uid, ..) in content.iter().filter(|c| c.1.contains(ISLAND)) {
+        let mut next = trees.range(uid..).next().map(|(&u, _)| u);
+        while let Some(u) = next.filter(|u| trees.remove(u).is_some()) {
+            next = u.checked_add(1);
+        }
+    }
+}
+
+/// Adds the trees to the `world` pins that lack them; returns the `deep_sea` pins.
+pub fn merge(world: &mut Vec<Value>, (plan, life): (&Plan, &Life), before: &HashSet<u64>, end: &Path, names: &Names) -> Vec<Value> {
+    let mut trees = announced(plan, life, names);
     if trees.is_empty() {
-        return;
+        return Vec::new();
     }
     let end = match rsf_server::world::sav::load(end) {
         Ok(s) => s.entities,
-        Err(e) => return tracing::warn!("tree pins off: {}: {e}", end.display()),
+        Err(e) => {
+            tracing::warn!("tree pins off: {}: {e}", end.display());
+            return Vec::new();
+        }
     };
+    let content = content(before, &end, names);
+    drop_island_trees(&mut trees, &content);
     let known: HashSet<u64> = world.iter().filter_map(|p| p["uid"].as_u64()).collect();
     let new = pins(&known, &trees, &end, names);
     let unseen = trees.keys().filter(|u| !known.contains(u)).count();
     tracing::info!("tree pins: {} of {unseen} trees without a snapshot pinned", new.len());
     world.extend(new.iter().filter_map(|p| serde_json::to_value(p).ok()));
     world.sort_by_key(|p| p["uid"].as_u64().unwrap_or(0));
+    content.into_iter().map(|c| c.2).collect()
 }
 
 #[cfg(test)]
@@ -93,5 +128,13 @@ mod tests {
         let trees = BTreeMap::from([(10, (7, 1.0)), (11, (7, 2.0)), (12, (7, 3.0))]);
         let got = pins(&HashSet::from([10]), &trees, &[saved(10, 1.0), saved(11, 90.0)], &Names::default());
         assert_eq!(got.iter().map(|p| (p.uid, p.at, p.pos[0], p.rot[1])).collect::<Vec<_>>(), [(11, Some(2.0), 5.5, 90.0)]);
+    }
+
+    #[test]
+    fn an_islands_trees_come_with_it() {
+        let island = |uid| (uid, format!("assets/bundled/prefabs{ISLAND}tropical1.prefab"), Value::Null);
+        let mut trees: BTreeMap<u64, (u32, f64)> = [5, 12, 13, 14, 16, 31, 32, 40].map(|u| (u, (7, 1.0))).into();
+        drop_island_trees(&mut trees, &[island(10), island(30), (35, "misc/ghostships/ghostship.prefab".to_owned(), Value::Null)]);
+        assert_eq!(trees.into_keys().collect::<Vec<_>>(), [5, 16, 40]);
     }
 }
