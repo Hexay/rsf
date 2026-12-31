@@ -37,6 +37,7 @@ pub struct Vines {
     pub(super) points: FxHashMap<PointKey, Placed>,
     trees: FxHashMap<u64, VineTreeState>,
     pub(super) vines: FxHashMap<u64, VineState>,
+    pub(super) stumps: FxHashMap<u64, super::stump::Stump>,
 }
 
 pub(super) fn vines(world: &World) -> &Vines {
@@ -63,7 +64,7 @@ pub(super) fn point_ref((tree, point_index): PointKey) -> VinePoint {
     VinePoint { tree, point_index }
 }
 
-fn is_tree(world: &World, e: Entity) -> bool {
+pub(super) fn is_tree(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "VineSwingingTree")
 }
 
@@ -250,7 +251,7 @@ pub(super) fn find_vacant_arrival_point(world: &World, p: &LaunchPoint, vine: En
 }
 
 /// port: VineSwingingTree.OnFallServer — its launch points go (`DoServerDestroy`).
-/// TODO(exact): the branches' and climb colliders switched off, the stump's on
+/// TODO(exact): `StumpCollider` on until the tree is gone; the others go in `gather::tree::on_died`
 #[crate::probe::hit]
 pub fn on_fall_server(world: &mut World, tree: Entity) {
     let points = vines(world).trees.get(&ctx::net_id(world, tree)).map(|t| t.launch_points.clone()).unwrap_or_default();
@@ -265,7 +266,6 @@ pub fn on_fall_server(world: &mut World, tree: Entity) {
 }
 
 /// port: VineSwingingTree.DoServerDestroy
-/// TODO(exact): the `VineSwingingTreeStump` it leaves, which grows a new tree (`NotifyNearbyTreesSpawned`)
 #[crate::probe::hit]
 pub(super) fn do_server_destroy(world: &mut World, e: Entity) {
     if !is_tree(world, e) {
@@ -277,6 +277,7 @@ pub(super) fn do_server_destroy(world: &mut World, e: Entity) {
     if let Some(t) = v.trees.remove(&id) {
         t.launch_points.iter().for_each(|k| drop(v.points.remove(k)));
     }
+    super::stump::leave(world, e);
 }
 
 /// port: VineLaunchPoint.OnVineKilled

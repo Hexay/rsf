@@ -20,6 +20,8 @@ use crate::entity::{NetworkDirty, Transform};
 use crate::item_physics::net_position;
 use crate::math::unity::{euler, euler_angles, normalized_v, sub_v};
 
+pub mod ride;
+pub mod stump;
 pub mod swing;
 pub mod trees;
 
@@ -50,6 +52,8 @@ pub enum VineTimer {
     StopReplicating,
     /// `VineMountable.ProcessMovement`, every frame
     ProcessMovement,
+    /// `VineSwingingTreeStump.RespawnTreeInvoke`
+    RespawnTree,
 }
 
 impl VineTimer {
@@ -58,6 +62,7 @@ impl VineTimer {
             Self::ProcessMovement => "VineMountable.ProcessMovement",
             Self::Refresh => "VineSwingingTree.RefreshVineState",
             Self::StopReplicating => "VineMountable.StopReplcatingPos",
+            Self::RespawnTree => "VineSwingingTreeStump.RespawnTreeInvoke",
         }
     }
 }
@@ -66,6 +71,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: VineTimer) {
     match t {
         VineTimer::Refresh => trees::refresh(world, e),
         VineTimer::StopReplicating => stop_replicating_pos(world, e),
+        VineTimer::RespawnTree => drop(stump::respawn_tree(world, e)),
         VineTimer::ProcessMovement => {
             // first: arriving cancels it
             invoke_lockstep::rearm(world, e, Invoke::Vine(t), 0.0);
@@ -75,7 +81,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: VineTimer) {
 }
 
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
-    let t = [VineTimer::Refresh, VineTimer::StopReplicating, VineTimer::ProcessMovement].into_iter().find(|t| t.method() == method);
+    let all = [VineTimer::Refresh, VineTimer::StopReplicating, VineTimer::ProcessMovement, VineTimer::RespawnTree];
+    let t = all.into_iter().find(|t| t.method() == method);
     t.map(|t| run_timer(world, e, t)).is_some()
 }
 
@@ -135,6 +142,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     trees::server_init(world, e);
+    stump::load(world, e);
     if !is_vine(world, e) {
         return;
     }
@@ -172,6 +180,7 @@ pub fn post_server_load(world: &mut World) {
 #[crate::probe::hit]
 pub fn do_server_destroy(world: &mut World, e: Entity) {
     trees::do_server_destroy(world, e);
+    stump::forget(world, e);
     if !is_vine(world, e) {
         return;
     }
@@ -305,8 +314,9 @@ fn process(world: &mut World, e: Entity) {
 
 /// port: VineMountable.Save — `vineMountable` always, `originPoint`/`currentLocation` at least empty.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
     trees::save(world, e, msg);
+    stump::save(world, e, info, msg);
     if !is_vine(world, e) {
         return;
     }

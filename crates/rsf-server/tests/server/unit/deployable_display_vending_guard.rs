@@ -10,7 +10,7 @@ fn world() -> (World, Entity, Entity, Entity) {
     let mut w = World::new();
     let at = |z| Transform { position: Vec3::new(0.0, 0.0, z), rotation: Vec3::ZERO };
     let m = rsf_deploy::vending::Machine::default();
-    let vm = w.spawn((Vending { m, name_last_edited_by: 0, last_hour_check: 0.0 }, at(0.0))).id();
+    let vm = w.spawn((Vending { m, name_last_edited_by: 0, last_hour_check: 0.0, next_order_refresh: 0.0 }, at(0.0))).id();
     let (behind, front) = (w.spawn(at(-1.0)).id(), w.spawn(at(1.0)).id());
     (w, vm, behind, front)
 }
