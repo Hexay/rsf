@@ -51,7 +51,8 @@ across action windows).
   (captures since fix-ai5; `animal::shadow`), so live brains still see e.g. a wolf out of view.
 - `bites[]`: landed bites `{t, attacker, target (0 = the player), damage, damage_type}`. On the
   player they are its `DirectionalDamage` (attacker = the animal nearest `PointStart`, ≤ 3 m;
-  damage = the RPC's amount, i.e. after the player's protection — exact for a naked player). An
+  damage = the RPC's amount, i.e. after the player's protection — exact for a naked player). A
+  sleeper's is a send nobody received, `target` 0 with its `userid` if it is a replayed player. An
   immortal (`global.god`) player's `Hurt` returns before `DirectionalDamage`, but `OnAttacked`
   still sends `TakeDamageHit` and a flinch: a lone `TakeDamageHit` (no `UpdateMetabolism` in
   its frame either: cold damage sends both, hunt-13 s31; no client's hit on the player in the frame, and

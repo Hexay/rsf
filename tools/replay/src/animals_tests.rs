@@ -271,6 +271,30 @@ fn a_god_players_bite_skips_a_far_montage_for_a_wolf_in_reach() {
     assert_eq!(bites, vec![(2.5, 11)]);
 }
 
+/// accept-more-v5: a bear kept biting player 23867 after it left; its `DirectionalDamage` then goes to no connection.
+#[test]
+fn a_bitten_sleeper_is_named_by_its_player() {
+    let mut unheard = rpc(8.0, OWN, 101, directional(0.5, 14, 35));
+    unheard.unheard = true;
+    let mut other = rpc(9.0, 600, 101, directional(0.5, 14, 35));
+    other.unheard = true;
+    let mut stab = rpc(9.5, OWN, 101, directional(0.5, 15, 25));
+    stab.unheard = true;
+    let packets = vec![ent(1.0, 10, BEAR, 0.0), unheard, other, stab];
+    let plan = Plan {
+        session: Session { conn: 0, start: 0.0, userid: 0, own_id: None, packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()), (101, "directionaldamage".to_owned())]);
+    let mut bites = animals(&plan, &life, &names, &Evidence::default()).bites;
+    crate::bite_evidence::name_sleepers(&mut bites, |id| (id == OWN).then_some(765));
+    let bites: Vec<_> = bites.iter().map(|b| (b.t, b.attacker, b.target, b.userid, b.damage)).collect();
+    assert_eq!(bites, vec![(3.0, 10, 0, 765, 35.0), (4.0, 10, 600, 0, 35.0)]);
+}
+
 #[test]
 fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
     let users = std::collections::HashMap::from([(7, 765)]);

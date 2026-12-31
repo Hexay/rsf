@@ -58,6 +58,8 @@ pub fn build(
         a.bites.extend(bites);
     } else {
         a.bites.extend(crate::wire_eats::read(plan, span, names));
+        let user_of = |id| g.members.iter().find(|m| m.plan.session.own_id == Some(id)).map(|m| m.plan.session.userid);
+        crate::bite_evidence::name_sleepers(&mut a.bites, user_of);
     }
     let team_runs = teams::invoke_runs(rand, g.origin());
     let queue_starts = missions::queue_starts(&g.members, names);

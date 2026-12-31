@@ -11,7 +11,7 @@ use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 
-use crate::animals::{BITE, SAME_FRAME};
+use crate::animals::{BITE, Bite, SAME_FRAME};
 use crate::plan::Plan;
 use crate::probes::Rec;
 
@@ -47,6 +47,15 @@ pub fn bites(recs: &[Rec]) -> Vec<NotifiedBite> {
         Some((r.t, r.ent?, info["Initiator"].as_u64()?))
     };
     recs.iter().filter(|r| r.f == "BaseCombatEntity.DoHitNotify").filter_map(bite).collect()
+}
+
+/// A bitten sleeper that is a replayed player goes by its userid, since ours gives it another net id.
+pub fn name_sleepers(bites: &mut [Bite], user_of: impl Fn(u64) -> Option<u64>) {
+    for b in bites.iter_mut().filter(|b| b.victim != 0 && b.target == b.victim) {
+        if let Some(user) = user_of(b.victim) {
+            (b.target, b.userid) = (0, user);
+        }
+    }
 }
 
 impl Evidence {
