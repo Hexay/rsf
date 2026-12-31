@@ -1,0 +1,46 @@
+note = "one bot throws C4, satchels, F1, beancans and flares at a box, beside it and into the open: 23 throws, 4 C4 and 4 satchel explosions; vanilla body steps in the run dir"
+source = "out/botfarm/throws-v1/r1"
+area = "combat"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+server = [
+    "+rsf.physx.thrown",
+    "1",
+]
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "2de56518daee6f6279673054b520d935d86ded3410cbd038ea8a87a46e935dd9"
+"tap.jsonl" = "ac6efd768af768951d8afd612bd236ae15bbf2a39ab351f5a03f2581dc6ef534"
+"vanilla.log" = "6cd2fcbaccd34e020a51e979af0650a288e511cefc0e5e858cbffbee6b575e61"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "94c6531385c4290953aca5506b2aa7630696cab011ddd98aefddb5b5992c4eb4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "06967a741b43803ec0cea4108c3c0e83ce112b0d2137218a1fe7bd7120233758"
+"window.end.sav" = "61d4562cd35bf8acbffef0d2953acdf545a38dd817d8c74c2b09a93d99e7861b"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "43b2f49979e77f93f58e877def311392c11343633125eae84259b17adac659c9"
+"window.navmesh" = "2acd0283f19081b41fcd5014be6cbfcf43265b90818424dda0ab1e64081c717d"
+"window.sav" = "039654174828528eba96c6bea5c33704f8276d43f79bd45944c3791d4c0481bb"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 28
+max_payload_diffs = 0
+absent = [
+    "ConsoleCommand missing effect bounce @ -: -",
+    "rpc dothrow missing effect bounce @ grenade.beancan.entity: -",
+    "rpc dothrow missing effect bounce @ grenade.f1.entity: -",
+    "rpc dothrow missing effect c4_stick @ explosive.satchel.entity: -",
+]
+causes = ["rpc dothrow missing rpc signalfromserverex @ grenade.f1.entity: -"]

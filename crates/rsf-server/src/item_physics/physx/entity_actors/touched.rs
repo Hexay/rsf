@@ -24,6 +24,26 @@ fn row((e, n, t): (Entity, &Networkable, &Transform)) -> Row {
     (e, n.prefab_id, t.position.into(), t.rotation.into(), n.id.0)
 }
 
+/// A body child's Transform is parent-local: its placement goes by its world pose.
+pub(super) fn child_key(pos: Vec3, q: Quat) -> (Vec3, Vec3) {
+    (pos, rsf_physics::v3(q.x, q.y, q.z))
+}
+
+/// Whether `e`'s actors are what `sync_entities` would leave them as.
+pub(in crate::item_physics::physx) fn in_place(world: &World, cells: &Cells, e: Entity) -> bool {
+    let (Some(p), Ok(r)) = (cells.entities.get(&e), world.get_entity(e)) else { return false };
+    let colliding = (r.contains::<EntityColliders>() || r.contains::<EntityTriggers>()) && !r.contains::<PhysxBody>() && !r.contains::<ItemBody>();
+    let Some(t) = r.get::<Transform>().filter(|_| colliding) else { return false };
+    let (pos, rot) = match r.contains::<BodyChild>() {
+        true => {
+            let (pos, q) = crate::entity::child_colliders::pose(world, e);
+            child_key(pos, q)
+        }
+        false => (t.position.into(), t.rotation.into()),
+    };
+    p.pos == pos && p.rot == rot && p.same_colliders(world, e)
+}
+
 #[derive(Default)]
 pub(in crate::item_physics::physx) struct Touched {
     seen: Tick,

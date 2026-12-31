@@ -274,6 +274,7 @@ causes = [
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing effect attack @ -: MoveItem: no item #",
+    "ConsoleCommand missing effect attack @ -: deadline: heartbeat due #.#s, not after the step at #.#s: next frame",
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect battering-ram-door-open-end @ -: -",

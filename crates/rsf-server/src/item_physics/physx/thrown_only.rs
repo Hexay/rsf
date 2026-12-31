@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{PhysxBody, Scene, bodies, cells, entity_actors, ids, thrown};
+use super::{PhysxBody, Scene, bodies, cells, entity_actors, ids, resting, thrown};
 use crate::config::ServerConfig;
 use crate::entity::net_cached::with_query;
 
@@ -38,14 +38,22 @@ fn ensure(world: &mut World) -> bool {
     false
 }
 
+/// Whether a sleeping body may wake: another one it may lie on is gone, or an entity it touches (`resting`) changed.
+fn stirred(world: &mut World) -> bool {
+    let count = |w: &World| w.get_non_send::<Scene>().map_or(0, |s| s.bodies.len());
+    let before = count(world);
+    if before == 0 {
+        return false;
+    }
+    bodies::remove_gone(world);
+    let left = count(world);
+    left > 0 && (left < before || resting::disturbed(world))
+}
+
 /// `simulate` for the thrown bodies alone; nothing to do while none moves.
-/// TODO(exact): a resting body stays when what it lies on goes, until something is thrown
 pub fn simulate(world: &mut World, now: f32) {
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !with_query::<&PhysxBody, (), _>(world, |q, world| q.iter(world).any(awake)) {
-        if world.get_non_send::<Scene>().is_some_and(|s| !s.bodies.is_empty()) {
-            bodies::remove_gone(world);
-        }
+    if !with_query::<&PhysxBody, (), _>(world, |q, world| q.iter(world).any(awake)) && !stirred(world) {
         return;
     }
     if !ensure(world) {
@@ -56,6 +64,7 @@ pub fn simulate(world: &mut World, now: f32) {
     bodies::add_pending(world, now);
     entity_actors::sync_entities(world);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        s.touched_at_rest = None;
         s.world.step(crate::item_physics::FIXED_DT);
         ids::keep_apart(&mut s.world);
     }
