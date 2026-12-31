@@ -1,13 +1,14 @@
 //! `DiverPropulsionVehicle` (a `BaseMountable`, ridden on itself): the rider's input, engine
 //! requirements, `UpdateMovementState` (`Reserved6`), the fuel burn and its `CL_SetFuel`, the light.
-//! Its inputs live in [`crate::sub::Sub`] (`rudder` = `_steer`). Buoyancy, thrust, the water depth
-//! (`IsInWater`, `WaterIsDeepEnough`'s dismount) are physics.
+//! Its inputs live in [`crate::sub::Sub`] (`rudder` = `_steer`), its forces in [`crate::dpv_drive`].
 
+use crate::dpv_drive::DpvDrive;
 use crate::engine::{self, EngineState};
 use crate::env::{Env, traced};
 use crate::input::{InputState, button};
 use crate::math::{lerp, round_to_int};
-use crate::sub::RESERVED5;
+use crate::sub::{self, RESERVED5};
+use crate::flags::ON;
 use crate::{Vehicle, fuel};
 
 /// `Flag_Stationary`
@@ -78,8 +79,8 @@ pub fn set_fuel_update_inventory_callback(env: &mut dyn crate::inventory::Invent
 
 /// port: DiverPropulsionVehicle.VehicleFixedUpdate — `UpdateMovementState` (`Reserved6` = asleep and
 /// unmounted), nothing more while stationary, `CheckEngineState`, the burn `Lerp(idle, max,
-/// |throttle|)` (a whole unit used → `SendClientFuelInfo`). BaseMountable's boundary repel and the
-/// water physics are the engine's.
+/// |throttle|)` (a whole unit used → `SendClientFuelInfo`), then on a body in water the forces, or in too
+/// shallow water its rider off. TODO(exact): BaseMountable's boundary repel.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "DiverPropulsionVehicle.VehicleFixedUpdate", Some(v.id), &[], |env| {
         let stationary = env.body_asleep(v.id) && !env.any_mounted(v.id);
@@ -87,6 +88,8 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if v.flags & RESERVED6 != 0 {
             return;
         }
+        let mounted = env.any_mounted(v.id);
+        let water = env.dpv_water_and_drag(mounted);
         engine::check_engine_state(env, v);
         if engine::state(v) == EngineState::On {
             let rate = lerp(v.sub.idle_fuel_per_sec, v.sub.max_fuel_per_sec, throttle_input(v).abs());
@@ -94,5 +97,17 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
                 send_client_fuel_info(env, v);
             }
         }
+        let Some(water) = water else { return };
+        v.sub.depth = water.over;
+        // `IsInWater`
+        if water.over <= 0.1 {
+            return;
+        }
+        if !water.deep_enough {
+            env.dismount_all_players(v.id);
+            return;
+        }
+        let drive = DpvDrive { throttle: throttle_input(v), steer: v.sub.rudder, up_down: sub::up_down_input(v, env.time()), on: v.flags & ON != 0 };
+        env.dpv_forces(&mut v.sub, &drive);
     })
 }

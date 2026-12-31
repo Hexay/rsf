@@ -19,6 +19,8 @@ pub struct Body {
     /// `RigidbodyConstraints` bits.
     pub constraints: Option<u32>,
     pub kinematic: bool,
+    /// `centerOfMass`, `inertiaTensor` when neither is automatic. TODO(exact): `inertiaTensorRotation` isn't dumped.
+    pub mass_frame: Option<([f32; 3], [f32; 3])>,
 }
 
 impl Body {
@@ -38,8 +40,14 @@ fn bits(c: &Value, k: &str) -> Option<f32> {
     u32::from_str_radix(c.get(k)?.as_str()?, 16).ok().map(f32::from_bits)
 }
 
+fn bits3(c: &Value, k: &str) -> Option<[f32; 3]> {
+    let at = |i: usize| u32::from_str_radix(c.get(k)?.get(i)?.as_str()?, 16).ok().map(f32::from_bits);
+    Some([at(0)?, at(1)?, at(2)?])
+}
+
 pub fn parse(c: &Value) -> Option<Body> {
     let int = |k: &str| c.get(k).and_then(Value::as_u64).map(|v| v as u32);
+    let set = |automatic: &str| c.get(automatic).and_then(Value::as_bool) == Some(false);
     Some(Body {
         path: c.get("$path")?.as_str()?.to_owned(),
         mass: bits(c, "mass"),
@@ -51,6 +59,7 @@ pub fn parse(c: &Value) -> Option<Body> {
         collision: c.get("collisionDetectionMode").and_then(Value::as_str).map(str::to_owned),
         constraints: int("constraints"),
         kinematic: c.get("isKinematic").and_then(Value::as_bool).unwrap_or(false),
+        mass_frame: if set("automaticCenterOfMass") && set("automaticInertiaTensor") { bits3(c, "centerOfMass").zip(bits3(c, "inertiaTensor")) } else { None },
     })
 }
 

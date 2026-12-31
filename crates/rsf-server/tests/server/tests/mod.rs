@@ -275,6 +275,8 @@ mod physx_one_step_balloon;
 #[cfg(feature = "physx")]
 mod physx_one_step_boat;
 #[cfg(feature = "physx")]
+mod physx_one_step_dpv;
+#[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
 mod physx_one_step_sub;
@@ -392,6 +394,8 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod schedule;
+#[cfg(feature = "physx")]
+mod scooter_drive;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;

@@ -5,6 +5,7 @@ use rsf_physics::quat;
 use serde_json::Value;
 
 use super::physx_one_step::Row;
+use super::physx_one_step_dpv as dpv;
 use super::physx_one_step_record::Rec;
 use super::physx_one_step_sub as sub;
 use crate::entity::Transform;
@@ -57,7 +58,10 @@ pub fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
     let frame = (next.realtime - r.realtime) / (next.frame - r.frame).max(1) as f32;
     w.insert_resource(crate::sim::RealTimeSkew(r.realtime - frame - now));
     crate::combat::hurt::set_health(w, e, r.f("_health"));
-    for path in &FIELDS[..if r.is_sub() { 8 } else { FIELDS.len() }] {
+    for path in &FIELDS[..if r.is_sub() || r.is_dpv() { 8 } else { FIELDS.len() }] {
+        if r.is_dpv() && *path == "buoyancy.timeInWater" {
+            continue; // not recorded; no force reads it
+        }
         set(w, e, path, r.raw(path));
     }
     // the noise runs on `Time.fixedTime`, whose grid isn't the frames'
@@ -68,6 +72,8 @@ pub fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
     let v = &mut w.get_mut::<Engine>(e).unwrap().0;
     if r.is_sub() {
         sub::model(&mut v.sub, r, late);
+    } else if r.is_dpv() {
+        dpv::model(&mut v.sub, r, late);
     } else if r.is("Kayak") {
         // what `fixedDragUpdate` gave the step: its clock isn't recorded
         v.kayak.drag = Some((now, next.damping.unwrap()[0]));
@@ -100,6 +106,9 @@ pub fn kind(r: &Rec) -> String {
     if r.is_sub() {
         return sub::kind(r);
     }
+    if r.is_dpv() {
+        return dpv::kind(r);
+    }
     let on = if r.flags & crate::base::flags::ON != 0 { "on" } else { "off" };
     let low = if r.raw("buoyancy.<BuoyancyPriority>k__BackingField") == &Value::from(1) { " low" } else { "" };
     let dry = if r.f("buoyancy.submergedFraction") < 1.0 { " part" } else { "" };
@@ -108,7 +117,11 @@ pub fn kind(r: &Rec) -> String {
 }
 
 pub fn own_state(w: &World, e: Entity, next: &Rec) -> (f32, String) {
-    let (mut off, mut note) = if next.is_sub() { sub::own_state(w, e, next) } else { (0.0f32, String::new()) };
+    let (mut off, mut note) = match next {
+        n if n.is_sub() => sub::own_state(w, e, n),
+        n if n.is_dpv() => dpv::own_state(w, e, n),
+        _ => (0.0f32, String::new()),
+    };
     for path in OWN {
         let ours = match (field(w, e, path).read)(w, e) {
             Some(crate::probe::V::F32(x)) => x,
@@ -145,6 +158,10 @@ fn a_boats_step_is_vanillas() {
 
 /// Where a mount finds the driver's seat for a player looking along +z.
 pub fn beside_wheel(w: &mut World, e: Entity) -> (Vec3, Entity) {
+    if crate::deployable::ctx::is(w, e, "DiverPropulsionVehicle") {
+        let p = crate::entity::bounds::world_frame(w, e).0;
+        return (Vec3::new(p.x, p.y, p.z - 1.2), e);
+    }
     let seat = crate::vehicle::seats_of(w, e).into_iter().find(|&s| crate::vehicle::is_driver_seat(w, e, s)).unwrap();
     let p = crate::entity::bounds::world_frame(w, seat).0;
     if crate::item_physics::physx::sub_drive::holds(w, e) {

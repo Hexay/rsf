@@ -21,6 +21,7 @@ pub mod balloon;
 pub mod cars;
 mod cells;
 mod contact_trace;
+pub mod dpv_drive;
 mod entity_actors;
 mod grid;
 mod ids;
