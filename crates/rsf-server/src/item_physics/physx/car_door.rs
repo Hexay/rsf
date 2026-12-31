@@ -43,6 +43,10 @@ impl Door {
         self.configured = true;
     }
 
+    pub(super) fn forget_wheel_ids(&mut self) {
+        self.ids.0.clear();
+    }
+
     /// Its wheels' and its joint's constraint ids (`wheel_ids`).
     pub(super) fn take_ids(&mut self, wheels: Option<&[u32]>, joint: Option<u32>) {
         if let Some(w) = wheels.filter(|w| !w.is_empty() && *w != self.ids.0) {

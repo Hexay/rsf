@@ -156,7 +156,8 @@ pub fn sync(world: &mut World) {
         }
         if let Some((enabled, controls, settling, configured)) = wheels_kept.pop() {
             with_car(world, e, |px, c| {
-                (c.enabled, c.controls) = (enabled, controls);
+                c.keep_enabled(enabled);
+                c.controls = controls;
                 if let Some(d) = c.door.as_mut().filter(|_| configured) {
                     d.configure_substeps();
                 }
