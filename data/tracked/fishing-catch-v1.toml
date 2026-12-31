@@ -1,0 +1,16 @@
+entry = "fishing-catch-v1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 58
+after = 76
+commit = "462c3391a"
+wave = "20261231-080929-stack-1231af"
+branches = ["stack-1231af"]

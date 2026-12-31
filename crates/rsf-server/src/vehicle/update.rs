@@ -1,8 +1,8 @@
 //! The per-vehicle `UpdateClients` RPCs. Throttle, brake, a snowmobile's steer input and a car's
 //! handbrake come from the engine model (`engine::driving_inputs`; a vehicle without one sends
-//! them at rest); wheel speeds, steer angles and joint angles come from rigidbody physics we do
-//! not run: vanilla's resting values (still wheels, the ram's closed door at 90°); fuel and time
-//! are ours.
+//! them at rest); wheel speeds, steer angles and joint angles come from the PhysX scene, for a body
+//! it doesn't step vanilla's resting values (still wheels, the ram's closed door at 90°); fuel and
+//! time are ours.
 
 use bevy_ecs::prelude::*;
 
@@ -263,7 +263,8 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
         Kind::Bike { sidecar, sprint } => {
             let model = super::engine::bike_fuel_and_sprint(world, e);
             let fuel = model.map_or_else(|| (fuel_amount(world, e) as f32 / 100.0).clamp(0.0, 1.0), |m| m.0);
-            let a = Args(Vec::new()).f(t).f(0.0).b(inputs(world, e).0).f(0.0).f(fuel);
+            let (steer, wheel_vel) = super::engine::ground_save::steer_and_wheels(world, e).unwrap_or_default();
+            let a = Args(Vec::new()).f(t).f(steer).b(inputs(world, e).0).f(wheel_vel).f(fuel);
             match (sidecar, sprint) {
                 (true, _) => ("BikeUpdateSC", a.f(0.0)),
                 (false, true) => ("BikeUpdateSP", a.f(model.map_or(1.0, |m| m.1))),
@@ -285,7 +286,8 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
         Kind::ModularCar => {
             let fuel = crate::math::cast::f32_u8(fuel_fraction(world, e) * 255.0);
             let (tb, _, handbrake) = inputs(world, e);
-            ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(tb).f(0.0).b(fuel).bool(handbrake))
+            let (steer, wheel_vel) = super::engine::ground_save::steer_and_wheels(world, e).unwrap_or_default();
+            ("ModularCarUpdate", Args(Vec::new()).f(steer).b(tb).f(wheel_vel).b(fuel).bool(handbrake))
         }
         Kind::DiverPropulsion => ("CL_UpdateCosmetics", Args(Vec::new()).i(pack_neutral_inputs())),
         Kind::Horse => {

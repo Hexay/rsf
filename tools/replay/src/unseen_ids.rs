@@ -10,17 +10,26 @@ use capdiff::session::Spawn;
 use serde_json::Value;
 
 const DWELLER: &str = "assets/rust.ai/agents/npcplayer/humannpc/tunneldweller/npc_tunneldweller.prefab";
+const UNDERWATER: &str = "assets/rust.ai/agents/npcplayer/humannpc/underwaterdweller/npc_underwaterdweller.prefab";
+
+/// Longest gap between two dwellers one `SpawnInitial` round makes back to back.
+const BURST: f64 = 0.005;
 
 /// `(first uid, count)` per unseen in-window dweller. One takes its own id, then its containers',
-/// items' and held entities', all in its spawn: the smallest step between two dwellers of the
-/// window. None when a lone dweller leaves that unknown.
+/// items' and held entities', all in its spawn: the smallest step from one of its kind to the next
+/// dweller of the same burst, anywhere in the capture. None for a kind that always spawns alone.
 pub fn taken(world: &[Value], spawns: &[Spawn], origin: f64, uid_base: u64, names: &Names) -> Vec<(u64, u64)> {
-    let mut uids: Vec<u64> =
-        spawns.iter().filter(|s| !s.load && s.uid > uid_base && s.t >= origin && names.get(s.prefab) == DWELLER).map(|s| s.uid).collect();
-    uids.sort_unstable();
-    let Some(step) = uids.windows(2).map(|w| w[1] - w[0]).min() else { return Vec::new() };
+    let dweller = |s: &&Spawn| !s.load && [DWELLER, UNDERWATER].contains(&names.get(s.prefab).as_str());
+    let mut all: Vec<&Spawn> = spawns.iter().filter(dweller).collect();
+    all.sort_unstable_by_key(|s| s.uid);
+    let step = |prefab: u32| {
+        all.windows(2).filter(|w| w[0].prefab == prefab && (w[1].t - w[0].t).abs() < BURST).map(|w| w[1].uid - w[0].uid).min()
+    };
     let seen: HashSet<u64> = world.iter().filter_map(|p| p["uid"].as_u64()).collect();
-    uids.into_iter().filter(|u| !seen.contains(u)).map(|u| (u, step)).collect()
+    all.iter()
+        .filter(|s| s.uid > uid_base && s.t >= origin && !seen.contains(&s.uid))
+        .filter_map(|s| Some((s.uid, step(s.prefab)?)))
+        .collect()
 }
 
 const EQUIP: &str = "ScientistNPC.EquipWeapon";
@@ -60,5 +69,13 @@ mod tests {
         let seen = [serde_json::json!({ "uid": 134 })];
         assert_eq!(taken(&seen, &spawns, 10.0, 100, &names), [(103, 10), (113, 10), (144, 10)]);
         assert!(taken(&[], &spawns[..2], 10.0, 100, &names).is_empty(), "a lone dweller");
+    }
+
+    #[test]
+    fn an_underwater_dweller_among_them_takes_its_own_ids() {
+        let names = Names::from_pairs([(1, DWELLER.into()), (3, UNDERWATER.into())]);
+        let sp = |t: f64, uid: u64, prefab: u32| Spawn { t, uid, prefab, load: false, pop: None };
+        let spawns = [sp(11.0, 103, 1), sp(11.0, 113, 1), sp(11.0, 123, 3), sp(11.0003, 134, 1), sp(12.0, 175, 3), sp(14.0, 196, 1)];
+        assert_eq!(taken(&[], &spawns, 10.0, 100, &names), [(103, 10), (113, 10), (123, 11), (134, 10), (175, 11), (196, 10)]);
     }
 }

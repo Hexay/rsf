@@ -254,6 +254,11 @@ impl NetIds {
         self.issue(id.0);
     }
 
+    /// Vanilla's counter stood at `last`: takes go on after it. Whose id `last` is stays open, so a `rebase` may give it.
+    pub fn raise(&mut self, last: u64) {
+        self.last = self.last.max(last);
+    }
+
     pub fn registered(&self) -> impl Iterator<Item = u64> {
         self.known.iter().copied()
     }
