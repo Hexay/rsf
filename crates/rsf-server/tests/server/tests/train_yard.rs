@@ -67,8 +67,13 @@ fn show(tag: &str, seen: &[Dump]) {
 fn train_yard() {
     let sim = boot_with("m2-26139947/proceduralmap.1000.12345.289.map", |c| c.physx = false);
     let mut h = Harness::from_sim(sim);
+    // vanilla's fixed steps are on the scene's even frames
+    h.advance(FRAME);
     let w = h.sim.world_mut();
     w.insert_resource(Dumps::default());
+    let hits = crate::truth::train_hits::load(std::path::Path::new(&format!("{ROOT}/out/truth/26139947")));
+    assert!(!hits.is_empty(), "no traincars.json: install it, or RSF_TRAINCARS_JSON=<staged file>");
+    w.resource_mut::<crate::truth::trains::TrainTracks>().hittable = hits;
     crate::scenario::load(w, std::path::Path::new(&format!("{ROOT}/data/scenarios/train-yard.txt"))).unwrap();
     for _ in 0..FRAMES + 2 {
         h.advance(FRAME);
@@ -83,7 +88,7 @@ fn train_yard() {
     let ours = lines((FIRST_DUMP..).zip(dumps).map(|(f, d)| (f, d.iter().map(String::as_str).collect())));
     let Ok(path) = std::env::var("RSF_TRAIN_WORLD") else {
         ours.iter().for_each(|(tag, seen)| show(tag, seen));
-        return;
+        return check(&ours);
     };
     let want = vanilla(&std::fs::read_to_string(path).expect("vanilla's server.log"));
     assert!(!want.is_empty(), "no train lines in vanilla's log");
@@ -104,4 +109,29 @@ fn train_yard() {
         }
     }
     println!("measured {wrong} of {} cars differ", want.len());
+    check(&ours);
+}
+
+/// Car, frame, field, what vanilla's recording has there: a rammed wagon destroyed at 23 m/s and pushed off damaged at 12,
+/// a heavy barricade that throws the train back, a light one it runs through.
+const RECORDED: [(&str, u32, usize, &str); 9] = [
+    ("a", 141, POSITION, "0x42b70a56:0xc232d70a:0x4318fffb"),
+    ("a", 142, POSITION, "0x42b70dbc:0xc232d70a:0x4318fffb"),
+    ("e1", 186, 0, "gone"),
+    ("e", 190, POSITION, "0xc1cf89ee:0xc232d70a:0xc2d7d5b6"),
+    ("b1", 204, 2, "0x442bb04a"),
+    ("b1", 204, SPEEDS, "0x41266660:0x00000000:0x00000000:0x44dac000"),
+    ("b", 210, POSITION, "0x431b1442:0xc232d70a:0xc2e0fff2"),
+    ("h", 204, SPEEDS, "0xc0a00000:0x4086666d:0x00000000:0x461c4000"),
+    ("d", 212, POSITION, "0x431dc19b:0xc232d70a:0x42e1000e"),
+];
+
+fn check(ours: &Lines) {
+    let at = |tag: &str, frame: u32, i: usize| ours.get(tag)?.iter().find(|d| d.0 == frame)?.1.get(i).cloned();
+    let wrong: Vec<String> = RECORDED
+        .iter()
+        .filter_map(|&(tag, frame, i, want)| Some((tag, frame, want, at(tag, frame, i))).filter(|(.., got)| got.as_deref() != Some(want)))
+        .map(|(tag, frame, want, got)| format!("{tag} f{frame}: vanilla {want}, ours {got:?}"))
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

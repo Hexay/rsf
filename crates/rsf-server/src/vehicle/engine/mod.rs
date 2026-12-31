@@ -36,10 +36,12 @@ pub mod storage;
 mod tank;
 pub mod torpedo;
 pub mod train;
+pub mod train_barricade;
 pub mod train_car;
 pub mod train_couple;
 pub mod train_damage;
 pub mod train_decay;
+mod train_hit;
 pub mod train_move;
 pub mod train_phantom;
 mod train_scenario;
@@ -176,7 +178,6 @@ pub fn fixed_update(world: &mut World) {
 fn fixed_step(world: &mut World) {
     #[cfg(feature = "physx")]
     crate::item_physics::physx::cars_before_fixed_update(world);
-    train_couple::trigger_step(world);
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
     // a replay's pinned bodies have no Engine; their VehicleFixedUpdate seat checks still run
     let mut bare: Vec<(u64, Entity)> =
@@ -214,6 +215,8 @@ fn fixed_step(world: &mut World) {
     crate::vehicle::crane_colliders::animator_step(world);
     crate::deployable::car_lift::fixed_step(world);
     crate::deployable::market::drone_step::fixed_step(world);
+    // the physics step's trigger callbacks; TODO(exact): before mlrs, sam and weapons' FixedUpdate, vanilla's after all of them
+    train_couple::trigger_step(world);
 }
 
 fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {

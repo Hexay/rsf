@@ -52,7 +52,8 @@ pub fn dump(world: &World) -> Vec<String> {
     let Some(s) = world.get_resource::<crate::scenario::Scenario>() else { return Vec::new() };
     let mut tags: Vec<(&String, Entity)> = s.tags().0.iter().map(|(k, &e)| (k, e)).collect();
     tags.sort();
-    tags.into_iter().filter_map(|(tag, e)| Some(format!("{tag} {}", line(world, e)?))).collect()
+    // a car the scene spawned and something destroyed: its entity is gone, its tag stays
+    tags.into_iter().filter_map(|(tag, e)| if world.get_entity(e).is_err() { Some(format!("{tag} gone")) } else { Some(format!("{tag} {}", line(world, e)?)) }).collect()
 }
 
 fn b(f: f32) -> String {
@@ -72,7 +73,7 @@ fn state(s: StaticCollision) -> u8 {
 }
 
 fn held(c: &Contents) -> String {
-    format!("{}:{}:{}", c.trains.len(), c.statics.len(), u8::from(c.bodies))
+    format!("{}:{}:{}", c.trains.len(), c.statics.len(), c.bodies.len())
 }
 
 fn line(world: &World, e: Entity) -> Option<String> {

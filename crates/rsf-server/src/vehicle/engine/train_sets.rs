@@ -24,6 +24,10 @@ pub struct Set {
     pub forces: f32,
     pub mass: f32,
     pub last_moving_time: f32,
+    /// `timeSinceLastChange`'s origin.
+    pub changed_at: f32,
+    /// `prevTrackSpeeds` by net id.
+    pub body_speeds: Vec<(u64, f32)>,
     /// `ranUpdateTick`
     pub ran: bool,
     /// `staticCollidingAtFront` / `Rear` with their monitored contents.
@@ -50,6 +54,8 @@ pub struct Car {
     /// `timeSinceCouplingBlock`'s origin and the next `TrainContentsTick`, front and rear.
     pub blocked_at: [Option<f32>; 2],
     pub next_try: [Option<f32>; 2],
+    /// `nextCollisionFXTime`
+    pub next_fx: f32,
     /// Its first step on the server is over (`PostServerLoad`'s uncoupling has run).
     pub started: bool,
 }
@@ -59,6 +65,8 @@ pub struct CompleteTrains {
     next: u64,
     pub sets: HashMap<u64, Set>,
     pub cars: HashMap<Entity, Car>,
+    /// By barricade: `HittableByTrains.hitTrain` and whether `hitTrainTrigger` is that car's front one.
+    pub hit_by: HashMap<Entity, (Entity, bool)>,
 }
 
 pub fn car(world: &World, e: Entity) -> Option<&Car> {
@@ -94,6 +102,12 @@ pub fn register(world: &mut World, e: Entity, track: OnTrack) {
 pub fn track_speed(world: &World, e: Entity) -> f32 {
     let Some(s) = set_of(world, e) else { return 0.0 };
     if car(world, e).is_some_and(|c| c.backwards) { -s.track_speed } else { s.track_speed }
+}
+
+/// `TrainCar.GetPrevTrackSpeed`
+pub fn prev_track_speed(world: &World, e: Entity) -> f32 {
+    let Some(s) = set_of(world, e) else { return 0.0 };
+    if car(world, e).is_some_and(|c| c.backwards) { -s.prev_track_speed } else { s.prev_track_speed }
 }
 
 /// `TrainCoupling.CoupledTo`: the other car and whether it holds on by its front.
@@ -162,13 +176,15 @@ fn make(world: &mut World, cars: Vec<Entity>) {
             c.backwards = backwards[i];
         }
     }
-    live.sets.insert(id, Set { cars, track_speed: speed, prev_track_speed: speed, last_moving_time: now, ..Default::default() });
+    live.sets.insert(id, Set { cars: cars.clone(), track_speed: speed, prev_track_speed: speed, last_moving_time: now, changed_at: now, ..Default::default() });
+    super::train_tick::params_tick(world, &cars);
 }
 
 /// port: TrainCar.RemoveFromCompleteTrain
 /// port: CompleteTrain.RemoveTrainCar — the rest runs on, its speed turned round when its first car now faces the other way.
 #[crate::probe::hit]
 fn remove_from_complete_train(world: &mut World, e: Entity) {
+    let now = crate::determinism::start::time(world);
     let live = live(world);
     let Some(id) = live.cars.get(&e).map(|c| c.set) else { return };
     let Some(set) = live.sets.get_mut(&id) else { return };
@@ -181,6 +197,7 @@ fn remove_from_complete_train(world: &mut World, e: Entity) {
     let back = |c: Entity| live.cars.get(&c).is_some_and(|c| c.backwards);
     let was = back(set.cars[usize::from(i == 0)]);
     set.cars.remove(i);
+    set.changed_at = now;
     if back(set.cars[0]) != was {
         set.track_speed *= -1.0;
     }
@@ -194,7 +211,12 @@ pub fn on_destroy(world: &mut World, e: Entity) {
     super::train_couple::uncouple(world, e, true);
     super::train_couple::uncouple(world, e, false);
     remove_from_complete_train(world, e);
-    live(world).cars.remove(&e);
+    let live = live(world);
+    live.cars.remove(&e);
+    // it leaves every trigger as it dies
+    for c in live.cars.values_mut() {
+        c.contents.iter_mut().for_each(|c| c.trains.retain(|&t| t != e));
+    }
 }
 
 /// What an engine's own model reads of its train.

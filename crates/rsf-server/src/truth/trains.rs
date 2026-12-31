@@ -55,6 +55,8 @@ pub struct TrainTracks {
     pub datas: Vec<SplineData>,
     /// By prefab id.
     pub cars: std::collections::HashMap<u32, CarDef>,
+    /// `HittableByTrains` by prefab id.
+    pub hittable: std::collections::HashMap<u32, super::train_hits::Hittable>,
     /// The `CompleteTrain`s running on them: no truth, but here because a new Resource shifts Bevy's ids.
     pub live: crate::vehicle::engine::train_sets::CompleteTrains,
 }
@@ -138,6 +140,7 @@ impl TrainTracks {
             splines: arr("splines").iter().map(spline).collect(),
             datas: arr("datas").iter().map(data).collect(),
             cars,
+            hittable: Default::default(),
             live: Default::default(),
         }
     }
@@ -155,7 +158,8 @@ pub fn load(world: &mut World) {
     };
     match serde_json::from_str::<Value>(&text) {
         Ok(j) => {
-            let t = TrainTracks::from_json(&j, |p| world.resource::<super::Prefabs>().id_of(p));
+            let mut t = TrainTracks::from_json(&j, |p| world.resource::<super::Prefabs>().id_of(p));
+            t.hittable = super::train_hits::load(&world.resource::<crate::config::ServerConfig>().truth);
             tracing::info!("train tracks: {} splines, {} cars", t.splines.len(), t.cars.len());
             world.insert_resource(t);
         }

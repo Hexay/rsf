@@ -8,7 +8,7 @@ use super::train_move;
 use super::train_sets::{self, car, car_mut, coupling_flag, track_speed};
 use super::train_signal::TrackUser;
 use crate::base::flags;
-use crate::entity::Networkable;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::entity::bounds::world_frame;
 use crate::entity::saved::Restored;
 use crate::math::unity as u;
@@ -32,12 +32,11 @@ pub fn trigger_step(world: &mut World) {
         }
         if car(world, e).is_some_and(|c| !c.started) {
             first_step(world, e);
-            continue;
         }
         for front in [true, false] {
             let i = usize::from(!front);
             let key = train_move::contents_key(world, e, front);
-            let fresh = car(world, e).is_none_or(|c| c.seen[i] != Some(key)).then(|| train_move::contents(world, e, front));
+            let fresh = car(world, e).is_none_or(|c| c.seen[i] != Some(key)).then(|| enter(world, e, front));
             let Some(c) = car_mut(world, e) else { continue };
             if let Some(contents) = fresh {
                 (c.contents[i], c.seen[i]) = (contents, Some(key));
@@ -54,7 +53,22 @@ pub fn trigger_step(world: &mut World) {
     }
 }
 
-/// The triggers hold nothing before the first physics step; a car from a save starts uncoupled.
+/// What an end holds now; a barricade that has just come in says whether the train stops at it.
+fn enter(world: &mut World, e: Entity, front: bool) -> train_move::Contents {
+    let mut now = train_move::contents(world, e, front);
+    let was = car(world, e).map(|c| c.contents[usize::from(!front)].clone()).unwrap_or_default();
+    for id in std::mem::take(&mut now.statics) {
+        let barricade = world.resource::<NetIndex>().0.get(&NetId(id)).copied().filter(|&b| super::train_barricade::fields(world, b).is_some());
+        let through = match barricade.filter(|_| !was.statics.contains(&id)) {
+            Some(b) => was.through.contains(&id) || super::train_barricade::custom_collision(world, b, e, front),
+            None => false,
+        };
+        if through { now.through.push(id) } else { now.statics.push(id) }
+    }
+    now
+}
+
+/// A car from a save starts uncoupled.
 /// port: TrainCar.PostServerLoad — the flags; `Load` reads no coupling.
 #[crate::probe::hit]
 fn first_step(world: &mut World, e: Entity) {

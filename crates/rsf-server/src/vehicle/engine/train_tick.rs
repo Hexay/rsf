@@ -1,21 +1,18 @@
 //! `CompleteTrain.UpdateTick` over all of a train's cars, run by the first of them that ticks.
-//! TODO(exact): shunting and unloading (`CoalingTower`), cinematic driving, other trains and bodies at the ends
-//! (`HandleTrainCollision`, `HandleRigidbodyCollision`), the collision damage and its effect.
+//! TODO(exact): shunting and unloading (`CoalingTower`), cinematic driving.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::v3;
 use rsf_vehicle::Vehicle;
 use rsf_vehicle::complete_train::{KINEMATIC_SLEEP_STEPS, TRAINCAR_MAX_SPEED, get_forces, integrate};
-use rsf_vehicle::train_collide::handle_static_collisions;
 
 use super::Engine;
 use super::env::WorldEnv;
 use super::train_move::{self, Move};
-use super::train_sets::{self, Car, Set, car, car_mut, coupled_to, set_of};
+use super::train_sets::{self, Car, Set, car, car_mut, coupled_to};
 use super::train_signal::TrackUser;
 use crate::base::flags::{self, ON, RESERVED3, RESERVED7};
 use crate::entity::bounds::world_frame;
-use crate::entity::{NetId, NetIndex};
 use crate::truth::trains::{CarDef, TrainTracks};
 
 /// port: TrainCar.VehicleFixedUpdate — a wagon's; an engine's comes through its model (`Env::train_tick`).
@@ -56,10 +53,7 @@ pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
         }
         return;
     }
-    let (forces, mass) = params(world, &cars);
-    if let Some(s) = set_mut(world, e) {
-        (s.forces, s.mass) = (forces, mass);
-    }
+    let (forces, mass) = params_tick(world, &cars);
     movement_tick(world, e, &cars, ends, forces, mass, dt);
     let now = crate::determinism::start::time(world);
     for &c in &cars {
@@ -81,7 +75,7 @@ pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
 }
 
 /// `frontCollisionTrigger` and `rearCollisionTrigger`: whose, and whether it is that car's front one.
-fn ends(world: &World, cars: &[Entity]) -> [(Entity, bool); 2] {
+pub(super) fn ends(world: &World, cars: &[Entity]) -> [(Entity, bool); 2] {
     let (first, last) = (cars[0], cars[cars.len() - 1]);
     if cars.len() == 1 {
         return [(first, true), (first, false)];
@@ -91,7 +85,7 @@ fn ends(world: &World, cars: &[Entity]) -> [(Entity, bool); 2] {
 
 /// port: CompleteTrain.ParamsTick — forces by direction; the heaviest car's whole mass, the others' at 0.4.
 #[crate::probe::hit]
-fn params(world: &mut World, cars: &[Entity]) -> (f32, f32) {
+pub(super) fn params_tick(world: &mut World, cars: &[Entity]) -> (f32, f32) {
     let infos: Vec<(f32, bool)> = cars.iter().map(|&c| car(world, c).map_or((0.0, false), |c| (c.mass, c.backwards))).collect();
     let (mut heaviest, mut most) = (0, 0.0);
     for (i, &(m, _)) in infos.iter().enumerate() {
@@ -104,6 +98,9 @@ fn params(world: &mut World, cars: &[Entity]) -> (f32, f32) {
         let f = car_forces(world, c, m);
         forces += if backwards { -f } else { f };
         mass = if i == heaviest { mass + m } else { (f64::from(mass) + f64::from(m) * f64::from(0.4f32)) as f32 };
+    }
+    if let Some(s) = set_mut(world, cars[0]) {
+        (s.forces, s.mass) = (forces, mass);
     }
     (forces, mass)
 }
@@ -125,24 +122,14 @@ fn car_forces(world: &mut World, c: Entity, mass: f32) -> f32 {
 #[crate::probe::hit]
 fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends: [(Entity, bool); 2], forces: f32, mass: f32, dt: f32) {
     let damping = car(world, cars[0]).map_or(0.0, |c| c.damping);
-    let Some(set) = set_of(world, e) else { return };
-    let (was, mut hits) = (set.track_speed, [set.front.clone(), set.rear.clone()]);
-    let mut speed = integrate(was, forces, mass, damping, dt);
-    // ApplyCollisionsToTrackSpeed: both ends' static contents
-    for (at_front, hit) in [true, false].into_iter().zip(&mut hits) {
-        let (owner, trigger) = ends[usize::from(!at_front)];
-        let Some(c) = car(world, owner) else { continue };
-        let contents = &c.contents[usize::from(!trigger)].statics;
-        let end_of_line = if at_front { c.track.front_at_end } else { c.track.rear_at_end };
-        let index = &world.resource::<NetIndex>().0;
-        let mut alive = |o: u64| o == 0 || index.contains_key(&NetId(o));
-        speed = handle_static_collisions(&mut alive, end_of_line || !contents.is_empty(), at_front, speed, hit, Some(contents));
-    }
-    speed = crate::math::mathf::clamp(speed, 0.0 - (TRAINCAR_MAX_SPEED - 1.0), TRAINCAR_MAX_SPEED - 1.0);
     let Some(set) = set_mut(world, e) else { return };
-    set.prev_track_speed = was;
+    set.prev_track_speed = set.track_speed;
+    set.track_speed = integrate(set.track_speed, forces, mass, damping, dt);
+    let speed = set.track_speed;
+    let Some(speed) = super::train_hit::apply_collisions_to_track_speed(world, e, ends, speed, mass, dt) else { return };
+    let speed = crate::math::mathf::clamp(speed, 0.0 - (TRAINCAR_MAX_SPEED - 1.0), TRAINCAR_MAX_SPEED - 1.0);
+    let Some(set) = set_mut(world, e) else { return };
     set.track_speed = speed;
-    [set.front, set.rear] = hits;
     if speed == 0.0 && forces == 0.0 {
         return;
     }
