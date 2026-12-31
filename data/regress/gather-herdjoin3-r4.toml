@@ -25,11 +25,11 @@ console = false
 "window.sav" = "afb2c19325b8303100e60cdf84ea7795aeb2d18dde2b524350d21f6c5f3f78bb"
 
 [expect]
-max_differ = 3
+max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 58
+max_state_diffs = 55
 max_payload_diffs = 0
 absent = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
