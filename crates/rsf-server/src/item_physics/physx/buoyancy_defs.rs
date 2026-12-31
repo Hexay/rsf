@@ -60,6 +60,8 @@ pub(super) struct Buoyancy {
     pub random_offset: Vec<f32>,
     pub was_submerged: Vec<bool>,
     pub artificial_height: bool,
+    /// `hadLocalPlayers`
+    pub had_players: bool,
     /// The Rigidbody's `linearDamping`, `angularDamping` as last set.
     pub damping: (f32, f32),
     pub default_damping: (f32, f32),
