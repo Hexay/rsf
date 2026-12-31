@@ -11,6 +11,30 @@ pub fn boat_engine_toggle(world: &mut World, e: Entity, wants_on: bool) -> bool 
     with_engine(world, e, |env, v| rsf_vehicle::boat::engine_toggle(env, v, wants_on)).is_some()
 }
 
+/// `DetermineIfStationary` of a boat (MotorRowboat's: slow, not asleep) or submarine; `None` for others and where a
+/// replay's snapshots decide (`track_pins`).
+pub fn stationary(world: &World, e: Entity) -> Option<bool> {
+    let class = crate::vehicle::prefab(world, e)?;
+    let motor = class.is("MotorRowboat");
+    if !(motor || class.is("Kayak") || class.is("BaseSubmarine"))
+        || world.get::<crate::vehicle::track::Track>(e).is_some()
+        || world.get::<crate::vehicle::track_pins::StationaryPins>(e).is_some()
+    {
+        return None;
+    }
+    let mounted = crate::vehicle::mountable_port::is_mounted(world, e);
+    if motor {
+        let v = crate::vehicle::base_vehicle::local_velocity_server(world, e);
+        return Some(rsf_vehicle::boat_port::rowboat_determine_if_stationary([v.x, v.y, v.z], mounted));
+    }
+    #[cfg(feature = "physx")]
+    if let Some((_, asleep)) = crate::item_physics::physx::push::motion(world, e) {
+        return Some(asleep && !mounted);
+    }
+    // no body of ours moves it
+    Some(!mounted)
+}
+
 /// port: MotorRowboat.RPC_EngineToggle — the driver's wanted state (off in a dry dock: parented)
 /// when it differs from `On`; `false` for another RPC.
 #[crate::probe::hit]

@@ -37,6 +37,16 @@ pub fn body(world: &World, vehicle: Entity) -> Option<Pushed> {
     Some(Pushed { id, mass: rides::mass(world, vehicle)? })
 }
 
+/// `rigidBody.linearVelocity` and `rigidBody.IsSleeping()` of a vehicle the scene holds or is about to.
+pub fn motion(world: &World, vehicle: Entity) -> Option<(Vec3, bool)> {
+    if let Some(&PhysxBody::Pending { v: [x, y, z], asleep, .. }) = world.get::<PhysxBody>(vehicle) {
+        return Some((v3(x, y, z), asleep));
+    }
+    let id = body(world, vehicle)?.id;
+    let st = world.get_non_send::<Scene>()?.world.state(id);
+    Some((v3(st.v[0], st.v[1], st.v[2]), st.sleeping == 1))
+}
+
 /// `if (rigidBody.IsSleeping()) rigidBody.WakeUp()`
 pub fn wake(world: &mut World, vehicle: Entity, b: &Pushed) {
     if let Some(mut s) = world.get_non_send_mut::<Scene>()
