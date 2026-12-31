@@ -36,7 +36,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 349
+max_state_diffs = 337
 min_det_prefix = 533
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
@@ -62,5 +62,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#####",
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla TimerAIEvent.Reset / ours Trans_ElapsedTimeRandomized.OnStateEnter",
     "det @ draws: first parting: vanilla frame ###, draw # of ### (ours ###): vanilla EntityFuelSystem.HasFuel / ours VehicleTerrainHandler.DoTerrainCheck",
+    "det @ sends: conn # join span, stream entity #####: missing in ours: vanilla Entities(##B ###eba#) at ###, ours Entities(##B ###b###) at ###",
 ]
-causes = ["det @ sends: conn # join span, stream entity #####: missing in ours: vanilla Entities(##B ###eba#) at ###, ours Entities(##B ###b###) at ###"]
+causes = ["det @ sends: conn # join span, stream entity #####: missing in ours: vanilla Entities(##B ###eba#) at ###, ours Entities(##B ####f##) at ###"]

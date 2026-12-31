@@ -169,10 +169,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
                 tracing::info!("tap spawns: {moved} seen unsaved Gen2 animals booted at their start-mark pose");
             }
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
+            let deep_sea = sel.save_end.map(|(end, _)| crate::tree_pins::merge(world, (&g.merged, &g.span), &saved, end, cx.names));
             multi_pins::bound_by_later_uids(world);
             let mut taken = crate::unseen_ids::taken(world, cx.spawns, g.origin(), base, cx.names);
             taken.extend(crate::unseen_ids::scientist_mods(world, cx.spawns, rand, g.origin()));
             pins["taken_ids"] = serde_json::json!(taken);
+            pins["deep_sea"] = serde_json::json!(deep_sea.unwrap_or_default());
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
         let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin()));
         crate::silent_bites::pin(&mut pins, &all_clocks, rand, g.origin(), probed.as_deref());

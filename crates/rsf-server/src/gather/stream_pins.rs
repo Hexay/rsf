@@ -28,6 +28,15 @@ pub struct DespawnPin {
     pub life: f64,
 }
 
+/// One `SpawnEntityAt` of the deep sea's opening: the outcome of its shuffle, scatter and yaw draws.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ContentPin {
+    pub uid: u64,
+    pub prefab: u32,
+    pub pos: [f32; 3],
+    pub yaw: f32,
+}
+
 /// A physics entity the recording spawned and the `PhysImpact` signals it sent.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImpactPin {
@@ -47,6 +56,9 @@ pub struct ImpactPin {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct StreamPins {
+    /// What the recording's `GenerateContentAsync` spawned (floating cities, islands, ghost ships), by uid.
+    #[serde(default)]
+    deep_sea: Vec<ContentPin>,
     #[serde(default)]
     lookups: VecDeque<LookupPin>,
     #[serde(default)]
@@ -172,6 +184,12 @@ impl StreamPins {
             .0;
         let p = self.despawns.swap_remove(i);
         (p.life as f32 >= nominal - 0.05).then_some(p.life as f32)
+    }
+
+    /// The recording's next deep sea content among `refs`, consumed.
+    pub fn take_content(&mut self, refs: &[u32]) -> Option<ContentPin> {
+        let i = self.deep_sea.iter().position(|p| refs.contains(&p.prefab))?;
+        Some(self.deep_sea.remove(i))
     }
 
     /// The recorded merges due by `t`, consumed.

@@ -156,6 +156,7 @@ mod teams;
 mod terrain_gate;
 mod terrain_gate_fit;
 mod ticks;
+mod tree_pins;
 mod triage;
 mod unseen_ids;
 mod unseen_moves;

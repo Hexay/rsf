@@ -214,9 +214,9 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
     w.get_mut::<Transform>(player).unwrap().position = beside;
     h.wake(1, beside);
     (0..24).for_each(|_| drop(h.advance(TICK)));
-    let entity = crate::deployable::ctx::net_id(h.sim.world(), e);
     let wheels = first.is("Bike") || first.is("ModularCar");
     if !wheels && !first.is_balloon() {
+        let entity = crate::deployable::ctx::net_id(h.sim.world(), e);
         h.send(1, rsf_net::Payload::encode(&rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] }).unwrap());
         assert_eq!(mounted_on(h.sim.world(), seat), Some(player), "not in the driver's seat");
     }
