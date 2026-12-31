@@ -1,0 +1,66 @@
+entry = "clocks5-hunt-s2-tt"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 857b870d7 fails it too (no branch touches its toml)"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "differ"
+before = 8
+after = 30
+commit = "6fd7be86a"
+wave = "20261231-224418-stack-1231ch"
+branches = ["stack-1231ch"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "probes≠"
+before = 17
+after = 23
+commit = "6fd7be86a"
+wave = "20261231-224418-stack-1231ch"
+branches = ["stack-1231ch"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "state≠"
+before = 74
+after = 89
+commit = "6fd7be86a"
+wave = "20261231-224418-stack-1231ch"
+branches = ["stack-1231ch"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 48
+after = 58
+commit = "6fd7be86a"
+wave = "20261231-224418-stack-1231ch"
+branches = ["stack-1231ch"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "sendcount new: assets/prefabs/deployable/mortar/mortar.entity.prefab Entities (ours more) 32320→32320 vanilla 12 ours 141 ×11.8"
+before = ""
+after = ""
+commit = "6fd7be86a"
+wave = "20261231-224418-stack-1231ch"
+branches = ["stack-1231ch"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "sendcount new: assets/prefabs/weapons/wooden spear/spear_wooden.entity.prefab Entities (vanilla more) 32235→32235 vanilla 82 ours 27 ×3.0"
+before = ""
+after = ""
+commit = "6fd7be86a"
+wave = "20261231-224418-stack-1231ch"
+branches = ["stack-1231ch"]
