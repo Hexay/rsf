@@ -111,8 +111,13 @@ fn summary(rows: &[Row]) -> String {
     out
 }
 
-/// What `data/repro/<name>.txt` does to the ground its vehicles meet: each `clear` as x, z, radius, each foundation's place and yaw.
-fn scene(name: &str) -> (Vec<[f32; 3]>, Vec<([f32; 3], f32)>) {
+/// A `clear`'s x, z and radius.
+type Clear = [f32; 3];
+/// A foundation's place and yaw.
+type Floor = ([f32; 3], f32);
+
+/// What `data/repro/<name>.txt` does to the ground its vehicles meet.
+fn scene(name: &str) -> (Vec<Clear>, Vec<Floor>) {
     let text = std::fs::read_to_string(super::physx_player_boat::root().join(format!("data/repro/{name}.txt"))).unwrap();
     let list = |s: &str| s.split([',', ' ']).filter_map(|n| n.parse::<f32>().ok()).collect::<Vec<_>>();
     let (mut at, mut clears, mut floors) = ([0.0; 2], Vec::new(), Vec::new());
