@@ -308,6 +308,7 @@ mod physx_player_boat_drive;
 mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
 mod fishing_water;
+mod frame_times;
 #[cfg(feature = "physx")]
 mod freed_crate;
 #[cfg(feature = "physx")]

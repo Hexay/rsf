@@ -255,6 +255,7 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
     let start = Instant::now();
     let lockstep = sim.world().get_resource::<crate::determinism::Lockstep>().map(|l| l.0);
     let mut events = Vec::new();
+    let mut frame_times = crate::sim::frame_times::FrameTimes::default();
     loop {
         // lockstep: frame k runs at sim time k·dt, paced to the wall, its inputs batched
         let frame = lockstep.map(|dt| sim.world().resource::<crate::sim::SimTime>().now + dt);
@@ -291,6 +292,8 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
         } else if frame.is_some() {
             sim.step(now, std::mem::take(&mut events))
         } else if let Some(out) = sim.live_frame(now, &mut events) {
+            let end = start.elapsed();
+            frame_times.log(end, end.saturating_sub(now));
             out
         } else {
             continue;
