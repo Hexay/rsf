@@ -33,14 +33,15 @@ fn vec3(v: &Value) -> Option<[f32; 3]> {
     Some([f32_bits(a.first()?)?, f32_bits(a.get(1)?)?, f32_bits(a.get(2)?)?])
 }
 
-/// Each `HitInfo.Init` at or after `origin` (attacker 0: none), sorted by time. One on a real
-/// player (a SteamID's, not an NPC's) by a non-player comes as target 0 with its userid; other
-/// hits on players are skipped.
-fn hits(recs: &[Rec], origin: f64) -> Vec<Bite> {
+/// Each `HitInfo.Init` after `save` (`save_gap::save_unix`: the start save holds the earlier ones'
+/// damage), else at or after `origin` (attacker 0: none), sorted by time. One on a real player (a
+/// SteamID's, not an NPC's) by a non-player comes as target 0 with its userid; other hits on
+/// players are skipped.
+fn hits(recs: &[Rec], origin: f64, save: Option<f64>) -> Vec<Bite> {
     let players = player_users(recs);
     let mut out: Vec<Bite> = recs
         .iter()
-        .filter(|r| r.f == "HitInfo.Init" && r.t >= origin)
+        .filter(|r| r.f == "HitInfo.Init" && (r.t >= origin || save.is_some_and(|s| r.t > s)))
         .filter_map(|r| {
             let id = |k: &str| r.v.get(k).and_then(Value::as_u64);
             let attacker = id("attacker").unwrap_or(0);
@@ -73,8 +74,8 @@ pub fn covers(damage_type: usize) -> bool {
 
 /// `origin`: the pins' clock origin (unix seconds, the probes' clock). Bites, and the Blunt
 /// `State_AnimalBite` hits some species deal (15 a hit in hunt-2).
-pub fn bites(recs: &[Rec], origin: f64) -> Vec<Bite> {
-    let mut out = hits(recs, origin);
+pub fn bites(recs: &[Rec], origin: f64, save: Option<f64>) -> Vec<Bite> {
+    let mut out = hits(recs, origin, save);
     out.retain(|b| b.attacker != 0 && covers(b.damage_type));
     for b in out.iter_mut().filter(|b| b.userid == 0) {
         b.pos = None;
@@ -84,8 +85,28 @@ pub fn bites(recs: &[Rec], origin: f64) -> Vec<Bite> {
 
 /// `State_EatFood`'s `baseCorpse.Hurt(2.5f)` (no attacker, `Generic`) as bites with attacker 0.
 /// Other attacker-less 2.5 Generic hurts would pin too; the server skips non-corpses.
-pub fn eats(recs: &[Rec], origin: f64) -> Vec<Bite> {
-    let mut out = hits(recs, origin);
+pub fn eats(recs: &[Rec], origin: f64, save: Option<f64>) -> Vec<Bite> {
+    let mut out = hits(recs, origin, save);
     out.retain(|b| b.userid == 0 && b.attacker == 0 && b.damage_type == GENERIC && b.damage == EAT_DAMAGE);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn hit(t: f64) -> Rec {
+        let v = json!({"attacker": 29047, "target": 35214, "type": 14, "damageAmount": "0x41400000"});
+        serde_json::from_value(json!({"t": t, "seq": 0, "fn": "HitInfo.Init", "v": v})).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    #[test]
+    fn a_bite_between_the_start_save_and_the_window_lands_too() {
+        let recs = [hit(100.0), hit(100.5), hit(101.5)];
+        let at = |save| bites(&recs, 101.0, save).iter().map(|b| b.t).collect::<Vec<_>>();
+        assert_eq!(at(Some(100.0)), [-0.5, 0.5], "the save holds the first");
+        assert_eq!(at(None), [0.5]);
+    }
 }
