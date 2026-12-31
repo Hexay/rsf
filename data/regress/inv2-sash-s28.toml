@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 16
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -175,6 +175,11 @@ absent = [
     "rpc rpc_wantsmount missing destroy player @ pooltable.mountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_UpdateRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing rpc sethostilelength @ -: MoveItem: no container #",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
@@ -182,11 +187,6 @@ causes = [
     "ConsoleCommand missing console chat.add2 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_UpdateRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "ConsoleCommand missing rpc sethostilelength @ -: MoveItem: no container #",
     "rpc server_getclanmetadata missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_invite extra rpc client_clearteam @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",

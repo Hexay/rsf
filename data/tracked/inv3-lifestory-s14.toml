@@ -14,3 +14,13 @@ after = 771
 commit = "e18876b9c"
 wave = "20261213-000056-exact-traintime-1"
 branches = ["exact-traintime-1"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "payload≠"
+before = 98
+after = 99
+commit = "7e7567b31"
+wave = "20261231-123810-stack-1231ax"
+branches = ["stack-1231ax"]

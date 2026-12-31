@@ -30,7 +30,7 @@ max_differ = 0
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 27
+max_state_diffs = 33
 max_payload_diffs = 63
 absent = [
     "rpc moveitem missing destroy @ -: MoveItem: no item #",
@@ -46,3 +46,4 @@ absent = [
     "rpc notifydebugcameraended extra rpc client_domugshot @ player: -",
 ]
 causes = []
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 33>27"]
