@@ -1,0 +1,16 @@
+entry = "siege-wire-s1-t1"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 525b41903 fails it too (no branch touches its toml)"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "differ"
+before = 8
+after = 12
+commit = "cc2421572"
+wave = "20261230-234720-stack-1230bw"
+branches = ["stack-1230bw"]
