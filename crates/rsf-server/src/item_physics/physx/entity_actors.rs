@@ -25,7 +25,8 @@ use crate::vehicle::mlrs::colliders::{Turn, turn};
 mod owner;
 mod touched;
 pub(super) use touched::Touched;
-pub(super) use owner::{Owned, owner, owner_uid};
+pub(super) use owner::{Owned, owner, owner_uid, owners};
+pub(super) use touched::in_place;
 
 pub(super) enum Actor {
     /// One static per kept part, by part index.
@@ -47,6 +48,16 @@ pub(super) struct Placed {
     marched: Option<Arc<Marched>>,
     skin: Option<Skin>,
     turn: Option<Turn>,
+}
+
+impl Placed {
+    /// Whether `e` still has the colliders it was placed with.
+    fn same_colliders(&self, world: &World, e: Entity) -> bool {
+        self.skin.as_ref() == world.get::<Skin>(e)
+            && (self.held.is_none() || self.held == held(world, e))
+            && (self.turn.is_none() || self.turn == turn(world, e))
+            && (!matches!(self.actor, Actor::Statics(_)) || same_block(self.marched.as_ref(), marched(world, e).as_ref()))
+    }
 }
 
 fn same_block(a: Option<&Arc<Marched>>, b: Option<&Arc<Marched>>) -> bool {
@@ -218,13 +229,7 @@ pub fn sync_entities(world: &mut World) {
     {
         let Some(s) = world.get_non_send::<Scene>() else { return };
         taken = touched.taken(world, s, &boats);
-        let same_colliders = |p: &Placed, e: Entity| {
-            p.skin.as_ref() == world.get::<Skin>(e)
-                && (p.held.is_none() || p.held == held(world, e))
-                && (p.turn.is_none() || p.turn == turn(world, e))
-                && (!matches!(p.actor, Actor::Statics(_)) || same_block(p.marched.as_ref(), marched(world, e).as_ref()))
-        };
-        let same = |x: &touched::Row| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && same_colliders(p, x.0));
+        let same = |x: &touched::Row| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && p.same_colliders(world, x.0));
         for (i, x) in seen.iter_mut().enumerate() {
             let child = world.get::<crate::entity::child_colliders::BodyChild>(x.0).is_some();
             if !child && same(x) {
@@ -233,8 +238,7 @@ pub fn sync_entities(world: &mut World) {
             let (pos, q) = crate::entity::child_colliders::pose(world, x.0);
             if child {
                 touched.watch(x.0);
-                // a body child's Transform is parent-local: key it by its world pose
-                (x.2, x.3) = (pos, rsf_physics::v3(q.x, q.y, q.z));
+                (x.2, x.3) = touched::child_key(pos, q);
                 if same(x) {
                     continue;
                 }

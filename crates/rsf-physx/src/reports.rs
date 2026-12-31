@@ -23,6 +23,7 @@ unsafe extern "C" {
     fn rsfpx_reports(w: *mut c_void, out: *mut Raw, cap: u32) -> u32;
     fn rsfpx_set_reports(w: *mut c_void, id: u32);
     fn rsfpx_set_lock_flags(w: *mut c_void, id: u32, flags: u32);
+    fn rsfpx_partners(w: *mut c_void, id: u32, out: *mut i32, cap: u32) -> u32;
 }
 
 /// An actor of a report: a dynamic's index, or a static's.
@@ -69,6 +70,18 @@ impl World {
     /// `PxRigidDynamicLockFlags` bits: linear x, y, z = 1, 2, 4; angular x, y, z = 8, 16, 32.
     pub fn set_lock_flags(&mut self, id: u32, flags: u8) {
         unsafe { rsfpx_set_lock_flags(self.0, id, u32::from(flags)) }
+    }
+
+    /// The other actor of each of body `id`'s contact pairs, asleep or not.
+    pub fn partners(&self, id: u32) -> Vec<Actor> {
+        let mut buf = vec![0i32; 64];
+        loop {
+            let n = unsafe { rsfpx_partners(self.0, id, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+            if n <= buf.len() {
+                return buf[..n].iter().map(|&i| Actor::of(i)).collect();
+            }
+            buf.resize(n, 0);
+        }
     }
 
     /// The reports of the steps since the last call, in PhysX's report order.

@@ -73,6 +73,43 @@ fn a_grenade_bounces_on_physx_and_a_dropped_crate_does_not_use_it() {
     assert_eq!(physx(sim.world_mut()), 0);
 }
 
+/// A flare asleep on a large box over dry land, `change` done to the box and 2 s more: how far the flare fell.
+fn fall_after(change: impl FnOnce(&mut World, Entity)) -> f32 {
+    let mut sim = boot(true);
+    thrown_only::boot(sim.world_mut());
+    let w = sim.world_mut();
+    let y = w.resource::<crate::world::WorldInfo>().height.height(0.0, 0.0);
+    let id = |w: &World, path: &str| w.resource::<crate::truth::Prefabs>().id_of(path).expect(path);
+    let bx = id(w, "assets/prefabs/deployable/large wood storage/box.wooden.large.prefab");
+    let bx = crate::entity::spawn::create_entity(w, bx, Vec3::new(0.0, y, 0.0), Vec3::ZERO).unwrap();
+    let flare = id(w, "assets/prefabs/tools/flareold/flare.deployed.prefab");
+    let e = crate::entity::spawn::create_prefab(w, flare, Vec3::new(0.0, y + 1.2, 0.0), Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+    w.entity_mut(e).insert(Explosive::new(None));
+    let body = Body::new(w, e, rsf_physics::Vec3::ZERO);
+    w.entity_mut(e).insert(body);
+    thrown::launch(w, e, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO);
+    explosive::server_init(w, e);
+    steps(&mut sim, 0, 160);
+    assert!(matches!(sim.world().get::<PhysxBody>(e), Some(PhysxBody::Live { asleep: true, .. })), "asleep after 10 s");
+    let rest = sim.world().get::<Transform>(e).unwrap().position.y;
+    assert!(rest > y + 0.4, "on the box: {rest} over {y}");
+    change(sim.world_mut(), bx);
+    steps(&mut sim, 160, 32);
+    rest - sim.world().get::<Transform>(e).unwrap().position.y
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_resting_flare_falls_when_its_box_goes() {
+    let gone = fall_after(|w, bx| {
+        crate::entity::kill::kill(w, bx);
+    });
+    assert!(gone > 0.3, "fell {gone} m when the box was destroyed");
+    let moved = fall_after(|w, bx| w.get_mut::<Transform>(bx).unwrap().position.x += 6.0);
+    assert!(moved > 0.3, "fell {moved} m when the box moved away");
+    assert_eq!(fall_after(|_, _| {}), 0.0, "nothing happened to the box");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn without_colliders_the_sphere_takes_the_grenade() {
