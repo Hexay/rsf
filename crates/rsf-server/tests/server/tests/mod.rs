@@ -26,6 +26,8 @@ mod boat_finished;
 mod boat_fixture;
 mod boat_netting;
 mod boat_parts;
+#[cfg(feature = "physx")]
+mod boat_push;
 mod boat_wheel;
 mod building;
 mod accessories;

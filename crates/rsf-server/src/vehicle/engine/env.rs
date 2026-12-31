@@ -272,6 +272,9 @@ impl Env for WorldEnv<'_> {
         if let Some(still) = super::train_move::stationary(self.world, self.e) {
             return Some(still);
         }
+        if let Some(still) = super::boat::stationary(self.world, self.e) {
+            return Some(still);
+        }
         // TODO(exact): a live server's unsimulated crane doesn't know (`UnsimulatedBody::asleep` None) and keeps its flag
         let crane = self.world.get::<super::Engine>(self.e).filter(|en| en.0.kind == rsf_vehicle::Kind::Crane);
         if let Some(asleep) = crane.and_then(|en| en.0.crane.body.asleep) {
