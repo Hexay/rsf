@@ -55,6 +55,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         return;
     };
     crate::deployable::boat_station::on_killed(world, e);
+    crate::vehicle::horse_hitch::on_kill(world, e);
     crate::vehicle::pool_vehicle::pool_destroy_shared(world, e);
     crate::deployable::games::card_payout_port::do_server_destroy(world, e);
     crate::deployable::car_lift::on_kill(world, e);

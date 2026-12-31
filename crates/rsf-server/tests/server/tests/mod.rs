@@ -125,6 +125,7 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+mod horse_hitch;
 mod horse_lead;
 mod horse_stamina;
 mod locker_equip;

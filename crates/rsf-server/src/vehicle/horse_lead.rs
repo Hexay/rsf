@@ -1,7 +1,6 @@
 //! Leading a horse on foot: `RidableHorse.SERVER_Lead`, `SetLeading`, what the fixed step does with
 //! the leader, and `AIHorseInputProvider`.
-//! TODO(exact): `LeadingChanged`'s `TryToHitch` (no `HitchTrough.AttemptToHitch`) and
-//! `OnRagdollStartServer`'s `SetLeading(null)` (a horse never ragdolls here).
+//! TODO(exact): `OnRagdollStartServer`'s `SetLeading(null)` (a horse never ragdolls here).
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
@@ -139,6 +138,10 @@ pub fn set_leading(world: &mut World, horse: Entity, target: Option<Entity>) {
         v.lead = HorseLead { player: target, id, last_puller, ..Default::default() };
     }
     ctx::update_now(world, horse);
+    // LeadingChanged
+    if !horse_is_leading(world, horse) {
+        super::horse_hitch::try_to_hitch(world, horse);
+    }
     ctx::rpc_group(world, horse, if target.is_some() { "CLIENT_StartLeading" } else { "CLIENT_StopLeading" }, Default::default());
 }
 

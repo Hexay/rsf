@@ -32,6 +32,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         SUB => submarine(world, e),
         PLAYER_BOAT => player_boat(world, e),
         horse::DECAY => ridden_horse(world, e),
+        super::horse_hitch::EAT => super::horse_hitch::eat_from_hitch(world, e),
         boat_decay::DECAY => boat_decay::boat_decay(world, e),
         train_car::DECAY_TICK => train_decay::decay_tick(world, e),
         _ => return false,
@@ -146,12 +147,13 @@ fn player_boat(world: &mut World, e: Entity) {
 }
 
 /// port: RidableHorse.HorseDecay
-/// TODO(exact): `lastEatTime` and `nextDecayTime` (food and the hitch's delay are not ported).
 #[crate::probe::hit]
 fn ridden_horse(world: &mut World, e: Entity) {
     let Some(ridden) = model(world, e, |v| v.horse.last_ridden) else { return };
+    let (eaten, next) = world.get::<super::Vehicle>(e).map_or((f32::NEG_INFINITY, 0.0), |v| (v.hitch.last_eat, v.hitch.next_decay));
     let for_sale = crate::emit::live::getters::horse_is_for_sale(world, e);
-    if health_fraction(world, e) == 0.0 || crate::determinism::start::time(world) < ridden + 600.0 || for_sale {
+    let now = crate::determinism::start::time(world);
+    if health_fraction(world, e) == 0.0 || now < ridden + 600.0 || now < eaten + 600.0 || for_sale || now < next {
         return;
     }
     let scale = if is_outside(world, e) { 0.5 } else { 1.0 };
