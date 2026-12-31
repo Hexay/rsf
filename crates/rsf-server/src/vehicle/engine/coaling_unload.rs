@@ -189,7 +189,7 @@ fn move_between(defs: &ItemDefinitions, uid: impl FnMut() -> u64, (from, to): (&
 
 /// port: CoalingTower.EndEmptyProcess
 #[crate::probe::hit]
-fn end_empty_process(world: &mut World, e: Entity, status: Status) {
+pub(super) fn end_empty_process(world: &mut World, e: Entity, status: Status) {
     ctx::cancel(world, e, EMPTY);
     ctx::cancel(world, e, BEGIN);
     let wagon = tower_mut(world, e).and_then(|t| t.unloading.take()).filter(|&w| world.get::<Networkable>(w).is_some());

@@ -39,7 +39,7 @@ fn has_throttle_input(world: &World, cars: &[Entity]) -> bool {
 }
 
 /// port: CompleteTrain.TryShuntCarTo
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub fn try_shunt_car_to(world: &mut World, e: Entity, shunt: Shunt) -> Result<(), Status> {
     let set = set_of(world, e).ok_or(Status::NoTrainCar)?;
     if set.shunt.is_some() {
@@ -60,7 +60,7 @@ pub fn try_shunt_car_to(world: &mut World, e: Entity, shunt: Shunt) -> Result<()
 }
 
 /// port: CompleteTrain.EndShunting
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub fn end_shunting(world: &mut World, e: Entity, status: Status) {
     if let Some(s) = set_mut(world, e).and_then(|s| s.shunt.take()) {
         coaling_tower::shunt_ended(world, s.tower, status);
@@ -120,7 +120,7 @@ fn unloader_damping(world: &World, wagon: Entity, unloader: Vec3, speed: f32, da
 }
 
 /// port: CompleteTrain.CheckLinedUpToUnload — the car's index and `unloaderPos`.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub fn check_lined_up_to_unload(world: &mut World, cars: &[Entity]) -> Option<(usize, Vec3)> {
     for (i, &c) in cars.iter().enumerate() {
         if let Some((lined_up, at)) = coaling_tower::is_under_an_unloader(world, c) {

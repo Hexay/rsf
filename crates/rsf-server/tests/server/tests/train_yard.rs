@@ -78,6 +78,8 @@ fn train_yard() {
 fn train_tower() {
     let ours = play("train-tower", 1790);
     compare(&ours);
+    // vanilla's bits: the fuel wagon stands on a slope of -1e-7 degrees
+    assert_eq!(floats(&ours["w3"][0].1[SPEEDS])[2].to_bits(), 0xb948_5e3d, "TotalForces of the wagon at rest");
     for (tower, wagon) in [("t1", "w1"), ("t2", "w2"), ("t3", "w3")] {
         let seen = &ours[tower];
         let first = |what: &str, is: &dyn Fn(&[String]) -> bool| seen.iter().find(|d| is(&d.1)).unwrap_or_else(|| panic!("{tower} never {what}")).0;
