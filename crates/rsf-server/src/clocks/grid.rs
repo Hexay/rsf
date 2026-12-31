@@ -247,6 +247,13 @@ pub fn due_in_frame(world: &World) -> impl Fn(Duration) -> bool + use<> {
     move |t| end.map_or(t <= now, |e| t < e)
 }
 
+/// How long the frame stepped now lasts: to the grid's next one, without a grid ours' free step.
+pub fn frame_left(world: &World) -> Duration {
+    let now = world.resource::<crate::sim::SimTime>().now;
+    let end = world.get_resource::<FrameGrid>().and_then(|g| g.horizon(now));
+    end.map_or_else(|| crate::sim::frame_period(world), |e| e.saturating_sub(now))
+}
+
 /// Where the frame stepped now ends on the stepping grid (what is due before it is this frame's).
 pub fn frame_end(world: &World) -> Option<Duration> {
     stepping(world)?.horizon(world.resource::<crate::sim::SimTime>().now)
