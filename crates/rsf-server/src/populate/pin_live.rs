@@ -57,7 +57,7 @@ pub(super) fn place_root(world: &mut World, p: &WorldPin) -> bool {
     };
     let parent = msg.parent.as_deref().map(|i| NetId(i.uid.0)).filter(|id| id.0 != 0);
     let parent = parent.and_then(|id| world.resource::<NetIndex>().0.get(&id).copied());
-    let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, parent, true);
+    let e = crate::entity::snapshot_spawn::spawn_solid(world, p.uid, p.prefab, msg, parent);
     crate::deep_sea_portals::adopt(world, e);
     crate::vehicle::crane_params::server_init(world, e);
     if crate::spawn_group::pinned::posed(world, p.prefab) && !crate::spawn_group::members::adopt(world, e, p.prefab, p.pose().0) {
@@ -85,7 +85,7 @@ pub(super) fn place_all(world: &mut World, children: &[ChildPin]) -> usize {
             continue;
         }
         let Some(msg) = crate::npc::decode(&c.snapshot) else { continue };
-        let e = crate::entity::snapshot_spawn::spawn(world, c.uid, c.prefab, msg, Some(parent), true);
+        let e = crate::entity::snapshot_spawn::spawn_solid(world, c.uid, c.prefab, msg, Some(parent));
         world.entity_mut(e).insert(crate::children::SpawnedBy(parent));
         placed += 1;
     }
