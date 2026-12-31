@@ -398,6 +398,8 @@ mod fuse_box_real;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;
+#[cfg(feature = "physx")]
+mod scooter_mount;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;

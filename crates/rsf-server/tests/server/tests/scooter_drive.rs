@@ -1,6 +1,8 @@
 //! A player rides an underwater scooter: mount and fuel RPCs on the scooter itself, then button ticks alone.
 
-use bevy_ecs::prelude::Entity;
+use std::sync::MutexGuard;
+
+use bevy_ecs::prelude::{Entity, World};
 use rsf_vehicle::input::button::{BACKWARD, DUCK, FORWARD, RIGHT, SPRINT};
 
 use super::boat_afloat::{Skipper, flat, standing, turned};
@@ -13,6 +15,12 @@ const SCOOTER: &str = "assets/content/vehicles/dpv/dpv.deployed.prefab";
 
 /// A scooter in the sea at `at` and a player swimming beside it.
 fn beside(at: Vec3) -> Skipper {
+    let (h, scooter, lock) = launched(|_| at);
+    swimmer(h, scooter, lock)
+}
+
+/// A scooter where `at` says on a new server.
+pub(super) fn launched(at: impl FnOnce(&mut World) -> Vec3) -> (Harness, Entity, MutexGuard<'static, ()>) {
     let lock = one_scene();
     let log = std::env::var("RUST_LOG").unwrap_or_else(|_| "error,rsf_server::validate=debug".into());
     let _ = tracing_subscriber::fmt().with_env_filter(log).with_ansi(false).with_test_writer().try_init();
@@ -22,20 +30,27 @@ fn beside(at: Vec3) -> Skipper {
     });
     let w = sim.world_mut();
     let id = w.resource::<crate::truth::Prefabs>().id_of(SCOOTER).expect(SCOOTER);
-    let scooter: Entity = crate::entity::spawn::create_entity(w, id, at, Vec3::ZERO).unwrap();
-    let mut s = standing(Harness::from_sim(sim), scooter, Vec3::new(at.x, at.y, at.z - 1.2), 0.0, lock);
+    let at = at(w);
+    let scooter = crate::entity::spawn::create_entity(w, id, at, Vec3::ZERO).unwrap();
+    (Harness::from_sim(sim), scooter, lock)
+}
+
+/// A player in the water behind `scooter`, a second later.
+pub(super) fn swimmer(h: Harness, scooter: Entity, lock: MutexGuard<'static, ()>) -> Skipper {
+    let at = h.sim.world().get::<crate::entity::Transform>(scooter).unwrap().position;
+    let mut s = standing(h, scooter, Vec3::new(at.x, at.y, at.z - 1.2), 0.0, lock);
     s.hold(0, 16);
     s
 }
 
-fn mounts(s: &mut Skipper) -> bool {
+pub(super) fn mounts(s: &mut Skipper) -> bool {
     s.rpc(s.boat, RPC_WANTS_MOUNT, vec![]);
     s.hold(0, 1);
     mounted_on(s.h.sim.world(), s.boat) == Some(s.player)
 }
 
 /// How far `s` goes along its own nose over `ticks`.
-fn run(s: &mut Skipper, buttons: i32, ticks: u32) -> f32 {
+pub(super) fn run(s: &mut Skipper, buttons: i32, ticks: u32) -> f32 {
     let (from, yaw) = (s.at(), s.yaw().to_radians());
     s.hold(buttons, ticks);
     let to = s.at();
