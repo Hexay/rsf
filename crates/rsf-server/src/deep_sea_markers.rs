@@ -9,7 +9,7 @@ use crate::entity::sync_vars;
 use crate::probe::V;
 
 /// The types whose ServerInit port spawns the marker (their template markers are skipped).
-pub const ROOTS: [&str; 2] = ["DeepSeaIsland", "DeepSeaFloatingCity"];
+pub const ROOTS: [&str; 3] = ["DeepSeaIsland", "DeepSeaFloatingCity", "GhostShip"];
 
 /// `DeepSeaIsland.IslandType`, in declaration order.
 const ISLAND_TYPES: [&str; 4] = ["Horseshoe", "Blob", "Round", "Line"];
@@ -36,7 +36,9 @@ fn set_island_type(world: &mut World, e: Entity, v: i32) -> Result<(), String> {
 /// `MapMarker.isValid` → `CreateEntity(MapMarker, position, rotation)`, the island's type set,
 /// `Spawn`. Loading with a pinned `uid_base`, its id is taken aside (as `children::restored`).
 pub fn spawn_map_marker(world: &mut World, e: Entity) {
-    let Some(path) = crate::events::raw_field(world, e, "MapMarker").and_then(|v| v.as_str().map(str::to_owned)) else { return };
+    let ship = ctx::is(world, e, "GhostShip");
+    let field = if ship { "mapMarkerPrefab" } else { "MapMarker" };
+    let Some(path) = crate::events::raw_field(world, e, field).and_then(|v| v.as_str().map(str::to_owned)) else { return };
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&path) else { return };
     let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
     let variant = variant(world, e);
@@ -54,6 +56,9 @@ pub fn spawn_map_marker(world: &mut World, e: Entity) {
             if island_type(world, m).is_none() {
                 let _ = set_island_type(world, m, 0);
             }
+        }
+        if ship {
+            world.entity_mut(m).insert(crate::children::SpawnedBy(e));
         }
         crate::entity::spawn::finish_entity(world, m);
     };

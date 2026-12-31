@@ -75,10 +75,13 @@ pub fn set_mod_parent(world: &mut World, weapon: &Item) {
     }
 }
 
-/// `enableSaving` of a live entity.
+/// `enableSaving` of a live entity: its prefab's, or turned on since (`enable_saving`: it is on the list).
 pub fn saves(world: &World, e: Entity) -> bool {
-    world.get::<Unsaved>(e).is_none()
-        && world
+    if world.get::<Unsaved>(e).is_some() {
+        return false;
+    }
+    world.get_resource::<SaveList>().is_some_and(|l| l.contains(e))
+        || world
             .get::<Networkable>(e)
             .is_none_or(|n| saves_prefab(world.get_resource::<Prefabs>(), n.prefab_id))
 }
