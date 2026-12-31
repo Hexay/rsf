@@ -204,17 +204,28 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
     h.wake(1, beside);
     (0..24).for_each(|_| drop(h.advance(TICK)));
     let entity = crate::deployable::ctx::net_id(h.sim.world(), e);
-    h.send(1, rsf_net::Payload::encode(&rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] }).unwrap());
-    assert_eq!(mounted_on(h.sim.world(), seat), Some(player), "not in the driver's seat");
+    let wheels = first.is("Bike") || first.is("ModularCar");
+    if !wheels {
+        h.send(1, rsf_net::Payload::encode(&rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] }).unwrap());
+        assert_eq!(mounted_on(h.sim.world(), seat), Some(player), "not in the driver's seat");
+    }
     crate::vehicle::engine::add_fuel(h.sim.world_mut(), e, 100);
-    let mut rows = Vec::new();
+    let (mut rows, mut run) = (Vec::new(), 0);
     for (r, next) in recs.iter().zip(&recs[1..]) {
         if (next.time - r.time - 0.0625).abs() > 1e-3 || r.asleep {
+            run = 0;
             continue;
+        }
+        if wheels {
+            super::physx_one_step_wheels::seat(h.sim.world_mut(), e, player, next);
         }
         put(h.sim.world_mut(), e, r, next);
         h.advance(TICK);
-        rows.push(compare(h.sim.world(), e, r, next));
+        run += 1;
+        // GetGroundHit is the step before's, its suspension speed from the step before that: neither is there after a gap
+        if !wheels || run > 2 {
+            rows.push(compare(h.sim.world(), e, r, next));
+        }
     }
     rows
 }
