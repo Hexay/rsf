@@ -184,8 +184,9 @@ fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32
 }
 
 impl OcclusionState {
-    /// What BasePlayer.OcclusionLeavePlayersGroup forgets at each leave, taken once a pass: whoever left `group` since the last.
-    /// A disconnect empties the group without it (OcclusionOnDisconnect), so what was seen before a rejoin is remembered.
+    /// Forgets whoever left `group` since the last pass. A disconnect empties the group without that (OcclusionOnDisconnect), so
+    /// what was seen before a rejoin is remembered.
+    // TODO(exact): BasePlayer.OcclusionLeavePlayersGroup runs at each leave: one who left and came back between two passes is forgotten there, kept here
     fn forget_left(&mut self, group: HashSet<u64>, conn: Option<ConnId>) {
         let before = std::mem::replace(&mut self.group, group);
         if std::mem::replace(&mut self.conn, conn) == conn {
