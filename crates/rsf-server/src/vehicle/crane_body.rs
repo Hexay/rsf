@@ -67,7 +67,7 @@ fn animated(world: &mut World, lib: &ColliderLibrary) -> Vec<(Entity, u32, u32)>
     cranes.collect()
 }
 
-/// port: Bike.AwakeBikePhysicsTick's `duplicateSidecarCapsule.SetPositionAndRotation`: the bike's own copy of the
+/// `Bike.AwakeBikePhysicsTick`'s `duplicateSidecarCapsule.SetPositionAndRotation`: the bike's own copy of the
 /// sidecar's world colliders goes where the hinged ones are. `body`: the running step's (`with_engine` stores it after).
 pub fn sync_sidecar_capsule(world: &mut World, e: Entity, body: &mut Body) {
     const REAL: &str = "/SidecarCols";

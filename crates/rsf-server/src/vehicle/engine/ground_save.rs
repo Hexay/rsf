@@ -32,7 +32,7 @@ pub fn ram_wheel_and_door(world: &World, e: Entity) -> (f32, f32) {
         .map_or((0.0, RAM_DOOR_CLOSED), |r| (r.drive_wheel_vel, r.door_angle))
 }
 
-/// port: Bike.get_SidecarAngle
+/// `Bike.SidecarAngle`; 0 until a step has moved the sidecar.
 pub fn sidecar_angle(world: &World, e: Entity) -> f32 {
     #[cfg(feature = "physx")]
     if let Some(a) = crate::item_physics::physx::car_door::angles(world, e) {
