@@ -28,6 +28,7 @@ namespace Rsf.Tap
         private static readonly SortedDictionary<ulong, (BaseEntity e, Rigidbody rb, long actor)> Live = new SortedDictionary<ulong, (BaseEntity, Rigidbody, long)>();
         private static readonly bool All = Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS_ALL") == "1";
         private static readonly bool Shapes = Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS_SHAPES") == "1";
+        private static readonly float NearRadius = float.TryParse(Environment.GetEnvironmentVariable("RSF_TAP_BODYSTEPS_NEAR"), NumberStyles.Float, CultureInfo.InvariantCulture, out var r) ? r : 1f;
         private static readonly HashSet<int> Others = new HashSet<int>();
         private static StreamWriter _out;
 
@@ -185,10 +186,14 @@ namespace Rsf.Tap
             }
             sb.Append("],\"shapes\":[");
             if (actor != 0) sb.Append(string.Join(",", PxShapes.List(actor).Select(s => F(PxShapes.Record(s)))));
-            sb.Append("],\"near\":[").Append(string.Join(",", Physics.OverlapSphere(e.transform.position, 1f, -1, QueryTriggerInteraction.Ignore)
-                .Where(c => c.attachedRigidbody == null).Select(Near)));
+            var near = Physics.OverlapSphere(e.transform.position, NearRadius, -1, QueryTriggerInteraction.Ignore);
+            sb.Append("],\"near\":[").Append(string.Join(",", near.Where(c => c.attachedRigidbody == null).Select(Near)));
+            sb.Append("],\"near_bodies\":[").Append(string.Join(",", near.Where(c => c.attachedRigidbody != null && c.attachedRigidbody != rb).Select(NearBody)));
             return sb.Append("]}");
         }
+
+        private static string NearBody(Collider c) =>
+            $"{{\"t\":\"{c.GetType().Name}\",\"path\":\"{PathOf(c)}\",\"layer\":{c.gameObject.layer},\"body\":\"{c.attachedRigidbody.name}\",\"kinematic\":{B(c.attachedRigidbody.isKinematic)},\"p\":{V(c.transform.position)},\"q\":{Q(c.transform.rotation)},\"s\":{V(c.transform.lossyScale)}}}";
 
         /// A static collider beside the body: its transform, its actor's global pose (q, p) and shape words.
         private static string Near(Collider c)

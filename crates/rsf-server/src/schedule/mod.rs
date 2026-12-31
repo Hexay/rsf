@@ -125,6 +125,7 @@ pub fn add_schedules(world: &mut World) {
                     crate::deployable::electric::tin_can_trigger::step,
                     crate::deployable::display::stash::trigger_step,
                     crate::deployable::traps::trigger::step,
+                    crate::deployable::car_lift::zone::frame,
                 )
                     .chain(),
                 (
@@ -207,7 +208,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::hurt::ticks,
                 (crate::vehicle::hurt_ex_tick::ticks, crate::vehicle::push_trigger::hack_disable_ticks).chain(),
                 crate::vehicle::trigger_mount::ticks,
-                (crate::deployable::elevator::triggers::frame, crate::deployable::car_lift::zone::frame).chain(),
+                crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
                 crate::autoturret::run_own_invokes,
                 (crate::deployable::sam::update, crate::deployable::market::drone_step::frame).chain(),

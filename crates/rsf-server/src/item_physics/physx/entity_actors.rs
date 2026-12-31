@@ -20,6 +20,7 @@ use crate::deployable::signs::sculpture_mesh::{Marched, marched};
 use crate::entity::colliders::{EntityColliders, EntityTriggers};
 use crate::entity::nested_colliders::held;
 use crate::entity::{Networkable, Transform};
+use crate::vehicle::mlrs::colliders::{Turn, turn};
 
 mod owner;
 pub(super) use owner::{Owned, owner, owner_uid};
@@ -43,6 +44,7 @@ pub(super) struct Placed {
     /// The sculpture's block it has. TODO(exact): a kinematic actor keeps the block of its first placement.
     marched: Option<Arc<Marched>>,
     skin: Option<Skin>,
+    turn: Option<Turn>,
 }
 
 fn same_block(a: Option<&Arc<Marched>>, b: Option<&Arc<Marched>>) -> bool {
@@ -144,7 +146,7 @@ impl Cells {
                             remove(px, old.actor);
                         }
                         let actor = Actor::Statics(self.statics(px, what, (pos, q, scale), |_| true));
-                        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone(), skin: what.skin });
+                        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone(), skin: what.skin, turn: what.turn });
                         return;
                     }
                     for (id, (_, pp, _)) in ids.iter().filter_map(|&(k, id)| Some((id, at(k)?))) {
@@ -152,7 +154,7 @@ impl Cells {
                     }
                 }
             }
-            (old.pos, old.rot, old.held) = (pos, rot, held);
+            (old.pos, old.rot, old.held, old.turn) = (pos, rot, held, what.turn);
             return;
         }
         let actor = match kind {
@@ -165,7 +167,7 @@ impl Cells {
             Actor::Kinematic(id) => format!("kinematic {id} rid {:?}", px.rigid_id(*id, false)),
             Actor::None => "none".into(),
         });
-        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone(), skin: what.skin });
+        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone(), skin: what.skin, turn: what.turn });
     }
 }
 
@@ -219,6 +221,7 @@ pub fn sync_entities(world: &mut World) {
         let same_colliders = |p: &Placed, e: Entity| {
             p.skin.as_ref() == world.get::<Skin>(e)
                 && (p.held.is_none() || p.held == held(world, e))
+                && (p.turn.is_none() || p.turn == turn(world, e))
                 && (!matches!(p.actor, Actor::Statics(_)) || same_block(p.marched.as_ref(), marched(world, e).as_ref()))
         };
         let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && same_colliders(p, x.0));

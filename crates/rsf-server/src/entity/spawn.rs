@@ -10,6 +10,7 @@ use super::visibility::NetworkRange;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::sim::SimTime;
+use crate::spawn_group::junk;
 use crate::truth::{PrefabInfo, Prefabs};
 
 /// The prefab an entity was created from, where its `Networkable::prefab_id` (wire, save,
@@ -145,13 +146,20 @@ pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rota
 /// [`create_entity_scaled`] after `CreateEntity`: `Spawn` (`ServerInit`, the first network update,
 /// children), for a caller that sets fields in between.
 pub fn finish_entity(world: &mut World, e: Entity) {
+    let pile = junk::awake_unplaced(world, e);
     crate::npc::entity_zones::init_shared(world, e);
     crate::building::unplanned::before_server_init(world, e);
     init_entity(world, e);
+    if let Some(p) = &pile {
+        junk::server_init(world, e, p);
+    }
     crate::children::spawn_with_first_update(world, e, |w| {
         super::network::send_network_update_immediate(w, e);
         crate::lifecycle::spawned(w, e);
     });
+    if pile.is_some() {
+        junk::spawned(world, e);
+    }
 }
 
 /// `BaseNetworkable.Spawn`'s InitShared, ServerInit and PostInitShared of a created entity or of one nested in a prefab.

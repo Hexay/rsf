@@ -21,6 +21,7 @@ use rsf_physx::dropped::{static_actor, trigger_actor};
 use super::entity_actors::{Owned, Placed};
 use super::{PhysxBody, Scene};
 use crate::entity::Transform;
+use crate::vehicle::mlrs::colliders::{Turn, turn};
 
 const CELL: f32 = 32.0;
 const TERRAIN_LAYER: u8 = 23;
@@ -77,6 +78,8 @@ pub(super) struct Parts {
     /// A building block's: what its colliders come from, and each prefab of them at its pose under the block.
     pub skin: Option<Skin>,
     models: Vec<(u32, Vec3, Quat)>,
+    /// An MLRS's launcher.
+    pub turn: Option<Turn>,
 }
 
 /// The first index of each of `Parts::models`' colliders is a multiple of this.
@@ -89,7 +92,7 @@ impl Parts {
     pub fn of(world: &World, e: Entity, prefab: u32) -> Parts {
         let (gone, held) = (crate::entity::nested_colliders::gone(world, e), crate::entity::nested_colliders::held(world, e));
         let models = crate::building::skin::models(world, e).unwrap_or_default();
-        Parts { prefab, gone, held, marched: sculpture_mesh::marched(world, e), skin: world.get::<Skin>(e).copied(), models }
+        Parts { prefab, gone, held, marched: sculpture_mesh::marched(world, e), skin: world.get::<Skin>(e).copied(), models, turn: turn(world, e) }
     }
 
     /// `placed_all`'s, each with its index there, and the marched block.
@@ -105,7 +108,11 @@ impl Parts {
             let turn = rsf_physics::math::unity::mul_hierarchy(q, turn);
             placed_all(library, id, pos + q.rotate(at), turn, Vec3::ONE).into_iter().enumerate().map(move |(k, (pp, t))| (i * MODEL + k, pp, t))
         });
-        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, pp, t)).chain(skin).chain(marched).collect()
+        let turned = |pp: PlacedPart<'l>, t: bool| {
+            let posed = self.turn.and_then(|n| n.posed(pp.part));
+            posed.and_then(|p| library.placed_as(&pp, &p, &root, t)).unwrap_or(pp)
+        };
+        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, turned(pp, t), t)).chain(skin).chain(marched).collect()
     }
 }
 

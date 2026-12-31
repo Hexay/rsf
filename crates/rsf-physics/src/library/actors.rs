@@ -118,6 +118,12 @@ impl ColliderLibrary {
         self.placed_in(&self.meshes, stored, part, root, material)
     }
 
+    /// `placed` as if its part were `posed` (a GameObject on its chain has turned since the prefab), under `root`.
+    pub fn placed_as<'a>(&'a self, placed: &PlacedPart<'a>, posed: &Part, root: &Trs, trigger: bool) -> Option<PlacedPart<'a>> {
+        let meshes = if trigger { &self.triggers.meshes } else { &self.meshes };
+        self.placed_in(meshes, placed.part, posed, root, placed.material)
+    }
+
     pub(super) fn placed_in<'a>(&'a self, meshes: &[std::sync::Arc<crate::mesh::TriMesh>], stored: &'a Part, part: &Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
         let geom = place::place(meshes, part, root, None, place::Form::Static)?;
         let (position, rotation, lossy) = place::transform(part, root);
