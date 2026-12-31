@@ -77,7 +77,7 @@ fn is_eligible(world: &mut World, terminal: Entity, id: u64) -> bool {
 /// port: MarketTerminal.CanPlayerAffordOrderAndDeliveryFee
 #[crate::probe::hit]
 fn can_afford(world: &mut World, e: Entity, player: Entity, vm: Entity, index: usize, n: i32) -> bool {
-    let (scrap, fee) = (terminal::currency(world, e), terminal::int_field(world, e, "deliveryFeeAmount"));
+    let (scrap, fee) = (terminal::currency(world, e), terminal::fee(world, e));
     let buyer = ctx::net_id(world, player);
     with_machine(world, vm, |env, m| {
         let held: i32 = env.buyer_items(buyer, scrap).iter().map(|s| s.amount).sum();
@@ -132,7 +132,7 @@ pub fn purchase(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         ctx::toast(world, player, RED_NORMAL, "marketterminal.cantfit", "This drone marketplace is full. Can't process sale.");
         return Ok(());
     }
-    let (scrap, fee) = (terminal::currency(world, e), terminal::int_field(world, e, "deliveryFeeAmount"));
+    let (scrap, fee) = (terminal::currency(world, e), terminal::fee(world, e));
     crate::building::pay::take(world, player, scrap, fee);
     show_item_notice(world, e, player, scrap, fee.wrapping_neg(), false);
     let (buyer, target) = (ctx::net_id(world, player), ctx::net_id(world, e));

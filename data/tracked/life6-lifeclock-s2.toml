@@ -74,3 +74,13 @@ after = 9
 commit = "89101c00a"
 wave = "20261231-000135-stack-1230bx"
 branches = ["stack-1230bx"]
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "differ"
+before = 8
+after = 9
+commit = "67eeaaff1"
+wave = "nightly-20261231-023046"
+branches = []

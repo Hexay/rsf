@@ -12,12 +12,13 @@ step() {
   "$@" >"$log/$name.txt" 2>&1; rc=$?
   [ $rc = 0 ] && { echo "$name ok $(($(date +%s) - t))s"; return; }
   bad=1
-  echo "$name FAIL $rc $(($(date +%s) - t))s $(grep -aE '^error|^test .*FAILED|panicked' "$log/$name.txt" | head -n 2 | tr -s ' \n' ' ' | cut -c1-240)"
+  echo "$name FAIL $rc $(($(date +%s) - t))s $(grep -aE '^error|^test .*FAILED|panicked|^new failure|^the run didn' "$log/$name.txt" | head -n 2 | tr -s ' \n' ' ' | cut -c1-240)"
 }
 # rsf-server alone: beside replay every build unifies to physx
 step plain-clippy tools/locked.sh build nice -n 10 cargo clippy -q -j 4 --profile sim --no-default-features -p rsf-server --tests -- -D warnings
 step plain-tests tools/locked.sh build nice -n 10 cargo test --no-fail-fast -j 4 --profile sim --no-default-features -p rsf-server --test server
-step botfarm tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p botfarm
+step data-tests tools/data-tests.sh "$log"
+step botfarmtools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p botfarm
 t=$(date +%s)
 tools/vecstatus-after.sh "$tip" >"$log/vecstatus.txt" 2>&1
 if [ -f "$base/out/vectors-baseline/$tip.json" ]; then

@@ -73,6 +73,7 @@ mod base_lock;
 mod used_up_items;
 mod base_loot_items;
 mod loot_refused;
+mod sharks;
 mod shop_front_moves;
 mod shop_front_players;
 mod simple_upgrade;
@@ -270,6 +271,8 @@ mod physx_one_step_record;
 mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
+#[cfg(feature = "physx")]
+mod physx_horse_harm;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]

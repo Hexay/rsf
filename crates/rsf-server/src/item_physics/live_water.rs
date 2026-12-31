@@ -12,7 +12,7 @@ use crate::world::layers::TerrainLayers;
 use crate::world::ocean_waves::Waves;
 use crate::world::player_water::ignored_at;
 use crate::world::terrain_meta_maps::height_map;
-use crate::world::water_level_port::{WaterInfo, WaterQueries, get_water_info};
+use crate::world::water_level_port::{WaterInfo, WaterQueries, get_water_info, get_water_info_bounds};
 use crate::world::water_points;
 use crate::world::water_volumes::{self, Volume};
 
@@ -25,6 +25,12 @@ struct LiveWater<'w> {
 /// `WaterLevel.GetWaterInfo(pos, waves, volumes)` in `ServerMgr.Update`.
 pub fn water_info(world: &mut World, pos: Vec3, waves: bool, volumes: bool) -> WaterInfo {
     water_info_for(world, pos, waves, volumes, Waves::Update)
+}
+
+/// `WaterLevel.GetWaterInfo(bounds, waves: true, volumes: true)` in a fixed step.
+pub fn water_info_in(world: &mut World, bounds: &Bounds) -> WaterInfo {
+    let volumes = water_volumes::collect(world);
+    get_water_info_bounds(&LiveWater { world, volumes, reader: Waves::FixedStep }, bounds, true, true, None)
 }
 
 /// `WaterLevel.GetWaterInfo(pos, waves, volumes)` as `reader` sees the waves.

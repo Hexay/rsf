@@ -25,6 +25,7 @@ mod grid;
 mod ids;
 pub mod heli_collision;
 pub mod heli_wheel_effects;
+pub mod horse_collision;
 mod impacts;
 pub mod interp;
 pub mod kayak;
@@ -242,6 +243,7 @@ pub fn simulate(world: &mut World, now: f32) {
     parachute::on_reports(world, &reports);
     impacts::on_reports(world, &reports, now);
     heli_collision::on_reports(world, &reports, now);
+    horse_collision::on_reports(world, &reports, now);
 }
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls

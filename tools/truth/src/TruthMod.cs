@@ -181,6 +181,7 @@ namespace Rsf.Truth
             o.Run("vehiclebodies", VehicleBodyDump.Bodies);
             o.Run("convexhulls", ConvexHullDump.Hulls);
             o.Run("horse", HorseDump.Horse);
+            o.Run("vines", VineDump.Vines);
             o.Run("layers", LayerDump.Layers);
             o.Run("visgrid", VisGridDump.VisGrid);
             o.Run("legs", LegsDump.Legs);

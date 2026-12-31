@@ -17,7 +17,6 @@ pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("MissionPoint.DropToGround", "run by notify::mission_positions as it loads the points"),
     ("NPCPlayer.TickMovement", "moves nobody: no class overrides IsNavRunning, a mounted NPC is set to where it is"),
     ("RadiationSphere.UpdateRadiation", "nothing to set: its trigger is inactive in the prefab and RadiationLights empty (radiation_sphere)"),
-    ("SimpleShark.CheckSleepState", "TODO: sets `sleeping`, read only by the Think that isn't run (animal::shark)"),
     ("VineSwingingTree.RefreshVineState", "TODO: the launch points' ranges and arrival points aren't in truth"),
 ];
 
@@ -65,6 +64,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
             crate::npc::shopkeeper::greeting(world, e);
         }
         crate::animal::chicken::QUEUE_CHECK => crate::animal::chicken::check_egg_drop(world, e),
+        crate::animal::shark::CHECK_SLEEP_STATE => crate::animal::shark::check_sleep_state(world, e),
         crate::monument_blocker::DECAY_TICK => crate::monument_blocker::decay_tick(world, e),
         crate::spawn_group::boat_ai::night::CHECK => crate::spawn_group::boat_ai::night::night_check(world, e),
         crate::deployable::boat_station::CHECK_AUTO_CLOSE => crate::deployable::boat_station_blockers::check_auto_close(world, e),
