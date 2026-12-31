@@ -435,6 +435,7 @@ mod stability_vanilla;
 mod stall;
 #[cfg(feature = "physx")]
 mod submarine_drive;
+mod submarine_kill;
 mod teams;
 mod tick_delta_time;
 mod contacts_send;
