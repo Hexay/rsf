@@ -169,6 +169,9 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
                 tracing::info!("tap spawns: {moved} seen unsaved Gen2 animals booted at their start-mark pose");
             }
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
+            if let Some((end, _)) = sel.save_end {
+                crate::tree_pins::merge(world, &g.merged, &g.span, end, cx.names);
+            }
             multi_pins::bound_by_later_uids(world);
             let mut taken = crate::unseen_ids::taken(world, cx.spawns, g.origin(), base, cx.names);
             taken.extend(crate::unseen_ids::scientist_mods(world, cx.spawns, rand, g.origin()));
