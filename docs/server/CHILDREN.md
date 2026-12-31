@@ -47,7 +47,8 @@ city's children then run `PostMapEntitySpawn`. Zipline targets are not in truth 
 
 `kill_mode` kills, children first, every entity with `SpawnedBy(e)` (vanilla `DoServerDestroy` →
 `OnParentRemoved` → `Kill`, and the types whose `DestroyShared` kills what they made); loose
-children that outlived the root in truth get no link. `children::link_restored` gives saved
+children that outlived the root in truth get no link. The classes that override `OnParentRemoved`
+(players, dropped items, thrown explosives, recorders, pagers, purifiers) are `kill::on_parent_removed`'s. `children::link_restored` gives saved
 children (a record whose `parent` is another loaded record) the same link at startup — not held
 entities, Limbo entities or world items, which have their own paths.
 
