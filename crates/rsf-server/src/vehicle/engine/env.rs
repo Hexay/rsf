@@ -272,6 +272,9 @@ impl Env for WorldEnv<'_> {
         if let Some(still) = super::train_move::stationary(self.world, self.e) {
             return Some(still);
         }
+        if let Some(still) = super::boat::stationary(self.world, self.e) {
+            return Some(still);
+        }
         // TODO(exact): a live server's unsimulated crane doesn't know (`UnsimulatedBody::asleep` None) and keeps its flag
         let crane = self.world.get::<super::Engine>(self.e).filter(|en| en.0.kind == rsf_vehicle::Kind::Crane);
         if let Some(asleep) = crane.and_then(|en| en.0.crane.body.asleep) {
@@ -439,6 +442,17 @@ impl Env for WorldEnv<'_> {
     #[cfg(feature = "physx")]
     fn horse_awake(&mut self, _ent: u64, awake: bool) {
         crate::vehicle::horse_px::awake(self.world, self.e, awake);
+    }
+
+    #[cfg(feature = "physx")]
+    fn horse_water(&mut self, _ent: u64) -> Option<rsf_vehicle::horse_water::Line> {
+        crate::vehicle::horse_px::water(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn horse_harm(&mut self, v: &mut Vehicle, harm: rsf_vehicle::horse_harm::Harm) -> bool {
+        let now = self.time();
+        crate::item_physics::physx::horse_collision::harm(self.world, self.e, v, harm, now)
     }
 
     #[cfg(feature = "physx")]

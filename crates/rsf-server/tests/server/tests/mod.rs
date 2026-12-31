@@ -26,6 +26,8 @@ mod boat_finished;
 mod boat_fixture;
 mod boat_netting;
 mod boat_parts;
+#[cfg(feature = "physx")]
+mod boat_push;
 mod boat_wheel;
 mod building;
 mod accessories;
@@ -71,6 +73,7 @@ mod base_lock;
 mod used_up_items;
 mod base_loot_items;
 mod loot_refused;
+mod sharks;
 mod shop_front_moves;
 mod shop_front_players;
 mod simple_upgrade;
@@ -189,6 +192,7 @@ mod heat_triggers;
 mod holster;
 mod sail;
 mod sash;
+mod idle_timers;
 mod impact_effect_draws;
 mod impact_effect_water;
 mod instant_camera;
@@ -262,7 +266,11 @@ mod physx_one_step;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
+mod physx_pair;
+#[cfg(feature = "physx")]
 mod physx_horse;
+#[cfg(feature = "physx")]
+mod physx_horse_harm;
 #[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
@@ -339,6 +347,7 @@ mod movement;
 mod demo_snapshot;
 mod parenting;
 mod occlusion;
+mod monument_blocker_hits;
 mod persist;
 mod persist_aboard;
 mod persist_loaded;

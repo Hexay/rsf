@@ -53,6 +53,7 @@ absent = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy player @ -: -",
+    'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -65,7 +66,7 @@ causes = [
     "ConsoleCommand missing destroy mace.baseballbat @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing rpc client_playnote @ -: InstrumentTool.Server_StopNote: IsActiveItem",

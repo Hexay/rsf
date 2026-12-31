@@ -185,9 +185,14 @@ fn write_pose(world: &mut World, e: Entity, m: &Swimmer, turned: bool, moved: bo
     if !turned && !moved {
         return;
     }
-    let stored = turned.then(|| StoredRotation { q: m.rot, euler: unity::euler_angles(m.rot).into() });
+    store_pose(world, e, m.pos, turned.then_some(m.rot));
+}
+
+/// A swimmer's new `transform.position`, and rotation if it was set.
+pub(super) fn store_pose(world: &mut World, e: Entity, pos: PVec3, rot: Option<Quat>) {
+    let stored = rot.map(|q| StoredRotation { q, euler: unity::euler_angles(q).into() });
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = m.pos.into();
+        tf.position = pos.into();
         if let Some(s) = &stored {
             tf.rotation = s.euler;
         }

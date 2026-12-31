@@ -58,11 +58,18 @@ pub fn is_flipped(world: &World, v: Entity) -> bool {
     rsf_vehicle::base::is_flipped(q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y)
 }
 
-/// port: BaseVehicle.GetLocalVelocityServer — `rigidBody.linearVelocity`: the pinned track's (no
-/// body, or at rest: zero).
+/// port: BaseVehicle.GetLocalVelocityServer — `rigidBody.linearVelocity`: the pinned track's, else the PhysX body's (no
+/// body: zero).
 #[crate::probe::hit]
 pub fn local_velocity_server(world: &World, v: Entity) -> rsf_physics::Vec3 {
-    world.get::<super::track::Track>(v).and_then(|t| t.velocity()).unwrap_or(rsf_physics::Vec3::ZERO)
+    if let Some(track) = world.get::<super::track::Track>(v) {
+        return track.velocity().unwrap_or(rsf_physics::Vec3::ZERO);
+    }
+    #[cfg(feature = "physx")]
+    if let Some((velocity, _)) = crate::item_physics::physx::push::motion(world, v) {
+        return velocity;
+    }
+    rsf_physics::Vec3::ZERO
 }
 
 /// `childVehicles`: the non-root vehicles (car modules) parented to `v`, in net id order.

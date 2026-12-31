@@ -197,7 +197,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
-                crate::animal::swim_tick::frame,
+                (crate::animal::swim_tick::frame, crate::animal::shark::frame).chain(),
                 crate::npc::brain::frame,
                 crate::events::dump::late,
                 crate::vehicle::frame,
@@ -251,7 +251,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::end_of_frame,
                 crate::events::bradley::deploy::end_of_frame,
                 crate::populate::tick::end_of_frame,
-                crate::npc::navbuild::end_of_frame,
+                (crate::npc::navbuild::end_of_frame, crate::persist::save_regularly).chain(),
             )
                 .chain(),
         )
@@ -277,7 +277,6 @@ pub fn add_schedules(world: &mut World) {
             auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
             crate::populate::drain_despawned,
-            crate::persist::save_regularly,
         )
             .chain(),
     );

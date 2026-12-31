@@ -46,6 +46,8 @@ pub struct Placed {
 pub struct BoatState {
     /// `BoatBuildingStation.cachedSteeringWheel`
     pub cached_wheel: Option<Entity>,
+    /// `BoatBuildingStation.autoClosePassCount`
+    pub auto_close_passes: i32,
     /// `PlayerBoatLock.wrongCodes` and `lastWrongTime`
     pub wrong_codes: i32,
     pub last_wrong_time: Option<f32>,

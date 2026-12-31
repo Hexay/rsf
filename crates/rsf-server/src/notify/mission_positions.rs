@@ -37,6 +37,13 @@ pub struct MissionWorld {
     pub(super) samplers: HashMap<String, Option<WorldSampler>>,
 }
 
+/// `TransformEx.DropToGround` of a dumped point that has `dropToGround`: the first thing within 100 m below.
+fn dropped(world: &World, point: &serde_json::Value, at: PVec3) -> PVec3 {
+    let drops = point.get("dropToGround").and_then(serde_json::Value::as_bool) == Some(true) && world.contains_resource::<Physics>();
+    let ground = drops.then(|| crate::events::misc_port::get_ground_info(world, at, 100.0, -1, None));
+    ground.filter(|g| g.0).map_or(at, |g| g.1)
+}
+
 impl MissionWorld {
     /// A recorded state: its registered points, labs and blocked points.
     pub(super) fn of(points: MissionPoints, labs: Vec<PVec3>, blocked: BlockedPoints) -> Self {
@@ -44,7 +51,7 @@ impl MissionWorld {
     }
 
     /// From the world's truth files (`missionpoints.<size>.<seed>.json`, `monuments.<size>.<seed>.json`).
-    // TODO(exact): a dropToGround point is taken where it was before MissionPoint.DropToGround
+    /// A `dropToGround` point is taken where `MissionPoint.DropToGround` puts it 0.5 s into the boot.
     // TODO(exact): DungeonBaseEntrances read as the lab monuments, in list order (same prefab roots; the list itself isn't dumped)
     pub fn load(world: &World) -> Self {
         let (Some(info), Some(cfg)) = (world.get_resource::<WorldInfo>(), world.get_resource::<crate::config::ServerConfig>()) else { return Self::default() };
@@ -64,7 +71,7 @@ impl MissionWorld {
         let points = all
             .iter()
             .filter(|p| owned_by(p, ""))
-            .filter_map(|p| Some(MissionPoint { flags: p.get("flags")?.as_i64()? as i32, position: bits(p.get("position")?)? }))
+            .filter_map(|p| Some(MissionPoint { flags: p.get("flags")?.as_i64()? as i32, position: dropped(world, p, bits(p.get("position")?)?) }))
             .zip(0..)
             .map(|(p, i)| (i, p))
             .collect();

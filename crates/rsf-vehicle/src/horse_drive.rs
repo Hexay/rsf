@@ -1,6 +1,6 @@
 //! What `RidableHorse.MovementsUpdate` asks of its Rigidbody and WheelCollider, on a horse the PhysX scene simulates.
-//! TODO(exact): float widths of the scalar expressions; swimming (`ApplyBuoyancy`, water drag), towing, the leader's
-//! pull, `equipmentSpeedMod` and the gallop modifier, `OnLanded`'s damage, `RagdollHorse` / `RagdollAllRiders`.
+//! Water: `horse_water`; damage: `horse_harm`. TODO(exact): float widths of the scalar expressions; towing, the leader's
+//! pull, `equipmentSpeedMod` and the gallop modifier, sliding's `RagdollHorse` / `RagdollAllRiders`.
 
 use rsf_unity::arr::{self, V3};
 use rsf_unity::mathf::{inverse_lerp, lerp};
@@ -15,6 +15,7 @@ const REVERSE_FORCE: f32 = 5000.0;
 const REVERSE_FACTOR: f32 = 0.6;
 const ROAD_BONUS: f32 = 1.0;
 const GRAVITY: f32 = 25.0;
+const WATER_GRAVITY: f32 = 1.0;
 const ALIGN_SPEED: f32 = 50.0;
 const SLIDE_ANGLE: f32 = 46.0;
 const SLIDE_ANGLE_FORCED: f32 = 50.0;
@@ -38,6 +39,10 @@ pub struct Rig {
     pub rotation: [f32; 4],
     /// `groundSampleOffsets`' normals, up for a miss
     pub normals: [V3; 5],
+    /// `baseDrag`, `baseAngularDrag`
+    pub damping: (f32, f32),
+    /// `centreOfMassTransform.position.y`
+    pub centre_y: f32,
 }
 
 /// `RidableHorse`'s movement fields only a simulated body moves.
@@ -49,11 +54,16 @@ pub struct Run {
     pub sliding_time: f32,
     pub skidding: bool,
     pub air_time: f32,
+    pub last_y_velocity: f32,
+    /// `damageSinceLastTick`: only ever holds the horse itself; 0 without a hit
+    pub collision: f32,
+    pub water: crate::horse_water::Water,
 }
 
 impl Default for Run {
     fn default() -> Self {
-        Self { averaged_up: UP, target_up: UP, ground_angle: 0.0, sliding_time: 0.0, skidding: false, air_time: 0.0 }
+        let water = Default::default();
+        Self { averaged_up: UP, target_up: UP, ground_angle: 0.0, sliding_time: 0.0, skidding: false, air_time: 0.0, last_y_velocity: 0.0, collision: 0.0, water }
     }
 }
 
@@ -75,6 +85,10 @@ pub struct Drive {
     /// `SetWheelStiffness(forward, sideways)`
     pub stiffness: Option<(f32, f32)>,
     pub sliding: Option<bool>,
+    pub swimming: Option<bool>,
+    pub wading: Option<bool>,
+    /// `rigidBody.linearDamping`, `angularDamping`
+    pub damping: Option<(f32, f32)>,
     pub skid: bool,
 }
 
@@ -114,7 +128,7 @@ pub fn ground_normal(h: &mut Horse, rig: &Rig, dt: f32) {
 }
 
 /// port: RidableHorse.AlignWithNormal(Vector3,Boolean) — `force` false.
-fn align(rig: &Rig, normal: V3, dt: f32) -> [f32; 4] {
+pub(crate) fn align(rig: &Rig,normal: V3, dt: f32) -> [f32; 4] {
     let mut v = arr::normalized(arr::project_on_plane(rig.forward, arr::normalized(normal)));
     if arr::sqr_magnitude(v) < 9.999_999_4e-11 {
         v = rig.forward;
@@ -130,10 +144,11 @@ fn brake(d: &mut Drive, h: &Horse, rig: &Rig, multiplier: f32) {
 
 /// Its grounded branch up to the rider's keys: `AlignWithNormal`, sliding, sideways grip, skidding.
 pub fn hold(d: &mut Drive, v: &mut Vehicle, rig: &Rig, sliding: bool, dt: f32) {
+    let swims = crate::horse_move::swimming(v);
     let h = &mut v.horse;
     h.run.air_time = 0.0;
     let speed = arr::magnitude(rig.velocity);
-    if speed > 0.5 {
+    if speed > 0.5 && !swims {
         d.forces.push(scale(scale(scale(rig.up, -1.0), speed), 20.0));
     }
     d.rotation = Some(align(rig, h.run.averaged_up, dt));
@@ -160,7 +175,7 @@ pub fn hold(d: &mut Drive, v: &mut Vehicle, rig: &Rig, sliding: bool, dt: f32) {
         d.forces.push(scale(grip, rig.mass));
     }
     let frac = crate::math::clamp01(speed / h.top_speed());
-    if frac > 0.9 && h.duck_down && !h.run.skidding && angle < 10.0 {
+    if frac > 0.9 && h.duck_down && !h.run.skidding && h.run.water.factor < 0.1 && angle < 10.0 {
         h.run.skidding = true;
         d.stiffness = Some((0.1, 0.3));
         d.skid = true;
@@ -176,8 +191,9 @@ pub fn hold(d: &mut Drive, v: &mut Vehicle, rig: &Rig, sliding: bool, dt: f32) {
     }
 }
 
-/// The rider's keys: gas, reverse, brake, turn and the handbrake of a horse left alone.
-pub fn keys(d: &mut Drive, h: &Horse, rig: &Rig, (sliding, stopped, mounted, leading): (bool, bool, bool, bool)) {
+/// The rider's keys: gas, reverse, brake, turn and the handbrake of a horse left alone; `swims`: `IsSwimming` before the
+/// step's water check.
+pub fn keys(d: &mut Drive, h: &Horse, rig: &Rig, swims: bool, (sliding, stopped, mounted, leading): (bool, bool, bool, bool)) {
     let (speed, r) = (arr::magnitude(rig.velocity), &h.run);
     let along = arr::dot(rig.velocity, rig.forward);
     let mut velocity = rig.velocity;
@@ -209,14 +225,14 @@ pub fn keys(d: &mut Drive, h: &Horse, rig: &Rig, (sliding, stopped, mounted, lea
     let frac = crate::math::clamp01(speed / h.top_speed());
     if !h.standing && !sliding {
         // port: RidableHorse.GetTurnSpeed()
-        let mut turn = FORCES[usize::from(h.gait)].2 * if along < -0.1 { 0.7 } else { 1.0 };
+        let mut turn = FORCES[usize::from(h.gait)].2 * if d.swimming.unwrap_or(swims) { 0.8 } else if along < -0.1 { 0.7 } else { 1.0 };
         if h.duck_down && h.gait < 2 {
             turn *= 1.5;
         }
         let wanted = (h.steer + h.avoid_steer as f32) * turn * (std::f32::consts::PI / 180.0); // as-ok: -1, 0 or 1
         d.turn = Some((wanted - rig.angular_velocity[1]) * TURN_RESPONSE * rsf_farm::curve::evaluate(&TURN_CURVE, frac));
     }
-    if (h.throttle.abs() <= 0.0 && arr::magnitude(velocity) < 2.5 && r.ground_angle < SLOPE_ANGLES.1 && !sliding) || (leading && speed > 6.0) {
+    if (h.throttle.abs() <= 0.0 && arr::magnitude(velocity) < 2.5 && r.ground_angle < SLOPE_ANGLES.1 && !swims && !sliding) || (leading && speed > 6.0) {
         // port: RidableHorse.ApplyHandBrake()
         let down = arr::project_on_plane([0.0, -1.0, 0.0], r.averaged_up);
         d.forces.push(scale(scale(scale(down, -1.0), rig.mass), 10.0));
@@ -242,12 +258,14 @@ fn gallop(d: &mut Drive, h: &Horse, rig: &Rig, speed: f32) {
 /// Its airborne branch.
 pub fn fall(d: &mut Drive, h: &mut Horse, rig: &Rig, dt: f32) {
     h.run.air_time += dt;
-    d.forces.push(scale([0.0, -1.0, 0.0], rig.mass * GRAVITY));
+    d.forces.push(scale([0.0, -1.0, 0.0], rig.mass * if h.run.water.factor != 0.0 { WATER_GRAVITY } else { GRAVITY }));
 }
 
 /// What closes every step: the limit on walking backwards and the end of a turn.
-pub fn finish(d: &mut Drive, h: &Horse, rig: &Rig) {
-    let along = arr::dot(d.velocity.unwrap_or(rig.velocity), rig.forward);
+pub fn finish(d: &mut Drive, h: &mut Horse, rig: &Rig) {
+    let velocity = d.velocity.unwrap_or(rig.velocity);
+    h.run.last_y_velocity = velocity[1];
+    let along = arr::dot(velocity, rig.forward);
     if along <= -1.3 {
         let k = lerp(1.0, 0.2, inverse_lerp(10.0, 40.0, h.run.ground_angle));
         d.accelerations.push(scale(scale(rig.forward, -1.3 - along), k));
