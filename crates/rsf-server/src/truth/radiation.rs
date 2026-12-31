@@ -117,6 +117,17 @@ pub fn parse(json: &Value) -> BTreeMap<String, Vec<RadiationVolume>> {
     out.into_iter().map(|(k, v)| (k, v.into_values().collect())).collect()
 }
 
+/// The map prefabs' own active triggers as they stand in the world: position, rotation, lossy scale.
+pub fn parse_placed(json: &Value) -> Vec<([f32; 3], [f32; 4], [f32; 3], RadiationVolume)> {
+    let list = json.get("scene").and_then(Value::as_array).into_iter().flatten();
+    list.filter(|t| t["$root"].as_str().is_some_and(|r| r.starts_with("assets/")) && b(t, "$active") && b(t, "$enabled"))
+        .filter_map(|t| {
+            let q = &t["$rotation"];
+            Some((v3(t, "$position"), [f(q, "x"), f(q, "y"), f(q, "z"), f(q, "w")], v3(t, "$lossyScale"), volume(t)?))
+        })
+        .collect()
+}
+
 /// Entity-carried triggers active in the dumped scene (an oil rig's `oil_rig_radiation`: the rig's
 /// instance is active, unlike the prefab's), as (root's world position, volume in root space).
 pub fn parse_entity_triggers(json: &Value) -> Vec<([f32; 3], RadiationVolume)> {

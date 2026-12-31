@@ -22,6 +22,8 @@ pub struct PreventTag {
     pub flags: i32,
     /// GameObject tag `IgnoreWireCheck` (`WireTool.CanPlayerUseWires` skips it).
     pub ignore_wire_check: bool,
+    /// The placement it came with (`world::build::blocked_by_monument`).
+    pub placement: u32,
 }
 
 /// What the sidecars hold of one Prevent_Building collider ([`PreventTag`]'s fields).
@@ -71,7 +73,7 @@ impl ColliderLibrary {
         for (i, (part, monument)) in self.prevent(id).iter().enumerate() {
             if let Some(geom) = place::place(&self.meshes, part, &root, None, place::Form::Static) {
                 let ColliderMarks { flags, ignore_wire_check } = marks.get(i).copied().unwrap_or_default();
-                let tag = PreventTag { monument: monument.clone(), flags, ignore_wire_check };
+                let tag = PreventTag { monument: monument.clone(), flags, ignore_wire_check, placement: 0 };
                 out.push((Collider { geom, layer: part.layer, owner: 0, px: None }, tag));
             }
         }

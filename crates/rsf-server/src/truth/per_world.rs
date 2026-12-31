@@ -27,13 +27,25 @@ pub const FILES: [(&str, &str, &str); 17] = [
 ];
 
 /// Stems a world does without: the file of every map prefab they are worked out from.
-const DERIVED: [(&str, &str); 3] =
-    [("mapspawn", crate::entity::map_prefabs::FILE), ("mapentities", crate::entity::map_prefabs::FILE), ("spawngroups", crate::spawn_group::map_scene::FILE)];
+const DERIVED: [(&str, &str); 9] = [
+    ("mapspawn", crate::entity::map_prefabs::FILE),
+    ("mapentities", crate::entity::map_prefabs::FILE),
+    ("spawngroups", crate::spawn_group::map_scene::FILE),
+    ("radiation", crate::spawn_group::map_scene::FILE),
+    ("monuments", crate::spawn_group::map_scene::FILE),
+    ("safezones", crate::spawn_group::map_scene::FILE),
+    ("powerlinespawns", crate::spawn_group::map_scene::FILE),
+    ("spawnpoints", crate::spawn_group::map_scene::FILE),
+    ("validbounds", super::world_bounds::ANY_VALID_BOUNDS),
+];
+
+fn derivable(truth: &Path, stem: &str) -> bool {
+    DERIVED.iter().any(|(s, from)| *s == stem && truth.join(from).exists())
+}
 
 /// The [`FILES`] this world has no copy of and can't work out: file name, what it lacks.
 pub fn missing(truth: &Path, size: u32, seed: u32) -> Vec<(String, &'static str)> {
-    let derived = |stem: &str| DERIVED.iter().any(|(s, from)| *s == stem && truth.join(from).exists());
-    let named = FILES.iter().filter(|f| !derived(f.0)).map(|(stem, ext, lacks)| (format!("{stem}.{size}.{seed}.{ext}"), *lacks));
+    let named = FILES.iter().filter(|f| !derivable(truth, f.0)).map(|(stem, ext, lacks)| (format!("{stem}.{size}.{seed}.{ext}"), *lacks));
     named.filter(|(file, _)| !truth.join(file).exists()).collect()
 }
 
@@ -54,7 +66,7 @@ pub fn warn_missing(truth: &Path, size: u32, seed: u32) {
 
 /// `<truth>/<stem>.<size>.<seed>.json` for the loaded world; `None` without a world, or when the
 /// file is absent and the dump never ran on this world (no monuments.<size>.<seed>.json: tests'
-/// synthetic maps). Panics when the dump covers this world but lacks the file.
+/// synthetic maps). Panics when the dump covers this world but lacks a file that can't be worked out.
 pub fn require(world: &World, stem: &str) -> Option<PathBuf> {
     debug_assert!(FILES.iter().any(|f| f.0 == stem), "{stem} is not in FILES: startup would not warn");
     let w = world.get_resource::<crate::world::WorldInfo>()?;
@@ -63,6 +75,6 @@ pub fn require(world: &World, stem: &str) -> Option<PathBuf> {
     if path.exists() {
         return Some(path);
     }
-    assert!(!truth.join(format!("monuments.{}.{}.json", w.size, w.seed)).exists(), "{} missing: dump it on this world (RSF_TRUTH_ONLY={stem} SEED={} SIZE={})", path.display(), w.seed, w.size);
+    assert!(derivable(truth, stem) || !truth.join(format!("monuments.{}.{}.json", w.size, w.seed)).exists(), "{} missing: dump it on this world (RSF_TRUTH_ONLY={stem} SEED={} SIZE={})", path.display(), w.seed, w.size);
     None
 }

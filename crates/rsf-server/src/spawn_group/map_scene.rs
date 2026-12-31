@@ -44,37 +44,41 @@ struct Scene {
     handlers: i64,
 }
 
-fn text<'a>(v: &'a Value, k: &str) -> &'a str {
+pub(crate) fn text<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::as_str).unwrap_or("")
 }
 
-fn list<'a>(v: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
+pub(crate) fn hexed(f: f32) -> Value {
+    format!("{:08x}", f.to_bits()).into()
+}
+
+pub(crate) fn list<'a>(v: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
     v.get(k).and_then(Value::as_array).into_iter().flatten()
 }
 
-fn yes(v: &Value, k: &str) -> bool {
+pub(crate) fn yes(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-fn chain(root: Local, v: &Value, k: &str) -> Option<Vec<Local>> {
+pub(crate) fn chain(root: Local, v: &Value, k: &str) -> Option<Vec<Local>> {
     let links: Vec<Link> = serde_json::from_value(v.get(k)?.clone()).ok()?;
     placed(root, &links)
 }
 
-fn point(p: Vec3) -> Value {
+pub(crate) fn point(p: Vec3) -> Value {
     json!({"x": p.x, "y": p.y, "z": p.z})
 }
 
-fn turn(q: Quat) -> Value {
+pub(crate) fn turn(q: Quat) -> Value {
     json!({"x": q.x, "y": q.y, "z": q.z, "w": q.w})
 }
 
-fn scale_of(chain: &[Local]) -> Vec3 {
+pub(crate) fn scale_of(chain: &[Local]) -> Vec3 {
     lossy_scale(chain.iter().map(|l| (l.rotation, l.scale)), world_rotation(chain))
 }
 
 /// `c` once the entity `below` levels above its end has left the scene (`SpawnAsMapEntity`: parent null).
-fn detached(c: &[Local], below: usize) -> Vec<Local> {
+pub(crate) fn detached(c: &[Local], below: usize) -> Vec<Local> {
     let (up, down) = c.split_at(c.len().saturating_sub(below));
     let own = Local { position: world_position(up), rotation: store(world_rotation(up)), scale: scale_of(up) };
     std::iter::once(own).chain(down.iter().copied()).collect()
@@ -99,7 +103,7 @@ fn posed(v: &Value, c: &[Local], root: &str, below: &str) -> Rec {
 }
 
 /// `SphereCollider` in the world: PhysX takes the largest axis of the scale.
-fn spheres(v: &Value, c: &[Local]) -> Vec<(Vec3, f32)> {
+pub(crate) fn spheres(v: &Value, c: &[Local]) -> Vec<(Vec3, f32)> {
     let s = scale_of(c);
     let largest = s.x.abs().max(s.y.abs()).max(s.z.abs());
     let bits = |x: &Value| x.as_str().and_then(|s| u32::from_str_radix(s, 16).ok()).map(f32::from_bits);

@@ -425,6 +425,7 @@ mod dropped_contents;
 mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
+mod scene_files;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;
