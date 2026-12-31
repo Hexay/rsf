@@ -75,7 +75,7 @@ pub fn use_self(world: &mut World, player: Entity, tool: Entity) {
     }
 }
 
-/// port: MedicalTool.UseOther — a player within 4 m (`IMedicalToolTarget`: players only). The target is read
+/// port: MedicalTool.UseOther — a player or horse within 4 m (`IMedicalToolTarget`). The target is read
 /// only once the tool may be used.
 #[crate::probe::hit]
 pub fn use_other(world: &mut World, player: Entity, tool: Entity, args: &[u8]) -> rsf_net::NetResult<()> {
@@ -101,7 +101,9 @@ pub fn use_other(world: &mut World, player: Entity, tool: Entity, args: &[u8]) -
         let d = rsf_physics::Vec3::from(a) - rsf_physics::Vec3::from(b);
         d.x * d.x + d.y * d.y + d.z * d.z < OTHER_DISTANCE_SQR
     };
-    if world.get::<Player>(to).is_some() && near(world) {
+    let itemid = owner_item(world, player, tool).map_or(0, |i| i.1);
+    let target = world.get::<Player>(to).is_some() || crate::vehicle::horse_meal::is_valid_medical_tool_item(world, to, itemid);
+    if target && near(world) {
         apply(world, player, to, tool);
     } else {
         tracing::debug!(target: "rsf_server::validate", "UseOther: refused (near {})", near(world));
@@ -128,6 +130,10 @@ fn apply(world: &mut World, from: Entity, to: Entity, tool: Entity) {
         .and_then(|d| d.consumable.clone());
     match effects {
         Some(_) if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnHealingItemUse, tool, from) => {}
+        Some(effects) if world.get::<Player>(to).is_none() => {
+            let modifiers = world.resource::<ItemDefinitions>().get(itemid).map(|d| d.consumable_modifiers.clone()).unwrap_or_default();
+            crate::vehicle::horse_meal::on_medical_tool_applied(world, to, &effects, &modifiers);
+        }
         Some(effects) => on_medical_tool_applied(world, from, to, &effects, can_revive),
         None => tracing::warn!("No consumable for medicaltool: {itemid}"),
     }

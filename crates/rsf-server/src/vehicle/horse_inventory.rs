@@ -134,6 +134,6 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             h.equipment_speed_mod = m.equipment_speed_mod;
             h.player_leading_id = NetworkableId(world.get::<super::Vehicle>(e).map_or(0, |v| v.lead.id));
         }
-        h.modifiers.get_or_insert_default();
+        h.modifiers = Some(Box::new(super::horse_meal::save(world, e, info.for_disk)));
     }
 }

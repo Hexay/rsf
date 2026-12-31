@@ -26,7 +26,6 @@ pub fn of(world: &World, e: Entity) -> Option<f32> {
 }
 
 /// port: RidableHorse.AntiHackVelocity
-/// TODO(exact): GetTopSpeed's HorseGallopSpeed modifier
 #[crate::probe::hit]
 fn horse(world: &World, e: Entity) -> f32 {
     world.get::<Engine>(e).map(|v| v.0.horse).unwrap_or_default().top_speed() * 1.3

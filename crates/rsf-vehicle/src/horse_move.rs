@@ -29,7 +29,7 @@ pub(crate) fn swimming(v: &Vehicle) -> bool {
     v.flags & SWIMMING != 0
 }
 
-/// port: RidableHorse.VehicleFixedUpdate (TODO(exact): modifiers, towing, dung; drowning and
+/// port: RidableHorse.VehicleFixedUpdate (TODO(exact): towing; drowning and
 /// collision damage only for a simulated body, else `nextCollisionDamageTime` keeps its cadence).
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     if v.flags & RAGDOLL != 0 {
@@ -37,6 +37,10 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     }
     traced(env, "RidableHorse.VehicleFixedUpdate", Some(v.id), &[], |env| {
         crate::base::stationary_scope(env, v, false);
+        if let Some((gallop, changed)) = env.horse_modifiers(v.id) {
+            v.horse.gallop_mod = gallop;
+            v.horse.modifiers_dirty |= changed;
+        }
         // port: HorseModifiers.SendNetworkUpdateIfDirty
         if std::mem::take(&mut v.horse.modifiers_dirty) {
             env.send_network_update(v.id);
@@ -44,6 +48,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         let body = env.horse_body(v.id);
         let dt = env.fixed_dt();
         update_stamina(env, v, dt, swimming(v));
+        env.horse_dung(v.id, dt);
         let now = env.time();
         if body.rig.is_some() && horse_water::drowns(v, now) && !env.horse_harm(v, Harm::Hurt(75.0, DROWNED)) {
             return;

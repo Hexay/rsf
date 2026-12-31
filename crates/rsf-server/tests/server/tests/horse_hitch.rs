@@ -22,15 +22,15 @@ use crate::vehicle::horse_hitch::EAT;
 
 const HORSE: &str = "assets/content/vehicles/horse/ridablehorse.prefab";
 const TROUGH: &str = "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab";
-const APPLE: i32 = 1_548_091_822;
+pub(super) const APPLE: i32 = 1_548_091_822;
 /// `HorseSpotLeft` of a trough at the origin turned by 180 degrees.
-const LEFT: (f32, f32) = (-0.444_976_8, -1.493_999_5);
+pub(super) const LEFT: (f32, f32) = (-0.444_976_8, -1.493_999_5);
 
-struct Yard {
-    h: Harness,
+pub(super) struct Yard {
+    pub h: Harness,
     me: Entity,
-    horse: Entity,
-    trough: Entity,
+    pub horse: Entity,
+    pub trough: Entity,
 }
 
 fn spawn(w: &mut World, path: &str, at: Vec3, yaw: f32) -> Entity {
@@ -40,7 +40,7 @@ fn spawn(w: &mut World, path: &str, at: Vec3, yaw: f32) -> Entity {
 
 impl Yard {
     /// A horse 0.2 m from the trough's left spot, facing the trough.
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut sim = boot(None);
         let w = sim.world_mut();
         let trough = spawn(w, TROUGH, Vec3::new(0.0, HEIGHT, 0.0), 180.0);
@@ -59,7 +59,7 @@ impl Yard {
     }
 
     /// Beside the horse, looking at it, once CallsPerSecond(1)'s last two windows are over.
-    fn beside(&mut self) {
+    pub fn beside(&mut self) {
         self.h.advance(Duration::from_millis(2100));
         let w = self.h.sim.world_mut();
         crate::entity::antihack::teleport(w, self.me, Vec3::new(LEFT.0 - 1.4, HEIGHT, LEFT.1));
@@ -79,13 +79,13 @@ impl Yard {
         assert!(self.h.sim.world().get::<crate::vehicle::Mounted>(self.me).is_none(), "off the horse");
     }
 
-    fn lead(&mut self, on: bool) {
+    pub fn lead(&mut self, on: bool) {
         self.beside();
         self.call(self.horse, "SERVER_Lead",vec![u8::from(on)]);
         assert_eq!(flags::has(self.h.sim.world(), self.horse, RESERVED16), on, "led");
     }
 
-    fn hitched(&self) -> bool {
+    pub fn hitched(&self) -> bool {
         flags::has(self.h.sim.world(), self.horse, RESERVED3)
     }
 
@@ -93,7 +93,7 @@ impl Yard {
         self.h.sim.world().get::<Transform>(self.horse).unwrap().position
     }
 
-    fn id(&self, e: Entity) -> u64 {
+    pub fn id(&self, e: Entity) -> u64 {
         ctx::net_id(self.h.sim.world(), e)
     }
 }
