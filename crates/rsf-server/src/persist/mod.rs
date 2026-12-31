@@ -39,8 +39,8 @@ pub struct Persist {
     pub backups: i32,
     /// When `TimeSinceLastSave` (a `RealTimeSince`) was reset, realtime.
     pub last_save: f32,
-    /// `Time.time` when `SaveRegularly`'s first `WaitForSeconds(1)` is over.
-    pub first_check: f32,
+    /// `Time.time` when `SaveRegularly`'s `WaitForSeconds(1)` is over.
+    pub next_check: f32,
     /// `WipeId` (kept from the loaded save, else `InitializeWipeId`) and the discovered specials.
     pub extra: SaveExtraData,
     /// `SaveCreatedTime` (`Epoch` seconds): the loaded save's, else the start's.
@@ -122,7 +122,7 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         backups: cfg.save_backup_count,
         last_save: 0.0,
         // a det run's game time is held at 0 until its start frame
-        first_check: if cfg.determ.seed.is_some() { 1.0 } else { cfg.clock.time as f32 + 1.0 },
+        next_check: if cfg.determ.seed.is_some() { 1.0 } else { cfg.clock.time as f32 + 1.0 },
         extra,
         created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32), // as-ok: wall clock
         epoch0,
@@ -180,14 +180,13 @@ pub fn save_command(world: &mut World, _: &crate::console::Arg) -> String {
     String::new()
 }
 
-/// port: SaveRestore.SaveRegularly — checked once a second (Housekeeping), first a second after the start.
+/// port: SaveRestore.SaveRegularly — a frame's end, checked a second apart, first a second after the start.
 #[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
     let (now, time) = (crate::sim::realtime(world), crate::determinism::start::time(world));
-    let due = world
-        .get_resource::<Persist>()
-        .is_some_and(|p| p.path.is_some() && time >= p.first_check && now - p.last_save >= p.interval);
-    if due {
+    let Some(mut p) = world.get_resource_mut::<Persist>().filter(|p| time >= p.next_check) else { return };
+    p.next_check = time + 1.0;
+    if p.path.is_some() && now - p.last_save >= p.interval {
         do_automated_save(world, false);
         let now = crate::sim::realtime(world);
         world.resource_mut::<Persist>().last_save = now;
