@@ -95,6 +95,9 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
 /// After the parts: the disk branches of the existing types' `Save`.
 pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     owner_info(world, e, msg);
+    if let Some(p) = crate::spawn_group::puzzle_port::saved(world, e, msg.puzzle_reset.as_deref()) {
+        msg.puzzle_reset = Some(Box::new(p));
+    }
     spawnable(world, e, msg);
     resource(world, e, msg);
     if let (Some(s), Some(d)) = (world.get::<DecayState>(e), msg.decay_entity.as_mut()) {
