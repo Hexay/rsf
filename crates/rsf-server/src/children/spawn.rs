@@ -367,6 +367,9 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
         access::set_owner(world, e, owner);
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    if let Some((p, _)) = parent.filter(|_| d.saved && !d.embedded) {
+        super::mount_points::saved_as_vehicle(world, e, p.e);
+    }
     if info.is("NPCPlayer") {
         crate::npc::pins::own_spawned(world, e);
     }
@@ -376,7 +379,7 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
         (Some(g), _) => Some(g),
         // ServerInit's children wait for the root's UpdateNetworkGroup (inherit_group)
         (None, Some((p, g))) if in_server_init && (p == root || g.is_none()) => None,
-        (None, Some((_, Some(g)))) => Some(g),
+        (None, Some((p, Some(g)))) if crate::entity::networkable_port::should_children_inherit_network_group(world, p) => Some(g),
         (None, _) => Some(crate::entity::regroup::grid_group(world, e)),
     };
     if let Some(g) = group {
