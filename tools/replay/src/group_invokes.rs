@@ -13,7 +13,6 @@ use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
 
 use crate::group::{Group, Member};
-use crate::probes::Rec;
 
 /// `BaseEntity.TryScheduleUpdateNetworkGroup`'s delay (s).
 const DELAY: f64 = 5.0;
@@ -59,38 +58,6 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
         v.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
     out
-}
-
-/// Adds to `group_invokes_by_user` the run no GroupChange shows ([`sleeper_run`]), for a user whose first session has none.
-/// gather8-siege-s7 user 1: it kept the teleport at +1.3 s from scheduling, so the turn at +3.6 s did (switch +8.6 s, ours +6.3 s).
-pub fn pin_probed(pins: &mut serde_json::Value, recs: &[Rec], g: &Group) {
-    let o = g.origin();
-    let mut seen = HashSet::new();
-    for m in g.members.iter().filter(|m| seen.insert(m.plan.session.userid) && !m.preconnected) {
-        let s = &m.plan.session;
-        let Some(run) = s.own_id.and_then(|own| sleeper_run(recs, own, o)) else { continue };
-        let join = m.unix(m.plan.ready) - o;
-        let runs = &mut pins["group_invokes_by_user"][s.userid.to_string()];
-        let mut all: Vec<[f64; 2]> = serde_json::from_value(runs.clone()).unwrap_or_default();
-        if all.first().is_none_or(|r| r[0] > join) {
-            all.insert(0, [join, run - o]);
-            *runs = serde_json::json!(all);
-        }
-    }
-}
-
-/// The run (unix s) still pending at `origin` of a sleeper's invoke: `BasePlayer.MovePosition` (`ServerFall`) schedules it.
-/// Gotcha: an awake player's position ticks schedule unprobed, so a player seen ticking before has no known run.
-fn sleeper_run(recs: &[Rec], own: u64, origin: f64) -> Option<f64> {
-    let before = || recs.iter().filter(|r| r.ent == Some(own) && r.t < origin);
-    let mut run = None;
-    for r in before().filter(|r| r.f == "BasePlayer.MovePosition") {
-        if run.is_none_or(|due| r.t >= due) {
-            run = Some(r.t + DELAY);
-        }
-    }
-    let awake = before().any(|r| r.f == "BasePlayer.OnReceiveTick" && r.t >= origin - 2.0 * DELAY);
-    run.filter(|&due| due > origin && !awake)
 }
 
 /// A woken sleeper's invoke run between `from` (the window's start for a user's first session,
@@ -221,23 +188,4 @@ fn switch_start(upto: &[&capdiff::session::Pkt]) -> f64 {
         .take_while(|p| p.dir == Direction::ServerToClient && matches!(p.packet(), Some(Packet::GroupEnter(_))))
         .last()
         .map_or(last, |p| p.t)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn recs(calls: &[(f64, &str)]) -> Vec<Rec> {
-        calls.iter().filter_map(|(t, f)| serde_json::from_value(serde_json::json!({"t": t, "seq": 1, "fn": f, "ent": 7})).ok()).collect()
-    }
-
-    #[test]
-    fn a_fallen_sleepers_invoke_is_still_pending() {
-        let fall = "BasePlayer.MovePosition";
-        assert_eq!(sleeper_run(&recs(&[(96.0, fall), (99.5, fall)]), 7, 100.0), Some(101.0), "the second move found one pending");
-        assert_eq!(sleeper_run(&recs(&[(94.0, fall), (99.5, fall)]), 7, 100.0), Some(104.5), "the first had run");
-        assert_eq!(sleeper_run(&recs(&[(94.0, fall), (100.5, fall)]), 7, 100.0), None, "run before the window, or in it");
-        assert_eq!(sleeper_run(&recs(&[(96.0, fall)]), 8, 100.0), None, "another player's");
-        assert_eq!(sleeper_run(&recs(&[(95.0, "BasePlayer.OnReceiveTick"), (99.5, fall)]), 7, 100.0), None, "awake before");
-    }
 }
