@@ -18,6 +18,17 @@ pub fn header(d: &[u8]) -> (i32, i32, i32, i32, f32, f32) {
     (w(24), w(28), w(40), w(44), f(76), f(88))
 }
 
+/// The saved root entity with colliders nearest to the tile's box: metres along the ground, prefab.
+fn nearest(saved: &crate::world::sav::SavFile, lib: &rsf_physics::library::ColliderLibrary, tile: &([f32; 3], [f32; 3])) -> Option<(f32, u32)> {
+    let away = |p: f32, i: usize| (tile.0[i] - p).max(p - tile.1[i]).max(0.0);
+    let roots = saved.entities.iter().filter(|r| r.parent.is_none());
+    roots
+        .filter_map(|r| Some((&r.base_entity.as_deref()?.pos, r.base_networkable.as_deref()?.prefab_id)))
+        .filter(|(_, id)| lib.prefab(*id).is_some_and(|p| !p.is_empty()))
+        .map(|(p, id)| (away(p.x, 0).hypot(away(p.z, 2)), id))
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
 #[test]
 #[ignore]
 fn navbuild_statics() {
@@ -37,6 +48,7 @@ fn navbuild_statics() {
     let meshes: Vec<Mesh<'_>> = lib.meshes().iter().map(|m| Mesh(m)).collect();
     let terrain = rsf_server::npc::navbuild::TerrainLayers::from_map(&map).unwrap();
     eprintln!("{} static items", items.len());
+    let saved = crate::world::sav::load(format!("{out}/vectors/navbuild-e30/det-end.sav").as_ref()).unwrap();
     let text = std::fs::read_to_string(format!("{out}/vectors/navbuild-e30/navtiles.jsonl")).unwrap();
     let max_frame: u64 = std::env::var("RSF_NAVBUILD_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
     let (mut equal, mut total, mut shown) = (0, 0, 0);
@@ -53,9 +65,14 @@ fn navbuild_statics() {
         let params = if vanilla_hi { grid.p.params_hi } else { grid.p.params };
         let got = nav.build_tile(&grid, &params, tx, ty, Some(&terrain.terrain(None)), &srcs, &[], Knobs::default());
         total += 1;
+        let near = nearest(&saved, &lib, &aabb);
         match got {
-            Ok(g) if g == want => equal += 1,
+            Ok(g) if g == want => {
+                equal += 1;
+                eprintln!("equal ({tx},{ty}) nearest {near:?}");
+            }
             g => {
+                eprintln!("differs ({tx},{ty}) nearest {near:?}");
                 if shown < 25 {
                     shown += 1;
                     let gh = g.as_ref().map(|g| header(g)).map_err(|e| *e);
