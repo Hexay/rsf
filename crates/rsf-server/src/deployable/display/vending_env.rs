@@ -141,7 +141,7 @@ impl VendingEnv for WorldEnv<'_> {
         ctx::rpc_group(self.0, e, name, args);
     }
 
-    /// Blueprints are not modelled (`Item` has no `blueprintTarget`): a blueprint refill is skipped.
+    // TODO(exact): a blueprint order is never stocked; no order list of 26139947 sells one (truth vending.json)
     fn create_into(&mut self, m: u64, itemid: i32, amount: i32, bp_target: i32) {
         if bp_target != 0 {
             return;
