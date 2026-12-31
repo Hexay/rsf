@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use super::NetId;
+use super::map_spawn::Rec;
 use crate::math::Vec3;
 
 /// Vanilla's lastUID after the records registered (`InitLoad` → `RegisterUID`, and the modular
@@ -22,13 +23,21 @@ struct Dump {
     entities: Vec<Rec>,
 }
 
-#[derive(Deserialize)]
-struct Rec {
-    key: String,
-    #[serde(rename = "prefabID")]
-    prefab_id: u32,
-    pos: [f32; 3],
-    rot: [f32; 4],
+/// port: SaveRestore.ClearMapEntities — the map entities it leaves: the world's own dump where there is one, else
+/// worked out from the map.
+#[crate::probe::hit]
+fn kept(world: &World) -> Option<Vec<Rec>> {
+    let Some(path) = crate::truth::per_world::require(world, "mapentities") else {
+        return Some(super::map_prefabs::find(world)?.into_iter().filter(|r| r.kept).collect());
+    };
+    let read = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Dump>(&t).map_err(|e| e.to_string()));
+    let dump = read.map_err(|e| tracing::warn!("map entities off: {}: {e}", path.display())).ok()?;
+    let w = world.resource::<crate::world::WorldInfo>();
+    if (dump.seed, dump.size) != (w.seed, w.size) {
+        tracing::warn!("map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
+        return None;
+    }
+    Some(dump.entities)
 }
 
 /// port: SaveRestore.SpawnMapEntities — each kept map entity `SpawnAsMapEntity`'d, ids from
@@ -39,20 +48,7 @@ struct Rec {
 #[crate::probe::hit]
 pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
     let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return 0 };
-    let Some(path) = crate::truth::per_world::require(world, "mapentities") else { return base };
-    let dump: Dump = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
-        Ok(r) => r,
-        Err(e) => {
-            tracing::warn!("map entities off: {}: {e}", path.display());
-            return base;
-        }
-    };
-    let w = world.resource::<crate::world::WorldInfo>();
-    if (dump.seed, dump.size) != (w.seed, w.size) {
-        tracing::warn!("map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
-        return base;
-    }
-    let recs = dump.entities;
+    let Some(recs) = kept(world) else { return base };
     // still the scene's GameObjects (ClearMapEntities keeps them): their scene names stay
     let go_paths = super::map_spawn::go_paths(world);
     let place = |world: &mut World| {

@@ -137,6 +137,7 @@ mod detonator_save;
 mod director;
 mod disconnect;
 mod dive_buoys;
+mod map_prefabs;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;

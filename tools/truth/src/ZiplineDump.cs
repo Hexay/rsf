@@ -110,11 +110,11 @@ namespace Rsf.Truth
             return ((List<Vector3>)f.GetValue(p))?.Select(v => (object)TrainDump.V(v)).ToList();
         }
 
-        private static List<object> Q(Quaternion q) =>
+        internal static List<object> Q(Quaternion q) =>
             new List<object> { TrainDump.Bits(q.x), TrainDump.Bits(q.y), TrainDump.Bits(q.z), TrainDump.Bits(q.w) };
 
         /// <summary>Every node below the root is on (an instance's root is active).</summary>
-        private static bool ActiveBelow(Transform t, Transform root)
+        internal static bool ActiveBelow(Transform t, Transform root)
         {
             for (; t != root; t = t.parent) if (!t.gameObject.activeSelf) return false;
             return true;
