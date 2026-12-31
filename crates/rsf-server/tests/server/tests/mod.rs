@@ -385,6 +385,7 @@ mod persist_vanilla;
 mod pins;
 mod plugin_moves;
 mod plugins;
+#[cfg(feature = "physx")]
 mod pool_vehicles;
 mod privilege;
 mod privilege_fixture;
@@ -447,6 +448,7 @@ mod stability_vanilla;
 mod stall;
 #[cfg(feature = "physx")]
 mod submarine_drive;
+#[cfg(feature = "physx")]
 mod submarine_kill;
 mod teams;
 mod tick_delta_time;
@@ -460,6 +462,7 @@ mod users_cfg;
 mod vanilla_world;
 mod visibility;
 mod voice;
+#[cfg(feature = "physx")]
 mod water_above_sea;
 mod weapons;
 mod weapons_fixture;
