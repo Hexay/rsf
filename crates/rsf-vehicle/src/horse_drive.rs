@@ -1,6 +1,6 @@
 //! What `RidableHorse.MovementsUpdate` asks of its Rigidbody and WheelCollider, on a horse the PhysX scene simulates.
-//! Water: `horse_water`; damage: `horse_harm`. TODO(exact): float widths of the scalar expressions; towing, the leader's
-//! pull, `equipmentSpeedMod` and the gallop modifier, sliding's `RagdollHorse` / `RagdollAllRiders`.
+//! Water: `horse_water`; damage: `horse_harm`. TODO(exact): float widths of the scalar expressions; towing,
+//! `equipmentSpeedMod` and the gallop modifier, sliding's `RagdollHorse` / `RagdollAllRiders`.
 
 use rsf_unity::arr::{self, V3};
 use rsf_unity::mathf::{inverse_lerp, lerp};
