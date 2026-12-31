@@ -46,6 +46,7 @@ pub struct Caches {
     /// Deployed metal detectors' state (`weapons::metal_detector`).
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
     pub(crate) fishing: crate::weapons::fishing::Fishing,
+    pub(crate) vines: crate::vehicle::vine::trees::Vines,
     pub(crate) boomerangs: crate::weapons::boomerang::Boomerangs,
     /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
     pub(crate) unlock_started: FxHashMap<Entity, f32>,

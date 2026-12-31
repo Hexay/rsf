@@ -39,6 +39,7 @@ pub mod buttons {
     pub const RIGHT: i32 = 0x10;
     pub const JUMP: i32 = 0x20;
     pub const DUCK: i32 = 0x40;
+    pub const USE: i32 = 0x100;
     pub const FIRE_PRIMARY: i32 = 0x400;
     pub const FIRE_SECONDARY: i32 = 0x800;
 }
