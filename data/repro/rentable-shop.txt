@@ -7,6 +7,8 @@ strict
 joined
 console apartment.breakinseconds 3
 console apartment.intruderauthseconds 8
+# vanilla's own command, long before the goods: its stage queue has 0.1 ms of wall time a frame, so when it reaches the shop varies
+console powergrid.simulatepowerplantfuses 8
 as 0
 flat -250 450 14
 clear 20
@@ -19,6 +21,14 @@ spawn shopkeeper_vm_invis_waterwell 0 -244 436
 spawn waterwell_shopkeeper 0 -244 436
 give -932201673 1000
 give -151838493 1000
+# pistol.revolver, loaded and fired once: goods with condition and ammo
+give 649912614 1
+give 785728077 20
+wield 649912614
+wait 1500
+heldrpc 649912614 BaseProjectile.StartReload 3600
+heldrpc 649912614 BaseProjectile.Reload 1000
+shoot 649912614 785728077 300 rentable_shop_b
 wait 1500
 stand 2.2
 front rentable_shop_a 2.2
@@ -28,15 +38,15 @@ wait 1500
 rpc rentable_shop_a RentableShop.Server_OpenStoreInventory
 wait 500
 move -151838493 loot
-# meat.boar without power, deermeat.raw with it: the machine keeps food cold on the grid (powergrid.simulatepowerplantfuses is vanilla's own)
+# the machine keeps food cold on the grid
 give 621915341 5
 give 1422530437 5
 wait 500
 move 621915341 loot
 wait 500
-console powergrid.simulatepowerplantfuses 8
-wait 2000
 move 1422530437 loot
+wait 500
+move 649912614 loot
 wait 500
 console inventory.endloot
 rpc rentable_shop_a RentableShop.Server_OpenVendingAdmin
@@ -44,6 +54,7 @@ rpcs shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_UpdateShopNameDis
 rpcx shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance e320f3f66400000037bb6fc8050000000000000000000000000000000000000000
 rpcx shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance e320f3f63200000037bb6fc8030000000000000000000000000000000000000000
 rpci shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_DeleteSellOrderDistanceCheckOnly 1
+rpcx shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_AddSellOrderRelaxedDistance 26e1bc260100000037bb6fc8070000000000000000000000000000000000000000
 wait 500
 console inventory.endloot
 # one shop per player
@@ -58,6 +69,8 @@ front rentable_shop_a 2.2
 rpc rentable_shop_a RentableShop.Server_Shop
 wait 500
 rpca shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_BuyItem i32:0 i32:1
+wait 1500
+rpca shopkeeper_vm_rentableshop RentableShopVendingMachine.RPC_BuyItem i32:1 i32:1
 wait 1500
 console inventory.endloot
 # not the owner: refused

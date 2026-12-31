@@ -1,7 +1,7 @@
 //! `VineMountable` (jungle vine swings): the RPCs, descending, load, save and the per-frame `ProcessMovement`.
 //! [`trees`] has the launch points it hangs from, [`swing`] the swing between them. A vine with no origin (`spawn`ed,
 //! never `Initialise`d, or its tree gone) finds no destination on `SV_Swing`; `SV_Descend` mounts and turns it `On`, and
-//! `ProcessMovement` puts any rider off the next frame and never turns it off. Status: docs/server/VEHICLES.md § Vine swings.
+//! `ProcessMovement` puts any rider off in the mount's frame and never turns it off. Status: docs/server/VEHICLES.md § Vine swings.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
@@ -28,11 +28,9 @@ pub mod trees;
 pub const SV_DESCEND: u32 = 2_800_581_258;
 pub const SV_SWING: u32 = 2_867_502_127;
 
-/// `IsInvoking(ProcessMovement)`; `seen`: the rider at the last run.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct Swinging {
-    seen: Option<Entity>,
-}
+/// `IsInvoking(ProcessMovement)`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Swinging;
 
 /// A vine's server state.
 #[derive(Debug, Default)]
@@ -128,7 +126,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
     }
     if new & ON != 0 {
         if world.get::<Swinging>(e).is_none() {
-            world.entity_mut(e).insert(Swinging::default());
+            world.entity_mut(e).insert(Swinging);
             invoke_lockstep::invoke_spawning(world, e, Invoke::Vine(VineTimer::ProcessMovement), 0.0);
         }
     } else if world.get::<Swinging>(e).is_some() {
@@ -287,10 +285,9 @@ fn stop_replicating_pos(world: &mut World, vine: Entity) {
     }
 }
 
-/// The every-frame `ProcessMovement` invoke. Without an origin: `Finished` cleared, then `DismountAllPlayers`. Gotchas:
-/// vanilla's runs after every RPC of the mount's frame (a burst of `SV_Descend` finds the vine taken); ours steps per
-/// message, so that rider goes only on a later run, and in a replay not before vanilla's recorded dismount. Such a step can
-/// have no `deltaTime`, which vanilla's frames never have, and nothing moves.
+/// The every-frame `ProcessMovement` invoke. Without an origin: `Finished` cleared, then `DismountAllPlayers`, in
+/// a replay not before the frame of vanilla's recorded dismount. Gotcha: a replay's step can have no `deltaTime`, which
+/// vanilla's frames never have, and nothing moves.
 fn process(world: &mut World, e: Entity) {
     let origin = trees::vines(world).vines.get(&ctx::net_id(world, e)).map(|v| v.at.origin);
     if origin.is_some_and(|o| trees::get_point(world, o).is_some()) {
@@ -300,15 +297,10 @@ fn process(world: &mut World, e: Entity) {
         return;
     }
     flags::set(world, e, RESERVED3, false);
-    let rider = super::mount::mounted_on(world, e);
-    let seen = world.get_mut::<Swinging>(e).and_then(|mut s| std::mem::replace(&mut s.seen, rider));
-    let Some(p) = rider.filter(|&p| seen == Some(p)) else { return };
+    let Some(p) = super::mount::mounted_on(world, e) else { return };
     let userid = world.get::<crate::entity::player::Player>(p).map_or(0, |p| p.userid);
     if super::pins::dismount_due(world, userid) {
         super::dismount::dismount_all_players(world, e);
-        if let Some(mut s) = world.get_mut::<Swinging>(e) {
-            s.seen = None;
-        }
     }
 }
 
