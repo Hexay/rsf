@@ -3,7 +3,8 @@
 
 use bevy_ecs::prelude::*;
 
-use super::cars::{CarPx, with_car};
+use super::cars::{CarPx, store_mass, with_car};
+use crate::vehicle::engine::Engine;
 
 impl CarPx {
     /// A rebuilt body stays kinematic and as far from sleep as the old one (`World::kinematic_settling`): in vanilla a
@@ -42,10 +43,23 @@ pub fn set_kinematic(world: &mut World, e: Entity, on: bool) {
     with_car(world, e, |px, c| {
         c.kinematic = on;
         px.set_kinematic(c.id, on);
-        if !on {
-            px.wake(c.id);
-        }
     });
+    if !on {
+        take_held_mass(world, e);
+        with_car(world, e, |px, c| px.wake(c.id));
+    }
+}
+
+/// The mass round of `isKinematic = false`, which `Car::body` has run: into the actor only if something joined or left the
+/// held car, as an unchanged frame leaves no trace (wheelcollider.md § Kinematic).
+fn take_held_mass(world: &mut World, e: Entity) {
+    let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
+    let (q, p, i) = (body.cmass.q, body.cmass.p, body.inertia());
+    let frame = ([i.x, i.y, i.z], [p.x, p.y, p.z, q.x, q.y, q.z, q.w]);
+    let held = with_car(world, e, |px, c| px.mass_frame(c.id));
+    if held.is_some_and(|m| (m.inertia, m.com_pose) != frame) {
+        store_mass(world, e, &body, true);
+    }
 }
 
 /// `rigidBody.WakeUp()` on a car that sleeps.
