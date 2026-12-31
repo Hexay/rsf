@@ -239,10 +239,10 @@ pub struct ClockPins {
     /// Vanilla's realtime − `Time.time` from each `Time.time` (f32 bits) on (`sim::real_time`).
     #[serde(default)]
     pub rt_steps: Vec<(u32, f32)>,
-    /// `WaterSystem.WaveTime` and the mainland's `OceanScale` a vector recorded (`world::ocean_waves`).
-    #[serde(default)]
+    /// `WaterSystem.WaveTime` and the mainland's `OceanScale` a vector recorded (`world::ocean_waves`); never a replay's.
+    #[serde(skip)]
     pub wave_time: Option<f32>,
-    #[serde(default)]
+    #[serde(skip)]
     pub ocean_scale: Option<f32>,
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
