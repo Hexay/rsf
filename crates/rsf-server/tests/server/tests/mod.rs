@@ -230,11 +230,13 @@ mod invoke_effects;
 mod junk_pile_effects;
 mod vehicle_decay_effects;
 mod scheduled_death_effects;
+mod train_couple;
 mod train_platform;
 mod train_sync;
 mod train_space;
 mod train_drive;
 mod train_hurt;
+mod train_yard;
 mod loot_container_io;
 mod items;
 mod item_merge;
@@ -309,6 +311,7 @@ mod physx_player_boat_drive;
 mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
 mod fishing_water;
+mod frame_times;
 #[cfg(feature = "physx")]
 mod freed_crate;
 #[cfg(feature = "physx")]
@@ -385,6 +388,7 @@ mod persist_vanilla;
 mod pins;
 mod plugin_moves;
 mod plugins;
+#[cfg(feature = "physx")]
 mod pool_vehicles;
 mod privilege;
 mod privilege_fixture;
@@ -448,6 +452,7 @@ mod stability_vanilla;
 mod stall;
 #[cfg(feature = "physx")]
 mod submarine_drive;
+#[cfg(feature = "physx")]
 mod submarine_kill;
 mod teams;
 mod tick_delta_time;
@@ -461,6 +466,8 @@ mod users_cfg;
 mod vanilla_world;
 mod visibility;
 mod voice;
+#[cfg(feature = "physx")]
+mod water_above_sea;
 mod weapons;
 mod weapons_fixture;
 mod wound_pins;

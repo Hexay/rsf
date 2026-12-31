@@ -133,16 +133,13 @@ impl Env for WorldEnv<'_> {
         Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e)))
     }
 
-    fn train_colliding(&mut self, _ent: u64) -> bool {
-        super::train_move::has_any_collisions(self.world, self.e)
-    }
-
-    fn train_collisions(&mut self, v: &mut Vehicle, track_speed: f32) -> f32 {
-        super::train_move::apply_collisions_to_track_speed(self.world, self.e, v, track_speed)
-    }
-
-    fn train_move(&mut self, v: &mut Vehicle, selection: i32, dt: f32) {
-        super::train_move::front_train_car_tick(self.world, self.e, v, selection, dt);
+    fn train_tick(&mut self, v: &mut Vehicle, dt: f32) -> bool {
+        if !super::train_move::simulated(self.world, self.e) {
+            return false;
+        }
+        super::train_tick::update_tick(self.world, self.e, dt);
+        super::train_sets::mirror(self.world, self.e, v);
+        true
     }
 
     fn any_players_on_train(&mut self, _ent: u64) -> bool {
@@ -158,11 +155,14 @@ impl Env for WorldEnv<'_> {
         super::net::group_rpc(self.world, self.e, name, arg.map(|b| vec![u8::from(b)]).unwrap_or_default());
     }
 
-    /// `waterloggedPoint.position`: truth components.json's `Waterlogged` point, else the origin.
+    /// At a ground vehicle's `waterloggedPoint`, a helicopter's `waterSample` or the balloon's `engineHeight`; the origin
+    /// without truth.
     fn water_test(&mut self, _ent: u64) -> bool {
         let (p, q) = crate::entity::bounds::world_frame(self.world, self.e);
+        let field = |f| crate::deployable::ctx::field_point(self.world, self.e, f);
         let local = crate::vehicle::prefab(self.world, self.e).and_then(|i| i.components.waterlogged);
-        crate::liquid::water::test(self.world, local.map_or(p, |l| p + q.rotate(l)))
+        let local = local.or_else(|| field("waterSample")).or_else(|| field("engineHeight"));
+        crate::item_physics::live_water::test(self.world, local.map_or(p, |l| p + q.rotate(l)), true, true, Some(self.e))
     }
 
     #[cfg(feature = "physx")]

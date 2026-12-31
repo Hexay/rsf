@@ -4,9 +4,13 @@
 
 use std::path::Path;
 
+use bevy_ecs::prelude::World;
 use rsf_vectors::Vector;
+use rsf_vectors::format::f32_of;
 use serde_json::Value;
 
+use crate::clocks::pins::ClockPins;
+use crate::gather::pins::SpawnPins;
 use crate::probe::{V, inventory};
 use crate::watch::Static;
 
@@ -153,6 +157,32 @@ inventory::submit! {
         read: |w| V::Bool(w.get_resource::<crate::config::ServerConfig>().is_none_or(|c| c.level_url.is_empty())),
         set: None,
     }
+}
+
+fn set_sea(w: &mut World, v: &Value, slot: fn(&mut ClockPins) -> &mut Option<f32>) -> Result<(), String> {
+    let x = f32_of(v).ok_or_else(|| format!("not a float: {v}"))?;
+    *slot(&mut w.get_resource_or_insert_with(SpawnPins::default).clocks) = Some(x);
+    Ok(())
+}
+
+fn sea(w: &World, slot: fn(&ClockPins) -> Option<f32>) -> V {
+    w.get_resource::<SpawnPins>().and_then(|p| slot(&p.clocks)).map_or(V::Null, V::F32)
+}
+
+inventory::submit! {
+    Static { path: "WaterSystem.<WaveTime>k__BackingField", read: |w| sea(w, |c| c.wave_time), set: Some(|w, v| set_sea(w, v, |c| &mut c.wave_time)) }
+}
+
+inventory::submit! {
+    Static {
+        path: "Climate.Instance.WeatherState.OceanScale",
+        read: |w| sea(w, |c| c.ocean_scale),
+        set: Some(|w, v| set_sea(w, v, |c| &mut c.ocean_scale)),
+    }
+}
+
+inventory::submit! {
+    Static { path: "WaterSystem.oceanLevel", read: |_| V::F32(rsf_physics::water::OCEAN_LEVEL), set: None }
 }
 
 inventory::submit! {

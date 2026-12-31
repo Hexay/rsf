@@ -125,6 +125,9 @@ pub enum Invoke {
     ForceUpdateTriggers,
     /// `TrainEngine.ResetEngineToNormal` (`vehicle::engine::train_damage`)
     ResetEngineToNormal,
+    /// `HittableByTrains`' two (`vehicle::engine::train_barricade`)
+    DestroyThisBarrier,
+    PushForceTick,
     /// `BaseHelicopter.DelayedImpactDamage` (`item_physics::physx::heli_collision`)
     #[cfg(feature = "physx")]
     DelayedImpactDamage,

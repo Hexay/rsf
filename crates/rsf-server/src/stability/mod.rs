@@ -27,8 +27,8 @@ use crate::entity::saved::Restored;
 
 /// port: StabilityEntity.ServerInit — `InitEntityLinks` (BaseEntity.InitShared) for any socketed
 /// prefab; for a stability entity its state, restored from the save record while one loads
-/// (StabilityEntity.Load), else a first check queued (`UpdateStability`). No-op for prefabs
-/// without sockets. Called by `lifecycle::server_init`.
+/// (StabilityEntity.Load), else a first check queued (`UpdateStability`). No-op for other
+/// prefabs without sockets. Called by `lifecycle::server_init`.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
@@ -41,7 +41,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     };
     world.get_resource_or_init::<StabilityQueues>();
-    world.entity_mut(e).insert(Links::new(def.clone()));
+    if !def.sockets.is_empty() {
+        world.entity_mut(e).insert(Links::new(def.clone()));
+    }
     if !def.stability {
         return;
     }

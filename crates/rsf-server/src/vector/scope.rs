@@ -489,8 +489,9 @@ fn restore(world: &mut World, before: Before) {
         Some(s) => world.insert_resource(s),
         None => _ = world.remove_resource::<crate::rand::SimStreams>(),
     }
-    if let Some(p) = before.pins {
-        world.insert_resource(p);
+    match before.pins {
+        Some(p) => world.insert_resource(p),
+        None => _ = world.remove_resource::<crate::gather::pins::SpawnPins>(),
     }
     world.remove_resource::<crate::probe::trace::Trace>();
     match before.skew {

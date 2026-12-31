@@ -4,10 +4,9 @@
 //! `WaterFactorForPlayer`; the cargo ship's own `WaterVisibilityTrigger` for a player it doesn't parent.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::layers::layer;
 use rsf_physics::terrain::deep_sea;
 use rsf_physics::vanilla::{Bounds, rotate_managed};
-use rsf_physics::{Obb, Quat, QueryFilter, Vec3, Volume};
+use rsf_physics::{Obb, Quat, Vec3, Volume};
 
 use super::ocean_waves::Waves;
 use super::water_level_port::{WaterInfo, WaterQueries, factor_along, get_water_info_along};
@@ -42,13 +41,7 @@ impl PlayerWater<'_> {
     /// TODO(exact): `triggers` holds what the last physics step entered, in enter order; ours is the
     /// overlap now, in net id order.
     fn volumes(&self, test: impl Fn(&water_volumes::Volume) -> Option<WaterInfo>) -> WaterInfo {
-        let mut refs = Vec::new();
-        self.phys.world.trigger_overlap(&self.capsule, &QueryFilter::mask(1 << layer::TRIGGER).with_triggers(), &mut refs);
-        let mut owners: Vec<u64> = refs.into_iter().filter_map(|r| Some(self.phys.world.describe(r)?.1)).filter(|&o| o != 0).collect();
-        owners.sort_unstable();
-        owners.dedup();
-        let live = |o| water_volumes::live(self.world, crate::building::vis::entity_of(self.world, o)?);
-        owners.into_iter().filter_map(live).find_map(|v| test(&v)).unwrap_or_default()
+        water_volumes::touched(self.world, self.phys, &self.capsule, None, test).unwrap_or_default()
     }
 }
 
@@ -88,7 +81,7 @@ impl WaterQueries for PlayerWater<'_> {
 }
 
 /// `GetWaterInfoFromVolumes`' `Vis.Components` radius without an entity.
-const POINT_RADIUS: f32 = 0.1;
+pub const POINT_RADIUS: f32 = 0.1;
 
 /// port: WaterLevel.GetWaterOrTerrainSurface — waves and volumes, for no entity.
 #[crate::probe::hit]

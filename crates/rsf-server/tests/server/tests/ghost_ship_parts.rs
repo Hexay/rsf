@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use super::persist_aboard::saved;
+use super::persist_aboard::{saved, uid};
 use super::seats_saved::{HEIGHT, boot, entity, spawn};
 use crate::children::parented_children;
 use crate::deployable::ctx;
@@ -37,6 +37,37 @@ fn parts(w: &mut World, ship: Entity) -> BTreeMap<String, usize> {
 fn markers(w: &mut World) -> usize {
     let all: Vec<Entity> = w.query_filtered::<Entity, (With<Networkable>, With<Transform>)>().iter(w).collect();
     all.into_iter().filter(|&e| ctx::is(w, e, "GhostShipMapMarker")).count()
+}
+
+/// `StabilityEntity.StabilityCheck` runs for doors without a socket too: a static door is grounded.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn a_nested_door_has_full_stability() {
+    let mut sim = boot(None);
+    let roots = [
+        ("assets/prefabs/misc/ghostships/ghostship_b.prefab", 10),
+        ("assets/bundled/prefabs/deepsea/deepsea_floatingcity1.prefab", 5),
+    ];
+    let ids: Vec<u64> = (0u16..).zip(roots).map(|(i, (path, _))| spawn(sim.world_mut(), path, f32::from(i) * 1000.0)).collect();
+    for i in 1..4 {
+        sim.step(std::time::Duration::from_millis(50 * i), Vec::new());
+    }
+    let sav = saved(sim.world());
+    let again = boot(Some(saved(sim.world())));
+    for (sav, when) in [(&sav, "spawned"), (&saved(again.world()), "restarted")] {
+        for (i, (path, at_least)) in roots.into_iter().enumerate() {
+            // a city's doors have no parent in the save: what was spawned with a root lies between its id and the next one's
+            let next = ids.get(i + 1).copied().unwrap_or(u64::MAX);
+            let doors: Vec<(f32, i32)> = sav
+                .entities
+                .iter()
+                .filter(|r| (ids[i]..next).contains(&uid(r)))
+                .filter_map(|r| r.stability_entity.as_deref().map(|s| (s.stability, s.distance_from_ground)))
+                .collect();
+            assert!(doors.len() >= at_least, "{when} {path}: {}", doors.len());
+            assert!(doors.iter().all(|&d| d == (1.0, 1)), "{when} {path}: {doors:?}");
+        }
+    }
 }
 
 #[test]

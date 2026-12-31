@@ -7,7 +7,7 @@
 
 mod bot;
 pub mod player;
-mod rpc_arg;
+pub(crate) mod rpc_arg;
 mod tag;
 
 use std::collections::HashMap;

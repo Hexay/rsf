@@ -102,7 +102,7 @@ impl Angler {
         w.resource_mut::<WorldInfo>().height = HeightMap::new(1000, 2, vec![16_219; 4]).unwrap();
         w.insert_resource(TerrainLayers {
             size: 1000.0,
-            topology: TopologyMap::new(2, vec![0; 4]).unwrap(),
+            topology: TopologyMap::new(2, vec![128; 4]).unwrap(),
             biome: BiomeMap::new(2, vec![0; 4 * BIOME_PLANES]).unwrap(),
             splat: SplatMap::new(2, vec![0; 4 * SPLAT_PLANES]).unwrap(),
             water: None,

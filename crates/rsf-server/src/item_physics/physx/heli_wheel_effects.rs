@@ -61,8 +61,10 @@ fn touchdowns(c: &mut CarPx, root: Local, now: f32, min_distance: f32) -> Vec<Ve
 }
 
 /// port: ScrapTransportHelicopterWheelEffects.Update — with `DoImpactEffect`; once a frame, after its fixed steps, at `Time.time` = `now`.
+/// A replay's effects are its pins' (`vehicle_collisions`).
 #[crate::probe::hit]
 pub fn update(world: &mut World, now: f32) {
+    let pinned = crate::populate::pinned::active(world);
     let cars: Vec<Entity> = world.get_non_send::<Scene>().map(|s| s.cars.iter().map(|c| c.e).collect()).unwrap_or_default();
     for e in cars {
         let Some(&(_, path, min_distance)) = EFFECTS.iter().find(|(class, ..)| ctx::is(world, e, class)) else { continue };
@@ -71,6 +73,9 @@ pub fn update(world: &mut World, now: f32) {
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         let Some(c) = s.cars.iter_mut().find(|c| c.e == e) else { continue };
         let played = touchdowns(c, root, now, min_distance);
+        if pinned {
+            continue;
+        }
         let up = rotation.rotate(v3(0.0, 1.0, 0.0));
         for at in played {
             crate::combat::effects::run_at(world, path, at, up, 0);
