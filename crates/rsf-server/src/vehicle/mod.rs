@@ -67,6 +67,7 @@ pub mod horse_claim;
 pub mod horse_hitch;
 pub mod horse_inventory;
 pub mod horse_lead;
+pub mod horse_meal;
 mod horse_mount;
 pub mod hurt;
 pub mod hurt_contents;

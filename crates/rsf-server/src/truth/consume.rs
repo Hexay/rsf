@@ -121,6 +121,11 @@ pub fn consumable_effects(comps: &[Map<String, Value>]) -> Option<Vec<Consumable
     of_type(comps, "ItemModConsumable").map(|c| effects_of(&Value::Object(c.clone())))
 }
 
+/// `ItemModConsumable.modifiers`.
+pub fn consumable_modifiers(comps: &[Map<String, Value>]) -> Vec<super::modifier_defs::ModifierDef> {
+    super::modifier_defs::parse_defs(of_type(comps, "ItemModConsumable").and_then(|c| c.get("modifiers")))
+}
+
 /// `ItemModConsumable.chickenCoopFood`.
 pub fn chicken_coop_food(comps: &[Map<String, Value>]) -> bool {
     of_type(comps, "ItemModConsumable").and_then(|c| c.get("chickenCoopFood")?.as_bool()).unwrap_or(false)

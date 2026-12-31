@@ -1,6 +1,6 @@
 //! What `RidableHorse.MovementsUpdate` asks of its Rigidbody and WheelCollider, on a horse the PhysX scene simulates.
 //! Water: `horse_water`; damage: `horse_harm`. TODO(exact): float widths of the scalar expressions; towing,
-//! `equipmentSpeedMod` and the gallop modifier, sliding's `RagdollHorse` / `RagdollAllRiders`.
+//! sliding's `RagdollHorse` / `RagdollAllRiders`.
 
 use rsf_unity::arr::{self, V3};
 use rsf_unity::mathf::{inverse_lerp, lerp};
@@ -105,13 +105,13 @@ fn add(a: V3, b: V3) -> V3 {
 }
 
 /// port: RidableHorse.GetCurrentMaxSpeed() — only the gallop scales by equipment and breed.
-/// TODO(exact): the HorseGallopSpeed modifier and towingMaxSpeedBoost
+/// TODO(exact): towingMaxSpeedBoost
 fn max_speed(h: &Horse) -> f32 {
     if h.gait != crate::horse::GALLOP {
         return crate::horse::current_gait(h).1;
     }
     let base = crate::horse::current_gait(h).1 + if h.on_ideal { ROAD_BONUS } else { 0.0 };
-    (base + h.equipment_speed_mod) * h.breed_speed()
+    (base + h.equipment_speed_mod + h.gallop_mod) * h.breed_speed()
 }
 
 /// The rest of RidableHorse.UpdateGroundNormal: `averagedUp`, `targetUp`, `groundAngle`.

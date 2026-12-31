@@ -159,6 +159,8 @@ pub enum Invoke {
     ShopkeeperGreeting,
     /// `NPCVendingMachine.Refill`, repeating off lockstep's handler (`deployable::display`)
     MachineRefill,
+    /// `RidableHorse.EatFromHitch`, repeating (`vehicle::horse_hitch`)
+    HorseEat,
 }
 
 impl Invoke {
