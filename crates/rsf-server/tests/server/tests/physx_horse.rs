@@ -25,11 +25,16 @@ pub(super) struct Rider {
 impl Rider {
     /// On a horse of its own on flat ground, by the mount RPC.
     pub fn mounted() -> Rider {
+        Rider::on(HORSE)
+    }
+
+    /// As `mounted`, on a vehicle of that prefab.
+    pub fn on(prefab: &str) -> Rider {
         let mut sim = boot();
         let w = sim.world_mut();
         w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
         let at = flat(w);
-        let id = w.resource::<crate::truth::Prefabs>().id_of(HORSE).expect(HORSE);
+        let id = w.resource::<crate::truth::Prefabs>().id_of(prefab).expect(prefab);
         let horse = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
         let mut h = Harness::from_sim(sim);
         h.join(1, A_ID);
@@ -47,10 +52,10 @@ impl Rider {
         r
     }
 
-    /// Whether the player sits in the saddle.
+    /// Whether the player sits in the saddle or a driver's seat.
     pub fn rides(&mut self) -> bool {
-        let seat = crate::vehicle::seats_of(self.h.sim.world_mut(), self.horse)[0];
-        mounted_on(self.h.sim.world(), seat) == Some(self.player)
+        let points = crate::vehicle::base_vehicle::all_mount_points(self.h.sim.world_mut(), self.horse);
+        points.into_iter().any(|(seat, drives)| drives && mounted_on(self.h.sim.world(), seat) == Some(self.player))
     }
 
     /// Lifted there, at rest.
@@ -67,13 +72,16 @@ impl Rider {
         crate::combat::state::health(self.h.sim.world(), e)
     }
 
-    pub fn hold(&mut self, buttons: i32, ticks: u32) {
+    /// What the server sent meanwhile.
+    pub fn hold(&mut self, buttons: i32, ticks: u32) -> Vec<crate::net::NetCommand> {
+        let mut out = Vec::new();
         for _ in 0..ticks {
             let at = self.h.sim.world().get::<Transform>(self.player).unwrap().position;
             let t = tick_with(&mut self.stream, at, Vec3::ZERO, buttons);
-            self.h.send(1, t);
-            self.h.advance(TICK);
+            out.extend(self.h.send(1, t));
+            out.extend(self.h.advance(TICK));
         }
+        out
     }
 
     pub fn at(&self) -> Transform {

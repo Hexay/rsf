@@ -309,6 +309,8 @@ mod physx_heli;
 #[cfg(feature = "physx")]
 mod physx_heli_crash;
 #[cfg(feature = "physx")]
+mod physx_ride_updates;
+#[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_siege;
