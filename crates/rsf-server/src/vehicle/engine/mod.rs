@@ -11,6 +11,9 @@ mod dump;
 mod entity_env;
 pub(crate) mod env;
 mod env_helpers;
+mod coaling_bounds;
+pub mod coaling_tower;
+pub mod coaling_unload;
 pub mod fuel_env;
 pub mod heli_flares;
 mod heli_save;
@@ -46,6 +49,7 @@ pub mod train_move;
 pub mod train_phantom;
 mod train_scenario;
 pub mod train_sets;
+pub mod train_shunt;
 pub mod train_signal;
 mod train_signal_fields;
 pub mod train_tick;
@@ -218,6 +222,7 @@ fn fixed_step(world: &mut World) {
     crate::deployable::market::drone_step::fixed_step(world);
     // the physics step's trigger callbacks; TODO(exact): before mlrs, sam and weapons' FixedUpdate, vanilla's after all of them
     train_couple::trigger_step(world);
+    coaling_tower::trigger_step(world);
 }
 
 fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
