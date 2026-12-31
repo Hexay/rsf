@@ -85,6 +85,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         floating_city_server_init(world, e);
     } else if ctx::is(world, e, "DeepSeaIsland") {
         island_server_init(world, e);
+    } else if ctx::is(world, e, "GhostShip") {
+        // GhostShip.ServerInit's `spawnedMapMarker`; its DoServerDestroy kills it
+        crate::deep_sea_markers::spawn_map_marker(world, e);
     }
 }
 

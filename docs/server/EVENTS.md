@@ -217,7 +217,8 @@ on top; capture with bots (patrons need real connections).
   per spawner (islands, then ghost ships), each group's `Spawn()` then 0.15 s, an island's
   `TriggerDwellingSpawnGroups` (Fill + a frame per dwelling group), 5 s per spawner; respawn
   variants and already-spawned initial groups skipped. A ghost ship is a JunkPile without
-  StartTimeout. SpaceCheckingSpawnPoint's bounds check is ported (`spawn_group::spawn`).
+  StartTimeout; its doors, sofas and chairs are template children (children.json), each in its own cell's
+  group; `GhostShip.ServerInit` makes its marker. SpaceCheckingSpawnPoint's bounds check is ported (`spawn_group::spawn`).
 - `GenerateIslandNavMeshes`: one frame per island; `UpdateNavMeshAndWait` (`deep_sea_nav.rs`)
   adds the island's `IndependantNavmesh` outside the default navmesh (size = MonumentNavMesh
   `GetBounds().size`, deepsea.json `islandNavMeshes`) to the tile builder

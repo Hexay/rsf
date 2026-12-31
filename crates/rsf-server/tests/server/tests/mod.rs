@@ -68,6 +68,7 @@ mod pose_sync;
 mod gesture_rps;
 mod gesture_door;
 mod gestures;
+mod ghost_ship_parts;
 mod taxi;
 mod base_door_groups;
 mod base_fixture;
