@@ -29,7 +29,7 @@ pub enum Attach {
 #[derive(Debug, Clone)]
 pub enum Reparent {
     /// The nodes between it (or the point it was created at) and its parent entity (root first) and its local pose
-    /// under the last.
+    /// under the last; of a loose child, the nodes that place it.
     Nodes { via: Vec<Local>, local: Local },
     /// A seat on a bone: its `MountPointInfo.pos` (`seat_pose`).
     BoneSeat(Vec3),
@@ -133,6 +133,9 @@ struct RawPrefab {
 
 #[derive(Deserialize)]
 struct Raw {
+    /// Where the dump spawned each root, unturned.
+    #[serde(default)]
+    origin: [f32; 3],
     prefabs: Vec<RawPrefab>,
 }
 
@@ -150,8 +153,20 @@ fn decode(hex: &str) -> Result<ProtoEntity, Error> {
     Ok(e)
 }
 
-fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
+/// A nested child that left the root (`EntityParentSettings`): its nodes, if the dump at `origin` has it where they put it.
+fn detached(p: &RawPrefabPose, disk: &ProtoEntity, origin: [f32; 3]) -> Option<Reparent> {
+    use crate::math::unity::transform::world_position;
+    let mut via = chain(p);
+    let at = &disk.base_entity.as_ref()?.pos;
+    let root = local(origin, [0.0, 0.0, 0.0, 1.0], [1.0; 3]);
+    let stood = world_position(&std::iter::once(root).chain(via.iter().copied()).collect::<Vec<_>>());
+    let local = via.pop()?;
+    (stood == rsf_physics::v3(at.x, at.y, at.z)).then_some(Reparent::Nodes { via, local })
+}
+
+fn child(c: RawChild, prefabs: &Prefabs, origin: [f32; 3]) -> Result<ChildDef, Error> {
     let info = prefabs.get(c.prefab_id);
+    let disk = decode(&c.save)?;
     Ok(ChildDef {
         prefab: c.prefab_id,
         attach: match c.parent {
@@ -167,9 +182,9 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
         skip: info.is_none_or(|p| p.is("HeldEntity")) || c.group == Some(LIMBO_GROUP),
         embedded: c.embedded,
         nested_at: c.prefab.as_ref().map(|p| crate::math::unity::transform::world_position(&chain(p))),
-        reparent: c.prefab.and_then(reparent),
+        reparent: c.prefab.and_then(|p| if c.parent < 0 { detached(&p, &disk, origin) } else { reparent(p) }),
         keeper: None,
-        disk: decode(&c.save)?,
+        disk,
     })
 }
 
@@ -211,7 +226,7 @@ impl ChildTemplates {
         let raw: Raw = serde_json::from_str(json).map_err(|e| format!("children.json: {e}"))?;
         let mut out = HashMap::new();
         for p in raw.prefabs {
-            let mut defs = p.children.into_iter().map(|c| child(c, prefabs)).collect::<Result<Vec<_>, _>>()?;
+            let mut defs = p.children.into_iter().map(|c| child(c, prefabs, raw.origin)).collect::<Result<Vec<_>, _>>()?;
             if let Some(root) = prefabs.get(p.prefab_id) {
                 bone_seats(&mut defs, root, prefabs);
             }
