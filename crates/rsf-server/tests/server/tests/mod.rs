@@ -36,6 +36,7 @@ mod boat_wheel;
 mod building;
 mod accessories;
 mod easter_basket;
+mod caboose_wires;
 mod car_attach;
 mod car_body;
 mod car_detach;
