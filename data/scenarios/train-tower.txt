@@ -1,0 +1,58 @@
+# The coaling tower and what train-yard's recording lacks (docs/server/VEHICLES.md § Trains), on the 1000 map.
+# t1: an ore wagon 6 m before its tower's unloading point: refused, drawn on by RPC_Next, refused while it moves, unloaded.
+# t2: a loot wagon already under the point, nothing beside it. t3: a fuel wagon 6 m past the point, drawn back by RPC_Prev.
+# a: a workcart couples two loose wagons and lets go of them. h: the heavy barricade at 3 m/s, pushed on.
+# `rsf.dumptrain` every frame: `train_tower` compares ours with it.
+# Capture: SYSTEM=train-tower FRAMES=1800 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+16 rsf.spawnat a assets/content/vehicles/trains/workcart/workcart.entity.prefab 92 -44.71 153 90
+16 rsf.spawnat a1 assets/content/vehicles/trains/wagons/trainwagona.entity.prefab 108 -44.71 153 90
+16 rsf.spawnat a2 assets/content/vehicles/trains/wagons/trainwagonb.entity.prefab 126.5 -44.71 153 270
+20 rsf.spawnat h assets/content/vehicles/trains/workcart/workcart.entity.prefab 172 -44.71 104 270
+20 rsf.spawnat hb assets/content/props/train_tunnels/trainbarricadeheavy.prefab 160 -44.9 104 270
+23 rsf.spawnat w1 assets/content/vehicles/trains/wagons/trainwagonunloadable.entity.prefab -10 5.6 53 275
+23 rsf.spawnat w2 assets/content/vehicles/trains/wagons/trainwagonunloadableloot.entity.prefab -58.3 4.9 104.03 275
+23 rsf.spawnat w3 assets/content/vehicles/trains/wagons/trainwagonunloadablefuel.entity.prefab 57 5.6 95 275
+26 rsf.spawnat t1 assets/scenes/prefabs/trainyard/coaling_tower_mechanism.entity.prefab -15.426 5.6 61.255 275
+26 rsf.spawnat t2 assets/scenes/prefabs/trainyard/coaling_tower_mechanism.entity.prefab -57.75 4.9 111.76 275
+26 rsf.spawnat t3 assets/scenes/prefabs/trainyard/coaling_tower_mechanism.entity.prefab 63.529 5.6 102.209 275
+32 rsf.spawnat pa assets/prefabs/player/player.prefab 92 -44.2 153
+32 rsf.spawnat ph assets/prefabs/player/player.prefab 172 -44.2 104
+33 rsf.spawnat pt assets/prefabs/player/player.prefab -13 6.5 61
+64 rsf.call a AttemptMount pa False
+64 rsf.call h AttemptMount ph False
+64-1790/1 rsf.dumptrain
+66 rsf.fuel a 100
+66 rsf.fuel h 100
+70-79/1 rsf.input pa -
+70-79/1 rsf.input ph -
+33 rsf.spawnat pw assets/prefabs/player/player.prefab -10 6.5 56
+70 rsf.call w1 RPC_Open pw
+76 rsf.call t1 RPC_Unload pt
+80 rsf.call t1 SetFlagLocal Reserved8 true
+80 rsf.call t2 SetFlagLocal Reserved8 true
+80 rsf.call t3 SetFlagLocal Reserved8 true
+80-89/1 rsf.input pa FORWARD
+80-89/1 rsf.input ph FORWARD
+90-139/1 rsf.input pa -
+90-139/1 rsf.input ph -
+90 rsf.call t1 RPC_Next pt
+91 rsf.call t2 RPC_Next pt
+92 rsf.call t3 RPC_Prev pt
+100 rsf.call t1 RPC_Next pt
+101 rsf.call t1 RPC_Unload pt
+140-199/1 rsf.input pa FORWARD
+140-149/1 rsf.input ph FORWARD
+150-900/4 rsf.input ph -
+160 rsf.trainspeed h 3
+200-600/4 rsf.input pa -
+400 rsf.call t1 RPC_Unload pt
+401 rsf.call t2 RPC_Unload pt
+402 rsf.call t3 RPC_Unload pt
+420 rsf.call t1 RPC_Unload pt
+601 rsf.call a RPC_WantsUncouple pa|b:true
+605-700/1 rsf.input pa BACKWARD
+701-1790/4 rsf.input pa -
+901 rsf.call ph EnsureDismounted
+1780 rsf.call w1 RPC_Open pw
+1785 rsf.call t1 RPC_Next pt

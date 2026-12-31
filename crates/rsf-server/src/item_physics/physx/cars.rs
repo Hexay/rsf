@@ -78,8 +78,7 @@ fn is_car(world: &World, e: Entity) -> bool {
 
 /// Cars the scene should hold.
 pub fn wanted(world: &mut World) -> Vec<Entity> {
-    let mut q = world.query_filtered::<Entity, With<Engine>>();
-    let all: Vec<Entity> = q.iter(world).collect();
+    let all: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Engine>, _>(world, |q, w| q.iter(w).collect());
     all.into_iter().filter(|&e| is_car(world, e)).collect()
 }
 
@@ -128,7 +127,10 @@ pub fn sync(world: &mut World) {
     s.cars = cars;
     gone.into_iter().for_each(|c| c.leave(&mut s.world));
     for e in want {
-        let shapes = world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()).unwrap_or_default();
+        if world.get::<Engine>(e).is_some_and(|en| holds(world, e, &en.0.car.body.shapes)) {
+            continue;
+        }
+        let shapes =world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()).unwrap_or_default();
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         if let Some(i) = s.cars.iter().position(|c| c.e == e) {
             match shape_change(&s.cars[i].shapes, &shapes) {

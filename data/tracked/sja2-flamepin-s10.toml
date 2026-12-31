@@ -1,0 +1,16 @@
+entry = "sja2-flamepin-s10"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 85
+after = 87
+commit = "6defda54c"
+wave = "20261231-191835-stack-1231bt"
+branches = ["stack-1231bt"]

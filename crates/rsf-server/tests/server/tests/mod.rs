@@ -281,6 +281,8 @@ mod kayak_afloat;
 #[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]
+mod physx_statics;
+#[cfg(feature = "physx")]
 mod physx_one_step;
 #[cfg(feature = "physx")]
 mod physx_one_step_balloon;
@@ -464,6 +466,7 @@ mod submarine_drive;
 #[cfg(feature = "physx")]
 mod submarine_kill;
 mod teams;
+mod throw_spin;
 mod tick_delta_time;
 mod contacts_send;
 mod contacts_limit;

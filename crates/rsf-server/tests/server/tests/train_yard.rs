@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use super::harness::Harness;
 use super::train_space::boot_with;
+use crate::base::flags::{BUSY, RESERVED5};
 use crate::vehicle::engine::scenario::Dumps;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -53,7 +54,8 @@ fn apart(a: &[String], b: &[String]) -> f32 {
 
 fn show(tag: &str, seen: &[Dump]) {
     for (f, l) in seen.iter().step_by(160).chain(seen.last()) {
-        if l.len() <= POSITION {
+        // a gone car's or a tower's line
+        if l.len() < FIELDS.len() {
             println!("measured {tag} f{f} {}", l.join(" "));
             continue;
         }
@@ -65,6 +67,30 @@ fn show(tag: &str, seen: &[Dump]) {
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn train_yard() {
+    let ours = play("train-yard", FRAMES);
+    compare(&ours);
+    check(&ours);
+}
+
+/// data/scenarios/train-tower.txt: each tower gets its wagon under the point and empties it.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn train_tower() {
+    let ours = play("train-tower", 1790);
+    compare(&ours);
+    for (tower, wagon) in [("t1", "w1"), ("t2", "w2"), ("t3", "w3")] {
+        let seen = &ours[tower];
+        let first = |what: &str, is: &dyn Fn(&[String]) -> bool| seen.iter().find(|d| is(&d.1)).unwrap_or_else(|| panic!("{tower} never {what}")).0;
+        let flag = |l: &[String], f: i32| l[1].parse::<i32>().unwrap_or(0) & f != 0;
+        let (drawn, busy) = (first("lined up", &|l| flag(l, RESERVED5)), first("unloading", &|l| flag(l, BUSY)));
+        println!("measured {tower} lined up f{drawn}, unloading f{busy}, at the end {}", seen.last().map_or(String::new(), |d| d.1.join(" ")));
+        assert!(seen.iter().any(|d| d.1[4] == wagon), "{tower} has no {wagon}");
+        assert!(tower == "t2" || first("filled", &|l| l[2] != "0:0") > busy);
+    }
+}
+
+/// The scene on ours: each car's lines, by tag.
+fn play(scene: &str, frames: usize) -> Lines {
     let sim = boot_with("m2-26139947/proceduralmap.1000.12345.289.map", |c| c.physx = false);
     let mut h = Harness::from_sim(sim);
     // vanilla's fixed steps are on the scene's even frames
@@ -74,8 +100,8 @@ fn train_yard() {
     let hits = crate::truth::train_hits::load(std::path::Path::new(&format!("{ROOT}/out/truth/26139947")));
     assert!(!hits.is_empty(), "no traincars.json: install it, or RSF_TRAINCARS_JSON=<staged file>");
     w.resource_mut::<crate::truth::trains::TrainTracks>().hittable = hits;
-    crate::scenario::load(w, std::path::Path::new(&format!("{ROOT}/data/scenarios/train-yard.txt"))).unwrap();
-    for _ in 0..FRAMES + 2 {
+    crate::scenario::load(w, std::path::Path::new(&format!("{ROOT}/data/scenarios/{scene}.txt"))).unwrap();
+    for _ in 0..frames + 2 {
         h.advance(FRAME);
     }
     let w = h.sim.world();
@@ -85,10 +111,14 @@ fn train_yard() {
         }
     }
     let dumps = &w.resource::<Dumps>().0;
-    let ours = lines((FIRST_DUMP..).zip(dumps).map(|(f, d)| (f, d.iter().map(String::as_str).collect())));
+    lines((FIRST_DUMP..).zip(dumps).map(|(f, d)| (f, d.iter().map(String::as_str).collect())))
+}
+
+/// Prints `ours`, or where it differs from the server.log `RSF_TRAIN_WORLD` names.
+fn compare(ours: &Lines) {
     let Ok(path) = std::env::var("RSF_TRAIN_WORLD") else {
         ours.iter().for_each(|(tag, seen)| show(tag, seen));
-        return check(&ours);
+        return;
     };
     let want = vanilla(&std::fs::read_to_string(path).expect("vanilla's server.log"));
     assert!(!want.is_empty(), "no train lines in vanilla's log");
@@ -101,7 +131,7 @@ fn train_yard() {
             continue;
         }
         wrong += 1;
-        let far = |(t, m): (&Dump, &Dump)| if t.1.len() > POSITION && m.1.len() > POSITION { apart(&t.1, &m.1) } else { f32::NAN };
+        let far = |(t, m): (&Dump, &Dump)| if t.1.len().min(m.1.len()) >= FIELDS.len() { apart(&t.1, &m.1) } else { f32::NAN };
         println!("measured {tag}: {same} of {frames} dumps equal, {} m apart at the end", pairs().next_back().map_or(f32::NAN, far));
         for (i, field) in FIELDS.iter().chain(&["rear"]).enumerate() {
             let Some((t, m)) = pairs().find(|(t, m)| t.1.get(i) != m.1.get(i)) else { continue };
@@ -109,7 +139,6 @@ fn train_yard() {
         }
     }
     println!("measured {wrong} of {} cars differ", want.len());
-    check(&ours);
 }
 
 /// Car, frame, field, what vanilla's recording has there: a rammed wagon destroyed at 23 m/s and pushed off damaged at 12,

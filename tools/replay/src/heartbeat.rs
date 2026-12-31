@@ -172,7 +172,7 @@ fn phase(recs: &[Rec], clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f
 fn from_resends<'a>(sessions: impl Iterator<Item = &'a Session>, names: &Names, clocks: &[clock_ticks::Rec], origin: f64, wall0: Option<f64>) -> Phase {
     let Some(anchor) = wall0.map(|w| w - origin) else { return Phase::NoClocks };
     let frames = frames(clocks, anchor);
-    let bounds: Vec<Bound> = sessions.flat_map(|s| resends::bounds(s, s.start - origin, &frames, names)).collect();
+    let bounds: Vec<Bound> = sessions.flat_map(|s| resends::bounds(s, s.start - origin, anchor, clocks, &frames, names)).collect();
     match bounds.len() {
         0 => Phase::NoLine,
         1 => Phase::LoneResend,

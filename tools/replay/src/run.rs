@@ -67,6 +67,13 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
     let inputs::Inputs { names, mut clocks, mut rand, mut aim, mut recs, mut marks, mut spawns } = inputs::load(&a.capture, a.get("names").unwrap_or(&default_names))?;
     let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
     let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
+    let which = a.get("session").unwrap_or("last");
+    let (from, to) = (a.get("from-mark"), a.get("to-mark"));
+    let several = which == "all" || which.contains(',') || from.is_some() || to.is_some();
+    // a single life's pins carry no tags, so a spin could go to another throw
+    if several {
+        crate::throw_spins::add(&mut rand, &recs, &names);
+    }
     let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
     let wall = warp::wall_offsets(&clocks);
     recs.iter_mut().filter_map(|r| r.frame.as_mut()).for_each(|f| f.start = warp.frame_start(f));
@@ -96,9 +103,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         }
         None => None,
     };
-    let which = a.get("session").unwrap_or("last");
-    let (from, to) = (a.get("from-mark"), a.get("to-mark"));
-    if which == "all" || which.contains(',') || from.is_some() || to.is_some() {
+    if several {
         if a.get("fast").is_none() {
             return Err("several sessions or a marker window replay in lockstep only (--fast)".into());
         }

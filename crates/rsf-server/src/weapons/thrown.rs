@@ -10,6 +10,7 @@ use rsf_plugins::Hook;
 
 use super::explosive::{self, Explosive, stick};
 use super::flight::Body;
+use super::tumble::{DO_THROW_IMPL, throw_tag, tumble};
 use super::world_object::look_euler;
 use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
 use crate::entity::held::{Held, owner_player};
@@ -21,6 +22,7 @@ use crate::guns::verify::short_name;
 use crate::net::Outbox;
 use crate::plugins::action_hooks::explosive as explosive_hook;
 use crate::physics::Physics;
+use crate::rand;
 use crate::truth::weapon::ThrownFields;
 use crate::truth::{Prefabs, StringPool};
 
@@ -108,7 +110,7 @@ pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Re
     let velocity = inherited
         + dir * f.max_throw_velocity * scale
         + estimated::get(world, player).velocity * 0.5;
-    let thrown = do_throw_impl(world, player, w, &f, eye, dir, velocity, id);
+    let thrown = do_throw_impl(world, player, w, &f, eye, dir, velocity, (id, throw_tag(args)));
     explosive_hook(world, Hook::OnExplosiveThrown, player, thrown, w);
     if thrown.is_none() {
         send_throw_result(world, player, id, None);
@@ -120,10 +122,10 @@ pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Re
 
 /// port: ThrownWeapon.DoThrowImpl — the deployed prefab at the eyes facing back along the throw
 /// (`overrideAngle` when set), its velocity, spawned (with the throw result first for a
-/// predicted throw), the creator, then the attack cooldown. No tumble (no angular velocity).
+/// predicted throw), the creator, then the attack cooldown. `throw` = its id and [`throw_tag`].
 #[allow(clippy::too_many_arguments)]
 #[crate::probe::hit]
-fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields, eye: PVec3, dir: PVec3, velocity: PVec3, throw_id: u32) -> Option<Entity> {
+fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields, eye: PVec3, dir: PVec3, velocity: PVec3, throw: (u32, u64)) -> Option<Entity> {
     let [ax, ay, az] = f.override_angle;
     let facing = if [ax, ay, az] == [0.0; 3] {
         look_euler(dir * -1.0)
@@ -131,7 +133,10 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
         look_euler(rsf_physics::v3(ax, ay, az))
     };
     let e = create(world, f, eye, facing, velocity, player)?;
-    spawn_thrown(world, e, player, throw_id);
+    let spin = rand::with_scope(world, Some(throw.1), |world| {
+        tumble(world, e, f, velocity, |w| rand::range(w, DO_THROW_IMPL, -1.0, 1.0))
+    });
+    spawn_thrown(world, e, player, throw.0, spin);
     crate::deployable::media::recorder::set_up_thrown_weapon(world, w, e);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
     Some(e)
@@ -164,14 +169,14 @@ pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3
 
 /// port: ThrownWeapon.SpawnThrownEntity — a predicted throw (id ≠ 0) names its thrower and gets
 /// `Client_ThrowResult` before `Spawn` (ServerInit: an explosive's fuse, any other entity's whole
-/// chain, e.g. a recorder's `StorageContainer` inventory; then the snapshot).
+/// chain, e.g. a recorder's `StorageContainer` inventory; then the snapshot). `spin`: [`tumble`]'s.
 #[crate::probe::hit]
-pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
+pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32, spin: PVec3) {
     if throw_id != 0 {
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
             x.predicted_thrower = Some(player);
         }
-        send_throw_result(world, player, throw_id, Some(e));
+        send_throw_result(world, player, throw_id, Some((e, spin)));
     }
     if world.get::<Explosive>(e).is_some() {
         explosive::server_init(world, e);
@@ -184,10 +189,11 @@ pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_i
 /// port: ThrownWeapon.SendThrowResult — `Client_ThrowResult(throwID, net id, position, velocity,
 /// angular velocity)` to the thrower; zeros for a refused throw.
 #[crate::probe::hit]
-fn send_throw_result(world: &mut World, player: Entity, throw_id: u32, e: Option<Entity>) {
+fn send_throw_result(world: &mut World, player: Entity, throw_id: u32, thrown: Option<(Entity, PVec3)>) {
     if throw_id == 0 {
         return;
     }
+    let (e, spin) = (thrown.map(|t| t.0), thrown.map_or(PVec3::ZERO, |t| t.1));
     let (Some(conn), Some(pid)) = (
         world.get::<crate::entity::player::Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).map(|n| n.id),
@@ -204,7 +210,7 @@ fn send_throw_result(world: &mut World, player: Entity, throw_id: u32, e: Option
     args.extend(id.to_le_bytes());
     args.extend(vector_arg(pos));
     args.extend(vector_arg(vel.into()));
-    args.extend(vector_arg(crate::math::Vec3::ZERO));
+    args.extend(vector_arg(spin.into()));
     let name = world.resource::<StringPool>().get("Client_ThrowResult");
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, pid, name, args);
 }
@@ -241,7 +247,7 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
         let c = crate::children::bone_id::HitCollider::of(world, collider);
         stick::do_stick(world, e, point, normal, target, c);
     }
-    spawn_thrown(world, e, player, id);
+    spawn_thrown(world, e, player, id, PVec3::ZERO);
     crate::deployable::media::recorder::set_up_thrown_weapon(world, w, e);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
     explosive_hook(world, Hook::OnExplosiveDropped, player, Some(e), w);
