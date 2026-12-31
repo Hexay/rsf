@@ -9,6 +9,7 @@ pub(crate) mod checks;
 pub(crate) mod contacts;
 pub(crate) mod contents;
 pub mod disk;
+pub(crate) mod host_gone;
 mod moved;
 pub mod rotation;
 pub mod trigger;
@@ -156,7 +157,13 @@ fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: 
 /// vehicle is in the way. Not ported: a sleeper's fall.
 #[crate::probe::hit]
 pub fn unparent(world: &mut World, player: Entity) {
-    set_parent(world, player, None);
+    if of(world, player).is_some() {
+        set_parent(world, player, None);
+    } else {
+        // a killed host's: `SetParent(null)` sends an unparented player too
+        send_network_update_immediate(world, player);
+        crate::entity::held_children::send_children_network_update_immediate(world, player);
+    }
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
         ah.state.player.unparent_time = now;

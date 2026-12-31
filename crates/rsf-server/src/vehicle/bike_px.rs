@@ -10,7 +10,7 @@ use rsf_vehicle::bike_stab_port::BikeBodyEnv;
 use rsf_vehicle::math::V3;
 
 use super::engine::env::WorldEnv;
-use crate::item_physics::physx::cars;
+use crate::item_physics::physx::{car_door, cars};
 
 /// `RigidbodyConstraints.FreezeRotationZ` as PxRigidDynamicLockFlag `eLOCK_ANGULAR_Z`.
 const FREEZE_ROTATION_Z: u8 = 32;
@@ -32,7 +32,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     if !asleep {
         let grounded = v.car.physics.as_ref().is_some_and(rsf_vehicle::car_physics_update::is_grounded);
         let steer_angle = v.car.physics.as_ref().map_or(0.0, |s| s.steer_angle);
-        let mut benv = BikeEnv { world: env.world, e: env.e, grounded, steer_angle };
+        let mut benv = BikeEnv { world: env.world, e: env.e, body: &mut v.car.body, grounded, steer_angle };
         let dt = crate::item_physics::FIXED_DT;
         rsf_vehicle::bike_stab_port::awake_bike_physics_tick(&mut benv, v.id, &tune, &mut v.ride.stab, v.flags, speed, steer_angle, dt);
     }
@@ -44,11 +44,13 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
             c.lock = lock;
         }
     });
+    car_door::follow_state(env.world, env.e);
 }
 
 struct BikeEnv<'w> {
     world: &'w mut World,
     e: Entity,
+    body: &'w mut rsf_physics::rigid::body::Body,
     grounded: bool,
     steer_angle: f32,
 }
@@ -97,7 +99,9 @@ impl BikeBodyEnv for BikeEnv<'_> {
         rsf_vehicle::ground_parts::bike_clamp_yaw_rate(&mut w, self.grounded, self.steer_angle);
         cars::with_car(self.world, self.e, |px, c| px.set_velocity(c.id, st.v, w));
     }
-    fn sync_sidecar_capsule(&mut self, _ent: u64) {}
+    fn sync_sidecar_capsule(&mut self, _ent: u64) {
+        super::crane_body::sync_sidecar_capsule(self.world, self.e, self.body);
+    }
     // TODO(exact): Unity's mask 1218511105 and QueryTriggerInteraction.Ignore; the scene raycast takes neither
     fn raycast_down_normal(&mut self, _ent: u64) -> Option<V3> {
         let p = self.world.get::<crate::entity::Transform>(self.e)?.position;
@@ -118,8 +122,7 @@ impl BikeBodyEnv for BikeEnv<'_> {
     }
 }
 
-/// A bike's tuning when it is one the scene can hold: a sidecar's second Rigidbody and hinge are not modelled.
-/// TODO(exact): Motorbike_Sidecar's `sidecarRigidBody`.
+/// A bike's tuning.
 pub fn tune(world: &World, e: Entity) -> Option<BikeTune> {
-    super::car_px::fields(world, e)?.bike.filter(|t| !t.has_sidecar)
+    super::car_px::fields(world, e)?.bike
 }

@@ -1,0 +1,16 @@
+entry = "decay-vehicles-s20"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 49f736810 fails it too (no branch touches its toml)"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "differ"
+before = 1
+after = 2
+commit = "f0600a3b1"
+wave = "20261231-102033-stack-1231ao"
+branches = ["stack-1231ao"]

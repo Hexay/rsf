@@ -21,13 +21,14 @@ use crate::vehicle::engine::Engine;
 use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
 
 const TICK: Duration = Duration::from_micros(62_500);
-const TERMS: [&str; 9] = ["ahead m/s", "side m/s", "up m/s", "pitch deg/s", "yaw deg/s", "roll deg/s", "place mm", "aim deg", "own"];
+const TERMS: [&str; 12] =
+    ["ahead m/s", "side m/s", "up m/s", "pitch deg/s", "yaw deg/s", "roll deg/s", "place mm", "aim deg", "own", "sidecar m/s", "sidecar deg/s", "sidecar mm"];
 
 pub(super) struct Row {
     pub t: f32,
     pub kind: String,
     /// Ours less vanilla's, as [`TERMS`].
-    pub off: [f32; 9],
+    pub off: [f32; 12],
     note: String,
 }
 
@@ -57,6 +58,10 @@ fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
         }
         px.set_body_pose(c.id, [r.position[0], r.position[1], r.position[2], q[0], q[1], q[2], q[3]], true);
         px.set_velocity(c.id, r.velocity, r.spin);
+        if let (Some(d), Some((pose, v, spin))) = (&c.door, r.sidecar()) {
+            px.set_body_pose(d.id, pose, true);
+            px.set_velocity(d.id, v, spin);
+        }
     })
     .expect("not in the scene");
     cars::write_back(w);
@@ -79,7 +84,18 @@ fn compare(w: &World, e: Entity, r: &Rec, next: &Rec) -> Row {
         _ => next.own_state(v),
     };
     let _ = write!(note, " on {}", below(w, e));
-    Row { t: r.time, kind: r.kind(), off: [dv[2], dv[0], dv[1], dw[0], dw[1], dw[2], place, 2.0 * same.acos().to_degrees(), own], note }
+    let [cart_v, cart_w, cart_place] = sidecar(w, e, next);
+    let off = [dv[2], dv[0], dv[1], dw[0], dw[1], dw[2], place, 2.0 * same.acos().to_degrees(), own, cart_v, cart_w, cart_place];
+    Row { t: r.time, kind: r.kind(), off, note }
+}
+
+/// How far a sidecar's own body is off: m/s, deg/s, mm.
+fn sidecar(w: &World, e: Entity, next: &Rec) -> [f32; 3] {
+    let (Some((pose, v, spin)), Some(scene)) = (next.sidecar(), w.get_non_send::<crate::item_physics::physx::Scene>()) else { return [0.0; 3] };
+    let Some(door) = scene.cars.iter().find(|c| c.e == e).and_then(|c| c.door.as_ref()) else { return [f32::NAN; 3] };
+    let st = scene.world.state(door.id);
+    let apart = |a: &[f32], b: &[f32]| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt();
+    [apart(&st.v, &v), apart(&st.w, &spin).to_degrees(), apart(&st.p, &pose) * 1000.0]
 }
 
 /// What the terrain check's ray finds: the entity's prefab or the map's collider, its layer and height below the pivot.

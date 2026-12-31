@@ -39,6 +39,18 @@ pub fn spawn_at(world: &mut World, prefab: u32, uid: u64, pos: crate::math::Vec3
     true
 }
 
+/// port: GenericSpawnPoint.ObjectSpawned of an in-window spawn a pin placed (a monument's door barricades).
+#[crate::probe::hit]
+pub fn object_spawned(world: &mut World, uid: u64, prefab: u32, pos: crate::math::Vec3) {
+    let Some(e) = world.resource::<crate::entity::NetIndex>().0.get(&NetId(uid)).copied() else { return };
+    if world.get::<super::members::Instance>(e).is_some() {
+        return;
+    }
+    if let Some(fx) = super::members::adopt_with_effect(world, e, prefab, pos) {
+        super::spawn::object_spawned_effect(world, e, &fx);
+    }
+}
+
 /// port: SpawnGroup.Spawn(int) of a pinned spawn: the first registered, active group (SpawnHandler's
 /// `$handlerIndex` walk) of `prefab` with room places it at a free point with uid `uid`.
 #[crate::probe::hit]

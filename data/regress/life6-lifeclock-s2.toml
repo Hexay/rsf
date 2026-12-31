@@ -96,17 +96,18 @@ absent = [
     "rpc togglefiremode missing update @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
     "rpc unlocksign missing rpc updateditemcontainer @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
     "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "rpc unlocksign missing effect barricade_spawn @ sign.post.single: -",
 ]
 causes = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc server_fireclientprojectile missing rpc updateditemcontainer @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing update @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc starttutorial extra update @ player: -",
-    "rpc unlocksign missing effect barricade_spawn @ sign.post.single: -",
 ]
 accepted = [
     "client_recievelocalrelationships sends move with vanilla's sleeper half bounds (BasePlayer.WorldSpaceBounds; 999b62c7): 2 actions fixed (…848 #16, #36 mugshot), 2 new (…400 #3, #15); master+a1fad3c0 = 56 (out/b15-diag/b16) [fix-gatherfarm14b-pin] — let through: differ 57>56; cause back: ConsoleCommand extra destroy hammer.entity @ -: -; cause back: ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish; cause back: rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
