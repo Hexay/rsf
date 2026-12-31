@@ -290,9 +290,12 @@ fn a_bitten_sleeper_is_named_by_its_player() {
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
     let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()), (101, "directionaldamage".to_owned())]);
     let mut bites = animals(&plan, &life, &names, &Evidence::default()).bites;
-    crate::bite_evidence::name_sleepers(&mut bites, |id| (id == OWN).then_some(765));
+    let mut back = bites.clone();
+    crate::bite_evidence::name_sleepers(&mut bites, &[(Some(OWN), 765, 0.0, 2.0)]);
     let bites: Vec<_> = bites.iter().map(|b| (b.t, b.attacker, b.target, b.userid, b.damage)).collect();
     assert_eq!(bites, vec![(3.0, 10, 0, 765, 35.0), (4.0, 10, 600, 0, 35.0)]);
+    crate::bite_evidence::name_sleepers(&mut back, &[(Some(OWN), 765, 0.0, 2.0), (Some(700), 765, 2.5, 9.0)]);
+    assert_eq!((back[0].target, back[0].userid), (OWN, 0), "its player is back in another body");
 }
 
 #[test]
