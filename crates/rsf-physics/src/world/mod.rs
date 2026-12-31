@@ -3,6 +3,7 @@
 
 mod box_cast;
 mod build;
+mod capsule_cast;
 mod dynamic;
 mod map_entities;
 mod filter;

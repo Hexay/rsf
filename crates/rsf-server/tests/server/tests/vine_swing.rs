@@ -20,7 +20,9 @@ use crate::vehicle::vine::{SV_DESCEND, SV_SWING};
 
 const VINE: u32 = 3_723_401_517;
 const PATH: &str = "assets/prefabs/building/swinging.vine/vineswingmountable.prefab";
-const TREE: u32 = 401_593_261;
+pub(super) const STUMP: u32 = 3_530_583_454;
+const STUMP_PATH: &str = "assets/content/nature/treessource/kapok_tree/vineswingingtreestump.prefab";
+pub(super) const TREE: u32 = 401_593_261;
 const TREE_PATH: &str = "assets/bundled/prefabs/autospawn/resource/vine_swinging/vineswingingtree02.prefab";
 
 fn hex(v: &[f32]) -> Value {
@@ -38,15 +40,15 @@ fn launch_points() -> Value {
     }] }] })
 }
 
-struct Jungle {
-    h: Harness,
-    trees: Vec<Entity>,
+pub(super) struct Jungle {
+    pub h: Harness,
+    pub trees: Vec<Entity>,
     at: Vec3,
 }
 
 impl Jungle {
     /// Trees along +z, each (distance, yaw) from 2 m behind the player.
-    fn new(trees: &[(f32, f32)]) -> Self {
+    pub fn new(trees: &[(f32, f32)]) -> Self {
         let mut c = content(|d| {
             d["pool"][PATH] = json!(VINE);
             d["pool"][TREE_PATH] = json!(TREE);
@@ -65,12 +67,20 @@ impl Jungle {
             tree["path"] = json!(TREE_PATH);
             tree["type"] = json!("VineSwingingTree");
             tree["typeChain"] = json!(["VineSwingingTree", "TreeEntity", "ResourceEntity", "BaseEntity"]);
-            tree["fields"] = json!({ "VineSpawnHeight": 35.0, "VineSpawnRadius": 10.0 });
+            tree["fields"] = json!({ "VineSpawnHeight": 35.0, "VineSpawnRadius": 10.0, "StumpPrefab": STUMP_PATH });
+            let mut stump = tree.clone();
             d["entities"].as_array_mut().unwrap().push(tree);
+            d["pool"][STUMP_PATH] = json!(STUMP);
+            stump["prefabID"] = json!(STUMP);
+            stump["path"] = json!(STUMP_PATH);
+            stump["type"] = json!("VineSwingingTreeStump");
+            stump["typeChain"] = json!(["VineSwingingTreeStump", "BaseEntity"]);
+            stump["fields"] = json!({ "MinTreeRespawnTime": 3.0, "MaxTreeRespawnTime": 3.0, "TreePrefabs": [PATH, TREE_PATH] });
+            d["entities"].as_array_mut().unwrap().push(stump);
         });
         c.truth.prefabs.vines = crate::truth::vines::LaunchPoints::from_json(&launch_points().to_string()).unwrap().into();
         let mut h = Harness::with_content(|_| {}, c);
-        h.join(1, 7);
+        h.join(1, 76_561_198_000_000_001);
         let at = h.sim.world().get::<Transform>(player(&h, 1)).unwrap().position;
         h.wake(1, at);
         let w = h.sim.world_mut();
@@ -88,13 +98,13 @@ impl Jungle {
         j
     }
 
-    fn run(&mut self, seconds: f32) {
+    pub fn run(&mut self, seconds: f32) {
         for _ in 0..(seconds / 0.02).ceil() as u32 {
             self.h.advance(Duration::from_millis(20));
         }
     }
 
-    fn vines(&mut self) -> Vec<Entity> {
+    pub fn vines(&mut self) -> Vec<Entity> {
         let w = self.h.sim.world_mut();
         let mut all: Vec<_> = w.query::<(Entity, &Networkable)>().iter(w).filter(|(_, n)| n.prefab_id == VINE).map(|(e, n)| (n.id.0, e)).collect();
         all.sort_unstable();
@@ -119,7 +129,7 @@ impl Jungle {
     }
 }
 
-const PAIR: [(f32, f32); 2] = [(0.0, 0.0), (24.0, 180.0)];
+pub(super) const PAIR: [(f32, f32); 2] = [(0.0, 0.0), (24.0, 180.0)];
 
 #[test]
 fn trees_facing_each_other_hang_a_vine_each() {
@@ -157,6 +167,9 @@ fn a_swing_carries_the_player_over_and_lets_go_at_the_far_tree() {
     assert!(!j.has(vine, ON) && j.has(vine, RESERVED1) && j.has(vine, RESERVED3));
     assert!((j.z(vine) - 20.0).abs() < 0.01, "at the vacant arrival point: {}", j.z(vine));
     assert!(j.z(player(&j.h, 1)) > 15.0, "the player got off at the far tree");
+    let life = j.h.sim.world().get::<crate::entity::player::Player>(player(&j.h, 1)).unwrap().life_story.clone().unwrap();
+    let swung = life.generic_stats.iter().find(|s| s.key.as_deref() == Some("vine_distance")).map(|s| s.value);
+    assert_eq!(swung, Some(20), "OnPlayerDismounted");
 }
 
 #[test]
@@ -210,6 +223,28 @@ fn a_vine_moves_in_the_frame_it_is_swung() {
     j.h.now += Duration::from_millis(500);
     j.rpc(vine, SV_SWING, vec![1]);
     assert!(j.z(vine) > from + 0.5, "InvokeHandler.LateUpdate follows the RPC: {from} to {}", j.z(vine));
+}
+
+/// The capsule's edge meets the pole by half a millimetre.
+#[test]
+fn a_pole_its_capsule_only_grazes_stops_a_swing() {
+    let mut j = Jungle::new(&PAIR);
+    let (vine, at) = (j.vines()[0], j.at);
+    let pole = Collider {
+        geom: Geom::Box(rsf_physics::Obb { center: v3(at.x + 1.4995, at.y, at.z + 10.0), rotation: Quat::IDENTITY, half: v3(1.0, 90.0, 0.001) }),
+        layer: 21,
+        owner: 0,
+        px: None,
+    };
+    let mut library = rsf_physics::library::ColliderLibrary::default();
+    let shape = rsf_physics::library::PartShape::Capsule { center: v3(0.0, 0.0, 0.0), radius: 0.5, height: 2.0, direction: 1 };
+    library.insert_prefab(VINE, vec![rsf_physics::library::Part { layer: 27, exclude_layers: 0, chain: Vec::new(), shape }]);
+    let world = Arc::new(PhysicsWorld::new(None, vec![pole]));
+    j.h.sim.world_mut().insert_resource(Physics { world, library: Arc::new(library), ..Physics::empty() });
+    j.rpc(vine, SV_SWING, vec![1]);
+    j.run(1.5);
+    assert_eq!(j.seat(), None, "let go at {}", j.z(vine));
+    assert!(j.z(player(&j.h, 1)) < 10.0);
 }
 
 #[test]

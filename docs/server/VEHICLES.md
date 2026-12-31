@@ -248,7 +248,8 @@ PhysX vehicle SDK: research/physx-stage14-vehicles.md.
   vanilla swing under `+rsf.framegrid 1`: a pose turns with every frame's step. A sent position is then vanilla's of that
   frame to the bit, before or after the frame's `ProcessMovement`: vanilla's `InvokeHandler` fills a finished invoke's
   slot with its last one, so the position tick changes sides with invokes ours doesn't have; ours always sends after.
-  Missing: the exact capsule sweep, the tree stump, the distance stat.
+  TODO(exact): a vine sends its resting pose once less than vanilla after an arrival. `vine/ride.rs`: the distance
+  stat; `vine/stump.rs`: the stump a tree leaves and the tree that grows from it.
   A `spawn`ed vine is never `Initialise`d (every vine the bigmap bots touch: `vineMountable`
   origin/destinations empty). There `SV_Descend` (IsVisible 3, unmounted vine) faces
   the vine along the flat body forward, starts its position tick, mounts without checks (the
