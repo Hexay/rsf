@@ -1,0 +1,59 @@
+# boats-drive.txt: each fixed step's inputs, body and buoyancy; every stroke; the sleep and priority checks. Caps are per second.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "BaseBoat.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.flags", "this._health", "this.gasPedal", "this.targetGasPedal", "this.steering", "this.lastHadDriverTime", "this.pidController", "this.buoyancy.enabled", "this.buoyancy.submergedFraction", "this.buoyancy.buoyancyScale", "this.buoyancy.timeInWater", "this.buoyancy.<timeOutOfWater>k__BackingField", "this.buoyancy.<BuoyancyPriority>k__BackingField", "this.buoyancy.points.*.randomOffset", "this.buoyancy.points.*.wasSubmergedLastFrame"]
+cap = 400
+
+[[probe]]
+fn = "Kayak.DriverInput"
+clock = true
+watch = ["inputState.current.buttons", "this.playerPaddleCooldowns", "this.rigidBody"]
+cap = 100
+
+[[probe]]
+fn = "Buoyancy.CheckSleepState"
+clock = true
+watch = ["this.enabled", "this.timeInWater", "this.hadLocalPlayers"]
+cap = 40
+
+[[probe]]
+fn = "Buoyancy.Sleep"
+clock = true
+watch = ["this.enabled"]
+cap = 40
+
+[[probe]]
+fn = "Buoyancy.Wake"
+clock = true
+watch = ["this.enabled"]
+cap = 40
+
+# the two vectors (data/vector-probes/server/auto-vehicles-1.toml and -2.toml's entries)
+[[probe]]
+fn = "Buoyancy.LowPriorityCheck"
+save = true
+clock = true
+ret = true
+state = ["<BuoyancyPriority>k__BackingField", "@BaseEntity", "@Buoyancy", "transform.localScale", "transform.position", "transform.rotation"]
+statics = ["ConVar.Server.lowPriorityBuoyancyRange"]
+rng = true
+invokes = true
+cap = 10
+
+[[probe]]
+fn = "Kayak.LowPriorityCheck"
+save = true
+clock = true
+ret = true
+state = ["@BaseEntity", "@Kayak", "buoyancy.<BuoyancyPriority>k__BackingField", "flags", "transform.localScale", "transform.position", "transform.rotation"]
+statics = ["ConVar.Server.lowPriorityBuoyancyRange"]
+rng = true
+invokes = true
+cap = 10

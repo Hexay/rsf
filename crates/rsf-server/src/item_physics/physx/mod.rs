@@ -97,6 +97,8 @@ pub struct Scene {
     buoyancy_off: bevy_ecs::entity::EntityHashSet,
     /// Kayaks whose `BuoyancyPriority` is Low (`kayak`); here for the same reason.
     low_priority: bevy_ecs::entity::EntityHashSet,
+    /// Boats and submarines whose `prevSleeping` is true (`buoyancy::server_wakes`); here for the same reason.
+    prev_sleeping: bevy_ecs::entity::EntityHashSet,
     /// Each submarine's hits since its last collision damage; here for the same reason.
     sub_hits: bevy_ecs::entity::EntityHashMap<sub_collision::Hits>,
     /// Each held player boat's own Buoyancy and state; here for the same reason.
@@ -149,6 +151,7 @@ fn init(world: &mut World) -> Result<(), String> {
         buoyancy: Default::default(),
         buoyancy_off: Default::default(),
         low_priority: Default::default(),
+        prev_sleeping: Default::default(),
         sub_hits: Default::default(),
         player_boats: Default::default(),
         sail_waits: Default::default(),
@@ -194,6 +197,7 @@ pub fn simulate(world: &mut World, now: f32) {
     }
     wheel_ids::sync(world);
     buoyancy::pinned_wakes(world);
+    buoyancy::server_wakes(world);
     boat::follow_bobbers(world);
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
     if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() && rides::wanted(world).is_empty() {
