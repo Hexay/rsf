@@ -113,6 +113,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, was_player_
         mounted: mounted || world.get::<crate::vehicle::Mounted>(e).is_some(),
         stalled: was_player_stalled,
         has_parent: parent != 0,
+        frame_added: crate::clocks::frames::running_taken(world),
         who,
     };
     let Some(mut ah) = world.get_mut::<AntiHack>(e) else {

@@ -85,6 +85,8 @@ namespace Rsf.Truth
                     {
                         var def = GameManager.server.FindPrefab(e.PrefabName)?.GetComponent<NPCVendingMachine>();
                         if (vm.vendingOrders != null && vm.vendingOrders != def?.vendingOrders) rec["vendingOrders"] = vm.vendingOrders.name;
+                        var token = VendingDump.Token(vm);
+                        if (token != null && (def == null || token != VendingDump.Token(def))) rec["translationToken"] = token;
                         var alt = vm.alternativeVendingOrders ?? new NPCVendingOrder[0];
                         if (!alt.SequenceEqual(def?.alternativeVendingOrders ?? new NPCVendingOrder[0]))
                             rec["alternativeVendingOrders"] = alt.Select(o => o != null ? o.name : null).ToList();

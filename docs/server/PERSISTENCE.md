@@ -178,14 +178,14 @@ items out (putting items in: not yet).
 Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboard
 `lastCountedTime`, life stories' `timeBorn`) survive restarts.
 
-## Verification (2026-10-24)
+## Verification
 
-- `tests::persist_vanilla` (ignored; out/m2-26139947, out/{truth,physics,building,combat}/26139947):
-  vanilla's save of 1000/12345 loaded exactly as the server boots and saved at once — **997/997
-  records, same order, 994 byte-identical**; the 3 others differ only in a clock vanilla writes
-  from its own uptime (`EnvSync environment.engineTime`, 2 × `HarborCraneContainerPickup
-  harborCrane.time`). Of the 997, 924 are restored and 73 dormant (written as loaded). Then save → load → save is
-  byte-identical (whole file, header included).
+- `tests::persist_vanilla` (`tools/data-tests.sh <log dir> persist_vanilla`): vanilla's save of 1000/12345, loaded as the server
+  boots and saved at once, against `persist::reload`: a model of what vanilla's own load and save make of that file (one more Euler
+  round trip per rotation, life stories, flags, camper poses), from the file and the prefabs' truth. Its `KNOWN` lists the fields
+  vanilla writes from its uptime. `the_model_of_vanillas_load_makes_vanillas_next_save` checks the model without our server: a det run's
+  `world.sav` through it against vanilla's `det-end.sav`; `RAN` lists what the seconds between them change.
+  TODO(exact): a sleeping NPC's `ServerFall` flag, which `npc::spawn::load_asleep` doesn't set: both save tests fail on it.
 - Fixed on the way: loaded containers keep their saved slots/flags (the dump's `inventorySlots`
   is wrong for ovens and workbenches; a dispenser's NoItemInput), items keep nested contents and
   cook times.

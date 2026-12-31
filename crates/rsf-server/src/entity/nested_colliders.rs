@@ -145,9 +145,29 @@ fn assign(fates: &[(Nested, Fate)], trigger: bool, out: &mut Vec<Collider>) {
     });
 }
 
-/// `e`'s freshly placed prefab colliders, one a library part in order: the nested ones named or left out. In the frame
+/// [`assign`] for solids that are only some of the library's parts (a shop's shutter shut or open): a nested one is the
+/// collider its part places at `root`, to the bit.
+fn assign_placed(fates: &[(Nested, Fate)], lib: &ColliderLibrary, parts: &[Part], root: &Trs, out: &mut Vec<Collider>) {
+    for (n, fate) in fates {
+        for part in n.parts.iter().filter_map(|&i| parts.get(i as usize)) {
+            let Some(c) = lib.place_collider(part, root, None, 0) else { continue };
+            let bounds = c.geom.aabb();
+            let same = |o: &Collider| {
+                let b = o.geom.aabb();
+                o.layer == c.layer && b.min == bounds.min && b.max == bounds.max
+            };
+            let Some(at) = out.iter().position(same) else { continue };
+            match fate {
+                Fate::Child(o) => out[at].owner = *o,
+                Fate::Gone => drop(out.remove(at)),
+            }
+        }
+    }
+}
+
+/// `e`'s freshly placed prefab colliders, in the library's order: the nested ones named or left out. In the frame
 /// `e` is created its nested entities aren't there yet: [`settle`] does it then.
-pub(super) fn name(world: &World, e: Entity, lib: &ColliderLibrary, solids: &mut Vec<Collider>, triggers: &mut Vec<Collider>) {
+pub(super) fn name(world: &World, e: Entity, lib: &ColliderLibrary, root: &Trs, solids: &mut Vec<Collider>, triggers: &mut Vec<Collider>) {
     let Some(net) = world.get::<Networkable>(e) else { return };
     let new = world.get_resource::<crate::sim::SimTime>().is_none_or(|t| t.frame == net.creation_frame);
     if new && world.get::<NetChildren>(e).is_none_or(|c| c.0.is_empty()) {
@@ -157,8 +177,11 @@ pub(super) fn name(world: &World, e: Entity, lib: &ColliderLibrary, solids: &mut
     if fates.is_empty() {
         return;
     }
-    if solids.len() == lib.prefab(net.prefab_id).map_or(0, <[_]>::len) {
+    let parts = lib.prefab(net.prefab_id).unwrap_or_default();
+    if solids.len() == parts.len() {
         assign(&fates, false, solids);
+    } else {
+        assign_placed(&fates, lib, parts, root, solids);
     }
     if triggers.len() == lib.triggers(net.prefab_id).len() {
         assign(&fates, true, triggers);

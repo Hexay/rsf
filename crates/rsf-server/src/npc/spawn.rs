@@ -88,7 +88,7 @@ pub fn restored(world: &mut World, e: Entity) {
         .get::<Restored>(e)
         .and_then(|r| r.0.base_combat.as_deref())
         .map_or((0.0, false), |c| (c.health, c.state != 0));
-    world.entity_mut(e).insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
+    world.entity_mut(e).insert((Npc::default(), Combat { health, dead, last_notify_frame: 0 }));
     let root = world.get::<Restored>(e).is_some_and(|r| r.0.parent.as_deref().is_none_or(|p| p.uid.0 == 0));
     if root && world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
         crate::entity::colliders::rebuild_colliders(world, e);
@@ -123,10 +123,11 @@ pub fn start_life_story(world: &mut World, e: Entity) {
 
 /// BasePlayer.Load's `StartSleeping()` and `Connected` off, for a disk boot's NPC (as [`start_life_story`]); its
 /// OfflineMetabolism row is `determinism::start_list`'s.
-/// TODO(exact): StartSleeping's SetServerFall and ScheduledDeath (a safe zone's) aren't queued: both end by the 3 s wake.
+/// TODO(exact): StartSleeping's ScheduledDeath (a safe zone's) isn't queued: a keeper's 3 s wake cancels it.
 pub fn load_asleep(world: &mut World, e: Entity) {
     if let Some(f) = crate::entity::player_flags::get(world, e) {
         crate::entity::player_flags::put(world, e, f & !flags::CONNECTED | flags::SLEEPING);
+        crate::entity::server_fall::set_server_fall(world, e, true);
     }
 }
 
@@ -161,7 +162,7 @@ pub fn spawned(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(Combat { health, dead: false, last_notify_frame: 0 });
         crate::combat::hurt::set_health(world, e, health);
     }
-    world.entity_mut(e).insert(Npc);
+    world.entity_mut(e).insert(Npc::default());
     if !crate::plugins::player_hooks::player_collider_enable(world, e) && world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
         crate::entity::colliders::add_colliders(world, e);
     }
@@ -208,7 +209,7 @@ pub fn spawn(world: &mut World, uid: u64, prefab: u32, msg: ProtoEntity, parent:
         }
         None => {
             let (health, dead) = health.unwrap_or((0.0, false));
-            ent.insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
+            ent.insert((Npc::default(), Combat { health, dead, last_notify_frame: 0 }));
         }
     }
     if parent.is_none() {

@@ -57,12 +57,22 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
 }
 
 /// [`on_given_to_player`] of a whole item out of another container: `RemoveFromContainer`'s OnParentChanged first leaves its
-/// associated entity without a parent.
+/// associated entity without a parent, and its held entity off the looted player.
 pub fn on_taken_to_player(world: &mut World, player: Entity, item_uid: u64) {
     if let Some(item) = item_of(world, player, item_uid).cloned() {
-        on_left_loot(world, &item);
+        if on_a_player(world, NetId(item.held_entity)) {
+            left_container(world, player, item_uid);
+        } else {
+            on_left_loot(world, &item);
+        }
     }
     on_given_to_player(world, player, item_uid);
+}
+
+fn on_a_player(world: &World, held: NetId) -> bool {
+    let of = |id: NetId| world.resource::<NetIndex>().0.get(&id).copied();
+    let owner = of(held).and_then(|e| world.get::<super::held::Held>(e)?.owner);
+    owner.and_then(of).is_some_and(|o| world.get::<super::player::Player>(o).is_some())
 }
 
 fn item_of(world: &World, player: Entity, uid: u64) -> Option<&Item> {

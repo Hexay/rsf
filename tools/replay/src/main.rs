@@ -147,6 +147,7 @@ mod server;
 mod shifts;
 mod shop_runs;
 mod signal_pins;
+mod sleeper_runs;
 mod standing;
 mod statediff;
 mod sync_sends;

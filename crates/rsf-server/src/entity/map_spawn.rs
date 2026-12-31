@@ -24,6 +24,8 @@ pub struct SceneFields {
     pub go_path: Option<String>,
     /// NPCVendingMachine `vendingOrders` asset name.
     pub vending_orders: Option<String>,
+    /// NPCVendingMachine `Phrase.token`: a monument's shops have names their prefab lacks.
+    pub translation_token: Option<String>,
     /// An IOEntity's `{inputs, outputs}` slot arrays when the scene's lengths differ from the
     /// prefab's (`ioSlots`, entities.json's slot form).
     pub io_slots: Option<serde_json::Value>,
@@ -70,6 +72,8 @@ struct Rec {
     go_path: Option<String>,
     #[serde(rename = "vendingOrders")]
     vending_orders: Option<String>,
+    #[serde(rename = "translationToken")]
+    translation_token: Option<String>,
     #[serde(rename = "ioSlots")]
     io_slots: Option<serde_json::Value>,
 }
@@ -117,7 +121,12 @@ pub fn spawn_fresh(world: &mut World) {
         let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
         let scale = r.scale.map_or(Vec3::new(1.0, 1.0, 1.0), |s| Vec3::new(s[0], s[1], s[2]));
         let euler = stored.euler;
-        let fields = SceneFields { go_path: r.go_path.clone(), vending_orders: r.vending_orders.clone(), io_slots: r.io_slots.clone() };
+        let fields = SceneFields {
+            go_path: r.go_path.clone(),
+            vending_orders: r.vending_orders.clone(),
+            translation_token: r.translation_token.clone(),
+            io_slots: r.io_slots.clone(),
+        };
         // the DisableSave ones are never saved (SaveRestore.ClearMapEntities keeps them)
         let e = if r.kept {
             super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned, fields, crate::persist::save_list::Unsaved))
