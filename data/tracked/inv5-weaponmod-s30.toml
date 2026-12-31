@@ -1,0 +1,16 @@
+entry = "inv5-weaponmod-s30"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 75
+after = 82
+commit = "794bc0a86"
+wave = "20261231-171054-stack-1231bm"
+branches = ["stack-1231bm"]
