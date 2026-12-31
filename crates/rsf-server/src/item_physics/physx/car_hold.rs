@@ -35,6 +35,9 @@ impl CarPx {
             (false, true) => veh.renew(),
             _ => {}
         }
+        if let Some(d) = self.door.as_mut().filter(|_| on && wheel >= root) {
+            d.configure_substeps();
+        }
     }
 }
 

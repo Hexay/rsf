@@ -1,5 +1,7 @@
 //! A battering ram's door in the scene: a second Rigidbody with the ram's last two wheels, hinged to the ram
-//! (`BatteringRam.doorRigidBody`, `doorJoint`; the joint's words: rsf-physx hinge.rs).
+//! (`BatteringRam.doorRigidBody`, `doorJoint`; the joint's words: rsf-physx hinge.rs). A motorbike's sidecar
+//! (`Bike.sidecarRigidBody`, one wheel) is held the same way; read "door" as either.
+//! TODO(exact): contacts of the sidecar's own body don't reach `Bike.OnCollision`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::Trs;
@@ -23,6 +25,8 @@ pub struct Door {
     kinematic: bool,
     /// Whether a step has moved it since it joined.
     pub moved: bool,
+    /// Whether its vehicle has CarPhysics' substeps.
+    pub(super) configured: bool,
     ids: (Vec<u32>, Option<u32>),
 }
 
@@ -31,6 +35,12 @@ impl Door {
         drop(self.joint);
         drop(self.veh);
         px.remove_dynamic(self.id);
+    }
+
+    /// `ConfigureVehicleSubsteps(1000, 1, 1)` on one of its wheels, which CarPhysics calls when it switches one back on.
+    pub(super) fn configure_substeps(&mut self) {
+        self.veh.set_substeps(1000.0, 1, 1);
+        self.configured = true;
     }
 
     /// Its wheels' and its joint's constraint ids (`wheel_ids`).
@@ -61,15 +71,20 @@ fn below(rigs: &[WheelRig], depth: usize) -> Vec<WheelRig> {
     rigs.iter().map(|r| WheelRig { levels: r.levels[depth.min(r.levels.len())..].to_vec(), ..r.clone() }).collect()
 }
 
-/// The door's Rigidbody: kinematic from the prefab, its first mass round runs when the ram's first VehicleFixedUpdate
-/// makes it dynamic (tap CarShapesTap, a spawned ram).
+/// The child's Rigidbody. A ram's door is kinematic from the prefab, its first mass round runs when the ram's first
+/// VehicleFixedUpdate makes it dynamic (tap CarShapesTap, a spawned ram); a sidecar has its mass frame as dumped.
 fn body(world: &World, ram: Entity, hinge: &ChildHinge, chain: &[Local]) -> Result<Body, String> {
     let trs: Vec<Trs> = chain.iter().map(|l| Trs { position: l.position, rotation: l.rotation, scale: l.scale }).collect();
-    let mut body = Body { kinematic: true, ..Body::default() };
+    let mut body = Body { kinematic: hinge.kinematic, ..Body::default() };
     body.set_global_pose(Pose { q: world_rotation(chain), p: world_position(chain) });
     body.unity_set_mass(hinge.frame.mass)?;
     crate::vehicle::car_body_live::append_colliders(world, &mut body, &trs, ram, Some(&hinge.path))?;
-    body.unity_set_kinematic(false)?;
+    if hinge.kinematic {
+        body.unity_set_kinematic(false)?;
+    } else {
+        body.set_cmass_local_pose(Pose { q: hinge.frame.inertia_rotation, p: hinge.frame.centre_of_mass });
+        body.set_mass_space_inertia_tensor(hinge.frame.inertia);
+    }
     Ok(body)
 }
 
@@ -82,25 +97,31 @@ pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHing
     let chain: Vec<Local> = ram_chain.iter().chain(&levels).copied().collect();
     let body = body(world, ram, hinge, &chain)?;
     let shapes = actor_shapes(world, ram, &body);
+    // collisionDetectionMode, which vehiclebodies.json lacks: the ram's door Discrete, the sidecar ContinuousDynamic
+    let bike = world.get::<crate::vehicle::Vehicle>(ram).is_some_and(|v| matches!(v.kind, crate::vehicle::Kind::Bike { .. }));
+    let mode = if bike { 2 } else { 0 };
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     let rigs = below(rigs, levels.len());
     let mask = s.collides[usize::from(rigs.first().ok_or("a door without wheels")?.layer) & 31];
     let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.physx_mass(), mask).ok_or("door sprung masses")?;
-    let id = super::cars::add_body(&mut s.world, &body, &shapes.shapes(), &px_body(&body, Some(&hinge.frame)))?;
+    let px_body = rsf_physx::Body { body_flags: super::rb_flags::ccd_flags(mode), ..px_body(&body, Some(&hinge.frame)) };
+    let id = super::cars::add_body(&mut s.world, &body, &shapes.shapes(), &px_body)?;
     if asleep {
         s.world.sleep(id);
     }
-    let Some(veh) = s.world.vehicle(id, &wheels, 0, 0) else {
+    let Some(mut veh) = s.world.vehicle(id, &wheels, 0, 0) else {
         s.world.remove_dynamic(id);
         return Err("door vehicle setup failed".into());
     };
-    let Some(joint) = s.world.d6_joint(id, Some(ram_id), &hinge.joint.d6(hinge.joint.frames(&chain, &ram_chain))) else {
+    // Unity's default: CarPhysics' constructor configures `wheelData[0]`'s vehicle only, the ram's or the bike's
+    veh.set_substeps(5.0, 5, 1);
+    let Some(joint) = hinge.joint.join(&mut s.world, id, ram_id, hinge.joint.frames(&chain, &ram_chain)) else {
         drop(veh);
         s.world.remove_dynamic(id);
         return Err("door joint setup failed".into());
     };
     let sprung = wheels.iter().map(|w| w.sprung_mass).collect();
-    Ok((Door { id, veh, joint, levels, kinematic: false, moved: false, ids: Default::default() }, sprung))
+    Ok((Door { id, veh, joint, levels, kinematic: false, moved: false, configured: false, ids: Default::default() }, sprung))
 }
 
 /// The door's local pose from its actor's, after the ram's own Transform was written.
@@ -136,7 +157,8 @@ pub(super) fn follow_transform(world: &mut World, ram: Entity) {
     });
 }
 
-/// port: BatteringRam.VehicleFixedUpdate's `doorRigidBody` block: kinematic and asleep as the ram.
+/// port: BatteringRam.VehicleFixedUpdate's `doorRigidBody` block, Bike's `sidecarRigidBody` one: kinematic and asleep as
+/// the vehicle.
 #[crate::probe::hit]
 pub fn follow_state(world: &mut World, ram: Entity) {
     with_car(world, ram, |px, c| {
@@ -156,9 +178,15 @@ pub fn follow_state(world: &mut World, ram: Entity) {
     });
 }
 
-/// `DoorAngle`: `doorPhysicsHinge.localEulerAngles.x`; None until a step has moved the door.
-pub fn angle(world: &World, ram: Entity) -> Option<f32> {
+/// The hinged Transform's `localEulerAngles` (x: `DoorAngle`, z: `SidecarAngle`); None until a step has moved it.
+pub fn angles(world: &World, vehicle: Entity) -> Option<rsf_physics::Vec3> {
     let s = world.get_non_send::<Scene>()?;
-    let d = s.cars.iter().find(|c| c.e == ram)?.door.as_ref().filter(|d| d.moved)?;
-    Some(rsf_unity::unity::euler_angles(d.levels.last()?.rotation).x)
+    let d = s.cars.iter().find(|c| c.e == vehicle)?.door.as_ref().filter(|d| d.moved)?;
+    Some(rsf_unity::unity::euler_angles(d.levels.last()?.rotation))
+}
+
+/// The hinged Transform's chain below the vehicle's root.
+pub fn levels(world: &World, vehicle: Entity) -> Option<Vec<Local>> {
+    let s = world.get_non_send::<Scene>()?;
+    Some(s.cars.iter().find(|c| c.e == vehicle)?.door.as_ref()?.levels.clone())
 }

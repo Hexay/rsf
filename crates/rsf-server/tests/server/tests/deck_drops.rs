@@ -61,6 +61,23 @@ fn deep_water(w: &World) -> Vec3 {
     Vec3::new(x, 0.5, z)
 }
 
+/// `h` saved and loaded by a new server, and its `e` there.
+pub(super) fn rebooted(h: Harness, e: Entity, physx: bool) -> (Harness, Entity) {
+    static SAVES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = SAVES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = std::env::temp_dir().join(format!("rsf-deck-{n}-{}.sav", std::process::id()));
+    std::fs::write(&file, crate::persist::write::to_bytes(h.sim.world()).0).unwrap();
+    let id = h.sim.world().get::<Networkable>(e).unwrap().id;
+    drop(h);
+    let h = boot(|c| {
+        c.physx = physx;
+        c.save = Some(file.clone());
+    });
+    std::fs::remove_file(&file).unwrap();
+    let e = h.sim.world().resource::<NetIndex>().0.get(&id).copied().expect("loaded");
+    (h, e)
+}
+
 impl Deck {
     /// A tugboat afloat.
     pub fn new(physx: bool) -> Deck {
@@ -76,19 +93,8 @@ impl Deck {
 
     /// Saved, and loaded by a new server.
     pub fn reboot(self, physx: bool) -> Deck {
-        static SAVES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = SAVES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let file = std::env::temp_dir().join(format!("rsf-deck-{n}-{}.sav", std::process::id()));
-        std::fs::write(&file, crate::persist::write::to_bytes(self.w()).0).unwrap();
-        let boat_id = self.id(self.boat);
-        let Deck { h, at, _lock, .. } = self;
-        drop(h);
-        let h = boot(|c| {
-            c.physx = physx;
-            c.save = Some(file.clone());
-        });
-        std::fs::remove_file(&file).unwrap();
-        let boat = h.sim.world().resource::<NetIndex>().0.get(&boat_id).copied().expect("loaded");
+        let Deck { h, at, _lock, boat } = self;
+        let (h, boat) = rebooted(h, boat, physx);
         Deck { h, boat, at, _lock }
     }
 

@@ -40,6 +40,7 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 | Snapshot `pos` = local + `ParentInfo`; `EntityPosition` local + parent id | `entity::save`, `entity::network`; on disk (none under an unsaved parent) and back: `parent::disk` |
 | `EndSleeping` → `SetParent(null)`, `RemoveFromTriggers`, `ForceUpdateTriggers` | `parent::disk::on_end_sleeping` |
 | `Unparent`: `UpdateUnparentTime`, flyhack/speedhack/tick-distance paused 5 s | `parent::unparent` |
+| A killed host's contents leave, unparented ones too (its `Entity` is null) | `parent::host_gone` |
 | `Teleport` → `MovePosition` (local reset) → `ForceUpdateTriggers` (leaves, then enters: a teleport onto a lift parents at once) | `entity::antihack::teleport` → `trigger::force_update` |
 | `RespawnAt` → `SetParent(null)`; `MountPlayer` → `SetParent(seat)` | `respawn_at`; `parent::drop_for_mount` |
 

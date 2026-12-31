@@ -13,8 +13,10 @@ pub struct ChildHinge {
     pub path: String,
     pub levels: Vec<Trs>,
     pub joint: Hinge,
-    /// Its Rigidbody; the mass frame in it is not computed yet (it is kinematic until the vehicle's first step).
+    /// Its Rigidbody.
     pub frame: RideFrame,
+    /// Authored so (a ram's door, until the vehicle's first step): the mass frame in `frame` is not computed yet.
+    pub kinematic: bool,
 }
 
 fn hinge(h: &Value) -> Option<Hinge> {
@@ -22,6 +24,9 @@ fn hinge(h: &Value) -> Option<Hinge> {
     let at = |k: &str, i: usize| h.get(k)?.get(i).and_then(bits);
     Some(Hinge {
         anchor: vec3(h.get("anchor")?)?,
+        axis: vec3(h.get("axis")?)?,
+        bounciness: at("limits", 2)?,
+        use_spring: h.get("useSpring")?.as_bool()?,
         mass_scale: f("massScale")?,
         connected_mass_scale: f("connectedMassScale")?,
         min: at("limits", 0)?,
@@ -39,10 +44,12 @@ pub fn read(rec: &Value) -> Vec<ChildHinge> {
     let one = |h: &Value| {
         let path = h.get("path")?.as_str()?.to_owned();
         let levels = crate::events::heli::data::chain_of(h.get("levels")?);
+        let body = rec.get("live")?.get("bodies")?.get(&path)?;
         Some(ChildHinge {
             levels: levels.into_iter().map(|l| Trs { position: l.position, rotation: l.rotation, scale: l.scale }).collect(),
             joint: hinge(h)?,
-            frame: frame(rec.get("live")?.get("bodies")?.get(&path)?)?,
+            frame: frame(body)?,
+            kinematic: body.get("isKinematic")?.as_bool()?,
             path,
         })
     };

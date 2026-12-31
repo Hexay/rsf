@@ -57,7 +57,9 @@ namespace Rsf.Tap
                 harmony.Patch(AccessTools.Method(typeof(BatteringRam), nameof(BatteringRam.ServerInit)),
                     postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RamInitPostfix)));
                 harmony.Patch(AccessTools.Method(typeof(BatteringRam), nameof(BatteringRam.VehicleFixedUpdate)),
-                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RamFixedPostfix)));
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(HingedFixedPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(Bike), nameof(Bike.VehicleFixedUpdate)),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(HingedFixedPostfix)));
             }
             Debug.Log("[rsf-tap] car shapes: ModularCar.ModuleHurt, BaseVehicle.DoExplosionForce, BaseVehicleModule.RefreshConditionals patched");
         }
@@ -104,21 +106,22 @@ namespace Rsf.Tap
                         var actor = rb == null ? 0 : PxIds.Actor(rb);
                         if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
                     }
-                DumpRam(__instance, "init");
+                DumpHinged(__instance, "init");
                 ConstraintIdsTap.Note(__instance, "init");
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
 
-        private static void RamFixedPostfix(BatteringRam __instance)
+        private static void HingedFixedPostfix(BaseVehicle __instance)
         {
+            var door = Door(__instance);
+            if (door == null && __instance is Bike) return;
             try
             {
-                DumpRam(__instance, "fixed");
+                DumpHinged(__instance, "fixed");
                 ConstraintIdsTap.Note(__instance, "fixed");
                 if (CarWheelTap.On) RamJointTap.Write(_out, PlayerBase());
                 SolverDumpTap.Fixed(__instance, __instance.GetComponent<Rigidbody>());
-                var door = Door(__instance);
                 if (door != null) SolverDumpTap.Target(((__instance.net?.ID.Value ?? 0) + DoorId).ToString(CultureInfo.InvariantCulture), door);
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
@@ -227,18 +230,19 @@ namespace Rsf.Tap
 
         private static void Dump(ModularCar car, string tag) => Dump(car, car.GetComponent<Rigidbody>(), car.net?.ID.Value ?? 0, tag);
 
-        /// A BatteringRam's door is its own Rigidbody (shapes, 2 wheels), dumped as `<net id + DoorId>`.
+        /// A BatteringRam's door and a Bike's sidecar are their own Rigidbody (shapes, wheels), dumped as `<net id + DoorId>`.
         private const ulong DoorId = 1000000000000;
 
         private static readonly System.Reflection.FieldInfo RamDoor = AccessTools.Field(typeof(BatteringRam), "doorRigidBody");
+        private static readonly System.Reflection.FieldInfo Sidecar = AccessTools.Field(typeof(Bike), "sidecarRigidBody");
 
-        private static Rigidbody Door(BatteringRam ram) => RamDoor?.GetValue(ram) as Rigidbody;
+        private static Rigidbody Door(BaseVehicle v) => (v is Bike ? Sidecar : RamDoor)?.GetValue(v) as Rigidbody;
 
-        private static void DumpRam(BatteringRam ram, string tag)
+        private static void DumpHinged(BaseVehicle vehicle, string tag)
         {
-            var id = ram.net?.ID.Value ?? 0;
-            Dump(ram, ram.GetComponent<Rigidbody>(), id, tag);
-            var door = Door(ram);
+            var id = vehicle.net?.ID.Value ?? 0;
+            Dump(vehicle, vehicle.GetComponent<Rigidbody>(), id, tag);
+            var door = Door(vehicle);
             if (door != null) Dump(door, door, id + DoorId, tag);
         }
 
