@@ -9776,6 +9776,22 @@ pub fn emit_Climate__CheckRainGracePeriod<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: CoalingTower.EndEmptyProcess — `CoalingTower::EndEmptyProcess(CoalingTower/ActionAttemptStatus)` (IL hash 411a5abcb6c50f3b7b4f3431dbca3ddb)
+pub fn emit_CoalingTower__EndEmptyProcess<C: Cx>(cx: &mut C, this: C::R, mut status: i32) {
+    { let t0 = cx.delegate(this, "CoalingTower.EmptyTenPercent"); cx.FacepunchBehaviour__CancelInvoke(this, t0) };
+    { let t1 = cx.delegate(this, "CoalingTower.WagonBeginUnloadAnim"); cx.FacepunchBehaviour__CancelInvoke(this, t1) };
+    if { let t2 = cx.CoalingTower__tcUnloadingNow(this); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } {
+        { let t4 = cx.CoalingTower__tcUnloadingNow(this); cx.TrainCarUnloadable__EndEmptyProcess(t4) };
+        cx.set_CoalingTower__tcUnloadingNow(this, C::null());
+    }
+    cx.BaseEntity__SetFlagLocal(this, 8192i32, false, false);
+    cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    if (status != 0) {
+        { let t6 = this; let t7 = { let t5 = cx.str("ActionFailed"); cx.RpcTarget__NetworkGroup__System_String(t5) }; let t8 = (status as u8); let t9 = false; cx.BaseEntity__ClientRPC__RpcTarget_System_Byte_System_Boolean(t6, t7, t8, t9) };
+    }
+    return;
+}
+
 /// emit: CoalingTower.OutputBinIsFull — `CoalingTower::OutputBinIsFull()` (IL hash 89291e5c03687e84272fb5503eb0bda4)
 pub fn emit_CoalingTower__OutputBinIsFull<C: Cx>(cx: &mut C, this: C::R) -> bool {
     let mut activeUnloadable: C::R = C::null();
@@ -26044,6 +26060,12 @@ pub fn emit_TrainCar__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32
     return;
 }
 
+/// emit: TrainCar.OtherTrainCarTick — `TrainCar::OtherTrainCarTick(TrainTrackSpline,System.Single,System.Single)` (IL hash e0383f1105dab6cc369deeee6327a22e)
+pub fn emit_TrainCar__OtherTrainCarTick<C: Cx>(cx: &mut C, this: C::R, mut theirTrackSpline: C::R, mut prevSplineDist: f32, mut distanceOffset: f32) {
+    { let t0 = cx.TrainCar__get_FrontTrackSection(this); cx.TrainCar__MoveFrontWheelsAlongTrackSpline(this, theirTrackSpline, prevSplineDist, distanceOffset, t0, 0i32) };
+    return;
+}
+
 /// emit: TrainCar.SpaceIsClear — `TrainCar::SpaceIsClear()` (IL hash b36fa8763a3de27d5f91b5fa44f5dc6d)
 pub fn emit_TrainCar__SpaceIsClear<C: Cx>(cx: &mut C, this: C::R) -> bool {
     let mut current: C::R = C::null();
@@ -26079,6 +26101,45 @@ pub fn emit_TrainCar__SpaceIsClear<C: Cx>(cx: &mut C, this: C::R) -> bool {
     cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_UnityEngine_Collider__UnityEngine_Collider(&mut obj);
     return true;
     unreachable!()
+}
+
+/// emit: TrainCarUnloadable.EndEmptyProcess — `TrainCarUnloadable::EndEmptyProcess()` (IL hash 481bd2907e500c4a348604065cabbcd4)
+pub fn emit_TrainCarUnloadable__EndEmptyProcess<C: Cx>(cx: &mut C, this: C::R) {
+    let mut enumerator: C::R = C::null();
+    let mut lootContainer: C::R = C::null();
+    let mut orePercent: f32 = 0.0f32;
+    orePercent = cx.TrainCarUnloadable__GetOrePercent(this);
+    if !((orePercent as f64) > (0.0f32 as f64)) {
+        cx.set_TrainCarUnloadable__lootTypeIndex(this, (-1i32));
+        enumerator = { let t0 = cx.TrainCarUnloadable__lootContainers(this); cx.Generic_List_EntityRef_LootContainer__GetEnumerator(t0) };
+        'c1: {
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if cx.Generic_List_Enumerator_EntityRef_LootContainer__MoveNext(enumerator) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        lootContainer = { let t2 = { let mut t1 = cx.Generic_List_Enumerator_EntityRef_LootContainer__get_Current(enumerator); t1 }; let t3 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_LootContainer__Get(t2, t3) };
+                        if (cx.UnityEngine_Object__op_Inequality(lootContainer, C::null()) && (cx.StorageContainer__get_inventory(lootContainer) != C::null())) {
+                            { let t4 = cx.StorageContainer__get_inventory(lootContainer); cx.ItemContainer__SetLocked(t4, false, false) };
+                        }
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c1;
+        }
+    }
+    cx.TrainCarUnloadable__SetVisualOreLevel(this, orePercent);
+    { let t6 = this; let t7 = { let t5 = cx.str("RPC_StopAnimateUnload"); cx.RpcTarget__NetworkGroup__System_String(t5) }; let t8 = orePercent; cx.BaseEntity__ClientRPC__RpcTarget_System_Single(t6, t7, t8) };
+    cx.set_TrainCar__decayingFor(this, 0.0f32);
+    return;
 }
 
 /// emit: TrainCarUnloadable.IsEmpty — `TrainCarUnloadable::IsEmpty()` (IL hash c73319ac1a4fb428c64ce486d2779cc9)

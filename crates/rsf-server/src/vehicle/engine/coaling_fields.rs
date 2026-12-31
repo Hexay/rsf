@@ -104,15 +104,39 @@ field!("_components.0.hitTrainTrigger.location", |w, e| hit_by(w, e).map(|h| h.m
 
 /// `unloaderPos` is not recorded.
 fn set_lined_up(w: &mut World, e: Entity, v: &Value) -> Result<(), String> {
+    if v.is_null() {
+        // `completeTrain` itself is null
+        let live = &mut w.resource_mut::<TrainTracks>().into_inner().live;
+        if let Some(c) = live.cars.get_mut(&e) {
+            let id = std::mem::take(&mut c.set);
+            live.sets.remove(&id);
+        }
+        return Ok(());
+    }
     let i = i32::from_json(v, w)?;
     set_mut(w, e).ok_or("no complete train")?.lined_up = usize::try_from(i).ok().map(|i| (i, Vec3::ZERO));
     Ok(())
 }
+
+/// Null for a car without a `completeTrain`.
+fn of_train(w: &World, e: Entity, read: impl FnOnce(&super::train_sets::Set) -> V) -> Option<V> {
+    super::train_sets::car(w, e)?;
+    Some(set_of(w, e).map_or(V::Null, read))
+}
 field!(
     "completeTrain.LinedUpToUnload",
-    |w, e| set_of(w, e).map(|s| V::Int(s.lined_up.and_then(|u| i64::try_from(u.0).ok()).unwrap_or(-1))),
+    |w, e| of_train(w, e, |s| V::Int(s.lined_up.and_then(|u| i64::try_from(u.0).ok()).unwrap_or(-1))),
     Some(set_lined_up)
 );
+
+fn set_primary(w: &mut World, e: Entity, v: &Value) -> Result<(), String> {
+    let primary = Option::<Entity>::from_json(v, w)?;
+    if let Some(s) = set_mut(w, e) {
+        s.primary = primary;
+    }
+    Ok(())
+}
+field!("completeTrain.PrimaryTrainCar", |w, e| of_train(w, e, |s| s.primary.map_or(V::Null, |p| V::ent(w, p))), Some(set_primary));
 field!("LinedUpToUnload", |w, e| set_of(w, e).map(|_| V::Bool(crate::base::flags::has(w, e, crate::base::flags::RESERVED4))), None);
 
 fn shunt(w: &World, e: Entity) -> Option<Shunt> {

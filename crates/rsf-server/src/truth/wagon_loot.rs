@@ -36,6 +36,12 @@ fn option(v: &Value) -> Option<LootOption> {
     Some(LootOption { itemid: int("itemid")?, min: int("minLootAmount")?, max: int("maxLootAmount")?, weight: bits(v.get("spawnWeighting")?) })
 }
 
+/// `TrainCarUnloadableLoot.lootLayouts` (entities.json).
+pub fn layouts(v: Option<&Value>) -> Vec<Vec<String>> {
+    let crates = |set: &Value| set.get("crates")?.as_array().map(|a| a.iter().filter_map(|c| c.as_str().map(str::to_owned)).collect());
+    v.and_then(Value::as_array).into_iter().flatten().filter_map(crates).collect()
+}
+
 impl WagonLoot {
     pub fn from_json(j: &Value) -> Option<Self> {
         let ore: Vec<_> = j.get("oreOptions")?.as_array()?.iter().map(option).collect::<Option<_>>()?;

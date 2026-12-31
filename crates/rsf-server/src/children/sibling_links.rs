@@ -30,8 +30,9 @@ pub fn link(world: &mut World, root: Entity, defs: &[ChildDef], made: &[Option<E
     for &(d, e) in &kids {
         records(world, &all, d, e);
     }
+    // a city's and a caboose's; what a root's own Spawn makes (a cargo ship's speakers) it wires itself
+    wires(world, &all, &kids);
     if ctx::is(world, root, "DeepSeaFloatingCity") {
-        wires(world, &all, &kids);
         lifts(world, &all, &kids);
         detach(world, &kids);
     }
@@ -54,7 +55,7 @@ fn records(world: &mut World, all: &Siblings, d: &ChildDef, e: Entity) {
 /// TODO(exact): vanilla has them before the first Spawn, so its first snapshots already carry those to earlier siblings.
 fn wires(world: &mut World, all: &Siblings, kids: &[(&ChildDef, Entity)]) {
     let mut wires = Vec::new();
-    for &(d, e) in kids {
+    for &(d, e) in kids.iter().filter(|(d, _)| d.embedded) {
         let Some(io) = d.disk.io_entity.as_deref() else { continue };
         for (slot, o) in io.outputs.iter().enumerate() {
             if let Some(to) = id_of(world, all, o.connected_id) {
@@ -62,7 +63,9 @@ fn wires(world: &mut World, all: &Siblings, kids: &[(&ChildDef, Entity)]) {
             }
         }
     }
-    crate::io::map_wires::wire_map(world, &wires);
+    if !wires.is_empty() {
+        crate::io::map_wires::wire_map(world, &wires);
+    }
 }
 
 /// What ElevatorStatic's Spawn leaves: a shaft's floors, and the lift its Reserved1 made (a template child here).
