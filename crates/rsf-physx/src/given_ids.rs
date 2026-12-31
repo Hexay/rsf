@@ -129,6 +129,65 @@ mod tests {
         assert_eq!(first_out[0], single[0], "the lowest id is left over");
     }
 
+    /// `ids`' cars and a last one with id `last`, solved once together; the last one then leaves the scene (`gone`) or loses its
+    /// vehicle and sleeps. The others after the next solve.
+    fn solve_after_the_last_stops(ids: &[u32], last: u32, gone: bool) -> Vec<[u32; 6]> {
+        let mut w = World::new(&SceneCfg::default()).expect("scene");
+        let mut cars: Vec<_> = ids.iter().chain([&last]).enumerate().map(|(i, &id)| car(&mut w, i, id)).collect();
+        let slow = |w: &mut World, cars: &mut [(u32, Vehicle)], times: u32| {
+            for (i, (c, v)) in cars.iter_mut().enumerate() {
+                v.controls(&[(0.0, 10000.0, 0.0); 4]);
+                for _ in 0..times {
+                    let k = 1.0 + 0.137 * i as f32;
+                    w.set_velocity(*c, [0.0131 * k, -0.0071, 0.0173 * k], [0.0021, 0.0113 * k, -0.0037]);
+                    w.vehicle_step(v, 0.0625, [0.0, -9.81, 0.0], None);
+                }
+            }
+        };
+        slow(&mut w, &mut cars, 32);
+        w.step(0.0625);
+        let (body, mut veh) = cars.pop().expect("the last");
+        let veh = if gone {
+            drop(veh);
+            w.remove_dynamic(body);
+            None
+        } else {
+            veh.free_state();
+            w.sleep(body);
+            Some(veh)
+        };
+        slow(&mut w, &mut cars, 1);
+        w.step(0.0625);
+        let got = cars.iter().map(|(c, _)| { let s = w.state(*c); [s.v[0], s.v[1], s.v[2], s.w[0], s.w[1], s.w[2]].map(f32::to_bits) }).collect();
+        drop((veh, cars));
+        got
+    }
+
+    /// The solver still holds a body in the step after its `Sleep`: a constraint without rows left on it takes a lane.
+    #[test]
+    fn a_vehicle_freed_as_its_body_falls_asleep_leaves_its_block_at_once() {
+        let _one = crate::one_world();
+        for ids in [&[0, 1, 2, 3][..], &[0, 1, 2]] {
+            assert_eq!(solve_after_the_last_stops(ids, 4, false), solve_after_the_last_stops(ids, 4, true), "{ids:?}");
+        }
+    }
+
+    #[test]
+    fn a_vehicle_made_again_has_its_constraint_back_under_its_id() {
+        let _one = crate::one_world();
+        let mut w = World::new(&SceneCfg::default()).expect("scene");
+        let (a, mut va) = car(&mut w, 0, 48);
+        va.free_state();
+        assert_eq!(w.constraints().len(), 0);
+        va.renew();
+        va.set_constraint_ids(&[9]);
+        assert_eq!(w.constraints().iter().map(|c| c.id).collect::<Vec<_>>(), [9]);
+        drop(va);
+        w.remove_dynamic(a);
+        w.step(0.0625);
+        assert_eq!(w.constraints().len(), 0);
+    }
+
     #[test]
     fn a_freed_vehicle_leaves_the_scenes_own_pool_whole() {
         let _one = crate::one_world();

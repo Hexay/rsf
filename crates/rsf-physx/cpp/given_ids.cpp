@@ -4,6 +4,7 @@
 #define private public
 #define protected public
 #include "NpConstraint.h"
+#include "NpScene.h"
 #include "ScConstraintCore.h"
 #include "ScConstraintSim.h"
 #include "ScScene.h"
@@ -71,6 +72,24 @@ void restore_constraint_ids(RsfVehicle* v) {
         if (Sc::ConstraintSim* s = sim_of(block(v, b)))
             if (v->own_ids[b] != UINT32_MAX) swap_index(s, v->own_ids[b]);
     v->own_ids.clear();
+}
+
+void constraints_in_scene(RsfVehicle* v, bool in) {
+    if (!in) restore_constraint_ids(v);
+    for (uint32_t b = 0; b < (v->n + 3) / 4; b++) {
+        NpConstraint& c = *static_cast<NpConstraint*>(block(v, b));
+        NpScene* now = c.getNpScene();
+        NpScene* want = in ? static_cast<NpScene*>(v->veh->getRigidDynamicActor()->getScene()) : nullptr;
+        if (now == want) continue;
+        if (now) {
+            now->removeFromConstraintList(c);
+            now->getScene().removeConstraint(c.getScbConstraint());
+        }
+        if (want) {
+            want->addToConstraintList(c);
+            want->getScene().addConstraint(c.getScbConstraint());
+        }
+    }
 }
 
 extern "C" {
