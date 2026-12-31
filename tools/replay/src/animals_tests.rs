@@ -295,6 +295,25 @@ fn a_bitten_sleeper_is_named_by_its_player() {
     assert_eq!(bites, vec![(3.0, 10, 0, 765, 35.0), (4.0, 10, 600, 0, 35.0)]);
 }
 
+/// clocks3-loot-w8: a wolf bites a player that joined 3 s ago, 2 s before the player's own session has the wolf.
+#[test]
+fn a_biter_only_others_have_seen_is_found() {
+    let plan = |own_id, packets| Plan {
+        session: Session { conn: 1, start: 100.0, userid: 1, own_id, packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()), (101, "directionaldamage".to_owned())]);
+    let all = animals(&plan(None, vec![ent(6.0, 10, BEAR, 0.0), ent(6.0, 11, BEAR, 9.0)]), &life, &names, &Evidence::default()).pins;
+    let evidence = Evidence::default().with_poses(105.0, &all);
+    let packets = vec![rpc(8.0, OWN, 101, directional(0.5, 14, 35)), rpc(9.0, OWN, 101, directional(0.5, 11, 35))];
+    let bites = animals(&plan(Some(OWN), packets), &life, &names, &evidence).bites;
+    let bites: Vec<_> = bites.iter().map(|b| (b.t, b.attacker, b.damage)).collect();
+    assert_eq!(bites, vec![(3.0, 10, 35.0)], "only a Bite proves an animal the session hasn't seen");
+}
+
 #[test]
 fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
     let users = std::collections::HashMap::from([(7, 765)]);

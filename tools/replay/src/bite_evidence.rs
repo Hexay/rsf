@@ -11,7 +11,7 @@ use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 
-use crate::animals::{BITE, Bite, SAME_FRAME};
+use crate::animals::{Animal, BITE, Bite, SAME_FRAME, dist};
 use crate::plan::Plan;
 use crate::probes::Rec;
 
@@ -34,6 +34,8 @@ pub struct Evidence {
     client_hits: Vec<(f64, u64)>,
     /// [`bites`].
     bites: Vec<NotifiedBite>,
+    /// Per animal: unix seconds and position.
+    poses: Vec<(u64, Vec<(f64, [f32; 3])>)>,
 }
 
 /// Unix seconds, victim, `HitInfo.Initiator`.
@@ -65,12 +67,27 @@ impl Evidence {
             Packet::RpcMessage(r) if p.dir == Direction::ClientToServer => Some((all.session.start + p.t, hit_id(&names.get(r.name_id), &r.args)?)),
             _ => None,
         };
-        Self { probed, client_hits: all.session.packets.iter().filter_map(hit).collect(), bites: Vec::new() }
+        Self { probed, client_hits: all.session.packets.iter().filter_map(hit).collect(), ..Self::default() }
     }
 
     pub fn with_bites(mut self, bites: Vec<NotifiedBite>) -> Self {
         self.bites = bites;
         self
+    }
+
+    /// Every connection's animal poses: `all` on the clock whose zero is `origin` (unix seconds).
+    pub fn with_poses(mut self, origin: f64, all: &[Animal]) -> Self {
+        let poses = |a: &Animal| a.start.iter().chain(&a.track).map(|s| (origin + s.t, s.pos)).collect();
+        self.poses = all.iter().map(|a| (a.uid, poses(a))).collect();
+        self
+    }
+
+    /// The animal nearest `p` within `range` at `t` (unix seconds) by its last pose sent to anyone: a joining player is
+    /// bitten before its own queue sends it the biter (clocks3-loot-w8: 2 s).
+    pub fn animal_at(&self, t: f64, p: [f32; 3], range: f32) -> Option<u64> {
+        let last = |poses: &[(f64, [f32; 3])]| poses.iter().rev().find(|s| s.0 <= t).map(|s| dist(s.1, p));
+        let near = self.poses.iter().filter_map(|(uid, poses)| Some((last(poses)?, *uid))).filter(|n| n.0 <= range);
+        near.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))).map(|n| n.1)
     }
 
     /// The recorded biter of the `TakeDamageHit` on `victim` at `t` (unix seconds).

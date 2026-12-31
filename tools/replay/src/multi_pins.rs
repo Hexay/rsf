@@ -49,6 +49,7 @@ pub fn build(
     let mut new_players: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let evidence = crate::bite_evidence::Evidence::new(probe_bites.is_some(), plan, names).with_bites(notified_bites);
     let mut a = animals::animals(plan, span, names, &evidence);
+    let evidence = evidence.with_poses(g.origin(), &a.pins);
     // A wire "bite" by a non-biter is a hurt trigger's hit (siege tower), which no probe bite replaces.
     let biters: HashSet<u64> = probe_bites.iter().flatten().map(|b| b.attacker).collect();
     let replaced = |b: &animals::Bite| crate::probe_bites::covers(b.damage_type) && biters.contains(&b.attacker);

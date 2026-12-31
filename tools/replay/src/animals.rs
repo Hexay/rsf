@@ -161,7 +161,7 @@ fn is_animal(path: &str) -> bool {
     path.starts_with(AGENTS) && !path.contains("corpse")
 }
 
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
+pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
@@ -354,7 +354,8 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                         last_directional = p.t;
                     }
                     let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
-                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
+                    let unseen = || evidence.animal_at(plan.session.start + p.t, at, ATTACKER_RANGE).filter(|_| kind == BITE);
+                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).or_else(unseen).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind, own_hits.next()));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)
@@ -373,7 +374,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     let triggered = |t: f64, hit: usize| own_hits.impacted(hit) || trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
     let mut bites: Vec<Bite> = sleeper_bites;
     for (t, attacker, damage, damage_type, _) in player_bites.into_iter().filter(|b| !triggered(b.0, b.4)) {
-        bite_damage.entry(seen[&attacker].prefab).or_insert((damage, damage_type));
+        if let Some(s) = seen.get(&attacker) {
+            bite_damage.entry(s.prefab).or_insert((damage, damage_type));
+        }
         if bite_in_life(t) {
             bites.push(Bite { t: t - t0, attacker, target: 0, userid: 0, damage, damage_type, pos: None, victim: 0 });
         }
