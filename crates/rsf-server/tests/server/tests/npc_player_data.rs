@@ -46,6 +46,10 @@ pub(super) fn harness() -> Harness {
 }
 
 pub(super) fn started(save: Option<SavFile>) -> Harness {
+    started_on(save, crate::physics::Physics::empty())
+}
+
+pub(super) fn started_on(save: Option<SavFile>, physics: crate::physics::Physics) -> Harness {
     let mut files = truth_files();
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     for (id, path, chain) in [
@@ -63,7 +67,7 @@ pub(super) fn started(save: Option<SavFile>) -> Harness {
             "components": [{"$type": "ItemModWearable"}]}));
     }
     files[3] = Value::Array(items).to_string();
-    let content = Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(crate::physics::Physics::empty()), save, ..Default::default() };
+    let content = Content { truth: crate::truth::parse(&files).unwrap(), physics: Some(physics), save, ..Default::default() };
     let mut h = Harness::with_content(|_| {}, content);
     let item = |(name, _): (&str, i32)| LoadItem { shortname: name.into(), amount: 1.0, skin: 0, blueprint: false };
     let kit = Loadout { strip: [true; 3], items: [Vec::new(), Vec::new(), WEAR.map(item).into()], ..Default::default() };

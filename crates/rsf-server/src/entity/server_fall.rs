@@ -6,8 +6,10 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, Vec3 as PVec3, v3};
 
 use super::invoke_handler::{self, InvokeHandler, Key};
-use super::player::{Player, flags, life};
-use super::{NetworkDirty, Transform};
+use super::player::{Player, flags};
+use super::{NetworkDirty, Transform, player_flags};
+use crate::combat::state::is_dead;
+use crate::npc::Npc;
 
 /// `ServerFall`'s layer mask.
 const MASK: i32 = 1_537_286_401;
@@ -35,6 +37,18 @@ impl Fall {
     }
 }
 
+fn fall(world: &World, e: Entity) -> Option<Fall> {
+    world.get::<Player>(e).map_or_else(|| world.get::<Npc>(e)?.fall, |p| p.fall)
+}
+
+fn set_fall(world: &mut World, e: Entity, fall: Option<Fall>) {
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.fall = fall;
+    } else if let Some(mut n) = world.get_mut::<Npc>(e) {
+        n.fall = fall;
+    }
+}
+
 /// port: BasePlayer.SetServerFall — on: the flag and the invoke (first run this step), falling
 /// at `estimatedVelocity.y`; off: both cancelled.
 #[crate::probe::hit]
@@ -43,18 +57,16 @@ pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
     let now = crate::determinism::start::time(world);
     let vy = super::estimated::get(world, e).velocity.y;
     let handled = world.contains_resource::<InvokeHandler>();
-    let Some(mut p) = world.get_mut::<Player>(e) else {
-        return;
-    };
+    let Some(f) = player_flags::get(world, e) else { return };
     if !on {
-        p.fall = None;
-        p.set(flags::SERVER_FALL, false);
+        set_fall(world, e, None);
+        player_flags::put(world, e, f & !flags::SERVER_FALL);
         if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
             h.cancel_running(Key::named(e, METHOD));
         }
-    } else if p.fall.is_none() {
-        p.set(flags::SERVER_FALL, true);
-        p.fall = Some(Fall { last: now - TICK, velocity: vy, next: (!handled).then_some(now) });
+    } else if fall(world, e).is_none() {
+        player_flags::put(world, e, f | flags::SERVER_FALL);
+        set_fall(world, e, Some(Fall { last: now - TICK, velocity: vy, next: (!handled).then_some(now) }));
         if handled {
             invoke_handler::invoke_randomized(world, e, METHOD, 0.0, TICK, TICK * 0.1);
         }
@@ -65,9 +77,11 @@ pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
 /// slot: a respawn's delay-0 first run lands in its own frame.
 pub fn update(world: &mut World) {
     let invoke_now = crate::determinism::start::time(world);
-    let mut due: Vec<(u64, Entity)> = super::net_cached::with_query::<(Entity, &Player, &super::Networkable), (), _>(world, |q, w| {
-        let is_due = |p: &Player| p.fall.and_then(|f| f.next).is_some_and(|next| next <= invoke_now);
-        q.iter(w).filter(|(_, p, _)| is_due(p)).map(|(e, _, n)| (n.id.0, e)).collect()
+    type Sleeper = (Entity, Option<&'static Player>, Option<&'static Npc>, &'static super::Networkable);
+    let mut due: Vec<(u64, Entity)> = super::net_cached::with_query::<Sleeper, Or<(With<Player>, With<Npc>)>, _>(world, |q, w| {
+        let is_due = |fall: Option<Fall>| fall.and_then(|f| f.next).is_some_and(|next| next <= invoke_now);
+        let falling = q.iter(w).filter(|(_, p, npc, _)| is_due(p.map_or_else(|| npc.and_then(|n| n.fall), |p| p.fall)));
+        falling.map(|(e, _, _, n)| (n.id.0, e)).collect()
     });
     due.sort_unstable();
     for (_, e) in due {
@@ -80,13 +94,13 @@ pub fn update(world: &mut World) {
 pub(super) fn server_fall(world: &mut World, e: Entity) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let time = crate::determinism::start::time(world);
-    let Some(p) = world.get::<Player>(e) else { return };
-    let incapacitated = p.has(crate::combat::wounded::INCAPACITATED);
-    if p.lifestate != life::ALIVE || p.parent.is_some() || (!incapacitated && !p.has(flags::SLEEPING)) {
+    let Some(f) = player_flags::get(world, e) else { return };
+    let parented = world.get::<Player>(e).map_or_else(|| super::networkable_port::has_parent(world, e), |p| p.parent.is_some());
+    if is_dead(world, e) || parented || f & (flags::SLEEPING | crate::combat::wounded::INCAPACITATED) == 0 {
         land(world, e);
         return;
     }
-    let Some(mut fall) = p.fall else { return };
+    let Some(mut fall) = fall(world, e) else { return };
     // Gotcha: on the invoke's clock, not ours: the first run (delay 0) sees Time.time - lastFallTime = 0.1.
     let at = fall.next.unwrap_or(time);
     let num = at - fall.last;
@@ -119,15 +133,13 @@ pub(super) fn server_fall(world: &mut World, e: Entity) {
         super::estimated::update(world, e, to, to, num);
     } else {
         to = to + -PVec3::UP * num5;
-        if let Some(mut p) = world.get_mut::<Player>(e) {
-            p.fall = Some(fall);
-        }
+        set_fall(world, e, Some(fall));
         super::estimated::update(world, e, position, to, num);
         if crate::liquid::water::test(world, to) || inside_terrain(world, to) {
             land(world, e);
         }
     }
-    if world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE) {
+    if !is_dead(world, e) {
         move_position(world, e, to, now);
     }
 }

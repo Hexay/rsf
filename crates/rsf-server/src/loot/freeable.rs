@@ -8,15 +8,12 @@ use crate::combat::hit::HitInfo;
 use crate::combat::{hurt, max_health::max_health};
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::small::entities_port::{freeable_get_rb, freeable_server_init};
-use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::rpc_server::RpcError;
 
 /// `untieTime`.
 const UNTIE_TIME: f32 = 6.0;
 /// `antihack.rpc_timer_forgiveness` (default; not a convar here yet).
 const RPC_TIMER_FORGIVENESS: f32 = 1.0;
-/// `BaseEntity.PositionTickRate`.
-const POSITION_TICK_RATE: f32 = 0.1;
 /// `BaseMission.MissionEventType.FREE_CRATE`.
 const FREE_CRATE: i32 = 5;
 
@@ -89,9 +86,7 @@ fn release(world: &mut World, e: Entity, player: Option<Entity>) {
     #[cfg(feature = "physx")]
     crate::item_physics::physx::boat::joins_at_rest(world, e);
     flags::set(world, e, RESERVED8, false);
-    crate::item_physics::net_position::toggle_on(world, e);
-    let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(POSITION_TICK_RATE);
-    invoke_randomized(world, e, method, initial, repeat, random);
+    crate::item_physics::net_position::toggle(world, e, true);
     let id = ctx::net_id(world, e);
     if let Some(p) = player
         && !crate::entity::hierarchy_port::is_npc(world, p)

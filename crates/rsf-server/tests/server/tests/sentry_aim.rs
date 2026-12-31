@@ -63,7 +63,7 @@ fn a_sentrys_scan_timer_runs_on_real_time() {
 #[test]
 fn an_npc_entering_a_sentrys_trigger_makes_it_scan() {
     let mut world = bevy_ecs::prelude::World::new();
-    let (npc, other) = (world.spawn(crate::npc::Npc).id(), world.spawn_empty().id());
+    let (npc, other) = (world.spawn(crate::npc::Npc::default()).id(), world.spawn_empty().id());
     assert!(entered(&world, &[other], &[other, npc]));
     assert!(!entered(&world, &[npc], &[npc, other]));
 }
@@ -77,7 +77,7 @@ fn triggers(rows: &[(f32, &str, &[u32])]) -> std::collections::VecDeque<crate::c
 #[test]
 fn a_recorded_entry_makes_the_sentry_scan_in_vanillas_frame() {
     let mut world = bevy_ecs::prelude::World::new();
-    let npc = world.spawn(crate::npc::Npc).id();
+    let npc = world.spawn(crate::npc::Npc::default()).id();
     world.init_resource::<crate::entity::NetIndex>();
     world.resource_mut::<crate::entity::NetIndex>().0.insert(crate::entity::NetId(26169), npc);
     let scanned = 134.9f64.to_bits();

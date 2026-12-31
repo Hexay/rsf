@@ -21,7 +21,7 @@ const OWNER_PANEL: &str = "mailboxcontents";
 const WOOD: i32 = -151_838_493;
 
 /// Player 1's mailbox under their cupboard, and player 2 beside it: (its id, its storage's uid).
-fn mailbox() -> (Builder, u64, u64) {
+pub(super) fn mailbox() ->(Builder, u64, u64) {
     let (mut b, f) = base(1.5, 0.0, 50);
     cupboard(&mut b, &f);
     retype(&mut b, &["Mailbox"]);

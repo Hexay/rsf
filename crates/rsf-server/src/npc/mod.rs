@@ -67,8 +67,11 @@ use crate::item::save::load_container;
 use crate::truth::ItemDefinitions;
 
 /// A player-type NPC the server networks (no `Player`: no connection, tick or AntiHack).
-#[derive(Component, Debug, Clone, Copy)]
-pub struct Npc;
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct Npc {
+    /// As `Player.fall`: a loaded one sleeps until `DelayedSleepEnd`.
+    pub fall: Option<crate::entity::server_fall::Fall>,
+}
 
 pub fn is(world: &World, e: Entity) -> bool {
     world.get::<Npc>(e).is_some()
