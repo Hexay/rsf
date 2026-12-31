@@ -180,6 +180,7 @@ mod kill_regroup;
 mod ladder_count;
 mod skin_fixture;
 mod vine;
+mod vine_stump;
 mod vine_swing;
 mod wall_skin;
 mod wallpaper;

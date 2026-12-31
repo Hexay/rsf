@@ -244,8 +244,12 @@ PhysX vehicle SDK: research/physx-stage14-vehicles.md.
   `entid kill`). Siege engines: VEHICLES-SIEGE.md § Siege engines.
 - Vine swings (`vehicle/vine.rs`; launch points from truth `vines.json`, state in `net_cached::Caches`):
   `RefreshVineState` hangs the vines, `SV_Swing`/`ProcessMovement`/`OnArrived` carry a rider over, USE past
-  halfway changes vine, a felled tree takes its vines along (`vine/trees.rs`, `vine/swing.rs`). No recording
-  swings between real launch points. Missing: the exact capsule sweep, the tree stump, the distance stat.
+  halfway changes vine, a felled tree takes its vines along (`vine/trees.rs`, `vine/swing.rs`). Compare a
+  vanilla swing under `+rsf.framegrid 1`: a pose turns with every frame's step. A sent position is then vanilla's of that
+  frame to the bit, before or after the frame's `ProcessMovement`: vanilla's `InvokeHandler` fills a finished invoke's
+  slot with its last one, so the position tick changes sides with invokes ours doesn't have; ours always sends after.
+  TODO(exact): a vine sends its resting pose once less than vanilla after an arrival. `vine/ride.rs`: the distance
+  stat; `vine/stump.rs`: the stump a tree leaves and the tree that grows from it.
   A `spawn`ed vine is never `Initialise`d (every vine the bigmap bots touch: `vineMountable`
   origin/destinations empty). There `SV_Descend` (IsVisible 3, unmounted vine) faces
   the vine along the flat body forward, starts its position tick, mounts without checks (the

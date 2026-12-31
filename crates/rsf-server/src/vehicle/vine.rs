@@ -12,23 +12,26 @@ use crate::base::flags::{self, ON, RESERVED1, RESERVED2, RESERVED3};
 use crate::deployable::ctx;
 use crate::deployable::small::vine_port::{self as port, PointKey, VineMountableState};
 use crate::entity::bounds::StoredRotation;
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::saved::Restored;
-use crate::entity::{NetworkDirty, Networkable, Transform};
+use crate::entity::{NetworkDirty, Transform};
 use crate::item_physics::net_position;
 use crate::math::unity::{euler, euler_angles, normalized_v, sub_v};
 
+pub mod ride;
+pub mod stump;
 pub mod swing;
 pub mod trees;
 
 pub const SV_DESCEND: u32 = 2_800_581_258;
 pub const SV_SWING: u32 = 2_867_502_127;
 
-/// `IsInvoking(ProcessMovement)`; `seen`: the rider at the last run; `since`: the frame it was started in.
+/// `IsInvoking(ProcessMovement)`; `seen`: the rider at the last run.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Swinging {
     seen: Option<Entity>,
-    since: u64,
 }
 
 /// A vine's server state.
@@ -47,13 +50,19 @@ pub enum VineTimer {
     Refresh,
     /// `VineMountable.StopReplcatingPos`
     StopReplicating,
+    /// `VineMountable.ProcessMovement`, every frame
+    ProcessMovement,
+    /// `VineSwingingTreeStump.RespawnTreeInvoke`
+    RespawnTree,
 }
 
 impl VineTimer {
     pub fn method(self) -> &'static str {
         match self {
+            Self::ProcessMovement => "VineMountable.ProcessMovement",
             Self::Refresh => "VineSwingingTree.RefreshVineState",
             Self::StopReplicating => "VineMountable.StopReplcatingPos",
+            Self::RespawnTree => "VineSwingingTreeStump.RespawnTreeInvoke",
         }
     }
 }
@@ -62,11 +71,18 @@ pub fn run_timer(world: &mut World, e: Entity, t: VineTimer) {
     match t {
         VineTimer::Refresh => trees::refresh(world, e),
         VineTimer::StopReplicating => stop_replicating_pos(world, e),
+        VineTimer::RespawnTree => drop(stump::respawn_tree(world, e)),
+        VineTimer::ProcessMovement => {
+            // first: arriving cancels it
+            invoke_lockstep::rearm(world, e, Invoke::Vine(t), 0.0);
+            process(world, e);
+        }
     }
 }
 
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
-    let t = [VineTimer::Refresh, VineTimer::StopReplicating].into_iter().find(|t| t.method() == method);
+    let all = [VineTimer::Refresh, VineTimer::StopReplicating, VineTimer::ProcessMovement, VineTimer::RespawnTree];
+    let t = all.into_iter().find(|t| t.method() == method);
     t.map(|t| run_timer(world, e, t)).is_some()
 }
 
@@ -112,11 +128,12 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
     }
     if new & ON != 0 {
         if world.get::<Swinging>(e).is_none() {
-            let since = world.resource::<crate::sim::SimTime>().frame;
-            world.entity_mut(e).insert(Swinging { seen: None, since });
+            world.entity_mut(e).insert(Swinging::default());
+            invoke_lockstep::invoke_spawning(world, e, Invoke::Vine(VineTimer::ProcessMovement), 0.0);
         }
-    } else {
+    } else if world.get::<Swinging>(e).is_some() {
         world.entity_mut(e).remove::<Swinging>();
+        invoke_lockstep::cancel(world, e, Invoke::Vine(VineTimer::ProcessMovement));
     }
 }
 
@@ -125,6 +142,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     trees::server_init(world, e);
+    stump::load(world, e);
     if !is_vine(world, e) {
         return;
     }
@@ -162,6 +180,7 @@ pub fn post_server_load(world: &mut World) {
 #[crate::probe::hit]
 pub fn do_server_destroy(world: &mut World, e: Entity) {
     trees::do_server_destroy(world, e);
+    stump::forget(world, e);
     if !is_vine(world, e) {
         return;
     }
@@ -268,43 +287,36 @@ fn stop_replicating_pos(world: &mut World, vine: Entity) {
     }
 }
 
-/// Per frame: port: VineMountable.ProcessMovement of each swinging vine, in net id order. Without an origin: `Finished`
-/// cleared, then `DismountAllPlayers`. Gotcha: vanilla's invoke runs the frame after the mount, after every RPC of the
-/// mount's frame (a burst of `SV_Descend` finds the vine taken); ours steps per message, so a rider goes only on a later
-/// run, and in a replay not before vanilla's recorded dismount.
-/// TODO(exact): vanilla runs it from the `InvokeHandler`'s list, among the other invokes
-pub fn frame(world: &mut World) {
-    let now = world.resource::<crate::sim::SimTime>().frame;
-    let mut vines: Vec<(u64, Entity, u64)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Swinging), (), _>(world, |q, world| {
-        q.iter(world).map(|(e, n, s)| (n.id.0, e, s.since)).collect()
-    });
-    vines.sort_unstable();
-    for (id, e, since) in vines {
-        let origin = trees::vines(world).vines.get(&id).map(|v| v.at.origin);
-        if origin.is_some_and(|o| trees::get_point(world, o).is_some()) {
-            if since != now {
-                swing::process_movement(world, e);
-            }
-            continue;
+/// The every-frame `ProcessMovement` invoke. Without an origin: `Finished` cleared, then `DismountAllPlayers`. Gotchas:
+/// vanilla's runs after every RPC of the mount's frame (a burst of `SV_Descend` finds the vine taken); ours steps per
+/// message, so that rider goes only on a later run, and in a replay not before vanilla's recorded dismount. Such a step can
+/// have no `deltaTime`, which vanilla's frames never have, and nothing moves.
+fn process(world: &mut World, e: Entity) {
+    let origin = trees::vines(world).vines.get(&ctx::net_id(world, e)).map(|v| v.at.origin);
+    if origin.is_some_and(|o| trees::get_point(world, o).is_some()) {
+        if crate::determinism::start::delta(world) > 0.0 {
+            swing::process_movement(world, e);
         }
-        flags::set(world, e, RESERVED3, false);
-        let rider = super::mount::mounted_on(world, e);
-        let seen = world.get_mut::<Swinging>(e).and_then(|mut s| std::mem::replace(&mut s.seen, rider));
-        let Some(p) = rider.filter(|&p| seen == Some(p)) else { continue };
-        let userid = world.get::<crate::entity::player::Player>(p).map_or(0, |p| p.userid);
-        if super::pins::dismount_due(world, userid) {
-            super::dismount::dismount_all_players(world, e);
-            if let Some(mut s) = world.get_mut::<Swinging>(e) {
-                s.seen = None;
-            }
+        return;
+    }
+    flags::set(world, e, RESERVED3, false);
+    let rider = super::mount::mounted_on(world, e);
+    let seen = world.get_mut::<Swinging>(e).and_then(|mut s| std::mem::replace(&mut s.seen, rider));
+    let Some(p) = rider.filter(|&p| seen == Some(p)) else { return };
+    let userid = world.get::<crate::entity::player::Player>(p).map_or(0, |p| p.userid);
+    if super::pins::dismount_due(world, userid) {
+        super::dismount::dismount_all_players(world, e);
+        if let Some(mut s) = world.get_mut::<Swinging>(e) {
+            s.seen = None;
         }
     }
 }
 
 /// port: VineMountable.Save — `vineMountable` always, `originPoint`/`currentLocation` at least empty.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
     trees::save(world, e, msg);
+    stump::save(world, e, info, msg);
     if !is_vine(world, e) {
         return;
     }

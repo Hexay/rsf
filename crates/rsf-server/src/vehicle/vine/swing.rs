@@ -1,10 +1,10 @@
-//! `VineMountable`'s swing between launch points: `Swing`, `ProcessMovement`, `OnArrived`, the vine a rider changes to.
+//! `VineMountable`'s swing between launch points: `Swing`, `ProcessMovement`, `OnArrived`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::PartShape;
-use rsf_physics::{QueryFilter, Vec3, v3};
+use rsf_physics::{Vec3, v3};
 
-use super::trees::{self, FORWARD, find_vacant_arrival_point, get_point, look, point_ref, vines, vines_mut};
+use super::trees::{FORWARD, find_vacant_arrival_point, get_point, look, point_ref, vines, vines_mut};
 use super::{VineTimer, is_vine, level, place, position, rotation, start_replicating_pos, toward};
 use crate::base::flags::{self, ON, RESERVED1, RESERVED2, RESERVED3};
 use crate::deployable::ctx;
@@ -12,7 +12,7 @@ use crate::deployable::small::vine_port::{LaunchPoint, PointKey, get_swing_point
 use crate::determinism::start;
 use crate::entity::{NetworkDirty, bounds, invoke::Invoke};
 use crate::math::mathf::{clamp01, inverse_lerp_exact, move_towards, smooth_step};
-use crate::math::unity::{add_v, angle_v, distance_v, euler, euler_angles, normalized_v, rotate, scale_v, slerp, sub_v};
+use crate::math::unity::{add_v, angle_v, distance_v, euler, euler_angles, mul, normalized_v, rotate, scale_v, slerp, sub_v};
 
 const DESCEND_MASK: i32 = 1_218_519_297;
 const CONSTRUCTION: i32 = 2_097_152;
@@ -21,36 +21,38 @@ const CONSTRUCTION: i32 = 2_097_152;
 #[derive(Debug, Clone, Default)]
 pub struct Run {
     pub(super) origin: Option<PointKey>,
-    destination: Option<PointKey>,
-    current_time: f32,
+    pub(super) destination: Option<PointKey>,
+    pub(super) current_time: f32,
     pub(super) descending: bool,
-    chain_target: Option<Entity>,
+    pub(super) chain_target: Option<Entity>,
     last_valid: Vec3,
     /// `Time.time` at `lastValidLocationTime = 0`
     last_valid_at: f32,
+    /// `swingStartPosition` while `trackingSwing`
+    pub(super) swung_from: Option<Vec3>,
 }
 
-fn run(world: &World, vine: Entity) -> Option<&Run> {
+pub(super) fn run(world: &World, vine: Entity) -> Option<&Run> {
     vines(world).vines.get(&ctx::net_id(world, vine)).map(|v| &v.run)
 }
 
-fn run_mut(world: &mut World, vine: Entity) -> &mut Run {
+pub(super) fn run_mut(world: &mut World, vine: Entity) -> &mut Run {
     let id = ctx::net_id(world, vine);
     &mut vines_mut(world).vines.entry(id).or_default().run
 }
 
-fn point(world: &World, key: Option<PointKey>) -> Option<LaunchPoint> {
+pub(super) fn point(world: &World, key: Option<PointKey>) -> Option<LaunchPoint> {
     get_point(world, point_ref(key?))
 }
 
-fn float(world: &World, vine: Entity, field: &str) -> f32 {
+pub(super) fn float(world: &World, vine: Entity, field: &str) -> f32 {
     let v = ctx::prefab(world, vine).and_then(|p| p.io.as_ref()?.get(field)?.as_f64());
     v.unwrap_or_default() as f32
 }
 
 /// port: VineMountable.GetTargetDestination — and `foundAngle`.
 #[crate::probe::hit]
-fn get_target_destination(world: &World, vine: Entity, from: Vec3, forward: Vec3) -> Option<(LaunchPoint, f32)> {
+pub(super) fn get_target_destination(world: &World, vine: Entity, from: Vec3, forward: Vec3) -> Option<(LaunchPoint, f32)> {
     let forward = v3(forward.x, 0.0, forward.z);
     let mut best: Option<(LaunchPoint, f32)> = None;
     for &d in &vines(world).vines.get(&ctx::net_id(world, vine))?.at.destinations {
@@ -191,17 +193,17 @@ fn descend_step(world: &mut World, vine: Entity, origin: &LaunchPoint, old: i32,
 }
 
 /// `ProcessMovement`'s rotation: turned towards the way it moves, by `rotationSpeed`.
-fn turned(q: rsf_physics::Quat, last: Vec3, to: Vec3, dt: f32, speed: f32) -> rsf_physics::Quat {
+pub fn turned(q: rsf_physics::Quat, last: Vec3, to: Vec3, dt: f32, speed: f32) -> rsf_physics::Quat {
     let way = normalized_v(sub_v(to, last));
     let along = if way.x * way.x + way.y * way.y + way.z * way.z > f32::from_bits(1) { look(way) } else { q };
-    let most = clamp01(inverse_lerp_exact(0.0, 6.0, ((to.y - last.y) / dt).abs()));
+    let rise = ((f64::from(to.y) - f64::from(last.y)) / f64::from(dt)) as f32;
+    let most = clamp01(inverse_lerp_exact(0.0, 6.0, rise.abs()));
     let e = euler_angles(q);
     let y = euler_angles(along).y.max(0.0 - most).min(most);
-    slerp(q, euler(v3(e.x, y, e.z)).mul_native(along), dt * speed)
+    slerp(q, mul(euler(v3(e.x, y, e.z)), along), dt * speed)
 }
 
 /// `GamePhysics.CapsuleSweep` of `ThisCollider` at the next point finds construction.
-/// TODO(exact): rsf-physics has no capsule sweep: overlaps a radius apart along the way, which can miss a corner
 fn blocked(world: &World, vine: Entity, at: Vec3, to: Vec3) -> bool {
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return false };
     let id = ctx::prefab(world, vine).map_or(0, |p| p.id);
@@ -210,23 +212,11 @@ fn blocked(world: &World, vine: Entity, at: Vec3, to: Vec3) -> bool {
         _ => None,
     });
     let Some((radius, half)) = capsule else { return false };
-    let (way, far) = (toward(at, to), distance_v(at, to) * 2.0);
-    let filter = QueryFilter::mask(CONSTRUCTION).with_triggers();
-    let mut gone = 0.0f32;
-    loop {
-        let c = add_v(to, scale_v(way, gone));
-        if phys.world.check_capsule(v3(c.x, c.y - half, c.z), v3(c.x, c.y + half, c.z), radius, &filter) {
-            return true;
-        }
-        if gone >= far {
-            return false;
-        }
-        gone = (gone + radius.max(0.05)).min(far);
-    }
+    let (low, high) = (v3(to.x, to.y - half, to.z), v3(to.x, to.y + half, to.z));
+    phys.game().capsule_sweep_any(low, high, radius, toward(at, to), distance_v(at, to) * 2.0, CONSTRUCTION)
 }
 
 /// port: VineMountable.OnArrived
-/// TODO(exact): `OnPlayerDismounted`'s "vine_distance" stat and achievement
 #[crate::probe::hit]
 fn on_arrived(world: &mut World, vine: Entity, at: Option<&LaunchPoint>) {
     let f = rotate(rotation(world, vine), FORWARD);
@@ -249,31 +239,6 @@ fn on_arrived(world: &mut World, vine: Entity, at: Option<&LaunchPoint>) {
     }
 }
 
-/// port: VineMountable.PlayerServerInput — a rider past halfway holding USE changes to a vine at the far end.
-/// `VineMountable.allowChaining` is true (convars.json default).
-#[crate::probe::hit]
-pub fn player_server_input(world: &mut World, player: Entity, vine: Entity) {
-    if !is_vine(world, vine) {
-        return;
-    }
-    let held = world.get::<crate::entity::player::Player>(player).map_or(0, |p| p.buttons.0);
-    run_mut(world, vine).chain_target = None;
-    let Some(r) = run(world, vine).cloned() else { return };
-    let Some(to) = point(world, r.destination).filter(|_| !r.descending && r.current_time > 0.5) else { return };
-    if held & crate::entity::player::buttons::USE == 0 {
-        return;
-    }
-    let mut near = Vec::new();
-    vines(world).grids.mountables.query(to.position.x, to.position.z, 5.0, &mut near);
-    let (at, forward) = (position(world, vine), rotate(rotation(world, vine), FORWARD));
-    let next = near.into_iter().filter_map(|id| trees::entity(world, id)).find(|&e| {
-        e != vine
-            && bounds::distance(world, e, to.position) < 5.0
-            && get_target_destination(world, e, at, forward).is_some_and(|(_, angle)| angle < 90.0)
-    });
-    run_mut(world, vine).chain_target = next;
-}
-
 /// port: VineMountable.AttackedByPlayer
 #[crate::probe::hit]
 pub(super) fn attacked_by_player(world: &mut World, vine: Entity, player: Entity) -> bool {
@@ -294,14 +259,4 @@ pub(super) fn attacked_by_player(world: &mut World, vine: Entity, player: Entity
         swing(world, vine, None, false, to);
     }
     to.is_some()
-}
-
-/// port: VineMountable.AntiHackVelocity
-#[crate::probe::hit]
-pub fn antihack_velocity(world: &World, vine: Entity) -> f32 {
-    let Some(r) = run(world, vine) else { return 1.0 };
-    let (Some(a), Some(b)) = (point(world, r.origin), point(world, r.destination)) else { return 1.0 };
-    let speed = float(world, vine, "moveSpeed");
-    let time = if speed > 0.0 { 1.0 / speed } else { 1.0 };
-    (distance_v(a.position, b.position) / time).clamp(1.0, 50.0)
 }

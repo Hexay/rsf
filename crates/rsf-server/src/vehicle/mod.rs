@@ -359,7 +359,6 @@ pub fn frame(world: &mut World) {
     track::frame(world);
     track_pins::apply_stationary(world);
     ragdoll::frame(world);
-    vine::frame(world);
     mount::sync(world);
     siege::frame(world);
     catapult::frame(world);
@@ -409,7 +408,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     horse_inventory::save(world, e, info, msg);
     ballista::save(world, e, msg);
     mlrs::save::save(world, e, msg);
-    vine::save(world, e, msg);
+    vine::save(world, e, info, msg);
     engine::save(world, e, msg);
     engine::ground_save::save(world, e, info, msg);
     boat_load::save(world, e, msg);
@@ -427,7 +426,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
     parachute::player_server_input(world, player, seat);
-    vine::swing::player_server_input(world, player, seat);
+    vine::ride::player_server_input(world, player, seat);
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 
