@@ -60,6 +60,11 @@ pub(super) fn alongside(path: &str, adrift: u32) -> Skipper {
         h.advance(TICK);
         bobbed = if i + 16 < adrift { 0.0 } else { bobbed + (height(&h) - before).abs() };
     }
+    skipper(h, boat, bobbed, lock)
+}
+
+/// A player joins and is put beside the driver's seat of `boat`.
+pub(super) fn skipper(mut h: Harness, boat: Entity, bobbed: f32, lock: MutexGuard<'static, ()>) -> Skipper {
     h.join(1, A_ID);
     let player = h.sim.world().resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
     let mut s = Skipper { h, stream: Default::default(), boat, player, held: 0, bobbed, _lock: lock };
@@ -199,6 +204,23 @@ fn a_tugboat_spawned_afloat_is_driven() {
 fn a_rowboat_and_a_rhib_left_alone_wake_for_a_player() {
     sails(ROWBOAT, 320, 10.0);
     sails(RHIB, 320, 10.0);
+}
+
+/// `Buoyancy.CheckSleepState`'s `DoCycle(forced: true)` once players arrive, on top of the woken step's own: vanilla's RHIB
+/// (boats-drive-v1) rose at 0.36 m/s after one step.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_boat_starts_up_as_a_player_arrives() {
+    let mut s = alongside(RHIB, 320);
+    let mut last = s.at().y;
+    let first = (0..160).find_map(|_| {
+        s.hold(0, 1);
+        let rose = s.at().y - std::mem::replace(&mut last, s.at().y);
+        (rose != 0.0).then_some(rose)
+    });
+    let speed = first.expect("still asleep") / TICK.as_secs_f32();
+    println!("measured {RHIB}: first step {speed} m/s");
+    assert!(speed > 0.2, "{speed} m/s");
 }
 
 /// `Tugboat.BuoyancySleep` makes the Rigidbody kinematic, `BuoyancyWake` undoes it once a player is near.

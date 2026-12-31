@@ -3,13 +3,14 @@
 //! It reports and asserts nothing about the errors.
 
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, quat, v3};
 
 use super::harness::{A_ID, Harness};
+use super::physx_one_step_boat as boat;
 use super::physx_one_step_record::{Rec, load};
 use crate::entity::Transform;
 use crate::entity::player::Player;
@@ -21,10 +22,11 @@ use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
 const TICK: Duration = Duration::from_micros(62_500);
 const TERMS: [&str; 9] = ["ahead m/s", "side m/s", "up m/s", "pitch deg/s", "yaw deg/s", "roll deg/s", "place mm", "aim deg", "own"];
 
-struct Row {
-    t: f32,
-    kind: String,
-    off: [f32; 9],
+pub(super) struct Row {
+    pub t: f32,
+    pub kind: String,
+    /// Ours less vanilla's, as [`TERMS`].
+    pub off: [f32; 9],
     note: String,
 }
 
@@ -33,6 +35,9 @@ fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
         crate::base::flags::set_local(w, e, bit, r.flags & bit != 0);
     }
     assert_eq!(crate::base::flags::get(w, e), r.flags);
+    if r.is_boat() {
+        return boat::put(w, e, r, next);
+    }
     {
         let v = &mut w.get_mut::<Engine>(e).unwrap().0;
         r.model(v, next);
@@ -54,7 +59,7 @@ fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
 }
 
 fn compare(w: &World, e: Entity, r: &Rec, next: &Rec) -> Row {
-    let st = cars::state(w, e).expect("left the scene");
+    let st = if r.is_boat() { boat::state(w, e) } else { cars::state(w, e).expect("left the scene") };
     let q = quat(next.rotation[0], next.rotation[1], next.rotation[2], next.rotation[3]);
     let local = |a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
         let d = v3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -64,7 +69,7 @@ fn compare(w: &World, e: Entity, r: &Rec, next: &Rec) -> Row {
     let place = (0..3).map(|i| (st.p[i] - next.position[i]).powi(2)).sum::<f32>().sqrt() * 1000.0;
     let same = (0..4).map(|i| st.q[i] * next.rotation[i]).sum::<f32>().abs().min(1.0);
     let v = &w.get::<Engine>(e).unwrap().0;
-    let (own, mut note) = next.own_state(v);
+    let (own, mut note) = if r.is_boat() { boat::own_state(w, e, next) } else { next.own_state(v) };
     let _ = write!(note, " on {}", below(w, e));
     Row { t: r.time, kind: r.kind(), off: [dv[2], dv[0], dv[1], dw[0], dw[1], dw[2], place, 2.0 * same.acos().to_degrees(), own], note }
 }
@@ -120,8 +125,22 @@ fn var(name: &str) -> Option<String> {
 #[ignore = "a report: needs RSF_ONE_STEP and RSF_ONE_STEP_UID"]
 fn one_step_from_every_recorded_step() {
     let (Some(run), Some(uid)) = (var("RSF_ONE_STEP").map(PathBuf::from), var("RSF_ONE_STEP_UID")) else { return };
+    let rows = measured(&run, uid.parse().unwrap());
+    if let Some(out) = var("RSF_ONE_STEP_OUT") {
+        let mut csv = format!("t;kind;{};note\n", TERMS.join(";"));
+        for r in &rows {
+            let off: Vec<String> = r.off.iter().map(|x| format!("{x:.6}")).collect();
+            let _ = writeln!(csv, "{:.4};{};{};{}", r.t, r.kind, off.join(";"), r.note);
+        }
+        std::fs::write(out, csv).unwrap();
+    }
+    println!("{}", summary(&rows));
+}
+
+/// Every recorded step of vehicle `uid` of botfarm run `run`, ours against the next record.
+pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
     let _lock = super::physx_player_boat::one_scene();
-    let recs = load(&run.join("r1/probe.jsonl"), uid.parse().unwrap());
+    let recs = load(&run.join("r1/probe.jsonl"), uid);
     let map = std::fs::read_dir(run.join("vanilla")).unwrap().flatten().map(|f| f.path()).find(|p| p.extension().is_some_and(|x| x == "map")).unwrap();
     let mut sim = super::player_water::boot_with(|c| {
         c.map = map;
@@ -143,19 +162,22 @@ fn one_step_from_every_recorded_step() {
     println!("cleared {}", cleared.len());
     cleared.into_iter().for_each(|r| crate::entity::kill::kill(w, r));
     spawn(w, "assets/prefabs/building core/foundation/foundation.prefab", [-640.0, 2.2, -170.0], [0.0, 0.0, 0.0, 1.0]);
-    let e = spawn(w, first.prefab(), first.position, first.rotation);
+    let e = spawn(w, first.prefab(), first.position, if first.is_boat() { [0.0, 0.0, 0.0, 1.0] } else { first.rotation });
+    if first.is_boat() {
+        boat::load_sea(w);
+    }
     let mut h = Harness::from_sim(sim);
     h.join(1, A_ID);
+    let w = h.sim.world_mut();
     let left = quat(first.rotation[0], first.rotation[1], first.rotation[2], first.rotation[3]).rotate(v3(-1.3, 0.1, 0.0));
     let beside = Vec3::new(first.position[0] + left.x, first.position[1] + left.y, first.position[2] + left.z);
-    let w = h.sim.world_mut();
+    let (beside, seat) = if first.is_boat() { boat::beside_wheel(w, e) } else { (beside, crate::vehicle::seats_of(w, e)[0]) };
     let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
     w.get_mut::<Transform>(player).unwrap().position = beside;
     h.wake(1, beside);
     (0..24).for_each(|_| drop(h.advance(TICK)));
     let entity = crate::deployable::ctx::net_id(h.sim.world(), e);
     h.send(1, rsf_net::Payload::encode(&rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] }).unwrap());
-    let seat = crate::vehicle::seats_of(h.sim.world_mut(), e)[0];
     assert_eq!(mounted_on(h.sim.world(), seat), Some(player), "not in the driver's seat");
     crate::vehicle::engine::add_fuel(h.sim.world_mut(), e, 100);
     let mut rows = Vec::new();
@@ -167,13 +189,5 @@ fn one_step_from_every_recorded_step() {
         h.advance(TICK);
         rows.push(compare(h.sim.world(), e, r, next));
     }
-    if let Some(out) = var("RSF_ONE_STEP_OUT") {
-        let mut csv = format!("t;kind;{};note\n", TERMS.join(";"));
-        for r in &rows {
-            let off: Vec<String> = r.off.iter().map(|x| format!("{x:.6}")).collect();
-            let _ = writeln!(csv, "{:.4};{};{};{}", r.t, r.kind, off.join(";"), r.note);
-        }
-        std::fs::write(out, csv).unwrap();
-    }
-    println!("{}", summary(&rows));
+    rows
 }
