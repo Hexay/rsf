@@ -8,6 +8,7 @@ use crate::env::{Env, has_driver, is_driver, traced};
 use crate::flags::{ON, RESERVED6};
 use crate::input::{InputState, button};
 use crate::math::clamp;
+use crate::sub_drive::SubDrive;
 use crate::Vehicle;
 
 pub const RESERVED5: i32 = 0x800;
@@ -34,6 +35,10 @@ pub struct Sub {
     pub torpedo_fired: f32,
     pub fail_rpc: f32,
     pub reload_time: f32,
+    /// `targetClimbSpeed`
+    pub climb: f32,
+    /// `PhysicalRudderAngle`
+    pub rudder_angle: f32,
 }
 
 impl Sub {
@@ -99,11 +104,12 @@ pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32)
 
 /// port: BaseSubmarine.VehicleFixedUpdate — past BaseVehicle's `Reserved7`, nothing while
 /// stationary and off; oxygen, the engine check and burn, the torpedo-ammo flag, the lights off
-/// 300 s unused. Torpedo fire, collision damage and the body's forces are not ported.
+/// 300 s unused. The body's forces are `Env::sub_forces`; the drag and collision damage are the engine's.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "BaseSubmarine.VehicleFixedUpdate", Some(v.id), &[], |env| {
         crate::base::stationary_scope(env, v, true);
         if v.flags & RESERVED7 != 0 && v.flags & ON == 0 {
+            v.sub.climb = 0.0;
             return;
         }
         let dt = env.fixed_dt();
@@ -123,10 +129,18 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             let per_second = crate::math::lerp(v.sub.idle_fuel_per_sec, v.sub.max_fuel_per_sec, v.sub.throttle.abs());
             engine::tick_fuel(env, v, per_second);
         }
-        if v.flags & ON != 0 && v.sub.depth > 0.2 {
-            // the thrust's rudder torque reads it (physics)
-            crate::env::get_speed(env, "BaseSubmarine.GetSpeed", v.id);
+        let mut drive = SubDrive {
+            throttle: if engine::state(v) == EngineState::On { v.sub.throttle } else { 0.0 },
+            rudder: v.sub.rudder,
+            up_down: up_down_input(v, env.time()),
+            speed: 0.0,
+            depth: v.sub.depth,
+            on: v.flags & ON != 0,
+        };
+        if drive.on && drive.in_water() {
+            drive.speed = crate::env::get_speed(env, "BaseSubmarine.GetSpeed", v.id);
         }
+        env.sub_forces(&mut v.sub, &drive, v.flags & RESERVED7 == 0 || drive.on);
         let mut want = Vec::with_capacity(2);
         if let Some(ammo) = env.torpedo_ammo(v.id) {
             want.push((RESERVED6, ammo));

@@ -24,6 +24,7 @@ pub fn sub_of(n: &Node) -> Result<Sub, String> {
         torpedo_fired: f32_of(n, "timeSinceTorpedoFired").unwrap_or(0.0),
         fail_rpc: f32_of(n, "timeSinceFailRPCSent").unwrap_or(0.0),
         reload_time: f32_of(n, "reloadTime").unwrap_or(1.5),
+        ..Sub::default()
     })
 }
 

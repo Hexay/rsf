@@ -66,6 +66,7 @@ pub mod rng;
 pub mod seeker;
 pub mod shore;
 pub mod sub;
+pub mod sub_drive;
 pub mod snowmobile;
 pub mod terrain;
 pub mod train;

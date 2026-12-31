@@ -205,6 +205,11 @@ fn instantiated(lib: &ColliderLibrary, prefab: u32) -> (Vec<PlacedPart<'_>>, Vec
     (all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect(), sync)
 }
 
+/// The colliders of `prefab`'s own body, by shape index.
+pub(super) fn own_colliders(lib: &ColliderLibrary, prefab: u32) -> Vec<PlacedPart<'_>> {
+    instantiated(lib, prefab).0
+}
+
 /// `kind`'s body at pose `p`, `q` launched at `v`, `w`; `carried`: a player boat's children's shapes.
 pub fn build(s: &Scene, kind: Kind, carried: Vec<StaticActor>, (p, q): ([f32; 3], [f32; 4]), v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
