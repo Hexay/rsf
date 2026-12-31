@@ -44,6 +44,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("SignContent", crate::deployable::signs::content::save),
     ("SimplePrivilege", simple_privilege),
     ("SteeringWheel", crate::deployable::steering_wheel::save),
+    ("TrainCarUnloadable", crate::vehicle::engine::wagon_loot::save),
     ("WantedPoster", wanted_poster),
 ];
 

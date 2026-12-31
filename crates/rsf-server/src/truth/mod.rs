@@ -98,6 +98,7 @@ pub mod boat_fields;
 pub mod car_fields;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;
+pub mod wagon_loot;
 pub mod weapon;
 pub mod wear;
 pub mod workbench_upgrade;

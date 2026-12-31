@@ -183,6 +183,7 @@ mod skin_fixture;
 mod vine;
 mod vine_stump;
 mod vine_swing;
+mod wagon_loot;
 mod wall_skin;
 mod wallpaper;
 mod hammer_vanilla;

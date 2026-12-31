@@ -382,6 +382,7 @@ fn reschedule(world: &mut World, e: Entity, now: f32) {
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if camper_loot::on_rpc(world, player, target, msg.name_id)
+        || engine::wagon_loot::on_rpc(world, player, target, msg)?
         || loot::on_rpc(world, player, target, msg.name_id)
         || keycode::on_rpc(world, player, target, msg)?
         || push::on_rpc(world, player, target, msg.name_id)

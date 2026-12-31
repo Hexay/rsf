@@ -53,13 +53,6 @@ pub(super) fn any_players_on_train(world: &mut World, car: Entity) -> bool {
     complete_train(world, car).into_iter().any(|c| any_players_on_train_car(world, c))
 }
 
-/// port: TrainCarUnloadable.IsEmpty — the saved `lootPercent`.
-/// TODO(exact): `GetOrePercent` counts the storage; a fresh wagon's FillWithLoot and unloading are not ported (never empty).
-#[crate::probe::hit]
-fn is_empty(world: &World, car: Entity) -> bool {
-    is(world, car, "TrainCarUnloadable") && world.get::<Restored>(car).and_then(|r| r.0.base_train.as_deref()).is_some_and(|b| b.loot_percent == 0.0)
-}
-
 pub(crate) fn front_track(world: &World, car: Entity) -> Option<&Spline> {
     world.get_resource::<TrainTracks>()?.splines.get(world.get::<TrackUser>(car)?.spline)
 }
@@ -71,7 +64,7 @@ fn get_decay_minutes(world: &World, car: Entity, has_passengers: bool) -> f32 {
     let (multiplier, unloads) = crate::vehicle::prefab(world, car)
         .and_then(|i| i.fields.vehicle.as_ref())
         .map_or((1.0, false), |v| (v.decay_time_multiplier, v.ore_or_fuel_wagon));
-    if unloads && !has_passengers && is_empty(world, car) {
+    if unloads && !has_passengers && super::wagon_loot::is_empty(world, car) {
         return convars::float(world, "traincarunloadable.decayminutesafterunload", 10.0);
     }
     let at = crate::entity::bounds::position(world, car).unwrap_or_default();
@@ -88,7 +81,7 @@ fn get_decay_minutes(world: &World, car: Entity, has_passengers: bool) -> f32 {
 /// port: TrainCarUnloadable.CanDieFromDecayNow
 #[crate::probe::hit]
 fn can_die_from_decay_now(world: &World, car: Entity, train: &[Entity]) -> bool {
-    is_empty(world, car) || is(world, car, "TrainEngine") || !train.iter().any(|&c| is(world, c, "TrainEngine"))
+    super::wagon_loot::is_empty(world, car) || is(world, car, "TrainEngine") || !train.iter().any(|&c| is(world, c, "TrainEngine"))
 }
 
 /// port: TrainCar.DecayTick
