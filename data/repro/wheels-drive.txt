@@ -1,0 +1,251 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 6 --probes data/repro/wheels-drive.probes.toml`, rally -625,-206, with
+# RSF_TAP_BODYSTEPS=ModularCar,Bike,RidableHorse,Catapult: a car, a motorbike and a pedal bike each driven along a road, over
+# foundations laid flush on it, off it onto terrain, then from terrain over a cliff's flat top; a horse swum, one galloped
+# off a floor 6 m up, one into a barricade, one led and pulled on foot, one towing a catapult.
+# The 9 s after each far teleport: a client is sent a new place's entities over several seconds.
+# press: 2 forward, 4 back, 8 left, 16 right, 64 duck (a car's handbrake), 128 sprint, 2048 the pedal bike's hop.
+god
+strict
+joined
+as 0
+teleport 226 283
+wait 9000
+try clear 45
+console global.teleportpos 189,3,282
+wait 1000
+console entity.spawn foundation 232,2.15,279 1,0,0
+console entity.spawn foundation 235,2.15,279 1,0,0
+console entity.spawn foundation 238,2.15,279 1,0,0
+console entity.spawn car_2mod_01 189,2.7,279 1,0,0
+wait 4000
+mount car_2mod_01
+wait 500
+press 2 500
+wait 1500
+press 2 6000
+press 18 2500
+press 10 3000
+press 66 1000
+press 4 3000
+press 4 3000
+press 20 2000
+press 0 2500
+dismount
+teleport 160 -545
+wait 9000
+try clear 25
+console global.teleportpos 151,17.5,-556
+wait 1000
+console entity.spawn car_2mod_01 154,17.4,-556 0.42,0,0.9
+wait 4000
+mount car_2mod_01
+wait 500
+press 2 500
+wait 1500
+press 2 4500
+press 18 1000
+press 4 3000
+press 4 2500
+press 0 2000
+dismount
+as 1
+give -946369541 100
+teleport -196 401
+wait 9000
+try clear 45
+console global.teleportpos -155,5,400
+wait 1000
+console entity.spawn foundation -185,4.05,398 -1,0,0
+console entity.spawn foundation -188,4.05,398 -1,0,0
+console entity.spawn foundation -191,4.05,398 -1,0,0
+console entity.spawn motorbike -155,5.1,398 -1,0,0
+wait 4000
+# a bike's tank opens only while nobody sits on it
+fuel motorbike -946369541 50
+ride motorbike -0.8 0.2 0 300
+facing motorbike
+wait 300
+mount motorbike
+wait 500
+press 2 500
+wait 1500
+press 2 4500
+press 18 2500
+press 10 3000
+press 66 1500
+press 4 3000
+press 4 3000
+press 20 2000
+press 0 2500
+dismount
+teleport 622 -280
+wait 9000
+try clear 25
+console global.teleportpos 616,25,-267
+wait 1000
+console entity.spawn motorbike 617.8,25.1,-265.6 0.375,0,-0.927
+wait 4000
+fuel motorbike -946369541 50
+ride motorbike -0.8 0.2 0 300
+facing motorbike
+wait 300
+mount motorbike
+wait 500
+press 2 500
+wait 1500
+press 2 3500
+press 4 2500
+press 4 2500
+press 18 2000
+press 0 2000
+dismount
+as 2
+teleport -350 376
+wait 9000
+try clear 45
+console global.teleportpos -323,7.5,403
+wait 1000
+console entity.spawn foundation -347.9,7.15,374.1 -0.7071,0,-0.7071
+console entity.spawn foundation -350,7.15,372 -0.7071,0,-0.7071
+console entity.spawn foundation -352.1,7.15,369.9 -0.7071,0,-0.7071
+console entity.spawn pedalbike -321,7.3,401 -0.7071,0,-0.7071
+wait 4000
+ride pedalbike -0.8 0.2 0 300
+facing pedalbike
+wait 300
+mount pedalbike
+wait 500
+press 2 500
+wait 1000
+press 130 8000
+press 2 4000
+press 2050 500
+press 146 3000
+press 138 3000
+press 4 2500
+press 4 2500
+press 20 2000
+press 0 2500
+dismount
+teleport -94 -400
+wait 9000
+try clear 25
+console global.teleportpos -100,23,-394
+wait 1000
+console entity.spawn pedalbike -102,22.7,-395.6 0.375,0,-0.927
+wait 4000
+ride pedalbike -0.8 0.2 0 300
+facing pedalbike
+wait 300
+mount pedalbike
+wait 500
+press 2 500
+wait 1000
+press 2 5000
+press 130 2000
+press 18 1500
+press 4 2500
+press 4 2000
+press 0 2000
+dismount
+as 3
+# down a beach into 5 to 8 m of water, both turns, at rest, and back towards the shore
+teleport 726 -402
+wait 9000
+try clear 25
+console entity.spawn ridablehorse 726,3.8,-402 1,0,0
+wait 4000
+mount ridablehorse
+wait 1000
+press 2 3000
+press 130 4000
+press 2 8000
+press 18 3000
+press 10 3000
+press 0 4000
+press 130 4000
+press 138 8000
+press 2 10000
+press 0 3000
+dismount
+as 4
+teleport -660 -206
+wait 6000
+try clear 45
+meet 1 2
+console entity.spawn foundation -682,8.2,-206 1,0,0
+console entity.spawn foundation -679,8.2,-206 1,0,0
+console entity.spawn foundation -676,8.2,-206 1,0,0
+console entity.spawn foundation -673,8.2,-206 1,0,0
+console global.teleportpos -682,8.6,-207.2
+wait 1000
+console entity.spawn ridablehorse -681.5,8.7,-206 1,0,0
+wait 4000
+mount ridablehorse
+wait 1000
+press 130 5000
+press 0 2000
+dismount
+wait 8000
+teleport -664 -193.5
+wait 3000
+console entity.spawn barricade.concrete -625,2.1,-192 1,0,0
+console entity.spawn ridablehorse -662,2.6,-192 1,0,0
+wait 4000
+mount ridablehorse
+wait 1000
+press 2 1000
+press 130 7000
+press 0 3000
+dismount
+wait 8000
+as 5
+teleport -628 -212
+wait 6000
+try clear 45
+meet 1 2
+console entity.spawn ridablehorse -630,2.6,-214 1,0,0
+wait 4000
+ride ridablehorse -1 0.3 0.3 300
+facing ridablehorse
+wait 300
+rpcb ridablehorse RidableHorse.SERVER_Lead 1
+wait 1000
+# pulls while the leader goes away at 5 to 7 m; past 7 m the lead ends
+walk -626 -214
+wait 1000
+walk -623.2 -214
+wait 1000
+walk -622.6 -214
+wait 1000
+walk -622.1 -214
+wait 1000
+walk -619 -214
+walk -614 -214
+wait 2000
+ride ridablehorse -1 0.3 0.3 300
+facing ridablehorse
+wait 300
+rpcb ridablehorse RidableHorse.SERVER_Lead 1
+wait 1500
+rpcb ridablehorse RidableHorse.SERVER_Lead 0
+wait 1000
+kill ridablehorse
+teleport -625 -205
+wait 1500
+console entity.spawn ridablehorse -625,2.6,-203 1,0,0
+console entity.spawn catapult.entity -628.8,2.6,-203 1,0,0
+wait 4000
+mount ridablehorse
+wait 1000
+try rpc ridablehorse RidableHorse.SERVER_RequestTow
+press 2 5000
+press 130 6000
+press 18 4000
+press 10 4000
+press 4 3000
+press 0 2000
+try rpc ridablehorse RidableHorse.SERVER_RequestDetach
+press 2 2000
+press 0 1000
+dismount

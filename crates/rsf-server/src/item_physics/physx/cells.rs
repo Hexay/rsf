@@ -12,6 +12,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, PlacedPart, Trs};
 use rsf_physics::math::unity::normalize_on_store;
 
+use crate::building::skin::Skin;
 use crate::deployable::signs::sculpture_mesh::{self, Marched};
 use rsf_physics::{Quat, Vec3};
 use rsf_physics::layers::layer;
@@ -73,7 +74,13 @@ pub(super) struct Parts {
     gone: Vec<(bool, u32)>,
     pub held: Option<usize>,
     pub marched: Option<Arc<Marched>>,
+    /// A building block's: what its colliders come from, and each prefab of them at its pose under the block.
+    pub skin: Option<Skin>,
+    models: Vec<(u32, Vec3, Quat)>,
 }
+
+/// The first index of each of `Parts::models`' colliders is a multiple of this.
+const MODEL: usize = 1 << 16;
 
 /// The index of a sculpture's marched block among [`Parts::placed`], after any of its prefab's.
 pub(super) const MARCHED: usize = usize::MAX;
@@ -81,7 +88,8 @@ pub(super) const MARCHED: usize = usize::MAX;
 impl Parts {
     pub fn of(world: &World, e: Entity, prefab: u32) -> Parts {
         let (gone, held) = (crate::entity::nested_colliders::gone(world, e), crate::entity::nested_colliders::held(world, e));
-        Parts { prefab, gone, held, marched: sculpture_mesh::marched(world, e) }
+        let models = crate::building::skin::models(world, e).unwrap_or_default();
+        Parts { prefab, gone, held, marched: sculpture_mesh::marched(world, e), skin: world.get::<Skin>(e).copied(), models }
     }
 
     /// `placed_all`'s, each with its index there, and the marched block.
@@ -93,7 +101,11 @@ impl Parts {
         let all = placed_all(library, self.prefab, pos, q, scale).into_iter().enumerate();
         let root = Trs { position: pos, rotation: normalize_on_store(q), scale };
         let marched = self.marched.as_ref().and_then(|m| m.part.placed(&m.mesh, &root)).map(|pp| (MARCHED, pp, false));
-        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, pp, t)).chain(marched).collect()
+        let skin = (1..).zip(&self.models).flat_map(|(i, &(id, at, turn))| {
+            let turn = rsf_physics::math::unity::mul_hierarchy(q, turn);
+            placed_all(library, id, pos + q.rotate(at), turn, Vec3::ONE).into_iter().enumerate().map(move |(k, (pp, t))| (i * MODEL + k, pp, t))
+        });
+        all.filter(|(_, (pp, t))| !gone(pp, *t)).map(|(k, (pp, t))| (k, pp, t)).chain(skin).chain(marched).collect()
     }
 }
 
