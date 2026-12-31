@@ -70,17 +70,36 @@ fn descended_vine_puts_every_rider_off() {
     v.rpc(SV_DESCEND, vec![]);
     let w = v.h.sim.world();
     assert!(flags::has(w, v.vine, ON) && flags::has(w, v.vine, RESERVED2));
-    assert!(v.mounted(), "the invoke runs after the mount's frame");
+    assert!(!v.mounted(), "ProcessMovement, late in the mount's frame, finds no launch points: DismountAllPlayers");
     v.frame();
-    v.frame();
-    assert!(!v.mounted(), "ProcessMovement finds no launch points: DismountAllPlayers");
     assert!(flags::has(v.h.sim.world(), v.vine, ON), "On never clears");
+}
 
+/// A replay's mount at 0 s and its dismount at `off` s on the pins' clock, the `SV_Descend` handled at 0.
+fn descend_pinned(off: f64) -> Vine {
+    let mut v = Vine::new();
+    let pos = v.h.sim.world().get::<Transform>(player(&v.h, 1)).unwrap().position;
+    let pos = [pos.x, pos.y, pos.z];
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.vehicles.mounts = serde_json::from_value(json!({ "7": [
+        { "t": 0.0, "mounted": true, "pos": pos }, { "t": off, "mounted": false, "pos": pos }
+    ] }))
+    .unwrap();
+    let w = v.h.sim.world_mut();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
     v.rpc(SV_DESCEND, vec![]);
-    assert!(v.mounted());
-    v.frame();
-    v.frame();
-    assert!(!v.mounted(), "every later rider is put off the next frame");
+    v
+}
+
+#[test]
+fn replayed_rider_goes_in_the_frame_of_the_recorded_dismount() {
+    assert!(!descend_pinned(0.0026).mounted(), "recorded within the mount's frame (decay-vehicles-s20)");
+    let mut v = descend_pinned(0.1);
+    assert!(v.mounted(), "still ahead");
+    v.h.advance(Duration::from_millis(100));
+    assert!(!v.mounted());
 }
 
 #[test]
