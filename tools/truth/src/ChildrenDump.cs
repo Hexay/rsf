@@ -19,14 +19,18 @@ namespace Rsf.Truth
         public static void Children(Out o)
         {
             var origin = new Vector3(0f, TerrainMeta.HeightMap != null ? TerrainMeta.HeightMap.GetHeight(Vector3.zero) : 0f, 0f);
+            var sea = Sea();
             var list = new List<object>();
             var failed = Out.Obj();
+            List<object> gone = new List<object>(), none = new List<object>();
             foreach (var e in Game.Entities())
             {
                 try
                 {
-                    var rec = One(e.Key, e.Value, origin);
-                    if (rec != null) list.Add(rec);
+                    var rec = One(e.Key, e.Value, origin, sea);
+                    if (rec == null) { none.Add(e.Key); continue; }
+                    list.Add(rec);
+                    if ((bool)rec["rootGone"]) gone.Add(new object[] { e.Key, ((List<object>)rec["children"]).Count });
                 }
                 catch (Exception ex) { failed[e.Key] = ex.GetType().Name + ": " + ex.Message; }
             }
@@ -35,6 +39,29 @@ namespace Rsf.Truth
             tree["prefabs"] = list;
             tree["failed"] = failed;
             o.Write("children.json", tree, list.Count);
+            var empty = Out.Obj();
+            empty["sea"] = new[] { sea.x, sea.y, sea.z };
+            empty["rootGone"] = gone;
+            empty["none"] = none;
+            o.Write("childrenempty.json", empty, gone.Count + none.Count);
+        }
+
+        /// <summary>Open water JunkPileWater.Spawn lets a pile live on: it kills one near a vehicle or on Monument topology.</summary>
+        private static Vector3 Sea()
+        {
+            const float Step = 50f, Clear = 100f, Deep = 10f;
+            const int Monument = 0x400;
+            var half = TerrainMeta.Size.x / 2f - Step;
+            for (var x = half; x > 0f; x -= Step)
+                for (var z = -half; z <= half; z += Step)
+                {
+                    var p = new Vector3(x, 0f, z);
+                    p.y = WaterLevel.GetWaterSurface(p, waves: false, volumes: false);
+                    if (p.y - TerrainMeta.HeightMap.GetHeight(p) < Deep) continue;
+                    if ((TerrainMeta.TopologyMap.GetTopology(p) & Monument) != 0) continue;
+                    if (!Physics.CheckSphere(p, Clear, 1 << (int)Rust.Layer.Vehicle_Large)) return p;
+                }
+            throw new Exception("no open water for the water piles");
         }
 
         private static ulong MaxId()
@@ -45,10 +72,11 @@ namespace Rsf.Truth
             return max;
         }
 
-        private static SortedDictionary<string, object> One(string path, uint prefabID, Vector3 origin)
+        private static SortedDictionary<string, object> One(string path, uint prefabID, Vector3 origin, Vector3 sea)
         {
             var before = MaxId();
-            var root = GameManager.server.CreateEntity(path, origin, Quaternion.identity);
+            var water = GameManager.server.FindPrefab(path)?.GetComponent<JunkPileWater>() != null;
+            var root = GameManager.server.CreateEntity(path, water ? sea : origin, Quaternion.identity);
             if (root == null) return null;
             // Entities nested in the prefab spawn after the root (BaseEntity.OnParentSpawning: Spawn,
             // then SetParent), so their first snapshot has no parent.

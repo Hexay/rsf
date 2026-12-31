@@ -96,10 +96,11 @@ pub fn post_load(world: &mut World, v: Entity) {
 }
 
 /// port: BaseVehicle.PostServerLoad's `ClearOwnerEntry` (a saved owner lock never survives a
-/// load). `CheckAndSpawnMountPoints` and the transfer-protection invoke are not ported.
+/// load) and `CheckAndSpawnMountPoints`. TODO(exact): the transfer-protection invoke.
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World, v: Entity) {
     clear_owner_entry(world, v);
+    crate::children::mount_points::check_and_spawn_mount_points(world, v);
 }
 
 /// `HasDriver` of a root vehicle: `Reserved17`.

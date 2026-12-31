@@ -35,7 +35,8 @@ spawn site — ours and the other workstreams' — is covered. `CollectibleEntit
 the field), nor a prefab in the truth dir's `unsaved.json` (the bundles' `enableSaving` off:
 junkpiles, wild animals, roadsigns, natural beehives, dive sites…; `rsf-assets-scan --unsaved`,
 written by `tools/bake-all.sh`), nor a template child whose children.json `saved` is false (`save_list::Unsaved`: the
-map markers vending machines and mission providers make again on load). Records the server loads but does not run (`entity::saved`'s deferred types: NPCs,
+map markers vending machines and mission providers make again on load). A vehicle's seat is saved as its vehicle is,
+whatever its prefab says; a load makes a missing one again (`children::mount_points`). Records the server loads but does not run (`entity::saved`'s deferred types: NPCs,
 animals, vehicles …) keep their slot as `Dormant` and are written back as they loaded.
 Held entities follow their item (`held_saving`, `Item.SetParent`): under an owner that does not
 save (a pinned SpawnGroup's loot container, `populate::pinned::unsave`; an NPC's pinned children)

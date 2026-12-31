@@ -169,15 +169,15 @@ crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "enableSaving",
         read: |w, e| {
-            let prefab = w.get::<Networkable>(e)?.prefab_id;
+            w.get::<Networkable>(e)?;
             let off = w.get::<Unsaved>(e).is_some();
-            // TODO(exact): a prefab ours never saves isn't vanilla's runtime flag (a live BikeDriverSeat's is true)
-            (off || saves_prefab(w.get_resource::<Prefabs>(), prefab)).then_some(crate::probe::V::Bool(!off))
+            // TODO(exact): off by ours' prefab lists alone isn't known to be vanilla's runtime flag
+            (off || super::held_saving::saves(w, e)).then_some(crate::probe::V::Bool(!off))
         },
         set: Some(|w, e, v| {
             let on = v.as_bool().ok_or("not a bool")?;
             if on {
-                w.entity_mut(e).remove::<Unsaved>();
+                add_live(w, e);
             } else if super::held_saving::saves(w, e) {
                 w.entity_mut(e).insert(Unsaved);
             }
@@ -192,6 +192,15 @@ pub fn disable_saving(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(Unsaved);
     if let Some(mut list) = world.get_resource_mut::<SaveList>() {
         list.remove(e);
+    }
+}
+
+/// port: BaseEntity.EnableSaving(bool) (true) — whatever its prefab says.
+#[crate::probe::hit]
+pub fn add_live(world: &mut World, e: Entity) {
+    world.entity_mut(e).remove::<Unsaved>();
+    if let Some(mut list) = world.get_resource_mut::<SaveList>().filter(|l| !l.contains(e)) {
+        list.add(Slot::Live(e));
     }
 }
 

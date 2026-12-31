@@ -9,7 +9,7 @@ use crate::conn::auth::DevAuth;
 use crate::world::player_water::factor;
 use crate::{ServerConfig, Sim};
 
-const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
+pub(super) const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 
 pub(super) fn boot() -> Sim {
     boot_with(|_| {})
