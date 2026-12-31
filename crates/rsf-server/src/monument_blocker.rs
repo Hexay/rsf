@@ -43,11 +43,19 @@ fn set_health_sync(world: &mut World, e: Entity, old: f32, v: f32) {
 
 pub const DECAY_TICK: &str = "MonumentBlocker.DecayTick";
 
-/// `gracePeriodTimer` and when `lastDecayTick` was reset, seconds.
-#[derive(Debug, Clone, Copy)]
+/// `gracePeriodTimer` and when `lastDecayTick` was reset, seconds; `pendingGatherDamage`.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct DecayClock {
     grace: f32,
     last: f32,
+    pending: f32,
+}
+
+/// `pendingGatherDamage += add`, and what it is now.
+pub fn pending_gather(world: &mut World, e: Entity, add: f32) -> f32 {
+    let c = clocks(world).entry(e).or_default();
+    c.pending += add;
+    c.pending
 }
 
 /// port: MonumentBlocker.DecayTick — past its grace a blocker is hit for `DecayPerMinuteTick`. A recorded world's
@@ -91,7 +99,7 @@ pub fn save_disk(world: &World, e: Entity, msg: &mut rsf_proto::generated::proto
 fn start_decay(world: &mut World, e: Entity) {
     let last = crate::determinism::start::time(world);
     let grace = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.monument_blocker.as_deref()).map_or(0.0, |m| m.grace_period_timer);
-    clocks(world).insert(e, DecayClock { grace, last });
+    clocks(world).insert(e, DecayClock { grace, last, pending: 0.0 });
     crate::entity::invoke_handler::invoke_randomized(world, e, DECAY_TICK, 60.0, 60.0, 0.0);
 }
 

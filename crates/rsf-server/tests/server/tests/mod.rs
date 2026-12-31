@@ -335,6 +335,7 @@ mod movement;
 mod demo_snapshot;
 mod parenting;
 mod occlusion;
+mod monument_blocker_hits;
 mod persist;
 mod persist_aboard;
 mod persist_loaded;

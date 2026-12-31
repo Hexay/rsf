@@ -1,7 +1,9 @@
 //! Gathering: what a hit takes out of a tree or ore node (`dispenser`, `resource`, `tree`,
 //! `ore`) and how the player receives it (`give`).
 
+mod blocker;
 mod bypass;
+mod dispense;
 pub mod dispenser;
 pub mod item_amount_port;
 pub mod resource_port;
