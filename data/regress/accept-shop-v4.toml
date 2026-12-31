@@ -1,0 +1,45 @@
+note = "rentable shop, power on before the goods, a used gun sold"
+source = "out/botfarm/accept-shop-v4/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "a5c7f848a235f1458ca45d6a86b89a0a8a7ab3fff09ceea7753b4513da4ddc8d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "af5b021801a7687d3f14336abe4dfda571b3c00d3d2b49269823dad48bcc8bff"
+"tap.jsonl" = "d7e7fb962790513f99373d717222f906911e9bf0713ba6df86d2c954bcbbe1ed"
+"vanilla.log" = "c3d7663f00e7843a08d9d7baa0ad204c0bd06067cd725b6834276e829b361814"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "b9f0703e878abf746600a9be800455b8ea016de2516a7299edb9e73412065aa7"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "bbca3376ae2cd7c923fce83051ed60d63cdff0d55a0b9828b3a4f4d08bc26e84"
+"window.end.sav" = "145773cddce204345b8308cc03207180c47eaebb634e3dce733ea1137f2c8cbd"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "bcd00679a7911595ff43080589188a2b76c58a9f5d73d1644434c02303fad32f"
+"window.navmesh" = "969c8ac1edd4021fc92cd5df68abfcd55de0b29fd68e84c50b3017f9135d0d63"
+"window.sav" = "4d84a2cfa78d4a175df6ca9d8531eb621be74d25ae71b793d2e244e6aa313796"
+
+[expect]
+max_differ = 4
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 188
+max_payload_diffs = 18
+absent = []
+causes = [
+    "rpc buyitem missing note.inv @ shopkeeper_vm_invis_waterwell: -",
+    "rpc rpc_addsellorderrelaxeddistance missing rpc clientnotifyshopevent @ shopkeeper_vm_rentableshop: -",
+    "rpc rpc_deleteallsellordersdistancecheckonly extra rpc clientnotifyshopevent @ shopkeeper_vm_rentableshop: -",
+    "rpc server_openvendingadmin extra rpc clientnotifyshopevent @ rentable_shop_a: -",
+]
