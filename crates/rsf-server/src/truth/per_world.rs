@@ -27,7 +27,8 @@ pub const FILES: [(&str, &str, &str); 17] = [
 ];
 
 /// Stems a world does without: the file of every map prefab they are worked out from.
-const DERIVED: [(&str, &str); 2] = [("mapspawn", crate::entity::map_prefabs::FILE), ("mapentities", crate::entity::map_prefabs::FILE)];
+const DERIVED: [(&str, &str); 3] =
+    [("mapspawn", crate::entity::map_prefabs::FILE), ("mapentities", crate::entity::map_prefabs::FILE), ("spawngroups", crate::spawn_group::map_scene::FILE)];
 
 /// The [`FILES`] this world has no copy of and can't work out: file name, what it lacks.
 pub fn missing(truth: &Path, size: u32, seed: u32) -> Vec<(String, &'static str)> {

@@ -9776,6 +9776,222 @@ pub fn emit_Climate__CheckRainGracePeriod<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: CoalingTower.OutputBinIsFull — `CoalingTower::OutputBinIsFull()` (IL hash 89291e5c03687e84272fb5503eb0bda4)
+pub fn emit_CoalingTower__OutputBinIsFull<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut activeUnloadable: C::R = C::null();
+    let mut fuelStorage: C::R = C::null();
+    let mut oreStorage: C::R = C::null();
+    activeUnloadable = cx.CoalingTower__GetActiveUnloadable(this);
+    if cx.UnityEngine_Object__op_Equality(activeUnloadable, C::null()) {
+        return false;
+    }
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                match cx.TrainCarUnloadable__wagonType(activeUnloadable) {
+                    1i32 => {
+                        { c1_bb = 3; continue 'c1; }
+                    }
+                    2i32 => {
+                        { c1_bb = 2; continue 'c1; }
+                    }
+                    _ => {
+                        { c1_bb = 1; continue 'c1; }
+                    }
+                }
+            }
+            1 => {
+                oreStorage = cx.CoalingTower__GetOreStorage(this);
+                if !cx.UnityEngine_Object__op_Inequality(oreStorage, C::null()) {
+                    return false;
+                }
+                return cx.PercentFullStorageContainer__IsFull(oreStorage);
+            }
+            2 => {
+                fuelStorage = cx.CoalingTower__GetFuelStorage(this);
+                if !cx.UnityEngine_Object__op_Inequality(fuelStorage, C::null()) {
+                    return false;
+                }
+                return cx.PercentFullStorageContainer__IsFull(fuelStorage);
+            }
+            3 => {
+                return false;
+            }
+            _ => unreachable!(),
+        }
+    }
+    unreachable!()
+}
+
+/// emit: CoalingTower.SetActiveTrainCar — `CoalingTower::SetActiveTrainCar(TrainCar)` (IL hash 6b617b3d4634358df3bf041e217115fa)
+pub fn emit_CoalingTower__SetActiveTrainCar<C: Cx>(cx: &mut C, this: C::R, mut trainCar: C::R) {
+    let mut entity: C::R = C::null();
+    let mut num: i32 = 0i32;
+    if !{ let t0 = cx.CoalingTower__GetActiveTrainCar(this); cx.UnityEngine_Object__op_Equality(t0, trainCar) } {
+        { let t1 = cx.CoalingTower__activeTrainCarRef(this); cx.EntityRef_TrainCar__Set(t1, trainCar) };
+        if { entity = cx.isinst(trainCar, "TrainCarUnloadable"); entity != C::null() } {
+            { let t2 = cx.CoalingTower__activeUnloadableRef(this); cx.EntityRef_TrainCarUnloadable__Set(t2, entity) };
+        } else {
+            { let t3 = cx.CoalingTower__activeUnloadableRef(this); let t4 = C::null(); cx.EntityRef_TrainCarUnloadable__Set(t3, t4) };
+        }
+        num = ({ let t5 = cx.CoalingTower__activeUnloadableRef(this); cx.EntityRef_TrainCarUnloadable__IsValid(t5, true) } as i32);
+        cx.CoalingTower__CheckWagonLinedUp__System_Boolean(this, false);
+        if (cx.CoalingTower__CheckWagonLineUpCB(this) == C::null()) {
+            { let t6 = cx.delegate(this, "CoalingTower.CheckWagonLinedUp"); cx.set_CoalingTower__CheckWagonLineUpCB(this, t6) };
+        }
+        if (num != 0) {
+            { let t7 = cx.CoalingTower__CheckWagonLineUpCB(this); cx.FacepunchBehaviour__InvokeRandomized(this, t7, 0.15f32, 0.15f32, 0.015f32) };
+        } else {
+            { let t8 = cx.CoalingTower__CheckWagonLineUpCB(this); cx.FacepunchBehaviour__CancelInvoke(this, t8) };
+        }
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
+/// emit: CoalingTower.ShuntEnded — `CoalingTower::ShuntEnded(CoalingTower/ActionAttemptStatus)` (IL hash 849ab4a7550fd8136aa5af581af39a85)
+pub fn emit_CoalingTower__ShuntEnded<C: Cx>(cx: &mut C, this: C::R, mut status: i32) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 512i32, false, false);
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 1024i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    if (status != 0) {
+        { let t1 = this; let t2 = { let t0 = cx.str("IssueDuringShunt"); cx.RpcTarget__NetworkGroup__System_String(t0) }; cx.BaseEntity__ClientRPC__RpcTarget(t1, t2) };
+    }
+    return;
+}
+
+/// emit: CoalingTower.TryShuntTrain — `CoalingTower::TryShuntTrain(System.Boolean,CoalingTower/ActionAttemptStatus&)` (IL hash 582f8209ef0726b9c4aa087682178f3c)
+pub fn emit_CoalingTower__TryShuntTrain<C: Cx>(cx: &mut C, this: C::R, mut next: bool, attemptStatus: &mut i32) -> bool {
+    let mut activeTrainCar: C::R = C::null();
+    let mut magnitude: f32 = 0.0f32;
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut position2: Vec3 = Vec3::ZERO;
+    let mut result: C::R = C::null();
+    let mut rhs: Vec3 = Vec3::ZERO;
+    let mut shuntDirection: Vec3 = Vec3::ZERO;
+    let mut unloadingPos: Vec3 = Vec3::ZERO;
+    let mut c0_bb: u32 = 0;
+    'c0: loop {
+        match c0_bb {
+            0 => {
+                if (!cx.IOEntity__IsPowered(this) || (cx.BaseEntity__HasFlag(this, 512i32) || cx.BaseEntity__HasFlag(this, 1024i32))) {
+                    *attemptStatus = 1i32;
+                    return false;
+                }
+                activeTrainCar = cx.CoalingTower__GetActiveTrainCar(this);
+                if cx.UnityEngine_Object__op_Equality(activeTrainCar, C::null()) {
+                    *attemptStatus = 2i32;
+                    return false;
+                }
+                unloadingPos = cx.CoalingTower__get_UnloadingPos(this);
+                { let mut s = unloadingPos; s.y = 0.0f32; unloadingPos = s };
+                if ((cx.isinst(activeTrainCar, "TrainCarUnloadable") != C::null()) && !cx.CoalingTower__get_HasUnloadableLinedUp(this)) {
+                    position = { let t0 = cx.UnityEngine_Component__get_transform(activeTrainCar); cx.UnityEngine_Transform__get_position(t0) };
+                    rhs = rsf_unity::unity::sub_v(unloadingPos, position);
+                    if (((rsf_unity::unity::dot_v({ let t1 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t1) }, rhs) as f64) >= (0.0f32 as f64)) == next) {
+                        result = activeTrainCar;
+                        { c0_bb = 1; continue 'c0; }
+                    }
+                }
+                if !{ let t3 = activeTrainCar; let t4 = next; let t5 = { let t2 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t2) }; let t6 = &mut result; cx.TrainCar__TryGetTrainCar(t3, t4, t5, t6) } {
+                    *attemptStatus = (if next { 3i32 } else { 4i32 });
+                    return false;
+                }
+                { c0_bb = 1; continue 'c0; }
+            }
+            1 => {
+                position2 = { let t7 = cx.UnityEngine_Component__get_transform(result); cx.UnityEngine_Transform__get_position(t7) };
+                { let mut s = position2; s.y = 0.0f32; position2 = s };
+                shuntDirection = rsf_unity::unity::sub_v(unloadingPos, position2);
+                magnitude = rsf_unity::unity::magnitude(shuntDirection);
+                return { let t8 = cx.TrainCar__completeTrain(activeTrainCar); let t9 = shuntDirection; let t10 = magnitude; let t11 = result; let t12 = cx.delegate(this, "CoalingTower.ShuntEnded"); let t13 = &mut *attemptStatus; cx.CompleteTrain__TryShuntCarTo(t8, t9, t10, t11, t12, t13) };
+            }
+            _ => unreachable!(),
+        }
+    }
+    unreachable!()
+}
+
+/// emit: CoalingTower.TryUnloadActiveWagon — `CoalingTower::TryUnloadActiveWagon(CoalingTower/ActionAttemptStatus&)` (IL hash 7d4944c95385644ba7e3adb85d891d07)
+pub fn emit_CoalingTower__TryUnloadActiveWagon<C: Cx>(cx: &mut C, this: C::R, attemptStatus: &mut i32) -> bool {
+    let mut activeUnloadable: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    activeUnloadable = cx.CoalingTower__GetActiveUnloadable(this);
+    if cx.UnityEngine_Object__op_Equality(activeUnloadable, C::null()) {
+        *attemptStatus = 2i32;
+        return false;
+    }
+    let _ = cx.TrainCarUnloadable__wagonType(activeUnloadable);
+    if !cx.CoalingTower__CanUnloadNow(this, &mut *attemptStatus) {
+        return false;
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t0 = cx.delegate(this, "CoalingTower.WagonBeginUnloadAnim"); let t1 = cx.CoalingTower__vacuumStartDelay(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t0, t1) };
+    return true;
+    unreachable!()
+}
+
+/// emit: CoalingTower.WagonBeginUnloadAnim — `CoalingTower::WagonBeginUnloadAnim()` (IL hash 73a595babb6bc5a6a11df9a993e33f4a)
+pub fn emit_CoalingTower__WagonBeginUnloadAnim<C: Cx>(cx: &mut C, this: C::R) {
+    let mut activeUnloadable: C::R = C::null();
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut index: i32 = 0i32;
+    let mut lootOption: C::R = C::null();
+    let mut repeat: f32 = 0.0f32;
+    activeUnloadable = cx.CoalingTower__GetActiveUnloadable(this);
+    lootOption = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            if cx.UnityEngine_Object__op_Equality(activeUnloadable, C::null()) {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, false, false);
+                { exit0 = 1; break 's0; }
+            }
+            if !cx.TrainCarUnloadable__TryGetLootType(activeUnloadable, &mut lootOption) {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 8192i32, false, false);
+                { exit0 = 2; break 's0; }
+            }
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    match exit0 {
+        1 => {
+            return;
+        }
+        2 => {
+            return;
+        }
+        _ => {}
+    }
+    let _ = { let t0 = cx.TrainWagonLootData__get_instance(); let t1 = lootOption; let t2 = &mut index; cx.TrainWagonLootData__TryGetIndexFromLoot(t0, t1, t2) };
+    { let t3 = cx.CoalingTower__LootTypeIndex(this); cx.NetworkedProperty_System_Int32__set_Value(t3, index) };
+    cx.set_CoalingTower__tcUnloadingNow(this, activeUnloadable);
+    { let t4 = cx.CoalingTower__tcUnloadingNow(this); cx.TrainCarUnloadable__BeginUnloadAnimation(t4) };
+    repeat = 4.0f32;
+    { let t5 = cx.delegate(this, "CoalingTower.EmptyTenPercent"); cx.FacepunchBehaviour__InvokeRepeating(this, t5, 0.0f32, repeat) };
+    return;
+}
+
 /// emit: CodeLock.CanUseNetworkCache — `CodeLock::CanUseNetworkCache(Network.Connection)` (IL hash 96d558ec03f63029173400e288f48383)
 pub fn emit_CodeLock__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) -> bool {
     return false;
@@ -9839,6 +10055,100 @@ pub fn emit_CommandBlock__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
         { let t7 = { let t6 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__commandBlock(t6) }; { let t8 = cx.CommandBlock__lastPlayerID(this); cx.set_ProtoBuf_CommandBlock__lastPlayerID(t7, t8) } };
     }
     return;
+}
+
+/// emit: CompleteTrain.GetTrackSelection — `CompleteTrain::GetTrackSelection()` (IL hash 4ace3ab006dd7c7eb98ba04bc56bd141)
+pub fn emit_CompleteTrain__GetTrackSelection<C: Cx>(cx: &mut C, this: C::R) -> i32 {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut result: i32 = 0i32;
+    result = 0i32;
+    enumerator = { let t0 = cx.CompleteTrain__trainCars(this); cx.Generic_List_TrainCar__GetEnumerator(t0) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_TrainCar__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_TrainCar__get_Current(enumerator);
+                    if (cx.TrainCar__localTrackSelection(current) == 0i32) {
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    if (cx.TrainCar__IsCoupledBackwards(current) != { let t1 = cx.CompleteTrain__get_PrimaryTrainCar(this); cx.TrainCar__IsCoupledBackwards(t1) }) {
+                        if (cx.TrainCar__localTrackSelection(current) == 1i32) {
+                            return 2i32;
+                        }
+                        if (cx.TrainCar__localTrackSelection(current) == 2i32) {
+                            return 1i32;
+                        }
+                    }
+                    return cx.TrainCar__localTrackSelection(current);
+                }
+                _ => unreachable!(),
+            }
+        }
+        return result;
+    }
+    unreachable!()
+}
+
+/// emit: CompleteTrain.HasAnyCollisions — `CompleteTrain::HasAnyCollisions()` (IL hash 3eb50e9177e0d3510eeba1eb17dcc113)
+pub fn emit_CompleteTrain__HasAnyCollisions<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if !{ let t0 = cx.CompleteTrain__frontCollisionTrigger(this); cx.TriggerBase__get_HasAnyContents(t0) } {
+        return { let t1 = cx.CompleteTrain__rearCollisionTrigger(this); cx.TriggerBase__get_HasAnyContents(t1) };
+    }
+    return true;
+    unreachable!()
+}
+
+/// emit: CompleteTrain.ReduceSpeedBy — `CompleteTrain::ReduceSpeedBy(System.Single)` (IL hash 0590b8d19100f7d513e4115181fa16fc)
+pub fn emit_CompleteTrain__ReduceSpeedBy<C: Cx>(cx: &mut C, this: C::R, mut velChange: f32) {
+    { let t0 = cx.CompleteTrain__trackSpeed(this); cx.set_CompleteTrain__prevTrackSpeed(this, t0) };
+    if ((cx.CompleteTrain__trackSpeed(this) as f64) > (0.0f32 as f64)) {
+        { let t1 = rsf_unity::mathf::max(0.0f32, (((cx.CompleteTrain__trackSpeed(this) as f64) - (velChange as f64)) as f32)); cx.set_CompleteTrain__trackSpeed(this, t1) };
+    } else {
+        if ((cx.CompleteTrain__trackSpeed(this) as f64) < (0.0f32 as f64)) {
+            { let t2 = rsf_unity::mathf::min(0.0f32, (((cx.CompleteTrain__trackSpeed(this) as f64) + (velChange as f64)) as f32)); cx.set_CompleteTrain__trackSpeed(this, t2) };
+        }
+    }
+    return;
+}
+
+/// emit: CompleteTrain.TryShuntCarTo — `CompleteTrain::TryShuntCarTo(UnityEngine.Vector3,System.Single,TrainCar,System.Action`1<CoalingTower/ActionAttemptStatus>,CoalingTower/ActionAttemptStatus&)` (IL hash 7aa36c28d6673204195872b9797d47bc)
+pub fn emit_CompleteTrain__TryShuntCarTo<C: Cx>(cx: &mut C, this: C::R, mut shuntDirection: Vec3, mut shuntDistance: f32, mut shuntTarget: C::R, mut shuntEndCallback: C::R, status: &mut i32) -> bool {
+    if cx.CompleteTrain__disposed(this) {
+        *status = 2i32;
+        return false;
+    }
+    if cx.CompleteTrain__isShunting(this) {
+        *status = 7i32;
+        return false;
+    }
+    if ((rsf_unity::mathf::abs(cx.CompleteTrain__trackSpeed(this)) as f64) > (0.1f32 as f64)) {
+        *status = 5i32;
+        return false;
+    }
+    if cx.CompleteTrain__HasThrottleInput(this) {
+        *status = 8i32;
+        return false;
+    }
+    cx.set_CompleteTrain__shuntDirection(this, shuntDirection);
+    cx.set_CompleteTrain__shuntDistance(this, shuntDistance);
+    cx.set_CompleteTrain__shuntTarget(this, shuntTarget);
+    { let t0 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_CompleteTrain__timeSinceShuntStart(this, t0) };
+    { let mut s = cx.CompleteTrain__shuntStartPos2D(this); s.x = { let mut t2 = { let t1 = cx.UnityEngine_Component__get_transform(shuntTarget); cx.UnityEngine_Transform__get_position(t1) }; t2.x }; cx.set_CompleteTrain__shuntStartPos2D(this, s) };
+    { let mut s = cx.CompleteTrain__shuntStartPos2D(this); s.y = { let mut t4 = { let t3 = cx.UnityEngine_Component__get_transform(shuntTarget); cx.UnityEngine_Transform__get_position(t3) }; t4.z }; cx.set_CompleteTrain__shuntStartPos2D(this, s) };
+    cx.set_CompleteTrain__isShunting(this, true);
+    cx.set_CompleteTrain__shuntEndCallback(this, shuntEndCallback);
+    *status = 0i32;
+    return true;
+    unreachable!()
 }
 
 /// emit: CompleteTrain.get_IsLinedUpToUnload — `CompleteTrain::get_IsLinedUpToUnload()` (IL hash bbc3a3d5b28ce63f7291ab26917d04d2)
@@ -13331,6 +13641,25 @@ pub fn emit_HitInfo__get_InitiatorPlayer<C: Cx>(cx: &mut C, this: C::R) -> C::R 
 /// emit: HitInfo.get_attackNormal — `HitInfo::get_attackNormal()` (IL hash 975e2609d7ffceca55c3063f22544690)
 pub fn emit_HitInfo__get_attackNormal<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
     return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(cx.HitInfo__PointEnd(this), cx.HitInfo__PointStart(this)); t0 });
+    unreachable!()
+}
+
+/// emit: HittableByTrains.CustomCollision — `HittableByTrains::CustomCollision(TrainCar,TriggerTrainCollisions)` (IL hash c2647d0dbc7e97a7f0688e051daf0daa)
+pub fn emit_HittableByTrains__CustomCollision<C: Cx>(cx: &mut C, this: C::R, mut train: C::R, mut trainTrigger: C::R) -> bool {
+    let mut num: f64 = 0.0f64;
+    let mut result: bool = false;
+    result = false;
+    if { let t0 = cx.EntityComponent_BaseCombatEntity__get_baseEntity(this); cx.BaseNetworkable__get_isServer(t0) } {
+        num = (rsf_unity::mathf::abs(cx.TrainCar__GetTrackSpeed(train)) as f64);
+        cx.HittableByTrains__SetHitTrain(this, train, trainTrigger);
+        if ((num < (cx.HittableByTrains__minVelToDestroy(this) as f64)) && !cx.ConVar_vehicle__cinematictrains()) {
+            { let t1 = cx.delegate(this, "HittableByTrains.PushForceTick"); cx.FacepunchBehaviour__InvokeRandomized(this, t1, 0.0f32, 0.25f32, 0.025f32) };
+        } else {
+            result = true;
+            { let t2 = cx.delegate(this, "HittableByTrains.DestroyThisBarrier"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t2, 0.0f32) };
+        }
+    }
+    return result;
     unreachable!()
 }
 
@@ -25697,6 +26026,15 @@ pub fn emit_TrainCar__GetDecayMinutes<C: Cx>(cx: &mut C, this: C::R, mut hasPass
     unreachable!()
 }
 
+/// emit: TrainCar.GetTrackSpeed — `TrainCar::GetTrackSpeed()` (IL hash 8fe70de679763946bfc748d31ad2d1c6)
+pub fn emit_TrainCar__GetTrackSpeed<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    if (cx.TrainCar__completeTrain(this) == C::null()) {
+        return 0.0f32;
+    }
+    return { let t0 = cx.TrainCar__completeTrain(this); cx.CompleteTrain__GetTrackSpeedFor(t0, this) };
+    unreachable!()
+}
+
 /// emit: TrainCar.OnFlagsChanged — `TrainCar::OnFlagsChanged(BaseEntity/Flags,BaseEntity/Flags)` (IL hash c52e40d0584ff2f50f9287b214f52bf8)
 pub fn emit_TrainCar__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32, mut next: i32) {
     cx.BaseEntity__OnFlagsChanged__nv(this, old, next);
@@ -25740,6 +26078,77 @@ pub fn emit_TrainCar__SpaceIsClear<C: Cx>(cx: &mut C, this: C::R) -> bool {
     }
     cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_UnityEngine_Collider__UnityEngine_Collider(&mut obj);
     return true;
+    unreachable!()
+}
+
+/// emit: TrainCarUnloadable.IsEmpty — `TrainCarUnloadable::IsEmpty()` (IL hash c73319ac1a4fb428c64ce486d2779cc9)
+pub fn emit_TrainCarUnloadable__IsEmpty<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return ((cx.TrainCarUnloadable__GetOrePercent(this) as f64) == (0.0f32 as f64));
+    unreachable!()
+}
+
+/// emit: TrainCarUnloadable.IsLinedUpToUnload — `TrainCarUnloadable::IsLinedUpToUnload(UnityEngine.BoxCollider)` (IL hash 37a775c6195c560d520c36ed5f4a4e74)
+pub fn emit_TrainCarUnloadable__IsLinedUpToUnload<C: Cx>(cx: &mut C, this: C::R, mut unloaderBounds: C::R) -> bool {
+    let mut array: C::R = C::null();
+    let mut boxCollider: C::R = C::null();
+    let mut i: i32 = 0i32;
+    array = cx.TrainCarUnloadable__unloadingAreas(this);
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < cx.len(array)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                boxCollider = cx.Arr_UnityEngine_BoxCollider__get(array, i);
+                if rsf_unity::unity::structs::bounds_intersects({ let mut t0 = cx.UnityEngine_Collider__get_bounds(unloaderBounds); t0 }, cx.UnityEngine_Collider__get_bounds(boxCollider)) {
+                    return true;
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: TrainCarUnloadable.RPC_Open — `TrainCarUnloadable::RPC_Open(BaseEntity/RPCMessage)` (IL hash 724de533fd2f9f594bb45b0980f25d74)
+pub fn emit_TrainCarUnloadable__RPC_Open<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    let mut storageContainer: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && cx.BaseEntity__CanBeLooted(this, player)) {
+        storageContainer = cx.TrainCarUnloadable__GetStorageContainer(this);
+        if cx.BaseNetworkableEx__IsValid(storageContainer) {
+            let _ = { let t0 = cx.str(""); cx.StorageContainer__PlayerOpenLoot(storageContainer, player, t0, true) };
+        } else {
+            { let t4 = { let t2 = { let t1 = cx.System_Object__GetType(this); cx.Reflection_MemberInfo__get_Name(t1) }; let t3 = cx.str(": No container component found."); cx.System_String__Concat__System_String_System_String(t2, t3) }; cx.UnityEngine_Debug__LogError__System_Object(t4) };
+        }
+    }
+    return;
+}
+
+/// emit: TrainCarUnloadable.Save — `TrainCarUnloadable::Save(BaseNetworkable/SaveInfo)` (IL hash 845e9157014fd6d21c74b0ef1af2786c)
+pub fn emit_TrainCarUnloadable__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.TrainCar__Save__nv(this, info);
+    { let t1 = { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__baseTrain(t0) }; { let t2 = cx.TrainCarUnloadable__lootTypeIndex(this); cx.set_ProtoBuf_BaseTrain__lootTypeIndex(t1, t2) } };
+    { let t4 = { let t3 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__baseTrain(t3) }; { let t5 = cx.TrainCarUnloadable__GetOrePercent(this); cx.set_ProtoBuf_BaseTrain__lootPercent(t4, t5) } };
+    return;
+}
+
+/// emit: TrainCarUnloadable.TryGetLootType — `TrainCarUnloadable::TryGetLootType(TrainWagonLootData/LootOption&)` (IL hash 413ddae059f660b94e5f0fa4f040c7e9)
+pub fn emit_TrainCarUnloadable__TryGetLootType<C: Cx>(cx: &mut C, this: C::R, lootOption: &mut C::R) -> bool {
+    return { let t0 = cx.TrainWagonLootData__get_instance(); let t1 = cx.TrainCarUnloadable__lootTypeIndex(this); let t2 = &mut *lootOption; cx.TrainWagonLootData__TryGetLootFromIndex(t0, t1, t2) };
     unreachable!()
 }
 

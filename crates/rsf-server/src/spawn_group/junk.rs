@@ -128,11 +128,19 @@ pub fn awake(world: &mut World, e: Entity) -> Option<Pile> {
 }
 
 /// [`awake`] of a pile no population placed (`entity.spawn`, a plugin's); a recorded one's spawns are pins themselves, a
-/// ghost ship's come with its deep sea ([`spawn_whole`]). TODO(exact): a water pile isn't moved to the surface.
+/// ghost ship's come with its deep sea ([`spawn_whole`]).
 pub fn awake_unplaced(world: &mut World, e: Entity) -> Option<Pile> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
-    let own = world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is("JunkPile") && !i.is("GhostShip"));
-    if own && !crate::populate::pinned::active(world) { awake(world, e) } else { None }
+    if !world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is("JunkPile") && !i.is("GhostShip")) {
+        return None;
+    }
+    let stands = world.get::<Transform>(e)?.position;
+    let at = spawn_position(world, prefab, stands);
+    if at != stands {
+        world.get_mut::<Transform>(e)?.position = at;
+        crate::entity::colliders::move_colliders(world, e);
+    }
+    if crate::populate::pinned::active(world) { None } else { awake(world, e) }
 }
 
 #[crate::probe::hit]
@@ -150,9 +158,11 @@ pub fn server_init(world: &mut World, e: Entity, pile: &Pile) {
 }
 
 #[crate::probe::hit]
-/// port: JunkPile.Spawn — after `base.Spawn` (its network update and its nested children), the sleeping-bag check.
+/// port: JunkPile.Spawn — after `base.Spawn` (its network update and its nested children), the sleeping-bag check, then
+/// its subclass's. The pile may be gone after this.
 pub fn spawned(world: &mut World, e: Entity) {
     sleeping_bag_check(world, e, crate::rand::unpinned_range);
+    super::junk_misplaced::kill_misplaced(world, e);
 }
 
 /// [`awake`], [`server_init`] and [`spawned`] in one: the pile's live groups.
@@ -178,6 +188,10 @@ pub fn spawn_position(world: &World, prefab: u32, mut pos: crate::math::Vec3) ->
 pub fn end_of_frame(world: &mut World) {
     let Some(mut c) = world.remove_resource::<Coroutines>() else { return };
     let (time, frame) = (crate::determinism::start::time(world), world.resource::<SimTime>().frame);
+    // a killed pile's coroutine ends with it (`junk_sink::on_destroy`)
+    if let Some(s) = world.get_resource::<SpawnGroups>() {
+        c.0.retain(|co| co.groups.iter().all(|&g| s.live[g].owner.is_some()));
+    }
     for co in &mut c.0 {
         if time >= co.until && co.last != Some(frame) && co.next < co.groups.len() {
             spawn::spawn_initial(world, co.groups[co.next]);

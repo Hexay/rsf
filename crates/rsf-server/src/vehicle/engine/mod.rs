@@ -89,7 +89,7 @@ pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::
 }
 
 /// Runs `f` on `e`'s model with live flags, tank and (a car's) modules, then keeps the model.
-fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mut Vehicle) -> R) -> Option<R> {
+pub(super) fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mut Vehicle) -> R) -> Option<R> {
     let mut v = world.get::<Engine>(e)?.0.clone();
     v.flags = flags::get(world, e);
     let is_car = v.kind == Kind::ModularCar;

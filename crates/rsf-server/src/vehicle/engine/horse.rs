@@ -85,6 +85,8 @@ fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
         (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
     }
     world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
+    let modifiers = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()?.modifiers.clone());
+    crate::vehicle::horse_meal::start(world, e, modifiers.as_deref());
     #[cfg(feature = "physx")]
     if world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx && c.physx_rides) {
         crate::vehicle::car_body_live::create(world, e);

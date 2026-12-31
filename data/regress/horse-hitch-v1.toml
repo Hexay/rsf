@@ -1,0 +1,37 @@
+note = "a bot dismounts and leads a horse to a filled trough: hitching, 8 meals, unhitching by mounting, three sword hits; the one wrong action is a meal just outside its window"
+source = "out/botfarm/horse-hitch-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "1f3415ec96a09f025e2c648db4012a164ec57d4e596587a9f2b8444af77c7e48"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c857f065d42372b1332beaba80fabed352880fd6ffc703b0869ddbfa9f43810b"
+"tap.jsonl" = "e8e7551972ad3c4b57f65cfda250cbd7f3fde252d21ab57d782b7b5fef6e81d1"
+"vanilla.log" = "5f96212d6cf46decd9b729f6771ad5ff5593d926076f661a9d51a6e32164d9fe"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "bf1cbfb4f61231dccb06871ee0a07915b56078230be1b0f9b67e14bb19dccc04"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "93dec9ffff22aec614c16585ea71f2e0f22ce5b55a45ab396736f937fb820c0c"
+"window.end.sav" = "0dfadde6ad67183575bacc046d28a8e9aa62727c461f832732acd6216f5821d5"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "405f262b0e944b3b7401b016820fb0e009074a83b3430941c7b108d18d40c720"
+"window.navmesh" = "bfa6810f412987f60889448a2fca170c1acc7682ae287767ce1ec09e6352d9ac"
+"window.sav" = "8a1a3bc7f7ae313c6693b8221ac7b433a5636be7a45bd6dc70ae08d0aa8b27ad"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 21
+max_payload_diffs = 5
+absent = []
+causes = ["rpc rpc_wantsdismount missing rpc client_horseeat @ horsesaddle: -"]

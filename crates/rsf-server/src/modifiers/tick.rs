@@ -45,6 +45,16 @@ pub fn update_modifiers(world: &mut World, players: &[Entity]) {
     }
 }
 
+/// `HorseModifiers.ServerInit`'s ResetTicking.
+pub fn start_horse(world: &World, m: &mut PlayerModifiers) {
+    m.last_tick_time = now(world);
+}
+
+/// `HorseModifiers.ServerUpdate`, from the horse's fixed step.
+pub fn update_horse(world: &World, m: &mut PlayerModifiers, alive: bool) {
+    server_update(m, now(world), tick_rate(world), alive);
+}
+
 /// port: BaseModifiers.ServerUpdate (the tick half)
 #[crate::probe::hit]
 fn server_update(m: &mut PlayerModifiers, now: f64, rate: f64, alive: bool) {

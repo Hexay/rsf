@@ -24,9 +24,11 @@ pub mod group_port;
 mod invokes;
 pub mod junk;
 pub mod junk_buoyancy;
+pub mod junk_misplaced;
 pub mod junk_sink;
 pub mod junk_water;
 pub mod loadout;
+pub mod map_scene;
 pub mod members;
 mod npc;
 pub mod pinned;
@@ -116,9 +118,14 @@ static BOOT: std::sync::Mutex<Parsed> = std::sync::Mutex::new(None);
 pub(crate) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     let truth = &world.resource::<crate::config::ServerConfig>().truth;
     let w = world.resource::<crate::world::WorldInfo>();
-    // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
-    let path = Some(truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed))).filter(|p| p.exists()).unwrap_or_else(|| truth.join("spawngroups.json"));
+    let own = truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed));
+    let cached = BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().filter(|(p, _)| *p == own).map(|(_, v)| v.clone());
+    if let Some(v) = cached.or_else(|| work_out(world, world.get_resource())) {
+        return Some(v);
+    }
     let mut boot = BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
+    let path = if own.exists() { own } else { truth.join("spawngroups.json") };
     if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == path) {
         return Some(v.clone());
     }
@@ -135,6 +142,24 @@ pub(crate) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     }
 }
 
+/// The boot's first [`read`]; a map without its own dump gets [`map_scene`]'s. `layers`: the terrain is no resource
+/// yet, and its topology decides which groups wake.
+pub fn boot_json(world: &World, layers: Option<&crate::world::layers::TerrainLayers>) -> Option<std::sync::Arc<serde_json::Value>> {
+    work_out(world, layers).or_else(|| read(world))
+}
+
+fn work_out(world: &World, layers: Option<&crate::world::layers::TerrainLayers>) -> Option<std::sync::Arc<serde_json::Value>> {
+    let (layers, w) = (layers?, world.get_resource::<crate::world::WorldInfo>()?);
+    let truth = &world.resource::<crate::config::ServerConfig>().truth;
+    let own = truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed));
+    if own.exists() || !truth.join(map_scene::FILE).exists() {
+        return None;
+    }
+    let v = std::sync::Arc::new(map_scene::build(world, layers)?);
+    *BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((own, v.clone()));
+    Some(v)
+}
+
 /// Drops [`read`]'s parse once the boot's readers are done.
 pub fn end_boot() {
     *BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
@@ -142,23 +167,20 @@ pub fn end_boot() {
 
 /// spawngroups.json's NPC loadouts, before the save's shopkeepers init (`children::restored`):
 /// prefab data, so any world's dump has them.
-pub fn load_npc_defs(world: &mut World) {
-    if let Some(json) = read(world) {
-        let defs = loadout::NpcDefs::parse(&json, world.resource::<crate::truth::StringPool>());
-        world.insert_resource(defs);
-    }
+pub fn load_npc_defs(world: &mut World, json: &serde_json::Value) {
+    let defs = loadout::NpcDefs::parse(json, world.resource::<crate::truth::StringPool>());
+    world.insert_resource(defs);
 }
 
 /// Reads spawngroups.json's groups when it is for this world (none otherwise), then the scene
 /// groups' Awake draws ([`npc::awake_scene`]).
-pub fn load(world: &mut World) {
-    let Some(json) = read(world) else { return };
-    let d = data::parse(&json, world.resource::<crate::truth::StringPool>());
+pub fn load(world: &mut World, json: &serde_json::Value) {
+    let d = data::parse(json,world.resource::<crate::truth::StringPool>());
     let w = world.resource::<crate::world::WorldInfo>();
     if (d.seed, d.size) != (w.seed, w.size) {
         return tracing::warn!("spawn groups: data is for world {}/{}, this is {}/{} — none", d.seed, d.size, w.seed, w.size);
     }
-    let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
+    let individuals = tick::parse_individuals(json,world.resource::<crate::truth::StringPool>());
     tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
     // dungeon cells' groups follow the scene's (`data::dungeons`)
     let scene = d.dungeons.iter().flat_map(|x| &x.cells).flat_map(|c| c.1.iter().copied()).min().unwrap_or(d.groups.len());
@@ -166,7 +188,7 @@ pub fn load(world: &mut World) {
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats, later: Vec::new() });
     npc::awake_scene(world, scene);
     world.insert_resource(Tickers(d.tickers));
-    dungeon_fresh::load(world, &json);
+    dungeon_fresh::load(world, json);
 }
 
 /// The groups' half of PostServerLoad, after the restored world: saved dungeons regenerate.
