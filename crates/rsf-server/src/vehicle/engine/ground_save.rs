@@ -1,6 +1,6 @@
 //! `Save` of the ground and water vehicles: the message starts as the record a loaded one has. What the rigid
 //! body moves (`driveWheelVel`, a steer angle, `sidecarAngle`, the ram's door) stays the record's, else at rest.
-//! TODO(exact): those from the PhysX scene.
+//! TODO(exact): `sidecarAngle` from the PhysX scene.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -92,6 +92,9 @@ fn bike(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(v) = model(world, e) {
         (b.throttle_input, b.brake_input) = (ride::throttle_input(&v), v.ride.brake);
     }
+    if let Some(live) = steer_and_wheels(world, e) {
+        (b.steer_input, b.drive_wheel_vel) = live;
+    }
     if world.get::<Vehicle>(e).is_some_and(|v| matches!(v.kind, Kind::Bike { sidecar: true, .. })) {
         b.time = network_time(world, info);
     }
@@ -115,6 +118,15 @@ fn snowmobile(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) 
 /// `carPhysics.DriveWheelVelocity`; `None` for a body the scene never stepped.
 pub fn drive_wheel_velocity(world: &World, e: Entity) -> Option<f32> {
     Some(world.get::<Engine>(e)?.0.car.physics.as_ref()?.drive_wheel_velocity)
+}
+
+/// A bike's or car's `SteerAngle` and `DriveWheelVelocity`; `None` for a body the scene never stepped.
+pub fn steer_and_wheels(world: &World, e: Entity) -> Option<(f32, f32)> {
+    let v = model(world, e)?;
+    let p = v.car.physics.as_ref()?;
+    let bike = v.kind == rsf_vehicle::Kind::Bike;
+    let wheels = if bike { rsf_vehicle::ground::bike_drive_wheel_velocity(p.drive_wheel_velocity, &v) } else { p.drive_wheel_velocity };
+    Some((p.steer_angle, wheels))
 }
 
 /// port: BaseSubmarine.Save
@@ -173,6 +185,9 @@ fn modular_car(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) 
         let sum = |f: fn(&SeatInputs) -> f32| v.car.seats.iter().fold(0.0, |a, (_, s)| a + f(s));
         c.throttle_input = sum(|s| s.throttle).clamp(-1.0, 1.0);
         c.brake_input = sum(|s| s.brake).clamp(0.0, 1.0);
+    }
+    if let Some(live) = steer_and_wheels(world, e) {
+        (c.steer_angle, c.drive_wheel_vel) = live;
     }
 }
 
