@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::checks::{associated, is_clipping, overlaps, should_parent};
 use super::contacts::{self, get_mut as contacts_mut, touched};
+use crate::entity::kill::is_dying;
 use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
@@ -95,7 +96,9 @@ pub(super) fn current(world: &World, e: Entity) -> Option<Entity> {
 /// (`FindSuitableParent`), else `SetParent(null)` and the AntiHack pauses.
 #[crate::probe::hit]
 fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTrigger>) {
-    if current(world, player) != Some(host) {
+    // Gotcha: `ent.GetParentEntity() != Entity` with a killed host's null `Entity` lets an unparented content through
+    let under = if is_dying(world, host) { None } else { Some(host) };
+    if current(world, player) != under {
         return;
     }
     if let Some(c) = find_suitable_parent(world, player) {
@@ -117,7 +120,7 @@ fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTr
 #[crate::probe::hit]
 fn find_suitable_parent(world: &mut World, player: Entity) -> Option<Contact> {
     contacts::inside(world, player).into_iter().filter(|c| c.left.is_none()).find(|c| {
-        trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
+        !is_dying(world, c.host) && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
     })
 }
 
@@ -148,7 +151,7 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
 
 /// port: TriggerParent.OnEntityLeave (a sleeper stays parented when `parentSleepers`).
 #[crate::probe::hit]
-fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
+pub(super) fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
     let t = trigger(world, host, i);
     let exclusion = t.as_ref().is_some_and(|t| t.kind == Kind::Exclusion);
     if !exclusion {

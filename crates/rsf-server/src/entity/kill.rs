@@ -25,7 +25,7 @@ pub fn kill(world: &mut World, e: Entity) {
 #[track_caller]
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
     // IsDestroyed is set before DestroyShared, so a Kill from inside destroy (pool mountable's dismount) is a no-op
-    if world.get_resource::<NetIndex>().is_some_and(|i| i.1.dying.contains(&e)) {
+    if is_dying(world, e) {
         return;
     }
     if crate::plugins::hooks::entity_kill(world, e) {
@@ -40,6 +40,11 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
         i.1.dying.retain(|&d| d != e);
     }
     crate::determinism::spawnlog::kill_site(prev);
+}
+
+/// Whether `e` is in its own `Kill`: `IsDestroyed`, its object still there.
+pub fn is_dying(world: &World, e: Entity) -> bool {
+    world.get_resource::<NetIndex>().is_some_and(|i| i.1.dying.contains(&e))
 }
 
 fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
@@ -119,6 +124,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     world.resource_mut::<NetIndex>().0.remove(&net.id);
     crate::probe::trace::note_killed(world, e, net.id.0);
+    crate::parent::host_gone::on_disable(world, e);
     crate::stability::update_surroundings_on_destroy(world, e);
     super::colliders::remove_colliders(world, e);
     if world.get::<super::trees::Billboard>(e).is_some()

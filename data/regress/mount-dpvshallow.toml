@@ -137,13 +137,14 @@ absent = [
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc server_setmotd missing rpc updateditemcontainer @ clan_manager: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveplayers @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "rpc moveitem missing rpc rpcsyncjoints @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_openloot extra rpc client_receiveplayers @ modular_car_1mod_trade: -",
-    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: CL_TooShallowToMount, water # m deep",
     "rpc sv_requestfile extra rpc client_receiveplayers @ boomboxportable.weapon: -",
 ]
 accepted = [

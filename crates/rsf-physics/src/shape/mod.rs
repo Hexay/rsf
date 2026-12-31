@@ -1,5 +1,6 @@
 //! World-space collider geometry and the per-collider narrowphase: ray, sphere sweep, overlap.
 
+pub(crate) mod capsule_sweep;
 mod closest;
 #[cfg(test)]
 mod hull_tests;

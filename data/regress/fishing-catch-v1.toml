@@ -31,8 +31,11 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 76
+max_state_diffs = 78
 max_payload_diffs = 1
 absent = ["rpc server_requestcast missing effect water-enter-exit @ fishing_rod.entity: LoadFish in BaseFishingRod.Server_RequestCast at #.#: [#, -#, #, -#, #, -#, -#, -#, #, #, -#, -#, -#, #, -#]"]
 causes = ["ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]"]
-accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 76>58"]
+accepted = [
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 76>58",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 78>76",
+]

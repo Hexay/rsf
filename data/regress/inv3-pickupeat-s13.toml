@@ -104,10 +104,11 @@ absent = [
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc removeselfauthorize missing update @ playerboat_privilege: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: DPV water too shallow (# m)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: DPV water too shallow (# m)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: CL_TooShallowToMount, water # m deep",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: SV_Drink refused at Vec# { x: -inf, y: -#.#, z: #e# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc server_requesttrees extra spawn smallengine.deployed @ tree_manager: -",
