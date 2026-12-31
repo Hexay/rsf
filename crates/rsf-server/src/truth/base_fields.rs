@@ -42,6 +42,8 @@ pub struct PickupFields {
 #[derive(Debug, Clone, Default)]
 pub struct BaseFields {
     pub door: Option<DoorFields>,
+    /// `Lift`, with its clips (`lift_clips::apply`).
+    pub lift: Option<std::sync::Arc<super::lift_clips::LiftFields>>,
     /// `Door` / `SimpleBuildingBlock.UpgradeItems` by shortname.
     pub upgrade_items: Vec<String>,
     pub lock: Option<LockFields>,
@@ -245,6 +247,7 @@ impl BaseFields {
         });
         Self {
             door,
+            lift: None,
             upgrade_items: names(v, "UpgradeItems"),
             lock,
             bag,
