@@ -147,14 +147,20 @@ pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rota
 pub fn finish_entity(world: &mut World, e: Entity) {
     crate::npc::entity_zones::init_shared(world, e);
     crate::building::unplanned::before_server_init(world, e);
-    crate::spawn_group::npc_init_shared(world, e);
-    crate::spawn_group::position_tick_spawned(world, e);
-    crate::lifecycle::server_init(world, e);
-    crate::spawn_group::npc_server_init(world, e);
+    init_entity(world, e);
     crate::children::spawn_with_first_update(world, e, |w| {
         super::network::send_network_update_immediate(w, e);
         crate::lifecycle::spawned(w, e);
     });
+}
+
+/// `BaseNetworkable.Spawn`'s InitShared, ServerInit and PostInitShared of a created entity or of one nested in a prefab.
+/// TODO(exact): a nested one's `entity_zones::init_shared` and `building::unplanned::before_server_init` aren't run
+pub fn init_entity(world: &mut World, e: Entity) {
+    crate::spawn_group::npc_init_shared(world, e);
+    crate::spawn_group::position_tick_spawned(world, e);
+    crate::lifecycle::server_init(world, e);
+    crate::spawn_group::npc_server_init(world, e);
 }
 
 /// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.
