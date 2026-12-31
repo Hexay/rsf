@@ -130,6 +130,42 @@ fn every_shop_of_a_floating_city_sells() {
     assert!(closed.is_empty(), "{} of 9 shops sold nothing:\n{}", closed.len(), closed.join("\n"));
 }
 
+/// deepsea-travel-r47: a replay whose recording saw the city's keepers had two at each shop.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_recorded_keeper_goes_when_its_city_spawns_it() {
+    use crate::entity::{NetId, NetIds, NetIndex, Networkable};
+    use rsf_proto::Message;
+    let mut c = city();
+    let first = c.keepers[0];
+    let w = c.h.sim.world_mut();
+    let net = w.get::<Networkable>(first).unwrap().clone();
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of(CITY).unwrap();
+    let cities = |w: &mut World| w.query::<&Networkable>().iter(w).filter(|n| n.prefab_id == prefab).map(|n| n.id.0).collect::<Vec<_>>();
+    let root = cities(w)[0];
+    let last = w.resource::<NetIds>().last();
+    let id = last + 1 + net.id.0 - root;
+    let t = w.resource::<crate::sim::SimTime>();
+    let info = crate::entity::save::SaveInfo::disk(t.seconds(), t.frame);
+    let mut msg = crate::entity::save::save(w, first, info).unwrap();
+    msg.base_networkable.as_mut().unwrap().uid.0 = id;
+    msg.base_player = None;
+    let snapshot: String = msg.to_bytes().unwrap().iter().map(|b| format!("{b:02x}")).collect();
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.animals = serde_json::from_value(serde_json::json!({"pins": [{"uid": id, "track": []}]})).unwrap();
+    pins.npcs = serde_json::from_value(serde_json::json!([{"uid": id, "prefab": net.prefab_id, "parent": 0, "snapshot": snapshot}])).unwrap();
+    w.insert_resource(pins);
+    crate::npc::spawn::init(w);
+    crate::animal::puppet::init(w);
+    assert!(w.resource::<NetIndex>().0.contains_key(&NetId(id)), "the recording's keeper stands");
+    w.resource_mut::<NetIds>().rewind(last);
+    let before = of_city(w, "NPCShopKeeper").len();
+    crate::entity::spawn::create_entity(w, prefab, Vec3::new(300.0, HEIGHT, 0.0), Vec3::ZERO).unwrap();
+    assert_eq!(of_city(w, "NPCShopKeeper").len(), 2 * (before - 1), "one keeper for each shop");
+    let own = w.resource::<NetIndex>().0[&NetId(id)];
+    assert!(w.get::<VendingRef>(own).is_some() && !crate::animal::puppet::is_puppet(w, id));
+}
+
 /// The city's prefab gives each machine its own `vendingOrders`; the machine's own prefab has one for all.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
