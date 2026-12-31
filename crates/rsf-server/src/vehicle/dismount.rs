@@ -276,6 +276,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
         invalid_dismount(world, player, seat);
         crate::plugins::action_hooks::dismounted(world, seat, player);
         super::ragdoll::on_player_dismounted(world, seat, player);
+        super::zipline::ride::on_player_dismounted(world, seat);
         return crate::deployable::games::on_player_dismounted(world, seat, player);
     };
     pause_antihack(world, player, res);
@@ -306,5 +307,6 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     crate::plugins::action_hooks::dismounted(world, seat, player);
     // vanilla's OnPlayerDismounted runs after ForcePositionTo; these overrides kill the seat
     super::ragdoll::on_player_dismounted(world, seat, player);
+    super::zipline::ride::on_player_dismounted(world, seat);
     crate::deployable::games::on_player_dismounted(world, seat, player);
 }

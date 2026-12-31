@@ -1,10 +1,10 @@
 //! `CompleteTrain.UpdateTick` over all of a train's cars, run by the first of them that ticks.
-//! TODO(exact): shunting and unloading (`CoalingTower`), cinematic driving.
+//! Under a coaling tower: `train_shunt`. TODO(exact): cinematic driving.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::v3;
 use rsf_vehicle::Vehicle;
-use rsf_vehicle::complete_train::{KINEMATIC_SLEEP_STEPS, TRAINCAR_MAX_SPEED, get_forces, integrate};
+use rsf_vehicle::complete_train::{KINEMATIC_SLEEP_STEPS, TRAINCAR_MAX_SPEED, get_forces};
 
 use super::Engine;
 use super::env::WorldEnv;
@@ -36,6 +36,7 @@ pub(super) fn set_mut(world: &mut World, e: Entity) -> Option<&mut Set> {
 pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
     let Some(set) = set_mut(world, e).filter(|s| !s.ran) else { return };
     set.ran = true;
+    let shunting = set.shunt.is_some();
     let cars = set.cars.clone();
     let mut all_asleep = true;
     for &c in &cars {
@@ -47,14 +48,19 @@ pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
     let engine_on = cars.iter().any(|&c| world.get::<Engine>(c).is_some() && flags::has(world, c, ON));
     // HasAnyCollisions
     let colliding = ends.iter().any(|&(c, front)| car(world, c).is_some_and(|c| c.contents[usize::from(!front)].any()));
-    if all_asleep && !engine_on && !colliding {
+    if all_asleep && !engine_on && !colliding && !shunting {
         if let Some(s) = set_mut(world, e) {
             s.track_speed = 0.0;
         }
         return;
     }
     let (forces, mass) = params_tick(world, &cars);
+    super::train_shunt::end_on_throttle(world, e, &cars);
     movement_tick(world, e, &cars, ends, forces, mass, dt);
+    let lined_up = super::train_shunt::check_lined_up_to_unload(world, &cars);
+    if let Some(s) = set_mut(world, e) {
+        s.lined_up = lined_up;
+    }
     let now = crate::determinism::start::time(world);
     for &c in &cars {
         let Some(c) = car_mut(world, c) else { continue };
@@ -124,9 +130,14 @@ fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends: [(Entity, 
     let damping = car(world, cars[0]).map_or(0.0, |c| c.damping);
     let Some(set) = set_mut(world, e) else { return };
     set.prev_track_speed = set.track_speed;
-    set.track_speed = integrate(set.track_speed, forces, mass, damping, dt);
-    let speed = set.track_speed;
-    let Some(speed) = super::train_hit::apply_collisions_to_track_speed(world, e, ends, speed, mass, dt) else { return };
+    let Some(driven) = super::train_shunt::driven_speed(world, e, forces, mass, damping, dt) else { return };
+    if let Some(set) = set_mut(world, e) {
+        set.track_speed = driven;
+    }
+    let Some(speed) = super::train_hit::apply_collisions_to_track_speed(world, e, ends, driven, mass, dt) else { return };
+    if speed != driven {
+        super::train_shunt::end_shunting(world, e, super::coaling_tower::Status::GenericError);
+    }
     let speed = crate::math::mathf::clamp(speed, 0.0 - (TRAINCAR_MAX_SPEED - 1.0), TRAINCAR_MAX_SPEED - 1.0);
     let Some(set) = set_mut(world, e) else { return };
     set.track_speed = speed;

@@ -90,6 +90,8 @@ pub struct PhysicsWorld {
     roads: Vec<u32>,
     /// Per map static its `library::Surfaces` name index; a static past the end has none.
     surfaces: Vec<u32>,
+    /// Each map placement's prefab id with its first static index, ascending; the generated statics' id is 0.
+    placed: Vec<(u32, u32)>,
     /// `GamePhysics::outer_bounds` for every `GamePhysics::new` on this world.
     pub outer_bounds: Option<Aabb>,
     queries: std::sync::atomic::AtomicU64,
@@ -128,6 +130,7 @@ impl PhysicsWorld {
             margins: 0..0,
             roads: Vec::new(),
             surfaces: Vec::new(),
+            placed: Vec::new(),
             outer_bounds: None,
             queries: Default::default(),
             id: dynamic::next_stamp(),

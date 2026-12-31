@@ -30,16 +30,15 @@ console = false
 "window.sav" = "4d84a2cfa78d4a175df6ca9d8531eb621be74d25ae71b793d2e244e6aa313796"
 
 [expect]
-max_differ = 4
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 188
-max_payload_diffs = 18
-absent = []
-causes = [
-    "rpc buyitem missing note.inv @ shopkeeper_vm_invis_waterwell: -",
+max_payload_diffs = 10
+absent = [
     "rpc rpc_addsellorderrelaxeddistance missing rpc clientnotifyshopevent @ shopkeeper_vm_rentableshop: -",
     "rpc rpc_deleteallsellordersdistancecheckonly extra rpc clientnotifyshopevent @ shopkeeper_vm_rentableshop: -",
     "rpc server_openvendingadmin extra rpc clientnotifyshopevent @ rentable_shop_a: -",
 ]
+causes = ["rpc buyitem missing note.inv @ shopkeeper_vm_invis_waterwell: -"]

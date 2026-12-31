@@ -25,12 +25,12 @@ console = false
 "window.sav" = "4b6ec634330682d5f54c4981763e494e698246cf57aa428eee2a5dd2f25bac8c"
 
 [expect]
-max_differ = 49
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 266
-max_payload_diffs = 92
+max_state_diffs = 185
+max_payload_diffs = 75
 absent = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -60,16 +60,12 @@ absent = [
     "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn switch @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
@@ -77,22 +73,16 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc directionaldamage @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "rpc clproject extra spawn car_2mod_04 @ pistol_revolver.entity: -",
     "rpc dodeploy extra spawn pistol_revolver.entity @ generic_deploy: -",
     "rpc dodrink missing rpc client_setjustattacked @ watergun.entity: player hurt: # type # health #.# [player #]",
-    "rpc itemcmd missing destroy wolf2 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc milkcow missing destroy @ calfmale: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -101,9 +91,20 @@ causes = [
     "rpc server_updatemarker extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc serverfractionalreloadinsert missing rpc client_setjustattacked @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc startreload missing destroy pistol_revolver.entity @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
-    "rpc sv_requestfile missing rpc rpc_triggeralarm @ watergun.entity: -",
     "rpc sv_requestfile missing rpc signalfromserverex @ ptboat_turret_front: -",
     "rpc updatephonename extra rpc client_batteringramupdate @ telephone.deployed: player hurt: # type # health #.# [player #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn switch @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "rpc clproject extra spawn car_2mod_04 @ pistol_revolver.entity: -",
+    "rpc itemcmd missing destroy wolf2 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc sv_requestfile missing rpc rpc_triggeralarm @ watergun.entity: -",
 ]
 accepted = [
     "per-entity pairing reveals hidden diffs — let through: payload≠ 149>147",

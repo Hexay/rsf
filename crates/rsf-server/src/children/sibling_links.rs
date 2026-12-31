@@ -79,12 +79,12 @@ fn lifts(world: &mut World, all: &Siblings, kids: &[(&ChildDef, Entity)]) {
 
 /// port: EntityParentSettings.TryDetachChildren — with `TriggerPostMapEntitySpawn`, which the dump shows on the cities
 /// (a zipline's arrival point comes from nowhere else).
-/// TODO(exact): ZiplineLaunchPoint.PostMapEntitySpawn (its targets are not in truth); the dump's line stays.
 #[crate::probe::hit]
 fn detach(world: &mut World, kids: &[(&ChildDef, Entity)]) {
     for &(_, e) in kids.iter().filter(|(d, _)| d.embedded && matches!(d.attach, Attach::Loose)) {
         world.entity_mut(e).insert(NetworkDirty);
         crate::io::map_wires::post_map_entity_spawn(world, e);
         crate::entity::map_post::elevator_static(world, e);
+        crate::vehicle::zipline::post_map_entity_spawn(world, e);
     }
 }

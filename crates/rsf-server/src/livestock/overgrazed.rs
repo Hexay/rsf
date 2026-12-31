@@ -10,7 +10,7 @@ use crate::clocks::pins::{Tick, vec3};
 use crate::entity::invoke::Invoke;
 use crate::entity::net_cached::with_query;
 use crate::entity::saved::LimitNetworking;
-use crate::entity::{NetIndex, Networkable, Transform};
+use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -36,7 +36,15 @@ pub fn mark_overgrazed(world: &mut World, position: Vec3) -> Option<Entity> {
 /// A recorded `MarkOvergrazed` (vanilla's net id `id`) at its position.
 pub fn spawn_pinned(world: &mut World, id: u64, tick: &Tick) {
     let Some(p) = tick.pos.map(vec3) else { return };
-    if mark_overgrazed(world, Vec3::new(p.x, p.y, p.z)).is_none() {
+    let free = world.resource::<NetIds>().free(NetId(id));
+    if free {
+        world.resource_mut::<NetIds>().rebase(id - 1);
+    }
+    let area = mark_overgrazed(world, Vec3::new(p.x, p.y, p.z));
+    if free {
+        world.resource_mut::<NetIds>().restore();
+    }
+    if area.is_none() {
         tracing::warn!("pins: overgrazed area {id} not spawned (no prefab)");
     }
 }
