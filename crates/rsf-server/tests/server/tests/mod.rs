@@ -418,6 +418,8 @@ mod stability;
 mod stability_timing;
 mod stability_vanilla;
 mod stall;
+#[cfg(feature = "physx")]
+mod submarine_drive;
 mod teams;
 mod tick_delta_time;
 mod contacts_send;

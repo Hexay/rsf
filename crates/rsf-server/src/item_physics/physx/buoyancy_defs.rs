@@ -1,10 +1,9 @@
 //! A held boat's `Buoyancy` as dumped (`<rsf.truth>/buoyancy.json`: prefab path → the component, its
 //! baked `pointData` and its `BuoyancyPoint`s; tools/truth), its runtime state, and the boats'
 //! `VehicleFixedUpdate` writes that feed it: `MotorRowboat.UpdateDrag` / `buoyancyScale` and the
-//! riderless `BaseSubmarine` drag. Without the dump no boat has a Buoyancy and nothing changes.
-//! TODO(exact): `IsTransferProtected`; `IsDying`'s sink;
-//! `BaseSubmarine`'s driven drag, climb and ArtificialHeight's water raycast (only the deep-water
-//! checks read it, and those are not modelled).
+//! `BaseSubmarine` drag (its climb: `sub_drive`). Without the dump no boat has a Buoyancy and nothing changes.
+//! TODO(exact): `IsTransferProtected`; `IsDying`'s sink; ArtificialHeight (only the deep-water checks read it, and those are
+//! not modelled).
 
 use std::collections::HashMap;
 use std::path::PathBuf;

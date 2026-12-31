@@ -1,0 +1,28 @@
+# subs-drive.txt: each fixed step's inputs, body, buoyancy and water of the two submarines, the scooter and the balloon. `when.prefab`
+# and a cap far over 16 steps a second: no other vehicle on the map takes a share.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "BaseSubmarine.VehicleFixedUpdate"
+clock = true
+when = { prefab = "submarine" }
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.rigidBody.inertiaTensor", "this.flags", "this._health", "this._throttle", "this._rudder", "this._upDown", "this._oxygen", "this.targetClimbSpeed", "this.curSubDepthY", "this.waterSurfaceY", "this.timeSinceLastUsed", "this.buoyancy.enabled", "this.buoyancy.ArtificialHeight", "this.buoyancy.submergedFraction", "this.buoyancy.buoyancyScale", "this.buoyancy.timeInWater", "this.buoyancy.points.*.randomOffset", "this.buoyancy.points.*.wasSubmergedLastFrame", "this.rudderDetailedColliderTransform.localEulerAngles"]
+cap = 800
+
+[[probe]]
+fn = "DiverPropulsionVehicle.VehicleFixedUpdate"
+clock = true
+when = { prefab = "dpv" }
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.flags", "this._health", "this._throttle", "this._steer", "this._upDown", "this.targetClimbSpeed", "this.targetPitch", "this.targetRoll", "this.waterLevelY", "this.waterDepthHere", "this.ourDepthInWaterY", "this.timeSinceLastUsed", "this.buoyancy.enabled", "this.buoyancy.submergedFraction", "this.buoyancy.buoyancyScale", "this.buoyancy.points.*.randomOffset", "this.buoyancy.points.*.wasSubmergedLastFrame"]
+cap = 800
+
+[[probe]]
+fn = "HotAirBalloon.FixedUpdate"
+clock = true
+when = { prefab = "hotairballoon" }
+watch = ["this.myRigidbody", "this.myRigidbody.linearDamping", "this.myRigidbody.angularDamping", "this.flags", "this._health", "this.inflationLevel", "this.currentBuoyancy", "this.avgTerrainHeight", "this.grounded", "this.sinceLastBlast", "this.currentWindVec", "this.buoyancyPoint.position"]
+cap = 800

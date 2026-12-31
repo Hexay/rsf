@@ -133,7 +133,6 @@ pub fn evaluate_swimming(world: &World, player: Entity, water_factor: f32, was_s
 /// port: BasePlayer.WaterFactor()
 #[crate::probe::hit]
 pub fn water_factor(world: &World, player: Entity) -> f32 {
-    // TODO(exact): mounted, needs BaseMountable.WaterFactorForPlayer; this is GetUnmountedWaterFactor either way.
     crate::metabolism::environment::water_factor(world, player)
 }
 
@@ -146,8 +145,8 @@ pub fn is_head_underwater(world: &World, player: Entity) -> bool {
 /// port: BasePlayer.AirFactor
 #[crate::probe::hit]
 pub fn air_factor(world: &World, player: Entity) -> f32 {
-    // TODO(exact): needs BaseMountable.BlocksWaterFor / BaseMountable.AirFactor (a mount blocking water caps it).
-    if water_factor(world, player) >= 1.0 { 0.0 } else { 1.0 }
+    let free = if water_factor(world, player) >= 1.0 { 0.0 } else { 1.0 };
+    crate::metabolism::environment::submarine_oxygen(world, player).map_or(free, |oxygen| oxygen.min(free))
 }
 
 /// port: BasePlayer.CanMountMountablesNow
