@@ -11,6 +11,7 @@ JSON. Run it with `[SERVER_DIR=<install>] tools/truth-run.sh` (`task truth`). Ou
 main installs (docs/net/replay/MERGING.md § Truth installs). `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
 (only those dumpers, no watch: e.g. `radiation` on the bigmap world, 2026/2000). A `<stem>.<size>.<seed>.json` file is
 per world: `truth::per_world::require` panics when the dump covers the loaded world (its monuments file exists) but lacks that file.
+At startup `per_world::warn_missing` names every file of `per_world::FILES` the loaded map has no copy of, and what is lacking in play.
 
 1. Refuses to start if a RustDedicated from the same exe path is already running.
 2. Reads the build id from `BUILD.txt` or the Steam `appmanifest_258550.acf` (`tools/vanilla-lib.sh`).
