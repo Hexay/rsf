@@ -7,6 +7,7 @@ use crate::World;
 unsafe extern "C" {
     fn rsfpx_d6_joint(w: *mut c_void, a: u32, b: u32, local: *const f32, data: *const u32, n: u32, flags: u32, break_force: f32, break_torque: f32)
     -> *mut c_void;
+    fn rsfpx_revolute_joint(w: *mut c_void, a: u32, b: u32, local: *const f32, v: *const f32, flags: u32, break_force: f32, break_torque: f32) -> *mut c_void;
     fn rsfpx_joint_free(j: *mut c_void);
     fn rsfpx_joint_raw(j: *mut c_void, which: u32, out: *mut u32, n: u32) -> u32;
     fn rsfpx_joint_set_id(j: *mut c_void, id: u32) -> u32;
@@ -65,7 +66,25 @@ pub struct D6 {
     pub break_torque: f32,
 }
 
+/// A revolute joint as Unity's PhysX holds it (`cpp/revolute.cpp`).
+pub struct Revolute {
+    /// As `D6::local`.
+    pub local: [[f32; 7]; 2],
+    /// Inverse mass scales of both bodies; the limit's restitution, bounceThreshold, contactDistance, upper and lower.
+    pub values: [f32; 7],
+    pub flags: u16,
+    pub break_force: f32,
+    pub break_torque: f32,
+}
+
 impl World {
+    /// `r` from body `a` to body `b`.
+    pub fn revolute_joint(&mut self, a: u32, b: u32, r: &Revolute) -> Option<Joint> {
+        let local: Vec<f32> = r.local.concat();
+        let j = unsafe { rsfpx_revolute_joint(self.0, a, b, local.as_ptr(), r.values.as_ptr(), u32::from(r.flags), r.break_force, r.break_torque) };
+        (!j.is_null()).then_some(Joint { raw: j, own_id: None })
+    }
+
     /// `d` from body `a` to body `b` (None: the world).
     pub fn d6_joint(&mut self, a: u32, b: Option<u32>, d: &D6) -> Option<Joint> {
         let j = unsafe {

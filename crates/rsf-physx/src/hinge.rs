@@ -1,5 +1,5 @@
-//! Unity's HingeJoint as the PxD6Joint it makes of it: X is the twist axis, everything else is locked
-//! (docs: research/vehicles/wheelcollider.md § Hinge). Its data words are checked against a ram's live joint.
+//! Unity's HingeJoint as the PhysX joint it makes of it: X is the twist axis, everything else is locked
+//! (docs: research/vehicles/wheelcollider.md § Hinge). The data words are checked against a ram's and a sidecar's live joints.
 
 use rsf_physics::{Vec3, v3};
 use rsf_unity::unity::normalized_v;
@@ -7,7 +7,8 @@ use rsf_unity::unity::transform::{
     Local, inverse_transform_direction, inverse_transform_point, local, transform_direction, transform_point, world_position, world_rotation,
 };
 
-use crate::joints::D6;
+use crate::World;
+use crate::joints::{D6, Joint, Revolute};
 
 /// `sizeof(D6JointData)` in words.
 const WORDS: usize = 120;
@@ -15,10 +16,17 @@ const WORDS: usize = 120;
 const FLAGS: u16 = 0x430;
 const MAX: f32 = f32::MAX;
 
-/// The serialized HingeJoint, for an axis along the body's X.
+/// The serialized HingeJoint, for an axis across the body's Y: a D6 joint with `useSpring` (a ram's door), else a
+/// revolute one (a sidecar's, tap sidecar-drive-v1).
+/// TODO(exact): a live sidecar's frames carry 1e-14 of rounding noise in q, which these leave out.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hinge {
     pub anchor: Vec3,
+    /// Unit length.
+    pub axis: Vec3,
+    /// `limits.bounciness`.
+    pub bounciness: f32,
+    pub use_spring: bool,
     pub mass_scale: f32,
     pub connected_mass_scale: f32,
     /// `limits.min` and `max` in degrees, `bounceMinVelocity`.
@@ -29,6 +37,11 @@ pub struct Hinge {
     pub damper: f32,
     pub break_force: f32,
     pub break_torque: f32,
+}
+
+/// Unity's native Deg2Rad; the joint frame's half turn swaps the limits' signs.
+fn radians(a: f32) -> f32 {
+    (a / 360.0 + a / 360.0) * std::f32::consts::PI
 }
 
 /// `PxQuat(PxMat33)`, `c` the columns.
@@ -63,9 +76,22 @@ impl Hinge {
         let (p0, p1) = (inverse_transform_point(&actor, at), inverse_transform_point(other, at));
         // the axis and the normal (−Y) seen from the other body, as a basis [inferred: unit vectors, PhysX's conversion]
         let seen = |v: Vec3| normalized_v(inverse_transform_direction(other, transform_direction(&actor, v)));
-        let (x, y) = (seen(v3(1.0, 0.0, 0.0)), seen(v3(0.0, -1.0, 0.0)));
+        let normal = v3(0.0, -1.0, 0.0);
+        let q0 = basis_rotation([self.axis, normal, self.axis.cross(normal)]);
+        let (x, y) = (seen(self.axis), seen(normal));
         let q1 = basis_rotation([x, y, x.cross(y)]);
-        [[1.0, 0.0, 0.0, 0.0, p0.x, p0.y, p0.z], [q1[0], q1[1], q1[2], q1[3], p1.x, p1.y, p1.z]]
+        [[q0[0], q0[1], q0[2], q0[3], p0.x, p0.y, p0.z], [q1[0], q1[1], q1[2], q1[3], p1.x, p1.y, p1.z]]
+    }
+
+    /// From body `a`, which has the HingeJoint, to its `connectedBody` `b`.
+    pub fn join(&self, w: &mut World, a: u32, b: u32, local: [[f32; 7]; 2]) -> Option<Joint> {
+        if self.use_spring { w.d6_joint(a, Some(b), &self.d6(local)) } else { w.revolute_joint(a, b, &self.revolute(local)) }
+    }
+
+    /// `limits.contactDistance` 0 is 1e-5 on the live joint.
+    fn revolute(&self, local: [[f32; 7]; 2]) -> Revolute {
+        let values = [self.mass_scale, self.connected_mass_scale, self.bounciness, self.bounce_min_velocity, 1e-5, -radians(self.min), -radians(self.max)];
+        Revolute { local, values, flags: 0x30, break_force: self.break_force, break_torque: self.break_torque }
     }
 
     pub fn d6(&self, local: [[f32; 7]; 2]) -> D6 {
@@ -78,10 +104,8 @@ impl Hinge {
             d[at + 3] = 0.01;
             (d[at + 4], d[at + 5]) = (MAX / 3.0, -MAX / 3.0);
         }
-        d[54] = self.bounce_min_velocity;
-        // Unity's native Deg2Rad; the half turn swaps the limits' signs
-        let rad = |a: f32| (a / 360.0 + a / 360.0) * std::f32::consts::PI;
-        let (upper, lower) = (-rad(self.min), -rad(self.max));
+        (d[53], d[54]) = (self.bounciness, self.bounce_min_velocity);
+        let (upper, lower) = (-radians(self.min), -radians(self.max));
         d[57] = 0.1f32.min(0.49 * (upper - lower));
         (d[58], d[59]) = (upper, lower);
         let right = std::f32::consts::FRAC_PI_2;
@@ -113,6 +137,9 @@ mod tests {
     fn ram() -> Hinge {
         Hinge {
             anchor: v([0, 0, 0x3c23_d70a]),
+            axis: v3(1.0, 0.0, 0.0),
+            bounciness: 0.0,
+            use_spring: true,
             mass_scale: 1.0,
             connected_mass_scale: f32::from_bits(0x3727_c5ac),
             min: f32::from_bits(0xc311_0000),
@@ -137,6 +164,26 @@ mod tests {
         (102, 0x8000_0000), (103, 0x3f80_0000), (116, 0x3586_37bd), (117, 0x5015_02f9), (118, 0x4049_0fdb),
         (20, 0), (21, 0), (22, 0), (24, 0), (25, 0), (53, 0), (55, 0), (56, 0), (76, 0), (77, 0), (88, 0), (89, 0),
     ];
+
+    /// Motorbike 24112 of sidecar-drive-v1 as it was spawned: its `joint revolute` words and `jobj` frames.
+    #[test]
+    fn a_sidecar_hinge_gives_unitys_revolute_joint() {
+        let h = Hinge { anchor: Vec3::ZERO, axis: v3(0.0, 0.0, 1.0), bounciness: 0.05, use_spring: false, min: -45.0, max: 15.0, spring: 0.0, damper: 0.0, ..ram() };
+        let bike = local(v([0xc31b_0000, 0x40a3_3333, 0x43c7_0000]), quat(0.0, f32::from_bits(0xbf35_04f4), 0.0, f32::from_bits(0x3f35_04f4)));
+        let hinge = local(v([0, 0x3eae_a4a8, 0]), quat(-0.0, -0.0, -0.0, 1.0));
+        let r = h.revolute(h.frames(&[bike, hinge], &[bike]));
+        let words = r.values.map(f32::to_bits);
+        assert_eq!(words, [0x3f80_0000, 0x3727_c5ac, 0x3d4c_cccd, 0x3e4c_cccd, 0x3727_c5ac, 0x3f49_0fdb, 0xbe86_0a92], "{words:08x?}");
+        let half = std::f32::consts::FRAC_1_SQRT_2;
+        for f in r.local {
+            assert!(f.iter().zip([half, 0.0, half, 0.0]).all(|(a, b)| (a - b).abs() < 2e-7), "{f:?}");
+        }
+        assert!(r.local[0][4..] == [0.0; 3], "{:?}", r.local[0]);
+        let live = v([0xb560_9ec9, 0x3eae_a4c0, 0x337b_1254]);
+        let ours = v3(r.local[1][4], r.local[1][5], r.local[1][6]);
+        println!("connected anchor {:08x?}", [ours.x, ours.y, ours.z].map(f32::to_bits));
+        assert!((ours - live).length() < 2e-6, "{ours:?} not {live:?}");
+    }
 
     #[test]
     fn a_ram_hinge_gives_unitys_joint_words() {

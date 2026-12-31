@@ -44,7 +44,7 @@ pub(super) fn inputs(env: &mut WorldEnv, v: &Vehicle, ram: RamIcar) -> Inputs {
 
 /// `DriveWheelVelocity` and `DoorAngle` of a ram a step has moved.
 pub fn wheel_and_door(world: &World, e: Entity) -> Option<(f32, f32)> {
-    let door = car_door::angle(world, e)?;
+    let door = car_door::angles(world, e)?.x;
     let physics = world.get::<super::engine::Engine>(e)?.0.car.physics.as_ref()?;
     Some((physics.drive_wheel_velocity, door))
 }

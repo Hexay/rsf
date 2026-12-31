@@ -320,6 +320,8 @@ mod physx_ride_updates;
 #[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]
+mod physx_sidecar;
+#[cfg(feature = "physx")]
 mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_siege_tower;

@@ -5,8 +5,8 @@ using System.Text;
 namespace Rsf.Tap
 {
     /// <summary>
-    /// CarShapesTap's ram lines (RSF_TAP_CAR_PX_VEL=1): Unity's live PhysX joints, as `  joint <kind> <object> <data
-    /// words>` per ram fixed step. Build 26139947: UnityPlayer.so creates every Joint through one switch (Fixed,
+    /// CarShapesTap's ram and sidecar lines (RSF_TAP_CAR_PX_VEL=1): Unity's live PhysX joints, as `  joint <kind> <object>
+    /// <data words>` per fixed step of the vehicle. Build 26139947: UnityPlayer.so creates every Joint through one switch (Fixed,
     /// Revolute, Distance, D6); a joint object's vtable is GOT+0x10 (Revolute 0x222d980, D6 0x222d940) and its
     /// JointData pointer sits at +0x68 (stock 4.1.2 sizes: RevoluteJointData 0x90, D6JointData 0x1e0).
     /// </summary>
@@ -16,6 +16,7 @@ namespace Rsf.Tap
 
         private static List<(string kind, long obj, int size)> _joints;
 
+        /// Scanned once, at the first step: it stops the server for up to 16 s, so never in a recorded window.
         internal static void Write(TextWriter o, long playerBase)
         {
             if (_joints == null) _joints = Find(o, playerBase);

@@ -1,6 +1,5 @@
 //! `Save` of the ground and water vehicles: the message starts as the record a loaded one has. What the rigid
 //! body moves (`driveWheelVel`, a steer angle, `sidecarAngle`, the ram's door) stays the record's, else at rest.
-//! TODO(exact): `sidecarAngle` from the PhysX scene.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -31,6 +30,16 @@ pub fn ram_wheel_and_door(world: &World, e: Entity) -> (f32, f32) {
         .get::<crate::entity::saved::Restored>(e)
         .and_then(|r| r.0.battering_ram.as_deref())
         .map_or((0.0, RAM_DOOR_CLOSED), |r| (r.drive_wheel_vel, r.door_angle))
+}
+
+/// `Bike.SidecarAngle`, the hinge Transform's: the PhysX scene's once it has moved the sidecar, else a restored bike's
+/// saved one, else a fresh bike's 0. Vanilla's Load doesn't read it: a restarted server's is 0 until its first step.
+pub fn sidecar_angle(world: &World, e: Entity) -> f32 {
+    #[cfg(feature = "physx")]
+    if let Some(a) = crate::item_physics::physx::car_door::angles(world, e) {
+        return a.z;
+    }
+    world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.bike.as_deref()).map_or(0.0, |b| b.sidecar_angle)
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
@@ -96,6 +105,7 @@ fn bike(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         (b.steer_input, b.drive_wheel_vel) = live;
     }
     if world.get::<Vehicle>(e).is_some_and(|v| matches!(v.kind, Kind::Bike { sidecar: true, .. })) {
+        b.sidecar_angle = sidecar_angle(world, e);
         b.time = network_time(world, info);
     }
 }

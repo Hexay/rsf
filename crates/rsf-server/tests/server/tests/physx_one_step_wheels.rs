@@ -88,6 +88,18 @@ fn a_driven_step_on_wheels_is_vanillas() {
     assert!(off.iter().all(|o| o.1), "{off:?}");
 }
 
+/// The sidecar's own body: its velocity after half of the steps, and after 9 of 10.
+#[test]
+#[ignore = "needs out/botfarm/sidecar-drive-v2, out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_step_of_a_sidecar_is_vanillas() {
+    let rows = super::physx_one_step::measured(&super::physx_player_boat::root().join("out/botfarm/sidecar-drive-v2"), 24045);
+    let mut off: Vec<f32> = rows.iter().map(|r| r.off[9]).collect();
+    off.sort_by(f32::total_cmp);
+    let (median, most) = (off[off.len() / 2], off[off.len() * 9 / 10]);
+    println!("measured the sidecar, {} steps: {median} m/s, {most} m/s", rows.len());
+    assert!(rows.len() > 200 && median < 0.0001 && most < 0.02, "median {median}, 9 of 10 {most} m/s");
+}
+
 fn wheel(r: &Rec, i: usize, w: &mut WheelData) {
     let on = |name: &str| *r.wheel(name, i) == true;
     (w.is_grounded, w.is_braking, w.has_throttle_input, w.is_handbrake_locked) = (on("isGrounded"), on("isBraking"), on("hasThrottleInput"), on("isHandbrakeLocked"));
