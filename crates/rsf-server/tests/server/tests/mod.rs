@@ -320,6 +320,8 @@ mod physx_ride_updates;
 #[cfg(feature = "physx")]
 mod physx_rides;
 #[cfg(feature = "physx")]
+mod physx_sidecar;
+#[cfg(feature = "physx")]
 mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_siege_tower;
@@ -374,6 +376,7 @@ mod persist;
 mod persist_aboard;
 mod persist_loaded;
 mod pings;
+mod pinned_point_effect;
 mod persist_vanilla;
 mod pins;
 mod plugin_moves;

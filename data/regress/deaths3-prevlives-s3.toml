@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 11
+max_differ = 9
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -174,10 +174,10 @@ absent = [
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing effect barricade_spawn @ -: -",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

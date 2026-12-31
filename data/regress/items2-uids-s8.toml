@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 8
+max_differ = 6
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -151,14 +151,15 @@ absent = [
     "rpc blast missing rpc updateditemcontainer @ confetticannon.deployed: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
-]
-causes = [
-    "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing destroy frog @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy spear_wooden.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing destroy frog @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
 ]

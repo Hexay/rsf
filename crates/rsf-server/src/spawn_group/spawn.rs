@@ -163,7 +163,7 @@ pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id:
 
 #[crate::probe::hit]
 /// port: GenericSpawnPoint.ObjectSpawned's `spawnEffect` on the entity.
-fn object_spawned_effect(world: &mut World, e: Entity, fx: &str) {
+pub(super) fn object_spawned_effect(world: &mut World, e: Entity, fx: &str) {
     let up = rsf_physics::v3(0.0, 1.0, 0.0);
     crate::combat::effects::run_on(world, fx, e, 0, rsf_physics::Vec3::ZERO, up, 0, 0);
 }

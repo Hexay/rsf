@@ -1,10 +1,10 @@
-//! Stand-ins for the wheeled vehicles ours doesn't simulate: horses, sidecar bikes. Their sticky-tyre constraints share
+//! Stand-ins for the wheeled vehicles the scene has no body for (a horse, a sidecar bike). Their sticky-tyre constraints share
 //! solver blocks with the simulated cars', and a block short of a member is solved one by one, which rounds differently.
 //! Each is a body without shapes at its entity's pose (a sidecar's hinge body has its own, joined to it), carrying the
 //! entity's own wheels as a PxVehicle, so PhysX itself decides whether the constraint has rows; its constraint ids are
 //! `wheel_ids`'. Only its presence reaches the other lanes (rsf-physx given_ids.rs), and nothing of it is read back: the
 //! entity never moves by it. The vehicle's one RigidSim id is its kinematic actor's (`entity_actors`); the stand-ins'
-//! are reserved ones. TODO(exact): simulate RidableHorse and Motorbike_Sidecar themselves. Until then one that is driven
+//! are reserved ones. TODO(exact): simulate every RidableHorse itself (cars.rs). Until then one that is driven
 //! or moves has no stand-in, as its real speed isn't known: its lane is missing from the block it would share.
 
 use bevy_ecs::entity::EntityHashMap;

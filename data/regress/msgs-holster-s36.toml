@@ -96,6 +96,7 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -107,7 +108,6 @@ causes = [
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "rpc rpc_lootplayer extra rpc signalfromserverex @ player: -",
-    "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
     "rpc rpc_wantsmount extra update @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
 ]

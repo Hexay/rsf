@@ -42,6 +42,9 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
             if super::pin_live::is_root(world, p) {
                 if super::pin_live::place_root(world, p) {
                     super::pin_live::place_children(world, p);
+                    if p.at.is_some() {
+                        crate::spawn_group::pinned::object_spawned(world, p.uid, p.prefab, p.pose().0);
+                    }
                     placed += 1;
                 } else {
                     dropped(world, p, "snapshot undecodable");
