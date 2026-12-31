@@ -135,7 +135,7 @@ fn movement_tick(world: &mut World, e: Entity, cars: &[Entity], ends: [(Entity, 
         let mut alive = |o: u64| o == 0 || index.contains_key(&NetId(o));
         speed = handle_static_collisions(&mut alive, end_of_line || !contents.is_empty(), at_front, speed, hit, Some(contents));
     }
-    speed = speed.clamp(1.0 - TRAINCAR_MAX_SPEED, TRAINCAR_MAX_SPEED - 1.0);
+    speed = crate::math::mathf::clamp(speed, 0.0 - (TRAINCAR_MAX_SPEED - 1.0), TRAINCAR_MAX_SPEED - 1.0);
     let Some(set) = set_mut(world, e) else { return };
     set.prev_track_speed = was;
     set.track_speed = speed;
