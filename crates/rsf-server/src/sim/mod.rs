@@ -3,6 +3,7 @@
 //! back the commands, which makes every test a deterministic replay.
 
 mod clock;
+pub mod frame_times;
 pub mod heartbeat;
 mod live;
 mod rng;
