@@ -1,5 +1,5 @@
 //! `cargo test … navbuild_statics -- --ignored --nocapture`: the tiles vanilla landed in
-//! out/vectors/npcw7 up to det frame `RSF_NAVBUILD_FRAMES` (100) rebuilt from terrain + map statics
+//! out/vectors/navbuild-e30 (docs/net/PROBES.md § World check) up to det frame `RSF_NAVBUILD_FRAMES` (100) rebuilt from terrain + map statics
 //! alone (no entities), byte compare.
 
 use base64::Engine;
@@ -23,7 +23,7 @@ pub fn header(d: &[u8]) -> (i32, i32, i32, i32, f32, f32) {
 fn navbuild_statics() {
     let out = format!("{ROOT}/out");
     let lib_path = format!("{ROOT}/../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so");
-    let nav = NavMesh::load(lib_path.as_ref(), format!("{out}/vectors/npcw7/start.navmesh").as_ref(), 1).unwrap();
+    let nav = NavMesh::load(lib_path.as_ref(), format!("{out}/vectors/navbuild-e30/start.navmesh").as_ref(), 1).unwrap();
     let grid = Grid::new(nav.payload.unwrap());
     eprintln!("payload {:?}", grid.p);
     let map = crate::physics::parse_map(format!("{out}/m2-26139947/proceduralmap.1000.12345.289.map").as_ref()).unwrap();
@@ -37,10 +37,10 @@ fn navbuild_statics() {
     let meshes: Vec<Mesh<'_>> = lib.meshes().iter().map(|m| Mesh(m)).collect();
     let terrain = rsf_server::npc::navbuild::TerrainLayers::from_map(&map).unwrap();
     eprintln!("{} static items", items.len());
-    let text = std::fs::read_to_string(format!("{out}/vectors/npcw7/navtiles.jsonl")).unwrap();
+    let text = std::fs::read_to_string(format!("{out}/vectors/navbuild-e30/navtiles.jsonl")).unwrap();
     let max_frame: u64 = std::env::var("RSF_NAVBUILD_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
     let (mut equal, mut total, mut shown) = (0, 0, 0);
-    for r in rsf_nav::replay::records(&text).iter().filter(|r| r.name == "AddTile" && r.frame.is_some_and(|f| f <= max_frame)) {
+    for r in rsf_nav::replay::records(&text).iter().filter(|r| r.name == "AddTile" && r.frame.is_none_or(|f| f <= max_frame)) {
         let (tx, ty) = (r.v["tx"].as_i64().unwrap() as i32, r.v["ty"].as_i64().unwrap() as i32);
         let want = base64::engine::general_purpose::STANDARD.decode(r.v["data"].as_str().unwrap()).unwrap();
         let bounds = grid.expand(grid.tile_bounds(tx, ty));
@@ -59,7 +59,7 @@ fn navbuild_statics() {
                 if shown < 25 {
                     shown += 1;
                     let gh = g.as_ref().map(|g| header(g)).map_err(|e| *e);
-                    eprintln!("f{} ({tx},{ty}) hi ours {hi} vanilla {vanilla_hi} srcs {}: ours {gh:?} len {:?}, vanilla {:?} len {}", r.frame.unwrap(), srcs.len(), g.as_ref().map(Vec::len).ok(), header(&want), want.len());
+                    eprintln!("f{:?} ({tx},{ty}) hi ours {hi} vanilla {vanilla_hi} srcs {}: ours {gh:?} len {:?}, vanilla {:?} len {}", r.frame, srcs.len(), g.as_ref().map(Vec::len).ok(), header(&want), want.len());
                 }
             }
         }
@@ -68,17 +68,17 @@ fn navbuild_statics() {
 }
 
 /// `ExtractTerrainGeometry` against the leading terrain vertices of every vanilla geo dump in
-/// `RSF_NAVGEO_VANILLA` (default out/vectors/npcw8/geo).
+/// `RSF_NAVGEO_VANILLA` (default out/vectors/navbuild-e30/geo).
 #[test]
 #[ignore]
 fn navbuild_terrain() {
     let out = format!("{ROOT}/out");
-    let dir = std::env::var("RSF_NAVGEO_VANILLA").unwrap_or_else(|_| format!("{out}/vectors/npcw8/geo"));
+    let dir = std::env::var("RSF_NAVGEO_VANILLA").unwrap_or_else(|_| format!("{out}/vectors/navbuild-e30/geo"));
     let map = crate::physics::parse_map(format!("{out}/m2-26139947/proceduralmap.1000.12345.289.map").as_ref()).unwrap();
     let layers = rsf_server::npc::navbuild::TerrainLayers::from_map(&map).unwrap();
     let t = layers.terrain(None);
     let lib_path = format!("{ROOT}/../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so");
-    let nav = NavMesh::load(lib_path.as_ref(), format!("{out}/vectors/npcw7/start.navmesh").as_ref(), 1).unwrap();
+    let nav = NavMesh::load(lib_path.as_ref(), format!("{out}/vectors/navbuild-e30/start.navmesh").as_ref(), 1).unwrap();
     let grid = Grid::new(nav.payload.unwrap());
     let (mut files, mut bad_files, mut verts, mut bad) = (0, 0, 0, 0);
     for e in std::fs::read_dir(&dir).unwrap() {

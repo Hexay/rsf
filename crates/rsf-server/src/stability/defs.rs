@@ -26,7 +26,7 @@ pub struct BlockDef {
     pub sockets: Arc<Vec<Socket>>,
 }
 
-/// Every socketed prefab by id.
+/// Every socketed prefab and every `StabilityEntity` (a static door has no socket) by id.
 #[derive(Resource, Debug, Clone, Default)]
 pub struct BlockDefs(pub HashMap<u32, Arc<BlockDef>>);
 
@@ -69,21 +69,19 @@ impl BlockDefs {
             serde_json::from_str(entities).map_err(|e| format!("entities.json: {e}"))?;
         let ents: HashMap<u32, RawEntity> = ents.into_iter().map(|e| (e.prefab_id, e)).collect();
         let mut defs = HashMap::new();
-        for (&prefab_id, sockets) in &src.sockets {
-            if sockets.is_empty() {
-                continue;
-            }
+        let mut add = |prefab_id: u32, sockets: Arc<Vec<Socket>>| {
             let e = ents.get(&prefab_id);
             let stability = e.is_some_and(|e| e.chain.iter().any(|t| t == "StabilityEntity"));
-            defs.insert(
-                prefab_id,
-                Arc::new(BlockDef {
-                    prefab_id,
-                    stability,
-                    grounded: stability && e.is_some_and(|e| e.fields.grounded),
-                    sockets: sockets.clone(),
-                }),
-            );
+            if stability || !sockets.is_empty() {
+                let grounded = stability && e.is_some_and(|e| e.fields.grounded);
+                defs.insert(prefab_id, Arc::new(BlockDef { prefab_id, stability, grounded, sockets }));
+            }
+        };
+        for &id in ents.keys().filter(|id| !src.sockets.contains_key(id)) {
+            add(id, Arc::default());
+        }
+        for (&id, sockets) in &src.sockets {
+            add(id, sockets.clone());
         }
         Ok(Self(defs))
     }
