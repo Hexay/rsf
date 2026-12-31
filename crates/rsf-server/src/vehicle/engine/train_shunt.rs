@@ -86,8 +86,7 @@ pub fn driven_speed(world: &mut World, e: Entity, forces: f32, mass: f32, dampin
 }
 
 fn shunt_speed(world: &mut World, e: Entity, s: Shunt, speed: f32, dt: f32) -> f32 {
-    // vanilla asks `PrimaryTrainCar`; every car of a train gives the same answer
-    let Some(primary) = set_of(world, e).map(|set| set.cars[0]) else { return speed };
+    let Some(primary) = set_of(world, e).map(|set| set.primary.unwrap_or(set.cars[0])) else { return speed };
     let forward = u::rotate(world_frame(world, primary).1, v3(0.0, 0.0, 1.0));
     let ahead = (u::dot_v(s.direction, forward) >= 0.0) != car(world, primary).is_some_and(|c| c.backwards);
     if world.get::<Networkable>(s.target).is_none() || is_dead(world, s.target) {
