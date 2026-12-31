@@ -224,6 +224,7 @@ mod pickup_swap;
 mod pickup_timer;
 mod leave_moving;
 mod life_stats;
+mod lift;
 mod lights;
 mod liquids;
 mod livestock;

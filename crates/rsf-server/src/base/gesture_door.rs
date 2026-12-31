@@ -22,6 +22,8 @@ pub enum DoorTimer {
     CloseRequest,
     /// `CustomDoorManipulator.OnDeployed`'s, for its deployer (`io::door`)
     PairAttempt(Entity),
+    /// `Lift`'s `Invoke(MoveDown, resetDelay)` (`base::lift`)
+    LiftDown,
 }
 
 impl DoorTimer {
@@ -31,6 +33,7 @@ impl DoorTimer {
             Self::DelayedOpening => Some("Door.DelayedDoorOpening"),
             Self::CloseRequest => Some("Door.CloseRequest"),
             Self::PairAttempt(_) => None,
+            Self::LiftDown => Some("Lift.MoveDown"),
         }
     }
 }
@@ -96,13 +99,14 @@ pub fn run(world: &mut World, e: Entity, timer: DoorTimer) {
         DoorTimer::DelayedOpening => set_open(world, e, true),
         DoorTimer::CloseRequest => set_open(world, e, false),
         DoorTimer::PairAttempt(player) => crate::io::door::delayed_pair(world, e, player),
+        DoorTimer::LiftDown => super::lift::move_down(world, e),
     }
 }
 
 /// `Door.CloseRequest` of an entity without door fields is `deployable::display`'s.
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
-    let timer = [DoorTimer::DelayedOpening, DoorTimer::CloseRequest].into_iter().find(|t| t.method() == Some(method));
-    timer.filter(|t| *t == DoorTimer::DelayedOpening || fields(world, e).is_some()).map(|t| run(world, e, t)).is_some()
+    let timer = [DoorTimer::DelayedOpening, DoorTimer::CloseRequest, DoorTimer::LiftDown].into_iter().find(|t| t.method() == Some(method));
+    timer.filter(|t| *t != DoorTimer::CloseRequest || fields(world, e).is_some()).map(|t| run(world, e, t)).is_some()
 }
 
 fn set_open(world: &mut World, door: Entity, open: bool) {

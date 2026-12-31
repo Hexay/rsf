@@ -154,6 +154,7 @@ pub fn bone_pose(world: &mut World, parent: Entity, bone: u32) -> (u32, Pose) {
     let root = Pose { pos: PVec3::ZERO, rot: rsf_physics::Quat::IDENTITY };
     let Some(prefab) = world.get::<Networkable>(parent).map(|n| n.prefab_id).filter(|_| bone != 0) else { return (bone, root) };
     let animated = world.get_resource::<crate::physics::Physics>().and_then(|p| crate::base::door_colliders::bone_pose(world, parent, &p.library, bone));
+    let animated = animated.or_else(|| crate::base::lift::bone_pose(world, parent, bone));
     let (found, rest) = crate::truth::bones::get(world).0.get(&prefab).map_or((bone, root), |m| m.find(bone));
     match animated {
         Some((pos, rot)) if found == bone => (found, Pose { pos, rot }),
