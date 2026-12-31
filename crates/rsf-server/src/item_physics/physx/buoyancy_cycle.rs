@@ -8,6 +8,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
+use rsf_unity::unity::transform;
 
 use super::Scene;
 use super::buoyancy_defs::{self, Def};
@@ -91,7 +92,9 @@ fn instance(s: &Scene, (e, id, def, rb): Held) -> Instance {
     let q = rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]);
     let p = v3(st.p[0], st.p[1], st.p[2]);
     // `transform.localToWorldMatrix`: the pose PhysX wrote back, rotation renormalised as the Transform stores it
-    let m = rsf_unity::unity::matrix::trs(p, crate::math::unity::transform::store(q), Vec3::ONE);
+    let mut chain = vec![transform::Local { position: p, rotation: transform::store(q), scale: Vec3::ONE }];
+    chain.extend(&def.nodes);
+    let m = rsf_unity::unity::matrix::trs(transform::world_position(&chain), transform::world_rotation(&chain), Vec3::ONE);
     let low = s.low_priority.contains(&e).then_some(q);
     let points = if low.is_some() { vec![p] } else { def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect() };
     let c = s.world.mass_frame(id).com_pose;

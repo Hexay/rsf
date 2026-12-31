@@ -177,6 +177,12 @@ pub trait Env {
     }
     /// `BaseSubmarine.VehicleFixedUpdate`'s climb, thrust and rudder on the body ([`crate::sub_drive`]).
     fn sub_forces(&mut self, _sub: &mut crate::sub::Sub, _drive: &crate::sub_drive::SubDrive, _moving_or_on: bool) {}
+    /// `DiverPropulsionVehicle.UpdateWaterInfo`, then `rigidBody.linearDamping` for a rider or none; `None`: no body.
+    fn dpv_water_and_drag(&mut self, _mounted: bool) -> Option<crate::dpv_drive::DpvWater> {
+        None
+    }
+    /// `DiverPropulsionVehicle.VehicleFixedUpdate`'s forces on the body ([`crate::dpv_drive`]).
+    fn dpv_forces(&mut self, _sub: &mut crate::sub::Sub, _drive: &crate::dpv_drive::DpvDrive) {}
     /// `HotAirBalloon.FixedUpdate` from `currentBuoyancy` on, on the body ([`crate::balloon_lift`]).
     fn balloon_forces(&mut self, _balloon: &mut crate::balloon::Balloon, _on: bool) {}
     /// `GetTorpedoContainer()?.inventory.HasAmmo(TORPEDO)`; `None`: no container.

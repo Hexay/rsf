@@ -303,6 +303,8 @@ pub fn build(s: &Scene, kind: Kind, carried: Vec<StaticActor>, (p, q): ([f32; 3]
             let mut body = rigidbody(rb.prefab_mass.unwrap_or(rb.mass), (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
             body.max_angular_velocity = rb.max_angular;
             if let Some([x, y, z]) = rb.com { (body.compute_mass, body.com_pose) = (2, [x, y, z, 0.0, 0.0, 0.0, 1.0]) }
+            if let Some(tensor) = rb.tensor { (body.compute_mass, body.inertia) = (0, tensor) }
+            let sync = if rb.tensor.is_some() { Vec::new() } else { sync };
             if actors.is_empty() {
                 return Err("no colliders".into());
             }
