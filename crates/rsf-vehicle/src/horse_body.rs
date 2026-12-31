@@ -16,8 +16,6 @@ pub trait HorseBodyEnv: BodyEnv {
     fn set_wheel_torque(&mut self, ent: u64, brake: f32, motor: f32);
     /// `wheelCollider.forwardFriction.stiffness` / `.sidewaysFriction.stiffness`
     fn set_wheel_friction_stiffness(&mut self, ent: u64, forward: f32, sideways: f32);
-    /// `RidableHorse.DoDung()`
-    fn do_dung(&mut self, ent: u64);
     /// `WaterLevel.GetWaterInfo(pos, waves: true, volumes: true, ent)` if valid: `(overallDepth, surfaceLevel)`.
     fn water_info(&mut self, ent: u64, pos: V3) -> Option<(f32, f32)>;
     /// `AnyMounted()`
@@ -118,25 +116,22 @@ pub struct Dung {
     pub produced_per_calorie: f32,
 }
 
-/// port: RidableHorse.UpdateDung(Single)
-pub fn horse_update_dung(env: &mut dyn HorseBodyEnv, ent: u64, d: &mut Dung, mut delta_time: f32) {
+/// port: RidableHorse.UpdateDung(Single) — `boost`: the HorseDungProductionBoost modifier (1 without one). True: `DoDung()`.
+pub fn horse_update_dung(d: &mut Dung, mut delta_time: f32, boost: f32) -> bool {
     if d.pending_calories < 0.01 || !d.has_item {
-        return;
+        return false;
     }
     delta_time *= d.time_scale;
-    let num = env.modifier_value(ent, HORSE_DUNG_PRODUCTION_BOOST, 1.0).unwrap_or(1.0);
-    delta_time *= num;
+    delta_time *= boost;
     if delta_time < 0.01 {
-        return;
+        return false;
     }
     let b = (d.calories_to_digest_per_hour as f64 / 3600.0 * delta_time as f64) as f32;
     let num2 = if d.pending_calories < b { d.pending_calories } else { b };
     let num3 = num2 * d.produced_per_calorie;
     d.production += num3;
     d.pending_calories -= num2;
-    if d.production >= 1.0 {
-        env.do_dung(ent);
-    }
+    d.production >= 1.0
 }
 
 /// port: DiverPropulsionVehicle.GetLocalVelocityServer()

@@ -69,6 +69,8 @@ pub struct ItemDefinition {
     pub consume: Option<Box<consume::ConsumeDef>>,
     /// `ItemModConsumable.effects` (medical tools apply them).
     pub consumable: Option<Vec<consume::ConsumableEffect>>,
+    /// `ItemModConsumable.modifiers`, a medical tool's too (`consume` has only what is eaten).
+    pub consumable_modifiers: Vec<crate::truth::modifier_defs::ModifierDef>,
     /// `ItemModConsumable.chickenCoopFood`: livestock eats it out of a trough too.
     pub chicken_coop_food: bool,
     /// What a BiofuelGenerator reads of it (calories, category, compostable).

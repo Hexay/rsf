@@ -115,6 +115,10 @@ pub struct Horse {
     pub asleep: bool,
     /// `modifiers.dirty`: set on a spawned horse until its first fixed step sends it.
     pub modifiers_dirty: bool,
+    /// `equipmentSpeedMod`: shoes add, armour takes.
+    pub equipment_speed_mod: f32,
+    /// The HorseGallopSpeed modifier's value.
+    pub gallop_mod: f32,
     pub run: crate::horse_drive::Run,
 }
 
@@ -151,6 +155,8 @@ impl Default for Horse {
             breed: -1,
             asleep: false,
             modifiers_dirty: false,
+            equipment_speed_mod: 0.0,
+            gallop_mod: 0.0,
             run: crate::horse_drive::Run::default(),
         }
     }
@@ -162,9 +168,9 @@ impl Horse {
         Self { stamina: 30.0, max_stamina: 30.0, breed, ..Default::default() }
     }
 
-    /// `GetTopSpeed` (no equipment, no modifiers).
+    /// `GetTopSpeed`
     pub fn top_speed(&self) -> f32 {
-        (GAITS[3].1 as f64 * self.breed_speed() as f64) as f32
+        ((GAITS[3].1 as f64 + self.equipment_speed_mod as f64) * self.breed_speed() as f64) as f32 + self.gallop_mod
     }
 
     /// `currentBreed.maxSpeed`

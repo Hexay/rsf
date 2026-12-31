@@ -43,16 +43,21 @@ pub fn save(world: &World, player: Entity, for_disk: bool) -> ProtoModifiers {
 #[crate::probe::hit]
 pub fn load(world: &mut World, player: Entity, proto: &ProtoModifiers, from_disk: bool) {
     let god = crate::entity::player::is_god(world, player);
-    let mut m = get_mut(world, player);
-    m.remove_all();
-    for p in proto.modifiers.iter().filter(|p| !from_disk || p.source != Source::INTERACTION) {
-        let x = Modifier {
-            kind: p.r#type,
-            source: p.source,
-            value: p.value,
-            duration: p.duration,
-            time_remaining: p.time_remaining,
-        };
-        m.add(x, god);
+    get_mut(world, player).load(&proto.modifiers, from_disk, god);
+}
+
+impl PlayerModifiers {
+    pub fn load(&mut self, saved: &[ProtoModifier], from_disk: bool, god: bool) {
+        self.remove_all();
+        for p in saved.iter().filter(|p| !from_disk || p.source != Source::INTERACTION) {
+            let x = Modifier {
+                kind: p.r#type,
+                source: p.source,
+                value: p.value,
+                duration: p.duration,
+                time_remaining: p.time_remaining,
+            };
+            self.add(x, god);
+        }
     }
 }

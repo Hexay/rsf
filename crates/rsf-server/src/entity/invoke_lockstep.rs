@@ -51,6 +51,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         Invoke::AdminBonus => Some(crate::vehicle::modular_car::ADMIN_BONUS),
+        Invoke::HorseEat => Some(crate::vehicle::horse_hitch::EAT),
         Invoke::CarCodeEntryUnblock => Some(crate::vehicle::modular_car::lock::CLEAR_CODE_ENTRY_BLOCKED),
         Invoke::DelayedModsChanged => Some(crate::guns::mods_changed::CHANGED),
         Invoke::ClearRecentDriver => Some(crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER),
@@ -95,6 +96,7 @@ fn repeat(kind: Invoke) -> f32 {
     match kind {
         Invoke::Event(t) => crate::events::lockstep::repeat(t),
         Invoke::SpinConditionLoss => 1.0,
+        Invoke::HorseEat => crate::vehicle::horse_hitch::EAT_PERIOD,
         Invoke::Bow(t) => t.period(),
         Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::PERIOD,
         Invoke::CraneUpdateParams => crate::vehicle::crane_params::PERIOD,

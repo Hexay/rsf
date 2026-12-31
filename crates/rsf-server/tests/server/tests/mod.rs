@@ -127,6 +127,7 @@ mod seat_choice;
 mod horse_claim;
 mod horse_hitch;
 mod horse_lead;
+mod horse_meal;
 mod horse_stamina;
 mod locker_equip;
 mod sight_parent;
@@ -341,6 +342,8 @@ mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_sidecar;
 #[cfg(feature = "physx")]
+mod physx_thrown;
+#[cfg(feature = "physx")]
 mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_siege_tower;
@@ -357,6 +360,8 @@ mod mover_colliders;
 mod player_world;
 mod event_world_cases;
 mod sentry_aim;
+mod sentry_live;
+mod vehicle_melee;
 mod vehicle_push;
 mod vehicle_updates;
 mod vehicle_world;

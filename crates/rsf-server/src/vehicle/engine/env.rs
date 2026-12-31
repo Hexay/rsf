@@ -468,6 +468,14 @@ impl Env for WorldEnv<'_> {
         crate::vehicle::horse_lead::end_or_inputs(self.world, self.e, speed, dt)
     }
 
+    fn horse_modifiers(&mut self, _ent: u64) -> Option<(f32, bool)> {
+        crate::vehicle::horse_meal::update_modifiers(self.world, self.e)
+    }
+
+    fn horse_dung(&mut self, _ent: u64, dt: f32) {
+        crate::vehicle::horse_meal::update_dung(self.world, self.e, dt);
+    }
+
     fn horse_body(&mut self, _ent: u64) -> rsf_vehicle::horse::Body {
         super::horse::body(self.world, self.e)
     }

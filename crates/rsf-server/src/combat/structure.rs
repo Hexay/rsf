@@ -109,6 +109,9 @@ pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.use_protection {
         return;
     }
+    if let Some(p) = crate::vehicle::gear_protection::animal(world, e) {
+        return super::protection::scale(&p, info);
+    }
     let name = base_protection(world, e);
     scale_by(world, name.as_deref(), info);
 }

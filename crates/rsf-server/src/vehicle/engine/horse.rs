@@ -78,12 +78,15 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// over it (the movement's part of RidableHorse.Load, rsf_vehicle::horse_save::horse_load).
 fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
     let mut horse = Horse::new(breed);
+    horse.equipment_speed_mod = crate::vehicle::horse_inventory::equipment_speed_mod(world, e);
     // TODO(exact): a loaded one's boot steps sent it before anyone subscribed
     horse.modifiers_dirty = world.get::<SavedRecord>(e).is_none();
     if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()) {
         (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
     }
     world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
+    let modifiers = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()?.modifiers.clone());
+    crate::vehicle::horse_meal::start(world, e, modifiers.as_deref());
     #[cfg(feature = "physx")]
     if world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx && c.physx_rides) {
         crate::vehicle::car_body_live::create(world, e);

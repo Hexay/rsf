@@ -80,6 +80,7 @@ impl ServerConfig {
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.physx" => cfg.physx = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
                 "rsf.physx.rides" => cfg.physx_rides = flag()?,
+                "rsf.physx.thrown" => cfg.physx_thrown = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),
                 "rsf.climate" => cfg.climate = value.into(),

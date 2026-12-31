@@ -8,15 +8,23 @@ use serde_json::Value;
 pub struct HorseBreeds {
     pub start_health: f32,
     pub max_health: Vec<f32>,
+    /// `breedName.english`
+    pub names: Vec<String>,
 }
 
 impl HorseBreeds {
     pub fn from_json(j: &Value) -> Self {
         let f = |v: Option<&Value>| v.and_then(Value::as_f64).map(|x| x as f32);
+        let name = |b: &Value| b.get("breedName").and_then(Value::as_str).unwrap_or_default().to_owned();
         HorseBreeds {
+            names: j.get("breeds").and_then(Value::as_array).into_iter().flatten().map(name).collect(),
             start_health: f(j.get("startHealth")).unwrap_or(0.0),
             max_health: j.get("breeds").and_then(Value::as_array).into_iter().flatten().map(|b| f(b.get("maxHealth")).unwrap_or(f32::NAN)).collect(),
         }
+    }
+
+    pub fn name(&self, breed: i32) -> Option<&str> {
+        self.names.get(usize::try_from(breed).ok()?).map(String::as_str)
     }
 
     /// `ApplyBreedInternal`'s `SetMaxHealth(StartHealth() × breed.maxHealth)`.
@@ -49,8 +57,8 @@ pub fn load(world: &mut World) {
     }
 }
 
-/// An item's `ItemModAnimalEquipment` (items.json); its protections are not modelled.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+/// An item's `ItemModAnimalEquipment` (items.json).
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct AnimalEquipment {
     /// `WearableFlag` (0: none).
     pub wearable_flag: i32,
@@ -59,11 +67,16 @@ pub struct AnimalEquipment {
     pub speed_modifier: f32,
     /// `slot`: Saddle 1, SaddleDouble 2, anything else 0 (`RidableHorse.GetSaddleItemSeatCount`).
     pub saddle_seats: i32,
+    pub animal_protection: Option<String>,
+    pub rider_protection: Option<String>,
 }
 
 pub fn parse_equipment(components: &[serde_json::Map<String, Value>]) -> Option<AnimalEquipment> {
     let c = components.iter().find(|c| c.get("$type").and_then(Value::as_str) == Some("ItemModAnimalEquipment"))?;
+    let asset = |name: &str| c.get(name).and_then(Value::as_str).map(|s| super::fields::ref_name(s).to_owned());
     Some(AnimalEquipment {
+        animal_protection: asset("animalProtection"),
+        rider_protection: asset("riderProtection"),
         wearable_flag: c.get("WearableFlag").and_then(Value::as_str).and_then(crate::base::flags::named).unwrap_or(0),
         hide_hair: c.get("hideHair").and_then(Value::as_bool).unwrap_or(false),
         additional_inventory_slots: c.get("additionalInventorySlots").and_then(Value::as_i64).unwrap_or(0) as i32,

@@ -1,6 +1,7 @@
 //! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`) without rigidbody physics: the
 //! `UpdateClients` RPCs on their cadence, seats, and a replay's collisions (docs/server/VEHICLES.md).
 
+pub mod antihack_velocity;
 pub mod attached_modules;
 pub mod ballista;
 pub mod balloon_equip;
@@ -58,6 +59,7 @@ pub mod dpv;
 pub mod engine;
 pub mod fire_projectile;
 pub mod force_mount;
+pub mod gear_protection;
 pub mod heli_damage;
 #[cfg(feature = "physx")]
 pub mod heli_px;
@@ -65,6 +67,7 @@ pub mod horse_claim;
 pub mod horse_hitch;
 pub mod horse_inventory;
 pub mod horse_lead;
+pub mod horse_meal;
 mod horse_mount;
 pub mod hurt;
 pub mod hurt_contents;
@@ -440,10 +443,11 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 
-/// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — the siege guns' only.
+/// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)`.
 #[crate::probe::hit]
 pub fn scale_damage_for_player(world: &World, player: Entity, info: &mut crate::combat::hit::HitInfo) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
+    gear_protection::scale_rider_damage(world, seat, info);
     ballista::damage::scale_damage_for_player(world, seat, info);
 }
 

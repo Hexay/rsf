@@ -47,12 +47,14 @@ pub mod push;
 mod put_back;
 mod rb_flags;
 mod reference;
+mod resting;
 pub mod rides;
 mod saved;
 mod step_times;
 mod sub_collision;
 pub mod sub_drive;
 pub mod thrown;
+pub mod thrown_only;
 pub mod wheel_ids;
 pub mod wheel_stand_ins;
 
@@ -97,6 +99,8 @@ pub struct Scene {
     cells: cells::Cells,
     /// Live body ids as of the last step (`bodies::remove_gone`).
     bodies: Vec<u32>,
+    /// `resting::disturbed`'s; None since the last step.
+    touched_at_rest: Option<bevy_ecs::entity::EntityHashSet>,
     /// Each held boat's `Buoyancy` state; here rather than a component, which would move the
     /// boat's archetype and reorder queries (docs on Bevy order).
     buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
@@ -157,6 +161,7 @@ fn init(world: &mut World) -> Result<(), String> {
         models,
         cells,
         bodies: Vec::new(),
+        touched_at_rest: None,
         buoyancy: Default::default(),
         buoyancy_off: Default::default(),
         low_priority: Default::default(),
@@ -178,15 +183,21 @@ fn ensure_scene(world: &mut World) -> bool {
     if world.get_non_send::<Scene>().is_some() {
         return true;
     }
-    let Err(e) = init(world) else {
-        bodies::adopt_saved_at_load(world);
-        wheel_ids::sync(world);
-        load_join::join(world);
-        return true;
-    };
+    if !try_init(world) {
+        return false;
+    }
+    bodies::adopt_saved_at_load(world);
+    wheel_ids::sync(world);
+    load_join::join(world);
+    true
+}
+
+/// [`init`]; PhysX is off for good when it fails.
+fn try_init(world: &mut World) -> bool {
+    let Err(e) = init(world) else { return true };
     tracing::error!("physx: {e}; PhysX off, later drops use the sphere");
     if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
-        c.physx = false;
+        (c.physx, c.physx_thrown) = (false, false);
     }
     false
 }
@@ -197,6 +208,16 @@ pub fn cars_before_fixed_update(world: &mut World) {
     if enabled(world) && !cars::wanted(world).is_empty() && ensure_scene(world) {
         wheel_ids::sync(world);
         cars::sync(world);
+    }
+}
+
+/// A fixed step of whatever PhysX has: everything (`simulate`), the thrown bodies (`thrown_only`) or nothing.
+pub fn fixed_step(world: &mut World, now: f32) {
+    if enabled(world) {
+        simulate(world, now);
+        interp::after_step(world);
+    } else if thrown_only::on(world) {
+        thrown_only::simulate(world, now);
     }
 }
 
