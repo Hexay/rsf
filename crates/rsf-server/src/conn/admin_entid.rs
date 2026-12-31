@@ -19,7 +19,7 @@ const CONSTRUCTION: i32 = 2_097_152;
 const GRADE_NONE: i32 = -1;
 const NOBODY:&str = "Nobody is authed to this entity";
 
-/// port: ConVar.Admin.entid. TODO(exact): `dronetax` on a terminal and `settime` on a wipe laptop, which reply nothing here.
+/// port: ConVar.Admin.entid. TODO(exact): `settime` on a wipe laptop, which replies nothing here.
 #[crate::probe::hit]
 pub fn entid(world: &mut World, arg: &Arg) -> String {
     let args = &arg.args;
@@ -49,7 +49,7 @@ pub fn entid(world: &mut World, arg: &Arg) -> String {
         }
         "image" => return image(world, e),
         "dronetax" if !is(world, e, "Marketplace") && !is(world, e, "MarketTerminal") => return "Entity is not a market terminal!".into(),
-        "dronetax" => tracing::debug!("entid dronetax: not ported"),
+        "dronetax" => return crate::deployable::market::terminal::set_drone_tax(world, e, args.get(2)),
         "settime" if args.int(2, -1) == -1 => return "Time not provided".into(),
         "settime" if !is(world, e, "WipeLaptopEntity") => return "Not looking at a laptop".into(),
         "settime" => tracing::debug!("entid settime: not ported"),

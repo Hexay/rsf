@@ -2,7 +2,7 @@
 //! agent's navmesh. Nothing here writes.
 
 use rsf_ai::livestock::footprint::{self, Footprint};
-use rsf_ai::math::{self, V3};
+use rsf_ai::math::V3;
 use rsf_physics::Vec3 as PVec3;
 
 use super::env_owner::entity_of;
@@ -10,7 +10,7 @@ use super::host::Ls;
 use crate::entity::bounds;
 use crate::entity::colliders::owner;
 use crate::entity::player::Player;
-use crate::entity::{NetId, Transform};
+use crate::entity::NetId;
 use crate::physics::game_overloads_port as phys;
 use crate::physics::game_port::TriggerInteraction;
 
@@ -53,20 +53,8 @@ impl Ls {
         crate::spawn::checks_port::is_in_safe_zone(self.world(), p3(p))
     }
 
-    // TODO(exact): vanilla's order is BaseEntity.Query's grid order; ours is the world's
     pub(super) fn w_players_in_sphere(&mut self, centre: V3, radius: f32) -> Vec<u64> {
-        let w = self.world();
-        let Some(ix) = w.get_resource::<crate::entity::NetIndex>() else { return Vec::new() };
-        let mut out: Vec<u64> = ix
-            .0
-            .iter()
-            .filter(|(_, e)| w.get::<Player>(**e).is_some())
-            .filter_map(|(id, e)| w.get::<Transform>(*e).map(|t| (id.0, [t.position.x, t.position.y, t.position.z])))
-            .filter(|(_, p)| math::distance(*p, centre) <= radius)
-            .map(|(id, _)| id)
-            .collect();
-        out.sort_unstable();
-        out
+        crate::animal::players_in_sphere(self.world(), centre, radius)
     }
 
     pub(super) fn w_check_sphere(&mut self, p: V3, radius: f32, mask: i32) -> bool {

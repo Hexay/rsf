@@ -93,7 +93,7 @@ namespace Rsf.Truth
             o.Write("fieldposes.json", tree, list.Count);
         }
 
-        private static object Pose(Component c, Transform root)
+        internal static object Pose(Component c, Transform root)
         {
             if (c == null) return null;
             var t = c.transform;
