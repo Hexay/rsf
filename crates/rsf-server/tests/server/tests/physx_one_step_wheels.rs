@@ -1,11 +1,15 @@
 //! `ModularCar` and `Bike` records of `physx_one_step_record`: their inputs and `CarPhysics` state in, our step's out.
 
+use bevy_ecs::prelude::*;
 use rsf_vehicle::Vehicle;
 use rsf_vehicle::car::SeatInputs;
 use rsf_vehicle::car_physics::WheelData;
 use rsf_vehicle::terrain::Surface;
 
 use super::physx_one_step_record::{Rec, float, floats};
+use crate::entity::Transform;
+use crate::math::Vec3;
+use crate::vehicle::mount::mounted_on;
 
 const SURFACES: [Surface; 6] = [Surface::Default, Surface::Road, Surface::Snow, Surface::Ice, Surface::Sand, Surface::Frictionless];
 
@@ -23,8 +27,24 @@ pub fn kind(r: &Rec) -> String {
     let i = inputs(r);
     let down = r.v["this.carPhysics.wheelData.*.isGrounded"].as_array().unwrap().iter().filter(|x| **x == true).count();
     let (turn, hand) = (if i.steer == 0.0 { "" } else { " turn" }, if i.handbrake || r.burnout() { " hand" } else { "" });
-    let empty = if *r.v.get("this.carPhysics.hasDriver").unwrap() == true { "" } else { " empty" };
+    let empty = if r.on("carPhysics.hasDriver") { "" } else { " empty" };
     format!("gas{:+} brake{} wheels{down}{turn}{hand}{empty}", i.throttle, i.brake)
+}
+
+/// The driver on or off, as the step had it.
+pub fn seat(w: &mut World, e: Entity, player: Entity, next: &Rec) {
+    let seat = crate::vehicle::base_vehicle::all_mount_points(w, e).into_iter().find(|s| s.1).unwrap().0;
+    let (sits, wanted) = (mounted_on(w, seat) == Some(player), next.on("carPhysics.hasDriver"));
+    if sits == wanted {
+        return;
+    }
+    let at: Vec3 = crate::entity::bounds::world_frame(w, seat).0.into();
+    if wanted {
+        crate::vehicle::mount::mount_player(w, player, seat, at);
+    } else {
+        crate::vehicle::dismount::dismount_player_lite(w, player, seat);
+        w.get_mut::<Transform>(player).unwrap().position = Vec3::new(at.x, at.y + 20.0, at.z);
+    }
 }
 
 /// The step's inputs and `CarPhysics` fields into our model.
@@ -36,7 +56,7 @@ pub fn model(r: &Rec, v: &mut Vehicle) {
         let s = &mut v.ride.stab;
         (s.prev_pitch_stab_error, s.prev_roll_stab_error, s.prev_roll_stab_roll) = (r.f("prevPitchStabError"), r.f("prevRollStabError"), r.f("prevRollStabRoll"));
     } else {
-        v.car.seats.iter_mut().for_each(|s| s.1 = i);
+        v.car.seats = vec![(0, i)];
     }
     v.terrain.surface = SURFACES[r.v["this.serverTerrainHandler.OnSurface"].as_u64().unwrap() as usize];
     v.terrain.grounded = r.on("serverTerrainHandler.IsGrounded");
@@ -48,6 +68,24 @@ pub fn model(r: &Rec, v: &mut Vehicle) {
     for (i, w) in st.wheels.iter_mut().enumerate() {
         wheel(r, i, w);
     }
+}
+
+/// Per vehicle, 9 of 10 steps of the car and both bikes on the road: metres per second ahead and up, millimetres of place.
+#[test]
+#[ignore = "needs out/botfarm/wheels-drive-v1, out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_driven_step_on_wheels_is_vanillas() {
+    let run = super::physx_player_boat::root().join("out/botfarm/wheels-drive-v1");
+    let off = [24945, 24988, 24995].map(|uid| {
+        let rows = super::physx_one_step::measured(&run, uid);
+        let [ahead, up, pitch, place] = [0, 2, 3, 6].map(|term| {
+            let mut s: Vec<f32> = rows.iter().map(|r| r.off[term].abs()).collect();
+            s.sort_by(f32::total_cmp);
+            s[s.len() * 9 / 10]
+        });
+        println!("measured {uid}, {} steps: ahead {ahead} m/s, up {up} m/s, pitch {pitch} deg/s, place {place} mm", rows.len());
+        (uid, rows.len() > 100 && ahead < 0.002 && up < 0.002 && pitch < 0.3 && place < 1.0)
+    });
+    assert!(off.iter().all(|o| o.1), "{off:?}");
 }
 
 fn wheel(r: &Rec, i: usize, w: &mut WheelData) {
