@@ -67,12 +67,16 @@ absent = [
     "rpc playerattack missing effect generic1 @ crate_normal_2: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
+    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
+    "rpc ignite missing destroy cupboard.tool.retro.deployed @ torch.entity: -",
     "rpc playerrequestedtutorialstart missing destroy crate_underwater_advanced @ -: -",
     "rpc rpc_startclimb missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
     "rpc rpc_wantsdismount missing update @ dpv.deployed: -",
     "rpc server_changerelationship missing destroy fuel_storage @ relationship_manager: RPC # rejected: MaxDistance(#)",
+    "rpc sv_requestfile extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
 ]

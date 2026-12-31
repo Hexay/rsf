@@ -31,6 +31,10 @@ pub fn run(argv: &[String]) -> Result<(), String> {
         println!("{f:20} {}", if *same { "identical" } else { "DIFFERENT" });
         bad += usize::from(!same);
     }
+    for (which, l) in [("library", &a), ("other", &b)] {
+        let (named, none) = l.surface_counts();
+        println!("{which}: parts {:016x}, {named} colliders with a surface name, {none} without", l.parts_hash());
+    }
     if bad > 0 {
         return Err(format!("{bad} differences beyond additions"));
     }

@@ -33,7 +33,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 47
-max_payload_diffs = 10
+max_payload_diffs = 8
 absent = [
     "rpc editboat missing update @ boatbuildingstation.deployed: -",
     "rpc playerattack missing rpc client_setjustattacked @ steeringwheel.deployed: AntiHack EffectHack: Tried to run an impact effect outside of entity 'steeringwheel.deployed' bounds by #.#m",

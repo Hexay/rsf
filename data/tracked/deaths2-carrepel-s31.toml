@@ -1,0 +1,26 @@
+entry = "deaths2-carrepel-s31"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 7568d6bcd fails it too (no branch touches its toml)"
+opened = "2026-12-30"
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "cause back: rpc broadcastsignalfromclient missing destroy mobilephone.weapon @ torch.entity: -"
+before = ""
+after = ""
+commit = "eb70a643d"
+wave = "20261230-225932-stack-1230bu"
+branches = ["stack-1230bu"]
+
+[[seen]]
+when = "2026-12-30"
+kind = "quarantine"
+metric = "cause back: rpc moveitem missing destroy mobilephone.weapon @ -: eat → #: no corpse there"
+before = ""
+after = ""
+commit = "eb70a643d"
+wave = "20261230-225932-stack-1230bu"
+branches = ["stack-1230bu"]

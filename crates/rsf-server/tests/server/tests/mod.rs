@@ -105,6 +105,7 @@ mod damage_structure;
 mod drop_despawn;
 mod drop_invokes;
 mod drop_loot;
+mod drop_looted;
 mod drop_noise;
 mod death_marker;
 mod elevator_static;
@@ -257,6 +258,10 @@ mod kayak_afloat;
 #[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]
+mod physx_one_step;
+#[cfg(feature = "physx")]
+mod physx_one_step_record;
+#[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
 mod physx_boats;
@@ -290,6 +295,7 @@ mod physx_siege;
 mod physx_siege_tower;
 #[cfg(feature = "physx")]
 mod physx_catapult;
+mod catapult_arm;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]

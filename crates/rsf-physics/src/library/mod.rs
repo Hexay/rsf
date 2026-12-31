@@ -34,6 +34,7 @@ mod reroot;
 mod roots;
 mod scene;
 mod stages;
+mod surfaces;
 mod target_poses;
 mod toggle_bake;
 mod toggled_parts;
@@ -59,6 +60,7 @@ pub use names::read_stringpool;
 pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
 pub use place::static_capsule_axis;
 pub use prevent::{ColliderMarks, PreventTag};
+pub use surfaces::Surfaces;
 pub use target_poses::TargetPoses;
 pub use toggle_bake::{ToggleInput, bake_toggles};
 pub use toggled_parts::{ToggledNode, ToggledParts};
@@ -124,7 +126,7 @@ pub struct Part {
 /// A stage collider with no mesh (`StageCollider.Mesh` null: the collider is disabled).
 pub const NO_MESH: u32 = u32::MAX;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ColliderLibrary {
     pub build: String,
     prefabs: HashMap<u32, Vec<Part>>,
@@ -167,6 +169,8 @@ pub struct ColliderLibrary {
     cranes: HashMap<u32, crane_poses::CranePoses>,
     /// Static collider creation ranks, from the `.ordr` sidecar (`creation_order`).
     creation: HashMap<u32, creation_order::Creation>,
+    /// From the `.surf` sidecar (`surfaces`).
+    surfaces: surfaces::Surfaces,
     /// `BiomeVisuals` switches, from the `.biom` sidecar (`biome_visuals`).
     biomes: biome_visuals::BiomeSet,
     /// Parts under toggled GameObjects, from the `.togl` sidecar (`toggled_parts`).

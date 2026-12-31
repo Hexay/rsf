@@ -80,6 +80,8 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ timer: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra update @ attackhelicopter.entity: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect generic1 @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "rpc switchammoto missing effect generic1 @ homing_missile_launcher.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy generic_deploy @ -: -",
@@ -87,7 +89,7 @@ causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "ConsoleCommand missing effect generic1 @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "ConsoleCommand missing effect generic1 @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -105,6 +107,6 @@ causes = [
     "rpc server_cancelinvitation missing effect generic1 @ clan_manager: -",
     "rpc server_requesttrees extra spawn boatbuildingstation.deployed @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc startreload extra spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
-    "rpc switchammoto missing effect generic1 @ homing_missile_launcher.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "rpc switchammoto missing effect generic1 @ homing_missile_launcher.entity: -",
 ]
 accepted = ["state +1, our end save now holds the wolf.corpse that vanilla's holds, unpaired; no action changed [stack-1223f] — let through: state≠ 119>118"]
