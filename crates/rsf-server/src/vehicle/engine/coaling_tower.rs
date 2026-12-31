@@ -200,7 +200,7 @@ fn set_active_train_car(world: &mut World, e: Entity, train_car: Option<Entity>)
     ctx::update(world, e);
 }
 
-/// port: CoalingTower.CheckWagonLinedUp
+/// port: CoalingTower.CheckWagonLinedUp(bool)
 #[crate::probe::hit]
 fn check_wagon_lined_up(world: &mut World, e: Entity, network_update: bool) {
     let under = get_active_unloadable(world, e).zip(unloading_bounds(world, e));
