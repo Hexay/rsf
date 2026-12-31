@@ -95,9 +95,10 @@ fn a_step_of_a_sidecar_is_vanillas() {
     let rows = super::physx_one_step::measured(&super::physx_player_boat::root().join("out/botfarm/sidecar-drive-v2"), 24045);
     let mut off: Vec<f32> = rows.iter().map(|r| r.off[9]).collect();
     off.sort_by(f32::total_cmp);
-    let (median, most) = (off[off.len() / 2], off[off.len() * 9 / 10]);
-    println!("measured the sidecar, {} steps: {median} m/s, {most} m/s", rows.len());
-    assert!(rows.len() > 200 && median < 0.0001 && most < 0.02, "median {median}, 9 of 10 {most} m/s");
+    let (median, most, worst) = (off[off.len() / 2], off[off.len() * 9 / 10], off[off.len() - 1]);
+    println!("measured the sidecar, {} steps: {median} m/s, {most} m/s, worst {worst} m/s", rows.len());
+    // a hit at 18 m/s: 5.5 m/s off without continuous collision detection
+    assert!(rows.len() > 200 && median < 0.0001 && most < 0.02 && worst < 0.5, "median {median}, 9 of 10 {most}, worst {worst} m/s");
 }
 
 fn wheel(r: &Rec, i: usize, w: &mut WheelData) {
