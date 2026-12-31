@@ -192,6 +192,29 @@ fn a_live_autosave_writes_an_unannounced_change() {
     assert_eq!((saved(90), saved(80)), (90, 80));
 }
 
+/// `SaveRegularly` first looks a second after the start, and only its own saves restart its interval.
+#[test]
+fn the_autosave_waits_a_second_and_ignores_server_save() {
+    let path = std::env::temp_dir().join(format!("rsf-regular-{}.sav", std::process::id()));
+    let file = SaveFile(path.clone());
+    let mut h = Harness::with(|c| (c.persist, c.save_interval) = (Some(path.clone()), 0));
+    assert!(!path.exists(), "at the start");
+    h.advance(Duration::from_secs(1));
+    assert!(path.exists(), "a second later");
+    h.sim.world_mut().resource_mut::<crate::persist::Persist>().interval = 10.0;
+    let mut passes = |h: &mut Harness, secs: u32| {
+        std::fs::remove_file(&path).unwrap();
+        for _ in 0..secs {
+            h.advance(Duration::from_secs(1));
+        }
+        path.exists()
+    };
+    assert!(!passes(&mut h, 8));
+    crate::console::run(h.sim.world_mut(), &crate::console::Source::Server, "server.save");
+    assert!(passes(&mut h, 3), "11 s after its last save");
+    drop(file);
+}
+
 /// ConVar.Server.save: every `saveList` entity's caches go before the save. An autosave with caches on keeps the
 /// old bytes of an unannounced change; `server.save` writes it.
 #[test]
