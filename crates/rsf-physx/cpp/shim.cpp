@@ -13,7 +13,8 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
     // word1: one shape's ignore of another's group (a wreck fireball vs that heli's gibs).
     const bool grouped = (f0.word0 >> 5) != 0 && (f0.word0 >> 5) == (f1.word0 >> 5);
     const bool ignored = (f0.word1 != 0 && f0.word1 == (f1.word0 >> 5)) || (f1.word1 != 0 && f1.word1 == (f0.word0 >> 5));
-    if (grouped || ignored || !(collides[f0.word0 & 31] & (1u << (f1.word0 & 31)))) {
+    const bool excluded = (f0.word3 & (1u << (f1.word0 & 31))) || (f1.word3 & (1u << (f0.word0 & 31)));
+    if (grouped || ignored || excluded || !(collides[f0.word0 & 31] & (1u << (f1.word0 & 31)))) {
         flags = PxPairFlags();
         const PxU32 mode = collides[32];
         return mode == 1 ? PxFilterFlags(PxFilterFlag::eSUPPRESS) : mode == 2 ? PxFilterFlags(PxFilterFlag::eKILL) : PxFilterFlags(PxFilterFlag::eDEFAULT);
@@ -142,7 +143,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
     shape->setLocalPose(pose_of(s.pose));
     shape->setContactOffset(s.contact_offset);
     shape->setRestOffset(s.rest_offset);
-    shape->setSimulationFilterData(PxFilterData(s.layer, s.ignores, 0, 0));
+    shape->setSimulationFilterData(PxFilterData(s.layer, s.ignores, 0, s.excludes));
     shape->setQueryFilterData(PxFilterData(s.layer, 0, s.trigger, 0));
     if (s.trigger) {
         shape->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);

@@ -106,7 +106,7 @@ crate::probe::inventory::submit! {
 }
 
 fn sync_position(w: &World, e: Entity) -> Option<bool> {
-    Some(w.get_resource::<crate::truth::prefab_base::PrefabBaseFields>()?.sync_position(prefab_id(w, e)?))
+    Some(w.get_resource::<crate::truth::Prefabs>()?.sync_position(prefab_id(w, e)?))
 }
 
 /// field: BaseEntity.syncPosition

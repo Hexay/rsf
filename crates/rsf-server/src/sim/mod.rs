@@ -286,6 +286,8 @@ impl Sim {
         crate::probe::trace::flush(&self.world);
         crate::watch::frame(&self.world);
         crate::determinism::spawnlog::flush(&self.world);
+        // Gotcha: bevy holds every removed component's entity until this; nothing here reads them.
+        self.world.clear_trackers();
         self.world.resource_mut::<Outbox>().take()
     }
 
