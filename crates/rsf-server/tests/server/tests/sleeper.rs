@@ -21,6 +21,7 @@ use crate::item::Ownership;
 use crate::net::ConnId;
 use crate::persist::sleeper;
 use crate::persist::sleeper_loot::RPC_LOOT_PLAYER;
+use crate::truth::ItemDefinitions;
 
 fn player(h: &Harness, id: u64) -> Option<bevy_ecs::entity::Entity> {
     h.sim.world().resource::<NetIndex>().0.get(&NetId(id)).copied()
@@ -138,6 +139,33 @@ fn a_sleeper_can_be_looted() {
     assert!(b.containers.item(B_ID + 4).is_none());
     let held = w.get::<crate::entity::held::Held>(player(&h, B_ID + 5).unwrap()).unwrap();
     assert_eq!(held.owner, Some(NetId(A_ID)));
+}
+
+/// `ItemModEntity.OnParentChanged` of a `playerOnlyEntity` item: killed without an owner, created anew for the next.
+#[test]
+fn a_plan_taken_from_a_sleeper_gets_a_new_held_entity() {
+    const PLANNER: i32 = 1_525_520_776;
+    let (mut b, _) = super::base_harness::base(1.5, 0.0, 50);
+    let mut defs: Vec<_> = b.h.sim.world().resource::<ItemDefinitions>().iter().cloned().collect();
+    defs.iter_mut().find(|d| d.itemid == PLANNER).unwrap().player_only_entity = true;
+    b.h.sim.world_mut().insert_resource(ItemDefinitions::new(defs));
+    let looter = b.player();
+    let at = b.h.sim.world().get::<crate::entity::Transform>(looter).unwrap().position;
+    let sleeper = super::base_harness::second_player(&mut b, crate::math::Vec3 { x: at.x - 1.0, ..at });
+    let (plan, old) = super::metabolism_fixture::give(&mut b.h, 2, PLANNER, 1);
+    assert!(player(&b.h, old).is_some(), "the sleeper-to-be holds a plan");
+    b.h.disconnect(2);
+    b.h.advance(Duration::from_millis(1500));
+    let [me, other] = [looter, sleeper].map(|e| crate::deployable::ctx::net_id(b.h.sim.world(), e));
+    super::base_harness::rpc(&mut b, other, RPC_LOOT_PLAYER, Vec::new());
+    assert_eq!(b.h.sim.world().get::<crate::loot::panel::Looting>(looter).and_then(|l| l.source), Some(sleeper));
+    let main = b.h.sim.world().get::<PlayerInventory>(looter).unwrap().containers.0[crate::item::moves::MAIN].uid;
+    super::base_harness::move_item(&mut b, 1, plan, main, -1, 0);
+    assert!(b.h.sim.world().get::<PlayerInventory>(looter).unwrap().containers.item(plan).is_some(), "taken");
+    assert_eq!(player(&b.h, old), None, "the sleeper's is killed");
+    let new = b.h.sim.world().get::<PlayerInventory>(looter).unwrap().containers.item(plan).unwrap().held_entity;
+    let held = b.h.sim.world().get::<crate::entity::held::Held>(player(&b.h, new).unwrap()).unwrap();
+    assert_eq!(held.owner, Some(NetId(me)));
 }
 
 #[test]

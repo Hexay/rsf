@@ -4,6 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::Packet;
 
+use super::base_harness::container_updates;
 use super::cassettes::{BOX, RECORDER_ITEM, TAPE_ITEM, Tape, heard, saved};
 use super::damage_fixture::player;
 use super::harness::packets;
@@ -25,11 +26,21 @@ fn tape() -> (Tape, u64) {
 
 /// Moves one of `item` to `slot` (-1: any) of `container`.
 fn move_one(t: &mut Tape, item: u64, container: u64, slot: i8) -> Vec<NetCommand> {
-    let me = ctx::net_id(t.f.h.sim.world(), player(&t.f.h, 1));
-    let args = [&item.to_le_bytes()[..], &container.to_le_bytes(), &slot.to_le_bytes(), &1u32.to_le_bytes(), &0i32.to_le_bytes()].concat();
-    let mut out = t.f.h.send(1, rpc(me, MOVE_ITEM, args));
+    move_some(t, item, container, slot, 1)
+}
+
+/// `amount` 0: all of it.
+fn move_some(t: &mut Tape, item: u64, container: u64, slot: i8, amount: u32) -> Vec<NetCommand> {
+    let mut out = ask(t, item, container, slot, amount);
     out.extend(t.f.wait(0.3));
     out
+}
+
+/// What the request itself sends.
+fn ask(t: &mut Tape, item: u64, container: u64, slot: i8, amount: u32) -> Vec<NetCommand> {
+    let me = ctx::net_id(t.f.h.sim.world(), player(&t.f.h, 1));
+    let args = [&item.to_le_bytes()[..], &container.to_le_bytes(), &slot.to_le_bytes(), &amount.to_le_bytes(), &[0; 4]].concat();
+    t.f.h.send(1, rpc(me, MOVE_ITEM, args))
 }
 
 /// Every item of A's.
@@ -148,9 +159,46 @@ fn a_part_the_box_has_no_room_for_leaves_no_entity() {
     stack(&mut t, uid);
     let entities = |t: &Tape| t.f.h.sim.world().resource::<NetIndex>().0.len();
     let before = entities(&t);
-    move_one(&mut t, uid, container, -1);
+    let out = move_one(&mut t, uid, container, -1);
     let kept = carried(&t).into_iter().find(|i| i.uid == uid).unwrap();
     assert_eq!((kept.amount, entities(&t)), (2, before));
+    // accept-more-v3: SplitItem already marked the stack dirty
+    assert_eq!(container_updates(&packets(&out, 1)), 1);
+}
+
+/// accept-more-v3: the whole stack asked for, but the box takes one (`Clamp(num2, 1, maxStackSize)`).
+#[test]
+fn a_part_split_for_the_boxs_limit_and_refused_updates_the_stack() {
+    let (mut t, uid) = tape();
+    let (e, container) = t.deployed(BOX);
+    t.f.h.sim.world_mut().get_mut::<LootInventory>(e).unwrap().0.max_stack_size = 1;
+    let (other, _) = give(&mut t.f.h, 1, TAPE_ITEM, 1);
+    move_some(&mut t, other, container, 0, 0);
+    stack(&mut t, uid);
+    let out = ask(&mut t, uid, container, -1, 0);
+    let kept = carried(&t).into_iter().find(|i| i.uid == uid).unwrap();
+    assert_eq!((kept.amount, container_updates(&packets(&out, 1))), (2, 1));
+}
+
+/// gather8-mutate-s10: both items of the swap leave the container, also within one.
+#[test]
+fn a_part_swapped_with_a_held_item_beside_it_takes_that_off_the_player_and_back() {
+    let (mut t, uid) = tape();
+    stack(&mut t, uid);
+    let (recorder, held) = t.recorder;
+    let me = player(&t.f.h, 1);
+    let mut inv = t.f.h.sim.world_mut().get_mut::<PlayerInventory>(me).unwrap();
+    let tapes = inv.containers.0.iter_mut().find_map(|c| c.remove(uid)).unwrap();
+    let c = inv.containers.0.iter_mut().find(|c| c.find(recorder).is_some()).unwrap();
+    let slot = c.items[c.find(recorder).unwrap()].position;
+    let free = (0..c.capacity).find(|&s| c.slot(s).is_none()).unwrap();
+    let container = c.uid;
+    c.insert(Item { position: free, ..tapes }).unwrap();
+    let out = move_one(&mut t, uid, container, slot as i8);
+    let place = |id: u64| carried(&t).into_iter().find(|i| i.uid == id).unwrap().position;
+    assert!(place(recorder) != slot && place(uid) == free);
+    let left = packets(&out, 1).iter().any(|p| matches!(p, Packet::EntityDestroy(d) if d.id == held));
+    assert!(left, "the recorder left the player");
 }
 
 #[test]
