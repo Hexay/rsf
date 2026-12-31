@@ -272,10 +272,11 @@ absent = [
     "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "ConsoleCommand extra rpc client_remotecancelledgesture @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra rpc client_remotecancelledgesture @ -: -",
+    "ConsoleCommand extra rpc client_remotecancelledgesture @ -: ZiplineLaunchPoint.MountPlayer: IsPlayerFacingValidDirection",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy oceanwreckbuoy @ -: -",
     "rpc reload extra update @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
