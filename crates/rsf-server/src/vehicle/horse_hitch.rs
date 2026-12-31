@@ -1,7 +1,5 @@
 //! A horse hitched to a `HitchTrough` and eating from it. The trough's two `hitchableEntRef`s are its
-//! `Restored` record's `ioEntity.genericEntRef1/2`, which `racks::save` writes.
-//! TODO(exact): `ReplenishFromFood`'s `HorseModifiers.AddToHorse` and `ApplyDungCalories`, and
-//! `EatDroppedFood` (the food trigger): none of the three has a server side.
+//! `Restored` record's `ioEntity.genericEntRef1/2`, which `racks::save` writes. What a meal does: `horse_meal`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, v3};
@@ -9,10 +7,12 @@ use rsf_proto::generated::global::NetworkableId;
 
 use super::Vehicle;
 use super::engine::Engine;
+use super::horse_meal::{HorseMeals, MAX_STAMINA, if_type, replenish_from_food};
 use crate::base::flags::{self, RESERVED3};
 use crate::deployable::ctx;
 use crate::entity::bounds::world_frame;
-use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomized};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex};
 use crate::truth::ItemDefinitions;
@@ -20,19 +20,14 @@ use crate::loot::LootInventory;
 use crate::math::mathf;
 use crate::math::unity::{self as u, transform};
 use crate::physics::game_port::{TriggerInteraction, overlap_sphere};
-use crate::truth::consume::ConsumableEffect;
 
 pub const EAT: &str = "RidableHorse.EatFromHitch";
+pub const EAT_PERIOD: f32 = 2.0;
 const SPOTS: [&str; 2] = ["HorseSpotLeft", "HorseSpotRight"];
 const REACH: f32 = 2.5;
 const DEPLOYED: i32 = 256;
-/// `HitchTrough.caloriesToDecaySeconds`, then the horse prefab's `calorieToStaminaRatio`,
-/// `hydrationToStaminaRatio`, `maxStaminaCoreFromWater` and `maxStamina` (entities.json).
+/// `HitchTrough.caloriesToDecaySeconds` (entities.json)
 const CALORIES_TO_DECAY_SECONDS: f32 = 36.0;
-const CALORIE_TO_STAMINA: f32 = 0.075;
-const HYDRATION_TO_STAMINA: f32 = 0.05;
-const MAX_CORE_FROM_WATER: f32 = 0.5;
-const MAX_STAMINA: f32 = 60.0;
 
 /// `currentHitch`, `nextEatTime`, `lastEatTime`, `nextDecayTime`.
 #[derive(Debug, Clone)]
@@ -41,11 +36,12 @@ pub struct HorseHitch {
     pub next_eat: f32,
     pub last_eat: f32,
     pub next_decay: f32,
+    pub meals: HorseMeals,
 }
 
 impl Default for HorseHitch {
     fn default() -> Self {
-        Self { trough: None, next_eat: 0.0, last_eat: f32::NEG_INFINITY, next_decay: 0.0 }
+        Self { trough: None, next_eat: 0.0, last_eat: f32::NEG_INFINITY, next_decay: 0.0, meals: HorseMeals::default() }
     }
 }
 
@@ -200,25 +196,20 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
 /// RidableHorse.ServerFlagsChanged's hitch part.
 /// Gotcha: vanilla wants the flag in both old and new, so hitching starts no meal: the next flag change does.
 pub fn flags_changed(world: &mut World, horse: Entity, old: i32, new: i32) {
-    if old == new || old & new & RESERVED3 == 0 || !ctx::is(world, horse, "RidableHorse") || !world.contains_resource::<InvokeHandler>() {
+    if old == new || old & new & RESERVED3 == 0 || !ctx::is(world, horse, "RidableHorse") {
         return;
     }
     let delay = crate::rand::unpinned_range(world, "RidableHorse.ServerFlagsChanged", 1.0, 2.0);
-    invoke_randomized(world, horse, EAT, delay, 2.0, 0.0);
+    invoke_lockstep::invoke_repeating(world, horse, Invoke::HorseEat, delay, EAT_PERIOD);
 }
 
-fn if_type(food: &[ConsumableEffect], kind: &str) -> f32 {
-    food.iter().find(|x| x.kind == kind).map_or(0.0, |x| x.amount)
-}
-
-/// port: HitchTrough.GetFoodItem — its uid, amount and `ItemModConsumable` effects.
+/// port: HitchTrough.GetFoodItem — its uid, amount and item id.
 #[crate::probe::hit]
-fn get_food_item(world: &World, trough: Entity) -> Option<(u64, i32, Vec<ConsumableEffect>)> {
+fn get_food_item(world: &World, trough: Entity) -> Option<(u64, i32, i32)> {
     let defs = world.resource::<ItemDefinitions>();
-    world.get::<LootInventory>(trough)?.0.items.iter().find_map(|i| {
-        let food = defs.get(i.itemid).filter(|d| d.category == "Food")?.consumable.as_deref()?;
-        Some((i.uid, i.amount, food.to_vec()))
-    })
+    let items = &world.get::<LootInventory>(trough)?.0.items;
+    let edible = |itemid: i32| defs.get(itemid).is_some_and(|d| d.category == "Food" && d.consumable.is_some());
+    items.iter().find(|i| edible(i.itemid)).map(|i| (i.uid, i.amount, i.itemid))
 }
 
 /// `GetMaxStaminaFraction`
@@ -229,15 +220,17 @@ fn max_stamina_fraction(world: &World, horse: Entity) -> Option<f32> {
 /// port: RidableHorse.EatFromHitch
 #[crate::probe::hit]
 pub fn eat_from_hitch(world: &mut World, horse: Entity) {
-    let Some(trough) = current(world, horse) else { return cancel_invoke(world, horse, EAT) };
+    let Some(trough) = current(world, horse) else { return invoke_lockstep::cancel(world, horse, Invoke::HorseEat) };
     let now = crate::determinism::start::time(world);
     let (Some(full), Some(next)) = (max_stamina_fraction(world, horse), world.get::<Vehicle>(horse).map(|v| v.hitch.next_eat)) else { return };
     if now < next || (full >= 1.0 && crate::combat::health_port::health_fraction(world, horse) >= 1.0) {
         return;
     }
-    let Some((uid, _, food)) = get_food_item(world, trough).filter(|f| f.1 > 0) else { return };
+    let Some((uid, _, itemid)) = get_food_item(world, trough).filter(|f| f.1 > 0) else { return };
+    let Some(def) = world.resource::<ItemDefinitions>().get(itemid) else { return };
+    let (food, modifiers) = (def.consumable.clone().unwrap_or_default(), def.consumable_modifiers.clone());
     add_decay_delay(world, horse, now, if_type(&food, "Calories") * CALORIES_TO_DECAY_SECONDS);
-    replenish_from_food(world, horse, now, &food);
+    replenish_from_food(world, horse, now, &food, &modifiers);
     super::engine::torpedo::use_storage_item(world, trough, uid);
     let wait = crate::rand::unpinned_range(world, "RidableHorse.EatFromHitch", 2.0, 3.0);
     let full = max_stamina_fraction(world, horse).unwrap_or_default();
@@ -254,25 +247,4 @@ fn add_decay_delay(world: &mut World, horse: Entity, now: f32, time: f32) {
         v.hitch.next_decay = now + 5.0;
     }
     v.hitch.next_decay += time;
-}
-
-fn replenish_from_food(world: &mut World, horse: Entity, now: f32, food: &[ConsumableEffect]) {
-    if let Some(mut v) = world.get_mut::<Vehicle>(horse) {
-        v.hitch.last_eat = now;
-    }
-    replenish_stamina_core(world, horse, if_type(food, "Calories"), if_type(food, "Hydration"));
-    let health = if_type(food, "Health") + if_type(food, "HealthOverTime");
-    crate::metabolism::update::heal(world, horse, health * 4.0);
-    ctx::rpc_group(world, horse, "CLIENT_HorseEat", Default::default());
-}
-
-/// port: RidableHorse.ReplenishStaminaCore
-#[crate::probe::hit]
-fn replenish_stamina_core(world: &mut World, horse: Entity, calories: f32, hydration: f32) {
-    let Some(mut en) = world.get_mut::<Engine>(horse) else { return };
-    let h = &mut en.0.horse;
-    let water = mathf::min(MAX_CORE_FROM_WATER - h.max_stamina, hydration * HYDRATION_TO_STAMINA);
-    let gain = calories * CALORIE_TO_STAMINA + if water < 0.0 { 0.0 } else { water };
-    h.max_stamina = mathf::clamp(h.max_stamina + gain, 0.0, MAX_STAMINA);
-    h.stamina = mathf::clamp(h.stamina + gain, 0.0, h.max_stamina);
 }

@@ -8,15 +8,23 @@ use serde_json::Value;
 pub struct HorseBreeds {
     pub start_health: f32,
     pub max_health: Vec<f32>,
+    /// `breedName.english`
+    pub names: Vec<String>,
 }
 
 impl HorseBreeds {
     pub fn from_json(j: &Value) -> Self {
         let f = |v: Option<&Value>| v.and_then(Value::as_f64).map(|x| x as f32);
+        let name = |b: &Value| b.get("breedName").and_then(Value::as_str).unwrap_or_default().to_owned();
         HorseBreeds {
+            names: j.get("breeds").and_then(Value::as_array).into_iter().flatten().map(name).collect(),
             start_health: f(j.get("startHealth")).unwrap_or(0.0),
             max_health: j.get("breeds").and_then(Value::as_array).into_iter().flatten().map(|b| f(b.get("maxHealth")).unwrap_or(f32::NAN)).collect(),
         }
+    }
+
+    pub fn name(&self, breed: i32) -> Option<&str> {
+        self.names.get(usize::try_from(breed).ok()?).map(String::as_str)
     }
 
     /// `ApplyBreedInternal`'s `SetMaxHealth(StartHealth() × breed.maxHealth)`.

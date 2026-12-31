@@ -74,6 +74,12 @@ pub trait Env {
     fn horse_harm(&mut self, _v: &mut Vehicle, _harm: crate::horse_harm::Harm) -> bool {
         true
     }
+    /// `modifiers.ServerUpdate`: the HorseGallopSpeed value after it and whether they changed.
+    fn horse_modifiers(&mut self, _ent: u64) -> Option<(f32, bool)> {
+        None
+    }
+    /// `UpdateDung(fixedDeltaTime)`
+    fn horse_dung(&mut self, _ent: u64, _dt: f32) {}
     /// One step's forces on a simulated horse.
     fn horse_drive(&mut self, _ent: u64, _drive: &crate::horse_drive::Drive) {}
     /// A led horse's `inputProvider` `(GetMoveInput, GetSteerInput)`; `None`: its leader is gone, the lead ended.

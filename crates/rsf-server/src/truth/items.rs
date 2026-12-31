@@ -218,6 +218,7 @@ impl ItemDefinitions {
                     .and_then(|v| i32::try_from(v).ok()),
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
+                consumable_modifiers: super::consume::consumable_modifiers(&r.components),
                 chicken_coop_food: super::consume::chicken_coop_food(&r.components),
                 biofuel: rsf_io::biofuel::food(&r.category, &r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),

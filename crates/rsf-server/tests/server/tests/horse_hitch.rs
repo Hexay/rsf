@@ -22,15 +22,15 @@ use crate::vehicle::horse_hitch::EAT;
 
 const HORSE: &str = "assets/content/vehicles/horse/ridablehorse.prefab";
 const TROUGH: &str = "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab";
-const APPLE: i32 = 1_548_091_822;
+pub(super) const APPLE: i32 = 1_548_091_822;
 /// `HorseSpotLeft` of a trough at the origin turned by 180 degrees.
-const LEFT: (f32, f32) = (-0.444_976_8, -1.493_999_5);
+pub(super) const LEFT: (f32, f32) = (-0.444_976_8, -1.493_999_5);
 
-struct Yard {
-    h: Harness,
+pub(super) struct Yard {
+    pub h: Harness,
     me: Entity,
-    horse: Entity,
-    trough: Entity,
+    pub horse: Entity,
+    pub trough: Entity,
 }
 
 fn spawn(w: &mut World, path: &str, at: Vec3, yaw: f32) -> Entity {
@@ -40,7 +40,7 @@ fn spawn(w: &mut World, path: &str, at: Vec3, yaw: f32) -> Entity {
 
 impl Yard {
     /// A horse 0.2 m from the trough's left spot, facing the trough.
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut sim = boot(None);
         let w = sim.world_mut();
         let trough = spawn(w, TROUGH, Vec3::new(0.0, HEIGHT, 0.0), 180.0);
@@ -59,7 +59,7 @@ impl Yard {
     }
 
     /// Beside the horse, looking at it, once CallsPerSecond(1)'s last two windows are over.
-    fn beside(&mut self) {
+    pub fn beside(&mut self) {
         self.h.advance(Duration::from_millis(2100));
         let w = self.h.sim.world_mut();
         crate::entity::antihack::teleport(w, self.me, Vec3::new(LEFT.0 - 1.4, HEIGHT, LEFT.1));
@@ -79,13 +79,13 @@ impl Yard {
         assert!(self.h.sim.world().get::<crate::vehicle::Mounted>(self.me).is_none(), "off the horse");
     }
 
-    fn lead(&mut self, on: bool) {
+    pub fn lead(&mut self, on: bool) {
         self.beside();
         self.call(self.horse, "SERVER_Lead",vec![u8::from(on)]);
         assert_eq!(flags::has(self.h.sim.world(), self.horse, RESERVED16), on, "led");
     }
 
-    fn hitched(&self) -> bool {
+    pub fn hitched(&self) -> bool {
         flags::has(self.h.sim.world(), self.horse, RESERVED3)
     }
 
@@ -93,7 +93,7 @@ impl Yard {
         self.h.sim.world().get::<Transform>(self.horse).unwrap().position
     }
 
-    fn id(&self, e: Entity) -> u64 {
+    pub fn id(&self, e: Entity) -> u64 {
         ctx::net_id(self.h.sim.world(), e)
     }
 }
@@ -149,6 +149,40 @@ fn a_leader_letting_go_hitches_the_horse_and_it_eats_from_the_next_flag_change()
     assert!(model.max_stamina > 30.0 && model.stamina > 30.0, "{} / {}", model.stamina, model.max_stamina);
     let now = crate::determinism::start::time(w);
     assert!(meals.last_eat <= now && meals.last_eat > now - 5.0 && meals.next_decay > now + 5.0 && meals.next_eat > meals.last_eat + 2.0, "{meals:?}");
+}
+
+/// An apple's `Health` 2, times 4, on top of what the horse has; never above `MaxHealth`.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn an_apple_heals_a_hurt_horse_by_eight() {
+    for (before, after) in [(100.0, 108.0), (398.0, 400.0)] {
+        let mut y = Yard::new();
+        y.lead(true);
+        y.lead(false);
+        let (horse, trough) = (y.horse, y.trough);
+        let w = y.h.sim.world_mut();
+        let apple = crate::item_create::create(w, APPLE, 1).unwrap();
+        w.get_mut::<LootInventory>(trough).unwrap().0.items.push(apple);
+        y.lead(true);
+        y.h.sim.world_mut().get_mut::<crate::combat::hurt::Combat>(horse).unwrap().health = before;
+        y.h.advance(Duration::from_millis(2100));
+        assert_eq!(crate::combat::state::health(y.h.sim.world(), horse), after);
+    }
+}
+
+/// `BaseCombatEntity.Heal` of what is no player: the magnet crane's self heal is `Heal(1000)`.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn a_crane_heals_on_top_of_its_health_up_to_its_maximum() {
+    let mut sim = boot(None);
+    let w = sim.world_mut();
+    let crane = spawn(w, "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab", Vec3::new(0.0, HEIGHT, 0.0), 0.0);
+    let max = crate::combat::max_health::max_health(w, crane);
+    w.get_mut::<crate::combat::hurt::Combat>(crane).unwrap().health = 100.0;
+    crate::metabolism::update::heal(w, crane, 50.0);
+    assert_eq!(crate::combat::state::health(w, crane), 150.0);
+    crate::metabolism::update::heal(w, crane, max);
+    assert_eq!(crate::combat::state::health(w, crane), max);
 }
 
 #[test]

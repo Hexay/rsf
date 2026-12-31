@@ -65,7 +65,15 @@ pub fn digestion_compatible(kind: i32) -> bool {
     matches!(kind, Type::WOOD_YIELD | Type::ORE_YIELD | Type::SCRAP_YIELD | Type::HARVESTING)
 }
 
+fn horse_type(kind: i32) -> bool {
+    matches!(kind, Type::HORSE_GALLOP_SPEED | Type::HORSE_DUNG_PRODUCTION_BOOST)
+}
+
 impl PlayerModifiers {
+    pub fn take_dirty(&mut self) -> bool {
+        std::mem::take(&mut self.dirty)
+    }
+
     /// port: BaseModifiers.GetValue — the type's total (else `default`), times the digestion
     /// boost for the yields.
     #[crate::probe::hit]
@@ -90,7 +98,16 @@ impl PlayerModifiers {
     /// the horse-only types.
     #[crate::probe::hit]
     pub fn add_defs(&mut self, defs: &[ModifierDef], effect_scale: f32, duration_scale: f32, god: bool) {
-        for d in defs.iter().filter(|d| !matches!(d.kind, Type::HORSE_GALLOP_SPEED | Type::HORSE_DUNG_PRODUCTION_BOOST)) {
+        self.add_compatible(defs, (effect_scale, duration_scale), god, |kind| !horse_type(kind));
+    }
+
+    /// [`Self::add_defs`] of `HorseModifiers`: only the horse's types.
+    pub fn add_horse_defs(&mut self, defs: &[ModifierDef]) {
+        self.add_compatible(defs, (1.0, 1.0), false, horse_type);
+    }
+
+    fn add_compatible(&mut self, defs: &[ModifierDef], (effect_scale, duration_scale): (f32, f32), god: bool, compatible: fn(i32) -> bool) {
+        for d in defs.iter().filter(|d| compatible(d.kind)) {
             let duration = d.duration * duration_scale;
             let m = Modifier {
                 kind: d.kind,

@@ -142,16 +142,27 @@ fn a_hit_beside_a_fast_target_counts() {
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn an_owned_vehicle_in_its_safe_area_is_unhurt() {
-    let (mut f, t) = Fencer::new(&[MOTORBIKE]);
-    let (bike, full) = (t[0], f.health(t[0]));
-    let at = crate::entity::bounds::world_frame(f.h.sim.world(), bike).0;
-    setup_owner(f.h.sim.world_mut(), bike, f.me, at, 50.0);
-    f.strike(bike, 0.0);
-    assert!(f.hurt_by_me(bike), "the attack went through");
-    assert_eq!(f.health(bike), full);
-    clear_owner_entry(f.h.sim.world_mut(), bike);
-    f.strike(bike, 0.0);
-    assert!(f.health(bike) < full);
+    unhurt_while_safe(MOTORBIKE);
+}
+
+/// `HotAirBalloon.OnAttacked`'s own copy of the rule.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn an_owned_balloon_in_its_safe_area_is_unhurt() {
+    unhurt_while_safe("assets/prefabs/deployable/hot air balloon/hotairballoon.prefab");
+}
+
+fn unhurt_while_safe(prefab: &str) {
+    let (mut f, t) = Fencer::new(&[prefab]);
+    let (v, full) = (t[0], f.health(t[0]));
+    let at = crate::entity::bounds::world_frame(f.h.sim.world(), v).0;
+    setup_owner(f.h.sim.world_mut(), v, f.me, at, 50.0);
+    f.strike(v, 0.0);
+    assert!(f.hurt_by_me(v), "the attack went through");
+    assert_eq!(f.health(v), full);
+    clear_owner_entry(f.h.sim.world_mut(), v);
+    f.strike(v, 0.0);
+    assert!(f.health(v) < full);
 }
 
 /// `EquipmentUpdate`: armour's `animalProtection` and speed, shoes' speed.
