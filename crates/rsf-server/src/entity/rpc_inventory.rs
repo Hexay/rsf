@@ -96,6 +96,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     if nested::find(&inv.containers, to_uid).is_none() {
         match crate::loot::deposit::looted_container(world, player, to_uid) {
             Some(src) => {
+                let amount = crate::loot::deposit::clamped(world, player, src, to_uid, amount);
                 crate::loot::deposit::move_to_loot(world, player, src, to_uid, uid, slot, amount);
                 let gone = world.get::<PlayerInventory>(player).is_none_or(|i| nested::item(&i.containers, uid).is_none());
                 // TODO(exact): a split refused by a locked loot container is flushed too.
@@ -123,7 +124,9 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     let parked = split_uid.is_some() && split_parks(world, player, &item, from, to, slot);
     let open = world.get::<PlayerInventory>(player).is_some_and(|i| !i.containers.0[to].is_locked() && !i.containers.0[to].input_blocked());
     let answer = split_uid.filter(|_| open).and_then(|_| crate::plugins::stack_hooks::item_split(world, player, &item, amount));
-    let before = item_places(world, player);
+    let mut before = item_places(world, player);
+    // the parked part swaps from `from`: with an item of that container too, only this shows the swap
+    before.extend(split_uid.filter(|_| parked).map(|s| (s, from, i32::MIN)));
     let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
         let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
         move_within(w.resource::<ItemDefinitions>(), &mut cs, uid, from, to, slot, amount, split_uid, answer.as_ref(), gate);
@@ -134,7 +137,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
             .is_some_and(|mut inv| move_within(&defs, &mut inv.containers, uid, from, to, slot, amount, split_uid, answer.as_ref(), &mut gate))
     });
     let after = item_places(world, player);
-    let moved = reparented(&before, &after, uid);
+    let moved = reparented(&before, &after, split_uid.filter(|_| parked).unwrap_or(uid));
     let split = split_uid.and_then(|s| after.iter().find(|a| a.0 == s).copied());
     // A split parked in the source container first gets its held entity there, then swaps:
     // MoveToContainer's RemoveFromContainer + insert re-parent it once more.
@@ -142,10 +145,8 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         super::held_parent::on_split_to_player(world, player, s);
     }
     super::held_parent::swapped_within_player(world, player, &moved);
-    match split {
-        Some((s, c, _)) if parked && c == to => super::held_parent::moved_within_player(world, player, s),
-        Some((s, _, _)) if !parked => super::held_parent::on_split_to_player(world, player, s),
-        _ => {}
+    if let Some((s, _, _)) = split.filter(|_| !parked) {
+        super::held_parent::on_split_to_player(world, player, s);
     }
     if done {
         flush(world, player);
