@@ -78,8 +78,6 @@ fn npc_skin(world: &mut World, e: Entity, npc: bool) {
 }
 
 const NPC_SKIN: u64 = 861_142_659;
-/// `Server.waterWellNpcSalesRefreshFrequency` (convars.json default)
-const WATER_WELL_REFRESH_HOURS: f32 = 1.0;
 
 /// `NPCVendingMachine.RefillTime` of `e`'s prefab.
 pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
@@ -91,6 +89,7 @@ pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
 /// `Reserved10` off, the stock refresh and (machines without a template marker) the map marker.
 /// port: NPCVendingMachine.ServerInit
 /// NPC machines: `InstallFromVendingOrders` in 1 s, `Refill` and `HourCheck` invokes.
+/// InvisibleVendingMachine's own: `CheckSellOrderRefresh` of a `canRefreshOrders` one.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "VendingMachine") || world.get::<Vending>(e).is_some() {
@@ -131,8 +130,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let attached = record.as_deref().and_then(|r| r.npc_vending_machine.as_ref()).map(|n| n.attached_npc.0);
     let next_order_refresh = match &record {
         Some(r) => r.npc_vending_machine.as_ref().map_or(0.0, |n| crate::determinism::start::load_time(world) + n.next_refresh),
-        // TODO(exact): CheckSellOrderRefresh every 30 s, which draws a water well shop's orders again when this runs out
-        None if m.invisible && def.block_refresh_on_load => last_hour_check + WATER_WELL_REFRESH_HOURS * 60.0 * 60.0,
+        None if m.invisible && def.block_refresh_on_load => super::vending_invisible::next_order_refresh(world),
         None => 0.0,
     };
     world.entity_mut(e).insert(Vending { m, name_last_edited_by, last_hour_check, next_order_refresh });
@@ -166,6 +164,11 @@ pub fn server_init(world: &mut World, e: Entity) {
             invoke::schedule_repeating(world, e, Invoke::MachineRefill, 1.0);
         }
         crate::entity::invoke_handler::invoke_randomized(world, e, "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1);
+        if def.block_refresh_on_load {
+            use super::vending_invisible::{CHECK_SELL_ORDER_REFRESH, REFRESH_CHECK};
+            let delay = invoke_lockstep::saved_delay(world, e, CHECK_SELL_ORDER_REFRESH).unwrap_or(REFRESH_CHECK);
+            ctx::invoke_repeating(world, e, timer(Timer::CheckSellOrderRefresh), delay, REFRESH_CHECK);
+        }
     }
     if machine::is_shop_machine(world, e) {
         machine::server_init(world, e);
