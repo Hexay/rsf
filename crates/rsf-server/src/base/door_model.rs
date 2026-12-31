@@ -47,6 +47,30 @@ pub struct DoorState {
     pub leaves: Option<rsf_physics::library::DoorState>,
 }
 
+impl DoorState {
+    /// Before the first animation, the prefab's flags off.
+    pub fn idle() -> Self {
+        Self {
+            wounded: Default::default(),
+            busy_until: None,
+            play_from: None,
+            next_knock: f32::NEG_INFINITY,
+            was_kick: false,
+            decay_reset_last: None,
+            can_npc_open: false,
+            can_hand_open: false,
+            is_security_door: false,
+            anim_open: true,
+            anim_needs_init: true,
+            push_enable_at: None,
+            push_disable_at: None,
+            push_on: false,
+            push_held: [false; 4],
+            leaves: None,
+        }
+    }
+}
+
 pub fn fields(world: &World, e: Entity) -> Option<DoorFields> {
     ctx::prefab(world, e)?.fields.base.door.clone()
 }
@@ -114,24 +138,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
     let restored = world.get::<Restored>(e).is_some();
     let saved = world.get::<Restored>(e).and_then(|r| r.0.door.as_deref().cloned());
-    let s = DoorState {
-        wounded: Default::default(),
-        busy_until: None,
-        play_from: None,
-        next_knock: f32::NEG_INFINITY,
-        was_kick: false,
-        decay_reset_last: None,
-        can_npc_open: f.can_npc_open,
-        can_hand_open: f.can_hand_open,
-        is_security_door: f.is_security_door,
-        anim_open: true,
-        anim_needs_init: true,
-        push_enable_at: None,
-        push_disable_at: None,
-        push_on: false,
-        push_held: [false; 4],
-        leaves: None,
-    };
+    let s = DoorState { can_npc_open: f.can_npc_open, can_hand_open: f.can_hand_open, is_security_door: f.is_security_door, ..DoorState::idle() };
     world.entity_mut(e).insert(s);
     with_door(world, e, |env, d| {
         let load = saved.map(|s| DoorSave { can_npc_open: s.can_npc_open, can_hand_open: s.can_hand_open, is_security_door: s.is_security_door });
@@ -196,6 +203,7 @@ pub fn tick(world: &mut World) {
         q.iter(world).filter_map(|(e, n, s)| Some((n.id.0, e, s.busy_until? <= now))).collect()
     });
     busy.sort_unstable();
+    busy.retain(|&(_, e, done)| !super::lift::animate(world, e, done));
     for &(id, e, done) in &busy {
         if !done {
             continue;

@@ -65,6 +65,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| excavator::handler(key))
         .or_else(|| coaling_tower::handler(key))
         .or_else(|| boat_station::handler(key))
+        .or_else(|| crate::base::lift::handler(key))
         .or_else(|| steering_wheel::handler(key))
         .or_else(|| crate::privilege::vehicle_privilege::handler(key))
         .or_else(|| sail::handler(key))
