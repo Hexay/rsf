@@ -94,3 +94,30 @@ fn a_player_in_the_zone_obstructs_the_lift_until_the_lift_is_clear() {
     }
     assert!(!obstructed(h.sim.world_mut(), near), "nobody in it any more");
 }
+
+/// A step's trigger pass precedes its frame's messages: who walks in with them is seen by the next step, and the lift's
+/// FixedUpdate after that one says so (accept-everyday-v10a #37).
+#[test]
+fn a_player_walking_in_during_a_steps_frame_obstructs_the_lift_two_steps_later() {
+    const FIXED: Duration = Duration::from_micros(62_500);
+    let mut h = harness();
+    h.join(1, 1);
+    let at = h.sim.world().get::<crate::entity::Transform>(player(&h, 1)).unwrap().position;
+    let (mut ticks, _) = h.wake(1, at);
+    // the zone ends 1.1625 m from the lift, the player's side is 0.5 m from its middle
+    let e = lift(h.sim.world_mut(), Vec3::new(at.x, at.y, at.z + 1.75));
+    let w = h.sim.world_mut();
+    let frame = w.resource::<crate::sim::SimTime>().frame;
+    w.insert_resource(crate::determinism::start::StartFrame { frame, dt: FIXED.as_secs_f64() });
+    for _ in 0..20 {
+        h.advance(FIXED);
+    }
+    assert!(!obstructed(h.sim.world(), e), "outside");
+    h.now += FIXED;
+    h.send(1, super::harness::tick(&mut ticks, Vec3::new(at.x, at.y, at.z + 0.2), Vec3::ZERO));
+    assert!(h.sim.world().get::<crate::entity::Transform>(player(&h, 1)).unwrap().position.z > at.z + 0.1, "the step inside counted");
+    h.advance(FIXED);
+    assert!(!obstructed(h.sim.world(), e), "the next step has only just seen it");
+    h.advance(FIXED);
+    assert!(obstructed(h.sim.world(), e));
+}

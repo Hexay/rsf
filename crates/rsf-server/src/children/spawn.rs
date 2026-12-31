@@ -421,6 +421,9 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
         crate::npc::shopkeeper::attach_machine(world, k, e);
     }
     crate::entity::spawn::init_entity(world, e);
+    if d.embedded {
+        crate::loot::nested_allowed_items(world, e, &d.disk);
+    }
     crate::spawn_group::boat::server_init(world, e, root);
     if let Some(p) = parented {
         crate::deployable::small::legacy_shelter::before_child_spawn(world, e, p.parent);

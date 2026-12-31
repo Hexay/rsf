@@ -19,8 +19,8 @@ use crate::truth::StringPool;
 
 const AT: Vec3 = Vec3::new(5.0, 1.0, 5.0);
 
-/// `prefab` spawned with one filled crate group and its `NPCSpawn` (non-temporary), a second past `Spawn`.
-fn pile(h: &mut Harness, prefab: u32) -> Entity {
+/// `prefab`'s groups: one filled with a crate and its `NPCSpawn` (non-temporary).
+fn dwelling(h: &mut Harness, prefab: u32) {
     let w = h.sim.world_mut();
     let group = |own: u32, temporary: bool| {
         let v = json!({"numToSpawnPerTickMin": 1, "numToSpawnPerTickMax": 1, "maxPopulation": 1, "isSpawnerActive": true, "wantsInitialSpawn": true,
@@ -32,6 +32,12 @@ fn pile(h: &mut Harness, prefab: u32) -> Entity {
     };
     let d = Dwelling { npc_spawn_chance: 1.0, npc_spawner: Some(1), spawn_groups: vec![0], groups: vec![group(CRATE, true), group(SCIENTIST_CRATE, false)] };
     w.get_resource_or_init::<SpawnGroups>().dwellings.insert(prefab, d);
+}
+
+/// `prefab` spawned with its [`dwelling`], a second past `Spawn`.
+fn pile(h: &mut Harness, prefab: u32) -> Entity {
+    dwelling(h, prefab);
+    let w = h.sim.world_mut();
     let e = spawn(w, prefab, AT);
     junk::spawn_whole(w, e);
     stay(h, 3);
@@ -123,6 +129,21 @@ fn a_pile_on_a_sleeping_bag_is_killed() {
         stay(&mut h, 5);
         assert_eq!(alive(&h, e), !on_bag);
     }
+}
+
+/// `entity.spawn` and plugins: no population placed it.
+#[test]
+fn a_pile_from_the_console_has_its_loot_and_times_out() {
+    let mut h = live();
+    dwelling(&mut h, LAND_PILE);
+    let e = crate::entity::spawn::create_entity(h.sim.world_mut(), LAND_PILE, AT, Vec3::ZERO).unwrap();
+    stay(&mut h, 3);
+    let live = &h.sim.world().resource::<SpawnGroups>().live;
+    assert_eq!(live.iter().map(|l| l.owner).collect::<Vec<_>>(), [Some(e); 2], "its groups, once");
+    assert_eq!(crates(&h, 0).len(), 1);
+    due_now(&mut h, e, junk_sink::TIME_OUT);
+    stay(&mut h, 26);
+    assert!(!alive(&h, e));
 }
 
 #[test]

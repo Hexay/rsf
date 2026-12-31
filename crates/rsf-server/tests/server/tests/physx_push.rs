@@ -17,6 +17,7 @@ use crate::math::Vec3;
 
 const ROWBOAT: &str = "assets/content/vehicles/boats/rowboat/rowboat.prefab";
 const CHASSIS: &str = "assets/content/vehicles/modularcar/car_chassis_2module.entity.prefab";
+const MINICOPTER: &str = "assets/content/vehicles/minicopter/minicopter.entity.prefab";
 const PEDAL_BIKE: &str = "assets/content/vehicles/bikes/pedalbike.prefab";
 /// Gentle ground, and open sea.
 const LAND: [f32; 2] = [13.0, -123.0];
@@ -117,6 +118,27 @@ fn a_pushed_bike_rolls_away() {
     let mut r = on_land(PEDAL_BIKE, UPRIGHT, 1.0);
     let d = r.push(2.0, 0.0, 4);
     assert!(d.z > 0.5 && d.x.abs() < d.z, "moved {d:?}");
+}
+
+/// `BaseHelicopter.VehicleFixedUpdate`: no `ApplyHandbrake` until `timeSinceLastPush` is over 2 s.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_pushed_minicopter_has_its_handbrake_off_for_two_seconds() {
+    let mut r = on_land(MINICOPTER, UPRIGHT, 0.5);
+    let flight = |r: &Rig| r.h.sim.world().get::<crate::vehicle::engine::Engine>(r.vehicle).unwrap().0.heli.flight;
+    // A sleeping one has its wheels off and no handbrake either.
+    let run_awake = |r: &mut Rig, steps: u32| {
+        for _ in 0..steps {
+            crate::item_physics::physx::car_hold::wake(r.h.sim.world_mut(), r.vehicle);
+            r.run(1);
+        }
+    };
+    r.push(3.0, 0.0, 0);
+    let pushed = flight(&r);
+    run_awake(&mut r, 30);
+    assert_eq!(flight(&r), pushed, "ApplyHandbrake ran within 2 s of the push");
+    run_awake(&mut r, 4);
+    assert_ne!(flight(&r), pushed, "and runs after them");
 }
 
 /// `mass * 5` for up to 1000 kg.

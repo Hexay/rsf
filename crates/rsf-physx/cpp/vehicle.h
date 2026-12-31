@@ -36,3 +36,6 @@ struct RsfVehicle {
 
 // Gives the constraints back the scene's own IDs, so that freeing them leaves its pool whole.
 void restore_constraint_ids(RsfVehicle* v);
+
+// Takes the constraints out of the body's scene, or puts them back under the scene's own IDs.
+void constraints_in_scene(RsfVehicle* v, bool in);

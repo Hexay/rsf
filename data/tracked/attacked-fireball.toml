@@ -1,0 +1,16 @@
+entry = "attacked-fireball"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 97
+after = 101
+commit = "bbda31b3a"
+wave = "20261231-152029-stack-1231bh"
+branches = ["stack-1231bh"]

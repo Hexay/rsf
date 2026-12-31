@@ -115,6 +115,7 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
 }
 
 void rsfpx_vehicle_rest(RsfVehicle* v, bool body) {
+    constraints_in_scene(v, body);
     if (body) v->veh->setToRestState();
     else v->veh->mWheelsDynData.setToRestState();
     const PxVehicleWheels4DynData* dyn = v->veh->mWheelsDynData.getWheel4DynData();

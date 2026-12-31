@@ -1,0 +1,33 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 1`, rally -625,-206, with RSF_TAP_BODYSTEPS=MagnetCrane,BatteringRam,Catapult
+# RSF_TAP_BODYSTEPS_NEAR=8: a crane, a ram and a catapult each spawned into a loose module, a junk pile and an MLRS, 28 m apart.
+god
+teleport -625 -206
+wait 1500
+spawn 1module_taxi 1 -668 -236
+spawn 1module_taxi 1 -640 -236
+spawn 1module_taxi 1 -612 -236
+spawn junkpile_h 1 -668 -206
+spawn junkpile_h 1 -640 -206
+spawn junkpile_h 1 -596 -206
+spawn mlrs.entity 1 -668 -176
+spawn mlrs.entity 1 -640 -176
+spawn mlrs.entity 1 -612 -176
+wait 3000
+spawn magnetcrane.entity 1 -667.3 -235.6
+wait 2000
+spawn batteringram.entity 1 -639.3 -235.6
+wait 2000
+spawn catapult.entity 1 -611.3 -235.6
+wait 2000
+spawn magnetcrane.entity 1 -667.3 -205.6
+wait 2000
+spawn batteringram.entity 1 -639.3 -205.6
+wait 2000
+spawn catapult.entity 1 -595.3 -205.6
+wait 2000
+spawn magnetcrane.entity 1 -667.3 -175.6
+wait 2000
+spawn batteringram.entity 1 -639.3 -175.6
+wait 2000
+spawn catapult.entity 1 -611.3 -175.6
+wait 4000

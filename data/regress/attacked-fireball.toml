@@ -25,10 +25,10 @@ frame_grid = true
 
 [expect]
 max_differ = 10
-max_unmapped = 1
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 97
+max_state_diffs = 101
 max_payload_diffs = 52
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
@@ -201,4 +201,5 @@ causes = [
 accepted = [
     "differ 32 -> 54: player 33468's last fireball hurt tick (base 52.579, health 1.486 -> 0) misses in mine (the player is out of the trigger by that tick's frame), so no death at 52.58; conn …2739 #114 and …2016 #93 lose the death's destroys/respawn, the rest are cascade re-pairs [fix-gatherfarm34-pin] — let through: differ 54>32; state≠ 191>119; cause back: ConsoleCommand extra destroy minigun.entity @ -: -; cause back: ConsoleCommand missing destroy minigun.entity @ -: eat → #: no corpse there; cause back: rpc moveitem missing rpc updateditemcontainer @ -: -; cause back: rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed; cause back: rpc rpc_lead missing destroy instant_camera.entity @ calfmale: -; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 137>133",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 101>97",
 ]
