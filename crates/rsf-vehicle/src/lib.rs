@@ -7,6 +7,7 @@
 pub mod attack_heli;
 pub mod air_misc_port;
 pub mod balloon;
+pub mod balloon_lift;
 pub mod base;
 pub mod bike_port;
 pub mod bike_stab_port;

@@ -17,6 +17,7 @@ pub(crate) mod car_trace;
 pub mod car_hold;
 pub mod car_door;
 mod car_update;
+pub mod balloon;
 pub mod cars;
 mod cells;
 mod contact_trace;
