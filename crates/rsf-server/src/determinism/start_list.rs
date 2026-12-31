@@ -62,9 +62,10 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     // loaded asleep (NPCShopKeeper.DelayedSleepEnd pending): RunOfflineMetabolism(true)
     ("NPCPlayer", "BasePlayer.OfflineMetabolism", 1.0, 1.0, 0.1),
     ("NPCShopKeeper", "NPCShopKeeper.DelayedSleepEnd", 3.0, -1.0, 0.0),
-    // ServerInit when CanDecay (every placed blocker prefab); cadence only: the grace timer runs
-    // on vanilla's recorded ticks (clocks::queues::decay_tick)
-    ("MonumentBlocker", "MonumentBlocker.DecayTick", 60.0, 60.0, 0.0),
+    // ServerInit when CanDecay (every placed blocker prefab)
+    ("MonumentBlocker", crate::monument_blocker::DECAY_TICK, 60.0, 60.0, 0.0),
+    // EggDropFrequency 30 on both prefabs; the tutorial's lays nothing
+    ("Chicken", crate::animal::chicken::QUEUE_CHECK, 30.0, 30.0, 15.0),
     // ClanManager.Initialize, only with clans on (a fresh world's: clans::invoke_handle_events)
     ("ClanManager", crate::clans::HANDLE_EVENTS, 1.0, 0.25, 0.1),
     // ServerInit's Invoke(RefreshVineState, 0.25), re-armed while Application.isLoading

@@ -28,6 +28,8 @@ pub struct StationFields {
     pub propulsion_items: Vec<String>,
     /// `StationNettingPlayerTriggers`, by GameObject.
     pub netting_player_triggers: Vec<String>,
+    /// `AutoClosePlayerTrigger`, by GameObject.
+    pub auto_close_player_trigger: Option<String>,
 }
 
 impl StationFields {
@@ -42,6 +44,7 @@ impl StationFields {
             required_items: refs("RequiredItems", "item:"),
             propulsion_items: refs("PropulsionItems", "item:"),
             netting_player_triggers: refs("StationNettingPlayerTriggers", "TriggerPlayer:"),
+            auto_close_player_trigger: v.get("AutoClosePlayerTrigger").and_then(|t| Some(t.as_str()?.strip_prefix("TriggerPlayer:")?.to_owned())),
         }
     }
 }

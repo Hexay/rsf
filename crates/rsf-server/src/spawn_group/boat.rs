@@ -185,7 +185,7 @@ fn setup_ai_on(world: &mut World, boat: Entity, ai: Entity) {
 /// port: BoatAI.SetupInternal — AddAIDriver (the AI tick; OnAttached starts SpawnAllScientists),
 /// the night and target checks, then SwitchState(idle): IdleState.Enter's StartEngine
 /// (EngineToggle's forced HasFuel: the tank is empty, the engine stays off) and WanderState.Enter.
-/// RefreshSleeping draws nothing (`allow_sleeping` is off). `NightCheck` is not ported.
+/// RefreshSleeping draws nothing (`allow_sleeping` is off).
 pub fn setup_internal(world: &mut World, ai: Entity) {
     let Some(BoatAi { boat, .. }) = world.get::<BoatAi>(ai).copied() else { return };
     if world.get_entity(boat).is_err() || world.get::<boat_ai::Brain>(boat).is_none() {
@@ -203,7 +203,7 @@ pub fn setup_internal(world: &mut World, ai: Entity) {
     let resume = now + 1.0;
     world.get_resource_or_insert_with(Waiting::default).0.push((resume, ai));
     boat_ai::load::set_boat(world, ai, boat);
-    invoke_randomized(world, ai, "BoatAI.NightCheck", 0.0, 30.0, 0.05);
+    invoke_randomized(world, ai, boat_ai::night::CHECK, 0.0, 30.0, 0.05);
     invoke_randomized(world, ai, "BoatAI.TargetCheck", 0.0, 5.0, 0.1);
     boat_ai::with_brain(world, boat, |w, b| boat_ai::states::switch(w, boat, b, boat_ai::states::State::Idle));
 }

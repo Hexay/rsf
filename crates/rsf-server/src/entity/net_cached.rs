@@ -41,6 +41,8 @@ pub struct Caches {
     pub(crate) boat_stations: FxHashMap<u64, Vec<Entity>>,
     /// `Planner.serverStartDurationPlacementPosition` and `…Time` by planner; here for the same reason.
     pub(crate) duration_places: FxHashMap<Entity, (rsf_physics::Vec3, f32)>,
+    /// `MonumentBlocker`s' decay clocks.
+    pub(crate) blockers: FxHashMap<Entity, crate::monument_blocker::DecayClock>,
     /// Deployed metal detectors' state (`weapons::metal_detector`).
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
     pub(crate) fishing: crate::weapons::fishing::Fishing,
