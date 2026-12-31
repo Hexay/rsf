@@ -131,6 +131,7 @@ mod deck_drops;
 mod detonator_save;
 mod director;
 mod disconnect;
+mod dive_buoys;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;
@@ -199,6 +200,7 @@ mod instant_camera;
 mod inventory;
 mod inventory_split;
 mod item_actions;
+mod item_cmd_opened;
 mod item_menu;
 mod item_reach;
 mod item_volume;
@@ -268,6 +270,8 @@ mod physx_one_step_boat;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
 #[cfg(feature = "physx")]
+mod physx_one_step_wheels;
+#[cfg(feature = "physx")]
 mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
@@ -277,6 +281,8 @@ mod physx_horse_harm;
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_drops;
+#[cfg(feature = "physx")]
+mod physx_floor;
 #[cfg(feature = "physx")]
 mod physx_nested;
 #[cfg(feature = "physx")]
@@ -415,6 +421,7 @@ mod stall;
 #[cfg(feature = "physx")]
 mod submarine_drive;
 mod teams;
+mod tick_delta_time;
 mod contacts_send;
 mod contacts_limit;
 mod conveyor_rpcs;

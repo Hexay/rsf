@@ -97,6 +97,36 @@ fn a_car_let_go_springs_from_where_it_is_held() {
     assert_eq!(rested, falling, "how it moved before the lift took it doesn't count");
 }
 
+/// The wheels wake a held car every third step. accept-commands-v2's car 24941 got its modules on the lift: vanilla's
+/// was asleep when CarPhysics last saw it held, so it sprang on release; ours, a step late, went to sleep.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_held_cars_sleep_cycle_survives_its_modules() {
+    let mut r = Rig::new();
+    r.run(6);
+    disable_physics(r.sim.world_mut(), r.car);
+    let w = r.sim.world_mut();
+    let at = w.get::<crate::entity::Transform>(r.car).unwrap().position;
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of(COCKPIT).unwrap();
+    r.run(12);
+    let mut asleep = Vec::new();
+    let mut watch = |r: &mut Rig, steps: usize| {
+        for _ in 0..steps {
+            r.run(1);
+            asleep.push(cars::state(r.sim.world(), r.car).unwrap().sleeping);
+        }
+    };
+    watch(&mut r, 12);
+    // as it wakes, and one step later
+    for _ in 0..2 {
+        let cockpit = car_lift_car::spawn(r.sim.world_mut(), prefab, at, Some(r.car));
+        crate::vehicle::car_body_live::attach(r.sim.world_mut(), r.car, cockpit);
+        watch(&mut r, 4);
+    }
+    assert_eq!(asleep[..3].iter().sum::<u32>(), 1, "{asleep:?}");
+    assert!(asleep.windows(4).all(|w| w[0] == w[3]), "{asleep:?}");
+}
+
 /// A joined player's server with a real lift under a chassis with a cockpit: the lift grabs it by itself, the player
 /// takes a seat, the lift lets go.
 #[test]

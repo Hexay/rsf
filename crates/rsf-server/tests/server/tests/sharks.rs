@@ -21,31 +21,42 @@ const SHARK: u32 = 947_646_353;
 const BLOOD: &str = "assets/rust.ai/agents/fish/shark/effects/bloodcloud.prefab";
 const BLOOD_ID: u32 = 0x7300_0201;
 /// The sea is 19 m deep here (the synthetic map's west side).
-const SEA: Vec3 = Vec3 { x: -480.0, y: -6.0, z: 0.0 };
+pub(super) const SEA: Vec3 = Vec3 { x: -480.0, y: -6.0, z: 0.0 };
 const FRAME: Duration = Duration::from_millis(50);
 
-fn content() -> Content {
+/// The synthetic truth with one more prefab.
+pub(super) fn content_with(entity: Value, component: Value) -> Content {
     let mut files = synthetic_truth_files();
     let i = files.iter().position(|f| f.contains("\"prefabs\"")).unwrap();
     let mut components: Value = serde_json::from_str(&files[i]).unwrap();
-    components["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": SHARK, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0},
-        "bounds": {"center": {"x": 0.0, "y": 0.11, "z": -0.36}, "extents": {"x": 1.1, "y": 0.88, "z": 2.49}},
-        "networkRange": "Medium", "positionTickFixedTime": false, "positionTickRate": 0.1, "syncPosition": true, "components": []}));
+    components["prefabs"].as_array_mut().unwrap().push(component);
     files[i] = components.to_string();
     let mut entities: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
-    entities.push(json!({"prefabID": SHARK, "path": "assets/rust.ai/agents/fish/simpleshark.prefab", "type": "SimpleShark",
+    entities.push(entity);
+    files[1] = Value::Array(entities).to_string();
+    Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
+}
+
+fn content() -> Content {
+    let entity = json!({"prefabID": SHARK, "path": "assets/rust.ai/agents/fish/simpleshark.prefab", "type": "SimpleShark",
         "typeChain": ["SimpleShark", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 148.0, "aggroRange": 15.0, "attackCooldown": 7.0, "bloodCloud": BLOOD, "minSpeed": 4.0, "maxSpeed": 10.0,
-            "minTurnSpeed": 1.5, "maxTurnSpeed": 3.5, "obstacleDetectionRadius": 0.35}}));
-    files[1] = Value::Array(entities).to_string();
-    let mut truth = crate::truth::parse(&files).unwrap();
-    truth.pool.insert(BLOOD, BLOOD_ID);
-    Content { truth, ..Default::default() }
+            "minTurnSpeed": 1.5, "maxTurnSpeed": 3.5, "obstacleDetectionRadius": 0.35}});
+    let component = json!({"prefabID": SHARK, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+        "bounds": {"center": {"x": 0.0, "y": 0.11, "z": -0.36}, "extents": {"x": 1.1, "y": 0.88, "z": 2.49}},
+        "networkRange": "Medium", "positionTickFixedTime": false, "positionTickRate": 0.1, "syncPosition": true, "components": []});
+    let mut c = content_with(entity, component);
+    c.truth.pool.insert(BLOOD, BLOOD_ID);
+    c
+}
+
+fn booted(at: Vec3) -> Harness {
+    booted_with(at, content())
 }
 
 /// A server booted as the binary boots, one player at `at`.
-fn booted(at: Vec3) -> Harness {
-    let mut h = Harness::with_content(|c| c.spawn_point = Some(([at.x, at.y, at.z], Some(0.0))), content());
+pub(super) fn booted_with(at: Vec3, content: Content) -> Harness {
+    let mut h = Harness::with_content(|c| c.spawn_point = Some(([at.x, at.y, at.z], Some(0.0))), content);
     let w = h.sim.world_mut();
     w.insert_resource(TerrainLayers {
         size: SIZE as f32,
@@ -100,6 +111,20 @@ fn a_shark_hunts_and_bites_a_swimmer_and_lets_go_for_seven_seconds() {
     assert!(seen_open, "its jaws open on the way");
     assert!(bites.len() >= 2, "bites at frames {bites:?}");
     assert!(bites.windows(2).all(|w| w[1] - w[0] >= 140), "7 s apart: {bites:?}");
+}
+
+/// The prefab has `enableSaving` off: no save holds a shark, so none is ever loaded.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_shark_is_in_no_save() {
+    let mut sim = super::player_water::boot_with(|_| {});
+    let w = sim.world_mut();
+    let s = crate::entity::spawn::create_entity(w, SHARK, SEA, Vec3::ZERO).unwrap();
+    // woodbox_deployed: a save that holds what is saved
+    let b = crate::entity::spawn::create_entity(w, 1_560_881_570, SEA, Vec3::ZERO).unwrap();
+    let [shark, wood] = [s, b].map(|e| w.get::<crate::entity::Networkable>(e).unwrap().id.0);
+    let saved: Vec<u64> = crate::persist::write::records(w).iter().map(crate::persist::reload::uid).collect();
+    assert!(saved.contains(&wood) && !saved.contains(&shark), "{saved:?}");
 }
 
 #[test]

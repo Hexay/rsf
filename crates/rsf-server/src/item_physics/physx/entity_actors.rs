@@ -15,6 +15,7 @@ use rsf_physx::dropped::{body_parts, body_shapes};
 
 use super::cells::{Cells, MARCHED, Parts, part_actor};
 use super::{PhysxBody, Scene};
+use crate::building::skin::Skin;
 use crate::deployable::signs::sculpture_mesh::{Marched, marched};
 use crate::entity::colliders::{EntityColliders, EntityTriggers};
 use crate::entity::nested_colliders::held;
@@ -41,6 +42,7 @@ pub(super) struct Placed {
     held: Option<usize>,
     /// The sculpture's block it has. TODO(exact): a kinematic actor keeps the block of its first placement.
     marched: Option<Arc<Marched>>,
+    skin: Option<Skin>,
 }
 
 fn same_block(a: Option<&Arc<Marched>>, b: Option<&Arc<Marched>>) -> bool {
@@ -137,12 +139,12 @@ impl Cells {
                     gone.into_iter().for_each(|(_, id)| px.remove_static(id));
                     *ids = stay;
                     let at = |k: usize| parts.iter().find(|p| p.0 == k).filter(|(_, pp, t)| part_actor(row, pp, *t).is_some());
-                    if !ids.iter().all(|&(k, _)| at(k).is_some()) {
+                    if old.skin != what.skin || !ids.iter().all(|&(k, _)| at(k).is_some()) {
                         if let Some(old) = self.entities.remove(&e) {
                             remove(px, old.actor);
                         }
                         let actor = Actor::Statics(self.statics(px, what, (pos, q, scale), |_| true));
-                        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone() });
+                        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone(), skin: what.skin });
                         return;
                     }
                     for (id, (_, pp, _)) in ids.iter().filter_map(|&(k, id)| Some((id, at(k)?))) {
@@ -163,7 +165,7 @@ impl Cells {
             Actor::Kinematic(id) => format!("kinematic {id} rid {:?}", px.rigid_id(*id, false)),
             Actor::None => "none".into(),
         });
-        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone() });
+        self.entities.insert(e, Placed { pos, rot, uid, actor, held, marched: what.marched.clone(), skin: what.skin });
     }
 }
 
@@ -215,7 +217,9 @@ pub fn sync_entities(world: &mut World) {
     {
         let Some(s) = world.get_non_send::<Scene>() else { return };
         let same_colliders = |p: &Placed, e: Entity| {
-            (p.held.is_none() || p.held == held(world, e)) && (!matches!(p.actor, Actor::Statics(_)) || same_block(p.marched.as_ref(), marched(world, e).as_ref()))
+            p.skin.as_ref() == world.get::<Skin>(e)
+                && (p.held.is_none() || p.held == held(world, e))
+                && (!matches!(p.actor, Actor::Statics(_)) || same_block(p.marched.as_ref(), marched(world, e).as_ref()))
         };
         let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3 && same_colliders(p, x.0));
         // a car that started simulating takes its hierarchy's kinematic actors into its own

@@ -66,7 +66,7 @@ fn every_nested_collider_stands_once_and_names_its_own_entity() {
     let lib = w.resource::<Physics>().library.clone();
     let mut prefabs: Vec<u32> = w.resource::<Prefabs>().iter().map(|i| i.id).filter(|&p| lib.has_nested(p)).collect();
     prefabs.sort_unstable_by_key(|&p| w.resource::<Prefabs>().get(p).map(|i| i.path.clone()));
-    let (mut table, mut wrong, mut lost) = (String::new(), 0, Vec::new());
+    let (mut table, mut wrong, mut lost) = (String::new(), Vec::new(), Vec::new());
     for (k, prefab) in prefabs.into_iter().enumerate() {
         let defs = w.resource::<ChildTemplates>().get(prefab).unwrap_or_default();
         let own = |p: u32| lib.prefab(p).map_or(0, <[_]>::len);
@@ -95,7 +95,9 @@ fn every_nested_collider_stands_once_and_names_its_own_entity() {
             names.sort();
             names.dedup();
             let extra = child.is_some_and(|(_, d)| matches!(d.attach, Attach::Loose) && own(d.prefab) < n.parts.len());
-            wrong += usize::from(child.is_some() && !extra && names.contains(&path(w, prefab)));
+            if let Some((_, d)) = child.filter(|_| !extra && names.contains(&path(w, prefab))) {
+                wrong.push(format!("{} {} at {stands:?}, {:?}: {copies:?} {names:?}", path(w, prefab), path(w, d.prefab), d.attach));
+            }
             let moved = child.is_some_and(|(_, d)| (d.pos - stands).length() > 0.02);
             if copies.contains(&0) {
                 let its = child.map_or(0, |(_, d)| all.iter().filter(|(_, o)| name(w, o.owner) == path(w, d.prefab)).count());
@@ -114,7 +116,7 @@ fn every_nested_collider_stands_once_and_names_its_own_entity() {
     if let Ok(out) = std::env::var("RSF_NESTED_TABLE") {
         std::fs::write(out, &table).unwrap();
     }
-    assert_eq!(wrong, 0, "nested GameObjects whose colliders name the root (RSF_NESTED_TABLE)");
+    assert!(wrong.is_empty(), "{} nested GameObjects whose colliders name the root:\n{}", wrong.len(), wrong.join("\n"));
     assert!(lost.is_empty(), "{} nested GameObjects without a collider in their place:\n{}", lost.len(), lost.join("\n"));
 }
 

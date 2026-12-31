@@ -1,12 +1,14 @@
 //! Our save of a restored vanilla world against vanilla's own save of it: out/m2-26139947's
 //! `.sav` loaded exactly as the server starts (`runtime::load_world`), saved at once, compared
-//! record by record; every difference class must be one named in `KNOWN`. Then save → load →
-//! save is byte-identical. Results: docs/server/PERSISTENCE.md.
+//! record by record with what vanilla's own load and save make of it (`persist::reload`); every other
+//! difference class must be one named in `KNOWN`. Results: docs/server/PERSISTENCE.md.
 
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use crate::conn::auth::DevAuth;
-use crate::persist::compare::compare;
+use crate::persist::compare::{compare, flatten};
+use crate::persist::reload;
 use crate::persist::write::{records, to_bytes};
 use crate::{ServerConfig, Sim};
 
@@ -26,9 +28,9 @@ const KNOWN: &[(&str, &str, &str)] = &[
     ),
 ];
 
-fn cfg(save: &Path) -> ServerConfig {
+fn cfg(map: &Path, save: &Path) -> ServerConfig {
     let out = Path::new(OUT);
-    let mut c = ServerConfig::new(out.join("m2-26139947/proceduralmap.1000.12345.289.map"));
+    let mut c = ServerConfig::new(map.to_path_buf());
     c.save = Some(save.to_path_buf());
     c.truth = out.join("truth/26139947");
     c.colliders = Some(out.join("physics/26139947/colliders5.bin"));
@@ -38,7 +40,11 @@ fn cfg(save: &Path) -> ServerConfig {
 }
 
 fn boot(save: &Path) -> Sim {
-    let cfg = cfg(save);
+    boot_on(&Path::new(OUT).join("m2-26139947/proceduralmap.1000.12345.289.map"), save)
+}
+
+fn boot_on(map: &Path, save: &Path) -> Sim {
+    let cfg = cfg(map, save);
     let (map, content, combat) = crate::runtime::load_world(&cfg).unwrap();
     let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
     sim.world_mut().insert_resource(combat);
@@ -64,23 +70,37 @@ fn our_save_of_vanillas_world_matches_vanillas_save() {
     let path = vanilla_save();
     let vanilla = crate::world::sav::load(&path).unwrap();
     let sim = boot(&path);
-    let ours = records(sim.world());
-    let r = compare(&vanilla.entities, &ours, type_of(&sim));
-    let load = sim.world().resource::<crate::entity::saved::LoadReport>();
+    let mut ours = records(sim.world());
+    let start = reload::Start { epoch: crate::persist::epoch_at(sim.world(), 0.0), wipe_id: vanilla.extra.and_then(|x| x.wipe_id) };
+    let mut want = reload::reloaded(sim.world(), &start, &vanilla.entities);
+    for (uid, was, now) in reload::dungeon_draws(sim.world(), &mut want, &ours) {
+        assert!((was..=was + 60.0).contains(&now), "dungeon {uid}: HalloweenDungeon.cs:144 draws 0 to 60 s, not {was} to {now}");
+    }
+    let r = compare(&want, &ours, type_of(&sim));
+    let load =sim.world().resource::<crate::entity::saved::LoadReport>();
     println!(
         "restored {} dormant {}\n{}",
         load.total_spawned(),
         load.total_deferred(),
         r.summary()
     );
-    let unknown: Vec<_> = r
-        .classes()
-        .into_keys()
-        .filter(|(t, p)| !KNOWN.iter().any(|(kt, kp, _)| kt == t && p.starts_with(kp)))
-        .collect();
-    assert!(unknown.is_empty(), "unexplained: {unknown:?}");
     assert!(r.only_a.is_empty() && r.only_b.is_empty(), "records differ");
     assert!(r.same_order, "save-list order");
+    let unknown = unexplained(&r);
+    // the check sees a rotation one bit off and a field left out
+    let turned = ours.iter_mut().filter_map(|e| e.base_entity.as_deref_mut()).find(|b| b.rot.y != 0.0).unwrap();
+    turned.rot.y = f32::from_bits(turned.rot.y.to_bits() + 1);
+    ours.iter_mut().find_map(|e| e.rc_entity.as_mut()).unwrap().password = None;
+    let broken = unexplained(&compare(&want, &ours, type_of(&sim)));
+    for path in ["base_entity.rot.y", "rc_entity.password"] {
+        let n = |all: &[(String, String)]| all.iter().filter(|(_, p)| p == path).count();
+        assert_eq!(n(&broken), n(&unknown) + 1, "{path}");
+    }
+    assert!(unknown.is_empty(), "unexplained: {unknown:?}");
+}
+
+fn unexplained(r: &crate::persist::compare::Report) -> Vec<(String, String)> {
+    r.classes().into_keys().filter(|(t, p)| !KNOWN.iter().any(|(kt, kp, _)| kt == t && p.starts_with(kp))).collect()
 }
 
 /// Three saves with a player aboard a boat: its position and parent come back out as vanilla's bytes, its angles as
@@ -122,10 +142,68 @@ fn a_restored_vanilla_world_resaves_byte_identical() {
     std::fs::write(&ours, &bytes).unwrap();
     let second = boot(&ours);
     let (again, m) = to_bytes(second.world());
-    let r = compare(&records(first.world()), &records(second.world()), type_of(&second));
+    let resaved = records(second.world());
+    let mut want = reload::reloaded(second.world(), &reload::Start::default(), &records(first.world()));
+    for (uid, was, now) in reload::dungeon_draws(second.world(), &mut want, &resaved) {
+        assert!((was..=was + 60.0).contains(&now), "dungeon {uid}: {was} to {now}");
+    }
+    let r = compare(&want, &resaved, type_of(&second));
     println!("{n} then {m} records\n{}", r.summary());
     assert!(r.identical(), "round trip differs");
-    assert_eq!(again, bytes, "byte for byte");
+    assert_eq!(again, reload::to_sav(second.world(), &want), "byte for byte");
+}
+
+/// `Epoch.Current` of a det run's first frame (its shopkeepers' `timeBorn`).
+const DET_EPOCH: u32 = 1_767_229_200;
+
+/// What the seconds between load and save change again: NPCs wake after 3 s and land, the deep sea's countdown runs, bodies
+/// settle and animals walk.
+const RAN: &[(&[&str], &str)] = &[
+    (&["NPCMissionProvider", "NPCShopKeeper", "NPCSimpleMissionProvider", "VehicleVendor"], "base_player.player_flags"),
+    (&["NPCMissionProvider", "NPCShopKeeper", "NPCSimpleMissionProvider", "VehicleVendor"], "base_player.model_state.flags"),
+    (&["DeepSeaManager"], "base_entity.sync_vars"),
+    (&["BaseCorpse", "Bike", "HotAirBalloon", "ModularCar", "MotorRowboat", "RidableHorse", "Sheep"], "base_entity.rot"),
+];
+
+/// The model against vanilla alone:a det run boots from `world.sav` and saves `det-end.sav` seconds later.
+#[test]
+#[ignore = "needs out/regress/det-q-io-small and det-vehicle-drive, out/m2-26139947, out/truth/26139947, out/physics|building|combat/26139947"]
+fn the_model_of_vanillas_load_makes_vanillas_next_save() {
+    // for the prefabs' truth alone
+    let sim = boot(&vanilla_save());
+    let mut all_wrong = Vec::new();
+    for run in ["det-q-io-small", "det-vehicle-drive"] {
+        let dir = Path::new(OUT).join("regress").join(run);
+        let saved = crate::world::sav::load(&dir.join("world.sav")).unwrap();
+        let end = crate::world::sav::load(&dir.join("det-end.sav")).unwrap().entities;
+        let start = reload::Start { epoch: DET_EPOCH, wipe_id: saved.extra.and_then(|x| x.wipe_id) };
+        let model = reload::reloaded(sim.world(), &start, &saved.entities);
+        let fields = |all: &[_]| -> HashMap<u64, BTreeMap<String, String>> { all.iter().map(|e| (reload::uid(e), flatten(&format!("{e:?}")))).collect() };
+        let (was, end) = (fields(&saved.entities), fields(&end));
+        let r = compare(&saved.entities, &model, type_of(&sim));
+        let types: HashMap<u64, String> = saved.entities.iter().map(|e| (reload::uid(e), type_of(&sim)(e.base_networkable.as_ref().unwrap().prefab_id))).collect();
+        let (mut same, mut kept, mut wrong) = (0, 0, BTreeMap::<(bool, String, String), Vec<String>>::new());
+        let predicted: HashMap<(u64, &str), Option<&String>> = r.differ.iter().flat_map(|(u, _, f)| f.iter().map(|(p, _, now)| ((*u, p.as_str()), now.as_ref()))).collect();
+        for (uid, was) in &was {
+            let Some(end) = end.get(uid) else { continue };
+            let paths: std::collections::BTreeSet<&String> = was.keys().chain(end.keys()).chain(r.differ.iter().filter(|d| d.0 == *uid).flat_map(|d| d.2.iter().map(|f| &f.0))).collect();
+            for path in paths {
+                let model = predicted.get(&(*uid, path.as_str()));
+                let want = model.copied().unwrap_or_else(|| was.get(path));
+                match (want == end.get(path), model.is_some()) {
+                    (true, true) => same += 1,
+                    (true, false) => kept += 1,
+                    (false, changed) => wrong.entry((changed, types[uid].clone(), path.clone())).or_default().push(format!("{uid}: saved {:?}, model {want:?}, vanilla {:?}", was.get(path), end.get(path))),
+                }
+            }
+        }
+        println!("MODEL {run}: {same} changed fields as vanilla's, {kept} unchanged as vanilla's");
+        for ((changed, ty, path), v) in &wrong {
+            println!("MODEL {run} {} {ty} {path}: {} ({})", if *changed { "WRONG" } else { "UNCHANGED" }, v.len(), v.iter().min().unwrap());
+        }
+        all_wrong.extend(wrong.into_keys().filter(|(changed, ty, path)| *changed && !RAN.iter().any(|(types, p)| types.contains(&ty.as_str()) && path.starts_with(p))));
+    }
+    assert!(all_wrong.is_empty(), "fields the model changes otherwise than vanilla: {all_wrong:?}");
 }
 
 #[test]

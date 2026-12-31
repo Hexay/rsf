@@ -20,7 +20,7 @@ const RECEIVE_PLAYERS: &str = "CLIENT_ReceivePlayers";
 const CUSTOMER_SIDE: u64 = 9_000_001;
 
 /// A shop front whose customer side player 1 stands at: (its id, it, the player).
-fn shop() -> (Builder, u64, Entity, Entity) {
+pub(super) fn shop() ->(Builder, u64, Entity, Entity) {
     let (mut b, id) = typed_box(&["ShopFront"]);
     let (e, me) = (entity(&b, id).unwrap(), b.player());
     let w = b.h.sim.world_mut();

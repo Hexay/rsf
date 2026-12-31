@@ -38,14 +38,17 @@ pub struct VendingDefs {
 }
 
 /// `e`'s prefab's fields (defaults for a prefab truth lacks), with a map entity's scene-authored
-/// `vendingOrders` (`SceneFields`) in place of the prefab's.
+/// `vendingOrders` and `Phrase.token` (`SceneFields`) in place of the prefab's.
 pub fn of(world: &World, e: Entity) -> NpcDef {
     let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
     let Some(d) = world.get_resource::<VendingDefs>() else { return NpcDef::default() };
     let mut def = d.by_prefab.get(&prefab).cloned().unwrap_or_default();
-    let scene = world.get::<crate::entity::map_spawn::SceneFields>(e).and_then(|s| s.vending_orders.as_deref());
-    if let Some(o) = scene.and_then(|n| d.named.get(n)) {
+    let Some(scene) = world.get::<crate::entity::map_spawn::SceneFields>(e) else { return def };
+    if let Some(o) = scene.vending_orders.as_deref().and_then(|n| d.named.get(n)) {
         def.orders = Some(o.clone());
+    }
+    if let Some(token) = &scene.translation_token {
+        def.translation_token.clone_from(token);
     }
     def
 }
