@@ -14,6 +14,9 @@ fn per_world_missing_names_each_absent_file() {
     }
     assert_eq!(names(3000, 7), ["mapspawn.3000.7.json", "shore.3000.7.bin"]);
     assert_eq!(names(3000, 8), all.iter().map(|f| f.replace(".7.", ".8.")).collect::<Vec<_>>(), "another seed's files do not count");
+    std::fs::write(dir.join("mapprefabs.json"), "").unwrap();
+    assert_eq!(names(3000, 7), ["shore.3000.7.bin"], "the map's entities are worked out");
+    assert_eq!(names(3000, 8).len(), FILES.len() - 2);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

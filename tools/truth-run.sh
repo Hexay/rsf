@@ -4,6 +4,7 @@
 # undeploys. See docs/truth/TRUTH-EXTRACTOR.md.
 # usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [SAVE=x.sav | MAP=x.map] [RSF_TRUTH_ONLY=a,b]
 #        [TRUTH_BIN=dir (default out/truth-bin/<build>: a branch's mod builds elsewhere)]
+#        [KEEP_MAP=1: the world's .map into DEST too]
 #        [PORT=28935 (game; rcon +1, query +2: a second clone running at once needs another)]
 #        [SPEC=<spec.json>: only the spec dump, into out/dump/<spec stem>/ (TRUTH-EXTRACTOR.md § Spec dump)]
 #        tools/truth-run.sh   (from the checkout root)
@@ -53,6 +54,7 @@ vanilla_start "$dest/server.log" \
 unset RSF_TRUTH RSF_TRUTH_BUILD
 vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"
 [ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/" && { cp "$dump"/*.bin "$dump"/*.jsonl "$dest/" 2>/dev/null || true; }
+[ -z "${KEEP_MAP:-}" ] || cp "$SERVER_DIR/server/$identity"/*.map "$dest/" || die "no .map to keep"
 [ -n "${SPEC:-}" ] ||
   cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/LivestockNames*.json \
     "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/*.physicsdata.dat "$dest/"

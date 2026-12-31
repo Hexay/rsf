@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 use rsf_vehicle::train_collide::StaticCollision;
 
+use super::coaling_tower;
 use super::scenario::Find;
 use super::train_move::Contents;
 use super::train_sets::{car, set_of};
@@ -39,12 +40,12 @@ pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
     })
 }
 
-/// `RPC_WantsUncouple` with `<player>|b:<front>`.
+/// `RPC_WantsUncouple` with `<player>|b:<front>`, a wagon's `RPC_Open` with `<player>`.
 pub fn call(world: &mut World, e: Entity, method: &str, args: &[String]) -> bool {
     let Some((player, body)) = args.first().and_then(|a| crate::scenario::rpc_arg::parse(world, a)) else { return false };
     let name_id = world.resource::<crate::truth::StringPool>().get(method);
     let msg = rsf_net::RpcMessage { entity: crate::deployable::ctx::net_id(world, e), name_id, args: body };
-    super::train_couple::on_rpc(world, player, e, &msg).unwrap_or(false)
+    super::train_couple::on_rpc(world, player, e, &msg).unwrap_or(false) || super::wagon_loot::on_rpc(world, player, e, &msg).unwrap_or(false)
 }
 
 /// Every tagged train car's line, by tag.
@@ -76,7 +77,22 @@ fn held(c: &Contents) -> String {
     format!("{}:{}:{}", c.trains.len(), c.statics.len(), c.bodies.len())
 }
 
+fn amount(world: &World, storage: Option<Entity>) -> i32 {
+    storage.and_then(|s| crate::loot::source::get(world, None, s)).map_or(0, |c| c.items.iter().map(|i| i.amount).sum())
+}
+
+/// `T <flags> <ore>:<fuel> <lootTypeIndex> <active car's tag>`
+fn tower_line(world: &World, e: Entity, t: &coaling_tower::Tower) -> String {
+    let active = coaling_tower::get_active_train_car(world, e);
+    let tag = world.get_resource::<crate::scenario::Scenario>().and_then(|s| s.tags().0.iter().find(|(_, o)| Some(**o) == active).map(|(k, _)| k.as_str()));
+    let held = |ore| amount(world, super::coaling_unload::get_storage(world, e, ore));
+    format!("T {} {}:{} {} {}", flags::get(world, e), held(true), held(false), t.loot_type_index, tag.unwrap_or("-"))
+}
+
 fn line(world: &World, e: Entity) -> Option<String> {
+    if let Some(t) = coaling_tower::tower(world, e) {
+        return Some(tower_line(world, e, t));
+    }
     let (c, s, at) = (car(world, e)?, set_of(world, e)?, world.get::<TrackUser>(e)?);
     let (p, q) = world_frame(world, e);
     let index = s.cars.iter().position(|&o| o == e)?;

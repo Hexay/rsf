@@ -155,6 +155,7 @@ mod tap_spawns;
 mod teams;
 mod terrain_gate;
 mod terrain_gate_fit;
+mod throw_spins;
 mod ticks;
 mod tree_pins;
 mod triage;

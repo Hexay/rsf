@@ -1,4 +1,4 @@
-//! A fresh world's map entities (truth `mapspawn.<size>.<seed>.json`): every entity the map's
+//! A fresh world's map entities (truth `mapspawn.<size>.<seed>.json`, else `map_prefabs`): every entity the map's
 //! monuments carry, spawned when no save loaded, in tools/tap SpawnOrder's `key` order. The
 //! scene-authored IO wires come with the dump (far ends by map key). PostMapEntitySpawn overrides:
 //! `map_post`.
@@ -52,38 +52,49 @@ struct Dump {
     entities: Vec<Rec>,
 }
 
-#[derive(Deserialize)]
-struct Rec {
-    key: String,
+/// One entity the map carries, before its spawn.
+#[derive(Deserialize, Debug, Clone, Default, PartialEq)]
+pub struct Rec {
+    pub key: String,
     #[serde(rename = "prefabID")]
-    prefab_id: u32,
-    pos: [f32; 3],
-    rot: [f32; 4],
-    scale: Option<[f32; 3]>,
+    pub prefab_id: u32,
+    pub pos: [f32; 3],
+    pub rot: [f32; 4],
+    pub scale: Option<[f32; 3]>,
     #[serde(default)]
-    kept: bool,
-    skip: Option<String>,
+    pub kept: bool,
+    pub skip: Option<String>,
     #[serde(default, rename = "ioOutputs")]
-    io_outputs: Vec<Wire>,
+    pub io_outputs: Vec<Wire>,
     /// Vanilla's flags after the spawn: the scene's per-instance fields show only here.
     #[serde(default)]
-    flags: i32,
+    pub flags: i32,
     #[serde(rename = "goPath")]
-    go_path: Option<String>,
+    pub go_path: Option<String>,
     #[serde(rename = "vendingOrders")]
-    vending_orders: Option<String>,
+    pub vending_orders: Option<String>,
     #[serde(rename = "translationToken")]
-    translation_token: Option<String>,
+    pub translation_token: Option<String>,
     #[serde(rename = "ioSlots")]
-    io_slots: Option<serde_json::Value>,
+    pub io_slots: Option<serde_json::Value>,
 }
 
-#[derive(Deserialize)]
-struct Wire {
-    slot: usize,
-    to: String,
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+pub struct Wire {
+    pub slot: usize,
+    pub to: String,
     #[serde(rename = "toSlot")]
-    to_slot: i32,
+    pub to_slot: i32,
+}
+
+/// The map's entities in `key` order: the world's own dump where there is one, else worked out from the map.
+pub fn entities(world: &World) -> Option<Vec<Rec>> {
+    let mut list = match read(world) {
+        Some(dump) => dump.entities,
+        None => super::map_prefabs::find(world)?,
+    };
+    list.sort_by(|a, b| a.key.cmp(&b.key));
+    Some(list)
 }
 
 fn read(world: &World) -> Option<Dump> {
@@ -98,22 +109,18 @@ fn read(world: &World) -> Option<Dump> {
     Some(dump)
 }
 
-/// The scene GameObject path of each map entity by dump key; empty when this world has no
-/// mapspawn dump (a save load's map entities then keep their prefab path).
+/// The scene GameObject path of each map entity by key; without it a save load's map entities keep
+/// their prefab path.
 pub fn go_paths(world: &World) -> HashMap<String, String> {
-    let Some(w) = world.get_resource::<crate::world::WorldInfo>() else { return HashMap::new() };
-    let path = world.resource::<crate::config::ServerConfig>().truth.join(format!("mapspawn.{}.{}.json", w.size, w.seed));
-    let Some(dump) = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Dump>(&t).ok()) else { return HashMap::new() };
-    dump.entities.into_iter().filter_map(|r| Some((r.key, r.go_path?))).collect()
+    entities(world).unwrap_or_default().into_iter().filter_map(|r| Some((r.key, r.go_path?))).collect()
 }
 
 /// ServerMgr's `SaveRestore.SpawnMapEntities(FindMapEntities())` on a world no save
 /// loaded — each `SpawnAsMapEntity` (Spawn → ServerInit), then each `PostMapEntitySpawn`.
 pub fn spawn_fresh(world: &mut World) {
-    let Some(mut dump) = read(world) else { return };
-    dump.entities.sort_by(|a, b| a.key.cmp(&b.key));
+    let Some(list) = entities(world) else { return };
     let mut placed: Vec<(usize, Entity)> = Vec::new();
-    for (k, r) in dump.entities.iter().enumerate() {
+    for (k, r) in list.iter().enumerate() {
         if r.skip.is_some() {
             continue;
         }
@@ -140,12 +147,12 @@ pub fn spawn_fresh(world: &mut World) {
     }
     let ids: HashMap<&str, u64> = placed
         .iter()
-        .filter_map(|&(k, e)| Some((dump.entities[k].key.as_str(), world.get::<Networkable>(e)?.id.0)))
+        .filter_map(|&(k, e)| Some((list[k].key.as_str(), world.get::<Networkable>(e)?.id.0)))
         .collect();
     let mut wires: Vec<(u64, usize, u64, i32)> = Vec::new();
     for &(k, e) in &placed {
         let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { continue };
-        for w in &dump.entities[k].io_outputs {
+        for w in &list[k].io_outputs {
             if let Some(&to) = ids.get(w.to.as_str()) {
                 wires.push((id, w.slot, to, w.to_slot));
             }
@@ -155,17 +162,17 @@ pub fn spawn_fresh(world: &mut World) {
     let all: Vec<Entity> = placed.iter().map(|&(_, e)| e).collect();
     super::init_flags::attach_shopkeepers(world, &all);
     super::map_post::update_floor_positions(world, &all);
-    let by_key: HashMap<&str, Entity> = placed.iter().map(|&(k, e)| (dump.entities[k].key.as_str(), e)).collect();
+    let by_key: HashMap<&str, Entity> = placed.iter().map(|&(k, e)| (list[k].key.as_str(), e)).collect();
     for &(k, e) in &placed {
         crate::io::map_wires::post_map_entity_spawn(world, e);
         super::map_post::elevator_static(world, e);
         crate::vehicle::zipline::post_map_entity_spawn(world, e);
         if let Some(mic) = super::map_post::microphone_stand(world, e) {
-            let measured = crate::io::map_wires::measured_chain(world, &dump.entities[k].key).unwrap_or_default();
+            let measured = crate::io::map_wires::measured_chain(world, &list[k].key).unwrap_or_default();
             let measured: Vec<Entity> = measured.iter().filter_map(|s| by_key.get(s.as_str()).copied()).collect();
             let n = crate::io::map_wires::chain_speakers(world, e, mic, &measured);
             tracing::debug!("map microphone stand: {n} speakers chained");
         }
     }
-    tracing::info!("fresh map entities: {}/{} spawned, {linked}/{} wires", placed.len(), dump.entities.len(), wires.len());
+    tracing::info!("fresh map entities: {}/{} spawned, {linked}/{} wires", placed.len(), list.len(), wires.len());
 }

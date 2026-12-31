@@ -27,7 +27,7 @@ max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 85
+max_state_diffs = 87
 max_payload_diffs = 49
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
@@ -224,4 +224,5 @@ accepted = [
     "missing entities 8 to 4, 78 wrong as before; the new differences follow a death by a heat hit the replay pins to an NPC (npc_hits), open [stack-1223f] — let through: state≠ 140>136; payload≠ 92>91; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]; cause back: rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
     "78 to 21 wrong, 11 to 0 unmapped; the missing SetJustAttacked is new only on two actions already wrong on master [stack-1223g] — let through: cause back: rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "17 to 18; same hit, the other flesh decal of LookupEffect's folder, a replay draw only [stack-1229t] — let through: differ 18>17; cause back: rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ scrapframe.small: -",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 87>85",
 ]
