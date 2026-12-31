@@ -78,6 +78,9 @@ bodies entered the scene and packs four contacts into one SIMD block, so the ord
 takes the pose's rotation renormalised (`rsf_physx::State::transform_q`). A booted save's bodies join in the save's
 file order, in two passes (`physx/load_join.rs`).
 
+A pair meets when the layer matrix allows it and neither collider's `excludeLayers` names the other's layer (filter
+word3): a barrel's inner capsule meets no body, a helicopter's hull no dropped item or corpse.
+
 A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
@@ -189,7 +192,9 @@ terrain check's) run on ours, so a surface change may come up to 0.25 s off.
 Two bodies that touch (`tests/physx_pair.rs`): `RSF_PAIR=<run> RSF_PAIR_UIDS=<standing>,<spawned> RSF_PX_CONTACTS=1 …
 -- pair_from_its` puts both where vanilla's bodysteps.jsonl has them, with vanilla's RigidSim ids, and prints each
 step's contact points and poses. Compare the points as a set: their order, and so the solver's result, differs between
-two of vanilla's own spawns 1 cm apart.
+two of vanilla's own spawns 1 cm apart. Unity's broadphase hands its new pairs over from 16 hash tables keyed by the two
+shapes' volume handles (UnityPlayer.so 0x1ffc3c0), and the handles are reused ones, so the order hangs on every collider the
+server ever made. It only shows where a body is wedged in several others at once: there one outcome can't be compared.
 
 ## Replay reference
 

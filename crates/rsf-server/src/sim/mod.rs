@@ -178,8 +178,10 @@ impl Sim {
         }
         crate::events::load_data(&mut world);
         // before init_restored: its records' ServerInit gives shopkeepers their kits, dwellings their groups
-        crate::spawn_group::load_npc_defs(&mut world);
-        crate::spawn_group::load(&mut world);
+        if let Some(json) = crate::spawn_group::boot_json(&world, content.layers.as_ref()) {
+            crate::spawn_group::load_npc_defs(&mut world, &json);
+            crate::spawn_group::load(&mut world, &json);
+        }
         if let Some(layers) = &content.layers {
             world.insert_resource(layers.clone());
             // SaveRestore.Load's Spawn(): InitShared (the decor scale) precedes each ServerInit (TreeEntity's addition pose)
@@ -284,6 +286,8 @@ impl Sim {
         crate::probe::trace::flush(&self.world);
         crate::watch::frame(&self.world);
         crate::determinism::spawnlog::flush(&self.world);
+        // Gotcha: bevy holds every removed component's entity until this; nothing here reads them.
+        self.world.clear_trackers();
         self.world.resource_mut::<Outbox>().take()
     }
 

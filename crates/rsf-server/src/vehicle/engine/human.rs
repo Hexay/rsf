@@ -23,10 +23,8 @@ pub fn eat(world: &mut World, vehicle: Entity, calories: f32, hydration: f32) ->
     Some([(c, m.calories.value), (h, m.hydration.value)])
 }
 
-/// `transform.localEulerAngles.x` of a root body: Unity's `asin(2(wx − yz))` in [0, 360).
+/// `transform.localEulerAngles.x` of a root body.
+/// Gotcha: Unity leaves a tiny negative angle negative; + 360 would round it away.
 pub fn pitch(world: &World, e: Entity) -> f32 {
-    let (_, q) = crate::entity::bounds::world_frame(world, e);
-    let s = (2.0 * (f64::from(q.w) * f64::from(q.x) - f64::from(q.y) * f64::from(q.z))).clamp(-1.0, 1.0);
-    let x = s.asin().to_degrees() as f32;
-    if x < 0.0 { x + 360.0 } else { x }
+    crate::math::unity::euler_angles(crate::entity::bounds::world_frame(world, e).1).x
 }

@@ -31,6 +31,8 @@ pub struct Link {
 pub struct Spline {
     pub path: String,
     pub data: usize,
+    /// Vanilla's `dataIndex`, one for each `data`.
+    pub data_index: usize,
     /// Local poses, root first.
     pub chain: Vec<Local>,
     pub rotation: Quat,
@@ -119,6 +121,7 @@ fn spline(s: &Value) -> Spline {
     Spline {
         path: s.get("path").and_then(Value::as_str).unwrap_or_default().to_owned(),
         data: u("data"),
+        data_index: u("dataIndex"),
         chain,
         rotation: if r.len() == 4 { quat(r[0], r[1], r[2], r[3]) } else { Quat::IDENTITY },
         local_scale: vec(s.get("localScale")),

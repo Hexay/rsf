@@ -74,5 +74,6 @@ pub fn actor(pp: &PlacedPart, what: String) -> StaticActor {
 fn finish(mut actor: StaticActor, pp: &PlacedPart) -> StaticActor {
     material(&mut actor.shape, pp.material.map(baked));
     actor.shape.layer = u32::from(pp.part.layer);
+    actor.shape.excludes = pp.part.exclude_layers.cast_unsigned();
     actor
 }

@@ -34,7 +34,7 @@ fn hit_train(world: &mut World) -> &mut std::collections::HashMap<Entity, (Entit
 }
 
 /// port: HittableByTrains.CustomCollision — false: the train stops at it.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::train_invoke::custom_collision)]
 pub fn custom_collision(world: &mut World, e: Entity, train: Entity, front: bool) -> bool {
     let Some(f) = fields(world, e) else { return false };
     let speed = track_speed(world, train).abs();
@@ -63,14 +63,14 @@ pub fn destroy_this_barrier(world: &mut World, e: Entity) {
 }
 
 /// port: CompleteTrain.ReduceSpeedBy
-#[crate::probe::hit]
-fn reduce_speed_by(world: &mut World, train: Entity, change: f32) {
+#[crate::probe::port(ent = None)]
+pub(super) fn reduce_speed_by(world: &mut World, train: Entity, vel_change: f32) {
     let Some(s) = set_mut(world, train) else { return };
     s.prev_track_speed = s.track_speed;
     if s.track_speed > 0.0 {
-        s.track_speed = (s.track_speed - change).max(0.0);
+        s.track_speed = (s.track_speed - vel_change).max(0.0);
     } else if s.track_speed < 0.0 {
-        s.track_speed = (s.track_speed + change).min(0.0);
+        s.track_speed = (s.track_speed + vel_change).min(0.0);
     }
 }
 

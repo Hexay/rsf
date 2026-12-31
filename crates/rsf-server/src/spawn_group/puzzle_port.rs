@@ -1,5 +1,5 @@
 //! PuzzleReset's remaining leaves: Start, the player and AI-zone checks, the cached spawn groups,
-//! Save. Breadth pass: unwired (`puzzle_tick` keeps its own Load/ResetTick path).
+//! Save ([`saved`]: `persist::disk`). The others are unwired (`puzzle_tick` keeps its own Load/ResetTick path).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -88,7 +88,8 @@ pub fn save(world: &World, cfg: &Cfg, groups: &[usize], dangling: &[u64]) -> Pro
         ignore_above_ground_players: cfg.ignore_above_ground,
         radiation_reset: cfg.radiation_reset,
         pause_until_looted: cfg.pause_until_looted,
-        // TODO(exact): scaleWithServerPopulation, broadcastResetMessage, resetPhrase.token (not in Cfg)
+        scale_with_server_population: cfg.scale_with_server_population,
+        // TODO(exact): broadcastResetMessage, resetPhrase.token (not in Cfg)
         reset_phrase: Some(String::new()),
         ..Default::default()
     };
@@ -114,9 +115,25 @@ pub fn save(world: &World, cfg: &Cfg, groups: &[usize], dangling: &[u64]) -> Pro
             m.dangling_spawned_instances.push(NetworkableId(d));
         }
     }
-    for p in &cfg.reset_world {
-        // TODO(exact): resetPositions are saved local; Cfg holds them in world space
-        m.reset_positions.push(p.proto());
-    }
     m
+}
+
+/// The save message of the puzzle reset `carrier` holds; `loaded`: the one its record brought, whose settings
+/// outside [`Cfg`] it keeps.
+pub fn saved(world: &World, carrier: Entity, loaded: Option<&ProtoPuzzle>) -> Option<ProtoPuzzle> {
+    use super::puzzle::{Puzzle, PuzzleOf, dangling};
+    use rsf_unity::unity::transform::{Local, inverse_transform_point};
+    let &PuzzleOf(sender) = world.get(carrier)?;
+    let cfg = &world.get::<super::puzzle_tick::Timer>(sender)?.cfg;
+    let mut m = save(world, cfg, &world.get::<Puzzle>(sender)?.0, &dangling(world, carrier).unwrap_or_default());
+    if let Some(l) = loaded {
+        m.broadcast_reset_message = l.broadcast_reset_message;
+        m.reset_phrase = l.reset_phrase.clone();
+        m.reset_positions = l.reset_positions.clone();
+        return Some(m);
+    }
+    let position = world.get::<crate::entity::Transform>(carrier)?.position.into();
+    let at = [Local { position, rotation: crate::entity::bounds::rotation_of(world, carrier), scale: rsf_physics::Vec3::ONE }];
+    m.reset_positions = cfg.reset_world.iter().map(|&p| Vec3::from(inverse_transform_point(&at, p.into())).proto()).collect();
+    Some(m)
 }

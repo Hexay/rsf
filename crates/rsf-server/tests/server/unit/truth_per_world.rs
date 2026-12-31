@@ -17,6 +17,8 @@ fn per_world_missing_names_each_absent_file() {
     std::fs::write(dir.join("mapprefabs.json"), "").unwrap();
     assert_eq!(names(3000, 7), ["shore.3000.7.bin"], "the map's entities are worked out");
     assert_eq!(names(3000, 8).len(), FILES.len() - 2);
+    std::fs::write(dir.join("mapscene.json"), "").unwrap();
+    assert_eq!(names(3000, 8).len(), FILES.len() - 3, "so are its spawn groups");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

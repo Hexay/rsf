@@ -20,16 +20,22 @@ namespace Rsf.Truth
         /// <summary>Needs MonumentTriggerDump.Arm: map prefabs' bundles are unloaded once the world stands.</summary>
         public static bool Selected => Out.Only == null || Out.Only.Contains("mapprefabs");
 
-        public static void Prefabs(Out o)
+        /// <summary>Every autospawn prefab and those of this map, sorted.</summary>
+        internal static SortedSet<string> Paths()
         {
-            var root = Out.Obj();
-            var failed = new List<object>();
             var paths = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var p in GameManifest.Current.prefabProperties)
                 if (p.name.Contains(Autospawn)) paths.Add(p.name);
             foreach (var p in World.Serialization.world.prefabs) paths.Add(StringPool.Get(p.id));
+            return paths;
+        }
+
+        public static void Prefabs(Out o)
+        {
+            var root = Out.Obj();
+            var failed = new List<object>();
             int n = 0;
-            foreach (var path in paths)
+            foreach (var path in Paths())
             {
                 var go = Game.Prefab(path);
                 if (go == null)
@@ -97,7 +103,7 @@ namespace Rsf.Truth
             return rec;
         }
 
-        private static SortedDictionary<string, object> Placed(Transform t, Transform root)
+        internal static SortedDictionary<string, object> Placed(Transform t, Transform root)
         {
             var rec = Out.Obj();
             rec["active"] = ZiplineDump.ActiveBelow(t, root);

@@ -202,7 +202,7 @@ pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Re
         a.pose == b.pose
             && a.shape.kind == b.shape.kind
             && a.shape.pose == b.shape.pose
-            && a.shape.layer == b.shape.layer
+            && (a.shape.layer, a.shape.excludes) == (b.shape.layer, b.shape.excludes)
             && [a.shape.a, a.shape.b, a.shape.c] == [b.shape.a, b.shape.b, b.shape.c]
             && a.verts == b.verts
             && a.tris == b.tris

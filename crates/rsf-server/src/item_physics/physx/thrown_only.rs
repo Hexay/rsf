@@ -38,22 +38,10 @@ fn ensure(world: &mut World) -> bool {
     false
 }
 
-/// Whether a sleeping body may wake: another one it may lie on is gone, or an entity it touches (`resting`) changed.
-fn stirred(world: &mut World) -> bool {
-    let count = |w: &World| w.get_non_send::<Scene>().map_or(0, |s| s.bodies.len());
-    let before = count(world);
-    if before == 0 {
-        return false;
-    }
-    bodies::remove_gone(world);
-    let left = count(world);
-    left > 0 && (left < before || resting::disturbed(world))
-}
-
 /// `simulate` for the thrown bodies alone; nothing to do while none moves.
 pub fn simulate(world: &mut World, now: f32) {
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !with_query::<&PhysxBody, (), _>(world, |q, world| q.iter(world).any(awake)) && !stirred(world) {
+    if !with_query::<&PhysxBody, (), _>(world, |q, world| q.iter(world).any(awake)) && !resting::remove_gone_stirs(world) {
         return;
     }
     if !ensure(world) {

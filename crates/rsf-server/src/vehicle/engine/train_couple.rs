@@ -82,7 +82,7 @@ fn first_step(world: &mut World, e: Entity) {
 }
 
 /// `CoupledTo` as `Save` writes it.
-fn write(world: &mut World, e: Entity, front: bool, to: Option<(Entity, bool)>) {
+pub(super) fn write(world: &mut World, e: Entity, front: bool, to: Option<(Entity, bool)>) {
     let (id, to_front) = to.map_or((0, false), |(o, f)| (world.get::<Networkable>(o).map_or(0, |n| n.id.0), f));
     let Some(mut rec) = world.get_mut::<Restored>(e) else { return };
     let Some(b) = rec.0.base_train.as_deref_mut() else { return };

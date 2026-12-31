@@ -215,7 +215,7 @@ fn cleanup_sleepers(world: &mut World, origin: crate::math::Vec3, radius: f32, i
 pub struct Dangling(pub Vec<u64>);
 
 /// The generator's `danglingSpawnedInstances`: `None` once freed (or never loaded).
-fn dangling(world: &World, generator: Entity) -> Option<Vec<u64>> {
+pub(super) fn dangling(world: &World, generator: Entity) -> Option<Vec<u64>> {
     match world.get::<Dangling>(generator) {
         Some(Dangling(ids)) if ids.is_empty() => None,
         Some(Dangling(ids)) => Some(ids.clone()),
