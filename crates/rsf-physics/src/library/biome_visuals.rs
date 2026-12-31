@@ -49,7 +49,7 @@ pub struct BiomeSwitch {
     pub variants: Vec<BiomeVariant>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct BiomeSet {
     pub switches: HashMap<u32, Vec<BiomeSwitch>>,
     /// The first variant mesh's index in `ColliderLibrary::meshes` once loaded (`adopt_biomes`).

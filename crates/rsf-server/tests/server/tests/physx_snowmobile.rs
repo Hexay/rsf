@@ -83,6 +83,35 @@ impl Rider {
     }
 }
 
+/// `DoTerrainCheck` on a building block: its collider's own PhysicMaterial, which grips as a road does.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_snowmobile_grips_a_concrete_foundation() {
+    let _lock = one_scene();
+    let mut sim = boot();
+    let w = sim.world_mut();
+    w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
+    let at = flat(w);
+    let spawn = |w: &mut World, name: &str, up: f32| {
+        let id = w.resource::<crate::truth::Prefabs>().id_of(name).expect(name);
+        crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + up, at.z), Vec3::ZERO).unwrap()
+    };
+    let block = spawn(w, "assets/prefabs/building core/foundation/foundation.prefab", 0.3);
+    let own = w.get::<crate::entity::Networkable>(block).unwrap().prefab_id;
+    let models: Vec<u32> = crate::building::skin::models(w, block).map_or(vec![own], |m| m.into_iter().map(|m| m.0).collect());
+    let mut phys = w.resource_mut::<crate::physics::Physics>();
+    let library = std::sync::Arc::make_mut(&mut phys.library);
+    for id in models {
+        let parts = library.prefab(id).map_or(0, <[_]>::len);
+        library.surfaces_mut().insert(id, &vec!["concrete".to_owned(); parts]);
+    }
+    let sled = spawn(w, SNOWMOBILE, 0.8);
+    let mut h = Harness::from_sim(sim);
+    (0..16).for_each(|_| drop(h.advance(TICK)));
+    let terrain = &h.sim.world().get::<crate::vehicle::engine::Engine>(sled).unwrap().0.terrain;
+    assert_eq!((terrain.material.as_deref(), terrain.surface), (Some("concrete"), rsf_vehicle::terrain::Surface::Road));
+}
+
 /// `RPC_OpenFuel`: the driver's only.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]

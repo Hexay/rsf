@@ -56,6 +56,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut material_index: HashMap<Site, u16> = HashMap::new();
     let mut materials = Vec::new();
     let mut part_materials = HashMap::new();
+    let mut surfaces = super::surfaces::Surfaces::default();
     let (mut reroots, mut root_scales) = (HashMap::new(), HashMap::new());
     // per prefab, each part's `RawPart::key` (only with door poses to pair)
     let mut door_keys = HashMap::new();
@@ -118,6 +119,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
         let mut parts = Vec::with_capacity(best.len());
         let mut part_mats = Vec::with_capacity(best.len());
+        let mut part_names = Vec::with_capacity(best.len());
         let mut part_reroots = Vec::with_capacity(best.len());
         let mut part_keys = Vec::new();
         let mut volumes = Vec::new();
@@ -191,6 +193,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 })
             });
             part_mats.push(material);
+            part_names.push(raw.material.and_then(|site| sources.material_name(site)).unwrap_or_default());
             part_reroots.push(raw.entity);
             part_keys.push(raw.key);
             note(&raw.destroyers, |d| &mut d.solids, parts.len());
@@ -206,7 +209,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         triggers.finish(*id, &destroyers);
         water.finish(*id, &destroyers);
         creation.finish(*id);
-        biomes.finish(*id);
+        biomes.finish(*id, &mut surfaces);
         // a gib's part index is its piece's: an undecodable mesh would shift the rest
         if input.gib_sources.contains(id) && parts.len() != pieces {
             if let Some(last) = report.gibs.last_mut() {
@@ -226,6 +229,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             report.destroyers += destroyers.len();
             destroy.insert(*id, destroyers);
         }
+        surfaces.insert(*id, &part_names);
         if part_mats.iter().any(|&m| m != NO_MATERIAL) {
             part_materials.insert(*id, part_mats);
         }
@@ -257,6 +261,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.materials = materials.len();
     lib.materials = materials;
     lib.part_materials = part_materials;
+    lib.surfaces = surfaces;
     lib.reroots = reroots;
     lib.root_scales = root_scales;
     report.triggers = triggers.count();

@@ -16,6 +16,7 @@ use crate::math::Vec3;
 pub mod game_overloads_port;
 pub mod game_port;
 pub mod map_entities;
+pub mod surface;
 
 #[derive(Resource, Clone)]
 pub struct Physics {

@@ -87,6 +87,8 @@ pub struct PhysicsWorld {
     margins: std::ops::Range<u32>,
     /// The static indices of the generated road meshes (`is_road_mesh`).
     roads: Vec<u32>,
+    /// Per map static its `library::Surfaces` name index; a static past the end has none.
+    surfaces: Vec<u32>,
     /// `GamePhysics::outer_bounds` for every `GamePhysics::new` on this world.
     pub outer_bounds: Option<Aabb>,
     queries: std::sync::atomic::AtomicU64,
@@ -124,6 +126,7 @@ impl PhysicsWorld {
             ocean: None,
             margins: 0..0,
             roads: Vec::new(),
+            surfaces: Vec::new(),
             outer_bounds: None,
             queries: Default::default(),
             id: dynamic::next_stamp(),
