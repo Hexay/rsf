@@ -19,12 +19,12 @@ pub struct Rec {
     pub damping: Option<[f32; 2]>,
     pub realtime: f32,
     pub frame: i64,
-    horse: bool,
+    /// The recorded entity's, not the probed function's.
     class: String,
-    v: Value,
+    pub v: Value,
 }
 
-fn float(x: &Value) -> f32 {
+pub fn float(x: &Value) -> f32 {
     match x.as_str() {
         Some(s) => f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap()),
         None => x.as_f64().unwrap() as f32,
@@ -53,8 +53,7 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
             damping: v.get("this.rigidBody.linearDamping").map(|l| [float(l), float(&v["this.rigidBody.angularDamping"])]),
             realtime: float(&r["pre"]["rrt"]),
             frame: r["pre"]["clk"][2].as_i64().unwrap(),
-            horse: r["fn"].as_str().unwrap().starts_with("RidableHorse"),
-            class: r["pre"]["nodes"][0]["type"].as_str().unwrap_or_default().to_owned(),
+            class: r["pre"]["nodes"][0]["type"].as_str().unwrap().to_owned(),
             v,
         }
     });
@@ -64,6 +63,10 @@ pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
 }
 
 impl Rec {
+    pub fn is(&self, class: &str) -> bool {
+        self.class == class
+    }
+
     pub fn f(&self, name: &str) -> f32 {
         float(self.raw(name))
     }
@@ -76,34 +79,36 @@ impl Rec {
         self.raw(name).as_array().unwrap().iter().map(float).collect()
     }
 
-    /// The recorded entity's class.
-    pub fn class(&self) -> &str {
-        &self.class
-    }
-
     pub fn is_boat(&self) -> bool {
-        self.boat_prefab().is_some()
+        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c))
     }
 
-    fn boat_prefab(&self) -> Option<&'static str> {
-        Some(match self.class() {
-            "MotorRowboat" => "assets/content/vehicles/boats/rowboat/rowboat.prefab",
-            "RHIB" => "assets/content/vehicles/boats/rhib/rhib.prefab",
-            "Tugboat" => "assets/content/vehicles/boats/tugboat/tugboat.prefab",
-            "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
-            _ => return None,
-        })
+    pub fn on(&self, name: &str) -> bool {
+        *self.raw(name) == true
     }
 
-    fn wheel(&self, name: &str, i: usize) -> &Value {
+    pub fn burnout(&self) -> bool {
+        self.on("inBurnoutMode")
+    }
+
+    pub fn wheel(&self, name: &str, i: usize) -> &Value {
         &self.v[format!("this.carPhysics.wheelData.*.{name}")][i]
     }
 
     pub fn prefab(&self) -> &'static str {
-        if let Some(boat) = self.boat_prefab() {
-            return boat;
+        match self.class.as_str() {
+            "MotorRowboat" => "assets/content/vehicles/boats/rowboat/rowboat.prefab",
+            "RHIB" => "assets/content/vehicles/boats/rhib/rhib.prefab",
+            "Tugboat" => "assets/content/vehicles/boats/tugboat/tugboat.prefab",
+            "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
+            "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
+            "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
+            // entities.json: only the human-powered ones have the hop
+            "Bike" if self.f("rigidBody.mass") < 200.0 => "assets/content/vehicles/bikes/pedalbike.prefab",
+            "Bike" => "assets/content/vehicles/bikes/motorbike.prefab",
+            "Snowmobile" => "assets/content/vehicles/snowmobiles/snowmobile.prefab",
+            other => panic!("no reader for {other}"),
         }
-        if self.horse { "assets/content/vehicles/horse/ridablehorse.prefab" } else { "assets/content/vehicles/snowmobiles/snowmobile.prefab" }
     }
 
     /// What the steps are grouped by.
@@ -111,7 +116,10 @@ impl Rec {
         if self.is_boat() {
             return super::physx_one_step_boat::kind(self);
         }
-        if self.horse {
+        if self.is("Bike") || self.is("ModularCar") {
+            return super::physx_one_step_wheels::kind(self);
+        }
+        if self.is("RidableHorse") {
             let on = |n: &str| self.v[format!("this.{n}")] == true;
             let air = if on("isGrounded") { "" } else { " air" };
             let (slide, skid) = (if self.flags & SLIDING != 0 { " slide" } else { "" }, if on("isSkidding") { " skid" } else { "" });
@@ -140,6 +148,9 @@ impl Rec {
             h.run.skidding = self.v["this.isSkidding"] == true;
             return;
         }
+        if self.is("Bike") || self.is("ModularCar") {
+            return super::physx_one_step_wheels::model(self, v);
+        }
         (v.ride.throttle, v.ride.brake, v.ride.steer) = (self.f("ThrottleInput"), self.f("BrakeInput"), self.f("SteerInput"));
         let Some(st) = &mut v.car.physics else { return };
         (st.steer_angle, st.drive_wheel_velocity) = (self.f("carPhysics.SteerAngle"), self.f("carPhysics.DriveWheelVelocity"));
@@ -162,6 +173,9 @@ impl Rec {
                 h.run.ground_angle, self.f("groundAngle"), h.grounded, self.v["this.isGrounded"], h.gait, self.v["this.currentGait"], h.run.skidding, self.v["this.isSkidding"], h.run.averaged_up
             );
             return (off.max((h.run.ground_angle - self.f("groundAngle")).abs()), note);
+        }
+        if self.is("Bike") || self.is("ModularCar") {
+            return super::physx_one_step_wheels::own_state(self, v);
         }
         let Some(st) = &v.car.physics else { return (0.0, String::new()) };
         let mut off = 0.0f32;
