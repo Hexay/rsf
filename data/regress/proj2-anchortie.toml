@@ -24,11 +24,11 @@ console = false
 "window.sav" = "97ad56fd8633908887d178c7506a048c1b6f13d297a472506ba9b4650d611336"
 
 [expect]
-max_differ = 13
-max_unmapped = 5
+max_differ = 4
+max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 4786
-max_state_diffs = 84
+max_unequal_probes = 4907
+max_state_diffs = 61
 max_payload_diffs = 43
 absent = [
     "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -76,17 +76,17 @@ absent = [
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
-]
-causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+]
+causes = [
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
     "rpc moveitem extra destroy mortar_shell_basic @ -: -",
-    "rpc moveitem missing destroy building_planner.entity @ -: -",
-    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
 ]
 accepted = [
@@ -97,4 +97,5 @@ accepted = [
     "differ 21, state≠ 96 (was 21, 94); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 96>94",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 4786>2731",
     "per-entity pairing reveals hidden diffs — let through: payload≠ 50>49",
+    "the mortar is refused as in vanilla, so 2043 more vanilla calls are compared and 121 more of them differ; wrong actions 13 -> 4 [stack-1231b] — let through: probes≠ 4907>4786",
 ]
