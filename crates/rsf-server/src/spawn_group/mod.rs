@@ -24,6 +24,7 @@ pub mod group_port;
 mod invokes;
 pub mod junk;
 pub mod junk_buoyancy;
+pub mod junk_misplaced;
 pub mod junk_sink;
 pub mod junk_water;
 pub mod loadout;
