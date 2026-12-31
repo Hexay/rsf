@@ -158,6 +158,8 @@ mod npc_ship_navmesh;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 #[cfg(feature = "physx")]
+mod npc_targets;
+#[cfg(feature = "physx")]
 mod npc_throw;
 mod npcs;
 mod explosive_fall;

@@ -217,7 +217,8 @@ pub enum ActionVolume {
     Loud,
 }
 
-/// `BaseCombatEntity.LastNoisePosition` / `LastNoiseVolume` / `lastNoiseTime`.
+/// `BaseCombatEntity.LastNoisePosition` / `LastNoiseVolume` / `lastNoiseTime`: a player's is
+/// `Player.noise` (its first shot must not move it to another archetype).
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct Noise {
     pub position: PVec3,
@@ -225,35 +226,53 @@ pub struct Noise {
     pub time: f32,
 }
 
+impl Default for Noise {
+    fn default() -> Self {
+        Self { position: PVec3::ZERO, volume: ActionVolume::default(), time: 0.0 }
+    }
+}
+
+pub fn last_noise(world: &World, e: Entity) -> Noise {
+    match world.get::<Player>(e) {
+        Some(p) => p.noise,
+        None => world.get::<Noise>(e).copied().unwrap_or_default(),
+    }
+}
+
+pub fn set_last_noise(world: &mut World, e: Entity, noise: Noise) {
+    match world.get_mut::<Player>(e) {
+        Some(mut p) => p.noise = noise,
+        None => {
+            world.entity_mut(e).insert(noise);
+        }
+    }
+}
+
 /// port: BaseCombatEntity.MakeNoise
 #[crate::probe::hit]
 pub fn make_noise(world: &mut World, e: Entity, position: PVec3, loudness: ActionVolume) {
     let time = crate::determinism::start::time(world);
-    world.entity_mut(e).insert(Noise { position, volume: loudness, time });
+    set_last_noise(world, e, Noise { position, volume: loudness, time });
 }
 
 /// port: BaseCombatEntity.set_LastNoisePosition
 #[crate::probe::hit]
 pub fn set_last_noise_position(world: &mut World, e: Entity, position: PVec3) {
-    let time = world.get::<Noise>(e).map_or(f32::NEG_INFINITY, |n| n.time);
-    let volume = world.get::<Noise>(e).map_or_else(ActionVolume::default, |n| n.volume);
-    world.entity_mut(e).insert(Noise { position, volume, time });
+    let n = last_noise(world, e);
+    set_last_noise(world, e, Noise { position, ..n });
 }
 
 /// port: BaseCombatEntity.set_LastNoiseVolume
 #[crate::probe::hit]
 pub fn set_last_noise_volume(world: &mut World, e: Entity, volume: ActionVolume) {
-    let n = world.get::<Noise>(e).copied();
-    let (position, time) = n.map_or((PVec3::ZERO, f32::NEG_INFINITY), |n| (n.position, n.time));
-    world.entity_mut(e).insert(Noise { position, volume, time });
+    let n = last_noise(world, e);
+    set_last_noise(world, e, Noise { volume, ..n });
 }
 
-/// port: BaseCombatEntity.get_TimeSinceLastNoise — `Time.time - lastNoiseTime`. TODO(exact):
-/// `lastNoiseTime`'s initial value (field default 0 → time since start).
+/// port: BaseCombatEntity.get_TimeSinceLastNoise — `Time.time - lastNoiseTime`
 #[crate::probe::hit]
 pub fn time_since_last_noise(world: &World, e: Entity) -> f32 {
-    let last = world.get::<Noise>(e).map_or(0.0, |n| n.time);
-    crate::determinism::start::time(world) - last
+    crate::determinism::start::time(world) - last_noise(world, e).time
 }
 
 /// `BaseCombatEntity.faction`.
