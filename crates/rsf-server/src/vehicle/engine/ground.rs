@@ -8,13 +8,10 @@ use crate::truth::terrain::TerrainMaterials;
 use crate::world::layers::TerrainLayers;
 
 const MASK: i32 = 161_546_241;
-/// `GenerateRoadMeshes.RoadPhysicMaterial`'s lower-case name: "Rock" in every scene of the 26139947 bundles.
-const ROAD_MATERIAL: &str = "rock";
 
 /// port: VehicleTerrainHandler.DoTerrainCheck's `Physics.Raycast` (0.5 m up the vehicle's up,
-/// 1.5 m down it) + `GetMaterialAt(point).GetNameLower()`. The terrain answers its splat's
-/// material, a generated road mesh [`ROAD_MATERIAL`]; another collider's own PhysicMaterial name
-/// is not baked (TODO(exact)): "" (the default surface), and no collider is tagged `TreatSnowAsIce`.
+/// 1.5 m down it) + `GetMaterialAt(point).GetNameLower()`: the terrain's splat's material, or the
+/// collider's own. TODO(exact): no collider is tagged `TreatSnowAsIce`.
 #[crate::probe::hit]
 pub fn ground_material(world: &World, e: Entity) -> Option<(String, bool)> {
     let (pos, q) = crate::entity::bounds::world_frame(world, e);
@@ -26,8 +23,7 @@ pub fn ground_material(world: &World, e: Entity) -> Option<(String, bool)> {
     use rsf_vehicle::world::{Collider, Material, material_at, terrain_material};
     let collider = if hit.layer == layers::layer::TERRAIN { Collider::Terrain } else { Collider::Other(()) };
     if material_at(collider) != Material::Terrain {
-        let road = world.get_resource::<Physics>()?.world.is_road_mesh(hit.collider);
-        return Some((if road { ROAD_MATERIAL } else { "" }.to_owned(), false));
+        return Some((crate::physics::surface::material_name(world, &hit), false));
     }
     let splat = || l.splat.max_index(l.normalize(hit.point.x), l.normalize(hit.point.z), -1);
     let name = terrain_material(m.splat.len(), Some(splat)).and_then(|i| m.splat.get(i).cloned());

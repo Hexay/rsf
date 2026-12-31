@@ -27,12 +27,12 @@ frame_grid = true
 "window.sav" = "36baad230c4d0b780733a527de34e07ae0bdba8130c39954b7db5b8d5ff6269e"
 
 [expect]
-max_differ = 22
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 80
-max_payload_diffs = 72
+max_state_diffs = 14
+max_payload_diffs = 33
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn wood-collectable @ -: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -59,9 +59,6 @@ absent = [
     "rpc rpc_lead missing update @ calfmale: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_pickupstart missing update @ calfmale: -",
     "rpc sv_requestfile missing update @ calfmale: -",
-]
-causes = [
-    "ConsoleCommand extra effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy cassetterecorder.weapon @ -: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -78,6 +75,7 @@ causes = [
     "rpc server_toggleplaying extra rpc forcepositiontoparentoffset @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc #0 @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
+causes = ["ConsoleCommand extra effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)"]
 accepted = [
     "ours accepts a DoDrop vanilla refused; our AntiHack noclip holds the player against the scrap heli's layer-28 part, so ValidateEyePos runs from the teleport point [fix-car-sim] — let through: differ 37>32; unmapped 1>0",
     'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 83>81',

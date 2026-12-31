@@ -95,12 +95,13 @@ absent = [
     "rpc switchammoto missing update @ paintballgun.entity: RPC #: IsActiveItem failed",
     "rpc togglefiremode missing update @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
     "rpc unlocksign missing rpc updateditemcontainer @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
+    "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: RPC_WantsMount: IsVisible(#)",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: RPC_WantsMount: IsVisible(#)",
+    "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc server_fireclientprojectile missing rpc updateditemcontainer @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing update @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

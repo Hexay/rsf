@@ -102,6 +102,9 @@ Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `c
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
 (`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.wvis` (`WaterVisibilityTrigger`s, `library/water_ignores.rs`), `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`, `.crn`, `.cinf` (Prevent_Building colliders' `ColliderInfo.flags`, `library/prevent.rs`), `.iwck` (which of them `WireTool` ignores)) carry
 data older readers ignore, so they add to a format without bumping it (SEMANTICS.md).
+`.surf` (`library/surfaces.rs`) holds each solid's PhysicMaterial name, which `VehicleTerrainHandler` asks for. It names
+the parts by index, so it carries a hash of them (`rsf-physics libdiff` prints it); on another one the loader warns and
+leaves every name "", and vehicles then grip rock and concrete as they do soil. Rebake it with the colliders.
 `.biom` (`library/biome_visuals.rs`) holds each `BiomeVisuals`' inactive variants: a placement
 keeps the variant for `TerrainMeta.BiomeMap.GetBiomeMaxType` at the component (or `OverrideBiome`)
 from the map's own biome layer (`rsf_map::biome_max_type`). Its meshes join the library's after

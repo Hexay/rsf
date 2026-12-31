@@ -18,6 +18,7 @@ impl ColliderLibrary {
         if let Some(v) = self.part_materials.get_mut(&id).filter(|v| i < v.len()) {
             v.remove(i);
         }
+        self.surfaces.remove_part(id, i);
         if let Some(v) = self.reroots.get_mut(&id).filter(|v| i < v.len()) {
             v.remove(i);
         }
