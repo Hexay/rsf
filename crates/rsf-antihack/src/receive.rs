@@ -20,6 +20,8 @@ pub struct TickInput {
     /// `BasePlayer.wasStalled`.
     pub stalled: bool,
     pub has_parent: bool,
+    /// The frame that reads this tick was added to `dt` already (a replay handles one frame's packets in several steps).
+    pub frame_added: bool,
     /// What `AntiHack.ShouldIgnore` reads, with the last finalized `modelState`.
     pub who: Subject,
 }
@@ -33,6 +35,7 @@ impl TickInput {
             mounted: false,
             stalled: false,
             has_parent: false,
+            frame_added: false,
             who: Subject::default(),
         }
     }
@@ -64,7 +67,7 @@ impl AntiHackState {
             return Receipt::Dropped;
         }
         let pause = &mut self.player.tick_distance_pausetime;
-        *pause = (*pause - self.dt).max(0.0);
+        *pause = (*pause - if tick.frame_added { self.dt_before_frame } else { self.dt }).max(0.0);
         if tick.mounted {
             return Receipt::Dropped;
         }
