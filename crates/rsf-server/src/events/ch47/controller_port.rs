@@ -1,4 +1,4 @@
-//! CH47HelicopterAIController's small entry points. Breadth pass: unwired.
+//! CH47HelicopterAIController's small entry points. Only `attempt_mount` is wired (`vehicle::snowmobile`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -17,6 +17,5 @@ pub fn set_landing_target(h: &mut Ch47, target: PVec3) {
 /// when it would.
 #[crate::probe::hit]
 pub fn attempt_mount(world: &World, player: Entity, _do_mount_checks: bool) -> bool {
-    // TODO(exact): call BaseVehicle.AttemptMount (rsf_vehicle::mount_points::attempt_mount) through a SeatEnv
     crate::entity::hierarchy_port::is_npc(world, player) || crate::entity::player_flags::is_admin(world, player)
 }
