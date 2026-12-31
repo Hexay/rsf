@@ -55,7 +55,7 @@ pub fn update_network_stage(world: &mut World, e: Entity) {
     if best == s.stage {
         return;
     }
-    s.stage = best;
+    let old = std::mem::replace(&mut s.stage, best);
     if let Some(res) = world
         .get_mut::<Restored>(e)
         .and_then(|r| r.into_inner().0.resource.as_mut())
@@ -68,6 +68,7 @@ pub fn update_network_stage(world: &mut World, e: Entity) {
     move_colliders(world, e);
     let respawn = hotspot_entity(world, &s).is_some() && fields(world, e).use_hotspot_minigame;
     world.entity_mut(e).insert(s);
+    crate::monument_blocker::spawn_gib_stage(world, e, old, best);
     if respawn {
         crate::entity::invoke_lockstep::invoke(world, e, Invoke::RespawnBonus, 0.25);
     }

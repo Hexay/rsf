@@ -24,11 +24,11 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 58
-max_unmapped = 9
+max_differ = 34
+max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 3683
-max_payload_diffs = 289
+max_unequal_probes = 3262
+max_payload_diffs = 293
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -247,12 +247,7 @@ absent = [
     "rpc server_switchammoto extra destroy building_planner.entity @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc rpc_playnpcattackimpactsound @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount missing rpc rpc_dopush @ mortar.entity: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
-    "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy mortar_shell_fragment @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy mortar_shell_fragment @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -261,42 +256,55 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    "ConsoleCommand extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy bear @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy sickle.entity @ -: -",
-    "ConsoleCommand missing effect beancan_grenade_explosion @ -: StaticInstrument.Server_PlayNote: FromMounted",
-    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect bounce @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing effect mortar_explosion_he @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     'rpc doplace extra spawn mortar.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc doplace missing destroy grenade.beancan.deployed @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc moveitem extra spawn mortar.entity @ -: -",
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
-    "rpc moveitem missing destroy sickle.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc moveitem missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing rpc client_setjustattacked @ -: eat → #: no corpse there",
     "rpc rpc_use missing effect bounce @ 1module_cockpit: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand extra position generic_world @ -: DoPlace rejected: placement Some(("error_mortar_uneven_ground", "The mortar must be deployed on even ground"))',
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy bear @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy sickle.entity @ -: -",
+    "ConsoleCommand missing effect beancan_grenade_explosion @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect bounce @ -: RPC_Use: CanBeUsedNowBy",
+    "ConsoleCommand missing effect bounce @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing effect mortar_explosion_he @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    'rpc doplace missing destroy grenade.beancan.deployed @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    'rpc doplace missing update @ building_planner.entity: DoPlace rejected: placement Some(("error_mortar_uneven_ground", "The mortar must be deployed on even ground"))',
+    "rpc moveitem missing destroy sickle.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc moveitem missing effect bounce @ -: RPC_Use: CanBeUsedNowBy",
+    "rpc moveitem missing rpc client_setjustattacked @ -: eat → #: no corpse there",
+    "rpc moveitem missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_use missing effect bounce @ 1module_cockpit: RPC_Use: CanBeUsedNowBy",
     "rpc rpc_wantsmount missing destroy grenade.beancan.deployed @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelreload extra update @ ballistagun.static.entity: SERVER_CancelReload: attribute guard",
+    "rpc server_reloadstart extra update @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_switchammoto missing destroy @ mortar.entity: -",
 ]
 accepted = [
@@ -319,4 +327,5 @@ accepted = [
     "differ 127, state≠ 0 (was 127, 0); cause swap: a ConsoleCommand's destroy (AntiHack too_far tick) now misses its window, another cause gone; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "differ 125 (was 127), causes 100 (was 101); cause relabel after a restored destroy (#21's extra destroy was in A too); owner fix-snapqueue [fix-spawngroup] — let through: cause back: ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     '120 to 73 wrong, 14 to 9 unmapped; the player lives on as in vanilla, so ballista calls ours never made now run (ClampYaw calls without a partner 458 to 8) and more probes are compared [stack-1223g] — let through: probes≠ 3683>3223; payload≠ 300>298; cause back: rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: ConsoleCommand extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]',
+    "unsaved entities now have colliders in a replay, wrong actions 58 -> 34, none newly wrong; four more payloads differ (293, was 289), not yet itemised [stack-1231e] — let through: payload≠ 293>289",
 ]

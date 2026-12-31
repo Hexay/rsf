@@ -10,6 +10,13 @@ use super::saved::Restored;
 use super::{NetId, NetIds, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 
+/// [`spawn`] of an unsaved entity, with its prefab's colliders and triggers.
+pub fn spawn_solid(world: &mut World, uid: u64, prefab: u32, msg: ProtoEntity, parent: Option<Entity>) -> Entity {
+    let e = spawn(world, uid, prefab, msg, parent, true);
+    super::colliders::add_colliders(world, e);
+    e
+}
+
 /// A root (`parent` None: the snapshot's group) or a child (its parent's group, local pose);
 /// `unsaved`: kept off the save list (`Unsaved` must be in the spawn bundle).
 pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, parent: Option<Entity>, unsaved: bool) -> Entity {

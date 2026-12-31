@@ -279,7 +279,7 @@ impl VendingEnv for WorldEnv<'_> {
 /// The repeating invokes' `Type.Method` on lockstep's handler.
 fn handler_method(method: &'static str) -> &'static str {
     match method {
-        "TryUpdatePosition" => "VendingMachineMapMarker.TryUpdatePosition",
+        "TryUpdatePosition" => super::vending_marker::TRY_UPDATE_POSITION,
         "Refill" => "NPCVendingMachine.Refill",
         "HourCheck" => "NPCVendingMachine.HourCheck",
         m => m,
