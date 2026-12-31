@@ -1,7 +1,22 @@
 //! `BaseBoat`'s thrust and correction force fields (`item_physics::physx::boat_forces`), C# initializers as defaults.
 
 use rsf_vehicle::boat_port::{Correction, CorrectionForceMode};
+use rsf_vehicle::sub_drive::SubFields;
 use serde_json::Value;
+
+/// `BaseSubmarine`'s own fields (`item_physics::physx::sub_drive`), C# initializers as defaults.
+pub(super) fn parse_sub(v: &Value, chain: &[String]) -> Option<SubFields> {
+    if !chain.iter().any(|c| c == "BaseSubmarine") {
+        return None;
+    }
+    let f = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32;
+    Some(SubFields {
+        engine_kw: f("engineKW", 200.0),
+        turn_power: f("turnPower", 0.25),
+        depth_change_target_speed: f("depthChangeTargetSpeed", 1.0),
+        max_rudder_angle: f("maxRudderAngle", 35.0),
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoatFields {

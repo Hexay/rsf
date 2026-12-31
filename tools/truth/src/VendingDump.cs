@@ -46,9 +46,7 @@ namespace Rsf.Truth
                 rec["BypassDynamicPricing"] = vm.BypassDynamicPricing;
                 rec["shopName"] = vm.shopName;
                 rec["flags"] = (int)vm.flags;
-                // Translate.Phrase lives in a DLL we don't reference (Ser.TryPhrase)
-                var phrase = typeof(NPCVendingMachine).GetField("Phrase")?.GetValue(vm);
-                rec["translationToken"] = phrase?.GetType().GetField("token")?.GetValue(phrase) as string;
+                rec["translationToken"] = Token(vm);
                 Add(vm.vendingOrders);
                 foreach (var v in vm.alternativeVendingOrders ?? new NPCVendingOrder[0]) Add(v);
                 if (vm is InvisibleVendingMachine inv)
@@ -65,6 +63,13 @@ namespace Rsf.Truth
             root["prefabs"] = prefabs;
             root["orders"] = orders;
             o.Write("vending.json", root, prefabs.Count);
+        }
+
+        /// `Phrase.token`. Translate.Phrase lives in a DLL we don't reference (Ser.TryPhrase).
+        internal static string Token(NPCVendingMachine vm)
+        {
+            var phrase = typeof(NPCVendingMachine).GetField("Phrase")?.GetValue(vm);
+            return phrase?.GetType().GetField("token")?.GetValue(phrase) as string;
         }
 
         private static SortedDictionary<string, object> Entry(NPCVendingOrder.Entry x)

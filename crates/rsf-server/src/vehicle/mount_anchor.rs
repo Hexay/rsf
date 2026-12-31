@@ -31,7 +31,9 @@ pub fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<
             return None;
         }
     }
-    let free: Vec<Entity> = super::engine::car::seats(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
+    let restrained = crate::entity::player_flags::is_restrained(world, player);
+    let mut free: Vec<Entity> = super::engine::car::seats(world, vehicle);
+    free.retain(|&s| mounted_on(world, s).is_none() && !(restrained && super::is_driver_seat(world, vehicle, s)));
     let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
     let any_pinned = free.iter().any(|&s| is_pinned(s));
     let replaying = super::pins::replaying(world);
