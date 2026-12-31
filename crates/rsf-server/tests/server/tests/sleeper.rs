@@ -121,7 +121,16 @@ fn a_sleeper_can_be_looted() {
     args.extend(0u32.to_le_bytes());
     args.extend(0i32.to_le_bytes());
     let mv = RpcMessage { entity: A_ID, name_id: MOVE_ITEM, args };
-    h.send(1, mv.encode().unwrap());
+    let out = h.send(1, mv.encode().unwrap());
+    let held: Vec<&str> = packets(&out, 1)
+        .iter()
+        .filter_map(|p| match p {
+            Packet::EntityDestroy(d) if d.id == B_ID + 5 => Some("destroy"),
+            Packet::GroupChange(c) if c.id == B_ID + 5 => Some("group"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(held, ["destroy", "group"], "off the sleeper (Limbo), then onto the looter");
     let w = h.sim.world();
     let a = w.get::<PlayerInventory>(player(&h, A_ID).unwrap()).unwrap();
     let b = w.get::<PlayerInventory>(player(&h, B_ID).unwrap()).unwrap();
