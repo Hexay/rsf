@@ -135,6 +135,21 @@ fn serverauto_with_an_id_is_not_rewritten() {
 }
 
 #[test]
+fn a_live_server_throws_with_physx_unless_told_not_to() {
+    let live = cfg!(feature = "physx");
+    let args = |more: &[&str]| {
+        let base = ["+rsf.map", "m.map", "+rsf.cfgdir", "none", "+rsf.truth", "/nonexistent"];
+        base.iter().chain(more).map(|s| (*s).to_owned()).collect::<Vec<_>>()
+    };
+    assert_eq!(init_config(args(&[])).unwrap().physx_thrown, live);
+    assert!(!init_config(args(&["+rsf.physx.thrown", "0"])).unwrap().physx_thrown);
+    let d = dir("thrown");
+    assert_eq!(boot(&d, &[], &[]).physx_thrown, live, "with a cfg folder");
+    assert!(!ServerConfig::from_args(args(&[])).unwrap().physx_thrown, "a replay's or a test's config");
+    assert!(!init_config(args(&[])).unwrap().physx, "nothing else");
+}
+
+#[test]
 fn no_cfg_folder_reads_nothing() {
     let c = init_config(["+rsf.map", "m.map", "+rsf.cfgdir", "none", "+rsf.truth", "/nonexistent"].map(String::from).to_vec()).unwrap();
     assert_eq!((c.cfg_dir, c.convars.len()), (None, 0));

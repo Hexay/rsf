@@ -131,7 +131,9 @@ fn vehicles(world: &mut World) -> Vec<(u64, Entity, Rig)> {
     let Some(d) = world.get_resource::<ModuleData>() else { return Vec::new() };
     let has_sidecar = |e| crate::vehicle::car_px::fields(world, e).and_then(|f| f.bike).is_some_and(|b| b.has_sidecar);
     let rig = |e, prefab, kind| Some(Rig { child_first: kind == Kind::Ram, ..rig(d, prefab, has_sidecar(e) || kind == Kind::Ram)? });
-    let mut out: Vec<_> = q.iter(world).filter_map(|(e, n, en)| Some((n.id.0, e, rig(e, n.prefab_id, en.0.kind)?))).collect();
+    let held = world.get_non_send::<Scene>().map(|s| &s.wheel_ids.held);
+    let known = |e| Some(held?.get(&e)?.rig.clone());
+    let mut out: Vec<_> = q.iter(world).filter_map(|(e, n, en)| Some((n.id.0, e, known(e).or_else(|| rig(e, n.prefab_id, en.0.kind))?))).collect();
     out.sort_unstable_by_key(|v| v.0);
     out
 }
@@ -140,6 +142,9 @@ fn vehicles(world: &mut World) -> Vec<(u64, Entity, Rig)> {
 fn crossing(world: &World, car: Entity, rank: &HashMap<u64, usize>) -> Option<u64> {
     let own = world.get::<Networkable>(car)?.id.0;
     let body = &world.get::<Engine>(car)?.0.car.body;
+    if body.owners.len() + body.detached.len() < AGGREGATE_SHAPES {
+        return None;
+    }
     let mut owners: Vec<u64> = body
         .owners
         .iter()

@@ -55,6 +55,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         return;
     };
     crate::deployable::boat_station::on_killed(world, e);
+    crate::vehicle::horse_hitch::on_kill(world, e);
     crate::vehicle::pool_vehicle::pool_destroy_shared(world, e);
     crate::deployable::games::card_payout_port::do_server_destroy(world, e);
     crate::deployable::car_lift::on_kill(world, e);
@@ -68,6 +69,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         crate::vehicle::mountable_port::do_server_destroy(world, e);
     }
     crate::vehicle::vine::do_server_destroy(world, e);
+    crate::vehicle::zipline::ride::do_server_destroy(world, e);
     crate::io::tank::on_kill(world, e);
     crate::loot::fridge::do_server_destroy(world, e);
     super::file_storage::do_server_destroy(world, e);

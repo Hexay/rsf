@@ -37,6 +37,7 @@ mod start_contact;
 pub mod throw;
 pub mod thrown;
 mod tools;
+pub mod tumble;
 mod vector_fields;
 pub mod world_object;
 pub mod world_projectile;

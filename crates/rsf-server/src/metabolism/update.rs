@@ -12,7 +12,7 @@ use crate::combat::convars::METABOLISM_TICK;
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::seconds_since_attacked;
-use crate::combat::state::{set_any_health, state};
+use crate::combat::state::state;
 use crate::entity::player::{Player, flags, life};
 use crate::entity::{NetworkDirty, Transform, estimated};
 use crate::math::mathf::{inverse_lerp, inverse_lerp_exact, lerp};
@@ -86,8 +86,8 @@ pub(super) fn health(world: &World, e: Entity) -> f32 {
 /// port: BaseCombatEntity.Heal
 #[crate::probe::port(this = e)]
 pub fn heal(world: &mut World, e: Entity, amount: f32) {
-    let before = health(world, e);
-    set_any_health(world, e, before + amount);
+    let before = crate::combat::state::health(world, e);
+    crate::combat::health_port::set_health(world, e, before + amount);
     if crate::combat::wounded::is_crawling(world, e) {
         let healed = health(world, e) - before;
         state(world, e).wounding.healing_while_crawling += healed;

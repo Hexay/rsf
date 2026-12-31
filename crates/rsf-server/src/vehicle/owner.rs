@@ -66,6 +66,15 @@ pub fn is_safe(world: &World, v: Entity) -> bool {
     only_owner_accessible(world, v) && crate::math::unity::distance_v(o.safe_origin, crate::entity::bounds::world_frame(world, v).0) <= o.safe_radius
 }
 
+/// port: BaseVehicle.OnAttacked — no damage but Decay to a vehicle its owner left in its safe area; the rest of the
+/// attack is the caller's. TODO: `BeenAttacked` (`BoatAI`'s).
+#[crate::probe::hit]
+pub fn on_attacked(world: &mut World, v: Entity, info: &mut crate::combat::hit::HitInfo) {
+    if is_safe(world, v) && !info.damage_types.has(crate::combat::damage::DECAY) {
+        info.damage_types.scale_all(0.0);
+    }
+}
+
 /// port: BaseVehicle.VehicleFixedUpdate's safe-area part — an owner-locked vehicle outside its
 /// safe area loses its owner entry.
 #[crate::probe::hit]

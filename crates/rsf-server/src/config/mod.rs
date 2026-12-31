@@ -78,6 +78,8 @@ pub struct ServerConfig {
     pub physx: bool,
     /// `rsf.physx.rides` (with `rsf.physx`): helis are dynamic PhysX actors (`item_physics::physx::rides`).
     pub physx_rides: bool,
+    /// `rsf.physx.thrown`: thrown explosives and recorders are PhysX bodies without `rsf.physx` (`item_physics::physx::thrown_only`).
+    pub physx_thrown: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
     pub query_port: u16,
     /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
@@ -185,6 +187,7 @@ impl ServerConfig {
             query: true,
             physx: false,
             physx_rides: false,
+            physx_thrown: false,
             query_port: 0,
             save: None,
             truth: PathBuf::from(DEFAULT_TRUTH),

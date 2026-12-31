@@ -47,6 +47,7 @@ pub struct Caches {
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
     pub(crate) fishing: crate::weapons::fishing::Fishing,
     pub(crate) vines: crate::vehicle::vine::trees::Vines,
+    pub(crate) ziplines: crate::vehicle::zipline::ride::Rides,
     pub(crate) boomerangs: crate::weapons::boomerang::Boomerangs,
     /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
     pub(crate) unlock_started: FxHashMap<Entity, f32>,
@@ -69,6 +70,12 @@ pub(super) fn bump_generation(mut world: DeferredWorld, _: HookContext) {
     if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
         index.1.generation += 1;
     }
+}
+
+/// Another number than before whenever a networkable came or went.
+#[cfg(feature = "physx")]
+pub fn generation(world: &World) -> u64 {
+    world.get_resource::<NetIndex>().map_or(0, |i| i.1.generation)
 }
 
 struct Value<K, T> {

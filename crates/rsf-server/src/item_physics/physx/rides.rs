@@ -47,11 +47,9 @@ pub fn is_ride(world: &World, e: Entity) -> bool {
         && !world.get_non_send::<Scene>().is_some_and(|s| s.rides_failed.contains(&e))
 }
 
-/// Rides the scene should hold.
+/// Rides the scene should hold, in no order.
 pub fn wanted(world: &mut World) -> Vec<Entity> {
-    let mut q = world.query_filtered::<Entity, With<Networkable>>();
-    let all: Vec<Entity> = q.iter(world).collect();
-    all.into_iter().filter(|&e| is_ride(world, e)).collect()
+    super::census::rides(world).into_iter().filter(|&e| is_ride(world, e)).collect()
 }
 
 pub(super) fn body(f: &RideFrame) -> Body {
@@ -92,7 +90,7 @@ pub fn sync(world: &mut World) {
         });
         want.into_iter().filter(|e| !rides.iter().any(|r| r.e == *e)).collect()
     };
-    for e in new {
+    for e in super::census::in_query_order::<(), With<Networkable>>(world, new) {
         join(world, e);
     }
 }

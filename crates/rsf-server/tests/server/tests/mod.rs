@@ -125,6 +125,7 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+mod horse_hitch;
 mod horse_lead;
 mod horse_stamina;
 mod locker_equip;
@@ -138,6 +139,7 @@ mod detonator_save;
 mod director;
 mod disconnect;
 mod dive_buoys;
+mod map_prefabs;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;
@@ -278,6 +280,8 @@ mod kayak_afloat;
 #[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]
+mod physx_statics;
+#[cfg(feature = "physx")]
 mod physx_one_step;
 #[cfg(feature = "physx")]
 mod physx_one_step_balloon;
@@ -335,6 +339,8 @@ mod physx_rides;
 #[cfg(feature = "physx")]
 mod physx_sidecar;
 #[cfg(feature = "physx")]
+mod physx_thrown;
+#[cfg(feature = "physx")]
 mod physx_siege;
 #[cfg(feature = "physx")]
 mod physx_siege_tower;
@@ -351,6 +357,8 @@ mod mover_colliders;
 mod player_world;
 mod event_world_cases;
 mod sentry_aim;
+mod sentry_live;
+mod vehicle_melee;
 mod vehicle_push;
 mod vehicle_updates;
 mod vehicle_world;
@@ -461,6 +469,7 @@ mod submarine_drive;
 #[cfg(feature = "physx")]
 mod submarine_kill;
 mod teams;
+mod throw_spin;
 mod tick_delta_time;
 mod contacts_send;
 mod contacts_limit;
@@ -480,3 +489,4 @@ mod wound_pins;
 mod wolf_invokes;
 mod world;
 mod world_loot;
+mod zipline;

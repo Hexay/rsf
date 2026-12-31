@@ -1,6 +1,12 @@
 # Dropped bodies with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
 
-Off at runtime by default. tools/replay always builds rsf-server with the feature (its Cargo.toml),
+Off at runtime by default, but for thrown bodies: `+rsf.physx.thrown` is 1 on a live server built with the feature
+(`config::boot::live_defaults`) and 0 in replays and det runs. Without `rsf.physx` it makes thrown explosives and
+recorders the scene's only bodies (`physx::thrown_only`). The scene and every entity's colliders are made at server
+start (0.7 s and 0.08 GB on a 2000 map); while none of them moves, a fixed step only
+asks the entities a sleeping body touches whether they are still in place (`physx::resting`), and steps when one isn't.
+
+tools/replay always builds rsf-server with the feature (its Cargo.toml),
 so one replay binary serves plain runs (flag off: byte-identical to a featureless build on all 300
 regress entries, 2026-12-11) and det runs (`+rsf.physx 1`; tools/det-build.sh just copies it). The
 feature needs `out/physx/src` (`tools/physx-fetch.sh`); rsf-server alone (`-p rsf-server`, `task m1`)
@@ -114,6 +120,11 @@ fixed step that has a body. It holds:
 
 Only layers that some body collides with are added (`cells::BODY_LAYERS`): Unity suppresses every other
 pair, so those neither touch nor count toward sleep.
+
+No step asks every entity: which rides and saved bodies could join is kept from spawn to kill (`census`), which entities'
+colliders to compare comes from component ticks (`entity_actors/touched.rs`). Something new that a collider's placement
+hangs on needs its tick or a place in `Touched::watched`. `RUST_LOG=physx_times=debug` prints a step's cost by part once
+a minute.
 
 World models come from `out/physics/<build>/worldmodels.bin` (`Physics::world_models`), baked
 from every world model items.json names and the burlap sack (`task physics:worldmodels`); the

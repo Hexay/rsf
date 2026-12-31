@@ -73,6 +73,7 @@ pub mod lights;
 pub mod loading;
 pub mod map_entities;
 pub mod map_post;
+pub mod map_prefabs;
 pub mod map_spawn;
 pub mod msg_pool;
 pub mod contents_dirty;
