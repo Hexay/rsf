@@ -8,6 +8,19 @@ fn taken(n: usize) -> (NetIds, Vec<u64>) {
     (ids, v)
 }
 
+/// clocks3-loot-w8: an overgrazed area vanilla made 3.6 s before the start mark has the mark's `uid_base` itself.
+#[test]
+fn a_recorded_overgrazed_area_takes_its_own_id_and_no_other() {
+    let Some(mut h) = super::livestock_live::world() else { return };
+    let w = h.sim.world_mut();
+    let base = w.resource::<NetIds>().last() + 1;
+    w.resource_mut::<NetIds>().raise(base);
+    let tick: crate::clocks::pins::Tick = serde_json::from_str(r#"{"pos":[1144745600,1083702563,3290744949]}"#).unwrap();
+    crate::livestock::overgrazed::spawn_pinned(w, base, &tick);
+    assert!(w.resource::<crate::entity::NetIndex>().0.contains_key(&NetId(base)), "the area is under another id");
+    assert_eq!(w.resource_mut::<NetIds>().take().0, base + 1);
+}
+
 /// deaths-helispawn-s21: a barrel vanilla made just before the start mark (`at` is when a client saw it) has the mark's
 /// `uid_base` itself as its last item's uid.
 #[test]
