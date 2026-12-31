@@ -122,11 +122,6 @@ pub(crate) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == own) {
         return Some(v.clone());
     }
-    if !own.exists() && truth.join(map_scene::FILE).exists() {
-        let v = std::sync::Arc::new(map_scene::build(world)?);
-        *boot = Some((own, v.clone()));
-        return Some(v);
-    }
     // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
     let path = if own.exists() { own } else { truth.join("spawngroups.json") };
     if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == path) {
@@ -142,6 +137,20 @@ pub(crate) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
             tracing::warn!("spawn groups: {}: {e} — none", path.display());
             None
         }
+    }
+}
+
+/// Before the boot's first [`read`]: a map without its own dump gets [`map_scene`]'s. `layers`: the terrain is no
+/// resource yet, and its topology decides which groups wake.
+pub fn work_out(world: &World, layers: Option<&crate::world::layers::TerrainLayers>) {
+    let (Some(layers), Some(w)) = (layers, world.get_resource::<crate::world::WorldInfo>()) else { return };
+    let truth = &world.resource::<crate::config::ServerConfig>().truth;
+    let own = truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed));
+    if own.exists() || !truth.join(map_scene::FILE).exists() {
+        return;
+    }
+    if let Some(v) = map_scene::build(world, layers) {
+        *BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((own, std::sync::Arc::new(v)));
     }
 }
 

@@ -178,6 +178,7 @@ impl Sim {
         }
         crate::events::load_data(&mut world);
         // before init_restored: its records' ServerInit gives shopkeepers their kits, dwellings their groups
+        crate::spawn_group::work_out(&world, content.layers.as_ref());
         crate::spawn_group::load_npc_defs(&mut world);
         crate::spawn_group::load(&mut world);
         if let Some(layers) = &content.layers {

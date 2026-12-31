@@ -98,7 +98,7 @@ fn same_as_vanilla(map: &str, dump: &str, counts: [usize; 5]) {
         }
     });
     let vanilla: Value = serde_json::from_str(&std::fs::read_to_string(Path::new(OUT).join(dump)).unwrap()).unwrap();
-    let ours = build(sim.world()).expect("needs mapscene.json");
+    let ours = build(sim.world(), sim.world().resource()).expect("needs mapscene.json");
     let mut report = String::new();
     let handlers = vanilla["puzzles"][0].get("$spawnGroupHandlers").is_some();
     let mut found = [0; 5];
@@ -125,6 +125,25 @@ fn same_as_vanilla(map: &str, dump: &str, counts: [usize; 5]) {
     }
     assert!(report.is_empty(), "{} lines\n{}", report.lines().count(), report.lines().take(5).map(|l| format!("{l:.500}")).collect::<Vec<_>>().join("\n"));
     assert_eq!(found, counts, "groups, individuals, puzzles, boats, wakes in the dump");
+}
+
+/// The server itself on a map whose spawngroups file is gone: the terrain is no resource yet when the groups load.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_server_without_the_maps_own_dump_has_its_groups() {
+    let truth = std::env::var("RSF_STAGED_TRUTH").map_or_else(|_| Path::new(OUT).join("truth/26139947"), Into::into);
+    let dir = std::env::temp_dir().join(format!("rsf-server-{}-map-scene", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for f in std::fs::read_dir(&truth).unwrap().map(Result::unwrap).filter(|f| f.file_name() != "spawngroups.1000.12345.json") {
+        std::os::unix::fs::symlink(std::fs::canonicalize(f.path()).unwrap(), dir.join(f.file_name())).unwrap();
+    }
+    let sim = boot_with(|c| {
+        c.physx = false;
+        c.truth = dir.clone();
+    });
+    let s = sim.world().resource::<crate::spawn_group::SpawnGroups>();
+    assert_eq!((s.live.len(), s.individuals.len(), s.boats.len()), (95, 9, 1));
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]

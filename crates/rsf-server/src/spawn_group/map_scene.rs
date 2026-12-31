@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 
 use crate::entity::map_prefabs::{Link, placed, root_pose};
 use crate::world::WorldInfo;
+use crate::world::layers::TerrainLayers;
 
 pub const FILE: &str = "mapscene.json";
 
@@ -111,13 +112,12 @@ fn spheres(v: &Value, c: &[Local]) -> Vec<(Vec3, f32)> {
 }
 
 /// SpawnGroup.Awake: the tiers it is for against the topology under it.
-fn on_tier(world: &World, v: &Value, at: Vec3) -> bool {
+fn on_tier(layers: &TerrainLayers, v: &Value, at: Vec3) -> bool {
     const ALL: i32 = 0x1C00_0000;
     let tier = text(v, "Tier");
     let bit = |t: i32, name: &str| tier.split(", ").any(|x| x == name) || tier.parse::<i32>().is_ok_and(|n| n & t != 0);
     let mask = [(1, "Tier0", 0x0400_0000), (2, "Tier1", 0x0800_0000), (4, "Tier2", 0x1000_0000)].iter().filter(|(t, n, _)| bit(*t, n)).fold(0, |m, t| m | t.2);
-    let layers = world.get_resource::<crate::world::layers::TerrainLayers>();
-    layers.is_some_and(|l| mask == ALL || mask & l.topology.topology(l.normalize(at.x), l.normalize(at.z)) != 0)
+    mask == ALL || mask & layers.topology.topology(layers.normalize(at.x), layers.normalize(at.z)) != 0
 }
 
 impl Scene {
@@ -129,12 +129,12 @@ impl Scene {
         self.handlers - 1
     }
 
-    fn group(&mut self, world: &World, v: &Value, root: Local, name: &str) -> Option<()> {
+    fn group(&mut self, layers: &TerrainLayers, v: &Value, root: Local, name: &str) -> Option<()> {
         let c = chain(root, v, "chain")?;
         let at = world_position(&c);
         let mut r = posed(v, &c, name, text(v, "$path"));
         let place = super::data::place(&Value::Object(r.clone()));
-        let awake = on_tier(world, v, at);
+        let awake = on_tier(layers, v, at);
         let handler = self.handler(awake && !yes(v, "temporary"));
         for (centre, radius) in spheres(v, &c) {
             self.near_groups.push(Found { centre, radius, place: place.clone(), handler });
@@ -196,12 +196,12 @@ impl Scene {
     }
 
     /// One placed map prefab, its scripts in Awake's order.
-    fn prefab(&mut self, world: &World, v: &Value, root: Local, name: &str) {
+    fn prefab(&mut self, layers: &TerrainLayers, v: &Value, root: Local, name: &str) {
         let mut waking: Vec<(&Value, bool)> = list(v, "groups").map(|g| (g, true)).chain(list(v, "individuals").map(|i| (i, false))).collect();
         waking.retain(|(r, _)| yes(r, "active") && r.get("entity").is_none());
         waking.sort_by_key(|(r, _)| r["order"].as_i64());
         for (r, group) in waking {
-            let _ = if group { self.group(world, r, root, name) } else { self.individual(r, root, name) };
+            let _ = if group { self.group(layers, r, root, name) } else { self.individual(r, root, name) };
         }
         for r in list(v, "puzzles").filter(|r| yes(r, "active")) {
             let _ = self.puzzle(r, root, name);
@@ -258,7 +258,7 @@ fn dungeon_prefabs(truth: &std::path::Path) -> Value {
 }
 
 /// This map's spawngroups.json; `None` without the per-prefab data or a map.
-pub fn build(world: &World) -> Option<Value> {
+pub fn build(world: &World, layers: &TerrainLayers) -> Option<Value> {
     let map = world.get_resource::<WorldInfo>()?;
     let truth = &world.resource::<crate::config::ServerConfig>().truth;
     let path = truth.join(FILE);
@@ -270,7 +270,7 @@ pub fn build(world: &World) -> Option<Value> {
     for p in &map.prefabs {
         let name = pool.name(p.id);
         if let Some(v) = prefabs.get(&name.to_ascii_lowercase()) {
-            scene.prefab(world, v, root_pose(p), &name);
+            scene.prefab(layers, v, root_pose(p), name);
         }
     }
     let mut out = scene.linked();
