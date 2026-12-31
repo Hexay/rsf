@@ -235,6 +235,7 @@ mod train_sync;
 mod train_space;
 mod train_drive;
 mod train_hurt;
+mod train_yard;
 mod loot_container_io;
 mod items;
 mod item_merge;

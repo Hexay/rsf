@@ -20,6 +20,9 @@ pub struct Set {
     pub cars: Vec<Entity>,
     pub track_speed: f32,
     pub prev_track_speed: f32,
+    /// `TotalForces` and `TotalMass`, as the last `ParamsTick` left them.
+    pub forces: f32,
+    pub mass: f32,
     pub last_moving_time: f32,
     /// `ranUpdateTick`
     pub ran: bool,

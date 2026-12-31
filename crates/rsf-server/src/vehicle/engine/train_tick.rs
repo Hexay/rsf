@@ -29,7 +29,7 @@ pub fn wagon_fixed_update(world: &mut World, e: Entity) {
     update_tick(world, e, crate::item_physics::FIXED_DT);
 }
 
-fn set_mut(world: &mut World, e: Entity) -> Option<&mut Set> {
+pub(super) fn set_mut(world: &mut World, e: Entity) -> Option<&mut Set> {
     let live = &mut world.get_resource_mut::<TrainTracks>()?.into_inner().live;
     live.sets.get_mut(&live.cars.get(&e)?.set)
 }
@@ -57,6 +57,9 @@ pub fn update_tick(world: &mut World, e: Entity, dt: f32) {
         return;
     }
     let (forces, mass) = params(world, &cars);
+    if let Some(s) = set_mut(world, e) {
+        (s.forces, s.mass) = (forces, mass);
+    }
     movement_tick(world, e, &cars, ends, forces, mass, dt);
     let now = crate::determinism::start::time(world);
     for &c in &cars {

@@ -42,6 +42,7 @@ pub mod train_damage;
 pub mod train_decay;
 pub mod train_move;
 pub mod train_phantom;
+mod train_scenario;
 pub mod train_sets;
 pub mod train_signal;
 mod train_signal_fields;

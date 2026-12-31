@@ -14,7 +14,7 @@ use crate::entity::player::Player;
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
-type Find = fn(&World, &str) -> Option<Entity>;
+pub(super) type Find =fn(&World, &str) -> Option<Entity>;
 
 /// Vanilla's `GetSpeed` per (vehicle tag, scenario frame), from its dumps: the rigid body is
 /// physics, so the world check answers `GetSpeed` with it.
@@ -73,7 +73,7 @@ pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
             _ => format!("rsf.heli_impact: no {}", a(1)),
         },
         "rsf.pose" => pose(world, a(1), &args[2.min(args.len())..], find).unwrap_or_else(|| format!("rsf.pose: no {}", a(1))),
-        _ => return None,
+        _ => return super::train_scenario::run(world, args, find),
     })
 }
 
@@ -247,6 +247,7 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
             crate::vehicle::mount::ensure_dismounted(world, e);
             true
         }
+        ("RPC_WantsUncouple", _) => super::train_scenario::call(world, e, method, args),
         _ => false,
     }
 }
