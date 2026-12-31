@@ -333,6 +333,7 @@ fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, r
 /// `keeper`: [`ChildDef::keeper`]'s entity.
 fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>), parent: Option<(Made, u32)>, root: Entity, in_server_init: bool, keeper: Option<Entity>) -> Option<Made> {
     let info = world.resource::<Prefabs>().get(d.prefab)?.clone();
+    crate::npc::pins::yield_to_own(world, None, d.prefab);
     let id = world.resource_mut::<NetIds>().take();
     let mut disk = d.disk.clone();
     disk.parent = None;
@@ -366,6 +367,9 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
         access::set_owner(world, e, owner);
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    if info.is("NPCPlayer") {
+        crate::npc::pins::own_spawned(world, e);
+    }
     // A special group wins over the parent's: a map marker is global wherever its parent is.
     let parent_group = parent.map(|(p, _)| (p.e, world.get::<Networkable>(p.e).and_then(|n| n.group)));
     let group = match (d.special_group, parent_group) {
