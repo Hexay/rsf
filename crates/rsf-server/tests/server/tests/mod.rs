@@ -382,6 +382,7 @@ mod persist_vanilla;
 mod pins;
 mod plugin_moves;
 mod plugins;
+mod pool_vehicles;
 mod privilege;
 mod privilege_fixture;
 mod quarry;
