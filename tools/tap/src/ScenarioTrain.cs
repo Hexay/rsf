@@ -29,11 +29,22 @@ namespace Rsf.Tap
         private static string Held(TriggerTrainCollisions t) =>
             t == null ? "-" : $"{Count(t.trainContents)}:{Count(t.staticContents)}:{Count(t.otherRigidbodyContents)}";
 
+        /// `T <flags> <ore>:<fuel> <lootTypeIndex> <active car's tag>`
+        private static string Tower(CoalingTower w)
+        {
+            int Held(string storage) => ((StorageContainer)AccessTools.Method(typeof(CoalingTower), storage).Invoke(w, null))?.inventory?.itemList.Sum(i => i.amount) ?? 0;
+            var active = AccessTools.Method(typeof(CoalingTower), "GetActiveTrainCar").Invoke(w, null) as BaseEntity;
+            var tag = active == null ? "-" : Scenario.Tags.Where(k => k.Value == active).Select(k => k.Key).FirstOrDefault() ?? "-";
+            int loot = (NetworkedProperty<int>)F(w, "LootTypeIndex");
+            return $"T {(int)w.flags} {Held("GetOreStorage")}:{Held("GetFuelStorage")} {loot} {tag}";
+        }
+
         private static void Dump(ConsoleSystem.Arg arg)
         {
             var n = 0;
             foreach (var kv in Scenario.Tags.OrderBy(k => k.Key, StringComparer.Ordinal))
             {
+                if (kv.Value is CoalingTower w) { Debug.Log($"[rsf-tap] train {kv.Key} {Tower(w)}"); n++; continue; }
                 if (!(kv.Value is TrainCar c)) continue;
                 if (c.IsDestroyed) { Debug.Log($"[rsf-tap] train {kv.Key} gone"); continue; }
                 var t = c.completeTrain;
