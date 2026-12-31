@@ -82,7 +82,7 @@ mod tests {
     #[test]
     fn a_blocked_teleport_shows_the_falls_invoke_pending() {
         assert_eq!(pending_run(0.0, &[4.762, 4.794, 7.053, 7.24, 8.0, 11.37], 12.06), Some(5.0), "gather8-siege-s7 user 1");
-        assert_eq!(pending_run(0.0, &[3.802, 3.833, 6.094, 6.28, 9.47, 9.66], 11.097), Some(5.0), "decay-foundation-s24 user 1");
+        assert_eq!(pending_run(0.0, &[3.802, 3.833, 6.094, 9.47, 9.66], 11.097), Some(5.0), "decay-foundation-s24 user 1");
     }
 
     #[test]
