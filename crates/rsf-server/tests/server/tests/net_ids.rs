@@ -8,6 +8,23 @@ fn taken(n: usize) -> (NetIds, Vec<u64>) {
     (ids, v)
 }
 
+/// deaths-helispawn-s21: a barrel vanilla made just before the start mark (`at` is when a client saw it) has the mark's
+/// `uid_base` itself as its last item's uid.
+#[test]
+fn a_pin_made_before_the_mark_uses_its_ids_up_to_the_marks() {
+    let mut h = super::harness::Harness::new();
+    let w = h.sim.world_mut();
+    let base = w.resource::<NetIds>().last() + 4;
+    w.insert_resource(super::pins::load(&format!(r#"{{"uid_base":{base}}}"#)));
+    crate::populate::pinned::init(w);
+    let mut ids = w.resource_mut::<NetIds>();
+    ids.rebase(base - 2);
+    let contents = [ids.take().0, ids.take().0];
+    ids.restore();
+    assert_eq!(contents, [base - 1, base]);
+    assert_eq!(ids.take().0, base + 1);
+}
+
 #[test]
 fn a_later_id_skips_ahead() {
     let (mut ids, _) = taken(3);
