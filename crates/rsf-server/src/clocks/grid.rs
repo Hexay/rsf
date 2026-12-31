@@ -155,6 +155,20 @@ impl FrameGrid {
     }
 }
 
+/// A recorded frame as Unity's own timers see it.
+#[derive(Debug, Clone, Copy)]
+pub struct TimerFrame {
+    pub start: Duration,
+    /// The latest due time it still runs: its `Time.time`'s double lies up to [`half_step`] past the f32.
+    pub takes: Duration,
+}
+
+/// Vanilla's frames for a timer (stepping or placing only), empty without a grid.
+pub fn timer_frames(world: &World) -> Vec<TimerFrame> {
+    let Some(g) = world.get_resource::<FrameGrid>() else { return Vec::new() };
+    g.at.iter().zip(&g.tt).map(|(&start, &tt)| TimerFrame { start, takes: start + Duration::from_secs_f64(half_step(tt)) }).collect()
+}
+
 /// The next frame after `now` while the grid lasts; `None` without one (free clock).
 pub fn next_after(world: &World, now: Duration) -> Option<Duration> {
     stepping(world)?.next_after(now)
@@ -245,6 +259,13 @@ pub fn due_in_frame(world: &World) -> impl Fn(Duration) -> bool + use<> {
     let now = world.resource::<crate::sim::SimTime>().now;
     let end = frame_end(world);
     move |t| end.map_or(t <= now, |e| t < e)
+}
+
+/// How long the frame stepped now lasts: to the grid's next one, without a grid ours' free step.
+pub fn frame_left(world: &World) -> Duration {
+    let now = world.resource::<crate::sim::SimTime>().now;
+    let end = world.get_resource::<FrameGrid>().and_then(|g| g.horizon(now));
+    end.map_or_else(|| crate::sim::frame_period(world), |e| e.saturating_sub(now))
 }
 
 /// Where the frame stepped now ends on the stepping grid (what is due before it is this frame's).

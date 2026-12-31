@@ -229,11 +229,12 @@ pub fn replaying(world: &World) -> bool {
 }
 
 /// Whether a dismount of `userid` that vanilla made on its own frame (no request) may run now:
-/// not while the recorded one still lies ahead.
+/// not while the recorded one lies past the frame stepped now.
 pub fn dismount_due(world: &World, userid: u64) -> bool {
     let (Some(t), Some(pins)) = (clock(world), world.get_resource::<SpawnPins>()) else { return true };
     let Some(q) = pins.vehicles.mounts.get(&userid.to_string()) else { return true };
-    q.iter().find(|m| m.t >= t - BEFORE).is_none_or(|m| m.mounted || m.t <= t || m.t > t + AFTER)
+    let end = t + crate::clocks::grid::frame_left(world).as_secs_f64();
+    q.iter().find(|m| m.t >= t - BEFORE).is_none_or(|m| m.mounted || m.t < end || m.t > t + AFTER)
 }
 
 pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
