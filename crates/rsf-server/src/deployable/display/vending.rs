@@ -31,6 +31,8 @@ pub struct Vending {
     pub m: Machine,
     pub name_last_edited_by: u64,
     pub last_hour_check: f32,
+    /// `InvisibleVendingMachine.nextOrderRefresh`'s target `Time.time`
+    pub next_order_refresh: f32,
 }
 
 /// port: VendingMachine.PlayerBehind — the player's feet behind the machine's back (dot ≤ −0.7).

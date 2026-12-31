@@ -27,6 +27,32 @@ fn a_guns_stack_carries_its_magazine() {
     assert_eq!(stacks.iter().map(|s| s.magazine).collect::<Vec<_>>(), [Some((loaded, RIFLE_AMMO))]);
 }
 
+/// Its prefab's template carries another run's keeper and clock.
+#[test]
+fn an_invisible_machine_saves_its_own_keeper() {
+    use rsf_proto::generated::{global::NetworkableId, protobuf::NPCVendingMachine};
+    let mut m = Market::new();
+    let (vm, shop) = (m.vm, m.s.shop);
+    let template = NPCVendingMachine { attached_npc: NetworkableId(11_147), next_refresh: 5.0 };
+    let w = m.s.w();
+    w.get_mut::<crate::entity::saved::Restored>(vm).unwrap().0.npc_vending_machine = Some(Box::new(template));
+    let keeper = w.get::<crate::deployable::display::vending_invisible::AttachedNpc>(vm).unwrap().0;
+    let t = w.resource::<crate::sim::SimTime>();
+    let info = crate::entity::save::SaveInfo::disk(t.seconds(), t.frame);
+    let now = info.game_time(w);
+    let saved = |w: &bevy_ecs::prelude::World, info| {
+        let msg = crate::entity::save::save(w, vm, info).unwrap();
+        (*msg.npc_vending_machine.unwrap(), msg.vending_machine.unwrap().in_deep_sea)
+    };
+    for for_disk in [true, false] {
+        let (n, deep) = saved(w, crate::entity::save::SaveInfo { for_disk, ..info });
+        assert_eq!((n.attached_npc.0, n.next_refresh), (keeper, -now), "no canRefreshOrders: nextOrderRefresh stays 0");
+        assert!(!deep);
+    }
+    w.get_mut::<crate::entity::Transform>(shop).unwrap().position = crate::math::Vec3::new(-5900.0, 0.0, 0.0);
+    assert!(saved(w, info).1, "a floating city's shop");
+}
+
 #[test]
 fn a_spawned_machine_restocks_every_refill_delay() {
     let mut m = Market::new();

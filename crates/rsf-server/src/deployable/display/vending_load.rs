@@ -78,6 +78,8 @@ fn npc_skin(world: &mut World, e: Entity, npc: bool) {
 }
 
 const NPC_SKIN: u64 = 861_142_659;
+/// `Server.waterWellNpcSalesRefreshFrequency` (convars.json default)
+const WATER_WELL_REFRESH_HOURS: f32 = 1.0;
 
 /// `NPCVendingMachine.RefillTime` of `e`'s prefab.
 pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
@@ -125,8 +127,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     // DynamicPricingServerInit: `lastHourCheck = 0f` (a TimeSince: now)
     let last_hour_check = crate::determinism::start::time(world);
-    let attached = record.as_deref().or(world.get::<Restored>(e).map(|r| &r.0)).and_then(|r| r.npc_vending_machine.as_ref()).map(|n| n.attached_npc.0);
-    world.entity_mut(e).insert(Vending { m, name_last_edited_by, last_hour_check });
+    // a prefab's template names another run's keeper
+    let attached = record.as_deref().and_then(|r| r.npc_vending_machine.as_ref()).map(|n| n.attached_npc.0);
+    let next_order_refresh = match &record {
+        Some(r) => r.npc_vending_machine.as_ref().map_or(0.0, |n| crate::determinism::start::load_time(world) + n.next_refresh),
+        // TODO(exact): CheckSellOrderRefresh every 30 s, which draws a water well shop's orders again when this runs out
+        None if m.invisible && def.block_refresh_on_load => last_hour_check + WATER_WELL_REFRESH_HOURS * 60.0 * 60.0,
+        None => 0.0,
+    };
+    world.entity_mut(e).insert(Vending { m, name_last_edited_by, last_hour_check, next_order_refresh });
     super::vending_invisible::load(world, e, attached);
     let has_template_marker = crate::children::has_marker_template(world, e);
     let drone = super::vending_drone::drone_accessible(world, e);
