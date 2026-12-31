@@ -16,6 +16,9 @@ pub(super) fn vehicle_dismounted(world: &mut World, player: Entity, seat: Entity
 pub(super) fn refresh_seat(world: &mut World, seat: Entity) {
     if world.get_entity(seat).is_ok() {
         update_mount_flags(world, seat);
-        world.entity_mut(seat).insert(NetworkDirty);
+    }
+    // its flags may have killed it
+    if let Ok(mut s) = world.get_entity_mut(seat) {
+        s.insert(NetworkDirty);
     }
 }

@@ -242,6 +242,9 @@ PhysX vehicle SDK: research/physx-stage14-vehicles.md.
   `DeepSeaManager.RegisterRHIBs`, `HasCloseConnections`' group subscribers.
 - Deaths of non-helicopter vehicles: no data in batch-2/3 captures (every one was an admin
   `entid kill`). Siege engines: VEHICLES-SIEGE.md § Siege engines.
+- Ziplines (`vehicle/zipline.rs`): a launch point on a power line or floating city 4 finds its target itself
+  (`zipline/targets.rs`: the prefabs' targets placed by the .map, so on any map), `MountPlayer` hangs the rider on a
+  `ZiplineMountable`, `zipline/ride.rs` moves it. A loaded save keeps its targets.
 - Vine swings (`vehicle/vine.rs`; launch points from truth `vines.json`, state in `net_cached::Caches`):
   `RefreshVineState` hangs the vines, `SV_Swing`/`ProcessMovement`/`OnArrived` carry a rider over, USE past
   halfway changes vine, a felled tree takes its vines along (`vine/trees.rs`, `vine/swing.rs`). Compare a

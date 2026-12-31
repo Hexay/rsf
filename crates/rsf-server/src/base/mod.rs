@@ -126,6 +126,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     heat::sync(world, e);
     crate::entity::cast_noclip::on_flags_changed(world, e);
     crate::vehicle::vine::on_flags_changed(world, e, new);
+    crate::vehicle::zipline::ride::on_flags_changed(world, e, old, new);
     crate::vehicle::engine::on_flags_changed(world, e, new);
     crate::vehicle::balloon_ground::on_flags_changed(world, e, new);
     crate::deployable::elevator::on_flags_changed(world, e, old, new);

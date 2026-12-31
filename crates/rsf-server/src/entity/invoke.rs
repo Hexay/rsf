@@ -19,6 +19,7 @@ pub enum Invoke {
     Door(crate::base::gesture_door::DoorTimer),
     Bow(crate::guns::compound_bow::BowTick),
     Vine(crate::vehicle::vine::VineTimer),
+    Zipline(crate::vehicle::zipline::ZiplineTimer),
     /// `TreeEntity.StopBonusGame`
     StopBonusGame,
     /// `OreResourceEntity.RespawnBonus`
