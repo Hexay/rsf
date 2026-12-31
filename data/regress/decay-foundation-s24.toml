@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a63ead15387d48aff4b31696563b41101ab8116f9a9efd378cad074182435fb9"
 
 [expect]
-max_differ = 4
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 185
@@ -46,22 +46,24 @@ absent = [
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     'rpc moveitem extra spawn foundation @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+]
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn crate_tools @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
     'rpc moveitem missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
-]
-causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     'rpc server_reloadstart missing effect attack @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = [
     "pinned before the merge; master terrain slice adds AntiHack probe records (probes 3417->3437), state 182->176 — let through: probes≠ 3437>3417",
     "differ 17, state≠ 104 (was 17, 100); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 104>100",
+    """back to 12 wrong actions, the replay's pending group update is reverted [stack-1231l] — let through: differ 12>4; cause back: ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel")); cause back: ConsoleCommand missing spawn crate_tools @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked")); cause back: rpc doplace missing effect frame_place @ building_planner.entity: -; cause back: rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc moveitem missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))""",
 ]
