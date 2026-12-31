@@ -14,8 +14,10 @@ use crate::entity::bounds::{center_point, eyes_position};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::item::moves::BELT;
+use crate::rand;
 use crate::truth::Prefabs;
 use crate::weapons::thrown::{create, spawn_thrown, thrown_fields, use_item_amount};
+use crate::weapons::tumble::tumble;
 
 /// `ScarecrowNPC.NextBeanCanAllowedTime` (a static: every scarecrow's).
 #[derive(Resource, Default, Clone, Copy)]
@@ -104,8 +106,7 @@ fn throw_velocity(from: V3, to: V3, aim: PVec3) -> f32 {
 }
 
 /// port: ThrownWeapon.ServerThrow
-/// From the eyes along the body's forward lifted 10° (20° when that has no solution, else 5 m/s);
-/// no tumble.
+/// From the eyes along the body's forward lifted 10° (20° when that has no solution, else 5 m/s).
 #[crate::probe::hit]
 fn server_throw(h: &mut Live, weapon: Entity, target: V3) {
     let Some(f) = thrown_fields(h.w, weapon) else { return };
@@ -130,7 +131,9 @@ fn server_throw(h: &mut Live, weapon: Entity, target: V3) {
     }
     let facing = crate::weapons::world_object::look_euler(fwd * -1.0);
     let Some(e) = create(h.w, &f, eye, facing, aim * speed, h.e) else { return };
-    spawn_thrown(h.w, e, h.e, 0);
+    // unpinned: nothing in a recording ties a call of this site to this NPC's throw
+    let spin = tumble(h.w, e, &f, aim * speed, |w| rand::unpinned_range(w, "ThrownWeapon.ServerThrow", -1.0, 1.0));
+    spawn_thrown(h.w, e, h.e, 0, spin);
     start_attack_cooldown(h.w, weapon, Some(h.e), f.repeat_delay);
     use_item_amount(h.w, weapon, 1);
 }

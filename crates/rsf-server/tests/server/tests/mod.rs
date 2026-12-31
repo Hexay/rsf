@@ -462,6 +462,7 @@ mod submarine_drive;
 #[cfg(feature = "physx")]
 mod submarine_kill;
 mod teams;
+mod throw_spin;
 mod tick_delta_time;
 mod contacts_send;
 mod contacts_limit;
