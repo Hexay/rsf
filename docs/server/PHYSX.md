@@ -154,6 +154,24 @@ That is why vanilla's bodies keep moving to a window's end. The interval draws a
 a replay wakes a bag or corpse where its recorded track starts moving after ≥ 0.6 s at rest.
 Without a replay, wakes are not modelled.
 
+## One step (`tests/physx_one_step.rs`)
+
+Which term of a driven vehicle's step is wrong: every recorded step's body, inputs and wheel state go into our entity,
+one real 62.5 ms step runs, and the next record says what it had to be, so errors never add up. It reports per term
+(body axes, turn rates, place, aim, own model) and asserts nothing. Needs a botfarm run with a probe on the vehicle's
+`VehicleFixedUpdate` (`data/repro/rides-ground.probes.toml`), its map and `r1/window.sav`.
+
+`RSF_ONE_STEP=<run> RSF_ONE_STEP_UID=<net id> [RSF_ONE_STEP_OUT=<csv>] cargo test … --features physx --test server -- one_step_from --include-ignored --nocapture`
+
+The csv has a row per step; its note holds both sides' own state and the collider below. A vehicle type needs its reader
+in `physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse). Clocks the probe lacks (the
+terrain check's) run on ours, so a surface change may come up to 0.25 s off.
+
+Two bodies that touch (`tests/physx_pair.rs`): `RSF_PAIR=<run> RSF_PAIR_UIDS=<standing>,<spawned> RSF_PX_CONTACTS=1 …
+-- pair_from_its` puts both where vanilla's bodysteps.jsonl has them, with vanilla's RigidSim ids, and prints each
+step's contact points and poses. Compare the points as a set: their order, and so the solver's result, differs between
+two of vanilla's own spawns 1 cm apart.
+
 ## Replay reference
 
 In a replay, a body's recorded track (`item_tracks`) is kept as a reference and not followed

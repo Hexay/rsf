@@ -26,6 +26,8 @@ mod boat_finished;
 mod boat_fixture;
 mod boat_netting;
 mod boat_parts;
+#[cfg(feature = "physx")]
+mod boat_push;
 mod boat_wheel;
 mod building;
 mod accessories;
@@ -260,6 +262,12 @@ mod kayak_afloat;
 #[cfg(feature = "physx")]
 mod physx_snowmobile;
 #[cfg(feature = "physx")]
+mod physx_one_step;
+#[cfg(feature = "physx")]
+mod physx_one_step_record;
+#[cfg(feature = "physx")]
+mod physx_pair;
+#[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
 mod physx_boats;
@@ -293,6 +301,7 @@ mod physx_siege;
 mod physx_siege_tower;
 #[cfg(feature = "physx")]
 mod physx_catapult;
+mod catapult_arm;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]

@@ -1,6 +1,7 @@
 //! `Catapult`: reload (`reload`), fire (`fire`), the loaded ammo (`CatapultAmmoContainer`'s
 //! `OnItemAddedOrRemoved` → `UpdateLoadedAmmo`, polled per frame), its Rigidbody (`on_body`).
 
+pub mod arm;
 pub mod fire;
 #[cfg(feature = "physx")]
 pub mod on_body;
@@ -35,6 +36,10 @@ pub struct Catapult {
     zero_at: Option<f32>,
     /// `AdminReload`'s `Invoke(StopPlayerReload, 0.5)`.
     stop_reload_at: Option<f32>,
+    /// `InitShared`'s `Invoke(…, 0.25)`: the Animator gets the loaded progress.
+    animate_at: Option<f32>,
+    /// The Animator's "Reload".
+    animated: f32,
 }
 
 pub fn is_catapult(world: &World, e: Entity) -> bool {
@@ -47,7 +52,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     }
     let def = world.get::<Restored>(e).and_then(|r| r.0.catapult.as_ref()).map_or(0, |c| c.ammo_type);
-    world.entity_mut(e).insert(Catapult { loaded_def: (def != 0).then_some(def), ..Default::default() });
+    let animate_at = Some(world.resource::<SimTime>().seconds() + 0.25);
+    world.entity_mut(e).insert(Catapult { loaded_def: (def != 0).then_some(def), animate_at, ..Default::default() });
+    // Colliders of a loading save were made before the `Prefabs` resource, so without `arm::parts`.
+    crate::entity::colliders::move_colliders(world, e);
     // Save writes the type only with a `loadedAmmoItem`, which Load never restores.
     if let Some(c) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.catapult.as_mut()) {
         c.ammo_type = 0;
@@ -66,9 +74,22 @@ pub fn set_reload_progress(world: &mut World, e: Entity, v: f32) {
 }
 
 /// `reloadProgress = v; animator.SetFloat("Reload", v)`.
-/// TODO(exact): InitShared's, 0.25 s after a load.
 fn set_animated_progress(world: &mut World, e: Entity, v: f32) {
     set_reload_progress(world, e, v);
+    animate(world, e);
+}
+
+/// `animator.SetFloat("Reload", reloadProgress)`
+fn animate(world: &mut World, e: Entity) {
+    let v = reload_progress(world, e);
+    let Some(mut c) = world.get_mut::<Catapult>(e) else { return };
+    if std::mem::replace(&mut c.animated, v) != v {
+        turn_arm(world, e);
+    }
+}
+
+fn turn_arm(world: &mut World, e: Entity) {
+    crate::entity::colliders::move_colliders(world, e);
     #[cfg(feature = "physx")]
     on_body::arm_moved(world, e);
 }
@@ -149,7 +170,11 @@ pub fn frame(world: &mut World) {
         let Some(mut c) = world.get::<Catapult>(e).cloned() else { continue };
         let zero = c.zero_at.take_if(|t| *t <= now).is_some();
         let stop = c.stop_reload_at.take_if(|t| *t <= now).is_some();
+        let init = c.animate_at.take_if(|t| *t <= now).is_some();
         world.entity_mut(e).insert(c);
+        if init {
+            animate(world, e);
+        }
         if zero {
             set_animated_progress(world, e, 0.0);
         }

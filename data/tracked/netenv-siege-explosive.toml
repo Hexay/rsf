@@ -1,0 +1,16 @@
+entry = "netenv-siege-explosive"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 25
+after = 28
+commit = "2c031fcd7"
+wave = "20261231-004651-stack-1231c"
+branches = ["stack-1231c"]

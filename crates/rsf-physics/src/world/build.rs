@@ -108,6 +108,11 @@ impl PhysicsWorld {
         matches!(collider, super::ColliderRef::Static(i) if self.roads.contains(&i))
     }
 
+    /// A map static's `library::Surfaces` name index (0: none).
+    pub fn static_surface(&self, index: u32) -> u32 {
+        self.surfaces.get(index as usize).copied().unwrap_or(0)
+    }
+
     pub fn from_map(
         map: &rsf_map::Map,
         library: &ColliderLibrary,
@@ -125,7 +130,7 @@ impl PhysicsWorld {
             seeded,
             ..MapBuild::default()
         };
-        let mut nested = Vec::new();
+        let (mut nested, mut surfaces) = (Vec::new(), Vec::new());
         for MapPlacement { id, position, rotation, scale, gone, woken, .. } in placements {
             let before = (statics.len(), ignores.len(), prevent.len(), triggers.len(), water.len());
             for n in library.nested_entities(id, position, rotation, scale) {
@@ -149,6 +154,9 @@ impl PhysicsWorld {
                 drop_indices(&mut water, before.4, &gone.water);
                 report.destroyed += placed - statics.len();
             }
+            let kept = (0u32..).zip(library.part_surfaces(id)).filter(|(p, _)| gone.solids.binary_search(p).is_err());
+            surfaces.extend(kept.map(|(_, s)| s).chain(library.variant_surfaces(id, &woken)));
+            surfaces.resize(statics.len(), 0);
             report.with_colliders += usize::from(statics.len() > before.0);
         }
         let before = statics.len();
@@ -163,6 +171,7 @@ impl PhysicsWorld {
         let mut world = PhysicsWorld::new(Some(terrain), statics);
         world.set_terrain_margins(margins);
         world.roads = roads;
+        world.surfaces = surfaces;
         for (i, x) in (0u32..).zip(excludes) {
             world.set_static_excludes(i, x);
         }

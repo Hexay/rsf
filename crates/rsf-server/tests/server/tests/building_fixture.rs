@@ -205,14 +205,25 @@ pub fn content(rocks: &[([f32; 3], [f32; 3])]) -> Content {
 
 /// [`content`] with `patch` over the truth files.
 pub fn content_patched(rocks: &[([f32; 3], [f32; 3])], patch: impl Fn(&mut [String])) -> Content {
-    let f = fixture();
-    let pool = pool(&f);
+    content_from(&fixture(), rocks, patch)
+}
+
+/// [`content`] with `patch` over placebake's record of one prefab.
+pub fn content_rebaked(path: &str, patch: impl Fn(&mut Value)) -> Content {
+    let mut f = fixture();
+    let prefabs = f["bake"]["prefabs"].as_array_mut().unwrap();
+    patch(prefabs.iter_mut().find(|p| p["path"].as_str().unwrap().ends_with(path)).unwrap());
+    content_from(&f, &[], |_| {})
+}
+
+fn content_from(f: &Value, rocks: &[([f32; 3], [f32; 3])], patch: impl Fn(&mut [String])) -> Content {
+    let pool = pool(f);
     let truth_files = |f: &Value, pool: &HashMap<String, u32>| {
         let mut files = truth_files(f, pool);
         patch(&mut files);
         files
     };
-    let truth = crate::truth::parse(&truth_files(&f, &pool)).unwrap();
+    let truth = crate::truth::parse(&truth_files(f, &pool)).unwrap();
     let src = crate::building::source::BuildingSource::parse(
         &f["truth"].to_string(),
         Some(&f["bake"].to_string()),
@@ -220,12 +231,12 @@ pub fn content_patched(rocks: &[([f32; 3], [f32; 3])], patch: impl Fn(&mut [Stri
     .unwrap();
     let mut building = crate::building::load::defs(&src, &truth.items);
     building.item_deployables =
-        crate::building::load::item_deployables(&truth_files(&f, &pool)[3], &truth.prefabs)
+        crate::building::load::item_deployables(&truth_files(f, &pool)[3], &truth.prefabs)
             .unwrap();
     building.extra = super::base_fixture::extra(&truth.items);
     building.conditional = super::skin_fixture::conditional(&truth.pool);
     let blocks =
-        crate::stability::BlockDefs::from_source(&src, &Value::Array(entities(&f)).to_string())
+        crate::stability::BlockDefs::from_source(&src, &Value::Array(entities(f)).to_string())
             .unwrap();
     Content {
         truth,

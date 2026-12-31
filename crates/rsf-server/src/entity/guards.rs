@@ -67,7 +67,11 @@ fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, m
     if Some(hit.owner) == me && hit.owner != 0 {
         return true;
     }
-    through_parent(world, e, &hit) || hit.distance > entry
+    let seen = through_parent(world, e, &hit) || hit.distance > entry;
+    if !seen {
+        tracing::debug!(target: "rsf_server::guard", "ray {origin:?} {dir:?}: {hit:?} before the bounds at {entry}");
+    }
+    seen
 }
 
 /// The hit is the direct parent's, on a Vehicle_Detailed collider or for an entity whose
@@ -154,6 +158,7 @@ fn eyes_clear(world: &World, player: Entity) -> bool {
 #[crate::probe::hit]
 pub fn is_visible(world: &World, ent: Entity, player: Entity, max: f32) -> bool {
     if !eyes_clear(world, player) {
+        tracing::debug!(target: "rsf_server::guard", "the player's own eyes are blocked");
         return false;
     }
     let (o, d) = head_ray(world, player);

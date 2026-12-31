@@ -217,6 +217,12 @@ impl<'a> Sources<'a> {
         })
     }
 
+    /// A `PhysicsMaterial` asset's lower-case name.
+    pub(super) fn material_name(&self, site: Site) -> Option<String> {
+        let (CLASS_PHYSICS_MATERIAL, v) = self.read(site)? else { return None };
+        Some(v.get("m_Name")?.as_str()?.to_lowercase())
+    }
+
     /// The mesh's positions and every submesh's triangles, rebased.
     pub(super) fn mesh(&self, site: Site) -> io::Result<(Vec<Vec3>, Vec<u32>)> {
         if let Some(m) = self.builtin.get(&site.path_id).filter(|_| site.builtin) {

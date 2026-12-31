@@ -52,6 +52,25 @@ fn vehicles_have_vanillas_collision_mode() {
     assert_eq!(flags, [Some(ENABLE_CCD), Some(ENABLE_CCD), Some(0)]);
 }
 
+/// Its engine and fuel tanks are the same boxes twice, on Vehicle_World and Vehicle_Detailed (rides-v1's body 25005).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_scrap_helicopters_twin_colliders_keep_their_own_layers() {
+    let _lock = one_scene();
+    let mut sim = boot();
+    let [heli] = spawn(sim.world_mut(), ["assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab"]);
+    for i in 0..=2u32 {
+        sim.step(std::time::Duration::from_micros(62_500) * i, Vec::new());
+    }
+    let w = sim.world_mut();
+    let body = w.get::<crate::vehicle::engine::Engine>(heli).unwrap().0.car.body.clone();
+    let shapes = crate::item_physics::physx::car_shapes::actor_shapes(w, heli, &body);
+    let on = |layer: u32| shapes.shapes().iter().filter(|s| s.layer == layer).count();
+    assert_eq!([9, 13, 28].map(on), [1, 26, 4]);
+    // 10 colliders and its 3 wheels'
+    assert!([10, 13].contains(&on(15)), "{} on Vehicle_World", on(15));
+}
+
 /// BaseVehicle.OnPhysicsNeighbourChanged: `rigidBody.WakeUp()`.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]

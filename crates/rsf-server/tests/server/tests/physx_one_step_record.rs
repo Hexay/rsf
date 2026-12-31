@@ -1,0 +1,144 @@
+//! A vehicle's `VehicleFixedUpdate` records in a probe.jsonl, for `physx_one_step`.
+
+use std::path::Path;
+
+use rsf_vehicle::{Kind, Vehicle};
+use serde_json::Value;
+
+const SLIDING: i32 = 0x4000_0000;
+
+pub struct Rec {
+    pub time: f32,
+    pub position: [f32; 3],
+    pub rotation: [f32; 4],
+    pub velocity: [f32; 3],
+    pub spin: [f32; 3],
+    pub asleep: bool,
+    pub flags: i32,
+    /// A snowmobile's `linearDamping` and `angularDamping`.
+    pub damping: Option<[f32; 2]>,
+    horse: bool,
+    v: Value,
+}
+
+fn float(x: &Value) -> f32 {
+    match x.as_str() {
+        Some(s) => f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap()),
+        None => x.as_f64().unwrap() as f32,
+    }
+}
+
+pub fn floats<const N: usize>(x: &Value) -> [f32; N] {
+    std::array::from_fn(|i| float(&x[i]))
+}
+
+pub fn load(path: &Path, uid: u64) -> Vec<Rec> {
+    let text = std::fs::read_to_string(path).unwrap();
+    let mine = format!("\"ent\":{uid},");
+    let rows = text.lines().filter(|l| l.contains(".VehicleFixedUpdate\"") && l.contains(&mine)).map(|l| {
+        let r: Value = serde_json::from_str(l).unwrap();
+        let v = r["v"].clone();
+        let b = &v["this.rigidBody"];
+        Rec {
+            time: float(&r["pre"]["fxt"]),
+            position: floats(&b["position"]),
+            rotation: floats(&b["rotation"]),
+            velocity: floats(&b["linearVelocity"]),
+            spin: floats(&b["angularVelocity"]),
+            asleep: b["sleeping"] == true,
+            flags: v["this.flags"].as_i64().unwrap() as i32,
+            damping: v.get("this.rigidBody.linearDamping").map(|l| [float(l), float(&v["this.rigidBody.angularDamping"])]),
+            horse: r["fn"].as_str().unwrap().starts_with("RidableHorse"),
+            v,
+        }
+    });
+    let out: Vec<Rec> = rows.collect();
+    assert!(out.len() > 1, "no records of {uid}");
+    out
+}
+
+impl Rec {
+    fn f(&self, name: &str) -> f32 {
+        float(&self.v[format!("this.{name}")])
+    }
+
+    fn wheel(&self, name: &str, i: usize) -> &Value {
+        &self.v[format!("this.carPhysics.wheelData.*.{name}")][i]
+    }
+
+    pub fn prefab(&self) -> &'static str {
+        if self.horse { "assets/content/vehicles/horse/ridablehorse.prefab" } else { "assets/content/vehicles/snowmobiles/snowmobile.prefab" }
+    }
+
+    /// What the steps are grouped by.
+    pub fn kind(&self) -> String {
+        if self.horse {
+            let on = |n: &str| self.v[format!("this.{n}")] == true;
+            let air = if on("isGrounded") { "" } else { " air" };
+            let (slide, skid) = (if self.flags & SLIDING != 0 { " slide" } else { "" }, if on("isSkidding") { " skid" } else { "" });
+            return format!("gait{} gas{:+}{air}{slide}{skid}", self.v["this.currentGait"], self.f("throttleInput"));
+        }
+        let wheels = (0..6).filter(|&i| *self.wheel("isGrounded", i) == true).count();
+        let turn = if self.f("SteerInput") == 0.0 { "" } else { " turn" };
+        format!("gas{:+} brake{} wheels{wheels}{turn}", self.f("ThrottleInput"), self.f("BrakeInput"))
+    }
+
+    /// The fields the step reads, into our model; the clocked ground check runs in the steps it ran in there.
+    pub fn model(&self, v: &mut Vehicle, next: &Rec) {
+        if v.kind == Kind::Horse {
+            let h = &mut v.horse;
+            h.gait = self.v["this.currentGait"].as_u64().unwrap() as u8;
+            (h.throttle, h.steer) = (self.f("throttleInput"), self.f("steerInput"));
+            (h.forward_down, h.backward_down) = (h.throttle > 0.0, h.throttle < 0.0);
+            (h.stamina, h.max_stamina) = (self.f("currentStamina"), self.f("currentMaxStamina"));
+            h.grounded = self.v["this.isGrounded"] == true;
+            (h.normal_variation, h.avoid_steer) = (self.f("normalVariation"), self.f("avoidanceSteeringInput") as i32);
+            h.avoiding = self.f("currentAvoidanceState") != 0.0;
+            h.next_ground_check = if self.f("nextGroundNormalCheckTime") == next.f("nextGroundNormalCheckTime") { f32::MAX } else { -1.0 };
+            h.run.averaged_up = floats(&self.v["this.averagedUp"]);
+            h.run.target_up = floats(&self.v["this.targetUp"]);
+            (h.run.ground_angle, h.run.air_time) = (self.f("groundAngle"), self.f("airTime"));
+            h.run.skidding = self.v["this.isSkidding"] == true;
+            return;
+        }
+        (v.ride.throttle, v.ride.brake, v.ride.steer) = (self.f("ThrottleInput"), self.f("BrakeInput"), self.f("SteerInput"));
+        let Some(st) = &mut v.car.physics else { return };
+        (st.steer_angle, st.drive_wheel_velocity) = (self.f("carPhysics.SteerAngle"), self.f("carPhysics.DriveWheelVelocity"));
+        for (i, w) in st.wheels.iter_mut().enumerate() {
+            w.is_grounded = *self.wheel("isGrounded", i) == true;
+            (w.downforce, w.angular_velocity) = (float(self.wheel("downforce", i)), float(self.wheel("angularVelocity", i)));
+            (w.tyre_force, w.tyre_slip) = (floats(self.wheel("tyreForce", i)), floats(self.wheel("tyreSlip", i)));
+            w.local_velocity = floats(self.wheel("localVelocity", i));
+        }
+    }
+
+    /// Our model after the step against this record: the largest difference (a horse's in `averagedUp` and the ground angle,
+    /// a snowmobile's in a tyre's force) and the fields, ours/theirs.
+    pub fn own_state(&self, v: &Vehicle) -> (f32, String) {
+        if v.kind == Kind::Horse {
+            let (h, up) = (&v.horse, floats::<3>(&self.v["this.averagedUp"]));
+            let off = (0..3).map(|i| (h.run.averaged_up[i] - up[i]).abs()).fold(0.0, f32::max);
+            let note = format!(
+                "angle {:.3}/{:.3} grounded {}/{} gait {}/{} skid {}/{} up {:?}/{up:?}",
+                h.run.ground_angle, self.f("groundAngle"), h.grounded, self.v["this.isGrounded"], h.gait, self.v["this.currentGait"], h.run.skidding, self.v["this.isSkidding"], h.run.averaged_up
+            );
+            return (off.max((h.run.ground_angle - self.f("groundAngle")).abs()), note);
+        }
+        let Some(st) = &v.car.physics else { return (0.0, String::new()) };
+        let mut off = 0.0f32;
+        let mut note = format!(
+            "flags {:x}/{:x} throttle {}/{} drag {:.4}/{:.4} {:?} steer {:.4}/{:.4} drive {:.4}/{:.4}",
+            v.flags, self.flags, v.ride.throttle, self.f("ThrottleInput"), v.terrain.prev_mod_drag, self.f("rigidBody.linearDamping"), v.terrain.material, st.steer_angle, self.f("carPhysics.SteerAngle"), st.drive_wheel_velocity, self.f("carPhysics.DriveWheelVelocity")
+        );
+        for (i, w) in st.wheels.iter().enumerate() {
+            let (force, slip) = (floats::<2>(self.wheel("tyreForce", i)), floats::<2>(self.wheel("tyreSlip", i)));
+            off = off.max((w.tyre_force[0] - force[0]).abs()).max((w.tyre_force[1] - force[1]).abs());
+            note += &format!(
+                " | {i} {}/{} down {:.1}/{:.1} force {:.1},{:.1}/{:.1},{:.1} slip {:.4},{:.4}/{:.4},{:.4} spin {:.3}/{:.3} v {:.4?}/{:.4?}",
+                w.is_grounded, self.wheel("isGrounded", i), w.downforce, float(self.wheel("downforce", i)), w.tyre_force[0], w.tyre_force[1], force[0], force[1],
+                w.tyre_slip[0], w.tyre_slip[1], slip[0], slip[1], w.angular_velocity, float(self.wheel("angularVelocity", i)), w.local_velocity, floats::<2>(self.wheel("localVelocity", i))
+            );
+        }
+        (off, note)
+    }
+}
