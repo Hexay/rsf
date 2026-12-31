@@ -260,10 +260,16 @@ absent = [
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy junkpile_c @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc doimmediatedemolish missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
+    "rpc moveitem extra spawn pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileattack missing destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_reqcancelunlockminigame extra console chat.add @ handcuffs.entity: -",
+    "rpc serverfractionalreloadinsert extra spawn cow @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 accepted = [
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 58>53; cause back: rpc milkcow missing update @ cow: -; cause back: rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity); cause back: rpc rpc_pickupstart missing update @ cow: -; cause back: rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
