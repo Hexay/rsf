@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::{Entity, World};
 
-use crate::combat::health_port::{ActionVolume, Noise};
+use crate::combat::health_port::{ActionVolume, Noise, last_noise as noise, set_last_noise};
 use crate::entity::player::Player;
 use crate::entity::player_flags;
 use crate::entity::sleep_time::SleepStart;
@@ -57,17 +57,13 @@ fn combat(w: &World, e: Entity) -> bool {
     crate::deployable::ctx::is(w, e, "BaseCombatEntity")
 }
 
-fn noise(w: &World, e: Entity) -> Noise {
-    w.get::<Noise>(e).copied().unwrap_or(Noise { position: rsf_physics::Vec3::ZERO, volume: Default::default(), time: 0.0 })
-}
-
 fn set_noise(w: &mut World, e: Entity, f: impl FnOnce(&mut Noise)) -> Result<(), String> {
     if !combat(w, e) {
         return Err(crate::vector::fields::UNMODELLED.into());
     }
     let mut n = noise(w, e);
     f(&mut n);
-    w.entity_mut(e).insert(n);
+    set_last_noise(w, e, n);
     Ok(())
 }
 

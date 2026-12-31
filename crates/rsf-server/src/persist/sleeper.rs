@@ -78,6 +78,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         heavy_landing: false,
         paintball_color: bp.paintball_color,
         gesture: Default::default(),
+        noise: Default::default(),
     };
     let net = Networkable {
         id,

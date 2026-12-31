@@ -9,6 +9,7 @@ use rsf_proto::generated::protobuf::UpdateItemContainer;
 use super::guns_fixture::*;
 use super::harness::*;
 use crate::combat::damage::BULLET;
+use crate::combat::health_port::{ActionVolume, last_noise};
 use crate::combat::hurt::Combat;
 use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::{NetId, NetIndex, Networkable, spawn::spawn_prefab};
@@ -95,6 +96,9 @@ fn a_shot_spends_a_round_and_sends_the_signal_projectile_effect_and_hostility() 
     let hostile = rpcs(&out, SET_HOSTILE_LENGTH);
     assert_eq!(hostile.len(), 1);
     assert_eq!(hostile[0].args, 60.0f32.to_le_bytes());
+    let w = g.h.sim.world();
+    let noise = last_noise(w, w.resource::<NetIndex>().0[&NetId(A_ID)]);
+    assert_eq!((noise.volume, Vec3::from(noise.position)), (ActionVolume::Loud, g.pos), "NPCs hear it");
     // The next InventoryUpdate carries the AK's ammoCount (contents + 1) and its condition.
     let out = g.wait(0.15);
     let belt: Vec<_> = rpcs(&out, UPDATED_ITEM_CONTAINER)
