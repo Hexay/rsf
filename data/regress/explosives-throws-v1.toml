@@ -9,7 +9,10 @@ map = "proceduralmap.2000.2026.289.map"
 colliders = "out/physics/26139947/colliders5.bin"
 moderators = [76561190000000000]
 console = false
-server = ["+rsf.physx.thrown", "1"]
+server = [
+    "+rsf.physx.thrown",
+    "1",
+]
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -34,10 +37,10 @@ max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 28
 max_payload_diffs = 0
-absent = []
-causes = [
+absent = [
     "ConsoleCommand missing effect bounce @ -: -",
     "rpc dothrow missing effect bounce @ grenade.beancan.entity: -",
     "rpc dothrow missing effect bounce @ grenade.f1.entity: -",
     "rpc dothrow missing effect c4_stick @ explosive.satchel.entity: -",
 ]
+causes = ["rpc dothrow missing rpc signalfromserverex @ grenade.f1.entity: -"]
