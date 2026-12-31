@@ -138,7 +138,7 @@ impl Nested {
 }
 
 impl ToSpawn {
-    /// port: SaveRestore.FindMapEntities' `CreateEntity` at a SceneToPrefabSpawner
+    /// FindMapEntities' `CreateEntity` at a SceneToPrefabSpawner.
     fn rec(&self, chain: &[Local], pool: &crate::truth::StringPool) -> Option<Rec> {
         let ([x, y, z], [i, j, k, w]) = (floats(&self.position)?, floats(&self.rotation)?);
         let p = transform_point(chain, v3(x, y, z));
@@ -147,9 +147,8 @@ impl ToSpawn {
     }
 }
 
-/// port: SaveRestore.FindMapEntities — in `key` order, equal keys in the map's record order; `None` without the
-/// per-prefab data or a map.
-#[crate::probe::hit]
+/// What `SaveRestore.FindMapEntities` finds in the loaded scene, in `key` order, equal keys in the map's record
+/// order; `None` without the per-prefab data or a map.
 pub fn find(world: &World) -> Option<Vec<Rec>> {
     let map = world.get_resource::<WorldInfo>()?;
     let path = world.resource::<crate::config::ServerConfig>().truth.join(FILE);

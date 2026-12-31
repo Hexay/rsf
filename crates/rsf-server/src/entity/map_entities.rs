@@ -23,9 +23,8 @@ struct Dump {
     entities: Vec<Rec>,
 }
 
-/// port: SaveRestore.ClearMapEntities — the map entities it leaves: the world's own dump where there is one, else
-/// worked out from the map.
-#[crate::probe::hit]
+/// The map entities `SaveRestore.ClearMapEntities` leaves: the world's own dump where there is one, else worked out
+/// from the map.
 fn kept(world: &World) -> Option<Vec<Rec>> {
     let Some(path) = crate::truth::per_world::require(world, "mapentities") else {
         return Some(super::map_prefabs::find(world)?.into_iter().filter(|r| r.kept).collect());
