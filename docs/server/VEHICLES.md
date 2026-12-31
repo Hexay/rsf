@@ -242,18 +242,17 @@ PhysX vehicle SDK: research/physx-stage14-vehicles.md.
   `DeepSeaManager.RegisterRHIBs`, `HasCloseConnections`' group subscribers.
 - Deaths of non-helicopter vehicles: no data in batch-2/3 captures (every one was an admin
   `entid kill`). Siege engines: VEHICLES-SIEGE.md § Siege engines.
-- Vine swings (`vehicle/vine.rs`): only vines without launch points are ported — `spawn`ed
-  ones (never `Initialise`d; every vine the bigmap bots touch: `vineMountable` origin/destinations
-  empty) and saved ones naming no tree we have. `SV_Descend` (IsVisible 3, unmounted vine) faces
+- Vine swings (`vehicle/vine.rs`; launch points from truth `vines.json`, state in `net_cached::Caches`):
+  `RefreshVineState` hangs the vines, `SV_Swing`/`ProcessMovement`/`OnArrived` carry a rider over, USE past
+  halfway changes vine, a felled tree takes its vines along (`vine/trees.rs`, `vine/swing.rs`). No recording
+  swings between real launch points. Missing: the exact capsule sweep, the tree stump, the distance stat.
+  A `spawn`ed vine is never `Initialise`d (every vine the bigmap bots touch: `vineMountable`
+  origin/destinations empty). There `SV_Descend` (IsVisible 3, unmounted vine) faces
   the vine along the flat body forward, starts its position tick, mounts without checks (the
   `mounts` pin's position) and sets `On` + `Reserved2`; `SV_Swing` finds no destination (a short
   read kicks). While `On` (`OnFlagsChanged`, also from the save) `ProcessMovement` runs every
   frame: `Reserved3` off, `DismountAllPlayers` — `On` never clears, so a rider is put off the
   frame after any mount (vanilla's probes: `DismountPlayer` 3–4 ms after each `MountPlayer`).
-  Not ported, for want of the trees' `VineLaunchPoint` transforms/ranges/arrival points in the
-  truth dump: swings and descents along real launch points (`GetSwingPointAtTime`, the
-  construction capsule sweep, `OnArrived`, chaining, `AttackedByPlayer`, launch-site removal,
-  `VineSwingingTree.RefreshVineState` spawning) — such vines are left as plain seats.
 - Restrained players' seat moves (`RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat`); seat swaps
   themselves (`vehicle.swapseats` / `swaptoseat`) are ported (`vehicle/seats/swap.rs`; car code
   locks: `vehicle/modular_car/lock.rs`, a loaded car's `lockCode`/whitelist, also in

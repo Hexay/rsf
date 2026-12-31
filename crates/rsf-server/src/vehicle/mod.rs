@@ -424,6 +424,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
     parachute::player_server_input(world, player, seat);
+    vine::swing::player_server_input(world, player, seat);
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 

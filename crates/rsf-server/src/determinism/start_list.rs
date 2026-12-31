@@ -69,7 +69,6 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     // ClanManager.Initialize, only with clans on (a fresh world's: clans::invoke_handle_events)
     ("ClanManager", crate::clans::HANDLE_EVENTS, 1.0, 0.25, 0.1),
     // ServerInit's Invoke(RefreshVineState, 0.25), re-armed while Application.isLoading
-    // TODO(exact): cadence only; in-window vanilla's SpawnVineIfPossible re-Initialises and sends each loaded vine (vine_port.rs, unwired)
     ("VineSwingingTree", "VineSwingingTree.RefreshVineState", 0.25, -1.0, 0.0),
     // ServerInit's Invoke(KillMe, 60 * DurationMinutes): overgrazedarea's 30; runs as invoke_lockstep::kill
     ("DepletedArea", crate::entity::invoke_lockstep::kill::DEPLETED_AREA, 1800.0, -1.0, 0.0),
