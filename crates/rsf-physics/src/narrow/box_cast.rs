@@ -18,14 +18,15 @@ pub(crate) enum Swept {
 
 /// `obb` swept along unit `dir` up to `max` against `shape` inflated by `margin`.
 pub(crate) fn cast_box_convex(obb: &Obb, dir: Vec3, max: f32, shape: &(impl Support + ?Sized), margin: f32) -> Swept {
+    cast_swept(|by| Obb { center: obb.center + by, ..*obb }, dir, max, shape, margin)
+}
+
+/// [`cast_box_convex`] for any convex core, `moved` by a way.
+pub(crate) fn cast_swept<S: Support>(moved: impl Fn(Vec3) -> S, dir: Vec3, max: f32, shape: &(impl Support + ?Sized), margin: f32) -> Swept {
     const TOLERANCE: f32 = 1e-5;
     let mut t = 0.0f32;
     for _ in 0..64 {
-        let moved = Obb {
-            center: obb.center + dir * t,
-            ..*obb
-        };
-        let (d, on_box, on_shape) = distance(&moved, shape);
+        let (d, on_box, on_shape) = distance(&moved(dir * t), shape);
         if d <= margin + TOLERANCE {
             if t == 0.0 {
                 return Swept::Overlap;
