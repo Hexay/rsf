@@ -161,7 +161,7 @@ fn is_animal(path: &str) -> bool {
     path.starts_with(AGENTS) && !path.contains("corpse")
 }
 
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
+pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
@@ -223,6 +223,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     let mut out: HashMap<u64, Animal> = HashMap::new();
     let mut bite_damage: HashMap<u32, (f32, usize)> = HashMap::new();
     let mut player_bites = Vec::new();
+    let mut sleeper_bites = Vec::new();
     let mut jumps = Vec::new();
     let mut client_attacked: HashMap<u64, f64> = HashMap::new();
     // A hurt's own `DirectionalDamage`, or metabolism damage's `UpdateMetabolism` (hunt-13 s31: cold).
@@ -340,13 +341,21 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                         // still sends TakeDamageHit, right after the biter's montage.
                         immortal_bites.push((p.t, attacker, hit));
                     }
+                } else if name == "directionaldamage" && p.unheard && own != Some(r.entity) {
+                    // a sleeper's: sent to its player's connection, which is gone (`multi_pins` names the player)
+                    if let Some((at, kind, amount)) = directional(&r.args).filter(|d| ANIMAL_DAMAGE.contains(&d.1) && bite_in_life(p.t))
+                        && let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE)
+                    {
+                        sleeper_bites.push(Bite { t: p.t - t0, attacker, target: r.entity, userid: 0, damage: amount as f32, damage_type: kind, pos: None, victim: r.entity });
+                    }
                 } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
                     last_explained = p.t;
                     if name == "directionaldamage" {
                         last_directional = p.t;
                     }
                     let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
-                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
+                    let unseen = || evidence.animal_at(plan.session.start + p.t, at, ATTACKER_RANGE).filter(|_| kind == BITE);
+                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).or_else(unseen).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind, own_hits.next()));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)
@@ -363,9 +372,11 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     // An explosion plays its effect in the hit's frame, a Bradley's gun its `CLIENT_FireGun` ending at
     // the player (r30), any other hit but an animal's an impact: no bite even with an animal nearby.
     let triggered = |t: f64, hit: usize| own_hits.impacted(hit) || trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
-    let mut bites = Vec::new();
+    let mut bites: Vec<Bite> = sleeper_bites;
     for (t, attacker, damage, damage_type, _) in player_bites.into_iter().filter(|b| !triggered(b.0, b.4)) {
-        bite_damage.entry(seen[&attacker].prefab).or_insert((damage, damage_type));
+        if let Some(s) = seen.get(&attacker) {
+            bite_damage.entry(s.prefab).or_insert((damage, damage_type));
+        }
         if bite_in_life(t) {
             bites.push(Bite { t: t - t0, attacker, target: 0, userid: 0, damage, damage_type, pos: None, victim: 0 });
         }
