@@ -42,7 +42,7 @@ pub struct Pose {
 const FORWARD: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 };
 
 impl Pose {
-    fn of(world: &World, player: Entity, vehicle: Entity) -> Self {
+    pub fn of(world: &World, player: Entity, vehicle: Entity) -> Self {
         let (at, rotation) = world_frame(world, vehicle);
         Self {
             position: at,
@@ -140,7 +140,7 @@ pub fn player_helicopter(p: &Pose, mass: f32) -> Vec<Call> {
 /// `BaseBoat.WakeUp`'s AddForce.
 const BOAT_WAKE: Call = Call::Force(Vec3 { x: 0.0, y: 0.1, z: 0.0 }, Mode::Impulse);
 
-fn calls(world: &World, player: Entity, vehicle: Entity, mass: f32) -> Vec<Call> {
+pub fn calls(world: &World, player: Entity, vehicle: Entity, mass: f32) -> Vec<Call> {
     let p = Pose::of(world, player, vehicle);
     let is = |class| super::prefab(world, vehicle).is_some_and(|i| i.is(class));
     if is("PlayerHelicopter") {
