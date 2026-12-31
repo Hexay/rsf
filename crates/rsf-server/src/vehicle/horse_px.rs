@@ -5,8 +5,10 @@ use bevy_ecs::prelude::*;
 use rsf_unity::arr;
 use rsf_vehicle::horse::Body;
 use rsf_vehicle::horse_drive::{Drive, Rig};
+use rsf_vehicle::horse_water::Line;
 
 use super::conditionals::data::ModuleData;
+use super::conditionals::ride_bodies::RideFrame;
 use crate::entity::Networkable;
 use crate::item_physics::physx::cars;
 
@@ -14,14 +16,31 @@ use crate::item_physics::physx::cars;
 const FORCE: u32 = 0;
 const ACCELERATION: u32 = 3;
 
+fn frame(world: &World, e: Entity) -> Option<RideFrame> {
+    Some(world.get_resource::<ModuleData>()?.rides.get(&world.get::<Networkable>(e)?.prefab_id)?.frame)
+}
+
+/// `rigidBody.mass`
+pub fn mass(world: &World, e: Entity) -> Option<f32> {
+    frame(world, e).map(|f| f.mass)
+}
+
+/// The water at `WorldSpaceBounds().ToBounds()`. TODO(exact): volumes count by overlap, not by the horse's `triggers`.
+pub fn water(world: &mut World, e: Entity) -> Option<Line> {
+    let b = crate::stability::queue::aabb_bounds(world, e)?;
+    let info = crate::item_physics::live_water::water_info_in(world, &b);
+    Some(Line { valid: info.is_valid, surface: info.surface_level, bottom: b.center.y - b.extents.y, top: b.center.y + b.extents.y })
+}
+
 /// `body` with the scene's Rigidbody in it, if the scene holds the horse.
 pub fn body(world: &World, e: Entity, normals: [[f32; 3]; 5], body: Body) -> Body {
-    let mass = || Some(world.get_resource::<ModuleData>()?.rides.get(&world.get::<Networkable>(e)?.prefab_id)?.frame.mass);
-    let (Some(st), Some(mass)) = (cars::state(world, e), mass()) else { return body };
-    let q = crate::entity::bounds::world_frame(world, e).1;
+    let (Some(st), Some(f)) = (cars::state(world, e), frame(world, e)) else { return body };
+    let mass = f.mass;
+    let (p, q) = crate::entity::bounds::world_frame(world, e);
+    let (damping, centre_y) = ((f.drag, f.angular_drag), (p + q.rotate(f.centre_of_mass)).y);
     let axis = |x, y, z| arr::arr(q.rotate(rsf_physics::v3(x, y, z)));
     let forward = axis(0.0, 0.0, 1.0);
-    let rig = Rig { mass, velocity: st.v, angular_velocity: st.w, forward, up: axis(0.0, 1.0, 0.0), rotation: st.q, normals };
+    let rig = Rig { mass, velocity: st.v, angular_velocity: st.w, forward, up: axis(0.0, 1.0, 0.0), rotation: st.q, normals, damping, centre_y };
     Body {
         asleep: Some(st.sleeping == 1),
         angular_speed: arr::magnitude(st.w),
@@ -47,6 +66,9 @@ pub fn awake(world: &mut World, e: Entity, awake: bool) {
 /// TODO(exact): `MoveRotation` of a non-kinematic body is taken as an assigned rotation (as parachute_flight.rs does).
 pub fn drive(world: &mut World, e: Entity, d: &Drive) {
     cars::with_car(world, e, |px, c| {
+        if let Some((linear, angular)) = d.damping {
+            px.set_damping(c.id, linear, angular);
+        }
         if let Some(q) = d.rotation {
             let p = px.state(c.id).p;
             px.set_body_pose(c.id, [p[0], p[1], p[2], q[0], q[1], q[2], q[3]], true);

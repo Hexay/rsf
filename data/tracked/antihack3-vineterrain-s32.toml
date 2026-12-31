@@ -1,0 +1,26 @@
+entry = "antihack3-vineterrain-s32"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "fails on every master the bisect could judge"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "differ"
+before = 3
+after = 10
+commit = "67eeaaff1"
+wave = "nightly-20261231-023046"
+branches = []
+
+[[seen]]
+when = "2026-12-31"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand missing destroy building_planner.entity @ -: -"
+before = ""
+after = ""
+commit = "67eeaaff1"
+wave = "nightly-20261231-023046"
+branches = []
