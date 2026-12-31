@@ -171,7 +171,7 @@ fn on_entity_leave(world: &mut World, e: Entity, ent: Entity) {
 
 /// port: CoalingTower.GetActiveTrainCar
 #[crate::probe::hit]
-fn get_active_train_car(world: &World, e: Entity) -> Option<Entity> {
+pub fn get_active_train_car(world: &World, e: Entity) -> Option<Entity> {
     tower(world, e)?.active.filter(|&c| world.get::<Networkable>(c).is_some())
 }
 

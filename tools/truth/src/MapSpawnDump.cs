@@ -80,17 +80,7 @@ namespace Rsf.Truth
                     // tap InvokeOrder.Where's hierarchy part: only when not "/" + the prefab path
                     var path = HierarchyPath(e.transform);
                     if (path != "/" + e.PrefabName) rec["goPath"] = path;
-                    // a monument's machine can carry its own orders (scene-serialized)
-                    if (e is NPCVendingMachine vm)
-                    {
-                        var def = GameManager.server.FindPrefab(e.PrefabName)?.GetComponent<NPCVendingMachine>();
-                        if (vm.vendingOrders != null && vm.vendingOrders != def?.vendingOrders) rec["vendingOrders"] = vm.vendingOrders.name;
-                        var token = VendingDump.Token(vm);
-                        if (token != null && (def == null || token != VendingDump.Token(def))) rec["translationToken"] = token;
-                        var alt = vm.alternativeVendingOrders ?? new NPCVendingOrder[0];
-                        if (!alt.SequenceEqual(def?.alternativeVendingOrders ?? new NPCVendingOrder[0]))
-                            rec["alternativeVendingOrders"] = alt.Select(o => o != null ? o.name : null).ToList();
-                    }
+                    if (e is NPCVendingMachine vm) Shop(vm, rec);
                     if (e is IOEntity io)
                     {
                         var ins = Wires(io.inputs);
@@ -103,6 +93,18 @@ namespace Rsf.Truth
             catch (Exception ex) { UnityEngine.Debug.LogError("[rsf-truth] mapspawn postfix: " + ex); }
         }
 
+        /// A monument's machine can carry its own orders and name (scene-serialized): what differs from its prefab.
+        internal static void Shop(NPCVendingMachine vm, SortedDictionary<string, object> rec)
+        {
+            var def = GameManager.server.FindPrefab(vm.PrefabName)?.GetComponent<NPCVendingMachine>();
+            if (vm.vendingOrders != null && vm.vendingOrders != def?.vendingOrders) rec["vendingOrders"] = vm.vendingOrders.name;
+            var token = VendingDump.Token(vm);
+            if (token != null && (def == null || token != VendingDump.Token(def))) rec["translationToken"] = token;
+            var alt = vm.alternativeVendingOrders ?? new NPCVendingOrder[0];
+            if (!alt.SequenceEqual(def?.alternativeVendingOrders ?? new NPCVendingOrder[0]))
+                rec["alternativeVendingOrders"] = alt.Select(o => o != null ? o.name : null).ToList();
+        }
+
         private static string HierarchyPath(UnityEngine.Transform t)
         {
             var sb = new System.Text.StringBuilder();
@@ -112,7 +114,7 @@ namespace Rsf.Truth
 
         /// The scene instance's slot arrays when their lengths differ from the prefab's (a monument's
         /// generator with 8 outputs over the prefab's 6): `{inputs, outputs}` in entities.json's slot form.
-        private static SortedDictionary<string, object> SceneSlots(IOEntity io)
+        internal static SortedDictionary<string, object> SceneSlots(IOEntity io)
         {
             var def = GameManager.server.FindPrefab(io.PrefabName)?.GetComponent<IOEntity>();
             int Len(IOEntity.IOSlot[] s) => s?.Length ?? 0;

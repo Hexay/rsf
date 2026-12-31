@@ -50,7 +50,7 @@ pub struct ChildDef {
     /// parent loads (`PostServerLoad`; vending machines, hackable crates).
     pub marker: bool,
     /// Not spawned from the template: an item's held entity (Limbo, made by the item system when
-    /// loot fills a container or an NPC is kitted).
+    /// loot fills a container or an NPC is kitted), and a zipline's far end (`zipline::post_map_entity_spawn`).
     pub skip: bool,
     /// Nested in the root's prefab: spawned after the root and parented after its first snapshot
     /// (`BaseEntity.OnParentSpawning`), which therefore has no parent but the local pose.
@@ -179,7 +179,7 @@ fn child(c: RawChild, prefabs: &Prefabs, origin: [f32; 3]) -> Result<ChildDef, E
         saved: c.saved,
         dies_with_root: c.dies_with_root,
         marker: info.is_some_and(|p| p.is("MapMarker")),
-        skip: info.is_none_or(|p| p.is("HeldEntity")) || c.group == Some(LIMBO_GROUP),
+        skip: info.is_none_or(|p| p.is("HeldEntity") || p.is("ZiplineArrivalPoint")) || c.group == Some(LIMBO_GROUP),
         embedded: c.embedded,
         nested_at: c.prefab.as_ref().map(|p| crate::math::unity::transform::world_position(&chain(p))),
         reparent: c.prefab.and_then(|p| if c.parent < 0 { detached(&p, &disk, origin) } else { reparent(p) }),

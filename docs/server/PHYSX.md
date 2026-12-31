@@ -120,6 +120,11 @@ fixed step that has a body. It holds:
 Only layers that some body collides with are added (`cells::BODY_LAYERS`): Unity suppresses every other
 pair, so those neither touch nor count toward sleep.
 
+No step asks every entity: which rides and saved bodies could join is kept from spawn to kill (`census`), which entities'
+colliders to compare comes from component ticks (`entity_actors/touched.rs`). Something new that a collider's placement
+hangs on needs its tick or a place in `Touched::watched`. `RUST_LOG=physx_times=debug` prints a step's cost by part once
+a minute.
+
 World models come from `out/physics/<build>/worldmodels.bin` (`Physics::world_models`), baked
 from every world model items.json names and the burlap sack (`task physics:worldmodels`); the
 model is the sphere path's (`item_physics::world_model::item_model`, docs/server/METABOLISM.md

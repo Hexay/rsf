@@ -62,6 +62,7 @@ pub mod heli_damage;
 #[cfg(feature = "physx")]
 pub mod heli_px;
 pub mod horse_claim;
+pub mod horse_hitch;
 pub mod horse_inventory;
 pub mod horse_lead;
 mod horse_mount;
@@ -131,6 +132,7 @@ pub mod unseen_moves;
 mod velocity_vector;
 pub mod update;
 pub mod vine;
+pub mod zipline;
 pub mod waterwheel;
 
 use bevy_ecs::prelude::*;
@@ -250,6 +252,8 @@ pub struct Vehicle {
     pub train_decay: engine::train_decay::TrainDecay,
     /// A horse's leader, here for the same reason.
     pub lead: horse_lead::HorseLead,
+    /// A horse's trough and meals, here for the same reason.
+    pub hitch: horse_hitch::HorseHitch,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -292,7 +296,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let saved = kind.cadence().and_then(|(method, ..)| crate::entity::invoke_lockstep::saved_delay(world, e, method));
         // `train_car::server_init` queued its invoke
         let lockstep = kind == Kind::Train && world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default(), hitch: Default::default() });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");
@@ -390,6 +394,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || catapult::on_rpc(world, player, target, msg.name_id)
         || ballista::rpc::on_rpc(world, player, target, msg)?
         || vine::on_rpc(world, player, target, msg)?
+        || zipline::on_rpc(world, player, target, msg)
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
         || engine::train_couple::on_rpc(world, player, target, msg)?
@@ -412,6 +417,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     ballista::save(world, e, msg);
     mlrs::save::save(world, e, msg);
     vine::save(world, e, info, msg);
+    zipline::ride::save(world, e, msg);
     engine::save(world, e, msg);
     engine::ground_save::save(world, e, info, msg);
     boat_load::save(world, e, msg);
@@ -430,6 +436,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     waterwheel::player_server_input(world, player, seat);
     parachute::player_server_input(world, player, seat);
     vine::ride::player_server_input(world, player, seat);
+    zipline::ride::player_server_input(world, player, seat);
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 

@@ -47,6 +47,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::Door(t) => t.method(),
         Invoke::Bow(t) => Some(t.method()),
         Invoke::Vine(t) => Some(t.method()),
+        Invoke::Zipline(t) => Some(t.method()),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         Invoke::AdminBonus => Some(crate::vehicle::modular_car::ADMIN_BONUS),
@@ -104,6 +105,7 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::ShieldBlockTick | Invoke::CatchProcess | Invoke::ProcessInitialCast => 0.0,
         Invoke::DoBoomerangMove | Invoke::CheckReturnToHand => 0.0,
         Invoke::Vine(crate::vehicle::vine::VineTimer::ProcessMovement) => 0.0,
+        Invoke::Zipline(crate::vehicle::zipline::ZiplineTimer::MovePlayerToPosition) => 0.0,
         Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => crate::weapons::chainsaw::TICK,
         _ => -1.0,
     }

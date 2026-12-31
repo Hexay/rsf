@@ -247,7 +247,7 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
             crate::vehicle::mount::ensure_dismounted(world, e);
             true
         }
-        ("RPC_WantsUncouple", _) => super::train_scenario::call(world, e, method, args),
+        ("RPC_WantsUncouple" | "RPC_Open", _) => super::train_scenario::call(world, e, method, args),
         _ => false,
     }
 }

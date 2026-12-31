@@ -31,7 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2061
 max_state_diffs = 34
-max_payload_diffs = 19
+max_payload_diffs = 18
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: SERVER_ReloadStart: attribute guard",

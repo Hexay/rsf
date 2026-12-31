@@ -113,6 +113,13 @@ impl PhysicsWorld {
         self.surfaces.get(index as usize).copied().unwrap_or(0)
     }
 
+    /// The prefab id of the map placement a static collider belongs to.
+    pub fn placement_prefab(&self, collider: super::ColliderRef) -> Option<u32> {
+        let super::ColliderRef::Static(i) = collider else { return None };
+        let k = self.placed.partition_point(|&(first, _)| first <= i);
+        self.placed.get(k.checked_sub(1)?).map(|p| p.1).filter(|&id| id != 0)
+    }
+
     pub fn from_map(
         map: &rsf_map::Map,
         library: &ColliderLibrary,
@@ -130,9 +137,10 @@ impl PhysicsWorld {
             seeded,
             ..MapBuild::default()
         };
-        let (mut nested, mut surfaces) = (Vec::new(), Vec::new());
+        let (mut nested, mut surfaces, mut placed) = (Vec::new(), Vec::new(), Vec::new());
         for MapPlacement { id, position, rotation, scale, gone, woken, .. } in placements {
             let before = (statics.len(), ignores.len(), prevent.len(), triggers.len(), water.len());
+            placed.push((before.0 as u32, id));
             for n in library.nested_entities(id, position, rotation, scale) {
                 // a kept part's static index: the placement's first plus the kept parts before it
                 let idx = n.parts.iter().filter(|p| gone.solids.binary_search(p).is_err()).map(|&p| (before.0 + p as usize - gone.solids.partition_point(|&g| g < p)) as u32).collect();
@@ -160,6 +168,7 @@ impl PhysicsWorld {
             report.with_colliders += usize::from(statics.len() > before.0);
         }
         let before = statics.len();
+        placed.push((before as u32, 0));
         let names = library.instantiate_world(map_key(map), &mut statics, &mut excludes);
         let roads = (before as u32..).zip(names).filter(|(_, n)| n.ends_with("/Road_Mesh")).map(|(i, _)| i).collect();
         report.generated = statics.len() - before;
@@ -172,6 +181,7 @@ impl PhysicsWorld {
         world.set_terrain_margins(margins);
         world.roads = roads;
         world.surfaces = surfaces;
+        world.placed = placed;
         for (i, x) in (0u32..).zip(excludes) {
             world.set_static_excludes(i, x);
         }
