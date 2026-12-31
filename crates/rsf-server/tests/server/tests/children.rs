@@ -35,6 +35,7 @@ pub(super) fn def(prefab: u32, attach: Attach, dies: bool) -> ChildDef {
         embedded: false,
         nested_at: None,
         reparent: None,
+        keeper: None,
         disk: ProtoEntity {
             base_entity: Some(Box::new(BaseEntity::default())),
             ..Default::default()

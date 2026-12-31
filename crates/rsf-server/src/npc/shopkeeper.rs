@@ -1,5 +1,6 @@
 //! port: NPCShopKeeper — the InvisibleVendingMachine a shopkeeper sells through
-//! (`invisibleVendingMachineRef`, linked by `entity::init_flags::attach_shopkeepers`).
+//! (`invisibleVendingMachineRef`: a map's by `entity::init_flags::attach_shopkeepers`, one nested in a prefab by
+//! `ChildDef::keeper`).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -107,9 +108,14 @@ pub fn post_init_shared(world: &mut World, keeper: Entity) {
     }
     let at = crate::entity::bounds::world_frame(world, keeper).0;
     let Some(machine) = vending_invisible::get_machine_at_position(world, 1.0, at) else { return };
+    attach_machine(world, keeper, machine);
+    crate::deployable::ctx::update(world, machine);
+}
+
+/// PostInitShared's `invisibleVendingMachineRef.Set(machine)` and `machine.SetAttachedNPC(this)`.
+pub fn attach_machine(world: &mut World, keeper: Entity, machine: Entity) {
     world.entity_mut(keeper).insert(VendingRef(machine));
     vending_invisible::set_attached_npc(world, machine, keeper);
-    crate::deployable::ctx::update(world, machine);
 }
 
 fn greeter(world: &mut World, keeper: Entity) -> Greeter {
