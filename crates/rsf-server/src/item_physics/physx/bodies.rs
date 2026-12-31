@@ -10,8 +10,11 @@ use super::kinds::{self, Kind};
 use super::{PhysxBody, Scene};
 use crate::entity::Transform;
 use crate::entity::bounds::rotation_of;
+use crate::entity::net_cached::with_query;
 use crate::entity::saved::Restored;
+use crate::entity::world_item::WorldItem;
 use crate::item_physics::ItemBody;
+use crate::item_physics::gib::GibPiece;
 use crate::item_physics::net_position::{self, PositionTick};
 use crate::math::unity::euler_angles;
 
@@ -42,10 +45,8 @@ fn is_root(world: &World, e: Entity) -> bool {
 /// the start save (`saved`).
 /// A replay's recorded track of one becomes its reference.
 pub fn adopt_saved(world: &mut World) {
-    let all = saved_candidates(world);
-    let Some(s) = world.get_non_send::<Scene>() else { return };
-    let found: Vec<Entity> = all.into_iter().filter(|(_, p)| s.cells.is_loaded(*p)).map(|(e, _)| e).collect();
-    for e in found {
+    let found = saved_candidates(world, false).into_iter().map(|(e, _)| e).collect();
+    for e in super::census::in_query_order::<&'static Transform, Bodiless>(world, found) {
         let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
         let body = match super::saved::restore(world, e, uid) {
             Some(r) => PhysxBody::Pending { v: r.v, w: r.w, asleep: r.asleep },
@@ -64,7 +65,7 @@ pub fn adopt_saved(world: &mut World) {
 pub fn adopt_saved_at_load(world: &mut World) {
     tick_launched_corpses(world);
     super::boat::adopt_loaded(world);
-    let points: Vec<(f32, f32)> = saved_candidates(world).into_iter().map(|(_, p)| (p.x, p.z)).collect();
+    let points: Vec<(f32, f32)> = saved_candidates(world, true).into_iter().map(|(_, p)| (p.x, p.z)).collect();
     super::cells::load_around_points(world, points);
     adopt_saved(world);
 }
@@ -80,9 +81,16 @@ fn tick_launched_corpses(world: &mut World) {
     }
 }
 
-fn saved_candidates(world: &mut World) -> Vec<(Entity, rsf_physics::Vec3)> {
-    let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
-    q.iter(world).filter(|&(e, _)| kinds::kind(world, e).is_some() && is_root(world, e)).map(|(e, t)| (e, t.position.into())).collect()
+type Bodiless = (Without<PhysxBody>, Without<ItemBody>);
+
+/// In no order. `everywhere`: also those in cells not loaded.
+fn saved_candidates(world: &mut World, everywhere: bool) -> Vec<(Entity, rsf_physics::Vec3)> {
+    let mut some: Vec<Entity> = super::census::droppable(world);
+    some.extend(with_query::<Entity, (Or<(With<WorldItem>, With<GibPiece>)>, Bodiless), _>(world, |q, w| q.iter(w).collect::<Vec<_>>()));
+    let placed: Vec<(Entity, rsf_physics::Vec3)> =
+        with_query::<&Transform, Bodiless, _>(world, |q, w| some.into_iter().filter_map(|e| Some((e, q.get(w, e).ok()?.position.into()))).collect());
+    let Some(s) = world.get_non_send::<Scene>() else { return Vec::new() };
+    placed.into_iter().filter(|&(e, p)| (everywhere || s.cells.is_loaded(p)) && kinds::kind(world, e).is_some() && is_root(world, e)).collect()
 }
 
 /// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.
