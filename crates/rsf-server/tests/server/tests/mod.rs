@@ -191,6 +191,7 @@ mod heat_triggers;
 mod holster;
 mod sail;
 mod sash;
+mod idle_timers;
 mod impact_effect_draws;
 mod impact_effect_water;
 mod instant_camera;
@@ -265,6 +266,8 @@ mod physx_one_step;
 mod physx_one_step_boat;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
+#[cfg(feature = "physx")]
+mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
@@ -343,6 +346,7 @@ mod movement;
 mod demo_snapshot;
 mod parenting;
 mod occlusion;
+mod monument_blocker_hits;
 mod persist;
 mod persist_aboard;
 mod persist_loaded;

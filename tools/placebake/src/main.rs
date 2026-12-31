@@ -23,6 +23,7 @@ mod weapons;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use rsf_assets::localization::Phrases;
 use rsf_assets::{Library, Resolver, catalog};
 use serde_json::{Value as Json, json};
 
@@ -72,9 +73,11 @@ fn run_weapons(args: &[String], bundles: &std::path::Path) -> Result<(), String>
     let lib = Library::open_dir(bundles).map_err(|e| format!("{}: {e}", bundles.display()))?;
     let res = Resolver::new(&lib);
     let cat = catalog::build(&res);
+    let phrases = Phrases::load_english(&res).map_err(|e| format!("English phrases: {e}"))?;
     let cx = Cx {
         res: &res,
         cat: &cat,
+        phrases: &phrases,
     };
     let (prefabs, missing) = weapons::bake(&cx, &truth);
     let n = prefabs.as_array().map_or(0, Vec::len);
@@ -103,9 +106,11 @@ fn run() -> Result<(), String> {
     let lib = Library::open_dir(&bundles).map_err(|e| format!("{}: {e}", bundles.display()))?;
     let res = Resolver::new(&lib);
     let cat = catalog::build(&res);
+    let phrases = Phrases::load_english(&res).map_err(|e| format!("English phrases: {e}"))?;
     let cx = Cx {
         res: &res,
         cat: &cat,
+        phrases: &phrases,
     };
     if args.iter().any(|a| a == "--climate") {
         write(&out, &climate::bake(&res)?)?;

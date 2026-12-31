@@ -12,18 +12,13 @@ pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("ModularCar.UpdateClients", "run by vehicle::update"),
     ("BasePlayer.UpdateClanLastSeen", "run by clans::player"),
     ("DynamicNavMesh.FinishBuildingNavmesh", "lands Unity's navmesh build, nothing else"),
-    ("BasePlayer.StatSave", "TODO"),
-    ("BoatAI.NightCheck", "TODO"),
-    ("BoatBuildingStation.CheckAutoClose", "TODO"),
-    ("Chicken.QueueEggDropCheck", "TODO: check that animal::chicken lays without it"),
+    ("BasePlayer.StatSave", "writes Steam's player stats, nothing else"),
     ("DiveSiteBuoy.UpdateMovement", "TODO"),
-    ("MissionPoint.DropToGround", "TODO"),
-    ("MonumentBlocker.DecayTick", "TODO: recorded runs only (clocks::queues)"),
-    ("NPCPlayer.TickMovement", "TODO"),
+    ("MissionPoint.DropToGround", "run by notify::mission_positions as it loads the points"),
+    ("NPCPlayer.TickMovement", "moves nobody: no class overrides IsNavRunning, a mounted NPC is set to where it is"),
     ("RadiationSphere.UpdateRadiation", "nothing to set: its trigger is inactive in the prefab and RadiationLights empty (radiation_sphere)"),
-    ("SimpleShark.CheckSleepState", "TODO"),
-    ("VendingMachineMapMarker.TryUpdatePosition", "TODO"),
-    ("VineSwingingTree.RefreshVineState", "TODO"),
+    ("SimpleShark.CheckSleepState", "TODO: sets `sleeping`, read only by the Think that isn't run (animal::shark)"),
+    ("VineSwingingTree.RefreshVineState", "TODO: the launch points' ranges and arrival points aren't in truth"),
 ];
 
 /// Runs `a`'s body; false: its method has no action here.
@@ -69,7 +64,12 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::npc::shopkeeper::GREETING => {
             crate::npc::shopkeeper::greeting(world, e);
         }
-        crate::dive_buoy::CHECK => crate::dive_buoy::check_for_nearby_players(world, e),
+        crate::animal::chicken::QUEUE_CHECK => crate::animal::chicken::check_egg_drop(world, e),
+        crate::monument_blocker::DECAY_TICK => crate::monument_blocker::decay_tick(world, e),
+        crate::spawn_group::boat_ai::night::CHECK => crate::spawn_group::boat_ai::night::night_check(world, e),
+        crate::deployable::boat_station::CHECK_AUTO_CLOSE => crate::deployable::boat_station_blockers::check_auto_close(world, e),
+        crate::deployable::display::vending_marker::TRY_UPDATE_POSITION => crate::deployable::display::vending_marker::try_update_position(world, e),
+        crate::dive_buoy::CHECK =>crate::dive_buoy::check_for_nearby_players(world, e),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
         super::position_net::UPDATE_NETWORK_GROUP => super::regroup::run_handler_invoke(world, e),
         super::global::SEND_GLOBAL_NETWORK_UPDATE => {}

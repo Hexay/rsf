@@ -181,7 +181,10 @@ fn socket_mod(j: &Json) -> SocketModDef {
         local_position,
         local_rotation,
         grouping: j.get("grouping").and_then(Json::as_u64).map(|g| g as usize),
-        failed_phrase: (!token.is_empty()).then(|| (token, str_of(phrase, "legacyEnglish"))),
+        failed_phrase: (!token.is_empty()).then(|| {
+            let english = if phrase.get("english").is_some() { "english" } else { "legacyEnglish" };
+            (token, str_of(phrase, english))
+        }),
     }
 }
 

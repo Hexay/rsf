@@ -2,12 +2,14 @@
 //! `BaseEntity`, `EntityListScriptableObject` groups) become prefab ids.
 
 use rsf_assets::catalog::Catalog;
+use rsf_assets::localization::Phrases;
 use rsf_assets::{AssetRef, Located, Resolver, SectionId, Value, behaviour};
 use serde_json::{Map, Value as Json, json};
 
 pub struct Cx<'a, 'r> {
     pub res: &'r Resolver<'a>,
     pub cat: &'r Catalog<'r>,
+    pub phrases: &'r Phrases,
 }
 
 impl Cx<'_, '_> {
@@ -41,11 +43,13 @@ impl Cx<'_, '_> {
                 let guid = m.get("guid").and_then(Value::as_str).unwrap_or("");
                 json!(self.cat.manifest.path_of(guid).unwrap_or_default())
             }
-            Value::Map(m) => Json::Object(
-                m.iter()
-                    .map(|(k, x)| (k.clone(), self.value(x)))
-                    .collect::<Map<_, _>>(),
-            ),
+            Value::Map(m) => {
+                let mut out: Map<_, _> = m.iter().map(|(k, x)| (k.clone(), self.value(x))).collect();
+                if m.contains_key("token") && m.contains_key("legacyEnglish") {
+                    out.insert("english".into(), json!(self.phrases.english(v).unwrap_or_default()));
+                }
+                Json::Object(out)
+            }
         }
     }
 

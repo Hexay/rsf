@@ -35,8 +35,11 @@ pub(super) fn blockers() -> Vec<Value> {
             "$colliders": [{"$type": "BoxCollider", "enabled": true, "isTrigger": true, "center": xyz(center), "size": xyz(size),
                 "rotation": rotation, "lossyScale": scale}]})
     };
-    BLOCKERS.map(record).to_vec()
+    BLOCKERS.into_iter().chain([AUTO_CLOSE]).map(record).collect()
 }
+
+/// `AutoClosePlayerTrigger`, as [`BLOCKERS`].
+pub(super) const AUTO_CLOSE: (&str, [f32; 3], [f32; 3], f32) = ("AutoClosePlayerTrigger", [0.0, 7.0, -18.14], [80.0, 20.0, 100.0], 1.0);
 
 /// The components.json records of [`parts`]: bounds alone.
 pub(super) fn part_bounds() -> [Value; 3] {

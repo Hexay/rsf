@@ -31,7 +31,7 @@ fn float(x: &Value) -> f32 {
     }
 }
 
-fn floats<const N: usize>(x: &Value) -> [f32; N] {
+pub fn floats<const N: usize>(x: &Value) -> [f32; N] {
     std::array::from_fn(|i| float(&x[i]))
 }
 
