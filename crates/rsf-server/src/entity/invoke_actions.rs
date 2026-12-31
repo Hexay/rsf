@@ -16,7 +16,6 @@ pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("MissionPoint.DropToGround", "run by notify::mission_positions as it loads the points"),
     ("NPCPlayer.TickMovement", "moves nobody: no class overrides IsNavRunning, a mounted NPC is set to where it is"),
     ("RadiationSphere.UpdateRadiation", "nothing to set: its trigger is inactive in the prefab and RadiationLights empty (radiation_sphere)"),
-    ("VineSwingingTree.RefreshVineState", "TODO: the launch points' ranges and arrival points aren't in truth"),
 ];
 
 /// Runs `a`'s body; false: its method has no action here.
@@ -44,6 +43,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         || crate::base::gesture_door::run_method(world, e, a.key.method)
         || crate::guns::compound_bow::run_method(world, e, a.key.method)
         || crate::notify::gesture::run_method(world, e, a.key.method)
+        || crate::vehicle::vine::run_method(world, e, a.key.method)
     {
         return true;
     }

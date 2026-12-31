@@ -152,6 +152,7 @@ pub fn init_restored(world: &mut World) {
     crate::io::spawn::post_server_load(world);
     crate::loot::fridge_disk::post_server_load_all(world);
     crate::vehicle::balloon_equip::post_server_load(world);
+    crate::vehicle::vine::post_server_load(world);
     crate::io::splash_targets::post_server_load(world);
     crate::deployable::electric::torch_holder::post_server_load(world);
     crate::deployable::games::card_host::post_server_load(world);

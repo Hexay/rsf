@@ -49,6 +49,8 @@ fn a_furnace_smelts_ore_at_vanillas_rate_and_stops_without_fuel() {
     move_item(&mut b, 1, wood, uid, -1, 20);
     move_item(&mut b, 1, ore, uid, -1, 10);
     move_item(&mut b, 1, frags, uid, 3, 5);
+    let out = move_item(&mut b, 1, frags, uid, 3, 2);
+    assert_eq!(container_updates(&out), 1, "a refused part was split off and put back");
     let c = oven_items(&b, id);
     let slot = |id: i32| c.items.iter().find(|i| i.itemid == id).map(|i| i.position);
     assert_eq!((slot(WOOD), slot(METAL_ORE)), (Some(0), Some(1)), "fuel 0, input 1");

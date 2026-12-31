@@ -94,6 +94,27 @@ impl Rider {
 
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_rider_gets_off_where_the_horse_has_run_to() {
+    let _lock = one_scene();
+    let mut r = Rider::mounted();
+    let start = r.at().position;
+    r.hold(FORWARD | SPRINT, 80);
+    r.hold(BACKWARD, 32);
+    let w = r.h.sim.world_mut();
+    let seat = crate::vehicle::seats_of(w, r.horse)[0];
+    let entity = crate::deployable::ctx::net_id(w, seat);
+    let off = |a: Vec3, b: Vec3| (a.x - b.x).hypot(a.z - b.z);
+    let saddle = crate::entity::bounds::world_frame(w, seat).0;
+    let m = rsf_net::RpcMessage { entity, name_id: crate::vehicle::mount::RPC_WANTS_DISMOUNT, args: vec![] };
+    r.h.send(1, rsf_net::Payload::encode(&m).unwrap());
+    let (horse, player) = (r.at().position, r.h.sim.world().get::<Transform>(r.player).unwrap().position);
+    println!("horse: ran {:.1} m, saddle {:.2} m from it, rider {:.2} m, health {}", off(horse, start), off(saddle.into(), horse), off(player, horse), r.health(r.player));
+    assert!(!r.rides() && r.health(r.player) > 0.0, "died getting off");
+    assert!(off(horse, start) > 15.0 && off(saddle.into(), horse) < 1.0 && off(player, horse) < 3.0);
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_rider_gallops_a_horse() {
     let _lock = one_scene();
     let mut r = Rider::mounted();

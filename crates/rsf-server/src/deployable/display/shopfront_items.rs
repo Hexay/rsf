@@ -50,16 +50,14 @@ pub fn refuses_take(world: &mut World, e: Entity, player: Entity, uid: u64) -> b
     true
 }
 
-/// MoveItem into `container` on the other side: refused, with a toast while it is locked.
+/// MoveItem into `container` on the other side: refused, with a toast while it is locked (`Some(true)`: before `SplitItem`).
 /// TODO(exact): vanilla lets an item into a backpack lying there (its contents have their own rule).
-pub fn refuses_other_side(world: &mut World, e: Entity, player: Entity, container: u64, split: bool) -> bool {
-    let Some(c) = other_side(world, e, player).filter(|c| nested::container(c, container).is_some()) else { return false };
-    if c.is_locked() {
+pub fn refused_by_other_side(world: &mut World, e: Entity, player: Entity, container: u64) -> Option<bool> {
+    let locked = other_side(world, e, player).filter(|c| nested::container(c, container).is_some())?.is_locked();
+    if locked {
         show_toast(world, player, CONTAINER_LOCKED, &[]);
-    } else if split {
-        merge_back(world);
     }
-    true
+    Some(locked)
 }
 
 /// `SplitItem`'s part goes back to its stack, its uid is spent.
@@ -72,15 +70,11 @@ fn merge_back(world: &mut World) {
 /// inventory; the part of a split has no owner yet and is refused.
 /// TODO(exact): a split onto a different item stays split in the player's container.
 #[crate::probe::hit]
-pub fn can_accept(world: &mut World, e: Entity, player: Entity, uid: u64, split: bool) -> bool {
+pub fn can_accept(world: &World, e: Entity, player: Entity, uid: u64, split: bool) -> bool {
     if !ctx::is(world, e, CLASS) {
         return true;
     }
-    if split {
-        merge_back(world);
-        return false;
-    }
-    side(world, e, player).is_some() && world.get::<PlayerInventory>(player).is_some_and(|i| i.containers.find(uid).is_some())
+    !split && side(world, e, player).is_some() && world.get::<PlayerInventory>(player).is_some_and(|i| i.containers.find(uid).is_some())
 }
 
 /// Item.MoveToContainer's swap on a side: out of its container the item has no owner, so the side
@@ -114,7 +108,10 @@ fn to_the_end(c: &mut ItemContainer, uids: [u64; 2]) {
 /// (the other side, a split, a swap).
 pub fn refuses_inside(world: &mut World, e: Entity, player: Entity, m: &Move, item: &Item) -> bool {
     let split = m.amount < item.amount;
-    if refuses_other_side(world, e, player, m.to, split) {
+    if let Some(locked) = refused_by_other_side(world, e, player, m.to) {
+        if split && !locked {
+            merge_back(world);
+        }
         return true;
     }
     let Some(own) = source::get(world, player, e).filter(|c| c.uid == m.to && ctx::is(world, e, CLASS)) else { return false };

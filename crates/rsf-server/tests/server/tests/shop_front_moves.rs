@@ -115,9 +115,10 @@ fn nobody_takes_from_the_other_side() {
 #[test]
 fn a_part_of_a_stack_is_refused_and_goes_back() {
     let mut s = shop();
-    move_item(&mut s.b, 2, s.stone, CUSTOMER_SIDE, -1, 20);
+    let out = move_item(&mut s.b, 2, s.stone, CUSTOMER_SIDE, -1, 20);
     assert_eq!(s.sides(), [vec![], vec![]]);
     assert_eq!(s.main_of(s.customer), [(s.stone, 50)]);
+    assert_eq!(container_updates(&out), 1, "split and put back: sent");
 }
 
 #[test]

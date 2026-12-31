@@ -61,6 +61,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     if crate::vehicle::mount::is_mountable(world, e) {
         crate::vehicle::mountable_port::do_server_destroy(world, e);
     }
+    crate::vehicle::vine::do_server_destroy(world, e);
     crate::io::tank::on_kill(world, e);
     crate::loot::fridge::do_server_destroy(world, e);
     super::file_storage::do_server_destroy(world, e);
