@@ -12,6 +12,8 @@ pub mod car_body_live;
 #[cfg(feature = "physx")]
 pub mod bike_px;
 #[cfg(feature = "physx")]
+mod car_com;
+#[cfg(feature = "physx")]
 pub mod car_px;
 #[cfg(feature = "physx")]
 pub mod ram_px;
