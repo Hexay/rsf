@@ -159,7 +159,8 @@ dismount point (`persist::mounted`, once the children have colliders). A vending
 
 No save loaded: `ServerMgr`'s `SpawnMapEntities(FindMapEntities())` = `entity::map_spawn::spawn_fresh`
 (from `determinism::start::install_free`): every map entity of truth `mapspawn.<size>.<seed>.json` (tools/truth
-`MapSpawnDump`, a fresh cached-map boot: `MAP=` on truth-run.sh) spawned with its
+`MapSpawnDump`, a fresh cached-map boot: `MAP=` on truth-run.sh), or on a map without one of `mapprefabs.json` placed by
+the .map's records (`entity::map_prefabs`), spawned with its
 ServerInit in tap SpawnOrder's `key` order, then the scene's IO wires (`io::map_wires`) and each
 node's `PostMapEntitySpawn` → `Init`. Not ported: ElevatorStatic's lift and the static
 MicrophoneStand's child; ElevatorStatic/ConnectedSpeaker wires (no rsf-io node). Ours fills the

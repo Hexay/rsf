@@ -37,12 +37,15 @@ fn card_reader(world: &mut World, e: Entity) {
     }
 }
 
+/// CardReader's AccessLevel1..3.
+pub const ACCESS_LEVELS: [i32; 3] = [RESERVED1, RESERVED2, RESERVED3];
+
 /// A map card reader's scene `accessLevel` (not in truth's prefab fields): its AccessLevel flags as
 /// vanilla's spawn left them (`dumped`, mapspawn.json).
 pub fn scene_access_level(world: &mut World, e: Entity, dumped: i32) {
     if ctx::is(world, e, "CardReader") {
         let mut level = 0;
-        for (k, flag) in [RESERVED1, RESERVED2, RESERVED3].into_iter().enumerate() {
+        for (k, flag) in ACCESS_LEVELS.into_iter().enumerate() {
             set_local(world, e, flag, dumped & flag != 0);
             if dumped & flag != 0 {
                 level = k as i32 + 1;
