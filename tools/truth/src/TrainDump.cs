@@ -136,9 +136,7 @@ namespace Rsf.Truth
                 rec["rearBogieLocalOffset"] = V(t.Field("rearBogieLocalOffset").GetValue<Vector3>());
                 rec["boundsCenter"] = V(car.bounds.center);
                 rec["boundsExtents"] = V(car.bounds.extents);
-                foreach (var f in new[] { "decayTickSpacing", "collisionDamageDivide", "derailCollisionForce" })
-                    rec[f] = Bits(t.Field(f).GetValue<float>());
-                rec["collisionEffect"] = car.collisionEffect?.resourcePath;
+                rec["decayTickSpacing"] = Bits(t.Field("decayTickSpacing").GetValue<float>());
                 cars.Add(rec);
             }
             return cars;
