@@ -113,8 +113,9 @@ fn balloon(world: &mut World, e: Entity) {
         if !stuck {
             return;
         }
-        // TODO(exact): its two AddForceAtPosition at buoyancyPoint (up 20 g, this × 20 sideways): the body takes no outside force
-        crate::rand::on_unit_sphere(world, BALLOON);
+        let _sphere = crate::rand::on_unit_sphere(world, BALLOON);
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::balloon::decay_push(world, e, _sphere);
     }
     if crate::determinism::start::time(world) - b.last_blast >= 600.0 && (inflated || is_outside(world, e)) {
         self_decay(world, e, 1.0 / balloon_minutes(world));

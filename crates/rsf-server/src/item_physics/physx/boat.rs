@@ -22,6 +22,8 @@ use crate::vehicle::attached_modules::live_save;
 const BOBBER: &str = "FishingBobber";
 /// A dropped parachute: the same.
 const CANOPY: &str = "ParachuteUnpacked";
+/// No Buoyancy: its own forces (`balloon`).
+const BALLOON: &str = "HotAirBalloon";
 
 /// The boat's Rigidbody (components.json) with `ServerInit`'s `centerOfMass`.
 #[derive(Debug, Clone, Copy)]
@@ -69,15 +71,15 @@ pub fn reparented_shapes(lib: &rsf_physics::library::ColliderLibrary, prefab: u3
 }
 
 /// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
-/// (`centreOfMassTransform`), a fishing bobber or a dropped canopy (`centreOfMassRoot`), with a dumped Rigidbody and that centre of mass,
-/// or an untied underwater crate.
+/// (`centreOfMassTransform`), a hot air balloon, a fishing bobber or a dropped canopy (`centreOfMassRoot`), with a dumped
+/// Rigidbody and that centre of mass, or an untied underwater crate.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
     let com_field = if info.is("BaseBoat") {
         Some("centerOfMass")
     } else if info.is("BaseSubmarine") {
         Some("centreOfMassTransform")
-    } else if info.is(BOBBER) {
+    } else if info.is(BOBBER) || info.is(BALLOON) {
         Some("centerOfMass")
     } else if info.is(CANOPY) {
         Some("centreOfMassRoot")
@@ -143,7 +145,11 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// TODO(exact): PlayerBoat (its `SetToKinematic`).
 pub(super) fn adopt_loaded(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &crate::vehicle::Vehicle), Without<PhysxBody>>();
-    let loaded: Vec<Entity> = q.iter(world).filter(|(_, v)| !v.buoyancy_offsets.is_empty()).map(|(e, _)| e).collect();
+    let mut loaded: Vec<Entity> = q.iter(world).filter(|(_, v)| !v.buoyancy_offsets.is_empty()).map(|(e, _)| e).collect();
+    if !live_save(world) {
+        let mut engines = world.query_filtered::<(Entity, &crate::vehicle::engine::Engine), Without<PhysxBody>>();
+        loaded.extend(engines.iter(world).filter(|(_, en)| en.0.kind == rsf_vehicle::Kind::Balloon).map(|(e, _)| e));
+    }
     for e in loaded {
         if !crate::deployable::ctx::is(world, e, "PlayerBoat") && rigidbody(world, e).is_some() {
             join(world, e);

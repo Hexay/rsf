@@ -358,6 +358,11 @@ impl Env for WorldEnv<'_> {
     }
 
     #[cfg(feature = "physx")]
+    fn balloon_forces(&mut self, balloon: &mut rsf_vehicle::balloon::Balloon, on: bool) {
+        crate::item_physics::physx::balloon::fixed_update(self.world, self.e, balloon, on);
+    }
+
+    #[cfg(feature = "physx")]
     fn sub_forces(&mut self, sub: &mut rsf_vehicle::sub::Sub, drive: &rsf_vehicle::sub_drive::SubDrive, moving_or_on: bool) {
         crate::item_physics::physx::sub_drive::fixed_update(self.world, self.e, sub, drive, moving_or_on);
     }

@@ -4,7 +4,7 @@
 use std::sync::MutexGuard;
 use std::time::Duration;
 
-use bevy_ecs::prelude::Entity;
+use bevy_ecs::prelude::{Entity, World};
 use rsf_vehicle::input::button::{FORWARD, LEFT};
 
 use super::harness::{A_ID, Harness, tick_holding};
@@ -65,10 +65,15 @@ pub(super) fn alongside(path: &str, adrift: u32) -> Skipper {
 
 /// A player joins and is put beside the driver's seat of `boat`.
 pub(super) fn skipper(mut h: Harness, boat: Entity, bobbed: f32, lock: MutexGuard<'static, ()>) -> Skipper {
+    let beside = beside_seat(h.sim.world_mut(), boat);
+    standing(h, boat, beside, bobbed, lock)
+}
+
+/// A player joins and is put at `beside`, near `boat`.
+pub(super) fn standing(mut h: Harness, boat: Entity, beside: Vec3, bobbed: f32, lock: MutexGuard<'static, ()>) -> Skipper {
     h.join(1, A_ID);
     let player = h.sim.world().resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
     let mut s = Skipper { h, stream: Default::default(), boat, player, held: 0, bobbed, _lock: lock };
-    let beside = s.beside_seat();
     s.h.sim.world_mut().get_mut::<Transform>(player).unwrap().position = beside;
     s.stream = s.h.wake(1, beside).0;
     for _ in 0..4 {
@@ -77,17 +82,16 @@ pub(super) fn skipper(mut h: Harness, boat: Entity, bobbed: f32, lock: MutexGuar
     s
 }
 
-impl Skipper {
-    /// A metre behind the driver's seat: the player looks along +z, at it.
-    fn beside_seat(&mut self) -> Vec3 {
-        let w = self.h.sim.world_mut();
-        let seat = crate::vehicle::seats_of(w, self.boat).into_iter().find(|&s| crate::vehicle::is_driver_seat(w, self.boat, s)).unwrap();
-        let p = crate::entity::bounds::world_frame(w, seat).0;
-        // a tugboat's wheelhouse has no room behind the wheel
-        let back = if ctx::is(w, self.boat, "Tugboat") { 0.0 } else { 1.0 };
-        Vec3::new(p.x, p.y, p.z - back)
-    }
+/// A metre behind the driver's seat: the player looks along +z, at it.
+fn beside_seat(w: &mut World, boat: Entity) -> Vec3 {
+    let seat = crate::vehicle::seats_of(w, boat).into_iter().find(|&s| crate::vehicle::is_driver_seat(w, boat, s)).unwrap();
+    let p = crate::entity::bounds::world_frame(w, seat).0;
+    // a tugboat's wheelhouse has no room behind the wheel
+    let back = if ctx::is(w, boat, "Tugboat") { 0.0 } else { 1.0 };
+    Vec3::new(p.x, p.y, p.z - back)
+}
 
+impl Skipper {
     pub fn rpc(&mut self, target: Entity, name_id: u32, args: Vec<u8>) {
         let entity = ctx::net_id(self.h.sim.world(), target);
         let m = rsf_net::RpcMessage { entity, name_id, args };

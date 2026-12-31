@@ -10,6 +10,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, quat, v3};
 
 use super::harness::{A_ID, Harness};
+use super::physx_one_step_balloon as balloon;
 use super::physx_one_step_boat as boat;
 use super::physx_one_step_record::{Rec, load};
 use crate::entity::Transform;
@@ -38,6 +39,9 @@ fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
     if r.is_boat() {
         return boat::put(w, e, r, next);
     }
+    if r.is_balloon() {
+        return balloon::put(w, e, r, next);
+    }
     {
         let v = &mut w.get_mut::<Engine>(e).unwrap().0;
         r.model(v, next);
@@ -59,7 +63,7 @@ fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
 }
 
 fn compare(w: &World, e: Entity, r: &Rec, next: &Rec) -> Row {
-    let st = if r.is_boat() { boat::state(w, e) } else { cars::state(w, e).expect("left the scene") };
+    let st = if r.is_boat() || r.is_balloon() { boat::state(w, e) } else { cars::state(w, e).expect("left the scene") };
     let q = quat(next.rotation[0], next.rotation[1], next.rotation[2], next.rotation[3]);
     let local = |a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
         let d = v3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -69,7 +73,11 @@ fn compare(w: &World, e: Entity, r: &Rec, next: &Rec) -> Row {
     let place = (0..3).map(|i| (st.p[i] - next.position[i]).powi(2)).sum::<f32>().sqrt() * 1000.0;
     let same = (0..4).map(|i| st.q[i] * next.rotation[i]).sum::<f32>().abs().min(1.0);
     let v = &w.get::<Engine>(e).unwrap().0;
-    let (own, mut note) = if r.is_boat() { boat::own_state(w, e, next) } else { next.own_state(v) };
+    let (own, mut note) = match r {
+        r if r.is_boat() => boat::own_state(w, e, next),
+        r if r.is_balloon() => balloon::own_state(w, e, next),
+        _ => next.own_state(v),
+    };
     let _ = write!(note, " on {}", below(w, e));
     Row { t: r.time, kind: r.kind(), off: [dv[2], dv[0], dv[1], dw[0], dw[1], dw[2], place, 2.0 * same.acos().to_degrees(), own], note }
 }
@@ -198,14 +206,17 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
     let w = h.sim.world_mut();
     let left = quat(first.rotation[0], first.rotation[1], first.rotation[2], first.rotation[3]).rotate(v3(-1.3, 0.1, 0.0));
     let beside = Vec3::new(first.position[0] + left.x, first.position[1] + left.y, first.position[2] + left.z);
-    let (beside, seat) = if first.is_boat() { boat::beside_wheel(w, e) } else { (beside, crate::vehicle::seats_of(w, e)[0]) };
+    let (beside, seat) = match first {
+        r if r.is_boat() => boat::beside_wheel(w, e),
+        _ => (beside, crate::vehicle::seats_of(w, e).first().copied().unwrap_or(Entity::PLACEHOLDER)),
+    };
     let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
     w.get_mut::<Transform>(player).unwrap().position = beside;
     h.wake(1, beside);
     (0..24).for_each(|_| drop(h.advance(TICK)));
-    let entity = crate::deployable::ctx::net_id(h.sim.world(), e);
     let wheels = first.is("Bike") || first.is("ModularCar");
-    if !wheels {
+    if !wheels && !first.is_balloon() {
+        let entity = crate::deployable::ctx::net_id(h.sim.world(), e);
         h.send(1, rsf_net::Payload::encode(&rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] }).unwrap());
         assert_eq!(mounted_on(h.sim.world(), seat), Some(player), "not in the driver's seat");
     }

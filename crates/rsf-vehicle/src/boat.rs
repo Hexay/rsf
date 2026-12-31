@@ -300,5 +300,6 @@ pub fn balloon_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if inflated {
             env.send_network_update(v.id);
         }
+        env.balloon_forces(&mut v.balloon, on);
     })
 }

@@ -105,10 +105,14 @@ pub fn boat_ai_stop_engine(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub(super) fn balloon_loaded(world: &World, e: Entity) -> rsf_vehicle::balloon::Balloon {
     let rec = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.hot_air_balloon.as_deref());
-    match rec {
-        Some(h) => rsf_vehicle::balloon::Balloon { inflation: h.inflation_amount, last_blast: crate::determinism::start::time(world) - h.since_last_blast, ..Default::default() },
-        None => rsf_vehicle::balloon::Balloon { last_blast: super::vanilla_time_zero(world), ..Default::default() },
-    }
+    let (inflation, last_blast) = match rec {
+        Some(h) => (h.inflation_amount, crate::determinism::start::time(world) - h.since_last_blast),
+        None => (0.0, super::vanilla_time_zero(world)),
+    };
+    // ServerInit's `avgTerrainHeight`
+    let at = crate::entity::bounds::world_frame(world, e).0;
+    let avg_terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(at.x, at.z));
+    rsf_vehicle::balloon::Balloon { inflation, last_blast, avg_terrain, ..Default::default() }
 }
 
 /// port: HotAirBalloon.Save's `inflationAmount` and `sinceLastBlast` (PassedSince the save's

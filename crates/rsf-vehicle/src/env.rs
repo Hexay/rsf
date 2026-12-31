@@ -177,6 +177,8 @@ pub trait Env {
     }
     /// `BaseSubmarine.VehicleFixedUpdate`'s climb, thrust and rudder on the body ([`crate::sub_drive`]).
     fn sub_forces(&mut self, _sub: &mut crate::sub::Sub, _drive: &crate::sub_drive::SubDrive, _moving_or_on: bool) {}
+    /// `HotAirBalloon.FixedUpdate` from `currentBuoyancy` on, on the body ([`crate::balloon_lift`]).
+    fn balloon_forces(&mut self, _balloon: &mut crate::balloon::Balloon, _on: bool) {}
     /// `GetTorpedoContainer()?.inventory.HasAmmo(TORPEDO)`; `None`: no container.
     fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
         None
