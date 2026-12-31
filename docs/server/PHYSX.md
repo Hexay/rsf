@@ -78,6 +78,9 @@ bodies entered the scene and packs four contacts into one SIMD block, so the ord
 takes the pose's rotation renormalised (`rsf_physx::State::transform_q`). A booted save's bodies join in the save's
 file order, in two passes (`physx/load_join.rs`).
 
+A pair meets when the layer matrix allows it and neither collider's `excludeLayers` names the other's layer (filter
+word3): a barrel's inner capsule meets no body, a helicopter's hull no dropped item or corpse.
+
 A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
