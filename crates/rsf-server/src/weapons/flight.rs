@@ -239,7 +239,9 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     let mut hits = if b.started { Vec::new() } else { super::start_contact::start_contacts(world, pos, dir, b.def.radius, mask, skip_owners(world, e)) };
     b.started = true;
     if hits.is_empty() {
-        hits.extend(cast(world, e, pos, dir, b.def.radius, len, mask));
+        // the sphere still finds what the box starts in, which its sweep leaves out
+        let boxed = super::box_sweep::first_hit(world, e, pos, dir, len, mask, skip_owners(world, e));
+        hits.extend(boxed.into_iter().chain(cast(world, e, pos, dir, b.def.radius, len, mask)).min_by(|a, b| a.distance.total_cmp(&b.distance)));
     }
     let Some(&h) = hits.first() else {
         world.entity_mut(e).insert(b);

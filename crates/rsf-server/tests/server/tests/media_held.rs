@@ -184,6 +184,39 @@ fn a_thrown_recorder_plays_and_stops() {
     }
 }
 
+/// accept-cassettes-v1: a corner meets the ground before the middle reaches the boom box beside it.
+#[test]
+fn a_thrown_recorders_edge_lands_beside_a_box() {
+    use rsf_physics::library::{ColliderLibrary, Part, PartShape};
+    use rsf_physics::{Collider, Geom, Obb, Quat, v3};
+    let mut library = ColliderLibrary::default();
+    let shape = PartShape::Box { center: v3(0.0, 0.0, 0.0), size: v3(0.4, 0.1, 0.4) };
+    library.insert_prefab(DEPLOYED_RECORDER, vec![Part { layer: 0, exclude_layers: 0, chain: vec![], shape }]);
+    let physics = crate::physics::Physics { library: std::sync::Arc::new(library), ..crate::physics::Physics::empty() };
+    let mut f = Fight::with(Content { physics: Some(physics), ..content() });
+    let at = Vec3::new(f.a_pos.x + 3.0, f.a_pos.y + 3.0, f.a_pos.z);
+    let w = f.h.sim.world_mut();
+    w.resource_mut::<crate::combat::data::CombatData>().layers = Some([u32::MAX; 32]);
+    let boombox = spawn(w, STATIC, Vec3::new(at.x, at.y - 0.6, at.z), None);
+    let boombox = id(w, boombox);
+    let solid = |x: f32, y: f32, half, owner| {
+        let geom = Geom::Box(Obb { center: v3(at.x + x, at.y + y, at.z), rotation: Quat::IDENTITY, half });
+        Collider { geom, layer: 0, owner, px: None }
+    };
+    let physics = w.resource::<crate::physics::Physics>();
+    physics.world.add_dynamic(solid(0.17, -0.35, v3(0.05, 0.05, 0.3), 0));
+    physics.world.add_dynamic(solid(0.0, -0.6, v3(0.1, 0.1, 0.1), boombox));
+    let e = spawn(w, DEPLOYED_RECORDER, at, None);
+    let body = crate::weapons::flight::Body::new(w, e, v3(0.0, 0.0, 0.0));
+    w.entity_mut(e).insert(body);
+    f.h.advance(Duration::from_secs(1));
+    let w = f.h.sim.world();
+    assert!(w.get::<crate::weapons::world_object::Parented>(e).is_none(), "on the ground, not on the box");
+    // the height is box_sweep's TODO(exact)
+    let x = w.get::<crate::entity::Transform>(e).unwrap().position.x - at.x;
+    assert!((0.12 - 1e-3..=0.2 + 1e-3).contains(&x), "where the box's edge overlaps the ground: {x}");
+}
+
 #[test]
 fn a_playing_static_box_takes_a_fortieth_a_second() {
     let mut f = fight("");
