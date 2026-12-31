@@ -367,6 +367,9 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
         access::set_owner(world, e, owner);
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    if let Some((p, _)) = parent.filter(|_| d.saved && !d.embedded) {
+        super::mount_points::saved_as_vehicle(world, e, p.e);
+    }
     if info.is("NPCPlayer") {
         crate::npc::pins::own_spawned(world, e);
     }

@@ -240,15 +240,16 @@ pub fn has_any_slot(world: &World, e: Entity) -> bool {
     slots.0.iter().flatten().any(|id| index.0.get(id).is_some_and(|&c| world.get::<Networkable>(c).is_some()))
 }
 
-/// port: BaseEntity.EnableSaving — a change joins or leaves `saveList`. TODO(exact): joining:
-/// ours adds to the save list only on spawn (`persist::save_list::on_add`).
+/// port: BaseEntity.EnableSaving — a change joins or leaves `saveList`.
 #[crate::probe::hit]
 pub fn enable_saving(world: &mut World, e: Entity, wants: bool) {
     let saving = world.get_resource::<crate::persist::save_list::SaveList>().is_some_and(|l| l.contains(e));
     if saving == wants {
         return;
     }
-    if !wants {
+    if wants {
+        crate::persist::save_list::add_live(world, e);
+    } else {
         crate::persist::save_list::disable_saving(world, e);
     }
 }

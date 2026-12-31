@@ -6,6 +6,7 @@
 
 pub mod bone_id;
 pub mod links;
+pub mod mount_points;
 pub mod parenting;
 pub mod restored;
 mod seat_pose;
