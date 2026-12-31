@@ -399,3 +399,7 @@ shared stream so invoke jitter is vanilla's; `RSF_IO_WORLD` = another server.log
 Every `task *:world` input is a box-local vanilla run under out/ (out/vectors/<set>, out/events11,
 out/events13, out/io-world2), and a box move doesn't copy out/: re-capture each on the oracle install
 from the capture line in its scenario's header (`data/scenarios/<x>.txt`) before running the check.
+
+`navbuild_*` tests (unit/npc_navbuild.rs) read out/vectors/navbuild-e30: `O=$PWD/out/vectors/navbuild-e30; OUT=$O FRAMES=128
+PROBES=<any probes toml> RSF_TAP_NAV=1 RSF_TAP_NAVGEO=$O/geo tools/locked.sh vanilla sh tools/determinism-run.sh` (55 s), then
+`grep -a 'RustNavmesh.AddTile"\|RustNavmesh.FailTile"' $O/probe.jsonl > $O/navtiles.jsonl`.
