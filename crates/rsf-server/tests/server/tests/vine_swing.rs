@@ -5,13 +5,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bevy_ecs::entity::Entity;
-use rsf_net::{Payload, RpcMessage};
+use rsf_net::{Packet, Payload, RpcMessage};
 use rsf_physics::{Collider, Geom, PhysicsWorld, Quat, v3};
 use serde_json::{Value, json};
 
 use super::ballista_fixture::content;
 use super::damage_fixture::player;
-use super::harness::{Harness, tick_with};
+use super::harness::{Harness, packets, tick_with};
 use crate::base::flags::{self, ON, RESERVED1, RESERVED2, RESERVED3};
 use crate::entity::{Networkable, Transform};
 use crate::math::Vec3;
@@ -157,6 +157,20 @@ fn a_swing_carries_the_player_over_and_lets_go_at_the_far_tree() {
     assert!(!j.has(vine, ON) && j.has(vine, RESERVED1) && j.has(vine, RESERVED3));
     assert!((j.z(vine) - 20.0).abs() < 0.01, "at the vacant arrival point: {}", j.z(vine));
     assert!(j.z(player(&j.h, 1)) > 15.0, "the player got off at the far tree");
+}
+
+#[test]
+fn a_swinging_vine_says_where_it_is_every_twentieth_second() {
+    let mut j = Jungle::new(&PAIR);
+    let vine = j.vines()[0];
+    j.rpc(vine, SV_SWING, vec![1]);
+    let id = j.h.sim.world().get::<Networkable>(vine).unwrap().id.0;
+    let mut told = 0;
+    for _ in 0..200 {
+        let sent = j.h.advance(Duration::from_millis(10));
+        told += packets(&sent, 1).iter().filter(|p| matches!(p, Packet::EntityPosition(p) if p.id == id)).count();
+    }
+    assert!((36..=42).contains(&told), "BaseMountable.PositionTickRate is 0.05: {told} in 2 s");
 }
 
 #[test]
