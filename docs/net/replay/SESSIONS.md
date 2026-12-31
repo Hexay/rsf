@@ -123,7 +123,9 @@ the phase decides which side of a player's action the removal falls on. The repl
 - a single line pins too, logged as `1 line, not cross-checked`;
 - else from vanilla's messages (`heartbeat/resends.rs`): the beat marks the container of a used-up item dirty again, so
   the player's next inventory tick (0.1 s) sends the same contents a second time. Counted when the send before it had
-  lost an item and no command of the player came in between; two or more must share one phase. One alone pins nothing: other
+  lost an item and no command of the player came in between; the beat fell due by the start of the send's frame (its `stt`), not by
+  the send, which a long frame can put 85 ms later, and after the player's recorded inventory run before it (without one: 0.1 s
+  before the frame ahead of the send). Two or more must share one phase. One alone pins nothing: other
   things mark a container dirty too. `replay heartbeat` prints both phases, so the probed recordings check the rule;
 - one line off the others' phase, neither source, or no clock records: ours' own phase stays. Such a recording
   can differ where an action follows a used-up item within a second: a limit of the replay, not a
