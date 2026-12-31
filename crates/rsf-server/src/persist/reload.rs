@@ -1,5 +1,6 @@
 //! A model of vanilla's own second save: what `Load(fromDisk)` and Save make of a vanilla save, from vanilla's code, the save and
-//! the prefabs' truth alone. It calls none of the load or save it checks, only `math::unity`, and takes nothing from ours' save.
+//! the prefabs' truth alone. It calls none of the load or save it checks, only `math::unity` and the
+//! visibility grid's cells, and takes nothing from ours' save.
 //! Used by `replay statediff --roundtrip` and `tests::persist_vanilla`; docs/server/PERSISTENCE.md § Verification.
 
 mod camper;
@@ -15,9 +16,13 @@ use crate::base::flags::{BUSY, ON};
 use crate::building::BuildingDefs;
 use crate::deployable::display::vending_defs::VendingDefs;
 use crate::entity::player::{flags, model_flags};
+use crate::entity::regroup::prefab_global_broadcast;
+use crate::entity::spawn::network_range;
+use crate::entity::visibility::VisibilityGrid;
 use crate::math::{Vec3, unity};
 use crate::truth::{PrefabInfo, Prefabs};
 use crate::vehicle::conditionals::data::ModuleData;
+use crate::world::WorldInfo;
 
 /// BaseEntity `Reserved1` / `Reserved2`: a block's rotate and a decay entity's demolish window.
 const RESERVED1: i32 = 0x80;
@@ -64,8 +69,8 @@ fn set_pose(e: &mut Entity, pos: Option<PVec3>, rot: Quat) {
     b.rot = written(unity::euler_angles(rot));
 }
 
-/// `saved` after vanilla's load, saved again at once. `world` is read for the prefabs' truth only.
-/// Not modelled: an orphan's network group (its new cell's) and HalloweenDungeon's draw ([`dungeon_draws`]).
+/// `saved` after vanilla's load, saved again at once. `world` is read for the prefabs' truth, the map's height and the grid only.
+/// Not modelled: the group of an orphan's own children, and HalloweenDungeon's draw ([`dungeon_draws`]).
 pub fn reloaded(world: &World, start: &Start, saved: &[Entity]) -> Vec<Entity> {
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
     let records: Records = saved.iter().map(|e| (uid(e), e)).collect();
@@ -77,7 +82,9 @@ pub fn reloaded(world: &World, start: &Start, saved: &[Entity]) -> Vec<Entity> {
             out.push(e);
             continue;
         };
-        unparent(&mut e, &records);
+        if unparent(&mut e, &records) {
+            regroup(world, &mut e, info);
+        }
         entity_load(&mut e, info, defs.and_then(|d| d.get(prefab)).is_some_and(|c| c.can_be_demolished));
         pooled_strings(&mut e);
         if let (Some(vm), Some(def)) = (e.vending_machine.as_mut(), world.get_resource::<VendingDefs>().and_then(|d| d.by_prefab.get(&prefab))) {
@@ -125,10 +132,21 @@ pub fn to_sav(world: &World, records: &[Entity]) -> Vec<u8> {
 }
 
 /// BaseEntity.Load: `SetParent(null)` when the parent isn't in the save; Save then writes none. A player keeps its own.
-fn unparent(e: &mut Entity, records: &Records) {
-    let lost = e.parent.as_deref().is_some_and(|p| p.uid.0 != 0 && !records.contains_key(&p.uid.0));
-    if lost && e.base_player.is_none() {
+/// Whether it lost one.
+fn unparent(e: &mut Entity, records: &Records) -> bool {
+    let lost = e.base_player.is_none() && e.parent.as_deref().is_some_and(|p| p.uid.0 != 0 && !records.contains_key(&p.uid.0));
+    if lost {
         e.parent = None;
+    }
+    lost
+}
+
+/// SaveRestore.Load's UpdateNetworkGroup of an orphan: the cell at its saved local position, now its world position.
+fn regroup(world: &World, e: &mut Entity, info: &PrefabInfo) {
+    let (Some(grid), Some(map)) = (world.get_resource::<VisibilityGrid>(), world.get_resource::<WorldInfo>()) else { return };
+    let Some(pos) = e.base_entity.as_deref().map(|b| Vec3::from_proto(&b.pos)) else { return };
+    if let Some(n) = e.base_networkable.as_mut().filter(|_| !prefab_global_broadcast(info)) {
+        n.group = grid.group_id(pos, map.height.height(pos.x, pos.z), network_range(info));
     }
 }
 
