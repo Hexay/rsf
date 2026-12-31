@@ -172,7 +172,8 @@ per send). A spawn group's vehicle gets its ServerInit children
 every spline. A fresh car whose `WorldSpaceBounds` hold a Vehicle World collider not its own dies
 (`SpaceIsClear`, `space_is_clear`; the snap moves the car's colliders first; tests/train_space.rs
 checks its 14 baked Vehicle World parts and a second car on the spot); a car with no track within
-15 m dies too (`killofftracktrains`, loading included). Not ported: `TrainCarUnloadable`'s loot fields,
+15 m dies too (`killofftracktrains`, loading included). A fresh `TrainCarUnloadable` is filled from
+traincars.json (`wagon_loot.rs`); its crates' locks aren't. Not ported:
 `ConvarControlledSpawnPopulationRail` (no sidings on the 1000/12345 map: `sidings` is empty).
 
 ## Module conditionals (car modules' colliders; `entity/child_colliders.rs`, `vehicle/conditionals/`)

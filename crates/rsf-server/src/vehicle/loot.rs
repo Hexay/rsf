@@ -54,7 +54,7 @@ fn handler(info: &PrefabInfo, rpc: Rpc) -> Option<(&'static str, Guard)> {
         Rpc::Storage if is("AttackHelicopter") => Some(("rocketStoragePrefab", Visible(3.0))),
         Rpc::Turret if is("AttackHelicopter") => Some(("turretStoragePrefab", Visible(3.0))),
         Rpc::Storage if is("PlayerHelicopterWithFlares") => Some(("flareStoragePrefab", Visible(6.0))),
-        Rpc::ItemStorage if is("Snowmobile") || is("BaseSubmarine") => Some(("itemStoragePrefab", Distance(3.0))),
+        Rpc::ItemStorage if ["Snowmobile", "BaseSubmarine", "TrainCar"].into_iter().any(is) => Some(("itemStoragePrefab", Distance(3.0))),
         Rpc::TorpedoStorage if is("BaseSubmarine") => Some(("torpedoStoragePrefab", Distance(3.0))),
         Rpc::Ammo if is("Catapult") => Some(("ammoStoragePrefab", Visible(3.0))),
         _ => None,
@@ -128,7 +128,7 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         Rpc::TorpedoStorage => mounted_here,
         Rpc::ItemStorage if info.is("Snowmobile") => mounted_here || !flags::has(world, vehicle, ON),
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
-        Rpc::Fuel if info.is("TrainEngine") => super::engine::train::can_be_looted(world, vehicle, player),
+        Rpc::Fuel | Rpc::ItemStorage if info.is("TrainEngine") => super::engine::train::can_be_looted(world, vehicle, player),
         Rpc::Fuel if info.is("ModularCar") => car_can_be_looted(world, vehicle, player),
         _ => true,
     }

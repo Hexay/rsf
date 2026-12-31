@@ -57,6 +57,8 @@ pub struct TrainTracks {
     pub cars: std::collections::HashMap<u32, CarDef>,
     /// `HittableByTrains` by prefab id.
     pub hittable: std::collections::HashMap<u32, super::train_hits::Hittable>,
+    /// `TrainWagonLootData`; none without traincars.json: a fresh wagon stays empty.
+    pub wagon_loot: Option<super::wagon_loot::WagonLoot>,
     /// The `CompleteTrain`s running on them: no truth, but here because a new Resource shifts Bevy's ids.
     pub live: crate::vehicle::engine::train_sets::CompleteTrains,
 }
@@ -141,6 +143,7 @@ impl TrainTracks {
             datas: arr("datas").iter().map(data).collect(),
             cars,
             hittable: Default::default(),
+            wagon_loot: None,
             live: Default::default(),
         }
     }
@@ -159,7 +162,9 @@ pub fn load(world: &mut World) {
     match serde_json::from_str::<Value>(&text) {
         Ok(j) => {
             let mut t = TrainTracks::from_json(&j, |p| world.resource::<super::Prefabs>().id_of(p));
-            t.hittable = super::train_hits::load(&world.resource::<crate::config::ServerConfig>().truth);
+            let cars = super::train_hits::json(&world.resource::<crate::config::ServerConfig>().truth);
+            t.hittable = super::train_hits::hittables(&cars);
+            t.wagon_loot = super::wagon_loot::WagonLoot::from_json(&cars);
             tracing::info!("train tracks: {} splines, {} cars", t.splines.len(), t.cars.len());
             world.insert_resource(t);
         }
