@@ -80,7 +80,11 @@ impl Rec {
     }
 
     pub fn is_boat(&self) -> bool {
-        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c))
+        ["MotorRowboat", "RHIB", "Tugboat", "Kayak"].iter().any(|c| self.is(c)) || self.is_sub()
+    }
+
+    pub fn is_sub(&self) -> bool {
+        self.is("BaseSubmarine") || self.is("SubmarineDuo")
     }
 
     pub fn on(&self, name: &str) -> bool {
@@ -101,6 +105,8 @@ impl Rec {
             "RHIB" => "assets/content/vehicles/boats/rhib/rhib.prefab",
             "Tugboat" => "assets/content/vehicles/boats/tugboat/tugboat.prefab",
             "Kayak" => "assets/content/vehicles/boats/kayak/kayak.prefab",
+            "BaseSubmarine" => "assets/content/vehicles/submarine/submarinesolo.entity.prefab",
+            "SubmarineDuo" => "assets/content/vehicles/submarine/submarineduo.entity.prefab",
             "RidableHorse" => "assets/content/vehicles/horse/ridablehorse.prefab",
             "ModularCar" => "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab",
             // entities.json: only the human-powered ones have the hop
