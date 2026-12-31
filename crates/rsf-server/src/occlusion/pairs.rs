@@ -2,7 +2,7 @@
 //! `BasePlayer.ServerUpdateOcclusionParallel` → `GatherPairs` → `OcclusionLineOfSight` →
 //! `OcclusionSendUpdates` (BasePlayer.cs:13962-14560).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
 
@@ -146,7 +146,7 @@ fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32
         let Some(mut state) = world.get_mut::<OcclusionState>(o.e) else {
             continue;
         };
-        state.last_seen.retain(|id, _| group.iter().any(|&i| infos[i].id == *id));
+        state.forget_left(group.iter().map(|&i| infos[i].id).collect(), o.conn);
         let seen: Vec<Seen> = group
             .iter()
             .map(|&i| match state.last_seen.get(&infos[i].id) {
@@ -181,6 +181,18 @@ fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32
         }
     }
     (to_check, found)
+}
+
+impl OcclusionState {
+    /// port: BasePlayer.OcclusionLeavePlayersGroup — whoever left `group` since the last pass is forgotten. A disconnect
+    /// empties the group without it (OcclusionOnDisconnect), so what was seen before a rejoin is remembered.
+    #[crate::probe::hit]
+    fn forget_left(&mut self, group: HashSet<u64>, conn: Option<ConnId>) {
+        let before = std::mem::replace(&mut self.group, group);
+        if std::mem::replace(&mut self.conn, conn) == conn {
+            self.last_seen.retain(|id, _| self.group.contains(id) || !before.contains(id));
+        }
+    }
 }
 
 /// port: BasePlayer.CustomShouldSkipServerOcclusion's distance half — either outside the grid,
