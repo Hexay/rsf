@@ -349,9 +349,17 @@ impl Env for WorldEnv<'_> {
         self.mounted_count()
     }
 
-    /// The world check's pinned depth; else the flat ocean (level 0, no waves) over the body.
+    /// The world check's pinned depth, else a PhysX body's; without one the flat ocean (level 0, no waves) over it.
     fn sub_depth(&mut self, _ent: u64) -> f32 {
-        super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
+        let depth = super::dump::pinned_depth(self.world, self.e);
+        #[cfg(feature = "physx")]
+        let depth = depth.or_else(|| crate::item_physics::physx::sub_drive::depth(self.world, self.e));
+        depth.unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
+    }
+
+    #[cfg(feature = "physx")]
+    fn sub_forces(&mut self, sub: &mut rsf_vehicle::sub::Sub, drive: &rsf_vehicle::sub_drive::SubDrive, moving_or_on: bool) {
+        crate::item_physics::physx::sub_drive::fixed_update(self.world, self.e, sub, drive, moving_or_on);
     }
 
     fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {

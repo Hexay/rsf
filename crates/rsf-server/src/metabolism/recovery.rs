@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::environment::{radiation_level, water_factor};
+use super::environment::radiation_level;
 use super::radiation::radiation_protection;
 use super::update::{heal, value};
 use crate::modifiers::Type;
@@ -47,9 +47,9 @@ pub(super) fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f3
     move_oxygen(world, e, delta);
 }
 
-/// RunMetabolism's last step, connected or not: oxygen towards `AirFactor` (fully under water, no air).
+/// RunMetabolism's last step, connected or not: oxygen towards `AirFactor`.
 pub(super) fn move_oxygen(world: &mut World, e: Entity, delta: f32) {
-    let air = if water_factor(world, e) >= 1.0 { 0.0 } else { 1.0 };
+    let air = crate::entity::player_move::air_factor(world, e);
     let mut m = super::get_mut(world, e);
     let rate = if air > m.oxygen.value { 1.0 } else { 0.1 };
     m.oxygen.move_towards(air, delta * rate);

@@ -175,6 +175,8 @@ pub trait Env {
     fn sub_depth(&mut self, _ent: u64) -> f32 {
         unimplemented!("BaseSubmarine.UpdateWaterInfo")
     }
+    /// `BaseSubmarine.VehicleFixedUpdate`'s climb, thrust and rudder on the body ([`crate::sub_drive`]).
+    fn sub_forces(&mut self, _sub: &mut crate::sub::Sub, _drive: &crate::sub_drive::SubDrive, _moving_or_on: bool) {}
     /// `GetTorpedoContainer()?.inventory.HasAmmo(TORPEDO)`; `None`: no container.
     fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
         None

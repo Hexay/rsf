@@ -1,5 +1,5 @@
-//! `Snowmobile.AttemptMount`: the driver's seat first, and only with a clear line to the mount
-//! anchor (`snowmobile.allowpassengeronly` is a static off by default; restraints not modelled).
+//! `Snowmobile.AttemptMount` and `BaseSubmarine.AttemptMount`: the driver's seat first; a snowmobile's only with a clear line
+//! to the mount anchor (`snowmobile.allowpassengeronly` is a static off by default).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::v3;
@@ -9,20 +9,22 @@ use crate::physics::Physics;
 /// `CanPlayerSeeMountPoint`'s layers: Terrain | World.
 const SEE_MASK: i32 = 2_162_688;
 
-/// The seat a player asking to mount `vehicle` gets: `None` when `vehicle` is not a snowmobile
+/// The seat a player asking to mount `vehicle` gets: `None` when `vehicle` is neither a snowmobile nor a submarine
 /// (the generic choice applies), `Some(None)` when it refuses.
 pub fn seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Option<Entity>> {
-    if !super::prefab(world, vehicle).is_some_and(|i| i.is("Snowmobile")) {
+    let is = |t: &str| super::prefab(world, vehicle).is_some_and(|i| i.is(t));
+    let snowmobile = is("Snowmobile");
+    if !snowmobile && !is("BaseSubmarine") {
         return None;
     }
     // In a replay the recording decides (physics-precision risk), as for seat clipping.
-    if !can_see_mount_point(world, vehicle, player) {
+    if snowmobile && !can_see_mount_point(world, vehicle, player) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: Snowmobile.CanPlayerSeeMountPoint");
         if !super::pins::replaying(world) {
             return Some(None);
         }
     }
-    if super::has_driver(world, vehicle) {
+    if super::has_driver(world, vehicle) || crate::entity::player_flags::is_restrained(world, player) {
         return Some(super::mount::ideal_seat(world, vehicle, player));
     }
     let seats = super::seats_of(world, vehicle);

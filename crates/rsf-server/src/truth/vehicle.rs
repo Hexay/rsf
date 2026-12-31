@@ -100,6 +100,7 @@ pub struct VehicleFields {
     /// `MotorRowboat.UpdateDrag`'s fields (`item_physics::physx::buoyancy_defs`).
     pub rowboat_drag: Option<RowboatDrag>,
     pub boat: Option<super::boat_fields::BoatFields>,
+    pub sub: Option<rsf_vehicle::sub_drive::SubFields>,
 }
 
 /// `MotorRowboat`'s drag fields, C# initializers as defaults.
@@ -331,5 +332,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         car: super::car_fields::parse(v, chain),
         rowboat_drag: rowboat_drag(v, chain),
         boat: super::boat_fields::parse(v, chain),
+        sub: super::boat_fields::parse_sub(v, chain),
     })
 }
