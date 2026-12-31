@@ -42,9 +42,10 @@ use crate::truth::Prefabs;
 pub const PORTED: [&str; 6] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController", "F15", "EggHuntEvent"];
 
 /// Entity types whose raw prefab fields truth keeps for this module and others (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 36] = [
+pub const RAW_FIELD_TYPES: [&str; 37] = [
     "Chicken",
     "SimpleShark",
+    "DiveSiteBuoy",
     "MonumentBlocker",
     "SiegeTower",
     "MountedWeaponSeat",
