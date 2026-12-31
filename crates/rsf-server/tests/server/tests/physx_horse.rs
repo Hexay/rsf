@@ -123,6 +123,33 @@ fn a_rider_gets_off_where_the_horse_has_run_to() {
     assert!(off(horse, start) > 15.0 && off(saddle.into(), horse) < 1.0 && off(player, horse) < 3.0);
 }
 
+/// On its own a led horse walks at 2 m/s at most; past 5 m the lead drags it with 5000 N.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_led_horse_is_pulled_past_five_metres() {
+    let _lock = one_scene();
+    let mut r = Rider::mounted();
+    let seat = crate::vehicle::seats_of(r.h.sim.world_mut(), r.horse)[0];
+    let entity = crate::deployable::ctx::net_id(r.h.sim.world(), seat);
+    let m = rsf_net::RpcMessage { entity, name_id: crate::vehicle::mount::RPC_WANTS_DISMOUNT, args: vec![] };
+    r.h.send(1, rsf_net::Payload::encode(&m).unwrap());
+    assert!(!r.rides());
+    // the RPC: tests/horse_lead.rs
+    crate::vehicle::horse_lead::set_leading(r.h.sim.world_mut(), r.horse, Some(r.player));
+    let mut fastest = [0.0f32; 2];
+    for (i, far) in [4.6, 6.0].into_iter().enumerate() {
+        for _ in 0..32 {
+            let (at, q) = crate::entity::bounds::world_frame(r.h.sim.world(), r.horse);
+            let leader = at + q.rotate(rsf_physics::v3(0.0, 0.0, 1.0 + far));
+            r.h.sim.world_mut().get_mut::<Transform>(r.player).unwrap().position = leader.into();
+            r.h.advance(TICK);
+            fastest[i] = fastest[i].max(r.speed());
+        }
+    }
+    println!("horse: led {:.2} m/s, pulled {:.2} m/s", fastest[0], fastest[1]);
+    assert!(fastest[0] < 2.6 && fastest[1] > fastest[0] + 0.5, "{fastest:?}");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_rider_gallops_a_horse() {
