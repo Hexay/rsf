@@ -41,6 +41,36 @@ fn a_hull_with_wheel_and_sail_becomes_a_boat() {
     assert_eq!(ctx::flags(w, sail) & (BUSY | RESERVED3 | RESERVED13), BUSY | RESERVED3 | RESERVED13, "the sail comes up");
 }
 
+/// `BoatBuildingStation.CheckAutoClose` on a live server: every 150 +- 15 s, the second empty pass closes.
+#[test]
+fn an_empty_station_closes_once_its_players_are_gone() {
+    /// Whether the station still edits after 400 s, with a hull on it, its player far off or both.
+    fn edits(hull: bool, away: bool) -> bool {
+        let (mut b, station) = lab(true);
+        crate::determinism::start::install_free(b.h.sim.world_mut());
+        let player = b.player();
+        let home = b.h.sim.world().get::<crate::entity::Transform>(player).unwrap().position;
+        call(&mut b, station, "BoatBuildingStation.FinishBuilding");
+        super::boat_edit::edit(&mut b, station);
+        assert!(ctx::has(b.h.sim.world(), station, ON));
+        if hull {
+            crate::entity::antihack::teleport(b.h.sim.world_mut(), player, home);
+            place(&mut b, SPOT);
+            assert_eq!(b.spawned(HULL).len(), 1);
+        }
+        if away {
+            crate::entity::antihack::teleport(b.h.sim.world_mut(), player, crate::math::Vec3::new(300.0, 5.0, 300.0));
+        }
+        for _ in 0..800 {
+            b.h.advance(std::time::Duration::from_millis(500));
+        }
+        ctx::has(b.h.sim.world(), station, ON)
+    }
+    assert!(!edits(false, true));
+    assert!(edits(false, false), "a player stands within 40 m");
+    assert!(edits(true, true), "a hull is left on it");
+}
+
 #[test]
 fn a_boat_block_is_demolished_by_its_owner_without_a_cupboard() {
     /// Whether a hull at `SPOT` past its demolish window goes, on a finished boat or not.

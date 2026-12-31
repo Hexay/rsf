@@ -54,7 +54,7 @@ fn records() -> Vec<Value> {
             STATION,
             STATION_PATH,
             &["BoatBuildingStation", "DecayEntity", "BaseCombatEntity", "BaseEntity"],
-            json!({"IsStatic": false, "startHealth": 500.0, "BoatPrefab": BOAT_PATH, "RequiredItems": ["item:steeringwheel.boat"],
+            json!({"IsStatic": false, "startHealth": 500.0, "BoatPrefab": BOAT_PATH, "AutoClosePlayerTrigger": "TriggerPlayer:AutoClosePlayerTrigger", "RequiredItems": ["item:steeringwheel.boat"],
                 "PropulsionItems": ["item:sail", "item:smallengine"], "StationNettingPlayerTriggers":
                     BLOCKERS.map(|(name, ..)| format!("TriggerPlayer:{name}"))}),
         ),

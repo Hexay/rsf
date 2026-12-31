@@ -51,10 +51,10 @@ fn construction_error(layer_mask: i32, wants: bool) -> Option<Phrase> {
     })
 }
 
-/// The anti-large-vehicle tail: no Vehicle_Large collider within 5 m of the placement.
+/// The anti-large-vehicle tail: no Vehicle_Large collider or trigger within 5 m of the placement.
 fn large_vehicle_ok(cx: &Cx, m: &SocketModDef, place: &Placement, applies: bool) -> bool {
     !applies
-        || !cx.game().check_sphere(place.position, 5.0, VEHICLE_LARGE)
+        || !cx.game().check_sphere_global(place.position, 5.0, VEHICLE_LARGE)
         || fail(cx, m, errors::INVALID_AREA_VEHICLE_LARGE)
 }
 
@@ -73,6 +73,7 @@ pub fn sphere_check(
     whitelist: &[u32],
 ) -> bool {
     let center = at(m, place);
+    // TODO(exact): this overlap and area_check's hit triggers in vanilla (Collide, UseGlobal)
     let mut hits: Vec<_> = vis::colliders(cx.phys, &Volume::Sphere { center, radius }, layer_mask)
         .into_iter()
         .filter(|h| not_ignored(cx, place, h.owner))

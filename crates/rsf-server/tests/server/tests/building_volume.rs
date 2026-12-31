@@ -35,6 +35,69 @@ fn builder_with_prevent(zones: &[(f32, &str)]) -> Builder {
     ))
 }
 
+/// `SocketMod.FailedPhrase` as the mortar's legs have it: a token, no text of its own.
+#[test]
+fn a_failed_socket_mod_says_its_tokens_english_text() {
+    let c = content_rebaked("workbench1.deployed.prefab", |p| {
+        let f = &mut p["sockets"][0]["mods"][0]["fields"];
+        f["withinDegrees"] = 0.0.into();
+        f["FailedPhrase"] = serde_json::json!({
+            "token": "error_mortar_uneven_ground", "legacyEnglish": "", "english": "The mortar must be deployed on even ground"
+        });
+    });
+    let mut b = Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), c));
+    let (spawned, cmds) = deploy_workbench(&mut b, 3.0);
+    assert!(!spawned);
+    assert!(cmds.contains(&toast("The mortar must be deployed on even ground", "error_mortar_uneven_ground")), "{cmds:?}");
+}
+
+/// A workbench whose legs want what the mortar's do.
+fn mortar_legged() -> crate::sim::Content {
+    content_rebaked("workbench1.deployed.prefab", |p| {
+        for m in p["sockets"][0]["mods"].as_array_mut().unwrap() {
+            if m["type"] == "SocketMod_AreaCheck" {
+                m["fields"]["layerMask"]["m_Bits"] = 10_551_296.into();
+            }
+        }
+    })
+}
+
+/// A pool table's seat a replay places from its snapshot (vehicles-gunpairing 22963) has its prefab's trigger.
+#[test]
+fn an_entity_placed_from_its_snapshot_refuses_by_its_trigger() {
+    use rsf_physics::library::{Part, PartShape};
+    use rsf_proto::generated::{protobuf, unityengine};
+    const SEAT: u32 = 1;
+    let mut c = mortar_legged();
+    let part = Part { layer: 27, exclude_layers: 0, chain: Vec::new(), shape: PartShape::Sphere { center: pv3(0.0, 0.0, 0.0), radius: 0.25 } };
+    Arc::get_mut(&mut c.physics.as_mut().unwrap().library).unwrap().insert_triggers(SEAT, vec![part]);
+    let mut b = Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), c));
+    let pos = unityengine::Vector3 { x: 7.0, y: h(3.0), z: 0.0 };
+    let msg = protobuf::Entity { base_entity: Some(Box::new(protobuf::BaseEntity { pos, ..Default::default() })), ..Default::default() };
+    crate::entity::snapshot_spawn::spawn_solid(b.h.sim.world_mut(), 999_999, SEAT, msg, None);
+    let (spawned, cmds) = deploy_workbench(&mut b, 3.0);
+    assert!(!spawned);
+    assert!(cmds.contains(&toast("Cannot deploy near a large vehicle", "error_invalidarea_vehiclelarge")), "{cmds:?}");
+}
+
+/// A workbench as [`mortar_legged`], beside a Vehicle_Large trigger `far` metres off.
+fn workbench_near_a_large_vehicles_trigger(far: f32) -> (bool, Vec<String>) {
+    let c = mortar_legged();
+    let geom = Geom::Sphere { center: pv3(3.0 + far, h(3.0), 0.0), radius: 0.5 };
+    c.physics.as_ref().unwrap().world.add_trigger(Collider { geom, layer: 27, owner: 0, px: None });
+    let mut b = Builder::new(Harness::with_content(|c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))), c));
+    deploy_workbench(&mut b, 3.0)
+}
+
+#[test]
+fn a_large_vehicles_trigger_within_five_metres_refuses() {
+    let (spawned, cmds) = workbench_near_a_large_vehicles_trigger(6.0);
+    assert!(spawned, "{cmds:?}");
+    let (spawned, cmds) = workbench_near_a_large_vehicles_trigger(4.0);
+    assert!(!spawned);
+    assert!(cmds.contains(&toast("Cannot deploy near a large vehicle", "error_invalidarea_vehiclelarge")), "{cmds:?}");
+}
+
 fn deploy_workbench(b: &mut Builder, x: f32) -> (bool, Vec<String>) {
     let held = b.hold("workbench1");
     let normal: Vec3 = pv3(-0.05, 1.0, 0.0).normalize_or_zero();

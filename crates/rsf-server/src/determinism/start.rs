@@ -150,6 +150,11 @@ fn recorded(pins: &crate::gather::pins::SpawnPins) -> bool {
     pins.pins_world() || pins.live_save
 }
 
+/// Whether the world's spawns, eggs and slow ticks come from a recording's pins.
+pub fn is_recorded(world: &World) -> bool {
+    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(recorded)
+}
+
 /// Whether a start list follows the save's load, so the invokes it registers are held for it (a loaded cow's `PersistentTimer.Fire`).
 pub fn holds_load(c: &super::DetermConvars, pins: &crate::gather::pins::SpawnPins) -> bool {
     c.lockstep > 0.0 || (c.start_follows && !recorded(pins))
@@ -159,7 +164,7 @@ pub fn holds_load(c: &super::DetermConvars, pins: &crate::gather::pins::SpawnPin
 /// has them, minus its seeded stream, census and start frame. A recorded world's (`rsf.pins`)
 /// spawns come from its pins instead.
 pub fn install_free(world: &mut World) {
-    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(recorded) {
+    if is_recorded(world) {
         return;
     }
     boot_world(world, fresh_world(world));
