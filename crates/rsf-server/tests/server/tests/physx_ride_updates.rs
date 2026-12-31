@@ -14,7 +14,7 @@ const PEDAL_BIKE: &str = "assets/content/vehicles/bikes/pedalbike.prefab";
 const CAR: &str = "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab";
 
 /// The last update's steer angle and drive wheel speed, which stand at these bytes of its arguments.
-fn sent(r: &Rider, out: &[NetCommand], rpc: &str, at: [usize; 2]) -> (f32, f32) {
+pub(super) fn sent(r: &Rider, out: &[NetCommand], rpc: &str, at: [usize; 2]) -> (f32, f32) {
     let w = r.h.sim.world();
     let (entity, name) = (crate::deployable::ctx::net_id(w, r.horse), w.resource::<crate::truth::StringPool>().get(rpc));
     let args = super::ballista_fixture::rpcs(out, entity, name).pop().expect(rpc);
@@ -33,7 +33,7 @@ fn rolls(wheels: f32, speed: f32) -> bool {
 }
 
 /// Straight on, then to the right.
-fn ride(prefab: &str, rpc: &str) -> Rider {
+pub(super) fn ride(prefab: &str, rpc: &str) -> Rider {
     let mut r = Rider::on(prefab);
     crate::vehicle::engine::add_fuel(r.h.sim.world_mut(), r.horse, 100);
     r.hold(FORWARD, 64);

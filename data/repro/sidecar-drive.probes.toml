@@ -1,0 +1,17 @@
+# sidecar-drive.txt: each fixed step's inputs, both bodies, the hinge and the wheels of a sidecar motorbike.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "Bike.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.rigidBody.mass", "this.rigidBody.centerOfMass", "this.rigidBody.inertiaTensor", "this.rigidBody.constraints", "this.sidecarRigidBody", "this.sidecarRigidBody.isKinematic", "this.sidecarRigidBody.mass", "this.sidecarRigidBody.centerOfMass", "this.sidecarRigidBody.inertiaTensor", "this.sidecarRigidBody.inertiaTensorRotation", "this.sidecarPhysicsHinge.localRotation", "this.sidecarPhysicsHinge.localPosition", "this.realSidecarCapsule.position", "this.realSidecarCapsule.rotation", "this.duplicateSidecarCapsule.position", "this.duplicateSidecarCapsule.rotation", "this.flags", "this._health", "this.ThrottleInput", "this.BrakeInput", "this.SteerInput", "this.inBurnoutMode", "this.SprintPercentRemaining", "this.prevPitchStabError", "this.prevRollStabError", "this.prevRollStabRoll", "this.twoWheelRollStabP", "this.twoWheelRollStabD", "this.serverTerrainHandler.OnSurface", "this.serverTerrainHandler.IsGrounded", "this.carPhysics.SteerAngle", "this.carPhysics.DriveWheelVelocity", "this.carPhysics.DriveWheelSlip", "this.carPhysics.speedAngle", "this.carPhysics.steerLerpSpeed", "this.carPhysics.slowSpeedExitFlag", "this.carPhysics.hasDriver", "this.carPhysics.lastMovingTime", "this.carPhysics.wheelData.*.isGrounded", "this.carPhysics.wheelData.*.downforce", "this.carPhysics.wheelData.*.forceDistance", "this.carPhysics.wheelData.*.localRigForce", "this.carPhysics.wheelData.*.tyreForce", "this.carPhysics.wheelData.*.tyreSlip", "this.carPhysics.wheelData.*.angularVelocity", "this.carPhysics.wheelData.*.localVelocity", "this.carPhysics.wheelData.*.origin", "this.carPhysics.wheelData.*.isBraking", "this.carPhysics.wheelData.*.hasThrottleInput", "this.carPhysics.wheelData.*.handbrakeGripCurrent", "this.carPhysics.wheelData.*.isHandbrakeLocked", "this.carPhysics.wheelData.*.hit.point", "this.carPhysics.wheelData.*.hit.normal", "this.carPhysics.wheelData.*.hit.force", "this.carPhysics.timeSinceWaterCheck.time", "this.serverTerrainHandler.timeSinceTerrainCheck.time", "this.serverTerrainHandler.CurGroundPhysicsMatName", "this.dragMod"]
+cap = 100
+
+[[probe]]
+fn = "Bike.DoCollisionDamage"
+clock = true
+cap = 40

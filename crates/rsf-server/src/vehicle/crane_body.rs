@@ -4,10 +4,11 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, Trs};
 use rsf_physics::rigid::attach::owner_words;
+use rsf_physics::rigid::body::Body;
 use rsf_physics::rigid::closest::Pose;
 use rsf_physics::rigid::shape_pose::owner;
 use rsf_physics::{Quat, Vec3, quat, v3};
-use rsf_unity::unity::transform::{Local, local, local_for_world, world_rotation};
+use rsf_unity::unity::transform::{Local, inverse_transform_point, local, local_for_world, world_position, world_rotation};
 use rsf_vehicle::Vehicle;
 use rsf_vehicle::math::V3;
 
@@ -15,7 +16,7 @@ use super::car_body_live::{data, shape_pose, shape_words};
 use super::conditionals::body_data::BodyCollider;
 use super::engine::Engine;
 use crate::entity::Networkable;
-use crate::item_physics::physx::cars;
+use crate::item_physics::physx::{car_door, cars};
 use crate::physics::Physics;
 
 const SLEEPING_COLLIDER: &str = "Server/SleepingCollider";
@@ -66,18 +67,54 @@ fn animated(world: &mut World, lib: &ColliderLibrary) -> Vec<(Entity, u32, u32)>
     cranes.collect()
 }
 
-/// Unity's transform sync of the colliders below the Animator's node that `at` gives a new chain: each shape is
+/// port: Bike.AwakeBikePhysicsTick's `duplicateSidecarCapsule.SetPositionAndRotation`: the bike's own copy of the
+/// sidecar's world colliders goes where the hinged ones are. `body`: the running step's (`with_engine` stores it after).
+pub fn sync_sidecar_capsule(world: &mut World, e: Entity, body: &mut Body) {
+    const REAL: &str = "/SidecarCols";
+    const COPY: &str = "/DupeSidecarColliders";
+    let (Some((_, prefab, _)), Some(hinge)) = (data(world, e), car_door::levels(world, e)) else { return };
+    let Some(real) = prefab.colliders.iter().find(|c| c.path.ends_with(REAL)) else { return };
+    let of = |l: &Trs| Local { position: l.position, rotation: l.rotation, scale: l.scale };
+    let root: Vec<Local> = super::car_sync::chain(world, e).iter().map(of).collect();
+    let real: Vec<Local> = root.iter().copied().chain(hinge.iter().copied()).chain(real.levels[hinge.len()..].iter().map(of)).collect();
+    let (p, q) = (world_position(&real), world_rotation(&real));
+    let moved = place_shapes(world, e, body, |c| {
+        let (copy, above) = c.levels.split_last().filter(|_| c.path.ends_with(COPY))?;
+        let parents: Vec<Local> = root.iter().copied().chain(above.iter().map(of)).collect();
+        let own: Vec<Local> = parents.iter().copied().chain([of(copy)]).collect();
+        let at = Trs { position: inverse_transform_point(&parents, p), rotation: local_for_world(&own, q), scale: copy.scale };
+        Some(above.iter().copied().chain([at]).collect())
+    });
+    if !moved.is_empty() {
+        cars::move_shapes_of(world, e, body.shapes.clone(), &moved);
+    }
+}
+
+/// Unity's transform sync of the colliders that `at` gives a new chain: each shape is
 /// re-placed (its geometry keeps the scale it was made with), one that comes out in the same place is left alone, and
 /// the explicit tensor means no mass round. Every pose of 12 captured steps matches (tools/tap VehicleStepTap).
 /// TODO(exact): the native test for "same place" isn't read; it lets a rotation pass that is off by ulps, not a sign flip.
 fn sync_shapes(world: &mut World, e: Entity, at: impl Fn(&BodyCollider) -> Option<Vec<Trs>>) {
-    let (Some((_, prefab, _)), Some(mut body)) = (data(world, e), super::car_body_live::car_body(world, e)) else { return };
-    let root = super::car_sync::chain(world, e);
+    let Some(mut body) = super::car_body_live::car_body(world, e) else { return };
+    let moved = place_shapes(world, e, &mut body, at);
+    if moved.is_empty() {
+        return;
+    }
+    if let Some(mut en) = world.get_mut::<Engine>(e) {
+        en.0.car.body = body;
+    }
+    cars::move_shapes(world, e, &moved);
+}
+
+/// `sync_shapes` on `body` alone: the shapes it moved.
+fn place_shapes(world: &World, e: Entity, body: &mut Body, at: impl Fn(&BodyCollider) -> Option<Vec<Trs>>) -> Vec<(usize, Pose)> {
     let mut moved = Vec::new();
+    let Some((_, prefab, _)) = data(world, e) else { return moved };
+    let root = super::car_sync::chain(world, e);
     for i in 0..body.shapes.len() {
         let Some(o) = owner(&body.owners[i]) else { continue };
         let Some(c) = prefab.colliders.iter().find(|c| c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels) else { continue };
-        let Some(below) = c.path.starts_with(ANIMATOR).then(|| at(c)).flatten() else { continue };
+        let Some(below) = at(c) else { continue };
         let chain: Vec<Trs> = root.iter().chain(&below).copied().collect();
         let (p, q) = shape_pose(c, &chain, &root);
         let held = |k: usize| f32::from_bits(body.shapes[i][k]);
@@ -87,13 +124,7 @@ fn sync_shapes(world: &mut World, e: Entity, at: impl Fn(&BodyCollider) -> Optio
         body.set_shape_local_pose(i, p, q);
         moved.push((i, Pose { q, p }));
     }
-    if moved.is_empty() {
-        return;
-    }
-    if let Some(mut en) = world.get_mut::<Engine>(e) {
-        en.0.car.body = body;
-    }
-    cars::move_shapes(world, e, &moved);
+    moved
 }
 
 /// The Animator's root motion, before the scene steps: it assigns its node the world rotation it reads there, which
@@ -111,7 +142,7 @@ pub fn write_animator_nodes(world: &mut World) {
         if let Some(mut v) = world.get_mut::<super::Vehicle>(e) {
             v.animator_node = Some(node);
         }
-        sync_shapes(world, e, |c| Some(bones(&phys.library, id, step - 1, node, c)));
+        sync_shapes(world, e, |c| c.path.starts_with(ANIMATOR).then(|| bones(&phys.library, id, step - 1, node, c)));
     }
 }
 
@@ -124,7 +155,7 @@ pub fn pose_bones(world: &mut World) {
             continue;
         }
         let Some(node) = animator_node(world, e) else { continue };
-        sync_shapes(world, e, |c| Some(bones(lib, id, step, node, c)).filter(|b| *b != bones(lib, id, step - 1, node, c)));
+        sync_shapes(world, e, |c| c.path.starts_with(ANIMATOR).then(|| bones(lib, id, step, node, c)).filter(|b| *b != bones(lib, id, step - 1, node, c)));
     }
 }
 

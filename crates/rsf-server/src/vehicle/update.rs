@@ -266,7 +266,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
             let (steer, wheel_vel) = super::engine::ground_save::steer_and_wheels(world, e).unwrap_or_default();
             let a = Args(Vec::new()).f(t).f(steer).b(inputs(world, e).0).f(wheel_vel).f(fuel);
             match (sidecar, sprint) {
-                (true, _) => ("BikeUpdateSC", a.f(0.0)),
+                (true, _) => ("BikeUpdateSC", a.f(super::engine::ground_save::sidecar_angle(world, e))),
                 (false, true) => ("BikeUpdateSP", a.f(model.map_or(1.0, |m| m.1))),
                 (false, false) => ("BikeUpdate", a),
             }

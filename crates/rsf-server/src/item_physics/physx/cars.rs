@@ -39,7 +39,7 @@ pub struct CarPx {
     pub kinematic: bool,
     /// Its constraints' ids as last given (`wheel_ids`).
     pub(super) ids: Vec<u32>,
-    /// A ram's; the last of `rigs`, `hits`, `controls`, `enabled` and `sprung` are its wheels'.
+    /// A ram's, or a motorbike's sidecar; the last of `rigs`, `hits`, `controls`, `enabled` and `sprung` are its wheels'.
     pub door: Option<car_door::Door>,
     /// Per wheel, a helicopter's touchdown effect.
     pub touches: Vec<super::heli_wheel_effects::WheelTouch>,
@@ -172,6 +172,11 @@ pub fn holds(world: &World, e: Entity, shapes: &[Vec<u32>]) -> bool {
 /// rerun (an explicit tensor).
 pub fn move_shapes(world: &mut World, e: Entity, moved: &[(usize, Pose)]) {
     let Some(shapes) = world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()) else { return };
+    move_shapes_of(world, e, shapes, moved);
+}
+
+/// As `move_shapes`, inside the vehicle's own step: the body's `shapes` are the running model's, not the stored one's.
+pub fn move_shapes_of(world: &mut World, e: Entity, shapes: Vec<Vec<u32>>, moved: &[(usize, Pose)]) {
     with_car(world, e, |px, c| {
         for &(i, pose) in moved {
             // the actor holds the solid shapes only (`car_shapes::solid`)
@@ -224,7 +229,8 @@ pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), as
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id).ok_or("no networkable")?;
     let d = world.get_resource::<crate::vehicle::conditionals::data::ModuleData>().ok_or("no module data")?;
     let ride = d.rides.get(&prefab).map(|r| (r.prefab.clone(), r.frame));
-    let hinge = d.rides.get(&prefab).filter(|_| info.ram.is_some()).and_then(|r| r.hinges.first().cloned());
+    let hinged = info.ram.is_some() || info.bike.as_ref().is_some_and(|b| b.has_sidecar);
+    let hinge = d.rides.get(&prefab).filter(|_| hinged).and_then(|r| r.hinges.first().cloned());
     let bp = d.bodies.get(&prefab).cloned().or_else(|| ride.as_ref().map(|r| r.0.clone())).ok_or("no carbodies entry")?;
     let names: Vec<&str> = info.wheels.iter().map(|(_, n)| n.as_str()).collect();
     let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
