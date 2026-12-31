@@ -181,7 +181,7 @@ fn cancel_destroyed_invokes(world: &mut World, e: Entity) {
 }
 
 /// port: BaseEntity.DoServerDestroy's `children.ToArray()` loop — one pass in `children` order, each
-/// child's `OnParentRemoved`: a player's (`parent::on_parent_removed`), else the base `Kill`.
+/// child's `OnParentRemoved`.
 #[crate::probe::hit]
 fn children_on_parent_removed(world: &mut World, e: Entity, id: super::NetId) {
     let riders = crate::parent::riders_of(world, e);
@@ -189,14 +189,34 @@ fn children_on_parent_removed(world: &mut World, e: Entity, id: super::NetId) {
     kids.extend(crate::base::slots::children_of(world, id));
     kids.extend(crate::children::children_of(world, e));
     kids.extend(crate::events::heli::helis_of(world, e));
+    kids.extend(crate::weapons::explosive::stick::stuck_on(world, e));
     kids.extend(riders.iter().copied());
     for child in crate::children::links::in_add_order(world, e, kids) {
         if riders.contains(&child) {
             crate::parent::on_parent_removed(world, child);
-        } else if world.get::<super::world_item::WorldItem>(child).is_some() {
-            crate::item_physics::parented::on_parent_removed(world, child);
         } else {
-            kill(world, child);
+            on_parent_removed(world, child);
         }
+    }
+}
+
+/// The virtual `OnParentRemoved()` but the player's: the base `Kill()`, or
+/// `item_physics::parented`'s for a dropped item, or
+/// port: TimedExplosive.OnParentRemoved — `UnStick()`.
+/// port: DeployedRecorder.OnParentRemoved — `UnStick()`.
+/// port: PagerEntity.OnParentRemoved — `SetParent(null)`, its local pose kept as the world's.
+/// port: WaterPurifier.OnParentRemoved — `Kill(Gib)`.
+#[crate::probe::hit]
+fn on_parent_removed(world: &mut World, e: Entity) {
+    if world.get::<super::world_item::WorldItem>(e).is_some() {
+        crate::item_physics::parented::on_parent_removed(world, e);
+    } else if crate::weapons::explosive::stick::sticks(world, e) {
+        crate::weapons::explosive::stick::unstick(world, e);
+    } else if crate::deployable::ctx::is(world, e, "PagerEntity") {
+        crate::children::parenting::set_parent(world, e, None, 0, false, true);
+    } else if crate::deployable::ctx::is(world, e, "WaterPurifier") {
+        kill_mode(world, e, DestroyMode::GIB);
+    } else {
+        kill(world, e);
     }
 }
