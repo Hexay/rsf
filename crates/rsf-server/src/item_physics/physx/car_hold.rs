@@ -18,6 +18,34 @@ impl CarPx {
         px.set_kinematic_settling(self.id, settling);
     }
 
+    /// Gotcha: the ids go too, as the constraint made next has the scene's own.
+    fn free_vehicle(&mut self, of_door: bool) {
+        match self.door.as_mut().filter(|_| of_door) {
+            Some(d) => {
+                d.veh.free_state();
+                d.forget_wheel_ids();
+            }
+            None => {
+                self.veh.free_state();
+                self.ids.clear();
+            }
+        }
+    }
+
+    /// A rebuilt car takes over the old one's switched-off wheels.
+    pub(super) fn keep_enabled(&mut self, enabled: Vec<bool>) {
+        self.enabled = enabled;
+        let root = self.root_wheels();
+        let off = |wheels: &[bool]| !wheels.is_empty() && !wheels.contains(&true);
+        let (own, door) = (off(&self.enabled[..root]), off(&self.enabled[root..]));
+        if own {
+            self.free_vehicle(false);
+        }
+        if door {
+            self.free_vehicle(true);
+        }
+    }
+
     /// `wheelCollider.enabled = on`: a body's last wheel switched off frees its vehicle, the next one on makes a new one.
     pub fn set_wheel_enabled(&mut self, wheel: usize, on: bool) {
         let root = self.root_wheels();
@@ -26,13 +54,12 @@ impl CarPx {
         let Some(x) = self.enabled.get_mut(wheel) else { return };
         *x = on;
         let has_vehicle = self.enabled[of_body].contains(&true);
-        let veh = match self.door.as_mut().filter(|_| wheel >= root) {
-            Some(d) => &mut d.veh,
-            None => &mut self.veh,
-        };
         match (had_vehicle, has_vehicle) {
-            (true, false) => veh.free_state(),
-            (false, true) => veh.renew(),
+            (true, false) => self.free_vehicle(wheel >= root),
+            (false, true) => match self.door.as_mut().filter(|_| wheel >= root) {
+                Some(d) => d.veh.renew(),
+                None => self.veh.renew(),
+            },
             _ => {}
         }
         if let Some(d) = self.door.as_mut().filter(|_| on && wheel >= root) {
