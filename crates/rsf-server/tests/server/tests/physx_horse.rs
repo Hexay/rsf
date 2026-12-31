@@ -42,6 +42,8 @@ impl Rider {
         let w = h.sim.world_mut();
         let player = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
         w.get_mut::<Transform>(player).unwrap().position = beside;
+        // a moved player's group follows 5 s later (`GROUP_UPDATE_DELAY`), till then it may not see a car (range Small)
+        crate::entity::player::update_network_group(w, player);
         let (stream, _) = h.wake(1, beside);
         let mut r = Rider { h, stream, horse, player };
         r.hold(0, 32);

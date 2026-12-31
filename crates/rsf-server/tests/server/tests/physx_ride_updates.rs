@@ -80,9 +80,6 @@ fn a_car_sends_its_steer_angle_and_wheel_speed() {
     let q = crate::entity::bounds::rotation_of(r.h.sim.world(), r.horse);
     let v = q.rotate(rsf_physics::v3(0.0, 0.0, 8.0));
     crate::item_physics::physx::cars::with_car(r.h.sim.world_mut(), r.horse, |px, c| px.set_velocity(c.id, [v.x, v.y, v.z], [0.0; 3])).expect("not in the scene");
-    // Gotcha: no subscription reaches the car's group in this harness (a live client's does)
-    let group = r.h.sim.world().get::<crate::entity::Networkable>(r.horse).unwrap().group.unwrap();
-    crate::entity::groups::subscribe(r.h.sim.world_mut(), r.player, group);
     let out = r.hold(RIGHT, 12);
     let c = message(&r).modular_car.unwrap();
     let (steer, wheels) = sent(&r, &out, "ModularCarUpdate", [0, 5]);
