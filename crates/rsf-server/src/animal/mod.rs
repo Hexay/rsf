@@ -29,6 +29,23 @@ pub fn is_animal(world: &World, prefab: u32) -> bool {
     world.resource::<Prefabs>().is_animal(prefab)
 }
 
+/// The net ids of the players whose position is within `radius` of `centre`.
+/// TODO(exact): vanilla's order is BaseEntity.Query's grid order; ours is by id.
+pub(crate) fn players_in_sphere(w: &World, centre: rsf_ai::math::V3, radius: f32) -> Vec<u64> {
+    use crate::entity::{NetIndex, Transform, player::Player};
+    let Some(ix) = w.get_resource::<NetIndex>() else { return Vec::new() };
+    let mut out: Vec<u64> = ix
+        .0
+        .iter()
+        .filter(|(_, e)| w.get::<Player>(**e).is_some())
+        .filter_map(|(id, e)| w.get::<Transform>(*e).map(|t| (id.0, [t.position.x, t.position.y, t.position.z])))
+        .filter(|(_, p)| rsf_ai::math::distance(*p, centre) <= radius)
+        .map(|(id, _)| id)
+        .collect();
+    out.sort_unstable();
+    out
+}
+
 pub fn is(world: &World, e: Entity) -> bool {
     world.get::<Networkable>(e).is_some_and(|n| is_animal(world, n.prefab_id))
 }

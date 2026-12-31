@@ -71,6 +71,7 @@ mod base_lock;
 mod used_up_items;
 mod base_loot_items;
 mod loot_refused;
+mod sharks;
 mod shop_front_moves;
 mod shop_front_players;
 mod simple_upgrade;

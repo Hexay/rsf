@@ -271,6 +271,7 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
             crate::deployable::electric::tin_can::on_attacked(world, target, info);
             crate::clocks::sentry::on_attacked(world, target, info);
             crate::autoturret::on_attacked(world, target, info);
+            crate::animal::shark::on_attacked(world, target, info);
         }
     }
     if animal {
