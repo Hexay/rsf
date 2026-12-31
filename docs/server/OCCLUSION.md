@@ -44,8 +44,8 @@ sits between UpdateSubscriptions and ConnectedPlayersUpdate's queue flush).
 1. Connected players' cells from eyes (position + 1.5 m). Sleepers keep their last connected cell;
    one loaded asleep takes its position's (`SetupGrid`).
 2. Per connected observer, every other player (sleepers too) in a group it subscribes to.
-   `lastPlayerVisibility` entries for players no longer in view are dropped
-   (`OcclusionLeavePlayersGroup`). Status: seen < 2 s ago (`OcclusionPollRate`) → visible, untested;
+   `lastPlayerVisibility` entries for players who leave that view are dropped
+   (`OcclusionLeavePlayersGroup`), but a disconnect keeps them: on rejoin they are still "seen". Status: seen < 2 s ago (`OcclusionPollRate`) → visible, untested;
    a connected player closer than 25 cells Manhattan (`MinOcclusionDistance`, ≈50 m), either one
    outside the grid, or an observer with `disable_los` / `admin_bypass`+admin → found untested;
    a sleeper → traced (always, even when close; `disable_sleeper_los` skips); else traced.

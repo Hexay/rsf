@@ -107,6 +107,9 @@ pub struct OcclusionState {
     pub sub: Option<Cell>,
     /// Other player's net id → when this player last saw it (sim seconds).
     pub last_seen: HashMap<u64, f32>,
+    /// `occlusionGroup` (net ids) at the last pass, which ran for `conn`.
+    group: HashSet<u64>,
+    conn: Option<ConnId>,
 }
 
 /// port: ServerOcclusion.SetupGrid — the grid `rsf.occlusion` names; a missing file leaves

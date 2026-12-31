@@ -193,6 +193,7 @@ mod fishing;
 mod fishing_catch;
 mod fishing_fight;
 mod fishing_overfished;
+mod floating_city_shops;
 mod boomerang;
 mod held_tools;
 mod heat_triggers;
