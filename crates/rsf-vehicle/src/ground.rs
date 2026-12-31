@@ -45,16 +45,15 @@ pub trait GroundEnv: MountEnv {
 /// `Bike`'s server fields outside [`crate::ride::Ride`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BikeState {
-    pub in_burnout_mode: bool,
     pub cached_fuel_fraction: f32,
     pub has_sidecar: bool,
 }
 
 /// port: Bike.get_DriveWheelVelocity() — a burnout adds `ThrottleInput × 20`.
-pub fn bike_drive_wheel_velocity(env: &mut dyn GroundEnv, v: &Vehicle, b: &BikeState) -> f32 {
-    let num = env.drive_wheel_velocity(v.id);
+/// `num`: `carPhysics.DriveWheelVelocity`.
+pub fn bike_drive_wheel_velocity(num: f32, v: &Vehicle) -> f32 {
     let t = throttle_input(v);
-    if b.in_burnout_mode && t > 0.1 { (num as f64 + t as f64 * 20.0) as f32 } else { num }
+    if v.ride.burnout && t > 0.1 { (num as f64 + t as f64 * 20.0) as f32 } else { num }
 }
 
 /// port: Bike.GetFuelFraction()
