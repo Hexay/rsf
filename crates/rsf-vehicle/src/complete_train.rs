@@ -1,7 +1,7 @@
 //! `CompleteTrain` of one car (a workcart: no couplings) as `TrainCar.VehicleFixedUpdate` ticks it:
 //! the sleep gate, `ParamsTick`'s forces and mass, `MovementTick`'s speed integration and damping.
 //! The spline move, the collision triggers, the unloader check and the bodies' sleep are the
-//! engine's ([`Env`]). Not modelled: shunting, cinematic driving, other cars' forces and masses.
+//! engine's ([`Env`]). A server that keeps the trains itself (`Env::train_tick`) shares only `get_forces` and `integrate`.
 
 use crate::env::{Env, traced};
 use crate::flags::ON;
