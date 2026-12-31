@@ -234,6 +234,7 @@ mod livestock_needs;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
+mod junk_pile_misplaced;
 mod vehicle_decay_effects;
 mod scheduled_death_effects;
 mod train_couple;
