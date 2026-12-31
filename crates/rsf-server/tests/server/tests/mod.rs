@@ -399,6 +399,8 @@ mod fuse_box_real;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;
+#[cfg(feature = "physx")]
+mod scooter_mount;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;
@@ -436,6 +438,7 @@ mod stability_vanilla;
 mod stall;
 #[cfg(feature = "physx")]
 mod submarine_drive;
+mod submarine_kill;
 mod teams;
 mod tick_delta_time;
 mod contacts_send;
