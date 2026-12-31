@@ -86,6 +86,21 @@ pub fn adopt(world: &mut World, e: Entity, prefab: u32, pos: crate::math::Vec3) 
     true
 }
 
+/// `e` joins the registered, active group of `prefab` with room at whose free point `pos` stands, if that
+/// point has a `spawnEffect`: that effect.
+pub(super) fn adopt_with_effect(world: &mut World, e: Entity, prefab: u32, pos: crate::math::Vec3) -> Option<String> {
+    let (g, point, effect) = world.get_resource::<SpawnGroups>()?.live.iter().enumerate().find_map(|(g, l)| {
+        let open = l.def.registered && l.def.active && (l.spawned.len() as i32) < l.def.max_population;
+        if !open || !l.def.prefabs.iter().any(|p| p.0 == Some(prefab)) {
+            return None;
+        }
+        let i = standing_at(&l.def, pos, |i| !l.free[i])?;
+        Some((g, i, l.def.points[i].effect.clone()?))
+    })?;
+    join(world, e, g, prefab, point);
+    Some(effect)
+}
+
 /// The point of `def` that `pos` stands at: within a radial point's radius, else on the point
 /// (a dropped one anywhere below it); `taken` points other than radial ones are skipped.
 fn standing_at(def: &super::data::Group, pos: crate::math::Vec3, taken: impl Fn(usize) -> bool) -> Option<usize> {
