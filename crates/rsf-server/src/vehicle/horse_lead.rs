@@ -1,7 +1,6 @@
 //! Leading a horse on foot: `RidableHorse.SERVER_Lead`, `SetLeading`, what the fixed step does with
 //! the leader, and `AIHorseInputProvider`.
-//! TODO(exact): `LeadingChanged`'s `TryToHitch` (no `HitchTrough.AttemptToHitch`), the 5000 N pull on
-//! the body past 5 m and its hand brake above 6 m/s (the horse's body is not simulated), and
+//! TODO(exact): `LeadingChanged`'s `TryToHitch` (no `HitchTrough.AttemptToHitch`) and
 //! `OnRagdollStartServer`'s `SetLeading(null)` (a horse never ragdolls here).
 
 use bevy_ecs::prelude::*;
@@ -27,15 +26,18 @@ const VEHICLE_DETAILED: u8 = 13;
 /// `SetLeading`'s `new AIHorseInputProvider(this, target.transform, 3f)`.
 const STOPPING_DISTANCE: f32 = 3.0;
 const TURN_CHANGE_COOLDOWN: f32 = 0.3;
+/// N, at the horse's head
+#[cfg(feature = "physx")]
+const PULL: f32 = 5000.0;
 
 /// `leadingPlayer`, `playerLeadingId`, `lastPullerPosition` and the `AIHorseInputProvider`'s state.
 #[derive(Debug, Clone, Default)]
 pub struct HorseLead {
-    player: Option<Entity>,
+    pub player: Option<Entity>,
     pub id: u64,
-    last_puller: Vec3,
-    steer: f32,
-    turn_timer: f32,
+    pub last_puller: Vec3,
+    pub steer: f32,
+    pub turn_timer: f32,
 }
 
 /// `leadingPlayer`, `None` once destroyed.
@@ -210,9 +212,13 @@ fn steer_input(world: &mut World, horse: Entity, leader: Entity, dt: f32) -> f32
 }
 
 /// RidableHorse.MovementsUpdate's `IsLeading` block: a leader pulling away from a taut lead is slowed,
-/// one past 7 m lets go.
+/// a simulated horse dragged past 5 m, and one past 7 m lets go.
 pub fn pull(world: &mut World, horse: Entity) {
     if !horse_is_leading(world, horse) || flags::has(world, horse, RESERVED12) {
+        return;
+    }
+    // only on the ground or swimming; a horse that isn't simulated never leaves it
+    if world.get::<super::engine::Engine>(horse).is_some_and(|v| v.0.horse.run.air_time > 0.0) {
         return;
     }
     let Some(p) = leader(world, horse) else { return };
@@ -227,6 +233,11 @@ pub fn pull(world: &mut World, horse: Entity) {
         let walked = u::sub_v(at, std::mem::replace(&mut v.lead.last_puller, at));
         if u::dot_v(u::normalized_v(u::sub_v(at, pos)), u::normalized_v(walked)) > 0.5 {
             slow = mathf::lerp(0.0, -0.9, mathf::clamp01(mathf::inverse_lerp(3.5, 7.0, far)));
+            #[cfg(feature = "physx")]
+            if far > 5.0 {
+                let force = u::normalized_v(u::sub_v(at, head)) * PULL;
+                super::horse_px::push_at(world, horse, force, head);
+            }
         }
     }
     let god = crate::entity::player::is_god(world, p);

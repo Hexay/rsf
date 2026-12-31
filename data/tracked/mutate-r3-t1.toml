@@ -1,0 +1,16 @@
+entry = "mutate-r3-t1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-31"
+
+[[seen]]
+when = "2026-12-31"
+kind = "internal"
+metric = "state≠"
+before = 27
+after = 33
+commit = "7e7567b31"
+wave = "20261231-123810-stack-1231ax"
+branches = ["stack-1231ax"]

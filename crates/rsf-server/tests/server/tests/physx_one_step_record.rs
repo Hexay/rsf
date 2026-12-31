@@ -164,7 +164,9 @@ impl Rec {
             let h = &mut v.horse;
             h.gait = self.v["this.currentGait"].as_u64().unwrap() as u8;
             (h.throttle, h.steer) = (self.f("throttleInput"), self.f("steerInput"));
-            (h.forward_down, h.backward_down) = (h.throttle > 0.0, h.throttle < 0.0);
+            // a leader has no keys down
+            let led = self.flags & crate::base::flags::RESERVED16 != 0;
+            (h.forward_down, h.backward_down) = (!led && h.throttle > 0.0, !led && h.throttle < 0.0);
             (h.stamina, h.max_stamina) = (self.f("currentStamina"), self.f("currentMaxStamina"));
             h.grounded = self.v["this.isGrounded"] == true;
             (h.normal_variation, h.avoid_steer) = (self.f("normalVariation"), self.f("avoidanceSteeringInput") as i32);
@@ -174,6 +176,11 @@ impl Rec {
             h.run.target_up = floats(&self.v["this.targetUp"]);
             (h.run.ground_angle, h.run.air_time) = (self.f("groundAngle"), self.f("airTime"));
             h.run.skidding = self.v["this.isSkidding"] == true;
+            let (factor, after) = (self.f("currentWaterFactor"), next.f("currentWaterFactor"));
+            h.run.water.factor = factor;
+            h.run.water.over |= after != 0.0;
+            // while it swims every step checks; else a new factor tells that this one did
+            h.run.water.checked = if factor != after || self.flags & rsf_vehicle::flags::RESERVED13 != 0 { f32::MIN } else { f32::MAX };
             return;
         }
         if self.is("Bike") || self.is("ModularCar") {
@@ -197,8 +204,8 @@ impl Rec {
             let (h, up) = (&v.horse, floats::<3>(&self.v["this.averagedUp"]));
             let off = (0..3).map(|i| (h.run.averaged_up[i] - up[i]).abs()).fold(0.0, f32::max);
             let note = format!(
-                "angle {:.3}/{:.3} grounded {}/{} gait {}/{} skid {}/{} up {:?}/{up:?}",
-                h.run.ground_angle, self.f("groundAngle"), h.grounded, self.v["this.isGrounded"], h.gait, self.v["this.currentGait"], h.run.skidding, self.v["this.isSkidding"], h.run.averaged_up
+                "gas {:.3}/{:.3} turn {}/{} angle {:.3}/{:.3} grounded {}/{} gait {}/{} skid {}/{} up {:?}/{up:?}",
+                h.throttle, self.f("throttleInput"), h.steer, self.f("steerInput"), h.run.ground_angle, self.f("groundAngle"), h.grounded, self.v["this.isGrounded"], h.gait, self.v["this.currentGait"], h.run.skidding, self.v["this.isSkidding"], h.run.averaged_up
             );
             return (off.max((h.run.ground_angle - self.f("groundAngle")).abs()), note);
         }

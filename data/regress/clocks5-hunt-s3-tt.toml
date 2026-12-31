@@ -28,7 +28,7 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 1610
@@ -99,13 +99,13 @@ absent = [
     "rpc starttutorial extra destroy @ -: -",
     "rpc useother missing destroy building_planner.entity @ bandage.entity: player hurt: # type # health # [player #]",
     "rpc setmotiondetection missing destroy catapultseat @ snowmachine: -",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn dead_log_c @ -: player hurt: #.# type # health #.# [player #]",
-    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing destroy debris.wall @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

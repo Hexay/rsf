@@ -52,11 +52,16 @@ pub fn state(w: &World, e: Entity) -> rsf_physx::State {
     w.get_non_send::<Scene>().unwrap().world.state(id)
 }
 
-pub fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
+/// The step reads the sea of the frame before its own.
+pub fn sea_clock(w: &mut World, r: &Rec, next: &Rec) {
     let now = crate::determinism::start::time(w);
-    // the step reads the sea of the frame before its own
     let frame = (next.realtime - r.realtime) / (next.frame - r.frame).max(1) as f32;
     w.insert_resource(crate::sim::RealTimeSkew(r.realtime - frame - now));
+}
+
+pub fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
+    let now = crate::determinism::start::time(w);
+    sea_clock(w, r, next);
     crate::combat::hurt::set_health(w, e, r.f("_health"));
     for path in &FIELDS[..if r.is_sub() || r.is_dpv() { 8 } else { FIELDS.len() }] {
         if r.is_dpv() && *path == "buoyancy.timeInWater" {

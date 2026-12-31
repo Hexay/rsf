@@ -50,6 +50,14 @@ pub fn body(world: &World, e: Entity, normals: [[f32; 3]; 5], body: Body) -> Bod
     }
 }
 
+/// `rigidBody.AddForceAtPosition(force, at)`
+pub fn push_at(world: &mut World, e: Entity, force: rsf_physics::Vec3, at: rsf_physics::Vec3) {
+    let Some(id) = cars::with_car(world, e, |_, c| c.id) else { return };
+    let Some(frame) = crate::item_physics::physx::boat_forces::frame(world, id) else { return };
+    let Some(f) = rsf_physics::rigid::force_at_position(&frame, force, at) else { return };
+    cars::with_car(world, e, |px, c| px.add_force_torque(c.id, arr::arr(f.force), arr::arr(f.torque), FORCE));
+}
+
 pub fn awake(world: &mut World, e: Entity, awake: bool) {
     cars::with_car(world, e, |px, c| {
         if c.enabled[0] != awake {
@@ -64,6 +72,8 @@ pub fn awake(world: &mut World, e: Entity, awake: bool) {
 }
 
 /// TODO(exact): `MoveRotation` of a non-kinematic body is taken as an assigned rotation (as parachute_flight.rs does).
+/// TODO(exact): a turning horse's roll and pitch rates end up to 0.29 deg/s off (one-step, wheels-drive-v1 24970); the
+/// relative torque by the rotation before `MoveRotation` isn't it.
 pub fn drive(world: &mut World, e: Entity, d: &Drive) {
     cars::with_car(world, e, |px, c| {
         if let Some((linear, angular)) = d.damping {

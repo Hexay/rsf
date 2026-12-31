@@ -165,7 +165,8 @@ one real 62.5 ms step runs, and the next record says what it had to be, so error
 
 A run `<name>-v<n>` played `data/repro/<name>.txt`: that script's `clear`s and foundations are the ground. The csv has a row
 per step; its note holds both sides' own state and the collider below. A vehicle type needs its reader in
-`physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse), ModularCar's and Bike's in
+`physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse, whose rider or
+leader `physx_one_step_horse.rs` places; its clock jumps to the record's, as its buoyancy waves with `Time.time`), ModularCar's and Bike's in
 `physx_one_step_wheels.rs` (`wheels-drive.probes.toml`), the boats' in `physx_one_step_boat.rs` (`boats-drive.probes.toml`),
 whose `a_boats_step_is_vanillas` does assert, as `a_submarines_step_is_vanillas` in `physx_one_step_sub.rs`
 (`subs-drive.probes.toml`; ours keeps its rider, so a riderless step's damping is off), `a_scooters_step_is_vanillas` in
