@@ -37,7 +37,7 @@ pub fn link(world: &mut World, root: Entity, defs: &[ChildDef], made: &[Option<E
     }
 }
 
-/// port: CardGamePlayerStorage.SetCardTable, SlotMachine.Spawn (`StorageInstance.Set`)
+/// A player storage's `cardTableRef`, a slot machine's `StorageInstance`.
 fn records(world: &mut World, all: &Siblings, d: &ChildDef, e: Entity) {
     let table = d.disk.simple_uid.as_ref().filter(|_| ctx::is(world, e, "CardGamePlayerStorage")).and_then(|s| id_of(world, all, s.uid));
     if let (Some(id), Some(mut r)) = (table, world.get_mut::<Restored>(e))
@@ -65,7 +65,7 @@ fn wires(world: &mut World, all: &Siblings, kids: &[(&ChildDef, Entity)]) {
     crate::io::map_wires::wire_map(world, &wires);
 }
 
-/// port: ElevatorStatic.Spawn (`UpdateFloorPositions`; the lift its Reserved1 made is a template child)
+/// What ElevatorStatic's Spawn leaves: a shaft's floors, and the lift its Reserved1 made (a template child here).
 fn lifts(world: &mut World, all: &Siblings, kids: &[(&ChildDef, Entity)]) {
     for &(d, lift) in kids {
         let Some(&top) = d.disk.elevator_lift.as_ref().and_then(|l| all.get(&l.owner.0)) else { continue };
@@ -80,6 +80,7 @@ fn lifts(world: &mut World, all: &Siblings, kids: &[(&ChildDef, Entity)]) {
 /// port: EntityParentSettings.TryDetachChildren — with `TriggerPostMapEntitySpawn`, which the dump shows on the cities
 /// (a zipline's arrival point comes from nowhere else).
 /// TODO(exact): ZiplineLaunchPoint.PostMapEntitySpawn (its targets are not in truth); the dump's line stays.
+#[crate::probe::hit]
 fn detach(world: &mut World, kids: &[(&ChildDef, Entity)]) {
     for &(_, e) in kids.iter().filter(|(d, _)| d.embedded && matches!(d.attach, Attach::Loose)) {
         world.entity_mut(e).insert(NetworkDirty);

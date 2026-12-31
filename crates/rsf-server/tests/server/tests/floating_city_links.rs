@@ -123,15 +123,22 @@ fn lift_answers(sav: Option<SavFile>, id: Option<u64>) {
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn an_islands_boat_station_is_free_after_its_cooldown() {
+    use crate::base::flags::{BUSY, ON, has};
     let mut sim = boot(None);
-    let id = spawn(sim.world_mut(), "assets/bundled/prefabs/deepsea/islands/deepsea_island_tropical1.prefab", 0.0);
+    // at sea level, where the island's own things stand in the station's build area
+    for i in 1u8..=4 {
+        let w = sim.world_mut();
+        let path = format!("assets/bundled/prefabs/deepsea/islands/deepsea_island_tropical{i}.prefab");
+        let prefab = w.resource::<Prefabs>().id_of(&path).unwrap();
+        crate::entity::spawn::create_entity(w, prefab, Vec3::new(1200.0, 0.0, f32::from(i) * 400.0), Vec3::ZERO).unwrap();
+    }
     let mut h = Harness::from_sim(sim);
-    let station = of_type(&mut h, id, "BoatBuildingStation")[0];
-    let flag = |h: &Harness, f| crate::base::flags::has(h.sim.world(), station, f);
-    assert!(flag(&h, crate::base::flags::BUSY));
+    let stations = of_type(&mut h, 0, "BoatBuildingStation");
+    assert!(stations.len() >= 4, "{}", stations.len());
+    let flags = |h: &Harness, f| stations.iter().filter(|&&s| has(h.sim.world(), s, f)).count();
+    assert_eq!((flags(&h, BUSY), flags(&h, ON)), (stations.len(), 0));
     h.advance(Duration::from_millis(5500));
-    assert!(!flag(&h, crate::base::flags::BUSY));
-    assert!(!flag(&h, crate::base::flags::ON));
+    assert_eq!((flags(&h, BUSY), flags(&h, ON)), (0, 0));
 }
 
 /// Vanilla's save of a city at sea level has a planter at y 0x409fae14: the prefab's own 4.99.

@@ -218,10 +218,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         t.position.y = y;
     }
     crate::entity::colliders::move_colliders(world, e);
-    // the island's template was dumped during this cooldown
-    ctx::set_local(world, e, BUSY, false);
-    ctx::set(world, e, ON, true);
-    finish_building(world, e, None);
+    // On, then FinishBuilding; the island's own parts (this frame's) are still its children there and don't count
+    let frame = world.resource::<crate::sim::SimTime>().frame;
+    let older = |d: &Entity| world.get::<crate::entity::Networkable>(*d).is_some_and(|n| n.creation_frame != frame);
+    let busy_area = !boat_blocks(world, e).is_empty() || get_deployed_entities(world, e, 1.5).iter().any(older);
+    start_cooldown(world, e);
+    ctx::set(world, e, ON, busy_area);
 }
 
 /// port: BoatBuildingStation.OnKilled — `KilledDuringWheelFinish` is set only by the steering
