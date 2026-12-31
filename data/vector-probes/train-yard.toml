@@ -1,0 +1,202 @@
+# Vector probes for coupled and colliding trains (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Trains):
+# `CompleteTrain`'s step over all cars, coupling, collisions, barricades and the wagons' storages.
+# Graph: a car to its train's cars and what its end triggers hold. data/scenarios/train-yard.txt drives it.
+
+[[probe]]
+fn = "TrainCar.VehicleFixedUpdate"
+state = ["flags", "prefabID", "IsDestroyed", "_health", "_maxHealth", "children", "parentEntity.uid", "transform.position",
+  "transform.rotation", "transform.localPosition", "transform.localEulerAngles", "FrontWheelSplineDist", "frontAtEndOfLine", "rearAtEndOfLine",
+  "_frontTrackSection.dataIndex", "RearTrackSection.dataIndex", "localTrackSelection", "initialSpawnTime",
+  "DistFrontWheelToFrontCoupling", "DistFrontWheelToBackCoupling", "frontBogieYRot", "rearBogieYRot",
+  "rigidBody.mass", "rigidBody.linearDamping", "rigidBody.position", "rigidBody.rotation", "rigidBody.isKinematic",
+  "collisionDamageDivide", "derailCollisionForce", "CurThrottleSetting", "engineForce", "maxSpeed",
+  "coupling.frontCoupling.CoupledTo.owner", "coupling.frontCoupling.CoupledTo.isFrontCoupling", "coupling.frontCoupling.timeSinceCouplingBlock",
+  "coupling.rearCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.isFrontCoupling", "coupling.rearCoupling.timeSinceCouplingBlock",
+  "completeTrain.trackSpeed", "completeTrain.prevTrackSpeed", "completeTrain.TotalForces", "completeTrain.TotalMass",
+  "completeTrain.trainCars", "completeTrain.PrimaryTrainCar", "completeTrain.ranUpdateTick", "completeTrain.lastMovingTime",
+  "completeTrain.timeSinceLastChange", "completeTrain.staticCollidingAtFront", "completeTrain.staticCollidingAtRear",
+  "completeTrain.LinedUpToUnload", "frontCollisionTrigger.trainContents", "rearCollisionTrigger.trainContents",
+  "frontCollisionTrigger.HasAnyStaticContents", "rearCollisionTrigger.HasAnyStaticContents",
+  "frontCollisionTrigger.otherRigidbodyContents", "rearCollisionTrigger.otherRigidbodyContents"]
+graph = ["completeTrain.trainCars", "frontCollisionTrigger.trainContents", "rearCollisionTrigger.trainContents",
+  "coupling.frontCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.owner"]
+statics = ["UnityEngine.Time.fixedDeltaTime", "TrainCar.TRAINCAR_MAX_SPEED"]
+clock = true
+rng = true
+invokes = true
+cap = 60
+
+[[probe]]
+fn = "TrainCar.UpdateCompleteTrain"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 40
+
+[[probe]]
+fn = "TrainCar.RemoveFromCompleteTrain"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 40
+
+[[probe]]
+fn = "TrainCar.GetTrackSpeed"
+like = "TrainCar.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "TrainCar.FrontTrainCarTick"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 40
+
+[[probe]]
+fn = "TrainCar.OtherTrainCarTick"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 40
+
+[[probe]]
+fn = "TrainCar.ApplyCollisionDamage"
+like = "TrainCar.VehicleFixedUpdate"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "TrainCar.RPC_WantsUncouple"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "TrainCar.RPC_OpenItemStorage"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "TrainCarUnloadable.RPC_Open"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "TrainCarUnloadable.FillWithLoot"
+like = "TrainCar.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "CompleteTrain.UpdateTick"
+state = ["trackSpeed", "prevTrackSpeed", "TotalForces", "TotalMass", "trainCars", "PrimaryTrainCar", "ranUpdateTick", "lastMovingTime",
+  "timeSinceLastChange", "staticCollidingAtFront", "staticCollidingAtRear", "LinedUpToUnload", "disposed",
+  "frontCollisionTrigger.owner", "rearCollisionTrigger.owner", "frontCollisionTrigger.trainContents", "rearCollisionTrigger.trainContents",
+  "flags", "prefabID", "transform.position", "transform.rotation", "FrontWheelSplineDist", "frontAtEndOfLine", "rearAtEndOfLine",
+  "_frontTrackSection.dataIndex", "rigidBody.mass", "rigidBody.linearDamping", "localTrackSelection", "CurThrottleSetting", "engineForce", "maxSpeed",
+  "coupling.frontCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.owner", "completeTrain.trackSpeed", "completeTrain.TotalForces",
+  "completeTrain.TotalMass", "completeTrain.trainCars", "completeTrain.prevTrackSpeed"]
+graph = ["trainCars", "frontCollisionTrigger.trainContents", "rearCollisionTrigger.trainContents", "completeTrain.trainCars"]
+statics = ["UnityEngine.Time.fixedDeltaTime", "TrainCar.TRAINCAR_MAX_SPEED"]
+clock = true
+rng = true
+cap = 60
+
+[[probe]]
+fn = "CompleteTrain.Init"
+like = "CompleteTrain.UpdateTick"
+cap = 40
+
+[[probe]]
+fn = "CompleteTrain.ParamsTick"
+like = "CompleteTrain.UpdateTick"
+cap = 60
+
+[[probe]]
+fn = "CompleteTrain.MovementTick"
+like = "CompleteTrain.UpdateTick"
+cap = 60
+
+[[probe]]
+fn = "CompleteTrain.MoveOtherTrainCar"
+like = "CompleteTrain.UpdateTick"
+cap = 40
+
+[[probe]]
+fn = "CompleteTrain.GetIsCoupledBackwards"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 30
+
+[[probe]]
+fn = "CompleteTrain.GetTrackSelection"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 30
+
+[[probe]]
+fn = "CompleteTrain.ApplyCollisionsToTrackSpeed"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "CompleteTrain.HandleTrainCollision"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "CompleteTrain.HandleRigidbodyCollision"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "CompleteTrain.GetTotalPushingMass"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "CompleteTrain.GetTotalPushingForces"
+like = "CompleteTrain.UpdateTick"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "CompleteTrain.ReduceSpeedBy"
+like = "CompleteTrain.UpdateTick"
+cap = 10
+
+[[probe]]
+fn = "TrainCouplingController.GetAll"
+state = ["owner", "frontCoupling.CoupledTo.owner", "rearCoupling.CoupledTo.owner", "frontCoupling.CoupledTo.isFrontCoupling",
+  "rearCoupling.CoupledTo.isFrontCoupling", "flags", "coupling.frontCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.owner",
+  "coupling.frontCoupling.CoupledTo.isFrontCoupling", "coupling.rearCoupling.CoupledTo.isFrontCoupling", "transform.position",
+  "transform.rotation", "completeTrain.trackSpeed", "completeTrain.trainCars", "_frontTrackSection.dataIndex"]
+graph = ["owner", "coupling.frontCoupling.CoupledTo.owner", "coupling.rearCoupling.CoupledTo.owner"]
+clock = true
+cap = 40
+
+[[probe]]
+fn = "TrainCouplingController.TryCouple"
+like = "TrainCouplingController.GetAll"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "TrainCouplingController.Uncouple"
+like = "TrainCouplingController.GetAll"
+cap = 10
+
+[[probe]]
+fn = "HittableByTrains.CustomCollision"
+state = ["hitTrain", "_health", "flags", "prefabID", "transform.position", "completeTrain.trackSpeed", "completeTrain.TotalForces"]
+graph = ["hitTrain"]
+ret = true
+clock = true
+rng = true
+invokes = true
+cap = 10
+
+[[probe]]
+fn = "HittableByTrains.PushForceTick"
+like = "HittableByTrains.CustomCollision"
+cap = 30
+
+[[probe]]
+fn = "HittableByTrains.DestroyThisBarrier"
+like = "HittableByTrains.CustomCollision"
+cap = 10

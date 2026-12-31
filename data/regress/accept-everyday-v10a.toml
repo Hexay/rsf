@@ -32,7 +32,7 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 29
+max_state_diffs = 27
 max_payload_diffs = 10
 absent = [
     "ConsoleCommand missing rpc updateloot @ -: -",

@@ -1,13 +1,13 @@
 //! `CompleteTrain` leftovers: totals, unloader line-up and `ApplyCollisions` (split from
-//! train_port for size). Breadth pass: unwired. Float expressions evaluate in double and round
+//! train_port for size); the unloader line-up is unwired. Float expressions evaluate in double and round
 //! at the store (Mono).
 
-use rsf_unity::arr::{magnitude, scale, sub};
+use rsf_unity::arr::{dot, magnitude, scale, sub};
 use rsf_unity::mathf::clamp;
 
 use crate::complete_train::CompleteTrain;
 use crate::math::V3;
-use crate::train_collide::{EndState, StaticCollision, TrainCollideEnv, handle_static_collisions};
+use crate::train_collide::{EndState, StaticCollision, handle_static_collisions};
 use crate::train_port::RESERVED4;
 
 impl CompleteTrain {
@@ -77,17 +77,56 @@ pub struct TriggerBody {
     pub mass: f32,
 }
 
-#[allow(clippy::too_many_arguments)]
-pub trait ApplyCollisionsEnv: TrainCollideEnv {
+/// `HandleRigidbodyCollision`'s arguments: who runs into what.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BodyHit {
+    pub at_our_front: bool,
+    pub forward: V3,
+    pub our_total_mass: f32,
+    pub velocity: V3,
+    pub mass: f32,
+    pub dt: f32,
+}
+
+/// port: CompleteTrain.HandleRigidbodyCollision — `prev`: with `calcSecondaryForces`, the body's `prevTrackSpeeds` entry.
+pub fn handle_rigidbody_collision(track_speed: f32, h: BodyHit, prev: Option<&mut Option<f32>>) -> f32 {
+    let d = |f: f32| f64::from(f);
+    if h.mass < 500.0 {
+        return track_speed;
+    }
+    let num = dot(h.forward, h.velocity);
+    let num2 = track_speed - num;
+    if if h.at_our_front { num2 <= 0.0 } else { num2 >= 0.0 } {
+        return track_speed;
+    }
+    let mut num3 = (d(num2) / d(h.dt) * d(h.mass) * 0.75) as f32;
+    if let Some(prev) = prev {
+        if let Some(was) = prev {
+            let num4 = (d(num2) / d(h.dt) * d(h.our_total_mass) * 0.75 / d(h.mass) * d(h.dt)) as f32;
+            let num5 = *was - num;
+            num3 -= clamp(((d(num5) - d(num4)) * d(h.our_total_mass)) as f32, 0.0, 1_000_000.0);
+            *was = num;
+        } else if num != 0.0 {
+            *prev = Some(num);
+        }
+    }
+    let value = (d(num3) / d(h.our_total_mass) * d(h.dt)) as f32;
+    let most = d((num - track_speed).abs());
+    track_speed - clamp(value, (0.0 - most - 0.5) as f32, (most + 0.5) as f32)
+}
+
+pub trait ApplyCollisionsEnv {
+    /// A static content `GameObject` that Unity still considers alive (`!= null`).
+    fn game_object_alive(&mut self, id: u64) -> bool;
     /// `trigger.HasAnyStaticContents`
     fn has_any_static_contents(&mut self, front: bool) -> bool;
     fn static_contents(&mut self, front: bool) -> Vec<u64>;
     fn train_contents(&mut self, front: bool) -> Vec<TriggerTrain>;
     fn other_rigidbody_contents(&mut self, front: bool) -> Vec<TriggerBody>;
     /// `CompleteTrain.HandleTrainCollision(atOurFront, forward, trackSpeed, ourCar.transform, other, dt, ref ours)`
-    fn handle_train_collision(&mut self, front: bool, forward: V3, track_speed: f32, our_car: u64, other: u64, dt: f32, ours: &mut StaticCollision) -> f32;
-    /// `CompleteTrain.HandleRigidbodyCollision(atOurFront, trackSpeed, forward, ourMass, body, v, mass, dt, true)`
-    fn handle_rigidbody_collision(&mut self, front: bool, track_speed: f32, forward: V3, our_total_mass: f32, body: u64, velocity: V3, mass: f32, dt: f32) -> f32;
+    fn handle_train_collision(&mut self, track_speed: f32, e: CollisionEnd, other: u64, dt: f32, ours: &mut EndState) -> f32;
+    /// `CompleteTrain.HandleRigidbodyCollision(…, calcSecondaryForces: true)`
+    fn handle_rigidbody_collision(&mut self, track_speed: f32, body: u64, hit: BodyHit) -> f32;
     /// `trigger.owner.ApplyCollisionDamage(force)`
     fn apply_collision_damage(&mut self, owner: u64, force: f32) -> f32;
     /// Each of `trigger.colliderContents`: `ClosestPointOnBounds(owner.position)`, then
@@ -122,11 +161,12 @@ pub fn apply_collisions(env: &mut dyn ApplyCollisionsEnv, mut track_speed: f32, 
     if !flag && e.other_end_state == StaticCollision::Free {
         for t in env.train_contents(e.at_our_front) {
             let vector2 = scale(t.forward, t.prev_track_speed);
-            track_speed = env.handle_train_collision(e.at_our_front, e.forward, track_speed, e.our_car, t.id, dt, &mut ours.state);
+            track_speed = env.handle_train_collision(track_speed, e, t.id, dt, ours);
             num = (num as f64 + magnitude(sub(vector2, vector)) as f64 * clamp(t.mass, 1.0, 13000.0) as f64) as f32;
         }
         for b in env.other_rigidbody_contents(e.at_our_front) {
-            track_speed = env.handle_rigidbody_collision(e.at_our_front, track_speed, e.forward, e.our_total_mass, b.id, b.linear_velocity, b.mass, dt);
+            let hit = BodyHit { at_our_front: e.at_our_front, forward: e.forward, our_total_mass: e.our_total_mass, velocity: b.linear_velocity, mass: b.mass, dt };
+            track_speed = env.handle_rigidbody_collision(track_speed, b.id, hit);
             num = (num as f64 + magnitude(sub(b.linear_velocity, vector)) as f64 * clamp(b.mass, 1.0, 13000.0) as f64) as f32;
         }
     }

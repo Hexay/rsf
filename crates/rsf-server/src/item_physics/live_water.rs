@@ -1,25 +1,29 @@
-//! `WaterLevel.GetWaterInfo` at a point of the running world ([`WaterQueries`]): the water map and the
-//! mainland ocean's waves (`world::water_points`), then the placed `WaterVolume`s, but for the map's
-//! `WaterVisibilityTrigger`s. TODO(exact): an entity's own triggers, the deep sea's own ocean simulation.
+//! `WaterLevel.GetWaterInfo` in the running world ([`WaterQueries`]): the water map and the mainland
+//! ocean's waves (`world::water_points`), then the placed `WaterVolume`s, but for the map's
+//! `WaterVisibilityTrigger`s. TODO(exact): the deep sea's own ocean simulation; an entity's `triggers`
+//! are the volumes its colliders touch now, not what the last physics step entered.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3;
 use rsf_physics::vanilla::Bounds;
+use rsf_physics::{Obb, Quat, Vec3, Volume};
 
 use crate::physics::Physics;
-use crate::world::height::TERRAIN_Y;
-use crate::world::layers::TerrainLayers;
 use crate::world::ocean_waves::Waves;
-use crate::world::player_water::ignored_at;
+use crate::world::player_water::{POINT_RADIUS, ignored_at};
 use crate::world::terrain_meta_maps::height_map;
 use crate::world::water_level_port::{WaterInfo, WaterQueries, get_water_info, get_water_info_bounds};
-use crate::world::water_points;
-use crate::world::water_volumes::{self, Volume};
+use crate::world::{water_points, water_volumes};
 
 struct LiveWater<'w> {
     world: &'w World,
-    volumes: Vec<Volume>,
     reader: Waves,
+}
+
+/// port: WaterLevel.Test(Vector3,bool,bool,BaseEntity) — pools count once `bones::tree` is loaded.
+#[crate::probe::hit]
+pub fn test(world: &World, pos: Vec3, waves: bool, volumes: bool, for_entity: Option<Entity>) -> bool {
+    let id = for_entity.and_then(|e| world.get::<crate::entity::Networkable>(e)).map(|n| n.id.0);
+    get_water_info(&LiveWater { world, reader: Waves::now(world) }, pos, waves, volumes, id).is_valid
 }
 
 /// `WaterLevel.GetWaterInfo(pos, waves, volumes)` in `ServerMgr.Update`.
@@ -29,53 +33,64 @@ pub fn water_info(world: &mut World, pos: Vec3, waves: bool, volumes: bool) -> W
 
 /// `WaterLevel.GetWaterInfo(bounds, waves: true, volumes: true)` in a fixed step.
 pub fn water_info_in(world: &mut World, bounds: &Bounds) -> WaterInfo {
-    let volumes = water_volumes::collect(world);
-    get_water_info_bounds(&LiveWater { world, volumes, reader: Waves::FixedStep }, bounds, true, true, None)
+    crate::truth::bones::tree(world);
+    get_water_info_bounds(&LiveWater { world, reader: Waves::FixedStep }, bounds, true, true, None)
 }
 
 /// `WaterLevel.GetWaterInfo(pos, waves, volumes)` as `reader` sees the waves.
 pub fn water_info_for(world: &mut World, pos: Vec3, waves: bool, volumes: bool, reader: Waves) -> WaterInfo {
-    let vols = if volumes { water_volumes::collect(world) } else { Vec::new() };
-    get_water_info(&LiveWater { world, volumes: vols, reader }, pos, waves, volumes, None)
+    if volumes {
+        crate::truth::bones::tree(world);
+    }
+    get_water_info(&LiveWater { world, reader }, pos, waves, volumes, None)
 }
 
 /// `WaterLevel.Test(pos, waves: false, volumes: false)`.
 pub fn under_still_water(world: &World, pos: Vec3) -> bool {
-    get_water_info(&LiveWater { world, volumes: Vec::new(), reader: Waves::Update }, pos, false, false, None).is_valid
+    get_water_info(&LiveWater { world, reader: Waves::Update }, pos, false, false, None).is_valid
+}
+
+fn aabb(b: &Bounds) -> Volume {
+    Volume::Box(Obb { center: b.center, rotation: Quat::IDENTITY, half: b.extents })
+}
+
+impl LiveWater<'_> {
+    fn volumes(&self, reach: &Volume, id: Option<u64>, test: impl Fn(&water_volumes::Volume) -> Option<WaterInfo>) -> WaterInfo {
+        let phys = self.world.get_resource::<Physics>();
+        phys.and_then(|p| water_volumes::touched(self.world, p, reach, id, test)).unwrap_or_default()
+    }
 }
 
 impl WaterQueries for LiveWater<'_> {
-    /// `WaterLevel.GetWaterLevel` (waves false: [`TerrainLayers::water_level`]).
     fn water_level(&self, pos: Vec3, waves: bool) -> f32 {
-        let Some(layers) = self.world.get_resource::<TerrainLayers>() else { return TERRAIN_Y };
-        if waves { water_points::sample(self.world, &[pos], self.reader)[0].water } else { layers.water_level(pos.x, pos.z) }
+        water_points::level(self.world, pos, waves.then_some(self.reader))
     }
 
     fn terrain_height(&self, pos: Vec3) -> Option<f32> {
         height_map(self.world).map(|h| h.height(pos.x, pos.z))
     }
 
-    fn volumes_at(&self, pos: Vec3, _: Option<u64>) -> WaterInfo {
-        water_volumes::test(&self.volumes, pos).unwrap_or_default()
+    fn volumes_at(&self, pos: Vec3, id: Option<u64>) -> WaterInfo {
+        self.volumes(&Volume::Sphere { center: pos, radius: POINT_RADIUS }, id, |v| water_volumes::test_at(v, pos))
     }
 
-    fn volumes_in(&self, _: &Bounds, _: Option<u64>) -> WaterInfo {
-        unimplemented!("only point queries are wired")
+    fn volumes_in(&self, b: &Bounds, id: Option<u64>) -> WaterInfo {
+        self.volumes(&aabb(b), id, |v| water_volumes::test_in(v, b))
     }
 
-    fn volumes_along(&self, _: Vec3, _: Vec3, _: f32, _: Option<u64>) -> WaterInfo {
-        unimplemented!("only point queries are wired")
+    fn volumes_along(&self, start: Vec3, end: Vec3, radius: f32, id: Option<u64>) -> WaterInfo {
+        self.volumes(&Volume::Capsule { a: start, b: end, radius }, id, |v| water_volumes::test_along(v, start, end, radius))
     }
 
     fn ignore_at(&self, pos: Vec3) -> bool {
         self.world.get_resource::<Physics>().is_some_and(|p| ignored_at(p, pos))
     }
 
-    fn ignore_in(&self, _: &Bounds) -> bool {
-        false
+    fn ignore_in(&self, b: &Bounds) -> bool {
+        self.world.get_resource::<Physics>().is_some_and(|p| p.world.water_ignored(&aabb(b)))
     }
 
-    fn ignore_along(&self, _: Vec3, _: Vec3, _: f32) -> bool {
-        false
+    fn ignore_along(&self, a: Vec3, b: Vec3, radius: f32) -> bool {
+        self.world.get_resource::<Physics>().is_some_and(|p| p.world.water_ignored(&Volume::Capsule { a, b, radius }))
     }
 }

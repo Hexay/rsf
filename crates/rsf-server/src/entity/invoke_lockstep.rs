@@ -64,6 +64,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         Invoke::ForceUpdateTriggers => Some(super::force_triggers::ACTION),
         Invoke::ResetEngineToNormal => Some(crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL),
+        Invoke::DestroyThisBarrier => Some(crate::vehicle::engine::train_barricade::DESTROY_THIS_BARRIER),
+        Invoke::PushForceTick => Some(crate::vehicle::engine::train_barricade::PUSH_FORCE_TICK),
         #[cfg(feature = "physx")]
         Invoke::DelayedImpactDamage => Some(crate::item_physics::physx::heli_collision::DELAYED_IMPACT_DAMAGE),
         Invoke::InflictRads => Some(super::loot_rads::INFLICT),

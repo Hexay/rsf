@@ -78,6 +78,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::vehicle::crane_params::UPDATE_PARAMS => crate::vehicle::crane_params::update_params(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
+        crate::vehicle::engine::train_barricade::DESTROY_THIS_BARRIER => crate::vehicle::engine::train_barricade::destroy_this_barrier(world, e),
+        crate::vehicle::engine::train_barricade::PUSH_FORCE_TICK => crate::vehicle::engine::train_barricade::push_force_tick(world, e),
         crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE | crate::vehicle::engine::train_car::UPDATE_CLIENTS => crate::vehicle::update::lockstep_update_invoke(world, e),

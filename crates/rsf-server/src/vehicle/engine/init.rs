@@ -34,7 +34,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     car::module_init(world, e);
     storage::server_init(world, e);
     heli_flares::server_init(world, e);
-    let track = train_car::server_init(world, e);
+    train_car::server_init(world, e);
     train::init_alt_color(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
@@ -138,9 +138,6 @@ pub fn server_init(world: &mut World, e: Entity) {
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
-    if let Some(track) = track {
-        super::train_move::put(world, e, track);
-    }
     if kind == Kind::ModularCar || (matches!(kind, Kind::Bike | Kind::Crane | Kind::Ram) && world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx)) {
         crate::vehicle::car_body_live::create(world, e);
     }

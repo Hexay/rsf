@@ -5,6 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
+use super::layers::TerrainLayers;
 use super::ocean_waves::{self, Ocean, Pick, Waves};
 use super::terrain_meta_maps::{height_map, topology_map, water_map};
 use super::terrain_meta_port::{TerrainMeta, one_over_size, position};
@@ -31,8 +32,7 @@ pub fn sample(world: &World, points: &[Vec3], waves: Waves) -> Vec<WaterPoint> {
 pub fn sample_waves_at(world: &World, points: &[(Vec3, [f32; 2])], waves: Waves) -> Vec<WaterPoint> {
     let (heights, water, topo) = (height_map(world), water_map(world), topology_map(world));
     let meta = TerrainMeta::of(world);
-    let sea = ocean_waves::of(world).and_then(|o| Some((o, ocean_waves::pick(world, o, waves)?)));
-    let max_level = sea.as_ref().map_or(0.0, |(o, p)| o.max_level(p));
+    let sea = std::cell::LazyCell::new(|| sea(world, waves));
     let ocean = rsf_physics::water::OCEAN_LEVEL;
     let at = |(p, crest): &(Vec3, [f32; 2])| {
         // FillPointData's uv: (p - TerrainMeta.Position) * OneOverSize
@@ -43,11 +43,33 @@ pub fn sample_waves_at(world: &World, points: &[(Vec3, [f32; 2])], waves: Waves)
         let terrain = heights.map_or(0.0, |h| h.height_from_uv(u, v));
         let topology = topo.map_or(0, |t| t.topology(u, v));
         let h = water.map_or(0.0, |w| w.water_height_fast(u, v));
-        let at_sea = h < ocean + max_level && topology & OCEAN_TOPOLOGY != 0;
+        let at_sea = topology & OCEAN_TOPOLOGY != 0 && h < ocean + sea.as_ref().map_or(0.0, |(o, p)| o.max_level(p));
         let water = if at_sea { h.max(sea.as_ref().map_or(0.0, |(o, pick)| wave(world, o, pick, *p, *crest, terrain)) + ocean) } else { h };
         WaterPoint { terrain, topology, water }
     };
     points.iter().map(at).collect()
+}
+
+/// The mainland's simulation as a reader of `waves` sees it; None: a calm sea.
+fn sea(world: &World, waves: Waves) -> Option<(&'static Ocean, Pick)> {
+    ocean_waves::of(world).and_then(|o| Some((o, ocean_waves::pick(world, o, waves)?)))
+}
+
+/// port: WaterLevel.GetWaterLevel — the water map, over Ocean | Oceanside raised to the sea, at rest without `waves`.
+#[crate::probe::hit]
+pub fn level(world: &World, pos: Vec3, waves: Option<Waves>) -> f32 {
+    let Some(layers) = world.get_resource::<TerrainLayers>() else { return rsf_physics::water::OCEAN_LEVEL };
+    let map = layers.water.as_ref().map_or(super::height::TERRAIN_Y, |m| m.water_height(pos.x, pos.z));
+    if layers.topology.topology(layers.normalize(pos.x), layers.normalize(pos.z)) & OCEAN_TOPOLOGY == 0 {
+        return map;
+    }
+    let ocean = rsf_physics::water::OCEAN_LEVEL;
+    let sea = waves.and_then(|w| sea(world, w));
+    if map >= ocean + sea.as_ref().map_or(0.0, |(o, p)| o.max_level(p)) {
+        return map;
+    }
+    let terrain = height_map(world).map_or(0.0, |h| h.height(pos.x, pos.z));
+    map.max(ocean + sea.as_ref().map_or(0.0, |(o, p)| wave(world, o, p, pos, [pos.x, pos.z], terrain)))
 }
 
 /// `OceanSimulation.GetHeightBatch` at one point: the wave times `GetHeightAttenuation` of the

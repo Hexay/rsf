@@ -1,5 +1,5 @@
 //! `TrainCar.DecayTick`: a train car left alone for `traincar.decayminutes` dies (its health never drops).
-//! Couplings are not ported: a loaded car's train is the one its saved coupling ids chain.
+//! A car our server doesn't move is in the train its saved coupling ids chain.
 
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
@@ -21,6 +21,9 @@ pub struct TrainDecay {
 
 /// `completeTrain.trainCars`, `car` first.
 fn complete_train(world: &World, car: Entity) -> Vec<Entity> {
+    if super::train_move::simulated(world, car) {
+        return super::train_sets::set_of(world, car).map(|s| s.cars.clone()).unwrap_or_default();
+    }
     let mut train = vec![car];
     let mut i = 0;
     while let Some(&c) = train.get(i) {
