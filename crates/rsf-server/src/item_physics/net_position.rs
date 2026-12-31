@@ -8,7 +8,7 @@
 use bevy_ecs::prelude::*;
 
 use super::PhysicsClock;
-use crate::entity::invoke_handler::InvokeHandler;
+use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomized};
 use crate::entity::network::{send_position_at, try_schedule_group_update};
 use crate::clocks::pins::InvokeAt;
 use crate::sim::SimTime;
@@ -70,6 +70,24 @@ pub fn start_synced_late(world: &mut World, e: Entity) {
 pub fn toggle_on(world: &mut World, e: Entity) {
     start_with(world, e, RATE, false);
     late(world, e);
+}
+
+/// port: BaseEntity.ToggleNetworkPositionTick of an entity whose prefab has `syncPosition` off: [`toggle_on`]'s state and
+/// the invoke; nothing when it already is as asked.
+/// TODO(exact): `ticksSinceStopped` starts over when it is turned on again
+#[crate::probe::hit]
+pub fn toggle(world: &mut World, e: Entity, on: bool) {
+    if world.get::<PositionTick>(e).is_some() == on {
+        return;
+    }
+    let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(RATE);
+    if on {
+        toggle_on(world, e);
+        invoke_randomized(world, e, method, initial, repeat, random);
+    } else {
+        world.entity_mut(e).remove::<(PositionTick, LateTick)>();
+        cancel_invoke(world, e, method);
+    }
 }
 
 fn late(world: &mut World, e: Entity) {

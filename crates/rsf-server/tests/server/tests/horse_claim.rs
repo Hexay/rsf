@@ -36,6 +36,9 @@ const BAG: i32 = 760_003;
 const POST: u32 = 0x7600_0004;
 const HORSE_PATH:&str = "assets/test/horse.prefab";
 
+/// horse.saddlebag.
+pub(super) const SADDLEBAG: i32 = 1_400_460_850;
+
 fn content() -> Content {
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
@@ -67,6 +70,8 @@ fn content() -> Content {
         items.push(json!({"itemid": itemid, "shortname": format!("horse.test.{slot}"), "stackable": 1, "flags": "0", "itemType": "Generic", "category": "Misc",
             "condition": {"enabled": false, "max": 0.0}, "components": [{"$type": "ItemModAnimalEquipment", "slot": slot}]}));
     }
+    items.push(json!({"itemid": SADDLEBAG, "shortname": "horse.saddlebag", "stackable": 1, "flags": "0", "itemType": "Generic", "category": "Misc",
+        "condition": {"enabled": false, "max": 0.0}, "components": [{"$type": "ItemModAnimalEquipment", "slot": "Basic", "additionalInventorySlots": 12}]}));
     files[3] = Value::Array(items).to_string();
     let mut library = ColliderLibrary::default();
     let shape = PartShape::Box { center: v3(0.0, 1.0, 0.0), size: PVec3 { x: 1.0, y: 2.0, z: 1.0 } };

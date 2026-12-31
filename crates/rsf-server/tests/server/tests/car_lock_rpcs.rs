@@ -23,6 +23,7 @@ use crate::sim::Content;
 use crate::vehicle::modular_car::lock;
 use crate::vehicle::mount::mounted_on;
 
+mod contents;
 mod seats;
 mod tower;
 mod turret;
