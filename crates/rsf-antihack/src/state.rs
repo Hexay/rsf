@@ -131,6 +131,8 @@ pub struct AntiHackState {
     pub path: TickPath,
     /// `PlayerStates.TickDeltaTime`: server frame time since the last finalize.
     pub dt: f32,
+    /// `dt` before the last frame was added: what that frame's own ticks read.
+    pub dt_before_frame: f32,
     /// `TickNeedsFinalizing`.
     pub pending: bool,
 }
@@ -148,6 +150,7 @@ impl AntiHackState {
             },
             path: TickPath::new(pos),
             dt: 0.0,
+            dt_before_frame: 0.0,
             pending: false,
         }
     }
@@ -159,6 +162,7 @@ impl AntiHackState {
 
     /// port: BasePlayer.GatherPlayersToFinalize (BasePlayer.cs:15842) — once per server frame.
     pub fn advance(&mut self, frame_dt: f32) {
+        self.dt_before_frame = self.dt;
         self.dt += frame_dt;
     }
 
