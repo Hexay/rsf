@@ -1,0 +1,114 @@
+# Trains together (docs/server/VEHICLES.md § Trains), on the 1000 map's tunnel tracks, one act per track:
+# a: a workcart pushes two loose wagons (the second facing back) out of the siding over the junction at
+#    216,111, pulls them back over it with the right-hand track picked, lets go of them, and bumps them again.
+# b: a workcart meets a loose wagon at 12 m/s: too fast to couple. e: the same at 23 m/s.
+# c: two workcarts meet head on at 6 m/s each and push on.
+# d: a barricade at 10 m/s. h: the heavy barricade at 3 m/s, pushed on.
+# f: a car on the track. g: a player opens the wagons' and a workcart's storages.
+# `rsf.dumptrain` every frame: `train_yard` compares ours with it.
+# Capture: SYSTEM=train-yard FRAMES=1710 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+16 rsf.spawnat a assets/content/vehicles/trains/workcart/workcart.entity.prefab 92 -44.71 153 90
+16 rsf.spawnat a1 assets/content/vehicles/trains/wagons/trainwagona.entity.prefab 108 -44.71 153 90
+16 rsf.spawnat a2 assets/content/vehicles/trains/wagons/trainwagonb.entity.prefab 126.5 -44.71 153 270
+17 rsf.spawnat b assets/content/vehicles/trains/workcart/workcart.entity.prefab 172 -44.71 -112 270
+17 rsf.spawnat b1 assets/content/vehicles/trains/wagons/trainwagona.entity.prefab 144 -44.71 -112 270
+18 rsf.spawnat c assets/content/vehicles/trains/workcart/workcart.entity.prefab 172 -44.71 -103 270
+18 rsf.spawnat c1 assets/content/vehicles/trains/workcart/workcart.entity.prefab 130 -44.71 -103 90
+19 rsf.spawnat d assets/content/vehicles/trains/workcart/workcart.entity.prefab 172 -44.71 113 270
+19 rsf.spawnat db assets/content/props/train_tunnels/trainbarricade.prefab 150 -44.9 113 270
+20 rsf.spawnat h assets/content/vehicles/trains/workcart/workcart.entity.prefab 172 -44.71 104 270
+20 rsf.spawnat hb assets/content/props/train_tunnels/trainbarricadeheavy.prefab 160 -44.9 104 270
+21 rsf.spawnat e assets/content/vehicles/trains/workcart/workcart.entity.prefab -5 -44.71 -110.9 272.6
+21 rsf.spawnat e1 assets/content/vehicles/trains/wagons/trainwagona.entity.prefab -34.4 -44.71 -105.5 288
+22 rsf.spawnat f assets/content/vehicles/trains/workcart/workcart.entity.prefab 320.5 -44.71 10 354.5
+22 rsf.spawnat fc assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab 317.3 -44 27.7 344
+23 rsf.spawnat g assets/content/vehicles/trains/wagons/trainwagonunloadable.entity.prefab -10 5.6 53 275
+23 rsf.spawnat g1 assets/content/vehicles/trains/wagons/trainwagonunloadableloot.entity.prefab -10 5.6 100.4 275
+23 rsf.spawnat g2 assets/content/vehicles/trains/wagons/trainwagonunloadablefuel.entity.prefab 57 5.6 95 275
+32 rsf.spawnat pa assets/prefabs/player/player.prefab 92 -44.2 153
+32 rsf.spawnat pb assets/prefabs/player/player.prefab 172 -44.2 -112
+32 rsf.spawnat pc assets/prefabs/player/player.prefab 172 -44.2 -103
+32 rsf.spawnat pc1 assets/prefabs/player/player.prefab 130 -44.2 -103
+32 rsf.spawnat pd assets/prefabs/player/player.prefab 172 -44.2 113
+32 rsf.spawnat ph assets/prefabs/player/player.prefab 172 -44.2 104
+32 rsf.spawnat pe assets/prefabs/player/player.prefab -5 -44.2 -110.9
+32 rsf.spawnat pf assets/prefabs/player/player.prefab 320.5 -44.2 10
+33 rsf.spawnat pg assets/prefabs/player/player.prefab -10 6.5 56
+64 rsf.call a AttemptMount pa False
+64 rsf.call b AttemptMount pb False
+64 rsf.call c AttemptMount pc False
+64 rsf.call c1 AttemptMount pc1 False
+64 rsf.call d AttemptMount pd False
+64 rsf.call h AttemptMount ph False
+64 rsf.call e AttemptMount pe False
+64 rsf.call f AttemptMount pf False
+64-1700/1 rsf.dumptrain
+66 rsf.fuel a 100
+66 rsf.fuel b 100
+66 rsf.fuel c 100
+66 rsf.fuel c1 100
+66 rsf.fuel d 100
+66 rsf.fuel h 100
+66 rsf.fuel e 100
+66 rsf.fuel f 100
+70-79/1 rsf.input pa -
+70-79/1 rsf.input pb -
+70-79/1 rsf.input pc -
+70-79/1 rsf.input pc1 -
+70-79/1 rsf.input pd -
+70-79/1 rsf.input ph -
+70-79/1 rsf.input pe -
+70-79/1 rsf.input pf -
+80-89/1 rsf.input pa FORWARD
+80-89/1 rsf.input pb FORWARD
+80-89/1 rsf.input pc FORWARD
+80-89/1 rsf.input pc1 FORWARD
+80-89/1 rsf.input pd FORWARD
+80-89/1 rsf.input ph FORWARD
+80-89/1 rsf.input pe FORWARD
+80-89/1 rsf.input pf FORWARD
+90-139/1 rsf.input pa -
+90-139/1 rsf.input pb -
+90-139/1 rsf.input pc -
+90-139/1 rsf.input pc1 -
+90-139/1 rsf.input pd -
+90-139/1 rsf.input ph -
+90-139/1 rsf.input pe -
+90-139/1 rsf.input pf -
+140-199/1 rsf.input pa FORWARD
+140-149/1 rsf.input pb FORWARD
+140-149/1 rsf.input pc FORWARD
+140-149/1 rsf.input pc1 FORWARD
+140-149/1 rsf.input pd FORWARD
+140-149/1 rsf.input ph FORWARD
+140-149/1 rsf.input pe FORWARD
+140-149/1 rsf.input pf FORWARD
+150-600/4 rsf.input pb -
+150-1700/4 rsf.input pc -
+150-1700/4 rsf.input pc1 -
+150-600/4 rsf.input pd -
+150-900/4 rsf.input ph -
+150-600/4 rsf.input pe -
+150-900/4 rsf.input pf -
+160 rsf.trainspeed b 12
+160 rsf.trainspeed c 6
+160 rsf.trainspeed c1 6
+160 rsf.trainspeed d 10
+160 rsf.trainspeed h 3
+160 rsf.trainspeed e 23
+160 rsf.trainspeed f 5
+200 rsf.call g RPC_Open pg
+200-600/4 rsf.input pa -
+260 rsf.call h RPC_OpenItemStorage ph
+601 rsf.call pb EnsureDismounted
+601 rsf.call pd EnsureDismounted
+601 rsf.call pe EnsureDismounted
+901 rsf.call ph EnsureDismounted
+901 rsf.call pf EnsureDismounted
+601-604/1 rsf.input pa RIGHT
+605-730/1 rsf.input pa BACKWARD
+731-1200/4 rsf.input pa -
+1201 rsf.call a RPC_WantsUncouple pa|b:true
+1202-1320/1 rsf.input pa FORWARD
+1321-1700/4 rsf.input pa -

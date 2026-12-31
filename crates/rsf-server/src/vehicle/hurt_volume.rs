@@ -63,9 +63,11 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
         .iter()
         .map(|t| {
             let (front, rear) = (t.path.ends_with("FrontTrigger"), t.path.ends_with("RearTrigger"));
+            let holds = |f: i32| p.is("TrainCar") && crate::base::flags::has(world, e, f);
+            let coupled = (front && holds(crate::base::flags::RESERVED2)) || (rear && holds(crate::base::flags::RESERVED3));
             let on = if heli {
                 falling
-            } else if t.inactive_self && !toggles {
+            } else if coupled || (t.inactive_self && !toggles) {
                 false
             } else if front {
                 !toggles || v > 1.0

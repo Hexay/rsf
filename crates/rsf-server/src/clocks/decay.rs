@@ -129,12 +129,11 @@ pub(crate) fn water_vehicle_decay(
 }
 
 /// WaterVehicleDecay past its gate (a replay's recorded run passes the recorded `IsOutside`):
-/// none indoors, and past 12 m of water the deep rate. Depth = ocean over terrain where
-/// `GetWaterInfo` is valid (no waves, rivers or lakes).
+/// none indoors, and past 12 m of `GetOverallWaterDepth` (waves, no volumes) the deep rate.
 fn water_decay_past_gate(world: &mut World, e: Entity, decay_tick_rate: f32, outside_minutes: f32, deep_minutes: f32, indoors: bool) {
     use crate::math::mathf::{inverse_lerp_exact, lerp_exact, min};
     let p = crate::entity::bounds::position(world, e).unwrap_or_default();
-    let depth = if crate::liquid::water::test(world, p) { (-world.resource::<crate::world::WorldInfo>().height.height(p.x, p.z)).max(0.0) } else { 0.0 };
+    let depth = crate::item_physics::live_water::water_info(world, p, true, false).overall_depth;
     let mut minutes = if indoors { f32::INFINITY } else { outside_minutes };
     if depth > 12.0 {
         let t = inverse_lerp_exact(12.0, 16.0, depth);
