@@ -16,22 +16,31 @@ const REWOUND_DELAY: f64 = 60.0;
 /// `MarkHostileFor`'s default duration.
 const HOSTILE_SECONDS: f64 = 60.0;
 
+/// The end of a hostility window marked before the recording, from a session's `SetHostileLength`s
+/// `(t, d)`: the last before the first in-window mark. Marked before are those with `t + d − 60 < 0`
+/// (a mark in the window lasts ≥ 60 s from it), any sent before the window, and EnterGame's own (at
+/// `enter`, the FinishLoading of the user's first session: what is left, however long the mark was).
+fn carried(sends: impl Iterator<Item = (f64, f64)>, enter: Option<f64>) -> Option<f64> {
+    let before = |&(t, d): &(f64, f64)| t + d - HOSTILE_SECONDS < 0.0 || t < 0.0 || enter.is_some_and(|e| (t - e).abs() < SAME_FRAME);
+    sends.take_while(before).last().map(|(t, d)| t + d)
+}
+
 /// Per userid, the pins'-clock end of a hostility window vanilla's PlayerState carried into the
-/// recording: a `SetHostileLength(d)` at `t` with `t + d − 60 < 0` (a mark in the window lasts
-/// ≥ 60 s from it, so this one was marked before). The last such RPC before the first in-window
-/// mark, per user.
+/// recording ([`carried`]).
 pub fn hostile_before(g: &Group, names: &Names) -> BTreeMap<String, f64> {
     let mut out = BTreeMap::new();
+    let mut joined = std::collections::HashSet::new();
     for m in &g.members {
         let own = m.plan.session.own_id;
-        let ends = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).filter_map(|p| match p.packet(){
+        let enter = joined.insert(m.plan.session.userid).then(|| m.unix(m.life.finish_loading) - g.origin());
+        let sends =m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).filter_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if Some(r.entity) == own && names.get(r.name_id) == "sethostilelength" => {
                 let d = f32::from_le_bytes(r.args.get(..4)?.try_into().ok()?);
-                Some(m.unix(p.t) - g.origin() + f64::from(d))
+                Some((m.unix(p.t) - g.origin(), f64::from(d)))
             }
             _ => None,
         });
-        if let Some(until) = ends.take_while(|u| u - HOSTILE_SECONDS < 0.0).last() {
+        if let Some(until) = carried(sends, enter) {
             out.insert(m.plan.session.userid.to_string(), until);
         }
     }
@@ -158,4 +167,19 @@ fn killed_unwounded(g: &Group, ms: &[&Member]) -> Option<f64> {
         alive = Some(life != DEAD);
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_first_joins_enter_game_tells_a_long_hostility_marked_before() {
+        let sends = [(0.5, 295.5), (28.0, 268.0)];
+        assert_eq!(carried(sends.into_iter(), Some(0.5)), Some(296.0));
+        assert_eq!(carried(sends.into_iter(), None), None, "a later session's may be the window's own");
+        assert_eq!(carried([(28.0, 300.0)].into_iter(), Some(0.5)), None, "a mark in the window");
+        assert_eq!(carried([(-5.0, 300.0)].into_iter(), None), Some(295.0), "sent before the window");
+        assert_eq!(carried([(3.0, 30.0), (40.0, 60.0)].into_iter(), None), Some(33.0));
+    }
 }

@@ -110,9 +110,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
         let recs = cx.probes.map(probe_report::Setup::vanilla_recs).transpose()?;
+        let draws_from = save_gap::save_unix(&all_clocks, start_clocks).filter(|_| g.windowed);
         let probe_bites = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|recs| {
-            let mut b = crate::probe_bites::bites(recs, g.origin());
-            b.extend(crate::probe_bites::eats(recs, g.origin()));
+            let mut b = crate::probe_bites::bites(recs, g.origin(), draws_from);
+            b.extend(crate::probe_bites::eats(recs, g.origin(), draws_from));
             b
         });
         let notified_bites = recs.as_ref().map_or_else(Vec::new, |r| crate::bite_evidence::bites(r));
@@ -121,8 +122,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         // record names before the window bound it from below (unsaved spawns follow the save).
         let probed_before = recs.and_then(|r| crate::probe_spawns::last_uid_before(r, g.origin()));
         let uid_base = marks::uid_at(marks_, sel.from).or_else(|| sel.from.and(saved.iter().max().copied().max(probed_before)));
-        let draws_from = save_gap::save_unix(&all_clocks, start_clocks).filter(|_| g.windowed);
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), (probe_bites, notified_bites, probed_despawns), draws_from);
+        let mut pins =multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), (probe_bites, notified_bites, probed_despawns), draws_from);
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
@@ -176,7 +176,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             pins["taken_ids"] = serde_json::json!(taken);
             pins["deep_sea"] = serde_json::json!(deep_sea.unwrap_or_default());
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
-        let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin()));
+        let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin(), None));
         crate::silent_bites::pin(&mut pins, &all_clocks, rand, g.origin(), probed.as_deref());
         let save_at = end_save.as_ref().and_then(|e| e.at);
         if let Some(at) = save_at {
