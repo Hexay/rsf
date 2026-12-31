@@ -229,7 +229,10 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         };
         let m = match parent {
             Some((p, bone)) if p.e == root && !d.embedded && then_parent => spawn_then_parent(world, d, p, bone, root),
-            _ => spawn_one(world, d, (at, scales.get(&(made.len() - 1)).copied()), parent, root, in_server_init),
+            _ => {
+                let keeper = d.keeper.and_then(|k| made.get(k).copied().flatten()).map(|k| k.e);
+                spawn_one(world, d, (at, scales.get(&(made.len() - 1)).copied()), parent, root, in_server_init, keeper)
+            }
         };
         if let (Some((p, _)), Some(m)) = (parent, m) {
             crate::deployable::small::legacy_shelter::on_child_added(world, p.e, m.e);
@@ -269,10 +272,6 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
     if defs.iter().any(|d| d.embedded && keep(d)) {
         crate::entity::nested_colliders::settle(world, root);
     }
-    // a floating city's keepers come before their machines.
-    // TODO(exact): by `NPCShopKeeper.machine` as the city's prefab sets it, which children.json lacks
-    let made: Vec<Entity> = made.iter().skip(1).flatten().map(|m| m.e).collect();
-    crate::entity::init_flags::attach_shopkeepers(world, &made);
 }
 
 /// port: BaseNetworkable.OnNetworkGroupChange — the children of `made[i]` (a drone's global marker too) join `group`, each
@@ -324,14 +323,15 @@ const SPAWN_THEN_PARENT: [&str; 4] = ["SlotMachine", "Lift", "ProceduralLift", "
 #[crate::probe::hit]
 fn spawn_then_parent(world: &mut World, d: &ChildDef, parent: Made, bone: u32, root: Entity) -> Option<Made> {
     let origin = Made { e: root, pos: d.pos, rot: d.rot };
-    let made = spawn_one(world, d, (origin, None), None, root, false)?;
+    let made = spawn_one(world, d, (origin, None), None, root, false, None)?;
     super::parenting::set_parent(world, made.e, Some(parent.e), bone, false, false);
     crate::deployable::games::slot_machine::set_storage(world, parent.e, made.e);
     let t = world.get::<Transform>(made.e)?;
     Some(Made { pos: t.position.into(), rot: crate::entity::bounds::rotation_of(world, made.e), ..made })
 }
 
-fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>), parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
+/// `keeper`: [`ChildDef::keeper`]'s entity.
+fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>), parent: Option<(Made, u32)>, root: Entity, in_server_init: bool, keeper: Option<Entity>) -> Option<Made> {
     let info = world.resource::<Prefabs>().get(d.prefab)?.clone();
     let id = world.resource_mut::<NetIds>().take();
     let mut disk = d.disk.clone();
@@ -392,7 +392,13 @@ fn spawn_one(world: &mut World, d: &ChildDef, (at, scale): (Made, Option<PVec3>)
             crate::entity::colliders::add_colliders(world, e);
         }
     }
-    crate::lifecycle::server_init(world, e);
+    if d.embedded && let Some(scene) = crate::deployable::display::vending_defs::nested_scene(world, d) {
+        world.entity_mut(e).insert(scene);
+    }
+    if let Some(k) = keeper {
+        crate::npc::shopkeeper::attach_machine(world, k, e);
+    }
+    crate::entity::spawn::init_entity(world, e);
     crate::spawn_group::boat::server_init(world, e, root);
     if let Some(p) = parented {
         crate::deployable::small::legacy_shelter::before_child_spawn(world, e, p.parent);

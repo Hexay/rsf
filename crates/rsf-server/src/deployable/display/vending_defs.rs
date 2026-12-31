@@ -53,6 +53,18 @@ pub fn of(world: &World, e: Entity) -> NpcDef {
     def
 }
 
+/// The `vendingOrders` and shop name a root's prefab sets on the machine nested in it, as the dump's machine saved them.
+pub fn nested_scene(world: &World, d: &crate::children::templates::ChildDef) -> Option<crate::entity::map_spawn::SceneFields> {
+    let saved = d.disk.vending_machine.as_ref()?;
+    let def = world.get_resource::<VendingDefs>()?.by_prefab.get(&d.prefab)?;
+    let orders = usize::try_from(saved.vmo_index).ok().and_then(|i| def.manifest.get(i)?.as_ref());
+    Some(crate::entity::map_spawn::SceneFields {
+        vending_orders: orders.map(|o| o.name.clone()),
+        translation_token: saved.translation_token.clone(),
+        ..Default::default()
+    })
+}
+
 /// `Era` by name (`ConVar.Server.Era`'s enum).
 fn era(name: &str) -> Option<i32> {
     ["None", "Primitive"].iter().position(|e| *e == name).map(|i| i as i32)

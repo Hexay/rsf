@@ -60,6 +60,8 @@ pub struct ChildDef {
     /// An embedded child under non-entity nodes, a seat on a bone or a marketplace's terminal: `SetParent(worldPositionStays)`
     /// re-derives its local position from the parent's spawn pose (children/spawn.rs `kept_local_pos`).
     pub reparent: Option<Reparent>,
+    /// The k-th child (1-based) whose `NPCShopKeeper.machine` this shop machine is in the root's prefab.
+    pub keeper: Option<usize>,
     /// Its `Save(forDisk)`.
     pub disk: ProtoEntity,
 }
@@ -166,6 +168,7 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
         embedded: c.embedded,
         nested_at: c.prefab.as_ref().map(|p| crate::math::unity::transform::world_position(&chain(p))),
         reparent: c.prefab.and_then(reparent),
+        keeper: None,
         disk: decode(&c.save)?,
     })
 }
@@ -192,6 +195,16 @@ fn terminal_points(defs: &mut [ChildDef], root: u32, prefabs: &Prefabs) {
     }
 }
 
+/// The dump's keepers had linked their machines when it saved them: `attachedNpc` names the keeper by its id there.
+fn shop_machines(defs: &mut [ChildDef]) {
+    let id = |d: &ChildDef| d.disk.base_networkable.as_ref().map(|n| n.uid);
+    let keepers: Vec<_> = defs.iter().map(|d| d.disk.shop_keeper.as_ref().and_then(|_| id(d))).collect();
+    for d in defs {
+        let npc = d.disk.npc_vending_machine.as_ref().map(|m| m.attached_npc);
+        d.keeper = npc.and_then(|n| keepers.iter().position(|k| *k == Some(n))).map(|i| i + 1);
+    }
+}
+
 impl ChildTemplates {
     /// Gotcha: reads `prefabs.field_poses`, so load that table first.
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
@@ -203,6 +216,7 @@ impl ChildTemplates {
                 bone_seats(&mut defs, root, prefabs);
             }
             terminal_points(&mut defs, p.prefab_id, prefabs);
+            shop_machines(&mut defs);
             if prefabs.get(p.prefab_id).is_some_and(|r| crate::deep_sea_markers::ROOTS.iter().any(|t| r.is(t))) {
                 defs.iter_mut().filter(|d| d.marker).for_each(|d| d.skip = true);
             }
