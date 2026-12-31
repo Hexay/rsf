@@ -142,6 +142,7 @@ absent = [
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc setcurrentuser missing destroy spear_wooden.entity @ telephone.deployed: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
 ]
 causes = [
     "ConsoleCommand missing destroy bear @ -: RPC_WantsMount: IsVisible(#)",
@@ -149,7 +150,7 @@ causes = [
     "rpc moveitem missing destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc reload missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc rpc_assist extra update @ player: -",
-    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: CL_TooShallowToMount, water # m deep",
     "rpc switchammoto missing rpc client_receiveteaminfo @ m249.entity: player hurt: # type # health # [player #]",
 ]
 accepted = [
