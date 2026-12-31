@@ -1,0 +1,39 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2 --probes data/repro/sidecar-drive.probes.toml`, rally -625,-206, with
+# tools/tap's hinge lines (RSF_TAP_CAR_SHAPES=1, _CAR_SHAPES_HISTORY=1, _CAR_PX_VEL=1) and RSF_TAP_BODYSTEPS=Bike: a sidecar
+# motorbike stands on a road, is fuelled, mounted, driven straight, turned both ways, braked and reversed.
+# press: 2 forward, 4 back, 8 left, 16 right, 64 duck (handbrake).
+god
+strict
+joined
+as 0
+give -946369541 100
+teleport -196 401
+wait 9000
+try clear 45
+console global.teleportpos -155,5,400
+wait 1000
+console entity.spawn motorbike_sidecar -155,5.1,398 -1,0,0
+wait 5000
+# a bike's tank opens only while nobody sits on it
+fuel motorbike_sidecar -946369541 50
+ride motorbike_sidecar -0.8 0.2 0 300
+facing motorbike_sidecar
+wait 300
+mount motorbike_sidecar
+wait 1500
+press 2 500
+wait 1500
+press 2 4500
+press 18 2500
+press 10 3000
+press 66 1500
+press 4 3000
+press 2 3000
+press 10 2500
+press 18 2500
+press 4 3000
+press 20 2000
+press 12 2000
+press 0 3000
+dismount
+wait 4000
