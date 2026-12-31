@@ -273,6 +273,10 @@ pub trait Env {
     fn train_asleep(&mut self, _ent: u64) -> Option<bool> {
         None
     }
+    /// `CompleteTrain.UpdateTick` where the engine keeps the trains itself; `false`: the model's own, of one car.
+    fn train_tick(&mut self, _v: &mut Vehicle, _dt: f32) -> bool {
+        false
+    }
     /// `CompleteTrain.HasAnyCollisions` (the collision triggers' contents).
     fn train_colliding(&mut self, _ent: u64) -> bool {
         false

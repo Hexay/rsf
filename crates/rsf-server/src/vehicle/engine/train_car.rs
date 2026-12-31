@@ -39,15 +39,25 @@ pub fn recently_spawned(world: &World, e: Entity) -> bool {
 /// `InvokeRandomized(DecayTick, Random.Range(20, 40), decayTickSpacing, decayTickSpacing × 0.1)`
 /// (60 s on every train prefab: truth trains `decayTickSpacing`).
 #[crate::probe::hit]
-pub fn server_init(world: &mut World, e: Entity) -> Option<OnTrack> {
+pub fn server_init(world: &mut World, e: Entity) {
     let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
     if !prefab.and_then(|p| world.resource::<crate::truth::Prefabs>().get(p)).is_some_and(|i| i.is("TrainCar")) {
-        return None;
+        return;
     }
     invoke_randomized(world, e, UPDATE_CLIENTS, 0.0, 0.15, 0.02);
     let first = crate::rand::unpinned_range(world, "TrainCar.ServerInit", 20.0, 40.0);
     invoke_randomized(world, e, DECAY_TICK, first, DECAY_TICK_SPACING, DECAY_TICK_SPACING * 0.1);
-    spawn(world, e)
+    if let Some(track) = spawn(world, e) {
+        super::train_sets::register(world, e, track);
+    }
+    // a wagon without template children never comes to `spawned::link`
+    let info = prefab.and_then(|p| world.resource::<crate::truth::Prefabs>().get(p)).cloned();
+    let save = info.and_then(|i| base_train(world, e, &i, &[]));
+    if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e)
+        && r.0.base_train.is_none()
+    {
+        r.0.base_train = save.map(Box::new);
+    }
 }
 
 /// port: TrainCar.UpdateClients

@@ -235,7 +235,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             let per_second = lerp(v.train.idle_fuel_per_sec, v.train.max_fuel_per_sec, throttle_fraction(&v.train).abs());
             engine::tick_fuel(env, v, per_second);
             let fuel = crate::fuel::get_fuel_amount(env, &v.fuel);
-            let syncs = [fuel, 1, v.train.ct.lined_up];
+            let syncs = [fuel, v.train.ct.num_cars, v.train.ct.lined_up];
             if syncs[..2] != v.train.syncs[..2] {
                 // QueueSyncVar → WarmupSyncVars; LinedUpToUnloadSync goes out at once (SV_SyncVarSend)
                 env.invoke(v.id, SEND_SYNC_VARS, 0.0333);

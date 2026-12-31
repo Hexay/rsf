@@ -67,7 +67,7 @@ pub(super) fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Ent
 /// What a vehicle's own triggers go by: `TrainCar.GetTrackSpeed` of a car we move, else [`speed`].
 pub(super) fn user_speed(world: &World, e: Entity) -> f32 {
     if super::engine::train_move::simulated(world, e) {
-        return world.get::<super::engine::Engine>(e).map_or(0.0, |en| en.0.train.ct.track_speed);
+        return super::engine::train_sets::track_speed(world, e);
     }
     speed(world, e)
 }
@@ -103,7 +103,7 @@ pub fn speed(world: &World, e: Entity) -> f32 {
 pub(super) fn cached_velocity(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
     let v = &world.get::<super::engine::Engine>(e)?.0;
     if v.kind == rsf_vehicle::Kind::Train && super::engine::train_move::simulated(world, e) {
-        return Some(rsf_unity::unity::rotate(rotation_of(world, e), rsf_physics::v3(0.0, 0.0, 1.0)) * v.train.ct.track_speed);
+        return Some(super::engine::train_tick::velocity(world, e));
     }
     (v.kind == rsf_vehicle::Kind::Crane).then(|| rsf_physics::v3(v.crane.velocity[0], v.crane.velocity[1], v.crane.velocity[2]))
 }

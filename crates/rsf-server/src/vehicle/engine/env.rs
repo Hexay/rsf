@@ -133,16 +133,13 @@ impl Env for WorldEnv<'_> {
         Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e)))
     }
 
-    fn train_colliding(&mut self, _ent: u64) -> bool {
-        super::train_move::has_any_collisions(self.world, self.e)
-    }
-
-    fn train_collisions(&mut self, v: &mut Vehicle, track_speed: f32) -> f32 {
-        super::train_move::apply_collisions_to_track_speed(self.world, self.e, v, track_speed)
-    }
-
-    fn train_move(&mut self, v: &mut Vehicle, selection: i32, dt: f32) {
-        super::train_move::front_train_car_tick(self.world, self.e, v, selection, dt);
+    fn train_tick(&mut self, v: &mut Vehicle, dt: f32) -> bool {
+        if !super::train_move::simulated(self.world, self.e) {
+            return false;
+        }
+        super::train_tick::update_tick(self.world, self.e, dt);
+        super::train_sets::mirror(self.world, self.e, v);
+        true
     }
 
     fn any_players_on_train(&mut self, _ent: u64) -> bool {
