@@ -266,7 +266,11 @@ mod physx_snowmobile;
 #[cfg(feature = "physx")]
 mod physx_one_step;
 #[cfg(feature = "physx")]
+mod physx_one_step_boat;
+#[cfg(feature = "physx")]
 mod physx_one_step_record;
+#[cfg(feature = "physx")]
+mod physx_one_step_wheels;
 #[cfg(feature = "physx")]
 mod physx_pair;
 #[cfg(feature = "physx")]
@@ -277,6 +281,8 @@ mod physx_horse_harm;
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod physx_drops;
+#[cfg(feature = "physx")]
+mod physx_floor;
 #[cfg(feature = "physx")]
 mod physx_nested;
 #[cfg(feature = "physx")]

@@ -11,6 +11,8 @@ use rsf_physics::{Vec3, v3};
 
 use super::Scene;
 use super::buoyancy_defs::{self, Def};
+use super::buoyancy_start::Held;
+use crate::world::ocean_waves::Waves;
 use crate::world::water_level_port::WaterInfo;
 use crate::world::water_volumes::{self, Volume};
 
@@ -31,13 +33,25 @@ struct Instance {
 pub(super) fn cycle(world: &mut World, time: f32) {
     buoyancy_defs::forget_gone(world);
     let instances = gather(world);
+    run(world, &instances, time, true);
+}
+
+/// `DoCycle(forced: true)` of `e`, its Buoyancy disabled or not: `BuoyancyFixedUpdate`, unbatched.
+pub(super) fn forced(world: &mut World, e: Entity) {
+    let time = crate::determinism::start::time(world);
+    let held = super::buoyancy_start::held(world).into_iter().find(|h| h.0 == e);
+    let instance = held.and_then(|h| Some(instance(world.get_non_send::<Scene>()?, h)));
+    run(world, instance.as_slice(), time, false);
+}
+
+fn run(world: &mut World, instances: &[Instance], time: f32, batched: bool) {
     if instances.is_empty() {
         return;
     }
     let vols = water_volumes::collect(world);
-    let infos = water_infos(world, &instances, &vols);
+    let infos = water_infos(world, instances, &vols, batched);
     let mut at = 0;
-    for inst in &instances {
+    for inst in instances {
         let n = inst.points.len();
         match inst.low {
             Some(q) => lift(world, inst, q, &infos[at]),
@@ -65,32 +79,35 @@ fn multiply_point(m: &[[f32; 4]; 4], p: Vec3) -> Vec3 {
 
 /// The held boats with a running Buoyancy, their points placed (`FillPointData`).
 fn gather(world: &mut World) -> Vec<Instance> {
-    let mut out = Vec::new();
-    for (e, id, def, rb) in super::buoyancy_start::held(world) {
-        let Some(s) = world.get_non_send::<Scene>() else { break };
-        // buoyancyScale 0 or a disabled Buoyancy (`buoyancy::sleep`): DoCycle returns at once
-        if s.buoyancy.get(&e).is_none_or(|b| b.scale == 0.0) || super::buoyancy::disabled(s, e) {
-            continue;
-        }
-        let st = s.world.state(id);
-        let q = rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]);
-        let p = v3(st.p[0], st.p[1], st.p[2]);
-        // `transform.localToWorldMatrix`: the pose PhysX wrote back, rotation renormalised as the Transform stores it
-        let m = rsf_unity::unity::matrix::trs(p, crate::math::unity::transform::store(q), Vec3::ONE);
-        let low = s.low_priority.contains(&e).then_some(q);
-        let points = if low.is_some() { vec![p] } else { def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect() };
-        let c = s.world.mass_frame(id).com_pose;
-        let com = rsf_physics::rigid::BodyFrame { q, p, com: v3(c[0], c[1], c[2]) }.world_com();
-        out.push(Instance { e, id, def, points, com, mass: rb.mass, low });
-    }
-    out
+    let held = super::buoyancy_start::held(world);
+    let Some(s) = world.get_non_send::<Scene>() else { return Vec::new() };
+    // buoyancyScale 0 or a disabled Buoyancy (`buoyancy::sleep`): DoCycle returns at once
+    let runs = |e: Entity| s.buoyancy.get(&e).is_some_and(|b| b.scale != 0.0) && !super::buoyancy::disabled(s, e);
+    held.into_iter().filter(|h| runs(h.0)).map(|h| instance(s, h)).collect()
+}
+
+fn instance(s: &Scene, (e, id, def, rb): Held) -> Instance {
+    let st = s.world.state(id);
+    let q = rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]);
+    let p = v3(st.p[0], st.p[1], st.p[2]);
+    // `transform.localToWorldMatrix`: the pose PhysX wrote back, rotation renormalised as the Transform stores it
+    let m = rsf_unity::unity::matrix::trs(p, crate::math::unity::transform::store(q), Vec3::ONE);
+    let low = s.low_priority.contains(&e).then_some(q);
+    let points = if low.is_some() { vec![p] } else { def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect() };
+    let c = s.world.mass_frame(id).com_pose;
+    let com = rsf_physics::rigid::BodyFrame { q, p, com: v3(c[0], c[1], c[2]) }.world_com();
+    Instance { e, id, def, points, com, mass: rb.mass, low }
 }
 
 /// port: WaterLevelBurst.GetBuoyancyWaterInfoBatched — every point of every instance in one batch.
 #[crate::probe::hit]
-fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<WaterInfo> {
+fn water_infos(world: &World, instances: &[Instance], vols: &[Volume], batched: bool) -> Vec<WaterInfo> {
     let all: Vec<Vec3> = instances.iter().flat_map(|i| i.points.iter().copied()).collect();
-    let water = crate::world::water_points::sample(world, &all, crate::world::ocean_waves::Waves::FixedStep);
+    // Gotcha: the batch makes a Low one's Vector2 of its Vector3 (`allPositions2D = transform.position`): the wave at x and height
+    // TODO(exact): and leaves its `allUVPositions` as an earlier step's (terrain and shore; ours: its own)
+    let crests = instances.iter().flat_map(|i| i.points.iter().map(|p| (*p, [p.x, if batched && i.low.is_some() { p.y } else { p.z }])));
+    let waves = if batched { Waves::FixedStep } else { Waves::Update };
+    let water = crate::world::water_points::sample_waves_at(world, &crests.collect::<Vec<_>>(), waves);
     let mut out = vec![WaterInfo::default(); all.len()];
     let mut start = 0;
     for (i, inst) in instances.iter().enumerate() {

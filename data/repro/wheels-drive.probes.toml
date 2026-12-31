@@ -1,0 +1,91 @@
+# wheels-drive.txt: each fixed step's inputs, body and wheels of cars and bikes; the horses' water, falls, crashes, lead and tow.
+# Caps are per second; the horses' hold the map's eight wild ones too (16 records a second each).
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "ModularCar.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.rigidBody.mass", "this.rigidBody.centerOfMass", "this.rigidBody.inertiaTensor", "this.flags", "this._health", "this.serverTerrainHandler.OnSurface", "this.serverTerrainHandler.IsGrounded", "this.carPhysics.SteerAngle", "this.carPhysics.DriveWheelVelocity", "this.carPhysics.DriveWheelSlip", "this.carPhysics.speedAngle", "this.carPhysics.steerLerpSpeed", "this.carPhysics.slowSpeedExitFlag", "this.carPhysics.hasDriver", "this.carPhysics.lastMovingTime", "this.carPhysics.wheelData.*.isGrounded", "this.carPhysics.wheelData.*.downforce", "this.carPhysics.wheelData.*.forceDistance", "this.carPhysics.wheelData.*.localRigForce", "this.carPhysics.wheelData.*.tyreForce", "this.carPhysics.wheelData.*.tyreSlip", "this.carPhysics.wheelData.*.angularVelocity", "this.carPhysics.wheelData.*.localVelocity", "this.carPhysics.wheelData.*.origin", "this.carPhysics.wheelData.*.isBraking", "this.carPhysics.wheelData.*.hasThrottleInput", "this.carPhysics.wheelData.*.handbrakeGripCurrent", "this.carPhysics.wheelData.*.isHandbrakeLocked", "this.carPhysics.wheelData.*.hit.point", "this.carPhysics.wheelData.*.hit.normal", "this.carPhysics.wheelData.*.hit.force", "this.carPhysics.timeSinceWaterCheck.time", "this.serverTerrainHandler.timeSinceTerrainCheck.time", "this.serverTerrainHandler.CurGroundPhysicsMatName", "this.dragMod", "this.driverSeatInputs.vals.*.steerInput", "this.driverSeatInputs.vals.*.steerMod", "this.driverSeatInputs.vals.*.throttleInput", "this.driverSeatInputs.vals.*.brakeInput", "this.driverSeatInputs.vals.*.handbrakeInput"]
+cap = 100
+
+[[probe]]
+fn = "ModularCar.PlayerServerInput"
+clock = true
+watch = ["inputState.current.buttons"]
+cap = 100
+
+[[probe]]
+fn = "ModularCar.DoCollisionDamage"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "Bike.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.rigidBody.mass", "this.rigidBody.centerOfMass", "this.rigidBody.inertiaTensor", "this.rigidBody.constraints", "this.flags", "this._health", "this.ThrottleInput", "this.BrakeInput", "this.SteerInput", "this.inBurnoutMode", "this.SprintPercentRemaining", "this.prevPitchStabError", "this.prevRollStabError", "this.prevRollStabRoll", "this.serverTerrainHandler.OnSurface", "this.serverTerrainHandler.IsGrounded", "this.carPhysics.SteerAngle", "this.carPhysics.DriveWheelVelocity", "this.carPhysics.DriveWheelSlip", "this.carPhysics.speedAngle", "this.carPhysics.steerLerpSpeed", "this.carPhysics.slowSpeedExitFlag", "this.carPhysics.hasDriver", "this.carPhysics.lastMovingTime", "this.carPhysics.wheelData.*.isGrounded", "this.carPhysics.wheelData.*.downforce", "this.carPhysics.wheelData.*.forceDistance", "this.carPhysics.wheelData.*.localRigForce", "this.carPhysics.wheelData.*.tyreForce", "this.carPhysics.wheelData.*.tyreSlip", "this.carPhysics.wheelData.*.angularVelocity", "this.carPhysics.wheelData.*.localVelocity", "this.carPhysics.wheelData.*.origin", "this.carPhysics.wheelData.*.isBraking", "this.carPhysics.wheelData.*.hasThrottleInput", "this.carPhysics.wheelData.*.handbrakeGripCurrent", "this.carPhysics.wheelData.*.isHandbrakeLocked", "this.carPhysics.wheelData.*.hit.point", "this.carPhysics.wheelData.*.hit.normal", "this.carPhysics.wheelData.*.hit.force", "this.carPhysics.timeSinceWaterCheck.time", "this.serverTerrainHandler.timeSinceTerrainCheck.time", "this.serverTerrainHandler.CurGroundPhysicsMatName", "this.dragMod"]
+cap = 100
+
+[[probe]]
+fn = "Bike.DoBunnyHop"
+clock = true
+watch = ["this.rigidBody"]
+cap = 40
+
+[[probe]]
+fn = "Bike.DoCollisionDamage"
+clock = true
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.rigidBody.linearDamping", "this.rigidBody.angularDamping", "this.flags", "this._health", "this.throttleInput", "this.steerInput", "this.currentGait", "this.isGrounded", "this.isSkidding", "this.averagedUp", "this.targetUp", "this.groundAngle", "this.normalVariation", "this.nextGroundNormalCheckTime", "this.currentStamina", "this.currentMaxStamina", "this.airTime", "this.avoidanceSteeringInput", "this.currentAvoidanceState", "this.currentWaterFactor", "this.lastPullerPosition", "this.leadingPlayer.transform.position", "this.towingAttachment._towingJoint.breakForce", "this.towingAttachment._towingJoint.currentForce", "this.towingAttachment._towingJoint.currentTorque", "this.towingAttachment._towingJoint.swapBodies","this.wheelCollider.isGrounded", "this.wheelCollider.motorTorque", "this.wheelCollider.brakeTorque", "this.wheelCollider.steerAngle", "this.wheelCollider.rpm"]
+cap = 400
+
+[[probe]]
+fn = "RidableHorse.ProcessCollision"
+args = []
+clock = true
+watch = ["collision.relativeVelocity", "collision.collider.name", "collision.impulse"]
+cap = 400
+
+[[probe]]
+fn = "RidableHorse.OnLanded"
+clock = true
+watch = ["this._health", "this.rigidBody"]
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.DoCollisionDamage"
+clock = true
+watch = ["this._health", "this.rigidBody"]
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.SERVER_Lead"
+args = []
+clock = true
+watch = ["this.flags"]
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.TowAttach"
+clock = true
+watch = ["this.flags", "this.rigidBody"]
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.TowDetach"
+clock = true
+watch = ["this.flags", "this.rigidBody"]
+cap = 40
+
+[[probe]]
+fn = "BaseSiegeWeapon.VehicleFixedUpdate"
+clock = true
+watch = ["this.rigidBody", "this.flags", "this.carPhysics.wheelData.*.isGrounded", "this.carPhysics.wheelData.*.downforce", "this.carPhysics.wheelData.*.tyreForce", "this.carPhysics.wheelData.*.tyreSlip", "this.carPhysics.wheelData.*.angularVelocity"]
+cap = 100

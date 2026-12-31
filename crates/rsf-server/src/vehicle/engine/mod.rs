@@ -244,7 +244,8 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
         rsf_vehicle::engine::check_engine_state(env, v);
         rsf_vehicle::terrain::fixed_update(env, v);
     });
-    if kind == Kind::Horse {
+    // its own step can kill it (drowning, a fall)
+    if kind == Kind::Horse && world.get_entity(e).is_ok() {
         crate::vehicle::horse_lead::pull(world, e);
     }
 }
