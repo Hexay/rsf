@@ -18,7 +18,7 @@ use crate::vehicle::mount::{RPC_WANTS_MOUNT, mounted_on};
 
 const TICK: Duration = Duration::from_micros(62_500);
 const LOW_GRADE: i32 = -946_369_541;
-const ROWBOAT: &str = "assets/content/vehicles/boats/rowboat/rowboat.prefab";
+pub(super) const ROWBOAT: &str = "assets/content/vehicles/boats/rowboat/rowboat.prefab";
 const RHIB: &str = "assets/content/vehicles/boats/rhib/rhib.prefab";
 const TUGBOAT: &str = "assets/content/vehicles/boats/tugboat/tugboat.prefab";
 /// Open sea.
@@ -132,6 +132,12 @@ impl Skipper {
             self.h.send(1, t);
             self.h.advance(TICK);
         }
+    }
+
+    /// `global.teleportpos`.
+    pub fn goes(&mut self, to: Vec3) {
+        crate::entity::antihack::teleport(self.h.sim.world_mut(), self.player, to);
+        self.hold(0, 1);
     }
 
     pub fn at(&self) -> Vec3 {

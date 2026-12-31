@@ -93,6 +93,28 @@ pub fn wake(world: &mut World, e: Entity) {
     set_body(world, e, false);
 }
 
+/// port: BaseVehicle.VehicleFixedUpdate's `prevSleeping` — a boat or submarine whose body woke since its last fixed step:
+/// `OnServerWake`, `buoyancy.Wake()`.
+#[crate::probe::hit]
+pub fn server_wakes(world: &mut World) {
+    let Some(s) = world.get_non_send::<Scene>() else { return };
+    let vehicles: Vec<(Entity, u32)> = s
+        .buoyancy
+        .keys()
+        .filter_map(|&e| match world.get::<PhysxBody>(e) {
+            Some(&PhysxBody::Live { id, .. }) if is(world, e, "BaseBoat") || is(world, e, "BaseSubmarine") => Some((e, id)),
+            _ => None,
+        })
+        .collect();
+    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
+    let asleep = vehicles.iter().filter(|&&(_, id)| s.world.state(id).sleeping == 1).map(|&(e, _)| e).collect();
+    let before = std::mem::replace(&mut s.prev_sleeping, asleep);
+    let woke: Vec<Entity> = vehicles.iter().map(|&(e, _)| e).filter(|e| before.contains(e) && !s.prev_sleeping.contains(e)).collect();
+    for e in woke {
+        wake(world, e);
+    }
+}
+
 /// `forEntity.BuoyancySleep/Wake` (base: false → the Rigidbody's `Sleep` / `WakeUp`), then `enabled`.
 /// `Tugboat.BuoyancySleep` / `BuoyancyWake`: `SetToKinematic` / `SetToNonKinematic`.
 /// TODO(exact): the overrides of PlayerCorpse (its ragdoll) and PlayerBoat only toggle `enabled` here.
