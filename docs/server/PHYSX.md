@@ -167,7 +167,8 @@ A run `<name>-v<n>` played `data/repro/<name>.txt`: that script's `clear`s and f
 per step; its note holds both sides' own state and the collider below. A vehicle type needs its reader in
 `physx_one_step_record.rs` (`model`, `own_state`; now Snowmobile and RidableHorse), ModularCar's and Bike's in
 `physx_one_step_wheels.rs` (`wheels-drive.probes.toml`), the boats' in `physx_one_step_boat.rs` (`boats-drive.probes.toml`),
-whose `a_boats_step_is_vanillas` does assert. A kayak's stroke isn't in the record: the step of one and the next differ by
+whose `a_boats_step_is_vanillas` does assert, as `a_submarines_step_is_vanillas` in `physx_one_step_sub.rs`
+(`subs-drive.probes.toml`; ours keeps its rider, so a riderless step's damping is off). A kayak's stroke isn't in the record: the step of one and the next differ by
 it. Clocks the probe lacks (the
 terrain check's) run on ours, so a surface change may come up to 0.25 s off.
 

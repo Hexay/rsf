@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::physx_one_step::Row;
 use super::physx_one_step_record::Rec;
+use super::physx_one_step_sub as sub;
 use crate::entity::Transform;
 use crate::item_physics::physx::{Scene, push};
 use crate::math::Vec3;
@@ -16,12 +17,13 @@ const FIELDS: [&str; 10] = [
     "buoyancy.submergedFraction",
     "buoyancy.buoyancyScale",
     "buoyancy.timeInWater",
-    "buoyancy.<timeOutOfWater>k__BackingField",
     "buoyancy.points.*.randomOffset",
     "buoyancy.points.*.wasSubmergedLastFrame",
     "rigidBody.linearDamping",
     "rigidBody.angularDamping",
     "buoyancy.enabled",
+    // not in a submarine's record
+    "buoyancy.<timeOutOfWater>k__BackingField",
     "buoyancy.<BuoyancyPriority>k__BackingField",
 ];
 /// What the step sets again: the largest difference is the `own` term.
@@ -55,16 +57,18 @@ pub fn put(w: &mut World, e: Entity, r: &Rec, next: &Rec) {
     let frame = (next.realtime - r.realtime) / (next.frame - r.frame).max(1) as f32;
     w.insert_resource(crate::sim::RealTimeSkew(r.realtime - frame - now));
     crate::combat::hurt::set_health(w, e, r.f("_health"));
-    for path in FIELDS {
+    for path in &FIELDS[..if r.is_sub() { 8 } else { FIELDS.len() }] {
         set(w, e, path, r.raw(path));
     }
-    // the noise runs on `Time.fixedTime`, ours' step's being 1/16 s from now
-    let late = r.time - (now + 0.0625);
+    // the noise runs on `Time.fixedTime`, whose grid isn't the frames'
+    let late = r.time - (crate::clocks::fixed::fixed_time(w) + 0.0625);
     if let Some(offsets) = shifted(w, e, late, r) {
         set(w, e, "buoyancy.points.*.randomOffset", &offsets);
     }
     let v = &mut w.get_mut::<Engine>(e).unwrap().0;
-    if r.is("Kayak") {
+    if r.is_sub() {
+        sub::model(&mut v.sub, r, late);
+    } else if r.is("Kayak") {
         // what `fixedDragUpdate` gave the step: its clock isn't recorded
         v.kayak.drag = Some((now, next.damping.unwrap()[0]));
     } else {
@@ -93,6 +97,9 @@ fn shifted(w: &World, e: Entity, late: f32, r: &Rec) -> Option<Value> {
 }
 
 pub fn kind(r: &Rec) -> String {
+    if r.is_sub() {
+        return sub::kind(r);
+    }
     let on = if r.flags & crate::base::flags::ON != 0 { "on" } else { "off" };
     let low = if r.raw("buoyancy.<BuoyancyPriority>k__BackingField") == &Value::from(1) { " low" } else { "" };
     let dry = if r.f("buoyancy.submergedFraction") < 1.0 { " part" } else { "" };
@@ -101,8 +108,7 @@ pub fn kind(r: &Rec) -> String {
 }
 
 pub fn own_state(w: &World, e: Entity, next: &Rec) -> (f32, String) {
-    let mut off = 0.0f32;
-    let mut note = String::new();
+    let (mut off, mut note) = if next.is_sub() { sub::own_state(w, e, next) } else { (0.0f32, String::new()) };
     for path in OWN {
         let ours = match (field(w, e, path).read)(w, e) {
             Some(crate::probe::V::F32(x)) => x,
@@ -115,7 +121,7 @@ pub fn own_state(w: &World, e: Entity, next: &Rec) -> (f32, String) {
     (off, note)
 }
 
-fn median(rows: &[&Row], term: usize) -> f32 {
+pub fn median(rows: &[&Row], term: usize) -> f32 {
     let mut s: Vec<f32> = rows.iter().map(|r| r.off[term].abs()).collect();
     s.sort_by(f32::total_cmp);
     s[s.len() / 2]
@@ -141,6 +147,10 @@ fn a_boats_step_is_vanillas() {
 pub fn beside_wheel(w: &mut World, e: Entity) -> (Vec3, Entity) {
     let seat = crate::vehicle::seats_of(w, e).into_iter().find(|&s| crate::vehicle::is_driver_seat(w, e, s)).unwrap();
     let p = crate::entity::bounds::world_frame(w, seat).0;
+    if crate::item_physics::physx::sub_drive::holds(w, e) {
+        // a player inside the hull doesn't see it
+        return (Vec3::new(p.x + 2.2, p.y, p.z), seat);
+    }
     // a tugboat's wheelhouse has no room behind the wheel
     let back = if crate::deployable::ctx::is(w, e, "Tugboat") { 0.0 } else { 1.0 };
     (Vec3::new(p.x, p.y, p.z - back), seat)

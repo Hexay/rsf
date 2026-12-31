@@ -16,6 +16,8 @@ mod ballista_mortar;
 mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
+#[cfg(feature = "physx")]
+mod boarding_rules;
 mod boat_aboard;
 mod boat_block;
 mod boat_damage;
@@ -270,6 +272,8 @@ mod physx_one_step;
 mod physx_one_step_boat;
 #[cfg(feature = "physx")]
 mod physx_one_step_record;
+#[cfg(feature = "physx")]
+mod physx_one_step_sub;
 #[cfg(feature = "physx")]
 mod physx_one_step_wheels;
 #[cfg(feature = "physx")]

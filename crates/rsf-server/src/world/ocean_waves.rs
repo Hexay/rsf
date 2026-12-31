@@ -187,13 +187,15 @@ pub enum Waves {
 /// (`Water.scaled_time` and `Weather.ocean_time` at their defaults) and the Climate's mainland
 /// `OceanScale`. None without weather presets.
 pub(super) fn pick(world: &World, ocean: &Ocean, waves: Waves) -> Option<Pick> {
-    let now = crate::determinism::start::time(world);
+    // Gotcha: not `start::time`, a fixed step's own: that lies up to a frame before its frame's
+    let now = crate::determinism::start::frame_time(world);
     // TODO(exact): an `Update` reader in a replay's long frame reads a skew taken after that frame's commands
     let wave_time = match waves {
         Waves::Update => crate::sim::real_time(world, now),
         Waves::FixedStep => match crate::clocks::fixed::frame_before_step(world) {
             Some(frame) => crate::sim::frame_start_real_time(world, frame),
-            None => crate::sim::real_time(world, now - crate::determinism::start::delta(world)),
+            // no frame came before the first
+            None => crate::sim::real_time(world, now - crate::determinism::start::delta(world)).max(0.0),
         },
     };
     let beaufort = crate::metabolism::weather::ocean_scale(world)?;
