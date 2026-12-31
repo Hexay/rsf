@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 19
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -182,7 +182,6 @@ absent = [
     "rpc cancelrotate missing update @ gearbox: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_enginetoggle missing update @ rowboat: -",
     "ConsoleCommand missing destroy powergrid_fusebox_small @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing effect lock.code.unlock @ -: bite # → #: target not spawned",
@@ -238,4 +237,5 @@ accepted = [
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 34>33",
     "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 88>75",
     "sends at a frame or window edge; frames now vanilla's [fix-wrong-actions-3] — let through: differ 21>19",
+    "19 to 20 wrong actions; a wrong rowboat update made up for one the replay misses, the wrong one is gone [stack-1231s] — let through: differ 20>19; cause back: rpc rpc_enginetoggle missing update @ rowboat: -",
 ]

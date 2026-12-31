@@ -145,6 +145,12 @@ pub fn take_started(world: &mut World) -> Option<Vec<f32>> {
     Some(f.frames[from..to].iter().map(|&(_, dt)| dt).collect())
 }
 
+/// Whether [`take_started`] handed out the frame whose packets ours handles now, in an earlier step.
+pub fn running_taken(world: &World) -> bool {
+    let (Some(f), Some(v)) = (world.get_resource::<VanillaFrames>(), vanilla_now(world)) else { return false };
+    f.started.is_some_and(|to| to > f.frames.partition_point(|&(at, _)| at <= v + FRAME_REACH))
+}
+
 /// The `deltaTime`s [`take_started`] handed out and [`take_due`] not yet, from frame `done` on (the frames
 /// whose player finalize ours runs this step), and the frame after them.
 pub fn started_pending(world: &World, done: usize) -> (Vec<f32>, usize) {
