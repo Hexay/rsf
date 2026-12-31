@@ -418,6 +418,7 @@ mod missions_fixture;
 mod player_states_path;
 mod shopkeeper_wave;
 mod vending_refill;
+mod vending_refresh;
 mod sleeper;
 mod slot_machine;
 mod blackjack;
