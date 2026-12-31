@@ -83,7 +83,7 @@ namespace Rsf.Truth
             return rec;
         }
 
-        private static SortedDictionary<string, object> Collider(Collider c)
+        internal static SortedDictionary<string, object> Collider(Collider c)
         {
             var rec = Out.Obj();
             rec["type"] = c.GetType().Name;

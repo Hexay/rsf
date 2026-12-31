@@ -64,6 +64,16 @@ fn same_as_vanilla(map: &str, dump: &str, count: usize, inexact: usize) {
     assert_eq!(vanilla.entities.len(), count);
     let ours = find(sim.world()).expect("needs mapprefabs.json");
     assert!(ours.is_sorted_by(|a, b| a.key <= b.key));
+    if let Ok(file) = std::env::var("RSF_MAPDOORS") {
+        // tools/truth `mapdoors.<size>.<seed>.json`: where Instantiate put them, before their Animator's first frame
+        let doors: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+        let hex = |v: &[f32]| v.iter().map(|x| format!("{:08x}", x.to_bits())).collect::<Vec<_>>();
+        let all: std::collections::HashSet<_> = ours.iter().map(|r| (hex(&r.pos), hex(&r.rot))).collect();
+        let list = |v: &serde_json::Value| serde_json::from_value::<Vec<String>>(v.clone()).unwrap();
+        let moving = doors["doors"].as_array().unwrap().iter().filter(|d| d["spawned"].is_object() && d["animators"][0]["applyRootMotion"] == true);
+        let (at, off): (Vec<_>, Vec<_>) = moving.partition(|d| all.contains(&(list(&d["placed"]["position"]), list(&d["placed"]["rotation"]))));
+        assert!(off.is_empty() && !at.is_empty(), "{} of {} stand elsewhere: {}", off.len(), at.len() + off.len(), off[0]["placed"]);
+    }
     let (n, mut ours, mut vanilla) = (ours.len(), by_key(ours), by_key(vanilla.entities));
     let mut report = String::new();
     let mut moved = 0;
@@ -98,7 +108,8 @@ fn same_as_vanilla(map: &str, dump: &str, count: usize, inexact: usize) {
         std::fs::write(Path::new(&dir).join(format!("{count}.txt")), format!("{report}{moved} moved\n")).unwrap();
     }
     assert!(report.is_empty(), "{n} for {count}, {} lines\n{}", report.lines().count(), report.lines().take(6).collect::<Vec<_>>().join("\n"));
-    // TODO(exact): elevator, vent and bunker hatch doors' pose bits (something moves them after their placement), a pipe's rotation
+    // TODO(exact): elevator, vent and bunker hatch doors: their Animator's root motion writes the pose each frame until the
+    // map entities spawn, so the bits hang on vanilla's frame count: 6 of 71 differ between two vanilla boots of the big map
     assert_eq!(moved, inexact, "entities whose pose bits differ");
 }
 
@@ -109,7 +120,7 @@ fn apart(a: &Rec, b: &Rec) -> f32 {
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947 and out/physics/26139947"]
 fn the_big_maps_entities_are_vanillas() {
-    same_as_vanilla("m2-26139947-2000/proceduralmap.2000.2026.289.map", "truth/26139947/mapspawn.2000.2026.json", 1201, 35);
+    same_as_vanilla("m2-26139947-2000/proceduralmap.2000.2026.289.map", "truth/26139947/mapspawn.2000.2026.json", 1201, 34);
 }
 
 #[test]
