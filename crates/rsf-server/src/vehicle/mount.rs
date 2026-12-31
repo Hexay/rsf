@@ -185,6 +185,9 @@ pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
         return Ok(());
     }
+    if super::snowmobile::refuses(world, v, player) {
+        return Ok(());
+    }
     let chosen = match super::snowmobile::seat(world, v, player) {
         Some(s) => s,
         None => ideal_seat(world, v, player),
