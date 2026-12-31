@@ -16,6 +16,12 @@ const FIELDS: [&str; 10] = ["set", "flags", "health", "speeds", "position", "rot
 const SPEEDS: usize = 3;
 const POSITION: usize = 4;
 
+/// The barricade's `Random.Range(-0.025, 0.025)` between two pushes in vanilla's train-tower run: `[p, 0, 0, 0]` draws what vanilla drew.
+const PUSH_DRAWS: [u32; 24] = [
+    0xfbc0c8f4, 0x01ae6569, 0xd968604d, 0x6843aa0b, 0x0b3e05e5, 0x42dd4e61, 0x18b55397, 0xc9c88eda, 0x32329add, 0x7af14eb5, 0x957bb600, 0x079da859,
+    0x199a8031, 0xa1265608, 0x0f7b90b4, 0x257dbd1b, 0x09301568, 0xf21e2388, 0x9e533304, 0xf6b643c1, 0xc2fc75c0, 0x7124a368, 0x031b91fd, 0x14459f27,
+];
+
 /// A frame and the line's fields.
 type Dump = (u32, Vec<String>);
 type Lines = BTreeMap<String, Vec<Dump>>;
@@ -78,6 +84,8 @@ fn train_yard() {
 fn train_tower() {
     let ours = play("train-tower", 1790);
     compare(&ours);
+    let rolls = ours["h"].iter().find(|d| d.0 > 300 && floats(&d.1[SPEEDS])[0] != 0.0).expect("h stays where it hit the barricade").0;
+    assert_eq!(rolls, 386, "vanilla's frame, with vanilla's intervals between the pushes");
     // vanilla's bits: the fuel wagon stands on a slope of -1e-7 degrees
     assert_eq!(floats(&ours["w3"][0].1[SPEEDS])[2].to_bits(), 0xb948_5e3d, "TotalForces of the wagon at rest");
     for (tower, wagon) in [("t1", "w1"), ("t2", "w2"), ("t3", "w3")] {
@@ -102,6 +110,11 @@ fn play(scene: &str, frames: usize) -> Lines {
     let hits = crate::truth::train_hits::load(std::path::Path::new(&format!("{ROOT}/out/truth/26139947")));
     assert!(!hits.is_empty(), "no traincars.json: install it, or RSF_TRAINCARS_JSON=<staged file>");
     w.resource_mut::<crate::truth::trains::TrainTracks>().hittable = hits;
+    if scene == "train-tower" {
+        let state = |p: &u32| [*p, 0, 0, 0, 0, 0, 0, crate::rand::UnityRandom::from_state([*p, 0, 0, 0]).next_u32()];
+        let pushes = PUSH_DRAWS.iter().map(state).collect();
+        w.insert_resource(crate::rand::Draws::new([(crate::vehicle::engine::train_barricade::PUSH_FORCE_TICK.to_owned(), pushes)].into()));
+    }
     crate::scenario::load(w, std::path::Path::new(&format!("{ROOT}/data/scenarios/{scene}.txt"))).unwrap();
     for _ in 0..frames + 2 {
         h.advance(FRAME);
