@@ -9,7 +9,7 @@
 +server.saveinterval 600 +server.savebackupcount 2
 ```
 
-Saves: every `server.saveinterval` s (`save_regularly`, a frame's end, checked 1 s apart), `server.save`
+Saves: every `server.saveinterval` s (`save_regularly`, a frame's end, checked 1 s apart; written a frame after its caches fill), `server.save`
 (`persist::save_command`: any admin source, no reply), and shutdown (`Sim::shutdown`: kick
 everyone — they become sleepers — then `server.save`, as `ServerMgr.Shutdown`). Without `rsf.persist`
 nothing is written. Writes go to `<path>.new`, flushed, renamed over `<path>`; before that

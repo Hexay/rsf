@@ -41,6 +41,8 @@ pub struct Persist {
     pub last_save: f32,
     /// `Time.time` when `SaveRegularly`'s `WaitForSeconds(1)` is over.
     pub next_check: f32,
+    /// The running autosave's `waitForEndOfFrame`s still to come: the write, the disk, the end.
+    pub waits: u8,
     /// `WipeId` (kept from the loaded save, else `InitializeWipeId`) and the discovered specials.
     pub extra: SaveExtraData,
     /// `SaveCreatedTime` (`Epoch` seconds): the loaded save's, else the start's.
@@ -150,14 +152,26 @@ pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error>
 /// port: SaveRestore.Save(string,bool)
 #[crate::probe::hit]
 pub fn save_now(world: &mut World) -> bool {
-    let Some(p) = world.get_resource::<Persist>().cloned() else { return false };
+    fill_caches(world);
+    write_save(world)
+}
+
+/// `Save` up to its first `waitForEndOfFrame`.
+fn fill_caches(world: &mut World) {
+    let Some(p) = world.get_resource::<Persist>() else { return };
+    let has_path = p.path.is_some();
     // EventRecord.New("save")'s guid: see determinism::det_ids
     crate::determinism::det_ids::next_guid(world);
-    let Some(path) = p.path.as_deref() else {
-        return false;
-    };
-    cache_audit::run(world);
-    boot_cache::warm_up(world);
+    if has_path {
+        cache_audit::run(world);
+        boot_cache::warm_up(world);
+    }
+}
+
+/// `WriteEntities` and the disk: a cache cleared since [`fill_caches`] is built again.
+fn write_save(world: &mut World) -> bool {
+    let Some(p) = world.get_resource::<Persist>().cloned() else { return false };
+    let Some(path) = p.path.as_deref() else { return false };
     player_states::save_player_states(world);
     let (bytes, n) = write::to_bytes(world);
     match write::write_file(path, &bytes, p.backups) {
@@ -184,22 +198,39 @@ pub fn save_command(world: &mut World, _: &crate::console::Arg) -> String {
 #[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
     let (now, time) = (crate::sim::realtime(world), crate::determinism::start::time(world));
-    let Some(mut p) = world.get_resource_mut::<Persist>().filter(|p| time >= p.next_check) else { return };
+    let Some(mut p) = world.get_resource_mut::<Persist>() else { return };
+    if p.waits > 0 {
+        p.waits -= 1;
+        match p.waits {
+            2 => _ = write_save(world),
+            0 => (p.last_save, p.next_check) = (now, time + 1.0),
+            _ => {}
+        }
+        return;
+    }
+    if time < p.next_check {
+        return;
+    }
     p.next_check = time + 1.0;
     if p.path.is_some() && now - p.last_save >= p.interval {
+        p.last_save = now;
         do_automated_save(world, false);
-        let now = crate::sim::realtime(world);
-        world.resource_mut::<Persist>().last_save = now;
     }
 }
 
-/// port: SaveRestore.DoAutomatedSave — Oxide's OnServerSave, then [`save_now`] (synchronous
-/// either way: `and_wait` only reaches Harmony patches, which run first, `plugins::route_server`).
+/// port: SaveRestore.DoAutomatedSave — Oxide's OnServerSave, then [`save_now`]; not waited for, the
+/// caches now and the rest over the next three frame ends ([`save_regularly`]).
 #[crate::probe::hit]
-pub fn do_automated_save(world: &mut World, and_wait: bool) -> bool {
-    let mut saved = false;
-    crate::plugins::route_server::automated_save(world, and_wait, |w| saved = do_automated_save_unrouted(w));
-    saved
+pub fn do_automated_save(world: &mut World, and_wait: bool) {
+    crate::plugins::route_server::automated_save(world, and_wait, |w| {
+        if and_wait {
+            do_automated_save_unrouted(w);
+            return;
+        }
+        crate::plugins::server_save(w);
+        fill_caches(w);
+        w.resource_mut::<Persist>().waits = 3;
+    });
 }
 
 /// [`do_automated_save`] without Harmony routing.

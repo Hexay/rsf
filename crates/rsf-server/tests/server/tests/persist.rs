@@ -190,7 +190,9 @@ fn a_live_autosave_writes_an_unannounced_change() {
     crate::determinism::start::install_free(w);
     let autosave = |w: &mut World| {
         w.resource_mut::<crate::persist::Persist>().next_check = 0.0;
-        crate::persist::save_regularly(w);
+        for _ in 0..4 {
+            crate::persist::save_regularly(w);
+        }
     };
     let mut saved = |amount| file.amount_after(w, tc, amount, autosave);
     assert_eq!((saved(90), saved(80)), (90, 80));
@@ -204,12 +206,15 @@ fn the_autosave_waits_a_second_and_ignores_server_save() {
     let mut h = Harness::with(|c| (c.persist, c.save_interval) = (Some(path.clone()), 0));
     assert!(!path.exists(), "at the start");
     h.advance(Duration::from_secs(1));
-    assert!(path.exists(), "a second later");
+    assert!(!path.exists(), "a second later the caches fill");
+    h.advance(Duration::from_millis(30));
+    assert!(path.exists(), "written a frame on");
     h.sim.world_mut().resource_mut::<crate::persist::Persist>().interval = 10.0;
     let passes = |h: &mut Harness, secs: u32| {
         std::fs::remove_file(&path).unwrap();
         for _ in 0..secs {
             h.advance(Duration::from_secs(1));
+            h.advance(Duration::from_millis(30));
         }
         path.exists()
     };
