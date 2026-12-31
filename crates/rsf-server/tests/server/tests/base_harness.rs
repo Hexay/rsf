@@ -130,6 +130,11 @@ pub fn rpcs<'a>(ps: &'a [Packet], b: &Builder, name: &str) -> Vec<&'a RpcMessage
         .collect()
 }
 
+/// How many `UpdatedItemContainer` are among `ps`.
+pub fn container_updates(ps: &[Packet]) -> usize {
+    ps.iter().filter(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == crate::entity::inventory::UPDATED_ITEM_CONTAINER)).count()
+}
+
 /// The last `UpdateLoot` among `ps`.
 pub fn last_loot(ps: &[Packet], b: &Builder) -> Option<PlayerUpdateLoot> {
     rpcs(ps, b, "UpdateLoot")

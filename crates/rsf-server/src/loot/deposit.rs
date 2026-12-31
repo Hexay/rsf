@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::deposit_place::{leave_with_player, place, remove_if_spent, source_after, split_at_limit, split_part};
+use super::deposit_place::{leave_with_player, place, put_back, remove_if_spent, source_after, split_at_limit, split_part, split_refused};
 use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use super::source;
@@ -34,6 +34,11 @@ pub fn looted_container(world: &World, player: Entity, container: u64) -> Option
     };
     let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
     l.source.into_iter().chain(looted).find(|&e| holds(e))
+}
+
+/// `Mathf.Clamp(num2, 1, itemContainer.maxStackSize)` of the opened `container` in `src`.
+pub fn clamped(world: &World, player: Entity, src: Entity, container: u64, amount: i32) -> i32 {
+    source::get(world, player, src).and_then(|c| super::nested::container(c, container)).map_or(amount, |c| c.limit(amount))
 }
 
 /// More than 3 m from the looted entity (`src`: the one that holds the container, a lift's car's module storage).
@@ -74,7 +79,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
-    if shopfront_items::refuses_other_side(world, src, player, container, amount < item.amount) {
+    if let Some(locked) = shopfront_items::refused_by_other_side(world, src, player, container) {
+        if !locked {
+            split_refused(world, player, src, &item, amount);
+        }
         return;
     }
     let Some(mut loot) = source::get(world, player, src).cloned() else {
@@ -105,6 +113,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         slot = ideal_slot(world, player, src, target, &item).unwrap_or(-1);
         if slot == i32::MIN {
             tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no ideal slot for item {}", item.itemid);
+            split_refused(world, player, src, &item, amount);
             return;
         }
         if let (-1, crate::item::container::Accept::Workbench { .. }) = (slot, target.accept) {
@@ -124,6 +133,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     }
     if Some(container) == root && !shopfront_items::can_accept(world, src, player, uid, amount < item.amount) {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no trader's own item {uid}");
+        split_refused(world, player, src, &item, amount);
         return;
     }
     if closed
@@ -133,6 +143,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
+        split_refused(world, player, src, &item, amount);
         return;
     }
     if super::swap::to_loot(world, player, src, container, uid, slot, amount) {
@@ -145,7 +156,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     });
     if place(world.resource::<ItemDefinitions>(), target, &mut part, slot, &mut gate) == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
-        remove_if_spent(world, player, src, &part, kept.is_some());
+        if let Some(kept) = kept {
+            put_back(world, player, src, kept, &part);
+        }
         return;
     }
     let spent = kept.is_some() || part.amount <= 0;

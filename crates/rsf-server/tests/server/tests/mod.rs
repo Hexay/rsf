@@ -16,6 +16,8 @@ mod ballista_mortar;
 mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
+#[cfg(feature = "physx")]
+mod boarding_rules;
 mod boat_aboard;
 mod boat_block;
 mod boat_damage;

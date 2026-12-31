@@ -105,6 +105,20 @@ pub(crate) fn split_part(world: &mut World, holder: Entity, item: &Item, amount:
     }
 }
 
+/// `MoveItem`'s `MoveToContainer` refused `amount` of the player's `item`: a part was split off by then, so it goes back
+/// (without its shares) and the stack stays dirty.
+pub(crate) fn split_refused(world: &mut World, player: Entity, src: Entity, item: &Item, amount: i32) {
+    if let (part, Some(kept)) = split_part(world, player, item, amount) {
+        put_back(world, player, src, kept, &part);
+    }
+}
+
+/// `item.amount += item2.amount; item2.Remove()`.
+pub(super) fn put_back(world: &mut World, player: Entity, src: Entity, kept: Item, part: &Item) {
+    leave_with_player(world, player, kept.uid, kept.amount + part.amount, kept.ownership);
+    remove_if_spent(world, player, src, part, true);
+}
+
 /// The source after the move: `left` of the part did not fit. `item.amount += item2.amount` gives back no shares.
 pub(crate) fn source_after(kept: Option<Item>, left: Item) -> Item {
     match kept {

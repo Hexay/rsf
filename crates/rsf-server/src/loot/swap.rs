@@ -165,7 +165,10 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     let back_slot = match (split, free) {
         (false, _) => item.position,
         (true, Some(s)) => s,
-        (true, None) => return true,
+        (true, None) => {
+            super::deposit_place::split_refused(world, player, src, &item, amount);
+            return true;
+        }
     };
     let defs = world.resource::<ItemDefinitions>();
     let back_ok = world

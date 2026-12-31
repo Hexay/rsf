@@ -30,12 +30,12 @@ console = false
 "window.sav" = "64825b88923eaef6fd8fc0a42c5d9aafd286bbf5ce8760fe189bd8e16fc09f53"
 
 [expect]
-max_differ = 24
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 86
-max_payload_diffs = 13
+max_state_diffs = 83
+max_payload_diffs = 14
 absent = [
     "rpc rpc_eatfruit missing effect metal_transaction_complete @ corn.entity: -",
     "rpc server_removepoint missing note.inv @ electric.bulbstringlights.deployed: -",
@@ -49,6 +49,7 @@ absent = [
     "rpc moveitem missing rpc client_oncassetteinserted @ -: -",
     "rpc requestanimalstats missing rpc client_oncassetteinserted @ cow: -",
     "rpc server_addpoint missing rpc client_oncassetteinserted @ electric.bulbstringlights.deployed: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem to loot: no room for item #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -60,7 +61,6 @@ causes = [
     "rpc clearcurrentuser missing effect attack @ phonebooth.static: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc milkcow missing effect decal_bullet_flesh_entry_01 @ cow: -",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem to loot: no room for item #",
     "rpc requestanimalstats missing effect decal_bullet_flesh_entry_01 @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_openloot missing effect decal_bullet_flesh_entry_01 @ mailbox.deployed: -",
     "rpc rpc_openloot missing effect fleshbloodimpact @ mailbox.deployed: -",
@@ -72,4 +72,7 @@ causes = [
     "rpc setcurrentuser missing effect attack @ phonebooth.static: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc updatephonename missing effect attack @ phonebooth.static: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
-accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 96>83"]
+accepted = [
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 96>83",
+    "wrong actions 24 to 23, differing payloads 13 to 14; the inventory update of #18 was missing and is now sent and compared, it differs in three ids of one cassette, cause open [stack-1231y] — let through: payload≠ 14>13",
+]
