@@ -27,6 +27,7 @@ pub mod junk_buoyancy;
 pub mod junk_sink;
 pub mod junk_water;
 pub mod loadout;
+pub mod map_scene;
 pub mod members;
 mod npc;
 pub mod pinned;
@@ -116,9 +117,18 @@ static BOOT: std::sync::Mutex<Parsed> = std::sync::Mutex::new(None);
 pub(crate) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     let truth = &world.resource::<crate::config::ServerConfig>().truth;
     let w = world.resource::<crate::world::WorldInfo>();
-    // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
-    let path = Some(truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed))).filter(|p| p.exists()).unwrap_or_else(|| truth.join("spawngroups.json"));
+    let own = truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed));
     let mut boot = BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == own) {
+        return Some(v.clone());
+    }
+    if !own.exists() && truth.join(map_scene::FILE).exists() {
+        let v = std::sync::Arc::new(map_scene::build(world)?);
+        *boot = Some((own, v.clone()));
+        return Some(v);
+    }
+    // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
+    let path = if own.exists() { own } else { truth.join("spawngroups.json") };
     if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == path) {
         return Some(v.clone());
     }

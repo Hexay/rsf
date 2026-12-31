@@ -85,11 +85,12 @@ namespace Rsf.Truth
         }
 
         /// <summary>Entity prefabs the groups spawn that carry groups (NPCDwelling's), in prefab space.</summary>
-        private static List<object> Dwellings(Ser ser, HashSet<string> seen)
+        internal static List<object> Dwellings(Ser ser, HashSet<string> seen, IEnumerable<string> more = null)
         {
             var prefabs = new List<object>();
             var paths = Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(g => g.prefabs != null).SelectMany(g => g.prefabs).Select(e => e?.prefab?.resourcePath).ToList();
+            if (more != null) paths.AddRange(more);
             // JunkPile.SpawnInitialCoroutine spawns its `spawngroups` (piles come from spawn populations)
             paths.AddRange(Game.Entities().Where(e => Game.Prefab(e.Key)?.GetComponent<JunkPile>() != null).Select(e => e.Key));
             // ProceduralDynamicDungeon.GenerateGrid instantiates these cells; InitSpawnGroups spawns their groups
@@ -153,7 +154,7 @@ namespace Rsf.Truth
         }
 
         /// <summary>Every NPCPlayer prefab (group, BoatAI or direct spawns): EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
-        private static SortedDictionary<string, object> Npcs(HashSet<string> seen)
+        internal static SortedDictionary<string, object> Npcs(HashSet<string> seen)
         {
             var npcs = Out.Obj();
             var all = new List<SpawnGroup>(Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None));
