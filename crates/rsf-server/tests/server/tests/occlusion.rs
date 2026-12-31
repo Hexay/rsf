@@ -7,8 +7,8 @@ use std::time::Duration;
 use rsf_net::Packet;
 
 use super::harness::*;
-use crate::entity::groups::SubscriberIndex;
-use crate::entity::{PositionDirty, Transform};
+use crate::entity::groups::{Subscriber, SubscriberIndex};
+use crate::entity::{Networkable, PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::occlusion::grid::Grid;
@@ -93,6 +93,29 @@ fn a_blocked_pair_is_destroyed_after_the_poll_rate_and_resent_when_clear() {
     h.sim.world_mut().resource_mut::<Occlusion>().set_grid(Grid::empty(SIZE));
     let out = h.advance(NET);
     assert_eq!(snapshots(&packets(&out, 2)).first(), Some(&A_ID), "A is sent again");
+}
+
+/// metab-lifestory-s3 460425: what a player saw before a rejoin still counts as seen, though out of its groups on the join. Behind a
+/// wall that shows as the EntityDestroy only a seen player gets.
+#[test]
+fn a_rejoin_keeps_who_was_seen() {
+    // UpdateNetworkGroup is a slow invoke
+    let settle = |h: &mut Harness| (0..100).flat_map(|_| h.advance(NET)).collect::<Vec<_>>();
+    let gone = |out: &[_]| destroyed(&packets(out, 3)).iter().filter(|&&id| id == A_ID).count();
+    let mut h = apart();
+    h.disconnect(2);
+    h.sim.world_mut().resource_mut::<Occlusion>().set_grid(wall());
+    place(&mut h, 1, Vec3::new(-450.0, 10.0, -450.0));
+    settle(&mut h);
+    let mut out = h.join(3, UB);
+    out.extend(settle(&mut h));
+    let w = h.sim.world();
+    let far = w.get::<Networkable>(entity(&h, 1)).unwrap().group.unwrap();
+    assert!(!w.get::<Subscriber>(entity(&h, 3)).unwrap().subscribed.contains(&far), "A stands outside B's groups");
+    assert_eq!(gone(&out), 0, "not looked at outside B's groups");
+    place(&mut h, 1, Vec3::new(0.0, 10.0, 0.0));
+    let out = settle(&mut h);
+    assert_eq!(gone(&out), 1);
 }
 
 #[test]

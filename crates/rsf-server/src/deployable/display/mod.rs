@@ -61,6 +61,7 @@ pub enum Timer {
     /// `OnInventoryDirty`
     FullUpdate,
     InstallFromVendingOrders,
+    CheckSellOrderRefresh,
     CompleteTrade,
     RemoveFromNetworkRange,
     /// on the player
@@ -73,7 +74,8 @@ pub enum Timer {
 }
 
 impl Timer {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
+        Self::CheckSellOrderRefresh,
         Self::TriggerBlast,
         Self::ClearBusy,
         Self::CheckStashReveal,
@@ -98,6 +100,7 @@ impl Timer {
             Self::CloseRequest => "Door.CloseRequest",
             Self::TriggerBlast => "ConfettiCannon.TriggerBlast",
             Self::ClearBusy => "ConfettiCannon.ClearBusy",
+            Self::CheckSellOrderRefresh => vending_invisible::CHECK_SELL_ORDER_REFRESH,
             // its own lockstep path: `lockstep_install`, `hand_install_to_lockstep`
             Self::InstallFromVendingOrders => return None,
         })
@@ -124,6 +127,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
             vending_env::with_machine(world, e, rsf_deploy::vending::full_update);
         }
         Timer::InstallFromVendingOrders => vending_load::run_npc(world, e, "InstallFromVendingOrders"),
+        Timer::CheckSellOrderRefresh => vending_invisible::check_sell_order_refresh(world, e),
         Timer::CompleteTrade => shopfront::complete_trade(world, e),
         Timer::RemoveFromNetworkRange => stash::remove_from_network_range(world, e),
         Timer::CheckStashReveal => stash::check_stash_reveal(world, e),
@@ -157,6 +161,13 @@ pub use vending_drone::on_physics_neighbour_changed;
 /// `NPCVendingMachine.RefillTime` of an NPC machine prefab (lockstep's boot invokes).
 pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
     vending_load::refill_time(world, prefab)
+}
+
+/// `CheckSellOrderRefresh` of a machine prefab with `canRefreshOrders` (lockstep's boot invokes).
+pub fn order_refresh(world: &World, prefab: u32) -> Option<(&'static str, f32, f32, f32)> {
+    let d = world.get_resource::<vending_defs::VendingDefs>()?.by_prefab.get(&prefab)?;
+    let every = vending_invisible::REFRESH_CHECK;
+    d.block_refresh_on_load.then_some((vending_invisible::CHECK_SELL_ORDER_REFRESH, every, every, 0.0))
 }
 
 /// `PostServerLoad` of the loaded machines.

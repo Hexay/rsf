@@ -226,7 +226,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
         let (i, r, v) = crate::item_physics::buoyant::CHECK_SLEEP_TIMING;
         let sleep = crate::item_physics::buoyant::placed_buoyancy(world, e).then_some((crate::item_physics::buoyant::CHECK_SLEEP, i, r, v));
-        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal).chain(sleep) {
+        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(crate::deployable::display::order_refresh(world, net.prefab_id)).chain(signal).chain(sleep) {
             let Some(place) = super::place::entity_place(world, e, method) else { continue };
             let site = format!("{}/{method}/{place}", super::place::sender_type(&info.type_name, method));
             let key = format!("{site}/{:020}", net.id.0);

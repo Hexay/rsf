@@ -33,6 +33,31 @@ pub fn is_invisible(world: &World, vm: Entity) -> bool {
     world.get::<Vending>(vm).is_some_and(|v| v.m.invisible)
 }
 
+pub const CHECK_SELL_ORDER_REFRESH: &str = "InvisibleVendingMachine.CheckSellOrderRefresh";
+/// `InvokeRepeating(CheckSellOrderRefresh, 30f, 30f)`
+pub const REFRESH_CHECK: f32 = 30.0;
+
+/// `nextOrderRefresh = Server.waterWellNpcSalesRefreshFrequency * 60f * 60f`, as the time it runs out.
+pub fn next_order_refresh(world: &World) -> f32 {
+    let hours = crate::conn::convars::float(world, "server.waterwellnpcsalesrefreshfrequency", 1.0);
+    crate::determinism::start::time(world) + hours * 60.0 * 60.0
+}
+
+/// port: InvisibleVendingMachine.CheckSellOrderRefresh — a `canRefreshOrders` machine draws its orders again.
+#[crate::probe::hit]
+pub fn check_sell_order_refresh(world: &mut World, vm: Entity) {
+    ctx::rearm(world, vm, super::timer(super::Timer::CheckSellOrderRefresh), REFRESH_CHECK);
+    let now = crate::determinism::start::time(world);
+    if world.get::<Vending>(vm).is_none_or(|v| v.next_order_refresh - now >= 0.0) {
+        return;
+    }
+    let next = next_order_refresh(world);
+    if let Some(mut v) = world.get_mut::<Vending>(vm) {
+        v.next_order_refresh = next;
+    }
+    super::vending_load::run_npc(world, vm, "InstallFromVendingOrders");
+}
+
 /// port: InvisibleVendingMachine.SetAttachedNPC — the ref, Reserved11 (local: a map spawn's
 /// first snapshot carries it).
 #[crate::probe::hit]

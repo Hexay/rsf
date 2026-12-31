@@ -53,6 +53,6 @@ pub fn seed(world: &mut World) {
             continue;
         }
         let sub = world.resource::<Occlusion>().grid.sub_grid(Vec3::new(pos.x, pos.y + EYE_OFFSET, pos.z));
-        world.entity_mut(e).insert(OcclusionState { sub, last_seen });
+        world.entity_mut(e).insert(OcclusionState { sub, last_seen, ..Default::default() });
     }
 }
