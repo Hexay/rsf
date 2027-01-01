@@ -11,6 +11,7 @@ use crate::truth::{ItemDefinitions, Prefabs};
 use crate::world::WorldInfo;
 
 const FOUNDATION: &str = "assets/prefabs/building core/foundation/foundation.prefab";
+const MINICOPTER: &str = "assets/content/vehicles/minicopter/minicopter.entity.prefab";
 const X: f32 = -270.0;
 const Z: f32 = 430.0;
 
@@ -48,4 +49,36 @@ fn an_item_lies_on_a_floor_and_falls_when_it_goes() {
     (49..=96).for_each(|i| drop(sim.step(FIXED * i, Vec::new())));
     let fell = height(sim.world(), bag) - floor;
     assert!(fell < -5.0, "hangs {fell} m from where the floor was");
+}
+
+/// Where some wood dropped onto a minicopter ends, over the floor both are on, and how high the helicopter reaches there.
+fn dropped_onto_a_minicopter(rides: bool) -> (f32, f32) {
+    let mut sim = boot();
+    let w = sim.world_mut();
+    w.resource_mut::<crate::config::ServerConfig>().physx_rides = rides;
+    let floor = w.resource::<WorldInfo>().height.height(X, Z) + 6.0;
+    for (path, up) in [(FOUNDATION, 0.0), (MINICOPTER, 0.3)] {
+        let prefab = w.resource::<Prefabs>().id_of(path).unwrap();
+        crate::entity::spawn::create_entity(w, prefab, Vec3::new(X, floor + up, Z), Vec3::ZERO).unwrap();
+    }
+    (1..=32).for_each(|i| drop(sim.step(FIXED * i, Vec::new())));
+    let w = sim.world_mut();
+    let hit = w.get_non_send::<crate::item_physics::physx::Scene>().unwrap().world.raycast([X, floor + 4.0, Z], [0.0, -1.0, 0.0], 8.0);
+    let bag = dropped(w, floor + 2.0);
+    (33..=96).for_each(|i| drop(sim.step(FIXED * i, Vec::new())));
+    (height(sim.world(), bag) - floor, hit.map_or(f32::MIN, |h| 4.0 - h.distance))
+}
+
+/// Every collider of a minicopter has `excludeLayers` 0x80000200: ragdolls and dropped items.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
+fn an_item_falls_through_a_helicopters_hull() {
+    let _lock = one_scene();
+    for rides in [false, true] {
+        let (lies, hull) = dropped_onto_a_minicopter(rides);
+        println!("\nhull: rides {rides}: the hull is at {hull:.2} m, the wood at {lies:.2} m");
+        assert!(hull > 1.5, "no helicopter in the scene: {hull}");
+        // the fuel storage's own small box, half a metre up, excludes nothing
+        assert!((-0.1..0.7).contains(&lies), "rides {rides}: {lies} m from the floor");
+    }
 }
