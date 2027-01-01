@@ -10,20 +10,53 @@ use crate::children::SpawnedBy;
 use crate::combat::hurt::Combat;
 use crate::entity::player::flags;
 use crate::entity::saved::Restored;
+use crate::entity::visibility::LIMBO_GROUP;
 use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 use crate::gather::pins::SpawnPins;
+use crate::npc::pins::NpcPin;
 
-/// Startup, after the pinned world reserved its uids: every pinned NPC, then its children.
+/// Startup, after the pinned world reserved its uids: every pinned NPC, then its children; of one vanilla spawned in
+/// the window only the ids (`animal::puppet::late`).
 pub fn init(world: &mut World) {
     let Some(pins) = world.get_resource::<SpawnPins>().map(|p| p.npcs.clone()) else {
         return;
     };
     let uid_base = world.get_resource::<SpawnPins>().and_then(|p| p.uid_base);
     let last = world.resource::<NetIds>().last();
-    let mut placed = 0;
+    let (later, now): (Vec<_>, Vec<_>) = pins.iter().cloned().partition(|p| p.at.is_some());
+    let placed = place(world, &now).len();
+    let held = ids_of(&later);
+    let mut ids = world.resource_mut::<NetIds>();
+    held.into_iter().for_each(|i| ids.reserve(i));
+    // An NPC first seen late in the window carries uids vanilla gave out after its start.
+    if uid_base.is_some() {
+        ids.rewind(last);
+    }
+    if !pins.is_empty() {
+        let unseen: Vec<u64> = pins.iter().filter(|p| p.start.is_none()).map(|p| p.uid).collect();
+        crate::entity::bot_ids::reserve_loaded(world, &unseen);
+        tracing::info!("pins: {placed}/{} npcs and their children placed, {} spawn later", pins.len(), later.len());
+    }
+}
+
+/// The net ids `pins` hold: theirs, their items', their belts' held entities'.
+pub fn ids_of(pins: &[NpcPin]) -> Vec<NetId> {
+    let mut ids = NetIds::default();
+    for p in pins {
+        ids.reserve(NetId(p.uid));
+        let Some(msg) = decode(&p.snapshot) else { continue };
+        crate::persist::load::register_uids(&mut ids, &msg);
+        belt_held(&msg).into_iter().for_each(|(held, ..)| ids.reserve(NetId(held)));
+    }
+    ids.registered().map(NetId).collect()
+}
+
+/// `pins`, parents first, as their first snapshots; what a client has yet to see enter (`NpcPin::at`) in no group's view.
+pub fn place(world: &mut World, pins: &[NpcPin]) -> Vec<Entity> {
+    let mut placed = Vec::new();
     let mut belts = Vec::new();
-    for p in &pins {
-        let Some(msg) = decode(&p.snapshot) else {
+    for p in pins {
+        let Some(mut msg) = decode(&p.snapshot) else {
             tracing::warn!("pins: npc {} snapshot undecodable", p.uid);
             continue;
         };
@@ -38,21 +71,15 @@ pub fn init(world: &mut World) {
         if parent == Some(None) {
             continue;
         }
-        spawn(world, p.uid, p.prefab, msg, parent.flatten());
-        placed += 1;
+        if let Some(n) = msg.base_networkable.as_deref_mut().filter(|_| p.at.is_some()) {
+            n.group = LIMBO_GROUP;
+        }
+        placed.push(spawn(world, p.uid, p.prefab, msg, parent.flatten()));
     }
     for (npc, belt) in belts {
         idle_held(world, npc, &belt);
     }
-    // An NPC first seen late in the window carries uids vanilla gave out after its start.
-    if uid_base.is_some() {
-        world.resource_mut::<NetIds>().rewind(last);
-    }
-    if !pins.is_empty() {
-        let later: Vec<u64> = pins.iter().filter(|p| p.start.is_none()).map(|p| p.uid).collect();
-        crate::entity::bot_ids::reserve_loaded(world, &later);
-        tracing::info!("pins: {placed}/{} npcs and their children placed", pins.len());
-    }
+    placed
 }
 
 /// (held uid, item uid, itemid) of each belt item with a held entity, from an NPC's snapshot.
@@ -194,7 +221,7 @@ pub fn network_player(e: &mut ProtoEntity) {
 }
 
 /// One NPC (`parent` None) or child: networked as `msg`, in its group (a child in its NPC's).
-pub fn spawn(world: &mut World, uid: u64, prefab: u32, msg: ProtoEntity, parent: Option<Entity>) {
+pub fn spawn(world: &mut World, uid: u64, prefab: u32, msg: ProtoEntity, parent: Option<Entity>) -> Entity {
     let health = msg.base_combat.as_deref().map(|c| (c.health, c.state != 0));
     // Item.SetParent into an NPC's inventory forbids its held entities' saving (NPCs never save).
     let forbidden = parent.is_some_and(|p| !crate::persist::held_saving::saves(world, p));
@@ -215,4 +242,5 @@ pub fn spawn(world: &mut World, uid: u64, prefab: u32, msg: ProtoEntity, parent:
     if parent.is_none() {
         crate::entity::colliders::add_colliders(world, e);
     }
+    e
 }

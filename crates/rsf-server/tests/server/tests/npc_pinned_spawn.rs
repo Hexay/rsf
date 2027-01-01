@@ -82,6 +82,38 @@ fn a_pinned_keeper_goes_when_ours_spawns_it() {
     assert_eq!(ids(seen(w, ours, 1.0)), ids(vanilla()));
 }
 
+/// One vanilla spawned inside the window: only its ids are known until then, and it stands unseen until its first step.
+#[test]
+fn a_pin_spawned_in_the_window_is_placed_at_its_time() {
+    let mut h = harness();
+    pin(&mut h, json!({"uid": PINNED, "prefab": KEEPER, "snapshot": VANILLA, "at": 1.0}), PINNED - 1);
+    let w = h.sim.world_mut();
+    crate::animal::puppet::start_clock(w);
+    let placed = |h: &Harness| h.sim.world().resource::<NetIndex>().0.get(&NetId(PINNED)).copied();
+    assert!(!w.resource::<NetIds>().free(NetId(PINNED)));
+    h.advance(std::time::Duration::from_millis(900));
+    assert!(placed(&h).is_none());
+    h.advance(std::time::Duration::from_millis(200));
+    let e = placed(&h).unwrap();
+    let w = h.sim.world();
+    assert_eq!(w.get::<Networkable>(e).unwrap().group, Some(crate::entity::visibility::LIMBO_GROUP));
+    assert!(w.get::<crate::entity::saved::LimitNetworking>(e).is_some());
+    assert!(w.resource::<NetIds>().last() < PINNED);
+}
+
+/// Ours spawns it before its pin's time: one entity, ours', under the same ids.
+#[test]
+fn a_pin_spawned_in_the_window_yields_to_ours() {
+    let mut h = harness();
+    pin(&mut h, json!({"uid": PINNED, "prefab": KEEPER, "snapshot": VANILLA, "at": 1.0}), PINNED);
+    let w = h.sim.world_mut();
+    crate::animal::puppet::start_clock(w);
+    let ours = spawn_npc(w, KEEPER);
+    assert_eq!(w.get::<Networkable>(ours).unwrap().id, NetId(PINNED));
+    h.advance(std::time::Duration::from_millis(1500));
+    assert_eq!(h.sim.world().resource::<NetIndex>().0[&NetId(PINNED)], ours);
+}
+
 /// A keeper pinned under a shop the window built was never placed: its recorded sends stop all the same.
 #[test]
 fn a_pin_without_an_entity_stops_when_ours_spawns_it() {

@@ -13,6 +13,7 @@ use crate::truth::{ItemDefinitions, Prefabs};
 use crate::world::layers::{BiomeMap, TerrainLayers, TopologyMap};
 
 const SCIENTIST: &str = "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roamtethered.prefab";
+const SPRAYER: &str = "assets/prefabs/tools/outbreaksprayer/outbreak_sprayer.entity.prefab";
 /// Biome planes: temperate (type 2) and jungle (type 16).
 const TEMPERATE: usize = 1;
 const JUNGLE: usize = 4;
@@ -24,6 +25,8 @@ struct Spawned {
     wear: Vec<String>,
     /// Net ids from the scientist's own to the last its spawn took.
     ids: u64,
+    /// Net ids passed over for the same scientist in the jungle that no client saw (`unseen_npcs`).
+    passed: u64,
     killer: PlayerLifeStoryDeathInfo,
 }
 
@@ -63,7 +66,18 @@ fn spawned(biome: usize, topology: i32) -> Spawned {
     let (belt, wear) = (names(BELT), names(WEAR));
     let mut killer = PlayerLifeStoryDeathInfo::default();
     crate::combat::attacker_info::attacker_info(w, e, &mut killer);
-    Spawned { belt, wear, ids: w.resource::<NetIds>().last() + 1 - uid, killer }
+    let last = w.resource::<NetIds>().last();
+    let sprayer = w.resource::<Prefabs>().id_of(SPRAYER).unwrap();
+    let own = crate::spawn_group::loadout::spawn_ids(w, prefab).unwrap();
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    let unseen = serde_json::json!({"unseen_npcs": [[last + 2, prefab], [last + 2 + own + 1, sprayer]]});
+    pins.stream.ids = serde_json::from_value(unseen).unwrap();
+    w.insert_resource(pins);
+    crate::entity::id_pins::reserve_spawns(w);
+    let mut ids = w.resource_mut::<NetIds>();
+    assert_eq!(ids.take().0, last + 1);
+    let passed = ids.take().0 - (last + 2);
+    Spawned { belt, wear, ids: last + 1 - uid, passed, killer }
 }
 
 #[test]
@@ -77,6 +91,7 @@ fn a_jungle_scientist_gets_the_outbreak_kit_after_its_own() {
     assert_ne!(plain.wear, jungle.wear);
     // accept-everyday-v2's 28572: the sprayer, its held entity and the suit
     assert_eq!(jungle.ids, plain.ids + 3);
+    assert_eq!((plain.passed, jungle.passed), (jungle.ids, jungle.ids));
     assert_eq!(plain.killer.attacker_name.as_deref(), Some("scientistnpc_roamtethered"));
     assert_eq!(jungle.killer.attacker_name.as_deref(), Some("scientistnpc_outbreak"));
     assert_eq!(jungle.killer.inflictor_name, plain.killer.inflictor_name);

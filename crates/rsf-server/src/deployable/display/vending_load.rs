@@ -234,7 +234,8 @@ pub fn lockstep_install(world: &mut World, e: Entity) {
 pub fn run_npc(world: &mut World, e: Entity, method: &str) {
     match method {
         "InstallFromVendingOrders" => {
-            with_machine(world, e, vend::install_from_vending_orders);
+            let tag = Some(ctx::net_id(world, e));
+            crate::rand::with_scope(world, tag, |w| with_machine(w, e, vend::install_from_vending_orders));
         }
         REFILL => {
             with_machine(world, e, vend::refill);

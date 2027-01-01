@@ -15,6 +15,9 @@ use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 /// is the same NPC, so what the pin placed goes, its children too, sent to no one, and their ids are free again.
 pub fn yield_to_own(world: &mut World, id: Option<NetId>, prefab: u32) {
     let id = id.unwrap_or_else(|| NetId(world.resource::<NetIds>().last() + 1));
+    if puppet::late::withdraw(world, id, prefab) {
+        return;
+    }
     let Some(e) = pinned_entity(world, id.0).filter(|&e| super::is(world, e)) else { return };
     if world.get::<Networkable>(e).is_none_or(|n| n.prefab_id != prefab) || !puppet::is_puppet(world, id.0) {
         return;
@@ -77,6 +80,9 @@ pub struct NpcPin {
     pub parent: u64,
     /// Hex `ProtoBuf.Entity`: what it spawns as.
     pub snapshot: String,
+    /// Vanilla's spawn inside the window (the tap's `spawn` record), on its children too; None: it stood at the start.
+    #[serde(default)]
+    pub at: Option<f64>,
     #[serde(default)]
     pub start: Option<Step>,
     #[serde(default)]

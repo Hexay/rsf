@@ -4,7 +4,7 @@
 //!   line takes it, whatever ours allocated before (reserved from the start: `reserve_spawns`).
 //! - `subfill_ids`: a fill's k-th spawn in SubFill call c takes the k-th uid vanilla's call c
 //!   spawned (`populate::fill`), even one reserved for its pin.
-//! - `taken_ids`: runs of ids vanilla gave unseen spawns ours doesn't make stay reserved.
+//! - `taken_ids`, `unseen_npcs`: runs of ids vanilla gave unseen spawns ours doesn't make stay reserved.
 //! - DoPlace, a cast's bobber: the entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
@@ -28,6 +28,9 @@ pub struct IdPins {
     /// `(first uid, count)` runs vanilla gave spawns ours doesn't make (tools/replay unseen_ids.rs).
     #[serde(default)]
     taken_ids: Vec<(u64, u64)>,
+    /// `(uid, prefab)` of NPCs ours doesn't make and of their jungle kits' tools: the loadouts say how many ids each took.
+    #[serde(default)]
+    unseen_npcs: Vec<(u64, u32)>,
     /// Each id vanilla's stream snapshotted and its prefab ([`pinned_entity`]).
     #[serde(default, deserialize_with = "uid_keys")]
     net_prefabs: std::collections::HashMap<u64, u32>,
@@ -93,6 +96,17 @@ pub fn before_spawn(world: &mut World, args: &str) {
 /// away, and the pins keyed by them would find no entity (hunt-3 s13's lamb).
 pub fn reserve_spawns(world: &mut World) {
     world.resource_scope(|world, mut pins: Mut<SpawnPins>| {
+        use crate::spawn_group::{jungle::kit_ids, loadout::spawn_ids};
+        let run = |&(uid, prefab): &(u64, u32)| {
+            let npc = spawn_ids(world, prefab).map(|n| (uid, n));
+            let run = npc.or_else(|| kit_ids(world, prefab).map(|n| (uid - 1, n)));
+            if run.is_none() {
+                tracing::warn!("pins: unseen npc {uid} of prefab {prefab}: no loadout says how many ids it took");
+            }
+            run
+        };
+        let npcs: Vec<(u64, u64)> = pins.stream.ids.unseen_npcs.iter().filter_map(run).collect();
+        pins.stream.ids.taken_ids.extend(npcs);
         let mut ids = world.resource_mut::<NetIds>();
         let by_line = &mut pins.stream.ids;
         by_line.taken_ids.iter().flat_map(|&(first, n)| first..first + n).for_each(|u| ids.reserve(NetId(u)));
@@ -157,5 +171,4 @@ pub fn reserve(world: &mut World, pins: &[WorldPin], placeable: impl Fn(&World, 
     let reserved: Vec<u64> = pins.iter().filter(|p| placeable(world, p) || unmade(p)).map(|p| p.uid).collect();
     let mut ids = world.resource_mut::<NetIds>();
     reserved.into_iter().for_each(|u| ids.reserve(NetId(u)));
-    reserve_spawns(world);
 }
