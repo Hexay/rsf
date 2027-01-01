@@ -5,6 +5,7 @@ pub mod anim;
 pub mod attack;
 pub mod circle;
 pub mod croc;
+pub mod croc_prey;
 pub mod fire;
 pub mod food;
 pub mod generic;

@@ -39,6 +39,14 @@ pub fn transform_changed(world: &mut World, e: Entity) {
     apply(world, corpse_port::transform_changed(e));
 }
 
+/// `NpcFoodManager.Remove(e)`'s answer: whether it was there.
+pub(super) fn remove(world: &mut World, e: Entity) -> bool {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return false };
+    let mut removed = false;
+    hazards::with(world, |m, w| removed = m.food.remove(&mut WorldHazards(w), id));
+    removed
+}
+
 /// BaseCorpse.DestroyShared's and WorldItem.DoServerDestroy → DestroyItem's
 /// `NpcFoodManager.Remove(this)`. A held item's other exits (pickup's RemoveItem, a merge's
 /// DestroyItem, Item.RemoveFromWorld) all kill it in the same call, so its kill stands for them.

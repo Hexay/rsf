@@ -18,6 +18,7 @@ mod predator;
 mod restored_agent;
 mod rotation_cal;
 mod scientist;
+mod scientist_hide;
 mod sense_misc_port;
 mod sense_port;
 mod vision;

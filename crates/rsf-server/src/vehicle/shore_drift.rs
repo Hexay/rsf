@@ -130,15 +130,16 @@ fn reset_timer(world: &mut World, e: Entity, now: f32) {
 }
 
 /// port: BaseEntity.WaterFactor — `WaterLevel.Factor(WorldSpaceBounds().ToBounds())` over the
-/// ocean at rest (no waves, no water volumes).
+/// water at rest (no waves, no water volumes).
 #[crate::probe::hit]
 pub(crate) fn water_factor(world: &World, e: Entity) -> f32 {
     let Some(obb) = crate::entity::bounds::world_bounds(world, e) else { return 0.0 };
     let half_y = (obb.right.y * obb.extents.x).abs() + (obb.up.y * obb.extents.y).abs() + (obb.forward.y * obb.extents.z).abs();
     let (min, max) = (obb.position.y - half_y, obb.position.y + half_y);
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(obb.position.x, obb.position.z));
-    let ocean = rsf_physics::water::OCEAN_LEVEL;
-    if min > ocean || max < terrain - 1.0 { 0.0 } else { crate::math::mathf::inverse_lerp(min, max, ocean) }
+    let layers = world.get_resource::<crate::world::layers::TerrainLayers>();
+    let level = layers.map_or(rsf_physics::water::OCEAN_LEVEL, |l| l.water_level(obb.position.x, obb.position.z));
+    if min > level || max < terrain - 1.0 { 0.0 } else { crate::math::mathf::inverse_lerp(min, max, level) }
 }
 
 /// port: BaseNetworkable.HasConnections(Vector3) — a subscriber on the small-range group there.

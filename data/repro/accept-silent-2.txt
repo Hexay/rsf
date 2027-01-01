@@ -45,37 +45,42 @@ console global.teleportpos -904,0.65,-906.9
 wait 800
 try fuel smallengine.deployed -946369541 100
 meet 1 2
-# the engine, with nobody at the wheel, while the other player works the anchor; the list after it, since a filled list shuts that player out
-try rpc smallengine.deployed SmallEngine.TurnOn
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOff
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOn
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOff
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOn
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOff
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOn
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOff
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOn
-wait 2000
-try rpc smallengine.deployed SmallEngine.TurnOff
-wait 20000
+# the engine, with nobody at the wheel, while the anchor holds the boat: under way it leaves the station's area, where it can't be edited
 meet 2 2
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+meet 3 2
+wait 40000
+meet 4 2
 # edit and finish from the wheel, 5 s of cooldown each; the last finish takes the station along as an item, which deploys it again
-console global.teleportpos -901,0.65,-906.9
-wait 800
+try ride steeringwheel.deployed 0 0.2 -1 2000
 try rpc steeringwheel.deployed SteeringWheel.RequestEditBoat
-wait 6000
+wait 4000
+try ride steeringwheel.deployed 0 0.2 -1 2000
 try rpc steeringwheel.deployed SteeringWheel.RequestFinishBuilding
-wait 6000
+wait 4000
+try ride steeringwheel.deployed 0 0.2 -1 2000
 try rpc steeringwheel.deployed SteeringWheel.RequestEditBoat
-wait 6000
+wait 4000
+try ride steeringwheel.deployed 0 0.2 -1 2000
 try rpc steeringwheel.deployed SteeringWheel.RequestFinishBuildingFromWheel
 wait 5000
 try ride steeringwheel.deployed 0 0.2 -1 2000
@@ -144,6 +149,9 @@ meet 1 2
 try ride playerboat -4.7 1.1 0.2 1000
 try rpc anchor.deployed Anchor.LowerAnchor
 wait 7000
+meet 2 2
+wait 20000
+meet 3 2
 try rpc anchor.deployed Anchor.RaiseAnchor
 wait 7000
 try rpc anchor.deployed Anchor.LowerAnchor
@@ -163,7 +171,7 @@ wait 7000
 try rpc anchor.deployed Anchor.RaiseAnchor
 wait 7000
 console global.teleportpos -880,0.3,-890
-meet 2 2
+meet 4 2
 # a car lift with a bare chassis: its keypad left by the dead, and the chassis' destruction started and called off
 flat -250 450 14
 clear 22
@@ -171,7 +179,8 @@ animals 200
 try spawn electrical.modularcarlift.deployed 0 -242 440
 try spawn generator.small 0 -236 440
 try teleport -246.5 440
-wait 1500
+wait 5000
+try need generator.small 20
 try wire generator.small 0 electrical.modularcarlift.deployed 0
 try console entity.spawn car_chassis_3module.entity -242,5.4,440
 wait 2500
@@ -310,13 +319,37 @@ try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
 wait 1800
 try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
 wait 1800
+# the snowball gun: loaded by hand, fired, loaded again, then on a rack
+try spawn weaponrack_tall.deployed 0 650 -238.5
+try give 1103488722 1
+try give -363689972 10
+try wield 1103488722
+wait 1500
+try heldargs 1103488722 BaseProjectile.StartReload
+wait 1300
+try heldargs 1103488722 BaseProjectile.Reload
+wait 1500
+try shoot 1103488722 550753330 37 generator.small
+wait 1500
+try heldargs 1103488722 BaseProjectile.StartReload
+wait 1300
+try heldargs 1103488722 BaseProjectile.Reload
+wait 1500
+try shoot 1103488722 550753330 37 generator.small
+wait 1500
+try front weaponrack_tall.deployed 1.2
+wait 1200
+try rpca weaponrack_tall.deployed WeaponRack.ReqMountWeapon i32:55 i32:0
+wait 1200
+try rpca weaponrack_tall.deployed WeaponRack.LoadWeaponAmmo i32:55 i32:-363689972
+wait 1500
 # a battering ram's door
 stand 20
 teleport -258 462
 wait 2000
 try spawn batteringram.entity 0 -262 466
-wait 2500
-try beside batteringram.entity
+wait 4000
+teleport -258.4 466
 wait 1000
 try rpca batteringram.entity BatteringRam.RPC_OpenDoor
 wait 4000

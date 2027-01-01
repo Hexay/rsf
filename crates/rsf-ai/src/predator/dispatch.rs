@@ -7,6 +7,7 @@ use crate::fsm::Status;
 use crate::fsm::states::attack::DO_DAMAGE;
 use crate::fsm::states::circle::{END_BURST, UPDATE_ANGLE, UPDATE_BURST};
 use crate::fsm::states::croc::{REALLOW, RESET_SURPRISE, SURPRISE};
+use crate::fsm::states::croc_prey::{self, BreakEnv, PreyEnv};
 use crate::fsm::states::fire::{self, ALREADY_GROWLED};
 use crate::fsm::states::hunt_env::HuntEnv;
 use crate::fsm::states::movers::take_payload;
@@ -19,7 +20,7 @@ use crate::animal::sea_states::TurtleEnv;
 use crate::animal::swimming_fsm::{self as swim, SwimToPoint};
 
 /// The leaves a predator body reads, plus the owner's blackboard and health writes no leaf trait has.
-pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv + HealEnv + TurtleEnv {
+pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv + HealEnv + TurtleEnv + PreyEnv + BreakEnv {
     /// `Blackboard.Clear()` (`State_Roam.Reset`).
     fn blackboard_clear(&mut self);
     /// `Blackboard.Increment(key)` (duration 30).
@@ -73,6 +74,11 @@ impl Bodies {
             (_, Body::RoamWater(r)) => r.enter(e),
             (_, Body::Deactivate) => swim::deactivate_enter(e),
             (_, Body::TurtleFlee(f)) => f.enter(e),
+            (_, Body::GoBackToWater(g)) => g.enter(e, entity),
+            (_, Body::BringFood(b)) => b.enter(e, entity),
+            (_, Body::DiveRoam(d)) => d.enter(e),
+            (_, Body::MoveToFoundation) => croc_prey::move_to_foundation_enter(e),
+            (_, Body::BreakFoundation(a)) => a.enter(e),
             (k, Body::None) => unported(k),
         }
     }
@@ -108,6 +114,11 @@ impl Bodies {
             Body::RoamWater(r) => r.update(e),
             Body::Deactivate => swim::deactivate_update(),
             Body::TurtleFlee(f) => f.update(e),
+            Body::GoBackToWater(g) => g.update(e),
+            Body::BringFood(b) => b.update(e),
+            Body::DiveRoam(d) => d.update(e),
+            Body::MoveToFoundation => croc_prey::move_to_foundation_update(e),
+            Body::BreakFoundation(a) => a.update(e, name),
             Body::None => unported(kind),
         }
     }
@@ -141,6 +152,11 @@ impl Bodies {
             (_, Body::RoamWater(r)) => r.exit(e),
             (_, Body::Deactivate) => swim::deactivate_exit(e),
             (_, Body::TurtleFlee(f)) => f.exit(e),
+            (_, Body::GoBackToWater(g)) => g.exit(e),
+            (_, Body::BringFood(b)) => b.exit(e),
+            (_, Body::DiveRoam(d)) => d.exit(e),
+            (_, Body::MoveToFoundation) => {}
+            (_, Body::BreakFoundation(a)) => a.exit(e),
             (k, Body::None) => {
                 unported(k);
             }
@@ -157,6 +173,7 @@ impl Bodies {
             (Body::Dynamic(c), END_BURST) => c.end_burst(e),
             (Body::Dynamic(c), UPDATE_ANGLE) => c.update_angle(e),
             (Body::Tracking(a), DO_DAMAGE) => a.do_damage(e),
+            (Body::BreakFoundation(a), DO_DAMAGE) => croc_prey::break_foundation(a, e),
             (Body::Charge(c), SURPRISE) => c.surprise(e),
             (Body::Charge(c), RESET_SURPRISE) => c.reset_surprise(e),
             (Body::Charge(c), REALLOW) => c.reset_stamina(),
@@ -170,7 +187,7 @@ impl Bodies {
 fn unported(k: &Kind) -> Status {
     match k {
         Kind::Nothing => Status::NONE,
-        // TODO(exact): DebugMoveTo; the tiger/croc kinds have no server graph yet
+        // TODO(exact): DebugMoveTo; the tiger kinds have no server graph yet
         _ => Status::NONE,
     }
 }

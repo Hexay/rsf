@@ -27,16 +27,17 @@ pub fn run(world: &mut World, caller: Entity, args: &Args) -> Option<String> {
     let mut reply = String::new();
     if given.is_empty() {
         // The backpack goes with the worn items, so its contents need no clear of their own.
-        for i in [MAIN, BELT, WEAR] {
+        for i in [MAIN, BELT] {
             clear(world, target, |c| Some(&mut c.0[i]));
         }
+        clear_worn(world, target);
         reply = format!("{name}'s whole inventory cleared\n");
     }
     for (i, (flag, label)) in PARTS.iter().enumerate().filter(|(_, p)| given.iter().any(|g| g == p.0)) {
         let cleared = match i {
             0 => clear(world, target, |c| Some(&mut c.0[MAIN])),
             1 => clear(world, target, |c| Some(&mut c.0[BELT])),
-            2 => clear(world, target, |c| Some(&mut c.0[WEAR])),
+            2 => clear_worn(world, target),
             _ => clear(world, target, backpack_contents),
         };
         if cleared {
@@ -53,6 +54,13 @@ pub fn run(world: &mut World, caller: Entity, args: &Args) -> Option<String> {
 fn backpack_contents(c: &mut Containers) -> Option<&mut ItemContainer> {
     let i = c.0[WEAR].slot(BACKPACK_SLOT)?;
     c.0[WEAR].items[i].contents.as_deref_mut()
+}
+
+fn clear_worn(world: &mut World, player: Entity) -> bool {
+    if world.get::<PlayerInventory>(player).is_some_and(|i| !i.containers.0[WEAR].items.is_empty()) {
+        crate::entity::player_inv_events::on_clothing_changed(world, player);
+    }
+    clear(world, player, |c| Some(&mut c.0[WEAR]))
 }
 
 /// `ItemContainer.Clear` of one of `player`'s containers; `false`: there is none.

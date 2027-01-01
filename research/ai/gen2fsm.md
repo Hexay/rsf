@@ -392,22 +392,16 @@ panther 10, tiger 2, sea 1 each; no vectors reference any of them.
   - Shore distance and direction come from `ShoreMap` (truth's file, maps 1000.12345 and 2000.2026 only).
   - EncounterEndTrans comes from CrocHandles.
   - `rsf.croc.live 1` gives crocodiles a brain (`brained`).
-- Off (default) the crocodiles stay pinned. With croc.live on, every croc-only body is still `Body::None`
-  (dispatch.rs `unported`).
+- Off (default) the crocodiles stay pinned.
+- Bodies: GoBackToWater, TryAmbushUnderwater (rsf-ai fsm/states/movers.rs), BringFoodBackToWater,
+  MoveToBreakFoundation, CrocBreakFoundation (croc_prey.rs; world half predator_prey.rs). The dragged corpse
+  moves once per fixed step (`drag_corpses`, item_physics/dragged.rs).
+- A Flee, DiveRoam or roam that finds no path kills the crocodile (`Trans_Dead`, as in vanilla).
 - Not byte-pure with off, accepted by the coordinator. Before this push the croc's only record was
   SenseComponent.team, so it wasn't a predator and got the generic BasicAnimal brain (WaitForNavmesh →
   Roam with no destination). It is now pinned. ai9-wolves, ai9-wolves-pose and ai12-critters change bytes,
   with identical verdicts and statediff 0.
-
-Port order (next pushes), with what each needs:
-1. CrocIntimidate (healthFraction timer), CrocTurn (SignedAngle → turn90L/R/180 on PlayAnimationRM), and
-   AttackWithTracking (Track + invoked DoDamage: OnAttacked, strafe-dodge, DoPush). Tiger shares it.
-2. GoBackToWater / TryAmbushUnderwater: already ported in fsm/states/movers.rs, not dispatched.
-3. CrocCharge: stamina, the Surprise/ResetSurprise invokes (tapped draw sites), lastAttackedTime,
-   SetSpeedRatio, desiredSwimDepth.
-4. MoveToBreakFoundation / CrocBreakFoundation (building damage), ApproachFood / BringFoodBackToWater
-   (NpcFoodManager.Remove, the corpse's Reserved3 flag, a fixed-time MovePosition of its rigidbody).
-- Gotcha: `Bodies::set_roam_home` looks up "Roam", but the croc's roam `_Name` is "roam" (restore TODO).
+- Gotcha: the croc's roam `_Name` is "roam", the wolf's "Roam"; look it up regardless of case.
 
 ## ai8 roam "fewer draws" (2026-11-27): negative, roam sampling matches vanilla
 

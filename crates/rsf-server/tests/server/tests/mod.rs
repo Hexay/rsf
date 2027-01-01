@@ -174,6 +174,10 @@ mod npc_ship_navmesh;
 mod npc_dungeon_navmesh;
 #[cfg(feature = "physx")]
 mod npc_sci2_fight;
+#[cfg(feature = "physx")]
+mod npc_sci2_hide;
+#[cfg(feature = "physx")]
+mod npc_sci2_order;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npc_near;
@@ -267,6 +271,7 @@ mod navmesh_bake;
 mod animal_swim;
 mod animal_swim_track;
 mod animal_croc;
+mod animal_croc_prey;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
@@ -552,4 +557,5 @@ mod wound_pins;
 mod wolf_invokes;
 mod world;
 mod world_loot;
+mod worn_items;
 mod zipline;

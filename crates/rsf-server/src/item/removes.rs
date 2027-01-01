@@ -6,8 +6,10 @@
 use bevy_ecs::prelude::*;
 
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::player_inv_events::on_clothing_changed;
 use crate::entity::world_item::WorldItem;
 use crate::item::Item;
+use crate::item::moves::WEAR;
 use crate::loot::nested;
 
 /// `ItemManager.ItemRemoves`: the container each queued item still sits in.
@@ -154,8 +156,12 @@ pub fn do_removes(world: &mut World) {
                     && inv.containers.0.get(c).is_some_and(|c| nested::lists_removed(c, uid))
                 {
                     let top = &mut inv.containers.0[c];
+                    let worn = c == WEAR && top.items.iter().any(|i| i.uid == uid);
                     nested::drop_removed(top, uid);
                     top.dirty = true;
+                    if worn {
+                        on_clothing_changed(world, player);
+                    }
                 }
             }
             Removal::Oven(e) => crate::base::cook::purge(world, e),

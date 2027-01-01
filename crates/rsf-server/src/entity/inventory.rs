@@ -227,10 +227,6 @@ pub fn send_snapshot(world: &mut World, player: Entity) {
 fn send_containers(world: &mut World, player: Entity, snapshot: bool) {
     let owner = world.get::<Player>(player).and_then(|p| p.owner);
     let Some(net) = world.get::<Networkable>(player).cloned() else { return };
-    // TODO(exact): a sleeper's dirty containers go to the group too.
-    if owner.is_none() && !crate::npc::is(world, player) {
-        return;
-    }
     super::contents_dirty::apply(world, player);
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
