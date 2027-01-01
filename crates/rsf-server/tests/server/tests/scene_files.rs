@@ -100,8 +100,11 @@ fn the_big_maps_files_are_vanillas() {
 #[test]
 #[ignore = "needs RSF_SCENE_FILES and RSF_SCENE_MAP"]
 fn the_third_maps_files_are_vanillas() {
-    let dir = |k: &str| PathBuf::from(std::env::var(k).unwrap());
-    let map = dir("RSF_SCENE_MAP");
+    let dir = |k: &str| std::env::var(k).map(PathBuf::from).ok();
+    let (Some(files), Some(map)) = (dir("RSF_SCENE_FILES"), dir("RSF_SCENE_MAP")) else {
+        eprintln!("skipped: RSF_SCENE_FILES or RSF_SCENE_MAP is not set");
+        return;
+    };
     let name = map.file_name().unwrap().to_str().unwrap();
     let world = name.strip_prefix("proceduralmap.").and_then(|n| n.strip_suffix(".289.map")).unwrap();
     let counts = match world {
@@ -109,7 +112,7 @@ fn the_third_maps_files_are_vanillas() {
         "4000.7" => [114, 131, 8, 43, 145],
         _ => panic!("no counts for {world}"),
     };
-    same_as_vanilla(&map, &dir("RSF_SCENE_FILES"), world, counts);
+    same_as_vanilla(&map, &files, world, counts);
 }
 
 /// A server on a map with none of these files, and on one with its monuments alone.

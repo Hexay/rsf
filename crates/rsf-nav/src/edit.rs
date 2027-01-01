@@ -34,19 +34,18 @@ impl NavMesh {
         let Ok(len) = i32::try_from(data.len()) else { return false };
         // SAFETY: dtAlloc returns len writable bytes or null; on success native owns them.
         let ok = unsafe {
-            let p = (self.api.dt_alloc)(data.len(), 0);
+            let p = (self.native.api.dt_alloc)(data.len(), 0);
             if p.is_null() {
                 return false;
             }
             std::ptr::copy_nonoverlapping(data.as_ptr(), p.cast::<u8>(), data.len());
-            (self.api.add_tile)(self.handle, tx, ty, p, len) != 0
+            (self.native.api.add_tile)(*self.handle(), tx, ty, p, len) != 0
         };
         if !ok {
             self.remove_tile(tx, ty);
             return false;
         }
-        self.change_version += 1;
-        self.data_version += 1;
+        self.bump(true, true);
         true
     }
 
@@ -54,9 +53,8 @@ impl NavMesh {
     /// The data version moves only when the slot held a tile (`tile.hasData`).
     pub fn remove_tile(&mut self, tx: i32, ty: i32) -> bool {
         // SAFETY: handle from LoadNavMesh; an empty slot is a no-op failure.
-        let had = unsafe { (self.api.remove_tile)(self.handle, tx, ty) != 0 };
-        self.change_version += 1;
-        self.data_version += i32::from(had);
+        let had = unsafe { (self.native.api.remove_tile)(*self.handle(), tx, ty) != 0 };
+        self.bump(true, had);
         had
     }
 
@@ -64,8 +62,8 @@ impl NavMesh {
     pub fn set_door_flags_for_refs(&mut self, refs: &[u64], state: i32) -> i32 {
         let (set, clear) = door_masks(state);
         // SAFETY: refs.len() readable refs.
-        let n = unsafe { (self.api.flags_for_refs)(self.handle, refs.as_ptr(), refs.len() as i32, set, clear) };
-        self.change_version += i32::from(n > 0);
+        let n = unsafe { (self.native.api.flags_for_refs)(*self.handle(), refs.as_ptr(), refs.len() as i32, set, clear) };
+        self.bump(n > 0, false);
         n
     }
 
@@ -79,8 +77,8 @@ impl NavMesh {
         let (c, h, o) = (V3::from(d.center), V3::from(d.half_extents), V3::from(d.owner));
         // SAFETY: in-params live for the call; out holds max_out refs.
         let r = unsafe {
-            (self.api.flags_in_obb)(
-                self.handle,
+            (self.native.api.flags_in_obb)(
+                *self.handle(),
                 &c,
                 &h,
                 d.axis[0],
@@ -97,7 +95,7 @@ impl NavMesh {
             )
         };
         out.truncate((n.max(0) as usize).min(d.max_out));
-        self.change_version += i32::from(r > 0);
+        self.bump(r > 0, false);
         (r, out)
     }
 }
