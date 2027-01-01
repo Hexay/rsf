@@ -1,0 +1,313 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally 650,-250 (snow, no turret, NPC or vehicle in network range), pictures of
+# missing-features-10 in serveremoji: commands older recordings hold only refused or silent, accepted by vanilla. A queued answer is
+# repeated five times, no command on the same target close before it. Bots: 0 deployables, at the end a drone at -256,440 (the coast is under cliff meshes), 1 held items, 2 pool, cards and lift,
+# 3 booth, rack, second pool player and emoji.
+god
+strict
+joined
+as 0
+try teleport 650 -250
+try clear 34
+try animals 150
+try spawn carvable.pumpkin 0 651.5 -241
+try spawn box.wooden.large 0 653.5 -238.7
+try spawn WheelSwitch 0 655 -240.3
+try spawn GearBox 0 654.4 -242.3
+try spawn generator.small 0 656.5 -244.5
+try spawn boombox.deployed 0 652.3 -242.6
+try spawn generator.small 0 652.5 -246
+try spawn electric.bulbstringlights.deployed 0 649 -256
+try spawn pooltable.deployed 0 661 -248
+try spawn pooltable.deployed 0 661 -238
+try spawn phonebooth.static 0 667 -260
+try spawn weaponrack_wide.deployed 0 669 -254
+try spawn rocket_crane_lift_nd 0 655 -225
+try spawn CardReader 0 647 -240
+try spawn generator.small 0 649 -242
+try spawn CardReader 0 641 -240
+try spawn generator.small 0 643 -242
+try give -144417939 1
+try give -1049172752 1
+try give 479143914 5
+try give 1588492232 1
+try teleport 653.5 -241
+try socket -1049172752 storageadaptor.deployed box.wooden.large box.wooden.large/sockets/adaptor01
+try teleport 652.5 -244.5
+try wire generator.small 0 boombox.deployed 0
+try teleport 656 -243.2
+try wire generator.small 0 GearBox 0
+try teleport 648 -241
+try wire generator.small 0 CardReader 0
+try teleport 642 -241
+try wire generator.small 0 CardReader 0
+try teleport 653.5 -241
+stand 2.8
+try rpca boombox.deployed DeployableBoomBox.ServerTogglePlay hex:01
+meet 1
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 700
+try rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011001180020013a02656e
+wait 700
+try rpc WheelSwitch WheelSwitch.BeginRotate
+wait 1000
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:0
+wait 700
+try rpc WheelSwitch WheelSwitch.CancelRotate
+wait 700
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1500
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 700
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae42608200
+wait 700
+try rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011004180120013a02656e
+wait 700
+try rpc WheelSwitch WheelSwitch.BeginRotate
+wait 1000
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:0
+wait 700
+try rpc WheelSwitch WheelSwitch.CancelRotate
+wait 700
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1500
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 700
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 700
+try rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011001180020013a02656e
+wait 700
+try rpc WheelSwitch WheelSwitch.BeginRotate
+wait 1000
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:1
+wait 700
+try rpc WheelSwitch WheelSwitch.CancelRotate
+wait 700
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1500
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 700
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae42608200
+wait 700
+try rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011004180120013a02656e
+wait 700
+try rpc WheelSwitch WheelSwitch.BeginRotate
+wait 1000
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:0
+wait 700
+try rpc WheelSwitch WheelSwitch.CancelRotate
+wait 700
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1500
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 700
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 700
+try rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011001180020013a02656e
+wait 700
+try rpc WheelSwitch WheelSwitch.BeginRotate
+wait 1000
+try rpca boombox.deployed DeployableBoomBox.Server_UpdateVolume bool:1
+wait 700
+try rpc WheelSwitch WheelSwitch.CancelRotate
+wait 700
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1500
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+wait 42000
+try teleport -256 440
+wait 2500
+try place 1588492232 drone.deployed 0 -254.3 440
+wait 1500
+try rpc drone.deployed RemoteControlEntity.SERVER_RequestOpenRCPanel
+wait 1200
+try rpc drone.deployed RemoteControlEntity.SERVER_RequestOpenRCPanel
+wait 1200
+try rpc drone.deployed RemoteControlEntity.SERVER_RequestOpenRCPanel
+wait 2000
+as 1
+try teleport 649 -253
+try give -20045316 1
+try give -1123473824 1
+try give 915408809 12
+try give -196667575 1
+try give -2069578888 1
+try give 104856514 20
+meet 1
+try heldargs -20045316 MobilePhone.SetCurrentUser
+wait 1000
+meet 2 2
+meet 3 2
+try heldargs -20045316 MobilePhone.AnswerPhone
+wait 1000
+try heldargs -20045316 MobilePhone.ServerHangUp
+wait 1500
+meet 9 2
+meet 10 2
+try heldargs -20045316 MobilePhone.AnswerPhone
+wait 1000
+try heldargs -20045316 MobilePhone.ServerHangUp
+wait 700
+try heldargs -1123473824 BaseProjectile.SwitchAmmoTo i32:915408809
+wait 500
+try heldargs -1123473824 BaseProjectile.StartReload
+wait 700
+try heldrpc -1123473824 BaseProjectile.ServerFractionalReloadInsert 1100
+try heldrpc -1123473824 BaseProjectile.ServerFractionalReloadInsert 1100
+try heldrpc -1123473824 BaseProjectile.ServerFractionalReloadInsert 1100
+try heldrpc -1123473824 BaseProjectile.ServerFractionalReloadInsert 1100
+try heldrpc -1123473824 BaseProjectile.ServerFractionalReloadInsert 1100
+try heldrpc -1123473824 BaseProjectile.ServerFractionalReloadInsert 1100
+try heldrpc -1123473824 BaseProjectile.Reload 1500
+try heldargs -1123473824 BaseLauncher.SV_Launch at:0,1.5,0 vec:0,0.5,-0.8 bool:0
+wait 900
+try heldargs -1123473824 BaseLauncher.SV_Launch at:0,1.5,0 vec:0,0.5,-0.8 bool:0
+wait 900
+try heldargs -1123473824 BaseLauncher.SV_Launch at:0,1.5,0 vec:0,0.5,-0.8 bool:0
+wait 900
+try heldargs -1123473824 BaseLauncher.SV_Launch at:0,1.5,0 vec:0,0.5,-0.8 bool:0
+wait 900
+try heldargs -1123473824 BaseLauncher.SV_Launch at:0,1.5,0 vec:0,0.5,-0.8 bool:0
+wait 900
+try heldargs -1123473824 BaseLauncher.SV_Launch at:0,1.5,0 vec:0,0.5,-0.8 bool:0
+wait 1800
+try wield 104856514
+wait 500
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_StartDeploying
+wait 600
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:-1,0.8,-1 vec:0,1,0 hex:cdcc4c3e
+wait 400
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:0,1.1,-1 vec:0,1,0 hex:cdcc4c3e
+wait 400
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:1,0.8,-1 vec:0,1,0 hex:cdcc4c3e
+wait 400
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:-1,1.1,-1 vec:0,1,0 hex:cdcc4c3e
+wait 400
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:0,0.8,-1 vec:0,1,0 hex:cdcc4c3e
+wait 400
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_AddPoint at:1,1.1,-1 vec:0,1,0 hex:cdcc4c3e
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try rpca electric.bulbstringlights.deployed StringLights.SERVER_RemovePoint
+wait 1800
+try self PlayerInventory.UpdateAccessoryOnItem uid:-2069578888 i32:0
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self PlayerInventory.UpdateAccessoryOnItem uid:-2069578888 i32:0
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self PlayerInventory.UpdateAccessoryOnItem uid:-2069578888 i32:0
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self PlayerInventory.UpdateAccessoryOnItem uid:-2069578888 i32:0
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self PlayerInventory.UpdateAccessoryOnItem uid:-2069578888 i32:0
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self PlayerInventory.UpdateAccessoryOnItem uid:-2069578888 i32:0
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+try self BasePlayer.ReqLightToggle uid:-196667575
+wait 1800
+as 2
+try teleport 661 -254.3
+try give 37122747 1
+meet 1
+try teleport 659 -245
+try rpc pooltable.deployed Pooltable.RPC_StartMultiplayerGame
+meet 5 2
+meet 6 2
+try dismount
+try teleport 659 -235
+try rpc pooltable.deployed Pooltable.RPC_StartMultiplayerGame
+meet 7 2
+meet 8 2
+try dismount
+try wield 37122747
+try teleport 647.5 -240.5
+try rpca CardReader CardReader.ServerCardSwiped held:37122747
+wait 2000
+try teleport 641.5 -240.5
+try rpca CardReader CardReader.ServerCardSwiped held:37122747
+wait 2000
+try teleport 655 -225
+try rpc rocket_crane_lift_nd Lift.RPC_UseLift
+wait 14000
+try teleport 655 -225
+try rpc rocket_crane_lift_nd Lift.RPC_UseLift
+wait 14000
+try teleport 655 -225
+try rpc rocket_crane_lift_nd Lift.RPC_UseLift
+wait 3000
+as 3
+try teleport 668 -257
+try give -907422733 1
+try move -907422733 wear
+try say server.resetserveremoji
+meet 1
+try rpc phonebooth.static Telephone.SetCurrentUser
+meet 2 2
+try rpca phonebooth.static Telephone.InitiateCall phone:mobilephone.weapon
+wait 3000
+meet 3 2
+wait 2000
+meet 9 2
+try rpca phonebooth.static Telephone.InitiateCall phone:mobilephone.weapon
+wait 3000
+meet 10 2
+wait 2000
+try rpc phonebooth.static Telephone.ClearCurrentUser
+try rpca weaponrack_wide.deployed WeaponRack.ReqMountBackSlot i32:54 i32:0
+wait 800
+try give -907422733 1
+try move -907422733 wear
+wait 800
+try rpca weaponrack_wide.deployed WeaponRack.ReqMountBackSlot i32:60 i32:0
+wait 800
+try self BasePlayer.RequestServerEmoji
+wait 1200
+try self BasePlayer.RequestServerEmoji
+wait 1200
+try self BasePlayer.RequestServerEmoji
+wait 1200
+try self BasePlayer.RequestServerEmoji
+wait 1200
+try self BasePlayer.ServerRequestEmojiData str:smile
+wait 700
+try self BasePlayer.ServerRequestEmojiData str:wave
+wait 700
+try self BasePlayer.ServerRequestEmojiData str:smile
+wait 700
+try self BasePlayer.ServerRequestEmojiData str:wave
+meet 5 2
+try teleport 663 -245
+try rpc pooltable.deployed Pooltable.RPC_JoinGame
+wait 1500
+meet 6 2
+try dismount
+meet 7 2
+try teleport 663 -235
+try rpc pooltable.deployed Pooltable.RPC_JoinGame
+wait 1500
+meet 8 2
+try dismount
