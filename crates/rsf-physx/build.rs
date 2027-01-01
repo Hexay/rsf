@@ -29,6 +29,15 @@ const BP_PATCH: &[Patch] = &[
             ("mContactDistance.begin(), mBoundsArray.getCapacity(),", "rsfCd, mBoundsArray.getCapacity(),"),
         ],
     ),
+    // A region's 16-bit indices drop every collider past 64K, which a 4000 map has; 32 bits keep the pairs' order.
+    (
+        "lowlevelaabb/src/BpBroadPhaseMBP.cpp",
+        "",
+        &[
+            ("#include \"BpBroadPhaseMBP.h\"", "#include \"BpBroadPhaseMBP.h\"\n#undef MBP_USE_WORDS\n#define MBP_Index PxU32"),
+            ("PxU16\tmHandle;", "PxU32\tmHandle;"),
+        ],
+    ),
     (
         "geomutils/src/pcm/GuPCMTriangleContactGen.cpp",
         "",
