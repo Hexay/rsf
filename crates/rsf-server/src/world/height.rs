@@ -183,6 +183,7 @@ impl HeightMap {
         let lerp = crate::math::mathf::lerp;
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let h01 = lerp(lerp(h(x0, z0), h(x1, z0), tx), lerp(h(x0, z1), h(x1, z1), tx), tz);
-        TERRAIN_Y + h01 * TERRAIN_HEIGHT
+        // Mono: in double, narrowed once
+        (f64::from(TERRAIN_Y) + f64::from(h01) * f64::from(TERRAIN_HEIGHT)) as f32
     }
 }

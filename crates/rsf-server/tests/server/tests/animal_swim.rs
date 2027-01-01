@@ -11,8 +11,10 @@ use crate::world::WorldInfo;
 use crate::world::layers::TerrainLayers;
 
 const CROCODILE: &str = "assets/rust.ai/agents/crocodile/crocodile.prefab";
-/// `desiredSwimDepth` of the prefab.
-const DEPTH: f32 = 0.7;
+/// The height vanilla's crocodiles keep in the lake (fishing-catch-v1's 26352, siege-wire-s4-t1's 29010).
+const LEVEL: u32 = 0x40cc2d05;
+/// `swimSpeed` of the prefab; theirs was 2.499 from sent positions.
+const SWIM_SPEED: f32 = 2.5;
 const LAND: (f32, f32) = (480.0, -210.0);
 const LAKE: (f32, f32) = (-104.0, -566.0);
 
@@ -57,17 +59,18 @@ fn a_crocodile_swims_below_the_surface() {
     let Some(mut h) = live() else { return };
     let (x, z) = spot(h.sim.world(), 2.0, 4.0);
     let e = spawn(h.sim.world_mut(), CROCODILE, (x, z));
-    let (mut far, mut swam) = (0f32, 0);
+    let (mut level, mut fastest) = (0, 0f32);
+    let mut last = at(h.sim.world(), e);
     for _ in 0..3000 {
         h.advance(FRAME);
         let w = h.sim.world();
         let p = at(w, e);
-        far = far.max((p.0 - x).hypot(p.2 - z));
-        let (depth, level) = water(w, p.0, p.2);
-        if flags::has(w, e, RESERVED1) && depth > 1.5 && (p.1 - (level - DEPTH)).abs() < 0.05 {
-            swam += 1;
+        if flags::has(w, e, RESERVED1) && [p.1, last.1].map(f32::to_bits) == [LEVEL; 2] {
+            level += 1;
+            fastest = fastest.max((p.0 - last.0).hypot(p.2 - last.2) / FRAME.as_secs_f32());
         }
+        last = p;
     }
-    assert!(far > 2.0, "it got {far} m");
-    assert!(swam > 300, "{swam} frames at its swimming depth");
+    assert!(level > 300, "{level} frames at vanilla's height, last {last:?}");
+    assert!((fastest - SWIM_SPEED).abs() < 0.01, "it swims {fastest} m/s");
 }
