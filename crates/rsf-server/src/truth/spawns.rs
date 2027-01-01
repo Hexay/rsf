@@ -106,6 +106,8 @@ struct RawHandler {
     character_spawn: RawFilter,
     #[serde(default)]
     character_spawn_cutoff: f32,
+    #[serde(default)]
+    jungle_loadouts: Vec<String>,
 }
 
 impl RawHandler {
@@ -114,6 +116,7 @@ impl RawHandler {
         Ok(HandlerSettings {
             character_spawn: h.character_spawn.into_filter()?,
             character_spawn_cutoff: h.character_spawn_cutoff,
+            jungle_loadouts: h.jungle_loadouts,
             placement_mask: h.placement_mask as u32,
             placement_check_mask: h.placement_check_mask as u32,
             placement_check_height: h.placement_check_height,

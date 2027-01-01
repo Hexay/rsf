@@ -89,11 +89,7 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     crate::npc::player_data::metabolism_reset(world, e);
     let loadouts = world.get_resource::<loadout::NpcDefs>().and_then(|s| s.0.get(&prefab)).map(|n| n.loadouts.clone()).unwrap_or_default();
     if !loadouts.is_empty() {
-        let draw = |w: &mut World| rand::range_int(w, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
-        let keeper = crate::deployable::ctx::is(world, e, "NPCShopKeeper");
-        let pick = if keeper { rand::with_scope(world, Some(KEEPER_TAG), draw) } else { draw(world) };
-        rand::end_call(world, "NPCPlayer.EquipLoadout");
-        loadout::give(world, e, &loadouts[pick]);
+        equip_loadout(world, e, &loadouts);
     }
     server_init_invokes(world, e, prefab);
     if crate::deployable::ctx::is(world, e, "NPCShopKeeper") {
@@ -101,6 +97,17 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
         crate::npc::shopkeeper::post_init_shared(world, e);
     }
     super::chatter::server_init(world, e);
+}
+
+/// port: NPCPlayer.EquipLoadout — one of `sets` (not empty).
+/// TODO(exact): `loadoutname`, which only a heavy scientist's loot slots read (`loot::fill`).
+#[crate::probe::hit]
+pub fn equip_loadout(world: &mut World, e: Entity, sets: &[loadout::Loadout]) {
+    let draw = |w: &mut World| rand::range_int(w, "NPCPlayer.EquipLoadout", 0, sets.len() as i32) as usize;
+    let keeper = crate::deployable::ctx::is(world, e, "NPCShopKeeper");
+    let pick = if keeper { rand::with_scope(world, Some(KEEPER_TAG), draw) } else { draw(world) };
+    rand::end_call(world, "NPCPlayer.EquipLoadout");
+    loadout::give(world, e, &sets[pick]);
 }
 
 /// NPCPlayer.ServerInit's invokes: `ServerThink_Internal` unless load balanced, `EquipTest`,

@@ -33,7 +33,12 @@ pub fn spawn_at(world: &mut World, prefab: u32, uid: u64, pos: crate::math::Vec3
     let Some(e) = super::create::create_in_as(world, Some(NetId(uid)), prefab, pos, crate::spawn::quat::Quat::euler(rot), unsaved, None) else {
         return false;
     };
-    if !super::members::adopt(world, e, prefab, pos) {
+    if super::members::adopt(world, e, prefab, pos) {
+        let point = world.get::<super::members::Instance>(e).map(|i| world.resource::<SpawnGroups>().live[i.group].def.points[i.point].position);
+        if let Some(at) = point {
+            super::jungle::post_spawn_process(world, e, at);
+        }
+    } else {
         tracing::warn!(target: "rsf_server::spawn_group", "pinned spawn {uid}: no group of prefab {prefab} has room");
     }
     true
