@@ -60,9 +60,14 @@ pub(crate) struct Clip {
 /// The clip for a sphere at `origin` against a shape with world `bounds` (`Gu::computeBounds`,
 /// min/max); `None` when the sweep misses the combined bounds.
 pub(crate) fn scene_clip(origin: Vec3, radius: f32, dir: Vec3, max: f32, bounds: (Vec3, Vec3)) -> Option<Clip> {
+    scene_clip_box(origin, splat(radius), dir, max, bounds)
+}
+
+/// The same for any shape of world `extents`.
+pub(crate) fn scene_clip_box(origin: Vec3, extents: Vec3, dir: Vec3, max: f32, bounds: (Vec3, Vec3)) -> Option<Clip> {
     let shrunk = px_min(max, MAX_SWEEP_DISTANCE);
-    let e0 = radius * PRUNER_INFLATION;
-    let (c0, x0) = center_extents(origin - splat(e0), origin + splat(e0));
+    let e0 = extents * PRUNER_INFLATION;
+    let (c0, x0) = center_extents(origin - e0, origin + e0);
     let (c1, x1) = center_extents(bounds.0, bounds.1);
     let comb = (x0 + x1) * 1.01;
     let (hit, tnear, tfar) = ray_aabb2(-comb, comb, c0 - c1, dir, shrunk);

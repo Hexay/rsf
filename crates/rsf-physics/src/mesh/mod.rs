@@ -4,6 +4,8 @@
 mod box_cull;
 pub mod bv4;
 pub mod bv4_map;
+pub mod convex_query;
+pub mod cooked;
 mod frame;
 pub mod hull;
 mod overlap;
@@ -39,6 +41,7 @@ pub struct TriMesh {
     cooked_bounds: OnceLock<Aabb>,
     /// Built on the first ray at it as a convex collider.
     hull: OnceLock<Vec<hull::Plane>>,
+    cooked: OnceLock<cooked::Cooked>,
     local_bounds: Aabb,
     geom_epsilon: f32,
 }
@@ -67,6 +70,7 @@ impl TriMesh {
             bv4_src: OnceLock::new(),
             cooked_bounds: OnceLock::new(),
             hull: OnceLock::new(),
+            cooked: OnceLock::new(),
             local_bounds,
             geom_epsilon,
         })
@@ -137,9 +141,14 @@ impl TriMesh {
         self.bv4.get().is_none() && self.bv4_src.set(src).is_ok() && self.cooked_bounds.set(bounds).is_ok()
     }
 
-    /// PhysX's cooked planes in place of our own; false when a ray already built those.
-    pub fn set_hull(&self, planes: Vec<hull::Plane>) -> bool {
-        self.hull.set(planes).is_ok()
+    /// PhysX's cooked planes in place of our own, and what its GJK reads; false when a ray already built ours.
+    pub fn set_hull(&self, planes: Vec<hull::Plane>, gjk: Option<cooked::Cooked>) -> bool {
+        self.hull.set(planes).is_ok() && gjk.is_none_or(|g| self.cooked.set(g).is_ok())
+    }
+
+    /// What PhysX's GJK reads of it; `None` without a `.hull` sidecar that holds it.
+    pub fn cooked(&self) -> Option<&cooked::Cooked> {
+        self.cooked.get()
     }
 
     pub fn memory_bytes(&self) -> usize {

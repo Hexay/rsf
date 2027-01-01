@@ -7,7 +7,7 @@ use crate::shape::{Collider, Volume};
 
 pub(crate) enum NodeTest {
     /// The volume's AABB: a trigger's simulation overlap, and TODO(exact) a capsule's or box's query
-    /// (`CapsuleAABBTest`, `OBBAABBTest`), looser than PhysX's.
+    /// (`CapsuleAABBTest`, `OBBAABBTest` over the shape grown by 1 %), looser than PhysX's but for that 1 %.
     Bounds(Aabb),
     Sphere { center: Vec3, radius2: f32 },
 }

@@ -21,7 +21,12 @@ fn library() -> Result<ColliderLibrary, &'static str> {
 }
 
 fn cooked(d: f32) -> CookedHull {
-    CookedHull { planes: vec![Plane { n: v3(0.0, 1.0, 0.0), d }], polygons: vec![3 << 16], vertices: vec![v3(1.0, 2.0, 3.0)], index: vec![0, 1, 2] }
+    CookedHull { planes: vec![Plane { n: v3(0.0, 1.0, 0.0), d }], polygons: vec![3 << 16], vertices: vec![v3(1.0, 2.0, 3.0)], index: vec![0, 1, 2], extents: None, tables: None }
+}
+
+/// The same hull from a file with the GJK part.
+fn with_gjk(d: f32, tables: Option<Tables>) -> CookedHull {
+    CookedHull { extents: Some(v3(d, 0.5, 0.25)), tables, ..cooked(d) }
 }
 
 #[test]
@@ -56,6 +61,30 @@ fn a_loaded_library_takes_the_hull_file_only_when_there_is_one() -> Result<(), B
     std::fs::write(ColliderLibrary::hulls_path(&path), encode("other", &hulls))?;
     assert!(ColliderLibrary::load(&path).is_err());
     std::fs::remove_dir_all(&dir)?;
+    Ok(())
+}
+
+#[test]
+fn what_gjk_reads_follows_the_hulls_and_a_file_without_it_still_loads() -> Result<(), Box<dyn std::error::Error>> {
+    let lib = library()?;
+    let tables = Tables { subdiv: 1, samples: vec![0; 6], valencies: vec![(2, 1)], adjacent: vec![7, 8, 9] };
+    let key = |m: usize| mesh_hash(&lib.meshes[m]);
+    let hulls = CookedHulls::from([(key(0), with_gjk(-4.0, Some(tables.clone()))), (key(1), with_gjk(-5.0, None)), (1, with_gjk(-6.0, None))]);
+    let bytes = encode("b", &hulls);
+    let (_, back) = decode(&bytes)?;
+    assert_eq!(back, hulls);
+    assert!(decode(&bytes[..bytes.len() - 1]).is_err());
+    lib.adopt_hulls(&back);
+    let held = lib.meshes[0].cooked().ok_or("no cooked hull")?;
+    assert_eq!((held.extents, &held.tables), (v3(-4.0, 0.5, 0.25), &Some(tables)));
+    assert!(lib.meshes[1].cooked().is_some_and(|c| c.tables.is_none()));
+
+    let bare: CookedHulls = hulls.iter().map(|(k, h)| (*k, CookedHull { extents: None, tables: None, ..h.clone() })).collect();
+    let old = encode("b", &bare);
+    assert!(bytes.starts_with(&old), "a reader of the hulls alone finds them where they were");
+    let other = library()?;
+    other.adopt_hulls(&decode(&old)?.1);
+    assert!(other.meshes[0].cooked().is_none() && other.meshes[0].hull_planes() == cooked(-4.0).planes);
     Ok(())
 }
 

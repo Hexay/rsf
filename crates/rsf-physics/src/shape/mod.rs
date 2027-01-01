@@ -17,6 +17,7 @@ use crate::layers::Layer;
 use crate::math::physx;
 use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Quat, Vec3};
+use crate::mesh::convex_query::Moved;
 use crate::mesh::{TriMesh, overlap_sphere, raycast_convex, raycast_physx_sided, sweep_sphere_scene};
 use crate::narrow::cast::{ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
@@ -235,19 +236,11 @@ impl Geom {
                 normal,
                 feature: u32::MAX,
             }),
-            Geom::Mesh {
-                mesh,
-                position,
-                rotation,
-                scale,
-                convex: true,
-            } => {
-                let hull = Hull {
-                    mesh,
-                    position: *position,
-                    rotation: *rotation,
-                    scale: *scale,
-                };
+            Geom::Mesh { mesh, position, rotation, scale, convex: true } => {
+                if let Some(hull) = self.cooked_hull() {
+                    return hull.sweep_hit(&Moved::sphere(origin, radius), dir, max);
+                }
+                let hull = Hull { mesh, position: *position, rotation: *rotation, scale: *scale };
                 hull.sweep_sphere(radius, origin, dir, max).map(contact)
             }
             Geom::Mesh {
@@ -268,6 +261,9 @@ impl Geom {
     pub fn overlaps(&self, volume: &Volume) -> bool {
         if let (Volume::Box(query), Geom::Box(own)) = (volume, self) {
             return intersect(query, own);
+        }
+        if let Some(hull) = self.cooked_hull() {
+            return hull.overlaps(&Moved::of(volume));
         }
         if let Volume::Sphere { center, radius } = volume {
             if let Geom::Mesh { mesh, position, rotation, scale, convex: false } = self {

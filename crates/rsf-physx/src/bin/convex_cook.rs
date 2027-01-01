@@ -37,6 +37,7 @@ fn vanilla(h: &Value) -> Hull {
         polygons: h["polygons"].as_array().map(|a| a.iter().map(words).collect()).unwrap_or_default(),
         index: h["index"].as_array().map(|a| a.iter().map(|b| b.as_u64().unwrap_or(0) as u8).collect()).unwrap_or_default(),
         mass_info: words(&h["massInfo"]),
+        tables: None,
     }
 }
 
