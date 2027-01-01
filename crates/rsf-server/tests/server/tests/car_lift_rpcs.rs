@@ -12,11 +12,13 @@ use crate::combat::health_port::{get_health, set_health};
 use crate::deployable::car_lift::CarLift;
 use crate::entity::Networkable;
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::stream::get_save_cache;
 use crate::item::item_flags::IS_LOCKED;
 use crate::loot::LootInventory;
 use crate::loot::panel::{self, Looting};
 use crate::loot::player_loot::LootRef;
 use crate::math::Vec3;
+use crate::persist::boot_cache;
 use crate::truth::ItemDefinitions;
 use crate::vehicle::attached_modules::attached;
 use crate::vehicle::conditionals::data::{ModuleData, ModuleDef, Socket};
@@ -348,7 +350,15 @@ fn a_damaged_module_is_repaired_for_a_fifth_of_its_missing_share() {
     r.run(1.0);
     let me = player(&r.h, 1);
     assert!(r.w().get::<Looting>(me).unwrap().send_at.is_none());
+    boot_cache::start_empty(r.w());
+    for e in [engine, car] {
+        get_save_cache(r.w(), e);
+        assert!(boot_cache::kept(r.w(), e).is_some());
+    }
     assert_eq!(repair(&mut r), (200.0, 200.0, 8));
+    for e in [engine, car] {
+        assert!(boot_cache::kept(r.w(), e).is_none(), "the next save holds the repaired module");
+    }
     assert!(r.w().get::<Looting>(me).unwrap().send_at.is_some(), "the panel is sent again");
     assert_eq!(repair(&mut r), (200.0, 200.0, 8), "nothing to repair");
 }

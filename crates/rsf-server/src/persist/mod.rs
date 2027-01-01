@@ -3,6 +3,7 @@
 //! sleepers for players who left. Design, the vanilla comparison and how a new entity type
 //! opts in: docs/server/PERSISTENCE.md.
 
+pub mod background;
 pub mod boot_cache;
 pub mod cache_audit;
 pub mod class_loads;
@@ -20,9 +21,11 @@ pub mod save_list;
 pub mod sleeper;
 pub mod sleeper_loot;
 pub mod spawn_takes;
+pub mod warm;
 pub mod write;
 
 use std::path::PathBuf;
+use std::time::Instant;
 
 use bevy_ecs::prelude::*;
 
@@ -58,6 +61,10 @@ pub struct Persist {
     pub birthday: crate::entity::player_inv_find::BirthdayCheck,
     pub blueprints: crate::blueprints::State,
     pub states: player_states::PlayerStates,
+    pub writer: background::Writer,
+    pub warming: warm::Warming,
+    /// `server.saveframebudget`, ms.
+    pub frame_budget: f32,
 }
 
 impl Persist {
@@ -130,6 +137,7 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32), // as-ok: wall clock
         epoch0,
         loaded: save.is_some(),
+        frame_budget: 5.0,
         ..Default::default()
     });
     world.init_resource::<save_list::SaveList>();
@@ -154,37 +162,51 @@ pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error>
 #[crate::probe::hit]
 pub fn save_now(world: &mut World) -> bool {
     fill_caches(world);
-    write_save(world)
+    let job = written(world);
+    if let Some(p) = world.get_resource::<Persist>() {
+        p.writer.wait();
+    }
+    job.is_some_and(|j| j.run())
 }
 
 /// `Save` up to its first `waitForEndOfFrame`.
 fn fill_caches(world: &mut World) {
-    let Some(p) = world.get_resource::<Persist>() else { return };
-    let has_path = p.path.is_some();
-    // EventRecord.New("save")'s guid: see determinism::det_ids
-    crate::determinism::det_ids::next_guid(world);
-    if has_path {
+    save_event(world);
+    if world.get_resource::<Persist>().is_some_and(|p| p.path.is_some()) {
         cache_audit::run(world);
         boot_cache::warm_up(world);
     }
 }
 
-/// `WriteEntities` and the disk: a cache cleared since [`fill_caches`] is built again.
-fn write_save(world: &mut World) -> bool {
-    let Some(p) = world.get_resource::<Persist>().cloned() else { return false };
-    let Some(path) = p.path.as_deref() else { return false };
+/// `EventRecord.New("save")`'s guid: see determinism::det_ids
+fn save_event(world: &mut World) {
+    if world.contains_resource::<Persist>() {
+        crate::determinism::det_ids::next_guid(world);
+    }
+}
+
+/// `WriteEntities`: a cache cleared since it was filled is built again. The disk is the job's.
+fn written(world: &mut World) -> Option<background::Job> {
+    let p = world.get_resource::<Persist>()?;
+    let (path, backups) = (p.path.clone()?, p.backups);
+    let start = Instant::now();
     player_states::save_player_states(world);
     let (bytes, n) = write::to_bytes(world);
-    match write::write_file(path, &bytes, p.backups) {
-        Ok(()) => {
-            tracing::info!("Saved {n} ents to {} ({} bytes)", path.display(), bytes.len());
-            true
-        }
-        Err(e) => {
-            tracing::error!("Couldn't write save file {}: {e}", path.display());
-            false
-        }
+    Some(background::Job { path, bytes, n, backups, records: start.elapsed() })
+}
+
+/// The autosave's own write: on a live server its caches go and the disk is beside the tick; a recorded one's file
+/// is there in its frame.
+fn write_autosave(world: &mut World) {
+    let Some(job) = written(world) else { return };
+    if !boot_cache::is_live(world) {
+        job.run();
+        return;
     }
+    warm::end(world);
+    let p = world.resource::<Persist>();
+    tracing::info!("save caches: {:.1?} over {} frames", p.warming.took, p.warming.frames);
+    p.writer.start(move || _ = job.run());
 }
 
 /// port: ConVar.Server.save — every cache dropped first, so this save (ServerMgr.Shutdown's too) holds no old bytes.
@@ -199,11 +221,14 @@ pub fn save_command(world: &mut World, _: &crate::console::Arg) -> String {
 #[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
     let (now, time) = (crate::sim::realtime(world), crate::determinism::start::time(world));
-    let Some(mut p) = world.get_resource_mut::<Persist>() else { return };
+    if !world.contains_resource::<Persist>() || warm::frame(world) {
+        return;
+    }
+    let mut p = world.resource_mut::<Persist>();
     if p.waits > 0 {
         p.waits -= 1;
         match p.waits {
-            2 => _ = write_save(world),
+            2 => write_autosave(world),
             0 => (p.last_save, p.next_check) = (now, time + 1.0),
             _ => {}
         }
@@ -213,23 +238,33 @@ pub fn save_regularly(world: &mut World) {
         return;
     }
     p.next_check = time + 1.0;
-    if p.path.is_some() && now - p.last_save >= p.interval {
+    if p.path.is_some() && now - p.last_save >= p.interval && !p.writer.busy() {
         p.last_save = now;
         do_automated_save(world, false);
     }
 }
 
 /// port: SaveRestore.DoAutomatedSave — Oxide's OnServerSave, then [`save_now`]; not waited for, the
-/// caches now and the rest over the next three frame ends ([`save_regularly`]).
+/// caches from now on ([`warm`]) and the rest over the three frame ends after ([`save_regularly`]).
 #[crate::probe::hit]
 pub fn do_automated_save(world: &mut World, and_wait: bool) {
+    // here too: a plugin may skip the save, and the process may end after it
+    if and_wait && let Some(p) = world.get_resource::<Persist>() {
+        p.writer.wait();
+    }
     crate::plugins::route_server::automated_save(world, and_wait, |w| {
         if and_wait {
             do_automated_save_unrouted(w);
             return;
         }
         crate::plugins::server_save(w);
-        fill_caches(w);
+        if boot_cache::is_live(w) {
+            save_event(w);
+            cache_audit::run(w);
+            warm::begin(w);
+        } else {
+            fill_caches(w);
+        }
         w.resource_mut::<Persist>().waits = 3;
     });
 }
