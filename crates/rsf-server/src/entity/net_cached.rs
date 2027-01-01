@@ -19,9 +19,10 @@ use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::query::{QueryData, QueryFilter};
 use bevy_ecs::world::DeferredWorld;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::NetIndex;
+use super::{NetIndex, Networkable};
+use crate::truth::{PrefabInfo, Prefabs};
 
 type Boxed = Box<dyn Any + Send + Sync>;
 
@@ -29,12 +30,16 @@ type Boxed = Box<dyn Any + Send + Sync>;
 pub struct Caches {
     /// `Networkable` inserts, replacements and removals.
     generation: u64,
+    by_prefab: FxHashMap<u32, FxHashSet<Entity>>,
     values: FxHashMap<TypeId, Boxed>,
     queries: FxHashMap<TypeId, Boxed>,
     /// [`take_slot`]'s per-type state.
     slots: FxHashMap<TypeId, Boxed>,
     /// Entities inside `kill::destroy` (`kill::kill_mode`'s IsDestroyed guard); here, not a resource (gotcha above).
     pub(super) dying: Vec<Entity>,
+    pub(crate) kids: crate::children::kids::Kids,
+    /// The entities with `LimitNetworking`, for readers without a query.
+    pub(crate) limited: FxHashSet<Entity>,
     /// `LegacyShelter.sheltersPerPlayer`; here for the same reason.
     pub(crate) shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
     /// `BoatBuildingStation.bbsPerPlayer`, oldest first; here for the same reason.
@@ -65,11 +70,38 @@ impl fmt::Debug for Caches {
     }
 }
 
-/// `Networkable`'s insert and discard hook.
-pub(super) fn bump_generation(mut world: DeferredWorld, _: HookContext) {
+fn changed(world: &mut DeferredWorld, e: Entity, change: impl FnOnce(&mut FxHashSet<Entity>, Entity)) {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
     if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
         index.1.generation += 1;
+        change(index.1.by_prefab.entry(prefab).or_default(), e);
     }
+}
+
+/// `Networkable`'s insert hook.
+pub(super) fn inserted(mut world: DeferredWorld, ctx: HookContext) {
+    changed(&mut world, ctx.entity, |of, e| _ = of.insert(e));
+}
+
+/// `Networkable`'s discard hook: replaced, removed or despawned.
+pub(super) fn discarded(mut world: DeferredWorld, ctx: HookContext) {
+    changed(&mut world, ctx.entity, |of, e| _ = of.remove(&e));
+}
+
+/// The networkables whose prefab `is`, by net id: asked once per prefab, not per entity.
+/// Gotcha: nothing may change a `prefab_id` in place.
+pub fn of_prefab_ids(world: &World, mut is: impl FnMut(u32) -> bool) -> Vec<(u64, Entity)> {
+    let Some(index) = world.get_resource::<NetIndex>() else { return Vec::new() };
+    let of = index.1.by_prefab.iter().filter(|(id, _)| is(**id)).flat_map(|(_, of)| of);
+    let mut all: Vec<(u64, Entity)> = of.filter_map(|&e| Some((world.get::<Networkable>(e)?.id.0, e))).collect();
+    all.sort_unstable();
+    all
+}
+
+/// [`of_prefab_ids`] by the prefab's truth.
+pub fn of_prefabs(world: &World, mut is: impl FnMut(&PrefabInfo) -> bool) -> Vec<(u64, Entity)> {
+    let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
+    of_prefab_ids(world, |id| prefabs.get(id).is_some_and(&mut is))
 }
 
 /// Another number than before whenever a networkable came or went.

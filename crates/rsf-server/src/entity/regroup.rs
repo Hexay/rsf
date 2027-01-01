@@ -258,20 +258,14 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
-    let mut kids: Vec<(super::NetId, Entity)> = crate::base::slots::children_of(world, id)
-        .into_iter()
-        .filter_map(|c| Some((world.get::<Networkable>(c)?.id, c)))
-        .collect();
-    type Loose = (Without<crate::weapons::world_object::Parented>, Without<crate::base::slots::Child>);
-    let parented: Vec<_> = super::net_cached::with_query::<(Entity, &Networkable, &crate::weapons::world_object::Parented), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, _, p)| p.parent == e).map(|(c, n, _)| (n.id, c)).collect()
-    });
-    let restored: Vec<_> = super::net_cached::with_query::<(Entity, &Networkable, &super::saved::Restored), Loose, _>(world, |q, w| {
-        q.iter(w).filter(|(_, _, r)| r.0.parent.as_deref().is_some_and(|p| p.uid.0 == id.0)).map(|(c, n, _)| (n.id, c)).collect()
-    });
-    kids.extend(parented);
-    kids.extend(restored);
-    let kids = crate::children::links::in_add_order(world, e, kids.into_iter().map(|(_, c)| c));
+    let named = |&c: &Entity| {
+        let (slot, parented) = (world.get::<crate::base::slots::Child>(c), world.get::<crate::weapons::world_object::Parented>(c));
+        slot.is_some_and(|s| s.parent == id)
+            || parented.is_some_and(|p| p.parent == e)
+            || slot.is_none() && parented.is_none() && world.get::<super::saved::Restored>(c).and_then(|r| r.0.parent.as_deref()).is_some_and(|p| p.uid.0 == id.0)
+    };
+    let kids = crate::children::kids::candidates(world, Some(e), Some(id)).map(|(_, c)| c).filter(named);
+    let kids = crate::children::links::in_add_order(world, e, kids);
     let children_inherit = super::networkable_port::should_children_inherit_network_group(world, e);
     for child in kids {
         if world.get::<super::world_item::WorldItem>(child).is_some() {

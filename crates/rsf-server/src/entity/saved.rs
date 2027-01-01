@@ -17,7 +17,11 @@ use crate::world::sav::SavFile;
 
 /// The network form of a restored entity's saved state; `save` fills uid, group, pose and time.
 #[derive(Component, Debug, Clone)]
-#[component(on_insert = crate::children::links::on_link::<Restored>, on_despawn = crate::children::links::on_unlink::<Restored>)]
+#[component(
+    on_insert = crate::children::kids::on_insert::<Restored>,
+    on_discard = crate::children::kids::on_discard::<Restored>,
+    on_despawn = crate::children::links::on_unlink::<Restored>
+)]
 pub struct Restored(pub ProtoEntity);
 
 /// A storage container's disk record, for its contents (`StorageContainer.Load`, fromDisk).
@@ -26,7 +30,20 @@ pub struct Disk(pub Box<ProtoEntity>);
 
 /// `BaseEntity.limitNetworking`: networked only to its parent player (`ShouldNetworkTo`).
 #[derive(Component, Debug, Default)]
+#[component(on_insert = limited, on_discard = unlimited)]
 pub struct LimitNetworking;
+
+fn limited(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+    if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
+        index.1.limited.insert(ctx.entity);
+    }
+}
+
+fn unlimited(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+    if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
+        index.1.limited.remove(&ctx.entity);
+    }
+}
 
 /// What `load` did, by C# type name.
 #[derive(Resource, Debug, Default, Clone)]

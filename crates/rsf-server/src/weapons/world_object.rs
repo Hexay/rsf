@@ -21,7 +21,11 @@ use crate::world::WorldInfo;
 /// `BaseEntity.parentEntity` / `parentBone` of a weapon-made entity, with its pose local to the
 /// parent (the network form). `Transform` keeps the world pose.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
-#[component(on_insert = crate::children::links::on_link::<Parented>, on_remove = crate::children::links::on_unlink::<Parented>)]
+#[component(
+    on_insert = crate::children::kids::on_insert::<Parented>,
+    on_discard = crate::children::kids::on_discard::<Parented>,
+    on_remove = crate::children::links::on_unlink::<Parented>
+)]
 pub struct Parented {
     pub parent: Entity,
     pub bone: u32,

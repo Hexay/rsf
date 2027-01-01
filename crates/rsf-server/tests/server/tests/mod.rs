@@ -162,6 +162,7 @@ mod npc_dwelling_restart;
 mod npc_ship_navmesh;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
+mod npc_near;
 #[cfg(feature = "physx")]
 mod npc_targets;
 #[cfg(feature = "physx")]
