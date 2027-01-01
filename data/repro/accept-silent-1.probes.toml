@@ -1,0 +1,19 @@
+# Clocks for data/repro/accept-silent-1.txt (docs/net/PROBES.md): the heartbeat's phase, the item removals and the power grid's stage queue.
+
+[[probe]]
+fn = "ServerMgr.DoHeartbeat"
+clock = true
+cap = 400
+
+[[probe]]
+fn = "ItemManager.DoRemoves"
+clock = true
+cap = 200
+
+[[probe]]
+fn = "PowergridStageChangeWorkQueue.RunList"
+watch = ["isRunning"]
+when = { args = { isRunning = true } }
+state = ["currentIndex", "isRunning", "powergridEntities.Count"]
+clock = true
+cap = 2000
