@@ -63,6 +63,7 @@ fn run(world: &mut World) {
                 rearm(world, e, kind, crate::vehicle::horse_hitch::EAT_PERIOD);
                 crate::vehicle::horse_hitch::eat_from_hitch(world, e);
             }
+            Invoke::HorseFood(t) => crate::vehicle::horse_food::run_timer(world, e, t),
             Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
             Invoke::EnableSiegePhysics => crate::vehicle::modular_car::lift_hold::enable_physics(world, e),
             Invoke::StartRagdoll => crate::animal::brain::start_ragdoll(world, e),

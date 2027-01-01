@@ -126,6 +126,8 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+#[cfg(feature = "physx")]
+mod horse_food;
 mod horse_hitch;
 mod horse_lead;
 mod horse_meal;

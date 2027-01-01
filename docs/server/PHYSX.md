@@ -81,6 +81,9 @@ file order, in two passes (`physx/load_join.rs`).
 A pair meets when the layer matrix allows it and neither collider's `excludeLayers` names the other's layer (filter
 word3): a barrel's inner capsule meets no body, a helicopter's hull no dropped item or corpse.
 
+A vehicle spawned into others has no one right track: in `data/repro/ram-beside-bike.txt` vanilla's own six pairs with
+bit-equal relative poses end up to 18 m apart after three seconds. Compare the spread over many pairs, never one track.
+
 A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
