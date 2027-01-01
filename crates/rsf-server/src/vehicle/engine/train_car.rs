@@ -12,7 +12,7 @@ use super::train_signal::TrackUser;
 use super::train_track::{self, Request};
 use crate::entity::bounds::StoredRotation;
 use crate::entity::invoke_handler::invoke_randomized;
-use crate::entity::{Networkable, Transform};
+use crate::entity::Networkable;
 use crate::math::unity as u;
 use crate::truth::trains::{CarDef, TrainTracks};
 use rsf_vehicle::complete_train::OnTrack;
@@ -47,8 +47,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     invoke_randomized(world, e, UPDATE_CLIENTS, 0.0, 0.15, 0.02);
     let first = crate::rand::unpinned_range(world, "TrainCar.ServerInit", 20.0, 40.0);
     invoke_randomized(world, e, DECAY_TICK, first, DECAY_TICK_SPACING, DECAY_TICK_SPACING * 0.1);
-    if let Some(track) = spawn(world, e) {
-        super::train_sets::register(world, e, track);
+    // a record's children spawn on their own, not under its Spawn
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        place(world, e);
     }
     // a wagon without template children never comes to `spawned::link`
     let info = prefab.and_then(|p| world.resource::<crate::truth::Prefabs>().get(p)).cloned();
@@ -72,7 +73,21 @@ pub fn update_clients(world: &mut World, e: Entity) {
     crate::entity::rpc::rpc_to_group(world, e, id, args);
 }
 
-/// port: TrainCar.Spawn (instant move) — onto the track nearest
+/// [`spawn`] and its entry in the train registry; not a train car: nothing.
+pub fn place(world: &mut World, e: Entity) {
+    let Some(track) = spawn(world, e) else { return };
+    super::train_sets::register(world, e, track);
+    let yaws = world.get::<BogieYaws>(e).copied();
+    // a record's own yaws win: vanilla's Load follows its Spawn
+    if !world.contains_resource::<crate::stability::LoadingSave>()
+        && let Some(y) = yaws
+        && let Some(b) = world.get_mut::<crate::entity::saved::Restored>(e).and_then(|r| r.into_inner().0.base_train.as_deref_mut())
+    {
+        (b.front_bogie_y_rot, b.rear_bogie_y_rot) = (y.front, y.rear);
+    }
+}
+
+/// port: TrainCar.Spawn (instant move) — after `base.Spawn()`, its children and its first snapshot: onto the track nearest
 /// the front bogie (15 m): the front wheel at its spline point, the rear `distFrontToBackWheel`
 /// back along the track (ServerInit's, from the spawn pose); a rear at the end of the line walks
 /// the front back up from it. The car sits between them; the bogie yaws are the wheel tangents'
@@ -94,16 +109,17 @@ fn spawn(world: &mut World, e: Entity) -> Option<OnTrack> {
     let forward = u::rotate(rot, v3(0.0, 0.0, 1.0));
     let mut track = OnTrack { front_to_back, ..Default::default() };
     let set = the_rest_from_front_wheel(tracks, &car, TrackUser { spline: s, dist: at }, forward, Request::default(), &mut track);
-    let stored = StoredRotation::new(set.rotation);
-    let yaws = set.yaws(stored.q, crate::determinism::start::time(world));
+    let stored = StoredRotation::new(set.rotation).q;
+    let yaws = set.yaws(stored, crate::determinism::start::time(world));
     let (position, b) = (set.position, |v: f32| v.to_bits());
     tracing::debug!(target: "rsf_server::vehicle::train", "train car spawn on spline {s} at {at} (rear end {}): {:08x},{:08x},{:08x} yaws {:08x},{:08x}", track.rear_at_end, b(position.x), b(position.y), b(position.z), b(yaws.front), b(yaws.rear));
-    if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = position.into();
-        tf.rotation = stored.euler;
+    for spawned in crate::entity::root_pose::under(world, e).into_iter().chain([e]) {
+        crate::determinism::spawnlog::spawn_returned(world, spawned);
     }
-    world.entity_mut(e).insert((stored, yaws, set.front));
-    crate::entity::colliders::move_colliders(world, e);
+    if crate::entity::root_pose::write(world, e, position, stored) {
+        crate::item_physics::net_position::mark_changed(world, e);
+    }
+    world.entity_mut(e).insert((yaws, set.front));
     if !world.contains_resource::<crate::stability::LoadingSave>() && !space_is_clear(world, e) {
         crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
     }

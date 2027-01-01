@@ -66,6 +66,7 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
     if after_update {
         spawn_children(world, e);
     }
+    crate::vehicle::spawned::after_base_spawn(world, e, true);
     crate::lifecycle::spawned(world, e);
     #[cfg(feature = "physx")]
     crate::item_physics::physx::spawned(world, e);

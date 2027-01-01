@@ -70,8 +70,8 @@ impl Agent {
         let steer = self.steers();
         let rest = self.resting(self.stopping());
         let doors = self.npc_doors();
-        if self.seen_tiles != nav.change_version || doors != self.last_npc_doors {
-            self.seen_tiles = nav.change_version;
+        if self.seen_tiles != nav.change_version() || doors != self.last_npc_doors {
+            self.seen_tiles = nav.change_version();
             if doors != self.last_npc_doors {
                 self.last_npc_doors = doors;
                 self.stamp = 0;
@@ -128,8 +128,8 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValidAfterTileRebuild
     fn ensure_anchor_valid_after_rebuild(&mut self, nav: &NavMesh) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValidAfterTileRebuild");
-        if self.anchor_data != nav.data_version && !self.paused {
-            self.anchor_data = nav.data_version;
+        if self.anchor_data != nav.data_version() && !self.paused {
+            self.anchor_data = nav.data_version();
             if self.current_poly() != 0 {
                 self.ensure_anchor_valid(nav, true);
             }

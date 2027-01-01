@@ -22,6 +22,15 @@ fn net_id(world: &World, e: Entity) -> NetworkableId {
     NetworkableId(world.get::<Networkable>(e).map_or(0, |n| n.id.0))
 }
 
+/// What a train car's `Spawn` overrides do after `base.Spawn()`, its first snapshot and its template children: onto the
+/// track, then a loot wagon's crates (`crates`: not where they come on their own).
+pub fn after_base_spawn(world: &mut World, e: Entity, crates: bool) {
+    super::engine::train_car::place(world, e);
+    if crates {
+        super::engine::wagon_crates::spawn(world, e);
+    }
+}
+
 /// port: BaseVehicle.SpawnSubEntities' `mountPoints[i].mountable`, VehicleModuleCamper.Spawn's
 /// `activeLocker`/`activeBbq`/`activeStorage`, and an unattached module's `FirstSocketIndex = -1`
 /// — after `e`'s template children spawned (`kids`, in spawn order). Skips a loaded entity.

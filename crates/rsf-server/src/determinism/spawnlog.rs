@@ -100,7 +100,7 @@ pub fn spawned(e: Entity, n: &Networkable) {
 }
 
 /// `e`'s `Spawn` returns here: its queued row keeps this position, where the tap's postfix reads
-/// it. For an entity its own frame moves on (a joining player respawns at a second point).
+/// it. For an entity its own frame moves on (a joining player respawns at a second point, a train car takes its track).
 pub fn spawn_returned(world: &World, e: Entity) {
     if !ON.load(Ordering::Relaxed) {
         return;

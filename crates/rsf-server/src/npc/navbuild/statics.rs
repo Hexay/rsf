@@ -125,8 +125,12 @@ impl Index {
     }
 }
 
+pub(super) fn union(a: Aabb, b: Aabb) -> Aabb {
+    (std::array::from_fn(|i| a.0[i].min(b.0[i])), std::array::from_fn(|i| a.1[i].max(b.1[i])))
+}
+
 fn encapsulate(a: Option<Aabb>, b: Aabb) -> Aabb {
-    a.map_or(b, |a| (std::array::from_fn(|i| a.0[i].min(b.0[i])), std::array::from_fn(|i| a.1[i].max(b.1[i]))))
+    a.map_or(b, |a| union(a, b))
 }
 
 /// Every map static, world-generation mesh and monument Prevent_Building volume. `skip(prefab)`

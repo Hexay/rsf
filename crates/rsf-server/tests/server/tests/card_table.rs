@@ -340,6 +340,18 @@ fn a_live_deck_is_not_drawn_from_a_stream() {
     assert_eq!(replayed[0], replayed[1]);
 }
 
+/// Vanilla's shuffle takes nothing from `Random.state`: in lockstep every draw after it would part.
+#[test]
+fn a_shuffle_leaves_the_lockstep_stream_alone() {
+    use crate::rand::shared::{Shared, take};
+    let mut p = Poker::new(0);
+    p.w().resource_mut::<crate::ServerConfig>().determ.seed = Some(1);
+    p.w().insert_resource(Shared::new(1, 0, Vec::new()));
+    let before = take(p.w(), "any").unwrap().s;
+    assert_eq!(deck(&mut p).iter().collect::<BTreeSet<_>>().len(), 52);
+    assert_eq!(take(p.w(), "any").unwrap().s, before);
+}
+
 #[test]
 fn every_kind_of_hand_has_its_own_score() {
     let mut seen = BTreeSet::new();

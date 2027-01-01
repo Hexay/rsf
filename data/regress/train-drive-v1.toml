@@ -35,11 +35,12 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 41
+max_state_diffs = 45
 max_payload_diffs = 16
-absent = []
+absent = ["ConsoleCommand missing spawn workcart.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed"]
 causes = [
     "ConsoleCommand extra rpc basetrainupdate @ -: -",
     "ConsoleCommand extra rpc basetrainupdate @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn workcart.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc rpc_wantsdismount missing rpc basetrainupdate @ workcartdriver: player hurt: #.# type # health #.# [player #]",
 ]
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 45>41"]

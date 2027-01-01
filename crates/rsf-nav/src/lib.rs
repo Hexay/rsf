@@ -17,11 +17,13 @@ pub mod replay;
 pub mod ffi;
 pub mod save;
 pub mod save_stats;
+mod shared;
 
 use std::ffi::CString;
 use std::path::Path;
+use std::sync::Arc;
 
-use ffi::{Api, Ptr, V3};
+use ffi::{Api, V3};
 
 /// `DtStatus`.
 pub const DT_FAILURE: u32 = 0x8000_0000;
@@ -34,14 +36,9 @@ pub const PATH_MAX_ITERATIONS: i32 = 1000;
 /// `RustNavmesh.FindDonutPointsInCircle`'s cap.
 pub const MAX_DONUT: usize = 64;
 
+/// One user's hold on a native navmesh; [`NavMesh::share`] gives the next user the same one.
 pub struct NavMesh {
-    api: Api,
-    handle: Ptr,
-    /// `TileChangeVersion`: bumped by every tile landing and poly-flag write (agents re-check
-    /// their corridors on a change).
-    pub change_version: i32,
-    /// `TileDataVersion`: bumped when a tile's data changed (agents re-check their anchor).
-    pub data_version: i32,
+    native: Arc<shared::Native>,
     /// The file's `ManagedNavPayload` (bounds, build params, tile grid).
     pub payload: Option<build::params::Payload>,
 }
@@ -82,7 +79,7 @@ impl NavMesh {
             // SAFETY: the blob LoadNavMesh returned, freed once.
             unsafe { (api.build.free_blob)(blob) };
         }
-        Ok(Self { api, handle, change_version: 0, data_version: 0, payload: payload.flatten() })
+        Ok(Self { native: shared::Native::new(api, handle), payload: payload.flatten() })
     }
 
     /// `RustNavmesh`'s constructor on an unsaved navmesh (`IndependantNavmesh`): an empty
@@ -95,7 +92,7 @@ impl NavMesh {
         if handle.is_null() {
             return Err("CreateEmptyNavMesh failed".into());
         }
-        Ok(Self { api, handle, change_version: 0, data_version: 0, payload: Some(payload) })
+        Ok(Self { native: shared::Native::new(api, handle), payload: Some(payload) })
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePositionPoly
@@ -104,7 +101,7 @@ impl NavMesh {
         let (p, e) = (V3::from(pos), V3::from(extents));
         let (mut out, mut poly) = (V3::default(), 0u64);
         // SAFETY: handle from LoadNavMesh; all pointers to locals.
-        let ok = unsafe { (self.api.sample)(self.handle, &p, &e, &mut out, &mut poly, gated_doors.into(), npc_doors.into()) };
+        let ok = unsafe { (self.native.api.sample)(*self.handle(), &p, &e, &mut out, &mut poly, gated_doors.into(), npc_doors.into()) };
         // `nearestPosition == Vector3.zero` is Unity's approximate equality
         let at_origin = out.x * out.x + out.y * out.y + out.z * out.z < 9.999_999_4e-11;
         (ok != 0 && !at_origin).then_some((out.into(), poly))
@@ -120,7 +117,7 @@ impl NavMesh {
         let (s, e) = (V3::from(start), V3::from(end));
         let (mut at, mut n) = (V3::default(), V3::default());
         // SAFETY: as sample_position.
-        let hit = unsafe { (self.api.raycast)(self.handle, start_ref, &s, &e, &mut at, &mut n, npc_doors.into()) };
+        let hit = unsafe { (self.native.api.raycast)(*self.handle(), start_ref, &s, &e, &mut at, &mut n, npc_doors.into()) };
         RayHit { hit: hit != 0, position: at.into(), normal: n.into() }
     }
 
@@ -132,7 +129,7 @@ impl NavMesh {
         let mut polys = vec![0u64; MAX_PATH];
         // SAFETY: handle from LoadNavMesh, of the library find_path came from.
         let r = unsafe {
-            recast::find_path(self.api.find_path, self.handle, start_ref, &s, &e, &mut corners, &mut polys, PATH_MAX_ITERATIONS, npc_doors.into())
+            recast::find_path(self.native.api.find_path, *self.handle(), start_ref, &s, &e, &mut corners, &mut polys, PATH_MAX_ITERATIONS, npc_doors.into())
         };
         let Ok((st, n, np)) = r else { return None };
         if st & DT_FAILURE != 0 || n <= 0 {
@@ -165,8 +162,8 @@ impl NavMesh {
         let mut found = 0i32;
         // SAFETY: the buffer holds `count` ≤ 64 points.
         let ok = unsafe {
-            (self.api.donut)(
-                self.handle,
+            (self.native.api.donut)(
+                *self.handle(),
                 start_ref,
                 &c,
                 max_radius,
@@ -186,7 +183,7 @@ impl NavMesh {
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsValid
     pub fn is_valid(&self) -> bool {
-        !self.handle.is_null()
+        !self.handle().is_null()
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsValidPolyRef
@@ -199,17 +196,6 @@ impl NavMesh {
 
     pub fn is_valid_poly(&self, poly: u64) -> bool {
         // SAFETY: handle from LoadNavMesh.
-        unsafe { (self.api.valid_poly)(self.handle, poly) != 0 }
+        unsafe { (self.native.api.valid_poly)(*self.handle(), poly) != 0 }
     }
 }
-
-impl Drop for NavMesh {
-    fn drop(&mut self) {
-        // SAFETY: the handle LoadNavMesh returned, destroyed once.
-        unsafe { (self.api.destroy)(self.handle) }
-    }
-}
-
-// SAFETY: the native navmesh is only read by queries; vanilla calls them from its main thread and
-// its tile-builder threads alike.
-unsafe impl Send for NavMesh {}

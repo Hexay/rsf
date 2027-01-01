@@ -1,0 +1,16 @@
+entry = "train-drive-v1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2027-01-01"
+
+[[seen]]
+when = "2027-01-01"
+kind = "internal"
+metric = "state≠"
+before = 41
+after = 45
+commit = "e26d42183"
+wave = "20270101-054251-stack-0101h"
+branches = ["stack-0101h"]

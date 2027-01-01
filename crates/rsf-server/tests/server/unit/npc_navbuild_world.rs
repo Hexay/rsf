@@ -62,7 +62,10 @@ fn env(k: &str, or: usize) -> usize {
 #[test]
 #[ignore = "needs RSF_NAV_MAP"]
 fn navbuild_world() {
-    let map_path = PathBuf::from(std::env::var("RSF_NAV_MAP").unwrap());
+    let Ok(map_path) = std::env::var("RSF_NAV_MAP").map(PathBuf::from) else {
+        eprintln!("skipped: RSF_NAV_MAP is not set");
+        return;
+    };
     let native = PathBuf::from(format!("{ROOT}/../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so"));
     let map = crate::physics::parse_map(&map_path).unwrap();
     let name = map_path.file_name().unwrap().to_string_lossy().into_owned();
