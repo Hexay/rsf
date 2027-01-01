@@ -17,9 +17,9 @@ pub fn recently_pushed(world: &World, e: Entity) -> bool {
     world.get::<LastPush>(e).is_some_and(|l| crate::determinism::start::time(world) - l.0 < 1.0)
 }
 
-/// `(float)timeSinceLastPush` (never pushed: the TimeSince's 0 stamp).
+/// `(float)timeSinceLastPush` (never pushed: the TimeSince's 0 stamp, on vanilla's clock).
 pub fn since_last_push(world: &World, e: Entity) -> f32 {
-    crate::determinism::start::time(world) - world.get::<LastPush>(e).map_or(0.0, |l| l.0)
+    crate::determinism::start::time(world) - world.get::<LastPush>(e).map_or_else(|| super::engine::vanilla_time_zero(world), |l| l.0)
 }
 
 /// `RPC_WantsPush` and a boat block's `RPC_WantsPushParentBoat` (both `MaxDistance(5)`, each on its own target);

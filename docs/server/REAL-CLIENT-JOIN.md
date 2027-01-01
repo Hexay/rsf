@@ -10,7 +10,7 @@ lifecycle). `+rsf.auth dev` trusts the SteamID instead: keep that on loopback.
 ## 1. Start our server
 
 ```
-cargo run -p rsf-server --features steam -- +rsf.map out/maps/proceduralmap.1000.12345.289.map ^
+cargo run -p rsf-server --features steam,physx -- +rsf.map out/maps/proceduralmap.1000.12345.289.map ^
   +server.ip 127.0.0.1 +server.port 28015 +rsf.capture out/capdiff/realclient.jsonl
 ```
 

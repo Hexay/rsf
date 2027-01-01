@@ -8,7 +8,7 @@ use super::{Engine, with_engine};
 
 /// Vanilla's `Time.time` 0 (an unsaved time field's default) on our model clock: lockstep runs on
 /// vanilla's clock; a replay's is offset by vanilla's uptime (`frame_origin`), else assumed ≥ 1 h.
-pub(super) fn vanilla_time_zero(world: &World) -> f32 {
+pub(in crate::vehicle) fn vanilla_time_zero(world: &World) -> f32 {
     if world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0) {
         return 0.0;
     }

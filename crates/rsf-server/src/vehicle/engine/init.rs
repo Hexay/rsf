@@ -117,7 +117,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             lift_dot_max: f.lift_dot_max,
             flares: !attack,
             last_engine_on_time: crate::sim::real_time(world, now),
-            last_push: 0.0,
+            last_push: vanilla_time_zero(world),
             attack: attack.then(|| {
                 let zero = vanilla_time_zero(world);
                 rsf_vehicle::attack_heli::Attack { failed_weapon_rpc: zero, failed_flare_rpc: zero, last_gunner_input: zero }
