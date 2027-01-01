@@ -39,11 +39,16 @@ pub(super) fn world_with(change: impl FnOnce(&mut crate::ServerConfig)) -> Optio
 
 /// [`world_with`], its content changed by `fill`; the config names the map file.
 pub(super) fn world_from(change: impl FnOnce(&mut crate::ServerConfig), fill: impl FnOnce(&mut Content)) -> Option<Harness> {
+    world_on(&format!("{MAP}.map"), &format!("{MAP}.navmesh"), change, fill)
+}
+
+/// [`world_from`] on the given map and navmesh files (relative to the repo root).
+pub(super) fn world_on(map: &str, nav: &str, change: impl FnOnce(&mut crate::ServerConfig), fill: impl FnOnce(&mut Content)) -> Option<Harness> {
     let root = std::fs::canonicalize(ROOT).unwrap();
     // a slot's `out` links to the main checkout, whose neighbour is rust-builds
     let out = std::fs::canonicalize(root.join("out")).ok()?;
     let at = |p: &str| p.strip_prefix("out/").map_or_else(|| root.join(p), |p| out.join(p));
-    let (map, nav) = (at(&format!("{MAP}.map")), at(&format!("{MAP}.navmesh")));
+    let (map, nav) = (at(map), at(nav));
     let native = std::env::var_os("RSF_RUSTNATIVE").map_or_else(|| out.parent().unwrap().join(NATIVE), PathBuf::from);
     let truth = at("out/truth/26139947");
     if let Some(p) = [&map, &nav, &native, &truth].into_iter().find(|p| !p.exists()) {
