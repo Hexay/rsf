@@ -21,6 +21,7 @@ pub const BIKE: &str = "Bike.BikeDecay";
 pub const HELI: &str = "PlayerHelicopter.DecayTick";
 pub const BALLOON: &str = "HotAirBalloon.DecayTick";
 pub const SUB: &str = "BaseSubmarine.SubmarineDecay";
+pub const DPV: &str = "DiverPropulsionVehicle.DPVDecay";
 pub const PLAYER_BOAT: &str = "PlayerBoat.BoatDecay";
 
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
@@ -30,6 +31,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         HELI => heli(world, e),
         BALLOON => balloon(world, e),
         SUB => submarine(world, e),
+        DPV => scooter(world, e),
         PLAYER_BOAT => player_boat(world, e),
         horse::DECAY => ridden_horse(world, e),
         super::horse_hitch::EAT => super::horse_hitch::eat_from_hitch(world, e),
@@ -127,6 +129,16 @@ fn balloon(world: &mut World, e: Entity) {
 /// port: BaseSubmarine.SubmarineDecay — the rowboat's start delay.
 #[crate::probe::hit]
 fn submarine(world: &mut World, e: Entity) {
+    under_water(world, e);
+}
+
+/// port: DiverPropulsionVehicle.DPVDecay() — by the submarines' convars.
+#[crate::probe::hit]
+fn scooter(world: &mut World, e: Entity) {
+    under_water(world, e);
+}
+
+fn under_water(world: &mut World, e: Entity) {
     let Some(last_used) = model(world, e, |v| v.sub.last_used) else { return };
     let since = crate::determinism::start::time(world) - last_used;
     let m = boat_minutes(world, "basesubmarine");

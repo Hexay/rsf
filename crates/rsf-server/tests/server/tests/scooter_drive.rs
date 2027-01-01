@@ -32,6 +32,7 @@ pub(super) fn launched(at: impl FnOnce(&mut World) -> Vec3) -> (Harness, Entity,
     let id = w.resource::<crate::truth::Prefabs>().id_of(SCOOTER).expect(SCOOTER);
     let at = at(w);
     let scooter = crate::entity::spawn::create_entity(w, id, at, Vec3::ZERO).unwrap();
+    crate::determinism::start::install_free(w);
     (Harness::from_sim(sim), scooter, lock)
 }
 
@@ -55,6 +56,66 @@ pub(super) fn run(s: &mut Skipper, buttons: i32, ticks: u32) -> f32 {
     s.hold(buttons, ticks);
     let to = s.at();
     (to.x - from.x) * yaw.sin() + (to.z - from.z) * yaw.cos()
+}
+
+/// `CL_UpdateCosmetics`: (steer, up/down, throttle), 0..1023 each, every 0.15 s (+-0.02) under a rider.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_scooters_rider_shows_others_how_it_steers() {
+    let mut s = beside(Vec3::new(-700.0, -0.5, 0.0));
+    s.refuel(100);
+    let name = s.h.sim.world().resource::<crate::truth::StringPool>().get("CL_UpdateCosmetics");
+    let shown = |s: &mut Skipper, buttons: i32| -> Vec<[i32; 3]> {
+        let out = s.hold_seeing(buttons, 32);
+        super::harness::packets(&out, 1)
+            .iter()
+            .filter_map(|p| match p {
+                rsf_net::Packet::RpcMessage(r) if r.name_id == name => Some(i32::from_le_bytes(r.args[..4].try_into().unwrap())),
+                _ => None,
+            })
+            .map(|v| [v >> 20, v >> 10 & 1023, v & 1023])
+            .collect()
+    };
+    assert_eq!(shown(&mut s, 0), [[0; 3]; 0], "without a rider");
+    assert!(mounts(&mut s), "not on the scooter");
+    s.hold(FORWARD, 32);
+    let idle = shown(&mut s, 0);
+    let turning = shown(&mut s, FORWARD | RIGHT | DUCK);
+    println!("measured scooter: idle {idle:?}, turning {turning:?}");
+    assert!(idle.len() >= 11 && idle[1..].iter().all(|v| *v == [511; 3]));
+    assert!(turning.len() >= 11 && turning[1..].iter().all(|v| *v == [1023, 0, 1023]));
+}
+
+/// One there from the start and one spawned on the running server: both have the two invokes, in `ServerInit`'s order.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_scooter_left_alone_decays() {
+    use crate::entity::invoke_handler::InvokeHandler;
+    const DECAY: &str = "DiverPropulsionVehicle.DPVDecay";
+    let (mut h, placed, _lock) = launched(|_| Vec3::new(-700.0, -0.5, 0.0));
+    let w = h.sim.world_mut();
+    let id = w.resource::<crate::truth::Prefabs>().id_of(SCOOTER).expect(SCOOTER);
+    let spawned = crate::entity::spawn::create_entity(w, id, Vec3::new(-720.0, -0.5, 0.0), Vec3::ZERO).unwrap();
+    let queued: Vec<_> = w
+        .resource::<InvokeHandler>()
+        .queued()
+        .iter()
+        .filter(|a| a.key.sender.entity() == Some(spawned) && a.key.method.starts_with("DiverPropulsionVehicle."))
+        .map(|a| (a.key.method, a.initial, a.repeat, a.random))
+        .collect();
+    println!("measured scooter: queued {queued:?}");
+    assert_eq!(queued.len(), 2, "{queued:?}");
+    assert_eq!(queued[0], ("DiverPropulsionVehicle.SendClientUpdate", 0.0, 0.15, 0.02));
+    assert!((queued[1].0, queued[1].2, queued[1].3) == (DECAY, 60.0, 6.0) && (30.0..=60.0).contains(&queued[1].1), "{queued:?}");
+    assert!(w.resource::<InvokeHandler>().is_invoking(placed, DECAY), "the one there from the start");
+    let health = |w: &World| crate::combat::state::health(w, spawned);
+    let full = health(w);
+    assert!(crate::vehicle::decay::run_method(w, spawned, DECAY));
+    assert_eq!(health(w), full, "within the start delay");
+    w.get_mut::<crate::vehicle::engine::Engine>(spawned).unwrap().0.sub.last_used = -1.0e6;
+    assert!(crate::vehicle::decay::run_method(w, spawned, DECAY));
+    println!("measured scooter: {full} health, {} after a run", health(w));
+    assert!(health(w) < full);
 }
 
 #[test]

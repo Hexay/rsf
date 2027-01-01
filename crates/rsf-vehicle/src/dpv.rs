@@ -65,12 +65,6 @@ pub fn send_client_fuel_info(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
-/// port: DiverPropulsionVehicle.DPVDecay() — `BaseBoat.WaterVehicleDecay(this, 60, timeSinceLastUsed,
-/// BaseSubmarine.outsidedecayminutes, deepwaterdecayminutes, MotorRowboat.decaystartdelayminutes, true)`.
-pub fn dpv_decay(outside_minutes: f32, deep_water_minutes: f32, start_delay_minutes: f32, water_vehicle_decay: impl FnOnce(f32, f32, f32, f32, bool)) {
-    water_vehicle_decay(60.0, outside_minutes, deep_water_minutes, start_delay_minutes, true);
-}
-
 /// port: DiverPropulsionVehicle.SetFuelUpdateInventoryCallback(StorageContainer) — the tank's
 /// `onItemAddedRemoved` gains `SendClientFuelInfo`.
 pub fn set_fuel_update_inventory_callback(env: &mut dyn crate::inventory::InventoryEnv, container: u64, dpv: u64) {
