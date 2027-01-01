@@ -138,7 +138,7 @@ fn move_shapes(world: &mut World, car: Entity, module: Entity) {
         moved.push((i, Pose { q, p }));
     }
     // a conditional's detached window: `conditional_on` places it from these levels
-    for (_, words) in &mut body.detached {
+    for (_, words) in body.detached.iter_mut() {
         if let Some((now, _)) = place(words) {
             *words = now;
         }

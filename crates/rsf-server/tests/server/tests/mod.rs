@@ -368,6 +368,8 @@ mod physx_ram;
 #[cfg(feature = "physx")]
 mod physx_car_lift;
 #[cfg(feature = "physx")]
+mod physx_car_stuck;
+#[cfg(feature = "physx")]
 mod loaded_bodies;
 mod mover_colliders;
 mod player_world;

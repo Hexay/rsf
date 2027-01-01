@@ -180,11 +180,9 @@ fn stop_ragdolling(world: &mut World, e: Entity) {
 pub fn frame(world: &mut World) {
     let now = crate::determinism::start::time(world);
     let clock = crate::populate::pinned::clock(world);
-    let mut all: Vec<(u64, Entity, f32)> = world
-        .query::<(Entity, &Networkable, &TempRagdoll)>()
-        .iter(world)
-        .map(|(e, n, r)| (n.id.0, e, r.stop_at))
-        .collect();
+    let mut all: Vec<(u64, Entity, f32)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &TempRagdoll), (), _>(world, |q, w| {
+        q.iter(w).map(|(e, n, r)| (n.id.0, e, r.stop_at)).collect()
+    });
     all.sort_unstable_by_key(|a| a.0);
     for (_, e, stop_at) in all {
         if let Some(t) = clock {
