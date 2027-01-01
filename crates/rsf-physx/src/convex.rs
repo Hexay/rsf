@@ -3,6 +3,8 @@
 
 use std::ffi::c_void;
 
+use rsf_physics::mesh::cooked::Tables;
+
 use crate::World;
 
 /// The cooking inputs Unity may set for a convex MeshCollider (PxConvexMeshDesc / PxCookingParams).
@@ -27,7 +29,7 @@ impl Default for ConvexCfg {
 
 #[repr(C)]
 #[derive(Default)]
-struct Info {
+pub(crate) struct Info {
     nb_verts: u32,
     nb_polys: u32,
     nb_edges: u32,
@@ -53,6 +55,8 @@ pub struct Hull {
     pub index: Vec<u8>,
     /// getMassInformation: mass, inertia (columns), centre of mass.
     pub mass_info: Vec<u32>,
+    /// `mBigConvexRawData`; the dump has none, so `diff` leaves it out.
+    pub tables: Option<Tables>,
 }
 
 impl Hull {
@@ -73,10 +77,23 @@ impl Hull {
 }
 
 unsafe extern "C" {
-    fn rsfpx_convex_cook(w: *mut c_void, verts: *const f32, nverts: u32, cfg: *const ConvexCfg, info: *mut Info) -> *mut c_void;
-    fn rsfpx_convex_load(w: *mut c_void, bytes: *const u8, n: u32, info: *mut Info) -> *mut c_void;
+    pub(crate) fn rsfpx_convex_cook(w: *mut c_void, verts: *const f32, nverts: u32, cfg: *const ConvexCfg, info: *mut Info) -> *mut c_void;
+    pub(crate) fn rsfpx_convex_load(w: *mut c_void, bytes: *const u8, n: u32, info: *mut Info) -> *mut c_void;
     fn rsfpx_convex_copy(mesh: *mut c_void, verts: *mut u32, polys: *mut u32, index: *mut u8);
+    fn rsfpx_convex_tables(mesh: *mut c_void, adjacent: *mut u32) -> u32;
+    fn rsfpx_convex_copy_tables(mesh: *mut c_void, samples: *mut u8, valencies: *mut [u16; 2], adjacent: *mut u8);
     fn rsfpx_convex_release(mesh: *mut c_void);
+}
+
+fn tables_of(m: *mut c_void, nb_verts: u32) -> Option<Tables> {
+    let mut nb_adjacent = 0;
+    let subdiv = unsafe { rsfpx_convex_tables(m, &mut nb_adjacent) };
+    if subdiv == 0 {
+        return None;
+    }
+    let (mut samples, mut valencies, mut adjacent) = (vec![0u8; 6 * (subdiv * subdiv) as usize], vec![[0u16; 2]; nb_verts as usize], vec![0u8; nb_adjacent as usize]);
+    unsafe { rsfpx_convex_copy_tables(m, samples.as_mut_ptr(), valencies.as_mut_ptr(), adjacent.as_mut_ptr()) };
+    Some(Tables { subdiv: subdiv as u16, samples, valencies: valencies.into_iter().map(|[count, at]| (count, at)).collect(), adjacent })
 }
 
 impl World {
@@ -100,6 +117,7 @@ impl World {
             return None;
         }
         let (mut verts, mut polys, mut index) = (vec![0u32; info.nb_verts as usize * 3], vec![0u32; info.nb_polys as usize * 5], vec![0u8; info.nb_index as usize]);
+        let tables = tables_of(m, info.nb_verts);
         unsafe {
             rsfpx_convex_copy(m, verts.as_mut_ptr(), polys.as_mut_ptr(), index.as_mut_ptr());
             rsfpx_convex_release(m);
@@ -116,6 +134,7 @@ impl World {
             polygons: polys.chunks(5).map(<[u32]>::to_vec).collect(),
             index,
             mass_info,
+            tables,
         })
     }
 }

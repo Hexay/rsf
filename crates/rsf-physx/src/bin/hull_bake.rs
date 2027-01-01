@@ -10,7 +10,7 @@ use rsf_physics::library::hulls::{CookedHull, CookedHulls, encode};
 use rsf_physics::library::{ColliderLibrary, shipped_hulls};
 use rsf_physics::mesh::bv4::mesh_hash;
 use rsf_physics::mesh::hull::Plane;
-use rsf_physics::v3;
+use rsf_physics::{Vec3, v3};
 use rsf_physx::convex::{ConvexCfg, Hull};
 use rsf_physx::statics::LIBRARY;
 use rsf_physx::{SceneCfg, World};
@@ -22,6 +22,8 @@ fn sidecar(h: &Hull) -> CookedHull {
         polygons: h.polygons.iter().map(|p| p[4]).collect(),
         vertices: h.vertices.chunks(3).map(|v| v3(f(v[0]), f(v[1]), f(v[2]))).collect(),
         index: h.index.clone(),
+        extents: Some(v3(f(h.internal[1]), f(h.internal[2]), f(h.internal[3]))),
+        tables: h.tables.clone(),
     }
 }
 
@@ -45,10 +47,11 @@ fn main() {
         let cooked = world.cook_convex(&points, &ConvexCfg::default());
         let given = streams.get(&hash).map_or(&[][..], Vec::as_slice);
         let first = given.iter().flatten().next().map(|s| world.load_convex(s).expect("PhysX refuses a shipped hull"));
-        let used = first.as_ref().or(cooked.as_ref()).map(sidecar).unwrap_or_default();
+        let held = |h: Option<&Hull>| h.map_or_else(|| CookedHull { extents: Some(Vec3::ZERO), ..CookedHull::default() }, sidecar);
+        let used = held(first.as_ref().or(cooked.as_ref()));
         for other in given {
             let other = other.as_ref().map_or_else(|| cooked.clone(), |s| world.load_convex(s));
-            if other.as_ref().map(sidecar).unwrap_or_default() != used {
+            if held(other.as_ref()) != used {
                 println!("mesh {hash:016x}: one content, two hulls");
             }
         }
@@ -66,6 +69,7 @@ fn main() {
     let tmp = out.with_extension(format!("hull.tmp{}", std::process::id()));
     std::fs::write(&tmp, &bytes).expect("write the sidecar");
     std::fs::rename(&tmp, &out).expect("install the sidecar");
-    println!("{}: {} convex meshes, {} distinct, {refused} PhysX refuses, {} bytes", out.display(), meshes.len(), hulls.len(), bytes.len());
+    let big = hulls.values().filter(|h| h.tables.is_some()).count();
+    println!("{}: {} convex meshes, {} distinct, {big} with hill-climbing tables, {refused} PhysX refuses, {} bytes", out.display(), meshes.len(), hulls.len(), bytes.len());
     println!("{shipped} shipped cooked; fields differing from our cooking, in how many: {apart:?}");
 }
