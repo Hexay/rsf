@@ -5,7 +5,7 @@
 
 const OFFSETS: [isize; 7] = [-6, -4, -2, 0, 2, 4, 6];
 const WEIGHTS: [f32; 7] = [1.0 / 32.0, 7.0 / 64.0, 7.0 / 32.0, 9.0 / 32.0, 7.0 / 32.0, 7.0 / 64.0, 1.0 / 32.0];
-const DIAGONAL: f32 = 1.4142135;
+const DIAGONAL: f32 = std::f32::consts::SQRT_2;
 
 /// port: Mathf.ClosestPowerOfTwo
 #[cover]
