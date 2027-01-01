@@ -414,6 +414,7 @@ mod occlusion;
 mod monument_blocker_hits;
 mod persist;
 mod persist_aboard;
+mod persist_background;
 mod persist_loaded;
 mod pings;
 mod pinned_point_effect;
@@ -486,6 +487,8 @@ mod stability;
 mod stability_timing;
 mod stability_vanilla;
 mod stall;
+#[cfg(unix)]
+mod stop_signal;
 #[cfg(feature = "physx")]
 mod submarine_drive;
 #[cfg(feature = "physx")]

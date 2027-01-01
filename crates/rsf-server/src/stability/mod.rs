@@ -7,6 +7,7 @@ pub mod convars;
 pub mod defs;
 pub mod fixture;
 pub mod links;
+mod near;
 pub mod entity_link_port;
 pub mod queue;
 pub mod socket;
@@ -42,7 +43,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     world.get_resource_or_init::<StabilityQueues>();
     if !def.sockets.is_empty() {
-        world.entity_mut(e).insert(Links::new(def.clone()));
+        let links = Links { reach: links::reach_of(world, e), ..Links::new(def.clone()) };
+        world.entity_mut(e).insert(links);
     }
     if !def.stability {
         return;
@@ -86,8 +88,9 @@ pub fn init_restored(world: &mut World, only: Option<&[Entity]>) {
         .map(|(e, n)| (n.id.0, e))
         .collect();
     es.sort_unstable();
+    let near = near::Near::of(world);
     for &(_, e) in &es {
-        refresh_entity_links(world, e);
+        refresh_entity_links(world, e, Some(&near));
     }
     if !world
         .resource::<crate::config::ServerConfig>()

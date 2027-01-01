@@ -34,8 +34,7 @@ pub mod weapon;
 /// TODO(exact): readers in unported code: BaseNavigator.SetBaseDestination / SetCustomDestination /
 /// SetDestination(BasePath), AIInformationZone.BudgetedTick (rsf-npc zone_life, no server caller),
 /// BaseNpc.TickNavigation(Water) (legacy nav), AiMountedWeaponController.UpdateLoop, BaseAIBrain.DebugMoveTo.
-/// NavMeshTools.CollectSourcesAsync and RustNavigation.BootstrapBuildNavMesh wait on it; ours' navmeshes load
-/// built (det vanilla's too: DetNav's cache), so no build waits.
+/// NavMeshTools.CollectSourcesAsync waits on it (legacy nav), and RustNavigation.BootstrapBuildNavMesh (`navbuild::bake`).
 pub fn ai_move(world: &World) -> bool {
     crate::conn::convars::flag(world, "ai.move", true)
 }

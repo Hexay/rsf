@@ -7,7 +7,7 @@ use rsf_physics::{Vec3 as PVec3, v3};
 use serde_json::json;
 
 use super::ballista_fixture::*;
-use super::damage_fixture::player;
+use super::damage_fixture::{Fight, SPINE2, player};
 use super::harness::{kicked, packets};
 use crate::entity::player::buttons;
 use crate::entity::save::{SaveInfo, save};
@@ -147,6 +147,55 @@ fn the_snapshot_carries_the_ballista_gun() {
     assert_eq!(snap(&b).unwrap().aim_dir.z, 1.0);
     let off_vehicle = Bal::with(|f| f["isMountedOnVehicle"] = json!(true), true);
     assert!(snap(&off_vehicle).is_none());
+}
+
+/// clocks5-hunt-s2-tt: a stab at a mortar's gunner counts within the bounds as the gun's yaw turned them.
+#[test]
+fn a_gunner_turns_with_the_mount_anchor() {
+    let mut b = Bal::new();
+    let me = player(&b.h, 1);
+    b.mount();
+    assert!(b.mounted());
+    let w = b.h.sim.world_mut();
+    w.get_mut::<crate::vehicle::ballista::Gun>(b.gun).unwrap().pose.root = crate::math::unity::builtins::euler3(0.0, 45.0, 0.0);
+    let q = crate::entity::bounds::rotation_of(w, me);
+    let fwd = u::rotate(q, FORWARD);
+    close(fwd, v3(std::f32::consts::FRAC_1_SQRT_2, 0.0, std::f32::consts::FRAC_1_SQRT_2));
+    let at = crate::entity::bounds::position(w, me).unwrap();
+    let beside = crate::entity::bounds::distance(w, me, at + v3(0.69, 0.9, 0.0));
+    assert!(beside < 0.1, "the corner of the turned box reaches it: {beside}");
+}
+
+/// The same stab as the client sends it: the gun turned 45° under its gunner, the corner of their box takes it; beyond
+/// `AntiHackPadding` of it nothing does.
+#[test]
+fn a_stab_at_a_turned_gunner_lands() {
+    for (out, lands) in [(0.69, true), (0.95, false)] {
+        let mut f = Fight::with(content(|_| {}));
+        let b = f.b_pos;
+        let at = Vec3::new(b.x, b.y - ANCHOR_Y, b.z + 2.0);
+        let w = f.h.sim.world_mut();
+        w.insert_resource(ground(at, b.y, &[]));
+        let gun = crate::entity::spawn::create_prefab(w, STATIC_GUN, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+        crate::lifecycle::server_init(w, gun);
+        let id = w.get::<crate::entity::Networkable>(gun).unwrap().id.0;
+        let mount = rsf_net::RpcMessage { entity: id, name_id: crate::vehicle::mount::RPC_WANTS_MOUNT, args: vec![] };
+        f.h.send(2, rsf_net::Payload::encode(&mount).unwrap());
+        let (me, gunner) = (player(&f.h, 1), f.b());
+        let w = f.h.sim.world_mut();
+        assert!(w.get::<crate::vehicle::Mounted>(gunner).is_some_and(|m| m.seat == gun));
+        let mut g = w.get_mut::<crate::vehicle::ballista::Gun>(gun).unwrap();
+        g.pose.root = crate::math::unity::builtins::euler3(0.0, 45.0, 0.0);
+        g.aim_dir = dir(0.0, 45.0);
+        f.wait(0.1);
+        f.b_pos = f.h.sim.world().get::<Transform>(gunner).unwrap().position;
+        f.a_pos = Vec3::new(f.b_pos.x - 1.5, f.b_pos.y, f.b_pos.z);
+        crate::entity::antihack::teleport(f.h.sim.world_mut(), me, f.a_pos);
+        f.wait(1.5);
+        let full = f.b_health();
+        f.swing_beside(SPINE2, 0.9, out);
+        assert_eq!(f.b_health() < full, lands, "{out} m from the gunner's axis");
+    }
 }
 
 /// The tick decoder's `ValidateFiniteValue` rejects it before `UpdateManualAim` could see it.

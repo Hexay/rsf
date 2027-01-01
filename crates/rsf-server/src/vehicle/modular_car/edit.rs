@@ -135,7 +135,7 @@ pub fn module_item_removed(world: &mut World, car: Entity, uid: u64) -> Option<I
     Some(item)
 }
 
-/// `Item.condition = value` on a module item → OnModuleItemChanged's `SetHealth`.
+/// `Item.condition = value` on a part: its `MarkDirty` (the car's caches go), then OnModuleItemChanged's `SetHealth` on a module.
 pub fn repaired(world: &mut World, car: Entity, uid: u64) {
     let Some(mut inv) = world.get_mut::<ModularInventory>(car) else { return };
     let inv = &mut *inv;
@@ -143,7 +143,8 @@ pub fn repaired(world: &mut World, car: Entity, uid: u64) {
     let Some((c, max)) = item.condition.as_mut() else { return };
     *c = *max;
     let (health, item) = (*max, item.clone());
+    crate::entity::net_cache::invalidate(world, car);
     if let Some(m) = get_module_for_item(world, car, &item) {
-        crate::combat::health_port::set_health(world, m, health);
+        crate::combat::health_port::set_health_and_send(world, m, health);
     }
 }

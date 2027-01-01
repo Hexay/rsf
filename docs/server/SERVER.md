@@ -24,8 +24,8 @@ tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTIN
 at startup when it exists, over `rsf.save`; written on `server.saveinterval` (600), the admin
 `server.save` and shutdown, `server.savebackupcount` (2) backups — docs/server/PERSISTENCE.md),
 `server.identity` / `rsf.cfgdir <dir|none>` (ServerUsers' bans.cfg/users.cfg) and any admin command
-as `+moderatorid <id>` (docs/server/ADMIN.md). Stdin is the server console. Ctrl+C kicks everyone
-("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
+as `+moderatorid <id>` (docs/server/ADMIN.md). Stdin is the server console. Ctrl+C or SIGTERM kicks everyone
+("Server Shutting Down"), saves and exits; a second signal changes nothing. Real client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Subsystem index
 

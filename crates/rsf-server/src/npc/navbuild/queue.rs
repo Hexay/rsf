@@ -9,7 +9,7 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use rsf_nav::NavMesh;
 use rsf_nav::build::params::{Bounds, Grid};
-use rsf_nav::build::tile::{Fail, Knobs, MeshData, Shape, Source};
+use rsf_nav::build::tile::{Fail, Knobs};
 use rsf_vehicle::shore::Shore;
 
 use super::MapInputs;
@@ -17,10 +17,11 @@ use crate::vehicle::shore_drift::ShoreMap;
 
 /// `RustNav.maxShoreDistance`.
 const MAX_SHORE_DISTANCE: f32 = 100.0;
+use super::bake::{Bake, Parts};
 use super::check::Check;
-use super::collect;
 use super::indnav::{IndMesh, IndNav, IndNavs, NavTile, PrefabNav};
-use super::statics::{Kind, Mesh};
+use super::{collect, worker};
+use crate::animal::brain::Excl;
 
 /// `RustNavigation.RebuildTilesInBounds` calls not yet turned into tiles (hooks run before the
 /// builder exists: the save's entities load first).
@@ -54,6 +55,7 @@ pub struct TileBuilder {
     built: Vec<Built>,
     gate: Option<u64>,
     knobs: Knobs,
+    bake: Option<Excl<Bake>>,
     /// `rsf.navtiles.sync`.
     pub sync: bool,
     pub check: Option<Check>,
@@ -79,7 +81,7 @@ impl TileBuilder {
             }
             _ => ind.rebuild_all(),
         };
-        Self { inputs, grid, ind, queue, due, silent, built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
+        Self { inputs, grid, ind, queue, due, silent, built: Vec::new(), gate, knobs: Knobs::default(), bake: None, sync, check }
     }
 
     /// The registry's native meshes (`IndNavs::meshes`).
@@ -131,12 +133,18 @@ impl TileBuilder {
         let (None, t) = t else { return self.queue.push(t) };
         if shore.is_some_and(|s| self.far_from_shore(s, t)) {
             nav.remove_tile(t[0], t[1]);
+            if let Some(b) = &mut self.bake {
+                b.get_mut().drop_tile(t);
+            }
             if let Some(c) = &mut self.check {
                 c.land(t, frame, None);
             }
             return;
         }
-        self.queue.push((None, t));
+        match &mut self.bake {
+            Some(b) => b.get_mut().request(t),
+            None => self.queue.push((None, t)),
+        }
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsTileFarFromShore
@@ -197,33 +205,26 @@ impl TileBuilder {
         let grid = self.grid(n);
         let b = grid.expand(grid.tile_bounds(t[0], t[1]));
         let force_hi = n.is_some_and(|i| self.ind.0[i].force_hi_res);
-        let got = collect::collect(world, live, &self.inputs, lib, &(b.min(), b.max()), force_hi);
-        let meshes: Vec<Option<Mesh<'_>>> = got
-            .items
-            .iter()
-            .map(|i| match i.kind {
-                Kind::Mesh(m) => lib.meshes().get(m as usize).map(|m| Mesh(m)),
-                _ => None,
-            })
-            .collect();
-        let sources: Vec<Source<'_>> = got
-            .items
-            .iter()
-            .zip(&meshes)
-            .filter_map(|(i, m)| {
-                let shape = match (i.kind, m) {
-                    (Kind::Box(size), _) => Shape::Box { size },
-                    (Kind::Mesh(_), Some(m)) => Shape::Mesh(m as &dyn MeshData),
-                    _ => return None,
-                };
-                Some(Source { shape, transform: i.m, force_unwalkable: i.unwalkable })
-            })
-            .collect();
-        let params = if got.hi_res { grid.p.params_hi } else { grid.p.params };
-        let volumes = super::gates::volumes(&got.gates, params.agent_radius);
+        let aabb = (b.min(), b.max());
+        let statics = self.inputs.memo.statics(&aabb, || self.inputs.statics_touching(lib, &aabb)).to_vec();
+        let got = collect::collect(world, live.iter(), &self.inputs, lib, &aabb, force_hi).over(statics, &self.inputs, &aabb);
         let deep = crate::deep_sea_terrain::layer_at(world, self.inputs.terrain.height_res);
-        let terrain = self.inputs.terrain.terrain(Some(&deep));
-        nav.build_tile(grid, &params, t[0], t[1], Some(&terrain), &sources, &volumes, self.knobs)
+        worker::build(nav, grid, &self.inputs, lib, &deep, self.knobs, t, &got)
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildDefaultNavmesh
+    /// A map nobody baked: every tile of `nav`, and each asked for later, is built in the background.
+    /// TODO(exact): saved as `<save>.navmesh` and loaded from there (`RustNavigation.Save`/`Load`).
+    #[crate::probe::hit]
+    pub fn bake(&mut self, world: &mut World, nav: &NavMesh) {
+        let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() else { return };
+        let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
+        let [nx, ny] = self.grid.p.tile_num;
+        let all = (0..ny).flat_map(|y| (0..nx).map(move |x| [x, y]));
+        let tiles = all.filter(|&t| !shore.is_some_and(|s| self.far_from_shore(s, t))).collect();
+        let deep = crate::deep_sea_terrain::layer_at(world, self.inputs.terrain.height_res);
+        let ctx = worker::Ctx { nav: nav.share(), grid: Grid::new(self.grid.p), inputs: self.inputs.clone(), lib: phys.library.clone(), deep };
+        self.bake = Some(Excl::new(Bake::start(ctx, tiles)));
     }
 }
 
@@ -245,6 +246,13 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u6
         for t in ts {
             b.enqueue(nav, (None, t), shore, frame);
         }
+    }
+    if b.bake.is_some()
+        && let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned()
+        && let Some(bake) = &mut b.bake
+    {
+        let parts = Parts { grid: &b.grid, inputs: &b.inputs, lib: &phys.library };
+        landed.added.extend(bake.get_mut().tick(world, nav, &parts).into_iter().map(|t| (None, t)));
     }
     if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned().filter(|_| !b.queue.is_empty()) {
         b.knobs.frame = frame as i64;

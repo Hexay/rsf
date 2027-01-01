@@ -22,13 +22,13 @@ fn ok(b: u8) -> bool {
 
 impl NavMesh {
     pub fn create_corridor(&self) -> Corridor {
-        let api = self.api.corridor;
+        let api = self.native.api.corridor;
         // SAFETY: no arguments; returns an owned corridor.
         Corridor { api, ptr: unsafe { (api.create)() } }
     }
 
     pub fn create_movement_query(&self) -> MovementQuery {
-        let api = self.api.corridor;
+        let api = self.native.api.corridor;
         // SAFETY: as create_corridor.
         MovementQuery { api, ptr: unsafe { (api.create_query)() } }
     }
@@ -38,7 +38,7 @@ impl NavMesh {
         let d = V3::from(desired);
         let (mut out, mut first) = (V3::default(), 0u64);
         // SAFETY: handles live; pointers to locals.
-        let r = unsafe { (c.api.move_to)(self.handle, c.ptr, &d, &mut out, &mut first, npc_doors.into()) };
+        let r = unsafe { (c.api.move_to)(*self.handle(), c.ptr, &d, &mut out, &mut first, npc_doors.into()) };
         ok(r).then(|| (out.into(), first))
     }
 
@@ -47,7 +47,7 @@ impl NavMesh {
         let (n, d) = (V3::from(next), V3::from(desired));
         let (mut out, mut first) = (V3::default(), 0u64);
         // SAFETY: as corridor_move.
-        let r = unsafe { (c.api.optimize_and_move)(self.handle, c.ptr, &n, range, &d, &mut out, &mut first, npc_doors.into()) };
+        let r = unsafe { (c.api.optimize_and_move)(*self.handle(), c.ptr, &n, range, &d, &mut out, &mut first, npc_doors.into()) };
         ok(r).then(|| out.into())
     }
 
@@ -56,7 +56,7 @@ impl NavMesh {
         let t = V3::from(target);
         let mut out = V3::default();
         // SAFETY: as corridor_move.
-        let r = unsafe { (c.api.move_target)(self.handle, c.ptr, &t, &mut out, npc_doors.into()) };
+        let r = unsafe { (c.api.move_target)(*self.handle(), c.ptr, &t, &mut out, npc_doors.into()) };
         ok(r).then(|| out.into())
     }
 
@@ -67,7 +67,7 @@ impl NavMesh {
         let max = max.min(256);
         let mut buf = vec![V3::default(); max];
         // SAFETY: handles live, of the library find_corners came from.
-        let (n, end) = unsafe { crate::recast::corridor_find_corners(c.api.find_corners, self.handle, c.ptr, &mut buf, max as i32) };
+        let (n, end) = unsafe { crate::recast::corridor_find_corners(c.api.find_corners, *self.handle(), c.ptr, &mut buf, max as i32) };
         buf.truncate((n.max(0) as usize).min(max));
         (buf.into_iter().map(Into::into).collect(), end)
     }
@@ -78,7 +78,7 @@ impl NavMesh {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CorridorIsValid");
         let mut now = 0u32;
         // SAFETY: as corridor_move.
-        let r = unsafe { (c.api.is_valid)(self.handle, c.ptr, max_look_ahead, npc_doors.into(), stamp, &mut now) };
+        let r = unsafe { (c.api.is_valid)(*self.handle(), c.ptr, max_look_ahead, npc_doors.into(), stamp, &mut now) };
         (ok(r), now)
     }
 
@@ -99,7 +99,7 @@ impl NavMesh {
         let mut p = V3::from(*pos);
         let op = o.as_ref().map_or(std::ptr::null(), |o| o as *const V3);
         // SAFETY: handles live; `p` is read (the start) and written (the result).
-        let moved = unsafe { (c.api.move_with_query)(self.handle, c.ptr, q.ptr, &d, op, range, &mut p, npc_doors.into()) };
+        let moved = unsafe { (c.api.move_with_query)(*self.handle(), c.ptr, q.ptr, &d, op, range, &mut p, npc_doors.into()) };
         if moved != 0 {
             *pos = p.into();
         }

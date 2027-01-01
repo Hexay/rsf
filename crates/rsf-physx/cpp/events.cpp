@@ -211,4 +211,13 @@ uint32_t rsfpx_contacts(RsfWorld* w, RsfContact* out, uint32_t cap) {
     return n;
 }
 
+// The last step's awake dynamic bodies, contact pairs, and those of them that touch.
+void rsfpx_load(RsfWorld* w, uint32_t* out) {
+    PxSimulationStatistics s;
+    w->scene->getSimulationStatistics(s);
+    out[0] = s.nbActiveDynamicBodies;
+    out[1] = s.nbDiscreteContactPairsTotal;
+    out[2] = s.nbDiscreteContactPairsWithContacts;
+}
+
 }  // extern "C"

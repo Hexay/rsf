@@ -29,8 +29,14 @@ pub(super) struct StepTimes {
 }
 
 impl StepTimes {
-    pub(super) fn log(&mut self, laps: Laps) {
+    /// `load`: `rsf_physx::World::load`'s after the step.
+    pub(super) fn log(&mut self, laps: Laps, load: [u32; 3]) {
         let Some((_, step)) = laps.0 else { return };
+        if tracing::enabled!(target: "slow_frames", tracing::Level::DEBUG) {
+            let parts: Vec<String> = step.iter().map(|(n, t)| format!("{n} {:.2}", t.as_secs_f64() * 1e3)).collect();
+            let [awake, pairs, touching] = load;
+            crate::sim::frame_times::note_step(format!("awake {awake}, pairs {pairs}, touching {touching}, {}", parts.join(", ")));
+        }
         self.totals.push(step.iter().map(|p| p.1).sum());
         for (name, took) in step {
             match self.parts.iter_mut().find(|p| p.0 == name) {

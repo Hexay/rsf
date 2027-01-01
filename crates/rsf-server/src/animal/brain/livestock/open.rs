@@ -7,12 +7,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
-use rsf_nav::NavMesh;
 
 use super::records::{self, Records};
 use super::trace::Trace;
 use super::{Animal, Shadow, class_of, graze, navtiles, prefab, restore};
 use crate::entity::Networkable;
+use crate::npc::navbuild::shared;
 use crate::world::layers::TerrainLayers;
 
 /// The shadow and, live, the restored animals' ids; `fresh`: opened for fresh.rs's first animal
@@ -36,12 +36,7 @@ pub(super) fn open(world: &World, fresh: bool) -> Option<(Shadow, Option<Vec<u64
     let prefabs = prefab::load(&text);
     let opened = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time);
     let recs = save.as_deref().map_or_else(Records::default, |s| records::read(s, opened));
-    // TODO(exact): vanilla's one navmesh; ours' brains (`rsf.navmesh`) and the herd each load a copy
-    let native = cfg.ai.livestock_native.as_ref().or(cfg.ai.rustnative.as_ref());
-    let mut nav = match (native, cfg.ai.livestock_navmesh.as_ref().or(cfg.ai.navmesh.as_ref())) {
-        (Some(lib), Some(mesh)) => NavMesh::load(lib, mesh, 1).map_err(|e| tracing::warn!("rsf.livestock.navmesh: {e}")).ok(),
-        _ => None,
-    };
+    let mut nav = shared::of(world, cfg.ai.livestock_native.as_deref(), cfg.ai.livestock_navmesh.as_deref());
     let own = std::fs::read_to_string(cfg.truth.join(rsf_ai::motion_curves::FILE)).map_or_else(|_| HashMap::new(), |t| prefab::own(&t));
     let live = cfg.ai.livestock_live;
     let mut animals = Vec::new();
