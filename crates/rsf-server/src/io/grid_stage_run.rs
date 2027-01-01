@@ -36,7 +36,7 @@ impl StageRun {
         let recorded = world.get_resource_mut::<SpawnPins>().and_then(|mut p| {
             let runs = &mut p.stage_runs.stage_runs;
             let k = runs.iter().position(|r| r.frames.last().is_some_and(|f| f32::from_bits(f.0) > loaded))?;
-            Some(runs.drain(..=k).next_back()?)
+            runs.drain(..=k).next_back()
         });
         let recorded = recorded.filter(|r| r.count == jobs.len());
         Self { jobs, next: 0, recorded }
