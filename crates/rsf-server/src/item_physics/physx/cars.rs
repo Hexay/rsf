@@ -30,7 +30,7 @@ pub struct CarPx {
     /// `Car::body.shapes` the actor was built from: a change rebuilds it.
     shapes: Vec<Vec<u32>>,
     /// The pose last written back: a Transform moved elsewhere teleports the actor.
-    pose: (rsf_physics::Vec3, rsf_physics::Vec3),
+    pub(crate) pose: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// Where it joined: a replay's static-car baseline (`vehicle::car_px::reference`).
     pub start: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// PxRigidDynamicLockFlags as last set (a bike's sleep constraint, `vehicle::bike_px`).

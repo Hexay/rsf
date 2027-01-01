@@ -7,7 +7,6 @@ use super::engine::env::WorldEnv;
 use crate::item_physics::physx::cars;
 
 /// `if (IsMoving())`: a changed `GetCOMMultiplier()` re-assigns `rigidBody.centerOfMass`.
-/// TODO(exact): the CheckOBB past 15 m/s before it, which puts a car stuck in something back (`rsf_vehicle::car_tick`).
 pub fn refresh(env: &mut WorldEnv, v: &mut Vehicle) {
     if v.flags & crate::base::flags::RESERVED7 != 0 || cars::state(env.world, env.e).is_none() {
         return;
