@@ -7,6 +7,8 @@
 //! swap-remove at `DestroyShared` (its kill); `RunList` starts where the last budget stop left off.
 //! A live save's order is vanilla's history: the window save's recorded `workList` ([`seed`]) wins.
 
+use std::collections::HashSet;
+
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 
@@ -49,6 +51,12 @@ impl WorkQueue {
 pub(super) struct Queues {
     default: WorkQueue,
     critter: WorkQueue,
+    /// `RustNavMeshAgent.enabledComponents` (the same `ListHashSet`).
+    agents: WorkQueue,
+    /// The brains whose agent is due this frame (agents.rs).
+    stepping: Vec<Entity>,
+    /// The scientists whose `NpcShootingComponent.Update` is due this frame.
+    shooting: Vec<Entity>,
 }
 
 impl Queues {
@@ -61,6 +69,12 @@ impl Queues {
             if let Some(i) = q.position(e) {
                 q.remove(i);
             }
+        }
+    }
+
+    fn disable_agent(&mut self, e: Entity) {
+        if let Some(i) = self.agents.position(e) {
+            self.agents.remove(i);
         }
     }
 }
@@ -77,23 +91,63 @@ pub fn deactivate(world: &mut World, e: Entity) {
     super::pass_mut(world).queues.leave(e);
 }
 
-/// How many brains `defaultWorkQueue` holds ([`sort_new`]'s mark).
-pub fn queued(world: &mut World) -> usize {
-    super::pass_mut(world).queues.default.list.len()
+/// `RustNavMeshAgent.OnEnable`'s `enabledComponents.TryAdd`.
+pub fn enable_agent(world: &mut World, e: Entity) {
+    super::pass_mut(world).queues.agents.add(e);
 }
 
-/// The brains that joined `defaultWorkQueue` since it held `mark`, in spawn order (net id): the
-/// frame's animals and scientists attach in two passes, vanilla's queue has them as they spawned.
-pub fn sort_new(world: &mut World, mark: usize) {
-    let mut new = super::pass_mut(world).queues.default.list.split_off(mark);
-    new.sort_by_key(|&e| world.get::<Networkable>(e).map(|n| n.id.0));
-    super::pass_mut(world).queues.default.list.extend(new);
+/// `RustNavMeshAgent.OnDisable`'s `enabledComponents.Remove`.
+pub fn disable_agent(world: &mut World, e: Entity) {
+    super::pass_mut(world).queues.disable_agent(e);
 }
 
-/// The `Networkable` remove hook: a queued brain's [`destroy_shared`], so a kill inside the run swap-removes at once.
+/// Brain `e`'s agent ticks in this frame's agent pass.
+pub fn agent_due(world: &mut World, e: Entity) {
+    super::pass_mut(world).queues.stepping.push(e);
+}
+
+/// Scientist `e`'s gun updates this frame.
+pub fn gun_due(world: &mut World, e: Entity) {
+    super::pass_mut(world).queues.shooting.push(e);
+}
+
+/// The due agents, last enabled first (`TickEnabledComponents`), and none due any more.
+pub(super) fn take_agents(world: &mut World) -> Vec<Entity> {
+    let mut p = super::pass_mut(world);
+    let due: HashSet<Entity> = std::mem::take(&mut p.queues.stepping).into_iter().collect();
+    p.queues.agents.list.iter().rev().copied().filter(|e| due.contains(e)).collect()
+}
+
+/// The due guns in the FSMs' order (measured: both lists are the components' enable order).
+pub fn take_guns(world: &mut World) -> Vec<Entity> {
+    let mut p = super::pass_mut(world);
+    let due: HashSet<Entity> = std::mem::take(&mut p.queues.shooting).into_iter().collect();
+    p.queues.default.list.iter().copied().filter(|e| due.contains(e)).collect()
+}
+
+/// How many brains `defaultWorkQueue` and the agent list hold ([`sort_new`]'s marks).
+pub fn queued(world: &mut World) -> [usize; 2] {
+    let p = super::pass_mut(world);
+    [p.queues.default.list.len(), p.queues.agents.list.len()]
+}
+
+/// The brains that joined the two lists since they held `marks`, in spawn order (net id): the
+/// frame's animals and scientists attach in two passes, vanilla's lists have them as they spawned.
+pub fn sort_new(world: &mut World, marks: [usize; 2]) {
+    let lists: [fn(&mut Queues) -> &mut WorkQueue; 2] = [|q| &mut q.default, |q| &mut q.agents];
+    for (list, mark) in lists.into_iter().zip(marks) {
+        let mut new = list(&mut super::pass_mut(world).queues).list.split_off(mark);
+        new.sort_by_key(|&e| world.get::<Networkable>(e).map(|n| n.id.0));
+        list(&mut super::pass_mut(world).queues).list.extend(new);
+    }
+}
+
+/// The `Networkable` remove hook: a queued brain's [`destroy_shared`] and its agent's OnDisable, so
+/// a kill inside the run swap-removes at once.
 pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
     let Some(mut p) = world.get_resource_mut::<Pass>() else { return };
     destroy_shared(&mut p.queues, e);
+    p.queues.disable_agent(e);
 }
 
 /// port: FSMComponent.DestroyShared — `SetFsmActive(false)`: brain `e` leaves its queue.
