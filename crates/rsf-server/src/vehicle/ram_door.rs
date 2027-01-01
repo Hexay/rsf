@@ -138,11 +138,12 @@ pub fn close(world: &mut World, ram: Entity) {
 pub fn busy_tick(world: &mut World, ram: Entity) {
     let open = is_open(world, ram);
     if !hinge::simulated(world) {
-        if open && world.get::<SiegeTimers>(ram).is_some_and(|t| t.door_open_at > world.resource::<SimTime>().seconds()) {
-            return;
+        // TODO(exact): a closing door stays busy: `doorPhysicsHinge`'s angle is only in the PhysX scene, no recording has it.
+        if open && world.get::<SiegeTimers>(ram).is_none_or(|t| t.door_open_at <= world.resource::<SimTime>().seconds()) {
+            effect(world, ram, "openBounceEffect");
+            end_busy(world, ram);
         }
-        effect(world, ram, if open { "openBounceEffect" } else { "closeEndEffect" });
-        return end_busy(world, ram);
+        return;
     }
     let Some(s) = hinge::swing(world, ram) else { return };
     let done = if open {
