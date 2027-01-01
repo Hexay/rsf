@@ -1,5 +1,5 @@
-//! Ids vanilla gave the tunnel dwellers and spawn group scientists no client saw. `NPCSpawner.LateSpawn` waits for the
-//! navmesh build (wall clock), so they often spawn inside a window. The tap's `spawn` record names each
+//! Ids vanilla gave the tunnel dwellers no client saw. `NPCSpawner.LateSpawn` waits for the navmesh
+//! build (wall clock), so they often spawn inside a window. The tap's `spawn` record names each
 //! dweller's uid but no pose, so ours spawns none and only passes over their ids
 //! (rsf-server `entity::id_pins` `taken_ids`). So do the mods of scientists no client saw.
 
@@ -12,10 +12,6 @@ use serde_json::Value;
 const DWELLER: &str = "assets/rust.ai/agents/npcplayer/humannpc/tunneldweller/npc_tunneldweller.prefab";
 const UNDERWATER: &str = "assets/rust.ai/agents/npcplayer/humannpc/underwaterdweller/npc_underwaterdweller.prefab";
 
-/// Spawn groups' scientists: a junk pile's and a monument's respawn inside a window too.
-const ROAMING: &str = "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roamtethered.prefab";
-const JUNKPILE: &str = "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_junkpile_pistol.prefab";
-
 /// Longest gap between two dwellers one `SpawnInitial` round makes back to back.
 const BURST: f64 = 0.005;
 
@@ -23,7 +19,7 @@ const BURST: f64 = 0.005;
 /// items' and held entities', all in its spawn: the smallest step from one of its kind to the next
 /// dweller of the same burst, anywhere in the capture. None for a kind that always spawns alone.
 pub fn taken(world: &[Value], spawns: &[Spawn], origin: f64, uid_base: u64, names: &Names) -> Vec<(u64, u64)> {
-    let dweller = |s: &&Spawn| !s.load && [DWELLER, UNDERWATER, ROAMING, JUNKPILE].contains(&names.get(s.prefab).as_str());
+    let dweller = |s: &&Spawn| !s.load && [DWELLER, UNDERWATER].contains(&names.get(s.prefab).as_str());
     let mut all: Vec<&Spawn> = spawns.iter().filter(dweller).collect();
     all.sort_unstable_by_key(|s| s.uid);
     let step = |prefab: u32| {
@@ -73,14 +69,6 @@ mod tests {
         let seen = [serde_json::json!({ "uid": 134 })];
         assert_eq!(taken(&seen, &spawns, 10.0, 100, &names), [(103, 10), (113, 10), (144, 10)]);
         assert!(taken(&[], &spawns[..2], 10.0, 100, &names).is_empty(), "a lone dweller");
-    }
-
-    #[test]
-    fn unseen_scientists_take_their_kinds_ids() {
-        let names = Names::from_pairs([(1, ROAMING.into()), (2, JUNKPILE.into()), (3, "assets/prefabs/weapons/mp5/mp5.entity.prefab".into())]);
-        let sp = |t: f64, uid: u64, prefab: u32| Spawn { t, uid, prefab, load: false, pop: None };
-        let spawns = [sp(1.0, 20, 2), sp(1.0, 34, 2), sp(11.0, 101, 1), sp(11.0, 106, 3), sp(11.0, 111, 1), sp(12.0, 130, 2)];
-        assert_eq!(taken(&[], &spawns, 10.0, 100, &names), [(101, 10), (111, 10), (130, 14)]);
     }
 
     #[test]
