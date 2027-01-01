@@ -155,6 +155,7 @@ mod disconnect;
 mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
+mod shore_map;
 mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;
@@ -172,6 +173,10 @@ mod npc_ship_navmesh;
 mod npc_dungeon_navmesh;
 #[cfg(feature = "physx")]
 mod npc_sci2_fight;
+#[cfg(feature = "physx")]
+mod npc_sci2_hide;
+#[cfg(feature = "physx")]
+mod npc_sci2_order;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npc_near;
@@ -554,4 +559,5 @@ mod wound_pins;
 mod wolf_invokes;
 mod world;
 mod world_loot;
+mod worn_items;
 mod zipline;

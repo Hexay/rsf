@@ -126,6 +126,7 @@ pub fn switch_ammo_to(world: &mut World, player: Entity, w: Entity, itemid: i32)
         mag.ammo_type = itemid;
     }
     send_network_update_immediate(world, w);
+    crate::item::removes::do_removes(world);
     inventory::server_update(world, player);
 }
 

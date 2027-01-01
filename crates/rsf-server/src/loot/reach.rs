@@ -10,7 +10,7 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIndex};
 use crate::item::container::Accept;
 use crate::item::container_flags::IS_LOCKED;
-use crate::item::moves::{Containers, MoveOpts, Moving};
+use crate::item::moves::{Containers, MoveOpts, Moving, WEAR};
 use crate::item::removes::{ItemRemoves, Removal};
 use crate::item::{Item, ItemContainer, item_flags};
 use crate::truth::ItemDefinitions;
@@ -151,8 +151,10 @@ pub fn do_remove(world: &mut World, r: LootRef, uid: u64) {
 
 /// `item`: the one that left the container itself, not one of its items'.
 fn after_leaving(world: &mut World, r: LootRef, item: Option<&Item>) {
-    if let (LootRef::Inventory(e), Some(item)) = (r, item) {
-        crate::base::storage::after_take(world, e, item, true);
+    match (r, item) {
+        (LootRef::Inventory(e), Some(item)) => crate::base::storage::after_take(world, e, item, true),
+        (LootRef::Player(p, WEAR), Some(_)) => crate::entity::player_inv_events::on_clothing_changed(world, p),
+        _ => {}
     }
     told(world, r);
 }

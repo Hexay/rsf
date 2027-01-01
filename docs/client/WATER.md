@@ -13,7 +13,8 @@ Code: `crates/rsf-game/src/water/` (data, waves, shore map, material, lighting, 
   steps around it.
 - Waves: `StreamingAssets/ocean_settings.physicsdata.dat` (octave 0, 72 baked frames). Octave 1 is
   the same field shrunk and sped up (vanilla runs an FFT: not ported).
-- Shore vector map: built from the height map as TerrainTexturing does (`water/shore.rs`).
+- Shore vector map: built from the height map as TerrainTexturing does (`water/shore.rs` over `rsf_unity::distance_field`, the
+  server's too); rivers and lakes count as land.
 
 ## Vanilla's ocean draw (water.quality 1, water.reflections 0)
 

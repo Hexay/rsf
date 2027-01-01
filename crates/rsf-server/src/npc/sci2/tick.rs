@@ -56,13 +56,13 @@ pub(crate) fn run_job(world: &mut World, ai: &mut Ai, grids: &Grids, e: Entity, 
     let mut npc = world.remove_resource::<NpcAi>()?;
     let bound = parts.bound;
     let nav = take_nav(&mut npc, bound);
-    let mut h = Host::new(world, ai, e, parts, nav, now);
+    let mut h = Host::new(world, ai, e, parts, nav, npc, now);
     if brain.fsm.current.is_none() {
         graph::start(&mut brain.fsm, &mut h);
     }
     brain.fsm.tick(&mut h);
     let net = senses::networking_inputs(&h.w, e, &h.ai, &mut h.parts, now);
-    let (parts, nav) = h.finish(world, ai);
+    let (parts, nav, mut npc) = h.finish(world, ai);
     put_nav(&mut npc, bound, nav);
     world.insert_resource(npc);
     if let Some(i) = net {
