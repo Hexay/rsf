@@ -124,7 +124,8 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 the same `BackgroundTileBuilder` pipeline. Data: `<truth>/indnav.<size>.<seed>.json` (tools/truth `IndNavDump`:
 live transforms, `size`, `canMove`/`forceHiRes`/`buildOnEnable`, owning entity, built tiles with
 data when the dump runs after the build); registry `navbuild/indnav.rs`. A map without that file has its rigs and labs worked out from
-its records and colliders (`navbuild/indscene.rs`, sizes from any map's `indnav.json`; TODO: loaded mine dungeons).
+its records and colliders (`navbuild/indscene.rs`, sizes from any map's `indnav.json`). A mine dungeon's registers with its cells, fresh or loaded
+(`navbuild/runtime.rs::dungeon`); TODO: the Xmas dungeon and the bunkers, whose sizes no dump holds.
 `RustNavigation.RebuildTilesInBounds` rebuilds the independents in bounds first (moving ones
 refuse), then the default; their `AddTile` → `RustNavDoorGates.OnTileBuilt` queues doors in the
 tile's region (10 m) for `FlushTileReasserts`, which writes to the default and to the independent
