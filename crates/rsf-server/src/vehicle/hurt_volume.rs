@@ -67,6 +67,8 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
             let coupled = (front && holds(crate::base::flags::RESERVED2)) || (rear && holds(crate::base::flags::RESERVED3));
             let on = if heli {
                 falling
+            } else if p.is("HotAirBalloon") {
+                world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.balloon.crushing)
             } else if coupled || (t.inactive_self && !toggles) {
                 false
             } else if front {

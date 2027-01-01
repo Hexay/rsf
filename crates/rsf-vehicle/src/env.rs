@@ -170,6 +170,10 @@ pub trait Env {
     fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
         None
     }
+    /// A balloon's `linearVelocity.y` and `!IsSleeping()`.
+    fn balloon_motion(&mut self, _ent: u64) -> (f32, bool) {
+        (0.0, true)
+    }
     fn any_mounted(&mut self, _ent: u64) -> bool {
         unimplemented!("AnyMounted")
     }

@@ -126,6 +126,7 @@ pub mod spawner;
 pub mod sliding_windows;
 pub mod snowmobile;
 pub mod spawned;
+pub mod switched_colliders;
 mod taxi;
 pub mod track;
 pub mod track_pins;

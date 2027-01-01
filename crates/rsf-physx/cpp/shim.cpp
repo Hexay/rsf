@@ -203,6 +203,7 @@ void rsfpx_free(RsfWorld* w) {
     w->dispatcher->release();
     w->cooking->release();
     // PxPhysics outlives this world when another is live
+    for (auto& g : w->switched) for (PxShape* s : g.second.first) s->release();
     for (PxRigidDynamic* a : w->bodies) if (a) a->release();
     for (PxRigidStatic* a : w->statics) if (a) a->release();
     for (auto& m : w->meshes) m.second->release();
@@ -234,8 +235,16 @@ void rsfpx_remove_static(RsfWorld* w, uint32_t id) {
     w->statics[id] = nullptr;
 }
 
+static void drop_switched(RsfWorld* w, uint32_t id) {
+    auto it = w->switched.find(id);
+    if (it == w->switched.end()) return;
+    for (PxShape* s : it->second.first) s->release();
+    w->switched.erase(it);
+}
+
 void rsfpx_remove_dynamic(RsfWorld* w, uint32_t id) {
     if (id >= w->bodies.size() || !w->bodies[id]) return;
+    drop_switched(w, id);
     w->bodies[id]->release();
     w->bodies[id] = nullptr;
 }
@@ -284,6 +293,38 @@ void rsfpx_detach_shape(RsfWorld* w, uint32_t id, uint32_t index) {
     if (!a || a->getShapes(&s, 1, index) != 1) return;
     a->detachShape(*s);
     unity_mass_update(a, nullptr, w->frozen[id]);
+}
+
+// port: GameObject.SetActive over colliders on a Rigidbody: body `id`'s group leaves (`on` 0) or joins last, one mass
+// update each about `com`, none with `own_mass`. `index` names the group at the body's first call only: later the
+// shapes have moved.
+void rsfpx_switch_shapes(RsfWorld* w, uint32_t id, const uint32_t* index, uint32_t n, uint32_t on, uint32_t own_mass,
+                         const float* com) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    if (!a) return;
+    auto it = w->switched.find(id);
+    if (it == w->switched.end()) {
+        std::vector<PxShape*> group;
+        for (uint32_t i = 0; i < n; i++) {
+            PxShape* s = nullptr;
+            if (a->getShapes(&s, 1, index[i]) != 1) continue;
+            s->acquireReference();
+            group.push_back(s);
+        }
+        it = w->switched.emplace(id, std::make_pair(group, 1u)).first;
+    }
+    if (it->second.second == on) return;
+    it->second.second = on;
+    const PxVec3 c = com ? PxVec3(com[0], com[1], com[2]) : PxVec3(0.0f);
+    for (PxShape* s : it->second.first) {
+        if (on) a->attachShape(*s);
+        else a->detachShape(*s);
+        if (!own_mass) unity_mass_update(a, com ? &c : nullptr, w->frozen[id]);
+    }
+}
+
+uint32_t rsfpx_shape_count(RsfWorld* w, uint32_t id) {
+    return id < w->bodies.size() && w->bodies[id] ? w->bodies[id]->getNbShapes() : 0;
 }
 
 int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b,
