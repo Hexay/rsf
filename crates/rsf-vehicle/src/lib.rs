@@ -180,6 +180,7 @@ pub struct Vehicle {
     pub kayak: kayak::Kayak,
     pub horse: horse::Horse,
     pub crane: crane_port::Crane,
+    pub ground: mountable::GroundCollision,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.

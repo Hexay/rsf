@@ -141,6 +141,7 @@ absent = [
     "rpc clearlist missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
     "rpc rpc_requestshoot extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: RPC_Rotate rejected: CanBuild/hammer",
     "rpc rpc_rotate extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: RPC_Rotate rejected: CanBuild/hammer",
+    "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -150,7 +151,7 @@ causes = [
     "rpc paste missing destroy mobileinventory.entity @ copy_paste: -",
     "rpc server_claim extra update @ ridablehorse: SERVER_Claim: not for sale",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: Ignite/Extinguish: IsActiveItem failed",
-    "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc server_release missing update @ rhib: Server_Release: attribute guard",
     "rpc sv_requestfile missing rpc client_receiveteaminfo @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc useother extra destroy lock.code.a.pilot @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",

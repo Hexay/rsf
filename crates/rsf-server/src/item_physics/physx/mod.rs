@@ -6,6 +6,7 @@
 pub mod actor_pose;
 mod bodies;
 pub mod boat;
+pub mod boat_com;
 pub mod boat_forces;
 pub mod buoyancy;
 mod buoyancy_cycle;
@@ -26,6 +27,7 @@ mod contact_trace;
 pub mod dpv_drive;
 mod entity_actors;
 mod grid;
+mod ground_collision;
 mod ids;
 pub mod heli_collision;
 pub mod heli_wheel_effects;
@@ -38,6 +40,7 @@ mod load_join;
 pub mod delivery_drone;
 pub mod parachute;
 pub mod player_boat;
+mod player_boat_collision;
 mod player_boat_drag;
 mod player_boat_engines;
 mod player_boat_points;
@@ -306,11 +309,13 @@ pub fn simulate(world: &mut World, now: f32) {
     on_touches(world);
     let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
     thrown::on_reports(world, &reports);
-    sub_collision::on_reports(world, &reports);
+    sub_collision::on_reports(world, &reports, now);
     parachute::on_reports(world, &reports);
     impacts::on_reports(world, &reports, now);
     heli_collision::on_reports(world, &reports, now);
     horse_collision::on_reports(world, &reports, now);
+    ground_collision::on_reports(world, &reports, now);
+    player_boat_collision::on_reports(world, &reports);
     tow_joints::on_breaks(world);
     laps.lap("contacts");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {

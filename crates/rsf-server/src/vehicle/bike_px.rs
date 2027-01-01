@@ -24,7 +24,6 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let Some(tune) = super::car_px::fields(env.world, env.e).and_then(|f| f.bike) else {
         return rsf_vehicle::ride::fixed_update(env, v);
     };
-    rsf_vehicle::ride::fixed_update_head(env, v);
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
     super::car_px::fixed_update(env, v);
     rsf_vehicle::ride::fixed_update_tail(env, v);

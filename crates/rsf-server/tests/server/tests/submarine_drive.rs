@@ -86,6 +86,88 @@ fn a_restrained_player_never_drives() {
     assert!(!crate::vehicle::has_driver(s.h.sim.world_mut(), s.boat), "drives the rowboat");
 }
 
+/// Which of its tank, storage and torpedo tubes `s`'s player can open now.
+fn opens(s: &mut Skipper) -> [bool; 3] {
+    opens_after(s, |_| ())
+}
+
+/// [`opens`] with `before` ahead of each call, which runs the server on.
+fn opens_after(s: &mut Skipper, before: impl Fn(&mut Skipper)) -> [bool; 3] {
+    use crate::loot::panel::{Looting, clear};
+    ["RPC_OpenFuel", "RPC_OpenItemStorage", "RPC_OpenTorpedoStorage"].map(|name| {
+        clear(s.h.sim.world_mut(), s.player);
+        before(s);
+        s.call(name, vec![]);
+        s.h.sim.world().get::<Looting>(s.player).is_some_and(|l| l.source.is_some())
+    })
+}
+
+/// A player beside `path`, outside.
+fn beside(path: &str) -> Skipper {
+    let mut s = alongside(path, 16);
+    let at = s.at();
+    s.goes(Vec3::new(at.x + 2.2, at.y, at.z));
+    s
+}
+
+/// `BaseSubmarine.CanBeLooted`, `RPC_OpenFuel`
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_submarine_opens_to_who_may_open_it() {
+    use crate::vehicle::base_vehicle::owner;
+    assert_eq!(opens(&mut beside(DUO)), [false; 3], "a duo from outside");
+    let mut s = beside(DUO);
+    s.mount();
+    assert_eq!(opens(&mut s), [true; 3], "a duo from inside");
+    drop(s);
+    let mut s = beside(SOLO);
+    assert_eq!(opens(&mut s), [true, true, false], "a solo from outside");
+    let at = crate::entity::bounds::world_frame(s.h.sim.world(), s.boat).0;
+    let (boat, player) = (s.boat, s.player);
+    owner::setup_owner(s.h.sim.world_mut(), boat, player, at, 50.0);
+    assert_eq!(opens(&mut s), [true, true, false], "one's own in its safe area");
+    owner::set_creator(s.h.sim.world_mut(), boat, None);
+    assert_eq!(opens(&mut s), [false, true, false], "someone else's in its safe area");
+    owner::set_creator(s.h.sim.world_mut(), boat, Some(player));
+    assert_eq!(opens(&mut s), [true, true, false], "one's own again");
+    // gotcha: the engine goes off by itself within a tick, nobody drives
+    let engine_on = |s: &mut Skipper| crate::deployable::ctx::set(s.h.sim.world_mut(), boat, crate::base::flags::ON, true);
+    assert_eq!(opens_after(&mut s, engine_on), [false; 3], "with its engine on");
+}
+
+/// Runs a solo submarine at full speed into a stone wall, after `down` ticks of diving: its health lost, and the
+/// effects above and under water its driver got.
+fn into_a_wall(down: u32) -> (f32, usize, usize) {
+    use super::harness::packets;
+    const WALL: &str = "assets/prefabs/building/wall.external.high.stone/wall.external.high.stone.prefab";
+    const EFFECTS: &str = "assets/content/vehicles/submarine/effects/submarine collision effect";
+    let mut s = aboard(SOLO);
+    s.hold(FORWARD | DUCK, down);
+    let (at, deep, full) = (s.at(), depth(&mut s), crate::combat::state::health(s.h.sim.world(), s.boat));
+    let w = s.h.sim.world_mut();
+    let wall = w.resource::<crate::truth::Prefabs>().id_of(WALL).expect(WALL);
+    crate::entity::spawn::create_entity(w, wall, Vec3::new(at.x, at.y - 3.0, at.z + 25.0), Vec3::ZERO).unwrap();
+    let out = s.hold_seeing(FORWARD, 192);
+    let played = |place: &str| {
+        let fx = s.h.sim.world().resource::<crate::truth::StringPool>().get(&format!("{EFFECTS} {place}.prefab"));
+        packets(&out, 1).iter().filter(|p| matches!(p, rsf_net::Packet::Effect(e) if fx != 0 && e.0.pooledstringid == fx)).count()
+    };
+    let (above, under) = (played("abovewater"), played("underwater"));
+    let lost = full - crate::combat::state::health(s.h.sim.world(), s.boat);
+    println!("measured submarine into a wall {deep} m deep: {} m ahead, lost {lost} of {full}, effects {above} above, {under} under", s.at().z - at.z);
+    (lost, above, under)
+}
+
+/// `BaseSubmarine.GetCollisionFX`
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_submarine_hitting_a_wall_plays_the_effect_of_its_depth() {
+    let (lost, above, under) = into_a_wall(0);
+    assert!(lost > 0.0 && above > 0 && under == 0, "afloat: lost {lost}, {above} above, {under} under");
+    let (lost, above, under) = into_a_wall(160);
+    assert!(lost > 0.0 && above == 0 && under > 0, "dived: lost {lost}, {above} above, {under} under");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_solo_submarine_dives_turns_and_surfaces() {

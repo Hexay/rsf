@@ -95,7 +95,7 @@ still sees it. The firing point is truth components.json's `TorpedoFiringPoint` 
 up, a `Vector3Ex.GetWithInaccuracy` draw on the server stream; depth under the ocean at rest).
 Gap: the projectile's water steering in flight.
 With PhysX: climb, buoyancy scale, righting torque, thrust and rudder (`rsf-vehicle` `sub_drive.rs`, `physx/sub_drive.rs`),
-drag (`buoyancy_defs`), collision damage (`sub_collision`). A rider's water factor is 0 and its air the submarine's oxygen. Vectors:
+drag (`buoyancy_defs`), collision damage and effect (`sub_collision`). A rider's water factor is 0 and its air the submarine's oxygen. Vectors:
 data/vector-probes/submarine.toml on data/scenarios/submarine.txt (the one collision-damage tick
 dropped from data/vectors: physics; `rsf.torpedo <sub> <n>` loads torpedoes).
 

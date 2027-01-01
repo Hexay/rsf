@@ -32,6 +32,8 @@ pub(super) const BOAT: u32 = 2_179_628_445;
 const BOAT_PATH: &str = "assets/prefabs/boat/playerboat.prefab";
 pub(super) const WHEEL: u32= 1_346_716_961;
 const WHEEL_PATH: &str = "assets/test/steeringwheel.prefab";
+const FINISH_EFFECT_PATH: &str = "assets/test/wheel-finish.prefab";
+pub(super) const FINISH_EFFECT: u32 = 0x7402_00f1;
 pub(super) const SAIL: u32 =0x7200_0041;
 const SAIL_PATH: &str = "assets/test/sail.prefab";
 /// Where the station stands: beside the player, who is just outside its build area.
@@ -72,7 +74,7 @@ fn records() -> Vec<Value> {
             json!({"OnlyDriverCanModifyAuth": true, "SupportFriendListAdd": false}),
         ),
         entity(WHEEL, WHEEL_PATH,&["SteeringWheel", "BaseMountable", "BaseCombatEntity", "BaseEntity"],
-            json!({"startHealth": 300.0, "ignoreVehicleParent": true, "mountSyncType": "ParentAIOnly",
+            json!({"startHealth": 300.0, "ignoreVehicleParent": true, "mountSyncType": "ParentAIOnly", "finishBuildingEffect": FINISH_EFFECT_PATH,
                 "clippingAndVisChecks": true, "clippingCheckRadius": 0.4, "clippingChecksLocation": "HeadOnly", "pickup":{"enabled": true, "itemTarget": "item:steeringwheel.boat"}})),
         entity(
             SAIL,
@@ -138,6 +140,7 @@ pub(super) fn lab_content() -> crate::sim::Content {
         files[1] = Value::Array(e).to_string();
         let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
         pool["byName"][SKIN_PATH] = json!(SKIN);
+        pool["byName"][FINISH_EFFECT_PATH] = json!(FINISH_EFFECT);
         pool["byName"]["client_ondeployed"] = json!(CLIENT_ON_DEPLOYED);
         pool["byName"]["setinheritedvelocity"] = json!(SET_INHERITED_VELOCITY);
         files[0] = pool.to_string();

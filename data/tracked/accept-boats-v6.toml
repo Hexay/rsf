@@ -1,0 +1,16 @@
+entry = "accept-boats-v6"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2027-01-01"
+
+[[seen]]
+when = "2027-01-01"
+kind = "internal"
+metric = "state≠"
+before = 65
+after = 66
+commit = "0ea223275"
+wave = "20270101-141857-stack-0102i"
+branches = ["stack-0102i"]

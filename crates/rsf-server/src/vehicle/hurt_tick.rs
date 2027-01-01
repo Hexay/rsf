@@ -59,6 +59,9 @@ pub(super) fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Ent
     info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);
     info.hit_material = flesh;
     crate::melee::on_attacked(world, player, &mut info);
+    if user && crate::deployable::ctx::is(world, host, "GroundVehicle") {
+        super::ground_damage::on_hurt_trigger_occupant(world, host, player, now);
+    }
     if t.hit_impacts && world.get_entity(player).is_ok() {
         impact_effect(world, &info, None);
     }

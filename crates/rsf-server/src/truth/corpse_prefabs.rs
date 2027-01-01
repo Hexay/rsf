@@ -21,6 +21,9 @@ pub struct CorpseFields {
     pub male: Option<String>,
     #[serde(rename = "OverrideCorpseFemale")]
     pub female: Option<String>,
+    /// `HorseCorpse.lootPanelTitle`.
+    #[serde(rename = "lootPanelTitle")]
+    pub title: Option<String>,
 }
 
 impl CorpseFields {
@@ -42,6 +45,9 @@ struct DeadFields {
     ragdoll_when_anim_remaining_time_is_below: f32,
     peaceful_natural_death: bool,
     peaceful_death_settle_time: f32,
+    /// `State_ScientistDead` only.
+    #[serde(rename = "DeathEffect", default)]
+    death_effect: Option<String>,
 }
 
 /// The `State_Dead` of one record; `root_motion`: gen2.json's `rootMotion` by name.
@@ -63,13 +69,14 @@ fn dead(state: &Value, root_motion: &Value) -> Result<Dead, String> {
         interp: INTERP,
         peaceful: d.peaceful_natural_death,
         settle: d.peaceful_death_settle_time,
+        effect: d.death_effect,
         anim: None,
     })
 }
 
-/// Fills [`Prefabs::corpses`] and [`Prefabs::deaths`]. An animal gen2.json lacks, or a corpse
-/// entities.json lacks, is an error.
-pub fn apply(prefabs: &mut Prefabs, gen2_json: &str) -> Result<(), Error> {
+/// Fills [`Prefabs::corpses`], [`Prefabs::deaths`] and the `State_Dead.LootSpawnSlots` tables of
+/// `loot`. An animal gen2.json lacks, or a corpse entities.json lacks, is an error.
+pub fn apply(prefabs: &mut Prefabs, loot: &mut super::loot::LootTables, gen2_json: &str) -> Result<(), Error> {
     let root: Value = serde_json::from_str(gen2_json).map_err(|e| format!("{FILE}: {e}"))?;
     let records = root["prefabs"].as_array().ok_or_else(|| format!("{FILE}: no prefabs"))?;
     let (mut corpses, mut deaths) = (rustc_hash::FxHashMap::default(), rustc_hash::FxHashMap::default());
@@ -81,6 +88,7 @@ pub fn apply(prefabs: &mut Prefabs, gen2_json: &str) -> Result<(), Error> {
             _ => return Err(format!("{FILE}: prefab {id} has no State_Dead.CorpsePrefab").into()),
         };
         corpses.insert(id, corpse);
+        loot.add_dead(id, &r["fsm"]["dead"]).map_err(|e| format!("{FILE}: prefab {id}: {e}"))?;
         deaths.insert(id, dead(&r["fsm"]["dead"], &root["rootMotion"]).map_err(|e| format!("{FILE}: prefab {id}: {e}"))?);
     }
     for p in prefabs.iter() {

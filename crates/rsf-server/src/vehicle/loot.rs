@@ -1,6 +1,5 @@
 //! Vehicle loot RPCs: each opens one of the vehicle's child storages through
-//! `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`). `IsSafe` (a vendor-bought
-//! vehicle inside its safe area) is checked for the attack helicopter only. TODO: the other types.
+//! `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`). TODO: `IsSafe` of helicopters but the attack one.
 
 use bevy_ecs::prelude::*;
 
@@ -103,8 +102,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
 }
 
 /// port: BaseVehicle.CanBeLooted — with the per-type RPC bodies' checks (a dead vehicle is already
-/// gone here), `Catapult.CanBeLooted`
-/// (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
+/// gone here), `Catapult.CanBeLooted` (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
 /// nobody, `PlayerHelicopterWithFlares` off and unmounted, `AttackHelicopter` unmounted, the
 /// submarine torpedo storage mounted.
 /// port: AttackHelicopter.RPC_OpenTurret
@@ -126,6 +124,8 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         }
         Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && free_or_me(driver_of(world, vehicle)),
         Rpc::TorpedoStorage => mounted_here,
+        Rpc::Fuel if info.is("BaseSubmarine") => super::sub_loot::can_open_fuel(world, vehicle, player, mounted_here),
+        Rpc::ItemStorage if info.is("BaseSubmarine") => super::sub_loot::can_be_looted(world, vehicle, mounted_here),
         Rpc::ItemStorage if info.is("Snowmobile") => mounted_here || !flags::has(world, vehicle, ON),
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
         Rpc::Fuel | Rpc::ItemStorage if info.is("TrainEngine") => super::engine::train::can_be_looted(world, vehicle, player),

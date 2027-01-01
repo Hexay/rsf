@@ -42,7 +42,6 @@ pub(super) fn server_init(world: &mut World, e: Entity, id: u64, kind: Kind) {
 /// port: BaseSiegeWeapon.VehicleFixedUpdate
 #[crate::probe::hit]
 pub(super) fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
-    rsf_vehicle::base::stationary_scope(env, v, false);
     crate::vehicle::car_px::fixed_update(env, v);
     rsf_vehicle::terrain::fixed_update(env, v);
 }

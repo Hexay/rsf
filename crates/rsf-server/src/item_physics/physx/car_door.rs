@@ -64,6 +64,14 @@ fn local(t: &Trs) -> Local {
     Local { position: t.position, rotation: t.rotation, scale: t.scale }
 }
 
+/// `GroundVehicle.secondaryRigidbody`: a motorbike's sidecar's, no other prefab names one.
+pub fn sidecar(world: &World, e: Entity) -> Option<super::push::Pushed> {
+    let bike = crate::deployable::ctx::is(world, e, "Bike");
+    let s = world.get_non_send::<Scene>()?;
+    let id = s.cars.iter().find(|c| c.e == e && bike)?.door.as_ref()?.id;
+    Some(super::push::Pushed { id, mass: s.world.mass_frame(id).mass })
+}
+
 /// Whether wheel `rig` hangs below the hinged body.
 pub(super) fn carries(hinge: &ChildHinge, rig: &WheelRig) -> bool {
     let levels: Vec<Local> = hinge.levels.iter().map(local).collect();
@@ -110,6 +118,9 @@ pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHing
     let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.physx_mass(), mask).ok_or("door sprung masses")?;
     let px_body = rsf_physx::Body { body_flags: super::rb_flags::ccd_flags(mode), ..px_body(&body, Some(&hinge.frame)) };
     let id = super::cars::add_body(&mut s.world, &body, &shapes.shapes(), &px_body)?;
+    if bike {
+        s.world.set_reports(id);
+    }
     if asleep {
         s.world.sleep(id);
     }

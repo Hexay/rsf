@@ -1,6 +1,5 @@
-//! Ground vehicles' collision damage on vanilla's recorded runs (clock `car_damage`, tools/tap
-//! ClockTap): the amount is physics (contact impulses, `OnHurtTriggerOccupant`) and pinned; what
-//! a car's hit does from here on is `car_damage`'s.
+//! Ground vehicles' collision damage: on a live server the amount is `ground_damage`'s, in a replay vanilla's recorded one
+//! (clock `car_damage`, tools/tap ClockTap). What a car's hit does from here on is `car_damage`'s.
 
 use bevy_ecs::prelude::*;
 
@@ -14,6 +13,8 @@ use crate::combat::hurt::Outcome;
 /// port: GroundVehicle.DoCollisionDamage
 #[crate::probe::hit]
 pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, damage: f32) {
+    let id = |e| crate::deployable::ctx::net_id(world, e);
+    tracing::debug!("car_damage tt {} ent {} other {} dt {} ({damage})", crate::determinism::start::time(world).to_bits(), id(vehicle), id(hit), damage.to_bits());
     bike_rider_damage(world, vehicle, damage);
     if !is(world, vehicle, "ModularCar") {
         hurt(world, vehicle, hit_info(vehicle, vehicle, COLLISION, damage));
@@ -36,10 +37,15 @@ pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, dama
 
 /// port: Bike.DoCollisionDamage's riders (`bike.doplayerdamage`): past `playerDamageThreshold`
 /// the driver takes `(damage − threshold) / 2`, passengers half that, 9999 past
-/// `playerDeathThreshold`; Collision from the bike, no protection. The ragdoll past
-/// `bike.playerdamageragdolltheshold` is not ported.
+/// `playerDeathThreshold`; Collision from the bike, no protection. One hurt past `bike.playerdamageragdolltheshold`
+/// is thrown off. TODO(exact): with no `GetMountRagdollVelocity`, as a horse's rider.
 #[crate::probe::hit]
 fn bike_rider_damage(world: &mut World, bike: Entity, damage: f32) {
+    use crate::conn::convars;
+    if !convars::flag(world, "bike.doplayerdamage", true) {
+        return;
+    }
+    let thrown_past = convars::float(world, "bike.playerdamageragdolltheshold", 10.0);
     let Some((threshold, death)) = super::prefab(world, bike).and_then(|i| i.fields.vehicle.as_ref()?.engine?.bike_player_damage) else {
         return;
     };
@@ -53,6 +59,9 @@ fn bike_rider_damage(world: &mut World, bike: Entity, damage: f32) {
         let amount = if super::is_driver_seat(world, bike, seat) { driver } else { passenger };
         let mut info = hit_info(bike, p, COLLISION, amount);
         crate::combat::player::hurt(world, p, &mut info);
+        if amount > thrown_past && world.get_entity(p).is_ok() && !crate::combat::state::is_dead(world, p) {
+            super::ragdoll::ragdoll(world, p);
+        }
     }
 }
 

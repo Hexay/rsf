@@ -35,11 +35,13 @@ mod boat_netting;
 mod boat_parts;
 #[cfg(feature = "physx")]
 mod boat_push;
+mod boat_release;
 mod boat_wheel;
 mod building;
 mod accessories;
 mod easter_basket;
 mod caboose_wires;
+mod car_admin_parts;
 mod car_attach;
 mod car_body;
 mod car_detach;
@@ -130,6 +132,7 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+mod horse_corpse;
 #[cfg(feature = "physx")]
 mod horse_food;
 mod horse_hitch;
@@ -241,6 +244,7 @@ mod pickup_rules;
 mod pickup_swap;
 mod pickup_timer;
 mod leave_moving;
+mod late_animals;
 mod life_stats;
 mod lift;
 mod lights;
@@ -264,6 +268,8 @@ mod train_sync;
 mod train_space;
 mod train_drive;
 mod train_hurt;
+#[cfg(feature = "physx")]
+mod train_crash;
 mod train_yard;
 mod loot_container_io;
 mod items;
@@ -295,6 +301,10 @@ mod player_water;
 mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
+#[cfg(feature = "physx")]
+mod physx_crash;
+#[cfg(feature = "physx")]
+mod physx_crash_others;
 #[cfg(feature = "physx")]
 mod boat_afloat;
 #[cfg(feature = "physx")]
@@ -341,6 +351,8 @@ mod physx_nested;
 mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
+#[cfg(feature = "physx")]
+mod physx_player_boat_junk;
 #[cfg(feature = "physx")]
 mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
@@ -453,6 +465,8 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod scene_files;
+mod scientist2_corpse;
+mod heavy_loot;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;
@@ -486,6 +500,7 @@ mod signs_carried;
 mod signs_loaded;
 mod cassettes;
 mod cassettes_taken;
+mod mobile_phones;
 mod split_entities;
 mod painted_item;
 mod push_trigger;

@@ -72,8 +72,9 @@ pub fn awake(world: &mut World, e: Entity, awake: bool) {
 }
 
 /// TODO(exact): `MoveRotation` of a non-kinematic body is taken as an assigned rotation (as parachute_flight.rs does).
-/// TODO(exact): a turning horse's roll and pitch rates end up to 0.29 deg/s off (one-step, wheels-drive-v1 24970); the
-/// relative torque by the rotation before `MoveRotation` isn't it.
+/// TODO(exact): a turning horse's roll and pitch rates end up to 0.29 deg/s off (one-step, wheels-drive-v1 24970):
+/// vanilla's spin ends turned by what `MoveRotation` turned the body, the place as if it hadn't. Turning it before the
+/// wheels' step puts the sideways speed off, before `simulate` the place.
 pub fn drive(world: &mut World, e: Entity, d: &Drive) {
     cars::with_car(world, e, |px, c| {
         if let Some((linear, angular)) = d.damping {

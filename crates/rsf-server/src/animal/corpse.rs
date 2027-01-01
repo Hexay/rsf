@@ -33,10 +33,14 @@ fn corpse_prefab(world: &World, animal: u32) -> Option<u32> {
 
 /// port: State_Dead.StartRagdoll — [`drop_corpse`], then the animal's `KillMessage` 0.5 s later.
 /// `false` when its type has no corpse.
-/// TODO(exact): Scientist2's corpse is a `LootableCorpse`: `TakeFrom`, its title and `LootSpawnSlots`.
 #[crate::probe::hit]
 pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
-    let dropped = drop_corpse(world, e);
+    // its slots roll between nested draws (the corpse's launch, each item): one recorded call
+    let dropped = if super::lootable_corpse::drops_lootable(world, e) {
+        crate::rand::with_span(world, super::lootable_corpse::SITE, |w| drop_corpse(w, e))
+    } else {
+        drop_corpse(world, e)
+    };
     if dropped {
         crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE), 0.5);
     }
@@ -46,9 +50,18 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
 /// port: SimpleShark.OnDied — the corpse; the caller's base `OnDied` kills at once, so the delayed
 /// `KillMessage` never runs.
 /// port: FarmableAnimal.OnDied
-/// TODO(exact): RidableHorse.OnDied's `HorseCorpse` (its flags, inventories and equipment).
+/// port: RidableHorse.OnDied — the `HorseCorpse`, then off the trough and the tow, its riders down.
+/// TODO(exact): its `SaveTraveledDistance`.
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity) {
+    if crate::deployable::ctx::is(world, e, "RidableHorse") {
+        drop_corpse(world, e);
+        crate::vehicle::horse_hitch::try_leave_hitch(world, e);
+        #[cfg(feature = "physx")]
+        crate::vehicle::horse_tow::tow_detach(world, e);
+        crate::vehicle::ragdoll::ragdoll_all_riders(world, e);
+        return;
+    }
     if crate::deployable::ctx::is(world, e, "FarmableAnimal") {
         crate::deployable::farm::coop_hatch::on_animal_died(world, e);
     }
@@ -72,17 +85,29 @@ fn drop_corpse(world: &mut World, e: Entity) -> bool {
         return false;
     };
     let at: Vec3 = center_point(world, e).into();
+    let lootable = super::lootable_corpse::is_lootable(world, prefab).then(|| super::lootable_corpse::take_from(world, e, prefab)).flatten();
     let Some(c) = crate::entity::spawn::create_prefab(world, prefab, at, tf.rotation, Vec3::new(1.0, 1.0, 1.0)) else {
         return false;
     };
     if let Some(mut r) = world.get_mut::<Restored>(c) {
         r.0.corpse = Some(Box::new(Corpse { parent_id: NetworkableId(net.id.0) }));
     }
+    let loots = lootable.is_some();
+    if let Some(state) = lootable {
+        world.entity_mut(c).insert(state);
+        super::lootable_corpse::setup_horse(world, e, c);
+    }
     crate::lifecycle::server_init(world, c);
+    if loots {
+        super::lootable_corpse::server_init(world, c);
+    }
     crate::entity::network::send_network_update_immediate(world, c);
     let launch = crate::item_physics::velocity::corpse_launch(world);
     let shape = body(world, prefab);
     crate::item_physics::settle(world, c, launch, shape, crate::item_physics::net_position::RATE);
+    if loots {
+        super::lootable_corpse::spawn_loot(world, c, net.prefab_id);
+    }
     true
 }
 

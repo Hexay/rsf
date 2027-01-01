@@ -28,6 +28,7 @@ pub fn unhide_entering(world: &mut World, group: u32) {
         let step = {
             let mut p = world.resource_mut::<Puppets>();
             let Some(a) = p.list.iter_mut().find(|a| a.uid == uid) else { continue };
+            a.begun = true;
             a.events.pop_front()
         };
         if let Some((_, Event::Step(s))) = step {
