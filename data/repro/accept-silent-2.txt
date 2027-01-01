@@ -1,0 +1,383 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 4`, rally 440,360: boat and train commands older recordings hold only refused or
+# silent. A queued answer is repeated five times, no command on the same target close before it. Station, hulls and wheel: accept-boats-3.
+# Bots: 0 builds the boat, then its engine and wheel; 1 its anchor; 2 rowboat, submarine, a pumpkin and a gear box; 3 a tugboat's list and a workcart.
+strict
+joined
+as 0
+give -321247698 1
+give -151838493 6000
+give -946369541 400
+give -1866909924 1
+give 405905095 1
+give -2115299615 1
+give 829641693 1
+console baseboat.drift_speed 0
+console global.teleportpos -901,2,-899.1
+wait 800
+console entity.spawn boatbuildingstation.deployed -900,0,-900 0,0,1
+wait 1500
+stand 4
+console global.teleportpos -900,-0.65,-904.5
+wait 600
+place -321247698 hull_square 4 -900 -908 0.5
+try need hull_square 12
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/4
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/2
+try onto -1866909924 steeringwheel.deployed hull_square
+console global.teleportpos -896,-0.65,-904.5
+wait 600
+try onto 405905095 sail.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try onto -2115299615 smallengine.deployed hull_square
+console global.teleportpos -904,-0.65,-904.5
+wait 600
+try socket -321247698 hull_square hull_square hull_square/sockets/foundation-mid/3
+console global.teleportpos -907,-0.65,-904.5
+wait 600
+try socket 829641693 anchor.deployed hull_square hull_square/sockets/anchor/4
+console global.teleportpos -901,0.2,-898.6
+wait 600
+rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 1000
+try need playerboat 40
+console global.teleportpos -904,0.65,-906.9
+wait 800
+try fuel smallengine.deployed -946369541 100
+meet 1 2
+# the engine, with nobody at the wheel, while the other player works the anchor; the list after it, since a filled list shuts that player out
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOn
+wait 2000
+try rpc smallengine.deployed SmallEngine.TurnOff
+wait 20000
+meet 2 2
+# edit and finish from the wheel, 5 s of cooldown each; the last finish takes the station along as an item, which deploys it again
+console global.teleportpos -901,0.65,-906.9
+wait 800
+try rpc steeringwheel.deployed SteeringWheel.RequestEditBoat
+wait 6000
+try rpc steeringwheel.deployed SteeringWheel.RequestFinishBuilding
+wait 6000
+try rpc steeringwheel.deployed SteeringWheel.RequestEditBoat
+wait 6000
+try rpc steeringwheel.deployed SteeringWheel.RequestFinishBuildingFromWheel
+wait 5000
+try ride steeringwheel.deployed 0 0.2 -1 2000
+try rpc steeringwheel.deployed SteeringWheel.RequestDeployAndEditBoat
+wait 6000
+try beside boatbuildingstation.deployed
+wait 1000
+try rpc boatbuildingstation.deployed BoatBuildingStation.ClearArea
+wait 3000
+as 3
+# the tugboat's list, changed from its helm only; another player's id is added by its driver
+stand 20
+give -946369541 200
+console global.teleportpos -740,1,-960
+wait 9000
+console entity.spawn tugboat -740,0.3,-940 -1,0,0
+wait 3000
+ride tugboat 0 5.95 3.3 1000
+try rpc tugboat BaseMountable.RPC_WantsMount
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.AddSelfAuthorize
+wait 2000
+try rpca tugboat_privilege VehiclePrivilege.AddAuthorize hex:09fc8725ffff0f01
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.RemoveSelfAuthorize
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.ClearList
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.AddSelfAuthorize
+wait 2000
+try rpca tugboat_privilege VehiclePrivilege.AddAuthorize hex:09fc8725ffff0f01
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.RemoveSelfAuthorize
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.ClearList
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.AddSelfAuthorize
+wait 2000
+try rpca tugboat_privilege VehiclePrivilege.AddAuthorize hex:09fc8725ffff0f01
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.RemoveSelfAuthorize
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.ClearList
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.AddSelfAuthorize
+wait 2000
+try rpca tugboat_privilege VehiclePrivilege.AddAuthorize hex:09fc8725ffff0f01
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.RemoveSelfAuthorize
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.ClearList
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.AddSelfAuthorize
+wait 2000
+try rpca tugboat_privilege VehiclePrivilege.AddAuthorize hex:09fc8725ffff0f01
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.RemoveSelfAuthorize
+wait 2000
+try rpc tugboat_privilege VehiclePrivilege.ClearList
+wait 2000
+try dismount
+as 1
+console global.teleportpos -899,2,-899.1
+wait 25000
+meet 1 2
+try ride playerboat -4.7 1.1 0.2 1000
+try rpc anchor.deployed Anchor.LowerAnchor
+wait 7000
+try rpc anchor.deployed Anchor.RaiseAnchor
+wait 7000
+try rpc anchor.deployed Anchor.LowerAnchor
+wait 7000
+try rpc anchor.deployed Anchor.RaiseAnchor
+wait 7000
+try rpc anchor.deployed Anchor.LowerAnchor
+wait 7000
+try rpc anchor.deployed Anchor.RaiseAnchor
+wait 7000
+try rpc anchor.deployed Anchor.LowerAnchor
+wait 7000
+try rpc anchor.deployed Anchor.RaiseAnchor
+wait 7000
+try rpc anchor.deployed Anchor.LowerAnchor
+wait 7000
+try rpc anchor.deployed Anchor.RaiseAnchor
+wait 7000
+console global.teleportpos -880,0.3,-890
+meet 2 2
+# a car lift with a bare chassis: its keypad left by the dead, and the chassis' destruction started and called off
+flat -250 450 14
+clear 22
+animals 200
+try spawn electrical.modularcarlift.deployed 0 -242 440
+try spawn generator.small 0 -236 440
+try teleport -246.5 440
+wait 1500
+try wire generator.small 0 electrical.modularcarlift.deployed 0
+try console entity.spawn car_chassis_3module.entity -242,5.4,440
+wait 2500
+stand 3.6
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartKeycodeEntry
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DiedWithKeypadOpen
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartKeycodeEntry
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DiedWithKeypadOpen
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartKeycodeEntry
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DiedWithKeypadOpen
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartKeycodeEntry
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DiedWithKeypadOpen
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartKeycodeEntry
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_DiedWithKeypadOpen
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StopDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StopDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StopDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StopDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StartDestroyingChassis
+wait 2000
+try rpca electrical.modularcarlift.deployed ModularCarGarage.RPC_StopDestroyingChassis
+wait 2000
+as 2
+give -946369541 100
+console global.teleportpos -960,1,-660
+wait 9000
+console entity.spawn rowboat -960,0.3,-655 0,0,1
+wait 3000
+ride rowboat 0.6 0.6 -2.2 1000
+facing rowboat
+wait 300
+mount rowboat
+fuel rowboat -946369541 50
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 00
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 00
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 00
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 00
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 01
+wait 2000
+try rpcx rowboat MotorRowboat.RPC_EngineToggle 00
+wait 2000
+dismount
+console global.teleportpos -920,1,-660
+wait 1000
+console entity.spawn submarinesolo.entity -920,-0.5,-655 0,0,1
+wait 4000
+try ride submarinesolo.entity 0 1 -1 1000
+try facing submarinesolo.entity
+wait 300
+try rpc submarinesolo.entity BaseMountable.RPC_WantsMount
+wait 1500
+try rpc submarinesolo.entity BaseSubmarine.RPC_OpenTorpedoStorage
+wait 1500
+try rpc submarinesolo.entity BaseSubmarine.RPC_OpenTorpedoStorage
+wait 1500
+try dismount
+# the pumpkin and the gear box of accept-silent-1 again, whose clean answers there were too few for the chance test
+teleport 653.5 -241
+wait 2000
+try spawn carvable.pumpkin 0 651.5 -241
+try spawn GearBox 0 654.4 -242.3
+try spawn generator.small 0 656.5 -244.5
+try give 479143914 5
+try give -144417939 1
+try teleport 656 -243.2
+try wire generator.small 0 GearBox 0
+try teleport 653.5 -241
+stand 2.8
+wait 2000
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae42608200
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae42608200
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+try rpca carvable.pumpkin CarvablePumpkin.UpdateSign i32:0 bytes:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.BeginRotate
+wait 1800
+try rpc GearBox ItemRestrictedWheelSwitch.CancelRotate
+wait 1800
+# a battering ram's door
+stand 20
+teleport -258 462
+wait 2000
+try spawn batteringram.entity 0 -262 466
+wait 2500
+try beside batteringram.entity
+wait 1000
+try rpca batteringram.entity BatteringRam.RPC_OpenDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_CloseDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_OpenDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_CloseDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_OpenDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_CloseDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_OpenDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_CloseDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_OpenDoor
+wait 4000
+try rpca batteringram.entity BatteringRam.RPC_CloseDoor
+wait 4000
+as 3
+teleport 440 362
+wait 2000
+console entity.spawn workcart.entity 449.2,5.9,364 0.375,0,-0.927
+console entity.spawn trainwagonunloadable.entity 457.5,5.9,343.6 0.375,0,-0.927
+wait 4000
+try need workcart.entity 60
+try need trainwagonunloadable.entity 60
+try beside trainwagonunloadable.entity
+try rpc trainwagonunloadable.entity TrainCarUnloadable.RPC_Open
+wait 1500
+try rpc trainwagonunloadable.entity TrainCarUnloadable.RPC_Open
+wait 1500
+stand 20
+ride workcart.entity 0.2 1.6 2 1500
+try rpc workcart.entity TrainEngine.RPC_OpenFuel
+wait 1500
+try rpc workcart.entity TrainCar.RPC_OpenItemStorage
+wait 1500
+try rpc workcart.entity TrainEngine.RPC_OpenFuel
+wait 1500
+try rpc workcart.entity TrainCar.RPC_OpenItemStorage
+wait 1500
+fuel workcart.entity -946369541 100
+mount workcart.entity
+try press 2 300
+wait 2500
+try press 2 200
+wait 200
+try press 2 200
+wait 9000
+try rpcx workcart.entity TrainCar.RPC_WantsUncouple 01
+wait 6000
+try rpcx workcart.entity TrainCar.RPC_WantsUncouple 01
+wait 6000
+try rpcx workcart.entity TrainCar.RPC_WantsUncouple 01
+wait 6000
+try rpcx workcart.entity TrainCar.RPC_WantsUncouple 01
+wait 6000
+try rpcx workcart.entity TrainCar.RPC_WantsUncouple 01
+wait 2000
+try press 4 1600
+wait 4000

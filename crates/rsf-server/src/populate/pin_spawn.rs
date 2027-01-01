@@ -61,7 +61,7 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
             }
             continue;
         };
-        let (position, rotation) = p.pose();
+        let (position, rotation) = crate::animal::shadow::spawn_pose(world, p);
         let tf = Transform { position, rotation };
         let pops = &s.handler.populations;
         // A recorded population also covers a LIVE prefab's pin, which `placeable` gives none (IsPopulationSpawn).

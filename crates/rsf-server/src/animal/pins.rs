@@ -20,6 +20,9 @@ pub struct AnimalPin {
     pub leaves: Vec<f64>,
     #[serde(default)]
     pub regroups: Vec<Regroup>,
+    /// Its group switches before its first sighting, each sent to nobody.
+    #[serde(default)]
+    pub unseen: Vec<Regroup>,
     /// Animation RPCs (`RootMotionPlayer`'s `CL_PlayMontage*` / `CL_StopMontage`).
     #[serde(default)]
     pub rpcs: Vec<RpcPin>,

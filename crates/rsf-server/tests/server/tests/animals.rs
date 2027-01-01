@@ -19,11 +19,11 @@ use crate::math::Vec3;
 use crate::sim::Content;
 use crate::truth::StringPool;
 
-const BEAR: u32 = 1_799_741_974;
+pub(super) const BEAR: u32 = 1_799_741_974;
 const BEAR_CORPSE: u32 = 4_102_891_990;
 const PANTHER: u32 = 0x7300_0010;
 
-fn content() -> Content {
+pub(super) fn content() -> Content {
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
     pool["byName"]["rpc_playnpcattackimpactsound"] = json!(0x7300_0011);
