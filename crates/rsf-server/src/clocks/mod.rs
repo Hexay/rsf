@@ -30,7 +30,7 @@ pub mod tick;
 pub mod spoil_swap;
 pub use spoil::refrigerate_food;
 mod turret;
-pub use turret::send_aim_dir;
+pub use turret::{late_sends, send_aim_dir};
 pub mod vanilla;
 
 use bevy_ecs::prelude::*;
@@ -207,6 +207,11 @@ pub fn frame(world: &mut World) {
 fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (at, id, tick) in due(&mut c.turret, now) {
         let Some(e) = entity(world, id) else { continue };
+        if tick.dt().is_some() {
+            // ours' frame can span several of vanilla's: a send between two ticks stays there
+            let between = c.late_aims.extract_if(.., |l| *l == id).count();
+            (0..between).for_each(|_| turret::send(world, c, id));
+        }
         let st = c.turrets.entry(id).or_insert_with(|| turret::init(world, e, &tick));
         match tick.dt() {
             Some(dt) => {
@@ -216,11 +221,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
                     crate::autoturret::replay::idled(world, e, st);
                 }
             }
-            None => {
-                let player = crate::autoturret::replay::send_state(world, e, st);
-                let targeting = player.unwrap_or_else(|| c.sentries.has_target(world, id));
-                turret::send_aim_dir(world, e, st.aim, &mut st.last_sent, targeting);
-            }
+            None => c.late_aims.push(id),
         }
     }
     sentry::frame(world, c, now);

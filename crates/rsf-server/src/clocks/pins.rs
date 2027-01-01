@@ -270,6 +270,9 @@ pub struct ClockPins {
     pub fish_order: Vec<i32>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
+    /// The frame's `SendAimDir` runs, until `InvokeHandler.LateUpdate` (`super::turret::late_sends`).
+    #[serde(skip)]
+    pub late_aims: Vec<u64>,
     #[serde(skip)]
     pub sentries: super::sentry::Sentries,
     /// `MonumentBlocker.gracePeriodTimer` per net id.
