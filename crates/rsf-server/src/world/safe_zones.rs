@@ -4,6 +4,8 @@
 //! without the shape fields reads as a sphere of the world radius at the bounds centre.
 //! Membership (`InSafeZone`): `safe_zone_trigger`.
 
+use std::collections::BTreeMap;
+
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3, quat, v3};
@@ -30,8 +32,9 @@ pub struct SafeZone {
     pub interest_layers: i32,
 }
 
+/// And the zones each NPC player is in (a player's are its own).
 #[derive(Resource, Debug, Default)]
-pub struct SafeZones(pub Vec<SafeZone>);
+pub struct SafeZones(pub Vec<SafeZone>, pub BTreeMap<Entity, super::safe_zone_trigger::Contacts>);
 
 impl SafeZone {
     /// port: TriggerSafeZone.PassesHeightChecks
@@ -129,7 +132,7 @@ pub fn load_world(world: &mut World, size: u32, seed: u32) {
         return;
     };
     let zones = parse(&v, &world.resource::<crate::truth::Prefabs>().monument_triggers).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    world.insert_resource(SafeZones(zones));
+    world.insert_resource(SafeZones(zones, BTreeMap::new()));
 }
 
 pub fn load(world: &mut World) {

@@ -98,10 +98,13 @@ impl SharkEnv for Host<'_> {
     fn players_in_sphere_fast(&mut self, p: V3, radius: f32) -> Vec<(u64, bool)> {
         crate::animal::players_in_sphere(self.world, p, radius).into_iter().map(|id| (id, false)).collect()
     }
-    /// port: SimpleShark.ValidTarget — TODO(exact): `ai.ignoreplayers` and `SimpleAIMemory.PlayerIgnoreList`.
+    /// port: SimpleShark.ValidTarget
     #[crate::probe::hit]
     fn valid_target(&mut self, player: u64) -> bool {
         let Some(t) = self.player(player) else { return false };
+        if crate::npc::ignored::all_players(self.world) || crate::npc::ignored::contains(self.world, t) {
+            return false;
+        }
         let (from, eyes) = (self.position(), arr(bounds::eyes_position(self.world, t)));
         let hidden = self
             .world

@@ -147,6 +147,10 @@ impl Host for Live<'_> {
         Some(self.ammo_fraction_left())
     }
     fn best_target(&mut self) -> Option<Option<u64>> {
+        // ScarecrowNPC.GetBestTarget: null
+        if crate::npc::is_scarecrow(self.w, self.e) {
+            return Some(None);
+        }
         let (me, eyes, fwd) = (self.me(), self.eyes(), self.body_forward());
         let (range, cone) = (self.b.senses.p.max_range, self.b.senses.p.vision_cone);
         Some(self.senses_with(|s, h| best_target(s, me, eyes, fwd, range, cone, h)))
