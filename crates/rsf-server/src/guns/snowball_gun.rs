@@ -23,13 +23,15 @@ fn override_projectile(world: &World, w: Entity) -> Option<i32> {
     Some(world.resource::<ItemDefinitions>().by_name(&name)?.itemid)
 }
 
-/// port: BaseProjectile.get_PrimaryMagazineAmmo, SnowballGun.get_PrimaryMagazineAmmo — the itemid, 0: none.
+/// port: BaseProjectile.get_PrimaryMagazineAmmo — the itemid, 0: none.
+/// port: SnowballGun.get_PrimaryMagazineAmmo
 #[crate::probe::hit]
 pub fn primary_magazine_ammo(world: &World, w: Entity) -> i32 {
     override_projectile(world, w).unwrap_or_else(|| world.get::<Magazine>(w).map_or(0, |m| m.ammo_type))
 }
 
-/// port: BaseProjectile.get_CanRefundAmmo, SnowballGun.get_CanRefundAmmo
+/// port: BaseProjectile.get_CanRefundAmmo
+/// port: SnowballGun.get_CanRefundAmmo
 #[crate::probe::hit]
 pub fn can_refund_ammo(world: &World, w: Entity) -> bool {
     !is_snowball_gun(world, w)
