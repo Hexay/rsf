@@ -54,8 +54,8 @@ sits between UpdateSubscriptions and ConnectedPlayersUpdate's queue flush).
    (expired) → forgotten, `EntityDestroy` of every child (seen or not), then the player. Both go
    through `children` in add order, held or not (a phone's mobile inventory, a parented entity).
 
-`ShouldNetworkTo` (`entity::save::should_network_to` → `occlusion::network_to`): a player, or a
-held entity through its owner, reaches another occlusion-supporting player only if the frame cache
+`ShouldNetworkTo` (`entity::save::should_network_to` → `occlusion::network_to`): a player, and
+every child that inherits its network group (held or not, a child's own too), reaches another occlusion-supporting player only if the frame cache
 has the pair. Positions (`send_network_positions`) go to the player's `unoccludedSubscribers`;
 `SendNetworkUpdate_Position` filters by `ShouldNetworkTo`. Bots (`userID < 10000000`, the unit
 tests' 11/22) never take part (`SupportsServerOcclusion`).

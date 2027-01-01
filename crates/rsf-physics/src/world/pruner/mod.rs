@@ -5,6 +5,7 @@
 
 mod entities;
 mod node_test;
+mod obb_test;
 #[cfg(test)]
 mod tests;
 mod walk;

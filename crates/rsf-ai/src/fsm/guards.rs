@@ -108,6 +108,12 @@ pub fn near_fire(target: V3, fire: V3, owner: V3, only_see_fire_when_close: bool
     if only_see_fire_when_close { near_fire && near_us } else { near_fire }
 }
 
+/// `Trans_TargetInRange`'s `TimeToPredict`: where a player at `at` with `inferedVelocity` `v` will
+/// be, sideways motion (along the owner's `right`) left out.
+pub fn predicted_position(at: V3, v: V3, owner_right: V3, time: f32) -> V3 {
+    math::add(at, math::scale(rsf_unity::arr::project_on_plane(v, owner_right), time))
+}
+
 /// port: Rust.Ai.Gen2.Trans_TargetInFront.EvaluateInternal
 /// `angle` defaults to 90.
 pub fn target_in_front(e: &mut impl GuardEnv, angle: f32) -> bool {

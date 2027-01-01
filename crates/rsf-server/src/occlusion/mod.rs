@@ -156,10 +156,8 @@ pub fn cached_visibility(world: &World, this: u64, ent: u64) -> bool {
     world.get_resource::<Occlusion>().is_some_and(|o| o.frame.contains(&(this, ent)))
 }
 
-/// [`player_network_to`] for a player `target`; a held entity asks for its owner
-/// (BaseEntity.ShouldNetworkTo's inherit); any other entity passes.
+/// [`player_network_to`] for a player `target`; any other entity passes.
 pub fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {
-    let target = crate::entity::held::owner_player(world, target).unwrap_or(target);
     world.get::<Player>(target).is_none() || player_network_to(world, target, viewer)
 }
 

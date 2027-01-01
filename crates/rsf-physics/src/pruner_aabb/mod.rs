@@ -20,6 +20,7 @@ mod tree_refit;
 
 use crate::math::Aabb;
 use pool::{INVALID, Pool};
+pub(crate) use ray::RayTest;
 pub use ray::sphere_sweep_box;
 use tree::{Build, LIMIT, Tree, TreeMap};
 
