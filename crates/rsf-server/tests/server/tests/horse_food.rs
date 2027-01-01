@@ -45,14 +45,38 @@ fn a_hurt_horse_eats_what_is_dropped_before_it() {
 fn a_horse_left_alone_eats_what_is_dropped_before_it() {
     let _lock = one_scene();
     let mut r = Rider::mounted();
-    let seat = crate::vehicle::seats_of(r.h.sim.world_mut(), r.horse)[0];
-    let entity = crate::deployable::ctx::net_id(r.h.sim.world(), seat);
-    r.h.send(1, super::metabolism_fixture::rpc(entity, crate::vehicle::mount::RPC_WANTS_DISMOUNT, vec![]));
-    assert!(!r.rides());
+    r.dismount();
     for asleep in [false, true] {
         feed(&mut r, 100.0, 1.4, 1);
         assert_eq!(left(&mut r, 8), 0, "asleep {asleep}");
     }
+}
+
+/// Vanilla's four horses spawned at y 2.4 in `tow-horse-v1`: asleep from the first fixed step, in the air till mounted.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_horse_spawned_in_the_air_sleeps_there_until_it_is_mounted() {
+    let _lock = one_scene();
+    let mut r = Rider::mounted();
+    r.hold(0, 64);
+    r.beside_a_new_one(1.0);
+    let spawned = r.at().position.y;
+    feed(&mut r, 100.0, 1.4, 1);
+    assert_eq!(left(&mut r, 4), 1, "it isn't grounded, so it finds no food");
+    assert_eq!(r.at().position.y, spawned);
+    assert!(r.has(crate::base::flags::RESERVED7), "stationary");
+    r.mount();
+    let mut y = vec![spawned];
+    for _ in 0..4 {
+        r.hold(0, 1);
+        y.push(r.at().position.y);
+    }
+    let falls: Vec<f32> = y.windows(2).map(|w| w[0] - w[1]).filter(|d| *d != 0.0).collect();
+    // vanilla's first two: 2.4 -> 2.2648735 -> 1.9954643, both free of the ground
+    for (ours, vanilla) in falls.iter().zip([0.135_126_6, 0.269_409_2]) {
+        assert!((ours - vanilla).abs() < 1e-5, "{falls:?}");
+    }
+    assert!(falls.len() >= 2, "{y:?}");
 }
 
 #[test]
