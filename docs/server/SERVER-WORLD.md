@@ -27,7 +27,7 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
 ### Safe zones
 
 `world::safe_zones`: `TriggerSafeZone.allSafeZones` from truth `safezones.<size>.<seed>.json`
-(1000/12345: the fishing village sphere). `world::safe_zone_trigger`: membership of players and
+(1000/12345: the fishing village sphere), on a map without one from its prefabs (`world::scene_files`). `world::safe_zone_trigger`: membership of players and
 vehicles (monument zones' `interestLayers` = Vehicle World + Player Server, from
 `rsf-assets-scan --behaviour TriggerSafeZone`), each physics step's trigger contacts
 (`trigger_overlap`, not a query: no transform sync, as TriggerParent and hurt triggers), applied

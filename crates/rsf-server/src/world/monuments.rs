@@ -10,7 +10,7 @@ use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 use serde_json::Value;
 
-use super::WorldInfo;
+use super::{WorldInfo, scene_files};
 use crate::math::Vec3;
 use crate::truth::StringPool;
 
@@ -38,8 +38,8 @@ impl Monuments {
     }
 }
 
-/// The per-world file's `shouldDisplayOnMap` records as `OBB(position, rotation, Bounds)`.
-fn displayed(json: &Value) -> Vec<Obb> {
+/// The world's records ([`scene_files`]) as `OBB(position, rotation, Bounds)`, all or the `shouldDisplayOnMap` ones.
+fn standing(json: &Value, all: bool) -> Vec<Obb> {
     let bits = |m: &Value| -> Option<PVec3> {
         let b: Vec<f32> = m.get("positionBits")?.as_array()?.iter().map(|h| Some(f32::from_bits(u32::from_str_radix(h.as_str()?, 16).ok()?))).collect::<Option<_>>()?;
         Some(v3(*b.first()?, *b.get(1)?, *b.get(2)?))
@@ -48,7 +48,7 @@ fn displayed(json: &Value) -> Vec<Obb> {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|m| m.get("shouldDisplayOnMap").and_then(Value::as_bool) == Some(true))
+        .filter(|m| all || m.get("shouldDisplayOnMap").and_then(Value::as_bool) == Some(true))
         .filter_map(|m| {
             let q = |k: &str| m.get("rotation").and_then(|o| o.get(k)).and_then(Value::as_f64).unwrap_or(0.0) as f32;
             let bounds = Bounds { center: vec(m, "boundsCenter"), extents: vec(m, "boundsSize") * 0.5 };
@@ -112,9 +112,11 @@ pub fn load(world: &mut World) {
             obbs.push(Obb::new(at, v3(1.0, 1.0, 1.0), rot.mul_native(l.rotation), l.bounds));
         }
     }
-    let info = world.resource::<WorldInfo>();
-    let own = world.resource::<crate::config::ServerConfig>().truth.join(format!("monuments.{}.{}.json", info.size, info.seed));
-    let displayed = std::fs::read_to_string(&own).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map_or_else(Vec::new, |j| displayed(&j));
-    tracing::info!("monuments: {} placed, {} on the map ({})", obbs.len(), displayed.len(), own.display());
+    let own = scene_files::read(world, "monuments").unwrap_or(Value::Null);
+    if crate::truth::per_world::require(world, "monuments").is_none() && !own.is_null() {
+        obbs = standing(&own, true);
+    }
+    let displayed = standing(&own, false);
+    tracing::info!("monuments: {} placed, {} on the map", obbs.len(), displayed.len());
     world.insert_resource(Monuments { obbs, displayed, ..Default::default() });
 }

@@ -175,10 +175,7 @@ fn read(dir: &std::path::Path, name: &str) -> Value {
 pub fn install(world: &mut World) {
     let dir = world.resource::<crate::config::ServerConfig>().truth.clone();
     let heli = read(&dir, "heli.json");
-    let mons = match world.get_resource::<crate::world::WorldInfo>() {
-        Some(w) => read(&dir, &format!("monuments.{}.{}.json", w.size, w.seed)),
-        None => Value::Null,
-    };
+    let mons = crate::world::scene_files::read(world, "monuments").unwrap_or(Value::Null);
     let monuments = mons.get("monuments").and_then(Value::as_array).into_iter().flatten().filter_map(monument).collect();
     world.insert_resource(HeliData { params: params(&heli), monuments });
 }

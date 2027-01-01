@@ -18,7 +18,9 @@ fn per_world_missing_names_each_absent_file() {
     assert_eq!(names(3000, 7), ["shore.3000.7.bin"], "the map's entities are worked out");
     assert_eq!(names(3000, 8).len(), FILES.len() - 2);
     std::fs::write(dir.join("mapscene.json"), "").unwrap();
-    assert_eq!(names(3000, 8).len(), FILES.len() - 3, "so are its spawn groups");
+    assert_eq!(names(3000, 8).len(), FILES.len() - 8, "so are its spawn groups, radiation, monuments, safe zones, power access points and spawn points");
+    std::fs::write(dir.join("validbounds.json"), "").unwrap();
+    assert_eq!(names(3000, 8).len(), FILES.len() - 9, "any map's bounds do");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

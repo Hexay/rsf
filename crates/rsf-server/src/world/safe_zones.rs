@@ -115,7 +115,9 @@ pub fn parse(v: &Value, monuments: &crate::truth::triggers::MonumentTriggers) ->
     let mut out = Vec::new();
     for z in v.get("safeZones").and_then(Value::as_array).into_iter().flatten() {
         let path = z.get("$path").and_then(Value::as_str).unwrap_or_default();
-        let layers = monuments.record_at(path).ok_or_else(|| format!("safezones: no monumenttriggers.json record for `{path}`"))?.interest_layers;
+        let own = z.get("interestLayers").and_then(Value::as_i64).and_then(|l| i32::try_from(l).ok());
+        let listed = || monuments.record_at(path).map(|r| r.interest_layers);
+        let layers = own.or_else(listed).ok_or_else(|| format!("safezones: no monumenttriggers.json record for `{path}`"))?;
         out.extend(zone(z, layers));
     }
     Ok(out)
@@ -124,15 +126,18 @@ pub fn parse(v: &Value, monuments: &crate::truth::triggers::MonumentTriggers) ->
 /// The zones of world `size`/`seed` from the truth dir in `cfg.truth`.
 pub fn load_world(world: &mut World, size: u32, seed: u32) {
     let path = world.resource::<crate::config::ServerConfig>().truth.join(format!("safezones.{size}.{seed}.json"));
-    let Some(v) = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else {
-        world.insert_resource(SafeZones::default());
-        return;
-    };
-    let zones = parse(&v, &world.resource::<crate::truth::Prefabs>().monument_triggers).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    world.insert_resource(SafeZones(zones));
+    install(world, std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()));
 }
 
+/// The loaded world's (`world::scene_files`).
 pub fn load(world: &mut World) {
-    let Some((size, seed)) = world.get_resource::<super::WorldInfo>().map(|w| (w.size, w.seed)) else { return };
-    load_world(world, size, seed);
+    if world.contains_resource::<super::WorldInfo>() {
+        let v = super::scene_files::read(world, "safezones");
+        install(world, v);
+    }
+}
+
+fn install(world: &mut World, v: Option<Value>) {
+    let zones = v.map(|v| parse(&v, &world.resource::<crate::truth::Prefabs>().monument_triggers).unwrap_or_else(|e| panic!("{e}")));
+    world.insert_resource(SafeZones(zones.unwrap_or_default()));
 }

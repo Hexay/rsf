@@ -138,7 +138,7 @@ impl PhysicsWorld {
             ..MapBuild::default()
         };
         let (mut nested, mut surfaces, mut placed) = (Vec::new(), Vec::new(), Vec::new());
-        for MapPlacement { id, position, rotation, scale, gone, woken, .. } in placements {
+        for (at, MapPlacement { id, position, rotation, scale, gone, woken, .. }) in (0u32..).zip(placements) {
             let before = (statics.len(), ignores.len(), prevent.len(), triggers.len(), water.len());
             placed.push((before.0 as u32, id));
             for n in library.nested_entities(id, position, rotation, scale) {
@@ -150,6 +150,7 @@ impl PhysicsWorld {
             library.instantiate_variants(id, &woken, position, rotation, scale, &mut statics, &mut excludes);
             library.instantiate_ignores(id, position, rotation, scale, &mut ignores);
             library.instantiate_prevent(id, position, rotation, scale, &mut prevent);
+            prevent[before.2..].iter_mut().for_each(|(_, tag)| tag.placement = at);
             library.instantiate_triggers(id, position, rotation, scale, 0, &mut triggers);
             library.instantiate_water_ignores(id, position, rotation, scale, 0, &mut water);
             if !gone.is_empty() {

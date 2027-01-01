@@ -9,11 +9,9 @@ use crate::math::Vec3;
 
 const ACCESS_POINT: &str = "assets/prefabs/io/electric/generators/powergrid_powerline_io.static.prefab";
 
-/// The world's `PowerlinePowergridAccessPointSpawn` poses (position, rotation quaternion), when
-/// the truth dump is of this world.
+/// The world's `PowerlinePowergridAccessPointSpawn` poses (position, rotation quaternion).
 fn spawns(world: &World) -> Vec<([f32; 3], [f32; 4])> {
-    let Some(path) = crate::truth::per_world::require(world, "powerlinespawns") else { return Vec::new() };
-    let Some(v) = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else { return Vec::new() };
+    let Some(v) = crate::world::scene_files::read(world, "powerlinespawns") else { return Vec::new() };
     let info = world.resource::<crate::world::WorldInfo>();
     let int = |k: &str| v.get(k).and_then(|x| x.as_u64());
     if int("seed") != Some(u64::from(info.seed)) || int("size") != Some(u64::from(info.size)) {
