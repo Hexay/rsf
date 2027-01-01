@@ -1,6 +1,7 @@
 //! A camper's beds: whoever sits on a bed's seat clears that bed, nobody else.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::{Quat, v3};
 use serde_json::{Value, json};
 
 use super::car_lift_car::{id, spawn};
@@ -8,9 +9,15 @@ use super::damage_fixture::{Fight, player};
 use super::held_tools::{call, content_with};
 use crate::base::bag::{Bag, is_public};
 use crate::base::bag_rpc::assign_to_user;
+use crate::entity::NetworkDirty;
 use crate::entity::save::{SaveInfo, save};
 use crate::math::Vec3;
+use crate::math::unity::transform::local;
+use crate::vehicle::conditionals::ModuleConditionals;
+use crate::vehicle::conditionals::camper::post_conditional_refresh;
+use crate::vehicle::conditionals::data::{Conditional, ModuleData, ModuleDef, SeatConfig};
 use crate::vehicle::spawned::MountPointSeats;
+use crate::weapons::world_object::Parented;
 
 const MODULE: u32 = 0x7712_0001;
 const SEAT: u32 = 0x7712_0002;
@@ -121,6 +128,40 @@ fn only_somebody_seated_on_the_module_renames_or_claims_a_bed() {
     let me = crate::base::lock::user(c.f.h.sim.world(), a);
     assert_eq!(c.owners(), [me, OWNER], "any seat of the module will do");
     assert_eq!(c.names()[0], "mine");
+}
+
+#[test]
+fn a_refresh_moves_and_sends_each_seat() {
+    let mut c = Camper::new();
+    let w = c.f.h.sim.world_mut();
+    let module = crate::children::parent_of(w, c.seats[0]).unwrap();
+    let spots = [1.0, 2.0].map(|x| Some(vec![local(v3(x, 0.0, 0.0), Quat::IDENTITY)]));
+    let active = Conditional {
+        on_health: false,
+        health: (0.0, 0.0),
+        on_adjacent: false,
+        adjacent: 0,
+        matching: 0,
+        on_lockable: false,
+        lockable: false,
+        sockets: vec![],
+        colliders: vec![],
+        seat_config: Some(SeatConfig { seats: spots.to_vec(), stove: None, storage: None }),
+        path: None,
+    };
+    let def = ModuleDef { visual_group: 0, sockets: 1, conditionals: vec![active], sliders: vec![], switches: vec![] };
+    let mut data = ModuleData::default();
+    data.modules.insert(MODULE, def);
+    w.insert_resource(data);
+    w.entity_mut(module).insert(ModuleConditionals { first_socket: 0, active: vec![true] });
+    for s in c.seats {
+        w.entity_mut(s).remove::<NetworkDirty>();
+    }
+    post_conditional_refresh(w, module);
+    for (s, x) in c.seats.into_iter().zip([1.0, 2.0]) {
+        assert_eq!(w.get::<Parented>(s).unwrap().local_pos.x, x);
+        assert!(w.get::<NetworkDirty>(s).is_some(), "SendNetworkUpdate on each seat");
+    }
 }
 
 #[test]
