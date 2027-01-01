@@ -1,0 +1,134 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 1`, rally 690,-665, RSF_TAP_BODYSTEPS=Bike,BatteringRam,Catapult
+# RSF_TAP_BODYSTEPS_NEAR=8: itemact-throw-s31's ram beside a motorbike, twice at its own place, then on six platforms with
+# bit-equal relative poses; a catapult in a junk pile and in an MLRS as in siege-overlap.txt.
+god
+teleport 693 -672
+wait 1500
+try clear 22
+console entity.spawn 2module_camper 701.53,4.34,-677.29 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi 701.25,3.67,-682.73 -0.418184,0,0.908362
+console entity.spawn slotmachine 699.3,4.22,-678.56 0.592013,0,0.805928
+console entity.spawn mortarpattern 704.95,4.13,-678.56 -0.982156,0,0.188067
+console entity.spawn motorbike 698.86,4.07,-679.88 -0.761764,0,0.647854
+wait 5000
+console entity.spawn batteringram.entity 702.62,3.98,-680.06 -0.844141,0,0.536121
+wait 4000
+try clear 30
+wait 500
+console entity.spawn 2module_camper 701.53,4.34,-677.29 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi 701.25,3.67,-682.73 -0.418184,0,0.908362
+console entity.spawn slotmachine 699.3,4.22,-678.56 0.592013,0,0.805928
+console entity.spawn mortarpattern 704.95,4.13,-678.56 -0.982156,0,0.188067
+console entity.spawn motorbike 698.86,4.07,-679.88 -0.761764,0,0.647854
+wait 5000
+console entity.spawn batteringram.entity 702.62,3.98,-680.06 -0.844141,0,0.536121
+wait 4000
+try clear 30
+wait 500
+teleport -625 -206
+wait 1500
+try clear 10
+console entity.spawn foundation -676,4.9375,-243 0,0,1
+console entity.spawn foundation -676,4.9375,-240 0,0,1
+console entity.spawn foundation -676,4.9375,-237 0,0,1
+console entity.spawn foundation -673,4.9375,-243 0,0,1
+console entity.spawn foundation -673,4.9375,-240 0,0,1
+console entity.spawn foundation -673,4.9375,-237 0,0,1
+console entity.spawn foundation -670,4.9375,-243 0,0,1
+console entity.spawn foundation -670,4.9375,-240 0,0,1
+console entity.spawn foundation -670,4.9375,-237 0,0,1
+console entity.spawn foundation -644,4.9375,-243 0,0,1
+console entity.spawn foundation -644,4.9375,-240 0,0,1
+console entity.spawn foundation -644,4.9375,-237 0,0,1
+console entity.spawn foundation -641,4.9375,-243 0,0,1
+console entity.spawn foundation -641,4.9375,-240 0,0,1
+console entity.spawn foundation -641,4.9375,-237 0,0,1
+console entity.spawn foundation -638,4.9375,-243 0,0,1
+console entity.spawn foundation -638,4.9375,-240 0,0,1
+console entity.spawn foundation -638,4.9375,-237 0,0,1
+console entity.spawn foundation -612,4.9375,-243 0,0,1
+console entity.spawn foundation -612,4.9375,-240 0,0,1
+console entity.spawn foundation -612,4.9375,-237 0,0,1
+console entity.spawn foundation -609,4.9375,-243 0,0,1
+console entity.spawn foundation -609,4.9375,-240 0,0,1
+console entity.spawn foundation -609,4.9375,-237 0,0,1
+console entity.spawn foundation -606,4.9375,-243 0,0,1
+console entity.spawn foundation -606,4.9375,-240 0,0,1
+console entity.spawn foundation -606,4.9375,-237 0,0,1
+console entity.spawn foundation -676,4.9375,-203 0,0,1
+console entity.spawn foundation -676,4.9375,-200 0,0,1
+console entity.spawn foundation -676,4.9375,-197 0,0,1
+console entity.spawn foundation -673,4.9375,-203 0,0,1
+console entity.spawn foundation -673,4.9375,-200 0,0,1
+console entity.spawn foundation -673,4.9375,-197 0,0,1
+console entity.spawn foundation -670,4.9375,-203 0,0,1
+console entity.spawn foundation -670,4.9375,-200 0,0,1
+console entity.spawn foundation -670,4.9375,-197 0,0,1
+console entity.spawn foundation -644,4.9375,-203 0,0,1
+console entity.spawn foundation -644,4.9375,-200 0,0,1
+console entity.spawn foundation -644,4.9375,-197 0,0,1
+console entity.spawn foundation -641,4.9375,-203 0,0,1
+console entity.spawn foundation -641,4.9375,-200 0,0,1
+console entity.spawn foundation -641,4.9375,-197 0,0,1
+console entity.spawn foundation -638,4.9375,-203 0,0,1
+console entity.spawn foundation -638,4.9375,-200 0,0,1
+console entity.spawn foundation -638,4.9375,-197 0,0,1
+console entity.spawn foundation -612,4.9375,-203 0,0,1
+console entity.spawn foundation -612,4.9375,-200 0,0,1
+console entity.spawn foundation -612,4.9375,-197 0,0,1
+console entity.spawn foundation -609,4.9375,-203 0,0,1
+console entity.spawn foundation -609,4.9375,-200 0,0,1
+console entity.spawn foundation -609,4.9375,-197 0,0,1
+console entity.spawn foundation -606,4.9375,-203 0,0,1
+console entity.spawn foundation -606,4.9375,-200 0,0,1
+console entity.spawn foundation -606,4.9375,-197 0,0,1
+console entity.spawn 2module_camper -673.08984375,5.359375,-237.23046875 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi -673.37109375,4.69140625,-242.671875 -0.418184,0,0.908362
+console entity.spawn slotmachine -675.3203125,5.23828125,-238.5 0.592013,0,0.805928
+console entity.spawn mortarpattern -669.671875,5.1484375,-238.5 -0.982156,0,0.188067
+console entity.spawn motorbike -675.76171875,5.08984375,-239.8203125 -0.761764,0,0.647854
+console entity.spawn 2module_camper -641.08984375,5.359375,-237.23046875 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi -641.37109375,4.69140625,-242.671875 -0.418184,0,0.908362
+console entity.spawn slotmachine -643.3203125,5.23828125,-238.5 0.592013,0,0.805928
+console entity.spawn mortarpattern -637.671875,5.1484375,-238.5 -0.982156,0,0.188067
+console entity.spawn motorbike -643.76171875,5.08984375,-239.8203125 -0.761764,0,0.647854
+console entity.spawn 2module_camper -609.08984375,5.359375,-237.23046875 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi -609.37109375,4.69140625,-242.671875 -0.418184,0,0.908362
+console entity.spawn slotmachine -611.3203125,5.23828125,-238.5 0.592013,0,0.805928
+console entity.spawn mortarpattern -605.671875,5.1484375,-238.5 -0.982156,0,0.188067
+console entity.spawn motorbike -611.76171875,5.08984375,-239.8203125 -0.761764,0,0.647854
+console entity.spawn 2module_camper -673.08984375,5.359375,-197.23046875 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi -673.37109375,4.69140625,-202.671875 -0.418184,0,0.908362
+console entity.spawn slotmachine -675.3203125,5.23828125,-198.5 0.592013,0,0.805928
+console entity.spawn mortarpattern -669.671875,5.1484375,-198.5 -0.982156,0,0.188067
+console entity.spawn motorbike -675.76171875,5.08984375,-199.8203125 -0.761764,0,0.647854
+console entity.spawn 2module_camper -641.08984375,5.359375,-197.23046875 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi -641.37109375,4.69140625,-202.671875 -0.418184,0,0.908362
+console entity.spawn slotmachine -643.3203125,5.23828125,-198.5 0.592013,0,0.805928
+console entity.spawn mortarpattern -637.671875,5.1484375,-198.5 -0.982156,0,0.188067
+console entity.spawn motorbike -643.76171875,5.08984375,-199.8203125 -0.761764,0,0.647854
+console entity.spawn 2module_camper -609.08984375,5.359375,-197.23046875 -0.766381,0,-0.642386
+console entity.spawn 1module_taxi -609.37109375,4.69140625,-202.671875 -0.418184,0,0.908362
+console entity.spawn slotmachine -611.3203125,5.23828125,-198.5 0.592013,0,0.805928
+console entity.spawn mortarpattern -605.671875,5.1484375,-198.5 -0.982156,0,0.188067
+console entity.spawn motorbike -611.76171875,5.08984375,-199.8203125 -0.761764,0,0.647854
+spawn junkpile_h 1 -576 -240
+spawn mlrs.entity 1 -576 -200
+wait 3000
+console entity.spawn batteringram.entity -672,5,-240 -0.844141,0,0.536121
+wait 1500
+console entity.spawn batteringram.entity -640,5,-240 -0.844141,0,0.536121
+wait 1500
+console entity.spawn batteringram.entity -608,5,-240 -0.844141,0,0.536121
+wait 1500
+console entity.spawn batteringram.entity -672,5,-200 -0.844141,0,0.536121
+wait 1500
+console entity.spawn batteringram.entity -640,5,-200 -0.844141,0,0.536121
+wait 1500
+console entity.spawn batteringram.entity -608,5,-200 -0.844141,0,0.536121
+wait 1500
+wait 1500
+spawn catapult.entity 1 -575.3 -239.6
+wait 2000
+spawn catapult.entity 1 -575.3 -199.6
+wait 4000
