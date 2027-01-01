@@ -44,9 +44,9 @@ fn bench() -> Option<Bench> {
 }
 
 impl Bench {
-    fn start(&self, w: &mut World, nav: &NavMesh, tiles: Vec<[i32; 2]>) -> Bake {
+    fn start(&self, nav: &NavMesh, tiles: Vec<[i32; 2]>) -> Bake {
         let ctx = worker::Ctx { nav: nav.share(), grid: Grid::new(self.grid.p), inputs: self.inputs.clone(), lib: self.lib.clone(), deep: self.deep.clone() };
-        Bake::start(w, ctx, tiles)
+        Bake::start(ctx, tiles)
     }
 
     /// Ticks until the bake is done: what landed, in order.
@@ -82,7 +82,7 @@ fn every_tile_lands_row_by_row() {
     let tiles = rows(b.grid.p.tile_num);
     let want: Vec<[i32; 2]> = tiles.iter().copied().filter(|&t| b.alone(&mut w, &nav, t)).collect();
     assert!(want.len() > 1000, "{}", want.len());
-    let mut bake = b.start(&mut w, &nav, tiles);
+    let mut bake = b.start(&nav,tiles);
     assert_eq!(nav.change_version(), 0, "nothing is built at the start");
     let landed = b.finish(&mut w, &mut nav, &mut bake);
     assert!(landed == want, "{} landed, {} expected, first apart {:?}", landed.len(), want.len(), landed.iter().zip(&want).find(|(a, b)| a != b));
@@ -100,7 +100,7 @@ fn a_tile_asked_for_again_lands_once_and_last() {
     let mut nav = NavMesh::empty(&b.native, b.grid.p).unwrap();
     let all = rows(b.grid.p.tile_num);
     let tiles: Vec<[i32; 2]> = all.into_iter().filter(|&t| b.alone(&mut w, &nav, t)).take(300).collect();
-    let mut bake = b.start(&mut w, &nav, tiles.clone());
+    let mut bake = b.start(&nav,tiles.clone());
     let parts = Parts { grid: &b.grid, inputs: &b.inputs, lib: &b.lib };
     // some are with the workers now: their results no longer count
     let mut landed = bake.tick(&mut w, &mut nav, &parts);
@@ -113,6 +113,57 @@ fn a_tile_asked_for_again_lands_once_and_last() {
     let mut want: Vec<[i32; 2]> = tiles.iter().enumerate().filter(|(i, _)| ![0, 1, 200].contains(i)).map(|(_, t)| *t).collect();
     want.extend([tiles[200], tiles[0]]);
     assert!(landed == want, "{} landed, {} expected: {:?}", landed.len(), want.len(), landed.iter().rev().take(3).collect::<Vec<_>>());
+}
+
+/// box.wooden.large.
+const CRATE: u32 = 2_206_646_561;
+
+#[test]
+fn a_listed_entity_is_built_round_as_on_a_baked_map() {
+    use rsf_server::entity::colliders::EntityColliders;
+    use rsf_server::entity::{NetId, Networkable, Transform};
+    use rsf_server::math::Vec3;
+    let Some(b) = bench() else { return };
+    assert!(b.lib.prefab(CRATE).is_some_and(|p| !p.is_empty()));
+    let mut w = World::new();
+    let empty = NavMesh::empty(&b.native, b.grid.p).unwrap();
+    let mut alone = NavMesh::empty(&b.native, b.grid.p).unwrap();
+    let mut baked = NavMesh::empty(&b.native, b.grid.p).unwrap();
+    let n = b.grid.p.tile_num[0] / 2;
+    let tiles: Vec<[i32; 2]> = (n - 3..n + 3).flat_map(|y| (n - 3..n + 3).map(move |x| [x, y])).collect();
+    let without = NavMesh::empty(&b.native, b.grid.p).unwrap();
+    let mut bare = b.start(&without, tiles.clone());
+    b.finish(&mut w, &mut without.share(), &mut bare);
+    let ground = |x: f32, z: f32| without.sample_position([x, 10.0, z], [0.5, 500.0, 0.5], false, false);
+    for (i, [x, z]) in [[2.0, 3.0], [-9.5, 4.0], [12.0, -11.0]].into_iter().enumerate() {
+        let y = ground(x, z).unwrap().0[1];
+        let net = Networkable { id: NetId(i as u64 + 1), prefab_id: CRATE, group: None, creation_frame: 0 };
+        w.spawn((net, EntityColliders::default(), Transform { position: Vec3 { x, y, z }, rotation: Vec3 { x: 0.0, y: 30.0 * i as f32, z: 0.0 } }));
+    }
+    let live = collect::live(&mut w, &b.inputs, &b.lib);
+    assert_eq!(live.len(), 3);
+    for &t in &tiles {
+        let c = b.grid.expand(b.grid.tile_bounds(t[0], t[1]));
+        let aabb = (c.min(), c.max());
+        let got = collect::collect(&mut w, live.iter(), &b.inputs, &b.lib, &aabb, false).over(vec![], &b.inputs, &aabb);
+        let data = worker::build(&empty, &b.grid, &b.inputs, &b.lib, &b.deep, Knobs::default(), t, &got).unwrap();
+        alone.add_tile(t[0], t[1], &data);
+    }
+    let mut bake = b.start(&baked, tiles.clone());
+    b.finish(&mut w, &mut baked, &mut bake);
+    let at = |nav: &NavMesh, i: i32| nav.sample_position([(i % 120) as f32 * 0.25 - 15.0, 10.0, (i / 120) as f32 * 0.25 - 15.0], [0.1, 500.0, 0.1], false, false).map(|s| s.0);
+    let differ = |a: &NavMesh, b: &NavMesh| (0..120 * 120).filter(|&i| at(a, i) != at(b, i)).count();
+    assert_eq!(differ(&baked, &alone), 0);
+    let moved = differ(&baked, &without);
+    assert!(moved > 50, "{moved}");
+
+    // one goes: its tiles, asked for again, are built from a list of their own
+    let gone = w.query::<(Entity, &Networkable)>().iter(&w).find(|(_, n)| n.id.0 == 1).unwrap().0;
+    w.despawn(gone);
+    tiles.iter().for_each(|&t| bake.request(t));
+    b.finish(&mut w, &mut baked, &mut bake);
+    let left = differ(&baked, &without);
+    assert!(left > 0 && left < moved, "{left} of {moved}");
 }
 
 #[test]

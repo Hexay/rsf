@@ -159,7 +159,6 @@ pub enum Kind {
     Snowmobile,
     Submarine,
     ModularCar,
-    DiverPropulsion,
     /// `PlayerHelicopter.UpdateNetwork`: no RPC, a network update while driven.
     PlayerHelicopter,
     /// `RidableHorse.UpdateClients` (`CLIENT_HorseUpdate`) while ridden.
@@ -183,8 +182,6 @@ impl Kind {
             Self::Submarine
         } else if info.is("ModularCar") {
             Self::ModularCar
-        } else if info.is("DiverPropulsionVehicle") {
-            Self::DiverPropulsion
         } else if info.is("PlayerHelicopter") {
             Self::PlayerHelicopter
         } else if info.is("RidableHorse") {
@@ -204,7 +201,6 @@ impl Kind {
             Self::Snowmobile => Some(("Snowmobile.UpdateClients", 0.15, 0.02)),
             Self::Submarine => Some((update::SUB_UPDATE, 0.15, 0.02)),
             Self::ModularCar => Some(("ModularCar.UpdateClients", 0.15, 0.02)),
-            Self::DiverPropulsion => Some(("DiverPropulsionVehicle.SendClientUpdate", 0.15, 0.02)),
             Self::PlayerHelicopter => Some((update::HELI_UPDATE, 0.2, 0.05)),
             Self::Horse => Some((engine::horse::UPDATE, 0.333, 0.1)),
             Self::Train => Some((engine::train_car::UPDATE_CLIENTS, 0.15, 0.02)),

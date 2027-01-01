@@ -111,15 +111,18 @@ absent = [
     "rpc flipaim missing rpc updateditemcontainer @ autoturret_deployed: -",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
     "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
+    "rpc flipaim missing effect decal_bullet_flesh_entry_01 @ autoturret_deployed: -",
+    "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc setwantson missing effect fleshbloodimpact @ spookyspeaker: -",
 ]
 causes = [
-    "rpc flipaim missing effect decal_bullet_flesh_entry_01 @ autoturret_deployed: -",
+    "rpc flipaim missing effect decal_bullet_flesh_entry_01 @ autoturret_deployed: npc died: type # initiator # weapon # [npc #]",
     "rpc flipaim missing rpc client_firegun @ autoturret_deployed: -",
-    "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc reqlighttoggle missing effect decal_bullet_flesh_entry_01 @ -: npc died: type # initiator # weapon # [npc #]",
     "rpc requestturnonoff missing effect decal_bullet_flesh_exit_01 @ torchholder.deployed: -",
     "rpc rpc_makebed missing rpc client_firegun @ bed_deployed: -",
     "rpc rpc_showoncompass extra effect decal_bullet_flesh_entry_01 @ bed_deployed: -",
-    "rpc setwantson missing effect fleshbloodimpact @ spookyspeaker: -",
+    "rpc setwantson missing effect fleshbloodimpact @ spookyspeaker: npc died: type # initiator # weapon # [npc #]",
 ]
 accepted = ["0 to 8; all follow from one trigger entry (scarecrow 26169 into sentry 1084) that this older recording doesn't hold, with it added the entry is exact; vanilla's real-time scan fits all 6 timed cases of accept-more-v6 [stack-1230ba] — let through: differ 8>0; state≠ 77>74"]

@@ -84,6 +84,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE | crate::vehicle::engine::train_car::UPDATE_CLIENTS => crate::vehicle::update::lockstep_update_invoke(world, e),
+        crate::vehicle::dpv::UPDATE => crate::vehicle::dpv::send_client_update(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
         crate::vehicle::engine::kayak::DECAY => crate::vehicle::engine::kayak::boat_decay(world, e),

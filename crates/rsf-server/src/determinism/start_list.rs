@@ -46,6 +46,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("Bike", "Bike.BikeDecay", 30.0, 60.0, 6.0),
     ("PlayerHelicopter", crate::vehicle::decay::HELI, 30.0, 60.0, 6.0),
     ("BaseSubmarine", crate::vehicle::decay::SUB, 30.0, 60.0, 6.0),
+    ("DiverPropulsionVehicle", crate::vehicle::dpv::UPDATE, 0.0, 0.15, 0.02),
+    ("DiverPropulsionVehicle", crate::vehicle::decay::DPV, 30.0, 60.0, 6.0),
     ("RidableHorse", "RidableHorse.UpdateClients", 0.0, 0.333, 0.1),
     ("RidableHorse", "RidableHorse.HorseDecay", 30.0, 60.0, 6.0),
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),

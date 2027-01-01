@@ -49,7 +49,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         Some(Kind::Submarine) => submarine(world, e, info, msg),
         Some(Kind::BatteringRam) => battering_ram(world, e, info, msg),
         Some(Kind::ModularCar) => modular_car(world, e, info, msg),
-        Some(Kind::DiverPropulsion) => dpv(world, e, info, msg),
+        _ if is(world, e, "DiverPropulsionVehicle") => dpv(world, e, info, msg),
         _ if is(world, e, "SiegeTower") => siege_tower(world, e, info, msg),
         _ if is(world, e, "Catapult") => catapult(world, e, info, msg),
         _ => {}

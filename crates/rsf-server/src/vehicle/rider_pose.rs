@@ -4,6 +4,7 @@
 //! parents no rider to its seat (`Mounted`) and answers the saves from here.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::Quat;
 
 use super::{Mounted, anchor_rotation, parent_seat};
 use crate::entity::Networkable;
@@ -66,23 +67,44 @@ pub fn seated_position(world: &World, player: Entity, anchor: Vec3) -> Vec3 {
 /// MountPlayer's `OverrideViewAngles(mountAnchor.rotation.eulerAngles)`. Gotcha: a seat on a bone
 /// (horse saddle, bike) is skipped: ours doesn't animate the bone, so its anchor's roll is bogus.
 pub fn face_anchor(world: &mut World, player: Entity, seat: Entity) {
-    if world.get::<crate::weapons::world_object::Parented>(seat).is_some_and(|p| p.bone != 0) {
+    if on_bone(world, seat) {
         return;
     }
     let view = crate::math::unity::euler_angles(anchor_rotation(world, seat)).into();
     crate::entity::player_pins::override_view_angles(world, player, view);
 }
 
-/// `transform.localRotation.eulerAngles` of a rider: identity under a `Parent` seat, else the
-/// anchor's rotation. Gotcha: vanilla's is the last `MountedPlayerSync`'s; ours reads the anchor now, except where a
-/// vector's recorded one is held (`vector::scope`).
+fn on_bone(world: &World, seat: Entity) -> bool {
+    world.get::<crate::weapons::world_object::Parented>(seat).is_some_and(|p| p.bone != 0)
+}
+
+/// Gotcha: vanilla's is the last `MountedPlayerSync`'s; ours reads the anchor now, except where a vector's recorded one
+/// is held (`vector::scope`).
+fn held_by_anchor(world: &World, player: Entity, seat: Entity) -> Quat {
+    // not `held_rotation`: a loaded rider's `RestoredEuler` is older than its seat's pose
+    world.get::<crate::entity::bounds::StoredRotation>(player).map_or_else(|| anchor_rotation(world, seat), |s| s.q)
+}
+
+/// `transform.rotation` of a rider: a `Parent` seat's own, else the anchor's.
+/// TODO(exact): `None` for a seat on a bone (see [`face_anchor`])
+pub fn world_rotation(world: &World, player: Entity) -> Option<Quat> {
+    let seat = world.get::<Mounted>(player)?.seat;
+    if world.get_entity(seat).is_err() || on_bone(world, seat) {
+        return None;
+    }
+    Some(match parent_seat(world, player) {
+        Some(seat) => super::super::mount_anchor::seat_frame(world, seat).1,
+        None => held_by_anchor(world, player, seat),
+    })
+}
+
+/// `transform.localRotation.eulerAngles` of a rider: identity under a `Parent` seat, else the anchor's rotation.
 pub fn local_rotation(world: &World, player: Entity) -> Option<Vec3> {
     let seat = world.get::<Mounted>(player)?.seat;
     if parent_seat(world, player).is_some() {
         return Some(Vec3::ZERO);
     }
-    // not `held_rotation`: a loaded rider's `RestoredEuler` is older than its seat's pose
-    let q = world.get::<crate::entity::bounds::StoredRotation>(player).map_or_else(|| anchor_rotation(world, seat), |s| s.q);
+    let q = held_by_anchor(world, player, seat);
     // a player who sat down aboard is still the vessel's child
     let q = crate::parent::of(world, player).map_or(q, |par| {
         crate::math::unity::mul(crate::math::unity::inverse(crate::parent::frame(world, par.entity).1), q)
