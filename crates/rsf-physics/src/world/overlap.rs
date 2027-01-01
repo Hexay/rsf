@@ -99,7 +99,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         mut found: impl FnMut(ColliderRef) -> bool,
     ) -> bool {
-        self.scan_pruners(volume, test, filter, &mut |r, _| found(r)) || self.overlap_triggers(volume, filter, &mut found)
+        self.scan_pruners(volume, test, filter, &mut |r, _| found(r)) || self.overlap_triggers(volume, test, filter, &mut found)
     }
 
     /// PhysX's scene overlap (NpSceneQueries.cpp:766-806): the static pruner, then the
@@ -108,7 +108,7 @@ impl PhysicsWorld {
     /// colliders off a Rigidbody in BVHPruner::overlap order, then statics the tree doesn't hold;
     /// without one: terrain, statics, entity colliders in slot order.
     pub(crate) fn scan_pruners(&self, volume: &Volume, test: &NodeTest, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef, Owner) -> bool) -> bool {
-        let query = volume.aabb();
+        let query = test.lookup(volume);
         let statics = filter.mask & self.static_layers != 0;
         let dynamic = self.read_dynamic();
         let Some(tree) = dynamic.static_tree() else {
@@ -162,7 +162,7 @@ impl PhysicsWorld {
         {
             return true;
         }
-        let query = volume.aabb();
+        let query = test.lookup(volume);
         let mut stop = false;
         if filter.mask & self.static_layers != 0 {
             self.static_bvh.query(&query, |i| {
