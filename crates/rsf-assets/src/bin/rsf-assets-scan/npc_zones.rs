@@ -18,6 +18,17 @@ pub struct Link {
     row: Json,
 }
 
+impl Link {
+    /// Local position, rotation, scale.
+    pub fn floats(&self) -> Vec<f32> {
+        ["pos", "rot", "scale"].iter().flat_map(|k| self.row[k].as_array().into_iter().flatten()).filter_map(Json::as_f64).map(|f| f as f32).collect()
+    }
+
+    pub fn active(&self) -> bool {
+        self.row["active"] == true
+    }
+}
+
 pub fn pptr(v: &Value<'_>, field: &str) -> Res<AssetRef> {
     match v.get(field) {
         Some(Value::Pptr(f, p)) => Ok(AssetRef { file_id: *f, path_id: *p }),

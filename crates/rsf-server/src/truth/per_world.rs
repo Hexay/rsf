@@ -27,8 +27,9 @@ pub const FILES: [(&str, &str, &str); 17] = [
 ];
 
 /// Stems a world does without: the file of every map prefab they are worked out from; "": the map file alone.
-const DERIVED: [(&str, &str); 11] = [
+const DERIVED: [(&str, &str); 12] = [
     ("shore", ""),
+    ("cargo", crate::events::cargo::of_map::PREFABS),
     ("indnav", crate::npc::navbuild::indscene::ANY),
     ("mapspawn", crate::entity::map_prefabs::FILE),
     ("mapentities", crate::entity::map_prefabs::FILE),
