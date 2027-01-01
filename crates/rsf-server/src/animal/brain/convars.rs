@@ -7,6 +7,9 @@ pub struct AiConvars {
     pub prefabs: Option<PathBuf>,
     /// `rsf.navmesh <file>`: the default navmesh (`RustNavmesh.Save` output) the agents walk.
     pub navmesh: Option<PathBuf>,
+    /// `rsf.navmesh.own 1` (every replay and det run): animals, herd and NPCs each walk their own copy
+    /// of `rsf.navmesh`, so the NPCs' tile builds reach no animal; else one is shared, as vanilla's.
+    pub navmesh_own: bool,
     /// `rsf.navtiles <navtiles.jsonl>`: vanilla's recorded default-navmesh tile changes, each
     /// stamped with its det frame (`navtiles` tool): ours' tile builds are checked against them.
     pub navtiles: Option<PathBuf>,
@@ -97,6 +100,7 @@ impl AiConvars {
             "rsf.npc.designs" => self.npc_designs = path,
             "rsf.ai" => self.prefabs = path,
             "rsf.navmesh" => self.navmesh = path,
+            "rsf.navmesh.own" => self.navmesh_own = matches!(value, "1" | "true"),
             "rsf.navtiles" => self.navtiles = path,
             "rsf.navtiles.replay" => self.navtiles_replay = matches!(value, "1" | "true"),
             "rsf.navtiles.gate" => self.navtiles_gate = Some(value.parse().map_err(|e| format!("rsf.navtiles.gate: {e}"))?),

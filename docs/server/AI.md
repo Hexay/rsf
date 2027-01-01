@@ -162,6 +162,8 @@ then); ours never move after it, so the current matrices are the build ones.
 
 ## Server
 
+Animals, herd and NPCs walk one native navmesh (`navbuild/shared.rs`); replays and det runs keep a copy each (`+rsf.navmesh.own 1`).
+
 `+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh <file> +rsf.rustnative <libRustNative.so>`:
 `animal::brain` gives every non-puppet, live animal of a covered class a `Brain` (graph + bodies +
 agent + senses + montage player) and ticks it per frame after the puppets: FSM, agent, montage

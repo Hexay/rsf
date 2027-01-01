@@ -239,7 +239,7 @@ pub fn init(world: &mut World) {
     let curves = motion_curves(world);
     let prefabs: HashMap<String, Arc<Prefab>> = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(Prefab { curves: curves.clone(), ..p }))).collect();
     let nav = match (cfg.rustnative, cfg.navmesh) {
-        (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
+        (Some(lib), Some(mesh)) => crate::npc::navbuild::shared::open(world, &lib, &mesh).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());

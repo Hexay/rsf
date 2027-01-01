@@ -138,7 +138,8 @@ impl NavMesh {
         volumes: &[BuildVolume],
         knobs: Knobs,
     ) -> Result<Vec<u8>, Fail> {
-        let api = &self.api.build;
+        let native = &self.native.api;
+        let api = &native.build;
         let unwalkable = sources.iter().any(|s| s.force_unwalkable);
         let (mut verts, mut tris, mut areas) = (Vec::new(), Vec::new(), Vec::new());
         let bounds = grid.expand(grid.tile_bounds(tx, ty));
@@ -194,6 +195,6 @@ impl NavMesh {
         }
         let areas = unwalkable.then_some(areas.as_slice());
         let job = Job { params, tile: [tx, ty], min: b0, max: b1, verts: &verts, tris: &tris, areas, volumes, knobs };
-        super::cache::through(self.api.tile_host.as_ref(), &job, || super::native::run(api, &job))
+        super::cache::through(native.tile_host.as_ref(), &job, || super::native::run(api, &job))
     }
 }

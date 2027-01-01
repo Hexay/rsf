@@ -17,6 +17,7 @@ pub mod prune_order;
 pub mod queue;
 pub mod runtime;
 pub mod settle;
+pub mod shared;
 pub mod space;
 pub mod statics;
 

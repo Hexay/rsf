@@ -99,6 +99,7 @@ mod modifiers;
 mod notify_contacts_clock;
 mod npc_brain_overrides;
 mod npc_navbuild;
+mod npc_navbuild_shared;
 mod npc_navbuild_space;
 mod npc_navbuild_world;
 mod npc_spawn;

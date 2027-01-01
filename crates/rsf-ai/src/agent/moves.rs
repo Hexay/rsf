@@ -225,7 +225,7 @@ impl<A: Fn(usize) -> bool> Moving<'_, A> {
                 if !n.is_valid() {
                     a.try_bind(n);
                 }
-                if (!a.following || a.seen_tiles != n.change_version) && !n.is_valid_poly(a.current_poly()) {
+                if (!a.following || a.seen_tiles != n.change_version()) && !n.is_valid_poly(a.current_poly()) {
                     a.try_bind(n);
                     a.reset_path();
                     return;
