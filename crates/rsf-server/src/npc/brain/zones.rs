@@ -32,7 +32,7 @@ pub fn for_point(zones: &[Zone], p: V3) -> Option<usize> {
     zones.get(best.1).filter(|z| !z.virtual_).map(|_| best.1)
 }
 
-fn path_handle(zone: usize, path: usize) -> u64 {
+pub(super) fn path_handle(zone: usize, path: usize) -> u64 {
     ((zone as u64 + 1) << 16) | path as u64
 }
 

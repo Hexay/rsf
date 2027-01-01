@@ -271,11 +271,12 @@ pub fn build(world: &World, layers: &TerrainLayers) -> Option<Value> {
     let prefabs: HashMap<String, Value> = serde_json::from_value(file.get_mut("prefabs")?.take()).ok()?;
     let pool = world.resource::<crate::truth::StringPool>();
     let mut scene = Scene::default();
-    for p in &map.prefabs {
+    for (record, p) in map.prefabs.iter().enumerate() {
         let name = pool.name(p.id);
-        if let Some(v) = prefabs.get(&name.to_ascii_lowercase()) {
-            scene.prefab(layers, v, root_pose(p), name);
-        }
+        let Some(v) = prefabs.get(&name.to_ascii_lowercase()) else { continue };
+        let before = scene.groups.len();
+        scene.prefab(layers, v, root_pose(p), name);
+        scene.groups[before..].iter_mut().for_each(|g| g["$record"] = record.into());
     }
     let mut out = scene.linked();
     out.insert("seed".into(), map.seed.into());

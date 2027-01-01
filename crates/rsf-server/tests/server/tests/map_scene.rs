@@ -11,7 +11,7 @@ use super::player_water::{OUT, boot_with};
 use crate::spawn_group::map_scene::build;
 
 /// Only one side has them: the dump's root-space pose and live count, the prefab data's own notes.
-const NOTES: [&str; 8] = ["$rootLocalPosition", "$rootLocalRotation", "$population", "$registered", "$enabled", "entity", "entityName", "entityPath"];
+const NOTES: [&str; 9] = ["$record", "$rootLocalPosition", "$rootLocalRotation", "$population", "$registered", "$enabled", "entity", "entityName", "entityPath"];
 
 /// Numbers as f32 bits: a zero's sign counts.
 fn bits(v: &Value) -> Value {
@@ -144,6 +144,49 @@ fn a_server_without_the_maps_own_dump_has_its_groups() {
     let s = sim.world().resource::<crate::spawn_group::SpawnGroups>();
     assert_eq!((s.live.len(), s.individuals.len(), s.boats.len()), (95, 9, 1));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A monument's spawner hands its NPCs that monument's own virtual zone and path, not a twin's or a walk-in zone.
+#[test]
+fn a_monuments_spawner_names_its_own_zone_and_path() {
+    use crate::npc::brain::data::{MovePath, Zone};
+    use crate::npc::brain::spawner_nav::{Given, map_refs};
+    let zone = |record, name: &str, virtual_, paths: &[&str]| Zone {
+        source: Some((record, name.to_owned())),
+        virtual_,
+        paths: paths.iter().map(|p| MovePath { name: (*p).to_owned(), ..Default::default() }).collect(),
+        ..Default::default()
+    };
+    let zones = [zone(3, "L1", true, &["Patrol"]), zone(7, "L1", false, &[]), zone(7, "L1", true, &["Route", "Twice"]), zone(7, "L2", true, &["Twice"])];
+    let given = |zone: Value, path: Value, record: Value| map_refs(&serde_json::json!({"VirtualInfoZone": zone, "Path": path, "$record": record})).map(|r| r.resolve(&zones));
+    assert_eq!(given("AIInformationZone:L1".into(), "AIMovePointPath:Route".into(), 7.into()), Some(Given { zone: Some(2), path: Some(3 << 16) }));
+    assert_eq!(given("AIInformationZone:L1".into(), "AIMovePointPath:Twice".into(), 3.into()), Some(Given { zone: Some(0), path: None }));
+    assert_eq!(given("AIInformationZone:L2".into(), "AIMovePointPath:Twice".into(), 7.into()), Some(Given { zone: Some(3), path: None }));
+    assert_eq!(given(Value::Null, Value::Null, 7.into()), None);
+}
+
+/// The silo's spawners stand inside the zone they hand out (`RSF_STAGED_TRUTH`: a truth dir with mapscene.json).
+#[test]
+#[ignore = "needs out/truth-stage/exact-more-35/d3, out/truth/26139947 and out/physics/26139947"]
+fn a_silos_scientists_get_the_silos_zones() {
+    use crate::npc::brain::world_zones;
+    let sim = boot_with(|c| {
+        c.map = Path::new(OUT).join("truth-stage/exact-more-35/d3/proceduralmap.2000.7.289.map");
+        c.physx = false;
+        if let Ok(t) = std::env::var("RSF_STAGED_TRUTH") {
+            c.truth = t.into();
+        }
+    });
+    let w = sim.world();
+    let zones = world_zones::build(&w.resource::<crate::world::WorldInfo>().prefabs, &w.resource::<crate::truth::Prefabs>().monument_zones, true);
+    let mut seen = Vec::new();
+    for g in w.resource::<crate::spawn_group::SpawnGroups>().live.iter().map(|l| &l.def).filter(|g| g.place.contains("nuclear_missile_silo") && g.type_name == "NPCSpawner") {
+        let z = &zones[g.refs.as_ref().and_then(|r| r.resolve(&zones).zone).unwrap_or_else(|| panic!("no zone: {}", g.place))];
+        assert!(g.points.iter().all(|p| z.contains([p.position.x, p.position.y, p.position.z])), "{} outside {:?}", g.place, z.source);
+        seen.push(z.source.as_ref().unwrap().1.clone());
+    }
+    seen.sort();
+    assert_eq!(seen, ["AI_AboveGround", "AI_B", "AI_Lower", "AI_Lower", "AI_Lower", "AI_MiddleMiddle", "AI_MiddleRight", "AI_UpperRight"]);
 }
 
 #[test]

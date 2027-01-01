@@ -14,6 +14,7 @@ pub const FILE: &str = "monumentzones.json";
 
 #[derive(Debug, Clone)]
 pub struct Node {
+    pub name: String,
     /// None: the prefab's root (node 0).
     pub parent: Option<usize>,
     pub local: Local,
@@ -114,6 +115,7 @@ fn node(n: &Value) -> Result<Node, Error> {
     let r = field(n, "rotation")?;
     let rotation = quat(float(r, "x")?, float(r, "y")?, float(r, "z")?, float(r, "w")?);
     Ok(Node {
+        name: field(n, "name")?.as_str().unwrap_or_default().to_owned(),
         parent: field(n, "parent")?.as_u64().map(|p| p as usize),
         local: Local { position: vec(field(n, "position")?)?, rotation, scale: vec(field(n, "scale")?)? },
         active_self: boolean(n, "active")?,

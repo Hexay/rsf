@@ -1,6 +1,7 @@
-//! What an `NPCSpawner` riding an entity gives its NPCs (truth cargo.json `$infoZone`, `$astar`,
-//! `astarGraphs`): `VirtualInfoZone` and the navigator's `AStarGraph`. Their points sit on pose chains
-//! under the anchor and are read at its current pose. The A* half of `BaseNavigator`'s movement tick.
+//! What an `NPCSpawner` gives its NPCs. One riding an entity (truth cargo.json `$infoZone`, `$astar`,
+//! `astarGraphs`): `VirtualInfoZone` and the navigator's `AStarGraph`, their points on pose chains
+//! under the anchor, read at its current pose. One on a map monument ([`MapRefs`]): `VirtualInfoZone`
+//! and `Path` among the world's zones. The A* half of `BaseNavigator`'s movement tick.
 
 use std::sync::Arc;
 
@@ -103,6 +104,53 @@ pub(super) fn of(world: &World, e: Entity) -> Option<(Entity, Arc<SpawnerNav>)> 
     let i = world.get::<crate::spawn_group::members::Instance>(e)?.group;
     let l = world.get_resource::<crate::spawn_group::SpawnGroups>()?.live.get(i)?;
     Some((l.anchor?, l.def.nav.clone()?))
+}
+
+/// A map monument's spawner's `VirtualInfoZone` and `Path`, by GameObject name on map record `record`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapRefs {
+    pub record: usize,
+    pub zone: Option<String>,
+    pub path: Option<String>,
+}
+
+/// From a spawngroups.json group; `None` when it sets neither.
+/// TODO(exact): a dumped world's file has no `$record` (the two dumped maps have no such spawner).
+pub fn map_refs(group: &Value) -> Option<MapRefs> {
+    let record = usize::try_from(group.get("$record")?.as_u64()?).ok()?;
+    let name = |k: &str| Some(group.get(k)?.as_str()?.split_once(':')?.1.to_owned());
+    let (zone, path) = (name("VirtualInfoZone"), name("Path"));
+    (zone.is_some() || path.is_some()).then_some(MapRefs { record, zone, path })
+}
+
+/// An NPC's `VirtualInfoZone` (a world zone) and `BaseNavigator.Path` (a path handle).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Given {
+    pub zone: Option<usize>,
+    pub path: Option<u64>,
+}
+
+impl MapRefs {
+    /// Both among the world's `zones`. `PostSpawnProcess` takes only a `Virtual` zone.
+    /// TODO(exact): a name several of the monument's paths share (airfield, trainyard `Patrol`, bandit town, compound,
+    /// military tunnel `Waypoints`) is no answer: the reference's hierarchy path isn't dumped.
+    pub fn resolve(&self, zones: &[Zone]) -> Given {
+        let own = || zones.iter().enumerate().filter(|(_, z)| z.source.as_ref().is_some_and(|s| s.0 == self.record));
+        let zone = own().find(|(_, z)| z.virtual_ && z.source.as_ref().map(|s| &s.1) == self.zone.as_ref()).map(|(i, _)| i);
+        let mut named = own().flat_map(|(i, z)| z.paths.iter().enumerate().map(move |(k, p)| (super::zones::path_handle(i, k), p)));
+        let mut named = named.by_ref().filter(|(_, p)| Some(&p.name) == self.path.as_ref()).map(|(h, _)| h);
+        let path = named.next().filter(|_| named.next().is_none());
+        Given { zone, path }
+    }
+}
+
+/// What `e`'s map spawner gives it.
+pub(super) fn given(world: &World, e: Entity, zones: &[Zone]) -> Given {
+    let refs = || {
+        let i = world.get::<crate::spawn_group::members::Instance>(e)?.group;
+        world.get_resource::<crate::spawn_group::SpawnGroups>()?.live.get(i)?.def.refs.as_ref()
+    };
+    refs().map_or_else(Given::default, |r| r.resolve(zones))
 }
 
 fn under(root: Local, chain: &[Local]) -> Chain {

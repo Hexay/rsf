@@ -102,9 +102,9 @@ impl Nav for Live<'_> {
     fn clear_if_used_by(&mut self, point: u64) {
         self.release(point);
     }
-    /// `BaseNavigator.Path`: set by an `NPCSpawner` only (none spawns ours).
+    /// `BaseNavigator.Path`: set by an `NPCSpawner` only.
     fn nav_path(&mut self) -> Option<u64> {
-        None
+        self.b.given.path
     }
     fn zone_for_point(&mut self, pos: V3) -> Option<u64> {
         super::zones::for_point(&self.data.zones, pos).map(|z| z as u64)
