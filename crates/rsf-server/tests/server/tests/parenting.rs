@@ -85,6 +85,25 @@ fn a_reparented_entity_gets_vanillas_local_scale() {
     assert_eq!(x(w), [0x3f80_0001; 2], "freed: the old lossyScale");
 }
 
+/// out/botfarm/accept-silent-v2, a player teleported while on a tugboat: told the target, then put where the boat's Transform reads it back.
+#[test]
+fn a_teleport_off_a_parent_lands_where_the_parents_space_reads_it_back() {
+    let (mut h, _, a, host, _) = setup();
+    let to = Vec3::new(440.0, 9.750_955, 362.0);
+    let w = h.sim.world_mut();
+    *w.get_mut::<Transform>(host).unwrap() = Transform { position: Vec3::new(-523.7, 1.37, -611.3), rotation: Vec3::new(1.3, 77.7, -0.6) };
+    let local = crate::parent::to_local(w, host, to.into());
+    let back: Vec3 = crate::parent::to_world(w, host, local).into();
+    assert_ne!(back, to, "this pose rounds");
+    crate::entity::antihack::teleport(w, a, to);
+    assert_eq!(position_of(&h, a), back);
+    crate::parent::set_parent(h.sim.world_mut(), a, None);
+    assert_eq!(position_of(&h, a), back);
+    let path = h.sim.world().get::<AntiHack>(a).unwrap().state.path.points().to_vec();
+    assert!(path.iter().all(|&p| (p - rsf_physics::Vec3::from(to)).length() < 1e-3), "{path:?}");
+    assert!(path.iter().any(|&p| Vec3::from(p) != back), "the path leaves through the matrix: {path:?}");
+}
+
 #[test]
 fn a_parented_player_moves_in_its_parents_space_and_follows_it() {
     let (mut h, mut s, a, host, spawn) = setup();

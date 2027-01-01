@@ -61,6 +61,15 @@ void rsfpx_joint_break_force(PxJoint* j, float force) {
     j->setBreakForce(force, t);
 }
 
+void rsfpx_joint_break(PxJoint* j, float force, float torque) {
+    j->setBreakForce(force, torque);
+}
+
+// A D6 joint's twist drive, an acceleration (`limit` 0: none of it).
+void rsfpx_d6_twist_drive(PxJoint* j, float stiffness, float damping, float limit, uint32_t acceleration) {
+    static_cast<PxD6Joint*>(j)->setDrive(PxD6Drive::eTWIST, PxD6JointDrive(stiffness, damping, limit, acceleration != 0));
+}
+
 // Whether the last step's force broke it (eBROKEN).
 uint32_t rsfpx_joint_broken(PxJoint* j) {
     return j->getConstraintFlags().isSet(PxConstraintFlag::eBROKEN) ? 1 : 0;

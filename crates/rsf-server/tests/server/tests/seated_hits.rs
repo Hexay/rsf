@@ -13,6 +13,7 @@ use super::harness::Harness;
 use super::seats_saved::{HEIGHT, boot};
 use super::weapons::{draw_bow,flown, shoot, strike};
 use super::weapons_fixture::{ARROW, give_a, hold, rpc};
+use crate::combat::damage::STAB;
 use crate::deployable::ctx;
 use crate::entity::bounds::{position, world_bounds};
 use crate::entity::player::Player;
@@ -24,6 +25,7 @@ use crate::vehicle::mount::{anchor_position, mount_player};
 
 const HORSE: &str = "assets/content/vehicles/horse/ridablehorse.prefab";
 const CAR: &str = "assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab";
+const WORKCART: &str = "assets/content/vehicles/trains/workcart/workcart.entity.prefab";
 const CHAIR: &str = "assets/prefabs/deployable/chair/chair.deployed.prefab";
 const MINICOPTER: &str = "assets/content/vehicles/minicopter/minicopter.entity.prefab";
 /// With the distances from the rider's axis that only a box turned 45° brings within reach, and that nothing does: the
@@ -38,6 +40,16 @@ enum Shot {
     Arrow,
 }
 
+/// `who` on the first seat of a new `path`: the vehicle and that seat.
+fn sit(w: &mut World, path: &str, who: Entity) -> (Entity, Entity) {
+    let prefab = w.resource::<Prefabs>().id_of(path).unwrap();
+    let vehicle = crate::entity::spawn::create_entity(w, prefab, Vec3::new(40.0, HEIGHT, 0.0), Vec3::ZERO).unwrap();
+    let seat = crate::vehicle::seats_of(w, vehicle).first().copied().unwrap_or(vehicle);
+    let anchor = anchor_position(w, seat);
+    mount_player(w, who, seat, anchor.into());
+    (vehicle, seat)
+}
+
 /// B on the first seat of `path`, which then turns by 45°.
 fn seated(path: &str) -> (Fight, Entity, Entity) {
     let mut sim = boot(None);
@@ -49,12 +61,7 @@ fn seated(path: &str) -> (Fight, Entity, Entity) {
     let mut f = Fight::joined(Harness::from_sim(sim));
     let b = player(&f.h, 2);
     let w = f.h.sim.world_mut();
-    let prefab = w.resource::<Prefabs>().id_of(path).unwrap();
-    let at = Vec3::new(40.0, HEIGHT, 0.0);
-    let vehicle = crate::entity::spawn::create_entity(w, prefab, at, Vec3::ZERO).unwrap();
-    let seat = crate::vehicle::seats_of(w, vehicle).first().copied().unwrap_or(vehicle);
-    let anchor = anchor_position(w, seat);
-    mount_player(w, b, seat, anchor.into());
+    let vehicle = sit(w, path, b).0;
     let mut p = w.get_mut::<Player>(b).unwrap();
     // a spawn's own yaw could turn the square box by as much as the seat does
     (p.health, p.transform_yaw) = (100.0, 0.0);
@@ -151,6 +158,28 @@ fn a_hit_on_a_turned_seated_player_counts_to_vanillas_limit() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// `TrainEngine.driverProtection` and `VehicleModuleSeating.passengerProtection`: who sits there takes that much less.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn a_workcart_and_a_cars_cockpit_protect_who_sits_in_them() {
+    let (mut f, _, b) = seated(CAR);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    for (path, asset) in [(WORKCART, "50Percent"), (CAR, "CarPassenger")] {
+        // hurt at once: a workcart off its rails throws its driver out
+        let (vehicle, seat) = sit(w, path, b);
+        assert_eq!(crate::vehicle::base_vehicle::vehicle_parent(w, seat), Some(vehicle), "{path}");
+        let amount = w.resource::<crate::truth::protection::Protections>().get(asset).unwrap().0[STAB];
+        let mut lost = |e| {
+            w.get_mut::<Player>(e).unwrap().health = 100.0;
+            crate::combat::hurt_call::hurt_amount(w, e, 10.0, STAB, None, true);
+            100.0 - w.get::<Player>(e).unwrap().health
+        };
+        let (on_foot, seated) = (lost(a), lost(b));
+        assert!((seated - on_foot * (1.0 - amount)).abs() < 1e-3 && seated < on_foot, "{path}: {on_foot} on foot, {seated} seated");
+    }
 }
 
 /// A car's passenger goes where the car goes: their box moves and turns with it.

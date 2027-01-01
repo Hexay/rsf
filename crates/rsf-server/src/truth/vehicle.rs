@@ -76,7 +76,8 @@ pub struct VehicleFields {
     pub effects: Vec<(String, String)>,
     /// `MagnetCrane.OnTriggers`: the GameObjects active only while the engine is on.
     pub on_triggers: Vec<String>,
-    /// `Bike` and `Snowmobile`.
+    /// `riderProtection` of a `Bike` or `Snowmobile`, a `TrainEngine`'s `driverProtection`, a `VehicleModuleSeating`'s
+    /// `passengerProtection`.
     pub rider_protection: Option<String>,
     /// `BallistaGun` and its subtypes.
     pub gun: Option<super::ballista_fields::GunFields>,
@@ -330,7 +331,10 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(|g| Some(g.as_str()?.trim_start_matches("GameObject:").to_owned())).collect())
             .unwrap_or_default(),
-        rider_protection: v.get("riderProtection").and_then(Value::as_str).map(|s| super::fields::ref_name(s).to_owned()),
+        rider_protection: ["riderProtection", "driverProtection", "passengerProtection"]
+            .iter()
+            .find_map(|k| v.get(*k).and_then(Value::as_str))
+            .map(|s| super::fields::ref_name(s).to_owned()),
         gun: super::ballista_fields::parse(v, chain),
         mlrs: super::mlrs_fields::parse(v, chain),
         ram: super::ram_fields::parse(v, chain),
