@@ -46,6 +46,12 @@ impl Cells {
         }
     }
 
+    /// Whether some box may overlap `b`.
+    pub fn may_touch(&self, b: &Aabb) -> bool {
+        let r = range(b);
+        !self.always.is_empty() || count(r) > MANY || cells(r).any(|c| self.by.contains_key(&c))
+    }
+
     /// Every box that may overlap `b`, ascending.
     pub fn near(&self, b: &Aabb) -> Vec<u32> {
         let mut out = self.always.clone();

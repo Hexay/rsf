@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, NO_MESH, Part, PartShape, Trs};
 use rsf_physics::math::{Quat, Vec3};
 
-use super::gates::{self, GateDoor};
+use super::gates::{self, GateDoor, GridDoor};
 use super::statics::{self, Aabb, Item};
 use super::{MapInputs, matrix};
 use crate::entity::bounds::scale_of;
@@ -89,17 +89,6 @@ pub struct Live {
     within: Option<Aabb>,
 }
 
-impl Live {
-    /// The box round all its parts, measured where [`prefab_reach`]'s doesn't hold; `None`: it has none.
-    pub(super) fn measure(&mut self, world: &World, lib: &ColliderLibrary) -> Option<Aabb> {
-        if self.within.is_none() {
-            let parts = entity_parts_at(world, lib, self.e, self.prefab, &self.root);
-            self.within = parts.into_iter().map(|(i, _)| i.aabb).reduce(statics::union);
-        }
-        self.within
-    }
-}
-
 /// Every such entity, by net id: one list serves all tiles collected while the world stands still.
 pub fn live(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary) -> Vec<Live> {
     ids(world).into_iter().filter_map(|id| live_one(world, inputs, lib, id)).collect()
@@ -169,33 +158,66 @@ pub(super) fn npc_openable(world: &World, e: Entity) -> Option<bool> {
     crate::base::door_model::model(world, e).map(|d| d.can_npc_open && !d.def.is_security_door)
 }
 
-fn pose(world: &World, e: Entity) -> rsf_nav::build::tile::Mat4 {
+pub(super) fn pose(world: &World, e: Entity) -> rsf_nav::build::tile::Mat4 {
     root_of(world, e).map_or([[0.0; 4]; 4], |r| matrix::trs(&r))
 }
 
-/// Every collider of `live` overlapping `aabb` (door rules applied, gate doors into `gates`),
-/// and whether one is a building block's.
-fn entities<'a>(world: &World, live: impl Iterator<Item = &'a Live>, inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, out: &mut Vec<Item>, gates: &mut Vec<GateDoor>) -> bool {
-    let prefabs = world.get_resource::<Prefabs>();
-    let (dn, mut hi) = (&inputs.doors, false);
-    for &Live { e, prefab, ref root, .. } in live.filter(|l| l.within.is_none_or(|b| statics::overlaps(&b, aabb))) {
-        let before = out.len();
-        let openable = npc_openable(world, e);
-        for (mut i, local) in entity_parts_at(world, lib, e, prefab, root) {
-            if !(statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, &i, aabb)) {
+/// What a tile may take of an entity, read from the world once: any thread can hold it against a tile.
+pub(super) struct Seen {
+    /// Its colliders, each with whether it is a source (`is_source`).
+    parts: Vec<(Item, bool)>,
+    block: bool,
+    gate: Option<GateDoor>,
+}
+
+impl Seen {
+    /// The box round all its parts; `None`: it has none.
+    pub fn aabb(&self) -> Option<Aabb> {
+        self.parts.iter().map(|(i, _)| i.aabb).reduce(statics::union)
+    }
+}
+
+impl Live {
+    /// Whether a box of `near` may hold some of it.
+    pub(super) fn may_reach(&self, near: impl Fn(&Aabb) -> bool) -> bool {
+        self.within.is_none_or(|b| near(&b))
+    }
+
+    pub(super) fn see(&self, world: &World, inputs: &MapInputs, lib: &ColliderLibrary) -> Seen {
+        let &Live { e, prefab, ref root, .. } = self;
+        let (dn, openable) = (&inputs.doors, npc_openable(world, e));
+        let part = |(mut i, local): (Item, [f32; 3])| {
+            let source = dn.is_source(prefab, local, openable);
+            i.unwalkable = source && inputs.statics.vols.prefab_hit(prefab, local);
+            (i, source)
+        };
+        let parts = entity_parts_at(world, lib, e, prefab, root).into_iter().map(part).collect();
+        let gate = if dn.is_gate(prefab) { gates::gate_door(dn, world, e, prefab, pose(world, e)) } else { None };
+        Seen { parts, block: building_block(world.get_resource::<Prefabs>(), prefab), gate }
+    }
+}
+
+/// Every collider of `seen` overlapping `aabb` (door rules applied), the gate doors among them and those of `doors`
+/// that reach it, and whether a collider is a building block's.
+pub(super) fn gather(seen: impl Iterator<Item = impl std::borrow::Borrow<Seen>>, doors: &[GridDoor], lib: &ColliderLibrary, aabb: &Aabb) -> Collected {
+    let mut out = Collected { items: Vec::new(), hi_res: false, gates: Vec::new() };
+    for s in seen {
+        let (s, before) = (s.borrow(), out.items.len());
+        for (i, source) in &s.parts {
+            if !(statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, i, aabb)) {
                 continue;
             }
-            if dn.is_gate(prefab) && !gates.iter().any(|g| g.entity == e) {
-                gates.extend(gates::gate_door(dn, world, e, prefab, pose(world, e)));
+            if let Some(g) = s.gate.as_ref().filter(|g| !out.gates.iter().any(|o| o.entity == g.entity)) {
+                out.gates.push(g.clone());
             }
-            if dn.is_source(prefab, local, openable) {
-                i.unwalkable = inputs.statics.vols.prefab_hit(prefab, local);
-                out.push(i);
+            if *source {
+                out.items.push(*i);
             }
         }
-        hi |= out.len() > before && building_block(prefabs, prefab);
+        out.hi_res |= out.items.len() > before && s.block;
     }
-    hi
+    gates::collect_reaching(doors, aabb, &mut out.gates);
+    out
 }
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.DoInitialWorkOnMainThread
@@ -203,10 +225,10 @@ fn entities<'a>(world: &World, live: impl Iterator<Item = &'a Live>, inputs: &Ma
 /// map's. `force_hi` = `RustNavmesh.ForceHiRes`.
 #[crate::probe::hit]
 pub fn collect<'a>(world: &mut World, live: impl Iterator<Item = &'a Live>, inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
-    let (mut items, mut gates) = (Vec::new(), Vec::new());
-    let hi_res = entities(world, live, inputs, lib, aabb, &mut items, &mut gates) || force_hi;
-    gates::collect_reaching(&inputs.doors, world, aabb, pose, &mut gates);
-    Collected { items, hi_res, gates }
+    let doors = gates::doors_near(&inputs.doors, world, aabb, pose);
+    let seen = live.filter(|l| l.may_reach(|b| statics::overlaps(b, aabb))).map(|l| l.see(world, inputs, lib));
+    let got = gather(seen, &doors, lib, aabb);
+    Collected { hi_res: got.hi_res || force_hi, ..got }
 }
 
 impl Collected {
