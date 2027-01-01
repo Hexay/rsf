@@ -9,6 +9,7 @@ pub mod radius;
 pub mod stick;
 pub mod timed_port;
 mod vector_fields;
+pub mod water;
 
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
@@ -113,6 +114,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let fuse = random_timer_time(world, &f);
     set_fuse(world, e, fuse);
+    water::start(world, e, &f);
 }
 
 /// port: TimedExplosive.GetRandomTimerTime — a dud's

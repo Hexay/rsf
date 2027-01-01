@@ -11,7 +11,7 @@ use crate::entity::network::send_network_update_immediate;
 use crate::loot::LootInventory;
 use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
-use crate::vehicle::siege::{alive_awake, pos};
+use crate::vehicle::siege::{alive_awake, is_waterlogged, pos};
 
 /// `Catapult.progressTickRate`.
 const RELOAD_TICK: f32 = 0.1;
@@ -23,11 +23,14 @@ pub struct Reloader {
     next: f32,
 }
 
-/// port: Catapult.SERVER_ReloadStart (waterlogging not modelled).
+/// port: Catapult.SERVER_ReloadStart
 /// port: Catapult.CanReload
 #[crate::probe::hit]
 pub fn reload_start(world: &mut World, player: Entity, target: Entity) {
-    let can = !flags::has(world, target, RESERVED4) && !flags::has(world, target, RESERVED12) && reload_progress(world, target) != 1.0;
+    let can = !flags::has(world, target, RESERVED4)
+        && !flags::has(world, target, RESERVED12)
+        && reload_progress(world, target) != 1.0
+        && !is_waterlogged(world, target);
     if !crate::base::door::can_interact(world, player, false) || !can {
         return;
     }

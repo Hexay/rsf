@@ -157,8 +157,9 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   275 a charge, two break 500; wood wall (0.1) 495 kills 250. Satchel 75 Explosion + 200 Blunt +
   200 Stab → stone 37.5 + 4 + 10 = 51.5 (ten for a wall). Rocket 275 Explosion + 75 Blunt inside
   `minExplosionRadius` 1 → stone 139.
-- Not ported: RF frequencies/detonators, water (underwater effects, `becomeDudInWater`,
-  `waterCausesExplosion`), `CheckClippingThroughWalls`, the ducked-player head check, vehicles,
+- Water (`explosive/water`, every 0.5 s from `WaterFactor` 0.5): a beancan becomes a dud, a flare or
+  firecracker explodes.
+- Not ported: RF frequencies/detonators, `CheckClippingThroughWalls`, the ducked-player head check, vehicles,
   wallpaper, AI blinding/noise, seismic sensors, `ItemOwnershipShare`, beancan tumble (no angular
   velocity), `ServerThrow` (NPCs), splash (`DoSplash`), DecorDeployable stick refusal.
 

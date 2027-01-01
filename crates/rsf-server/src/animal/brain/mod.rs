@@ -297,11 +297,15 @@ fn live_class(world: &World, p: &Prefab) -> bool {
 }
 
 /// Whether class `p` gets ours' brain: every non-predator; a swimmer unless the world is a replay's
-/// pinned one (see [`live_class`]); Wolf2 unless `rsf.wolf.live 0`, the crocodile under `rsf.croc.live`.
+/// pinned one (see [`live_class`]); Wolf2 unless `rsf.wolf.live 0`; the crocodile under `rsf.croc.live`
+/// where the map has a [`ShoreMap`] (without one it can't find the water).
+///
+/// [`ShoreMap`]: crate::vehicle::shore_drift::ShoreMap
 fn brained(world: &World, p: &Prefab) -> bool {
     let ai = &world.resource::<crate::config::ServerConfig>().ai;
     let sea_live = crate::determinism::det(world) || !crate::populate::pinned::active(world) || std::env::var_os("RSF_LIVE_CRITTERS").is_some();
-    !predator::is_predator(p) || (p.sea.is_some() && sea_live) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+    let croc_live = ai.croc_live && world.contains_resource::<crate::vehicle::shore_drift::ShoreMap>();
+    !predator::is_predator(p) || (p.sea.is_some() && sea_live) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && croc_live)
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.

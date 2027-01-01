@@ -22,16 +22,19 @@ const DUD_LIFETIME: f32 = 1200.0;
 pub fn explode(world: &mut World, e: Entity) {
     let chance = world.get::<Explosive>(e).map_or(0.0, |x| x.dud_chance);
     let is_dud = fields(world, e).is_some_and(|f| f.dud.is_some());
-    // animals (BaseNpc.IsNpc) never throw, so an NPC creator is an NPCPlayer
-    let npc_creator = world.get::<Explosive>(e).and_then(|x| x.creator).is_some_and(|c| crate::npc::is(world, c));
     if is_dud
-        && !npc_creator
+        && !npc_thrown(world, e)
         && rand::range(world, "DudTimedExplosive.Explode", 0.0, 1.0) < chance
         && !crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnExplosiveDud, e)
     {
         return become_dud(world, e);
     }
     super::explode(world, e);
+}
+
+/// `creatorEntity.IsNpc`: animals (BaseNpc.IsNpc) never throw, so it is an NPCPlayer.
+pub(super) fn npc_thrown(world: &World, e: Entity) -> bool {
+    world.get::<Explosive>(e).and_then(|x| x.creator).is_some_and(|c| crate::npc::is(world, c))
 }
 
 /// port: DudTimedExplosive.BecomeDud — the wick out (On off), the fizzle effect on it, removed

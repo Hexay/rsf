@@ -192,6 +192,7 @@ mod npc_targets_mixed;
 mod npc_throw;
 mod npcs;
 mod explosive_fall;
+mod explosive_water;
 mod explosives;
 mod farm_draws;
 mod rack_swap;
@@ -273,6 +274,7 @@ mod livestock_needs;
 mod navmesh_bake;
 mod animal_swim;
 mod animal_swim_track;
+mod water_factor;
 mod animal_croc;
 mod animal_croc_prey;
 mod livestock_timers;
@@ -402,6 +404,7 @@ mod physx_siege_tower;
 #[cfg(feature = "physx")]
 mod physx_catapult;
 mod catapult_arm;
+mod catapult_water;
 #[cfg(feature = "physx")]
 mod physx_ram;
 #[cfg(feature = "physx")]
