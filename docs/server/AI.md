@@ -305,7 +305,11 @@ Gotchas:
   navigator probe must not read `Agent.isOnNavMesh` (nested reads are answered `true`).
 - `AttackEntity.ServerUse` never binds as a probe: the shot's recorded callees are copied up to
   TriggerDown's next own call; rng and invokes after a shot come from post.
-- AI scene objects travel as `{iid, pos, r, wait}` (tap `ProbeValue`).
+- A roaming scientist may stand in `Roam` for good, in vanilla too (arctic base, 2000/2026: 15 of 69 stay on their spawn
+  point). `lastThinkTime` starts at 0, so the first think's delta fires the `Idle` timer at once; the body first ticks 1 s
+  later (`MovementTickStartDelay`). An agent at the end of a short path by then has no path left to lead the body, which
+  is over `StoppingDistance` from it: `Moving` stays true.
+- Undisturbed underwater dwellers stand: 179 of 179 in vanilla's records (windows over 20 s).
 Captures: npc8 (zone / path-finder / throw / reload probes carry state; unexercised: zone grids,
 `returnRandom`), npc7 (FRAMES=4800, `--cap 3000 --per-shape 40`; skips = the SetDestination
 NavigationSpeed overload, checked through its float call, and leaves vanilla never recorded).
