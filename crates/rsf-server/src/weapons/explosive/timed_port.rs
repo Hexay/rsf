@@ -53,7 +53,7 @@ pub fn get_damage_list(f: &ExplosiveFields, target_is_player: bool, explosive_te
 #[crate::probe::hit]
 pub fn water_check(world: &mut World, e: Entity, f: &ExplosiveFields, water_factor: f32) {
     if f.consts.water_causes_explosion && water_factor >= 0.5 {
-        explode(world, e);
+        super::explode_virtual(world, e);
     }
 }
 

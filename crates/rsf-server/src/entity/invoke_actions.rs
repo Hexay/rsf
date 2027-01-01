@@ -105,6 +105,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::vehicle::boat_load::ACTUAL_DEATH => crate::vehicle::boat_load::actual_death(world, e),
         crate::vehicle::boat_load::DISMOUNT_ALL => crate::vehicle::boat_load::dismount_all_players(world, e),
         crate::vehicle::siege_explosive::ACTUALLY_EXPLODE => crate::vehicle::siege_explosive::actually_explode(world, e),
+        crate::weapons::explosive::water::CHECK => crate::weapons::explosive::water::check(world, e),
         crate::vehicle::mounted_weapon::ATTACH => crate::vehicle::mounted_weapon::attach_weapons(world, e),
         crate::vehicle::siege_raise::CHECK_IF_TIPPED => crate::vehicle::siege_raise::check_if_tipped(world, e),
         crate::vehicle::mounted_weapon::UPDATE_CLIENT => crate::vehicle::mounted_weapon::update_client(world, e, true),
