@@ -61,6 +61,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::BoatActualDeath => Some(crate::vehicle::boat_load::ACTUAL_DEATH),
         Invoke::DismountAllPlayers => Some(crate::vehicle::boat_load::DISMOUNT_ALL),
         Invoke::SiegeExplode => Some(crate::vehicle::siege_explosive::ACTUALLY_EXPLODE),
+        Invoke::ExplosiveWaterCheck => Some(crate::weapons::explosive::water::CHECK),
         Invoke::AttachWeapons => Some(crate::vehicle::mounted_weapon::ATTACH),
         Invoke::MountedWeaponUpdateClient => Some(crate::vehicle::mounted_weapon::UPDATE_CLIENT),
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),

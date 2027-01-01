@@ -4,7 +4,7 @@
 //! recording without draws pins them from its snapshots instead (`gather::pins` `fireballs`:
 //! whether an impact spawns one, when and where it rests, its lifetime). A fireball restored
 //! from the save and the spread ones a recording pins: `fire_pins`. Splash: `liquid::splash`.
-//! TODO: `WaterFactor` extinguish; `CanMerge` (no merging prefab is spawned yet).
+//! TODO: `CanMerge` (no merging prefab is spawned yet).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -286,7 +286,8 @@ pub(super) fn is_stationary(world: &World, f: &FireBall, t: f32, pos: PVec3) -> 
 
 /// port: FireBall.Think — stationary under 0.05 m/s of `localPosition` since the last `Think` over
 /// this frame's `deltaTime` (`lastPos` starts at zero, so one on a crate is from its first `Think`;
-/// pinned: from its recorded rest), the flag sent on change, and heat while stationary.
+/// pinned: from its recorded rest), the flag sent on change, and heat while stationary; out when more
+/// than half under water or soaked.
 #[crate::probe::hit]
 fn think(world: &mut World, e: Entity) {
     let Some(mut f) = world.get::<FireBall>(e).cloned() else { return };
@@ -312,5 +313,7 @@ fn think(world: &mut World, e: Entity) {
     if stationary {
         radial_damage(world, e, &f.fields);
     }
-    if crate::liquid::splash::soaked(world, e, f.fields.water_to_extinguish) { kill::kill(world, e); }
+    if crate::vehicle::shore_drift::water_factor(world, e) > 0.5 || crate::liquid::splash::soaked(world, e, f.fields.water_to_extinguish) {
+        kill::kill(world, e);
+    }
 }

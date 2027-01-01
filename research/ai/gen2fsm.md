@@ -376,7 +376,7 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
-## Croc (push 34: daa5a8f93, graph behind `rsf.croc.live`, off)
+## Croc
 
 Pick (coordinator, 2026-11-26): CrocodileFSM. 20 gated regress entries spawn a crocodile (prefab 43745372);
 panther 10, tiger 2, sea 1 each; no vectors reference any of them.
@@ -389,14 +389,16 @@ panther 10, tiger 2, sea 1 each; no vectors reference any of them.
 - rsf-server:
   - `is_predator` includes the crocodile, and `predator::build` builds its graph.
   - `hurt` runs CrocodileFSM.Hurt and sends its PlayServerAdditive (predator_hurt.rs, hurt.rs).
-  - Shore distance and direction come from `ShoreMap` (truth's file, maps 1000.12345 and 2000.2026 only).
+  - Shore distance and direction come from `ShoreMap` (truth's file, else worked out from the map).
   - EncounterEndTrans comes from CrocHandles.
-  - `rsf.croc.live 1` gives crocodiles a brain (`brained`).
-- Off (default) the crocodiles stay pinned.
+  - `brained`: crocodiles run it with `rsf.croc.live 1` on a map with a `ShoreMap`, else they stay pinned. Off by
+    default until their self-deaths after a retreat are compared with a vanilla recording.
 - Bodies: GoBackToWater, TryAmbushUnderwater (rsf-ai fsm/states/movers.rs), BringFoodBackToWater,
   MoveToBreakFoundation, CrocBreakFoundation (croc_prey.rs; world half predator_prey.rs). The dragged corpse
   moves once per fixed step (`drag_corpses`, item_physics/dragged.rs).
-- A Flee, DiveRoam or roam that finds no path kills the crocodile (`Trans_Dead`, as in vanilla).
+- A Flee, DiveRoam or roam that fails kills the crocodile (`Trans_Dead`); vanilla's logs have it too ("suicided
+  on AI failure", DiveRoam in bigmap's pond). By its code, Flee from water too shallow to swim (under 0.7 m) leads
+  10 m ashore; in ours' live runs the crocodile died at the end of that walk.
 - Not byte-pure with off, accepted by the coordinator. Before this push the croc's only record was
   SenseComponent.team, so it wasn't a predator and got the generic BasicAnimal brain (WaitForNavmesh →
   Roam with no destination). It is now pinned. ai9-wolves, ai9-wolves-pose and ai12-critters change bytes,

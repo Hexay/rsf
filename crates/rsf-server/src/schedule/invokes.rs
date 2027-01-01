@@ -85,6 +85,7 @@ fn run(world: &mut World) {
             Invoke::DismountAllPlayers => crate::vehicle::boat_load::dismount_all_players(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
             Invoke::SiegeExplode => crate::vehicle::siege_explosive::actually_explode(world, e),
+            Invoke::ExplosiveWaterCheck => crate::weapons::explosive::water::check(world, e),
             Invoke::HeliTurretRefresh => crate::vehicle::engine::turret::refresh_invoke(world, e),
             Invoke::Livestock(t) => crate::livestock::timers::ran_out(world, e, t),
             Invoke::DungeonCheckBlocked => crate::spawn_group::dungeon_fresh::check_blocked(world, e),
