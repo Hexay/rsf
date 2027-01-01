@@ -86,6 +86,8 @@ pub struct VehicleFields {
     pub ore_or_fuel_wagon: bool,
     /// `TrainCarUnloadable.wagonType`
     pub wagon_type: Option<String>,
+    /// `TrainCarUnloadableLoot.lootLayouts`: the crates' paths.
+    pub loot_layouts: Vec<Vec<String>>,
     /// `RidableHorse.pullingPlayerModifiers`.
     pub pulling_player_modifiers: Vec<super::modifier_defs::ModifierDef>,
     /// `HotAirBalloonArmor.AdditionalHealth` (an equipment entity's only vehicle field).
@@ -324,6 +326,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         decay_time_multiplier: v.get("decayTimeMultiplier").and_then(Value::as_f64).unwrap_or(1.0) as f32,
         ore_or_fuel_wagon: matches!(v.get("wagonType").and_then(Value::as_str), Some("Ore" | "Fuel")),
         wagon_type: v.get("wagonType").and_then(Value::as_str).map(str::to_owned),
+        loot_layouts: super::wagon_loot::layouts(v.get("lootLayouts")),
         hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
         pulling_player_modifiers: super::modifier_defs::parse_defs(v.get("pullingPlayerModifiers")),
         clip: seat_clip(v),

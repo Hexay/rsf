@@ -15,8 +15,13 @@ const F1: &str = "assets/prefabs/weapons/f1 grenade/grenade.f1.deployed.prefab";
 const TICK: Duration = Duration::from_micros(62_500);
 
 fn boot(colliders: bool) -> crate::Sim {
+    boot_as(false, colliders)
+}
+
+/// `full`: `+rsf.physx 1`, all bodies; else thrown ones alone.
+fn boot_as(full: bool, colliders: bool) -> crate::Sim {
     super::player_water::boot_with(|c| {
-        (c.physx, c.physx_thrown) = (false, true);
+        (c.physx, c.physx_thrown) = (full, !full);
         c.combat = Some(std::path::Path::new(super::player_water::OUT).join("..").join(crate::config::DEFAULT_COMBAT));
         if !colliders {
             c.colliders = None;
@@ -74,8 +79,8 @@ fn a_grenade_bounces_on_physx_and_a_dropped_crate_does_not_use_it() {
 }
 
 /// A flare asleep on a large box over dry land, `change` done to the box and 2 s more: how far the flare fell.
-fn fall_after(change: impl FnOnce(&mut World, Entity)) -> f32 {
-    let mut sim = boot(true);
+fn fall_after(full: bool, change: impl FnOnce(&mut World, Entity)) -> f32 {
+    let mut sim = boot_as(full, true);
     thrown_only::boot(sim.world_mut());
     let w = sim.world_mut();
     let y = w.resource::<crate::world::WorldInfo>().height.height(0.0, 0.0);
@@ -101,13 +106,22 @@ fn fall_after(change: impl FnOnce(&mut World, Entity)) -> f32 {
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_resting_flare_falls_when_its_box_goes() {
-    let gone = fall_after(|w, bx| {
+    box_goes(false);
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn with_all_bodies_on_physx_a_resting_flare_falls_when_its_box_goes() {
+    box_goes(true);
+}
+
+fn box_goes(full: bool) {
+    let gone = fall_after(full, |w, bx| {
         crate::entity::kill::kill(w, bx);
     });
-    assert!(gone > 0.3, "fell {gone} m when the box was destroyed");
-    let moved = fall_after(|w, bx| w.get_mut::<Transform>(bx).unwrap().position.x += 6.0);
-    assert!(moved > 0.3, "fell {moved} m when the box moved away");
-    assert_eq!(fall_after(|_, _| {}), 0.0, "nothing happened to the box");
+    let moved = fall_after(full, |w, bx| w.get_mut::<Transform>(bx).unwrap().position.x += 6.0);
+    assert!(gone > 0.3 && moved > 0.3, "fell {gone} m when the box was destroyed, {moved} m when it moved away");
+    assert_eq!(fall_after(full, |_, _| {}), 0.0, "nothing happened to the box");
 }
 
 #[test]

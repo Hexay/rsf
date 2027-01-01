@@ -126,6 +126,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         heavy_landing: false,
         paintball_color: 0,
         gesture: Default::default(),
+        noise: Default::default(),
     };
     let net = Networkable {
         id,

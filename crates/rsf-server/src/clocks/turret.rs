@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
 
-use super::pins::{Tick, Turret, vec3};
+use super::pins::{ClockPins, Tick, Turret, vec3};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::groups::Groups;
 use crate::entity::{Networkable, Transform};
@@ -60,6 +60,26 @@ pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32
 pub fn init(world: &World, e: Entity, tick: &Tick) -> Turret {
     let aim = tick.aim0.map_or_else(|| loaded_aim(world, e), vec3);
     Turret { aim, target: tick.target0.map_or(unity::FORWARD, vec3), last_sent: aim }
+}
+
+/// The recorded `SendAimDir` run of turret `id`.
+pub(super) fn send(world: &mut World, c: &mut ClockPins, id: u64) {
+    let Some(e) = super::entity(world, id) else { return };
+    let Some(st) = c.turrets.get_mut(&id) else { return };
+    let player = crate::autoturret::replay::send_state(world, e, st);
+    let targeting = player.unwrap_or_else(|| c.sentries.has_target(world, id));
+    send_aim_dir(world, e, st.aim, &mut st.last_sent, targeting);
+}
+
+/// The frame's recorded `SendAimDir` runs, where InvokeHandler runs them: after the frame's `UpdateNetworkGroup`s, so who came into
+/// the turret's group in this frame gets the aim too.
+pub fn late_sends(world: &mut World) {
+    let pins = world.get_resource_mut::<crate::gather::pins::SpawnPins>().filter(|p| !p.clocks.late_aims.is_empty());
+    let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else { return };
+    for id in std::mem::take(&mut c.late_aims) {
+        send(world, &mut c, id);
+    }
+    world.resource_mut::<crate::gather::pins::SpawnPins>().clocks = c;
 }
 
 /// port: AutoTurret.SendAimDir — while targeting always, idle only when the aim moved over 1°;

@@ -161,6 +161,7 @@ pub enum Invoke {
     MachineRefill,
     /// `RidableHorse.EatFromHitch`, repeating (`vehicle::horse_hitch`)
     HorseEat,
+    HorseFood(crate::vehicle::horse_food::FoodTimer),
 }
 
 impl Invoke {

@@ -1,6 +1,5 @@
 //! `TrainCarUnloadable`: what a wagon carries, who may look at it, and what it saves of it.
-//! TODO(exact): the ore's collider scale (`SetVisualOreLevel`); `lootContainers` (the loot wagon's crates) stay unlocked and drop nothing;
-//! `TrainCar.DoServerDestroy`'s drop of `itemStorageInstance`.
+//! TODO(exact): the ore's collider scale (`SetVisualOreLevel`). A loot wagon's crates: `wagon_crates`.
 
 use bevy_ecs::prelude::*;
 

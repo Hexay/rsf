@@ -57,6 +57,7 @@ pub mod train_signal;
 mod train_signal_fields;
 pub mod train_tick;
 pub mod train_track;
+pub mod wagon_crates;
 pub mod wagon_loot;
 pub mod world_spline_port;
 pub mod turret;

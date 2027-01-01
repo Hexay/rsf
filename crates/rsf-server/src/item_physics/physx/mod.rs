@@ -235,8 +235,11 @@ pub fn simulate(world: &mut World, now: f32) {
     boat::follow_bobbers(world);
     laps.lap("wakes");
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() && rides::wanted(world).is_empty() {
-        bodies::remove_gone(world);
+    if !world.query::<&PhysxBody>().iter(world).any(awake)
+        && cars::wanted(world).is_empty()
+        && rides::wanted(world).is_empty()
+        && !resting::remove_gone_stirs(world)
+    {
         cars::sync(world);
         rides::sync(world);
         entity_actors::sync_entities(world);
@@ -267,6 +270,7 @@ pub fn simulate(world: &mut World, now: f32) {
     crate::vehicle::crane_body::write_animator_nodes(world);
     laps.lap("vehicles");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        s.touched_at_rest = None;
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
         s.wheel_ids.step_done();

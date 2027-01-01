@@ -107,6 +107,7 @@ fn spawn_all(world: &mut World, root: Entity, in_server_init: bool) {
     crate::base::oven_model::electric_server_init(world, root);
     crate::deployable::signs::frame_io::link_io(world, root);
     crate::events::cargo::sub_entities_port::link_speakers(world, root);
+    crate::vehicle::engine::wagon_crates::spawn(world, root);
 }
 
 /// A spawn group's spawn: its map marker (a hackable crate's `CreateMapMarker`) and, port:
