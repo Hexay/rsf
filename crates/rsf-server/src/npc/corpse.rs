@@ -110,7 +110,7 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
     let sash = bp.player_flags & DISPLAY_SASH != 0;
-    world.entity_mut(c).insert(PlayerCorpse { containers: [main, wear_c, belt], player_name: name, streamer_name: String::new(), player_steam_id: bp.userid, parent: id });
+    world.entity_mut(c).insert(PlayerCorpse { containers: vec![main, wear_c, belt], player_name: name, streamer_name: String::new(), player_steam_id: bp.userid, parent: id });
     crate::lifecycle::server_init(world, c);
     // TODO: settle the corpse on the launch (item_physics); only its draws are taken.
     let _launch = crate::item_physics::velocity::corpse_launch(world);

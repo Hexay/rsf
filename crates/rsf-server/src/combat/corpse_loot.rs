@@ -51,7 +51,8 @@ fn can_loot_container(world: &World, corpse: Entity, index: usize) -> bool {
 }
 
 fn lootable(world: &World, corpse: Entity) -> Vec<usize> {
-    (0..3).filter(|&i| can_loot_container(world, corpse, i)).collect()
+    let n = world.get::<PlayerCorpse>(corpse).map_or(0, |c| c.containers.len());
+    (0..n).filter(|&i| can_loot_container(world, corpse, i)).collect()
 }
 
 /// port: LootableCorpse.RPC_LootCorpse (guard IsVisible(3)) — interactable looter, `CanLoot`,

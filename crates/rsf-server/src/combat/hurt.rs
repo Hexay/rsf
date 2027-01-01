@@ -344,9 +344,6 @@ pub fn die_unrouted(world: &mut World, e: Entity) -> bool {
         bc.health = 0.0;
         bc.state = 1;
     }
-    crate::vehicle::horse_hitch::try_leave_hitch(world, e);
-    #[cfg(feature = "physx")]
-    crate::vehicle::horse_tow::tow_detach(world, e);
     true
 }
 
