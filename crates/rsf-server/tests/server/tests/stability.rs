@@ -154,7 +154,9 @@ fn near_links_are_the_full_searchs() {
     for n in 0..24 {
         b.origin = Vec3::new(-20.0 + 3.0 * (n % 12) as f32, 5.0, -5.0 + 3.0 * (n / 12) as f32);
         b.foundation();
-        (b.south(0), b.west(0), b.floor());
+        b.south(0);
+        b.west(0);
+        b.floor();
     }
     let w = b.h.sim.world_mut();
     let links = |w: &mut bevy_ecs::world::World| {
