@@ -58,6 +58,11 @@ pub fn init(world: &mut World, puppets: &[u64]) {
     world.insert_resource(Shadows(out.into()));
 }
 
+/// Where puppet `uid`, created now, was in vanilla: its first recorded state's place.
+pub fn born(world: &World, uid: u64) -> Option<Vec3> {
+    world.get_resource::<Shadows>()?.0.iter().find(|s| s.uid == uid).map(|s| vec3(s.pos))
+}
+
 /// Each frame, after the pinned events: due entries of puppets whose track is spent.
 pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
     let now = world.resource::<SimTime>().now.as_secs_f64();

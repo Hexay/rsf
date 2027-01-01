@@ -228,6 +228,7 @@ pub fn create_prefab_with(
     if npc {
         crate::npc::pins::own_spawned(world, e);
     }
+    crate::animal::puppet::late::limit_unseen(world, e);
     super::regroup::update_world_entity_group(world, e);
     super::colliders::add_colliders(world, e);
     crate::npc::entity_zones::on_enable(world, e);

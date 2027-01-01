@@ -45,7 +45,8 @@ across action windows).
     it, `SendNetworkUpdate`) or an `EntityPosition` (`SendNetworkUpdate_Position`);
   - `leaves`: vanilla `EntityDestroy`s of it (its group switch away from the viewer) → it hides;
   - `rpcs`: its `CL_*` animation RPCs, re-sent to its group.
-  Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group.
+  Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group. One
+  spawned inside the window in another group than its first sighting's starts hidden (`puppet::late::limit_unseen`).
   A player's own `GroupLeave` of the animal's group only marks it unseen for `start`.
   Once the track is spent, a Gen2 puppet moves silently to each later `gen2_state` entry's pose
   (captures since fix-ai5; `animal::shadow`), so live brains still see e.g. a wolf out of view.

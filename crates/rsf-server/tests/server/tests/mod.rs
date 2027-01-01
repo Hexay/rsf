@@ -237,6 +237,7 @@ mod pickup_rules;
 mod pickup_swap;
 mod pickup_timer;
 mod leave_moving;
+mod late_animals;
 mod life_stats;
 mod lift;
 mod lights;

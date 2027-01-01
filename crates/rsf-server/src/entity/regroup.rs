@@ -51,7 +51,7 @@ fn kill_group(world: &mut World, e: Entity) -> u32 {
     cell_at(world, e, pos.into())
 }
 
-fn cell_at(world: &World, e: Entity, pos: crate::math::Vec3) -> u32 {
+pub fn cell_at(world: &World, e: Entity, pos: crate::math::Vec3) -> u32 {
     let range = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
