@@ -82,7 +82,7 @@ pub fn explode(world: &mut World, e: Entity) {
     if wet(world, e) {
         return finish_up(world, e);
     }
-    if crate::base::flags::has(world, e, ON) {
+    if crate::weapons::explosive::has_flag(world, e, ON) {
         return;
     }
     invoke_lockstep::invoke(world, e, Invoke::Event(Timer::SmokeFinishUp), duration(world, e));
