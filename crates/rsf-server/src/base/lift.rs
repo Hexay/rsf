@@ -135,8 +135,9 @@ impl Bucket {
 }
 
 fn bucket_in(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Bucket> {
-    let bone = fields(world, e)?.bone;
     let id = world.get::<Networkable>(e)?.prefab_id;
+    // Gotcha: every entity's colliders come by here, a replay's before the prefabs are loaded.
+    let bone = world.get_resource::<crate::truth::Prefabs>()?.get(id)?.fields.base.lift.as_ref()?.bone;
     let part = lib.bones(id)?.parts.iter().find(|p| p.1 == bone)?.0;
     let chain = &lib.prefab(id)?.get(usize::try_from(part).ok()?)?.chain;
     let moved = flags::has(world, e, OPEN) || flags::has(world, e, BUSY);
