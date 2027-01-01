@@ -147,6 +147,7 @@ mod disconnect;
 mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
+mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;
