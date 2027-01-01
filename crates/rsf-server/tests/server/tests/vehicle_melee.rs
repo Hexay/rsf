@@ -117,7 +117,6 @@ fn a_sword_reaches_every_vehicle_at_the_edge_of_its_bounds() {
 }
 
 /// What a hit on a seated player is measured against turns with the seat.
-/// TODO(exact): not on a horse, whose saddle hangs on a bone ours doesn't animate (`rider_pose::world_rotation`).
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn a_seated_players_bounds_turn_with_the_seat() {
@@ -130,6 +129,7 @@ fn a_seated_players_bounds_turn_with_the_seat() {
         HORSE,
         MOTORBIKE,
         "assets/content/vehicles/bikes/pedalbike.prefab",
+        "assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab",
     ];
     let (mut f, vehicles) = Fencer::new(&paths);
     let (me, w) = (f.me, f.h.sim.world_mut());
@@ -147,7 +147,7 @@ fn a_seated_players_bounds_turn_with_the_seat() {
         }
         crate::vehicle::dismount::dismount_player(w, me, seat, None);
     }
-    assert_eq!(stuck, [HORSE]);
+    assert!(stuck.is_empty(), "{stuck:?}");
 }
 
 #[test]

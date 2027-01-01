@@ -377,6 +377,7 @@ mod event_world_cases;
 mod sentry_aim;
 mod sentry_live;
 mod jungle_loadout;
+mod seated_hits;
 mod vehicle_melee;
 mod vehicle_push;
 mod vehicle_updates;
