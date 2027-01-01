@@ -478,6 +478,7 @@ mod cassettes_taken;
 mod split_entities;
 mod painted_item;
 mod push_trigger;
+mod population_balloon;
 mod puzzle_save;
 mod spawn;
 mod spawn_data;
