@@ -192,6 +192,8 @@ one real 62.5 ms step runs, and the next record says what it had to be, so error
 `VehicleFixedUpdate` (`data/repro/rides-ground.probes.toml`), its map and `r1/window.sav`.
 
 `RSF_ONE_STEP=<run> RSF_ONE_STEP_UID=<net id> [RSF_ONE_STEP_OUT=<csv>] cargo test … --features physx --test server -- one_step_from --include-ignored --nocapture`
+(`RSF_PX_CONTACTS=1`: also each step's start and both ends, and our contact points). A horse's breed isn't in the record: a
+led one's throttle differs where the two breeds' 0.3 of the top speed do.
 
 A run `<name>-v<n>` played `data/repro/<name>.txt`: that script's `clear`s and foundations are the ground. The csv has a row
 per step; its note holds both sides' own state and the collider below. A vehicle type needs its reader in
