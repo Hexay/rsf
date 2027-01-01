@@ -78,6 +78,15 @@ impl Env for WorldEnv<'_> {
         super::human::pitch(self.world, self.e)
     }
 
+    fn health_fraction(&mut self, _ent: u64) -> f32 {
+        crate::vehicle::conditionals::health_fraction(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn push_up(&mut self, _ent: u64, velocity: f32) {
+        crate::vehicle::bike_px::push_up(self.world, self.e, velocity);
+    }
+
     fn use_item(&mut self, tank: u64, amount: i32) -> bool {
         self.ent(tank).is_some_and(|t| super::fuel_env::use_item(self.world, self.e, t, amount))
     }
