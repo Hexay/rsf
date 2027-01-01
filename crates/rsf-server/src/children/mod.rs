@@ -5,6 +5,7 @@
 //! docs/server/CHILDREN.md.
 
 pub mod bone_id;
+pub mod kids;
 pub mod links;
 pub mod mount_points;
 pub mod parenting;
@@ -78,64 +79,18 @@ pub fn has_entity_in_parents(world: &World, ent: Entity, to_find: Entity) -> boo
     false
 }
 
-/// The entities whose [`parent_of`] is `parent`, in net id order: the few `Child`/`Parented`
-/// entities scanned, plus restored records linked to `parent`'s uid from [`restored_links`].
-pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
-    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>)>;
-    let uid = world.get::<Networkable>(parent).map(|n| n.id.0);
-    let links = uid.map(|_| restored_links(world));
-    let linked = uid.and_then(|u| links.as_ref()?.get(&u)).map_or(&[][..], |v| v.as_slice());
-    let mut v: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, ParentParts), Linked, _>(world, |q, w| {
-        let index = w.get_resource::<NetIndex>();
-        q.iter(w).filter(|(_, _, p)| parent_from(index, *p) == Some(parent)).map(|(e, n, _)| (n.id.0, e)).collect()
-    });
-    if !linked.is_empty() {
-        crate::entity::net_cached::with_query::<ParentParts, (), _>(world, |q, w| {
-            let index = w.get_resource::<NetIndex>();
-            v.extend(linked.iter().filter(|&&(_, e)| q.get(w, e).is_ok_and(|p| parent_from(index, p) == Some(parent))));
-        });
-    }
+/// The networkables whose [`parent_of`] is `parent`, in net id order.
+pub fn parented_children(world: &World, parent: Entity) -> Vec<Entity> {
+    let id = world.get::<Networkable>(parent).map(|n| n.id);
+    let mut v: Vec<(NetId, Entity)> = kids::candidates(world, Some(parent), id).filter(|&(_, e)| parent_of(world, e) == Some(parent)).collect();
     v.sort_unstable();
     v.dedup();
     v.into_iter().map(|(_, e)| e).collect()
 }
 
 /// Every entity some entity's [`parent_of`] points to ([`parented_children`] inverted, all at once).
-pub fn parents(world: &mut World) -> std::collections::HashSet<Entity> {
-    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>)>;
-    let links = restored_links(world);
-    crate::entity::net_cached::with_query::<ParentParts, (), _>(world, |q, w| {
-        let index = w.get_resource::<NetIndex>();
-        let restored = links.iter().filter_map(|(uid, kids)| {
-            let p = index?.0.get(&NetId(*uid)).copied()?;
-            kids.iter().any(|&(_, e)| q.get(w, e).is_ok_and(|parts| parent_from(index, parts) == Some(p))).then_some(p)
-        });
-        restored.collect::<std::collections::HashSet<_>>()
-    })
-    .into_iter()
-    .chain(crate::entity::net_cached::with_query::<ParentParts, Linked, _>(world, |q, w| {
-        let index = w.get_resource::<NetIndex>();
-        q.iter(w).filter_map(|p| parent_from(index, p)).collect::<Vec<_>>()
-    }))
-    .collect()
-}
-
-#[derive(PartialEq)]
-struct RestoredLinksKey;
-
-/// Restored records by their record's parent uid, as (net id, entity). Rebuilt per networkable
-/// generation: a record gains a parent only at spawn (later writes only clear it, which
-/// [`parented_children`]'s recheck drops).
-fn restored_links(world: &mut World) -> std::sync::Arc<rustc_hash::FxHashMap<u64, Vec<(u64, Entity)>>> {
-    crate::entity::net_cached::net_cached(world, RestoredLinksKey, |w| {
-        let mut m: rustc_hash::FxHashMap<u64, Vec<(u64, Entity)>> = Default::default();
-        for (e, n, r) in w.query::<(Entity, &Networkable, &Restored)>().iter(w) {
-            if let Some(p) = r.0.parent.as_deref().filter(|p| p.uid.0 != 0) {
-                m.entry(p.uid.0).or_default().push((n.id.0, e));
-            }
-        }
-        m
-    })
+pub fn parents(world: &World) -> std::collections::HashSet<Entity> {
+    kids::parents(world).filter(|&(p, kids)| kids.iter().any(|&e| parent_of(world, e) == Some(p))).map(|(p, _)| p).collect()
 }
 
 /// What [`parent_of`] reads, as query data (see `base::flags::Parts`).

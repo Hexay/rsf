@@ -7,7 +7,7 @@ use bevy_ecs::prelude::*;
 use super::checks::{associated, is_clipping, overlaps, should_parent};
 use super::contacts::{self, get_mut as contacts_mut, touched};
 use crate::entity::kill::is_dying;
-use crate::entity::net_cached::{net_cached, with_query};
+use crate::entity::net_cached::{net_cached, of_prefabs};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
 use crate::sim::SimTime;
@@ -57,16 +57,7 @@ struct HostsKey;
 /// The entities whose prefab carries a `TriggerParent`, by net id.
 pub(crate) fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
     net_cached(world, HostsKey, |world| {
-        let mut v: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), (), _>(world, |q, world| {
-            let prefabs = world.resource::<Prefabs>();
-            let mut hosting = rustc_hash::FxHashMap::<u32, bool>::default();
-            q.iter(world)
-                .filter(|(_, n)| *hosting.entry(n.prefab_id).or_insert_with(|| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.parent_triggers.is_empty() || p.is("PlayerBoat"))))
-                .map(|(e, n)| (n.id.0, e))
-                .collect()
-        });
-        v.sort_unstable();
-        v
+        of_prefabs(world, |p| !p.components.parent_triggers.is_empty() || p.is("PlayerBoat"))
     })
 }
 

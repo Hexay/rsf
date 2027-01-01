@@ -14,7 +14,7 @@ use crate::truth::Prefabs;
 struct AnimalsKey;
 
 /// Every networked animal, in no particular order.
-pub(super) fn animals(world: &mut World) -> Arc<Vec<Entity>> {
+pub fn animals(world: &mut World) -> Arc<Vec<Entity>> {
     net_cached(world, AnimalsKey, |w| {
         let mut q = w.query::<(Entity, &Networkable)>();
         let prefabs = w.resource::<Prefabs>();

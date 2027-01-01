@@ -236,8 +236,8 @@ pub(super) fn grid_doors(dn: &DoorNav, world: &mut World, pose: impl Fn(&World, 
         return Vec::new();
     }
     let all: std::sync::Arc<Vec<(u64, Entity, u32)>> = crate::entity::net_cached::net_cached(world, GateEntities, |w| {
-        let mut q = w.query::<(Entity, &Networkable)>();
-        q.iter(w).filter(|(_, n)| dn.is_gate(n.prefab_id)).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect()
+        let gates = crate::entity::net_cached::of_prefab_ids(w, |id| dn.is_gate(id));
+        gates.into_iter().filter_map(|(id, e)| Some((id, e, w.get::<Networkable>(e)?.prefab_id))).collect()
     });
     type Found = ([i32; 2], u64, Entity, u32, [f32; 3]);
     let mut found: Vec<Found> = all

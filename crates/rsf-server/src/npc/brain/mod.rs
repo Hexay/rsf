@@ -19,7 +19,7 @@ mod nav;
 pub mod navtiles;
 pub mod overrides;
 mod points;
-mod sense;
+pub mod sense;
 mod sleep;
 pub mod spawner_nav;
 mod strike;

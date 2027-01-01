@@ -112,6 +112,19 @@ fn is_sci2(world: &World, e: Entity) -> bool {
     world.resource::<crate::truth::Prefabs>().get(n.prefab_id).is_some_and(|p| p.is("ScientistNPC2"))
 }
 
+#[derive(PartialEq)]
+struct ScientistsKey;
+
+/// Every networked `ScientistNPC2`.
+fn scientists(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
+    crate::entity::net_cached::net_cached(world, ScientistsKey, |w| crate::entity::net_cached::of_prefabs(w, |p| p.is("ScientistNPC2")))
+}
+
+/// Alive, placed and without a brain.
+fn attachable(world: &World, e: Entity) -> bool {
+    !is_brained(world, e) && world.get::<Transform>(e).is_some() && !world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead)
+}
+
 /// The bound navmesh, moved out of `ai` for a tick (`put_nav` returns it).
 fn take_nav(ai: &mut NpcAi, bound: Option<usize>) -> Option<NavMesh> {
     match bound {
@@ -137,9 +150,14 @@ fn put_nav(ai: &mut NpcAi, bound: Option<usize>, nav: Option<NavMesh>) {
 /// The graph, and the agent bound where the body stands (`BindNavmeshAt`).
 #[crate::probe::hit]
 fn attach(world: &mut World, ai: &mut NpcAi) {
+    let all = scientists(world);
+    if !all.iter().any(|&(_, e)| attachable(world, e)) {
+        return;
+    }
+    // the query's own order: `all` may be older than an entity's last move between tables
     let fresh: Vec<Entity> = world.query_filtered::<Entity, (With<Networkable>, Without<Sci2Brain>)>().iter(world).collect();
     for e in fresh {
-        if !is_sci2(world, e) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
+        if !is_sci2(world, e) || !attachable(world, e) {
             continue;
         }
         let Some((p, q)) = pose(world, e) else { continue };
