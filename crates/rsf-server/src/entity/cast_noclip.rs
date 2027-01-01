@@ -187,17 +187,10 @@ struct Candidates {
 }
 
 fn build_candidates(world: &mut World) -> Candidates {
-    let mut q = world.query::<(Entity, &Networkable)>();
-    let mut c = Candidates { always: FxHashSet::default(), animated: Vec::new() };
     let rules = world.resource::<Rules>();
-    for (e, n) in q.iter(world) {
-        match rules.0.get(&n.prefab_id) {
-            Some(Rule::Always) => {
-                c.always.insert(super::colliders::owner(n.id));
-            }
-            Some(Rule::Animated) => c.animated.push((e, super::colliders::owner(n.id))),
-            _ => {}
-        }
-    }
-    c
+    let of = |rule: fn(&Rule) -> bool| {
+        let all = super::net_cached::of_prefab_ids(world, |id| rules.0.get(&id).is_some_and(rule));
+        all.into_iter().map(|(id, e)| (e, super::colliders::owner(super::NetId(id))))
+    };
+    Candidates { always: of(|r| matches!(r, Rule::Always)).map(|(_, o)| o).collect(), animated: of(|r| matches!(r, Rule::Animated)).collect() }
 }

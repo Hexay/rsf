@@ -368,8 +368,8 @@ pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches, pub Fx
 #[require(networkable_port::NetChildren)]
 #[component(
     on_add = networkable_added,
-    on_insert = net_cached::bump_generation,
-    on_discard = net_cached::bump_generation,
+    on_insert = net_cached::inserted,
+    on_discard = net_cached::discarded,
     on_remove = networkable_removed
 )]
 pub struct Networkable {
