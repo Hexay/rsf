@@ -239,7 +239,8 @@ pub(super) fn grid_doors(dn: &DoorNav, world: &mut World, pose: impl Fn(&World, 
         let mut q = w.query::<(Entity, &Networkable)>();
         q.iter(w).filter(|(_, n)| dn.is_gate(n.prefab_id)).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect()
     });
-    let mut found: Vec<([i32; 2], u64, Entity, u32, [f32; 3])> = all
+    type Found = ([i32; 2], u64, Entity, u32, [f32; 3]);
+    let mut found: Vec<Found> = all
         .iter()
         .filter_map(|&(id, e, prefab)| {
             let t = world.get::<Transform>(e)?.position;
