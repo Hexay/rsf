@@ -1,5 +1,4 @@
 //! An underwater scooter's `VehicleFixedUpdate` on its PhysX body (`rsf_vehicle::dpv_drive`), before the step's Buoyancy.
-//! TODO(exact): `characterWorldCollider`, the rider's box while mounted (`Busy`), is no shape of the body.
 
 use bevy_ecs::prelude::*;
 use rsf_unity::unity::transform::store;

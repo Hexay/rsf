@@ -17,6 +17,8 @@ mod ballista_owner;
 mod ballista_reload;
 mod ballista_tick_pins;
 #[cfg(feature = "physx")]
+mod balloon_colliders;
+#[cfg(feature = "physx")]
 mod balloon_flight;
 #[cfg(feature = "physx")]
 mod boarding_rules;
@@ -162,6 +164,8 @@ mod npc_sci2_patrol;
 mod npc_sci2_queue;
 #[cfg(feature = "physx")]
 mod npc_targets;
+#[cfg(feature = "physx")]
+mod npc_targets_mixed;
 #[cfg(feature = "physx")]
 mod npc_throw;
 mod npcs;

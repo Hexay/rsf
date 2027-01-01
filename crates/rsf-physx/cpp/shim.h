@@ -90,6 +90,8 @@ struct RsfWorld {
     std::vector<uint32_t> frozen;  // each body's RsfBody::frozen
     std::vector<uint32_t> ccd;  // each body's CCD flags, off while it is kinematic (ccd.cpp)
     std::vector<PxVec3> before;  // each body's linear velocity as the step began
+    // by body: the shapes rsfpx_switch_shapes switches, a reference each, and whether they are on
+    std::unordered_map<uint32_t, std::pair<std::vector<PxShape*>, uint32_t>> switched;
     std::vector<PxRigidStatic*> statics;  // removed: nullptr; userData = index + 1
     std::unordered_map<uint64_t, PxBase*> meshes;  // cooked meshes by RsfShape::mesh_key
     std::vector<PxBase*> unkeyed;  // the other cooked meshes and height fields

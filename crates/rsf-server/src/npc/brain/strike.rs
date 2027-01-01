@@ -16,6 +16,7 @@ use crate::entity::bounds::{center_point, eyes_position};
 use crate::entity::{Networkable, Transform};
 use crate::guns::broadcast::SIGNAL_ATTACK;
 use crate::truth::Prefabs;
+use crate::world::safe_zone_trigger::in_safe_zone;
 
 pub const STRIKE: &str = "BaseMelee.ServerUse_Strike";
 const MASK: i32 = 1_220_225_809;
@@ -41,12 +42,16 @@ fn melee(world: &World, weapon: Entity) -> Option<Melee> {
 }
 
 impl Live<'_> {
-    /// port: ScarecrowNPC.CanAttack (never reloads; TODO: safe zones)
+    /// port: ScarecrowNPC.CanAttack (never reloads)
     #[crate::probe::hit]
     pub(super) fn melee_can_attack(&mut self, target: u64) -> bool {
         let Some(t) = self.ent(target) else { return false };
         // IsOnCooldown: true without an attack entity
         if held(self.w, self.e).is_none_or(|g| has_attack_cooldown(self.w, g)) || !self.target_in_range(target).0 {
+            return false;
+        }
+        let safe = |e: Entity| in_safe_zone(self.w, e);
+        if safe(self.e) || (self.is_player_like(t) && safe(t)) {
             return false;
         }
         crate::entity::guards::visible_from(self.w, t, center_point(self.w, self.e), center_point(self.w, t), f32::INFINITY)

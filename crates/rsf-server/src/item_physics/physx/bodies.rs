@@ -107,6 +107,9 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, carried: Vec<Stati
     for &index in &built.detached {
         s.world.detach_shape(id, index);
     }
+    if !built.off.is_empty() {
+        s.world.switch_shapes(id, &built.off, false, com, built.body.compute_mass == 0);
+    }
     for &mass in &built.masses {
         s.world.unity_set_mass_about(id, mass, com.unwrap_or_default());
     }

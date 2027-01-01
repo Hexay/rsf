@@ -58,18 +58,23 @@ fn awake(handler: bool) -> (Harness, Entity, Vec3) {
 }
 
 fn zone_at(h: &mut Harness, at: Vec3) {
+    h.sim.world_mut().insert_resource(sphere_zone(at, RADIUS));
+}
+
+pub(super) fn sphere_zone(at: Vec3, radius: f32) -> SafeZones {
     let center = v3(at.x, at.y, at.z);
-    h.sim.world_mut().insert_resource(SafeZones(vec![SafeZone {
+    let zone = SafeZone {
         center,
-        radius: RADIUS,
+        radius,
         position: center,
         rotation: quat(0.0, 0.0, 0.0, 1.0),
         lossy_scale: v3(1.0, 1.0, 1.0),
         max_depth: 20.0,
         max_altitude: -1.0,
-        shape: Shape::Sphere(RADIUS),
+        shape: Shape::Sphere(radius),
         interest_layers: 131_072 | 0x200,
-    }]));
+    };
+    SafeZones(vec![zone], Default::default())
 }
 
 fn asleep(h: &Harness, e: Entity) -> bool {

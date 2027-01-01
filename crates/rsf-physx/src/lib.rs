@@ -288,6 +288,8 @@ unsafe extern "C" {
     fn rsfpx_remove_dynamic(w: *mut c_void, id: u32);
     fn rsfpx_move_shape(w: *mut c_void, id: u32, index: u32, pose: *const f32, com: *const f32);
     fn rsfpx_detach_shape(w: *mut c_void, id: u32, index: u32);
+    fn rsfpx_switch_shapes(w: *mut c_void, id: u32, index: *const u32, n: u32, on: u32, own_mass: u32, com: *const f32);
+    fn rsfpx_shape_count(w: *mut c_void, id: u32) -> u32;
 }
 
 /// One broadphase pair of a body: the partner's static number (1-based insertion order; 0 = a
@@ -349,6 +351,17 @@ impl World {
     /// mass rerun.
     pub fn detach_shape(&mut self, id: u32, index: u32) {
         unsafe { rsfpx_detach_shape(self.0, id, index) }
+    }
+
+    /// A script's `SetActive` over a group of body `id`'s colliders: they leave, or join last, each with a mass rerun
+    /// about `com` unless the body keeps its `own_mass`. `index` (attach order) counts at the body's first call only.
+    pub fn switch_shapes(&mut self, id: u32, index: &[u32], on: bool, com: Option<[f32; 3]>, own_mass: bool) {
+        let com = com.as_ref().map_or(std::ptr::null(), |c| c.as_ptr());
+        unsafe { rsfpx_switch_shapes(self.0, id, index.as_ptr(), index.len() as u32, u32::from(on), u32::from(own_mass), com) }
+    }
+
+    pub fn shape_count(&self, id: u32) -> u32 {
+        unsafe { rsfpx_shape_count(self.0, id) }
     }
 
     pub fn step(&mut self, dt: f32) {
