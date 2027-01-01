@@ -31,6 +31,10 @@ name = "hull-check"
 path = "src/bin/hull_check.rs"
 
 [[bin]]
+name = "convex-query-check"
+path = "src/bin/convex_query_check.rs"
+
+[[bin]]
 name = "convex-cook"
 path = "src/bin/convex_cook.rs"
 
