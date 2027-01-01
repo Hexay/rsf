@@ -32,7 +32,7 @@ console = false
 "window.sav" = "8dbcedc3649b37063a7c4d4a8f999e78a9a1e7d1fcb4b21ed028972687c3a7b1"
 
 [expect]
-max_differ = 9
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -43,10 +43,10 @@ absent = [
     "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing effect water-enter-exit @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn item_drop_backpack @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
-    "ConsoleCommand extra spawn item_drop_backpack @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
