@@ -30,11 +30,11 @@ console = false
 "window.sav" = "19c4eb88503e094fe534c4db395a1e0bba8dd6893ee345d468ede739986b556a"
 
 [expect]
-max_differ = 4
+max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 41
+max_state_diffs = 40
 max_payload_diffs = 70
 absent = [
     "ConsoleCommand missing effect batteringram_hit_metal @ -: -",
@@ -48,9 +48,7 @@ absent = [
     "rpc rpc_openfuelwithkeycode extra update @ car_chassis_2module.entity: -",
     "rpc rpc_closegunnerview missing update @ attackhelicopter.entity: RPC_CloseGunnerView: attribute guard",
     "rpc rpc_wantsmount missing update @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-]
-causes = [
     "rpc rpc_closegunnerview extra rpc client_recievelocalrelationships @ attackhelicopter.entity: RPC_CloseGunnerView: attribute guard",
     "rpc rpc_opengunnerview extra rpc client_recievelocalrelationships @ attackhelicopter.entity: RPC_OpenGunnerView: attribute guard",
-    "rpc server_requestmultiplierchange extra rpc client_batteringramupdate @ slotmachine: -",
 ]
+causes = ["rpc server_requestmultiplierchange extra rpc client_batteringramupdate @ slotmachine: -"]

@@ -63,21 +63,13 @@ absent = [
     "rpc rpc_openloot extra spawn pistol_revolver.entity @ industrialcrafter.deployed: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc sv_requestfile missing update @ waterwellstatic: BuildingBlock.RPC_PickupWallpaperStart: CanInteract or ShouldDisplayPickupOption",
-]
-causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra effect mortar_explosion_he @ -: -",
     "ConsoleCommand extra effect mortar_explosion_he @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc sethostilelength @ -: -",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Substation"))',
     'ConsoleCommand missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
-    "ConsoleCommand missing destroy squirrel @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ sign.post.town: player hurt: #.# type # health #.# [player #]",
-    "rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate extra rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -85,11 +77,19 @@ causes = [
     "rpc playerattack extra rpc forceresetrotation @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing effect generic1 @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc rpc_wantsdismount missing update @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelreload extra update @ mortar.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc server_createrole extra effect mortar_explosion_he @ clan_manager: -",
     "rpc server_reloadstart missing effect generic1 @ mortar.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc server_switchammoto missing console echo @ mortar.entity: player died: type None initiator # weapon # [player #]",
+]
+causes = [
+    "ConsoleCommand missing destroy squirrel @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ sign.post.town: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing update @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc startreload missing destroy stag @ pistol_revolver.entity: Signage.UpdateSign: frame out of range",
 ]
 accepted = ['RPC was missing on master, now sent; differs by team message time 0.0001-0.002 s off, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 66>64']
