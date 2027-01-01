@@ -35,7 +35,7 @@ fn slot_scan(w: &mut World, parent: Entity) -> Vec<Entity> {
 }
 
 fn entity(w: &mut World, id: u64) -> Entity {
-    let e = w.spawn(Networkable { id: NetId(id), prefab_id: 1 + u32::from(id % 3 == 0), group: None, creation_frame: 0 }).id();
+    let e = w.spawn(Networkable { id: NetId(id), prefab_id: 1 + u32::from(id.is_multiple_of(3)), group: None, creation_frame: 0 }).id();
     register_id(w, e);
     e
 }
