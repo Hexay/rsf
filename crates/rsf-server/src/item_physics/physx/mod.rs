@@ -19,12 +19,14 @@ pub mod car_door;
 mod car_update;
 pub mod balloon;
 pub mod cars;
+pub mod tow_joints;
 mod cells;
 mod census;
 mod contact_trace;
 pub mod dpv_drive;
 mod entity_actors;
 mod grid;
+mod ground_collision;
 mod ids;
 pub mod heli_collision;
 pub mod heli_wheel_effects;
@@ -37,6 +39,7 @@ mod load_join;
 pub mod delivery_drone;
 pub mod parachute;
 pub mod player_boat;
+mod player_boat_collision;
 mod player_boat_drag;
 mod player_boat_engines;
 mod player_boat_points;
@@ -84,6 +87,8 @@ pub enum PhysxBody {
 
 /// The scene and what feeds it.
 pub struct Scene {
+    /// Gotcha: before `cars`: a joint must drop before its bodies.
+    tows: Vec<tow_joints::TowJoint>,
     /// Gotcha: before `world`: a car's vehicle must drop first.
     pub cars: Vec<cars::CarPx>,
     /// Gotcha: before `world`, as the cars.
@@ -149,18 +154,25 @@ fn init(world: &mut World) -> Result<(), String> {
     Ok(())
 }
 
+/// PhysX's scene with `cfg`'s collision matrix, nothing in it.
+pub(super) fn empty_scene(cfg: &ServerConfig) -> Result<(rsf_physx::World, crate::truth::layers::Matrix), String> {
+    cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
+    let collides = crate::truth::layers::load(&cfg.truth)?;
+    let px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
+    Ok((px, collides))
+}
+
 fn build(world: &World) -> Result<Scene, String> {
     let cfg = world.resource::<ServerConfig>().clone();
-    cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
+    let (mut px, collides) = empty_scene(&cfg)?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
     let physics = world.resource::<crate::physics::Physics>();
     let (library, models) = (physics.library.clone(), physics.world_models.clone());
-    let collides = crate::truth::layers::load(&cfg.truth)?;
-    let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
     Ok(Scene {
+        tows: Vec::new(),
         cars: Vec::new(),
         stand_ins: Default::default(),
         wheel_ids: Default::default(),
@@ -272,6 +284,7 @@ pub fn simulate(world: &mut World, now: f32) {
     entity_actors::sync_entities(world);
     laps.lap("statics");
     cars::follow_transforms(world);
+    tow_joints::sync(world);
     rides::follow_transforms(world);
     wheel_stand_ins::update(world, super::FIXED_DT);
     car_update::vehicle_updates(world, super::FIXED_DT);
@@ -295,11 +308,14 @@ pub fn simulate(world: &mut World, now: f32) {
     on_touches(world);
     let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
     thrown::on_reports(world, &reports);
-    sub_collision::on_reports(world, &reports);
+    sub_collision::on_reports(world, &reports, now);
     parachute::on_reports(world, &reports);
     impacts::on_reports(world, &reports, now);
     heli_collision::on_reports(world, &reports, now);
     horse_collision::on_reports(world, &reports, now);
+    ground_collision::on_reports(world, &reports, now);
+    player_boat_collision::on_reports(world, &reports);
+    tow_joints::on_breaks(world);
     laps.lap("contacts");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         let load = s.world.load();

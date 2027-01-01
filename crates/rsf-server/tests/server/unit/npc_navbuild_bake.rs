@@ -108,11 +108,39 @@ fn a_tile_asked_for_again_lands_once_and_last() {
     bake.request(tiles[0]);
     bake.request(tiles[200]);
     bake.request(tiles[0]);
-    bake.drop_tile(tiles[1]);
+    bake.drop_tile(&nav, tiles[1]);
     landed.extend(b.finish(&mut w, &mut nav, &mut bake));
     let mut want: Vec<[i32; 2]> = tiles.iter().enumerate().filter(|(i, _)| ![0, 1, 200].contains(i)).map(|(_, t)| *t).collect();
     want.extend([tiles[200], tiles[0]]);
     assert!(landed == want, "{} landed, {} expected: {:?}", landed.len(), want.len(), landed.iter().rev().take(3).collect::<Vec<_>>());
+}
+
+/// `IsBuilt`: every tile built or failed once; until then nothing is found on those that are there.
+#[test]
+fn an_unfinished_navmesh_is_not_used() {
+    let Some(b) = bench() else { return };
+    let mut w = World::new();
+    let mut nav = NavMesh::empty(&b.native, b.grid.p).unwrap();
+    let mut tiles: Vec<[i32; 2]> = rows(b.grid.p.tile_num).into_iter().filter(|&t| b.alone(&mut w, &nav, t)).take(301).collect();
+    let last = tiles.pop().unwrap();
+    let mut bake = b.start(&nav, tiles.iter().copied().chain([last]).collect());
+    let parts = Parts { grid: &b.grid, inputs: &b.inputs, lib: &b.lib };
+    bake.tick(&mut w, &mut nav, &parts);
+    // the last one is asked for again each time before it can land
+    let (began, mut landed) = (Instant::now(), 0);
+    while landed < tiles.len() {
+        assert!(began.elapsed() < Duration::from_secs(60), "stuck after {landed} tiles");
+        bake.request(last);
+        landed += bake.tick(&mut w, &mut nav, &parts).iter().filter(|&&t| t != last).count();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let c = b.grid.tile_bounds(tiles[150][0], tiles[150][1]).center;
+    let found = |nav: &NavMesh| nav.sample_position(c, [3.0, 500.0, 3.0], false, false).is_some();
+    assert!(!nav.is_built() && !found(&nav), "one tile is missing");
+    bake.drop_tile(&nav, last);
+    assert!(nav.is_built() && found(&nav), "the last one failed: it is built");
+    bake.request(tiles[150]);
+    assert!(nav.is_built(), "built once is built");
 }
 
 /// box.wooden.large.

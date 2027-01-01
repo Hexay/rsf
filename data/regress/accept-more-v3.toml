@@ -34,7 +34,7 @@ max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 83
+max_state_diffs = 82
 max_payload_diffs = 10
 absent = [
     "rpc rpc_eatfruit missing effect metal_transaction_complete @ corn.entity: -",

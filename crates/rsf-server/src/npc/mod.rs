@@ -39,6 +39,12 @@ pub fn ai_move(world: &World) -> bool {
     crate::conn::convars::flag(world, "ai.move", true)
 }
 
+/// `ConVar.AI.think`: off, no `BaseAIBrain` thinks. Gen2 animals and scientists don't ask it.
+/// TODO(exact): BeeSwarmAI.ThinkAI and BeeSwarmMaster.ThinkAI read it too (neither is ported).
+pub fn ai_think(world: &World) -> bool {
+    crate::conn::convars::flag(world, "ai.think", true)
+}
+
 /// This frame's clock for a `RustNavMeshAgent.Tick`, at the caller's `Time.time`.
 pub fn agent_frame(world: &World, time: f32) -> rsf_ai::agent::tick::Frame {
     let t = world.resource::<crate::sim::SimTime>();

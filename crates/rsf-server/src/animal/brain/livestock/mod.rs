@@ -163,7 +163,8 @@ pub fn frame(world: &mut World) {
         let mut animals = std::mem::take(&mut sh.animals);
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(world, &mut a.ls)).unzip();
         // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start
-        let grids = super::sight::Grids::of_read(world);
+        let all = super::scan::animals(world);
+        let grids = super::sight::Grids::of(world, &all);
         for i in 0..animals.len() {
             let a = &mut animals[i];
             if a.live || !a.started(now) {

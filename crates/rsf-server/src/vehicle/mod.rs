@@ -20,6 +20,7 @@ pub mod car_px;
 pub mod ram_px;
 #[cfg(feature = "physx")]
 pub mod snowmobile_px;
+mod sub_loot;
 #[cfg(feature = "physx")]
 pub mod horse_px;
 mod ride_server_init;
@@ -70,6 +71,8 @@ pub mod horse_food;
 pub mod horse_hitch;
 pub mod horse_inventory;
 pub mod horse_lead;
+#[cfg(feature = "physx")]
+pub mod horse_tow;
 pub mod horse_meal;
 mod horse_mount;
 pub mod hurt;
@@ -79,6 +82,7 @@ mod hurt_ex_fields;
 pub mod hurt_ex_tick;
 pub mod trigger_mount;
 mod hurt_pins;
+pub mod ground_damage;
 pub mod hurt_tick;
 mod hurt_volume;
 pub mod keycode;
@@ -257,6 +261,9 @@ pub struct Vehicle {
     pub lead: horse_lead::HorseLead,
     /// A horse's trough and meals, here for the same reason.
     pub hitch: horse_hitch::HorseHitch,
+    /// What a horse tows, here for the same reason.
+    #[cfg(feature = "physx")]
+    pub tow: horse_tow::HorseTow,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -297,9 +304,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
         let saved = kind.cadence().and_then(|(method, ..)| crate::entity::invoke_lockstep::saved_delay(world, e, method));
+        #[cfg(feature = "physx")]
+        let tow = horse_tow::HorseTow::saved(world, e);
         // `train_car::server_init` queued its invoke
         let lockstep = kind == Kind::Train && world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default(), hitch: Default::default() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now + saved.unwrap_or(0.0), jitter, lockstep, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_used_zero: None, boat_spawn_time: None, killed_for_edit_mode: false, edit_wheels: Vec::new(), block_triggers: Vec::new(), boat_steering: 0.0, boat_anchored: false, drift_delayed_until: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay, lead: Default::default(), hitch: Default::default(), #[cfg(feature = "physx")] tow });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");

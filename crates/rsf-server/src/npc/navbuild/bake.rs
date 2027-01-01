@@ -2,7 +2,7 @@
 //! row, built by the workers while the server runs; the sim thread only lists the entities for them
 //! (`around`). The tiles land in the order they were asked for, whatever order the workers finish in.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -63,17 +63,30 @@ pub struct Parts<'a> {
     pub lib: &'a rsf_physics::library::ColliderLibrary,
 }
 
+/// A tile in line, and how often it had been asked for again or cancelled by then: its place counts while that
+/// still holds. Taking an old place out of the line would cost a walk of the whole line for each tile.
+type Waiting = ([i32; 2], u32);
+
+#[derive(Default)]
+struct Asked {
+    times: u32,
+    /// The job that counts (`tileCancellations`); `None`: not handed out yet.
+    job: Option<u64>,
+}
+
 pub struct Bake {
     workers: Workers,
     /// The tiles `around` serves: at first the map's, later those asked for again before it was begun.
-    order: VecDeque<[i32; 2]>,
+    order: VecDeque<Waiting>,
     /// Begun in the tick after its tiles are known; the workers share it once it is complete.
     around: Option<Arc<Around>>,
     whole_map: bool,
     /// Tiles asked for again since.
-    again: VecDeque<[i32; 2]>,
-    /// The request that counts for a tile asked for again (`tileCancellations`); `None`: not handed out yet.
-    latest: HashMap<[i32; 2], Option<u64>>,
+    again: VecDeque<Waiting>,
+    /// The tiles asked for again or cancelled.
+    asked: HashMap<[i32; 2], Asked>,
+    /// The map's tiles not built once yet (`wasBuiltOnce`): the last one's landing makes the navmesh built.
+    missing: HashSet<[i32; 2]>,
     held: Option<Job>,
     next: u64,
     landing: u64,
@@ -85,14 +98,16 @@ pub struct Bake {
 impl Bake {
     pub fn start(ctx: Ctx, tiles: Vec<[i32; 2]>) -> Self {
         tracing::info!("navbuild: building the map's navmesh in the background, {} tiles", tiles.len());
+        ctx.nav.set_built(tiles.is_empty());
         Self {
+            missing: tiles.iter().copied().collect(),
             workers: Workers::start(ctx),
             progress: Progress::new(tiles.len()),
-            order: tiles.into(),
+            order: tiles.into_iter().map(|t| (t, 0)).collect(),
             around: None,
             whole_map: true,
             again: VecDeque::new(),
-            latest: HashMap::new(),
+            asked: HashMap::new(),
             held: None,
             next: 0,
             landing: 0,
@@ -108,16 +123,31 @@ impl Bake {
 
     /// Cancels `t`'s pending build and queues it last.
     pub fn request(&mut self, t: [i32; 2]) {
-        self.drop_tile(t);
-        self.again.push_back(t);
+        let times = self.cancel(t);
+        self.again.push_back((t, times));
     }
 
-    /// Cancels `t`'s pending build.
-    pub fn drop_tile(&mut self, t: [i32; 2]) {
-        if self.latest.insert(t, None).is_none_or(|l| l.is_none()) {
-            self.again.retain(|q| *q != t);
-            self.order.retain(|q| *q != t);
+    /// Cancels `t`'s pending build: it has failed.
+    pub fn drop_tile(&mut self, nav: &NavMesh, t: [i32; 2]) {
+        self.cancel(t);
+        self.mark_built(nav, t);
+    }
+
+    /// `RustNavmesh.MarkTileAsBuilt`'s `numBuiltTiles` (the versions are `NavMesh::bump`'s).
+    fn mark_built(&mut self, nav: &NavMesh, t: [i32; 2]) {
+        if self.missing.remove(&t) && self.missing.is_empty() {
+            nav.set_built(true);
         }
+    }
+
+    fn cancel(&mut self, t: [i32; 2]) -> u32 {
+        let a = self.asked.entry(t).or_default();
+        *a = Asked { times: a.times + 1, job: None };
+        a.times
+    }
+
+    fn counts(&self, &(t, times): &Waiting) -> bool {
+        self.asked.get(&t).map_or(0, |a| a.times) == times
     }
 
     /// Lands what is finished, then lists and hands out more, both within the tick's budget. The tiles added.
@@ -151,13 +181,14 @@ impl Bake {
             }
             let Done { seq, tile, result } = d.remove();
             self.landing += 1;
-            if self.latest.get(&tile).is_some_and(|l| *l != Some(seq)) {
+            if self.asked.get(&tile).is_some_and(|a| a.job != Some(seq)) {
                 continue;
             }
             bytes += len;
             if land(nav, tile, &result) {
                 added.push(tile);
             }
+            self.mark_built(nav, tile);
         }
         added
     }
@@ -171,11 +202,17 @@ impl Bake {
                 if self.held.is_some() {
                     return;
                 }
-            } else if let Some(&tile) = self.order.front() {
-                let around = self.around.get_or_insert_with(|| {
-                    let tiles: Option<Vec<[i32; 2]>> = (!self.whole_map).then(|| self.order.iter().copied().collect());
-                    Arc::new(Around::begin(world, parts, tiles.as_deref()))
-                });
+            } else if let Some(&first) = self.order.front() {
+                if !self.counts(&first) {
+                    self.order.pop_front();
+                    continue;
+                }
+                let tile = first.0;
+                if self.around.is_none() {
+                    let tiles: Option<Vec<[i32; 2]>> = (!self.whole_map).then(|| self.order.iter().filter(|w| self.counts(w)).map(|w| w.0).collect());
+                    self.around = Some(Arc::new(Around::begin(world, parts, tiles.as_deref())));
+                }
+                let Some(around) = &mut self.around else { return };
                 // no longer ours alone: complete and in use
                 if Arc::get_mut(around).is_none_or(|a| a.go_on(world, parts)) {
                     let around = around.clone();
@@ -195,8 +232,8 @@ impl Bake {
     fn job(&mut self, tile: [i32; 2], around: Arc<Around>) -> Job {
         let seq = self.next;
         self.next += 1;
-        if let Some(l) = self.latest.get_mut(&tile) {
-            *l = Some(seq);
+        if let Some(a) = self.asked.get_mut(&tile) {
+            a.job = Some(seq);
         }
         Job { seq, tile, around }
     }

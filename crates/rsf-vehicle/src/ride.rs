@@ -22,6 +22,7 @@ pub struct Ride {
     /// Bike: `hasBell`, `timeSinceBellDing`'s zero time.
     pub has_bell: bool,
     pub bell_ding: f32,
+    pub hop: crate::hop::Hop,
     /// A human-powered bike (`CanSprint`): `sprintTime`, `sprintRegenTime`.
     pub sprint: Option<(f32, f32)>,
     /// `SprintPercentRemaining` (1 at `ServerInit`), `wasWantingSlopeSprint`.
@@ -43,8 +44,7 @@ fn name(v: &Vehicle, m: &'static str) -> &'static str {
     }
 }
 
-/// port: Bike.PlayerServerInput — `DoBunnyHop` (physics) is not
-/// ported.
+/// port: Bike.PlayerServerInput
 /// port: Snowmobile.PlayerServerInput
 pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
     traced(env, name(v, "PlayerServerInput"), Some(v.id), &[], |env| {
@@ -79,11 +79,14 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
             env.client_rpc(v.id, "RingBell", None);
             v.ride.bell_ding = now;
         }
+        if v.ride.hop.has && input.just_pressed(button::FIRE_SECONDARY) && crate::hop::can_bunny_hop(env, v) {
+            crate::hop::do_bunny_hop(env, v);
+        }
     })
 }
 
-/// `SprintInput` / `DuckInput` setters: a flag scope only on a change.
-fn set_flag(env: &mut dyn Env, v: &mut Vehicle, flag: i32, on: bool) {
+/// `SprintInput` / `DuckInput` / `IsBunnyhopping` setters: a flag scope only on a change.
+pub(crate) fn set_flag(env: &mut dyn Env, v: &mut Vehicle, flag: i32, on: bool) {
     if (v.flags & flag != 0) != on {
         if on { env.set_flags(v, flag, 0) } else { env.set_flags(v, 0, flag) }
     }
@@ -109,23 +112,18 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
     if engine::state(v) == EngineState::On { v.ride.throttle } else { 0.0 }
 }
 
-/// port: Bike.VehicleFixedUpdate — BaseVehicle's `Reserved7`, a
+/// port: Bike.VehicleFixedUpdate — past `base.VehicleFixedUpdate()` (rsf-server vehicle/ground_damage.rs): a
 /// snowmobile's terrain drag, the terrain check, the fuel burn while `On`, a pedal bike's sprint,
 /// `CheckEngineState`, the sprint's regen and `IsSprinting`; physics is the engine's.
 /// port: Snowmobile.VehicleFixedUpdate
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
-    fixed_update_head(env, v);
     crate::terrain::snowmobile_drag(env, v);
     fixed_update_tail(env, v);
-}
-
-/// `base.VehicleFixedUpdate()`: what runs before `carPhysics.FixedUpdate` (a PhysX bike's, between the halves).
-pub fn fixed_update_head(env: &mut dyn Env, v: &mut Vehicle) {
-    crate::base::stationary_scope(env, v, false);
+    crate::hop::end_bunny_hop(env, v);
 }
 
 /// `carPhysics.IsGrounded()` once CarPhysics runs (physx mode), else the env's answer.
-fn grounded(env: &mut dyn Env, v: &Vehicle) -> bool {
+pub(crate) fn grounded(env: &mut dyn Env, v: &Vehicle) -> bool {
     v.car.physics.as_ref().map_or_else(|| env.is_grounded(v.id), crate::car_physics_update::is_grounded)
 }
 

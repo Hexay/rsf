@@ -268,6 +268,8 @@ pub fn add_schedules(world: &mut World) {
             crate::craft::workbench::update_triggers,
             crate::io::detector::update_triggers,
             crate::vehicle::horse_food::update_triggers,
+            #[cfg(feature = "physx")]
+            crate::vehicle::horse_tow::update_triggers,
             crate::admin::mute::update_player_mutes,
         )
             .chain(),

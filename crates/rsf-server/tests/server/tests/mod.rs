@@ -40,6 +40,7 @@ mod building;
 mod accessories;
 mod easter_basket;
 mod caboose_wires;
+mod car_admin_parts;
 mod car_attach;
 mod car_body;
 mod car_detach;
@@ -100,6 +101,7 @@ mod benches_upgrades;
 mod benches_upgrade_effects;
 mod blueprints_bench;
 mod children;
+mod coaling_shunt;
 mod coaling_tower;
 mod craft;
 mod craft_bench;
@@ -148,6 +150,7 @@ mod disconnect;
 mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
+mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;
@@ -163,6 +166,7 @@ mod npc_dwelling_restart;
 mod npc_ship_navmesh;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
+mod npc_near;
 #[cfg(feature = "physx")]
 mod npc_targets;
 #[cfg(feature = "physx")]
@@ -196,6 +200,7 @@ mod guns;
 mod guns_fixture;
 mod hammer;
 mod kill_regroup;
+mod lab_wakes;
 mod ladder_count;
 mod skin_fixture;
 mod vine;
@@ -248,6 +253,7 @@ mod livestock_feed;
 mod livestock_home;
 mod livestock_live;
 mod livestock_needs;
+mod navmesh_bake;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
@@ -260,6 +266,8 @@ mod train_sync;
 mod train_space;
 mod train_drive;
 mod train_hurt;
+#[cfg(feature = "physx")]
+mod train_crash;
 mod train_yard;
 mod loot_container_io;
 mod items;
@@ -292,6 +300,10 @@ mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
 #[cfg(feature = "physx")]
+mod physx_crash;
+#[cfg(feature = "physx")]
+mod physx_crash_others;
+#[cfg(feature = "physx")]
 mod boat_afloat;
 #[cfg(feature = "physx")]
 mod kayak_afloat;
@@ -320,6 +332,8 @@ mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
+mod physx_tow;
+#[cfg(feature = "physx")]
 mod physx_horse_harm;
 #[cfg(feature = "physx")]
 mod physx_boats;
@@ -335,6 +349,8 @@ mod physx_nested;
 mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
+#[cfg(feature = "physx")]
+mod physx_player_boat_junk;
 #[cfg(feature = "physx")]
 mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
@@ -484,6 +500,7 @@ mod mobile_phones;
 mod split_entities;
 mod painted_item;
 mod push_trigger;
+mod population_balloon;
 mod puzzle_save;
 mod spawn;
 mod spawn_data;
@@ -491,6 +508,8 @@ mod stability;
 mod stability_timing;
 mod stability_vanilla;
 mod stall;
+#[cfg(unix)]
+mod stop_signal;
 #[cfg(feature = "physx")]
 mod submarine_drive;
 #[cfg(feature = "physx")]

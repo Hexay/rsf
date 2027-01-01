@@ -28,6 +28,10 @@ Parts:
 
 VEHICLES-BOUNDARY.md § Boundary.
 
+## Collisions
+
+`OnCollisionEnter` sees the speed left after the hit (`player_boat_collision`'s minimum velocity): Unity's rule, not proven by a recording.
+
 ## Siege guns
 
 VEHICLES-SIEGE.md § Siege guns (BallistaGun family).
@@ -125,18 +129,26 @@ kept for:
 - A vine (s35, s40): vanilla takes a later point than the first one ours finds clear (the tree's
   colliders are not in the bake).
 
-## Collision damage (`car_damage.rs`)
+## Collision damage (`ground_damage.rs`, `car_damage.rs`)
 
-The amount is physics (`ProcessCollision` impulses, `OnHurtTriggerOccupant`): ClockTap records
+Live and in det runs a GroundVehicle queues its own: each touch the PhysX step reports for its body or a bike's sidecar
+(`item_physics/physx/ground_collision.rs`, `ProcessCollision`) and each occupant its hurt triggers hit
+(`OnHurtTriggerOccupant`: the push back, the drag for a second). Its next tick that is due, at most every 0.33 s, deals
+them (`ground_damage::deal` → `collision_damage.rs`). Without `rsf.physx` (for all but modular cars `rsf.physx.rides`
+too) a vehicle has no body, so nothing is queued. A crane nobody attacked for 600 s heals itself in the same tick, as vanilla's.
+`RUST_LOG=rsf_server::item_physics::physx::ground_collision=debug,rsf_server::vehicle::collision_damage=debug` logs both halves.
+
+A pinned replay takes the amounts from vanilla instead: ClockTap records
 each `DoCollisionDamage` (clock `car_damage`: vehicle, hitEntity, damage), RandTap the draws of
-`EngineStorage.OnModuleDamaged` / `ModularCar.PropagateDamageToModules`. From there it is ported:
+`EngineStorage.OnModuleDamaged` / `ModularCar.PropagateDamageToModules`. From there both are the same:
 module split and propagation, module Hurt, engine-part wear (hunt-16: the v8 engine parts' condition
 in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded. An attack on
 a car's module (`melee::on_attacked` → `car_damage::on_attacked`) takes the same module chain; a
 module never dies (its `Die` is empty) and the car dies once every module is at 0
 (`ModuleReachedZeroHealth`; `OnDied`'s dismounts and lock removal not ported). A bike's riders
 take `Bike.DoCollisionDamage`'s share past `playerDamageThreshold` (driver `(d − t) / 2`,
-passengers half, 9999 past `playerDeathThreshold`; the ragdoll is not ported).
+passengers half, 9999 past `playerDeathThreshold`); one hurt by more than `bike.playerdamageragdolltheshold`
+is thrown off, without `GetMountRagdollVelocity`.
 
 Helicopters: `ProcessCollision`'s pending sum is pinned (clock `heli_damage`), `DelayedImpactDamage`
 and `OnDied` are ported (`heli_damage.rs`, `death.rs`; VEHICLES-ENGINES.md § Helicopter collision
@@ -205,7 +217,7 @@ launches, a failed press, the light toggled twice); dumps add
 from the next dump, its collision damage (health drops) replayed as `rsf.collide sb sb`.
 `task sub:world`. Trains: `task trains:world` (VEHICLES-FAMILIES.md § Trains).
 
-Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
+Physics boundary of these worlds (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the
 PhysX vehicle SDK: research/physx-stage14-vehicles.md.
 

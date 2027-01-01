@@ -8,6 +8,7 @@ use rsf_server::config::boot::init_config;
 use rsf_server::conn::convar_index::{ServerIndex, auto_correct_tags};
 use rsf_server::conn::convars::ConsoleVars;
 use rsf_server::console::cfg_files::{read_all_text, read_cfg, write_all_text};
+use rsf_server::item_physics::live_physx::off_if_unusable;
 
 const TRUTH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/truth/26139947");
 const VANILLA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/server/servercfg");
@@ -134,19 +135,55 @@ fn serverauto_with_an_id_is_not_rewritten() {
     assert_eq!(std::fs::read_to_string(d.0.join("cfg/serverauto.cfg")).unwrap(), text);
 }
 
+/// `rsf.physx`, its rides, its thrown bodies.
+fn physx(c: &ServerConfig) -> [bool; 3] {
+    [c.physx, c.physx_rides, c.physx_thrown]
+}
+
+fn live_args(more: &[&str]) -> Vec<String> {
+    let base = ["+rsf.map", "m.map", "+rsf.cfgdir", "none", "+rsf.truth", "/nonexistent"];
+    base.iter().chain(more).map(|s| (*s).to_owned()).collect()
+}
+
 #[test]
-fn a_live_server_throws_with_physx_unless_told_not_to() {
+fn a_live_server_has_physx_on_unless_told_not_to() {
     let live = cfg!(feature = "physx");
-    let args = |more: &[&str]| {
-        let base = ["+rsf.map", "m.map", "+rsf.cfgdir", "none", "+rsf.truth", "/nonexistent"];
-        base.iter().chain(more).map(|s| (*s).to_owned()).collect::<Vec<_>>()
-    };
-    assert_eq!(init_config(args(&[])).unwrap().physx_thrown, live);
-    assert!(!init_config(args(&["+rsf.physx.thrown", "0"])).unwrap().physx_thrown);
-    let d = dir("thrown");
-    assert_eq!(boot(&d, &[], &[]).physx_thrown, live, "with a cfg folder");
-    assert!(!ServerConfig::from_args(args(&[])).unwrap().physx_thrown, "a replay's or a test's config");
-    assert!(!init_config(args(&[])).unwrap().physx, "nothing else");
+    assert_eq!(physx(&init_config(live_args(&[])).unwrap()), [live; 3]);
+    assert_eq!(physx(&init_config(live_args(&["+rsf.physx", "0"])).unwrap()), [false, live, live]);
+    assert_eq!(physx(&init_config(live_args(&["+rsf.physx.thrown", "0"])).unwrap()), [live, live, false]);
+    assert_eq!(physx(&ServerConfig::from_args(live_args(&[])).unwrap()), [false; 3], "a replay's or a test's config");
+}
+
+#[test]
+fn server_cfg_turns_physx_off_and_the_command_line_wins_over_it() {
+    let live = cfg!(feature = "physx");
+    let d = dir("physx");
+    assert_eq!(physx(&boot(&d, &[], &[])), [live; 3], "an empty cfg folder");
+    let off = [("server.cfg", "rsf.physx 0\nRSF.PHYSX.RIDES \"false\"\n")];
+    assert_eq!(physx(&boot(&d, &off, &[])), [false, false, live]);
+    assert_eq!(physx(&boot(&d, &off, &["+rsf.physx.rides", "1"])), [false, true, live]);
+    let bad = [("server.cfg", "rsf.physx\nrsf.physx.rides maybe\nserver.pve true\n")];
+    let c = boot(&d, &bad, &[]);
+    assert_eq!((physx(&c), c.decay.pve), ([live; 3], true), "a bad line changes nothing");
+}
+
+/// The layer matrix comes from the player's install (truth layers.json).
+#[test]
+fn where_physx_cannot_run_the_server_starts_without_it() {
+    for more in [&[][..], &["+rsf.colliders", "none"]] {
+        let mut c = init_config(live_args(more)).unwrap();
+        (c.physx, c.physx_rides, c.physx_thrown) = (true, true, true);
+        off_if_unusable(&mut c);
+        assert_eq!(physx(&c), [false; 3]);
+    }
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947"]
+fn where_physx_can_run_it_stays_on() {
+    let mut c = init_config(live_args(&["+rsf.truth", TRUTH])).unwrap();
+    off_if_unusable(&mut c);
+    assert_eq!(physx(&c), [cfg!(feature = "physx"); 3]);
 }
 
 #[test]

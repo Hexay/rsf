@@ -229,8 +229,8 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: BoatBuildingStation.OnKilled
 #[crate::probe::hit]
 pub fn on_killed(world: &mut World, e: Entity) {
-    let during_wheel_finish = world.get::<crate::building::Placed>(e).is_some_and(|p| p.boat.killed_during_wheel_finish);
-    if during_wheel_finish || !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) {
+    let by_wheel = world.get::<crate::building::Placed>(e).is_some_and(|p| p.boat.killed_during_wheel_finish);
+    if by_wheel || !is_station(world, e) {
         return;
     }
     // an off station only stamps its interaction time and cooldown, moot on an entity being killed

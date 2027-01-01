@@ -17,6 +17,8 @@ pub struct EngineFields {
     pub kw: i32,
     /// `Bike.hasBell`
     pub has_bell: bool,
+    /// `Bike.hasBunnyhop`
+    pub has_bunnyhop: bool,
     /// `Bike.poweredBy == Fuel`.
     pub fuel_powered: bool,
     /// `poweredBy == Human`: `percentFood` (`HumanFuelSystem`), `sprintTime`, `sprintRegenTime`.
@@ -150,6 +152,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
         kw: 0,
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
+        has_bunnyhop: v.get("hasBunnyhop").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
         human: (v.get("poweredBy").and_then(Value::as_str) == Some("Human"))
             .then(|| (f(v, "percentFood", 0.5).clamp(0.0, 1.0), f(v, "sprintTime", 5.0), f(v, "sprintRegenTime", 10.0))),

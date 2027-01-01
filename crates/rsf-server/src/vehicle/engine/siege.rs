@@ -42,7 +42,6 @@ pub(super) fn server_init(world: &mut World, e: Entity, id: u64, kind: Kind) {
 /// port: BaseSiegeWeapon.VehicleFixedUpdate
 #[crate::probe::hit]
 pub(super) fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
-    rsf_vehicle::base::stationary_scope(env, v, false);
     crate::vehicle::car_px::fixed_update(env, v);
     rsf_vehicle::terrain::fixed_update(env, v);
 }
@@ -68,6 +67,12 @@ pub(in crate::vehicle) fn inputs(env: &mut WorldEnv, v: &Vehicle) -> Inputs {
 /// BaseSiegeWeapon.GetBrakeInput: `IsTowing` is Reserved14.
 pub(super) fn brake_input(v: &Vehicle) -> f32 {
     if v.flags & rsf_vehicle::flags::RESERVED14 == 0 { 1.0 } else { 0.0 }
+}
+
+/// `carSettings.canSleep`: off while towed.
+#[cfg(feature = "physx")]
+pub(in crate::vehicle) fn towed(v: &Vehicle) -> bool {
+    v.kind.is_siege() && v.flags & rsf_vehicle::flags::RESERVED14 != 0
 }
 
 /// `carSettings.disableHandbrakes`: set while pulled (Reserved12) or towed (Reserved14).

@@ -35,7 +35,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 47
-max_payload_diffs = 2
+max_payload_diffs = 1
 absent = [
     "rpc rpc_equip missing destroy mobileinventory.entity @ locker.deployed: -",
     "rpc rpc_equip missing spawn mobileinventory.entity @ locker.deployed: -",

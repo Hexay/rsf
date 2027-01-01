@@ -109,6 +109,25 @@ fn a_parented_player_moves_in_its_parents_space_and_follows_it() {
     assert!(near(position_of(&h, a), Vec3::new(spawn.x + 0.5, spawn.y, spawn.z + 3.0)), "follows the parent");
 }
 
+/// BaseNetworkable.OnNetworkGroupChange: a player in `children` doesn't inherit, it updates its own group.
+#[test]
+fn a_boats_own_group_update_takes_its_passenger_along() {
+    use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
+    let (mut h, _, a, host, _) = setup();
+    let w = h.sim.world_mut();
+    let before = w.get::<Networkable>(a).unwrap().group;
+    for e in [a, host] {
+        w.get_mut::<Transform>(e).unwrap().position.x += 300.0;
+    }
+    w.insert_resource(InvokeHandler::default());
+    invoke_randomized(w, host, crate::entity::position_net::UPDATE_NETWORK_GROUP, 0.0, -1.0, 0.0);
+    crate::entity::invoke_tick::begin_invokes(w);
+    crate::entity::invoke_tick::late_update_handlers(w);
+    let group = |e| w.get::<Networkable>(e).unwrap().group;
+    assert!(group(host).is_some() && group(host) != before, "{:?}", group(host));
+    assert_eq!(group(a), group(host));
+}
+
 /// hunt-10 s38: a destroyed balloon left its rider's tick path in the balloon's space, so the next
 /// tick was "too far" from a point near the origin.
 #[test]

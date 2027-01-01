@@ -17,6 +17,10 @@ pub type NavTile = (Option<usize>, [i32; 2]);
 #[serde(rename_all = "camelCase")]
 struct Live {
     root: String,
+    #[serde(default)]
+    path: String,
+    #[serde(default)]
+    entity: Option<serde_json::Value>,
     position: [f32; 3],
     rotation: [f32; 4],
     size: [f32; 3],
@@ -40,7 +44,7 @@ pub struct PrefabNav {
 }
 
 #[derive(Debug, Deserialize)]
-struct File {
+pub struct File {
     live: Vec<Live>,
     #[serde(default)]
     prefabs: Vec<PrefabNav>,
@@ -222,19 +226,29 @@ impl IndNavs {
     }
 }
 
+impl File {
+    /// None when missing or unreadable.
+    pub fn read(path: &std::path::Path) -> Option<Self> {
+        let text = std::fs::read_to_string(path).ok()?;
+        serde_json::from_str(&text).map_err(|e| tracing::warn!("navbuild: {} unreadable: {e}", path.display())).ok()
+    }
+
+    /// Its map monuments' prefab paths and navmesh sizes (one sits on its monument's root).
+    pub fn monuments(&self) -> impl Iterator<Item = (&str, [f32; 3])> {
+        self.live.iter().filter(|l| l.active && l.entity.is_none() && l.path == l.root).map(|l| (l.root.as_str(), l.size))
+    }
+
+    pub fn prefabs(self) -> std::collections::HashMap<u32, PrefabNav> {
+        self.prefabs.into_iter().map(|p| (p.prefab_id, p)).collect()
+    }
+}
+
 /// The world's indnav truth file's (`path`) active navmeshes over the default's `payload`; none when unreadable.
 pub fn load(path: &std::path::Path, payload: &Payload) -> IndNavs {
-    let Ok(text) = std::fs::read_to_string(path) else { return IndNavs::default() };
-    let file: File = match serde_json::from_str(&text) {
-        Ok(f) => f,
-        Err(e) => {
-            tracing::warn!("navbuild: {} unreadable: {e}", path.display());
-            return IndNavs::default();
-        }
-    };
-    let navs = file.live.into_iter().filter(|l| l.active);
+    let Some(mut file) = File::read(path) else { return IndNavs::default() };
+    let navs = std::mem::take(&mut file.live).into_iter().filter(|l| l.active);
     let navs = navs.map(|l| IndNav::new(l.root, v3(l.position[0], l.position[1], l.position[2]), l.rotation, l.size, l.can_move, l.force_hi_res, payload));
-    IndNavs(navs.collect(), file.prefabs.into_iter().map(|p| (p.prefab_id, p)).collect())
+    IndNavs(navs.collect(), file.prefabs())
 }
 
 fn encapsulate(b: &mut Bounds, p: Vec3) {

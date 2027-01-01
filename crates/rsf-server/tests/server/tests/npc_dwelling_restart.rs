@@ -23,7 +23,7 @@ const SHIP: u32 = 4_000_000_103;
 /// The base's prefab: a zone without points on its root, as desert_military_base_d's.
 fn zones() -> MonumentZones {
     let zero = json!({"x": 0.0, "y": 0.0, "z": 0.0});
-    let node = json!({"parent": null, "active": true, "position": zero, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}, "scale": {"x": 1.0, "y": 1.0, "z": 1.0}});
+    let node = json!({"name": "base", "parent": null, "active": true, "position": zero, "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}, "scale": {"x": 1.0, "y": 1.0, "z": 1.0}});
     let zone = json!({"node": 0, "enabled": true, "virtual": false, "terrainYOnEnable": false, "gridCellSize": null, "gridPoints": null,
         "bounds": {"center": zero, "extents": {"x": 70.0, "y": 50.0, "z": 70.0}}, "movePoints": [], "coverPoints": [], "paths": []});
     let text = json!({"failed": [], "prefabs": [{"prefabID": BASE, "nodes": [node], "zones": [zone], "entrances": [], "links": []}]});

@@ -3,6 +3,7 @@
 mod animal_brain_env;
 mod animal_brain_queue;
 mod building_monument_tag;
+mod children_kids;
 mod clans_score;
 mod clock_domains;
 mod clocks_fixed;

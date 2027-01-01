@@ -68,6 +68,7 @@ namespace Rsf.Tap
                 Scenario.Arm();
                 DetMode.Arm(_harmony, _dir);
                 CarShapesTap.Arm(_harmony, _dir);
+                TowJointTap.Arm(_harmony, _dir);
                 ConstraintIdsTap.Arm(_harmony, _dir);
                 SolverDumpTap.Arm();
                 BodyStepTap.Arm(_harmony, _dir);

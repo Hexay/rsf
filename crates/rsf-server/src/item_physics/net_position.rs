@@ -250,7 +250,7 @@ pub fn tick(t: &mut PositionTick) -> bool {
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
 #[crate::probe::hit]
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool) {
-    crate::entity::entity_tree_port::move_entity(world, e);
+    crate::entity::player_grid::move_entity(world, e);
     crate::animal::brain::fire::move_entity(world, e);
     crate::entity::net_cache::invalidate(world, e);
     // TODO(exact): an NPC player outside dies (BasePlayer.OnInvalidPosition); this leaves it alive, sending

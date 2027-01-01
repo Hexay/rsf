@@ -9,15 +9,16 @@ use std::collections::{BTreeMap, HashMap};
 use std::error::Error;
 use std::path::Path;
 
-type Res<T> = Result<T, Box<dyn Error>>;
+pub type Res<T> = Result<T, Box<dyn Error>>;
 
-/// One transform of a zone's chain and its place among its siblings.
-struct Link {
-    sibling: usize,
+/// One transform of a chain, its GameObject's name and its place among its siblings.
+pub struct Link {
+    pub sibling: usize,
+    pub name: String,
     row: Json,
 }
 
-fn pptr(v: &Value<'_>, field: &str) -> Res<AssetRef> {
+pub fn pptr(v: &Value<'_>, field: &str) -> Res<AssetRef> {
     match v.get(field) {
         Some(Value::Pptr(f, p)) => Ok(AssetRef { file_id: *f, path_id: *p }),
         _ => Err(format!("no reference {field}").into()),
@@ -40,7 +41,7 @@ fn transform_of<'r>(res: &'r Resolver<'_>, go: Located<'r>) -> Res<Located<'r>> 
 }
 
 /// The root GameObject's path id and the chain from it down to `go`.
-fn chain<'r>(res: &'r Resolver<'_>, go: Located<'r>) -> Res<(i64, Vec<Link>)> {
+pub fn chain<'r>(res: &'r Resolver<'_>, go: Located<'r>) -> Res<(i64, Vec<Link>)> {
     let mut out = Vec::new();
     let (mut at, mut go) = (transform_of(res, go)?, go);
     loop {
@@ -49,26 +50,32 @@ fn chain<'r>(res: &'r Resolver<'_>, go: Located<'r>) -> Res<(i64, Vec<Link>)> {
         let row = json!({"pos": t.local_position, "rot": t.local_rotation, "scale": t.local_scale, "active": g.is_active});
         let father = if t.father.path_id == 0 { None } else { res.resolve(at.section, t.father)? };
         let Some(father) = father else {
-            out.push(Link { sibling: 0, row });
+            out.push(Link { sibling: 0, name: g.name.to_string(), row });
             out.reverse();
             return Ok((go.object.path_id, out));
         };
         let up: Transform = res.typed(father)?;
         let sibling = up.children.iter().position(|c| c.path_id == at.object.path_id).ok_or("not among its father's children")?;
-        out.push(Link { sibling, row });
+        out.push(Link { sibling, name: g.name.to_string(), row });
         go = res.resolve(father.section, up.game_object)?.ok_or("no GameObject")?;
         at = father;
     }
+}
+
+/// The catalog paths of each root GameObject.
+pub fn by_root<'c>(cat: &'c catalog::Catalog<'_>) -> HashMap<(SectionId, i64), Vec<&'c str>> {
+    let mut paths: HashMap<_, Vec<&str>> = HashMap::new();
+    for (path, at) in &cat.entries {
+        paths.entry((at.section, at.object.path_id)).or_default().push(path);
+    }
+    paths
 }
 
 pub fn run(dir: &Path, out: &str) -> Res<()> {
     let lib = Library::open_dir(dir)?;
     let res = Resolver::new(&lib);
     let cat = catalog::build(&res);
-    let mut paths: HashMap<(SectionId, i64), Vec<&str>> = HashMap::new();
-    for (path, at) in &cat.entries {
-        paths.entry((at.section, at.object.path_id)).or_default().push(path);
-    }
+    let paths = by_root(&cat);
     let ids: BTreeMap<String, u32> = cat.manifest.pool.iter().map(|(id, p)| (p.to_ascii_lowercase(), *id)).collect();
     let mut prefabs: BTreeMap<&str, Vec<(Vec<usize>, Json)>> = BTreeMap::new();
     let mut unnamed = 0;

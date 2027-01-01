@@ -53,6 +53,7 @@ pub mod vehicle_push_port;
 pub mod mount_points;
 pub mod modular_inventory;
 pub mod module_storage;
+pub mod hop;
 pub mod horse_move;
 pub mod human;
 pub mod input;
@@ -179,6 +180,7 @@ pub struct Vehicle {
     pub kayak: kayak::Kayak,
     pub horse: horse::Horse,
     pub crane: crane_port::Crane,
+    pub ground: mountable::GroundCollision,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.

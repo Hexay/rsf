@@ -142,9 +142,9 @@ pub fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
 }
 
 impl Live<'_> {
-    /// The NPC's virtual zone id, if one is set and its parent still exists.
+    /// The NPC's virtual zone id, if one is set and its parent still exists; a map monument's is a world zone.
     pub(super) fn virtual_zone(&self) -> Option<usize> {
-        let Some(v) = self.w.get::<VirtualInfoZone>(self.e) else { return self.anchored_zone_id() };
+        let Some(v) = self.w.get::<VirtualInfoZone>(self.e) else { return self.b.given.zone.or_else(|| self.anchored_zone_id()) };
         self.w.get::<Transform>(v.parent)?;
         Some(VIRTUAL + v.parent.index_u32() as usize)
     }

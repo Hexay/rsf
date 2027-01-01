@@ -9,7 +9,7 @@ use rsf_physics::Vec3 as PVec3;
 use super::mission_instance_port::{BlockedPoints, cache_distance_values, remove_position_blockers};
 use super::mission_point_port::{MissionPoint, MissionPoints, get_mission_points};
 use super::world_position_generator::{WorldSampler, sample_position};
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{NetId, NetIndex, Transform};
 use crate::math::unity;
 use crate::physics::Physics;
 use crate::rand::unpinned_range_int;
@@ -88,14 +88,7 @@ impl MissionWorld {
     fn registered(&self, world: &mut World) -> MissionPoints {
         let mut all = self.points.clone();
         let Some(flags) = self.dive_site_flags else { return all };
-        let mut q = world.query::<(&Networkable, &Transform)>();
-        let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() else { return all };
-        let mut sites: Vec<(u64, PVec3)> = q
-            .iter(world)
-            .filter(|(n, _)| prefabs.get(n.prefab_id).is_some_and(|p| p.is(DIVE_SITE)))
-            .map(|(n, t)| (n.id.0, t.position.into()))
-            .collect();
-        sites.sort_unstable_by_key(|s| s.0);
+        let sites = placed(world, DiveSites, |p| p.is(DIVE_SITE));
         all.0.extend(sites.into_iter().map(|(id, position)| (id, MissionPoint { flags, position })));
         all
     }
@@ -181,10 +174,20 @@ pub(crate) fn provider_position(world: &World, id: u64) -> Option<PVec3> {
     world.get::<Transform>(e).map(|t| t.position.into())
 }
 
+#[derive(PartialEq)]
+struct DiveSites;
+
+#[derive(PartialEq)]
+struct StaticBoomboxes;
+
+/// The networkables whose prefab `is`, by net id, with their positions now.
+fn placed<K: PartialEq + Send + Sync + 'static>(world: &mut World, key: K, is: impl Fn(&crate::truth::PrefabInfo) -> bool) -> Vec<(u64, PVec3)> {
+    let all = crate::entity::net_cached::net_cached(world, key, |w| crate::entity::net_cached::of_prefabs(w, is));
+    all.iter().filter_map(|&(id, e)| Some((id, world.get::<Transform>(e)?.position.into()))).collect()
+}
+
 /// `DeployableBoomBox.ServerStaticInstances`' positions (only counted, so in no order).
 fn static_boomboxes(world: &mut World) -> Vec<PVec3> {
-    let mut q = world.query::<(&Networkable, &Transform)>();
-    let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() else { return Vec::new() };
-    let is_static = |id: u32| prefabs.get(id).is_some_and(|p| p.path.to_ascii_lowercase().ends_with(BOOMBOX_STATIC));
-    q.iter(world).filter(|(n, _)| is_static(n.prefab_id)).map(|(_, t)| t.position.into()).collect()
+    let is_static = |p: &crate::truth::PrefabInfo| p.path.to_ascii_lowercase().ends_with(BOOMBOX_STATIC);
+    placed(world, StaticBoomboxes,is_static).into_iter().map(|p| p.1).collect()
 }

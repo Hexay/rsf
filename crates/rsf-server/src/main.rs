@@ -1,5 +1,5 @@
 //! `rsf-server +rsf.map <path> [+server.port 28015] [+rsf.auth steam|dev] …` — see
-//! docs/server/SERVER.md. Runs until Ctrl+C.
+//! docs/server/SERVER.md. Runs until Ctrl+C or SIGTERM.
 
 use std::process::ExitCode;
 
@@ -14,13 +14,14 @@ fn main() -> ExitCode {
         .with(tracing_subscriber::fmt::layer())
         .with(rsf_server::rcon::log::Layer)
         .init();
-    let cfg = match rsf_server::config::boot::init_config(std::env::args().skip(1).collect()) {
+    let mut cfg = match rsf_server::config::boot::init_config(std::env::args().skip(1).collect()) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("rsf-server: {e}");
             return ExitCode::from(2);
         }
     };
+    rsf_server::item_physics::live_physx::off_if_unusable(&mut cfg);
     let auth = match provider(&cfg) {
         Ok(a) => a,
         Err(e) => {
@@ -30,7 +31,7 @@ fn main() -> ExitCode {
     };
     match RunningServer::spawn(cfg, auth)
         .map(RunningServer::with_stdin_console)
-        .and_then(RunningServer::run_until_ctrl_c)
+        .and_then(RunningServer::run_until_stopped)
     {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

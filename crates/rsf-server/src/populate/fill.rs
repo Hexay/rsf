@@ -168,6 +168,7 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
         position: tf.position,
     });
     let pile = live_pile.then(|| junk::awake(world, e)).flatten();
+    crate::spawn_group::position_tick_spawned(world, e);
     crate::lifecycle::server_init(world, e);
     if let Some(p) = &pile {
         junk::server_init(world, e, p);

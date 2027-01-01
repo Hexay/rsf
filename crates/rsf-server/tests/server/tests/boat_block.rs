@@ -1,7 +1,7 @@
 //! Boat building blocks through `DoPlace` in a station's edit mode: a hull on the netting, who is refused, and what
 //! the station does with it. The hull's records are the 26139947 dump's, trimmed; colliders are boxes.
 
-use bevy_ecs::prelude::Entity;
+use bevy_ecs::prelude::{Entity, World};
 use rsf_physics::library::{Part, PartShape};
 use rsf_physics::{Vec3, v3 as pv3};
 use serde_json::{Value, json};
@@ -219,13 +219,17 @@ pub(super) fn lab(area: bool) -> (Builder, Entity) {
     child.pos = Vec3::ZERO;
     w.insert_resource(ChildTemplates([(WHEEL, std::sync::Arc::new(vec![child]))].into()));
     if area {
-        // The fixture's library has no trigger sidecar.
-        let obb = crate::deployable::boat_station::build_area_obb(w, station, 0.0).unwrap();
-        let geom = rsf_physics::Geom::Box(rsf_physics::Obb { center: obb.position, rotation: rsf_physics::Quat::IDENTITY, half: obb.extents });
-        let owner = ctx::net_id(w, station);
-        w.resource::<crate::physics::Physics>().world.add_trigger(rsf_physics::Collider { geom, layer: 18, owner, px: None });
+        add_area(w, station);
     }
     (b, station)
+}
+
+/// The fixture's library has no trigger sidecar.
+pub(super) fn add_area(w: &World, station: Entity) {
+    let obb = crate::deployable::boat_station::build_area_obb(w, station, 0.0).unwrap();
+    let geom = rsf_physics::Geom::Box(rsf_physics::Obb { center: obb.position, rotation: rsf_physics::Quat::IDENTITY, half: obb.extents });
+    let owner = ctx::net_id(w, station);
+    w.resource::<crate::physics::Physics>().world.add_trigger(rsf_physics::Collider { geom, layer: 18, owner, px: None });
 }
 
 /// `DoPlace` of a hull at `at`.

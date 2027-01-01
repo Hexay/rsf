@@ -1,0 +1,66 @@
+entry = "clocks4-playerclocks-s2"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base e552adc5f fails it too (no branch touches its toml)"
+opened = "2027-01-01"
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "differ"
+before = 4
+after = 37
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "probes≠"
+before = 0
+after = 2
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 407
+after = 483
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 45
+after = 48
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -"
+before = ""
+after = ""
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "cause back: rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]"
+before = ""
+after = ""
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]

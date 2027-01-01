@@ -24,7 +24,6 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let Some(tune) = super::car_px::fields(env.world, env.e).and_then(|f| f.bike) else {
         return rsf_vehicle::ride::fixed_update(env, v);
     };
-    rsf_vehicle::ride::fixed_update_head(env, v);
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
     super::car_px::fixed_update(env, v);
     rsf_vehicle::ride::fixed_update_tail(env, v);
@@ -45,6 +44,15 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
         }
     });
     car_door::follow_state(env.world, env.e);
+    rsf_vehicle::hop::end_bunny_hop(env, v);
+}
+
+pub fn push_up(world: &mut World, e: Entity, velocity: f32) {
+    cars::with_car(world, e, |px, c| {
+        let q = px.state(c.id).q;
+        let up = rotate(rsf_physics::quat(q[0], q[1], q[2], q[3]), rsf_physics::v3(0.0, velocity, 0.0));
+        px.add_force_torque(c.id, arr(up), [0.0; 3], VELOCITY_CHANGE);
+    });
 }
 
 struct BikeEnv<'w> {
