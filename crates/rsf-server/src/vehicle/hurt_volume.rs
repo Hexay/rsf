@@ -103,7 +103,9 @@ pub(super) fn hosts(world: &mut World) -> Vec<(u64, Entity)> {
         v.sort_unstable();
         v
     });
-    candidates.iter().copied().filter(|&(_, e)| world.get::<super::Vehicle>(e).is_some()).collect()
+    // a balloon is no BaseVehicle
+    let hurts = |e: Entity| world.get::<super::Vehicle>(e).is_some() || world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Balloon);
+    candidates.iter().copied().filter(|&(_, e)| hurts(e)).collect()
 }
 
 /// Own `net_cached` slot (see its gotcha).

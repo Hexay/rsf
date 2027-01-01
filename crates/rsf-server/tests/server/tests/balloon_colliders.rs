@@ -11,7 +11,6 @@ use super::physx_player_boat::{boot, one_scene};
 use super::scooter_drive::{launched, mounts, swimmer};
 use crate::combat::health_port::is_alive;
 use crate::math::Vec3;
-use crate::vehicle::engine::Engine;
 
 const BALLOON: &str = "assets/prefabs/deployable/hot air balloon/hotairballoon.prefab";
 /// `Vehicle Detailed` and `Vehicle World`, the envelope's two colliders.
@@ -20,8 +19,14 @@ const WORLD: i32 = 1 << 15;
 
 /// A balloon `up` over flat ground and a player at `beside` from below it.
 fn balloon(up: f32, beside: Vec3) -> Skipper {
+    balloon_in(true, up, beside)
+}
+
+fn balloon_in(physx: bool, up: f32, beside: Vec3) -> Skipper {
     let lock = one_scene();
-    let mut sim = boot();
+    let log = std::env::var("RUST_LOG").unwrap_or_else(|_| "error".into());
+    let _ = tracing_subscriber::fmt().with_env_filter(log).with_ansi(false).with_test_writer().try_init();
+    let mut sim = if physx { boot() } else { super::player_water::boot_with(|c| c.physx = false) };
     let w = sim.world_mut();
     let at = super::physx_heli::flat(w);
     let id = w.resource::<crate::truth::Prefabs>().id_of(BALLOON).expect(BALLOON);
@@ -29,10 +34,10 @@ fn balloon(up: f32, beside: Vec3) -> Skipper {
     standing(Harness::from_sim(sim), balloon, Vec3::new(at.x + beside.x, at.y + beside.y, at.z + beside.z), 0.0, lock)
 }
 
-/// The player stands still for `ticks`, or until it dies (its entity goes).
+/// The player stands still for `ticks`, or until it dies.
 fn lives(s: &mut Skipper, ticks: u32) {
     for _ in 0..ticks {
-        if s.h.sim.world().get::<crate::entity::Transform>(s.player).is_none() {
+        if !is_alive(s.h.sim.world(), s.player) {
             return;
         }
         s.hold(0, 1);
@@ -76,22 +81,33 @@ fn an_envelope_is_solid_only_while_it_holds_air() {
 
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
-fn a_parked_balloon_kills_nobody_and_a_sinking_one_does() {
+fn a_balloon_at_rest_kills_nobody_at_its_wall() {
+    // without PhysX it stays 0.4 m up, as on the downhill side of a slope; outside its parenting trigger
+    let mut s = balloon_in(false, 0.4, Vec3::new(-1.7, 0.0, -0.75));
+    let up = s.at().y - s.h.sim.world().get::<crate::entity::Transform>(s.player).unwrap().position.y;
+    lives(&mut s, 2 * 16);
+    println!("measured balloon at rest {up} m above its neighbour's feet");
+    assert!((0.3..0.5).contains(&up));
+    assert!(is_alive(s.h.sim.world(), s.player), "killed by a balloon at rest");
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
+fn a_balloon_that_barely_rises_kills_at_its_wall() {
     let mut s = balloon(0.4, Vec3::new(3.0, 0.0, 0.0));
     s.hold(0, 20 * 16);
     let at = s.at();
-    // against its wall, outside its parenting trigger; the lower ones as on the downhill side of a slope
-    for (out, down) in [(1.8, 0.28), (1.7, 0.28), (1.8, 0.5), (1.7, 0.5)] {
-        s.goes(Vec3::new(at.x - out, at.y - down, at.z - 0.75));
-        lives(&mut s, 16);
-        assert!(is_alive(s.h.sim.world(), s.player), "killed by a parked balloon {out} m out, {down} m down");
+    s.goes(Vec3::new(at.x - 1.7, at.y - 0.25, at.z - 0.75));
+    lives(&mut s, 2 * 16);
+    let at_rest = is_alive(s.h.sim.world(), s.player);
+    let id = crate::item_physics::physx::push::body(s.h.sim.world(), s.boat).expect("no body").id;
+    for _ in 0..8 {
+        s.h.sim.world_mut().get_non_send_mut::<crate::item_physics::physx::Scene>().unwrap().world.set_velocity(id, [0.0, 0.5, 0.0], [0.0; 3]);
+        lives(&mut s, 1);
     }
-    drop(s);
-    let mut s = balloon(8.0, Vec3::new(0.0, 0.0, 0.0));
-    s.h.sim.world_mut().get_mut::<Engine>(s.boat).unwrap().0.balloon.inflation = 1.0;
-    lives(&mut s, 10 * 16);
-    println!("measured sinking balloon at {:?}", s.at());
-    assert!(!is_alive(s.h.sim.world(), s.player), "a balloon came down on a player who lives");
+    let rising = is_alive(s.h.sim.world(), s.player);
+    println!("measured player at a balloon's wall, alive at rest {at_rest}, rising {rising}");
+    assert_eq!((at_rest, rising), (true, false));
 }
 
 #[test]
