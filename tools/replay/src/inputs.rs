@@ -26,7 +26,8 @@ pub fn load(capture: &str, names: &str) -> Result<Inputs, String> {
         let session = s.spawn(|| session::load_all(capture));
         (Names::load(names), joined(clocks), joined(rand), joined(aim), joined(session))
     });
-    let (names, clocks, rand, aim, (recs, marks, spawns)) = (names?, clocks?, rand?, aim?, session?);
+    let (names, clocks, mut rand, aim, (recs, marks, spawns)) = (names?, clocks?, rand?, aim?, session?);
+    crate::vending_draws::add_installs(&mut rand, &spawns, &names);
     Ok(Inputs { names, clocks, rand, aim, recs, marks, spawns })
 }
 

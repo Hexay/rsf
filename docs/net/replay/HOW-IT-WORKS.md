@@ -110,7 +110,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     fresh entity vanilla destroyed in the life (prefab, spawn position, lifetime) — a dropped item's
     `IdleDestroy` or a debris' `RemoveCorpse` matching it (≤ 1 m, ±1 s) runs on vanilla's lifetime
     when that is at least the nominal timer.
-  - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP-CLOCKS.md): site → vanilla's
+  - `draws` (`draws.rs`, a new water well shop's orders `vending_draws.rs`; captures with `rand.jsonl`, docs/net/TAP-CLOCKS.md): site → vanilla's
     `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
     dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). A refreshing container's
     `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
