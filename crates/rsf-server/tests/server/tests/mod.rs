@@ -132,6 +132,7 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+mod horse_corpse;
 #[cfg(feature = "physx")]
 mod horse_food;
 mod horse_hitch;
@@ -245,6 +246,7 @@ mod pickup_rules;
 mod pickup_swap;
 mod pickup_timer;
 mod leave_moving;
+mod late_animals;
 mod life_stats;
 mod lift;
 mod lights;
@@ -465,6 +467,8 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod scene_files;
+mod scientist2_corpse;
+mod heavy_loot;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;

@@ -1,5 +1,10 @@
-use rsf_server::truth::corpse_prefabs::{CorpseFields, apply};
+use rsf_server::truth::corpse_prefabs::{self, CorpseFields};
+use rsf_server::truth::loot::LootTables;
 use rsf_server::truth::{PrefabInfo, Prefabs};
+
+fn apply(p: &mut Prefabs, gen2: &str) -> Result<(), rsf_server::Error> {
+    corpse_prefabs::apply(p, &mut LootTables::default(), gen2)
+}
 
 const WOLF: u32 = 1;
 const WOLF_CORPSE: u32 = 2;

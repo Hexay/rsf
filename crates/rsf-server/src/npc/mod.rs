@@ -73,12 +73,14 @@ use crate::item::save::load_container;
 use crate::truth::ItemDefinitions;
 
 /// A player-type NPC the server networks (no `Player`: no connection, tick or AntiHack).
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Default)]
 pub struct Npc {
     /// As `Player.fall`: a loaded one sleeps until `DelayedSleepEnd`.
     pub fall: Option<crate::entity::server_fall::Fall>,
     /// `DeathIconOverride`'s prefab id.
     pub death_icon: Option<u32>,
+    /// `loadoutname`; never saved. TODO(exact): unknown for a pinned NPC, whose loadout the recording drew.
+    pub loadout: Option<std::sync::Arc<str>>,
 }
 
 pub fn is(world: &World, e: Entity) -> bool {

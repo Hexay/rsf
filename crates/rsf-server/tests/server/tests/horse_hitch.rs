@@ -28,7 +28,7 @@ pub(super) const LEFT: (f32, f32) = (-0.444_976_8, -1.493_999_5);
 
 pub(super) struct Yard {
     pub h: Harness,
-    me: Entity,
+    pub me: Entity,
     pub horse: Entity,
     pub trough: Entity,
 }
@@ -52,7 +52,7 @@ impl Yard {
         Self { h, me, horse, trough }
     }
 
-    fn call(&mut self, target: Entity, name: &str, args: Vec<u8>) {
+    pub fn call(&mut self, target: Entity, name: &str, args: Vec<u8>) {
         let w = self.h.sim.world_mut();
         let (entity, name_id) = (ctx::net_id(w, target), w.resource::<StringPool>().get(name));
         self.h.send(1, RpcMessage { entity, name_id, args }.encode().unwrap());
@@ -67,7 +67,7 @@ impl Yard {
         crate::entity::player_eyes::set_rotation(w, self.me, right);
     }
 
-    fn ride(&mut self) {
+    pub fn ride(&mut self) {
         self.beside();
         self.call(self.horse, "RPC_WantsMount", Vec::new());
         assert!(self.h.sim.world().get::<crate::vehicle::Mounted>(self.me).is_some(), "on the horse");
@@ -210,7 +210,8 @@ fn a_dead_horse_leaves_its_spot() {
     y.ride();
     y.get_off();
     assert!(y.hitched());
-    let horse = y.horse;
-    crate::combat::hurt::die(y.h.sim.world_mut(), horse);
+    super::horse_corpse::shoot(&mut y);
     assert_eq!(spots(y.h.sim.world(), trough), [0, 0]);
+    let c = super::horse_corpse::corpse(&mut y).expect("a corpse");
+    assert!(flags::has(y.h.sim.world(), c, RESERVED3), "SetupCorpse copies the flags before TryLeaveHitch");
 }
