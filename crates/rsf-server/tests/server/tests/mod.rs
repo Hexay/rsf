@@ -99,6 +99,7 @@ mod benches_upgrades;
 mod benches_upgrade_effects;
 mod blueprints_bench;
 mod children;
+mod coaling_shunt;
 mod coaling_tower;
 mod craft;
 mod craft_bench;

@@ -53,8 +53,10 @@ macro_rules! set_fields {
 
 car_fields! {
     "rigidBody.linearDamping" => |c| c.damping;
+    "distFrontToBackWheel" => |c| c.track.front_to_back;
     "frontAtEndOfLine" => |c| c.track.front_at_end;
     "rearAtEndOfLine" => |c| c.track.rear_at_end;
+    "savedTrackSpeed" => |c| c.saved_speed;
     "frontCollisionTrigger.trainContents" => |c| c.contents[0].trains;
     "rearCollisionTrigger.trainContents" => |c| c.contents[1].trains;
 }
@@ -280,19 +282,6 @@ fn body_rotation(w: &World, e: Entity) -> Option<V> {
 field!("rigidBody.rotation", body_rotation, None);
 field!("frontCollisionTrigger.owner", |w, e| car(w, e).map(|_| V::ent(w, e)), None);
 field!("rearCollisionTrigger.owner", |w, e| car(w, e).map(|_| V::ent(w, e)), None);
-
-/// What a `CompleteTrain`'s own two triggers are: a car's at each end.
-fn end_owner(w: &World, e: Entity, i: usize) -> Option<V> {
-    set_of(w, e).map(|s| V::ent(w, super::train_tick::ends(w, &s.cars)[i].0))
-}
-fn end_trains(w: &World, e: Entity, i: usize) -> Option<V> {
-    let (c, front) = set_of(w, e).map(|s| super::train_tick::ends(w, &s.cars)[i])?;
-    car(w, c).map(|c| c.contents[usize::from(!front)].trains.to_v(w))
-}
-field!("completeTrain.frontCollisionTrigger.trainContents", |w, e| end_trains(w, e, 0), None);
-field!("completeTrain.rearCollisionTrigger.trainContents", |w, e| end_trains(w, e, 1), None);
-field!("completeTrain.frontCollisionTrigger.owner",|w, e| end_owner(w, e, 0), None);
-field!("completeTrain.rearCollisionTrigger.owner", |w, e| end_owner(w, e, 1), None);
 
 fn set_yaw(w: &mut World, e: Entity, v: &Value, put: fn(&mut BogieYaws, f32)) -> Result<(), String> {
     let x = f32::from_json(v, w)?;
