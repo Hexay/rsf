@@ -35,6 +35,13 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
     crate::entity::associated::on_item_created(world, item);
 }
 
+/// The net ids one `def` takes: its own, its contents', its entities', a `playerOnlyEntity`'s once given to a player.
+pub fn given_ids(def: &crate::truth::ItemDefinition) -> u64 {
+    let contents = def.container.as_deref().and_then(created_capacity).is_some();
+    let associated = def.associated.is_some_and(|a| a.auto_create);
+    1 + u64::from(contents) + u64::from(def.held_entity.is_some()) + u64::from(associated)
+}
+
 /// `ItemModEntity.OnItemCreated`
 fn create_held(world: &mut World, item: &mut Item) {
     let def = world.resource::<ItemDefinitions>().get(item.itemid);

@@ -101,6 +101,25 @@ pub fn give(world: &mut World, npc: Entity, l: &Loadout) {
     }
 }
 
+/// The net ids one NPC of `prefab` takes in its spawn: its own, its three containers', its loadout's. `None`: its
+/// loadouts differ in that, or it has none.
+pub fn spawn_ids(world: &World, prefab: u32) -> Option<u64> {
+    let defs = world.resource::<ItemDefinitions>();
+    let mut counts = world.get_resource::<NpcDefs>()?.0.get(&prefab)?.loadouts.iter().map(|l| given_ids(defs, l));
+    let n = counts.next()??;
+    counts.all(|c| c == Some(n)).then_some(4 + n)
+}
+
+/// The net ids [`give`] takes; `None` with an item the definitions lack.
+fn given_ids(defs: &ItemDefinitions, l: &Loadout) -> Option<u64> {
+    let base = l.give_base.as_deref().map_or(Some(0), |b| given_ids(defs, b))?;
+    l.items.iter().flatten().try_fold(base, |n, i| Some(n + crate::item_create::given_ids(defs.by_name(item_name(i))?)))
+}
+
+fn item_name(it: &LoadItem) -> &str {
+    if it.blueprint { "blueprintbase" } else { &it.shortname }
+}
+
 /// ItemContainer.Clear: each item removed, its held entity killed.
 fn strip(world: &mut World, npc: Entity, c: usize) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(npc) else { return };
@@ -116,7 +135,7 @@ fn strip(world: &mut World, npc: Entity, c: usize) {
 }
 
 fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
-    let short = if it.blueprint { "blueprintbase" } else { it.shortname.as_str() };
+    let short = item_name(it);
     let amount = if it.blueprint { 1 } else { crate::math::cast::f32_i32(it.amount) };
     let Some(itemid) = world.resource::<ItemDefinitions>().by_name(short).map(|d| d.itemid) else {
         return tracing::warn!("loadout: no item {short}");
