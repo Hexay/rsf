@@ -149,6 +149,24 @@ impl HeightMap {
         TERRAIN_Y + self.bilinear01_f32(u, v, false) * TERRAIN_HEIGHT
     }
 
+    /// port: TerrainWaterMapJobs.GetHeightByUVJobIndirect.Execute — one point; Burst `FloatMode.Fast`, its AVX2 code's fused order.
+    #[crate::probe::hit]
+    pub fn water_height_by_uv(&self, u: f32, v: f32) -> f32 {
+        let last = self.res as i32 - 1;
+        let (fx, fz) = (u * last as f32, v * last as f32);
+        let cell = |f: f32| crate::math::cast::f32_i32(f).mono_clamp(0, last);
+        let (x0, z0) = (cell(fx), cell(fz));
+        let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
+        let (tx, tz) = ((fx - x0 as f32).mono_clamp(0.0, 1.0), (fz - z0 as f32).mono_clamp(0.0, 1.0));
+        let raw = |x: i32, z: i32| f32::from(sample(&self.data, (z * self.res as i32 + x) as usize));
+        let row = |z: i32| {
+            let left = raw(x0, z) * SHORT_TO_FLOAT;
+            raw(x1, z).mul_add(SHORT_TO_FLOAT, -left).mul_add(tx, left)
+        };
+        let top = row(z0);
+        (row(z1) - top).mul_add(tz, top).mul_add(TERRAIN_HEIGHT, TERRAIN_Y)
+    }
+
     /// The `uv · (res − 1)` bilinear `GetHeight01` and `GetHeightFast` share; `clamp01` clamps the fractions.
     fn bilinear01_f32(&self, u: f32, v: f32, clamp01: bool) -> f32 {
         let last = self.res as i32 - 1;

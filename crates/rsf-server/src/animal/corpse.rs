@@ -123,6 +123,11 @@ fn body(world: &World, prefab: u32) -> crate::item_physics::Shape {
     crate::item_physics::Shape { radius, offset: 0.0, drag: 0.5 }
 }
 
+/// [`body`] of a corpse that is there.
+pub fn body_of(world: &World, corpse: Entity) -> crate::item_physics::Shape {
+    body(world, world.get::<Networkable>(corpse).map_or(0, |n| n.prefab_id))
+}
+
 /// port: BaseCorpse.ServerInit — `ResetRemovalTime`, the `ResourceDispenser`; the rigidbody is
 /// `start_ragdoll`'s `settle`. Every non-lootable corpse: a ragdoll's, a console spawn's, a
 /// restored one's (`LootableCorpse`s are `combat::corpse`'s).

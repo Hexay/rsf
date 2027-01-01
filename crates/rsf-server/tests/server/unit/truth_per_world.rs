@@ -7,20 +7,20 @@ fn per_world_missing_names_each_absent_file() {
     let dir: PathBuf = std::env::temp_dir().join(format!("rsf-server-{}-per-world", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let names = |size, seed| missing(&dir, size, seed).into_iter().map(|(file, _)| file).collect::<Vec<_>>();
-    let all: Vec<String> = FILES.iter().map(|(stem, ext, _)| format!("{stem}.3000.7.{ext}")).collect();
-    assert_eq!(names(3000, 7), all);
-    for file in all.iter().filter(|f| !f.starts_with("mapspawn") && !f.starts_with("shore")) {
+    let all: Vec<String> = FILES.iter().filter(|f| f.0 != "shore").map(|(stem, ext, _)| format!("{stem}.3000.7.{ext}")).collect();
+    assert_eq!(names(3000, 7), all, "the shore comes from the map file alone");
+    for file in all.iter().filter(|f| !f.starts_with("mapspawn") && !f.starts_with("cargo")) {
         std::fs::write(dir.join(file), "").unwrap();
     }
-    assert_eq!(names(3000, 7), ["mapspawn.3000.7.json", "shore.3000.7.bin"]);
+    assert_eq!(names(3000, 7), ["mapspawn.3000.7.json", "cargo.3000.7.json"]);
     assert_eq!(names(3000, 8), all.iter().map(|f| f.replace(".7.", ".8.")).collect::<Vec<_>>(), "another seed's files do not count");
     std::fs::write(dir.join("mapprefabs.json"), "").unwrap();
-    assert_eq!(names(3000, 7), ["shore.3000.7.bin"], "the map's entities are worked out");
-    assert_eq!(names(3000, 8).len(), FILES.len() - 2);
+    assert_eq!(names(3000, 7), ["cargo.3000.7.json"], "the map's entities are worked out");
+    assert_eq!(names(3000, 8).len(), all.len() - 2);
     std::fs::write(dir.join("mapscene.json"), "").unwrap();
-    assert_eq!(names(3000, 8).len(), FILES.len() - 8, "so are its spawn groups, radiation, monuments, safe zones, power access points and spawn points");
+    assert_eq!(names(3000, 8).len(), all.len() - 8, "so are its spawn groups, radiation, monuments, safe zones, power access points and spawn points");
     std::fs::write(dir.join("validbounds.json"), "").unwrap();
-    assert_eq!(names(3000, 8).len(), FILES.len() - 9, "any map's bounds do");
+    assert_eq!(names(3000, 8).len(), all.len() - 9, "any map's bounds do");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

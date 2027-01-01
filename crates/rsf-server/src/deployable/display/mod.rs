@@ -14,7 +14,7 @@ pub(crate) mod vending_drone;
 pub mod vending_env;
 pub mod vending_guard;
 pub mod vending_invisible;
-pub(crate) mod vending_items;
+pub mod vending_items;
 mod vending_load;
 pub mod vending_marker;
 mod vending_save;

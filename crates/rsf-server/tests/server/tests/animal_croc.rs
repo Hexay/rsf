@@ -17,22 +17,30 @@ use crate::vehicle::shore_drift::ShoreMap;
 use crate::watch::Field;
 use crate::world::WorldInfo;
 
-const CROCODILE: &str = "assets/rust.ai/agents/crocodile/crocodile.prefab";
+pub(super) const CROCODILE: &str = "assets/rust.ai/agents/crocodile/crocodile.prefab";
 /// Protects its rider from animals; the deployed chair doesn't.
-const SOFA_SEAT: &str = "assets/prefabs/deployable/sofa/seats/sofaseat.prefab";
+pub(super) const SOFA_SEAT: &str = "assets/prefabs/deployable/sofa/seats/sofaseat.prefab";
 const CHAIR: &str = "assets/prefabs/deployable/chair/chair.deployed.prefab";
-/// Flat ground over 30 m from any shore.
-const INLAND: (f32, f32) = (480.0, -210.0);
 
-struct Scene {
-    h: Harness,
-    croc: Entity,
-    player: Entity,
+pub(super) struct Scene {
+    pub h: Harness,
+    pub croc: Entity,
+    pub player: Entity,
 }
 
 /// A crocodile at `at` and an awake player `ahead` m in front of it.
-fn scene(at: (f32, f32), ahead: f32) -> Option<Scene> {
-    let mut h = world_with(|c| c.ai.croc_live = true)?;
+pub(super) fn scene(at: (f32, f32), ahead: f32) -> Option<Scene> {
+    let (mut h, player) = visitor(world_with(live)?, at, ahead);
+    let croc = spawn(h.sim.world_mut(), CROCODILE, at);
+    Some(Scene { h, croc, player })
+}
+
+pub(super) fn live(c: &mut crate::ServerConfig) {
+    c.ai.croc_live = true;
+}
+
+/// `h` with an awake player `ahead` m in front of `at`, subscribed to what is there.
+pub(super) fn visitor(mut h: Harness, at: (f32, f32), ahead: f32) -> (Harness, Entity) {
     h.join(1, 7);
     let w = h.sim.world_mut();
     let player = w.query_filtered::<Entity, With<Player>>().single(w).unwrap();
@@ -49,12 +57,21 @@ fn scene(at: (f32, f32), ahead: f32) -> Option<Scene> {
         group(&h) != before
     }));
     h.advance_updates();
-    let croc = spawn(h.sim.world_mut(), CROCODILE, at);
-    Some(Scene { h, croc, player })
+    (h, player)
 }
 
 /// A dry spot within 20 m of a shore.
-fn beach() -> Option<(f32, f32)> {
+pub(super) fn beach() -> Option<(f32, f32)> {
+    dry_spot(-18.0..-8.0)
+}
+
+/// Flat ground too far from water for a crocodile, near enough to walk back.
+fn inland() -> Option<(f32, f32)> {
+    dry_spot(-60.0..-45.0)
+}
+
+/// The first flat dry spot whose coarse distance to the shore (negative on land) is in `shore_distance`.
+fn dry_spot(shore_distance: std::ops::Range<f32>) -> Option<(f32, f32)> {
     let h = world_with(|_| ())?;
     let w = h.sim.world();
     let (shore, height) = (&w.resource::<ShoreMap>().0, &w.resource::<WorldInfo>().height);
@@ -66,11 +83,11 @@ fn beach() -> Option<(f32, f32)> {
         near.iter().all(|(dx, dz)| (height.height(x + dx, z + dz) - y).abs() < 0.6 && height.height(x + dx, z + dz) > 1.0 + layers.water_level(x + dx, z + dz))
     };
     let d = |x: f32, z: f32| shore.coarse_distance([x, height.height(x, z), z]);
-    Some(grid.filter(|&(x, z)| flat(x, z)).find(|&(x, z)| (-18.0..-8.0).contains(&d(x, z))).expect("a beach"))
+    Some(grid.filter(|&(x, z)| flat(x, z)).find(|&(x, z)| shore_distance.contains(&d(x, z))).expect("a dry spot"))
 }
 
 impl Scene {
-    fn state(&self) -> String {
+    pub fn state(&self) -> String {
         let w = self.h.sim.world();
         let mut all = crate::probe::inventory::iter::<Field>();
         let v = all.find_map(|f| (f.path == "FSMComponent.CurrentState.Name").then(|| (f.read)(w, self.croc)).flatten());
@@ -78,7 +95,7 @@ impl Scene {
     }
 
     /// The states it goes through in `seconds`, in order.
-    fn states(&mut self, seconds: f32) -> Vec<String> {
+    pub fn states(&mut self, seconds: f32) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for _ in 0..(seconds / FRAME.as_secs_f32()) as u32 {
             self.h.advance(FRAME);
@@ -91,15 +108,14 @@ impl Scene {
     }
 }
 
-fn has(states: &[String], name: &str) -> bool {
+pub(super) fn has(states: &[String], name: &str) -> bool {
     states.iter().any(|s| s == name)
 }
 
 #[test]
 fn a_crocodile_turns_back_from_a_player_far_from_water() {
-    let Some(mut s) = scene(INLAND, 9.0) else { return };
-    let d = s.h.sim.world().resource::<ShoreMap>().0.coarse_distance([INLAND.0, 0.0, INLAND.1]);
-    assert!(d < -30.0, "{d} m from the shore");
+    let Some(at) = inland() else { return };
+    let mut s = scene(at, 9.0).unwrap();
     let states = s.states(12.0);
     assert!(has(&states, "charge") && has(&states, "Flee"), "{states:?}");
 }
@@ -132,7 +148,8 @@ fn a_crocodile_leaves_a_rider_its_mount_protects() {
 
 #[test]
 fn a_hit_crocodile_flinches() {
-    let Some(mut s) = scene(INLAND, 9.0) else { return };
+    let Some(at) = inland() else { return };
+    let mut s = scene(at, 9.0).unwrap();
     s.states(1.0);
     let w = s.h.sim.world_mut();
     let at: rsf_physics::Vec3 = w.get::<Transform>(s.croc).unwrap().position.into();

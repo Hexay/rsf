@@ -70,8 +70,14 @@ sinking. Vectors: data/vector-probes/boat-*.toml on data/repro/accept-boats-1.tx
 Truth `shore.<size>.<seed>.bin` (tools/truth `ShoreDump.cs`, per world: docs/truth/TRUTH-EXTRACTOR.md)
 holds `TerrainTexturing`'s mainland/deep-sea `ShoreData`; `rsf_vehicle::shore` ports
 `GetCoarseDistanceToShore`/`GetCoarseVectorToShore` (bilinear, the far edge's +1 tap dropped) and
-`GetMap` (`DeepSeaBounds.Contains`). The server loads the map of its world at boot (`ShoreMap`;
-none: boats never drift). `BaseBoat.CheckDriftToShore`: a fresh boat's `ServerInit` invoke (7200,
+`GetMap` (`DeepSeaBounds.Contains`). Without that file `world::shore_map` works the map out at boot
+from the `.map`'s height, water and topology layers, as vanilla does at every start. The jobs are Burst
+`FloatMode.Fast`, so `rsf_unity::distance_field` follows the AVX2 code of `lib_burst_generated.so`:
+directions divide through `rcpps`, whose bits differ between CPU makes (in vanilla too), and a few
+depend on the number of job workers. The dumps of 4000/7 and 4250/7 were made on a Ryzen 7 5800X
+(AMD family 25, 15 workers); 1000/12345's and 2000/2026's logs are gone, their bits fit the same.
+tests/shore_map.rs compares directions on that family only and prints `skipped` elsewhere, the rest
+everywhere. `BaseBoat.CheckDriftToShore`: a fresh boat's `ServerInit` invoke (7200,
 120 ± 12; a loaded one's is lockstep's start table, timer from the saved `shoreDriftTimerValue`);
 the gates in vanilla's order (timer, `On`, mounted, parented, dead, `WaterFactor` < 0.1 over the
 ocean at rest, `HasConnections` = a subscriber on the small-range group), then the coarse vector, the
