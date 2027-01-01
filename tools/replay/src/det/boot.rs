@@ -9,9 +9,9 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::draws;
+use crate::{clock_ticks, draws};
 
 pub const PINS: &str = "boot-pins.json";
 /// Ours' boot draws per gen and the sites that fell to `sim` (unpinned): det-summary fails on any.
@@ -33,15 +33,27 @@ pub fn pins(store: &Path, out: &Path) -> Result<PathBuf, String> {
     }
     let recs = draws::load(&store.join("tap.jsonl").display().to_string())?;
     let cut = recs.iter().rposition(|r| r.s0 == seeded).ok_or("rand.jsonl: no call starts at the census's seeded state")?;
-    let recs = split_decay(&recs[..cut]);
+    let (recs, start) = (split_decay(&recs[..cut]), recs[cut].t);
     let mut calls: BTreeMap<String, Vec<[u32; 8]>> = BTreeMap::new();
     for r in draws::outermost(&recs) {
         let ([a, b, c, d], [e, f, g, h]) = (r.s0, r.s1);
         calls.entry(r.site.clone()).or_default().push([a, b, c, d, e, f, g, h]);
     }
     let p = out.join(PINS);
-    std::fs::write(&p, serde_json::json!({ "draws": calls, "boot": true }).to_string()).map_err(|e| format!("{}: {e}", p.display()))?;
+    let pins = json!({ "draws": calls, "boot": true, "clock_ticks": { "shuffle": shuffles(store, start)? } });
+    std::fs::write(&p, pins.to_string()).map_err(|e| format!("{}: {e}", p.display()))?;
     Ok(p)
+}
+
+/// The decks shuffled from `start` on, per number of cards: the OS's randomness, which no census holds.
+fn shuffles(store: &Path, start: f64) -> Result<BTreeMap<u64, Vec<Value>>, String> {
+    let mut out = BTreeMap::<u64, Vec<Value>>::new();
+    for r in clock_ticks::load(&store.join("rand.jsonl").display().to_string())?.iter().filter(|r| r.clock == "shuffle" && r.t >= start) {
+        if let Some(cards) = r.ent {
+            out.entry(cards).or_default().push(json!({ "tt": r.tt, "rts": r.rts }));
+        }
+    }
+    Ok(out)
 }
 
 const DECAY: &str = "DecayEntity.ServerInit";

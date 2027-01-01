@@ -331,6 +331,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
             .ok_or_else(|| format!("node {}#{id}: prefab {prefab} not spawnable", n.ty))?;
         crate::lifecycle::server_init(world, e);
         crate::lifecycle::spawned(world, e);
+        crate::vehicle::spawned::after_base_spawn(world, e, false);
     }
     crate::vehicle::modular_car::vector_items::restore(world, v)
 }
