@@ -1,7 +1,7 @@
 //! The native navmesh behind every [`NavMesh`] hold: vanilla has one default navmesh, which its
 //! NPCs, animals and livestock all walk.
 
-use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::NavMesh;
@@ -18,6 +18,7 @@ pub struct Native {
     handle: Mutex<Handle>,
     change_version: AtomicI32,
     data_version: AtomicI32,
+    unbuilt: AtomicBool,
 }
 
 /// The native navmesh, held for one call.
@@ -32,7 +33,8 @@ impl std::ops::Deref for Locked<'_> {
 
 impl Native {
     pub fn new(api: Api, handle: Ptr) -> Arc<Self> {
-        Arc::new(Self { api, handle: Mutex::new(Handle(handle)), change_version: AtomicI32::new(0), data_version: AtomicI32::new(0) })
+        let (change_version, data_version) = Default::default();
+        Arc::new(Self { api, handle: Mutex::new(Handle(handle)), change_version, data_version, unbuilt: AtomicBool::new(false) })
     }
 
     fn lock(&self) -> Locked<'_> {
@@ -52,6 +54,16 @@ impl NavMesh {
     /// Another hold on the same native navmesh: what one changes, all see.
     pub fn share(&self) -> Self {
         Self { native: self.native.clone(), payload: self.payload }
+    }
+
+    /// `IsBuilt()`: false from [`Self::set_built`]`(false)` until its builder has landed every tile once. Vanilla's
+    /// agents and `RustNavMeshHelpers` use only a built navmesh, so an unbuilt one's queries find nothing.
+    pub fn is_built(&self) -> bool {
+        !self.native.unbuilt.load(Relaxed)
+    }
+
+    pub fn set_built(&self, built: bool) {
+        self.native.unbuilt.store(!built, Relaxed);
     }
 
     pub(crate) fn handle(&self) -> Locked<'_> {

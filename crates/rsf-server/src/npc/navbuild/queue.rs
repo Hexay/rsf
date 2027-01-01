@@ -134,7 +134,7 @@ impl TileBuilder {
         if shore.is_some_and(|s| self.far_from_shore(s, t)) {
             nav.remove_tile(t[0], t[1]);
             if let Some(b) = &mut self.bake {
-                b.get_mut().drop_tile(t);
+                b.get_mut().drop_tile(nav, t);
             }
             if let Some(c) = &mut self.check {
                 c.land(t, frame, None);
