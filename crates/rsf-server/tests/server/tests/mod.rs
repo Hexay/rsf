@@ -6,6 +6,7 @@ mod arcade_host;
 mod drone_rc;
 mod turret_rc;
 mod turret_trigger;
+mod turret_weapon_order;
 mod backpack_closed;
 mod bear_trap;
 mod ballista;
