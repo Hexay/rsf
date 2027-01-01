@@ -55,8 +55,26 @@ pub struct Hull {
     pub mass_info: Vec<u32>,
 }
 
+impl Hull {
+    /// The fields that differ.
+    pub fn diff(&self, b: &Hull) -> Vec<&'static str> {
+        let fields = [
+            ("aabb", self.aabb == b.aabb),
+            ("com", self.com == b.com),
+            ("nbEdges", self.nb_edges == b.nb_edges),
+            ("internal", self.internal == b.internal),
+            ("vertices", self.vertices == b.vertices),
+            ("polygons", self.polygons == b.polygons),
+            ("index", self.index == b.index),
+            ("massInfo", self.mass_info == b.mass_info),
+        ];
+        fields.into_iter().filter(|(_, same)| !same).map(|(name, _)| name).collect()
+    }
+}
+
 unsafe extern "C" {
     fn rsfpx_convex_cook(w: *mut c_void, verts: *const f32, nverts: u32, cfg: *const ConvexCfg, info: *mut Info) -> *mut c_void;
+    fn rsfpx_convex_load(w: *mut c_void, bytes: *const u8, n: u32, info: *mut Info) -> *mut c_void;
     fn rsfpx_convex_copy(mesh: *mut c_void, verts: *mut u32, polys: *mut u32, index: *mut u8);
     fn rsfpx_convex_release(mesh: *mut c_void);
 }
@@ -66,6 +84,18 @@ impl World {
     pub fn cook_convex(&mut self, points: &[[f32; 3]], cfg: &ConvexCfg) -> Option<Hull> {
         let mut info = Info::default();
         let m = unsafe { rsfpx_convex_cook(self.0, points.as_ptr().cast(), points.len() as u32, cfg, &mut info) };
+        Self::hull_of(m, info)
+    }
+
+    /// The hull of an already cooked stream; `None` when PhysX refuses it.
+    pub fn load_convex(&mut self, stream: &[u8]) -> Option<Hull> {
+        let mut info = Info::default();
+        let m = unsafe { rsfpx_convex_load(self.0, stream.as_ptr(), stream.len() as u32, &mut info) };
+        Self::hull_of(m, info)
+    }
+
+    /// Takes (and releases) the mesh the shim made.
+    fn hull_of(m: *mut c_void, info: Info) -> Option<Hull> {
         if m.is_null() {
             return None;
         }

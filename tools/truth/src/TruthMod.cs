@@ -18,7 +18,7 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed && !ColliderPoseOracle.Armed && !LiveSpawn.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed && !ColliderPoseOracle.Armed && !LiveSpawn.Armed && !ConvexOracle.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
@@ -103,6 +103,11 @@ namespace Rsf.Truth
             {
                 try { ColliderPoseOracle.Run(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] collider pose oracle failed: " + ex); }
+            }
+            if (ConvexOracle.Armed)
+            {
+                try { ConvexOracle.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] convex oracle failed: " + ex); }
             }
         }
 

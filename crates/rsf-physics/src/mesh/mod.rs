@@ -137,6 +137,11 @@ impl TriMesh {
         self.bv4.get().is_none() && self.bv4_src.set(src).is_ok() && self.cooked_bounds.set(bounds).is_ok()
     }
 
+    /// PhysX's cooked planes in place of our own; false when a ray already built those.
+    pub fn set_hull(&self, planes: Vec<hull::Plane>) -> bool {
+        self.hull.set(planes).is_ok()
+    }
+
     pub fn memory_bytes(&self) -> usize {
         self.vertices.capacity() * 12 + self.triangles.capacity() * 12 + self.bvh().memory_bytes()
     }
