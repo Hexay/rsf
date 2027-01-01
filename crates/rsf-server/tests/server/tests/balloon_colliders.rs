@@ -91,6 +91,38 @@ fn a_balloon_at_rest_kills_nobody_at_its_wall() {
     assert!(is_alive(s.h.sim.world(), s.player), "killed by a balloon at rest");
 }
 
+/// `s`'s balloon moves at `up` m/s for `ticks`, or until the player dies: the body's own velocity, no flight.
+fn moves(s: &mut Skipper, up: f32, ticks: u32) {
+    let id = crate::item_physics::physx::push::body(s.h.sim.world(), s.boat).expect("no body").id;
+    for _ in 0..ticks {
+        s.h.sim.world_mut().get_non_send_mut::<crate::item_physics::physx::Scene>().unwrap().world.set_velocity(id, [0.0, up, 0.0], [0.0; 3]);
+        lives(s, 1);
+    }
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
+fn a_sinking_balloon_kills_at_its_wall_only_while_it_is_full() {
+    let mut s = balloon(3.0, Vec3::new(3.0, 0.0, 0.0));
+    let at = s.at();
+    println!("measured flat ground at {at:?}, less 3 m");
+    let at_the_wall = |s: &mut Skipper| {
+        let at = s.at();
+        s.goes(Vec3::new(at.x - 1.7, at.y - 0.25, at.z - 0.75));
+    };
+    at_the_wall(&mut s);
+    moves(&mut s, -0.1, 6);
+    let empty = (is_alive(s.h.sim.world(), s.player), s.at().y - at.y);
+    at_the_wall(&mut s);
+    let (balloon, w) = (s.boat, s.h.sim.world_mut());
+    assert_eq!(crate::vehicle::engine::scenario::set(w, balloon, "inflationLevel", "1"), Some(true));
+    moves(&mut s, -0.1, 6);
+    let full = (is_alive(s.h.sim.world(), s.player), s.at().y - at.y);
+    println!("measured player at a sinking balloon's wall (alive, metres sunk): empty {empty:?}, full {full:?}");
+    assert!(full.1 < empty.1 && empty.1 < 0.0, "it did not sink");
+    assert_eq!((empty.0, full.0), (true, false));
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
 fn a_balloon_that_barely_rises_kills_at_its_wall() {
@@ -100,11 +132,7 @@ fn a_balloon_that_barely_rises_kills_at_its_wall() {
     s.goes(Vec3::new(at.x - 1.7, at.y - 0.25, at.z - 0.75));
     lives(&mut s, 2 * 16);
     let at_rest = is_alive(s.h.sim.world(), s.player);
-    let id = crate::item_physics::physx::push::body(s.h.sim.world(), s.boat).expect("no body").id;
-    for _ in 0..8 {
-        s.h.sim.world_mut().get_non_send_mut::<crate::item_physics::physx::Scene>().unwrap().world.set_velocity(id, [0.0, 0.5, 0.0], [0.0; 3]);
-        lives(&mut s, 1);
-    }
+    moves(&mut s, 0.5, 8);
     let rising = is_alive(s.h.sim.world(), s.player);
     println!("measured player at a balloon's wall, alive at rest {at_rest}, rising {rising}");
     assert_eq!((at_rest, rising), (true, false));
