@@ -19,7 +19,7 @@ use crate::combat::hit::HitInfo;
 use crate::combat::hurt::Combat;
 use crate::combat::shield_port;
 use crate::entity::bounds::position;
-use crate::entity::player::Player;
+use crate::entity::player::{Player, model_flags};
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{NetId, NetIndex};
 use crate::truth::StringPool;
@@ -105,8 +105,8 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
     let player = world.get::<Player>(t).is_some();
     // TODO(exact): a BaseCombatEntity ours keeps no Combat for (structures, deployables)
     let combat = player || world.get::<Combat>(t).is_some();
-    // TODO(exact): a player's estimatedVelocity, modelState sprinting/ducked, estimatedSpeed and
-    // baseProtection: only tiger/croc bodies read them
+    let estimated = crate::entity::estimated::stored(world, t);
+    let model = world.get::<Player>(t).map_or(0, |p| p.model_state.flags);
     let mut hz = super::hazards::WorldHazards(world);
     let food = match hz.dropped_item_is_meat(id) {
         Some(_) => Some(FoodKind::DroppedItem),
@@ -127,7 +127,14 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
         view_forward,
         wounded: player && crate::combat::wounded::is_wounded(world, t),
         has_target: has_target(world, ai, t, now),
-        ..Known::default()
+        velocity: [estimated.velocity.x, estimated.velocity.y, estimated.velocity.z],
+        infered_velocity: if player { crate::entity::estimated::infered_velocity(world, t) } else { [0.0; 3] },
+        estimated_speed: estimated.speed,
+        sprinting: model & model_flags::SPRINTING != 0,
+        ducked: model & model_flags::DUCKED != 0,
+        // TODO(exact): a non-player's baseProtection: a tiger's killing bite on an animal would count no armour
+        protection: if player { crate::combat::protection::base_protection(world, t).to_vec() } else { Vec::new() },
+        mount_protects: crate::entity::player_flags::get_mounted(world, t).map(|m| crate::vehicle::mountable_port::protects_from_animals(world, m)),
     })
 }
 

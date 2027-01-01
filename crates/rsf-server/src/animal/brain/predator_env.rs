@@ -20,6 +20,10 @@ pub(crate) struct Known {
     pub combat: bool,
     /// A player's `estimatedVelocity`.
     pub velocity: V3,
+    /// A player's `inferedVelocity`.
+    pub infered_velocity: V3,
+    /// A player's mount's `ProtectsFromAnimals`; None: not mounted.
+    pub mount_protects: Option<bool>,
     /// `Owner.Distance(entity)`: from the closest point of the owner's bounds.
     pub distance: f32,
     /// A player's `modelState.sprinting`, `modelState.ducked` and `estimatedSpeed`.

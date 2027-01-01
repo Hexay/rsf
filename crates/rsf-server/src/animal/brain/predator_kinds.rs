@@ -48,9 +48,12 @@ impl CrocEnv for Predator {
         self.known(player).is_some_and(|k| k.sprinting)
     }
 
-    // TODO(exact): VisibilityStatus.isInWaterCached / lastWaterInfo (the 1 s water cache); only State_CrocCharge reads it
-    fn water_cached(&mut self, _id: u64) -> Option<WaterInfo> {
-        None
+    fn water_cached(&mut self, id: u64) -> Option<WaterInfo> {
+        GuardEnv::visibility_status(self, id)?;
+        if !GuardEnv::is_in_water_cached(self, id) {
+            return None;
+        }
+        self.host.parts.sight.memory.get(id)?.last_water_info
     }
 
     /// `Agent.desiredSwimDepth.DefaultValue`: the prefab's.

@@ -17,6 +17,30 @@ pub(crate) struct TargetWater<'a> {
     pub layers: Option<&'a crate::world::layers::TerrainLayers>,
 }
 
+/// [`TargetWater`] with `WaterInfo.terrainHeight`, which only the crocodile's leaves read.
+struct TargetWaterAndGround<'a> {
+    water: TargetWater<'a>,
+    height: &'a crate::world::height::HeightMap,
+}
+
+impl rsf_ai::vision::status::WaterProbe for TargetWaterAndGround<'_> {
+    fn non_npc_player(&self) -> bool {
+        self.water.non_npc_player()
+    }
+
+    fn mounted(&self) -> bool {
+        self.water.mounted()
+    }
+
+    fn position(&self) -> V3 {
+        self.water.position()
+    }
+
+    fn water_info(&mut self, p: V3) -> rsf_ai::vision::status::WaterInfo {
+        rsf_ai::vision::status::WaterInfo { terrain_height: self.height.height(p[0], p[2]), ..self.water.water_info(p) }
+    }
+}
+
 impl rsf_ai::vision::status::WaterProbe for TargetWater<'_> {
     fn non_npc_player(&self) -> bool {
         self.facts.non_npc_player()
@@ -33,7 +57,7 @@ impl rsf_ai::vision::status::WaterProbe for TargetWater<'_> {
     /// `WaterLevel.GetWaterInfo(p, waves: false, volumes: false)`: `currentDepth = Max(0, level - y)`
     /// (water_level_port.rs `get_water_info`; ignore volumes: its TODO).
     fn water_info(&mut self, p: V3) -> rsf_ai::vision::status::WaterInfo {
-        // TODO(exact): TerrainMeta.HeightMap.GetHeight; only the croc's straight-path guard reads it
+        // No reader but the crocodile's: TargetWaterAndGround
         let terrain_height = 0.0;
         let Some(l) = self.layers else { return rsf_ai::vision::status::WaterInfo { current_depth: 0.0, surface_level: 0.0, terrain_height } };
         let level = l.water_level(p[0], p[2]);
@@ -75,7 +99,8 @@ impl GuardEnv for Host {
     /// `GetVisibilityStatus`): rsf-ai `Status::is_in_water_cached`.
     fn is_in_water_cached(&mut self, id: u64) -> bool {
         let Some(facts) = self.target.as_ref().filter(|f| f.id == id) else { return false };
-        let mut probe = TargetWater { facts, mounted: self.target_mounted, layers: self.layers.as_ref() };
+        let water = TargetWater { facts, mounted: self.target_mounted, layers: self.layers.as_ref() };
+        let mut probe = TargetWaterAndGround { water, height: &self.height };
         let now = self.now;
         self.parts.sight.memory.get_mut(id).is_some_and(|st| st.is_in_water_cached(&mut probe, now))
     }

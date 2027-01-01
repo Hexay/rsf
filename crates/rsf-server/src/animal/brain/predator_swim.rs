@@ -109,9 +109,8 @@ impl SwimFsmEnv for Predator {
         self.world.as_ref().map_or((0.0, 0.0), |w| swimming::water_and_terrain_surface(w, self.host.layers.as_ref(), v(p)))
     }
 
-    // TODO(exact): TerrainTexturing.GetCoarseVectorToShore; the host holds no shore map
-    fn coarse_vector_to_shore(&mut self, _p: V3) -> Option<(V3, f32)> {
-        None
+    fn coarse_vector_to_shore(&mut self, p: V3) -> Option<(V3, f32)> {
+        self.shore().map(|s| s.coarse_vector(p))
     }
 }
 
