@@ -197,10 +197,10 @@ fn zone_under(placed: &[Placed], live: &[Live], base: &Base) -> Option<usize> {
     live.iter().position(|z| z.placed == base.placed && prefab.lineage(z.def.node).contains(&base.node))
 }
 
-/// port: GenerateDungeonBase.SetupAI — the merged zones; what they were merged from is destroyed.
 /// port: DungeonBaseLink.Initialize — each link joins its closest entrance, in Awake order.
+/// The entrances, each with its links.
 #[crate::probe::hit]
-fn setup_ai(placed: &[Placed], live: &mut [Live]) -> Vec<Zone> {
+fn joined(placed: &[Placed]) -> Vec<(Base, Vec<Base>)> {
     let (entrances, links) = (bases(placed, |p| &p.entrances), bases(placed, |p| &p.links));
     let closest = |link: &Base| {
         let at = world_position(&link.chain);
@@ -214,10 +214,32 @@ fn setup_ai(placed: &[Placed], live: &mut [Live]) -> Vec<Zone> {
         best.0
     };
     let owners: Vec<Option<usize>> = links.iter().map(closest).collect();
+    let mut out: Vec<(Base, Vec<Base>)> = entrances.into_iter().map(|e| (e, Vec::new())).collect();
+    for (link, owner) in links.into_iter().zip(owners) {
+        if let Some(i) = owner {
+            out[i].1.push(link);
+        }
+    }
+    out
+}
+
+/// Each underwater lab's structure (`DungeonBaseInfo`, then its `Links`): per GameObject its map record and the local
+/// positions from below the record's root down to it.
+pub fn labs(prefabs: &[PrefabData], monuments: &MonumentZones) -> Vec<Vec<(usize, Vec<Vec3>)>> {
+    let placed = place(prefabs, monuments);
+    let at = |b: &Base| {
+        let p = &placed[b.placed];
+        (p.record, p.prefab.lineage(b.node)[1..].iter().map(|&n| p.prefab.nodes[n].local.position).collect())
+    };
+    joined(&placed).iter().map(|(e, links)| std::iter::once(e).chain(links).map(at).collect()).collect()
+}
+
+/// port: GenerateDungeonBase.SetupAI — the merged zones; what they were merged from is destroyed.
+#[crate::probe::hit]
+fn setup_ai(placed: &[Placed], live: &mut [Live]) -> Vec<Zone> {
     let mut out = Vec::new();
-    for (i, e) in entrances.iter().enumerate() {
-        let own = links.iter().zip(&owners).filter(|(_, o)| **o == Some(i)).map(|(l, _)| l);
-        let merged: Vec<usize> = std::iter::once(e).chain(own).filter_map(|b| zone_under(placed, live, b)).collect();
+    for (e, links) in &joined(placed) {
+        let merged: Vec<usize> = std::iter::once(e).chain(links).filter_map(|b| zone_under(placed, live, b)).collect();
         if merged.is_empty() {
             continue;
         }
@@ -233,10 +255,13 @@ pub(crate) fn root(p: &PrefabData) -> Local {
     Local { position: v3(p.position.x, p.position.y, p.position.z), rotation: store(euler3(p.rotation.x, p.rotation.y, p.rotation.z)), scale: v3(p.scale.x, p.scale.y, p.scale.z) }
 }
 
+fn place<'a>(prefabs: &[PrefabData], monuments: &'a MonumentZones) -> Vec<Placed<'a>> {
+    prefabs.iter().enumerate().filter_map(|(record, p)| Some(Placed { record, prefab: monuments.get(p.id)?, root: root(p) })).collect()
+}
+
 /// Every zone of the world in `AIInformationZone.zones` order; `labs`: SetupAI ran.
 pub fn build(prefabs: &[PrefabData], monuments: &MonumentZones, labs: bool) -> Vec<Zone> {
-    let place = |(record, p): (usize, &PrefabData)| Some(Placed { record, prefab: monuments.get(p.id)?, root: root(p) });
-    let placed: Vec<Placed> = prefabs.iter().enumerate().filter_map(place).collect();
+    let placed = place(prefabs, monuments);
     let mut live = Vec::new();
     for (i, p) in placed.iter().enumerate() {
         for def in p.prefab.zones.iter().filter(|z| z.enabled && p.prefab.active(z.node)) {
