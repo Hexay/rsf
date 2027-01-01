@@ -56,8 +56,7 @@ pub(super) fn unlock(world: &mut World, car: Entity) {
 }
 
 /// port: TrainCarUnloadable.DoServerDestroy — `vehicle.vehiclesdroploot` (on): the crates that are not locked.
-/// port: TrainCar.DoServerDestroy — then the car's own box. TODO(exact): vanilla uncouples between the two
-/// (`train_sets::on_destroy`, later here).
+/// port: TrainCar.DoServerDestroy — then the car leaves its couplings and its train, and its own box drops.
 #[crate::probe::hit]
 pub fn do_server_destroy(world: &mut World, car: Entity) {
     let Some(info) = crate::vehicle::prefab(world, car).filter(|i| i.is("TrainCar")).cloned() else { return };
@@ -66,6 +65,7 @@ pub fn do_server_destroy(world: &mut World, car: Entity) {
             crate::loot::drop_items(world, c);
         }
     }
+    super::train_sets::on_destroy(world, car);
     if let Some(s) = crate::vehicle::loot::child_storage(world, &info, car, "itemStoragePrefab") {
         crate::loot::drop_items(world, s);
     }

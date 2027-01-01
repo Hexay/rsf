@@ -243,12 +243,18 @@ pub fn put(world: &mut World, g: UnityRandom) {
 /// `InitState(seed ^ (int)(Phase(ty) * int.MaxValue))` at the start frame), unlogged as the
 /// census has none of them; otherwise it is [`super::unpinned_range`].
 pub fn isolated_range(world: &mut World, ty: &'static str, site: &str, min: f32, max: f32) -> f32 {
-    if let Some(mut s) = world.get_resource_mut::<Shared>() {
-        let seed = s.seed;
-        let g = s.isolated.entry(ty).or_insert_with(|| UnityRandom::init_state(seed ^ isolate_key(ty)));
-        return g.range(min, max);
-    }
-    super::unpinned_range(world, site, min, max)
+    isolated(world, ty, |g| g.range(min, max)).unwrap_or_else(|| super::unpinned_range(world, site, min, max))
+}
+
+/// A draw vanilla takes from no `Random.state` (the OS's randomness): lockstep must leave the shared stream where it is.
+pub fn outside_range_int(world: &mut World, ty: &'static str, site: &str, min: i32, max: i32) -> i32 {
+    isolated(world, ty, |g| g.range_int(min, max)).unwrap_or_else(|| super::range_int(world, site, min, max))
+}
+
+fn isolated<R>(world: &mut World, ty: &'static str, draw: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
+    let mut s = world.get_resource_mut::<Shared>()?;
+    let seed = s.seed;
+    Some(draw(s.isolated.entry(ty).or_insert_with(|| UnityRandom::init_state(seed ^ isolate_key(ty)))))
 }
 
 /// [`isolated_range`] of a site the tap records: off lockstep it takes the recorded call.

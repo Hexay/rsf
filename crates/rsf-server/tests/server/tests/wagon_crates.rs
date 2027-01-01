@@ -86,6 +86,21 @@ fn a_loot_wagons_crates_open_once_the_tower_has_emptied_it() {
     assert!(dropped(&mut d) > before, "open crates leave nothing");
 }
 
+/// The world's own wagons (`traincar.population`) come this way, not through a command.
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn a_loot_wagon_the_spawn_handler_makes_has_its_crates() {
+    let mut d = in_cab(false, 30, 5.0, true);
+    let other = wagon_of(&mut d, LOOT, 40.0, true);
+    let on_track = at(&d, other);
+    let w = d.h.sim.world_mut();
+    crate::entity::kill::kill(w, other);
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of(LOOT).unwrap();
+    let wagon = crate::spawn_group::create_spawned(w, prefab, on_track).expect("a wagon");
+    let n = crates(&mut d, wagon).len();
+    assert!(n == 4 || n == 5, "{n} crates");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn loot_wagons_carry_different_sets_of_crates() {
