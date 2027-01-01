@@ -66,8 +66,9 @@ impl Predator {
     }
 
     /// `TerrainTexturing.Instance`'s coarse shore map.
-    /// TODO(exact): a map without truth's shore file has none: there a crocodile follows a player any
-    /// distance inland and does not find its way back to the water.
+    /// TODO(exact): a map without truth's shore file has none (`ShoreMap` needs computing from the map
+    /// file, as for cargo and trains): there a crocodile follows a player any distance inland and does
+    /// not find its way back to the water.
     pub(super) fn shore(&self) -> Option<&rsf_vehicle::shore::Shore> {
         Some(&self.world.as_ref()?.get_resource::<crate::vehicle::shore_drift::ShoreMap>()?.0)
     }

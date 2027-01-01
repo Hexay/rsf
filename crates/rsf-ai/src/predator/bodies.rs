@@ -15,10 +15,11 @@ use crate::animal::states::Roam;
 use crate::fsm::states::anim::{PlayAnimLoop, PlayAnimation, PlayBase};
 use crate::fsm::states::attack::{Attack, AttackWithTracking, BITE};
 use crate::fsm::states::croc::{CrocCharge, CrocIntimidate, CrocTurn};
+use crate::fsm::states::croc_prey::BringFood;
 use crate::fsm::states::circle::{Circle, CircleDynamic};
 use crate::fsm::states::fire::{FleeFire, PlayRandom};
 use crate::fsm::states::food::{ApproachFood, EatFood};
-use crate::fsm::states::movers::plain;
+use crate::fsm::states::movers::{GoBackToWater, TryAmbushUnderwater, plain};
 use crate::fsm::states::react::Hurt;
 use crate::fsm::states::reachable::MoveToLastReachable;
 use crate::fsm::states::unreachable::AttackUnreachable;
@@ -54,6 +55,11 @@ pub enum Body {
     RoamWater(RoamWater),
     Deactivate,
     TurtleFlee(TurtleFlee),
+    GoBackToWater(GoBackToWater),
+    BringFood(BringFood),
+    DiveRoam(TryAmbushUnderwater),
+    MoveToFoundation,
+    BreakFoundation(AttackWithTracking),
 }
 
 /// The bodies of one graph, by state name (a graph's names are unique: `Bodies::build` checks).
@@ -171,7 +177,12 @@ fn mover(r: &Rec) -> MoveToTarget {
     MoveToTarget { off_navmesh_radius: None, ..move_to(r) }
 }
 
-/// The body of a state of kind `k`; `r` its record (an empty one for a code-only state).
+fn back_to_water(r: &Rec) -> GoBackToWater {
+    GoBackToWater { base: mover(r), nearest: [0.0; 3] }
+}
+
+/// The body of a state of kind `k`; `r` its record (an empty one for a code-only state;
+/// `CrocBreakFoundation`'s is `bellyFlop`'s).
 pub fn body(k: &Kind, r: &Rec) -> Body {
     match *k {
         Kind::PlayAnimationRM | Kind::Growl | Kind::Intimidated => Body::Play(play(r, true)),
@@ -214,6 +225,21 @@ pub fn body(k: &Kind, r: &Rec) -> Body {
         Kind::RoamWater => Body::RoamWater(sea_states::roam_water(r)),
         Kind::Deactivate => Body::Deactivate,
         Kind::TurtleFlee => Body::TurtleFlee(sea_states::turtle_flee(r)),
+        Kind::GoBackToWater => Body::GoBackToWater(back_to_water(r)),
+        Kind::BringFoodBackToWater => Body::BringFood(BringFood { back: back_to_water(r), corpse: None }),
+        Kind::TryAmbushUnderwater => {
+            let d = TryAmbushUnderwater::default();
+            Body::DiveRoam(TryAmbushUnderwater {
+                distance: pair(r, "distanceRange", d.distance),
+                max_from_dive: f(r, "maxDistFromDivingPoint", d.max_from_dive),
+                ..d
+            })
+        }
+        Kind::MoveToBreakFoundation => Body::MoveToFoundation,
+        Kind::CrocBreakFoundation => {
+            let bite = tracking(r);
+            Body::BreakFoundation(AttackWithTracking { radius: 3.0, tracking_speed: 360.0, does_strafe_dodge: false, ..bite })
+        }
         _ => Body::None,
     }
 }
@@ -233,9 +259,17 @@ impl Bodies {
     /// Sets the `Roam` body's home (`State_Roam.spawnPosition`) of an animal that roamed before
     /// ours runs it (a replay's mid-life restore).
     pub fn set_roam_home(&mut self, home: crate::math::V3) {
-        if let Some(Body::Roam(r)) = self.get_mut("Roam") {
-            r.spawn = Some(home);
+        // the crocodile's is named "roam"
+        for (_, b) in self.by_name.iter_mut().filter(|(n, _)| n.eq_ignore_ascii_case("Roam")) {
+            if let Body::Roam(r) = b {
+                r.spawn = Some(home);
+            }
         }
+    }
+
+    /// The corpse a `State_BringFoodBackToWater` drags along now.
+    pub fn dragged(&self) -> Option<u64> {
+        self.by_name.iter().find_map(|(_, b)| if let Body::BringFood(f) = b { f.corpse } else { None })
     }
 
     pub fn get_mut(&mut self, name: &str) -> Option<&mut Body> {

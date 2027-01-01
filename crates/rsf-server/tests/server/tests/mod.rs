@@ -265,6 +265,7 @@ mod navmesh_bake;
 mod animal_swim;
 mod animal_swim_track;
 mod animal_croc;
+mod animal_croc_prey;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
