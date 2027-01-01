@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "cc5ac513b6b030140c7e2acdc339abec7327e200ced060f871cfa0736fa06ae7"
 
 [expect]
-max_differ = 5
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -71,11 +71,11 @@ absent = [
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem missing rpc updateitem @ -: -",
     "rpc rpc_wantsdismount missing rpc updateitem @ tomahasnowmobile: -",
+    "rpc rpc_openloot extra destroy stag @ industrialcrafter.deployed: -",
 ]
 causes = [
     'ConsoleCommand extra destroy stag @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra destroy wall.frame.cell @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy waterball @ -: -",
     "ConsoleCommand extra effect submarine collision effect abovewater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_openloot extra destroy stag @ industrialcrafter.deployed: -",
 ]
