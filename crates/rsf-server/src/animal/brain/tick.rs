@@ -124,6 +124,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
             (h, writes, net) = (back, Some(w), n);
         }
     }
+    super::critter::keep_asleep_pose(&mut h.parts, [tf.position.x, tf.position.y, tf.position.z]);
     let (mut parts, left) = give_back(world, ai, layers, h);
     // the FSM's own moves (Warp, root motion) write the transform at once
     let fsm_moved = left.pose != pose;

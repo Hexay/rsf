@@ -45,11 +45,7 @@ fn step(world: &mut World, ai: &Ai, e: Entity, now: f64) {
     if let (Some(a), Some(nav)) = (&mut parts.agent, &ai.nav) {
         a.tick(&nav.0, frame);
     }
-    if let Some(p) = super::critter::asleep_pose(parts, at)
-        && let Some(a) = &mut parts.agent
-    {
-        a.position = p;
-    }
+    super::critter::keep_asleep_pose(parts, at);
     if let Some(pose) = parts.agent.as_ref().map(|a| (a.position, a.rotation)) {
         place::place(world, e, pose);
     }

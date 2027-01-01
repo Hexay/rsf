@@ -78,12 +78,14 @@ fn interested(r: Option<&Rec>) -> Interested {
     }
 }
 
-/// A critter not yet woken (unpaused or on a path) keeps its transform pose ([`Part::woke`]).
-pub(super) fn asleep_pose(parts: &mut super::Parts, tf: [f32; 3]) -> Option<[f32; 3]> {
-    let following = parts.agent.as_ref().is_some_and(|a| a.following);
-    let c = parts.critter.as_mut()?;
-    c.woke |= following;
-    (!c.woke).then_some(tf)
+/// A critter not yet woken (unpaused or on a path) keeps its transform position `tf`
+/// ([`Part::woke`]): its agent, bound on the navmesh, takes it before each write to the body.
+pub(super) fn keep_asleep_pose(parts: &mut super::Parts, tf: [f32; 3]) {
+    let (Some(a), Some(c)) = (&mut parts.agent, &mut parts.critter) else { return };
+    c.woke |= a.following;
+    if !c.woke {
+        a.position = tf;
+    }
 }
 
 impl Host {
