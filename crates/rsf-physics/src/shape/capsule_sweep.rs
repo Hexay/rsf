@@ -4,6 +4,7 @@
 use super::posed_mesh::{Hull, mesh_candidates};
 use super::{Geom, Volume};
 use crate::math::{Aabb, Vec3};
+use crate::mesh::convex_query::Moved;
 use crate::narrow::box_cast::{Swept, cast_swept};
 use crate::narrow::gjk::Support;
 
@@ -31,6 +32,9 @@ impl CapsuleSweep {
 
 impl Geom {
     pub(crate) fn meets_capsule_sweep(&self, s: &CapsuleSweep) -> bool {
+        if let Some(hull) = self.cooked_hull() {
+            return hull.sweep(&Moved::capsule(s.a, s.b, s.radius), s.dir, s.max).is_some();
+        }
         if self.overlaps(&Volume::Capsule { a: s.a, b: s.b, radius: s.radius }) {
             return true;
         }

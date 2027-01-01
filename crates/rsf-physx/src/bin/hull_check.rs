@@ -9,7 +9,8 @@ use std::sync::Arc;
 use rsf_physics::library::{ColliderLibrary, shipped_hulls};
 use rsf_physics::mesh::bv4::mesh_hash;
 use rsf_physics::mesh::{TriMesh, raycast_convex};
-use rsf_physics::{PhysicsWorld, Quat, QueryFilter, Vec3, quat, v3};
+use rsf_physics::{PhysicsWorld, Quat, QueryFilter, Vec3};
+use rsf_physx::answers::{hex, hull_line, pose_line, vec3};
 use rsf_physx::convex::{ConvexCfg, Hull};
 use rsf_physx::{SceneCfg, World};
 
@@ -60,34 +61,6 @@ impl Tally {
     }
 }
 
-fn hex(w: &str) -> u32 {
-    u32::from_str_radix(w, 16).expect("hex word")
-}
-
-fn vec3(w: &[&str]) -> Vec3 {
-    let f = |i: usize| f32::from_bits(hex(w[i]));
-    v3(f(0), f(1), f(2))
-}
-
-/// An `h` line's fields after its id; the mass words are not in it.
-fn hull(w: &[&str]) -> Hull {
-    let words = |from: usize, n: usize| w[from..from + n].iter().map(|x| hex(x)).collect::<Vec<u32>>();
-    let np: usize = w[15].parse().expect("polygons");
-    let nv: usize = w[16 + 5 * np].parse().expect("vertices");
-    let index = w[17 + 5 * np + 3 * nv].as_bytes().chunks(2).map(|b| hex(std::str::from_utf8(b).expect("index")) as u8).collect();
-    Hull {
-        nb_edges: hex(w[1]) & 0xffff,
-        aabb: words(2, 6),
-        com: words(8, 3),
-        internal: words(11, 4),
-        polygons: words(16, 5 * np).chunks(5).map(<[u32]>::to_vec).collect(),
-        vertices: words(17 + 5 * np, 3 * nv),
-        index,
-        mass_info: Vec::new(),
-        tables: None,
-    }
-}
-
 fn ours(lib: &ColliderLibrary, install: &std::path::Path) -> Vec<Ours> {
     let streams = shipped_hulls(install).expect("read the bundles");
     let mut world = World::new(&SceneCfg::default()).expect("PhysX world");
@@ -121,7 +94,7 @@ fn main() {
         let w: Vec<&str> = line.split(' ').collect();
         match w[0] {
             "h" => {
-                let want = hull(&w[2..]);
+                let want = hull_line(&w[2..]);
                 let near = (0..ours.len()).filter(|&i| ours[i].hull.vertices == want.vertices).min_by_key(|&i| ours[i].hull.diff(&want).len());
                 let d = near.map_or_else(|| "no mesh of ours has these vertices".to_owned(), |i| format!("{:?}", ours[i].hull.diff(&want)));
                 if d != "[]" {
@@ -134,9 +107,7 @@ fn main() {
                 of_hull.insert(w[1], near);
             }
             "c" => {
-                let q = vec3(&w[7..]);
-                let pose = (vec3(&w[4..]), quat(q.x, q.y, q.z, f32::from_bits(hex(w[10]))), vec3(&w[11..]));
-                placed.push(Placed { ours: of_hull.get(w[2]).copied().flatten(), pose, entity: w[21] != "-", path: w[22..].join(" ") });
+                placed.push(Placed { ours: of_hull.get(w[2]).copied().flatten(), pose: pose_line(&w), entity: w[21] != "-", path: w[22..].join(" ") });
             }
             "m" => shapeless += usize::from(w[1] == "-"),
             "r" | "p" => {

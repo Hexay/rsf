@@ -3,6 +3,7 @@
 use super::posed_mesh::{Hull, mesh_candidates};
 use super::{Geom, ShapeHit};
 use crate::math::{Aabb, Vec3};
+use crate::mesh::convex_query::Moved;
 use crate::narrow::box_cast::{Swept, cast_box_convex, tri_box_sweep_sat};
 use crate::narrow::gjk::{Obb, distance};
 
@@ -29,6 +30,9 @@ impl Geom {
             Geom::Capsule { a, b, radius, .. } => hit(cast_box_convex(obb, dir, max, &[*a, *b], *radius)),
             Geom::Box(other) => hit(cast_box_convex(obb, dir, max, other, 0.0)),
             Geom::Mesh { mesh, position, rotation, scale, convex: true } => {
+                if let Some(hull) = self.cooked_hull() {
+                    return hull.sweep_hit(&Moved::obb(obb), dir, max);
+                }
                 let hull = Hull { mesh, position: *position, rotation: *rotation, scale: *scale };
                 hit(cast_box_convex(obb, dir, max, &hull, 0.0))
             }

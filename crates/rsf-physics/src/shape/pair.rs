@@ -2,6 +2,7 @@
 
 use super::Geom;
 use super::posed_mesh::Hull;
+use crate::mesh::convex_query::Moved;
 use crate::narrow::gjk::{Support, distance};
 
 impl Geom {
@@ -18,9 +19,24 @@ impl Geom {
         })
     }
 
+    /// A sphere, capsule or box as PhysX's queries take it; a capsule's x points at its `a`, PhysX's `p0`.
+    fn moved(&self) -> Option<Moved> {
+        match *self {
+            Geom::Sphere { center, radius } => Some(Moved::sphere(center, radius)),
+            Geom::Capsule { a, b, radius, .. } => Some(Moved::capsule(b, a, radius)),
+            Geom::Box(obb) => Some(Moved::obb(&obb)),
+            Geom::Mesh { .. } => None,
+        }
+    }
+
     /// Whether two convex shapes overlap; false if either is a non-convex mesh (Unity has no such trigger).
-    /// TODO(exact): PhysX tests a mesh's cooked hull (vertex limit, quantized), this its source vertices' hull
+    /// TODO(exact): two hulls (`intersectConvexConvex`) still go by their source vertices
     pub fn touches(&self, other: &Geom) -> bool {
+        for (hull, shape) in [(self, other), (other, self)] {
+            if let Some((hull, shape)) = hull.cooked_hull().zip(shape.moved()) {
+                return hull.overlaps(&shape);
+            }
+        }
         self.with_core(|a, ra| other.with_core(|b, rb| distance(a, b).0 <= ra + rb)).flatten().unwrap_or(false)
     }
 }
