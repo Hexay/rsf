@@ -28,7 +28,6 @@ pub struct SnowIcar {
 }
 
 pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
-    rsf_vehicle::ride::fixed_update_head(env, v);
     super::car_px::fixed_update(env, v);
     rsf_vehicle::ride::fixed_update_tail(env, v);
     let grounded = v.car.physics.as_ref().is_some_and(rsf_vehicle::car_physics_update::is_grounded);

@@ -5,6 +5,8 @@ use serde_json::Value;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct NpcFields {
+    /// `BaseNPC2.mass`
+    pub mass: Option<f32>,
     pub scientist: Option<ScientistFields>,
     /// `BoatAI._scientistPrefab`'s resource path.
     pub boat_scientist: Option<String>,
@@ -82,6 +84,7 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
     let c = |k: &str, d: f64| range.and_then(|r| r.get(k)).and_then(Value::as_f64).unwrap_or(d) as f32;
     let effects = v.get("RadioChatterEffects").and_then(Value::as_array);
     NpcFields {
+        mass: is("BaseNPC2").then(|| num(v, "mass", 45.0)),
         scientist: is("ScientistNPC").then(|| ScientistFields {
             idle_chatter: (c("x", 10.0), c("y", 15.0)),
             chatter_idle: v.get("radioChatterType").and_then(Value::as_str) == Some("Idle"),

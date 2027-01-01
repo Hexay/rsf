@@ -125,16 +125,16 @@ impl CarPhysicsEnv for CarEnv<'_> {
     fn steer_max_mult(&mut self, speed: f32) -> f32 {
         self.inputs.bike.map_or(1.0, |b| rsf_vehicle::bike_port::steer_max_mult(speed, b.burnout))
     }
-    // TODO(exact): GroundVehicle dragMod, WaterFactor and TriggerVehicleDrag are not ported here
+    // TODO(exact): WaterFactor and TriggerVehicleDrag are not ported here
     fn modified_drag(&mut self) -> f32 {
-        let now = self.time();
+        let (now, base) = (self.time(), self.inputs.temp_drag);
         if let Some(s) = &mut self.inputs.snow {
-            let (drag, slow) = s.terrain.modified_drag(0.0, now);
+            let (drag, slow) = s.terrain.modified_drag(base, now);
             s.slow = Some(slow);
             return drag;
         }
         let (on, driver) = (self.inputs.is_on, self.inputs.has_driver);
-        self.inputs.bike.map_or(0.0, |_| rsf_vehicle::bike_port::modified_drag(0.0, on, driver))
+        self.inputs.bike.map_or(base, |_| rsf_vehicle::bike_port::modified_drag(base, on, driver))
     }
     fn water_factor(&mut self) -> f32 {
         0.0
