@@ -243,7 +243,7 @@ pub fn add_schedules(world: &mut World) {
                 (crate::entity::group_pins::seed, crate::clocks::late_sends, network::update_network_groups).chain(),
                 (crate::entity::server_fall::update, crate::notify::gesture::late_update).chain(),
                 crate::events::bradley::late_update,
-                (crate::entity::invoke_tick::late_update_handlers, crate::vehicle::push_trigger::late_update).chain(),
+                (crate::entity::invoke_tick::late_update_handlers, crate::loot::player_loot::late_send_updates, crate::vehicle::push_trigger::late_update).chain(),
                 (crate::vehicle::ram_attack::late_update, crate::deployable::signs::sculpture_mesh::process_queue).chain(),
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,

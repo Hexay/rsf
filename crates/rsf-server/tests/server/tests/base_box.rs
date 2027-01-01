@@ -101,6 +101,30 @@ fn a_change_to_a_looted_container_re_sends_the_panel_once() {
     assert_eq!(rpcs(&ps, &b, "UpdateLoot").len(), 1, "one update for the change");
 }
 
+/// PlayerLoot.SendUpdate is an invoke (LateUpdate), the food's spoil queue runs in Update: the update tells the frame's own spoiling.
+#[test]
+fn a_loot_update_goes_out_after_the_frames_spoil_jobs() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let id = id_of(&bx);
+    rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
+    let e = entity(&b, id).unwrap();
+    let w = b.h.sim.world_mut();
+    let meat = crate::entity::inventory::create_item(w, "chicken.raw").unwrap();
+    let uid = meat.uid;
+    w.get_mut::<crate::loot::LootInventory>(e).unwrap().0.insert(meat).unwrap();
+    let now = crate::determinism::start::time(w);
+    let jobs: Vec<_> = (1..1000u16).map(|k| serde_json::json!({"tt": (now + f32::from(k) * 0.001).to_bits(), "dt": 1f32.to_bits()})).collect();
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.clocks.recorded = true;
+    pins.clocks.spoil = serde_json::from_value(serde_json::json!({uid.to_string(): jobs})).unwrap();
+    w.insert_resource(pins);
+    let sent = (0..50).find_map(|_| last_loot(&advance(&mut b, 10), &b)).expect("UpdateLoot");
+    let left = |c: &crate::item::ItemContainer| c.items[0].instance_data.as_ref().unwrap().data_float;
+    let here = left(&b.h.sim.world().get::<crate::loot::LootInventory>(e).unwrap().0);
+    assert_eq!(sent.containers[0].contents[0].instance_data.as_ref().unwrap().data_float, here);
+}
+
 #[test]
 fn an_item_dropped_from_the_loot_panel_leaves_the_box() {
     let (mut b, f) = base(1.5, 0.0, 50);
