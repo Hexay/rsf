@@ -57,6 +57,15 @@ impl WheelIds {
         self.held.insert(e, Held { uid, rig, root, children, joints, aggregate: false });
     }
 
+    /// A joint made while the server runs (a towing horse's).
+    pub fn draw_joint(&mut self) -> u32 {
+        self.pool.draw()
+    }
+
+    pub fn free_joint(&mut self, id: u32) {
+        self.pool.release(&[id]);
+    }
+
     pub fn leave(&mut self, e: Entity) {
         if let Some(h) = self.held.remove(&e) {
             self.pool.release(&[h.root, h.children.concat(), h.joints].concat());

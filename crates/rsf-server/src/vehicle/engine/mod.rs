@@ -281,6 +281,11 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
     // its own step can kill it (drowning, a fall)
     if kind == Kind::Horse && world.get_entity(e).is_ok() {
         crate::vehicle::horse_lead::pull(world, e);
+        // ServerFlagsChanged: a horse that swims lets go
+        #[cfg(feature = "physx")]
+        if crate::base::flags::has(world, e, crate::base::flags::RESERVED13) {
+            crate::vehicle::horse_tow::tow_detach(world, e);
+        }
     }
 }
 

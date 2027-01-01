@@ -55,6 +55,17 @@ uint32_t rsfpx_joint_raw(PxJoint* j, uint32_t which, uint32_t* out, uint32_t n) 
     return n;
 }
 
+void rsfpx_joint_break_force(PxJoint* j, float force) {
+    PxReal f, t;
+    j->getBreakForce(f, t);
+    j->setBreakForce(force, t);
+}
+
+// Whether the last step's force broke it (eBROKEN).
+uint32_t rsfpx_joint_broken(PxJoint* j) {
+    return j->getConstraintFlags().isSet(PxConstraintFlag::eBROKEN) ? 1 : 0;
+}
+
 void rsfpx_joint_free(PxJoint* j) {
     if (j) j->release();
 }

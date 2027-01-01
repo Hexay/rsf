@@ -119,6 +119,8 @@ pub struct Horse {
     pub equipment_speed_mod: f32,
     /// The HorseGallopSpeed modifier's value.
     pub gallop_mod: f32,
+    /// `IsTowing` as of its last awake step.
+    pub towing: bool,
     pub run: crate::horse_drive::Run,
 }
 
@@ -157,6 +159,7 @@ impl Default for Horse {
             modifiers_dirty: false,
             equipment_speed_mod: 0.0,
             gallop_mod: 0.0,
+            towing: false,
             run: crate::horse_drive::Run::default(),
         }
     }
@@ -195,8 +198,11 @@ impl Horse {
         self.gait = self.gait.saturating_sub(1);
     }
 
-    /// port: RidableHorse.IncrementGait (towing not ported)
+    /// port: RidableHorse.IncrementGait — `maxTowingGait` is Trot.
     pub(crate) fn increment_gait(&mut self, sprint_held: bool, swimming: bool) {
+        if self.towing && self.gait == 1 {
+            return;
+        }
         let next = self.gait + 1;
         let gallop_ok = next != GALLOP || (sprint_held && self.stamina_fraction() > 0.04);
         if gallop_ok && (next != 1 || !swimming) && self.gait < 3 {

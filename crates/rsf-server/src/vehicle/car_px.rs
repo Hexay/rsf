@@ -153,7 +153,8 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) -> Option<f32> {
         },
     };
     let disable_handbrakes = f.settings.disable_handbrakes || super::engine::siege::handbrakes_disabled(v);
-    let settings = rsf_vehicle::car_physics::Settings { disable_handbrakes, ..f.settings };
+    let can_sleep = f.settings.can_sleep && !super::engine::siege::towed(v);
+    let settings = rsf_vehicle::car_physics::Settings { disable_handbrakes, can_sleep, ..f.settings };
     let wheels: Vec<CarWheel> = f.wheels.iter().map(|(w, _)| *w).collect();
     // CarPhysics' ctor stamps lastMovingTime with realtime; the sleep check reads Time.time
     let now = crate::sim::realtime(env.world);

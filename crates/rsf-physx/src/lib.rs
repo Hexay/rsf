@@ -11,6 +11,7 @@ pub mod core_probe;
 pub mod dropped;
 pub mod given_ids;
 pub mod hinge;
+pub mod tow;
 pub mod ids;
 pub mod joints;
 pub mod local_pose;

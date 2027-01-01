@@ -30,9 +30,18 @@ impl Rider {
 
     /// As `mounted`, on a vehicle of that prefab.
     pub fn on(prefab: &str) -> Rider {
+        Rider::with_rides(prefab, true)
+    }
+
+    /// On a horse without `rsf.physx.rides`.
+    pub fn unsimulated() -> Rider {
+        Rider::with_rides(HORSE, false)
+    }
+
+    fn with_rides(prefab: &str, rides: bool) -> Rider {
         let mut sim = boot();
         let w = sim.world_mut();
-        w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
+        w.resource_mut::<crate::config::ServerConfig>().physx_rides = rides;
         let at = flat(w);
         let id = w.resource::<crate::truth::Prefabs>().id_of(prefab).expect(prefab);
         let horse = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
