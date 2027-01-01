@@ -58,15 +58,16 @@ fn lerp(a: Vec3, b: Vec3, t: f32) -> Vec3 {
 pub fn apply(world: &mut World) {
     let t = (crate::determinism::start::time(world) - world.resource::<PhysicsClock>().0) / FIXED_DT;
     let frame = world.resource::<crate::sim::SimTime>().frame;
-    let mut q = world.query::<(Entity, &Interp, &mut Transform, Option<&mut PositionTick>)>();
-    for (e, i, mut tf, tick) in q.iter_mut(world) {
-        let p = lerp(i.prev, i.cur, t);
-        tracing::trace!(target: "physx_trace", "interp f{frame} {e:?} t {t} p {:?}", [p.x, p.y, p.z].map(f32::to_bits));
-        if tf.position != p {
-            tf.position = p;
-            if let Some(mut tick) = tick {
-                tick.changed = true;
+    crate::entity::net_cached::with_query::<(Entity, &Interp, &mut Transform, Option<&mut PositionTick>), (), _>(world, |q, w| {
+        for (e, i, mut tf, tick) in q.iter_mut(w) {
+            let p = lerp(i.prev, i.cur, t);
+            tracing::trace!(target: "physx_trace", "interp f{frame} {e:?} t {t} p {:?}", [p.x, p.y, p.z].map(f32::to_bits));
+            if tf.position != p {
+                tf.position = p;
+                if let Some(mut tick) = tick {
+                    tick.changed = true;
+                }
             }
         }
-    }
+    });
 }

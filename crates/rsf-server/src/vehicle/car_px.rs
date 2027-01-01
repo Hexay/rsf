@@ -133,14 +133,14 @@ fn bike_inputs(env: &mut WorldEnv, v: &Vehicle, tune: rsf_vehicle::bike_port::Bi
 }
 
 /// ModularCar.VehicleFixedUpdate's `carPhysics.FixedUpdate(dt, GetSpeed())`, the `CarPhysics` made at the car's
-/// first simulated step.
-pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
+/// first simulated step; that speed, none for a car the scene doesn't hold.
+pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) -> Option<f32> {
     let e = env.e;
-    let Some(f) = fields(env.world, e) else { return };
+    let f = fields(env.world, e)?;
     // Bike's wheelRear, BatteringRam's `wheels[5]`, Snowmobile's wheelTreadRL, a car's wheelRL
     let rear = if f.bike.is_some() { 1 } else if f.ram.is_some() { 5 } else if f.snow.is_some() { 4 } else { 2 };
     // MagnetCrane.GetWheelsMidPos is 0
-    let Some(mid) = cars::with_car(env.world, e, |_, c| if f.crane_kw.is_some() { 0.0 } else { mid_wheel_pos(c, rear) }) else { return };
+    let mid = cars::with_car(env.world, e, |_, c| if f.crane_kw.is_some() { 0.0 } else { mid_wheel_pos(c, rear) })?;
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
     let dt = crate::item_physics::FIXED_DT;
     let inputs = match (f.crane_kw, f.ram) {
@@ -168,6 +168,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     if let Some(snow) = cenv.into_snow() {
         super::snowmobile_px::store_drag(env, v, snow);
     }
+    Some(speed)
 }
 
 /// `GetWheelsMidPos()`: the front (FL) and `rear` (a car's RL, a bike's wheelRear) WheelColliders' `localPosition.z`.
