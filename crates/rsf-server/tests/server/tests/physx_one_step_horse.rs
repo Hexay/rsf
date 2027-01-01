@@ -29,8 +29,8 @@ pub fn seat(w: &mut World, e: Entity, player: Entity, next: &Rec) {
 
 /// The leader where the step met it, and the lead's memory.
 pub fn lead(w: &mut World, e: Entity, player: Entity, r: &Rec, next: &Rec) {
-    let at = &next.v["this.leadingPlayer.transform.position"];
-    let led = next.flags & RESERVED16 != 0 && !at.is_null();
+    let at = &r.v["this.leadingPlayer.transform.position"];
+    let led = r.flags & RESERVED16 != 0 && !at.is_null();
     if let Some(mut v) = w.get_mut::<crate::vehicle::Vehicle>(e) {
         v.lead.player = led.then_some(player);
         v.lead.last_puller = rsf_unity::arr::vec3(floats(&r.v["this.lastPullerPosition"]));
