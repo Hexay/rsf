@@ -20,7 +20,9 @@ fn board(name: &str, legs: [Option<Vec<Value>>; 2]) -> (State, Vec<String>, Vec<
         let text: String = recs.iter().map(|r| format!("{r}\n")).collect();
         std::fs::write(d.join(format!("{leg}.jsonl")), text).unwrap();
     }
-    let r = run(d.to_str().unwrap()).unwrap();
+    let r = run(d.to_str().unwrap());
+    std::fs::remove_dir_all(&d).unwrap();
+    let r = r.unwrap();
     let j = side(&r, &r.hand, "hand").remove("A.b").unwrap();
     (j.state, j.causes.into_keys().collect(), r.hand.missing.clone())
 }
