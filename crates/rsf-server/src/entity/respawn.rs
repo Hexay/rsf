@@ -118,6 +118,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         parent: None,
         parent_triggers: Default::default(),
         safe_zones: Default::default(),
+        ai_ignored: false,
         ladders: Default::default(),
         underground: Default::default(),
         loot_rads: Default::default(),

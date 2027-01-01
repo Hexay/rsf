@@ -81,7 +81,7 @@ pub struct Spawner {
     pub handler: SpawnHandler,
     /// `CharDistribution`: where players spawn ([`player_spawn`]).
     pub characters: SpawnDistribution,
-    layers: TerrainLayers,
+    layers: std::sync::Arc<TerrainLayers>,
     rng: XorshiftRng,
     /// `AllSpawnPopulations` order: the running population of each entry, if any.
     slots: Vec<Option<usize>>,
@@ -158,7 +158,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
     let slots = names.iter().map(|n| handler.populations.iter().position(|p| &p.def.name == n)).collect();
     let mut spawner = Spawner {
         handler,
-        layers,
+        layers: layers.into(),
         characters,
         rng: XorshiftRng(seed.max(1)),
         slots,

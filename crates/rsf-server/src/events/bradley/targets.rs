@@ -39,7 +39,13 @@ fn pos(world: &World, e: Entity) -> PVec3 {
 /// A player the Bradley may target (vanilla's NPC, dead, ignore-list and safe-zone filters).
 fn targetable(world: &World, e: Entity) -> bool {
     let safe = crate::world::safe_zone_trigger::in_safe_zone(world, e) && !crate::combat::state::is_hostile(world, e);
-    world.get::<Player>(e).is_some() && !crate::npc::is(world, e) && !crate::combat::state::is_dead(world, e) && !safe
+    noticed(world, e) && !crate::combat::state::is_dead(world, e) && !safe
+}
+
+/// A real player that neither `ai.ignoreplayers` nor the ignore list hides.
+fn noticed(world: &World, e: Entity) -> bool {
+    use crate::npc::ignored;
+    world.get::<Player>(e).is_some() && !crate::npc::is(world, e) && !ignored::all_players(world) && !ignored::contains(world, e)
 }
 
 /// port: BradleyAPC.VisibilityTest
@@ -121,7 +127,7 @@ pub fn update_target_visibilities(world: &mut World, e: Entity, b: &mut Bradley)
 /// port: BradleyAPC.AddOrUpdateTarget — players only; a new one seen a second ago.
 #[crate::probe::hit]
 pub fn add_or_update_target(world: &World, b: &mut Bradley, ent: Entity, at: PVec3, damage: f32) {
-    if world.get::<Player>(ent).is_none() || crate::npc::is(world, ent) {
+    if !noticed(world, ent) {
         return;
     }
     let now = time(world);

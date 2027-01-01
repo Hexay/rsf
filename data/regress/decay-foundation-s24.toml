@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a63ead15387d48aff4b31696563b41101ab8116f9a9efd378cad074182435fb9"
 
 [expect]
-max_differ = 12
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 185
@@ -47,18 +47,18 @@ absent = [
     'rpc moveitem extra spawn foundation @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-]
-causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
-    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn crate_tools @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     'rpc moveitem missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+]
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     'rpc server_reloadstart missing effect attack @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
 ]

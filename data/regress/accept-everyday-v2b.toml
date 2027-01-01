@@ -33,7 +33,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 49
-max_payload_diffs = 4
+max_payload_diffs = 3
 absent = ["rpc rpc_setrocketammotype missing update @ attackhelicopter.entity: RPC_SetRocketAmmoType: attribute guard"]
 causes = [
     "rpc rpc_closegunnerview extra update @ attackhelicopter.entity: -",

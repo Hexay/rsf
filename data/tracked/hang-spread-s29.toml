@@ -1,0 +1,16 @@
+entry = "hang-spread-s29"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2027-01-01"
+
+[[seen]]
+when = "2027-01-01"
+kind = "internal"
+metric = "probes≠"
+before = 1625
+after = 1804
+commit = "523e2dae1"
+wave = "nightly-20270101-023046"
+branches = []

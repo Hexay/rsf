@@ -172,6 +172,7 @@ impl SightWorld for ServerSight<'_> {
             team: self.team(e),
             position: [pos.x, pos.y, pos.z],
             plugin_refused: self.me.is_some_and(|me| super::npc_target::refused(w, me, id)),
+            ignored: crate::npc::ignored::contains(w, e) || ((player.is_some() || npc_player) && crate::npc::ignored::all_players(w)),
         })
     }
 

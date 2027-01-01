@@ -30,21 +30,20 @@ console = false
 "window.sav" = "ed06a4dbe0bfd14eb7386fc0de20635de35c23a3872a6a0e97a80835be93fe56"
 
 [expect]
-max_differ = 3
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 108
-max_payload_diffs = 13
+max_state_diffs = 31
+max_payload_diffs = 12
 absent = [
     "rpc rpc_leavetable missing update @ cardtable.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cardtable.deployed: BaseCardGameEntity.RPC_OpenLoot: card player storage not simulated",
     "rpc rpc_play missing update @ cardtable.deployed: BaseCardGameEntity.RPC_Play: CardGameController.JoinTable not simulated",
     "rpc rpc_reqremovecuffs missing update @ player: -",
     "rpc rpc_wantsdismount missing rpc updateloot @ cardtableseat: -",
-]
-causes = [
     "rpc rpc_freecrate missing destroy bow_hunting.entity @ crate_underwater_basic: -",
     "rpc rpc_openloot missing destroy pistol_revolver.entity @ generic_world: -",
     "rpc rpc_openloot missing rpc client_setjustattacked @ generic_world: -",
 ]
+causes = []

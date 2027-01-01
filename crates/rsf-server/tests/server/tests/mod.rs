@@ -165,6 +165,8 @@ mod npc_sci2_queue;
 #[cfg(feature = "physx")]
 mod npc_targets;
 #[cfg(feature = "physx")]
+mod npc_targets_mixed;
+#[cfg(feature = "physx")]
 mod npc_throw;
 mod npcs;
 mod explosive_fall;

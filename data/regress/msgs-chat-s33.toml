@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "5269412580d2e229705b6ceb00d89758941d3c99db9008ed3692cc53c2c9fa2b"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -53,12 +53,12 @@ absent = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
+    "ConsoleCommand missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc onplayerreported missing rpc client_receiveteaminfo @ -: -",
