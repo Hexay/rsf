@@ -43,6 +43,7 @@ mod splash;
 pub mod splash_targets;
 mod storage_monitor;
 pub mod force_update;
+pub mod no_players_reset;
 pub mod tank;
 mod tank_vector;
 pub mod treatment_cmd;

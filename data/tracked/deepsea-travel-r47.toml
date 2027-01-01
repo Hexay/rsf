@@ -1,0 +1,16 @@
+entry = "deepsea-travel-r47"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2027-01-01"
+
+[[seen]]
+when = "2027-01-01"
+kind = "internal"
+metric = "state≠"
+before = 684
+after = 747
+commit = "66634b82f"
+wave = "20270101-093448-stack-0101t"
+branches = ["stack-0101t"]

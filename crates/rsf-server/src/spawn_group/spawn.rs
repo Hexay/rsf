@@ -143,6 +143,7 @@ pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id:
             super::anchored::invoke(world, e, "NPCPlayer.EquipTest", 0.25);
         }
     }
+    super::jungle::post_spawn_process(world, e, g.points[p].position);
     if g.type_name.ends_with("NPCSpawner") {
         post_spawn_process(world, e, attach);
     } else {

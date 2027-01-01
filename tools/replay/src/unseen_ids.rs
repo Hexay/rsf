@@ -1,7 +1,7 @@
-//! Ids vanilla gave the tunnel dwellers no client saw. `NPCSpawner.LateSpawn` waits for the navmesh
-//! build (wall clock), so they often spawn inside a window. The tap's `spawn` record names each
-//! dweller's uid but no pose, so ours spawns none and only passes over their ids
-//! (rsf-server `entity::id_pins` `taken_ids`). So do the mods of scientists no client saw.
+//! Ids vanilla gave the tunnel dwellers and spawn group scientists no client saw. `NPCSpawner.LateSpawn` waits for the
+//! navmesh build (wall clock), so they often spawn inside a window. The tap's `spawn` record names each one's uid but no
+//! pose, so ours spawns none and only passes over their ids (rsf-server `entity::id_pins` `unseen_npcs`, which counts
+//! them from the loadouts). So do the mods of scientists no client saw (`taken_ids`).
 
 use std::collections::HashSet;
 
@@ -9,27 +9,29 @@ use capdiff::names::Names;
 use capdiff::session::Spawn;
 use serde_json::Value;
 
-const DWELLER: &str = "assets/rust.ai/agents/npcplayer/humannpc/tunneldweller/npc_tunneldweller.prefab";
-const UNDERWATER: &str = "assets/rust.ai/agents/npcplayer/humannpc/underwaterdweller/npc_underwaterdweller.prefab";
+const NPCS: [&str; 4] = [
+    "assets/rust.ai/agents/npcplayer/humannpc/tunneldweller/npc_tunneldweller.prefab",
+    "assets/rust.ai/agents/npcplayer/humannpc/underwaterdweller/npc_underwaterdweller.prefab",
+    "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roamtethered.prefab",
+    "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_junkpile_pistol.prefab",
+];
+/// The held entity of the kit a scientist in the jungle is given after its own, with a `spawn` record of its own.
+const JUNGLE_TOOL: &str = "assets/prefabs/tools/outbreaksprayer/outbreak_sprayer.entity.prefab";
 
-/// Longest gap between two dwellers one `SpawnInitial` round makes back to back.
-const BURST: f64 = 0.005;
-
-/// `(first uid, count)` per unseen in-window dweller. One takes its own id, then its containers',
-/// items' and held entities', all in its spawn: the smallest step from one of its kind to the next
-/// dweller of the same burst, anywhere in the capture. None for a kind that always spawns alone.
-pub fn taken(world: &[Value], spawns: &[Spawn], origin: f64, uid_base: u64, names: &Names) -> Vec<(u64, u64)> {
-    let dweller = |s: &&Spawn| !s.load && [DWELLER, UNDERWATER].contains(&names.get(s.prefab).as_str());
-    let mut all: Vec<&Spawn> = spawns.iter().filter(dweller).collect();
+/// `(uid, prefab)` per unseen in-window NPC, and per jungle tool given to one: the NPC last spawned before it.
+pub fn npcs(world: &[Value], spawns: &[Spawn], origin: f64, uid_base: u64, names: &Names) -> Vec<(u64, u32)> {
+    let tool = |s: &Spawn| names.get(s.prefab) == JUNGLE_TOOL;
+    let mut all: Vec<&Spawn> = spawns.iter().filter(|s| !s.load && (tool(s) || NPCS.contains(&names.get(s.prefab).as_str()))).collect();
     all.sort_unstable_by_key(|s| s.uid);
-    let step = |prefab: u32| {
-        all.windows(2).filter(|w| w[0].prefab == prefab && (w[1].t - w[0].t).abs() < BURST).map(|w| w[1].uid - w[0].uid).min()
-    };
     let seen: HashSet<u64> = world.iter().filter_map(|p| p["uid"].as_u64()).collect();
-    all.iter()
-        .filter(|s| s.uid > uid_base && s.t >= origin && !seen.contains(&s.uid))
-        .filter_map(|s| Some((s.uid, step(s.prefab)?)))
-        .collect()
+    let mut unseen = false;
+    all.retain(|s| {
+        if !tool(s) {
+            unseen = s.uid > uid_base && s.t >= origin && !seen.contains(&s.uid);
+        }
+        unseen
+    });
+    all.iter().map(|s| (s.uid, s.prefab)).collect()
 }
 
 const EQUIP: &str = "ScientistNPC.EquipWeapon";
@@ -61,21 +63,18 @@ mod tests {
         assert_eq!(scientist_mods(&seen, &spawns, &rand, 10.0), [(205, 2), (209, 2)]);
     }
 
+    /// 24172 as in accept-shop-v5, 28572 and its tool as in accept-everyday-v2.
     #[test]
-    fn each_unseen_dweller_takes_the_smallest_step() {
-        let names = Names::from_pairs([(1, DWELLER.into()), (2, "assets/prefabs/weapons/m92/m92.entity.prefab".into())]);
+    fn the_windows_unseen_npcs_and_their_jungle_tools_are_named() {
+        let names = Names::from_pairs([(1, NPCS[0].into()), (2, NPCS[3].into()), (3, JUNGLE_TOOL.into()), (4, "assets/prefabs/weapons/m92/m92.entity.prefab".into())]);
         let sp = |t: f64, uid: u64, prefab: u32| Spawn { t, uid, prefab, load: false, pop: None };
-        let spawns = [sp(9.0, 90, 1), sp(11.0, 103, 1), sp(11.0, 108, 2), sp(11.0, 113, 1), sp(11.0, 134, 1), sp(11.0, 144, 1)];
-        let seen = [serde_json::json!({ "uid": 134 })];
-        assert_eq!(taken(&seen, &spawns, 10.0, 100, &names), [(103, 10), (113, 10), (144, 10)]);
-        assert!(taken(&[], &spawns[..2], 10.0, 100, &names).is_empty(), "a lone dweller");
-    }
-
-    #[test]
-    fn an_underwater_dweller_among_them_takes_its_own_ids() {
-        let names = Names::from_pairs([(1, DWELLER.into()), (3, UNDERWATER.into())]);
-        let sp = |t: f64, uid: u64, prefab: u32| Spawn { t, uid, prefab, load: false, pop: None };
-        let spawns = [sp(11.0, 103, 1), sp(11.0, 113, 1), sp(11.0, 123, 3), sp(11.0003, 134, 1), sp(12.0, 175, 3), sp(14.0, 196, 1)];
-        assert_eq!(taken(&[], &spawns, 10.0, 100, &names), [(103, 10), (113, 10), (123, 11), (134, 10), (175, 11), (196, 10)]);
+        let spawns = [
+            sp(9.0, 90, 2), sp(9.0, 105, 3),
+            sp(11.0, 24172, 1), sp(11.0, 24177, 4),
+            sp(12.0, 28572, 2), sp(12.0, 28587, 3),
+            sp(13.0, 28700, 2), sp(13.0, 28715, 3),
+        ];
+        let seen = [serde_json::json!({ "uid": 28700 })];
+        assert_eq!(npcs(&seen, &spawns, 10.0, 80, &names), [(24172, 1), (28572, 2), (28587, 3)]);
     }
 }

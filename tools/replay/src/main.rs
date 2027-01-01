@@ -163,6 +163,7 @@ mod triage;
 mod unseen_ids;
 mod unseen_moves;
 mod upstream;
+mod vending_draws;
 mod ragdoll_tracks;
 mod vehicle_deaths;
 mod send_rounds;

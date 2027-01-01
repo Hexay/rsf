@@ -27,6 +27,8 @@ pub struct Loadout {
     pub give_base: Option<Box<Loadout>>,
     pub strip: [bool; 3],
     pub items: [Vec<LoadItem>; 3],
+    /// `DeathIconPrefab`, in scriptables.json only.
+    pub death_icon: Option<u32>,
 }
 
 /// An NPC prefab a group spawns: its loadouts and whether its spawn needs the navmesh.
@@ -77,14 +79,41 @@ fn parse(v: &Value) -> Loadout {
         give_base: v.get("giveBase").filter(|g| g.is_object()).map(|g| Box::new(parse(g))),
         strip: [b("stripMain"), b("stripBelt"), b("stripWear")],
         items: [list("main"), list("belt"), list("wear")],
+        death_icon: None,
+    }
+}
+
+/// A scriptables.json `PlayerInventoryProperties`. TODO: its `giveBase` (null on the jungle's).
+pub fn from_scriptable(o: &serde_json::Map<String, Value>, pool: &crate::truth::StringPool) -> Loadout {
+    let strip = |k: &str| o.get(k).and_then(Value::as_bool).unwrap_or(true);
+    let item = |i: &Value| {
+        Some(LoadItem {
+            shortname: i.get("itemDef")?.as_str()?.trim_start_matches("item:").to_owned(),
+            amount: i.get("amount")?.as_f64()? as f32,
+            skin: i.get("skinOverride")?.as_u64()?,
+            blueprint: i.get("blueprint")?.as_bool()?,
+        })
+    };
+    let list = |k: &str| o.get(k).and_then(Value::as_array).into_iter().flatten().filter_map(item).collect();
+    Loadout {
+        give_base: None,
+        strip: [strip("StripMain"), strip("StripBelt"), strip("StripWear")],
+        items: [list("main"), list("belt"), list("wear")],
+        death_icon: o.get("DeathIconPrefab").and_then(Value::as_str).map(|p| pool.get(p)),
     }
 }
 
 #[crate::probe::hit]
 /// port: PlayerInventoryProperties.GiveToPlayer — `giveBase` first, then belt, main and wear:
 /// a non-empty list strips its container first, then each item is created (a blueprint as
-/// `blueprintbase`, TODO: its `blueprintTarget`) and given. No `DeathIconOverride`.
+/// `blueprintbase`, TODO: its `blueprintTarget`) and given.
 pub fn give(world: &mut World, npc: Entity, l: &Loadout) {
+    if l.death_icon.is_some()
+        && crate::deployable::ctx::is(world, npc, "HumanNPC")
+        && let Some(mut n) = world.get_mut::<crate::npc::Npc>(npc)
+    {
+        n.death_icon = l.death_icon;
+    }
     if let Some(base) = &l.give_base {
         give(world, npc, base);
     }
@@ -99,6 +128,25 @@ pub fn give(world: &mut World, npc: Entity, l: &Loadout) {
             give_item(world, npc, c, it);
         }
     }
+}
+
+/// The net ids one NPC of `prefab` takes in its spawn: its own, its three containers', its loadout's. `None`: its
+/// loadouts differ in that, or it has none.
+pub fn spawn_ids(world: &World, prefab: u32) -> Option<u64> {
+    let defs = world.resource::<ItemDefinitions>();
+    let mut counts = world.get_resource::<NpcDefs>()?.0.get(&prefab)?.loadouts.iter().map(|l| given_ids(defs, l));
+    let n = counts.next()??;
+    counts.all(|c| c == Some(n)).then_some(4 + n)
+}
+
+/// The net ids [`give`] takes; `None` with an item the definitions lack.
+pub(super) fn given_ids(defs: &ItemDefinitions, l: &Loadout) -> Option<u64> {
+    let base = l.give_base.as_deref().map_or(Some(0), |b| given_ids(defs, b))?;
+    l.items.iter().flatten().try_fold(base, |n, i| Some(n + crate::item_create::given_ids(defs.by_name(item_name(i))?)))
+}
+
+fn item_name(it: &LoadItem) -> &str {
+    if it.blueprint { "blueprintbase" } else { &it.shortname }
 }
 
 /// ItemContainer.Clear: each item removed, its held entity killed.
@@ -116,7 +164,7 @@ fn strip(world: &mut World, npc: Entity, c: usize) {
 }
 
 fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
-    let short = if it.blueprint { "blueprintbase" } else { it.shortname.as_str() };
+    let short = item_name(it);
     let amount = if it.blueprint { 1 } else { crate::math::cast::f32_i32(it.amount) };
     let Some(itemid) = world.resource::<ItemDefinitions>().by_name(short).map(|d| d.itemid) else {
         return tracing::warn!("loadout: no item {short}");

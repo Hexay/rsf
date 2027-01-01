@@ -254,7 +254,8 @@ fn attach_to(world: &mut World, horse: Entity, other: Entity) {
 /// port: RidableHorse.TowDetach
 #[crate::probe::hit]
 pub fn tow_detach(world: &mut World, horse: Entity) {
-    if !is_towing(world, horse) {
+    // Reserved14 means something else on other types (a lying sheep's RESTING)
+    if !is_towing(world, horse) || !ctx::is(world, horse, "RidableHorse") {
         return;
     }
     edit(world, horse, |t| {

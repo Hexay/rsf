@@ -178,6 +178,17 @@ fn scarecrows_attack_players_and_who_shoots_them() {
 
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn nobody_thinks_with_ai_think_off() {
+    let mut a = Arena::new();
+    for (think, attacks) in [("false", false), ("true", true)] {
+        a.h.sim.console(&format!("ai.think {think}"));
+        let wrong = a.wrong(&[ROAM, SCARECROW], &[Victim::Awake], attacks);
+        assert!(wrong.is_empty(), "ai.think {think}: {wrong:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
 fn a_shot_behind_its_back_gives_a_sneaker_away() {
     let mut a = Arena::new();
     let mut run = |shoots: bool| {

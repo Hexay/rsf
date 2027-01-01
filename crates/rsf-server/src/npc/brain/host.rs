@@ -103,6 +103,9 @@ impl Host for Live<'_> {
     fn realtime(&self) -> f32 {
         self.rt()
     }
+    fn ai_think(&self) -> bool {
+        crate::npc::ai_think(self.w)
+    }
     fn range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
         crate::rand::range(self.w, site, min, max)
     }

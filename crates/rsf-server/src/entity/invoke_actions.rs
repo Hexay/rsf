@@ -158,6 +158,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         crate::animal::brain::PLAY_SERVER_TICK => crate::animal::brain::run_montage(world, e),
         crate::animal::brain::CLEAN_EXPIRED_FACTS => crate::animal::brain::clean_expired_facts(world, e),
+        crate::io::no_players_reset::CHECK => crate::io::no_players_reset::check(world, e),
         crate::world::destroy_outside_monument_port::CHECK => crate::world::destroy_outside_monument_port::run_check(world, e),
         crate::world::destroy_outside_monument_port::DESTROY => crate::world::destroy_outside_monument_port::destroy(world, e),
         crate::npc::brain::wake_trigger::TICK => crate::npc::brain::wake_trigger::tick_wake_aiz(world, e),
