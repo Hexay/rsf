@@ -133,7 +133,7 @@ impl Bake {
         self.mark_built(nav, t);
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.MarkTileAsBuilt
+    /// `RustNavmesh.MarkTileAsBuilt`'s `numBuiltTiles` (the versions are `NavMesh::bump`'s).
     fn mark_built(&mut self, nav: &NavMesh, t: [i32; 2]) {
         if self.missing.remove(&t) && self.missing.is_empty() {
             nav.set_built(true);
