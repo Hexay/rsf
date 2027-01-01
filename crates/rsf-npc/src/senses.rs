@@ -95,6 +95,10 @@ pub trait SenseHost {
     fn ignore_players(&self) -> bool {
         false
     }
+    /// `SimpleAIMemory.PlayerIgnoreList.Contains(id)`.
+    fn on_ignore_list(&self, _id: u64) -> bool {
+        false
+    }
     fn accurate_vision_distance(&self) -> bool {
         true
     }
@@ -196,11 +200,15 @@ impl Senses {
     /// `Memory.SetKnown(ent, owner, senses)`; `senses` false = null (HumanNPC.Hurt's).
     pub fn set_known_with(&mut self, ent: u64, h: &mut dyn SenseHost, senses: bool) {
         let Some(f) = h.facts(ent) else { return };
+        if h.on_ignore_list(ent) {
+            return;
+        }
         let k = self.known_as(&f);
         let rt = h.realtime();
-        if self.memory.set_known(ent, f.pos, k, senses, h.ignore_players(), rt) {
+        if senses && k.threat {
             self.last_threat_timestamp = rt;
         }
+        self.memory.set_known(ent, f.pos, k, h.ignore_players(), rt);
     }
 
     /// port: HumanNPC.IsTarget

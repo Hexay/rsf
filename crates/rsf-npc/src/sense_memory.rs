@@ -33,35 +33,29 @@ pub struct SenseMemory {
 
 impl SenseMemory {
     /// port: Rust.Ai.SimpleAIMemory.SetKnown
-    /// `as_` = None when the owner is no `IAISenses`. Returns whether it was a threat (the caller
-    /// stamps `LastThreatTimestamp` when it passed its senses). Gotcha: the ignore list is checked
-    /// by the caller (`PlayerIgnoreList`, admin-only).
-    pub fn set_known(&mut self, ent: u64, pos: V3, k: KnownAs, senses: bool, ignore_players: bool, rt: f32) -> bool {
-        let threat = senses && k.threat;
+    /// Every owner here is an `IAISenses`. The caller checks `PlayerIgnoreList` and stamps `LastThreatTimestamp`.
+    pub fn set_known(&mut self, ent: u64, pos: V3, k: KnownAs, ignore_players: bool, rt: f32) {
         if let Some(s) = self.all.iter_mut().find(|s| s.ent == ent) {
             s.pos = pos;
             s.ts = rt.max(s.ts);
-            return threat;
+            return;
         }
         if k.player {
             if ignore_players && !k.npc {
-                return threat;
+                return;
             }
             self.players.push(ent);
         }
-        if senses {
-            if k.target {
-                self.targets.push(ent);
-            }
-            if k.friendly {
-                self.friendlies.push(ent);
-            }
-            if threat {
-                self.threats.push(ent);
-            }
+        if k.target {
+            self.targets.push(ent);
+        }
+        if k.friendly {
+            self.friendlies.push(ent);
+        }
+        if k.threat {
+            self.threats.push(ent);
         }
         self.all.push(Seen { ent, pos, ts: rt });
-        threat
     }
 
     /// port: Rust.Ai.SimpleAIMemory.SetLOS

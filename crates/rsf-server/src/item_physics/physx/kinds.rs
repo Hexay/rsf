@@ -165,13 +165,15 @@ pub struct Built {
     pub moved: Vec<(u32, [f32; 7])>,
     /// Shapes whose colliders a script disables as the entity spawns, in turn (`rsf_physx::World::detach_shape`).
     pub detached: Vec<u32>,
+    /// Shapes a script has switched off (`rsf_physx::World::switch_shapes`).
+    pub off: Vec<u32>,
     /// Then `Rigidbody.mass` assignments, a mass round each (`player_boat`).
     pub masses: Vec<f32>,
 }
 
 impl Built {
     fn new(parts: Vec<StaticActor>, body: Body) -> Built {
-        Built { parts, lone: None, body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new(), detached: Vec::new(), masses: Vec::new() }
+        Built { parts, lone: None, body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new(), detached: Vec::new(), off: Vec::new(), masses: Vec::new() }
     }
 
     /// A prefab's own Rigidbody with its constraints; sleepThreshold = physics.sleepthreshold (no script sets it).
@@ -208,6 +210,11 @@ fn instantiated(lib: &ColliderLibrary, prefab: u32) -> (Vec<PlacedPart<'_>>, Vec
 /// The colliders of `prefab`'s own body, by shape index.
 pub(super) fn own_colliders(lib: &ColliderLibrary, prefab: u32) -> Vec<PlacedPart<'_>> {
     instantiated(lib, prefab).0
+}
+
+/// The shape indices of `what` among a body's own `parts`.
+pub(super) fn switched(parts: &[PlacedPart<'_>], what: crate::vehicle::switched_colliders::Switched) -> Vec<u32> {
+    (0u32..).zip(parts).filter(|(_, pp)| what.holds(pp.part)).map(|(i, _)| i).collect()
 }
 
 /// `kind`'s body at pose `p`, `q` launched at `v`, `w`; `carried`: a player boat's children's shapes.
@@ -310,7 +317,8 @@ pub fn build(s: &Scene, kind: Kind, carried: Vec<StaticActor>, (p, q): ([f32; 3]
             }
             // CalculateMass, then OnAnchoredChanged
             let masses = rb.prefab_mass.map_or_else(Vec::new, |_| vec![rb.mass; 2]);
-            return Ok(Built { reports: rb.reports, sync, moved, masses, ..Built::new(actors, body) });
+            let off = rb.switched.filter(|s| !s.1).map_or_else(Vec::new, |s| switched(&parts, s.0));
+            return Ok(Built { reports: rb.reports, sync, moved, off, masses, ..Built::new(actors, body) });
         }
     };
     if actors.is_empty() {

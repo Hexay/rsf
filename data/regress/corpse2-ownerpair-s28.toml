@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 6
+max_differ = 5
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 50
-max_payload_diffs = 15
+max_payload_diffs = 14
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
@@ -90,11 +90,11 @@ absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc issuepetcommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn boar @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc server_requesttrees extra spawn pistol_revolver.entity @ tree_manager: -",

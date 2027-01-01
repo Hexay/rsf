@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 20
+max_differ = 19
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -147,6 +147,7 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -156,7 +157,6 @@ causes = [
     "ConsoleCommand extra spawn player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",

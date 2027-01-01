@@ -28,6 +28,8 @@ mod embedded;
 mod car_px_env;
 #[cfg(feature = "physx")]
 mod car_px_watch;
+#[cfg(feature = "physx")]
+mod car_stuck;
 mod camper_fields;
 pub mod camper_loot;
 mod car_body_vector;
@@ -127,6 +129,7 @@ pub mod spawner;
 pub mod sliding_windows;
 pub mod snowmobile;
 pub mod spawned;
+pub mod switched_colliders;
 mod taxi;
 pub mod track;
 pub mod track_pins;

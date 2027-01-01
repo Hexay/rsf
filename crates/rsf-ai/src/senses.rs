@@ -64,6 +64,8 @@ pub struct Facts {
     pub position: V3,
     /// A plugin's OnNpcTarget refused it to the asking brain (the host's answer; false without one).
     pub plugin_refused: bool,
+    /// A player under the host's `ai.ignoreplayers` or on `SimpleAIMemory.PlayerIgnoreList`.
+    pub ignored: bool,
 }
 
 impl Facts {
@@ -199,7 +201,7 @@ impl Senses {
         if self.stance_toward(e, now) == Stance::Ignore || (e.npc && e.in_safe_zone) {
             return false;
         }
-        !(e.player && self.ignore_players) && !e.plugin_refused
+        !(e.player && self.ignore_players) && !e.ignored && !e.plugin_refused
     }
 
     /// `ClearTarget` without the validity check or `forget` (full port: `Sight::clear_target`).

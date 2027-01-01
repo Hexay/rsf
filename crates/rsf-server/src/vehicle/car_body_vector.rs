@@ -89,7 +89,7 @@ macro_rules! words_field {
                 read: |w, e| body(w, e).map(|$b| words_value(&$place)),
                 set: Some(|w, e, v| {
                     let words = shape_words(v).ok_or_else(|| format!("not a shape list: {v}"))?;
-                    with_body(w, e, |$b| $place = words)
+                    with_body(w, e, |$b| $place = words.into())
                 }),
             }
         }

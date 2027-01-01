@@ -17,13 +17,13 @@ use crate::entity::sash::set_player_flag;
 use crate::math::cast::f32_i32;
 use crate::math::Vec3;
 
-const FRAME: Duration = Duration::from_millis(33);
+pub(super) const FRAME: Duration = Duration::from_millis(33);
 const HUMAN: &str = "assets/rust.ai/agents/npcplayer/humannpc/";
-const SCARECROW: &str = "assets/prefabs/npc/scarecrow/scarecrow.prefab";
+pub(super) const SCARECROW: &str = "assets/prefabs/npc/scarecrow/scarecrow.prefab";
 const STAG: &str = "assets/rust.ai/agents/stag/stag.prefab";
-const ROAM: &str = "scientist/scientistnpc_roam.prefab";
+pub(super) const ROAM: &str = "scientist/scientistnpc_roam.prefab";
 const JUNKPILE: &str = "scientist/scientistnpc_junkpile_pistol.prefab";
-const PEACEKEEPER: &str = "scientist/scientistnpc_peacekeeper.prefab";
+pub(super) const PEACEKEEPER: &str = "scientist/scientistnpc_peacekeeper.prefab";
 const BANDIT: &str = "banditguard/npc_bandit_guard.prefab";
 /// They attack whom they see; [`PEACEKEEPER`] and [`BANDIT`] have `HostileTargetsOnly`.
 const AGGRESSIVE: [&str; 5] = [
@@ -35,7 +35,7 @@ const AGGRESSIVE: [&str; 5] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Victim {
+pub(super) enum Victim {
     Awake,
     Sleeper,
     Wounded,
@@ -43,15 +43,15 @@ enum Victim {
     Npc(&'static str),
 }
 
-struct Arena {
-    h: Harness,
-    awake: Entity,
-    sleeper: Entity,
-    far: Vec3,
+pub(super) struct Arena {
+    pub h: Harness,
+    pub awake: Entity,
+    pub sleeper: Entity,
+    pub far: Vec3,
 }
 
 impl Arena {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut h = boot();
         // EquipTest draws the weapon from it
         h.sim.world_mut().insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
@@ -65,7 +65,7 @@ impl Arena {
         Self { h, awake, sleeper, far }
     }
 
-    fn put(&mut self, path: &str, dz: f32) -> Entity {
+    pub fn put(&mut self, path: &str, dz: f32) -> Entity {
         let w = self.h.sim.world_mut();
         let path = if path.starts_with("assets/") { path.to_owned() } else { format!("{HUMAN}{path}") };
         let id = w.resource::<crate::truth::Prefabs>().id_of(&path).expect(&path);
@@ -73,14 +73,14 @@ impl Arena {
         crate::entity::spawn::create_entity(w, id, at, Vec3::ZERO).expect(&path)
     }
 
-    fn heal_players(&mut self) {
+    pub fn heal_players(&mut self) {
         for p in [self.awake, self.sleeper] {
             self.h.sim.world_mut().get_mut::<Player>(p).unwrap().health = 100.0;
         }
     }
 
     /// The damage `by` does to a victim `dz` m ahead of it (behind when negative) in `secs`.
-    fn damage(&mut self, by: &str, victim: Victim, dz: f32, secs: f32, mut each: impl FnMut(&mut World, Entity)) -> f32 {
+    pub fn damage(&mut self, by: &str, victim: Victim, dz: f32, secs: f32, mut each: impl FnMut(&mut World, Entity)) -> f32 {
         let attacker = self.put(by, 0.0);
         let at = ground(self.h.sim.world(), AT.0, AT.1 + dz);
         let (e, player) = match victim {
@@ -130,7 +130,7 @@ impl Arena {
     }
 
     /// `(attacker, victim, damage)` of every pair whose outcome isn't `wanted`.
-    fn wrong(&mut self, by: &[&'static str], victims: &[Victim], wanted: bool) -> Vec<(&'static str, Victim, f32)> {
+    pub fn wrong(&mut self, by: &[&'static str], victims: &[Victim], wanted: bool) -> Vec<(&'static str, Victim, f32)> {
         let mut out = Vec::new();
         for &a in by {
             for &v in victims {

@@ -153,8 +153,11 @@ pub fn in_deep_sea(p: PVec3) -> bool {
     inside(p.x, -5900.0) && inside(p.y, 0.0) && inside(p.z, 0.0)
 }
 
-/// A target the list drops or never takes: in a no-go zone or the deep sea.
+/// A target the list drops or never takes: in a no-go zone or the deep sea, or ignored.
 fn excluded(world: &World, h: &PatrolHeli, ply: Entity) -> bool {
+    if crate::npc::ignored::all_players(world) || crate::npc::ignored::contains(world, ply) {
+        return true;
+    }
     let p = pos(world, ply);
     super::zones::in_no_go(h, p) || in_deep_sea(p)
 }

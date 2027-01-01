@@ -53,6 +53,9 @@ pub struct Car {
     pub physics: Option<crate::car_physics::State>,
     /// `prevPosition`, `prevRotation` (`DetermineIfStationary`; unsaved, so zero after a load).
     pub prev_pose: (crate::math::V3, crate::math::Quat),
+    /// ModularCar `lastPosWasBad`, and `lastGoodPos`, `lastGoodRot` (unsaved).
+    pub last_pos_was_bad: bool,
+    pub last_good: (crate::math::V3, crate::math::Quat),
     /// `CarLock.wrongCodes`, `lastWrongTime` (`None`: never).
     pub wrong_codes: i32,
     pub last_wrong_time: Option<f32>,
@@ -81,6 +84,8 @@ impl Default for Car {
             prev_com_multiplier: [0.0; 3],
             physics: None,
             prev_pose: ([0.0; 3], [0.0; 4]),
+            last_pos_was_bad: false,
+            last_good: ([0.0; 3], [0.0; 4]),
             wrong_codes: 0,
             last_wrong_time: None,
             disable_physics: false,

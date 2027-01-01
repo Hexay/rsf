@@ -1,7 +1,7 @@
 //! `HotAirBalloon.FixedUpdate`'s buoyancy, lift and wind (`rsf_vehicle::balloon_lift`) on the balloon's PhysX body, and
 //! `DecayTick`'s push.
-//! TODO(exact): `balloonColliders` leave an uninflated sleeping balloon; `crushTriggers` (`TriggerHurtNotChild` and
-//! `triggerMovePos` under a sinking one); `ClearOwnerEntry` outside the safe area.
+//! TODO(exact): `triggerMovePos` under a sinking balloon (lifts whom `triggerHurt` spares), its pilot as the initiator of
+//! `triggerHurt`'s damage (`GetPlayerDamageInitiator`); `ClearOwnerEntry` outside the safe area.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::rigid::force_at_position;

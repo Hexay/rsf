@@ -11,6 +11,7 @@ pub mod disk_state;
 pub mod entity_zones;
 pub mod equip;
 pub mod greeting_pins;
+pub mod ignored;
 pub mod navbuild;
 pub mod networking;
 pub mod pins;
