@@ -493,6 +493,7 @@ mod vending_refill;
 mod vending_refresh;
 mod sleeper;
 mod slot_machine;
+mod snowball_gun;
 mod blackjack;
 mod cancelled_invokes;
 mod card_seats;

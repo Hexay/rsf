@@ -1,4 +1,4 @@
-//! `WeaponRack.ReqSwapWeapon` from a client: the updates of the rack it sends.
+//! A `WeaponRack`'s RPCs from a client: the updates of the rack they send, a gun loaded on it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -10,12 +10,15 @@ use serde_json::{Value, json};
 
 use super::damage_fixture::{player, truth_files};
 use super::harness::{Harness, packets};
-use crate::entity::Networkable;
+use super::snowball_gun;
 use crate::entity::inventory::{PlayerInventory, update_active_item};
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::gather::give::create;
-use crate::item::moves::BELT;
+use crate::guns::magazine::Magazine;
+use crate::item::moves::{BELT, MAIN};
 use crate::loot::LootInventory;
 use crate::math::Vec3;
+use crate::net::NetCommand;
 use crate::sim::Content;
 use crate::truth::ItemDefinitions;
 
@@ -30,6 +33,7 @@ const ITEMS: &str = r#"[{"itemid":-880412831,"shortname":"blunderbuss","stackabl
 /// entities.json's weaponrack_tall.deployed.
 fn content() -> Content {
     let mut files = truth_files();
+    snowball_gun::add_gun(&mut files);
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let fields = json!({"Capacity": 50, "CustomRackType": "None", "GridCellCountX": 10, "GridCellCountY": 15, "Type": "Board",
         "allowedContents": "-1", "inventorySlots": 30, "startHealth": 200.0});
@@ -59,12 +63,23 @@ impl Racked {
         update_active_item(w, self.me, uid);
     }
 
+    /// An RPC with two ints, and the frame it is handled in.
+    fn call(&mut self, key: &str, args: [i32; 2]) -> Vec<NetCommand> {
+        let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
+        let args = args.map(i32::to_le_bytes).concat();
+        self.h.send(1, RpcMessage { entity: self.id, name_id, args }.encode().unwrap())
+    }
+
+    fn put(&mut self, item: i32, container: usize, slot: i32) {
+        let w = self.h.sim.world_mut();
+        let mut i = create(w, item, 1).unwrap();
+        i.position = slot;
+        w.get_mut::<PlayerInventory>(self.me).unwrap().containers.0[container].insert(i).unwrap();
+    }
+
     /// An RPC with `cell` and `rotation`: how often the rack itself was sent.
     fn updates(&mut self, key: &str, cell: i32, rotation: i32) -> usize {
-        let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
-        let args = [cell.to_le_bytes(), rotation.to_le_bytes()].concat();
-        let msg = RpcMessage { entity: self.id, name_id, args }.encode().unwrap();
-        let mut out = self.h.send(1, msg);
+        let mut out = self.call(key, [cell, rotation]);
         out.extend(self.h.advance(Duration::from_millis(200)));
         let own = |p: &Packet| matches!(p, Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|n| n.uid.0 == self.id));
         packets(&out, 1).iter().filter(|p| own(p)).count()
@@ -125,4 +140,20 @@ fn a_swap_sends_the_rack_for_the_weapon_given_and_again_for_the_one_mounted() {
     // GivePlayerWeapon keeps `sendUpdate` true, then SwapPlayerWeapon's own SendNetworkUpdateImmediate
     assert_eq!(r.updates("WeaponRack.ReqSwapWeapon", CELL, 0), 2);
     assert_eq!(r.mounted(), [AXE]);
+}
+
+/// `LoadWeaponAmmo` turns the snowball the client names into the snowball gun's ammo.
+#[test]
+fn a_snowball_loads_the_gun_on_the_rack() {
+    let Some(mut r) = racked() else { return };
+    r.hold(snowball_gun::GUN);
+    r.updates("WeaponRack.ReqMountWeapon", CELL, 0);
+    assert_eq!(r.mounted(), [snowball_gun::GUN]);
+    r.put(snowball_gun::SNOWBALL, MAIN, 0);
+    r.call("WeaponRack.LoadWeaponAmmo", [CELL, snowball_gun::SNOWBALL]);
+    let w = r.h.sim.world();
+    let held = w.get::<LootInventory>(r.rack).unwrap().0.items[0].held_entity;
+    let m = w.get::<Magazine>(w.resource::<NetIndex>().0[&NetId(held)]).unwrap();
+    assert_eq!((m.contents, m.ammo_type), (50, snowball_gun::AMMO));
+    assert!(w.get::<PlayerInventory>(r.me).unwrap().containers.0[MAIN].items.is_empty());
 }

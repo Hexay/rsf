@@ -223,10 +223,14 @@ impl RackEnv for WorldEnv<'_> {
         }
     }
 
-    /// LoadWeaponAmmo's middle (no snowball gun redirect: SnowballGun is not ported).
+    /// LoadWeaponAmmo's middle: a snowball stands for the snowball gun's own ammo.
     fn reload_with(&mut self, uid: u64, player: u64, ammo_id: i32) -> Option<i32> {
+        use crate::guns::snowball_gun::{AMMO_ITEM, INVENTORY_ITEM};
         let p = self.entity(player)?;
         let w = self.weapon(uid)?;
+        let defs = self.world.resource::<ItemDefinitions>();
+        let snowball = defs.by_name(INVENTORY_ITEM).is_some_and(|d| d.itemid == ammo_id);
+        let ammo_id = if snowball { defs.by_name(AMMO_ITEM)?.itemid } else { ammo_id };
         let m = *self.world.get::<Magazine>(w)?;
         if !ammo_def(self.world, ammo_id)?.is_ammo(m.ammo_types) {
             return None;
