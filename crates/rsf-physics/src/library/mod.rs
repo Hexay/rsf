@@ -22,6 +22,8 @@ mod door_groups;
 mod door_poses;
 mod door_sweeps;
 mod files;
+#[cfg(test)]
+mod hull_work_tests;
 mod instantiate;
 mod map_entities;
 mod mesh_cache;
