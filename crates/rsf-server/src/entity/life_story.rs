@@ -19,8 +19,6 @@ const SWIMMING: i32 = 0x20;
 const DRIVING: i32 = 0x40;
 /// `TerrainTopology.MONUMENT`.
 const MONUMENT_TOPOLOGY: i32 = 0x400;
-/// `ModelState.Flag.Sprinting` (`IsRunning`).
-const SPRINTING: i32 = 0x10;
 
 /// `PlayerLifeStory`, as far as the server tracks it (the death-screen fields: combat::death).
 #[derive(Debug, Clone, Default)]
@@ -189,7 +187,7 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
         return;
     };
     let move_speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { speed } else { 0.0 };
-    let (sleeping, running) = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
+    let (sleeping, running) = (p.has(flags::SLEEPING), p.model_state.flags & model_flags::SPRINTING != 0);
     let Some(s) = p.life_story.as_mut() else {
         return;
     };
@@ -275,7 +273,7 @@ pub fn at_save(world: &World, e: Entity, s: &LifeStory, time: f32) -> LifeStory 
     let mut s = s.clone();
     let Some(p) = world.get::<Player>(e).filter(|p| p.owner.is_some()) else { return s };
     let speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { super::estimated::get(world, e).speed } else { 0.0 };
-    let state = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
+    let state = (p.has(flags::SLEEPING), p.model_state.flags & model_flags::SPRINTING != 0);
     let in_category = time_category(world, e).in_category;
     let ahead = credited(world, e).saturating_sub(crate::clocks::frames::next_due(world));
     for dt in crate::clocks::frames::pending_before(world, time).into_iter().skip(ahead) {

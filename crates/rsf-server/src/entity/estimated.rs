@@ -72,6 +72,21 @@ pub fn stored(world: &World, e: Entity) -> EstimatedVelocity {
     world.get::<EstimatedVelocity>(e).copied().unwrap_or_default()
 }
 
+/// port: BasePlayer.get_inferedVelocity — `inferedSpeed * estimatedVelocity.normalized`
+#[crate::probe::hit]
+pub fn infered_velocity(world: &World, e: Entity) -> [f32; 3] {
+    use super::player_consts::model_flags::{DUCKED, SPRINTING};
+    let s = stored(world, e);
+    let flags = world.get::<super::player::Player>(e).map_or(0, |p| p.model_state.flags);
+    let speed = match () {
+        () if s.speed < 0.01 => 0.0,
+        () if flags & SPRINTING != 0 => 5.5,
+        () if flags & DUCKED != 0 => 1.7,
+        () => 2.8,
+    };
+    rsf_unity::arr::normalized([s.velocity.x, s.velocity.y, s.velocity.z]).map(|v| speed * v)
+}
+
 /// One field store; the component's first insert is the first store.
 pub fn store(world: &mut World, e: Entity, f: impl FnOnce(&mut EstimatedVelocity)) {
     match world.get_mut::<EstimatedVelocity>(e) {

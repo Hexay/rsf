@@ -5,7 +5,6 @@
 use rsf_ai::fsm::states::react::Hit;
 use rsf_ai::fsm::{self, Fsm, StateId, Status, TransId};
 use rsf_ai::predator::croc::{self, CrocHandles};
-use rsf_ai::predator::hurt::{HurtEnv, croc_hurt, wolf_hurt};
 use rsf_ai::predator::wolf::{self, WolfHandles};
 use rsf_ai::predator::bodies::Bodies;
 use rsf_ai::predator::dispatch::BodyEnv;
@@ -163,7 +162,7 @@ pub(super) fn apply_ally(g: &mut Graph, now: f64, w: &AllyWrite) {
     }
 }
 
-/// The animal guard of the same class (none of the wolf graph's `TargetInRange`s predicts).
+/// The animal guard of the same class (a predicting `TargetInRange`: predator_guards.rs).
 fn animal_leaf(l: &Leaf) -> Option<rsf_ai::animal::Leaf> {
     use rsf_ai::animal::Leaf as A;
     Some(match *l {
@@ -284,49 +283,3 @@ impl rsf_ai::fsm::states::generic::HealEnv for Predator {
     }
 }
 
-/// What `Wolf2FSM.Hurt` reads of the hit `BaseNPC2.Hurt` handles.
-pub(super) struct HurtFacts<'a> {
-    pub now: f64,
-    /// `SenseComponent.CanTarget(hitInfo.Initiator)`.
-    pub can_target: bool,
-    pub non_npc_player: bool,
-    pub draw: &'a mut dyn FnMut() -> f32,
-}
-
-impl HurtEnv for HurtFacts<'_> {
-    fn now(&self) -> f64 {
-        self.now
-    }
-    fn can_target_initiator(&mut self) -> bool {
-        self.can_target
-    }
-    fn initiator_is_non_npc_player(&mut self) -> bool {
-        self.non_npc_player
-    }
-    fn value(&mut self, _site: &'static str) -> f32 {
-        (self.draw)()
-    }
-    // TODO(exact): CrocodileFSM.Hurt's RootMotionPlayer.PlayServerAdditive(hurt.WeakHitAdditive) (Wolf2FSM.Hurt has none)
-    fn play_hurt_additive(&mut self) {}
-    // Wolf2FSM.Hurt and CrocodileFSM.Hurt call neither (TigerFSM does)
-    fn blackboard_add(&mut self, _key: &'static str) {}
-    fn should_stagger(&mut self) -> bool {
-        false
-    }
-}
-
-/// `Wolf2FSM.Hurt(hitInfo)` / `CrocodileFSM.Hurt(hitInfo)`; the sea graphs don't override `Hurt`.
-pub(super) fn hurt(g: &mut Graph, env: &mut HurtFacts, hit: Hit) {
-    let payload = Payload { hit: Some(hit), entity: None };
-    if let Some(h) = &g.wolf {
-        wolf_hurt(&mut g.fsm, h, env, payload);
-    } else if let Some(h) = &g.croc {
-        croc_hurt(&mut g.fsm, h, env, payload);
-    }
-}
-
-/// `Wolf2FSM` / `JellyfishFSM` / `SeaTurtleFSM.OnDied(hitInfo)`: `DeathTrans` with the hit; the
-/// entity is kept.
-pub(super) fn on_died(g: &mut Graph, now: f64, hit: Hit) {
-    rsf_ai::predator::hurt::on_died(&mut g.fsm, g.death, now, Payload { hit: Some(hit), entity: None });
-}

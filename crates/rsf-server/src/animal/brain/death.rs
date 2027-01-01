@@ -29,7 +29,7 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     }
     match &mut b.fsm {
         Graph::Animal(fsm) => fsm.trigger(now, b.handles.death, Some(())),
-        Graph::Predator(g) => super::predator::on_died(g, now, super::hurt::hit_of(info, initiator)),
+        Graph::Predator(g) => super::predator_hurt::on_died(g, now, super::hurt::hit_of(info, initiator)),
     }
 }
 

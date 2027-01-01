@@ -157,6 +157,15 @@ pub fn can_hold_items(world: &World, seat: Entity) -> bool {
     prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.can_wield_items)
 }
 
+/// port: BaseMountable.get_ProtectsFromAnimals — the outermost mountable's `protectsFromAnimals`.
+#[crate::probe::hit]
+pub fn protects_from_animals(world: &World, seat: Entity) -> bool {
+    match super::parent_of(world, seat).filter(|&p| super::mount::is_mountable(world, p)) {
+        Some(parent) => protects_from_animals(world, parent),
+        None => prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_none_or(|v| v.protects_from_animals),
+    }
+}
+
 /// `BaseMountable.allowedGestures == UpperBody` (else `None`).
 pub fn allows_upper_body_gestures(world: &World, seat: Entity) -> bool {
     prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.upper_body_gestures)
