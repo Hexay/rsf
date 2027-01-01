@@ -130,7 +130,7 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     if t.dist > 12.0 {
         bot.go_to(&t.pos, 8.0).await?;
     }
-    fire_at(bot, h.entity, &t, PISTOL).await?;
+    fire_at(bot, h.entity, &t, PISTOL, 0).await?;
     reload(bot, h.entity).await?;
     bot.holster().await
 }
@@ -177,7 +177,7 @@ pub async fn hunt(bot: &mut Bot) -> Result<()> {
         if n.dist > 20.0 {
             bot.go_to(&n.pos, 15.0).await?;
         }
-        fire_at(bot, h.entity, &n, PISTOL).await?;
+        fire_at(bot, h.entity, &n, PISTOL, 0).await?;
         if shot % MAGAZINE == 0 {
             reload(bot, h.entity).await?;
         }
@@ -186,7 +186,7 @@ pub async fn hunt(bot: &mut Bot) -> Result<()> {
 }
 
 /// One shot of `ammo` (item, muzzle speed) at `t` (`CLProject`) and its reported hit (`OnProjectileAttack`).
-pub async fn fire_at(bot: &mut Bot, held: u64, t: &Near, (ammo_type, speed): (i32, f32)) -> Result<()> {
+pub async fn fire_at(bot: &mut Bot, held: u64, t: &Near, (ammo_type, speed): (i32, f32), hit_bone: u32) -> Result<()> {
     let aim = Vector3 { y: t.pos.y + 1.0, ..t.pos.clone() };
     bot.face(&aim)?;
     let from = eye(&bot.view());
@@ -214,6 +214,7 @@ pub async fn fire_at(bot: &mut Bot, held: u64, t: &Near, (ammo_type, speed): (i3
                 point_start: v3(&from),
                 point_end: v3(&hit),
                 hit_id: NetworkableId(t.id),
+                hit_bone,
                 hit_position_world: v3(&hit),
                 hit_normal_world: v3(&Vector3 { x: -dir.x, y: -dir.y, z: -dir.z }),
                 ..Default::default()

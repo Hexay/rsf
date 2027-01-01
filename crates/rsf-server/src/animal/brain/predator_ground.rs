@@ -14,6 +14,16 @@ pub(super) struct GroundEnv<'a> {
     pub physics: Option<&'a Physics>,
     /// `Time.deltaTime`.
     pub dt: f32,
+    /// The owner's `transform.forward`.
+    pub forward: V3,
+    /// A swimmer's water (agent_side.rs).
+    pub wet: Option<super::agent_side::Wet<'a>>,
+}
+
+impl<'a> GroundEnv<'a> {
+    pub fn dry(physics: Option<&'a Physics>, dt: f32) -> Self {
+        Self { physics, dt, forward: [0.0, 0.0, 1.0], wet: None }
+    }
 }
 
 impl AgentEnv for GroundEnv<'_> {
@@ -62,11 +72,19 @@ impl AgentEnv for GroundEnv<'_> {
         p
     }
 
-    fn has_flag(&self, _: AgentFlag) -> bool {
-        false
+    fn has_flag(&self, f: AgentFlag) -> bool {
+        f == AgentFlag::Swimming && self.wet.as_ref().is_some_and(|w| w.swimming())
     }
 
-    fn set_flag(&mut self, _: AgentFlag, _: bool) {}
+    fn set_flag(&mut self, f: AgentFlag, on: bool) {
+        if f == AgentFlag::Swimming && let Some(w) = &mut self.wet {
+            w.set_swimming(on);
+        }
+    }
+
+    fn owner_turned(&mut self, forward: V3) {
+        self.forward = forward;
+    }
 
     fn has_parent(&self) -> bool {
         false
@@ -77,7 +95,7 @@ impl AgentEnv for GroundEnv<'_> {
     }
 
     fn entity_forward(&self) -> V3 {
-        [0.0, 0.0, 1.0]
+        self.forward
     }
 
     /// Ours' animals are on the world navmesh (`Agent::new`, no `IndependantNavmesh`).
@@ -97,12 +115,12 @@ impl AgentEnv for GroundEnv<'_> {
         None
     }
 
-    fn water_info(&self, _: V3) -> WaterInfo {
-        WaterInfo::default()
+    fn water_info(&self, p: V3) -> WaterInfo {
+        self.wet.as_ref().map_or_else(WaterInfo::default, |w| w.info(p))
     }
 
-    fn water_depth(&self, _: V3) -> f32 {
-        0.0
+    fn water_depth(&self, p: V3) -> f32 {
+        self.water_info(p).current_depth
     }
 
     /// `GamePhysics.TraceRealm(Server, new Ray(origin, Vector3.down), radius, out hit, max, mask,

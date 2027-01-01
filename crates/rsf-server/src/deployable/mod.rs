@@ -173,7 +173,9 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
 /// `OnInventoryDirty` / `OnItemAddedOrRemoved` of the storages that watch their contents, after a player's move or an
 /// item's removal.
 pub fn on_inventory_dirty(world: &mut World, storage: Entity) {
-    if ctx::is(world, storage, "SlotMachineStorage") {
+    if crate::vehicle::horse_inventory::loot::is_horse(world, storage) {
+        crate::vehicle::horse_inventory::loot::on_inventory_dirty(world, storage);
+    } else if ctx::is(world, storage, "SlotMachineStorage") {
         games::slot_machine::on_inventory_dirty(world, storage);
     } else if ctx::is(world, storage, games::card_host::STORAGE) {
         games::card_rpc::player_storage_changed(world, storage);
