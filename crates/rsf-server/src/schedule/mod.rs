@@ -267,6 +267,7 @@ pub fn add_schedules(world: &mut World) {
             crate::occlusion::update,
             crate::craft::workbench::update_triggers,
             crate::io::detector::update_triggers,
+            crate::vehicle::horse_food::update_triggers,
             crate::admin::mute::update_player_mutes,
         )
             .chain(),
