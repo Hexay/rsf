@@ -1,6 +1,7 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
 //! `.trig` and `.wvis` (`codec_triggers`), `.biom` (`codec_biome`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
-//! (`part_bones`), `.surf` (`surfaces`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`), `.crn` (`crane_poses`), `.cinf` and `.iwck` (`prevent`).
+//! (`part_bones`), `.surf` (`surfaces`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`), `.crn` (`crane_poses`), `.cinf` and `.iwck` (`prevent`),
+//! `.hull` (`hulls`).
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -110,6 +111,8 @@ impl ColliderLibrary {
             }
             lib.cranes = cranes;
         }
+        // after every sidecar that brings meshes
+        lib.read_hulls(path)?;
         Ok(lib)
     }
 

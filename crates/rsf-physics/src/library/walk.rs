@@ -151,6 +151,12 @@ impl<'a> Sources<'a> {
         out
     }
 
+    /// Every object of `class`, in bundle, section and object order.
+    pub(super) fn of_class(&self, class: i32) -> Vec<Site> {
+        let sections = self.res.ids().filter_map(|id| Some((id, self.res.section(id).ok()?)));
+        sections.flat_map(|(section, s)| s.sf.objects.iter().filter(move |o| o.class_id == class).map(move |o| Site { section, path_id: o.path_id, builtin: false })).collect()
+    }
+
     /// A GameObject's `m_Name` ("" when unreadable).
     pub(super) fn name(&self, go: Site) -> String {
         self.read(go).and_then(|(_, v)| v.get("m_Name").and_then(Value::as_str).map(str::to_owned)).unwrap_or_default()

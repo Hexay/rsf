@@ -40,26 +40,6 @@ fn vanilla(h: &Value) -> Hull {
     }
 }
 
-/// The fields of `a` and `b` that differ.
-fn diff(a: &Hull, b: &Hull) -> Vec<&'static str> {
-    let mut d = Vec::new();
-    for (name, same) in [
-        ("aabb", a.aabb == b.aabb),
-        ("com", a.com == b.com),
-        ("nbEdges", a.nb_edges == b.nb_edges),
-        ("internal", a.internal == b.internal),
-        ("vertices", a.vertices == b.vertices),
-        ("polygons", a.polygons == b.polygons),
-        ("index", a.index == b.index),
-        ("massInfo", a.mass_info == b.mass_info),
-    ] {
-        if !same {
-            d.push(name);
-        }
-    }
-    d
-}
-
 fn points(flat: &[u32]) -> Vec<[f32; 3]> {
     flat.chunks(3).map(|c| [f32::from_bits(c[0]), f32::from_bits(c[1]), f32::from_bits(c[2])]).collect()
 }
@@ -181,7 +161,7 @@ fn main() {
         for src in &srcs {
             for cfg in &cfgs {
                 let Some(got) = world.cook_convex(src, cfg) else { continue };
-                let d = diff(&got, &want);
+                let d = got.diff(&want);
                 if d.is_empty() {
                     equal.push(format!("{:#x}/{}", cfg.convex_flags, cfg.build_gpu_data));
                 }

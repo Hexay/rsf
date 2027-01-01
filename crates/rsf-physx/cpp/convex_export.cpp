@@ -31,6 +31,8 @@ struct RsfConvexInfo {
     float internal[4];  // mInternal radius, extents
 };
 
+static void describe(PxConvexMesh* cm, RsfConvexInfo* info);
+
 void* rsfpx_convex_cook(RsfWorld* w, const float* verts, uint32_t nverts, const RsfConvexCfg* cfg, RsfConvexInfo* info) {
     PxCookingParams p = w->cooking->getParams();
     p.planeTolerance = cfg->plane_tolerance;
@@ -48,7 +50,19 @@ void* rsfpx_convex_cook(RsfWorld* w, const float* verts, uint32_t nverts, const 
     // PhysX 4.1.2 writes the result unchecked on a zero-area hull: a null pointer segfaults.
     PxConvexMeshCookingResult::Enum result;
     PxConvexMesh* cm = w->cooking->createConvexMesh(d, w->physics->getPhysicsInsertionCallback(), &result);
-    if (!cm) return nullptr;
+    if (cm) describe(cm, info);
+    return cm;
+}
+
+// A cooked stream (Mesh.m_BakedConvexCollisionMesh), as Unity loads one.
+void* rsfpx_convex_load(RsfWorld* w, const uint8_t* bytes, uint32_t n, RsfConvexInfo* info) {
+    PxDefaultMemoryInputData in(const_cast<PxU8*>(bytes), n);
+    PxConvexMesh* cm = w->physics->createConvexMesh(in);
+    if (cm) describe(cm, info);
+    return cm;
+}
+
+static void describe(PxConvexMesh* cm, RsfConvexInfo* info) {
     const Gu::ConvexHullData& h = static_cast<Gu::ConvexMesh*>(cm)->getHull();
     info->nb_verts = h.mNbHullVertices;
     info->nb_polys = h.mNbPolygons;
@@ -63,7 +77,6 @@ void* rsfpx_convex_cook(RsfWorld* w, const float* verts, uint32_t nverts, const 
     cm->getMassInformation(info->mass, it, com);
     std::memcpy(info->inertia, &it, 36);
     std::memcpy(info->mass_com, &com, 12);
-    return cm;
 }
 
 // verts: nb_verts * 3; polys: nb_polys * 5 words (plane xyzw, then vref8 | nbVerts << 16 | minIndex << 24, as in

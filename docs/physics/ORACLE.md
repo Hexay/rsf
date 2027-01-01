@@ -53,11 +53,21 @@ indices are post-cook, not compared).
 (TRUTH-EXTRACTOR.md); `rsf-physx convex-cook --hulls <it> [--search]` cooks each source mesh through PhysX
 4.1.2 with PhysX's default convex setup (no PxConvexFlags beyond eCOMPUTE_CONVEX; UnityPlayer.so links the
 same 4.1.2 source as "PhysX-Custom") and compares every hull word (AABB, COM, edges, internal, vertices,
-polygons, vertexData8, getMassInformation): Module_FuelTank_COL equal; `--search` rules out eQUANTIZE_INPUT,
+polygons, vertexData8, getMassInformation): Module_FuelTank_COL equal, trike_body_COL but for `aabb` and
+`internal`; `--search` rules out eQUANTIZE_INPUT,
 eFAST_INERTIA_COMPUTATION and eSHIFT_VERTICES. It then runs `rigid::body` setMassAndUpdateInertia over three
 vanilla cars' shapes with the cooked hull in place: inverse mass/inertia, mass frame and the Rigidbody reads
 equal. Vectors in data/vectors/server/hurt-crude captured before 2026-12-02 hold the hull's first
 HullPolygonData words as its vertices (a tap `PxShapes.Record` bug); their getMassInformation words are right.
+Every MeshCollider of the install has the same `m_CookingOptions` (30, Unity's default), so one setup cooks them all. Some
+convex meshes ship cooked (`Mesh.m_BakedConvexCollisionMesh`, PhysX's stream, `library/shipped_hulls.rs`; trike_body_COL
+is one). `hull-bake` takes those as they are and cooks the rest into the `.hull` sidecar (PHYSICS.md); it prints how
+the shipped ones differ from our cooking of their meshes: `aabb` and `internal` in some, nothing else. The sidecar
+leaves those two out. `rsf-physx hull-check` compares all of it with a running vanilla: `ORACLE=convex
+tools/physics-oracle.sh` dumps the cooked hulls, `Collider.Raycast` and `Physics.Raycast` at placed convex colliders.
+On map 2000.2026 it reaches most of the sidecar's hulls, every one equal in every word; the 58 it does not reach
+(monuments not on that map, and stage, trigger and sleeping parts) are inferred from the same cooker and options.
+Distance and point at static colliders are bit-equal; the normal can differ in the sign of a zero.
 
 **Static capsules: ported, bit-exact** (2026-11-13; `narrow::sphere_capsule`, `sweepCapsuleCapsule`
 with the sphere as a zero-length capsule). Read off the live PxShapes (`PxShapes.cs`, the

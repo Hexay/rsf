@@ -361,6 +361,12 @@ tasks:
     vars: {PHYS_OUT: '{{.PHYS_OUT | default "out/physics"}}'}
     cmds: ['cargo run -q -j 4 --manifest-path crates/rsf-physx/Cargo.toml --release --bin bv4-bake -- --library {{.PHYS_OUT}}/{{.PROTO_BUILD}}/colliders5.bin']
 
+  physics:hulls:
+    desc: write every convex mesh's hull (the install's own cooked one, else cooked through PhysX 4.1.2) to colliders5.hull, the planes rays at convex colliders are tested with (after physics:bake; docs/physics/PHYSICS.md)
+    platforms: [linux]
+    vars: {PHYS_OUT: '{{.PHYS_OUT | default "out/physics"}}'}
+    cmds: ['cargo run -q -j 4 --manifest-path crates/rsf-physx/Cargo.toml --release --bin hull-bake -- --install "{{.RUST_SERVER_DIR}}" --library {{.PHYS_OUT}}/{{.PROTO_BUILD}}/colliders5.bin']
+
   physics:worldmodels:
     desc: bake every item world model's colliders and the ServerGib pieces to worldmodels.bin (rsf-server `physx` feature; docs/server/PHYSX.md)
     cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --item-world-models out/truth/{{.PROTO_BUILD}}/items.json --entity-suffixes "/generic_world.prefab,/burlap sack/burlapsack.prefab" --gib-sources "/servergibs_"']
