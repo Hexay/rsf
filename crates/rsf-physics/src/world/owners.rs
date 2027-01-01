@@ -19,7 +19,7 @@ impl PhysicsWorld {
     /// without walking the statics when none has an owner (terrain and water have none).
     pub fn overlap_owners(&self, volume: &Volume, filter: &QueryFilter) -> Vec<Owner> {
         self.count_query();
-        let (query, test) = (volume.aabb(), NodeTest::query(volume));
+        let (query, test) = (volume.query_box(), NodeTest::query(volume));
         let mut out = Vec::new();
         // Owners found so far, hashed once there are many (a big base in a blast).
         let mut many: Option<rustc_hash::FxHashSet<Owner>> = None;
@@ -65,13 +65,13 @@ impl PhysicsWorld {
     /// The world and the stamp of `volume`'s surroundings: unchanged as long as no entity collider there came, went or
     /// moved (statics never change). For callers that keep an overlap's result themselves.
     pub fn region_stamp(&self, volume: &Volume) -> (u64, u64) {
-        (self.id, self.read_dynamic().region_stamp(&volume.aabb()))
+        (self.id, self.read_dynamic().region_stamp(&volume.query_box()))
     }
 
     /// `overlap_owners` of a sphere through `cache`, sorted (still one query for `query_count`).
     pub fn overlap_owners_cached<'c>(&self, center: Vec3, radius: f32, filter: &QueryFilter, cache: &'c mut OwnersCache) -> &'c [Owner] {
         let volume = Volume::Sphere { center, radius };
-        let stamp = self.read_dynamic().region_stamp(&volume.aabb());
+        let stamp = self.read_dynamic().region_stamp(&volume.query_box());
         let key = ([center.x.to_bits(), center.y.to_bits(), center.z.to_bits(), radius.to_bits()], *filter, self.id, stamp);
         if cache.key == Some(key) {
             self.count_query();

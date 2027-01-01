@@ -207,7 +207,8 @@ fn try_find_free_network_group(world: &mut World) -> Option<Vec3> {
 }
 
 /// port: ProceduralDynamicDungeon.ServerInit (not loading): `baseseed = seed = Random.Range(0,
-/// 12345567)`, DoGeneration, the exit portal at the entrance cell's `exitPointHack`. TODO: CreateAIZ.
+/// 12345567)`, DoGeneration, the exit portal at the entrance cell's `exitPointHack`.
+/// CreateAIZ's zone is left out: a `ScarecrowBrain` has no state that reads one, and its `AllowedToSleep` is false.
 #[crate::probe::hit]
 fn dungeon_server_init(world: &mut World, e: Entity) {
     if !fresh(world, e) {

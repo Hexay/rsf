@@ -86,6 +86,41 @@ fn a_sphere_past_a_boxs_corner_misses_the_node_its_aabb_meets() {
 }
 
 #[test]
+fn a_capsule_and_a_box_reach_one_percent_past_their_size_and_a_sphere_does_not() {
+    use crate::math::{Aabb, Quat, quat, v3};
+    use crate::shape::Volume;
+    let node = Aabb::new(v3(-1.0, -1.0, -1.0), v3(1.0, 1.0, 1.0));
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    let quarter = quat(0.0, 0.0, half, half);
+    let sphere = |gap: f32| Volume::Sphere { center: v3(2.0 + gap, 0.0, 0.0), radius: 1.0 };
+    let upright = |gap: f32| Volume::Capsule { a: v3(2.0 + gap, -3.0, 0.0), b: v3(2.0 + gap, 3.0, 0.0), radius: 1.0 };
+    let cube = |gap: f32, rotation: Quat| Volume::Box(crate::narrow::gjk::Obb { center: v3(2.0 + gap, 0.0, 0.0), rotation, half: v3(1.0, 1.0, 1.0) });
+    let meets = |v: Volume| super::NodeTest::query(&v).meets(&node);
+    assert!(meets(sphere(0.0)) && !meets(sphere(0.005)));
+    assert!(meets(upright(0.005)) && !meets(upright(0.015)));
+    assert!(meets(cube(0.005, Quat::IDENTITY)) && !meets(cube(0.015, Quat::IDENTITY)));
+    assert!(meets(cube(0.005, quarter)) && !meets(cube(0.015, quarter)));
+}
+
+#[test]
+fn a_turned_box_past_a_nodes_corner_or_edge_misses_it() {
+    use crate::math::{Aabb, Quat, v3};
+    let node = Aabb::new(v3(-1.0, -1.0, -1.0), v3(1.0, 1.0, 1.0));
+    let turned = |axis: crate::math::Vec3, angle: f32, center| {
+        let (s, c) = (angle * 0.5).sin_cos();
+        let rotation = Quat { x: axis.x * s, y: axis.y * s, z: axis.z * s, w: c };
+        crate::shape::Volume::Box(crate::narrow::gjk::Obb { center, rotation, half: v3(0.1, 0.1, 3.0) })
+    };
+    // A rod leaning sideways across the node's vertical edge: only a cross of two edges separates them.
+    let lean = v3(std::f32::consts::FRAC_1_SQRT_2, std::f32::consts::FRAC_1_SQRT_2, 0.0);
+    for (out, hit) in [(1.05, true), (1.3, false)] {
+        let rod = turned(lean, 0.8, v3(out, out, 0.0));
+        assert_eq!(super::NodeTest::query(&rod).meets(&node), hit, "{out}");
+        assert!(super::NodeTest::bounds(&rod).meets(&node));
+    }
+}
+
+#[test]
 fn an_entity_collider_far_off_the_map_gets_a_new_proxy() {
     let mut t = entity_tree();
     let far = ball(1e30);

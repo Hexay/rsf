@@ -4,6 +4,7 @@
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
 use super::dynamic::{DynamicHandle, DynamicSet};
+use super::pruner::NodeTest;
 use super::{ColliderRef, PhysicsWorld, QueryFilter, TriggerRef};
 use crate::bvh::Bvh;
 use crate::math::{Aabb, Vec3};
@@ -124,16 +125,16 @@ impl PhysicsWorld {
     }
 
     /// Calls `found` per trigger `volume` overlaps until it returns `true`; returns whether it did.
-    pub(super) fn overlap_triggers(&self, volume: &Volume, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef) -> bool) -> bool {
+    pub(super) fn overlap_triggers(&self, volume: &Volume, test: &NodeTest, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef) -> bool) -> bool {
         if !filter.hit_triggers {
             return false;
         }
-        let query = volume.aabb();
+        let query = test.lookup(volume);
         let mut stop = false;
         if let Some(bvh) = &self.triggers.bvh {
             bvh.query(&query, |i| {
                 let c = &self.triggers.statics[i as usize];
-                if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) {
+                if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && test.admits(c) {
                     stop = found(ColliderRef::Trigger(TriggerRef::Static(i)));
                 }
             });
@@ -144,6 +145,6 @@ impl PhysicsWorld {
         let set = self.triggers.read();
         set.near_box(&query, filter.mask)
             .into_iter()
-            .any(|(h, c)| filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && found(ColliderRef::Trigger(TriggerRef::Dynamic(h))))
+            .any(|(h, c)| filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && test.admits(c) && found(ColliderRef::Trigger(TriggerRef::Dynamic(h))))
     }
 }

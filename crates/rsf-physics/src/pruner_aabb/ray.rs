@@ -30,7 +30,7 @@ fn vabs(a: V) -> V {
     vmax(a, lanes(|k| -a[k]))
 }
 
-struct RayTest {
+pub(crate) struct RayTest {
     o: V,
     d: V,
     d_yzx: V,
@@ -43,7 +43,7 @@ struct RayTest {
 }
 
 impl RayTest {
-    fn new(origin: V, dir: V, max: f32, inflation: V, inflate: bool) -> RayTest {
+    pub(crate) fn new(origin: V, dir: V, max: f32, inflation: V, inflate: bool) -> RayTest {
         let (o, d) = (lanes(|k| origin[k] * 2.0), lanes(|k| dir[k] * 2.0));
         let ext = if max >= f32::MAX {
             lanes(|k| if d[k] == 0.0 { o[k] } else if d[k] >= 0.0 { f32::MAX } else { -f32::MAX })
@@ -69,7 +69,7 @@ impl RayTest {
         (0..3).all(|k| nmax[k] >= self.lo[k] && self.hi[k] >= nmin[k] && g[k] >= f[k])
     }
 
-    fn check_box(&self, b: &Box3) -> bool {
+    pub(crate) fn check_box(&self, b: &Box3) -> bool {
         let (c, e) = twice(b);
         self.check(c, e)
     }
