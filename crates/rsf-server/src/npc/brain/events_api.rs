@@ -140,16 +140,22 @@ pub fn mount_apc(h: &mut Live, apc: Option<u64>) {
     if let Some(apc) = apc.filter(|&a| h.w.get::<crate::events::bradley::Bradley>(a).is_some()) {
         crate::events::bradley::scientists::on_scientist_mounted(h.w, apc, h.e);
     }
-    h.w.get_resource_or_init::<Mounted>().0.push(h.e);
+    kill(h.w, h.e);
 }
 
-/// NPCs whose `MountAPC` ran this frame, killed after the brain frame.
-#[derive(Resource, Debug, Default)]
-pub struct Mounted(Vec<Entity>);
+/// The brain's own `BaseEntity.Kill()` (`KillSelf`, `MountAPC`, a next position out of bounds): gone with the brain
+/// frame, without the corpse a death leaves.
+pub fn kill(world: &mut World, e: Entity) {
+    world.get_resource_or_init::<Killed>().0.push(e);
+}
 
-/// The brain frame's end: `MountAPC`'s kills.
+/// NPCs whose brain killed them this frame.
+#[derive(Resource, Debug, Default)]
+pub struct Killed(Vec<Entity>);
+
+/// The brain frame's end: the brains' kills.
 pub fn flush(world: &mut World) {
-    let Some(list) = world.get_resource_mut::<Mounted>().map(|mut m| std::mem::take(&mut m.0)) else { return };
+    let Some(list) = world.get_resource_mut::<Killed>().map(|mut m| std::mem::take(&mut m.0)) else { return };
     for e in list {
         if world.get_entity(e).is_ok() {
             crate::entity::kill::kill(world, e);
