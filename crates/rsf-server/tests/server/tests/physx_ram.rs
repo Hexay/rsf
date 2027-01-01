@@ -110,7 +110,11 @@ fn a_rams_door_has_vanillas_mass_and_hinge() {
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_ram_falls_with_its_door_as_vanillas() {
-    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    // the recording's clock started at 0: no handbrake in its first 2 s
+    let mut sim = super::player_water::boot_with(|c| {
+        c.physx = true;
+        c.determ.lockstep = 0.031_25;
+    });
     let e = ram_at_spawn(sim.world_mut());
     crate::item_physics::physx::cars_before_fixed_update(sim.world_mut());
     let mut got = vec![poses(sim.world(), e)];
