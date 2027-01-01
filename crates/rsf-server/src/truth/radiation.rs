@@ -117,8 +117,11 @@ pub fn parse(json: &Value) -> BTreeMap<String, Vec<RadiationVolume>> {
     out.into_iter().map(|(k, v)| (k, v.into_values().collect())).collect()
 }
 
-/// The map prefabs' own active triggers as they stand in the world: position, rotation, lossy scale.
-pub fn parse_placed(json: &Value) -> Vec<([f32; 3], [f32; 4], [f32; 3], RadiationVolume)> {
+/// A trigger as it stands in the world: position, rotation, lossy scale.
+pub type Placed = ([f32; 3], [f32; 4], [f32; 3], RadiationVolume);
+
+/// The map prefabs' own active triggers.
+pub fn parse_placed(json: &Value) -> Vec<Placed> {
     let list = json.get("scene").and_then(Value::as_array).into_iter().flatten();
     list.filter(|t| t["$root"].as_str().is_some_and(|r| r.starts_with("assets/")) && b(t, "$active") && b(t, "$enabled"))
         .filter_map(|t| {
