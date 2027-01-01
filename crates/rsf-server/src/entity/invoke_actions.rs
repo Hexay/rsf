@@ -101,6 +101,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::item_physics::parented::SLEEP_CHECK => crate::item_physics::parented::sleep_check_due(world, e),
         crate::vehicle::boat_load::CHECK_INVALID => crate::vehicle::boat_load::check_invalid_boat(world, e),
         crate::vehicle::push_action::FLIP_MONITOR => crate::vehicle::push_action::flip_monitor(world, e),
+        crate::vehicle::ram_door::BUSY_TICK => crate::vehicle::ram_door::busy_tick(world, e),
+        crate::vehicle::ram_door::NORMAL_BREAK_FORCE => crate::vehicle::ram_door::move_to_normal_break_force(world, e),
         crate::deployable::steering_wheel::CHECK_SEAT_CLIPPING => crate::deployable::steering_wheel::check_seat_clipping(world, e),
         crate::vehicle::boat_load::ACTUAL_DEATH => crate::vehicle::boat_load::actual_death(world, e),
         crate::vehicle::boat_load::DISMOUNT_ALL => crate::vehicle::boat_load::dismount_all_players(world, e),

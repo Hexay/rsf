@@ -102,6 +102,9 @@ pub fn post_load(world: &mut World, v: Entity) {
     if !live && is(world, v, "BaseVehicle") {
         post_server_load(world, v);
     }
+    if is(world, v, "BatteringRam") {
+        crate::vehicle::ram_door::post_server_load(world, v, live);
+    }
 }
 
 /// port: BaseVehicle.PostServerLoad's `ClearOwnerEntry` (a saved owner lock never survives a
