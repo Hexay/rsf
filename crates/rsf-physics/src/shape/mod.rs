@@ -17,6 +17,7 @@ use crate::layers::Layer;
 use crate::math::physx;
 use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Quat, Vec3};
+use crate::mesh::convex_query::Moved;
 use crate::mesh::{TriMesh, overlap_sphere, raycast_convex, raycast_physx_sided, sweep_sphere_scene};
 use crate::narrow::cast::{ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
@@ -242,12 +243,10 @@ impl Geom {
                 scale,
                 convex: true,
             } => {
-                let hull = Hull {
-                    mesh,
-                    position: *position,
-                    rotation: *rotation,
-                    scale: *scale,
-                };
+                if let Some(hull) = self.cooked_hull() {
+                    return hull.sweep_hit(&Moved::sphere(origin, radius), dir, max);
+                }
+                let hull = Hull { mesh, position: *position, rotation: *rotation, scale: *scale };
                 hull.sweep_sphere(radius, origin, dir, max).map(contact)
             }
             Geom::Mesh {
