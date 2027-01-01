@@ -234,6 +234,7 @@ pub fn create_prefab_with(
     crate::npc::navbuild::runtime::on_enable(world, e);
     crate::animal::brain::boot_pose::on_enable(world, e);
     crate::world::destroy_outside_monument_port::enable_spawned(world, e, prefab);
+    crate::io::no_players_reset::on_enable(world, e, prefab);
     Some(e)
 }
 

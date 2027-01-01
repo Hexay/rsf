@@ -152,7 +152,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
 }
 
 /// What `Kill` cancels itself, in its order; every other invoke of `e` keeps its row while the object lives (`invoke_tick::destroy_object`).
-const CANCELLED_BY_KILL: [&str; 7] = [
+const CANCELLED_BY_KILL: [&str; 8] = [
     // BasePlayer.OnKilled
     crate::metabolism::offline::METHOD,
     // DoServerDestroy: PowergridManager, WaterTreatmentWaterTank, LootContainer's `CancelLootRefreshCountdown`, BaseEntity's `ToggleNetworkPositionTick(false)`
@@ -161,8 +161,9 @@ const CANCELLED_BY_KILL: [&str; 7] = [
     crate::io::spawn_invokes::TICK_PRESSURE,
     crate::loot::refresh_clock::SPAWN_LOOT,
     crate::npc::poses::NPT,
-    // DestroyOutsideMonument.OnDisable (`SetActive(false)`)
+    // DestroyOutsideMonument.OnDisable and NoPlayersIOReset.OnDisable (`SetActive(false)`)
     crate::world::destroy_outside_monument_port::CHECK,
+    crate::io::no_players_reset::CHECK,
 ];
 
 /// port: LootContainer.DoServerDestroy's `CancelLootRefreshCountdown`, BaseEntity.DoServerDestroy's

@@ -27,6 +27,10 @@ pub trait Host {
     fn range(&mut self, site: &'static str, min: f32, max: f32) -> f32;
     /// `UnityEngine.Random.Range(int, int)`.
     fn range_int(&mut self, site: &'static str, min: i32, max: i32) -> i32;
+    /// `AI.think`.
+    fn ai_think(&self) -> bool {
+        true
+    }
 
     /// `transform.position` of a live entity.
     fn position(&mut self, id: u64) -> Option<V3>;

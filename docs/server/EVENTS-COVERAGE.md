@@ -20,7 +20,7 @@ Part of docs/server/EVENTS.md. Check names are tests in `crates/rsf-server/tests
 | Oil rig RHIBs (`ScientistBoatOilrigManager`, BoatAI) | ported | VEHICLES.md |
 | Monument puzzles: `PuzzleReset` | ported (EVENTS.md § Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
-| `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
+| `NoPlayersIOReset` | ported (`io/no_players_reset.rs`): only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`) | tests `caboose_wires.rs` |
 | Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 in `out/w3500-12345/` | BRADLEY.md |
 | Excavator (`ExcavatorArm`, `DieselEngine`; `ExcavatorSignalComputer`) | ported (EVENTS.md § Excavator) | `excavator_matches_vanilla` |
 | MLRS | ported | VEHICLES.md § MLRS |
