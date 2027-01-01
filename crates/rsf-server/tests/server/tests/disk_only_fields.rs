@@ -103,8 +103,9 @@ fn inserts(m: &ProtoEntity) -> Vec<&'static str> {
 }
 
 const CASES: &[Case] = &[
+    // a 0 reads as Generic (ItemContainer.Load), so no save holds one
     part!("HorseCorpse", lootable_corpse, LootableCorpse {
-        private_data: Some(Box::new(pb::LootableCorpsePrivate { container: vec![items()] }))
+        private_data: Some(Box::new(pb::LootableCorpsePrivate { container: vec![pb::ItemContainer { allowed_contents: 1, ..items() }] }))
     }),
     whole!("ComputerStation", computer_station, pb::ComputerStation { bookmarks: Some("OUTDOOR2057;MYBASE1".into()) }),
     whole!("StaticComputerStation", computer_station, pb::ComputerStation { bookmarks: Some("OUTDOOR2057;MYBASE1".into()) }),
