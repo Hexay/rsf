@@ -23,8 +23,10 @@ use crate::npc::brain::events_api::{init_deployed, recall};
 use crate::npc::brain::overrides::set_virtual_info_zone;
 use crate::npc::brain::{CLEAR_USED, NpcAi};
 use crate::sim::Content;
+use crate::truth::Prefabs;
 
 const SCIENTIST: u32 = 4_000_000_001;
+const SCIENTIST_CORPSE: &str = "assets/prefabs/npc/scientist/scientist_corpse.prefab";
 const FIRST: u64 = 900_000;
 
 fn content() -> Content {
@@ -33,6 +35,9 @@ fn content() -> Content {
     e.push(json!({"prefabID": SCIENTIST, "path": "assets/test/scientist.prefab", "type": "ScientistNPC",
         "typeChain": ["ScientistNPC", "HumanNPC", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 150.0}}));
+    e.push(json!({"prefabID": SCIENTIST + 1, "path": SCIENTIST_CORPSE, "type": "NPCPlayerCorpse",
+        "typeChain": ["NPCPlayerCorpse", "PlayerCorpse", "LootableCorpse", "BaseCorpse", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0}}));
     files[1] = Value::Array(e).to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
 }
@@ -126,6 +131,20 @@ fn pending(f: &Fight) -> Vec<(u64, f32)> {
 
 fn now(f: &Fight) -> f32 {
     crate::determinism::start::time(f.h.sim.world())
+}
+
+/// `KillSelf` is `entity.Kill()`, no death: nothing is left of it.
+#[test]
+fn a_scientist_its_own_brain_kills_leaves_no_corpse() {
+    let (mut f, group) = fight(AiState::KillSelf);
+    assert!(f.h.sim.world().resource::<Prefabs>().id_of(SCIENTIST_CORPSE).is_some(), "a death would leave one");
+    let others = |f: &Fight| f.h.sim.world().resource::<NetIndex>().0.len();
+    let before = others(&f);
+    let npc = scientist(&mut f, group, FIRST);
+    assert_eq!(others(&f), before + 1);
+    f.wait(2.0);
+    assert!(f.h.sim.world().get_entity(npc).is_err());
+    assert_eq!(others(&f), before);
 }
 
 #[test]

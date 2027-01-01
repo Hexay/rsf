@@ -44,9 +44,10 @@ pub fn attacker_info(world: &World, a: Entity, d: &mut PlayerLifeStoryDeathInfo)
     if !info.is_some_and(|p| p.is("HumanNPC") || p.is("ScarecrowNPC") || p.is("GingerbreadNPC")) {
         return;
     }
-    // TODO: HumanNPC's DeathIconOverride name and an empty belt's MountedWeaponSeat weapon.
+    // TODO: an empty belt's MountedWeaponSeat weapon.
     if let Some(item) = crate::npc::equip::belt_slot0(world, a) {
         d.inflictor_name = world.resource::<ItemDefinitions>().get(item.itemid).map(|i| i.shortname.clone());
     }
-    d.attacker_name = Some(short);
+    let icon = world.get::<crate::npc::Npc>(a).and_then(|n| n.death_icon);
+    d.attacker_name = Some(icon.map_or(short, |i| short_prefab_name(world, i)));
 }
