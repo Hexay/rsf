@@ -1,7 +1,7 @@
 //! What a driven bike and car tell the clients of their wheels: `BikeUpdate`, `ModularCarUpdate` and the entity's message.
 //! `DriveWheelVelocity` is radians a second: vanilla's wheels turn 2.9 to 3.3 of them per m/s (out/botfarm/wheels-drive-v1).
 
-use rsf_vehicle::input::button::{BACKWARD, DUCK, FORWARD, RIGHT};
+use rsf_vehicle::input::button::{BACKWARD, DUCK, FIRE_SECONDARY, FORWARD, RIGHT};
 
 use super::physx_horse::Rider;
 use super::physx_player_boat::one_scene;
@@ -70,6 +70,33 @@ fn a_motorbike_sends_its_steer_angle_and_wheel_speed() {
 fn a_pedal_bike_sends_its_steer_angle_and_wheel_speed() {
     let _lock = one_scene();
     ride(PEDAL_BIKE, "BikeUpdateSP");
+}
+
+/// `Bike.DoBunnyHop`: at least 2.5 m/s up, once in three seconds.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_pedal_bike_hops_on_the_second_button() {
+    let _lock = one_scene();
+    let mut r = Rider::on(PEDAL_BIKE);
+    r.hold(0, 32);
+    let highest = |r: &mut Rider, buttons: i32| {
+        let from = r.at().position.y;
+        r.hold(buttons, 1);
+        let hops = r.has(crate::base::flags::RESERVED10);
+        let top = (0..12).fold(from, |top, _| {
+            r.hold(0, 1);
+            top.max(r.at().position.y)
+        });
+        (top - from, hops)
+    };
+    let (up, hops) = highest(&mut r, FIRE_SECONDARY);
+    println!("hop: {up:.3} m");
+    assert!(hops && up > 0.15, "{up} m, hopping {hops}");
+    assert!(!r.has(crate::base::flags::RESERVED10), "down again");
+    let (up, hops) = highest(&mut r, FIRE_SECONDARY);
+    assert!(!hops && up < 0.05, "a second hop after 0.8 s: {up} m");
+    r.hold(0, 40);
+    assert!(highest(&mut r, FIRE_SECONDARY).1, "no hop after three seconds");
 }
 
 #[test]

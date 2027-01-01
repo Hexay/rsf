@@ -279,6 +279,11 @@ pub trait Env {
     fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
         None
     }
+    fn health_fraction(&mut self, _ent: u64) -> f32 {
+        1.0
+    }
+    /// `rigidBody.AddRelativeForce(Vector3.up * velocity, ForceMode.VelocityChange)`
+    fn push_up(&mut self, _ent: u64, _velocity: f32) {}
     /// `transform.localEulerAngles.x` (the pose follows the spline: physics side).
     fn pitch(&mut self, _ent: u64) -> f32 {
         unimplemented!("transform.localEulerAngles")
