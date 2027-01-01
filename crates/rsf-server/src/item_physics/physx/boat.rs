@@ -4,8 +4,8 @@
 //! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own colliders (not its
 //! children's: `kinds::build`) from the next FixedUpdate. Its Buoyancy and drag run before each step
 //! (`buoyancy_cycle`, `buoyancy_defs`); a dry pool's stale water volume floats it too; its thrust and
-//! correction forces: `boat_forces`. TODO(exact): a running server's saved one and a released one
-//! (`RHIB.Server_Release`) stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
+//! correction forces: `boat_forces`. TODO(exact): a running server's saved one stays a kinematic
+//! actor. A replay's recorded track of it is a reference only (`reference`), as
 //! `item_tracks` are: players can't push it (layer 17 collides with no vehicle layer).
 //! TODO(exact): other dynamic vehicle classes (helis, bikes, snowmobiles) need their own FixedUpdates.
 
@@ -101,7 +101,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let rb = info.components.root_body()?;
     let collision = rb.collision_mode()?;
     let com = match com_field {
-        Some(f) => Some(crate::deployable::ctx::field_point(world, e, f).map(|c| [c.x, c.y, c.z])?),
+        Some(f) => Some(crate::deployable::ctx::field_point(world, e, f).map(|c| [c.x, c.y - crate::vehicle::engine::rhib_release::lowered_by(world, e), c.z])?),
         None => rb.mass_frame.map(|m| m.0),
     };
     let own = if info.is("PlayerBoat") { Some(super::player_boat::mass(world, e)?) } else { None };

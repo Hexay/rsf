@@ -77,8 +77,8 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   `physx-boat-rest` logs the rest against the unclaimed track nearest. Its direct children's library
   colliders are its shapes too. A booted save's boats join awake at the
   first step, afloat or not (`boat::adopt_loaded`), and drift with the shore's flow (`world::water_flow`) until
-  `Buoyancy.CheckSleepState`. Open (`physx/boat.rs`): a boat spawned in water, a running server's saved one or a
-  released one stays kinematic; the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
+  `Buoyancy.CheckSleepState`. Open (`physx/boat.rs`): a boat spawned in water or a running server's saved one
+  stays kinematic; a ship's escape boat joins when let go (`vehicle/engine/rhib_release.rs`); the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
   no player actors, so a boat spawned on players doesn't get pushed off them (thrown-rhib-s2's tumble).
 
 - a spawn group's hackable crate (`Kind::Crate`: components.json's Rigidbody, frozen rotation axes as above, over
