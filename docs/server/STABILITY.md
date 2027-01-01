@@ -49,7 +49,8 @@ block links to its neighbours (both ways) on its first check (`GetEntityLinks` �
 
 - **Links** (`LinkToNeighbours`/`LinkToEntity`): candidates are socketed entities whose world
   bounds touch the sphere (bounds centre, `|extents| + 1`), in net id order (vanilla: the
-  physics overlap's order, colliders ≈ bounds). Every free socket pair that `CanConnect` links
+  physics overlap's order, colliders ≈ bounds). `Links::reach` rules most out by position alone,
+  a load looks them up by cell (`near.rs`); neither changes the result. Every free socket pair that `CanConnect` links
   both ways; monogamous sockets hold one connection. `IsCompatible`: one side male, one side
   female, the same class; construction sockets also equal non-None `socketType` and `blockType`.
   `ConstructionSocket.CanConnect`: pivots ≤ 0.02 m, forwards ≤ 2° (either sign for a male+female
