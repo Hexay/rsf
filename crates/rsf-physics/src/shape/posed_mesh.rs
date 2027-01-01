@@ -1,13 +1,22 @@
 //! A `MeshCollider` at its pose: the convex hull's support map, and triangle candidates for
 //! overlaps (raycasts and sphere sweeps use the PhysX-exact paths in `mesh`).
 
+use super::Geom;
 use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::TriMesh;
+use crate::mesh::convex_query::PlacedHull;
 use crate::narrow::cast::cast_convex;
 use crate::narrow::gjk::Support;
 
-/// A convex `MeshCollider`: PhysX cooks the hull from these vertices, so the support map of the
-/// vertices is the hull's.
+impl Geom {
+    /// A convex mesh whose cooked hull the library has: PhysX's own queries answer for it.
+    pub(super) fn cooked_hull(&self) -> Option<PlacedHull<'_>> {
+        let Geom::Mesh { mesh, position, rotation, scale, convex: true } = self else { return None };
+        Some(PlacedHull::new(mesh.cooked()?, *position, *rotation, *scale))
+    }
+}
+
+/// A convex `MeshCollider` without one: the hull of its own vertices.
 pub(super) struct Hull<'a> {
     pub mesh: &'a TriMesh,
     pub position: Vec3,
@@ -17,7 +26,7 @@ pub(super) struct Hull<'a> {
 
 impl Hull<'_> {
     /// `(t, normal)` of a swept sphere, about the hull's own position: world coordinates are too coarse for
-    /// `cast_convex`'s tolerance. TODO(exact): PhysX runs `gjkRaycastPenetration` in the hull's frame.
+    /// `cast_convex`'s tolerance.
     pub(super) fn sweep_sphere(&self, radius: f32, origin: Vec3, dir: Vec3, max: f32) -> Option<(f32, Vec3)> {
         cast_convex(&Hull { position: Vec3::ZERO, ..*self }, radius, origin - self.position, dir, max)
     }
