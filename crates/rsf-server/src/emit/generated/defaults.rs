@@ -488,6 +488,7 @@ impl T_StagedResourceEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_StashContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_SteamInventory for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Action_CoalingTower_ActionAttemptStatus for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action_Item_System_Boolean_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Action_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Array for crate::emit::bind::EcsCx<'_> {}

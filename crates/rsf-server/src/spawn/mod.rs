@@ -167,6 +167,8 @@ pub struct HandlerSettings {
     /// `CharacterSpawn` and `CharacterSpawnCutoff`: where players spawn.
     pub character_spawn: SpawnFilter,
     pub character_spawn_cutoff: f32,
+    /// `JungleLoadouts`: scriptables.json names (`spawn_group::jungle`).
+    pub jungle_loadouts: Vec<String>,
 }
 
 impl Default for HandlerSettings {
@@ -183,6 +185,7 @@ impl Default for HandlerSettings {
             tick_interval: 60.0,
             character_spawn: SpawnFilter::default(),
             character_spawn_cutoff: 0.0,
+            jungle_loadouts: Vec::new(),
         }
     }
 }

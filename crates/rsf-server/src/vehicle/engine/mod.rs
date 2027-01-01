@@ -45,9 +45,11 @@ pub mod train_car;
 pub mod train_couple;
 pub mod train_damage;
 pub mod train_decay;
+mod train_end_fields;
 mod train_fields;
 mod train_hit;
 mod train_invoke;
+pub mod train_leave;
 pub mod train_move;
 pub mod train_phantom;
 mod train_scenario;
@@ -75,7 +77,8 @@ pub use boat::{boat_ai_gas, boat_ai_heartbeat, boat_ai_input, boat_ai_start_engi
 pub use init::server_init;
 pub use inputs::{bike_fuel_and_sprint, driving_inputs, sub_inputs};
 pub use tank::{TankUids, add_fuel, fuel_added, fuel_removed};
-use tank::{tank_changes, vanilla_time_zero};
+use tank::tank_changes;
+pub(super) use tank::vanilla_time_zero;
 
 #[derive(Component, Debug, Clone)]
 pub struct Engine(pub Vehicle);
@@ -281,6 +284,11 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
     // its own step can kill it (drowning, a fall)
     if kind == Kind::Horse && world.get_entity(e).is_ok() {
         crate::vehicle::horse_lead::pull(world, e);
+        // ServerFlagsChanged: a horse that swims lets go
+        #[cfg(feature = "physx")]
+        if crate::base::flags::has(world, e, crate::base::flags::RESERVED13) {
+            crate::vehicle::horse_tow::tow_detach(world, e);
+        }
     }
 }
 

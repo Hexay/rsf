@@ -9,6 +9,8 @@ unsafe extern "C" {
     -> *mut c_void;
     fn rsfpx_revolute_joint(w: *mut c_void, a: u32, b: u32, local: *const f32, v: *const f32, flags: u32, break_force: f32, break_torque: f32) -> *mut c_void;
     fn rsfpx_joint_free(j: *mut c_void);
+    fn rsfpx_joint_break_force(j: *mut c_void, force: f32);
+    fn rsfpx_joint_broken(j: *mut c_void) -> u32;
     fn rsfpx_joint_raw(j: *mut c_void, which: u32, out: *mut u32, n: u32) -> u32;
     fn rsfpx_joint_set_id(j: *mut c_void, id: u32) -> u32;
 }
@@ -45,6 +47,15 @@ impl Joint {
         let mut out = vec![0u32; n];
         unsafe { rsfpx_joint_raw(self.raw, which as u32, out.as_mut_ptr(), n as u32) };
         out
+    }
+
+    pub fn set_break_force(&mut self, force: f32) {
+        unsafe { rsfpx_joint_break_force(self.raw, force) };
+    }
+
+    /// Whether a step's force broke it.
+    pub fn broken(&self) -> bool {
+        unsafe { rsfpx_joint_broken(self.raw) != 0 }
     }
 
     /// The id its constraint is solved by (`given_ids`).

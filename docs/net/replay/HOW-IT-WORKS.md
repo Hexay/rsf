@@ -72,8 +72,9 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     (`tap_spawns`), and trees known only from `CLIENT_TreeSpawned`, posed by the end save
     (`tree_pins`). Not an island's own: the deep sea's opening spawns them with their island, whose prefab,
     place and yaw are the end save's (`deep_sea`, also cities and ghost ships).
-    Unseen tunnel and underwater dwellers (`NPCSpawner.LateSpawn`, once the navmesh is built) are
-    not spawned, as no record has their pose or draws: only their ids are reserved (`unseen_ids`).
+    Unseen tunnel and underwater dwellers (`NPCSpawner.LateSpawn`, once the navmesh is built), junk pile and
+    roaming scientists are not spawned, as no record has their pose or draws: only their ids are reserved
+    (`unseen_ids`), as many as their loadouts take (`loadout::spawn_ids`, in the jungle `jungle::kit_ids` more).
     Pinned, not ported: each
     `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
     `NetIds::take_next_as`, which passes over ours' own takes when it steps back; reserved from
@@ -109,7 +110,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     fresh entity vanilla destroyed in the life (prefab, spawn position, lifetime) — a dropped item's
     `IdleDestroy` or a debris' `RemoveCorpse` matching it (≤ 1 m, ±1 s) runs on vanilla's lifetime
     when that is at least the nominal timer.
-  - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP-CLOCKS.md): site → vanilla's
+  - `draws` (`draws.rs`, a new water well shop's orders `vending_draws.rs`; captures with `rand.jsonl`, docs/net/TAP-CLOCKS.md): site → vanilla's
     `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
     dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). A refreshing container's
     `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
@@ -169,7 +170,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     The NPC itself is spawned and puppeted from the `npcs` pins below.
   - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
     snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
-    its death and corpse are ours — docs/server/NPCS.md.
+    its death and corpse are ours — docs/server/NPCS.md. One the tap's `spawn` record puts inside the
+    window (`at`) is placed then, not at the start (`puppet::late`).
   - `npc_throws` (`npc_throws.rs`): grenades the NPCs' AI threw — vanilla's uid, first pose and
     group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
   - `npc_shots` (`probe_npc_shots.rs`, from vanilla's probes): each AI gunshot

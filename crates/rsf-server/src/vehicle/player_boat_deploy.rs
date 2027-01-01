@@ -16,7 +16,7 @@ use crate::math::unity::builtins::euler3;
 use crate::math::unity::{euler_angles, mul, rotate};
 
 /// `PlayerBoat.BoatBuildingStationItem` (prefab); its deployable is `BoatBuildingStationPrefab`.
-const STATION_ITEM: &str = "boatbuildingstation";
+pub const STATION_ITEM: &str = "boatbuildingstation";
 const ON_COOLDOWN: (&str, &str) = ("playerboat_cooldown_phrase", "Deploy & Edit is on cooldown.");
 const INVALID_LOCATION: (&str, &str) = ("playerboat_invalid_deploy_location_phrase", "Unable to deploy & edit in this location.");
 

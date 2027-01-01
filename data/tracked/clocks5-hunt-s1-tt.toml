@@ -1444,3 +1444,243 @@ after = 155
 commit = "d880b4f2c"
 wave = "20270101-081940-stack-0101p"
 branches = ["stack-0101p"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "737397fc5"
+wave = "20270101-082947-stack-0101q"
+branches = ["stack-0101q"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "737397fc5"
+wave = "20270101-082947-stack-0101q"
+branches = ["stack-0101q"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "079c51628"
+wave = "20270101-091841-stack-0101r"
+branches = ["stack-0101r"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "079c51628"
+wave = "20270101-091841-stack-0101r"
+branches = ["stack-0101r"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "66634b82f"
+wave = "20270101-093448-stack-0101t"
+branches = ["stack-0101t"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "66634b82f"
+wave = "20270101-093448-stack-0101t"
+branches = ["stack-0101t"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "20a14c365"
+wave = "20270101-094441-stack-0101s"
+branches = ["stack-0101s"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "0685f62ee"
+wave = "20270101-101656-stack-0101u"
+branches = ["stack-0101u"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "0685f62ee"
+wave = "20270101-101656-stack-0101u"
+branches = ["stack-0101u"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "f7aae2e4a"
+wave = "20270101-104319-stack-0101x"
+branches = ["stack-0101x"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "f7aae2e4a"
+wave = "20270101-104319-stack-0101x"
+branches = ["stack-0101x"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "7c90a113d"
+wave = "20270101-105253-stack-0101w"
+branches = ["stack-0101w"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "7c90a113d"
+wave = "20270101-105253-stack-0101w"
+branches = ["stack-0101w"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "6e44dacbe"
+wave = "20270101-110438-stack-0101y"
+branches = ["stack-0101y"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "6e44dacbe"
+wave = "20270101-110438-stack-0101y"
+branches = ["stack-0101y"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "db7efb908"
+wave = "20270101-112704-stack-0102a"
+branches = ["stack-0102a"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "db7efb908"
+wave = "20270101-112704-stack-0102a"
+branches = ["stack-0102a"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "4f8fe690c"
+wave = "20270101-115228-stack-0102b"
+branches = ["stack-0102b"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "4f8fe690c"
+wave = "20270101-115228-stack-0102b"
+branches = ["stack-0102b"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "f78a0ba95"
+wave = "20270101-120202-stack-0102c"
+branches = ["stack-0102c"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "f78a0ba95"
+wave = "20270101-120202-stack-0102c"
+branches = ["stack-0102c"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "53ad90e17"
+wave = "20270101-125856-stack-0102e"
+branches = ["stack-0102e"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "53ad90e17"
+wave = "20270101-125856-stack-0102e"
+branches = ["stack-0102e"]

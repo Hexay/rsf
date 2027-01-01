@@ -78,6 +78,15 @@ impl Env for WorldEnv<'_> {
         super::human::pitch(self.world, self.e)
     }
 
+    fn health_fraction(&mut self, _ent: u64) -> f32 {
+        crate::vehicle::conditionals::health_fraction(self.world, self.e)
+    }
+
+    #[cfg(feature = "physx")]
+    fn push_up(&mut self, _ent: u64, velocity: f32) {
+        crate::vehicle::bike_px::push_up(self.world, self.e, velocity);
+    }
+
     fn use_item(&mut self, tank: u64, amount: i32) -> bool {
         self.ent(tank).is_some_and(|t| super::fuel_env::use_item(self.world, self.e, t, amount))
     }
@@ -470,6 +479,12 @@ impl Env for WorldEnv<'_> {
         if let Some(p) = self.ent(player) {
             crate::deployable::ctx::rpc_player(self.world, self.e, p, name, crate::deployable::ctx::Args::default());
         }
+    }
+
+    #[cfg(feature = "physx")]
+    fn still_towing(&mut self, _ent: u64) -> bool {
+        let dt = self.fixed_dt();
+        crate::vehicle::horse_tow::fixed_update(self.world, self.e, dt)
     }
 
     fn end_lead_or_inputs(&mut self, ent: u64) -> Option<(f32, f32)> {

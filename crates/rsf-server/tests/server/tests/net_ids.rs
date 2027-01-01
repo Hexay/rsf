@@ -119,6 +119,62 @@ fn ids_of_spawns_ours_does_not_make_are_passed_over() {
     assert_eq!([ids.take().0, ids.take().0, ids.take().0], [1028, 1029, 1050]);
 }
 
+const SCIENTIST: u32 = 0x7712_0201;
+
+/// A world whose `SCIENTIST` rolls one of two loadouts: a gun with room for mods and a player-only tool, or the same with `more`.
+fn with_scientist(more: &[&str]) -> super::harness::Harness {
+    use crate::spawn_group::loadout::{LoadItem, Loadout, NpcDef};
+    let mut files = super::guns_fixture::gun_files();
+    let mut list: Vec<serde_json::Value> = serde_json::from_str(&files[1]).unwrap();
+    let chain = ["ScientistNPC", "HumanNPC", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"];
+    list.push(serde_json::json!({"prefabID": SCIENTIST, "path": "assets/test/scientist.prefab", "type": chain[0], "typeChain": chain,
+        "fields": {"startHealth": 115.0}, "flags": 0}));
+    files[1] = serde_json::Value::Array(list).to_string();
+    let mut items: Vec<serde_json::Value> = serde_json::from_str(&files[3]).unwrap();
+    let ak = items.iter_mut().find(|i| i["shortname"] == "rifle.ak").unwrap();
+    let mut tool = ak.clone();
+    tool["itemid"] = serde_json::json!(77_120_202);
+    tool["shortname"] = serde_json::json!("tool");
+    tool["components"][0]["playerOnlyEntity"] = serde_json::json!(true);
+    ak["components"].as_array_mut().unwrap().push(serde_json::json!({"$type": "ItemModContainer", "capacity": 4}));
+    items.push(tool);
+    files[3] = serde_json::Value::Array(items).to_string();
+    let content = crate::sim::Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() };
+    let mut h = super::harness::Harness::with_content(|_| {}, content);
+    let item = |n: &&str| LoadItem { shortname: (*n).into(), amount: 1.0, skin: 0, blueprint: false };
+    let kit = |names: &[&str]| Loadout { strip: [true; 3], items: [Vec::new(), names.iter().map(item).collect(), Vec::new()], ..Default::default() };
+    let loadouts = vec![kit(&["rifle.ak", "tool"]), kit(&[&["rifle.ak", "tool"], more].concat())];
+    let defs = [(SCIENTIST, NpcDef { loadouts, ..Default::default() })].into();
+    h.sim.world_mut().insert_resource(crate::spawn_group::NpcDefs(defs));
+    h
+}
+
+/// accept-shop-v5's scientist 24172, alone in the window: no second one's id tells how many it took.
+#[test]
+fn an_unseen_npcs_loadout_says_how_many_ids_it_took() {
+    use crate::math::Vec3;
+    let mut h = with_scientist(&[]);
+    let w = h.sim.world_mut();
+    let n = crate::spawn_group::loadout::spawn_ids(w, SCIENTIST).unwrap();
+    assert_eq!(n, 9, "its own, 3 containers, the gun with its contents and entity, the tool with its entity");
+    let before = w.resource::<NetIds>().last();
+    crate::entity::spawn::create_entity(w, SCIENTIST, Vec3::new(0.0, 5.0, 0.0), Vec3::ZERO).unwrap();
+    let last = w.resource::<NetIds>().last();
+    assert_eq!(last - before, n);
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.stream.ids = serde_json::from_value(serde_json::json!({"unseen_npcs": [[last + 2, SCIENTIST]]})).unwrap();
+    w.insert_resource(pins);
+    crate::entity::id_pins::reserve_spawns(w);
+    let mut ids = w.resource_mut::<NetIds>();
+    assert_eq!([ids.take().0, ids.take().0], [last + 1, last + 2 + n]);
+}
+
+#[test]
+fn loadouts_of_different_sizes_say_nothing() {
+    let h = with_scientist(&["ammo.rifle"]);
+    assert_eq!(crate::spawn_group::loadout::spawn_ids(h.sim.world(), SCIENTIST), None);
+}
+
 /// held-loot-s39: crates made before the start mark roll their own contents, with more ids than vanilla's had: the last ones
 /// took the window's first three.
 #[test]

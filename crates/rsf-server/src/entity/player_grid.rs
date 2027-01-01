@@ -36,7 +36,7 @@ pub fn cell_rect(pos: PVec3, radius: f32) -> ((i32, i32), (i32, i32)) {
 /// transform's cell.
 #[crate::probe::hit]
 pub fn move_player(world: &mut World, e: Entity) {
-    super::entity_tree_port::move_entity(world, e);
+    move_entity(world, e);
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else { return };
     let new = cell(pos);
     let Some(old) = world.get::<Player>(e).and_then(|p| p.grid_cell).filter(|&c| c != new) else { return };
@@ -46,6 +46,18 @@ pub fn move_player(world: &mut World, e: Entity) {
     // Node.Remove's then Node.Add's OnNodeContentsChanged
     crate::npc::brain::wake_trigger::grid_changed(world, old);
     crate::npc::brain::wake_trigger::grid_changed(world, new);
+}
+
+/// `EntityTree.Move` from `TransformChanged`: an NPC's `PlayerGrid` cell is its `Grid`'s (both 32 m, both entered in
+/// ServerInit), so its change reaches the cells' subscribers; a [`Player`]'s own moves are [`move_player`]'s.
+pub fn move_entity(world: &mut World, e: Entity) {
+    let Some(cells) = super::entity_tree_port::move_entity(world, e) else { return };
+    if world.get::<Player>(e).is_some() || !super::trigger_subclass_port::prefab_is(world, e, "BasePlayer") {
+        return;
+    }
+    for c in cells {
+        crate::npc::brain::wake_trigger::grid_changed(world, c);
+    }
 }
 
 /// `BasePlayer.NetworkPositionTick`'s `Query.Server.Move` for the players about to broadcast a move

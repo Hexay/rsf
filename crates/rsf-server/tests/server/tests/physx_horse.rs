@@ -30,9 +30,18 @@ impl Rider {
 
     /// As `mounted`, on a vehicle of that prefab.
     pub fn on(prefab: &str) -> Rider {
+        Rider::with_rides(prefab, true)
+    }
+
+    /// On a horse without `rsf.physx.rides`.
+    pub fn unsimulated() -> Rider {
+        Rider::with_rides(HORSE, false)
+    }
+
+    fn with_rides(prefab: &str, rides: bool) -> Rider {
         let mut sim = boot();
         let w = sim.world_mut();
-        w.resource_mut::<crate::config::ServerConfig>().physx_rides = true;
+        w.resource_mut::<crate::config::ServerConfig>().physx_rides = rides;
         let at = flat(w);
         let id = w.resource::<crate::truth::Prefabs>().id_of(prefab).expect(prefab);
         let horse = crate::entity::spawn::create_entity(w, id, Vec3::new(at.x, at.y + 0.1, at.z), Vec3::ZERO).unwrap();
@@ -47,11 +56,33 @@ impl Rider {
         let (stream, _) = h.wake(1, beside);
         let mut r = Rider { h, stream, horse, player };
         r.hold(0, 32);
-        let entity = crate::deployable::ctx::net_id(r.h.sim.world(), horse);
-        let m = rsf_net::RpcMessage { entity, name_id: RPC_WANTS_MOUNT, args: vec![] };
-        r.h.send(1, rsf_net::Payload::encode(&m).unwrap());
-        assert!(r.rides(), "not in the saddle");
+        r.mount();
         r
+    }
+
+    pub fn mount(&mut self) {
+        let entity = crate::deployable::ctx::net_id(self.h.sim.world(), self.horse);
+        self.h.send(1, super::metabolism_fixture::rpc(entity, RPC_WANTS_MOUNT, vec![]));
+        assert!(self.rides(), "not in the saddle");
+    }
+
+    pub fn dismount(&mut self) {
+        let seat = crate::vehicle::seats_of(self.h.sim.world_mut(), self.horse)[0];
+        let entity = crate::deployable::ctx::net_id(self.h.sim.world(), seat);
+        self.h.send(1, super::metabolism_fixture::rpc(entity, crate::vehicle::mount::RPC_WANTS_DISMOUNT, vec![]));
+        assert!(!self.rides(), "still in the saddle");
+    }
+
+    /// Gets off; then another horse spawned `up` metres over the ground six metres away, the player beside it.
+    pub fn beside_a_new_one(&mut self, up: f32) {
+        self.dismount();
+        let at = self.at().position;
+        let w = self.h.sim.world_mut();
+        let id = w.resource::<crate::truth::Prefabs>().id_of(HORSE).unwrap();
+        let (x, ground) = (at.x + 6.0, w.resource::<crate::world::WorldInfo>().height.height(at.x + 6.0, at.z));
+        self.horse = crate::entity::spawn::create_entity(w, id, Vec3::new(x, ground + up, at.z), Vec3::ZERO).unwrap();
+        w.get_mut::<Transform>(self.player).unwrap().position = Vec3::new(x - 1.2, ground + 0.1, at.z);
+        crate::entity::player::update_network_group(w, self.player);
     }
 
     /// Whether the player sits in the saddle or a driver's seat.

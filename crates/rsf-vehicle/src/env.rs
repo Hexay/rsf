@@ -82,6 +82,10 @@ pub trait Env {
     fn horse_dung(&mut self, _ent: u64, _dt: f32) {}
     /// One step's forces on a simulated horse.
     fn horse_drive(&mut self, _ent: u64, _drive: &crate::horse_drive::Drive) {}
+    /// `TowingAttachment.FixedUpdate` of a towing horse; false once it let go.
+    fn still_towing(&mut self, _ent: u64) -> bool {
+        true
+    }
     /// A led horse's `inputProvider` `(GetMoveInput, GetSteerInput)`; `None`: its leader is gone, the lead ended.
     fn end_lead_or_inputs(&mut self, _ent: u64) -> Option<(f32, f32)> {
         None
@@ -275,6 +279,11 @@ pub trait Env {
     fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
         None
     }
+    fn health_fraction(&mut self, _ent: u64) -> f32 {
+        1.0
+    }
+    /// `rigidBody.AddRelativeForce(Vector3.up * velocity, ForceMode.VelocityChange)`
+    fn push_up(&mut self, _ent: u64, _velocity: f32) {}
     /// `transform.localEulerAngles.x` (the pose follows the spline: physics side).
     fn pitch(&mut self, _ent: u64) -> f32 {
         unimplemented!("transform.localEulerAngles")

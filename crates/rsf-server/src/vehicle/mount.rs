@@ -375,7 +375,10 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     }
     tick_history::record(world, player);
     colliders::move_colliders(world, player);
-    crate::entity::player_grid::move_player(world, player);
+    // gotcha: a seated NPC enters its new grid cell in its own tick, not as its seat moves
+    if sent || !npt {
+        crate::entity::player_grid::move_player(world, player);
+    }
 }
 
 /// port: BaseMountable.UpdateMountFlags — the seat's `Busy`, then its vehicle's (a car's, not its

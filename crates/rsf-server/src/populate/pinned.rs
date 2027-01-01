@@ -46,6 +46,8 @@ pub fn init(world: &mut World) {
         let placed = |w: &World, p: &WorldPin| places(w, &s, p);
         crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
         world.insert_resource(s);
+        // Gotcha: reads the spawner (the jungle's loadouts)
+        crate::entity::id_pins::reserve_spawns(world);
     }
     let mut sinks: Vec<WorldPin> = pinned.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));

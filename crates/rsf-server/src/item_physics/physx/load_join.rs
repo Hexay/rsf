@@ -58,6 +58,7 @@ fn join_car(world: &mut World, e: Entity) {
 fn reinsert_car(world: &mut World, e: Entity) {
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Some(i) = s.cars.iter().position(|c| c.e == e) else { return };
+    s.forget_tows(e);
     s.cars.remove(i).leave(&mut s.world);
     join_car(world, e);
 }

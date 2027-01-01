@@ -164,9 +164,7 @@ impl Nav for Live<'_> {
         crate::combat::hurt::seconds_since_attacked(self.w, self.e)
     }
     fn kill(&mut self) {
-        if crate::combat::hurt::die(self.w, self.e) {
-            crate::npc::corpse::on_killed(self.w, self.e);
-        }
+        super::events_api::kill(self.w, self.e);
     }
     fn mount_apc(&mut self, apc: Option<u64>) {
         super::events_api::mount_apc(self, apc)

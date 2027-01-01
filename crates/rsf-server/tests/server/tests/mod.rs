@@ -3,6 +3,7 @@
 mod animal_deaths;
 mod animals;
 mod arcade_host;
+mod drone_rc;
 mod turret_rc;
 mod turret_trigger;
 mod backpack_closed;
@@ -99,6 +100,7 @@ mod benches_upgrades;
 mod benches_upgrade_effects;
 mod blueprints_bench;
 mod children;
+mod coaling_shunt;
 mod coaling_tower;
 mod craft;
 mod craft_bench;
@@ -197,6 +199,7 @@ mod guns;
 mod guns_fixture;
 mod hammer;
 mod kill_regroup;
+mod lab_wakes;
 mod ladder_count;
 mod skin_fixture;
 mod vine;
@@ -321,6 +324,8 @@ mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
+mod physx_tow;
+#[cfg(feature = "physx")]
 mod physx_horse_harm;
 #[cfg(feature = "physx")]
 mod physx_boats;
@@ -379,6 +384,8 @@ mod player_world;
 mod event_world_cases;
 mod sentry_aim;
 mod sentry_live;
+mod jungle_loadout;
+mod seated_hits;
 mod vehicle_melee;
 mod vehicle_push;
 mod vehicle_updates;

@@ -70,6 +70,12 @@ pub(super) fn brake_input(v: &Vehicle) -> f32 {
     if v.flags & rsf_vehicle::flags::RESERVED14 == 0 { 1.0 } else { 0.0 }
 }
 
+/// `carSettings.canSleep`: off while towed.
+#[cfg(feature = "physx")]
+pub(in crate::vehicle) fn towed(v: &Vehicle) -> bool {
+    v.kind.is_siege() && v.flags & rsf_vehicle::flags::RESERVED14 != 0
+}
+
 /// `carSettings.disableHandbrakes`: set while pulled (Reserved12) or towed (Reserved14).
 pub(in crate::vehicle) fn handbrakes_disabled(v: &Vehicle) -> bool {
     v.kind.is_siege() && v.flags & (rsf_vehicle::flags::RESERVED12 | rsf_vehicle::flags::RESERVED14) != 0

@@ -188,7 +188,19 @@ pub fn is_looting(world: &World, player: Entity) -> bool {
 
 pub const SEND_UPDATE: &str = "PlayerLoot.SendUpdate";
 
-/// port: PlayerLoot.MarkDirty — one update 0.1 s later: on lockstep's handler, else `panel::loot_tick`'s.
+/// The due `SendUpdate`s without lockstep's handler, in InvokeHandler.LateUpdate's slot: after Update's work queues (food spoiling).
+pub fn late_send_updates(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Looting), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, l)| l.send_at.is_some_and(|t| t <= now)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    due.sort_unstable();
+    for (_, p) in due {
+        super::panel::send_update(world, p);
+    }
+}
+
+/// port: PlayerLoot.MarkDirty — one update 0.1 s later: on lockstep's handler, else [`late_send_updates`]'.
 #[crate::probe::hit]
 pub(crate) fn mark_dirty(world: &mut World, player: Entity) {
     let handler = world.contains_resource::<InvokeHandler>();

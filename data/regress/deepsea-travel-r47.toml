@@ -26,8 +26,11 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 684
-max_payload_diffs = 1
+max_state_diffs = 747
+max_payload_diffs = 0
 absent = []
 causes = []
-accepted = ["payloads 3 to 2, state differences 1546 to 1771; same cause [stack-1231ag] — let through: state≠ 1771>1546"]
+accepted = [
+    "payloads 3 to 2, state differences 1546 to 1771; same cause [stack-1231ag] — let through: state≠ 1771>1546",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 747>684",
+]

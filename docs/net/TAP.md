@@ -79,6 +79,8 @@ Random draws (`RandTap.cs`, `rand.jsonl`), the clock taps that share that file (
 save, frame, subscription, body clocks) and `CarShapesTap.cs`: docs/net/TAP-CLOCKS.md.
 Clock records have no `s1` and are not draws.
 
+A towing horse's joint per fixed step (`TowJointTap.cs`, `RSF_TAP_TOW=1`, towjoint.txt): both bodies and PhysX's data words.
+
 Named bodies per fixed step (`BodyStepTap.cs`, `RSF_TAP_BODYSTEPS=<net id or type name,…>`, bodysteps.jsonl): settings, colliders,
 shapes and nearby statics at the first `FixedUpdate`, then the transform and `Sc::BodyCore` at each and the step's
 contact points. `RSF_TAP_BODYSTEPS_ALL=1` adds every awake body and contact pair per step, `RSF_TAP_BODYSTEPS_SHAPES=1` the shapes at each,

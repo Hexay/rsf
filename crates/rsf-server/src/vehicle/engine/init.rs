@@ -101,6 +101,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             idle_fuel_per_sec: f.idle_fuel_per_sec,
             max_fuel_per_sec: f.max_fuel_per_sec,
             has_bell: f.has_bell,
+            hop: rsf_vehicle::hop::Hop { has: f.has_bunnyhop, last: 0.0 },
             sprint: f.human.map(|(_, time, regen)| (time, regen)),
             sprint_left: 1.0,
             ..Default::default()
@@ -116,7 +117,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             lift_dot_max: f.lift_dot_max,
             flares: !attack,
             last_engine_on_time: crate::sim::real_time(world, now),
-            last_push: 0.0,
+            last_push: vanilla_time_zero(world),
             attack: attack.then(|| {
                 let zero = vanilla_time_zero(world);
                 rsf_vehicle::attack_heli::Attack { failed_weapon_rpc: zero, failed_flare_rpc: zero, last_gunner_input: zero }
