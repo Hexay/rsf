@@ -9,6 +9,7 @@ use crate::entity::held_parent::{on_given_to_player, on_left_loot, on_left_playe
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::player::{Player, life};
+use crate::entity::player_inv_events::on_clothing_changed;
 use crate::entity::{Networkable, world_item};
 use crate::item::{Item, ItemContainer};
 use crate::item::moves::{BELT, MoveOpts, Moving, WEAR};
@@ -165,6 +166,9 @@ fn take_player(world: &mut World, player: Entity, container: usize, slot: i32) -
     let uid = c.items[c.slot(slot)?].uid;
     let mut item = c.remove(uid)?;
     on_left_player(world, &mut item);
+    if container == WEAR {
+        on_clothing_changed(world, player);
+    }
     Some(item)
 }
 
@@ -181,6 +185,9 @@ fn give_player(world: &mut World, player: Entity, item: Item, container: usize, 
     });
     if rest.is_none() {
         on_given_to_player(world, player, uid);
+        if container == WEAR {
+            on_clothing_changed(world, player);
+        }
     }
     rest
 }

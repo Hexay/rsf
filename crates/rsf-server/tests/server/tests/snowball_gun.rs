@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::guns_fixture::{Gunner, gun_files, gunner_with, v3};
 use super::harness::*;
-use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
+use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
 use crate::entity::{NetId, NetIndex};
 use crate::gather::give::{create, place};
 use crate::guns::magazine::Magazine;
@@ -107,6 +107,20 @@ fn without_a_snowball_the_gun_stays_as_it_is() {
     let mut g = armed(0, 20);
     reload(&mut g);
     assert_eq!(loaded(&g), (20, AMMO));
+}
+
+/// `BaseProjectile.SwitchAmmoTo` runs `ItemManager.DoRemoves`: what was used up before leaves the inventory it sends.
+#[test]
+fn an_ammo_switch_takes_used_up_items_out() {
+    let mut g = armed(1, 0);
+    let gun = g.gun;
+    let w = g.h.sim.world_mut();
+    let (p, gun) = (w.resource::<NetIndex>().0[&NetId(A_ID)], w.resource::<NetIndex>().0[&NetId(gun)]);
+    let uid = w.get::<PlayerInventory>(p).unwrap().containers.0[MAIN].items[0].uid;
+    crate::item::removes::remove_player_item(w, p, uid);
+    crate::guns::load::switch_ammo_to(w, p, gun, AMMO);
+    assert!(w.get::<PlayerInventory>(p).unwrap().containers.0[MAIN].items.is_empty());
+    assert_eq!(loaded(&g), (0, AMMO));
 }
 
 #[test]
