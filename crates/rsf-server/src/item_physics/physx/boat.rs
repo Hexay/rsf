@@ -115,7 +115,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         collision,
         com,
         tensor: com_field.is_none().then_some(rb.mass_frame).flatten().map(|m| m.1),
-        reports: info.is("BaseSubmarine"),
+        reports: info.is("BaseSubmarine") || info.is("PlayerBoat"),
         switched: crate::vehicle::switched_colliders::state(world, e),
     })
 }

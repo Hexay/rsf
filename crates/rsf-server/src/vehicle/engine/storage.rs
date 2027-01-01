@@ -39,7 +39,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         top_speed_boost: s.top_speed_boost,
         fuel_economy_boost: s.fuel_economy_boost,
     });
-    let seen = if saved.is_some() { Seen(None) } else { Seen(Some(vec![(-1, -1, -1)])) };
+    // gotcha: a fresh storage has a record too, its prefab's empty one
+    let fresh = loadout == EngineParts::default() && !world.contains_resource::<crate::stability::LoadingSave>();
+    let seen = if fresh { Seen(Some(vec![(-1, -1, -1)])) } else { Seen(None) };
     world.entity_mut(e).insert((Loadout(loadout), seen));
 }
 

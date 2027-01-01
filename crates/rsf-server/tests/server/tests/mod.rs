@@ -40,6 +40,7 @@ mod building;
 mod accessories;
 mod easter_basket;
 mod caboose_wires;
+mod car_admin_parts;
 mod car_attach;
 mod car_body;
 mod car_detach;
@@ -347,6 +348,8 @@ mod physx_nested;
 mod physx_player_boat;
 #[cfg(feature = "physx")]
 mod physx_player_boat_drive;
+#[cfg(feature = "physx")]
+mod physx_player_boat_junk;
 #[cfg(feature = "physx")]
 mod physx_player_boat_mass;
 #[cfg(feature = "physx")]
