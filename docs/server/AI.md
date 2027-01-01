@@ -77,6 +77,11 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   `IsTileFarFromShore` fails a tile at enqueue (truth shore map, not in a tunnel region).
   `+rsf.navtiles.sync 1`: each request builds and lands at once (after the requesting
   `ServerInit`), as det captures run: tools/tap `DetMode` forces `synchronous`.
+- No `rsf.navmesh` given, NPCs live, no lockstep (`bake.rs`, `worker.rs`): the navmesh starts empty and every tile is built
+  by 4 low-priority threads while the server runs, as `RebuildDefaultNavmesh`. A tick spends at most about 2 ms on it
+  (1 ms collecting entities, the rest landing); the map's statics are the workers' to find (`cells.rs`). Tiles land in
+  request order; one asked for again drops its pending build and lands last. Until a tile lands nothing samples there.
+  Without `shore.<size>.<seed>.bin` the far sea tiles are built too.
 - Overlap (`overlap.rs`): AABB, then a SAT of the collider's boxes/triangles against the tile box
   (an AABB-only hit widens the tile's y extent in the header).
 - Vehicles (`settle.rs`): moved > 1 m → `CheckNavmeshSettled` (1 s, 0.25 s) → old and new bounds.
@@ -161,6 +166,8 @@ entity. Moving navmeshes build in world space at the spawn pose (`buildTimeTrans
 then); ours never move after it, so the current matrices are the build ones.
 
 ## Server
+
+Animals, herd and NPCs walk one native navmesh (`navbuild/shared.rs`); replays and det runs keep a copy each (`+rsf.navmesh.own 1`).
 
 `+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh <file> +rsf.rustnative <libRustNative.so>`:
 `animal::brain` gives every non-puppet, live animal of a covered class a `Brain` (graph + bodies +
