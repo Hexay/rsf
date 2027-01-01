@@ -20,6 +20,7 @@ const IDEAL_TOPOLOGY: i32 = 0x80800;
 /// `Flags.Reserved12` (ragdolled), `Reserved10` (double saddle), `Reserved13` (swimming),
 /// `Reserved18` (sliding), `Reserved16` (led).
 const LEADING: i32 = crate::flags::RESERVED16;
+const TOWING: i32 = crate::flags::RESERVED14;
 const RAGDOLL: i32 = 0x20_0000;
 const DOUBLE_SADDLE: i32 = 0x4_0000;
 const SWIMMING: i32 = 0x40_0000;
@@ -29,7 +30,7 @@ pub(crate) fn swimming(v: &Vehicle) -> bool {
     v.flags & SWIMMING != 0
 }
 
-/// port: RidableHorse.VehicleFixedUpdate (TODO(exact): towing; drowning and
+/// port: RidableHorse.VehicleFixedUpdate (TODO(exact): drowning and
 /// collision damage only for a simulated body, else `nextCollisionDamageTime` keeps its cadence).
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     if v.flags & RAGDOLL != 0 {
@@ -85,12 +86,17 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             v.horse.was_sleeping = true;
             return;
         }
+        if v.flags & TOWING != 0 && !env.still_towing(v.id) {
+            v.flags &= !TOWING;
+        }
+        v.horse.towing = v.flags & TOWING != 0;
+        let towing = v.horse.towing;
         let speed = body.rig.map_or_else(|| env.speed(v.id), |r| crate::math::magnitude(r.velocity));
         let h = &mut v.horse;
         if h.was_sleeping || speed > 0.5 || body.angular_speed > 0.5 {
             h.last_moving = now;
         }
-        if !mounted && !leading && f64::from(now) > f64::from(h.last_moving) + 5.0 {
+        if !mounted && !leading && !towing && f64::from(now) > f64::from(h.last_moving) + 5.0 {
             h.asleep = true;
             h.run.air_time = 0.0;
             if body.rig.is_some() {

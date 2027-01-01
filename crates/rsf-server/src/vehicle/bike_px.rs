@@ -45,6 +45,15 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
         }
     });
     car_door::follow_state(env.world, env.e);
+    rsf_vehicle::hop::end_bunny_hop(env, v);
+}
+
+pub fn push_up(world: &mut World, e: Entity, velocity: f32) {
+    cars::with_car(world, e, |px, c| {
+        let q = px.state(c.id).q;
+        let up = rotate(rsf_physics::quat(q[0], q[1], q[2], q[3]), rsf_physics::v3(0.0, velocity, 0.0));
+        px.add_force_torque(c.id, arr(up), [0.0; 3], VELOCITY_CHANGE);
+    });
 }
 
 struct BikeEnv<'w> {

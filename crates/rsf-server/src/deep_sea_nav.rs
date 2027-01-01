@@ -99,8 +99,8 @@ fn island_at(world: &World, pos: rsf_physics::Vec3) -> Option<Entity> {
 
 #[crate::probe::hit]
 /// port: NPCSpawner.WaitingForNavMesh — an island's `monumentNavMesh.IsBuilding` (building until
-/// the generator reaches it), else the independent navmesh at the spawner; the default is built
-/// except during a fresh world's InitialSpawn ([`DefaultNavBuilding`]).
+/// the generator reaches it), else the independent navmesh at the spawner, else the default one: unbuilt while the
+/// map's is baked, and during a fresh world's InitialSpawn ([`DefaultNavBuilding`]).
 pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
     if world.contains_resource::<DefaultNavBuilding>() {
         return true;
@@ -110,7 +110,8 @@ pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
         Some(Some(IslandNav(None))) => false,
         Some(Some(IslandNav(Some(n)))) => !runtime::is_built(world, *n),
         // DungeonNavmesh.NavReady is true with ai.useunitynavmesh off, so `!AI.move` is the last word
-        None => runtime::building_at(world, [pos.x, pos.y, pos.z]).unwrap_or_else(|| !crate::npc::ai_move(world)),
+        None => runtime::building_at(world, [pos.x, pos.y, pos.z])
+            .unwrap_or_else(|| !crate::npc::navbuild::shared::default_built(world) || !crate::npc::ai_move(world)),
     }
 }
 
@@ -132,7 +133,6 @@ pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
         return crate::spawn_group::anchored::invoke(world, sender, LATE_SPAWN, delay);
     }
     let a = InvokeAction { key: Key::named(sender, LATE_SPAWN), id: 0, initial: delay, repeat: -1.0, random: 0.0 };
-    // TODO(exact): no InvokeHandler outside lockstep, so a live server drops LateSpawn (fresh InitialSpawn's and restored dwellings' NPCs wait for the group tick)
     match world.get_resource_mut::<InvokeHandler>() {
         Some(mut h) => h.queue_add(a),
         None => crate::determinism::boot_queue::hold(world, a),

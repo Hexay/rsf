@@ -90,7 +90,7 @@ impl NavReadyEnv for BoundAgent<'_> {
     }
 
     fn is_navmesh_built(&self) -> bool {
-        self.agent.is_some() && self.nav.is_some()
+        self.agent.is_some() && self.nav.is_some_and(NavMesh::is_built)
     }
 
     fn is_on_navmesh(&mut self) -> bool {

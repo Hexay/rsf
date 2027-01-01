@@ -11,10 +11,10 @@ use crate::World;
 use crate::joints::{D6, Joint, Revolute};
 
 /// `sizeof(D6JointData)` in words.
-const WORDS: usize = 120;
+pub(crate) const WORDS: usize = 120;
 /// eCOLLISION_ENABLED off; the flags Unity's own constraint carries.
-const FLAGS: u16 = 0x430;
-const MAX: f32 = f32::MAX;
+pub(crate) const FLAGS: u16 = 0x430;
+pub(crate) const MAX: f32 = f32::MAX;
 
 /// The serialized HingeJoint, for an axis across the body's Y: a D6 joint with `useSpring` (a ram's door), else a
 /// revolute one (a sidecar's, tap sidecar-drive-v1).
@@ -40,12 +40,12 @@ pub struct Hinge {
 }
 
 /// Unity's native Deg2Rad; the joint frame's half turn swaps the limits' signs.
-fn radians(a: f32) -> f32 {
+pub(crate) fn radians(a: f32) -> f32 {
     (a / 360.0 + a / 360.0) * std::f32::consts::PI
 }
 
 /// `PxQuat(PxMat33)`, `c` the columns.
-fn basis_rotation(c: [Vec3; 3]) -> [f32; 4] {
+pub(crate) fn basis_rotation(c: [Vec3; 3]) -> [f32; 4] {
     let [a, b, c] = c;
     let (t, q) = if c.z < 0.0 {
         if a.x > b.y {

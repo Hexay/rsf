@@ -126,7 +126,10 @@ pub fn sync(world: &mut World) {
     let (mut kept_vel, mut wheels_kept) = (Vec::new(), Vec::new());
     let (cars, gone): (Vec<_>, Vec<_>) = std::mem::take(&mut s.cars).into_iter().partition(|c| want.contains(&c.e));
     s.cars = cars;
-    gone.into_iter().for_each(|c| c.leave(&mut s.world));
+    for c in gone {
+        s.forget_tows(c.e);
+        c.leave(&mut s.world);
+    }
     for e in want {
         if world.get::<Engine>(e).is_some_and(|en| holds(world, e, &en.0.car.body.shapes)) {
             continue;
@@ -148,6 +151,7 @@ pub fn sync(world: &mut World) {
             let configured = old.door.as_ref().is_some_and(|d| d.configured);
             let settling = old.kinematic.then(|| s.world.kinematic_settling(old.id));
             wheels_kept.push((std::mem::take(&mut old.enabled), std::mem::take(&mut old.controls), settling, configured));
+            s.forget_tows(e);
             old.leave(&mut s.world);
             kept_vel.push((e, st.v, st.w, st.sleeping == 1));
         }

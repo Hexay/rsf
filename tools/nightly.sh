@@ -44,6 +44,9 @@ wt=${NIGHTLY_WT:-$(dirname "$base")/rf-nightly}
 git -C "$wt" checkout -q -f --detach "$tip" || exit 2
 cd "$wt" || exit 2
 git ls-files -z --others --exclude-standard -- data/tracked | xargs -0 -r rm -f --
+# the tests' scratch directories (<name>-<pid>): /tmp ran out of inodes on 2027-01-01
+find /tmp -xdev -mindepth 1 -maxdepth 1 -type d -user "$(id -un)" -mmin +720 -regextype posix-extended \
+  -regex '/tmp/(porttags|replay|rsf)-[a-z-]+-[0-9]+' -exec rm -rf -- {} + 2>/dev/null
 bin=$(tools/replay-at.sh "$tip" 2>"$log/replay-at.txt") || { ev "FAIL no binary for ${tip:0:9} ($log/replay-at.txt)"; exit 1; }
 say "tip ${tip:0:9}, binary $bin"
 export RSF_REGRESS_LEASE=$$

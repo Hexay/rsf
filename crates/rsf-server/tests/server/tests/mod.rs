@@ -249,6 +249,7 @@ mod livestock_feed;
 mod livestock_home;
 mod livestock_live;
 mod livestock_needs;
+mod navmesh_bake;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
@@ -320,6 +321,8 @@ mod physx_one_step_wheels;
 mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
+#[cfg(feature = "physx")]
+mod physx_tow;
 #[cfg(feature = "physx")]
 mod physx_horse_harm;
 #[cfg(feature = "physx")]

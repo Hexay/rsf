@@ -42,8 +42,8 @@ pub fn eval(ls: &mut Ls, leaf: &mut Leaf) -> bool {
     let b = ls.b.as_ref().map(|b| (b.rest.clone(), b.frisky.has_frisky_canter(), b.food_search_has_animation(), b.kick_has_animation(), b.canter_turn_has_animation()));
     let Some((rest, frisky, food_anim, kick_anim, canter_anim)) = b else { return false };
     match leaf {
-        // pin: records.rs (vanilla's navmesh build ends on a worker thread)
-        Leaf::IsNavmeshReady => ls.nav_ready(),
+        // pin: records.rs (vanilla's navmesh build ends on a worker thread); all there is without a navmesh of ours
+        Leaf::IsNavmeshReady => ls.nav_ready() && (ls.h.nav.is_none() || ls.h.navmesh_ready()),
         Leaf::HasTarget => AnimalEnv::find_target(ls).is_some(),
         Leaf::TargetIsInSafeZone => guards::target_is_in_safe_zone(&mut ls.h),
         Leaf::IsInSafeZone => ls.own_in_safe_zone(),
