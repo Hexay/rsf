@@ -23,6 +23,14 @@ name = "bv4-bake"
 path = "src/bin/bv4_bake.rs"
 
 [[bin]]
+name = "hull-bake"
+path = "src/bin/hull_bake.rs"
+
+[[bin]]
+name = "hull-check"
+path = "src/bin/hull_check.rs"
+
+[[bin]]
 name = "convex-cook"
 path = "src/bin/convex_cook.rs"
 
