@@ -1,6 +1,7 @@
 //! Scientist2FSM graph: structure from the decompile's InitShared, and the no-target cycle.
 
 use rsf_ai::fsm::{Fsm, Host, Status};
+use rsf_ai::scientist::target::Payload;
 use rsf_ai::scientist::{Kind, Leaf, graph};
 
 #[derive(Default)]
@@ -14,7 +15,7 @@ struct Mock {
 impl Host for Mock {
     type State = Kind;
     type Leaf = Leaf;
-    type Payload = ();
+    type Payload = Payload;
     fn now(&self) -> f64 {
         self.now
     }
@@ -25,14 +26,14 @@ impl Host for Mock {
     fn should_refresh_fast(&mut self) -> bool {
         false
     }
-    fn enter(&mut self, _: &str, _: &mut Kind, _: &()) -> Status {
+    fn enter(&mut self, _: &str, _: &mut Kind, _: &Payload) -> Status {
         Status::NONE
     }
     fn update(&mut self, _: &str, k: &mut Kind, _: f32) -> Status {
         if *k == Kind::Patrol && self.path_done { Status::SUCCESS } else { Status::NONE }
     }
     fn exit(&mut self, _: &str, _: &mut Kind) {}
-    fn eval(&mut self, l: &mut Leaf, _: &mut ()) -> bool {
+    fn eval(&mut self, l: &mut Leaf, _: &mut Payload) -> bool {
         matches!(l, Leaf::IsNavmeshReady) && self.ready
     }
 }

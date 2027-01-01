@@ -167,6 +167,8 @@ mod npc_points;
 mod npc_door_navmesh;
 mod npc_dwelling_restart;
 mod npc_ship_navmesh;
+#[cfg(feature = "physx")]
+mod npc_sci2_fight;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npc_near;
@@ -443,6 +445,7 @@ mod persist_background;
 mod persist_loaded;
 mod pings;
 mod pinned_point_effect;
+mod pinned_views;
 mod persist_vanilla;
 mod pins;
 mod plugin_moves;

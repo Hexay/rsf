@@ -10,7 +10,7 @@ pub mod boot_pose;
 mod convars;
 mod critter;
 mod death;
-mod detect;
+pub(crate) mod detect;
 mod encounter;
 mod entry_pins;
 pub mod env;
@@ -18,7 +18,7 @@ pub mod fire;
 pub mod food;
 mod frog;
 pub(crate) mod gen2;
-mod guard_env;
+pub(crate) mod guard_env;
 pub mod hazards;
 mod host;
 mod hurt;
@@ -27,7 +27,7 @@ mod montage;
 mod nav_ready;
 mod networking;
 pub mod noise;
-mod npc_target;
+pub(crate) mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
@@ -118,6 +118,8 @@ pub struct Ai {
     pub corpse_teams: HashMap<u32, String>,
     /// Each Gen2 prefab's `State_Dead.deathStatName` by prefab id (`life_stats::death_stats`).
     pub death_stats: HashMap<u32, String>,
+    /// Each `ScientistNPC2` prefab's serialized fields by prefab id.
+    pub scientists: HashMap<u32, sci2::fields::Fields>,
     /// The NPC food / fire / noise managers (hazards.rs).
     pub hazards: hazards::Managers,
 }
@@ -242,9 +244,10 @@ pub fn init(world: &mut World) {
     let nav = crate::npc::navbuild::shared::of(world, None, None);
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
     let (teams, corpse_teams) = (rsf_ai::prefab::teams(&text), rsf_ai::prefab::corpse_source_teams(&text));
-    let gen2 = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);
-    let death_stats = std::fs::read_to_string(gen2).map_or_else(|_| HashMap::new(), |t| super::life_stats::death_stats(&t));
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams, corpse_teams, death_stats, hazards: Default::default() });
+    let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
+    let gen2 = std::fs::read_to_string(truth.join(rsf_ai::motion_curves::FILE)).unwrap_or_default();
+    let (death_stats, scientists) = (super::life_stats::death_stats(&gen2), sci2::fields::load(&truth, &gen2));
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams, corpse_teams, death_stats, scientists, hazards: Default::default() });
     food::seed(world);
     fire::seed(world);
     trace::install(world);
@@ -425,7 +428,7 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
 
 /// `f` with a lent-out `ai` back in the world: a brain's hit lands while it holds `ai` (a tick's
 /// bite, an invoke's `DoDamage`), and the target brain's `on_hurt` needs it to react.
-pub(super) fn with_ai<R>(world: &mut World, ai: &mut Ai, f: impl FnOnce(&mut World) -> R) -> R {
+pub(crate) fn with_ai<R>(world: &mut World, ai: &mut Ai, f: impl FnOnce(&mut World) -> R) -> R {
     world.insert_resource(std::mem::take(ai));
     let r = f(world);
     *ai = world.remove_resource::<Ai>().unwrap_or_default();
@@ -462,6 +465,19 @@ fn start_pass_pins(world: &mut World, on: bool) -> bool {
     true
 }
 
+/// A scientist's turn, the pass's terrain layers back in the world for it.
+fn scientist_job(world: &mut World, ai: &mut Ai, grids: &sight::Grids, layers: &mut Option<crate::world::layers::TerrainLayers>, e: Entity, now: f64) -> Option<bool> {
+    if !sci2::is_brained(world, e) {
+        return None;
+    }
+    if let Some(l) = layers.take() {
+        world.insert_resource(l);
+    }
+    let ran = sci2::run_job(world, ai, grids, e, now);
+    *layers = world.remove_resource();
+    ran
+}
+
 /// The frame's brains: attach new animals, then tick each (`tick::tick`).
 pub fn frame(world: &mut World) {
     let now = crate::clocks::vanilla::time(world);
@@ -474,14 +490,16 @@ pub fn frame(world: &mut World) {
     livestock::frame(world);
     let mark = queue::queued(world);
     let Some(mut ai) = world.remove_resource::<Ai>() else {
-        sci2::attach_new(world);
-        queue::run_list(world, false, |w, e| sci2::run_job(w, e, now).unwrap_or(true));
+        let mut none = Ai::default();
+        sci2::attach_new(world, &none);
+        let grids = sight::Grids::of(world, &[]);
+        queue::run_list(world, false, |w, e| sci2::run_job(w, &mut none, &grids, e, now).unwrap_or(true));
         return;
     };
     let lent = hazards::lend(world, &mut ai);
     let animals = scan::animals(world);
     attach(world, &mut ai, &animals);
-    sci2::attach_new(world);
+    sci2::attach_new(world, &ai);
     queue::sort_new(world, mark);
     sci2::apply_wakes(world);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
@@ -493,7 +511,7 @@ pub fn frame(world: &mut World) {
             // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
             let uid = world.get::<Networkable>(e).map(|n| n.id.0);
             if world.get::<Brain>(e).is_none()
-                && let Some(ran) = livestock::run_job(world, &ai, &grids, e, now).or_else(|| sci2::run_job(world, e, now))
+                && let Some(ran) = livestock::run_job(world, &ai, &grids, e, now).or_else(|| scientist_job(world, &mut ai, &grids, &mut layers, e, now))
             {
                 return ran;
             }

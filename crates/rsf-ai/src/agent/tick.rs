@@ -65,12 +65,16 @@ impl Agent {
     /// `Tick` up to the movement: what to follow this frame, None when it only turned, slowed or lost its path.
     pub(super) fn plan_step(&mut self, nav: &NavMesh, fr: Frame) -> Option<Step> {
         let w = f64::from;
-        // TODO: isScientist without an override faces the senses' eye (the host's)
         if self.p.update_rotation
             && let Some(d) = self.override_dir
         {
             let q = rotation::look_rotation_native(math::normalize_xz(d));
             self.rotation = rotation::store_rotation(rotation::rotate_towards_mono(self.rotation, q, self.p.angular_speed * fr.dt));
+            self.cached_forward = None;
+        } else if self.p.update_rotation
+            && let Some(f) = self.ext.eye_forward
+        {
+            self.rotation = rotation::store_rotation(rotation::look_rotation_native(math::normalize_xz(f)));
             self.cached_forward = None;
         }
         if !self.following || self.paused || self.stopped {

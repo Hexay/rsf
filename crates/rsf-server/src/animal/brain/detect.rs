@@ -15,7 +15,7 @@ use super::hazards::WorldHazards;
 use super::sight::ServerSight;
 use crate::entity::{NetId, NetIndex};
 
-pub(super) struct ServerDetect<'w> {
+pub(crate) struct ServerDetect<'w> {
     pub sight: ServerSight<'w>,
     pub agent: Option<&'w Agent>,
     pub nav: Option<&'w NavMesh>,
@@ -144,7 +144,7 @@ impl DetectEnv for ServerDetect<'_> {
 /// The detection steps of one sense tick (`Sight::tick_with`'s `detect`): TickHearing (a critter's
 /// `ISimpleHearingReceiver.OnHeardNoise` per noise heard), TickFoodDetection, TickFireDetection;
 /// true when `onFireMelee` fired.
-pub(super) fn run(d: &mut Detect, sight: &mut Sight, senses: &Senses, env: &mut ServerDetect, me: &Me, hearing: Option<&mut Hearing>) -> bool {
+pub(crate) fn run(d: &mut Detect, sight: &mut Sight, senses: &Senses, env: &mut ServerDetect, me: &Me, hearing: Option<&mut Hearing>) -> bool {
     let w = env.sight.world;
     super::hazards::with_read(w, |m| {
         let heard = d.tick_hearing(sight, senses, env, me, &m.noise);

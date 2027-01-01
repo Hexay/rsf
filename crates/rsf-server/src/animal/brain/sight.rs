@@ -185,11 +185,7 @@ impl SightWorld for ServerSight<'_> {
     }
 
     fn line_occluded(&mut self, a: [f32; 3], b: [f32; 3]) -> bool {
-        let (a, b) = (rsf_physics::v3(a[0], a[1], a[2]), rsf_physics::v3(b[0], b[1], b[2]));
-        let d = b - a;
-        let len = d.length();
-        let Some(ph) = self.world.get_resource::<crate::physics::Physics>() else { return false };
-        len > 0.0 && ph.game().trace(a, d * (1.0 / len), 0.0, len, SIGHT_MASK, None).is_some()
+        occluded(self.world, a, b, SIGHT_MASK)
     }
 
     fn smoke_between(&self, _: [f32; 3], _: [f32; 3]) -> bool {
@@ -197,12 +193,27 @@ impl SightWorld for ServerSight<'_> {
     }
 }
 
+/// `Senses.IsLineOccluded(a, b, mask)`.
+pub(crate) fn occluded(world: &World, a: [f32; 3], b: [f32; 3], mask: i32) -> bool {
+    let (a, b) = (rsf_physics::v3(a[0], a[1], a[2]), rsf_physics::v3(b[0], b[1], b[2]));
+    let d = b - a;
+    let len = d.length();
+    let Some(ph) = world.get_resource::<crate::physics::Physics>() else { return false };
+    len > 0.0 && ph.game().trace(a, d * (1.0 / len), 0.0, len, mask, None).is_some()
+}
+
 /// The brain's owner for the sense tick, at the agent's pose when it has one.
 pub fn me(world: &World, e: Entity, pose: ([f32; 3], [f32; 4]), now: f64) -> Option<Me> {
     let n = world.get::<Networkable>(e)?;
-    let b = world.resource::<Prefabs>().get(n.prefab_id)?.bounds?;
+    let prefab = world.resource::<Prefabs>().get(n.prefab_id)?;
+    let b = prefab.bounds?;
     let s = bounds::scale_of(world, e);
     let mut me = Me::new(n.id.0, pose.0, pose.1, v(s), v(b.center), v(b.extents));
+    if prefab.is("ScientistNPC2") {
+        // TODO(exact): an animal's IsInCombat (the same flag) is left false
+        me.in_combat = crate::base::flags::has(world, e, crate::base::flags::RESERVED3);
+        me.center = crate::npc::sci2::eye_position(world, e, pose.0);
+    }
     me.day = !crate::metabolism::sun::is_night(world);
     me.now = now;
     Some(me)
