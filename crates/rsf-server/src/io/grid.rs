@@ -36,8 +36,10 @@ pub struct Grid {
     boxes: Vec<(Entity, i32)>,
     /// `insertedFuses`: box, item uid.
     fuses: Vec<(Entity, u64)>,
-    /// `stageChangeWorkQueue` restarted: it runs in this frame's `ServerMgr.Update`.
-    queue_running: bool,
+    /// `stageChangeWorkQueue.isRunning`: it runs in this frame's `ServerMgr.Update`.
+    pub(super) queue_running: bool,
+    /// Its run begun in an earlier frame.
+    pub(super) stage_run: Option<super::grid_stage_run::StageRun>,
     /// Containers seen at the last box scan.
     inventories: usize,
     /// The `ConsoleVars::stamp` `conv` was read at.
@@ -196,7 +198,7 @@ pub fn frame(world: &mut World) -> Option<i32> {
             }
         }
     }
-    let run = std::mem::take(&mut g.queue_running);
+    let run = g.queue_running;
     let stage = g.stage(world).unwrap_or(0);
     world.insert_resource(g);
     set_graph_state(world);
@@ -219,6 +221,7 @@ pub fn server_tick(world: &mut World) {
         let stage = pg::calculate_current_stage(g.stages.as_deref().unwrap_or(&[]), g.fuses.len(), &g.conv);
         if current_stage(world, m) != stage || !g.has_ticked_once {
             g.queue_running = true;
+            g.stage_run = None;
             changed = Some((stage, g.boxes.iter().map(|b| b.0).collect::<Vec<_>>()));
         }
     }

@@ -105,6 +105,8 @@ struct Full {
     #[serde(flatten)]
     conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
     #[serde(flatten)]
+    stage_runs: crate::io::grid_stage_run::StageRunPins,
+    #[serde(flatten)]
     standing: super::standing::StandingPins,
     #[serde(flatten)]
     warm: crate::entity::warm_cache::WarmPins,
@@ -199,6 +201,7 @@ pub struct SpawnPins {
     pub plants: crate::farming::pins::PlantPins,
     pub chickens: crate::deployable::farm::pins::ChickenPins,
     pub conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
+    pub stage_runs: crate::io::grid_stage_run::StageRunPins,
     pub standing: super::standing::StandingPins,
     /// Caches vanilla held from before the capture (`entity::warm_cache`).
     pub warm: crate::entity::warm_cache::WarmPins,
@@ -285,6 +288,7 @@ impl SpawnPins {
             plants: f.plants,
             chickens: f.chickens,
             conveyors: f.conveyors,
+            stage_runs: f.stage_runs,
             standing: f.standing,
             warm: f.warm,
             players: f.players,

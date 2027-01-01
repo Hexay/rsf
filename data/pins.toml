@@ -58,6 +58,7 @@
 "presence_sends_by_user" = ["BasePlayer.LifeStoryUpdate", "BasePlayer.UpdateTimeCategory"]
 "chicken_ticks" = ["FarmableAnimal.QueueHappinessTick", "FarmableAnimal.TickHappiness"]
 "conveyor_frames" = ["IndustrialConveyor.RunConveyor"]
+"stage_runs" = ["PowergridStageChangeWorkQueue.RunList"]
 # animals / NPCs (animal/pins.rs, npc/pins.rs, npc/greeting_pins.rs)
 "greeting_runs" = ["NPCShopKeeper.Greeting"]
 # (live brains behind +rsf.ai / +rsf.npc.live port some of these; replays puppet by default)

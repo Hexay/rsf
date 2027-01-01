@@ -49,6 +49,19 @@ fn tag_loot(recs: &mut [Rec], loot: &[(usize, u64, f64)]) {
     }
 }
 
+/// The outfit drawn inside each `NPCShopKeeper.ServerInit` call gets the keepers' tag.
+fn tag_keepers(recs: &mut [Rec]) {
+    for i in 0..recs.len() {
+        if recs[i].site != "NPCShopKeeper.ServerInit" {
+            continue;
+        }
+        let depth = recs[i].depth;
+        for r in recs[..i].iter_mut().rev().take_while(|r| r.depth > depth).filter(|r| r.site == "NPCPlayer.EquipLoadout") {
+            r.tag = rsf_server::spawn_group::KEEPER_TAG;
+        }
+    }
+}
+
 /// [`tag_loot`] from `loot` records derived after the load (`loot_ticks::derive`, a tap without
 /// ClockTap's hook): each carries its `SpawnLoot` call's own `t`.
 pub fn tag_derived_loot(recs: &mut [Rec], loot: &[crate::clock_ticks::Rec]) {
@@ -116,6 +129,7 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
         out.push(r);
     }
     tag_loot(&mut out, &loot);
+    tag_keepers(&mut out);
     Ok(out)
 }
 
@@ -231,6 +245,15 @@ mod tests {
         tag_loot(&mut recs, &[(3, 77, 0.0), (5, 78, 9.0)]);
         let tags: Vec<u64> = recs.iter().map(|r| r.tag).collect();
         assert_eq!(tags, [77, 77, 77, 77, 0, 0]);
+    }
+
+    #[test]
+    fn a_keepers_outfit_is_the_one_drawn_inside_its_server_init() {
+        let (outfit, keeper) = ("NPCPlayer.EquipLoadout", "NPCShopKeeper.ServerInit");
+        let mut recs = [rec(outfit, 0, 1), rec(outfit, 1, 2), rec(keeper, 0, 3), rec(outfit, 0, 4), rec(outfit, 1, 5), rec("Other", 0, 6)];
+        tag_keepers(&mut recs);
+        let tags: Vec<bool> = recs.iter().map(|r| r.tag == rsf_server::spawn_group::KEEPER_TAG).collect();
+        assert_eq!(tags, [false, true, false, false, false, false]);
     }
 
     #[test]
