@@ -91,8 +91,7 @@ fn of_min_max(lo: Vec3, hi: Vec3) -> Bounds {
     Bounds { center: [c.x, c.y, c.z], extents: [e.x, e.y, e.z] }
 }
 
-/// The world's; none without its records, colliders or [`ANY`].
-/// TODO(exact): the loaded mine dungeons' (`ProceduralDynamicDungeon.UpdateNavMesh`).
+/// The world's; none without its records, colliders or [`ANY`]. Mine dungeons' follow (`runtime::dungeon`).
 pub(super) fn of_world(world: &World, payload: &Payload) -> IndNavs {
     let parts = || {
         let any = File::read(&world.resource::<crate::config::ServerConfig>().truth.join(ANY))?;

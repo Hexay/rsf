@@ -238,16 +238,21 @@ impl File {
         self.live.iter().filter(|l| l.active && l.entity.is_none() && l.path == l.root).map(|l| (l.root.as_str(), l.size))
     }
 
+    /// Its `prefabs`, and the navmeshes a live entity's root got from its `MonumentNavMesh` (mine dungeons).
     pub fn prefabs(self) -> std::collections::HashMap<u32, PrefabNav> {
-        self.prefabs.into_iter().map(|p| (p.prefab_id, p)).collect()
+        let added = self.live.iter().filter(|l| l.active && l.path == l.root).filter_map(|l| {
+            let prefab_id = l.entity.as_ref()?.get("prefabID")?.as_u64()?.try_into().ok()?;
+            Some(PrefabNav { prefab_id, position: [0.0; 3], rotation: [0.0, 0.0, 0.0, 1.0], size: l.size, can_move: l.can_move, build_on_enable: false, force_hi_res: l.force_hi_res })
+        });
+        added.chain(self.prefabs).map(|p| (p.prefab_id, p)).collect()
     }
 }
 
 /// The world's indnav truth file's (`path`) active navmeshes over the default's `payload`; none when unreadable.
 pub fn load(path: &std::path::Path, payload: &Payload) -> IndNavs {
-    let Some(mut file) = File::read(path) else { return IndNavs::default() };
-    let navs = std::mem::take(&mut file.live).into_iter().filter(|l| l.active);
-    let navs = navs.map(|l| IndNav::new(l.root, v3(l.position[0], l.position[1], l.position[2]), l.rotation, l.size, l.can_move, l.force_hi_res, payload));
+    let Some(file) = File::read(path) else { return IndNavs::default() };
+    let navs = file.live.iter().filter(|l| l.active);
+    let navs = navs.map(|l| IndNav::new(l.root.clone(), v3(l.position[0], l.position[1], l.position[2]), l.rotation, l.size, l.can_move, l.force_hi_res, payload));
     IndNavs(navs.collect(), file.prefabs())
 }
 
