@@ -1,7 +1,7 @@
 //! `SteeringWheel` (SteeringWheel.cs:474-690): its deployment, record, code lock RPCs and the station finish it asks for.
 //! Its privilege's list: `privilege::vehicle_privilege`; the lock: [`super::boat_lock`].
 //! `ServerSteeringRotation` once turned: `vehicle::player_boat_steering`.
-//! TODO(exact): `RequestFinishBuildingFromWheel`, `CheckSeatClipping` while mounted.
+//! TODO(exact): `CheckSeatClipping` while mounted.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -12,6 +12,7 @@ use crate::base::flags::{LOCKED, RESERVED17};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
+use crate::gather::give::{GiveReason, give_item};
 use crate::privilege::cache_port::simple_privilege_is_authed;
 use crate::privilege::vehicle_privilege::{add_player, of_wheel};
 
@@ -22,14 +23,17 @@ pub fn handler(key: &str) -> Option<Handler> {
         "SteeringWheel.RPC_RequestNewCode" => Some(rpc_request_new_code),
         "SteeringWheel.ReceiveClientRotation" => Some(crate::vehicle::player_boat_steering::receive_client_rotation),
         "SteeringWheel.RequestFinishBuilding" => Some(request_finish_building),
+        "SteeringWheel.RequestFinishBuildingFromWheel" => Some(request_finish_building_from_wheel),
         "SteeringWheel.RequestEditBoat" => Some(request_edit_boat),
         "SteeringWheel.RequestDeployAndEditBoat" => Some(request_deploy_and_edit_boat),
         _ => None,
     }
 }
 
+pub const CLASS: &str = "SteeringWheel";
+
 pub fn is_wheel(world: &World, e: Entity) -> bool {
-    ctx::is(world, e, "SteeringWheel")
+    ctx::is(world, e, CLASS)
 }
 
 /// port: SteeringWheel.ServerInit — a fresh one's `ServerSteeringRotation`; `CreatePrivilege` is `children::spawn`'s.
@@ -176,6 +180,32 @@ fn current_station(world: &World, player: Entity) -> Option<Entity> {
 fn request_finish_building(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if let Some(station) = current_station(world, rpc.player) {
         boat_finish::finish_building(world, station, Some(rpc.player));
+    }
+    Ok(())
+}
+
+/// port: SteeringWheel.RequestFinishBuildingFromWheel — a deployed station goes back to the player as its item.
+#[crate::probe::hit]
+fn request_finish_building_from_wheel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let Some(station) = current_station(world, rpc.player) else { return Ok(()) };
+    let is_static = ctx::prefab(world, station).is_some_and(|p| p.fields.base.boat_station.as_ref().is_some_and(|s| s.is_static));
+    if !boat_finish::finish_building(world, station, Some(rpc.player)) || is_static {
+        return Ok(());
+    }
+    if let Some(mut p) = world.get_mut::<crate::building::Placed>(station) {
+        p.boat.killed_during_wheel_finish = true;
+    }
+    crate::entity::kill::kill(world, station);
+    if crate::events::cargo::sub_entities_port::get_parent_player_boat(world, Some(rpc.target), false).is_none() {
+        return Ok(());
+    }
+    if let Some(mut item) = crate::vehicle::player_boat_deploy::station(world).and_then(|(id, _)| crate::item_create::create(world, id, 1)) {
+        crate::item_create::set_ownership_by(world, &mut item, rpc.player, crate::base::pickup::OWNERSHIP_PICKED_UP);
+        give_item(world, rpc.player, item, GiveReason::PickedUp);
+    }
+    if let Some(fx) = crate::events::raw_field(world, rpc.target, "finishBuildingEffect").and_then(|v| v.as_str().map(str::to_owned)) {
+        let zero = rsf_physics::Vec3::ZERO;
+        crate::combat::effects::run_on(world, &fx, rpc.target, 0, zero, zero, 0, 0);
     }
     Ok(())
 }

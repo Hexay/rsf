@@ -19,7 +19,7 @@ use crate::truth::{ItemDefinitions, PrefabInfo, Prefabs, StringPool};
 
 pub const RPC_PICKUP_START: u32 = 1_191_093_595;
 /// `ItemOwnershipPhrases.PickedUp.token`.
-const OWNERSHIP_PICKED_UP: &str = "ownership.pick_up";
+pub const OWNERSHIP_PICKED_UP: &str = "ownership.pick_up";
 const ITEM_HAS_LOCK: &str = "pickuperrors_itemhaslock";
 const ITEM_INVENTORY_MUST_BE_EMPTY: &str = "pickuperror_iteminventorymustbeempty";
 const ITEM_HAS_ATTACHMENT: &str = "pickuperrors_itemhasattachment";
