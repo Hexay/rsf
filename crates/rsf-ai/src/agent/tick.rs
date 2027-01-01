@@ -20,16 +20,31 @@ pub struct Frame {
     pub time: f32,
 }
 
+/// The next waypoint and how far the path's end and its resting distance are.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Step {
+    pub waypoint: V3,
+    pub remaining: f32,
+    pub stopping: f32,
+    pub steering: bool,
+}
+
 impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Tick
     /// Whether it followed its path: `MoveInternal` then ends in a door opener's `TryOpenDoors` (the host's).
     pub fn tick(&mut self, nav: &NavMesh, fr: Frame) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Tick");
-        let moved = self.tick_inner(nav, fr);
+        let step = self.plan_step(nav, fr);
+        let moved = step.is_some();
+        match step {
+            Some(_) if self.p.can_swim => self.unported("RustNavMeshAgent: a swimmer ticked without its water (tick_swimmer)"),
+            Some(s) => self.follow(nav, s, fr.dt),
+            None => {}
+        }
         if !self.rebind_pending {
             self.prev = self.next;
         }
-        moved
+        moved && !self.p.can_swim
     }
 
     /// The no-path branch's `currentSpeed` decay.
@@ -47,7 +62,8 @@ impl Agent {
         }
     }
 
-    fn tick_inner(&mut self, nav: &NavMesh, fr: Frame) -> bool {
+    /// `Tick` up to the movement: what to follow this frame, None when it only turned, slowed or lost its path.
+    pub(super) fn plan_step(&mut self, nav: &NavMesh, fr: Frame) -> Option<Step> {
         let w = f64::from;
         if self.p.update_rotation
             && let Some(d) = self.override_dir
@@ -65,11 +81,11 @@ impl Agent {
             if !self.following {
                 self.ensure_anchor_valid_after_rebuild(nav);
                 if self.rebind_pending {
-                    return false;
+                    return None;
                 }
             }
             self.idle_speed(fr);
-            return false;
+            return None;
         }
         let steer = self.steers();
         let rest = self.resting(self.stopping());
@@ -91,7 +107,7 @@ impl Agent {
                 };
                 if !ok {
                     self.reset_path();
-                    return false;
+                    return None;
                 }
             }
         }
@@ -100,13 +116,13 @@ impl Agent {
         }
         if self.corners.is_empty() {
             self.reset_path();
-            return false;
+            return None;
         }
         let waypoint = self.corners[0];
         let remaining = self.remaining_along_corners();
         if self.last_is_end && remaining <= rest {
             self.reset_path();
-            return false;
+            return None;
         }
         if steer {
             self.pending_optimize = Some(self.corners[1.min(self.corners.len() - 1)]);
@@ -116,12 +132,7 @@ impl Agent {
                 self.dirty = true;
             }
         }
-        if self.p.can_swim {
-            self.unported("RustNavMeshAgent: swimming path following");
-            return false;
-        }
-        self.follow(nav, waypoint, remaining, rest, steer, fr.dt);
-        true
+        Some(Step { waypoint, remaining, stopping: rest, steering: steer })
     }
 
     fn plan_from(&self, nav: &NavMesh, start: &mut u64, to: V3) -> Option<super::NavPath> {
@@ -200,7 +211,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePathFollowing
     /// The queued job for this agent, run and applied at once (each agent's corridor is its own).
-    fn follow(&mut self, nav: &NavMesh, waypoint: V3, remaining: f32, stopping: f32, steering: bool, dt: f32) {
+    fn follow(&mut self, nav: &NavMesh, Step { waypoint, remaining, stopping, steering }: Step, dt: f32) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.CalculatePathFollowing");
         let sp = self.following_speed(remaining, stopping);
         let clamp = self.last_is_end && self.corners.len() == 1;

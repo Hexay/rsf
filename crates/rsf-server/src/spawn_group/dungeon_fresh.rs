@@ -25,10 +25,10 @@ use crate::truth::{Prefabs, StringPool};
 const FLOOR_HEIGHT: f32 = 25.0;
 
 #[derive(Debug, Clone)]
-struct DungeonPrefab {
+pub(super) struct DungeonPrefab {
     exit_portal: u32,
-    resolution: i32,
-    spacing: f32,
+    pub(super) resolution: i32,
+    pub(super) spacing: f32,
     /// `cellPrefabReferences`' paths.
     cells: Vec<String>,
 }
@@ -74,9 +74,10 @@ pub fn load(world: &mut World, json: &Value) {
         let exit_point = c.get("exitPoint").filter(|x| !x.is_null()).map(|x| (vec(x, "$position"), quat(x, "$rotation")));
         f.cells.insert(pool.get(path), CellPrefab { entities, exit_point });
     }
-    if !f.dungeons.is_empty() {
-        world.insert_resource(f);
+    if f.dungeons.is_empty() {
+        return tracing::warn!("spawngroups.json has no dungeon prefabs: a new portal leads nowhere");
     }
+    world.insert_resource(f);
 }
 
 fn add(a: Vec3, b: Vec3) -> Vec3 {
@@ -87,7 +88,7 @@ fn stored(q: Quat) -> crate::entity::bounds::StoredRotation {
     crate::entity::bounds::StoredRotation::new(rsf_physics::quat(q.x, q.y, q.z, q.w))
 }
 
-fn is(world: &World, e: Entity, t: &str) -> bool {
+pub(super) fn is(world: &World, e: Entity, t: &str) -> bool {
     world.get::<crate::entity::Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is(t))
 }
 
@@ -206,8 +207,7 @@ fn try_find_free_network_group(world: &mut World) -> Option<Vec3> {
 }
 
 /// port: ProceduralDynamicDungeon.ServerInit (not loading): `baseseed = seed = Random.Range(0,
-/// 12345567)`, DoGeneration, the exit portal at the entrance cell's `exitPointHack`.
-/// TODO: CreateAIZ, the monument navmesh build.
+/// 12345567)`, DoGeneration, the exit portal at the entrance cell's `exitPointHack`. TODO: CreateAIZ.
 #[crate::probe::hit]
 fn dungeon_server_init(world: &mut World, e: Entity) {
     if !fresh(world, e) {
@@ -229,50 +229,18 @@ fn dungeon_server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// A loaded dungeon's `baseseed` (what `ProceduralDynamicDungeon.Load` takes), from its restored
-/// record (`Save` networks it, so it is not disk-only).
-pub fn saved_seed(world: &World, e: Entity) -> Option<u32> {
-    world.get::<crate::entity::saved::Restored>(e)?.0.procedural_dungeon.as_ref().map(|d| d.seed)
-}
-
-/// port: ProceduralDynamicDungeon.PostServerLoad → DoGeneration from each loaded dungeon's saved
-/// seed (`dungeon_cells` keeps truth's cells for one without). Runs once the spawn groups load,
-/// so its cells' groups awake into them. An older dump without the dungeon's prefab record takes
-/// the class defaults (`gridResolution` 6, `gridSpacing` 12).
-#[crate::probe::hit]
-pub fn post_server_load(world: &mut World) {
-    let at: Vec<Vec3> = world.resource::<SpawnGroups>().dungeons.iter().map(|d| d.position).collect();
-    for pos in at {
-        let Some((e, ..)) = super::entity_at(world, pos) else { continue };
-        let Some(seed) = saved_seed(world, e) else { continue };
-        let Some(def) = def_of(world, e) else { continue };
-        do_generation(world, e, pos, &def, seed);
-        let cells = world.get::<DungeonCells>(e).map_or(0, |c| c.0.len());
-        tracing::debug!(target: "rsf_server::spawn_group", "dungeon at {pos:?}: {cells} cells from saved seed {seed}");
-    }
-}
-
-fn def_of(world: &World, e: Entity) -> Option<DungeonPrefab> {
+/// An older dump without the dungeon's prefab record takes the class defaults (`gridResolution` 6, `gridSpacing` 12).
+pub(super) fn def_of(world: &World, e: Entity) -> Option<DungeonPrefab> {
     let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
     let def = world.get_resource::<FreshDungeons>().and_then(|f| f.dungeons.get(&prefab).cloned());
     Some(def.unwrap_or(DungeonPrefab { exit_portal: 0, resolution: 6, spacing: 12.0, cells: Vec::new() }))
-}
-
-/// The dungeon `e`'s `gridResolution`.
-pub fn resolution(world: &World, e: Entity) -> Option<i32> {
-    def_of(world, e).map(|d| d.resolution)
-}
-
-/// The dungeon `e`'s `gridSpacing`.
-pub fn spacing(world: &World, e: Entity) -> Option<f32> {
-    def_of(world, e).map(|d| d.spacing)
 }
 
 /// port: ProceduralDynamicDungeon.DoGeneration → GenerateGrid: the cells (each cell's groups awake
 /// in `spawnedCells` order), their colliders, the dungeon record InitSpawnGroups walks. The
 /// entrance cell's prefab and position.
 #[crate::probe::hit]
-fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &DungeonPrefab, seed: u32) -> Option<(u32, Vec3)> {
+pub(super) fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &DungeonPrefab, seed: u32) -> Option<(u32, Vec3)> {
     let h = def.resolution as f32 * def.spacing * 0.5;
     let origin = Vec3::new(pos.x - h, pos.y, pos.z - h);
     let grid = dungeon_grid::generate(seed, def.resolution);
@@ -295,12 +263,19 @@ fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &DungeonPrefab, s
     }
     world.entity_mut(e).insert(DungeonCells(cells));
     crate::entity::colliders::rebuild_colliders(world, e);
+    crate::npc::navbuild::runtime::dungeon(world, e);
     let mut s = world.resource_mut::<SpawnGroups>();
     let d = super::data::Dungeon { position: pos, entrance: entrance.map(|x| x.1), cells: record };
     let bits = |v: Vec3| [v.x, v.y, v.z].map(f32::to_bits);
-    match s.dungeons.iter_mut().find(|x| bits(x.position) == bits(pos)) {
+    let i = s.dungeons.iter().position(|x| bits(x.position) == bits(pos)).unwrap_or(s.dungeons.len());
+    match s.dungeons.get_mut(i) {
         Some(x) => *x = d,
         None => s.dungeons.push(d),
+    }
+    // at boot the start list holds it (`boot_invokes`)
+    if let Some(mut h) = world.get_resource_mut::<crate::entity::invoke_handler::InvokeHandler>() {
+        h.queue_add(super::action(e, super::invokes::INIT_SPAWN_GROUPS, 1.0, -1.0, 0.0));
+        world.entity_mut(e).insert(super::DungeonIndex(i));
     }
     entrance
 }

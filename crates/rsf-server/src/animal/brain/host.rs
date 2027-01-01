@@ -3,7 +3,6 @@
 //! the guards (`fsm::Host`) and the bodies' leaves (env.rs), and queues the RPCs it sends.
 
 use bevy_ecs::prelude::*;
-use rsf_ai::agent::tick::Frame;
 use rsf_ai::animal::{Kind, Leaf};
 use rsf_ai::fsm::{self, Status, guards};
 use rsf_ai::math;
@@ -60,6 +59,9 @@ pub struct Host {
     pub(super) heal: bool,
     /// `crate::npc::ai_move` as the tick starts (Trans_IsNavmeshReady).
     pub(super) ai_move: bool,
+    pub(super) height: crate::world::height::HeightMap,
+    /// `Reserved1`, with this tick's changes (agent_side.rs).
+    pub(super) swimming: bool,
 }
 
 /// [`Host::target_mounted`] for `target`.
@@ -151,14 +153,8 @@ impl Host {
             montage_invokes: Vec::new(),
             heal: false,
             ai_move: crate::npc::ai_move(world),
-        }
-    }
-
-
-    /// `RustNavMeshAgent.Tick` after the FSM's.
-    pub(super) fn agent_tick(&mut self) {
-        if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
-            a.tick(nav, Frame { dt: self.dt, smooth_dt: self.smooth_dt, time: self.now as f32 });
+            height: world.resource::<crate::world::WorldInfo>().height.clone(),
+            swimming: crate::base::flags::has(world, e, crate::base::flags::RESERVED1),
         }
     }
 

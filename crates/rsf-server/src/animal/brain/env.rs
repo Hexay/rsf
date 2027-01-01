@@ -266,7 +266,7 @@ impl AnimalEnv for Host {
     }
 
     fn swimming(&mut self) -> bool {
-        false
+        self.swimming
     }
 
     fn play_root_motion(&mut self, clip: &Clip) -> MontageId {

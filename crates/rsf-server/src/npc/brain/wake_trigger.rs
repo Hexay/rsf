@@ -33,7 +33,7 @@ fn v3(v: &Value) -> V3 {
 }
 
 /// SetupAI ran: `Bootstrap.StartServer`'s AiManager block (`!nav_disable && npc_enable`).
-pub(super) fn setup_ai_ran(world: &World) -> bool {
+pub(crate) fn setup_ai_ran(world: &World) -> bool {
     crate::npc::npc_enable(world) && !crate::conn::convars::flag(world, "aimanager.nav_disable", false)
 }
 

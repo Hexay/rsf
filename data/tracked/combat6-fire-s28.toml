@@ -24,3 +24,13 @@ after = 67
 commit = "523e2dae1"
 wave = "nightly-20270101-023046"
 branches = []
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 66
+after = 67
+commit = "225fc1740"
+wave = "20270101-181014-stack-0102w"
+branches = ["stack-0102w"]

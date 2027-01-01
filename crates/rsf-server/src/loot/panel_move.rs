@@ -58,10 +58,10 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     if slot >= -1 && shopfront_items::refuses_take(world, src, player, uid) {
         return Ok(true);
     }
+    crate::vehicle::horse_inventory::loot::refresh_filter(world, src);
     let Some(mut c) = source::get(world, player, src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
-            || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount)
-            || crate::vehicle::horse_inventory::loot::move_from(world, player, src, uid, container, slot, amount);
+            || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount);
         return Ok(moved);
     };
     let root_locked = c.is_locked();
@@ -102,6 +102,9 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
             flush(world, player);
         } else if nested_loot::run(world, player, src, &m, &item) {
             shopfront_items::changed(world, src);
+            if crate::vehicle::horse_inventory::loot::is_horse(world, src) {
+                crate::vehicle::horse_inventory::loot::on_inventory_dirty(world, src);
+            }
             flush(world, player);
         } else {
             tracing::debug!(target: "rsf_server::validate", "MoveItem from loot: no container {container}");
@@ -173,8 +176,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     Ok(true)
 }
 
-/// The open loot source's item `uid` (`PlayerLoot.FindItem`): a box (nested too), a sleeper or a
-/// corpse or a horse.
+/// The open loot source's item `uid` (`PlayerLoot.FindItem`): a box or a horse (nested too), a sleeper or a
+/// corpse.
 fn loot_item(world: &World, player: Entity, src: Entity, uid: u64) -> Option<Item> {
     if let Some(mut c) = source::get(world, player, src).cloned() {
         return nested::holder_mut(&mut c, uid).and_then(|h| h.find(uid).map(|i| h.items[i].clone()));
@@ -183,5 +186,4 @@ fn loot_item(world: &World, player: Entity, src: Entity, uid: u64) -> Option<Ite
         .get::<PlayerInventory>(src)
         .and_then(|inv| inv.containers.item(uid).cloned())
         .or_else(|| crate::combat::corpse_loot::find_item(world, src, uid).map(|(_, i)| i))
-        .or_else(|| crate::vehicle::horse_inventory::loot::find_item(world, player, src, uid))
 }

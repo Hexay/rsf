@@ -81,12 +81,12 @@ fn should_repull(w: &mut World, v: &Vector) -> Out {
 
 /// No Unity agent, so `velocity_ns` (`GroundEnv` answers as ours' agents run).
 fn desired_velocity(w: &mut World, v: &Vector) -> Out {
-    ret(V::Floats(agent(w, v, |a, _| a.desired_velocity(&mut GroundEnv { physics: None, dt: 0.0 }))?.to_vec()))
+    ret(V::Floats(agent(w, v, |a, _| a.desired_velocity(&mut GroundEnv::dry(None, 0.0)))?.to_vec()))
 }
 
 fn adjust_current_speed(w: &mut World, v: &Vector) -> Out {
     let (stop, remaining, stopping, dt) = (arg::<bool>(v, "shouldStopAtDestination")?, arg::<f32>(v, "remainingDistance")?, arg::<f32>(v, "stoppingDistance")?, arg::<f32>(v, "dt")?);
-    agent(w, v, |a, _| a.adjust_current_speed_from_desired_speed(stop, remaining, stopping, dt, &GroundEnv { physics: None, dt }))?;
+    agent(w, v, |a, _| a.adjust_current_speed_from_desired_speed(stop, remaining, stopping, dt, &GroundEnv::dry(None, dt)))?;
     Ok(None)
 }
 

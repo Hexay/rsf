@@ -17,7 +17,7 @@ use crate::watch::Field;
 fn generated(w: &World, e: Entity) -> Option<Option<Layout>> {
     is(w, e, "ProceduralDynamicDungeon").then(|| {
         w.get::<DungeonCells>(e)?;
-        Some(layout(super::dungeon_fresh::saved_seed(w, e)?, super::dungeon_fresh::resolution(w, e)?))
+        Some(layout(super::dungeon_load::saved_seed(w, e)?, super::dungeon_load::resolution(w, e)?))
     })
 }
 

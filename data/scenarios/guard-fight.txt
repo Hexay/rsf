@@ -1,0 +1,5 @@
+# Server side of data/repro/guard-fight.txt, big map (out/det/world): the rigs' guards go (they never respawn), so the probes'
+# prefab filter leaves the scene's own; the bot, tagged after its join, is brought to full health every quarter second.
+16 debug.deleteEntitiesByShortname scientist2
+200-1000/100 rsf.tag bot BasePlayer
+204-7000/8 rsf.set bot _health 100

@@ -1,0 +1,214 @@
+# Call records for data/repro/guard-fight.txt (docs/net/PROBES.md): what two Scientist2 and a Scientist2 Heavy sense, decide
+# and shoot at a player, and what they, two ScientistNPC_Heavy and a horse drop. Draws: det-record's every-site log.
+# Order within a frame: `seq` is one counter over all of these (ServerMgr.Update, FSMComponent.Tick, which the FSM queue's RunJob
+# calls after SenseComponent.Tick, RustNavMeshAgent.Tick, NpcShootingComponent.Update); `f` and `tt` are the frame's.
+# The prefab filter also holds for the rigs' guards: data/scenarios/guard-fight.txt removes them before the first bot joins.
+
+[[probe]]
+fn = "ServerMgr.Update"
+args = []
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMComponent.Tick"
+args = []
+watch = ["this.CurrentState.Name", "this.nextRefreshTime"]
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMComponent.SetState"
+args = []
+watch = ["newState.Name", "this.CurrentState.Name", "takenBy", "payload"]
+when = { prefab = "scientist2" }
+frame = true
+stack = 4
+
+[[probe]]
+fn = "Rust.Ai.Gen2.Scientist2FSM.Hurt"
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.Scientist2FSM_Heavy.Hurt"
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Tick"
+args = []
+watch = ["this.Target", "this.entitiesWeAreAwareOf", "this.recentAttackers", "this.EyePosition",
+  "this.baseEntity.transform.position", "this.baseEntity.transform.rotation", "this.Target.transform.position"]
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TrySetTarget"
+watch = ["this.Target"]
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+stack = 3
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.ClearTarget"
+watch = ["this.Target"]
+when = { prefab = "scientist2" }
+frame = true
+stack = 3
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Hurt"
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.NoteAttacker"
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.FindTarget"
+args = []
+ret = true
+changes = true
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.CanSeeFromAt"
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+stack = 2
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.IsLineOccluded"
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+stack = 2
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcShootingComponent.Update"
+args = []
+watch = ["this.AllowShooting", "this.AllowBeingAccurate", "this.OnlyShootIfTargetIsVisible", "this.burstEndTime", "this.nextBurstBeginTime",
+  "this.weapon.primaryMagazine.contents", "this.weapon.nextAttackTime", "this.Agent.IsSprinting", "this.Senses.Target",
+  "this.Senses.Target.transform.position", "this.baseEntity.transform.position", "this.baseEntity.transform.rotation"]
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcShootingComponent.CheckIfShouldMiss"
+watch = ["target.estimatedSpeed", "target.estimatedVelocity"]
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcShootingComponent.CalculateSpreadOffset"
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcShootingComponent.CanShootFromAt"
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcShootingComponent.GetMuzzleEstimatedPositionOnServer"
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcShootingComponent.Reload"
+args = []
+watch = ["this.weapon.primaryMagazine.contents"]
+when = { prefab = "scientist2" }
+frame = true
+
+# the gun is `this`: guards' guns and no other NPC's fire here
+[[probe]]
+fn = "BaseProjectile.ServerUse"
+args = []
+watch = ["parameters.damageModifier", "parameters.speedModifier", "parameters.useBulletThickness", "parameters.useProtectionForNPCs",
+  "parameters.originOverride.m03", "parameters.originOverride.m13", "parameters.originOverride.m23",
+  "parameters.originOverride.m02", "parameters.originOverride.m12", "parameters.originOverride.m22",
+  "this.primaryMagazine.contents", "this.nextAttackTime", "this.parentEntity.uid"]
+frame = true
+cap = 200
+
+[[probe]]
+fn = "BaseProjectile.CreateProjectileEffectClientside"
+args = ["prefabName", "pos", "velocity", "seed", "distanceOverride"]
+frame = true
+cap = 200
+
+[[probe]]
+fn = "BasePlayer.Hurt"
+state = ["_health", "lifestate", "playerFlags"]
+when = { user = [76561190000000000] }
+clock = true
+rng = true
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Tick"
+watch = ["this.nextPositionWS", "this.speed", "this.velocity", "this.hasPath", "this.IsPaused", "this.destinationWS", "this.overrideDirectionWS",
+  "this.baseEntity.transform.position", "this.baseEntity.transform.rotation"]
+when = { prefab = "scientist2" }
+frame = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"
+overrides = true
+watch = ["this.Name"]
+ret = true
+when = { prefab = "scientist2" }
+frame = true
+
+# loot: who drops what, in which order
+[[probe]]
+fn = "HumanNPC.ApplyLoot"
+args = []
+watch = ["this.loadoutname", "this.LootSpawnSlots.*.onlyWithLoadoutNamed", "this.LootSpawnSlots.*.probability", "this.LootSpawnSlots.*.numberToSpawn"]
+rng = true
+clock = true
+frame = true
+
+[[probe]]
+fn = "LootSpawn.SpawnIntoContainer"
+watch = ["this.name"]
+rng = true
+clock = true
+frame = true
+stack = 3
+cap = 400
+
+[[probe]]
+fn = "RidableHorse.OnDied"
+save = true
+state = ["flags", "_health", "lifestate", "currentHitch", "transform.position", "transform.rotation"]
+graph = ["children", "currentHitch"]
+rng = true
+clock = true
+frame = true
+
+[[probe]]
+fn = "RidableHorse.SetupCorpse"
+frame = true
+
+[[probe]]
+fn = "RidableHorse.EatFromHitch"
+state = ["_health", "currentStamina", "currentMaxStamina", "maxStamina", "nextEatTime", "lastEatTime"]
+rng = true
+clock = true
+frame = true
+
+[[probe]]
+fn = "RidableHorse.ReplenishFromFood"
+like = "RidableHorse.EatFromHitch"
+frame = true
