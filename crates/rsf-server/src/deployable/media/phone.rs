@@ -70,8 +70,7 @@ pub fn is_phone(world: &World, e: Entity) -> bool {
 }
 
 /// port: PhoneController.ServerInit (+ the classes' `Load`) — a saved phone keeps
-/// its number, name, saved numbers and voicemail list; a new one draws a number. Held phones
-/// are not server-initialised by ours, so a mobile phone is set up on its first call.
+/// its number, name, saved numbers and voicemail list; a new one draws a number.
 /// port: PhoneController.PostServerLoad
 #[crate::probe::hit]
 pub fn ensure(world: &mut World, e: Entity) {
@@ -106,9 +105,7 @@ pub fn ensure(world: &mut World, e: Entity) {
     }
     let number = phone.number;
     world.entity_mut(e).insert(phone);
-    if !mobile || world.get::<crate::entity::held::Held>(e).is_some_and(|h| h.owner.is_some()) {
-        register(world, e, number);
-    }
+    register(world, e, number);
 }
 
 /// `serverState`, the other phone's number: `SetClientState` to the group.
