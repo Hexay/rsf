@@ -11,8 +11,8 @@
 - A live server is the `rsf-server` binary built with the feature: `config::boot` sets the three under its cfg files and its
   command line. Off: `rsf.physx 0` in `server.cfg`, or `+rsf.physx 0`. `ServerConfig::from_args` alone (tests, tools, bots) has
   all three at 0, and tools/replay names its values itself (`server.rs`, `det/run.rs`).
-- Built without the feature, without truth `layers.json` or with `+rsf.colliders none`, the server logs why and starts as with
-  all three at 0 (`item_physics::live_physx`). A missing collider library stops the start, PhysX or not.
+- Built without the feature, with `+rsf.colliders none` or where PhysX can't make a scene, the server logs why and starts as with
+  all three at 0 (`item_physics::live_physx`). A missing truth `layers.json` or collider library stops the start, PhysX or not.
 - A save doesn't know the switch: made with either, it loads with the other, every entity where it stood. Speeds aren't saved. With
   PhysX off a vehicle saved in the air stays there; with it on again it falls.
 - The scene is built at server start (0.7 s and 0.08 GB on a 2000 map). With `rsf.physx` it enters the world at the first fixed
