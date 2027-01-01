@@ -388,7 +388,8 @@ panther 10, tiger 2, sea 1 each; no vectors reference any of them.
   Each gets its own record (`prefab::state_fields`, shared with the wolf).
 - rsf-server:
   - `is_predator` includes the crocodile, and `predator::build` builds its graph.
-  - `hurt` runs CrocodileFSM.Hurt. TODO(exact): its PlayServerAdditive.
+  - `hurt` runs CrocodileFSM.Hurt and sends its PlayServerAdditive (predator_hurt.rs, hurt.rs).
+  - Shore distance and direction come from `ShoreMap` (truth's file, maps 1000.12345 and 2000.2026 only).
   - EncounterEndTrans comes from CrocHandles.
   - `rsf.croc.live 1` gives crocodiles a brain (`brained`).
 - Off (default) the crocodiles stay pinned. With croc.live on, every croc-only body is still `Body::None`
@@ -401,11 +402,9 @@ panther 10, tiger 2, sea 1 each; no vectors reference any of them.
 Port order (next pushes), with what each needs:
 1. CrocIntimidate (healthFraction timer), CrocTurn (SignedAngle → turn90L/R/180 on PlayAnimationRM), and
    AttackWithTracking (Track + invoked DoDamage: OnAttacked, strafe-dodge, DoPush). Tiger shares it.
-2. GoBackToWater / TryAmbushUnderwater: already ported in fsm/states/movers.rs, not dispatched. They need
-   HuntEnv `coarse_vector_to_shore` (TODO: TerrainTexturing shore map; rsf-vehicle shore.rs may port it),
-   `terrain_height` (rsf-server world/height.rs) and the agent's swimming (`Reserved1`; ours never swims).
+2. GoBackToWater / TryAmbushUnderwater: already ported in fsm/states/movers.rs, not dispatched.
 3. CrocCharge: stamina, the Surprise/ResetSurprise invokes (tapped draw sites), lastAttackedTime,
-   SetSpeedRatio, desiredSwimDepth, a player's estimatedVelocity.
+   SetSpeedRatio, desiredSwimDepth.
 4. MoveToBreakFoundation / CrocBreakFoundation (building damage), ApproachFood / BringFoodBackToWater
    (NpcFoodManager.Remove, the corpse's Reserved3 flag, a fixed-time MovePosition of its rigidbody).
 - Gotcha: `Bodies::set_roam_home` looks up "Roam", but the croc's roam `_Name` is "roam" (restore TODO).

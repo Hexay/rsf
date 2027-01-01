@@ -48,21 +48,44 @@ impl Wet<'_> {
 
 /// A swimmer's `OnEnable` sync, on `e` of the world (`a`: its agent, just bound).
 pub(super) fn settle(world: &mut World, e: Entity, a: &mut Agent) {
+    if a.p.can_swim {
+        in_water(world, e, |env| a.settle(env));
+    }
+}
+
+/// `a`'s tick in the agent pass (agents.rs), on `e` of the world.
+pub(super) fn tick(world: &mut World, e: Entity, a: &mut Agent, nav: &NavMesh, fr: Frame) {
     if !a.p.can_swim {
+        a.tick(nav, fr);
         return;
     }
+    in_water(world, e, |env| {
+        env.forward = math::rotate(a.rotation, [0.0, 0.0, 1.0]);
+        a.tick_swimmer(nav, fr, env);
+    });
+}
+
+/// `f` with the water swimmer `e` is in; its flag changes land after.
+fn in_water(world: &mut World, e: Entity, f: impl FnOnce(&mut GroundEnv<'_>)) {
     let mut swimming = flags::has(world, e, RESERVED1);
     let mut changed = Vec::new();
     let mut env = GroundEnv::dry(None, crate::determinism::start::delta(world));
     let height = &world.resource::<WorldInfo>().height;
     env.wet = Some(Wet { layers: world.get_resource::<TerrainLayers>(), height, swimming: &mut swimming, flags: &mut changed });
-    a.settle(&mut env);
+    f(&mut env);
     for (flag, on) in changed {
         super::critter::set_networked_flag(world, e, flag, on);
     }
 }
 
 impl Host {
+    /// The world sync a swimmer's FSM calls left owing: vanilla's wrote the transform at once.
+    pub(super) fn agent_settle(&mut self) {
+        if let Some((a, _, mut env)) = self.agent_side().filter(|(a, ..)| a.p.can_swim) {
+            a.settle(&mut env);
+        }
+    }
+
     /// The agent, its navmesh and its engine side.
     pub(super) fn agent_side(&mut self) -> Option<(&mut Agent, &NavMesh, GroundEnv<'_>)> {
         let a = self.parts.agent.as_mut()?;
@@ -74,7 +97,7 @@ impl Host {
         Some((a, self.nav.as_ref()?, env))
     }
 
-    /// `RustNavMeshAgent.Tick` after the FSM's.
+    /// `RustNavMeshAgent.Tick` of a host kept between frames (the livestock's).
     pub(super) fn agent_tick(&mut self) {
         let fr = Frame { dt: self.dt, smooth_dt: self.smooth_dt, time: self.now as f32 };
         let Some((a, nav, mut env)) = self.agent_side() else { return };

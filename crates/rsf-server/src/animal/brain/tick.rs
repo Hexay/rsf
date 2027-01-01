@@ -1,6 +1,6 @@
 //! One brain's tick: senses, the FSM (an animal graph on [`Host`], a predator's on
-//! `predator::Predator` over it: predator_tick.rs), the agent and montage, then the world writes
-//! the host queued, landed once the brain is back.
+//! `predator::Predator` over it: predator_tick.rs), then the world writes the host queued, landed
+//! once the brain is back. The agent ticks later (agents.rs).
 
 use bevy_ecs::prelude::*;
 use rsf_ai::animal::{basic, critter};
@@ -67,10 +67,11 @@ pub(super) fn land(world: &mut World, e: Entity, l: Left, place_pose: bool) {
     }
 }
 
-/// `queued`: the senses + FSM tick run this frame (`super::queue`).
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>, queued: bool) {
-    let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
-    let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
+/// `queued`: the senses + FSM tick run this frame (`super::queue`). Whether its agent ticks too
+/// (`super::agents`): not a dead or ragdolled one's.
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>, queued: bool) -> bool {
+    let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return false };
+    let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return false };
     let now = crate::clocks::vanilla::time(world);
     let mut parts = parts.into_inner();
     let pose = pose_of(&parts, &tf);
@@ -78,12 +79,13 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         parts.ragdoll_at = None;
         brain.parts = Some(Excl(parts));
         world.entity_mut(e).insert(brain);
-        return super::death::start_ragdoll(world, e);
+        super::death::start_ragdoll(world, e);
+        return false;
     }
     if world.get::<Combat>(e).is_some_and(|c| c.dead) && brain.fsm.current() == Some(brain.handles.dead) {
         brain.parts = Some(Excl(parts));
         world.entity_mut(e).insert(brain);
-        return;
+        return false;
     }
     let fire_melee = queued && super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
     if queued {
@@ -122,13 +124,11 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
             (h, writes, net) = (back, Some(w), n);
         }
     }
-    h.agent_tick();
-    if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])
-        && let Some(a) = &mut h.parts.agent
-    {
-        a.position = p;
-    }
+    h.agent_settle();
+    super::critter::keep_asleep_pose(&mut h.parts, [tf.position.x, tf.position.y, tf.position.z]);
     let (mut parts, left) = give_back(world, ai, layers, h);
+    // the FSM's own moves (Warp, root motion) write the transform at once
+    let fsm_moved = left.pose != pose;
     let frog = super::frog::take_queued(&mut parts);
     brain.parts = Some(Excl(parts));
     world.entity_mut(e).insert(brain);
@@ -136,13 +136,13 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         if let Some(q) = frog {
             super::frog::queue(world, e, q);
         }
-        land(world, e, left, true);
+        land(world, e, left, fsm_moved);
         if let Some(w) = writes {
             super::predator_tick::land(world, e, w);
         }
     });
-    // TODO(exact): vanilla's agent moves after the whole FSM queue, so this send precedes `place`
     if let Some(i) = net {
         crate::npc::networking::tick(world, e, &i);
     }
+    true
 }

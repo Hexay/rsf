@@ -36,6 +36,7 @@ mod boat_netting;
 mod boat_parts;
 #[cfg(feature = "physx")]
 mod boat_push;
+#[cfg(feature = "physx")]
 mod boat_release;
 mod boat_wheel;
 mod building;
@@ -262,6 +263,8 @@ mod livestock_live;
 mod livestock_needs;
 mod navmesh_bake;
 mod animal_swim;
+mod animal_swim_track;
+mod animal_croc;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;

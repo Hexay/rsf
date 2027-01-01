@@ -23,8 +23,9 @@ pub trait TargetEnv: ScientistEnv {
     fn consume_surprise(&mut self, id: u64) -> Option<bool>;
     /// `status.isInWaterCached` on the kept status; `None` = no status.
     fn in_water_cached(&mut self, id: u64) -> Option<bool>;
-    /// `Senses.FindTargetLKP(out lkp, applyHeightOffset, predict)`.
-    fn target_lkp(&mut self, height_offset: bool, predict: bool) -> Option<V3>;
+    /// `Senses.FindTargetLKP(out lkp, applyHeightOffset, predict, ignoreCrouch)`; vanilla's
+    /// defaults are false, false, true.
+    fn target_lkp(&mut self, height_offset: bool, predict: bool, ignore_crouch: bool) -> Option<V3>;
     /// `target.transform.position`.
     fn entity_position(&mut self, id: u64) -> Option<V3>;
     fn non_npc_player(&mut self, id: u64) -> bool;
@@ -47,6 +48,21 @@ pub trait TargetEnv: ScientistEnv {
     fn world_to_nav_dir(&mut self, d: V3) -> V3;
     /// `Agent.SetDestinationWithParams(dst, autoBraking, gait)` (nav space).
     fn set_destination(&mut self, dst: V3, auto_braking: bool, gait: Gait) -> bool;
+    /// `Senses.EyePosition`.
+    fn eye_position(&mut self) -> V3;
+    /// `Agent.Pause(this)` / `Agent.Unpause(this)`.
+    fn pause_agent(&mut self);
+    fn unpause_agent(&mut self);
+    /// `Agent.Move(delta)` (nav space) of an agent facing an override direction.
+    fn move_agent(&mut self, delta: V3);
+    /// `Agent.angularSpeed`.
+    fn angular_speed(&mut self) -> f32;
+    fn set_angular_speed(&mut self, v: f32);
+    /// `Shooting.AllowShooting`.
+    fn shooting_allowed(&mut self) -> bool;
+    fn allow_shooting(&mut self);
+    /// `Shooting.AllowShooting = allow; Shooting.AllowBeingAccurate = accurate`.
+    fn set_shooting(&mut self, allow: bool, accurate: bool);
 }
 
 fn target_status(e: &mut impl TargetEnv) -> Option<Status> {
@@ -65,7 +81,7 @@ fn target_is_low_health(e: &mut impl TargetEnv) -> bool {
 /// port: Rust.Ai.Gen2.Trans_IsFlankedByTarget.EvaluateInternal
 fn is_flanked(e: &mut impl TargetEnv, previous: &mut Option<V3>) -> bool {
     rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsFlankedByTarget.EvaluateInternal");
-    let Some(lkp) = e.target_lkp(true, false) else { return false };
+    let Some(lkp) = e.target_lkp(true, false, true) else { return false };
     let at = e.owner_position();
     if let Some(p) = *previous
         && math::distance(p, lkp) > 2.0
@@ -80,7 +96,7 @@ fn is_flanked(e: &mut impl TargetEnv, previous: &mut Option<V3>) -> bool {
 /// port: Rust.Ai.Gen2.Trans_IsTargetLkpInOurZone.EvaluateInternal
 fn lkp_in_our_zone(e: &mut impl TargetEnv) -> bool {
     rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsTargetLkpInOurZone.EvaluateInternal");
-    let Some(lkp) = e.target_lkp(false, false) else { return false };
+    let Some(lkp) = e.target_lkp(false, false, true) else { return false };
     if e.in_zone(lkp) {
         return true;
     }
@@ -92,7 +108,7 @@ fn lkp_in_our_zone(e: &mut impl TargetEnv) -> bool {
 pub fn leaf_enter(e: &mut impl TargetEnv, leaf: &mut Leaf) {
     if let Leaf::IsFlankedByTarget { previous } = leaf {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsFlankedByTarget.OnStateEnter");
-        *previous = e.target_lkp(true, false);
+        *previous = e.target_lkp(true, false, true);
     }
 }
 
@@ -139,7 +155,7 @@ pub fn eval(e: &mut impl TargetEnv, leaf: &mut Leaf) -> Option<bool> {
         Leaf::IsReloading => e.is_reloading(),
         Leaf::CanSeeTarget => target_status(e).is_some_and(|s| s.is_visible() && s.is_aware()),
         Leaf::TargetLkpInRange { range } => {
-            let lkp = e.target_lkp(false, false);
+            let lkp = e.target_lkp(false, false, true);
             lkp.is_some_and(|p| math::distance(e.owner_position(), p) <= *range)
         }
         Leaf::IsTargetLkpInOurZone => lkp_in_our_zone(e),

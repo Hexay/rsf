@@ -37,7 +37,7 @@ fn spawn(f: &mut Fight, id: u64) -> Entity {
     w.resource::<NetIndex>().0[&NetId(id)]
 }
 
-/// The scientists that took a turn in the last frame, in turn order.
+/// The scientists whose agent ticked in the last frame, in order: vanilla's pass runs its list from the end.
 fn last_turns(f: &mut Fight) -> Vec<u64> {
     f.h.sim.world_mut().insert_resource(Sci2Poses::default());
     f.wait(0.5);
@@ -56,7 +56,7 @@ fn a_kill_moves_the_last_scientist_into_its_turn() {
     let first = spawn(&mut f, 900_000);
     spawn(&mut f, 900_001);
     spawn(&mut f, 900_002);
-    assert_eq!(last_turns(&mut f), [900_000, 900_001, 900_002]);
+    assert_eq!(last_turns(&mut f), [900_002, 900_001, 900_000]);
     f.h.sim.world_mut().despawn(first);
-    assert_eq!(last_turns(&mut f), [900_002, 900_001]);
+    assert_eq!(last_turns(&mut f), [900_001, 900_002]);
 }
