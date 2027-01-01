@@ -1,4 +1,4 @@
-//! A `WeaponRack`'s RPCs from a client: the updates of the rack they send, a gun loaded on it.
+//! A `WeaponRack`'s RPCs from a client: the updates of the rack they send, a gun loaded on it, a worn backpack put on it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -11,11 +11,11 @@ use serde_json::{Value, json};
 use super::damage_fixture::{player, truth_files};
 use super::harness::{Harness, packets};
 use super::snowball_gun;
-use crate::entity::inventory::{PlayerInventory, update_active_item};
+use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER, update_active_item};
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::gather::give::create;
 use crate::guns::magazine::Magazine;
-use crate::item::moves::{BELT, MAIN};
+use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::loot::LootInventory;
 use crate::math::Vec3;
 use crate::net::NetCommand;
@@ -25,10 +25,12 @@ use crate::truth::ItemDefinitions;
 const RACK: u32 = 602_299_960;
 const BLUNDERBUSS: i32 = -880_412_831;
 const AXE: i32 = -262_590_403;
+const BACKPACK: i32 = -907_422_733;
 /// The weapon's middle, as the client sends it.
 const CELL: i32 = 55;
 const ITEMS: &str = r#"[{"itemid":-880412831,"shortname":"blunderbuss","stackable":1,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[]},
- {"itemid":-262590403,"shortname":"axe.salvaged","stackable":1,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[]}]"#;
+ {"itemid":-262590403,"shortname":"axe.salvaged","stackable":1,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[]},
+ {"itemid":-907422733,"shortname":"largebackpack","stackable":1,"flags":"Backpack","itemType":"Generic","condition":{"enabled":false,"max":0.0},"components":[]}]"#;
 
 /// entities.json's weaponrack_tall.deployed.
 fn content() -> Content {
@@ -156,4 +158,19 @@ fn a_snowball_loads_the_gun_on_the_rack() {
     let m = w.get::<Magazine>(w.resource::<NetIndex>().0[&NetId(held)]).unwrap();
     assert_eq!((m.contents, m.ammo_type), (50, snowball_gun::AMMO));
     assert!(w.get::<PlayerInventory>(r.me).unwrap().containers.0[MAIN].items.is_empty());
+}
+
+/// accept-silent-v1 47.02 s: `OnClothingChanged` sends the wear container in the frame the backpack leaves it, not with
+/// the next InventoryUpdate.
+#[test]
+fn a_backpack_put_on_the_rack_leaves_the_worn_items_at_once() {
+    let Some(mut r) = racked() else { return };
+    r.put(BACKPACK, WEAR, 7);
+    r.h.advance(Duration::from_millis(200));
+    let next = r.h.sim.world().get::<PlayerInventory>(r.me).unwrap().next_update.unwrap();
+    assert!(next > r.h.now.as_secs_f32(), "no InventoryUpdate is due with the RPC");
+    let out = r.call("WeaponRack.ReqMountBackSlot", [CELL, 0]);
+    assert_eq!(r.mounted(), [BACKPACK]);
+    let sent = packets(&out, 1).iter().filter(|p| matches!(p, Packet::RpcMessage(m) if m.name_id == UPDATED_ITEM_CONTAINER)).count();
+    assert_eq!(sent, 1);
 }

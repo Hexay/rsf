@@ -13,10 +13,11 @@ use rsf_deploy::racks::defs::{self, RackTruth};
 use crate::deployable::farm::bench::loot_dirty;
 use crate::entity::held_parent::{on_entered_loot, on_given_to_player, on_left_player};
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::player_inv_events::on_clothing_changed;
 use crate::entity::world_item;
 use crate::farming::entity_of;
 use crate::item::Item;
-use crate::item::moves::{MoveOpts, Moving};
+use crate::item::moves::{MoveOpts, Moving, WEAR};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 use crate::truth::items::def_flags::BACKPACK;
@@ -98,7 +99,13 @@ impl<'w> WorldEnv<'w> {
                 loot_dirty(self.world, e);
                 item
             }
-            Loc::Player(p, c) => self.world.get_mut::<PlayerInventory>(p)?.containers.0[c].remove(uid)?,
+            Loc::Player(p, c) => {
+                let item = self.world.get_mut::<PlayerInventory>(p)?.containers.0[c].remove(uid)?;
+                if c == WEAR {
+                    on_clothing_changed(self.world, p);
+                }
+                item
+            }
         };
         Some((item, loc))
     }
@@ -135,6 +142,9 @@ impl<'w> WorldEnv<'w> {
             None => Err(item),
         });
         if res.is_ok() {
+            if to == WEAR {
+                on_clothing_changed(self.world, player);
+            }
             on_given_to_player(self.world, player, uid);
         }
         res
