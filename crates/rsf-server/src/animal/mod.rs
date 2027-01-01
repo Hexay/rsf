@@ -11,6 +11,7 @@ pub mod chicken;
 pub mod corpse;
 pub mod death_clip;
 pub mod life_stats;
+pub mod lootable_corpse;
 pub mod pins;
 pub mod puppet;
 pub mod shadow;
