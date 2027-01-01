@@ -89,8 +89,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         car::check_enable_central_locking(world, e);
     }
     if kind == Kind::Dpv {
-        // port: DiverPropulsionVehicle.ServerInit's InvokeRandomized(DPVDecay, Random.Range(30, 60), …): the draw
-        crate::rand::unpinned_range(world, "DiverPropulsionVehicle.ServerInit", 30.0, 60.0);
+        crate::vehicle::dpv::server_init(world, e);
     }
     let starting_flag = if kind == Kind::Heli { flags::RESERVED4 } else { flags::RESERVED1 };
     let now = crate::determinism::start::time(world);

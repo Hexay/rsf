@@ -135,12 +135,19 @@ impl Skipper {
     }
 
     pub fn hold(&mut self, buttons: i32, ticks: u32) {
+        self.hold_seeing(buttons, ticks);
+    }
+
+    /// [`Self::hold`] and all the server sent meanwhile.
+    pub fn hold_seeing(&mut self, buttons: i32, ticks: u32) -> Vec<crate::net::NetCommand> {
+        let mut sent = Vec::new();
         for _ in 0..ticks {
             let at = self.h.sim.world().get::<Transform>(self.player).unwrap().position;
             let t = tick_holding(&mut self.stream, at, Vec3::ZERO, buttons, self.held);
-            self.h.send(1, t);
-            self.h.advance(TICK);
+            sent.extend(self.h.send(1, t));
+            sent.extend(self.h.advance(TICK));
         }
+        sent
     }
 
     /// `global.teleportpos`.

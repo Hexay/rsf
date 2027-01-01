@@ -1,4 +1,5 @@
-//! The diver propulsion vehicle's mount refusal (`DiverPropulsionVehicle.AttemptMount`).
+//! The diver propulsion vehicle's `ServerInit` invokes, what its rider's buttons show others, and its mount refusal
+//! (`DiverPropulsionVehicle.AttemptMount`). A BaseMountable: it has the engine model, no `Vehicle`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
@@ -6,14 +7,45 @@ use rsf_physics::layers::mask::SOLID;
 use rsf_physics::vanilla::{Bounds, Obb};
 
 use crate::entity::Networkable;
+use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::player::Player;
-use crate::entity::rpc::client_rpc;
+use crate::entity::rpc::{client_rpc, rpc_to_group};
 use crate::item_physics::live_water;
 use crate::net::Outbox;
 use crate::physics::Physics;
 use crate::physics::game_port::{TriggerInteraction, overlap_obb};
 use crate::truth::field_poses::FieldShape;
 use crate::truth::{Prefabs, StringPool};
+
+pub const UPDATE: &str = "DiverPropulsionVehicle.SendClientUpdate";
+
+/// port: DiverPropulsionVehicle.ServerInit — its two invokes; a loaded scooter's are `determinism::start_list`'s rows.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    invoke_randomized(world, e, UPDATE, 0.0, 0.15, 0.02);
+    let first = crate::rand::unpinned_range(world, "DiverPropulsionVehicle.ServerInit", 30.0, 60.0);
+    invoke_randomized(world, e, super::decay::DPV, first, 60.0, 6.0);
+}
+
+/// port: DiverPropulsionVehicle.SendClientUpdate
+#[crate::probe::hit]
+pub fn send_client_update(world: &mut World, e: Entity) {
+    if !super::mountable_port::is_mounted(world, e) {
+        return;
+    }
+    let [steer, throttle, up_down, _] = super::engine::sub_inputs(world, e).unwrap_or_default();
+    let arg = pack_vector3_to_int([steer, up_down, throttle], -1.0, 1.0);
+    let name = world.resource::<StringPool>().get("CL_UpdateCosmetics");
+    rpc_to_group(world, e, name, arg.to_le_bytes().to_vec());
+}
+
+/// port: Compression.PackVector3ToInt(Vector3,float,float) — 10 bits per axis, x high.
+#[crate::probe::hit]
+fn pack_vector3_to_int(vector: [f32; 3], min_value: f32, max_value: f32) -> i32 {
+    let bits = |v: f32| crate::math::cast::f64_i32(f64::from(crate::math::mathf::inverse_lerp(min_value, max_value, v)) * 1023.0);
+    let [x, y, z] = vector.map(bits);
+    (x << 20) | (y << 10) | z
+}
 
 /// port: DiverPropulsionVehicle.AttemptMount's checks before the base's — too shallow
 /// (`WaterIsDeepEnough`) or something in the rider's box: the player is told, `true`.
