@@ -1,7 +1,6 @@
 //! `NpcShootingComponent` on the server (rsf-ai `scientist::shooting`): its `Update`, each frame
-//! the scientist is awake and alive, over its `NpcWeapon`.
-//! TODO(exact): where Unity runs the component's Update against ServerMgr's is unmeasured; here it
-//! follows the scientist's own agent tick.
+//! the scientist is awake and alive, over its `NpcWeapon`; after ServerMgr's whole Update
+//! (tick.rs `guns`).
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::V3;

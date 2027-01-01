@@ -32,8 +32,11 @@ mod records;
 mod restore;
 pub mod save_cache;
 mod senses;
+mod step;
 mod trace;
 pub mod vector;
+
+pub(super) use step::{run_montage, step_agent};
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -135,6 +138,7 @@ fn join_queue(world: &mut World, e: Entity) {
         world.entity_mut(e).insert((t, crate::item_physics::net_position::LateTick));
     }
     super::queue::activate(world, e, false);
+    super::queue::enable_agent(world, e);
 }
 
 /// The SHADOW's install; `Some(ids)` of the animals it drives when live.
@@ -165,11 +169,13 @@ pub fn frame(world: &mut World) {
         // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start
         let all = super::scan::animals(world);
         let grids = super::sight::Grids::of(world, &all);
+        let mut stepping = Vec::new();
         for i in 0..animals.len() {
             let a = &mut animals[i];
             if a.live || !a.started(now) {
                 continue;
             }
+            stepping.push(i);
             a.ls.herd.clone_from(&mates);
             a.ls.bodies.clone_from(&bodies);
             let own = sh.ai.clone();
@@ -177,6 +183,9 @@ pub fn frame(world: &mut World) {
             (mates[i], bodies[i]) = herd::snapshot(world, &mut a.ls);
             let calls = std::mem::take(&mut a.ls.sensed_calls);
             sensed_calls(world, sh, &mut animals, calls, now, None);
+        }
+        for i in stepping.into_iter().rev() {
+            step::step(world, sh, &mut animals[i], now);
         }
         // a live animal's queue reads the last pass (`ran_queue` moves it)
         if !animals.iter().any(|a| a.live) {
@@ -215,39 +224,12 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
             }
             let calls = std::mem::take(&mut a.ls.sensed_calls);
             sensed_calls(world, sh, &mut animals, calls, now, Some(ai));
+            super::queue::agent_due(world, e);
             queued
         });
         sh.animals = animals;
         Some(ran.unwrap_or(true))
     })
-}
-
-/// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick — lockstep's invoke on live animal `e`:
-/// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued and its unpause's
-/// `Warp` onto the navmesh placed. False: not hosted.
-#[crate::probe::hit]
-pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
-    let dt = crate::determinism::start::delta(world);
-    let ran = SHADOW.with_borrow_mut(|s| {
-        let (id, sh) = s.as_mut()?;
-        if *id != world.id() {
-            return None;
-        }
-        let a = sh.animals.iter_mut().find(|a| a.ls.entity == e && a.live)?;
-        a.ls.h.dt = dt;
-        // TODO(exact): livestock clips play in place (prefab.rs), so no root-motion move lands
-        a.ls.h.nav = sh.nav.take();
-        let moved = a.ls.h.montage_tick();
-        sh.nav = a.ls.h.nav.take();
-        let pose = a.ls.h.parts.agent.as_ref().filter(|_| moved).map(|g| (g.position, g.rotation));
-        Some((std::mem::take(&mut a.ls.h.montage_invokes), pose))
-    });
-    let Some((ops, pose)) = ran else { return false };
-    super::montage::queue(world, e, &ops);
-    if let Some(pose) = pose {
-        super::place::place(world, e, pose);
-    }
-    true
 }
 
 /// The needs queue's `TickFrailty` (clocks) on brain `id` at `Time.time` `at`: its agent's
@@ -311,18 +293,7 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
             net = super::networking::inputs(world, ls.entity, ai, &mut ls.h.parts, at, now);
         }
     }
-    let was = ls.h.parts.agent.as_ref().is_some_and(|g| g.following);
-    let from = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
-    ls.h.agent_tick();
-    if let Some(g) = ls.h.parts.agent.as_ref().filter(|g| from != Some((g.position, g.rotation))) {
-        sh.trace.pose(ls.id, g, ls.h.dt, now);
-    }
-    if was && let Some(g) = ls.h.parts.agent.as_ref().filter(|g| !g.following) {
-        sh.trace.arrived(ls.id, g.position, now);
-    }
-    // under lockstep PlayServerTick is the invoke list's (montage.rs, `run_montage`); the queue ops ride the writes
     if !world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
-        ls.h.montage_tick();
         ls.h.montage_invokes.clear();
     }
     let marks = if a.live && !graze::pinned(world, sh.live) { graze::tally(world, &mut sh.grazed, now, &mut ls.grazes) } else {

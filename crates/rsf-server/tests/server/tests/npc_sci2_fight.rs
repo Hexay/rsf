@@ -91,6 +91,52 @@ fn a_guard_turns_and_returns_a_hit_from_behind() {
     assert!(done > 0.0, "never hit back");
 }
 
+/// A guard hit from 20 m behind: the degrees it turned in each later frame, and the frame of its first hit.
+fn surprise(a: &mut Arena, path: &str) -> (Vec<f32>, Option<usize>) {
+    let npc = a.put(path, 0.0);
+    for _ in 0..30 {
+        a.h.advance(FRAME);
+    }
+    let w = a.h.sim.world_mut();
+    let t = w.get::<Transform>(npc).unwrap();
+    let (sin, cos) = t.rotation.y.to_radians().sin_cos();
+    let behind = ground(w, t.position.x - 20.0 * sin, t.position.z - 20.0 * cos);
+    teleport(w, a.awake, behind);
+    crate::combat::hurt_call::hurt_amount(w, npc, 1.0, crate::combat::damage::BULLET, Some(a.awake), false);
+    let (mut turned, mut hit) = (Vec::new(), None);
+    let mut before = off(a.h.sim.world(), npc, a.awake);
+    for i in 0..150 {
+        a.heal_players();
+        a.h.advance(FRAME);
+        let w = a.h.sim.world();
+        let now = off(w, npc, a.awake);
+        turned.push(before - now);
+        before = now;
+        if hit.is_none() && w.get::<CombatState>(a.awake).and_then(|s| s.last_attacker) == Some(npc) {
+            hit = Some(i);
+        }
+    }
+    let w = a.h.sim.world_mut();
+    crate::entity::kill::kill(w, npc);
+    teleport(w, a.awake, a.far);
+    (turned, hit)
+}
+
+/// `State_ScientistSurprised`: no shot for its first 0.6 s, and a heavy waits 0.5 s before it turns, slowly.
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn a_surprised_guard_turns_before_it_shoots() {
+    let mut a = arena();
+    for (path, rate) in [(GUARDS[0], 120.0), (GUARDS[2], 45.0)] {
+        let (turned, hit) = surprise(&mut a, path);
+        let start = turned.iter().position(|&d| d > 0.5).expect("never turned");
+        let rates: Vec<f32> = turned[start..].iter().map(|d| (d / FRAME.as_secs_f32()).round()).collect();
+        println!("{path}: turns from frame {start} at {:?} degrees/s, first hit {hit:?}", &rates[..40]);
+        assert!(rates[1..8].iter().all(|r| (r - rate).abs() <= 1.0), "{path}: {:?}", &rates[..8]);
+        assert!(hit.is_some_and(|h| h as f32 * FRAME.as_secs_f32() >= 0.6), "{path}: first hit in frame {hit:?}");
+    }
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
 fn a_guard_sees_no_further_than_its_long_range_rectangle() {

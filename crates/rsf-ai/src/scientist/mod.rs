@@ -6,6 +6,7 @@ pub mod graph;
 pub mod patrol;
 mod shoot_update;
 pub mod shooting;
+pub mod surprised;
 pub mod target;
 
 use crate::math::V3;
@@ -39,9 +40,11 @@ pub enum Kind {
 /// `ENPCVoicelineCategory`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Voiceline {
+    Surprise = 1,
     Hold = 4,
     Search = 6,
     Reload = 7,
+    SurprisedHeavy = 10,
 }
 
 /// World-reading guards (`Trans_*`); the host answers them.

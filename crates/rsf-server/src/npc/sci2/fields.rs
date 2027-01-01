@@ -1,10 +1,12 @@
-//! A scientist prefab's serialized `SenseComponent` (truth gen2.json) and `NpcShootingComponent`
-//! (npcshooting.json) fields.
+//! A scientist prefab's serialized `SenseComponent` and FSM states (truth gen2.json) and
+//! `NpcShootingComponent` (npcshooting.json) fields.
 
 use std::collections::HashMap;
 use std::path::Path;
 
+use rsf_ai::scientist::Voiceline;
 use rsf_ai::scientist::shooting::Shooting;
+use rsf_ai::scientist::surprised::Surprised;
 use rsf_ai::sense::detect::Detect;
 use rsf_ai::senses::{Senses, Stance, Team};
 use rsf_ai::vision::Params;
@@ -19,6 +21,7 @@ pub struct Fields {
     pub sight: Params,
     pub detect: Detect,
     pub shooting: Shooting,
+    pub surprised: Surprised,
 }
 
 /// An `NPCTeam:<name>` reference's name.
@@ -54,10 +57,27 @@ fn shooting(p: &Value) -> Option<Shooting> {
     Some(Shooting { damage_modifier: num(p, "damageModifier")?, offset: [axis(0)?, axis(1)?, axis(2)?], ..Shooting::default() })
 }
 
-fn fields(s: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
+fn surprised(s: &Value) -> Option<Surprised> {
+    Some(Surprised {
+        angular_speed_override: num(s, "angularSpeedOverride")?,
+        time_before_turning: num(s, "timeBeforeTurning")?,
+        min_time_before_shooting: num(s, "minTimeBeforeShooting")?,
+        shooting_duration: num(s, "shootingDuration")?,
+        max_duration: num(s, "maxDuration")?,
+        voiceline: match s.get("voicelineCategory")?.as_str()? {
+            "SurprisedHeavy" => Voiceline::SurprisedHeavy,
+            _ => Voiceline::Surprise,
+        },
+        ..Surprised::default()
+    })
+}
+
+fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
+    let s = p.get("senses")?;
     let (cone, long) = (s.get("ShortRangeVisionCone")?, s.get("LongRangeVisionRectangle")?);
     Some(Fields {
         shooting,
+        surprised: surprised(p.get("fsm")?.get("surprised")?)?,
         senses: Senses {
             team: team(teams, team_name(s.get("team")?)?),
             forget_after: num(s.get("timeToForgetSightings")?, "defaultValue")?,
@@ -92,7 +112,7 @@ pub fn load(truth: &Path, gen2_json: &str) -> HashMap<u32, Fields> {
     let mut out = HashMap::new();
     for p in prefabs(&j).filter(|p| p.get("type").and_then(Value::as_str) == Some("ScientistNPC2")) {
         let Some(id) = prefab_id(p) else { continue };
-        match guns.get(&id).and_then(|g| fields(p.get("senses")?, teams, g.clone())) {
+        match guns.get(&id).and_then(|g| fields(p, teams, g.clone())) {
             Some(f) => _ = out.insert(id, f),
             None => tracing::error!("scientist prefab {id}: no fields in gen2.json or {SHOOTING_FILE}; it won't see or shoot"),
         }
