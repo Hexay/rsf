@@ -39,14 +39,21 @@ fn spawn_slots(world: &mut World, slots: &[LootSlot], c: &mut ItemContainer, sit
     }
 }
 
+/// `HumanNPC.ApplyLoot`'s draw site: the one [`apply_npc_loot`] that asks `onlyWithLoadoutNamed`.
+pub(crate) const HUMAN_SITE: &str = "HumanNPC.ApplyLoot";
+
 /// port: ScarecrowNPC.ApplyLoot (`site`, their census key) — `LootSpawnSlots`, then a
-/// soul-released scarecrow's `bonusLootSlots`. TODO: HumanNPC's `onlyWithLoadoutNamed` filter.
-/// port: HumanNPC.ApplyLoot
+/// soul-released scarecrow's `bonusLootSlots`.
+/// port: HumanNPC.ApplyLoot — a slot of another loadout than the NPC's (`loadout`) draws nothing.
+/// TODO: `server.npcAmmoLootMultiplier`.
 #[crate::probe::hit]
-pub(crate) fn apply_npc_loot(world: &mut World, prefab: u32, c: &mut ItemContainer, site: &str, bonus: bool) {
-    let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
+pub(crate) fn apply_npc_loot(world: &mut World, prefab: u32, c: &mut ItemContainer, site: &str, bonus: bool, loadout: Option<&str>) {
+    let Some(mut t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
         return;
     };
+    if site == HUMAN_SITE {
+        t.slots.retain(|s| s.only_with_loadout.is_empty() || Some(s.only_with_loadout.as_str()) == loadout);
+    }
     spawn_slots(world, &t.slots, c, site, site);
     if bonus {
         spawn_slots(world, &t.bonus_slots, c, site, site);

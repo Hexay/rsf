@@ -24,12 +24,15 @@ const SCIENTIST: u32 = 0x7300_0040;
 const CORPSE: u32 = 0x7300_0041;
 const CRATE: u32 = 0x7300_0042;
 const CLIENT_LOOT: u32 = 0x7300_0043;
+const DEATH: u32 = 0x7300_0044;
 const CORPSE_PATH: &str = "assets/test/scientist2.corpse.prefab";
+const DEATH_PATH: &str = "assets/test/death.prefab";
 
 fn content() -> Content {
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
     pool["byName"]["rpc_clientlootcorpse"] = json!(CLIENT_LOOT);
+    pool["byName"][DEATH_PATH] = json!(DEATH);
     files[0] = pool.to_string();
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     e.push(json!({"prefabID": SCIENTIST, "path": "assets/test/scientist2.prefab", "type": "ScientistNPC2",
@@ -53,24 +56,30 @@ fn content() -> Content {
     truth.loot = LootTables::from_json(&table.to_string(), &truth.prefabs).unwrap();
     let slot = |n: i32, p: f32| json!({"definition": "LootSpawn:Ammo", "eras": [], "numberToSpawn": n, "onlyWithLoadoutNamed": "", "probability": p});
     let gen2 = json!({"rootMotion": {}, "prefabs": [{"prefabID": SCIENTIST, "fsm": {"dead": {
-        "CorpsePrefab": CORPSE_PATH, "LootSpawnSlots": [slot(2, 1.0), slot(3, -1.0)], "staticDeathAnim": null,
+        "CorpsePrefab": CORPSE_PATH, "DeathEffect": DEATH_PATH, "LootSpawnSlots": [slot(2, 1.0), slot(3, -1.0)], "staticDeathAnim": null,
         "forwardMotionDeathAnim": null, "swimmingDeathAnim": null, "ragdollWhenAnimRemainingTimeIsBelow": 0.5,
         "peacefulNaturalDeath": false, "peacefulDeathSettleTime": 6.0}}}]});
     crate::truth::corpse_prefabs::apply(&mut truth.prefabs, &mut truth.loot, &gen2.to_string()).unwrap();
     Content { truth, ..super::damage_fixture::content() }
 }
 
-/// Player A shoots a guard 2 m away dead; its corpse.
-fn kill_guard(f: &mut Fight) -> (Entity, u64) {
+/// Player A shoots a guard 2 m away dead; the guard's id and place.
+fn shoot_guard(f: &mut Fight) -> (NetId, Vec3) {
     let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
     let a = player(&f.h, 1);
     let w = f.h.sim.world_mut();
     let guard = crate::entity::spawn::spawn_prefab(w, SCIENTIST, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
     crate::lifecycle::server_init(w, guard);
     let id = w.get::<Networkable>(guard).unwrap().id;
-    let p = w.get::<Transform>(guard).unwrap().position.into();
-    let mut hit = HitInfo::new_damage(Some(a), guard, damage::BULLET, 1000.0, p, p);
+    let at = w.get::<Transform>(guard).unwrap().position;
+    let mut hit = HitInfo::new_damage(Some(a), guard, damage::BULLET, 1000.0, at.into(), at.into());
     crate::melee::on_attacked(w, guard, &mut hit);
+    (id, at)
+}
+
+/// Its corpse.
+fn kill_guard(f: &mut Fight) -> (Entity, u64) {
+    let (id, _) = shoot_guard(f);
     f.wait(0.6);
     let w = f.h.sim.world_mut();
     assert!(!w.resource::<NetIndex>().0.contains_key(&id), "the guard is killed 0.5 s after its corpse drops");
@@ -80,6 +89,18 @@ fn kill_guard(f: &mut Fight) -> (Entity, u64) {
 
 fn wood(f: &Fight) -> i32 {
     f.h.sim.world().resource::<ItemDefinitions>().by_name("wood").unwrap().itemid
+}
+
+#[test]
+fn a_dying_rig_guard_is_heard_once_where_it_stood() {
+    let mut f = Fight::with(content());
+    let (_, at) = shoot_guard(&mut f);
+    let out = packets(&f.wait(0.6), 1);
+    let cries: Vec<_> = out.iter().filter_map(|p| if let Packet::Effect(x) = p { Some(&x.0) } else { None }).filter(|x| x.pooledstringid == DEATH).collect();
+    let [cry] = cries[..] else { panic!("{} death effects", cries.len()) };
+    assert_eq!([cry.origin.x, cry.origin.y, cry.origin.z], [at.x, at.y, at.z]);
+    assert_eq!([cry.normal.x, cry.normal.y, cry.normal.z], [0.0, 1.0, 0.0]);
+    assert_eq!((cry.entity.0, cry.source), (0, 0));
 }
 
 #[test]
