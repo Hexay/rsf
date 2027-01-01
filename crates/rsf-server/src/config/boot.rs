@@ -16,8 +16,7 @@ use crate::console::{Arg, Source, cfg_files, file_lines};
 /// `Bootstrap.Start`'s command line again. An unreadable cfg file is logged, the boot goes on.
 #[crate::probe::hit]
 pub fn init_config(args: Vec<String>) -> Result<ServerConfig, String> {
-    let args = live_defaults(args);
-    let first = ServerConfig::from_args(args.iter().cloned())?;
+    let first = ServerConfig::from_args(live_defaults().chain(args.iter().cloned()))?;
     let Some(dir) = first.cfg_dir else { return Ok(first) };
     let path = first.truth.join("convars.json");
     let json = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -26,6 +25,7 @@ pub fn init_config(args: Vec<String>) -> Result<ServerConfig, String> {
         vars: ConsoleVars::from_json(&json).map_err(|e| e.to_string())?.at_boot(),
         in_files: HashSet::new(),
     };
+    boot.cfg.apply_args(live_defaults())?;
     let startup: Vec<(String, String)> = args
         .as_chunks::<2>()
         .0
@@ -48,10 +48,12 @@ pub fn init_config(args: Vec<String>) -> Result<ServerConfig, String> {
     boot.command_line(args, startup)
 }
 
-/// What only a live server has on, before its own command line, which wins: thrown bodies on PhysX.
-fn live_defaults(args: Vec<String>) -> Vec<String> {
-    let on: &[&str] = if cfg!(feature = "physx") { &["+rsf.physx.thrown", "1"] } else { &[] };
-    on.iter().map(|s| (*s).to_owned()).chain(args).collect()
+/// The PhysX switches: on for a live server alone, under its cfg files and its command line.
+const PHYSX: [&str; 3] = ["rsf.physx", "rsf.physx.rides", "rsf.physx.thrown"];
+
+fn live_defaults() -> impl Iterator<Item = String> {
+    let on: &[&str] = if cfg!(feature = "physx") { &PHYSX } else { &[] };
+    on.iter().flat_map(|k| [format!("+{k}"), "1".to_owned()])
 }
 
 struct Boot {
@@ -74,6 +76,12 @@ impl Boot {
                 match arg.args.0.first() {
                     Some(value) => self.set(&file, name, value),
                     None => tracing::info!("{file}: {name} has no value, not set"),
+                }
+            } else if PHYSX.contains(&name) {
+                let value = arg.args.0.first().cloned().unwrap_or_default();
+                match self.cfg.apply_args([format!("+{name}"), value.clone()]) {
+                    Ok(_) => tracing::info!("{file}: {name} = {value}"),
+                    Err(e) => tracing::warn!("{file}: {e}: not used"),
                 }
             } else if name == "server.readcfg" {
                 tracing::warn!("{file}: {name} inside a cfg file is skipped");

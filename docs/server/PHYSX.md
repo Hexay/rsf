@@ -1,11 +1,23 @@
-# Dropped bodies with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
+# Bodies with PhysX (`item_physics::physx`, `rsf.physx`, cargo feature `physx`)
 
-Off at runtime by default, but for thrown bodies: `+rsf.physx.thrown` is 1 on a live server built with the feature
-(`config::boot::live_defaults`) and 0 in replays and det runs. Without `rsf.physx` it makes thrown explosives and
-recorders the scene's only bodies (`physx::thrown_only`). The scene and every entity's colliders are made at server
-start (0.7 s and 0.08 GB on a 2000 map); while none of them moves, a fixed step only
-asks the entities a sleeping body touches whether they are still in place (`physx::resting`), and steps when one isn't.
-With `+rsf.physx 1` the scene is built at server start too, but enters the world at the first fixed step (`physx::prepared`).
+## The switch
+
+| setting | 1 means | live server | replays | det runs |
+|---|---|---|---|---|
+| `rsf.physx` | dropped items, corpses, vehicles and boats are PhysX bodies | 1 | 0 | 1 |
+| `rsf.physx.rides` (needs `rsf.physx`) | helicopters, snowmobiles and horses too | 1 | 0 | 0 |
+| `rsf.physx.thrown` (matters with `rsf.physx 0`) | thrown explosives and recorders are the scene's only bodies (`physx::thrown_only`) | 1 | 0 | 0 |
+
+- A live server is the `rsf-server` binary built with the feature: `config::boot` sets the three under its cfg files and its
+  command line. Off: `rsf.physx 0` in `server.cfg`, or `+rsf.physx 0`. `ServerConfig::from_args` alone (tests, tools, bots) has
+  all three at 0, and tools/replay names its values itself (`server.rs`, `det/run.rs`).
+- Built without the feature, with `+rsf.colliders none` or where PhysX can't make a scene, the server logs why and starts as with
+  all three at 0 (`item_physics::live_physx`). A missing truth `layers.json` or collider library stops the start, PhysX or not.
+- A save doesn't know the switch: made with either, it loads with the other, every entity where it stood. Speeds aren't saved. With
+  PhysX off a vehicle saved in the air stays there; with it on again it falls.
+- The scene is built at server start (0.7 s and 0.08 GB on a 2000 map). With `rsf.physx` it enters the world at the first fixed
+  step (`physx::prepared`). With thrown bodies alone, while none of them moves, a fixed step only asks the entities a sleeping
+  body touches whether they are still in place (`physx::resting`), and steps when one isn't.
 
 tools/replay always builds rsf-server with the feature (its Cargo.toml),
 so one replay binary serves plain runs (flag off: byte-identical to a featureless build on all 300

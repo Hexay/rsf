@@ -21,6 +21,7 @@ pub fn parse(z: Option<&Value>) -> Arc<Zone> {
     let f = |p: &Value, k: &str, d: f32| p.get(k).and_then(bits).unwrap_or(d);
     let q = z.get("rotation").and_then(rot).unwrap_or_default();
     Arc::new(Zone {
+        source: None,
         position: v(z.get("position")),
         center: v(z.get("boundsCenter")),
         extents: v(z.get("boundsExtents")),

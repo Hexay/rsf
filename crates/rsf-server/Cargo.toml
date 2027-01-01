@@ -21,7 +21,7 @@ test = false
 # default: every harness runs `+rsf.auth dev`, and `replay` builds without it, so a default `steam`
 # made the gate compile rsf-server twice. A real-client server builds `--features steam`.
 steam = ["dep:steamworks", "dep:steamworks-sys"]
-# `+rsf.physx 1`: dropped items as PhysX 4.1.2 bodies (builds PhysX from source; research/physx-spike.md).
+# Vehicles and dropped items as PhysX 4.1.2 bodies (builds PhysX from source); docs/server/PHYSX.md § The switch.
 physx = ["dep:rsf-physx"]
 # `rsre emit`'s vector harness (src/emit/harness.rs, tests/emit_vectors.rs; research/emit/CORE.md)
 emit = []

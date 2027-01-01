@@ -14,13 +14,14 @@ fn main() -> ExitCode {
         .with(tracing_subscriber::fmt::layer())
         .with(rsf_server::rcon::log::Layer)
         .init();
-    let cfg = match rsf_server::config::boot::init_config(std::env::args().skip(1).collect()) {
+    let mut cfg = match rsf_server::config::boot::init_config(std::env::args().skip(1).collect()) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("rsf-server: {e}");
             return ExitCode::from(2);
         }
     };
+    rsf_server::item_physics::live_physx::off_if_unusable(&mut cfg);
     let auth = match provider(&cfg) {
         Ok(a) => a,
         Err(e) => {

@@ -3,6 +3,7 @@
 mod animal_deaths;
 mod animals;
 mod arcade_host;
+mod drone_rc;
 mod turret_rc;
 mod turret_trigger;
 mod backpack_closed;
@@ -148,6 +149,7 @@ mod disconnect;
 mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
+mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;
