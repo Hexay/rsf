@@ -12,7 +12,6 @@ use crate::truth::car_fields::RamIcar;
 /// port: BatteringRam.VehicleFixedUpdate — BaseSiegeWeapon's steps CarPhysics too, so it runs twice a step.
 #[crate::probe::hit]
 pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
-    rsf_vehicle::base::stationary_scope(env, v, false);
     super::car_px::fixed_update(env, v);
     rsf_vehicle::terrain::fixed_update(env, v);
     super::car_px::fixed_update(env, v);

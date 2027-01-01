@@ -19,6 +19,7 @@ mod devices;
 pub mod computer;
 mod computer_rpc;
 pub(crate) mod controls;
+mod drone_rc;
 pub mod kinetic;
 mod lights;
 pub mod orientable_aim;
@@ -121,6 +122,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PoweredRemoteControlEntity.Server_SetID" => cctv_rpc::server_set_id,
         "PoweredRemoteControlEntity.Server_AdminUpdateIdentifier" => cctv_rpc::admin_update_identifier,
         "PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel" => cctv_rpc::request_open_rc_panel,
+        "RemoteControlEntity.SERVER_RequestOpenRCPanel" => drone_rc::request_open_rc_panel,
         "CCTV_RC.Server_SetDir" => cctv_aim::server_set_dir,
         "OrientableLight.SERVER_SetDir" => orientable_aim::server_set_dir,
         "ComputerStation.BeginControllingBookmark" => computer_rpc::begin_controlling_bookmark,

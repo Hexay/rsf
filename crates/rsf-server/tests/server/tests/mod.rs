@@ -3,6 +3,7 @@
 mod animal_deaths;
 mod animals;
 mod arcade_host;
+mod drone_rc;
 mod turret_rc;
 mod turret_trigger;
 mod backpack_closed;
@@ -99,6 +100,7 @@ mod benches_upgrades;
 mod benches_upgrade_effects;
 mod blueprints_bench;
 mod children;
+mod coaling_shunt;
 mod coaling_tower;
 mod craft;
 mod craft_bench;
@@ -147,6 +149,7 @@ mod disconnect;
 mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
+mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;
 mod nested_colliders;
@@ -261,6 +264,8 @@ mod train_sync;
 mod train_space;
 mod train_drive;
 mod train_hurt;
+#[cfg(feature = "physx")]
+mod train_crash;
 mod train_yard;
 mod loot_container_io;
 mod items;
@@ -292,6 +297,10 @@ mod player_water;
 mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
+#[cfg(feature = "physx")]
+mod physx_crash;
+#[cfg(feature = "physx")]
+mod physx_crash_others;
 #[cfg(feature = "physx")]
 mod boat_afloat;
 #[cfg(feature = "physx")]

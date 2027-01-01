@@ -1,0 +1,7 @@
+# The tower is found through CoalingTower.unloadersInWorld, or called back by the shunt.
+CompleteTrain.CheckLinedUpToUnload v2#47 # CoalingTower#4734: the tower the wagon stands at
+CompleteTrain.CheckLinedUpToUnload v2#1043 # CoalingTower#4734: the tower the wagon stands at
+CompleteTrain.CheckLinedUpToUnload v2#2968 # CoalingTower#4734: the tower the wagon stands at
+CompleteTrain.CheckLinedUpToUnload v2#3176 # CoalingTower#4734: the tower the wagon stands at
+CompleteTrain.EndShunting v2#1218 # CoalingTower#4734: the shunt's callback
+CoalingTower.EmptyTenPercent v2#1438 # Network.Server.TakeUID#5991: the id counter

@@ -26,6 +26,7 @@ mod contact_trace;
 pub mod dpv_drive;
 mod entity_actors;
 mod grid;
+mod ground_collision;
 mod ids;
 pub mod heli_collision;
 pub mod heli_wheel_effects;
@@ -311,6 +312,7 @@ pub fn simulate(world: &mut World, now: f32) {
     impacts::on_reports(world, &reports, now);
     heli_collision::on_reports(world, &reports, now);
     horse_collision::on_reports(world, &reports, now);
+    ground_collision::on_reports(world, &reports, now);
     tow_joints::on_breaks(world);
     laps.lap("contacts");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
