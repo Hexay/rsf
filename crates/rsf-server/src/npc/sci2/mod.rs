@@ -1,29 +1,42 @@
 //! Live `ScientistNPC2` (Scientist2FSM, rsf-ai `scientist`): the oil rigs' scientists on their
 //! rigs' independent navmeshes. With `+rsf.npc.live 1` each gets a brain at its first frame; per
-//! frame, at its turn in the animals' `defaultWorkQueue` (`animal::brain::queue`), the FSM tick then
-//! its agent (`RustNavMeshAgent.Tick`), then the body. See docs/server/AI.md § Scientist2.
+//! frame, at its turn in the animals' `defaultWorkQueue` (`animal::brain::queue`), tick.rs runs it:
+//! senses, FSM, agent, body, gun. See docs/server/AI.md § Scientist2.
 
 pub mod doors;
+pub mod fields;
+mod gun;
 mod host;
+mod patrol_env;
 mod poses;
+mod senses;
+mod target;
+mod tick;
 pub mod zones;
 
 pub use poses::Sci2Poses;
+pub(crate) use senses::on_hurt;
+pub(crate) use tick::run_job;
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::{Agent, Params};
+use rsf_ai::blackboard::Blackboard;
 use rsf_ai::fsm::Fsm;
+use rsf_ai::scientist::dogfight::DogFight;
 use rsf_ai::scientist::graph::{self, Handles};
 use rsf_ai::scientist::patrol::Patrol;
+use rsf_ai::sense::detect::Detect;
 use rsf_ai::senses::Senses;
 use rsf_ai::vision::Sight;
 use rsf_nav::NavMesh;
 
 use crate::animal::brain::gen2::Gen2;
 use crate::animal::brain::{Ai, Excl, queue};
+use crate::base::flags::{RESERVED5, has};
 use crate::entity::{Networkable, Transform};
 use crate::npc::brain::NpcAi;
 use crate::npc::navbuild::indnav::Navs;
+use fields::Fields;
 use host::Host;
 
 /// What a brain keeps between ticks.
@@ -32,18 +45,21 @@ pub(crate) struct Parts {
     /// The bound independent navmesh (`None` = the default).
     pub bound: Option<usize>,
     pub patrol: Patrol,
-    /// `ClientAnim.IsRelaxed` (TODO: networked anim flags).
-    pub relaxed: bool,
-    /// `SenseComponent`, as InitShared leaves it (its Tick isn't ported for scientists).
+    pub dog_fight: DogFight,
+    /// `SenseComponent`: targeting, sight and memory, hearing.
     pub senses: Senses,
     pub sight: Sight,
+    pub detect: Detect,
     pub zone: zones::Kept,
+    /// `BlackboardComponent`. TODO: its `CleanExpiredFacts` repeat (nothing adds a fact yet).
+    pub blackboard: Blackboard,
+    /// `NpcShootingComponent`.
+    pub gun: gun::Gun,
 }
 
 #[derive(Component)]
 pub struct Sci2Brain {
     fsm: Fsm<Host>,
-    #[allow(dead_code)]
     handles: Handles,
     parts: Option<Excl<Parts>>,
     /// `NpcSleepingComponent` asleep: `componentsToSleep` (the FSM, shooting, the agent) off.
@@ -125,31 +141,10 @@ fn attachable(world: &World, e: Entity) -> bool {
     !is_brained(world, e) && world.get::<Transform>(e).is_some() && !world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead)
 }
 
-/// The bound navmesh, moved out of `ai` for a tick (`put_nav` returns it).
-fn take_nav(ai: &mut NpcAi, bound: Option<usize>) -> Option<NavMesh> {
-    match bound {
-        Some(i) => ai.ind.get_mut(i)?.nav.take().map(Excl::into_inner),
-        None => ai.nav.take().map(Excl::into_inner),
-    }
-}
-
-fn put_nav(ai: &mut NpcAi, bound: Option<usize>, nav: Option<NavMesh>) {
-    let slot = match bound {
-        Some(i) => match ai.ind.get_mut(i) {
-            Some(m) => &mut m.nav,
-            None => return,
-        },
-        None => &mut ai.nav,
-    };
-    if let Some(n) = nav {
-        *slot = Some(Excl::new(n));
-    }
-}
-
 /// port: Rust.Ai.Gen2.Scientist2FSM.InitShared
 /// The graph, and the agent bound where the body stands (`BindNavmeshAt`).
 #[crate::probe::hit]
-fn attach(world: &mut World, ai: &mut NpcAi) {
+fn attach(world: &mut World, ai: &Ai, npc: &mut NpcAi) {
     let all = scientists(world);
     if !all.iter().any(|&(_, e)| attachable(world, e)) {
         return;
@@ -161,14 +156,16 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             continue;
         }
         let Some((p, q)) = pose(world, e) else { continue };
-        let navs = Navs::new(&mut ai.nav, &mut ai.ind);
+        let navs = Navs::new(&mut npc.nav, &mut npc.ind);
         let bound = navs.bind_at(p);
         let agent = navs.mesh(bound).map(|n| Agent::new_in(n, agent_params(), p, q, navs.space(bound)));
-        let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+        let (uid, prefab) = world.get::<Networkable>(e).map_or((0, 0), |n| (n.id.0, n.prefab_id));
         tracing::debug!(target: "rsf_server::npc", "sci2 attach {uid} at {p:?}: bound {bound:?}, agent {}", agent.is_some());
         poses::spawned(world, uid, p);
         crate::npc::brain::agent::sync_spawn_pose(world, e, agent.as_ref());
-        let mut brain = init_shared(world, agent, bound, zones::Kept::init_shared(world, &ai.data.npc_zones, e));
+        let fields = ai.scientists.get(&prefab).cloned().unwrap_or_default();
+        let zone = zones::Kept::init_shared(world, &npc.data.npc_zones, e);
+        let mut brain = init_shared(world, e, agent, bound, zone, fields);
         queue::activate(world, e, false);
         if crate::npc::entity_zones::register(world, e, p) {
             set_sleeping(world, e, &mut brain, true);
@@ -184,14 +181,19 @@ fn pose(world: &World, e: Entity) -> Option<([f32; 3], [f32; 4])> {
     Some(([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]))
 }
 
+/// `SenseComponent.EyePosition` of scientist `e` standing at `at`.
+pub(crate) fn eye_position(world: &World, e: Entity, at: [f32; 3]) -> [f32; 3] {
+    rsf_ai::vision::sight::eye_position(true, has(world, e, RESERVED5), at, at)
+}
+
 /// The brain as InitShared leaves it: the graph, patrol speed, `SenseComponent.InitShared`, its zone.
-fn init_shared(world: &World, agent: Option<Agent>, bound: Option<usize>, zone: zones::Kept) -> Sci2Brain {
+fn init_shared(world: &World, e: Entity, agent: Option<Agent>, bound: Option<usize>, zone: zones::Kept, f: Fields) -> Sci2Brain {
     let (fsm, handles) = graph::build::<Host>();
     let patrol = Patrol { speed: 1, ..Patrol::default() };
-    // TODO(exact): Scientist2's serialized sense fields (gen2.json: team, timeToForgetSightings, vision) aren't in data/ai
-    let mut sight = Sight::default();
+    let mut sight = Sight { params: f.sight, ..Sight::default() };
     sight.allies.init_shared(crate::clocks::vanilla::time(world));
-    let parts = Parts { agent, bound, patrol, relaxed: false, senses: Senses::default(), sight, zone };
+    let gun = gun::Gun::new(world, e, f.shooting);
+    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
     Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false }
 }
 
@@ -201,7 +203,7 @@ fn init_shared(world: &World, agent: Option<Agent>, bound: Option<usize>, zone: 
 pub(crate) fn bench_attach(world: &mut World, e: Entity, nav: Option<&NavMesh>, rotation: [f32; 4]) -> bool {
     let Some((p, _)) = pose(world, e).filter(|_| is_sci2(world, e)) else { return false };
     let agent = nav.map(|n| Agent::new(n, agent_params(), p, rotation));
-    let brain = init_shared(world, agent, None, zones::Kept::default());
+    let brain = init_shared(world, e, agent, None, zones::Kept::default(), Fields::default());
     world.entity_mut(e).insert(brain);
     true
 }
@@ -236,61 +238,12 @@ pub(crate) fn apply_wakes(world: &mut World) {
     poses::record_sleeping(world);
 }
 
-/// Brains for the frame's new scientists.
-pub(crate) fn attach_new(world: &mut World) {
+/// Brains for the frame's new scientists; `ai` is out of the world for the pass.
+pub(crate) fn attach_new(world: &mut World, ai: &Ai) {
     if !world.resource::<crate::config::ServerConfig>().ai.npc_live {
         return;
     }
-    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
-    attach(world, &mut ai);
-    world.insert_resource(ai);
-}
-
-/// port: FSMComponent.TickFSMWorkQueue.RunJob — scientist `e`'s turn in defaultWorkQueue
-/// (`animal::brain::frame`), then its agent's tick. `None`: no scientist; else whether its RunJob ran.
-// TODO(exact): vanilla's agents tick after both FSM queues and the swimmers (TickEnabledComponents)
-#[crate::probe::hit]
-pub(crate) fn run_job(world: &mut World, e: Entity, now: f64) -> Option<bool> {
-    if !is_brained(world, e) || !world.contains_resource::<NpcAi>() {
-        return None;
-    }
-    let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    let queued = queue::runs(world, uid, now);
-    if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
-        return Some(queued);
-    }
-    let mut brain = world.entity_mut(e).take::<Sci2Brain>()?;
-    let parts = brain.parts.take().map(Excl::into_inner)?;
-    let mut ai = world.remove_resource::<NpcAi>()?;
-    let bound = parts.bound;
-    let nav = take_nav(&mut ai, bound);
-    let mut h = Host::new(world, e, parts, nav);
-    let mut net = None;
-    if queued {
-        if brain.fsm.current.is_none() {
-            graph::start(&mut brain.fsm, &mut h);
-        }
-        brain.fsm.tick(&mut h);
-        // TODO(exact): the scientist's SenseComponent never ticks yet, so no target: its eye looks along the body
-        net = h.parts.agent.as_ref().map(|a| rsf_ai::networking::Inputs {
-            eye_rotation: rsf_ai::vision::sight::eye_transform(a.position, a.position, a.rotation, None, a.override_dir.is_some(), false).1,
-            desired_swim_depth: a.ext.desired_swim_depth,
-            has_target: false,
-        });
-    }
-    let moved = h.agent_tick();
-    let (parts, nav) = h.finish(world);
-    let can_open = parts.agent.as_ref().filter(|_| moved).map(|a| a.p.can_open_doors);
-    put_nav(&mut ai, bound, nav);
-    brain.parts = Some(Excl::new(parts));
-    world.entity_mut(e).insert(brain);
-    world.insert_resource(ai);
-    if let Some(can_open) = can_open {
-        doors::try_open_doors(world, e, can_open);
-    }
-    if let Some(i) = net {
-        crate::npc::networking::tick(world, e, &i);
-    }
-    poses::record(world, e, uid);
-    Some(queued)
+    let Some(mut npc) = world.remove_resource::<NpcAi>() else { return };
+    attach(world, ai, &mut npc);
+    world.insert_resource(npc);
 }

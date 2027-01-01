@@ -1,10 +1,12 @@
 //! `Scientist2FSM` (`ScientistNPC2`, gen2 scientist2.prefab): the state and guard kinds its graph
 //! uses. Like the animals, behaviour that reads the world is the host's ([`patrol::ScientistEnv`]).
 
+pub mod dogfight;
 pub mod graph;
 pub mod patrol;
 mod shoot_update;
 pub mod shooting;
+pub mod target;
 
 use crate::math::V3;
 
@@ -37,6 +39,7 @@ pub enum Kind {
 /// `ENPCVoicelineCategory`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Voiceline {
+    Hold = 4,
     Search = 6,
     Reload = 7,
 }

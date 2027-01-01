@@ -11,10 +11,10 @@ use rsf_ai::vision::Status;
 use super::host::Host;
 
 /// The senses' target as `VisibilityStatus.isInWaterCached` reads it.
-struct TargetWater<'a> {
-    facts: &'a rsf_ai::senses::Facts,
-    mounted: bool,
-    layers: Option<&'a crate::world::layers::TerrainLayers>,
+pub(crate) struct TargetWater<'a> {
+    pub facts: &'a rsf_ai::senses::Facts,
+    pub mounted: bool,
+    pub layers: Option<&'a crate::world::layers::TerrainLayers>,
 }
 
 impl rsf_ai::vision::status::WaterProbe for TargetWater<'_> {

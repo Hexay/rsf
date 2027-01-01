@@ -1,48 +1,46 @@
-//! One scientist's tick. The host owns the world for the tick (moved out and back, so the stored
-//! `Fsm<Host>` needs no borrow), the brain's parts and its bound navmesh; it answers the guards
-//! (`fsm::Host`) and the patrol bodies' leaves (`ScientistEnv`).
+//! One scientist's tick. The host owns the world and `Ai` for the tick (moved out and back, so the
+//! stored `Fsm<Host>` needs no borrow), the brain's parts and its bound navmesh; it answers the
+//! guards (`fsm::Host`), the patrol bodies (patrol_env.rs) and the fight's (target.rs).
 
 use bevy_ecs::prelude::*;
-use rsf_ai::agent::{Agent, NavPath};
-use rsf_ai::animal::eqs::EqsEnv;
-use rsf_ai::animal::env::Gait;
+use rsf_ai::agent::Agent;
 use rsf_ai::fsm::navready::AgentType;
 use rsf_ai::fsm::{self, Status};
 use rsf_ai::math::V3;
-use rsf_ai::scientist::patrol::{self, Patrol, ScientistEnv};
+use rsf_ai::scientist::patrol;
+use rsf_ai::scientist::target::{self, Payload};
 use rsf_ai::scientist::{Kind, Leaf};
 use rsf_nav::NavMesh;
 
 use super::Parts;
-use crate::combat::hurt::{Combat, seconds_since_attacked};
+use crate::animal::brain::Ai;
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
 use crate::entity::{Networkable, Transform, colliders};
 
-/// `PlayerEyes.EyeOffset` (`SenseComponent.EyePosition` for a ScientistNPC2; TODO: DuckOffset).
-const EYE_OFFSET: V3 = [0.0, 1.5, 0.0];
-/// `Senses.Trace`'s patrol mask.
-const PATROL_MASK: i32 = 1_218_519_041;
-
 pub struct Host {
-    w: World,
-    e: Entity,
+    pub(super) w: World,
+    pub(super) ai: Ai,
+    pub(super) e: Entity,
     pub(super) parts: Parts,
-    nav: Option<NavMesh>,
-    now: f64,
+    pub(super) nav: Option<NavMesh>,
+    pub(super) now: f64,
+    /// The senses' clock (`clocks::vanilla::time`).
+    pub(super) sense_now: f64,
 }
 
 impl Host {
-    pub(super) fn new(world: &mut World, e: Entity, parts: Parts, nav: Option<NavMesh>) -> Self {
+    pub(super) fn new(world: &mut World, ai: &mut Ai, e: Entity, parts: Parts, nav: Option<NavMesh>, sense_now: f64) -> Self {
         // lockstep's Time.time, as the Gen1 brains
         let now = f64::from(crate::determinism::start::time(world));
-        Self { w: std::mem::take(world), e, parts, nav, now }
+        Self { w: std::mem::take(world), ai: std::mem::take(ai), e, parts, nav, now, sense_now }
     }
 
-    /// The world back, the agent's pose on the body; the parts and the navmesh.
-    pub(super) fn finish(mut self, world: &mut World) -> (Parts, Option<NavMesh>) {
+    /// The world and `Ai` back, the agent's pose on the body; the parts and the navmesh.
+    pub(super) fn finish(mut self, world: &mut World, ai: &mut Ai) -> (Parts, Option<NavMesh>) {
         *world = std::mem::take(&mut self.w);
+        *ai = std::mem::take(&mut self.ai);
         if let Some(a) = &self.parts.agent {
             place(world, self.e, a.position, a.rotation);
         }
@@ -51,33 +49,34 @@ impl Host {
 
     /// `RustNavMeshAgent.Tick` after the FSM's; whether it moved along a path.
     pub(super) fn agent_tick(&mut self) -> bool {
+        let eye = super::senses::eye_rotation(&self.w, self.e, &self.ai, &mut self.parts, self.sense_now);
         let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else { return false };
+        a.ext.eye_forward = eye.map(|q| rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]));
         a.tick(nav, crate::npc::agent_frame(&self.w, self.now as f32))
     }
 
-    fn agent(&mut self) -> Option<(&mut Agent, &NavMesh)> {
+    pub(super) fn agent(&mut self) -> Option<(&mut Agent, &NavMesh)> {
         Some((self.parts.agent.as_mut()?, self.nav.as_ref()?))
     }
 
-    fn pose(&self) -> V3 {
+    pub(super) fn pose(&self) -> V3 {
         let p = self.w.get::<Transform>(self.e).map(|t| t.position).unwrap_or_default();
         [p.x, p.y, p.z]
     }
 
-    fn body(&mut self, kind: Kind, f: impl FnOnce(&mut Patrol, &mut Self) -> Status) -> Status {
-        match kind {
-            Kind::Patrol | Kind::PatrolIdle => {
-                let mut p = std::mem::take(&mut self.parts.patrol);
-                let s = f(&mut p, self);
-                self.parts.patrol = p;
-                s
-            }
-            Kind::Nothing => Status::NONE,
-            k => {
-                tracing::debug!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
-                Status::NONE
-            }
-        }
+    /// State body `f` lent the part `of` picks.
+    fn lent<T: Default, R>(&mut self, of: fn(&mut Parts) -> &mut T, f: impl FnOnce(&mut T, &mut Self) -> R) -> R {
+        let mut t = std::mem::take(of(&mut self.parts));
+        let r = f(&mut t, self);
+        *of(&mut self.parts) = t;
+        r
+    }
+
+    // TODO(exact): Search, Rush, GoHide, PopOut, StayInCover, Surprised, Flank, ThrowGrenade, ScriptedNade, Dead.
+    // `Failure` is their own no-spot-found result, whose transitions lead back to DogFight
+    fn not_ported(&self, k: Kind) -> Status {
+        tracing::trace!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
+        Status::FAILURE
     }
 }
 
@@ -109,7 +108,7 @@ fn place(world: &mut World, e: Entity, p: V3, q: [f32; 4]) {
 impl fsm::Host for Host {
     type State = Kind;
     type Leaf = Leaf;
-    type Payload = ();
+    type Payload = Payload;
 
     fn now(&self) -> f64 {
         self.now
@@ -119,171 +118,67 @@ impl fsm::Host for Host {
         crate::rand::value(&mut self.w, site.strip_prefix("Rust.Ai.Gen2.").unwrap_or(site))
     }
 
-    /// TODO: senses (`ShouldRefreshFast` reads players in the vicinity); none on the rigs.
     fn should_refresh_fast(&mut self) -> bool {
-        false
+        use rsf_ai::vision::SightWorld;
+        self.with_senses(|s, senses, w, _| {
+            let player = senses.target.and_then(|t| w.facts(t)).is_some_and(|f| f.non_npc_player());
+            senses.should_refresh_fast(s.has_player, player)
+        })
     }
 
-    fn enter(&mut self, _: &str, s: &mut Kind, _: &()) -> Status {
-        let k = *s;
-        self.body(k, |p, h| if k == Kind::Patrol { p.enter(h) } else { patrol::idle_enter(h) })
+    fn enter(&mut self, _: &str, s: &mut Kind, _: &Payload) -> Status {
+        match *s {
+            Kind::Nothing => Status::NONE,
+            Kind::PatrolIdle => patrol::idle_enter(self),
+            Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.enter(h)),
+            Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.enter(h)),
+            k => self.not_ported(k),
+        }
     }
 
     fn update(&mut self, _: &str, s: &mut Kind, _: f32) -> Status {
-        let k = *s;
-        self.body(k, |p, h| if k == Kind::Patrol { p.update(h) } else { Status::NONE })
+        match *s {
+            Kind::Nothing | Kind::PatrolIdle => Status::NONE,
+            Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.update(h)),
+            Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.update(h)),
+            k => self.not_ported(k),
+        }
     }
 
     fn exit(&mut self, _: &str, s: &mut Kind) {
-        let k = *s;
-        self.body(k, |p, h| {
-            if k == Kind::Patrol {
-                p.exit(h);
-            } else {
-                patrol::idle_exit(h);
-            }
-            Status::NONE
-        });
+        match *s {
+            Kind::PatrolIdle => patrol::idle_exit(self),
+            Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.exit(h)),
+            Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.exit(h)),
+            _ => {}
+        }
     }
 
-    /// Target guards stay false: senses are not wired (TODO), so `HasTarget` is false and
-    /// every target branch short-circuits on it.
-    fn eval(&mut self, leaf: &mut Leaf, _: &mut ()) -> bool {
-        match leaf {
-            Leaf::IsNavmeshReady => {
-                let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
-                let ai_move = crate::npc::ai_move(&self.w);
-                let (agent, nav) = (self.parts.agent.as_mut(), self.nav.as_ref());
-                crate::animal::brain::BoundAgent { agent_type: AgentType::Humanoid, position, agent, nav, ai_move }.evaluate()
-            }
-            _ => false,
+    // TODO(exact): HeardNoise and CanThrowGrenade (only the unported Searching and ThrowGrenade follow them)
+    fn eval(&mut self, leaf: &mut Leaf, _: &mut Payload) -> bool {
+        if *leaf == Leaf::IsNavmeshReady {
+            let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
+            let ai_move = crate::npc::ai_move(&self.w);
+            let (agent, nav) = (self.parts.agent.as_mut(), self.nav.as_ref());
+            return crate::animal::brain::BoundAgent { agent_type: AgentType::Humanoid, position, agent, nav, ai_move }.evaluate();
         }
+        target::eval(self, leaf).unwrap_or(false)
+    }
+
+    fn leaf_enter(&mut self, leaf: &mut Leaf) {
+        target::leaf_enter(self, leaf);
+    }
+
+    fn leaf_taken(&mut self, leaf: &mut Leaf) {
+        target::leaf_taken(self, leaf);
     }
 
     fn leaf_class(leaf: &Leaf) -> &'static str {
         leaf.class()
     }
-}
 
-impl EqsEnv for Host {
-    fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
-        crate::rand::range(&mut self.w, site, min, max)
+    fn entered(&mut self, name: &str) {
+        let target = self.parts.senses.target;
+        tracing::debug!(target: "rsf_server::npc", "sci2 state {}: {name} target {target:?}", self.w.get::<Networkable>(self.e).map_or(0, |n| n.id.0));
     }
-
-    fn donut_points(&mut self, center: V3, max_radius: f32, min_radius: f32, angle: f32, count: i32) -> Option<Vec<V3>> {
-        let (a, nav) = (self.parts.agent.as_ref()?, self.nav.as_ref()?);
-        a.donut(nav, center, max_radius, min_radius, angle, count)
-    }
-
-    fn shuffled(&mut self, points: Vec<V3>) -> Option<Vec<V3>> {
-        // vanilla shuffles by Environment.TickCount (wall clock): any order is one of its
-        Some(points)
-    }
-}
-
-impl ScientistEnv for Host {
-    fn draw_value(&mut self, site: &'static str) -> f32 {
-        crate::rand::value(&mut self.w, site)
-    }
-    fn nav_position(&mut self) -> V3 {
-        self.parts.agent.as_ref().map_or_else(|| self.pose(), Agent::next_position)
-    }
-    fn sample_position(&mut self, p: V3, max_distance: f32) -> Option<V3> {
-        let (a, nav) = self.agent()?;
-        a.sample(nav, p, max_distance)
-    }
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsInWater(Vector3)
-    /// `WaterLevel.GetWaterDepth(waves: false, volumes: false) >= 0.3`; parented never.
-    #[crate::probe::hit]
-    fn in_water(&mut self, p: V3) -> bool {
-        if crate::children::parent_of(&self.w, self.e).is_some() {
-            return false;
-        }
-        let Some(l) = self.w.get_resource::<crate::world::layers::TerrainLayers>() else { return false };
-        l.water_level(p[0], p[2]) - p[1] >= 0.3
-    }
-    fn has_path(&mut self) -> bool {
-        self.parts.agent.as_ref().is_some_and(|a| a.following)
-    }
-    fn reset_path(&mut self) {
-        if let Some(a) = &mut self.parts.agent {
-            a.reset_path();
-        }
-    }
-    fn gait_speed(&mut self, gait: Gait) -> f32 {
-        self.parts.agent.as_ref().map_or(0.0, |a| a.p.speeds[gait.clamp(0, 5) as usize])
-    }
-    fn forward(&mut self) -> V3 {
-        let q = self.parts.agent.as_ref().map_or([0.0, 0.0, 0.0, 1.0], |a| a.rotation);
-        rsf_ai::math::rotate(q, [0.0, 0.0, 1.0])
-    }
-    /// port: Rust.Ai.Gen2.State_Patrol.Reset
-    /// Senses and blackboard are not wired (nothing to clear); full health when hurt and not
-    /// attacked for 120 s.
-    #[crate::probe::hit]
-    fn patrol_reset(&mut self) {
-        let Some(health) = self.w.get::<Combat>(self.e).map(|c| c.health) else { return };
-        let max = self.w.get::<Networkable>(self.e).and_then(|n| self.w.resource::<crate::truth::Prefabs>().get(n.prefab_id)?.start_health);
-        if let Some(max) = max.filter(|&m| m > 0.0 && health / m < 1.0)
-            && seconds_since_attacked(&self.w, self.e) > 120.0
-        {
-            crate::combat::health_port::set_health_and_send(&mut self.w, self.e, max);
-        }
-    }
-    fn set_relaxed(&mut self, relaxed: bool) {
-        self.parts.relaxed = relaxed;
-    }
-    fn override_direction(&mut self) -> Option<V3> {
-        self.parts.agent.as_ref().and_then(|a| a.override_dir)
-    }
-    fn set_override_direction(&mut self, d: Option<V3>) {
-        if let Some(a) = &mut self.parts.agent {
-            a.override_dir = d;
-        }
-    }
-    fn remaining_distance(&mut self) -> f32 {
-        self.parts.agent.as_ref().map_or(0.0, Agent::remaining_distance)
-    }
-    fn in_zone(&mut self, p: V3) -> bool {
-        self.parts.zone.is_point_inside(p)
-    }
-    fn calculate_path(&mut self, dst: V3) -> Option<NavPath> {
-        let (a, nav) = self.agent()?;
-        a.calculate_path(nav, dst)
-    }
-    fn set_path(&mut self, path: NavPath) {
-        let t = self.now as f32;
-        if let Some((a, nav)) = self.agent() {
-            a.set_path(nav, path, t);
-        }
-    }
-    fn set_agent_speed(&mut self, v: f32) {
-        if let Some(a) = &mut self.parts.agent {
-            a.desired = v;
-        }
-    }
-    fn last_valid_path(&mut self) -> Vec<V3> {
-        self.parts.agent.as_ref().map_or_else(Vec::new, |a| a.last_valid_path.clone())
-    }
-    fn nav_to_world(&mut self, p: V3) -> V3 {
-        rsf_ai::agent::space::to_world(self.parts.agent.as_ref().and_then(|a| a.space.as_ref()), p)
-    }
-    fn nav_to_world_dir(&mut self, d: V3) -> V3 {
-        rsf_ai::agent::space::dir_to_world(self.parts.agent.as_ref().and_then(|a| a.space.as_ref()), d)
-    }
-    /// port: Rust.Ai.Gen2.SenseComponent.Trace
-    /// `GamePhysics.Trace(Ray(origin + EyeOffset, dir), 0, |dir|, mask)`: the hit's normal.
-    #[crate::probe::hit]
-    fn eye_trace(&mut self, origin: V3, dir: V3) -> Option<V3> {
-        let ph = self.w.get_resource::<crate::physics::Physics>()?;
-        let o = rsf_physics::v3(origin[0] + EYE_OFFSET[0], origin[1] + EYE_OFFSET[1], origin[2] + EYE_OFFSET[2]);
-        let d = rsf_physics::v3(dir[0], dir[1], dir[2]);
-        let len = crate::math::unity::magnitude(d);
-        if len <= 0.0 {
-            return None;
-        }
-        let h = ph.game().trace(o, crate::math::unity::normalized_v(d), 0.0, len, PATROL_MASK, None)?;
-        Some([h.normal.x, h.normal.y, h.normal.z])
-    }
-    fn death_effect(&mut self) {}
 }

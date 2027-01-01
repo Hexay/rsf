@@ -5,12 +5,14 @@
 //! --prefab <path> [--fields <n>] | --behaviour <script> [--fields <n>] |
 //! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
 //! --terrain <scene> | --lift <prefab> --lift-out <file> | --unsaved <prefabs.json> --unsaved-out <file> |
-//! --npc-zones <file> | --spawner-paths <file> | --animators <prefab> --animators-out <file>]
+//! --npc-zones <file> | --npc-shooting <file> | --spawner-paths <file> |
+//! --animators <prefab> --animators-out <file>]
 
 mod animators;
 mod dump;
 mod items;
 mod lift;
+mod npc_shooting;
 mod npc_zones;
 mod prefab_dump;
 mod report;
@@ -69,6 +71,7 @@ const TAKES_VALUE: &[&str] = &[
     "--unsaved",
     "--unsaved-out",
     "--npc-zones",
+    "--npc-shooting",
     "--spawner-paths",
     "--animators",
     "--animators-out",
@@ -132,6 +135,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     if let Some(out) = value_of(&args, "--npc-zones") {
         return npc_zones::run(&dir, out);
+    }
+    if let Some(out) = value_of(&args, "--npc-shooting") {
+        return npc_shooting::run(&dir, out);
     }
     if let Some(out) = value_of(&args, "--spawner-paths") {
         return spawner_paths::run(&dir, out);
