@@ -389,7 +389,7 @@ panther 10, tiger 2, sea 1 each; no vectors reference any of them.
 - rsf-server:
   - `is_predator` includes the crocodile, and `predator::build` builds its graph.
   - `hurt` runs CrocodileFSM.Hurt and sends its PlayServerAdditive (predator_hurt.rs, hurt.rs).
-  - Shore distance and direction come from `ShoreMap` (truth's file, maps 1000.12345 and 2000.2026 only).
+  - Shore distance and direction come from `ShoreMap` (truth's file, else worked out from the map).
   - EncounterEndTrans comes from CrocHandles.
   - `brained`: crocodiles run it with `rsf.croc.live 1` on a map with a `ShoreMap`, else they stay pinned. Off by
     default until their self-deaths after a retreat are compared with a vanilla recording.
