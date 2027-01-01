@@ -1,6 +1,6 @@
 //! Independent navmeshes registered after boot (`RustNavigation.AddNavmesh`/`RemoveNavmesh`): deep
-//! sea islands' `MonumentNavMesh` (`deep_sea_nav`) and `buildOnEnable` prefabs such as ghost ships
-//! (truth indnav.json `prefabs`). Without live NPC navigation none registers.
+//! sea islands' `MonumentNavMesh` (`deep_sea_nav`), mine dungeons' ([`dungeon`]) and `buildOnEnable` prefabs
+//! such as ghost ships (truth indnav.json `prefabs`). Without live NPC navigation none registers.
 
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
@@ -10,6 +10,7 @@ use super::indnav::IndNav;
 use super::queue::{self, TileBuilder};
 use crate::entity::Networkable;
 use crate::npc::brain::NpcAi;
+use crate::spawn_group::dungeon_cells::DungeonCells;
 
 /// The independent navmesh an entity's `IndependantNavmesh` registered.
 #[derive(Component, Debug, Clone, Copy)]
@@ -108,13 +109,45 @@ pub fn on_enable(world: &mut World, e: Entity) {
     }
 }
 
-/// The save's entities' [`on_enable`]s, once the default navmesh is there (the builder needs its payload), in uid order.
+#[crate::probe::hit]
+/// port: ProceduralDynamicDungeon.UpdateNavMesh — `MonumentNavMesh.UpdateNavMeshAndWait` outside the default navmesh:
+/// the dungeon's own navmesh, queued; one the map's dump holds already becomes the dungeon's. Call once its cells'
+/// colliders are placed. TODO: the Xmas dungeon and the bunkers, whose sizes no dump holds.
+pub fn dungeon(world: &mut World, e: Entity) {
+    if !live(world) || world.get::<OwnNav>(e).is_some() || !crate::npc::brain::wake_trigger::setup_ai_ran(world) {
+        return;
+    }
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(at) = crate::entity::bounds::position(world, e).map(|p| [p.x, p.y, p.z]) else { return };
+    let b = world.resource::<TileBuilder>();
+    if b.grid(None).p.bounds.contains(at) {
+        return;
+    }
+    let dumped = b.centred_on(at);
+    let Some(p) = b.prefab_nav(prefab).cloned() else { return };
+    let added = || nav_at(world, e, p.position, p.rotation, p.size, p.can_move, p.force_hi_res);
+    let i = match dumped {
+        Some(i) => Some(i),
+        None => added().and_then(|n| add(world, n, p.can_move)),
+    };
+    if let Some(i) = i {
+        world.entity_mut(e).insert(OwnNav(i));
+    }
+}
+
+/// The save's entities' [`on_enable`]s and [`dungeon`]s, once the default navmesh is there (the builder needs its
+/// payload), in uid order.
 /// TODO(exact): vanilla builds each as its record is created, without the colliders of the records after it.
 pub fn restored(world: &mut World) {
-    let mut ids: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    let mut all = world.query::<(Entity, &Networkable, Has<DungeonCells>)>();
+    let mut ids: Vec<(u64, Entity, bool)> = all.iter(world).map(|(e, n, d)| (n.id.0, e, d)).collect();
     ids.sort_unstable();
-    for (_, e) in ids {
-        on_enable(world, e);
+    for (_, e, is_dungeon) in ids {
+        if is_dungeon {
+            dungeon(world, e);
+        } else {
+            on_enable(world, e);
+        }
     }
 }
 

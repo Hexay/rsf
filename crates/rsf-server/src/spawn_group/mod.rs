@@ -15,6 +15,7 @@ pub mod counters_port;
 mod create;
 mod data;
 pub mod dungeon_cells;
+mod dungeon_load;
 mod dungeon_fields;
 pub mod dungeon_fresh;
 pub mod dungeon_grid;
@@ -196,7 +197,7 @@ pub fn load(world: &mut World, json: &serde_json::Value) {
 /// The groups' half of PostServerLoad, after the restored world: saved dungeons regenerate.
 pub fn post_server_load(world: &mut World) {
     if world.contains_resource::<SpawnGroups>() {
-        dungeon_fresh::post_server_load(world);
+        dungeon_load::post_server_load(world);
     }
 }
 
