@@ -1,5 +1,5 @@
 //! `SenseHost` for [`Live`]: the player and brain grids, candidates' facts, the owner's eyes and
-//! sight (game physics LOS). TODO: `SimpleAIMemory.PlayerIgnoreList` (ai.addignoreplayer).
+//! sight (game physics LOS).
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
@@ -128,7 +128,10 @@ impl SenseHost for Live<'_> {
         self.sees(id)
     }
     fn ignore_players(&self) -> bool {
-        crate::conn::convars::flag(self.w, "ai.ignoreplayers", false)
+        crate::npc::ignored::all_players(self.w)
+    }
+    fn on_ignore_list(&self, id: u64) -> bool {
+        self.ent(id).is_some_and(|e| crate::npc::ignored::contains(self.w, e))
     }
     fn accurate_vision_distance(&self) -> bool {
         crate::conn::convars::flag(self.w, "ai.accuratevisiondistance", true)

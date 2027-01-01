@@ -77,6 +77,8 @@ pub struct Player {
     pub parent: Option<crate::parent::Parent>,
     pub parent_triggers: crate::parent::trigger::Contacts,
     pub safe_zones: crate::world::safe_zone_trigger::Contacts,
+    /// On `SimpleAIMemory.PlayerIgnoreList` (`npc::ignored`).
+    pub ai_ignored: bool,
     pub ladders: super::player_triggers::Ladders,
     pub underground: super::underground::Cache,
     pub loot_rads: super::loot_rads::LootRads,

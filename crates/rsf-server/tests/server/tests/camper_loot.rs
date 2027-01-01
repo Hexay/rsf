@@ -156,7 +156,7 @@ fn a_drones_storage_stays_shut_in_a_safe_zone() {
         shape: Shape::Sphere(10.0),
         interest_layers: 0,
     };
-    w.insert_resource(SafeZones(vec![zone]));
+    w.insert_resource(SafeZones(vec![zone], Default::default()));
     crate::loot::drone::sv_open_storage(w, me, drone);
     assert!(w.get::<Looting>(me).is_none_or(|l| l.source.is_none()));
     w.insert_resource(SafeZones::default());
