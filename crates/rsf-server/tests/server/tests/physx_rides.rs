@@ -35,6 +35,8 @@ fn only_helicopters_are_plain_bodies() {
     let spawned = spawn(w, [ROWBOAT, LOCOMOTIVE, ATTACK_HELI]);
     let wanted = rides::wanted(w);
     assert_eq!(spawned.map(|e| wanted.contains(&e)), [false, false, true]);
+    w.resource_mut::<crate::config::ServerConfig>().physx = false;
+    assert!(rides::wanted(w).is_empty(), "a scene of thrown bodies alone holds no ride");
 }
 
 /// vehiclebodyflags.json: attack helicopter and bikes ContinuousDynamic, siege weapons Discrete.

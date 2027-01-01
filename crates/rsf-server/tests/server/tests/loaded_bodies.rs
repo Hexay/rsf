@@ -16,6 +16,9 @@ const FRAME: Duration = Duration::from_millis(16);
 const ROWBOAT: u64 = 11747;
 const CORPSE: u64 = 21406;
 const CAR: u64 = 11886;
+/// Two pedal bikes, a trike, two cars and two chassis on slopes: vanilla's saves minutes after a load have each within
+/// 5 cm of its place (tow-horse-v1, accept-boats-v7b, horse-hitch-v1).
+const PARKED: [u64; 7] = [11712, 11716, 11707, 11914, 11994, 11856, 11938];
 
 fn boot() -> Sim {
     let mut sim = super::player_water::boot_with(|c| {
@@ -70,6 +73,25 @@ fn a_saved_boat_drifts_until_its_buoyancy_sleeps_it() {
     let rest = at(sim.world(), e);
     run(&mut sim, &mut now, 18.0);
     assert_eq!(at(sim.world(), e), rest);
+}
+
+/// CarPhysics brakes a driverless vehicle only 2 s after its last push, and one never pushed was pushed at `Time.time` 0.
+#[test]
+#[ignore = "needs out/regress/det-ai-short, out/truth/26139947 and out/physics/26139947"]
+fn parked_vehicles_stay_where_they_were_saved() {
+    let mut sim = boot();
+    let all = PARKED.map(|uid| entity(sim.world(), uid));
+    let from = all.map(|e| at(sim.world(), e));
+    let mut now = Duration::ZERO;
+    run(&mut sim, &mut now, 15.0);
+    let moved: Vec<(u64, f32)> = std::iter::zip(PARKED, std::iter::zip(all, from))
+        .map(|(uid, (e, [x, z]))| {
+            let [now_x, now_z] = at(sim.world(), e);
+            (uid, (now_x - x).hypot(now_z - z))
+        })
+        .collect();
+    println!("moved: {moved:?}");
+    assert!(moved.iter().all(|m| m.1 < 0.05), "{moved:?}");
 }
 
 /// The file holds the rowboat before the car before the corpse.

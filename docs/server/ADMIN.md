@@ -41,6 +41,8 @@ alone (replays, det runs, bots) never does, and neither does `+rsf.cfgdir none`.
 - `serverauto.cfg` is written whole by `server.writecfg` and at a boot without a `server.server_id` (a new one is made): every saved
   variable in `ConsoleGen.All`'s order (`gen_order`), so comments and unknown lines in it go, as in vanilla. `server.cfg` is never written.
   All cfg files are written to a temporary file and renamed; a file that can't be read or written stays as it is.
+- Of our own settings a cfg file takes `rsf.physx`, `rsf.physx.rides` and `rsf.physx.thrown`, at boot only. They belong in
+  `server.cfg`: a rewritten `serverauto.cfg` drops them.
 - There is no `exec` in this build. `rcon.password` is no variable: command line only.
 - Tests: `unit/config_boot.rs` (with a vanilla boot's files, `tests/server/servercfg/`), `tests/users_cfg.rs`.
 
