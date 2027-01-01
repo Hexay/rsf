@@ -459,6 +459,7 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod scene_files;
+mod scientist2_corpse;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;

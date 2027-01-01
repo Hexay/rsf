@@ -145,6 +145,27 @@ fn slots(loot: &Value, key: &str) -> Vec<LootSlot> {
 }
 
 impl LootTables {
+    /// Gen2 prefab `id`'s `State_Dead.LootSpawnSlots`. gen2.json names each definition; its tree is
+    /// the one a loot.json table holds under that name. `StartRagdoll` asks no `eras`.
+    pub(super) fn add_dead(&mut self, id: u32, dead: &Value) -> Result<(), String> {
+        let Some(refs) = dead.get("LootSpawnSlots").and_then(Value::as_array).filter(|a| !a.is_empty()) else { return Ok(()) };
+        let slot = |s: &Value| {
+            let name = ref_name(s.get("definition").and_then(Value::as_str).unwrap_or_default());
+            let definition = self.named(name).cloned().ok_or_else(|| format!("no LootSpawn {name} in loot.json"))?;
+            Ok(LootSlot { definition, number_to_spawn: num(s, "numberToSpawn") as i32, probability: num(s, "probability") })
+        };
+        let slots = refs.iter().map(slot).collect::<Result<_, String>>()?;
+        self.0.insert(id, LootTable { slots, ..Default::default() });
+        Ok(())
+    }
+
+    fn named(&self, name: &str) -> Option<&LootSpawn> {
+        fn within<'a>(s: &'a LootSpawn, name: &str) -> Option<&'a LootSpawn> {
+            if s.name == name { Some(s) } else { s.sub.iter().find_map(|(_, _, c)| within(c, name)) }
+        }
+        self.0.values().find_map(|t| t.definition.iter().chain(t.slots.iter().map(|s| &s.definition)).find_map(|d| within(d, name)))
+    }
+
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
         let list: Vec<Value> = serde_json::from_str(json).map_err(|e| format!("loot.json: {e}"))?;
         let mut out = HashMap::new();

@@ -23,11 +23,11 @@ use crate::truth::Prefabs;
 
 const CORPSE: &str = "assets/prefabs/player/player_corpse.prefab";
 
-/// `LootableCorpse` state of a player's corpse.
+/// `LootableCorpse` state: a player's or NPC's corpse, or an animal's (`animal::lootable_corpse`).
 #[derive(Component, Debug, Clone)]
 pub struct PlayerCorpse {
-    /// `containers`: main, wear, belt.
-    pub containers: [ItemContainer; 3],
+    /// `containers`: a player's and an NPC's are main, wear, belt; an animal's has one.
+    pub containers: Vec<ItemContainer>,
     pub player_name: String,
     /// `RandomUsernames.Get(userID)` for a player's, "" for an NPC's.
     pub streamer_name: String,
@@ -39,7 +39,7 @@ pub struct PlayerCorpse {
 /// port: LootableCorpse.SetUpContainerFromSource — a fresh container of the source's capacity
 /// and volume; each item `MoveToContainer`'d (onto a stack, else the first free slot).
 #[crate::probe::hit]
-fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
+pub(crate) fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
     let uid = world.resource_mut::<NetIds>().take().0;
     let mut c =
         ItemContainer::server_initialize(uid, source.capacity, 0, source.volume, Accept::Any);
@@ -85,7 +85,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Opt
     let seconds_alive = world.get::<Player>(player).and_then(|p| p.life_story.as_ref().map(|s| s.seconds_alive));
     let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
     let [main, belt, wear] = &inv;
-    let containers = [
+    let containers = vec![
         take_container(world, main),
         take_container(world, wear),
         take_container(world, belt),
@@ -201,8 +201,10 @@ pub fn drop_items(world: &mut World, e: Entity) {
         return;
     };
     // NPCPlayerCorpse.PreDropItems: an NPC's clothes stay on it.
-    if crate::npc::corpse::is_npc_corpse(world, e) {
-        c.containers[1].items.clear();
+    if crate::npc::corpse::is_npc_corpse(world, e)
+        && let Some(wear) = c.containers.get_mut(1)
+    {
+        wear.items.clear();
     }
     let pos = world.get::<crate::entity::Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
     let owner = super::drop_container::DroppedItemContainer {
@@ -210,7 +212,7 @@ pub fn drop_items(world: &mut World, e: Entity) {
         player_steam_id: c.player_steam_id,
     };
     let at = (pos, crate::math::Vec3::ZERO);
-    super::drop_container::drop_as(world, super::drop_container::ITEM_DROP_BACKPACK, c.containers.into(), at, owner);
+    super::drop_container::drop_as(world, super::drop_container::ITEM_DROP_BACKPACK, c.containers, at, owner);
 }
 
 /// port: PlayerCorpse.Save (network): `corpse.parentID`,
@@ -233,13 +235,14 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(c) = world.get::<PlayerCorpse>(e) else {
         return;
     };
+    let clothed = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("PlayerCorpse"));
     msg.lootable_corpse = Some(Box::new(ProtoLootable {
         player_name: Some(c.player_name.clone()),
         player_id: c.player_steam_id,
-        streamer_name: Some(c.streamer_name.clone()),
+        streamer_name: clothed.then(|| c.streamer_name.clone()),
         ..Default::default()
     }));
-    msg.storage_box = Some(Box::new(StorageBox {
-        contents: Some(Box::new(save_container(&c.containers[1]))),
-    }));
+    if let Some(wear) = c.containers.get(1).filter(|_| clothed) {
+        msg.storage_box = Some(Box::new(StorageBox { contents: Some(Box::new(save_container(wear))) }));
+    }
 }
