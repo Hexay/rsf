@@ -5,7 +5,7 @@
 //! --prefab <path> [--fields <n>] | --behaviour <script> [--fields <n>] |
 //! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
 //! --terrain <scene> | --lift <prefab> --lift-out <file> | --unsaved <prefabs.json> --unsaved-out <file> |
-//! --npc-zones <file> | --animators <prefab> --animators-out <file>]
+//! --npc-zones <file> | --spawner-paths <file> | --animators <prefab> --animators-out <file>]
 
 mod animators;
 mod dump;
@@ -17,6 +17,7 @@ mod report;
 mod scripts;
 mod shaders;
 mod sky_dump;
+mod spawner_paths;
 mod stats;
 mod terrain_dump;
 mod textures;
@@ -68,6 +69,7 @@ const TAKES_VALUE: &[&str] = &[
     "--unsaved",
     "--unsaved-out",
     "--npc-zones",
+    "--spawner-paths",
     "--animators",
     "--animators-out",
 ];
@@ -130,6 +132,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     if let Some(out) = value_of(&args, "--npc-zones") {
         return npc_zones::run(&dir, out);
+    }
+    if let Some(out) = value_of(&args, "--spawner-paths") {
+        return spawner_paths::run(&dir, out);
     }
     if let Some(prefab) = value_of(&args, "--animators") {
         let out = value_of(&args, "--animators-out").ok_or("--animators needs --animators-out <file>")?;

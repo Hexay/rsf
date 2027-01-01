@@ -20,6 +20,8 @@ const MERGE_MARGIN: Vec3 = v3(5.0, 0.0, 5.0);
 
 /// A record's prefab at its placement (`GameManager.CreatePrefab(pos, rot, scale)`).
 struct Placed<'a> {
+    /// Its index in the map's records.
+    record: usize,
     prefab: &'a ZonePrefab,
     root: Local,
 }
@@ -89,7 +91,7 @@ impl Placed<'_> {
 
     fn paths(&self, zone: &ZoneDef) -> Vec<MovePath> {
         let active = zone.paths.iter().filter(|p| self.prefab.active(p.node));
-        active.map(|p| MovePath { looped: p.looped, points: p.points.clone() }).collect()
+        active.map(|p| MovePath { place: self.prefab.place(p.node), looped: p.looped, points: p.points.clone() }).collect()
     }
 }
 
@@ -117,6 +119,7 @@ fn grid(placed: &Placed, live: &Live, (cell_size, points): &(i32, Vec<usize>), m
 fn posed(placed: &Placed, live: &Live) -> Zone {
     let same = |c: Chain| c;
     let mut z = zone(&live.chain, live.bounds);
+    z.source = Some((placed.record, placed.prefab.nodes[live.def.node].name.clone()));
     z.virtual_ = live.def.virtual_;
     z.move_points = placed.moves(same, live.def);
     z.cover_points = placed.covers(same, live.def);
@@ -232,8 +235,8 @@ pub(crate) fn root(p: &PrefabData) -> Local {
 
 /// Every zone of the world in `AIInformationZone.zones` order; `labs`: SetupAI ran.
 pub fn build(prefabs: &[PrefabData], monuments: &MonumentZones, labs: bool) -> Vec<Zone> {
-    let place = |p: &PrefabData| Some(Placed { prefab: monuments.get(p.id)?, root: root(p) });
-    let placed: Vec<Placed> = prefabs.iter().filter_map(place).collect();
+    let place = |(record, p): (usize, &PrefabData)| Some(Placed { record, prefab: monuments.get(p.id)?, root: root(p) });
+    let placed: Vec<Placed> = prefabs.iter().enumerate().filter_map(place).collect();
     let mut live = Vec::new();
     for (i, p) in placed.iter().enumerate() {
         for def in p.prefab.zones.iter().filter(|z| z.enabled && p.prefab.active(z.node)) {

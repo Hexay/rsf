@@ -103,6 +103,7 @@ pub(crate) struct Body {
     pub eyes: aim::Eyes,
     /// Its anchored NPCSpawner's `VirtualInfoZone` / `AStarGraph` and the entity they ride.
     pub spawner: Option<(Entity, Arc<spawner_nav::SpawnerNav>)>,
+    pub given: spawner_nav::Given,
 }
 
 #[derive(Component)]
@@ -201,6 +202,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             throwing: None,
             eyes: aim::Eyes::of(world, e),
             spawner: spawner_nav::of(world, e),
+            given: spawner_nav::given(world, e, &ai.data.zones),
             class: class.clone(),
         };
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, disabled: overrides::disabled(world, e), ..Default::default() };

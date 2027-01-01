@@ -268,14 +268,17 @@ pub fn build(world: &World, layers: &TerrainLayers) -> Option<Value> {
     let path = truth.join(FILE);
     let read = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()));
     let mut file = read.map_err(|e| tracing::warn!("the map's spawn groups can't be worked out: {}: {e}", path.display())).ok()?;
-    let prefabs: HashMap<String, Value> = serde_json::from_value(file.get_mut("prefabs")?.take()).ok()?;
+    let mut prefabs: HashMap<String, Value> = serde_json::from_value(file.get_mut("prefabs")?.take()).ok()?;
+    let paths = super::spawner_paths::SpawnerPaths::read(truth);
+    prefabs.iter_mut().for_each(|(name, v)| paths.note(name, v));
     let pool = world.resource::<crate::truth::StringPool>();
     let mut scene = Scene::default();
-    for p in &map.prefabs {
+    for (record, p) in map.prefabs.iter().enumerate() {
         let name = pool.name(p.id);
-        if let Some(v) = prefabs.get(&name.to_ascii_lowercase()) {
-            scene.prefab(layers, v, root_pose(p), name);
-        }
+        let Some(v) = prefabs.get(&name.to_ascii_lowercase()) else { continue };
+        let before = scene.groups.len();
+        scene.prefab(layers, v, root_pose(p), name);
+        scene.groups[before..].iter_mut().for_each(|g| g["$record"] = record.into());
     }
     let mut out = scene.linked();
     out.insert("seed".into(), map.seed.into());
