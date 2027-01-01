@@ -211,6 +211,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
                 max_fuel_per_sec: f32_of(n, "maxFuelPerSec").ok_or("maxFuelPerSec")?,
                 has_bell: bool_of(n, "hasBell").unwrap_or(false),
                 bell_ding: f32_of(n, "timeSinceBellDing").unwrap_or(0.0),
+                hop: crate::hop::Hop { has: bool_of(n, "hasBunnyhop").unwrap_or(false), last: f32_of(n, "timeSinceLastBunnyhop").unwrap_or(0.0) },
                 ..Default::default()
             };
             super::dpv::human_bike(n, &mut v)?;

@@ -101,6 +101,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             idle_fuel_per_sec: f.idle_fuel_per_sec,
             max_fuel_per_sec: f.max_fuel_per_sec,
             has_bell: f.has_bell,
+            hop: rsf_vehicle::hop::Hop { has: f.has_bunnyhop, last: 0.0 },
             sprint: f.human.map(|(_, time, regen)| (time, regen)),
             sprint_left: 1.0,
             ..Default::default()

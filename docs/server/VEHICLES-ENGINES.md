@@ -248,5 +248,5 @@ yaw home, the magnet, `LateUpdate`'s collision rollback, and the physics hooks m
 
 ## Gaps
 
-Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+`ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin.
