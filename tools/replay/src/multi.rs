@@ -176,7 +176,13 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             taken.extend(crate::unseen_ids::scientist_mods(world, cx.spawns, rand, g.origin()));
             pins["taken_ids"] = serde_json::json!(taken);
             pins["deep_sea"] = serde_json::json!(deep_sea.unwrap_or_default());
-        }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
+        }
+        // Without vanilla's frames a spawn can't be told to precede the sends made inside it.
+        let framed = uid_base.is_some() && all_clocks.iter().any(|r| r.clock == "frames");
+        if let Some(npcs) = pins["npcs"].as_array_mut().filter(|_| framed) {
+            crate::tap_spawns::time_npcs(npcs, cx.spawns, g.origin());
+        }
+        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
         let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin(), None));
         crate::silent_bites::pin(&mut pins, &all_clocks, rand, g.origin(), probed.as_deref());
         let save_at = end_save.as_ref().and_then(|e| e.at);

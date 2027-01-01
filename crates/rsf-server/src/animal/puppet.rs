@@ -24,6 +24,7 @@ use crate::math::Vec3;
 use crate::sim::SimTime;
 
 mod enter;
+pub mod late;
 pub use enter::unhide_entering;
 
 enum Event {
@@ -59,6 +60,7 @@ pub struct Puppets {
     eggs: VecDeque<EggPin>,
     /// This frame's due DoDamage pins, for [`land_late_bites`].
     late: Vec<BitePin>,
+    spawns: VecDeque<late::Late>,
     /// The pins' clock origin: the first player's FinishLoading.
     start: Option<Duration>,
     /// `pin_to_frames` ran.
@@ -163,17 +165,8 @@ pub fn init(world: &mut World) {
     if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }
-    // A held child vanilla first sent after its parent: limited on its own until `Event::Show`.
-    for c in npcs.iter().filter(|c| c.parent != 0 && c.first.is_some()) {
-        if let Some(e) = entity(world, c.uid) {
-            world.entity_mut(e).insert(LimitNetworking);
-        }
-    }
-    for c in npcs.iter().filter(|c| c.parent != 0 && c.ahead.first().is_some_and(|a| a.1)) {
-        if let Some(e) = entity(world, c.uid) {
-            world.entity_mut(e).insert(crate::npc::AheadOfParent);
-        }
-    }
+    late::dress(world, &npcs);
+    let spawns = late::of(&npcs);
     let mut list = Vec::new();
     let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
         uid: n.uid,
@@ -215,7 +208,7 @@ pub fn init(world: &mut World) {
     tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
-    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false });
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), spawns, start: None, framed: false });
     world.insert_resource(PuppetSends::default());
 }
 
@@ -343,6 +336,7 @@ pub fn frame(world: &mut World) {
         return;
     };
     pin_to_frames(world, start);
+    late::spawn_due(world, start);
     let in_frame = crate::clocks::grid::due_in_frame(world);
     let due_at = |t: f64| in_frame(at(start, t));
     let mut due: Vec<(f64, u64, Event)> = Vec::new();

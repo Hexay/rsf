@@ -169,7 +169,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     The NPC itself is spawned and puppeted from the `npcs` pins below.
   - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
     snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
-    its death and corpse are ours — docs/server/NPCS.md.
+    its death and corpse are ours — docs/server/NPCS.md. One the tap's `spawn` record puts inside the
+    window (`at`) is placed then, not at the start (`puppet::late`).
   - `npc_throws` (`npc_throws.rs`): grenades the NPCs' AI threw — vanilla's uid, first pose and
     group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
   - `npc_shots` (`probe_npc_shots.rs`, from vanilla's probes): each AI gunshot

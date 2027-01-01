@@ -146,9 +146,35 @@ pub fn merge(world: &mut Vec<Value>, spawns: &[Spawn], clocks: &[Rec], origin: f
     world.sort_by_key(|p| p["uid"].as_u64().unwrap_or(0));
 }
 
+/// `npcs` (parents first) spawned after `origin`, their `spawn` record says: `at` on each and its children, on the
+/// pins' clock. One without a record stands from the start; one under another entity (a shop's keeper) is its host's.
+pub fn time_npcs(npcs: &mut [Value], spawns: &[Spawn], origin: f64) {
+    let spawned: HashMap<u64, f64> = spawns.iter().filter(|s| !s.load && s.t > origin).map(|s| (s.uid, s.t - origin)).collect();
+    let mut late: HashMap<u64, f64> = HashMap::new();
+    for n in npcs {
+        let (uid, parent) = (n["uid"].as_u64().unwrap_or(0), n["parent"].as_u64().unwrap_or(0));
+        let own = spawned.get(&uid).filter(|_| parent == 0 && n["start"].is_null());
+        if let Some(&t) = own.or_else(|| late.get(&parent)) {
+            n["at"] = serde_json::json!(t);
+            late.insert(uid, t);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_npc_spawned_in_the_window_takes_its_children_along() {
+        let npc = |uid: u64, parent: u64| serde_json::json!({"uid": uid, "parent": parent, "start": null});
+        let mut npcs = [npc(10, 0), npc(20, 0), npc(30, 0), npc(11, 10), npc(21, 20), npc(41, 40), npc(12, 11)];
+        npcs[2]["start"] = serde_json::json!({"t": -1.0});
+        let spawns = [(145.0, 10), (145.5, 11), (90.0, 20), (150.0, 21), (101.0, 30), (110.0, 40), (110.0, 41)].map(|(t, uid)| spawn(t, uid, 7));
+        time_npcs(&mut npcs, &spawns, 100.0);
+        let at: Vec<Option<f64>> = npcs.iter().map(|n| n["at"].as_f64()).collect();
+        assert_eq!(at, [Some(45.0), None, None, Some(45.0), None, None, Some(45.0)], "20 stood before, 30 was seen at the start, 41 is a shop's");
+    }
 
     fn spawn(t: f64, uid: u64, prefab: u32) -> Spawn {
         Spawn { t, uid, prefab, load: false, pop: None }
