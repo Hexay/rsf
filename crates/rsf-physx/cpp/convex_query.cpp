@@ -102,12 +102,23 @@ void* rsfpx_convex_stand(RsfWorld* w, void* mesh, const float* scale, const floa
 
 void rsfpx_convex_leave(void* actor) { static_cast<PxRigidStatic*>(actor)->release(); }
 
+static PxGeometryHolder query_shape(int box, const float* size) {
+    if (box) return PxGeometryHolder(PxBoxGeometry(vec3(size)));
+    if (size[1] > 0.0f) return PxGeometryHolder(PxCapsuleGeometry(size[0], size[1]));
+    return PxGeometryHolder(PxSphereGeometry(size[0]));
+}
+
+// PxScene::overlap from source, which tests the bounds first; arguments as rsfpx_convex_overlap's.
+int rsfpx_convex_scene_overlap(RsfWorld* w, int box, const float* at, const float* size) {
+    const PxGeometryHolder shape = query_shape(box, size);
+    PxOverlapHit touch;
+    PxOverlapBuffer buf(&touch, 1);
+    return w->scene->overlap(shape.any(), pose_of(at), buf, PxQueryFilterData(PxQueryFlag::eSTATIC | PxQueryFlag::eNO_BLOCK)) && buf.nbTouches > 0;
+}
+
 // PxScene::sweep from source, with its clip to the combined bounds; arguments as rsfpx_convex_sweep's.
 int rsfpx_convex_scene_sweep(RsfWorld* w, int box, const float* moved, const float* size, const float* dir, float max, float* out) {
-    PxGeometryHolder shape;
-    if (box) shape.storeAny(PxBoxGeometry(vec3(size)));
-    else if (size[1] > 0.0f) shape.storeAny(PxCapsuleGeometry(size[0], size[1]));
-    else shape.storeAny(PxSphereGeometry(size[0]));
+    const PxGeometryHolder shape = query_shape(box, size);
     PxSweepBuffer buf;
     if (!w->scene->sweep(shape.any(), pose_of(moved), vec3(dir), max, buf, PxHitFlag::ePOSITION | PxHitFlag::eNORMAL) || !buf.hasBlock) return 0;
     const PxSweepHit& hit = buf.block;

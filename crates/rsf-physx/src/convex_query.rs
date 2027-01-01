@@ -18,6 +18,7 @@ unsafe extern "C" {
     fn rsfpx_convex_overlap(calls: *const c_void, mesh: *mut c_void, scale: *const f32, pose: *const f32, is_box: i32, at: *const f32, size: *const f32) -> i32;
     fn rsfpx_convex_stand(w: *mut c_void, mesh: *mut c_void, scale: *const f32, pose: *const f32) -> *mut c_void;
     fn rsfpx_convex_leave(actor: *mut c_void);
+    fn rsfpx_convex_scene_overlap(w: *mut c_void, is_box: i32, at: *const f32, size: *const f32) -> i32;
     fn rsfpx_convex_scene_sweep(w: *mut c_void, is_box: i32, moved: *const f32, size: *const f32, dir: *const f32, max: f32, out: *mut f32) -> i32;
     fn rsfpx_convex_closest(mesh: *mut c_void, scale: *const f32, pose: *const f32, point: *const f32, out: *mut f32) -> i32;
 }
@@ -90,6 +91,12 @@ impl Drop for Standing<'_> {
 }
 
 impl Standing<'_> {
+    /// `PxScene::overlap` of `m`, PhysX from source.
+    pub fn overlaps(&self, m: &Moved) -> bool {
+        let (is_box, at, size) = shape(m);
+        unsafe { rsfpx_convex_scene_overlap(self.0.0, is_box, at.as_ptr(), size.as_ptr()) != 0 }
+    }
+
     /// `PxScene::sweep` of `m`, PhysX from source: `(distance, point, normal)`.
     pub fn sweep(&self, m: &Moved, dir: Vec3, max: f32) -> Option<(f32, Vec3, Vec3)> {
         let (mut o, (is_box, at, size)) = ([0.0f32; 7], shape(m));

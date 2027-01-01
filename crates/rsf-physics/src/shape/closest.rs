@@ -1,5 +1,5 @@
 //! `Collider.ClosestPoint` (PhysX `PxGeometryQuery::pointDistance`): a point inside or on the
-//! collider comes back unchanged. f32, not bit-exact on hulls (GJK).
+//! collider comes back unchanged. f32, bit-exact on cooked hulls.
 
 use super::Geom;
 use rsf_cast::MonoClamp;
@@ -33,6 +33,9 @@ impl Geom {
                 around(p, *a + ab * t, *radius)
             }
             Geom::Mesh { mesh, position, rotation, scale, convex: true } => {
+                if let Some(hull) = self.cooked_hull() {
+                    return hull.closest_point(p).unwrap_or(p);
+                }
                 let hull = Hull { mesh, position: *position, rotation: *rotation, scale: *scale };
                 let (d, on_hull, _) = distance(&hull, &p);
                 // GJK can stop early inside; a true gap has nothing of the hull beyond p along it

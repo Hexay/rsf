@@ -91,8 +91,9 @@ convex-query-check --install <server> --library <colliders5.bin> --answers <ORAC
 capsules and boxes at every cooked hull, at the poses and scales vanilla placed it with. UnityPlayer.so's own functions
 (sweep tables 0x2249468 capsule, 0x22494d8 box; overlap table 0x22492a0, seven geometry types a row; closest points: PhysX
 from source) agree in every bit, and `PxScene::sweep` from source with the clipped sweep but for the sign of a zero in
-the normal. How far a sweep goes changes where it stops, on a few large hulls by decimetres: PhysX's loop ends where it no
-longer gets closer. A box stops up to its sweep margin early. TODO(exact): the pose Unity gives a slanted query capsule.
+the normal. The same sweep with another length can stop elsewhere, on a few large hulls by decimetres, so the
+clip is part of the answer. A box stops up to its sweep margin early. Through `PhysicsWorld` a box can miss an overlap
+whose bounds lie a tenth of a millimetre apart: `NodeTest`'s TODO, not the GJK. TODO(exact): the pose Unity gives a slanted query capsule.
 
 **Rigidbody forces: Unity layer ported, bit-exact** (`rigid.rs`, 2026-11-24). `explosion_force` /
 `force_at_position` transcribe UnityPlayer.so's AddExplosionForce (0xda7b60) and AddForceAtPosition

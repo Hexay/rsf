@@ -10,7 +10,7 @@ use crate::math::{Quat, Vec3, quat, v3};
 use crate::narrow::aos;
 use crate::narrow::gjk::Obb;
 use crate::narrow::px_gjk::{BoxV, CapsuleV, Gjk, Margins, PxSupport, RelativeBox, gjk, least, mul, raycast};
-use crate::shape::ShapeHit;
+use crate::shape::{ShapeHit, Volume};
 
 /// The query's shape at its PhysX pose; a capsule lies along the pose's x, `half` 0: a sphere.
 #[derive(Clone, Copy, Debug)]
@@ -35,6 +35,14 @@ impl Moved {
 
     pub fn obb(o: &Obb) -> Moved {
         Moved::Box { center: o.center, rotation: o.rotation, half: o.half }
+    }
+
+    pub(crate) fn of(v: &Volume) -> Moved {
+        match *v {
+            Volume::Sphere { center, radius } => Moved::sphere(center, radius),
+            Volume::Capsule { a, b, radius } => Moved::capsule(a, b, radius),
+            Volume::Box(ref o) => Moved::obb(o),
+        }
     }
 
     fn pose(&self) -> (Vec3, Quat) {
