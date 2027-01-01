@@ -26,15 +26,12 @@ fn components<'r>(cx: &'r Cx<'_, '_>, go_at: Located<'r>) -> Vec<Located<'r>> {
 /// The ragdoll prefab's `Ragdoll.primaryBody` (a Rigidbody) → its GameObject's BoxCollider.
 fn primary_box(cx: &Cx<'_, '_>, ragdoll: &str) -> Option<Json> {
     let root = cx.cat.find(&ragdoll.to_ascii_lowercase())?;
-    let script = components(cx, root).into_iter().find(|c| {
-        c.object.class_id == CLASS_MONOBEHAVIOUR
-            && behaviour::behaviour(cx.res, *c)
-                .ok()
-                .flatten()
-                .is_some_and(|b| b.script.ends_with("Ragdoll"))
+    // by the field: `BaseRagdoll` beside it is no Ragdoll, `HorseRagdoll` is one
+    let (section, body) = components(cx, root).into_iter().filter(|c| c.object.class_id == CLASS_MONOBEHAVIOUR).find_map(|c| {
+        let fields = behaviour::fields(cx.res, c).ok()?;
+        Some((c.section, fields.get("primaryBody")?.as_asset_ref()?))
     })?;
-    let fields = behaviour::fields(cx.res, script).ok()?;
-    let body = cx.res.resolve(script.section, fields.get("primaryBody")?.as_asset_ref()?).ok()??;
+    let body = cx.res.resolve(section, body).ok()??;
     let body_fields = behaviour::fields(cx.res, body).ok()?;
     let go = cx.res.resolve(body.section, body_fields.get("m_GameObject")?.as_asset_ref()?).ok()??;
     let name = cx.res.typed::<GameObject>(go).ok()?.name.to_string();
