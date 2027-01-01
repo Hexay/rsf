@@ -97,7 +97,7 @@ pub fn free_links(world: &mut World, e: Entity) {
 pub fn links_for(def: Arc<BlockDef>) -> Links {
     let mut links = Vec::new();
     add_links(&mut links, &def.sockets);
-    Links { def, links, linked_to_neighbours: false }
+    Links { def, links, linked_to_neighbours: false, reach: f32::INFINITY }
 }
 
 /// port: Socket_Base.GetSelectPivot — `position + rotation * worldPosition`.

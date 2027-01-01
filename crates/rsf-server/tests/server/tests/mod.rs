@@ -416,6 +416,7 @@ mod occlusion;
 mod monument_blocker_hits;
 mod persist;
 mod persist_aboard;
+mod persist_background;
 mod persist_loaded;
 mod pings;
 mod pinned_point_effect;

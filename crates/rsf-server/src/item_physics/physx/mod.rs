@@ -1,6 +1,6 @@
 //! `+rsf.physx 1` (cargo feature `physx`): dropped items are PhysX 4.1.2 rigid bodies, as
 //! vanilla's are, in place of the sphere (`integrate`). One scene on the sim thread (a non-send
-//! resource, made at the first step), stepped at the 16 Hz fixed step on `PhysicsClock`; statics
+//! resource, there from the first step on, built before it: `prepared`), stepped at the 16 Hz fixed step on `PhysicsClock`; statics
 //! load per cell around the bodies (`cells`). Design and limits: docs/server/PHYSX.md.
 
 pub mod actor_pose;
@@ -44,6 +44,7 @@ pub mod player_boat_sails;
 mod player_boat_speed;
 pub mod player_boat_step;
 pub mod push;
+pub mod prepared;
 mod put_back;
 mod rb_flags;
 mod reference;
@@ -140,6 +141,15 @@ pub fn takes(world: &World, e: Entity) -> bool {
 }
 
 fn init(world: &mut World) -> Result<(), String> {
+    let scene = match prepared::take(world) {
+        Some(s) => s,
+        None => build(world)?,
+    };
+    world.insert_non_send(scene);
+    Ok(())
+}
+
+fn build(world: &World) -> Result<Scene, String> {
     let cfg = world.resource::<ServerConfig>().clone();
     cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
@@ -150,7 +160,7 @@ fn init(world: &mut World) -> Result<(), String> {
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
-    world.insert_non_send(Scene {
+    Ok(Scene {
         cars: Vec::new(),
         stand_ins: Default::default(),
         wheel_ids: Default::default(),
@@ -173,8 +183,7 @@ fn init(world: &mut World) -> Result<(), String> {
         flips: Default::default(),
         times: Default::default(),
         census: Default::default(),
-    });
-    Ok(())
+    })
 }
 
 /// Vanilla's scene exists from boot: the first fixed step (or car FixedUpdate) makes ours, whatever the save
@@ -246,7 +255,8 @@ pub fn simulate(world: &mut World, now: f32) {
         laps.lap("idle");
         if let Some(mut s) = world.get_non_send_mut::<Scene>() {
             s.wheel_ids.step_done();
-            s.times.log(laps);
+            let load = s.world.load();
+        s.times.log(laps, load);
         }
         return;
     }
@@ -292,7 +302,8 @@ pub fn simulate(world: &mut World, now: f32) {
     horse_collision::on_reports(world, &reports, now);
     laps.lap("contacts");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
-        s.times.log(laps);
+        let load = s.world.load();
+        s.times.log(laps, load);
     }
 }
 

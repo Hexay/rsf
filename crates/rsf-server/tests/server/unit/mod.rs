@@ -105,6 +105,8 @@ mod npc_navbuild_space;
 mod npc_navbuild_world;
 mod npc_spawn;
 mod occlusion_trace;
+#[cfg(feature = "physx")]
+mod physx_many_statics;
 mod persist_held_saving;
 mod persist_save_list;
 mod persist_spawn_takes;

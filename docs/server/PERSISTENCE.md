@@ -13,12 +13,16 @@ Saves: every `server.saveinterval` s (`save_regularly`, a frame's end, checked 1
 (`persist::save_command`: any admin source, no reply), and shutdown (`Sim::shutdown`: kick
 everyone — they become sleepers — then `server.save`, as `ServerMgr.Shutdown`). Without `rsf.persist`
 nothing is written. Writes go to `<path>.new`, flushed, renamed over `<path>`; before that
-`ShiftSaveBackups` moves `<path>.1…` (at least 2 kept, `<path>.1` is the previous save).
+`ShiftSaveBackups` moves `<path>.1…` (at least 2 kept, `<path>.1` is the previous save). A live autosave does this on a
+thread (`background.rs`), one at a time: the next isn't begun before it ends; `server.save` and shutdown wait for it.
 
 ## Save cache (`boot_cache.rs`)
 
 In a det run an autosave reuses each entity's bytes until an `InvalidateNetworkCache` clears them, as vanilla's does;
-`server.save` and shutdown clear them all first. A live server has no cache: every save writes the entity as it is.
+`server.save` and shutdown clear them all first. A live server keeps none between saves. Its autosave fills them as
+vanilla's `WarmUpEntityCaches` does, about 5 ms a frame (`server.saveframebudget`, `warm.rs`), writes all records in one
+frame (`WriteEntities`) and drops them. What changes between those frames comes out as in vanilla: one killed is out, one
+whose cache was cleared is built again, a new one is in, one changed without `InvalidateNetworkCache` is as it was filled.
 `+rsf.savecheck <out.tsv>` (debug) turns the cache on there and lists, before each save, every field where kept bytes
 differ from the entity now: time, uid, type, field, kept, now (`cache_audit.rs`).
 Each such field is either stale in vanilla too, or a missing invalidation here.

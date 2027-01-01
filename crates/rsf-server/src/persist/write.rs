@@ -3,6 +3,7 @@
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
@@ -113,25 +114,44 @@ pub fn shift_backups(path: &Path, backups: i32) -> std::io::Result<()> {
 
 /// The disk part of SaveRestore.Save: backups shifted, the bytes to `<path>.new`, flushed, then
 /// renamed over `path` (vanilla copies and deletes; a rename cannot leave a torn file).
-pub fn write_file(path: &Path, bytes: &[u8], backups: i32) -> std::io::Result<()> {
+pub fn write_file(path: &Path, bytes: &[u8], backups: i32) -> std::io::Result<DiskTimes> {
+    let start = Instant::now();
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir)?;
     }
     shift_backups(path, backups)?;
+    let backup = start.elapsed();
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".new");
     let tmp = PathBuf::from(tmp);
     if tmp.exists() {
         std::fs::remove_file(&tmp)?;
     }
-    let written = (|| {
+    let written = (|| -> std::io::Result<DiskTimes> {
         let mut f = std::fs::File::create(&tmp)?;
         f.write_all(bytes)?;
-        f.sync_all()
+        let write = start.elapsed();
+        f.sync_all()?;
+        Ok(DiskTimes { backup, write: write - backup, flush: start.elapsed() - write })
     })();
-    if let Err(e) = written {
+    if written.is_err() {
         _ = std::fs::remove_file(&tmp);
-        return Err(e);
     }
-    std::fs::rename(&tmp, path)
+    let times = written?;
+    std::fs::rename(&tmp, path)?;
+    Ok(times)
+}
+
+/// What [`write_file`]'s parts took.
+#[derive(Debug)]
+pub struct DiskTimes {
+    backup: Duration,
+    write: Duration,
+    flush: Duration,
+}
+
+impl std::fmt::Display for DiskTimes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "backup {:.1?}, write {:.1?}, flush {:.1?}", self.backup, self.write, self.flush)
+    }
 }

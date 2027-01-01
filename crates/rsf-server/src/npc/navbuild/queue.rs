@@ -224,7 +224,7 @@ impl TileBuilder {
         let tiles = all.filter(|&t| !shore.is_some_and(|s| self.far_from_shore(s, t))).collect();
         let deep = crate::deep_sea_terrain::layer_at(world, self.inputs.terrain.height_res);
         let ctx = worker::Ctx { nav: nav.share(), grid: Grid::new(self.grid.p), inputs: self.inputs.clone(), lib: phys.library.clone(), deep };
-        self.bake = Some(Excl::new(Bake::start(world, ctx, tiles)));
+        self.bake = Some(Excl::new(Bake::start(ctx, tiles)));
     }
 }
 

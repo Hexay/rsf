@@ -1,12 +1,32 @@
-//! How long the live loop's frames take: a line a minute with `RUST_LOG=frame_times=debug`.
+//! How long the live loop's frames take: a line a minute with `RUST_LOG=frame_times=debug`; with
+//! `slow_frames=debug,physx_times=debug` a line for each over [`SLOW`], with its PhysX steps.
 
+use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 const REPORT_EVERY: Duration = Duration::from_secs(60);
+const SLOW: Duration = Duration::from_millis(4);
+
+thread_local! {
+    static STEPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static FIXED_STEPS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// A physics step of the running frame, PhysX or not.
+pub fn note_fixed_step() {
+    FIXED_STEPS.set(FIXED_STEPS.get() + 1);
+}
+
+/// A PhysX step of the running frame, for its line if it turns out slow.
+pub fn note_step(step: String) {
+    STEPS.with_borrow_mut(|s| s.push(step));
+}
 
 #[derive(Default)]
 pub struct FrameTimes {
     took: Vec<Duration>,
+    /// Those with a physics step.
+    stepped: Vec<Duration>,
     since: Duration,
 }
 
@@ -33,8 +53,19 @@ impl FrameTimes {
     }
 
     pub fn log(&mut self, now: Duration, took: Duration) {
+        let steps = STEPS.take();
+        if took > SLOW {
+            tracing::debug!(target: "slow_frames", "{took:.1?}, {} steps {}", steps.len(), steps.join(" | "));
+        }
+        if FIXED_STEPS.take() > 0 {
+            self.stepped.push(took);
+        }
         if let Some(s) = self.add(now, took) {
-            tracing::debug!(target: "frame_times", "{} frames, median {:?}, p99 {:?}, max {:?}", s.frames, s.median, s.p99, s.max);
+            let mut stepped = std::mem::take(&mut self.stepped);
+            stepped.sort_unstable();
+            let at = |percent: usize| stepped.get(stepped.len().saturating_sub(1) * percent / 100).copied().unwrap_or_default();
+            let (n, median, high) = (stepped.len(), at(50), at(90));
+            tracing::debug!(target: "frame_times", "{} frames, median {:?}, p99 {:?}, max {:?}; with a fixed step {n}, median {median:?}, p90 {high:?}", s.frames, s.median, s.p99, s.max);
         }
     }
 }

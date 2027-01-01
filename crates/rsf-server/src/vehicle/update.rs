@@ -141,7 +141,7 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
 }
 
 /// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden or
-/// led, the others' only with a driver (a mounted rider for the DPV).
+/// led, the others' only with a driver.
 pub fn update_clients(world: &mut World, e: Entity) {
     match world.get::<Vehicle>(e).map(|v| v.kind) {
         Some(Kind::BatteringRam) => ram_update_clients(world, e),
@@ -289,7 +289,6 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
             let (steer, wheel_vel) = super::engine::ground_save::steer_and_wheels(world, e).unwrap_or_default();
             ("ModularCarUpdate", Args(Vec::new()).f(steer).b(tb).f(wheel_vel).b(fuel).bool(handbrake))
         }
-        Kind::DiverPropulsion => ("CL_UpdateCosmetics", Args(Vec::new()).i(pack_neutral_inputs())),
         Kind::Horse => {
             let (stamina, max) = horse_stamina(world, e);
             let model = world.get::<super::engine::Engine>(e).map(|en| en.0.horse.update_payload());
@@ -300,13 +299,4 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     };
     let id = world.resource::<StringPool>().get(name);
     rpc_to_group(world, e, id, args.0);
-}
-
-/// port: Compression.PackVector3ToInt(Vector3,float,float) (Vector3.zero, -1, 1) — 10 bits per axis, x high.
-/// port: DiverPropulsionVehicle.SendClientUpdate — its `CL_UpdateCosmetics` payload (a DPV only;
-/// unproven: no regress entry or vector reaches it).
-#[crate::probe::hit]
-fn pack_neutral_inputs() -> i32 {
-    let q = (0.5f32 * 1023.0) as i32; // as-ok: a constant
-    (q << 20) | (q << 10) | q
 }
