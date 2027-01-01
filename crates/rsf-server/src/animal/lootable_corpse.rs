@@ -1,14 +1,18 @@
-//! An animal's `LootableCorpse` (a `ScientistNPC2`'s): `State_Dead.StartRagdoll` gives it one
-//! container, its title and `LootSpawnSlots`. Looted, gathered, saved and removed as a player's
-//! (`combat::corpse`).
+//! An animal's `LootableCorpse` with its one container: a `ScientistNPC2`'s
+//! (`State_Dead.StartRagdoll`: its title and `LootSpawnSlots`) or a horse's (`HorseCorpse`: what its
+//! saddle bags held). Looted, gathered, saved and removed as a player's (`combat::corpse`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Horse;
 
 use crate::combat::corpse::{PlayerCorpse, init_dispenser, reset_removal_time, take_container};
+use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIds, Networkable};
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::truth::Prefabs;
+use crate::vehicle::engine::Engine;
+use crate::vehicle::horse_inventory::HorseInventories;
 
 /// `State_Dead.CreateInventory`'s slots.
 const SLOTS: i32 = 24;
@@ -32,11 +36,37 @@ fn create_inventory(world: &mut World) -> ItemContainer {
 
 /// The `LootableCorpse` state before its `Spawn`: `TakeFrom` and `playerName`. Called before the
 /// corpse entity is made: the containers' uids come first.
-pub fn take_from(world: &mut World, animal: Entity) -> Option<PlayerCorpse> {
+pub fn take_from(world: &mut World, animal: Entity, corpse_prefab: u32) -> Option<PlayerCorpse> {
     let Networkable { id, prefab_id, .. } = world.get::<Networkable>(animal)?.clone();
-    let source = create_inventory(world);
+    let (source, player_name) = if is_horse(world, animal) {
+        let phrase = world.resource::<Prefabs>().get(corpse_prefab).and_then(|p| p.corpse.title.clone());
+        let mut bags = world.get_mut::<HorseInventories>(animal)?;
+        let source = bags.0.clone();
+        bags.0.items.clear();
+        (source, phrase.unwrap_or_default())
+    } else {
+        (create_inventory(world), title(world, prefab_id))
+    };
     let containers = vec![take_container(world, &source)];
-    Some(PlayerCorpse { containers, player_name: title(world, prefab_id), streamer_name: String::new(), player_steam_id: 0, parent: NetId(id.0) })
+    Some(PlayerCorpse { containers, player_name, streamer_name: String::new(), player_steam_id: 0, parent: NetId(id.0) })
+}
+
+fn is_horse(world: &World, e: Entity) -> bool {
+    crate::deployable::ctx::is(world, e, "RidableHorse")
+}
+
+/// port: RidableHorse.SetupCorpse — the horse's flags and breed on its unspawned corpse (the
+/// storage: [`take_from`]).
+#[crate::probe::hit]
+pub fn setup_horse(world: &mut World, horse: Entity, corpse: Entity) {
+    if !is_horse(world, horse) {
+        return;
+    }
+    let flags = crate::base::flags::get(world, horse);
+    let breed_index = world.get::<Engine>(horse).map_or(0, |v| v.0.horse.breed);
+    let Some(mut r) = world.get_mut::<Restored>(corpse) else { return };
+    r.0.base_entity.get_or_insert_with(Default::default).flags = flags;
+    r.0.horse = Some(Box::new(Horse { breed_index, ..Default::default() }));
 }
 
 /// `PrefabInformation.title.translated`, else `GetType().Name`.

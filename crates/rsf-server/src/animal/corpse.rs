@@ -50,9 +50,18 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
 /// port: SimpleShark.OnDied — the corpse; the caller's base `OnDied` kills at once, so the delayed
 /// `KillMessage` never runs.
 /// port: FarmableAnimal.OnDied
-/// TODO(exact): RidableHorse.OnDied's `HorseCorpse` (its flags, inventories and equipment).
+/// port: RidableHorse.OnDied — the `HorseCorpse`, then off the trough and the tow, its riders down.
+/// TODO(exact): its `SaveTraveledDistance`.
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity) {
+    if crate::deployable::ctx::is(world, e, "RidableHorse") {
+        drop_corpse(world, e);
+        crate::vehicle::horse_hitch::try_leave_hitch(world, e);
+        #[cfg(feature = "physx")]
+        crate::vehicle::horse_tow::tow_detach(world, e);
+        crate::vehicle::ragdoll::ragdoll_all_riders(world, e);
+        return;
+    }
     if crate::deployable::ctx::is(world, e, "FarmableAnimal") {
         crate::deployable::farm::coop_hatch::on_animal_died(world, e);
     }
@@ -76,7 +85,7 @@ fn drop_corpse(world: &mut World, e: Entity) -> bool {
         return false;
     };
     let at: Vec3 = center_point(world, e).into();
-    let lootable = super::lootable_corpse::is_lootable(world, prefab).then(|| super::lootable_corpse::take_from(world, e)).flatten();
+    let lootable = super::lootable_corpse::is_lootable(world, prefab).then(|| super::lootable_corpse::take_from(world, e, prefab)).flatten();
     let Some(c) = crate::entity::spawn::create_prefab(world, prefab, at, tf.rotation, Vec3::new(1.0, 1.0, 1.0)) else {
         return false;
     };
@@ -86,6 +95,7 @@ fn drop_corpse(world: &mut World, e: Entity) -> bool {
     let loots = lootable.is_some();
     if let Some(state) = lootable {
         world.entity_mut(c).insert(state);
+        super::lootable_corpse::setup_horse(world, e, c);
     }
     crate::lifecycle::server_init(world, c);
     if loots {

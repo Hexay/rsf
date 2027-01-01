@@ -25,7 +25,7 @@ pins for the classes it covers — docs/server/AI.md § Server.
 
 Not ported here (see AI.md for the brain): mounting; without a brain (`animal::death_clip`)
 the running animal's clip and the FSM's tick before it [gap]; SyncVars (`PackedSyncVar`, critters). A `ScientistNPC2`'s `LootableCorpse` and its
-`LootSpawnSlots`: `animal::lootable_corpse`.
+`LootSpawnSlots`, a horse's `HorseCorpse`: `animal::lootable_corpse`.
 
 ## Pins (`rsf.pins` → `animals`)
 

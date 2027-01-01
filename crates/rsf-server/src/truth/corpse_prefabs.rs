@@ -21,6 +21,9 @@ pub struct CorpseFields {
     pub male: Option<String>,
     #[serde(rename = "OverrideCorpseFemale")]
     pub female: Option<String>,
+    /// `HorseCorpse.lootPanelTitle`.
+    #[serde(rename = "lootPanelTitle")]
+    pub title: Option<String>,
 }
 
 impl CorpseFields {
