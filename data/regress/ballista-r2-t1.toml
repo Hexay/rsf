@@ -31,8 +31,8 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1838
-max_state_diffs = 84
-max_payload_diffs = 44
+max_state_diffs = 78
+max_payload_diffs = 42
 absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
