@@ -68,8 +68,7 @@ impl InventoryEnv for WorldEnv<'_> {
     fn set_can_accept_item(&mut self, container: u64, filter: &'static str) {
         let accept = match filter {
             "RidableHorse.StorageItemFilter" => Accept::Any,
-            // TODO(exact): RidableHorse.EquipmentItemFilter (one item per ItemModAnimalEquipment slot)
-            "RidableHorse.EquipmentItemFilter" => Accept::Any,
+            "RidableHorse.EquipmentItemFilter" => Accept::AnimalEquipment { saddle: true },
             // TODO(exact): ModularVehicleInventory.ItemFilter (ModuleCanBeAdded) not enforced
             "ModularVehicleInventory.ItemFilter" => Accept::Any,
             _ => unimplemented!("canAcceptItem = {filter}"),

@@ -31,7 +31,7 @@ pub(super) const HORSE_UPDATE: u32 = 0x7600_0003;
 pub(super) const START_LEADING: u32 = 0x7600_0005;
 pub(super) const STOP_LEADING: u32 = 0x7600_0006;
 pub(super) const SINGLE: i32 = 760_001;
-const DOUBLE: i32 = 760_002;
+pub(super) const DOUBLE: i32 = 760_002;
 const BAG: i32 = 760_003;
 const POST: u32 = 0x7600_0004;
 const HORSE_PATH:&str = "assets/test/horse.prefab";
@@ -66,9 +66,9 @@ fn content() -> Content {
     comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": HORSE, "path": HORSE_PATH, "bounds": bounds, "components": []}));
     files[2] = comps.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
-    for (itemid, slot) in [(SINGLE, "Saddle"), (DOUBLE, "SaddleDouble"), (BAG, "Basic")] {
+    for (itemid, slot, flag) in [(SINGLE, "Saddle", "Reserved9"), (DOUBLE, "SaddleDouble", "Reserved10"), (BAG, "Basic", "0")] {
         items.push(json!({"itemid": itemid, "shortname": format!("horse.test.{slot}"), "stackable": 1, "flags": "0", "itemType": "Generic", "category": "Misc",
-            "condition": {"enabled": false, "max": 0.0}, "components": [{"$type": "ItemModAnimalEquipment", "slot": slot}]}));
+            "condition": {"enabled": false, "max": 0.0}, "components": [{"$type": "ItemModAnimalEquipment", "slot": slot, "WearableFlag": flag}]}));
     }
     items.push(json!({"itemid": SADDLEBAG, "shortname": "horse.saddlebag", "stackable": 1, "flags": "0", "itemType": "Generic", "category": "Misc",
         "condition": {"enabled": false, "max": 0.0}, "components": [{"$type": "ItemModAnimalEquipment", "slot": "Basic", "additionalInventorySlots": 12}]}));

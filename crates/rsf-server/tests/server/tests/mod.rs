@@ -137,6 +137,7 @@ mod horse_hitch;
 mod horse_lead;
 mod horse_meal;
 mod horse_stamina;
+mod horse_store;
 mod locker_equip;
 mod sight_parent;
 mod sight_walls;
