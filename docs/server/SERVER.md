@@ -6,8 +6,10 @@ Reference: docs/server/SERVER-NET.md (threads, schedules, connection lifecycle, 
 docs/server/SERVER-WORLD.md (map, safe zones, visibility, saved world, items, player snapshot).
 
 ```
-cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map +server.port 28015 +rsf.auth dev
+cargo run -p rsf-server --features physx -- +rsf.map out/maps/proceduralmap.1000.12345.289.map +server.port 28015 +rsf.auth dev
 ```
+
+Without `--features physx` (its sources: `tools/physx-fetch.sh`, once) no vehicle has a Rigidbody: PHYSX.md § The switch.
 
 Settings are vanilla-style `+name value`: `server.ip`, `server.port` (28015), `server.queryport`
 (0 = game port), `player.tickrate_sv` (16, clamped 16..=128), `server.tickrate` (10, accepted,
@@ -43,7 +45,7 @@ Folders are under `crates/rsf-server/src/` unless a crate is named; docs under `
 | Persistence | `persist/` | PERSISTENCE.md | `.sav` writer, load of our saves, sleepers; `+rsf.persist <path>`; a new entity type opts in through its `Save` part + `ServerInit` |
 | Metabolism, medical tools, dropped-item physics | `metabolism/`, `item_physics/` | METABOLISM.md | heat sources = `TemperatureTrigger`/`ComfortTrigger` components |
 | Weather | `rsf_io::climate` | WEATHER.md | truth weather.json, rain grace |
-| PhysX dropped items | `item_physics/physx/` | PHYSX.md | `+rsf.physx 1`, cargo feature `physx`, off by default |
+| PhysX bodies (vehicles, dropped items) | `item_physics/physx/` | PHYSX.md (§ The switch) | cargo feature `physx`; `rsf.physx` and `rsf.physx.rides` on for a live server, 0 in replays |
 | Base life | `base/`; door logic `crates/rsf-deploy` `doors` | BASE.md (§ Doors) | doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data = `out/building/<build>/extra.json` from `placebake --extra` |
 | Animals | `animal/` | ANIMALS.md | BaseNPC2 damage, corpse + gather, bites; no AI: replays pin movement/montages/bites (`rsf.pins` `animals`) |
 | AI brains | `crates/rsf-ai` (FSMs), `crates/rsf-nav` (over vanilla's libRustNative) | AI.md | |

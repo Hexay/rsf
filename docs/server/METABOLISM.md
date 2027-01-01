@@ -212,7 +212,7 @@ rigid-body sim (PhysX bodies: § Dropped items with PhysX), so:
   item's `EntityPosition`s start 0.1 s after the drop, every 0.095 s on `fixedTime`, six still
   ones after it rests, then none.
 
-## Dropped items with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
+## Dropped items with PhysX (`item_physics::physx`, `rsf.physx 1`, cargo feature `physx`)
 
-Off by default: fresh dropped items as PhysX 4.1.2 bodies in place of the sphere; see
-docs/server/PHYSX.md.
+A live server's default: fresh dropped items as PhysX 4.1.2 bodies in place of the sphere; see
+docs/server/PHYSX.md § The switch.

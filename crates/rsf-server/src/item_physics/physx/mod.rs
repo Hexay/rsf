@@ -152,14 +152,20 @@ fn init(world: &mut World) -> Result<(), String> {
     Ok(())
 }
 
+/// PhysX's scene with `cfg`'s collision matrix, nothing in it.
+pub(super) fn empty_scene(cfg: &ServerConfig) -> Result<(rsf_physx::World, crate::truth::layers::Matrix), String> {
+    cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
+    let collides = crate::truth::layers::load(&cfg.truth)?;
+    let px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
+    Ok((px, collides))
+}
+
 fn build(world: &World) -> Result<Scene, String> {
     let cfg = world.resource::<ServerConfig>().clone();
-    cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
+    let (mut px, collides) = empty_scene(&cfg)?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
     let physics = world.resource::<crate::physics::Physics>();
     let (library, models) = (physics.library.clone(), physics.world_models.clone());
-    let collides = crate::truth::layers::load(&cfg.truth)?;
-    let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
