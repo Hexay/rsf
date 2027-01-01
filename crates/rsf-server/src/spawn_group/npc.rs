@@ -65,6 +65,9 @@ pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
     }
 }
 
+/// The draw tag of an outfit drawn inside `NPCShopKeeper.ServerInit` (no net id): a window's other NPCs draw at the same site.
+pub const KEEPER_TAG: u64 = u64::MAX;
+
 #[crate::probe::hit]
 /// port: NPCPlayer.ServerInit — its draws (`randomOffset`, BasePlayer.ServerInit's forced collider
 /// refresh and metabolism reset, EquipLoadout's pick) and its invokes (`ServerThink_Internal`
@@ -86,7 +89,9 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     crate::npc::player_data::metabolism_reset(world, e);
     let loadouts = world.get_resource::<loadout::NpcDefs>().and_then(|s| s.0.get(&prefab)).map(|n| n.loadouts.clone()).unwrap_or_default();
     if !loadouts.is_empty() {
-        let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
+        let draw = |w: &mut World| rand::range_int(w, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
+        let keeper = crate::deployable::ctx::is(world, e, "NPCShopKeeper");
+        let pick = if keeper { rand::with_scope(world, Some(KEEPER_TAG), draw) } else { draw(world) };
         rand::end_call(world, "NPCPlayer.EquipLoadout");
         loadout::give(world, e, &loadouts[pick]);
     }
