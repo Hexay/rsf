@@ -106,6 +106,11 @@ impl TileBuilder {
         self.built.retain(|b| b.tile.0 != Some(i));
     }
 
+    /// The registered navmesh centred on `at`.
+    pub fn centred_on(&self, at: [f32; 3]) -> Option<usize> {
+        self.ind.0.iter().position(|n| !n.removed && n.grid.p.bounds.center == at)
+    }
+
     /// Entity prefab `prefab`'s `IndependantNavmesh`.
     pub fn prefab_nav(&self, prefab: u32) -> Option<&PrefabNav> {
         self.ind.1.get(&prefab)

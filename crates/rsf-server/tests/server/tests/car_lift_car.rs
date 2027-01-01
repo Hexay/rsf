@@ -28,7 +28,7 @@ pub(super) const ENGINE: u32 = 0x7500_0004;
 pub(super) const COCKPIT_ITEM: i32 = 750_003;
 pub(super) const ENGINE_ITEM: i32 = 750_004;
 pub(super) const SEAT: u32 = 0x7500_0005;
-const GEN: u32 = 0x7500_0006;
+pub(super) const GEN: u32 = 0x7500_0006;
 pub(super) const TRUNK: u32 = 0x7500_0007;
 pub(super) const BOX: u32 = 0x7500_0008;
 pub(super) const TANK: u32 = 0x7500_0009;
@@ -46,7 +46,7 @@ const LIFT_PATH: &str = "assets/test/lift.prefab";
 /// Vehicle_World.
 const LAYER: u8 = 13;
 
-fn content() -> Content {
+pub(super) fn content() -> Content {
     let mut files = truth_files();
     let mut list: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let mut add = |id: u32, name: &str, chain: &[&str], fields: Value| {

@@ -1,5 +1,5 @@
 //! A dungeon's spawned cells as its own colliders (docs/server/NPCS.md § Mine dungeon and group
-//! spawns). A loaded dungeon regenerates its grid from the saved seed (`dungeon_fresh`); truth's
+//! spawns). A loaded dungeon regenerates its grid from the saved seed (`dungeon_load`); truth's
 //! cells only stand in when the save has none. TODO: SetEntrance, CanSeeEntrance.
 
 use bevy_ecs::prelude::*;
@@ -55,7 +55,7 @@ fn dungeons(json: &Value) -> Vec<(Vec3, Option<Vec3>, Vec<Vec3>)> {
 
 /// port: ProceduralDynamicDungeon.PostServerLoad → DoGeneration
 /// Each restored dungeon's cells, its colliders with them, from truth spawngroups.json (this
-/// world's only) when it has no saved seed (else `dungeon_fresh::post_server_load`).
+/// world's only) when it has no saved seed (else `dungeon_load::post_server_load`).
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
     let Some(json) = super::read(world) else { return };
@@ -66,11 +66,11 @@ pub fn post_server_load(world: &mut World) {
     }
     for (pos, entrance, cells) in dungeons(&json) {
         let Some((e, ..)) = super::entity_at(world, pos) else { continue };
-        if super::dungeon_fresh::saved_seed(world, e).is_some() {
+        if super::dungeon_load::saved_seed(world, e).is_some() {
             continue;
         }
         let is_entrance = |c: &Vec3| entrance.is_some_and(|x| (x.x - c.x).abs() < 0.01 && (x.z - c.z).abs() < 0.01);
-        let Some(spacing) = super::dungeon_fresh::spacing(world, e) else { continue };
+        let Some(spacing) = super::dungeon_load::spacing(world, e) else { continue };
         let pool = world.resource::<crate::truth::StringPool>();
         let placed: Vec<(u32, Vec3)> = cells.iter().map(|&c| (pool.get(&cell_path(&cells, c, is_entrance(&c), spacing)), c)).collect();
         world.entity_mut(e).insert(DungeonCells(placed));

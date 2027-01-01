@@ -29,7 +29,7 @@ frame_grid = true
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -142,13 +142,13 @@ absent = [
     "rpc rpc_requestshoot extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: RPC_Rotate rejected: CanBuild/hammer",
     "rpc rpc_rotate extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: RPC_Rotate rejected: CanBuild/hammer",
     "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc paste missing destroy mobileinventory.entity @ copy_paste: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc client_currentclanchanged @ -: DoDemolish rejected: CanDemolish",
     "rpc clearlist missing update @ cupboard.tool.retro.deployed: -",
-    "rpc paste missing destroy mobileinventory.entity @ copy_paste: -",
     "rpc server_claim extra update @ ridablehorse: SERVER_Claim: not for sale",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: Ignite/Extinguish: IsActiveItem failed",
     "rpc server_release missing update @ rhib: Server_Release: attribute guard",
