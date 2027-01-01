@@ -95,7 +95,7 @@ impl StationFields {
     }
 }
 
-/// `SteeringWheel`'s lock effects.
+/// `SteeringWheel`'s lock effects and `finishBuildingEffect`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WheelFields {
     pub unlocked: String,
@@ -103,6 +103,7 @@ pub struct WheelFields {
     pub denied: String,
     pub code_changed: String,
     pub shock: String,
+    pub finish_building: String,
 }
 
 impl WheelFields {
@@ -114,6 +115,7 @@ impl WheelFields {
             denied: path("effectDenied"),
             code_changed: path("effectCodeChanged"),
             shock: path("effectShock"),
+            finish_building: path("finishBuildingEffect"),
         }
     }
 }

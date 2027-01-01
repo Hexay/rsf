@@ -152,16 +152,12 @@ fn retry_missing_parent(world: &mut World, e: Entity) {
     }
 }
 
-/// A lockstep sender's `UpdateNetworkGroup` invoke firing: vanilla's for a parented, inheriting sender
-/// (its missing-parent retry, or its parent's group); otherwise only the flag.
+/// A lockstep sender's `UpdateNetworkGroup` invoke firing.
 pub(super) fn run_handler_invoke(world: &mut World, e: Entity) {
-    if parent_ref_set(world, e) && inherits_network_group(world, e) {
-        update_world_entity_group(world, e);
-    } else if world.get::<super::player::Player>(e).is_some() {
+    if world.get::<super::player::Player>(e).is_some() {
         super::player::update_network_group(world, e);
     } else {
-        // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)
-        super::network::group_update_ran(world, e);
+        update_world_entity_group(world, e);
     }
 }
 
@@ -264,7 +260,8 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
             || parented.is_some_and(|p| p.parent == e)
             || slot.is_none() && parented.is_none() && world.get::<super::saved::Restored>(c).and_then(|r| r.0.parent.as_deref()).is_some_and(|p| p.uid.0 == id.0)
     };
-    let kids = crate::children::kids::candidates(world, Some(e), Some(id)).map(|(_, c)| c).filter(named);
+    let mut kids: Vec<Entity> = crate::children::kids::candidates(world, Some(e), Some(id)).map(|(_, c)| c).filter(named).collect();
+    kids.extend(crate::parent::passengers(world, e));
     let kids = crate::children::links::in_add_order(world, e, kids);
     let children_inherit = super::networkable_port::should_children_inherit_network_group(world, e);
     for child in kids {
@@ -275,6 +272,8 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
             if switch_group(world, child, group) {
                 children_follow(world, child, group);
             }
+        } else if world.get::<super::player::Player>(child).is_some() {
+            super::player::update_network_group(world, child);
         } else {
             update_world_entity_group(world, child);
         }

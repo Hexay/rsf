@@ -54,6 +54,17 @@ pub fn of(world: &World, player: Entity) -> Option<Parent> {
     world.get::<Player>(player)?.parent
 }
 
+/// The players in `e.children`: the rider of a seat that parents it, and those standing on `e`.
+/// TODO(exact): several sort by net id (`children::links::in_add_order`), not by when they came aboard.
+pub fn passengers(world: &mut World, e: Entity) -> Vec<Entity> {
+    let mut all: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &Player), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, p)| p.parent.is_some_and(|p| p.entity == e)).map(|(c, _)| c).collect()
+    });
+    let rider = world.get::<crate::vehicle::mount::Rider>(e).map(|r| r.0);
+    all.extend(rider.filter(|_| !crate::vehicle::mountable_port::should_reposition_per_frame(world, e)));
+    all
+}
+
 /// `parentEntity.uid` (0 = none): what a tick's `parentID` must equal.
 pub fn uid(world: &World, player: Entity) -> u64 {
     of(world, player).map_or(0, |p| p.uid)

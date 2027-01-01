@@ -159,15 +159,18 @@ fn a_pushed_player_boat_drifts_off() {
     assert!(d.z > 0.5 && d.x.abs() < d.z, "moved {d:?}");
 }
 
-/// `AddRelativeTorque` and, for 3 s, `FlipMonitor`.
+/// `AddRelativeTorque` and, for 3 s, `FlipMonitor`, on a live server's fixed-time list: no lockstep start made one.
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_push_turns_a_capsized_rowboat_over() {
     let mut r = on_land(ROWBOAT, CAPSIZED, 2.0);
     assert!(r.up() < 0.0, "rests upside down: up.y {}", r.up());
-    r.push(0.0, 2.5, 48);
-    assert!(r.up() > 0.5, "up.y {} after 3 s", r.up());
+    r.h.sim.world_mut().remove_resource::<crate::entity::invoke_fixed::InvokeHandlerFixedTime>();
     let flipping = |r: &Rig| crate::entity::invoke_fixed::invoking(r.h.sim.world(), r.vehicle, crate::vehicle::push_action::FLIP_MONITOR);
+    r.push(0.0, 2.5, 8);
+    assert!(flipping(&r), "FlipMonitor runs");
+    r.run(40);
+    assert!(r.up() > 0.5, "up.y {} after 3 s", r.up());
     r.run(8);
     assert!(!flipping(&r), "FlipMonitor ends past 3 s");
 }

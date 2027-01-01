@@ -226,11 +226,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     ctx::set(world, e, ON, busy_area);
 }
 
-/// port: BoatBuildingStation.OnKilled — `KilledDuringWheelFinish` is set only by the steering
-/// wheel's finish (unported), so always false here.
+/// port: BoatBuildingStation.OnKilled
 #[crate::probe::hit]
 pub fn on_killed(world: &mut World, e: Entity) {
-    if !ctx::prefab(world, e).is_some_and(|p| p.is("BoatBuildingStation")) {
+    let by_wheel = world.get::<crate::building::Placed>(e).is_some_and(|p| p.boat.killed_during_wheel_finish);
+    if by_wheel || !is_station(world, e) {
         return;
     }
     // an off station only stamps its interaction time and cooldown, moot on an entity being killed
