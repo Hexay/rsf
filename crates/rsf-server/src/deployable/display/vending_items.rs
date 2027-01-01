@@ -106,7 +106,12 @@ pub fn move_items_into_container(world: &mut World, player: Entity, itemid: i32,
             let mut gate = env.stock_gate(m, &item);
             match env.with_stock(m, |c, defs| move_into_gated(c, defs, item, &mut gate)) {
                 Some(Err(back)) => take_back(world, player, c, uid, back),
-                _ => amount -= n,
+                _ => {
+                    amount -= n;
+                    if c == WEAR && n == held {
+                        crate::entity::player_inv_events::on_clothing_changed(world, player);
+                    }
+                }
             }
         }
     }

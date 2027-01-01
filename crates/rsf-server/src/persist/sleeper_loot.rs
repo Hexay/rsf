@@ -88,9 +88,14 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
     take_out(world, looter, src, item, container, slot, amount, |world, left| {
         let Some(mut inv) = world.get_mut::<PlayerInventory>(src) else { return };
         let Some((c, _)) = inv.containers.find(uid) else { return };
-        if left.amount <= 0 && inv.active_item == uid {
+        let gone = left.amount <= 0;
+        if gone && inv.active_item == uid {
             inv.active_item = 0;
         }
+        let worn = c == WEAR && inv.containers.0[c].find(uid).is_some();
         settle_in(&mut inv.containers.0[c], uid, left);
+        if gone && worn {
+            crate::entity::player_inv_events::on_clothing_changed(world, src);
+        }
     })
 }

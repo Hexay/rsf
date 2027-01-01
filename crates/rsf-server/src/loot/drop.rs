@@ -9,7 +9,6 @@ use crate::entity::{nested_loot, world_item};
 use crate::math::Vec3;
 
 /// Whole when `amount` reaches the item's; `eyes` is `GetDropPosition`.
-/// TODO(exact): a sleeper's worn item has no `OnClothingChanged` here, as in `persist::sleeper_loot::move_from`.
 pub fn drop_out(world: &mut World, player: Entity, uid: u64, amount: i32, eyes: Vec3, velocity: rsf_physics::Vec3) {
     let Some(found) = reach::find(world, player, uid) else { return };
     let Root::Loot(r) = found.parent.root else { return };

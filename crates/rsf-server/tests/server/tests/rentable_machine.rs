@@ -17,7 +17,9 @@ use crate::building::pay::get_amount;
 use crate::deployable::ctx;
 use crate::deployable::display::vending::Vending;
 use crate::deployable::rentable::vars;
-use crate::entity::{Transform, inventory::PlayerInventory, world_item::WorldItem};
+use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
+use crate::entity::{Transform, world_item::WorldItem};
+use crate::item::moves::WEAR;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
 use crate::net::NetCommand;
@@ -249,6 +251,24 @@ fn a_customer_buys_and_the_payment_is_the_owners() {
     m.hand_to_b();
     assert!(reply(&m.vm_rpc(2, PURCHASES, &[0, 0]), "CL_ReceivePurchaseData").is_some());
     assert!(reply(&m.vm_rpc(2, LONG_TERM, &[]), "CL_ReceiveLongTermData").is_some());
+}
+
+/// `FindItemsByItemID` looks at the worn items too; the one paid with is gone for who stands there.
+#[test]
+fn a_worn_item_pays() {
+    let mut m = Market::new();
+    m.selling(SCRAP);
+    let (b, vm) = (m.b, m.vm);
+    let w = m.s.w();
+    let worn = crate::item_create::create(w, SCRAP, 5).unwrap();
+    let mut inv = w.get_mut::<PlayerInventory>(b).unwrap();
+    inv.containers.0[WEAR].insert(worn).unwrap();
+    inv.next_update = Some(f32::MAX);
+    let mut out = m.rpc_seen_by_all(2, vm, BUY, [0i32, 1].iter().flat_map(|a| a.to_le_bytes()).collect());
+    out.extend(m.s.f.h.advance(Duration::from_millis(40)));
+    assert_eq!((get_amount(m.s.w(), b, GOODS), m.stock()), (100, vec![(SCRAP, 125), (GOODS, 100)]));
+    let of = id(m.s.w(), b);
+    assert!(packets(&out, 1).iter().any(|p| matches!(p, Packet::RpcMessage(r) if r.entity == of && r.name_id == UPDATED_ITEM_CONTAINER)));
 }
 
 #[test]

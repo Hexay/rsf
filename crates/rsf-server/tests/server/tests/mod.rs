@@ -550,4 +550,5 @@ mod wound_pins;
 mod wolf_invokes;
 mod world;
 mod world_loot;
+mod worn_items;
 mod zipline;

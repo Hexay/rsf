@@ -13,7 +13,7 @@ use crate::deployable::ctx::{self, Args};
 use crate::deployable::rentable::machine;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::Transform;
-use crate::item::moves::{BELT, MAIN};
+use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
@@ -191,7 +191,7 @@ impl VendingEnv for WorldEnv<'_> {
     fn buyer_items(&mut self, buyer: u64, itemid: i32) -> Vec<Stack> {
         let Some(p) = self.entity(buyer) else { return Vec::new() };
         let Some(inv) = self.0.get::<PlayerInventory>(p) else { return Vec::new() };
-        [MAIN, BELT].iter().flat_map(|&c| inv.containers.0[c].items.iter()).filter(|i| i.itemid == itemid).map(|i| stack_of(self.0, i)).collect()
+        [MAIN, BELT, WEAR].iter().flat_map(|&c| inv.containers.0[c].items.iter()).filter(|i| i.itemid == itemid).map(|i| stack_of(self.0, i)).collect()
     }
 
     fn distance(&mut self, a: u64, b: u64) -> f32 {
@@ -207,7 +207,11 @@ impl VendingEnv for WorldEnv<'_> {
     }
 
     fn take_currency(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
+        let worn = self.entity(buyer).filter(|&p| whole && self.0.get::<PlayerInventory>(p).is_some_and(|i| i.containers.0[WEAR].find(uid).is_some()));
         let Some(item) = self.take_from_player(buyer, uid, n, whole) else { return };
+        if let Some(p) = worn {
+            crate::entity::player_inv_events::on_clothing_changed(self.0, p);
+        }
         let destroyed = m.npc.is_some() && !self.entity(m.id).is_some_and(|vm| machine::is_shop_machine(self.0, vm));
         let mut gate = self.stock_gate(m.id, &item);
         let itemid = item.itemid;
