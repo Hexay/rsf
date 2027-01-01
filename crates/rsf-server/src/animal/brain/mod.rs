@@ -3,6 +3,7 @@
 //! replay puppets. Off by default: replays pin animals (`rsf.pins` `animals`). Per frame, as
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
+mod agent_side;
 mod animal_env_to;
 mod bite;
 pub mod boot_pose;
@@ -359,13 +360,17 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
         (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, at, rot)),
         _ => None,
     };
+    if let Some(a) = &mut agent {
+        (a.ext.swim_speed, a.ext.swim_sprint_speed) = prefab.swim_speeds;
+    }
     // a critter's bind moves only its nav position: Deactivate pauses it before any agent tick
     // writes the transform, which keeps the save's pose until Unpause's Warp (npc42 capture:
     // rabbit 2690 next y 6.533 vs transform 6.469 from f0 to its death)
-    if prefab.critter.is_some()
-        && let Some(a) = &mut agent
+    // (a live crocodile's OnEnable synced it already: boot_pose.rs)
+    if let Some(a) = &mut agent
+        && (prefab.critter.is_some() || (a.p.can_swim && world.contains_resource::<crate::rand::shared::Shared>()))
     {
-        a.position = at;
+        a.hold_at(at);
     }
     let now = crate::clocks::vanilla::time(world);
     let ((fsm, handles), part) = match &prefab.critter {

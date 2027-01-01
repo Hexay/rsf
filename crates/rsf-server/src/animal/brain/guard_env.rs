@@ -138,9 +138,8 @@ impl GuardEnv for Host {
         self.parts.agent.as_ref().is_some_and(|a| a.p.can_swim)
     }
 
-    // TODO(exact): Reserved1 (RustNavMeshAgent.IsSwimming); ours never swims (env.rs `swimming`)
     fn agent_is_swimming(&self) -> bool {
-        false
+        self.swimming
     }
 
     fn water_depth(&self, p: V3) -> f32 {

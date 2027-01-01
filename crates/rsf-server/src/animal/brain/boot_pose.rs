@@ -44,10 +44,11 @@ fn snap(world: &mut World, ai: &mut Ai, e: Entity) {
     let (Some(nav), Some(tf)) = (&mut ai.nav, world.get::<Transform>(e).cloned()) else { return };
     let r = tf.rotation;
     let q = crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z));
-    let a = Agent::new(nav.get_mut(), params, [tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
+    let mut a = Agent::new(nav.get_mut(), params, [tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
     if a.current_poly() == 0 || !a.p.update_position {
         return;
     }
+    super::agent_side::settle(world, e, &mut a);
     let p = Vec3::new(a.position[0], a.position[1], a.position[2]);
     if let Some(mut t) = world.get_mut::<Transform>(e) {
         t.position = p;

@@ -253,6 +253,7 @@ mod livestock_home;
 mod livestock_live;
 mod livestock_needs;
 mod navmesh_bake;
+mod animal_swim;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
