@@ -12,7 +12,8 @@ use rsf_ai::vision::{Sight, SightWorld, Status};
 
 use super::host::Host;
 use crate::animal::brain::guard_env::TargetWater;
-use crate::animal::brain::sight::ServerSight;
+use crate::animal::brain::sight::{ServerSight, occluded};
+use crate::base::flags;
 use crate::combat::state::CombatState;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIndex};
@@ -124,6 +125,14 @@ impl TargetEnv for Host {
     }
     fn can_be_seen_at_from(&mut self, potential: V3, target: V3) -> bool {
         can_be_seen_at_from(&mut ServerSight::new(&self.w, &self.ai), potential, target)
+    }
+    fn can_shoot_from_at(&mut self, from: V3, target: V3) -> bool {
+        !occluded(&self.w, from, target, super::gun::SHOT_MASK)
+    }
+    /// port: NPCHumanoidAnimController.set_IsCrouching
+    #[crate::probe::hit]
+    fn set_crouching(&mut self, crouching: bool) {
+        flags::set(&mut self.w, self.e, flags::RESERVED5, crouching);
     }
     fn best_cover_point(&mut self, hide_from: V3, max_range: f32) -> Option<(u64, V3)> {
         self.cover_point(hide_from, max_range)

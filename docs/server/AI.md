@@ -233,11 +233,12 @@ Fight (`sci2/tick.rs`): after the whole `ServerMgr.Update`, `NpcShootingComponen
 120°/s (a heavy waits 0.5 s, then 45°/s), firing at the earliest after 0.6 s; then DogFight, where its body snaps to
 the eyes' direction. From DogFight it runs for cover (GoHide, `scientist/hide.rs`): 16 navmesh spots 4-8 m around it,
 walls first, the first one its target can't see; else a free cover point of its `AIInformationZone`
-(`sci2/cover.rs`, claims shared with the Gen1 brains); in the open it fails and fights on. The states not ported
-(`Host::not_ported`: Search, Rush, PopOut, StayInCover, Flank, grenades) fail on enter, which the graph answers with
-GoHide or DogFight, so a guard that reached cover stays there while its target stands still. Barks are silent.
+(`sci2/cover.rs`, claims shared with the Gen1 brains); in the open it fails and fights on. In cover it crouches
+facing its target's way (StayInCover, `scientist/stay.rs`), and walks out to a spot it can shoot from after 5-10 s,
+another one than last time (PopOut, `scientist/peek.rs`). The states not ported
+(`Host::not_ported`: Search, Rush, Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
 Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs` (`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai
-`scientist_hide.rs`: the spots and their order against a vanilla fight (data/vectors/server/sci2-hide).
+`scientist_hide.rs`: the spots, their order and the facing in cover against a vanilla fight (data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

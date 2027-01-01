@@ -57,6 +57,10 @@ pub trait TargetEnv: ScientistEnv {
     fn set_target(&mut self, id: u64);
     /// `Senses.CanBeSeenAtFrom`.
     fn can_be_seen_at_from(&mut self, potential: V3, target: V3) -> bool;
+    /// `Shooting.CanShootFromAt`.
+    fn can_shoot_from_at(&mut self, from: V3, target: V3) -> bool;
+    /// `ClientAnim.IsCrouching = crouching`.
+    fn set_crouching(&mut self, crouching: bool);
     /// `InfoZone.GetBestCoverPoint(owner position, hideFrom, 0, maxRange, Owner)` and its position.
     fn best_cover_point(&mut self, hide_from: V3, max_range: f32) -> Option<(u64, V3)>;
     /// `AICoverPoint.SetUsedBy(Owner)` / `.ClearIfUsedBy(Owner)`.

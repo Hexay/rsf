@@ -7,7 +7,8 @@ use rsf_ai::agent::Agent;
 use rsf_ai::fsm::navready::AgentType;
 use rsf_ai::fsm::{self, Status};
 use rsf_ai::math::V3;
-use rsf_ai::scientist::patrol;
+use rsf_ai::scientist::peek::Peek;
+use rsf_ai::scientist::{patrol, stay};
 use rsf_ai::scientist::target::{self, Payload};
 use rsf_ai::scientist::{Kind, Leaf};
 use rsf_nav::NavMesh;
@@ -67,7 +68,7 @@ impl Host {
         r
     }
 
-    // TODO(exact): Search, Rush, PopOut, StayInCover, Flank, ThrowGrenade, ScriptedNade, Dead.
+    // TODO(exact): Search, Rush, Flank, ThrowGrenade, ScriptedNade, Dead.
     // `Failure` is their own no-spot-found result, whose transitions lead back to DogFight
     fn not_ported(&self, k: Kind) -> Status {
         tracing::trace!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
@@ -129,13 +130,16 @@ impl fsm::Host for Host {
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.enter(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.enter(h)),
             Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.enter(h, payload)),
+            Kind::StayInCover => stay::enter(self),
+            Kind::PopOut => self.lent(|p| &mut p.peek, |p, h| p.enter(h)),
             k => self.not_ported(k),
         }
     }
 
     fn update(&mut self, _: &str, s: &mut Kind, dt: f32) -> Status {
         match *s {
-            Kind::Nothing | Kind::PatrolIdle => Status::NONE,
+            Kind::Nothing | Kind::PatrolIdle | Kind::StayInCover => Status::NONE,
+            Kind::PopOut => Peek::update(self),
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.update(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.update(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.update(h, dt)),
@@ -151,6 +155,8 @@ impl fsm::Host for Host {
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.exit(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.exit(h)),
             Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.exit(h)),
+            Kind::StayInCover => stay::exit(self),
+            Kind::PopOut => Peek::exit(self),
             _ => {}
         }
     }
