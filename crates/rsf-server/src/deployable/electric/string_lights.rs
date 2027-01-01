@@ -1,14 +1,13 @@
 //! StringLights and ChristmasLights: one player at a time lays the line's points. Points, used
 //! length and animation live in the `Restored` record's `lightString`, so Save writes them.
-//! TODO(exact): `ServerWireDeployingTick` (a player who leaves stops deploying) and creative
-//! `unlimitedIo`.
+//! TODO(exact): creative `unlimitedIo`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LightString, LightStringStringPoint};
 use rsf_proto::generated::unityengine::Vector3;
 
-use super::can_build;
+use super::{Timer, can_build, timer};
 use super::rf::ArmingPlayer;
 use crate::base::flags::RESERVED5;
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
@@ -78,7 +77,30 @@ fn player_starts_deploying(world: &mut World, e: Entity, player: Entity) {
     }
     world.entity_mut(e).insert(ArmingPlayer(player));
     ctx::set(world, e, RESERVED5, true);
+    ctx::invoke_repeating(world, e, timer(Timer::WireDeploying), 0.0, 0.0);
     ctx::rpc_player(world, e, player, "CLIENT_StartDeploying", Args::new());
+}
+
+/// port: StringLights.PlayerStopsDeploying
+#[crate::probe::hit]
+fn player_stops_deploying(world: &mut World, e: Entity, player: Option<Entity>) {
+    world.entity_mut(e).remove::<ArmingPlayer>();
+    ctx::set(world, e, RESERVED5, false);
+    ctx::cancel(world, e, timer(Timer::WireDeploying));
+    if let Some(p) = player {
+        ctx::rpc_player(world, e, p, "CLIENT_StopDeploying", Args::new());
+    }
+}
+
+/// port: StringLights.ServerWireDeployingTick — every frame while a player deploys: one who left stops.
+#[crate::probe::hit]
+pub fn server_wire_deploying_tick(world: &mut World, e: Entity) {
+    let player = using_player(world, e).filter(|&p| world.get_entity(p).is_ok());
+    if player.is_some_and(|p| crate::clans::tracker::is_connected(world, p)) {
+        ctx::rearm(world, e, timer(Timer::WireDeploying), 0.0);
+    } else {
+        player_stops_deploying(world, e, player);
+    }
 }
 
 /// port: StringLights.SERVER_StartDeploying
@@ -90,13 +112,11 @@ pub fn start_deploying(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: StringLights.SERVER_StopDeploying → PlayerStopsDeploying
+/// port: StringLights.SERVER_StopDeploying
 #[crate::probe::hit]
 pub fn stop_deploying(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if using_player(world, rpc.target) == Some(rpc.player) && can_build(world, rpc.player) {
-        world.entity_mut(rpc.target).remove::<ArmingPlayer>();
-        ctx::set(world, rpc.target, RESERVED5, false);
-        ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_StopDeploying", Args::new());
+        player_stops_deploying(world, rpc.target, Some(rpc.player));
     }
     Ok(())
 }

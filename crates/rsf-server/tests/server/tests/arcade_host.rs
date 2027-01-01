@@ -193,6 +193,21 @@ fn a_light_line_is_one_players_at_a_time() {
     assert_eq!(replies(&mut h, 2), []);
 }
 
+/// accept-silent-v1: the lights' update when the bot that laid them left.
+#[test]
+fn a_light_line_is_free_once_its_player_left() {
+    let (mut h, p, e) = setup(LIGHTS);
+    call(&mut h, e, p, "SERVER_StartDeploying", &[]);
+    h.advance(Duration::from_millis(500));
+    assert!(flags::has(h.sim.world(), e, RESERVED5));
+    h.disconnect(1);
+    h.advance(Duration::from_millis(100));
+    assert!(!flags::has(h.sim.world(), e, RESERVED5));
+    let other = player(&h, 2);
+    call(&mut h, e, other, "SERVER_StartDeploying", &[]);
+    assert_eq!(replies(&mut h, 2), [("CLIENT_StartDeploying", vec![])]);
+}
+
 #[test]
 fn a_light_line_saves_its_animation() {
     let (mut h, p, e) = setup(LIGHTS);
