@@ -43,6 +43,14 @@ enum Rpc {
     WantsAttack,
 }
 
+/// port: BaseSiegeWeapon.IsWaterlogged — its `waterloggedPoint` under water.
+#[crate::probe::hit]
+pub fn is_waterlogged(world: &World, e: Entity) -> bool {
+    let Some(point) = super::prefab(world, e).and_then(|i| i.components.waterlogged) else { return false };
+    let (p, q) = world_frame(world, e);
+    crate::item_physics::live_water::test(world, p + q.rotate(point), true, true, Some(e))
+}
+
 fn rpc_of(world: &World, name: u32) -> Option<Rpc> {
     let pool = world.resource::<StringPool>();
     [

@@ -100,10 +100,10 @@ pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) 
     crate::animal::brain::noise::weapon_shot(world, player, None);
 }
 
-/// port: BallistaGun.CanFire — loaded, not reloading (no owner is ever waterlogged here).
+/// port: BallistaGun.CanFire — loaded, not reloading, not waterlogged.
 #[crate::probe::port(this = e)]
 fn can_fire(world: &World, e: Entity) -> bool {
-    is_loaded(world, e) && !flags::has(world, e, RESERVED4)
+    is_loaded(world, e) && !flags::has(world, e, RESERVED4) && !super::owner::is_waterlogged(world, e, kind(world, e))
 }
 
 /// port: BallistaGun.VerifyClientRPC

@@ -183,6 +183,7 @@ mod npc_targets_mixed;
 mod npc_throw;
 mod npcs;
 mod explosive_fall;
+mod explosive_water;
 mod explosives;
 mod farm_draws;
 mod rack_swap;
