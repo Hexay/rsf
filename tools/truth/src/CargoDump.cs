@@ -11,7 +11,7 @@ namespace Rsf.Truth
     /// CargoShip's serialized fields (HeliDump.Fields), the pose chains of the transforms they name
     /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`,
     /// the layouts' scientist `spawnGroups` and their `astarGraphs` (NpcSpawnerDump), its
-    /// `triggerParents` (ParentDump's records).
+    /// `triggerParents` (ParentDump's records); all of these also alone as cargoship.json, for any map.
     /// World-dependent (hence the per-world name): `oceanPatrolFar` (generated at boot),
     /// `harbors` (CargoShip.harbors after CalculateHarborApproachNodes: approach node, path nodes'
     /// positions and maxVelocityOnApproach, the harbor transform), `ferryAvoid` (every collider
@@ -48,6 +48,7 @@ namespace Rsf.Truth
                 var parents = new List<object>();
                 ParentDump.Add(new Ser(maxDepth: 4, maxList: 128), go, parents);
                 root["triggerParents"] = parents;
+                o.Write("cargoship.json", root, 1);
             }
             // internal field
             var path = TerrainMeta.Path == null ? null
