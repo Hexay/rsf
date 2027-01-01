@@ -1,8 +1,10 @@
 //! `BackgroundTileBuilder`'s queue on the sim thread: `RebuildTilesInBounds` requests become tile
 //! collects (a re-request cancels the pending one and queues last), each collect builds at once
 //! and lands on the next `TickOnMainThread`, or at the boot save's gate lift
-//! (`rsf.navtiles.gate`). Vanilla's worker threads and ms budgets are wall-clock; ours lands every
-//! result one frame after its collect, or at its request under `rsf.navtiles.sync`/lockstep (det).
+//! (`rsf.navtiles.gate`), or at its request under `rsf.navtiles.sync`/lockstep (det). A live server's tiles
+//! go to worker threads instead (`background`).
+
+mod background;
 
 use std::sync::Arc;
 
@@ -135,11 +137,12 @@ impl TileBuilder {
         self.queue.retain(|&q| q != t);
         self.built.retain(|b| b.tile != t);
         self.silent.remove(&t);
-        let (None, t) = t else { return self.queue.push(t) };
-        if shore.is_some_and(|s| self.far_from_shore(s, t)) {
+        if let (None, t) = t
+            && shore.is_some_and(|s| self.far_from_shore(s, t))
+        {
             nav.remove_tile(t[0], t[1]);
             if let Some(b) = &mut self.bake {
-                b.get_mut().drop_tile(nav, t);
+                b.get_mut().drop_tile(nav, (None, t));
             }
             if let Some(c) = &mut self.check {
                 c.land(t, frame, None);
@@ -148,7 +151,7 @@ impl TileBuilder {
         }
         match &mut self.bake {
             Some(b) => b.get_mut().request(t),
-            None => self.queue.push((None, t)),
+            None => self.queue.push(t),
         }
     }
 
@@ -216,30 +219,17 @@ impl TileBuilder {
         let deep = crate::deep_sea_terrain::layer_at(world, self.inputs.terrain.height_res);
         worker::build(nav, grid, &self.inputs, lib, &deep, self.knobs, t, &got)
     }
-
-    /// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildDefaultNavmesh
-    /// A map nobody baked: every tile of `nav`, and each asked for later, is built in the background.
-    /// TODO(exact): saved as `<save>.navmesh` and loaded from there (`RustNavigation.Save`/`Load`).
-    #[crate::probe::hit]
-    pub fn bake(&mut self, world: &mut World, nav: &NavMesh) {
-        let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() else { return };
-        let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
-        let [nx, ny] = self.grid.p.tile_num;
-        let all = (0..ny).flat_map(|y| (0..nx).map(move |x| [x, y]));
-        let tiles = all.filter(|&t| !shore.is_some_and(|s| self.far_from_shore(s, t))).collect();
-        let deep = crate::deep_sea_terrain::layer_at(world, self.inputs.terrain.height_res);
-        let ctx = worker::Ctx { nav: nav.share(), grid: Grid::new(self.grid.p), inputs: self.inputs.clone(), lib: phys.library.clone(), deep };
-        self.bake = Some(Excl::new(Bake::start(ctx, tiles)));
-    }
 }
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.TickOnMainThread
-/// Lands due results, then collects and builds every queued tile. `frame` is the det frame.
+/// Lands due results, then collects and builds every queued tile, or has the workers build them (`background`).
+/// `frame` is the det frame.
 #[crate::probe::hit]
 pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64) -> Landed {
     let mut landed = Landed::default();
     let Some(mut b) = world.remove_resource::<TileBuilder>() else { return landed };
     b.land(nav, ind, frame, &mut landed);
+    b.hand_over(world, nav);
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
     let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
@@ -256,8 +246,8 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u6
         && let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned()
         && let Some(bake) = &mut b.bake
     {
-        let parts = Parts { grid: &b.grid, inputs: &b.inputs, lib: &phys.library };
-        landed.added.extend(bake.get_mut().tick(world, nav, &parts).into_iter().map(|t| (None, t)));
+        let parts = Parts { grid: &b.grid, ind: &b.ind, inputs: &b.inputs, lib: &phys.library };
+        landed.added.extend(bake.get_mut().tick(world, nav, ind, &parts));
     }
     if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned().filter(|_| !b.queue.is_empty()) {
         b.knobs.frame = frame as i64;
