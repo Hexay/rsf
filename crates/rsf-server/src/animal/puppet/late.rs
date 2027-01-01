@@ -67,21 +67,6 @@ pub(super) fn spawn_due(world: &mut World, start: Duration) {
     }
 }
 
-/// Puppet `e`, created now where a viewer first saw it: out of sight until then when its recorded birth was in another group.
-/// Before its first group, so nothing is sent.
-/// Gotcha: a first sighting later than its birth doesn't tell: a viewer's first send of a near one can take 0.7 s (relations-corpse-r36).
-pub fn limit_unseen(world: &mut World, e: Entity) {
-    let Some(uid) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0) else { return };
-    let Some(p) = world.get_resource::<Puppets>() else { return };
-    let step = |ev: &super::Event| if let super::Event::Step(s) = ev { Some(s.group) } else { None };
-    let Some(Some(seen)) = p.list.iter().filter(|a| a.uid == uid).find_map(|a| a.events.iter().find_map(|(_, ev)| step(ev))) else { return };
-    let Some(born) = crate::animal::shadow::born(world, uid) else { return };
-    let live = world.resource::<crate::config::ServerConfig>().ai.live && crate::animal::brain::drives_pinned(world, e);
-    if !live && crate::entity::regroup::cell_at(world, e, born) != seen {
-        world.entity_mut(e).insert(LimitNetworking);
-    }
-}
-
 /// Ours spawns the late NPC `id` itself: its pin places nothing and its ids are free; whether it was one.
 pub fn withdraw(world: &mut World, id: NetId, prefab: u32) -> bool {
     let Some(mut p) = world.get_resource_mut::<Puppets>() else { return false };

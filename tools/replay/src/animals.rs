@@ -102,6 +102,9 @@ pub struct Animal {
     pub leaves: Vec<f64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub regroups: Vec<Regroup>,
+    /// Its group switches before its first sighting, each sent to nobody.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unseen: Vec<Regroup>,
     pub rpcs: Vec<Rpc>,
 }
 
@@ -221,6 +224,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     let bite_in_life = |t: f64| t > t0 && t <= life.end;
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut out: HashMap<u64, Animal> = HashMap::new();
+    let mut unseen: HashMap<u64, Vec<Regroup>> = HashMap::new();
     let mut bite_damage: HashMap<u32, (f32, usize)> = HashMap::new();
     let mut player_bites = Vec::new();
     let mut sleeper_bites = Vec::new();
@@ -299,9 +303,11 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                     }
                 }
             }
-            Packet::GroupChange(g) if in_life(p.t) => {
-                out.get_mut(&g.id).into_iter().for_each(|a| regroups::push(&mut a.regroups, p.t - t0, g.group));
-            }
+            Packet::GroupChange(g) if in_life(p.t) => match out.get_mut(&g.id) {
+                Some(a) => regroups::push(&mut a.regroups, p.t - t0, g.group),
+                None if p.unheard && p.conn == 0 => regroups::push(unseen.entry(g.id).or_default(), p.t - t0, g.group),
+                None => {}
+            },
             Packet::GroupLeave(g) => {
                 for (uid, s) in seen.iter_mut().filter(|(_, s)| s.group == g.0 && s.observed) {
                     s.observed = false;
@@ -401,7 +407,10 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     }
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
     let mut pins: Vec<Animal> = out.into_values().collect();
-    pins.iter_mut().for_each(|a| a.leaves.retain(|&t| !regroups::switched(&a.regroups, t)));
+    pins.iter_mut().for_each(|a| {
+        a.leaves.retain(|&t| !regroups::switched(&a.regroups, t));
+        a.unseen = unseen.remove(&a.uid).unwrap_or_default();
+    });
     pins.sort_by_key(|a| a.uid);
     Animals { pins, bites }
 }

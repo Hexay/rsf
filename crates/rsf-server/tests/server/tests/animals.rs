@@ -58,7 +58,7 @@ fn bear(f: &mut Fight) -> (Entity, u64) {
     animal(f, BEAR)
 }
 
-pub(super) fn animal(f: &mut Fight, prefab: u32) -> (Entity, u64) {
+fn animal(f: &mut Fight, prefab: u32) -> (Entity, u64) {
     let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
     let w = f.h.sim.world_mut();
     let e = crate::entity::spawn::spawn_prefab(w, prefab, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();

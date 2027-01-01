@@ -4,13 +4,15 @@
 //! after it left the viewers) or once its track is spent, ours moves it silently to each entry's
 //! pose at its `Time.time`, so live brains still see it where vanilla's were (a deer fleeing a
 //! wolf out of the bot's view). No network traffic: no viewer had it in vanilla either.
+//! One spawned inside the window starts at its recorded birth and follows its entries, group and
+//! all, until its track begins: ours' groups say who sees it.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 
 use crate::entity::{Transform, colliders};
-use crate::gather::pins::SpawnPins;
+use crate::gather::pins::{SpawnPins, WorldPin};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 
@@ -25,8 +27,19 @@ struct Shadow {
     left_interest: bool,
 }
 
+/// A puppet's first recorded entry: as vanilla spawned it, when that was inside the window.
+#[derive(Clone, Copy)]
+pub struct Birth {
+    pub tt: f32,
+    pub pos: Vec3,
+    pub rot: Vec3,
+}
+
 #[derive(Resource, Default)]
-pub struct Shadows(VecDeque<Shadow>);
+pub struct Shadows {
+    due: VecDeque<Shadow>,
+    births: HashMap<u64, Birth>,
+}
 
 fn vec3(a: [u32; 3]) -> Vec3 {
     Vec3::new(f32::from_bits(a[0]), f32::from_bits(a[1]), f32::from_bits(a[2]))
@@ -55,28 +68,47 @@ pub fn init(world: &mut World, puppets: &[u64]) {
     }
     // Gotcha: gen2_state is a HashMap; ties in tt need the uid or their move order (and so the brains' table order) varies per run
     out.sort_by(|a, b| a.tt.total_cmp(&b.tt).then(a.uid.cmp(&b.uid)));
-    world.insert_resource(Shadows(out.into()));
+    let mut births = HashMap::new();
+    for s in &out {
+        births.entry(s.uid).or_insert(Birth { tt: s.tt as f32, pos: vec3(s.pos), rot: vec3(s.rot) });
+    }
+    world.insert_resource(Shadows { due: out.into(), births });
 }
 
-/// Where puppet `uid`, created now, was in vanilla: its first recorded state's place.
-pub fn born(world: &World, uid: u64) -> Option<Vec3> {
-    world.get_resource::<Shadows>()?.0.iter().find(|s| s.uid == uid).map(|s| vec3(s.pos))
+pub fn born(world: &World, uid: u64) -> Option<Birth> {
+    world.get_resource::<Shadows>()?.births.get(&uid).copied()
 }
 
-/// Each frame, after the pinned events: due entries of puppets whose track is spent.
-pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
+/// The pose pin `p` spawns at. Gotcha: its own is its first sighting, which can be a minute and 100 m from an animal's birth.
+pub fn spawn_pose(world: &World, p: &WorldPin) -> (Vec3, Vec3) {
+    born(world, p.uid).filter(|_| p.at.is_some()).map_or_else(|| p.pose(), |b| (b.pos, b.rot))
+}
+
+/// Where a puppet is in its pinned track.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Track {
+    /// None of its events ran yet.
+    Waiting,
+    Running,
+    Spent,
+}
+
+/// Each frame, after the pinned events: due entries of puppets whose track is spent, or waits in a group of its own.
+pub fn frame(world: &mut World, track: impl Fn(&World, u64) -> Track) {
     let now = world.resource::<SimTime>().now.as_secs_f64();
     let mut due = Vec::new();
     if let Some(mut s) = world.get_resource_mut::<Shadows>() {
-        while s.0.front().is_some_and(|x| x.tt <= now) {
-            due.extend(s.0.pop_front());
+        while s.due.front().is_some_and(|x| x.tt <= now) {
+            due.extend(s.due.pop_front());
         }
     }
     for s in due {
         let Some(e) = crate::entity::id_pins::pinned_entity(world, s.uid) else { continue };
         state_flags(world, e, &s);
         // A hidden puppet (no viewer yet, or gone to Limbo) would otherwise wait at its first sighting.
-        if tracked(world, s.uid) && world.get::<crate::entity::saved::LimitNetworking>(e).is_none() {
+        let hidden = world.get::<crate::entity::saved::LimitNetworking>(e).is_some();
+        let track = track(world, s.uid);
+        if track == Track::Running && !hidden {
             continue;
         }
         if let Some(mut tf) = world.get_mut::<Transform>(e) {
@@ -84,6 +116,9 @@ pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
             tf.rotation = vec3(s.rot);
         }
         colliders::move_colliders(world, e);
+        if track == Track::Waiting && !hidden {
+            crate::entity::regroup::update_world_entity_group(world, e);
+        }
     }
 }
 
