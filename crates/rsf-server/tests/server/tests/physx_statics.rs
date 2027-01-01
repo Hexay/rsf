@@ -77,6 +77,28 @@ fn an_entity_is_solid_again_once_it_has_no_body() {
     assert!(s.solid(X), "still without colliders");
 }
 
+/// A barrel is a hollow mesh around a capsule whose `excludeLayers` holds every body's layer: vanilla's ram, spawned into
+/// one, touches the mesh alone (out/botfarm/siege-overlap-v1).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_barrels_inner_capsule_pushes_no_vehicle_out() {
+    let _lock = one_scene();
+    let mut s = Site::new();
+    spawn(s.sim.world_mut(), "assets/bundled/prefabs/radtown/loot_barrel_1.prefab", Vec3::new(X, s.floor, Z));
+    s.run(4);
+    let px = &mut s.sim.world_mut().get_non_send_mut::<Scene>().unwrap().world;
+    let mut small = rsf_physx::Shape::new(rsf_physx::Shape::BOX, 0.05, 0.05, 0.05);
+    small.layer = 15;
+    let body = rsf_physx::Body { body_flags: 0, compute_mass: 1, linear_damping: 0.0, ..rsf_physx::Body::kinematic() };
+    let from = [X + 0.1, s.floor + 0.6, Z];
+    let id = px.add_dynamic([from[0], from[1], from[2], 0.0, 0.0, 0.0, 1.0], &[small], &body).unwrap();
+    for _ in 0..4 {
+        px.step(0.0625);
+    }
+    let p = px.state(id).p;
+    assert!((p[0] - from[0]).abs() < 0.001 && p[1] < from[1] - 0.1, "it falls inside the barrel: {from:?} -> {p:?}");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn what_is_parented_to_a_boat_leaves_the_scene() {

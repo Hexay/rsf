@@ -89,6 +89,7 @@ pub struct Player {
     /// `server_paintballColor` (`guns::paintball`).
     pub paintball_color: i32,
     pub gesture: crate::notify::gesture::Gesture,
+    pub noise: crate::combat::health_port::Noise,
 }
 
 impl Player {

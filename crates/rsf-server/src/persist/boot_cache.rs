@@ -107,7 +107,7 @@ fn moved(world: &World, e: Entity, at: Option<(Vec3, Vec3)>) -> bool {
     net_cache::moved_since(world, e, at)
         && world
             .get::<Networkable>(e)
-            .is_some_and(|n| world.get_resource::<crate::truth::prefab_base::PrefabBaseFields>().is_some_and(|p| p.sync_position(n.prefab_id)))
+            .is_some_and(|n| world.get_resource::<crate::truth::Prefabs>().is_some_and(|p| p.sync_position(n.prefab_id)))
 }
 
 /// `e`'s `_SaveCache`.

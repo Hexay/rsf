@@ -119,6 +119,24 @@ fn ids_of_spawns_ours_does_not_make_are_passed_over() {
     assert_eq!([ids.take().0, ids.take().0, ids.take().0], [1028, 1029, 1050]);
 }
 
+/// held-loot-s39: crates made before the start mark roll their own contents, with more ids than vanilla's had: the last ones
+/// took the window's first three.
+#[test]
+fn a_pin_made_before_the_mark_takes_no_id_after_it() {
+    let (mut ids, _) = taken(1);
+    let mark = ids.last() + 10;
+    ids.raise(mark);
+    ids.rebase(mark - 1);
+    let contents = [ids.take().0, ids.take().0, ids.take().0];
+    ids.restore();
+    assert_eq!(contents, [mark, NetIds::ASIDE + 1, NetIds::ASIDE + 2]);
+    assert_eq!(ids.take().0, mark + 1);
+    ids.rebase(mark + 5);
+    assert_eq!(ids.take().0, mark + 6, "one made in the window");
+    ids.restore();
+    assert_eq!(ids.take().0, mark + 7);
+}
+
 #[test]
 fn a_registered_id_is_passed_over_after_seal() {
     let (mut ids, _) = taken(1);

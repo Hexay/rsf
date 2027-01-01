@@ -130,6 +130,7 @@ impl T_EntityRef_FishingBobber for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_HelicopterFlares for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_IOEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_Locker for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_LootContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_MarketTerminal for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_Marketplace for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {}
@@ -233,6 +234,7 @@ impl T_Generic_List_Door for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_DungeonBaseInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ElevatorStatic for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_EntityComponentBase for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_EntityRef_LootContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BaseVehicle for crate::emit::bind::EcsCx<'_> {}
@@ -243,6 +245,7 @@ impl T_Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent for crate::e
 impl T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Door for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_EntityRef_LootContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_GrowableEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HeldEntity for crate::emit::bind::EcsCx<'_> {}

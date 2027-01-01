@@ -26,6 +26,7 @@ pub mod debris;
 pub mod destroy_outside;
 pub mod door_boxes;
 pub mod door_clips;
+pub mod lift_clips;
 pub mod instruments;
 pub mod fields;
 pub mod tree_fields;
@@ -114,7 +115,6 @@ pub mod recipes;
 pub mod scriptables;
 pub mod clothing_movement;
 pub mod item_loot;
-pub mod prefab_base;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -235,6 +235,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(door_clips::FILE) {
         door_clips::apply(&mut truth.prefabs, &text)?;
+    }
+    if let Ok(text) = read(lift_clips::FILE) {
+        lift_clips::apply(&mut truth.prefabs, &text)?;
     }
     if let Ok(text) = read(car_lift::FILE) {
         car_lift::apply(&mut truth.prefabs, &text)?;

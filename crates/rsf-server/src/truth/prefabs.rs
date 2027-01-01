@@ -276,6 +276,11 @@ impl Prefabs {
         self.by_id.get(&id)
     }
 
+    /// The prefab's `BaseEntity.syncPosition`.
+    pub fn sync_position(&self, id: u32) -> bool {
+        self.get(id).is_some_and(|p| p.position_tick.is_some())
+    }
+
     /// Whether the prefab is an animal (its chain holds [`ANIMAL_TYPE`]).
     pub fn is_animal(&self, id: u32) -> bool {
         self.animals.contains(&id)

@@ -1,5 +1,5 @@
 //! `SenseHost` for [`Live`]: the player and brain grids, candidates' facts, the owner's eyes and
-//! sight (game physics LOS). Gaps: noise, hostility timers.
+//! sight (game physics LOS). TODO: `SimpleAIMemory.PlayerIgnoreList` (ai.addignoreplayer).
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
@@ -33,9 +33,11 @@ impl Live<'_> {
     fn in_sphere(&mut self, p: V3, range: f32, brains: bool) -> Vec<u64> {
         let mut q = self.w.query::<(Entity, &Networkable, &Transform)>();
         let w = &*self.w;
+        let me = self.e;
         let mut out: Vec<(i32, i32, u64)> = q
             .iter(w)
-            .filter(|(e, ..)| if brains { crate::npc::is(w, *e) || crate::animal::is(w, *e) } else { w.get::<Player>(*e).is_some() })
+            .filter(|&(e, ..)| e != me)
+            .filter(|(e, ..)| crate::npc::is(w, *e) || if brains { crate::animal::is(w, *e) } else { w.get::<Player>(*e).is_some() })
             .filter(|(_, _, t)| distance(v(t.position), p) <= range)
             .map(|(_, n, t)| (cell(t.position.x), cell(t.position.z), n.id.0))
             .collect();
@@ -94,7 +96,7 @@ impl SenseHost for Live<'_> {
             pos,
             health,
             prefab_id,
-            transfer_protected: false,
+            transfer_protected: crate::base::flags::has(w, e, crate::base::flags::PROTECTED),
             player: player.is_some() || npc_player,
             npc: npc_player || animal,
             pet: false,
@@ -102,7 +104,7 @@ impl SenseHost for Live<'_> {
             base_npc: animal,
             combat: player.is_some() || w.get::<crate::combat::hurt::Combat>(e).is_some(),
             dead,
-            in_tutorial: false,
+            in_tutorial: player.is_some() && crate::entity::player_flags::is_in_tutorial(w, e),
             ducked: player.is_some_and(|p| p.model_state.flags & model_flags::DUCKED != 0),
         })
     }
@@ -116,12 +118,19 @@ impl SenseHost for Live<'_> {
         rsf_npc::host::Host::in_safe_zone(self, id)
     }
     fn last_noise(&mut self, id: u64) -> (f32, V3) {
-        (f32::NEG_INFINITY, self.pos_of(id).unwrap_or_default())
+        let n = self.ent(id).map(|e| crate::combat::health_port::last_noise(self.w, e)).unwrap_or_default();
+        (n.time, pv(n.position))
     }
-    fn is_hostile(&mut self, _id: u64) -> bool {
-        false
+    fn is_hostile(&mut self, id: u64) -> bool {
+        self.ent(id).is_some_and(|e| crate::combat::state::is_hostile(self.w, e))
     }
     fn can_see(&mut self, id: u64) -> bool {
         self.sees(id)
+    }
+    fn ignore_players(&self) -> bool {
+        crate::conn::convars::flag(self.w, "ai.ignoreplayers", false)
+    }
+    fn accurate_vision_distance(&self) -> bool {
+        crate::conn::convars::flag(self.w, "ai.accuratevisiondistance", true)
     }
 }

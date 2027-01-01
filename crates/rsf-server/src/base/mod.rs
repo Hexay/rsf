@@ -27,6 +27,7 @@ pub mod firework;
 pub mod flags;
 pub mod heat;
 pub mod key_lock;
+pub mod lift;
 pub mod lock;
 mod lock_save;
 pub mod locker;
@@ -103,6 +104,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 /// `ServerInit` of doors, ovens and bags (placed or restored). Called by `lifecycle::server_init`.
 pub fn server_init(world: &mut World, e: Entity) {
     door_model::server_init(world, e);
+    lift::server_init(world, e);
     let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
     lock::server_init(world, e);
     mailbox::server_init(world, e);

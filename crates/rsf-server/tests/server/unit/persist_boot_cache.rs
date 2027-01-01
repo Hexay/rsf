@@ -51,6 +51,25 @@ fn an_unmarked_change_keeps_the_save_cache() {
     assert!(kept(&w, e).is_some());
 }
 
+/// `TransformChanged`: a prefab with `syncPosition` that ours moved without a position tick saves where it is; one without keeps its bytes.
+#[test]
+fn a_move_drops_the_save_cache_of_a_synced_prefab_alone() {
+    use rsf_server::entity::Transform;
+    use rsf_server::truth::{PrefabInfo, Prefabs};
+    let kept_after_move = |position_tick| {
+        let mut w = World::new();
+        w.insert_resource(Prefabs::new([PrefabInfo { id: 1, position_tick, ..Default::default() }]));
+        let e = w.spawn((net(5), Transform::default())).id();
+        start_empty(&w);
+        keep(&mut w, e, b"here");
+        assert!(kept(&w, e).is_some(), "it hasn't moved");
+        w.get_mut::<Transform>(e).unwrap().position.x += 3.0;
+        kept(&w, e).is_some()
+    };
+    assert!(!kept_after_move(Some((0.1, false))));
+    assert!(kept_after_move(None));
+}
+
 /// `SendNetworkUpdate` clears at the call: a save after it, before the frame's flush, builds a cache that stays.
 #[test]
 fn a_send_clears_at_the_call() {

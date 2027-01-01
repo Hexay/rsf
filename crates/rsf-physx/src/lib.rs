@@ -136,6 +136,8 @@ pub struct Shape<'a> {
     pub ignores: u32,
     /// ≠ 0: a trigger shape (`Collider.isTrigger`): trigger pairs, no contacts.
     pub trigger: u32,
+    /// Layers it has no contact with, whatever the matrix says (`Collider.excludeLayers`); filter word3.
+    pub excludes: u32,
     mesh: std::marker::PhantomData<&'a [f32]>,
 }
 
@@ -173,6 +175,7 @@ impl Shape<'_> {
             mesh_key: 0,
             ignores: 0,
             trigger: 0,
+            excludes: 0,
             mesh: std::marker::PhantomData,
         }
     }

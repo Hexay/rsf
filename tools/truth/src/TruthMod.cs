@@ -207,6 +207,7 @@ namespace Rsf.Truth
             o.Run("doorsweeps", DoorSweepDump.DoorSweeps);
             o.Run("doorsettle", DoorSettleDump.Start);
             o.Run("doorpush", DoorPushDump.Start);
+            o.Run("liftclips", LiftDump.Start);
             o.Run("modvol", ModVolDump.ModVol);
             o.Run("indnav", IndNavDump.IndNav);
             // Last: it spawns and kills every entity prefab.
@@ -215,7 +216,7 @@ namespace Rsf.Truth
             o.Run("oracle", OracleRunner.Run);
             o.Run("dump", SpecDump.Run);
             // these read over frames: the watch (or, under Only, the manifest) waits for them
-            if (DoorSettleDump.Pending || DoorPushDump.Pending || SpecDump.Pending)
+            if (DoorSettleDump.Pending || DoorPushDump.Pending || LiftDump.Pending || SpecDump.Pending)
             {
                 _tick = FrameDumpsThenWatch;
                 _watching = o;
@@ -228,8 +229,9 @@ namespace Rsf.Truth
         {
             var settled = !DoorSettleDump.Pending || DoorSettleDump.Tick(o);
             var pushed = !DoorPushDump.Pending || DoorPushDump.Tick(o);
+            var lifted = !LiftDump.Pending || LiftDump.Tick(o);
             var specs = !SpecDump.Pending || SpecDump.Tick(o);
-            if (!settled || !pushed || !specs) return false;
+            if (!settled || !pushed || !lifted || !specs) return false;
             if (Out.Only != null) return true;
             // StartWatch either sets _watching (the watch ticks next) or finishes itself
             _tick = WatchDump.Tick;

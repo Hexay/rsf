@@ -15,11 +15,11 @@ use crate::weapons::flight::Body;
 const SCARECROW: &str = "assets/prefabs/npc/scarecrow/scarecrow.prefab";
 const BEANCAN: &str = "assets/prefabs/weapons/beancan grenade/grenade.beancan.deployed.prefab";
 /// Open ground of the 2000 m map (`livestock_live::BARE`).
-const AT: (f32, f32) = super::livestock_live::BARE;
+pub(super) const AT: (f32, f32) = super::livestock_live::BARE;
 const FRAME: Duration = Duration::from_millis(33);
 const TARGET: u64 = 100;
 
-fn boot() -> Harness {
+pub(super) fn boot() -> Harness {
     let sim = super::player_water::boot_with(|c| {
         let out = Path::new(super::player_water::OUT);
         c.map = out.join("m2-26139947-2000/proceduralmap.2000.2026.289.map");
@@ -36,7 +36,7 @@ fn boot() -> Harness {
     h
 }
 
-fn ground(w: &World, x: f32, z: f32) -> Vec3 {
+pub(super) fn ground(w: &World, x: f32, z: f32) -> Vec3 {
     Vec3::new(x, w.resource::<crate::world::WorldInfo>().height.height(x, z), z)
 }
 

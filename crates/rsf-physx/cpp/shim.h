@@ -45,6 +45,7 @@ struct RsfShape {
     uint64_t mesh_key;    // ≠ 0: shapes with the same key share one cooked mesh
     uint32_t ignores;     // ≠ 0: no contact with this ignore group (filter word1)
     uint32_t trigger;     // ≠ 0: a trigger shape (isTrigger)
+    uint32_t excludes;    // Collider.excludeLayers (filter word3)
 };
 
 struct RsfBody {

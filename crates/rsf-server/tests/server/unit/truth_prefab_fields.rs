@@ -1,6 +1,5 @@
 use rsf_physics::{quat, v3};
 use rsf_server::truth::field_poses::*;
-use rsf_server::truth::prefab_base::PrefabBaseFields;
 
 #[test]
 fn clothing_movements() {
@@ -11,18 +10,6 @@ fn clothing_movements() {
     assert_eq!(c.get("ClothingMovementProperties:DivingFinsMovement"), Some(ClothingMovement { speed_reduction: 0.0, water_speed_bonus: 0.25 }));
     assert_eq!(c.get("ClothingMovementProperties:HeavyArmorMovement_Chest").unwrap().speed_reduction, 0.05);
     assert!(c.get("ClothingMovementProperties:Other").is_none());
-}
-
-#[test]
-fn prefab_base_fields() {
-    let j = r#"{"prefabs":[{"path":"w.prefab","prefabID":7,"fields":{"enableSaving":false,"syncPosition":true,"parentBone":0}}]}"#;
-    let b = PrefabBaseFields::from_json(j).unwrap();
-    assert!(!b.enable_saving(7));
-    assert!(b.sync_position(7));
-    assert_eq!(b.field(7, "parentBone").and_then(|v| v.as_u64()), Some(0));
-    // absent prefab: the C# initializers
-    assert!(b.enable_saving(8));
-    assert!(!b.sync_position(8));
 }
 
 #[test]
