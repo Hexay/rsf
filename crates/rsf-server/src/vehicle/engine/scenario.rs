@@ -55,6 +55,12 @@ fn button(name: &str) -> i32 {
     }
 }
 
+/// `rsf.set <balloon> inflationLevel <0..1>`; `None`: not a field of `e` this knows.
+pub fn set(world: &mut World, e: Entity, field: &str, value: &str) -> Option<bool> {
+    let mut en = world.get_mut::<super::Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::Balloon && field == "inflationLevel")?;
+    Some(value.parse().map(|v| en.0.balloon.inflation = v).is_ok())
+}
+
 pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
     let a = |i: usize| args.get(i).map_or("", String::as_str);
     Some(match a(0) {
