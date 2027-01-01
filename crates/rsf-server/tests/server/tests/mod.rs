@@ -486,6 +486,8 @@ mod stability;
 mod stability_timing;
 mod stability_vanilla;
 mod stall;
+#[cfg(unix)]
+mod stop_signal;
 #[cfg(feature = "physx")]
 mod submarine_drive;
 #[cfg(feature = "physx")]
