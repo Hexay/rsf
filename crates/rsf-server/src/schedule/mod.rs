@@ -198,7 +198,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
-                (crate::animal::swim_tick::frame, crate::animal::shark::frame).chain(),
+                // then RustNavMeshAgent.TickEnabledComponents
+                (crate::animal::swim_tick::frame, crate::animal::shark::frame, crate::animal::brain::agents::frame).chain(),
                 crate::npc::brain::frame,
                 crate::events::dump::late,
                 crate::vehicle::frame,
@@ -237,8 +238,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::mid_frame,
                 crate::events::bradley::deploy::mid_frame,
                 crate::deep_sea_open::mid_frame,
-                // ZiplineMountable.Update: after ServerMgr's, which stood first
-                (crate::vehicle::zipline::ride::frame, crate::deployable::car_lift::platform::animate, invokes::run_late_invokes).chain(),
+                // NpcShootingComponent.Update and ZiplineMountable.Update: after ServerMgr's, which stood first
+                (crate::npc::sci2::guns, crate::vehicle::zipline::ride::frame, crate::deployable::car_lift::platform::animate, invokes::run_late_invokes).chain(),
                 // an `Invoke`: InvokeHandler.LateUpdate every frame, not the 16 Hz Network pass
                 (crate::entity::group_pins::seed, crate::clocks::late_sends, network::update_network_groups).chain(),
                 (crate::entity::server_fall::update, crate::notify::gesture::late_update).chain(),

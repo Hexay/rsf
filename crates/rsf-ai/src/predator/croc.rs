@@ -31,6 +31,8 @@ pub const STATES: [(&str, &str); 16] = [
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CrocParams {
     pub names: HashMap<String, String>,
+    /// `hurt.WeakHitAdditive`, the clip's name.
+    pub weak_hit_additive: Option<String>,
 }
 
 impl CrocParams {

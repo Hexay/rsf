@@ -68,12 +68,16 @@ fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64, info
     let draw = || crate::rand::with_scope(&mut lent.0, uid, |w| crate::rand::range(w, "SenseComponent.Hurt", 0.0, 360.0));
     parts.sight.hurt(&mut parts.senses, &sw, &me, aid, draw);
     let attacked = parts.senses.can_target(facts.as_ref(), now);
+    let mut additive = None;
     match &mut brain.fsm {
         Graph::Predator(g) => {
             let mut draw = || crate::rand::with_scope(&mut lent.0, uid, |w| crate::rand::value_after_recorded(w, "Wolf2FSM.Hurt"));
             let non_npc_player = facts.as_ref().is_some_and(rsf_ai::senses::Facts::non_npc_player);
-            let mut env = super::predator::HurtFacts { now, can_target: attacked, non_npc_player, draw: &mut draw };
-            super::predator::hurt(g, &mut env, hit_of(info, Some(aid)));
+            let mut env = super::predator_hurt::HurtFacts { now, can_target: attacked, non_npc_player, draw: &mut draw, additive: false };
+            super::predator_hurt::hurt(g, &mut env, hit_of(info, Some(aid)));
+            if env.additive {
+                additive = parts.prefab.croc.as_ref().and_then(|c| c.weak_hit_additive.as_deref()).map(super::env::anim_hash);
+            }
         }
         // CritterAnimalFSM has no Hurt override (no AttackedTrans)
         Graph::Animal(fsm) => {
@@ -86,4 +90,8 @@ fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64, info
         }
     }
     crate::rand::lend::give_back(world, lent);
+    if let Some(hash) = additive {
+        let rpc = world.resource::<crate::truth::StringPool>().get("CL_PlayAdditiveMontage");
+        crate::entity::rpc::rpc_to_group(world, e, rpc, hash.to_le_bytes().to_vec());
+    }
 }

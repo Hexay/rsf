@@ -206,6 +206,14 @@ fn near_fire_and_mount_guards() {
 }
 
 #[test]
+fn a_predicted_target_runs_on_ahead_but_not_sideways() {
+    use rsf_ai::fsm::guards::predicted_position;
+    let right = [1.0, 0.0, 0.0];
+    assert_eq!(predicted_position([2.0, 1.0, 8.0], [0.0, 0.0, -5.5], right, 0.5), [2.0, 1.0, 5.25]);
+    assert_eq!(predicted_position([2.0, 1.0, 8.0], [5.5, 0.0, 0.0], right, 0.5), [2.0, 1.0, 8.0]);
+}
+
+#[test]
 fn pet_queue_stops_at_budget() {
     use rsf_ai::pet::{PetQueueEnv, process_movement_queue};
     struct P(f32, Vec<u64>);

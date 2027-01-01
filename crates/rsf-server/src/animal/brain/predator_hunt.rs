@@ -158,14 +158,12 @@ impl HuntEnv for Predator {
         CombatEnv::owner_right(self)
     }
 
-    // TODO(exact): TerrainTexturing.GetCoarseVectorToShore; the host holds no shore map
-    fn coarse_vector_to_shore(&mut self, _p: V3) -> (V3, f32) {
-        ([0.0; 3], 0.0)
+    fn coarse_vector_to_shore(&mut self, p: V3) -> (V3, f32) {
+        self.shore().map_or(([0.0; 3], 0.0), |s| s.coarse_vector(p))
     }
 
-    // TODO(exact): TerrainMeta.HeightMap.GetHeight; the host holds no height map
     fn terrain_height(&mut self, p: V3) -> f32 {
-        p[1]
+        self.host.height.height(p[0], p[2])
     }
 
     fn player_mounted(&mut self, id: u64) -> Option<bool> {

@@ -24,6 +24,7 @@ pub mod paintball;
 pub mod projectile_port;
 pub mod reload;
 pub mod server_use;
+pub mod snowball_gun;
 pub mod update;
 mod vector_fields;
 pub mod verify;

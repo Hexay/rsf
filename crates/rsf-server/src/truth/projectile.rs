@@ -47,6 +47,8 @@ pub struct WeaponFields {
     /// `aimCone`: the server's whole aim cone (no mods or penalties server-side).
     pub aim_cone: f32,
     pub magazine: MagazineDef,
+    /// `SnowballGun.OverrideProjectile`'s shortname.
+    pub override_projectile: Option<String>,
     /// `!isSemiAuto`.
     pub automatic: bool,
     pub internal_burst_aim_cone_scale: f32,
@@ -205,6 +207,7 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         far_damage_scale: f(v, "farDamageScale", -1.0),
         far_distance_scale: f(v, "farDistanceScale", -1.0),
         projectile_velocity_scale: f(v, "projectileVelocityScale", 1.0),
+        override_projectile: s(v, "OverrideProjectile").map(|r| ref_name(&r).to_owned()),
         internal_burst_fire_rate_scale: f(v, "internalBurstFireRateScale", 0.8),
         aim_cone: f(v, "aimCone", 0.0),
         magazine: magazine(v.get("primaryMagazine").unwrap_or(&Value::Null)),
