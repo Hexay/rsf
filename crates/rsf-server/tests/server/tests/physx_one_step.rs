@@ -94,6 +94,18 @@ fn compare(w: &World, e: Entity, r: &Rec, next: &Rec) -> Row {
     Row { t: r.time, kind: r.kind(), off, note }
 }
 
+/// `RSF_PX_CONTACTS=1`: where the step began, where it had to end and ended (place, velocity, spin), and ours' contact points.
+fn print_step(w: &World, e: Entity, r: &Rec, next: &Rec) {
+    let Some(st) = cars::state(w, e) else { return };
+    println!("step {:.4} from {:?} {:?} {:?}", r.time, r.position, r.velocity, r.spin);
+    println!("  vanilla {:?} {:?} {:?}\n  ours    {:?} {:?} {:?}", next.position, next.velocity, next.spin, st.p, st.v, st.w);
+    let scene = w.non_send::<crate::item_physics::physx::Scene>();
+    let Some(id) = scene.cars.iter().find(|c| c.e == e).and_then(|c| i32::try_from(c.id).ok()) else { return };
+    for p in scene.world.contacts().iter().filter(|p| p.a == id || p.b == id) {
+        println!("  contact {} {} {:?}", p.a, p.b, p.points);
+    }
+}
+
 /// How far a sidecar's own body is off: m/s, deg/s, mm.
 fn sidecar(w: &World, e: Entity, next: &Rec) -> [f32; 3] {
     let (Some((pose, v, spin)), Some(scene)) = (next.sidecar(), w.get_non_send::<crate::item_physics::physx::Scene>()) else { return [0.0; 3] };
@@ -274,6 +286,9 @@ pub(super) fn measured(run: &Path, uid: u64) -> Vec<Row> {
             horse::lead(h.sim.world_mut(), e, player, r, next);
         }
         h.advance(TICK);
+        if var("RSF_PX_CONTACTS").is_some() {
+            print_step(h.sim.world(), e, r, next);
+        }
         run += 1;
         // GetGroundHit is the step before's, its suspension speed from the step before that: neither is there after a gap
         if !wheels || run > 2 {
