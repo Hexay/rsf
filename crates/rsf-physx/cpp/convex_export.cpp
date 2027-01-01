@@ -2,6 +2,7 @@
 // what tools/truth ConvexHullDump reads from vanilla's cooked mesh, for `convex-cook` to compare bit for bit.
 #include "shim.h"
 #include <cstring>
+#include "GuBigConvexData.h"
 #include "GuConvexMesh.h"
 
 using namespace physx;
@@ -88,6 +89,21 @@ void rsfpx_convex_copy(void* mesh, float* verts, uint32_t* polys, uint8_t* index
     PxU32 n = 0;
     for (PxU32 i = 0; i < h.mNbPolygons; i++) n += h.mPolygons[i].mNbVerts;
     std::memcpy(index, h.getVertexData8(), n);
+}
+
+// BigConvexRawData's sizes: subdiv, neighbours; 0 for a hull PhysX searches vertex by vertex.
+uint32_t rsfpx_convex_tables(void* mesh, uint32_t* adjacent) {
+    const Gu::BigConvexRawData* b = static_cast<Gu::ConvexMesh*>(static_cast<PxConvexMesh*>(mesh))->getHull().mBigConvexRawData;
+    *adjacent = b ? b->mNbAdjVerts : 0;
+    return b ? b->mSubdiv : 0;
+}
+
+// samples: 6 * subdiv^2 (the nearest half); valencies: nb_verts * (count, offset); adjacent: as rsfpx_convex_tables says.
+void rsfpx_convex_copy_tables(void* mesh, uint8_t* samples, uint16_t* valencies, uint8_t* adjacent) {
+    const Gu::BigConvexRawData& b = *static_cast<Gu::ConvexMesh*>(static_cast<PxConvexMesh*>(mesh))->getHull().mBigConvexRawData;
+    std::memcpy(samples, b.mSamples, size_t(6) * b.mSubdiv * b.mSubdiv);
+    std::memcpy(valencies, b.mValencies, size_t(b.mNbVerts) * 4);
+    std::memcpy(adjacent, b.mAdjacentVerts, b.mNbAdjVerts);
 }
 
 void rsfpx_convex_release(void* mesh) {

@@ -84,6 +84,7 @@ fn hull(w: &[&str]) -> Hull {
         vertices: words(17 + 5 * np, 3 * nv),
         index,
         mass_info: Vec::new(),
+        tables: None,
     }
 }
 

@@ -63,7 +63,8 @@ Every MeshCollider of the install has the same `m_CookingOptions` (30, Unity's d
 convex meshes ship cooked (`Mesh.m_BakedConvexCollisionMesh`, PhysX's stream, `library/shipped_hulls.rs`; trike_body_COL
 is one). `hull-bake` takes those as they are and cooks the rest into the `.hull` sidecar (PHYSICS.md); it prints how
 the shipped ones differ from our cooking of their meshes: `aabb` and `internal` in some, nothing else. The sidecar
-leaves those two out. `rsf-physx hull-check` compares all of it with a running vanilla: `ORACLE=convex
+leaves `aabb` out. The hill-climbing tables of its hulls over 32 vertices (`BigConvexRawData`) are not in vanilla's
+dump: inferred from the same cooker. `rsf-physx hull-check` compares all of it with a running vanilla: `ORACLE=convex
 tools/physics-oracle.sh` dumps the cooked hulls, `Collider.Raycast` and `Physics.Raycast` at placed convex colliders.
 On map 2000.2026 it reaches most of the sidecar's hulls, every one equal in every word; the 58 it does not reach
 (monuments not on that map, and stage, trigger and sleeping parts) are inferred from the same cooker and options.
