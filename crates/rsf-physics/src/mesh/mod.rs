@@ -115,7 +115,7 @@ impl TriMesh {
 
     /// The planes of the vertices' convex hull, facing outwards; none for a flat mesh.
     pub fn hull_planes(&self) -> &[hull::Plane] {
-        self.hull.get_or_init(|| hull::planes_of(&self.vertices))
+        self.hull.get_or_init(|| hull::planes_of(&self.vertices).0)
     }
 
     pub fn bv4(&self) -> Option<&bv4::Bv4> {
