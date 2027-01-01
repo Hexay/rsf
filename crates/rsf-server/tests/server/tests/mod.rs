@@ -195,6 +195,7 @@ mod guns;
 mod guns_fixture;
 mod hammer;
 mod kill_regroup;
+mod lab_wakes;
 mod ladder_count;
 mod skin_fixture;
 mod vine;
