@@ -184,6 +184,7 @@ fn world_parts(dn: &DoorNav, d: &Value, w: &Value) -> Option<Vec<[f32; 3]>> {
 }
 
 /// A gate door in a tile's set: its gate state and `localToWorldMatrix`.
+#[derive(Clone)]
 pub struct GateDoor {
     pub entity: Entity,
     pub gate: Gate,
@@ -196,39 +197,86 @@ pub fn gate_door(dn: &DoorNav, world: &World, e: Entity, prefab: u32, m: Mat4) -
     Some(GateDoor { entity: e, gate: dn.gate(prefab, [pos.x, pos.y, pos.z])?, m })
 }
 
-/// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.CollectGateDoorsReaching
-/// Appends the gate doors whose write bounds reach the tile `aabb` (+10) not yet in `set`, in
-/// `doorGrid` order (32 m cells, x-major; net id within a cell, as `Register` runs at spawn).
-#[crate::probe::hit]
-pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl Fn(&World, Entity) -> Mat4, set: &mut Vec<GateDoor>) {
-    let mut region = Bounds::default();
-    region.set_min_max(aabb.0, aabb.1);
-    expand(&mut region, 10.0);
-    let (lo, hi) = (region.min(), region.max());
-    let cell = |x: f32| crate::math::mathf::floor_to_int(x / 32.0);
-    let mut q = world.query::<(Entity, &Networkable, &Transform)>();
-    type Found = ((i32, i32), u64, Entity, u32, [f32; 3]);
-    let mut found: Vec<Found> = q
-        .iter(world)
-        .map(|(e, n, t)| {
-            let p = [t.position.x, t.position.y, t.position.z];
-            ((cell(p[0]), cell(p[2])), n.id.0, e, n.prefab_id, p)
+/// A gate door as `doorGrid` holds it.
+pub(super) struct GridDoor {
+    cell: [i32; 2],
+    pos: [f32; 3],
+    write: Option<Bounds>,
+    door: GateDoor,
+}
+
+/// The ground region a tile's doors are looked for in: `aabb` and 10 m round it.
+struct Region(Bounds);
+
+fn cell(x: f32) -> i32 {
+    crate::math::mathf::floor_to_int(x / 32.0)
+}
+
+impl Region {
+    fn of(aabb: &Aabb) -> Self {
+        let mut b = Bounds::default();
+        b.set_min_max(aabb.0, aabb.1);
+        expand(&mut b, 10.0);
+        Self(b)
+    }
+
+    fn has_cell(&self, c: [i32; 2]) -> bool {
+        let (lo, hi) = (self.0.min(), self.0.max());
+        (cell(lo[0])..=cell(hi[0])).contains(&c[0]) && (cell(lo[2])..=cell(hi[2])).contains(&c[1])
+    }
+}
+
+#[derive(PartialEq)]
+struct GateEntities;
+
+/// The gate doors standing in a cell `within` takes, in `doorGrid` order (32 m cells, x-major; net id within a
+/// cell, as `Register` runs at spawn).
+pub(super) fn grid_doors(dn: &DoorNav, world: &mut World, pose: impl Fn(&World, Entity) -> Mat4, within: impl Fn([i32; 2]) -> bool) -> Vec<GridDoor> {
+    if !dn.prefabs.values().any(|p| p.gate.is_some()) {
+        return Vec::new();
+    }
+    let all: std::sync::Arc<Vec<(u64, Entity, u32)>> = crate::entity::net_cached::net_cached(world, GateEntities, |w| {
+        let mut q = w.query::<(Entity, &Networkable)>();
+        q.iter(w).filter(|(_, n)| dn.is_gate(n.prefab_id)).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect()
+    });
+    let mut found: Vec<([i32; 2], u64, Entity, u32, [f32; 3])> = all
+        .iter()
+        .filter_map(|&(id, e, prefab)| {
+            let t = world.get::<Transform>(e)?.position;
+            let p = [t.x, t.y, t.z];
+            Some(([cell(p[0]), cell(p[2])], id, e, prefab, p))
         })
-        .filter(|(c, ..)| (cell(lo[0])..=cell(hi[0])).contains(&c.0) && (cell(lo[2])..=cell(hi[2])).contains(&c.1))
-        .filter(|f| dn.is_gate(f.3))
+        .filter(|f| within(f.0))
         .collect();
     found.sort_unstable_by_key(|x| (x.0, x.1));
-    for (_, _, e, prefab, p) in found {
+    let door = |(cell, _, e, prefab, pos)| {
+        let m = pose(world, e);
+        Some(GridDoor { cell, pos, write: dn.try_get_door_write_bounds(prefab, pos, &m), door: gate_door(dn, world, e, prefab, m)? })
+    };
+    found.into_iter().filter_map(door).collect()
+}
+
+/// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.CollectGateDoorsReaching
+/// Appends those of `doors` whose write bounds reach the tile `aabb` (+10) not yet in `set`.
+#[crate::probe::hit]
+pub(super) fn collect_reaching(doors: &[GridDoor], aabb: &Aabb, set: &mut Vec<GateDoor>) {
+    let region = Region::of(aabb);
+    let (lo, hi) = (region.0.min(), region.0.max());
+    for d in doors.iter().filter(|d| region.has_cell(d.cell)) {
         // port: RustNavDoorGates.DoorReachTouches
-        if set.iter().any(|g| g.entity == e) || !(0..3).all(|i| p[i] >= lo[i] - 6.0 && p[i] <= hi[i] + 6.0) {
+        if set.iter().any(|g| g.entity == d.door.entity) || !(0..3).all(|i| d.pos[i] >= lo[i] - 6.0 && d.pos[i] <= hi[i] + 6.0) {
             continue;
         }
-        let m = pose(world, e);
-        let Some(g) = gate_door(dn, world, e, prefab, m) else { continue };
-        if dn.try_get_door_write_bounds(prefab, p, &m).is_some_and(|b| b.intersects(&region)) {
-            set.push(g);
+        if d.write.is_some_and(|b| b.intersects(&region.0)) {
+            set.push(d.door.clone());
         }
     }
+}
+
+/// [`grid_doors`] for the one tile `aabb`.
+pub(super) fn doors_near(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl Fn(&World, Entity) -> Mat4) -> Vec<GridDoor> {
+    let region = Region::of(aabb);
+    grid_doors(dn, world, pose, |c| region.has_cell(c))
 }
 
 /// The set's `GetBakeVolumes`: every door's leaf slabs, then every doorway.

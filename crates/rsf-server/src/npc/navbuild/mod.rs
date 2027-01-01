@@ -2,6 +2,7 @@
 //! the entities, built by vanilla's native Recast chain (rsf-nav `build`), docs/server/AI.md § Tile
 //! builds.
 
+pub mod around;
 pub mod bake;
 pub mod cells;
 pub mod check;
@@ -15,6 +16,7 @@ pub mod matrix;
 pub mod memo;
 pub mod modvol;
 pub mod overlap;
+mod progress;
 pub mod prune_order;
 pub mod queue;
 pub mod runtime;
