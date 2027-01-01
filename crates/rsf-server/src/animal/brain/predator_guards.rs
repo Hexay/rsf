@@ -2,11 +2,12 @@
 //! animal host's (guard_env.rs) unless the predator host holds the state behind it (its blackboard,
 //! initial allies and the tick's [`super::predator_env::Known`] facts).
 
+use rsf_ai::animal::env::AnimalEnv;
 use rsf_ai::blackboard::Blackboard;
 use rsf_ai::fsm::guards::{self, GuardEnv};
 use rsf_ai::fsm::states::StateEnv;
 use rsf_ai::fsm::states::attack::CombatEnv;
-use rsf_ai::math::V3;
+use rsf_ai::math::{self, V3};
 use rsf_ai::predator::Leaf;
 use rsf_ai::senses::Stance;
 use rsf_ai::vision::Status;
@@ -37,10 +38,38 @@ impl Predator {
                 let target = GuardEnv::find_target(self).and_then(|t| self.known(t)).map(|k| (k.facts.position, k.view_forward));
                 rsf_ai::sense::growl::is_in_target_view_cone(self.host.transform_position, target, angle)
             }
-            // TODO(exact): unported guards: TargetInRange's prediction (tiger), IsTargetOnNavmesh_Slow
-            // (the sea graphs' own: predator_swim.rs)
+            Leaf::TargetInRange { range, predict } => self.target_in_predicted_range(range, predict),
+            Leaf::IsTargetOnNavmesh => self.target_on_navmesh(),
+            // the sea graphs' own: predator_swim.rs
             _ => false,
         }
+    }
+
+    /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
+    /// (with `TimeToPredict`; `Offset` and `MaxHeightDifference` are 0 in the predator graphs.)
+    #[crate::probe::hit]
+    fn target_in_predicted_range(&mut self, range: f32, predict: f32) -> bool {
+        let Some(t) = GuardEnv::find_target(self) else { return false };
+        let mut at = GuardEnv::position(self, t);
+        if GuardEnv::non_npc_player(self, t)
+            && let Some(v) = self.known(t).map(|k| k.infered_velocity)
+        {
+            at = guards::predicted_position(at, v, self.owner_right(), predict);
+        }
+        math::distance(at, self.host.transform_position) <= range
+    }
+
+    /// port: Rust.Ai.Gen2.Trans_IsTargetOnNavmesh_Slow.EvaluateAtInterval
+    #[crate::probe::hit]
+    fn target_on_navmesh(&mut self) -> bool {
+        GuardEnv::find_target_position(self).is_some_and(|p| AnimalEnv::sample_position(&mut self.host, p, 2.0).is_some())
+    }
+
+    /// `TerrainTexturing.Instance`'s coarse shore map.
+    /// TODO(exact): a map without truth's shore file has none: there a crocodile follows a player any
+    /// distance inland and does not find its way back to the water.
+    pub(super) fn shore(&self) -> Option<&rsf_vehicle::shore::Shore> {
+        Some(&self.world.as_ref()?.get_resource::<crate::vehicle::shore_drift::ShoreMap>()?.0)
     }
 }
 
@@ -109,14 +138,12 @@ impl GuardEnv for Predator {
         rsf_ai::fsm::states::hunt_env::HuntEnv::find_food(self)
     }
 
-    // TODO(exact): TerrainTexturing.GetCoarseDistanceToShore
     fn coarse_distance_to_shore(&self, p: V3) -> f32 {
-        GuardEnv::coarse_distance_to_shore(&self.host, p)
+        self.shore().map_or(0.0, |s| s.coarse_distance(p))
     }
 
-    // TODO(exact): BaseMountable.ProtectsFromAnimals of the player's mount
     fn mount_protects_from_animals(&self, player: u64) -> Option<bool> {
-        GuardEnv::mount_protects_from_animals(&self.host, player)
+        self.known(player)?.mount_protects
     }
 
     fn is_wounded(&self, player: u64) -> bool {

@@ -23,6 +23,7 @@ pub mod model_flags {
     pub const DUCKED: i32 = 1;
     pub const ON_GROUND: i32 = 4;
     pub const SLEEPING: i32 = 8;
+    pub const SPRINTING: i32 = 0x10;
     pub const FLYING: i32 = 0x40;
     pub const MOUNTED: i32 = 0x200;
     pub const RELAXED: i32 = 0x400;

@@ -36,6 +36,7 @@ mod predator_ground;
 mod predator_inline;
 mod predator_guards;
 mod predator_hunt;
+mod predator_hurt;
 mod predator_invoke;
 mod predator_kinds;
 mod predator_swim;

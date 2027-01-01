@@ -245,7 +245,10 @@ impl Prefab {
         }
         let critter = recs.iter().find(|r| r.f == INIT_SHARED).or(frog_init).map(|r| critter_fields(r, &mut states));
         let wolf = wolf_init.map(|r| wolf_fields(r, &mut states));
-        let croc = croc_init.map(|r| CrocParams { names: state_fields(r, &croc::STATES, &mut states) });
+        let croc = croc_init.map(|r| CrocParams {
+            names: state_fields(r, &croc::STATES, &mut states),
+            weak_hit_additive: r.pre.get("hurt.WeakHitAdditive.name").and_then(Value::as_str).map(str::to_owned),
+        });
         if let Some((r, s)) = sea_init {
             state_fields(r, s.states(), &mut states);
         }
