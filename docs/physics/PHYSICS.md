@@ -113,7 +113,8 @@ keeps the asset's variant.
 `.hull` (`library/hulls.rs`, `task physics:hulls`, ORACLE.md § Convex cooking) holds the hull PhysX has for each convex
 mesh of the library and its sidecars, by mesh content; rays at a convex collider are clipped against its planes. A mesh
 without an entry, or no `.hull` at all: the planes `mesh/hull.rs` works out, which lie up to metres off on a few
-meshes. Sweeps, overlaps and closest points don't read it yet. Rebake it with the colliders and after `.togl` and `.biom`.
+meshes. After the hulls it holds what PhysX's GJK reads beside them (`mesh/cooked.rs`: `mInternal`'s extents and the
+hill-climbing tables of hulls over 32 vertices); sweeps, overlaps and closest points don't use it yet. Rebake it with the colliders and after `.togl` and `.biom`.
 `.togl` (`library/toggled_parts.rs`, `rsf-physics toggles`, `tools/bake-all.sh`) lists, per GameObject a server-side
 `EntityFlag_Toggle` on the entity's root switches, the library parts under it, and holds the solids of one the
 prefab stores inactive; its meshes come last, a `.bv4` older than it lacks their trees. The server uses it for
