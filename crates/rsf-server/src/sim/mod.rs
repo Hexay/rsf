@@ -164,7 +164,7 @@ impl Sim {
         crate::metabolism::sun::load(&mut world, &tod);
         let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
         crate::deployable::display::vending_defs::load(&mut world, &vending);
-        crate::vehicle::shore_drift::load(&mut world);
+        crate::vehicle::shore_drift::load(&mut world, content.layers.as_ref());
         crate::vehicle::conditionals::data::load(&mut world);
         crate::truth::horse::load(&mut world);
         crate::truth::trains::load(&mut world);

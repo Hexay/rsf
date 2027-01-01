@@ -26,8 +26,9 @@ pub const FILES: [(&str, &str, &str); 17] = [
     ("validbounds", "json", "world bounds are not checked"),
 ];
 
-/// Stems a world does without: the file of every map prefab they are worked out from.
-const DERIVED: [(&str, &str); 10] = [
+/// Stems a world does without: the file of every map prefab they are worked out from; "": the map file alone.
+const DERIVED: [(&str, &str); 11] = [
+    ("shore", ""),
     ("indnav", crate::npc::navbuild::indscene::ANY),
     ("mapspawn", crate::entity::map_prefabs::FILE),
     ("mapentities", crate::entity::map_prefabs::FILE),
