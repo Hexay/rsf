@@ -1,5 +1,5 @@
 //! What `RidableHorse.MovementsUpdate` asks of its Rigidbody and WheelCollider, on a horse the PhysX scene simulates.
-//! Water: `horse_water`; damage: `horse_harm`. TODO(exact): float widths of the scalar expressions; towing,
+//! Water: `horse_water`; damage: `horse_harm`. TODO(exact): float widths of the scalar expressions;
 //! sliding's `RagdollHorse` / `RagdollAllRiders`.
 
 use rsf_unity::arr::{self, V3};
@@ -14,6 +14,9 @@ const FORCES: [(f32, f32, f32); 4] = [(5000.0, 2000.0, 75.0), (6000.0, 3500.0, 7
 const REVERSE_FORCE: f32 = 5000.0;
 const REVERSE_FACTOR: f32 = 0.6;
 const ROAD_BONUS: f32 = 1.0;
+/// `towingMaxSpeedBoost`, `towingAccelerationBoost`
+const TOWING_SPEED: f32 = 1.2;
+const TOWING_ACCELERATION: f32 = 1.6;
 const GRAVITY: f32 = 25.0;
 const WATER_GRAVITY: f32 = 1.0;
 const ALIGN_SPEED: f32 = 50.0;
@@ -105,13 +108,18 @@ fn add(a: V3, b: V3) -> V3 {
 }
 
 /// port: RidableHorse.GetCurrentMaxSpeed() — only the gallop scales by equipment and breed.
-/// TODO(exact): towingMaxSpeedBoost
 fn max_speed(h: &Horse) -> f32 {
-    if h.gait != crate::horse::GALLOP {
-        return crate::horse::current_gait(h).1;
+    let mut most = crate::horse::current_gait(h).1;
+    if h.gait == crate::horse::GALLOP {
+        most = (most + if h.on_ideal { ROAD_BONUS } else { 0.0 } + h.equipment_speed_mod + h.gallop_mod) * h.breed_speed();
     }
-    let base = crate::horse::current_gait(h).1 + if h.on_ideal { ROAD_BONUS } else { 0.0 };
-    (base + h.equipment_speed_mod + h.gallop_mod) * h.breed_speed()
+    if h.towing { most * TOWING_SPEED } else { most }
+}
+
+/// port: RidableHorse.GetCurrentAcceleration
+fn acceleration(h: &Horse) -> f32 {
+    let force = FORCES[usize::from(h.gait)].0;
+    if h.towing { force * TOWING_ACCELERATION } else { force }
 }
 
 /// The rest of RidableHorse.UpdateGroundNormal: `averagedUp`, `targetUp`, `groundAngle`.
@@ -244,11 +252,12 @@ pub fn keys(d: &mut Drive, h: &Horse, rig: &Rig, swims: bool, (sliding, stopped,
 }
 
 fn gallop(d: &mut Drive, h: &Horse, rig: &Rig, speed: f32) {
-    let (most, push) = (max_speed(h), FORCES[usize::from(h.gait)].0);
+    let (most, push) = (max_speed(h), acceleration(h));
     if speed < most {
         let mut force = scale(rig.forward, push);
-        if h.gait != 0 {
-            force = scale(force, rsf_farm::curve::evaluate(&SLOPE_CURVE, inverse_lerp(SLOPE_ANGLES.0, SLOPE_ANGLES.1, h.run.ground_angle)));
+        if h.gait != 0 || h.towing {
+            let slope = rsf_farm::curve::evaluate(&SLOPE_CURVE, inverse_lerp(SLOPE_ANGLES.0, SLOPE_ANGLES.1, h.run.ground_angle));
+            force = scale(force, if h.towing { slope + 1.0 } else { slope });
         }
         d.forces.push(force);
     } else {

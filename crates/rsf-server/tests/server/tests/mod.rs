@@ -318,6 +318,8 @@ mod physx_pair;
 #[cfg(feature = "physx")]
 mod physx_horse;
 #[cfg(feature = "physx")]
+mod physx_tow;
+#[cfg(feature = "physx")]
 mod physx_horse_harm;
 #[cfg(feature = "physx")]
 mod physx_boats;

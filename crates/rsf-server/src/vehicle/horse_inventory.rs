@@ -112,7 +112,7 @@ pub fn equipment_update(world: &mut World, e: Entity) {
 }
 
 /// port: RidableHorse.SaveContainer (forDisk) — and of `Save`: `numStorageSlots` (= storage capacity),
-/// the model's stamina, breed, gait and `equipmentSpeedMod`, the leader's id. TODO(exact): no tow id; a horse
+/// the model's stamina, breed, gait and `equipmentSpeedMod`, the leader's id, the towed entity's. TODO(exact): a horse
 /// without a model (a replay's) keeps its record's.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
@@ -133,6 +133,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             h.gait = i32::from(m.gait);
             h.equipment_speed_mod = m.equipment_speed_mod;
             h.player_leading_id = NetworkableId(world.get::<super::Vehicle>(e).map_or(0, |v| v.lead.id));
+        }
+        #[cfg(feature = "physx")]
+        if let Some(v) = world.get::<super::Vehicle>(e).filter(|_| crate::item_physics::physx::tow_joints::holds(world, e)) {
+            h.tow_entity_id = NetworkableId(v.tow.id);
         }
         h.modifiers = Some(Box::new(super::horse_meal::save(world, e, info.for_disk)));
     }

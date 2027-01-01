@@ -472,6 +472,12 @@ impl Env for WorldEnv<'_> {
         }
     }
 
+    #[cfg(feature = "physx")]
+    fn still_towing(&mut self, _ent: u64) -> bool {
+        let dt = self.fixed_dt();
+        crate::vehicle::horse_tow::fixed_update(self.world, self.e, dt)
+    }
+
     fn end_lead_or_inputs(&mut self, ent: u64) -> Option<(f32, f32)> {
         let (speed, dt) = (self.speed(ent), self.fixed_dt());
         crate::vehicle::horse_lead::end_or_inputs(self.world, self.e, speed, dt)
