@@ -64,7 +64,10 @@ convex meshes ship cooked (`Mesh.m_BakedConvexCollisionMesh`, PhysX's stream, `l
 is one). `hull-bake` takes those as they are and cooks the rest into the `.hull` sidecar (PHYSICS.md); it prints how
 the shipped ones differ from our cooking of their meshes: `aabb` and `internal` in some, nothing else. The sidecar
 leaves those two out. `rsf-physx hull-check` compares all of it with a running vanilla: `ORACLE=convex
-tools/physics-oracle.sh` dumps every cooked hull, `Collider.Raycast` and `Physics.Raycast` at placed convex colliders.
+tools/physics-oracle.sh` dumps the cooked hulls, `Collider.Raycast` and `Physics.Raycast` at placed convex colliders.
+On map 2000.2026 it reaches most of the sidecar's hulls, every one equal in every word; the 58 it does not reach
+(monuments not on that map, and stage, trigger and sleeping parts) are inferred from the same cooker and options.
+Distance and point at static colliders are bit-equal; the normal can differ in the sign of a zero.
 
 **Static capsules: ported, bit-exact** (2026-11-13; `narrow::sphere_capsule`, `sweepCapsuleCapsule`
 with the sphere as a zero-length capsule). Read off the live PxShapes (`PxShapes.cs`, the
