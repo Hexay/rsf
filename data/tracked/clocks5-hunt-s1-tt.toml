@@ -1384,3 +1384,23 @@ after = 155
 commit = "431eece4f"
 wave = "20270101-064449-stack-0101l"
 branches = ["stack-0101l"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "491c2f1bc"
+wave = "20270101-071444-stack-0101m"
+branches = ["stack-0101m"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "491c2f1bc"
+wave = "20270101-071444-stack-0101m"
+branches = ["stack-0101m"]
