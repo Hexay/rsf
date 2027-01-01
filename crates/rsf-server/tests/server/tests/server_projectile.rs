@@ -19,7 +19,7 @@ use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::vehicle::fire_projectile::fire_projectile;
 use crate::weapons::data::{BodyDef, ServerProjectileDef};
-use crate::weapons::explosive::{Explosive, explode_virtual, has_flag};
+use crate::weapons::explosive::{Explosive, explode_virtual, has_flag, set_flag_local};
 use crate::weapons::flight::{self, Body, FIXED_DT};
 use crate::weapons::server_projectile::{facing, start_lateral_curve};
 
@@ -139,6 +139,10 @@ fn a_smoke_round_burns_where_it_hits() {
     b.h.advance(std::time::Duration::from_secs(2));
     explode_virtual(b.h.sim.world_mut(), e);
     assert_eq!(out(&b), before);
+    let w = b.h.sim.world_mut();
+    set_flag_local(w, e, flags::ON, false);
+    explode_virtual(w, e);
+    assert!(has_flag(w, e, flags::ON) && w.get::<crate::entity::NetworkDirty>(e).is_none(), "sent at once, nothing queued");
 }
 
 #[test]
