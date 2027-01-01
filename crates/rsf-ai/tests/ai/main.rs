@@ -19,6 +19,7 @@ mod restored_agent;
 mod rotation_cal;
 mod scientist;
 mod scientist_hide;
+mod scientist_rush;
 mod sense_misc_port;
 mod sense_port;
 mod vision;

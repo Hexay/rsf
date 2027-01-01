@@ -19,8 +19,8 @@ use rsf_ai::vision::{Body, SightWorld};
 use rsf_nav::NavMesh;
 use serde_json::Value;
 
-const LIB: &str = "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so";
-const NAV: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/det/world/proceduralmap.2000.2026.289.sav.navmesh");
+pub(super) const LIB: &str = "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so";
+pub(super) const NAV: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/det/world/proceduralmap.2000.2026.289.sav.navmesh");
 const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vectors/server/sci2-hide");
 
 struct Ground<'a> {
@@ -69,7 +69,7 @@ impl SightWorld for Asked {
     }
 }
 
-fn read(file: &str) -> Vec<Value> {
+pub(super) fn read(file: &str) -> Vec<Value> {
     serde_json::from_str(&std::fs::read_to_string(format!("{VECTORS}/{file}")).unwrap()).unwrap()
 }
 
@@ -90,7 +90,7 @@ fn spots(nav: &NavMesh, e: &Value, next: V3) -> Vec<V3> {
     sample_navigable(&mut ground, next, 8.0, 4.0, 16).0
 }
 
-fn bits<const N: usize>(v: &Value) -> [u32; N] {
+pub(super) fn bits<const N: usize>(v: &Value) -> [u32; N] {
     std::array::from_fn(|i| u32::try_from(v[i].as_u64().unwrap()).unwrap())
 }
 

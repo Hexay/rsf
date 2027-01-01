@@ -8,6 +8,7 @@ use rsf_ai::fsm::navready::AgentType;
 use rsf_ai::fsm::{self, Status};
 use rsf_ai::math::V3;
 use rsf_ai::scientist::peek::Peek;
+use rsf_ai::scientist::rush::Rush;
 use rsf_ai::scientist::{patrol, stay};
 use rsf_ai::scientist::target::{self, Payload};
 use rsf_ai::scientist::{Kind, Leaf};
@@ -68,7 +69,7 @@ impl Host {
         r
     }
 
-    // TODO(exact): Search, Rush, Flank, ThrowGrenade, ScriptedNade, Dead.
+    // TODO(exact): Search, Flank, ThrowGrenade, ScriptedNade, Dead.
     // `Failure` is their own no-spot-found result, whose transitions lead back to DogFight
     fn not_ported(&self, k: Kind) -> Status {
         tracing::trace!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
@@ -132,6 +133,7 @@ impl fsm::Host for Host {
             Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.enter(h, payload)),
             Kind::StayInCover => stay::enter(self),
             Kind::PopOut => self.lent(|p| &mut p.peek, |p, h| p.enter(h)),
+            Kind::Rush => self.lent(|p| &mut p.rush, |p, h| p.enter(h, payload)),
             k => self.not_ported(k),
         }
     }
@@ -144,6 +146,7 @@ impl fsm::Host for Host {
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.update(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.update(h, dt)),
             Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.update(h, dt)),
+            Kind::Rush => self.lent(|p| &mut p.rush, |p, h| p.update(h)),
             k => self.not_ported(k),
         }
     }
@@ -157,6 +160,7 @@ impl fsm::Host for Host {
             Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.exit(h)),
             Kind::StayInCover => stay::exit(self),
             Kind::PopOut => Peek::exit(self),
+            Kind::Rush => Rush::exit(self),
             _ => {}
         }
     }

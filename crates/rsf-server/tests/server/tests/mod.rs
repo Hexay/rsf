@@ -179,6 +179,8 @@ mod npc_sci2_hide;
 mod npc_sci2_order;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
+#[cfg(feature = "physx")]
+mod npc_sci2_rush;
 mod npc_near;
 #[cfg(feature = "physx")]
 mod npc_targets;

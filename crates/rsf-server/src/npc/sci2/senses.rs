@@ -14,7 +14,7 @@ use crate::combat::hit::HitInfo;
 use crate::entity::Networkable;
 
 /// The owner at its agent's pose.
-fn owner(world: &World, e: Entity, parts: &Parts, now: f64) -> Option<Me> {
+pub(super) fn owner(world: &World, e: Entity, parts: &Parts, now: f64) -> Option<Me> {
     let at = parts.agent.as_ref().map(|a| (a.position, a.rotation)).or_else(|| pose(world, e))?;
     // GetEyeTransform looks along the body for an override and for a sprinting scientist alike
     let fixed = parts.agent.as_ref().is_some_and(|a| a.override_dir.is_some() || sprinting(a));

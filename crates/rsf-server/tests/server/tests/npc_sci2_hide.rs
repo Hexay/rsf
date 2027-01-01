@@ -79,7 +79,10 @@ fn watch(a: &mut Arena) -> [Seen; 3] {
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
 fn a_guard_hides_from_a_player_and_comes_back_to_shoot() {
-    let seen = watch(&mut arena());
+    let mut a = arena();
+    // an unarmed player gets rushed out of every cover (Trans_TargetIsUndergeared)
+    super::metabolism_fixture::give(&mut a.h, 1, super::npc_sci2_rush::AK47, 1);
+    let seen = watch(&mut a);
     println!("{seen:?}");
     // all: a dogfight alone strays out of view at one of them
     assert!(seen.iter().all(|s| s.longest >= 30), "hides: {seen:?}");
