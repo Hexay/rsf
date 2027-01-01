@@ -1,0 +1,17 @@
+# distFrontToBackWheel is not recorded: 9.0 m differs by an ulp between cars, as ServerInit measured each at its spawn.
+CompleteTrain.MoveOtherTrainCar v2#2868 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2875 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2883 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2918 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2934 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2941 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2990 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+CompleteTrain.MoveOtherTrainCar v2#2997 # distFrontToBackWheel not recorded, then the storage's transform (no reader)
+# Inside SetNewCompleteTrain the car stands in two trains' trainCars, its old one and its new one; ours holds one train per car.
+TrainCar.RemoveFromCompleteTrain v2#2861 # the car is in two trains at once
+# The storage's parentEntity.uid is 0 in these recordings: the bench leaves it unparented, the wagon finds no storage.
+TrainCarUnloadable.FillWithLoot v2#3 # the storage is recorded before its parentEntity
+TrainCarUnloadable.FillWithLoot v2#8 # the storage is recorded before its parentEntity
+TrainCarUnloadable.FillWithLoot v2#2806 # the storage is recorded before its parentEntity
+TrainCarUnloadable.GetOrePercent v2#4 # the storage is recorded before its parentEntity
+TrainCarUnloadable.GetOrePercent v2#9 # the storage is recorded before its parentEntity

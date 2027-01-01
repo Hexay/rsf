@@ -13,8 +13,8 @@ use serde_json::Value;
 use crate::probe::{V, inventory};
 use crate::watch::{Field, Static};
 
-/// Null is a state of its own here, handed to the setter: a car that has found no track yet.
-pub const NULLABLE: &[&str] = &["_frontTrackSection.dataIndex", "RearTrackSection.dataIndex"];
+/// Null is a state of its own here, handed to the setter: a car that has found no track yet, or has no `completeTrain`.
+pub const NULLABLE: &[&str] = &["_frontTrackSection.dataIndex", "RearTrackSection.dataIndex", "completeTrain.LinedUpToUnload"];
 
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
