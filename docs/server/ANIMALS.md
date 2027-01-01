@@ -24,8 +24,8 @@ pins for the classes it covers — docs/server/AI.md § Server.
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
 Not ported here (see AI.md for the brain): mounting; without a brain (`animal::death_clip`)
-the running animal's clip and the FSM's tick before it [gap]; `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
-are lootable); SyncVars (`PackedSyncVar`, critters).
+the running animal's clip and the FSM's tick before it [gap]; SyncVars (`PackedSyncVar`, critters). A `ScientistNPC2`'s `LootableCorpse` and its
+`LootSpawnSlots`: `animal::lootable_corpse`.
 
 ## Pins (`rsf.pins` → `animals`)
 
