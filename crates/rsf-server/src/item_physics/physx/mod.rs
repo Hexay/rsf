@@ -19,6 +19,7 @@ pub mod car_door;
 mod car_update;
 pub mod balloon;
 pub mod cars;
+pub mod tow_joints;
 mod cells;
 mod census;
 mod contact_trace;
@@ -84,6 +85,8 @@ pub enum PhysxBody {
 
 /// The scene and what feeds it.
 pub struct Scene {
+    /// Gotcha: before `cars`: a joint must drop before its bodies.
+    tows: Vec<tow_joints::TowJoint>,
     /// Gotcha: before `world`: a car's vehicle must drop first.
     pub cars: Vec<cars::CarPx>,
     /// Gotcha: before `world`, as the cars.
@@ -161,6 +164,7 @@ fn build(world: &World) -> Result<Scene, String> {
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
     Ok(Scene {
+        tows: Vec::new(),
         cars: Vec::new(),
         stand_ins: Default::default(),
         wheel_ids: Default::default(),
@@ -272,6 +276,7 @@ pub fn simulate(world: &mut World, now: f32) {
     entity_actors::sync_entities(world);
     laps.lap("statics");
     cars::follow_transforms(world);
+    tow_joints::sync(world);
     rides::follow_transforms(world);
     wheel_stand_ins::update(world, super::FIXED_DT);
     car_update::vehicle_updates(world, super::FIXED_DT);
@@ -300,6 +305,7 @@ pub fn simulate(world: &mut World, now: f32) {
     impacts::on_reports(world, &reports, now);
     heli_collision::on_reports(world, &reports, now);
     horse_collision::on_reports(world, &reports, now);
+    tow_joints::on_breaks(world);
     laps.lap("contacts");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         let load = s.world.load();

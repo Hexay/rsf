@@ -82,6 +82,10 @@ pub trait Env {
     fn horse_dung(&mut self, _ent: u64, _dt: f32) {}
     /// One step's forces on a simulated horse.
     fn horse_drive(&mut self, _ent: u64, _drive: &crate::horse_drive::Drive) {}
+    /// `TowingAttachment.FixedUpdate` of a towing horse; false once it let go.
+    fn still_towing(&mut self, _ent: u64) -> bool {
+        true
+    }
     /// A led horse's `inputProvider` `(GetMoveInput, GetSteerInput)`; `None`: its leader is gone, the lead ended.
     fn end_lead_or_inputs(&mut self, _ent: u64) -> Option<(f32, f32)> {
         None

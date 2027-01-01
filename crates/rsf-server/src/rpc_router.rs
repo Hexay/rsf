@@ -201,7 +201,11 @@ fn on_gameplay_rpc(
         horse_claim::SERVER_REQUEST_SADDLE_SWAP => {
             horse_claim::server_request_saddle_swap(world, player, target, crate::vector::RpcRead(msg.args.clone()))
         }
-        horse_lead::SERVER_LEAD =>horse_lead::server_lead(world, player, target, msg),
+        #[cfg(feature = "physx")]
+        crate::vehicle::horse_tow::SERVER_REQUEST_TOW | crate::vehicle::horse_tow::SERVER_REQUEST_DETACH => {
+            crate::vehicle::horse_tow::on_rpc(world, player, target, msg)
+        }
+        horse_lead::SERVER_LEAD => horse_lead::server_lead(world, player, target, msg),
         crate::persist::sleeper_loot::RPC_LOOT_PLAYER => Ok(
             crate::persist::sleeper_loot::rpc_loot_player(world, player, target),
         ),
