@@ -1,7 +1,7 @@
 //! `BaseEntity.NetworkPositionTick` run by lockstep's handlers for a non-player sender (players:
 //! `super::position_tick`, physics bodies: `item_physics::net_position`): `transform.hasChanged`,
 //! `ticksSinceStopped`, and `TransformChanged`'s `TryScheduleUpdateNetworkGroup` as a handler
-//! invoke, and `ValidBounds.Test` → `OnInvalidPosition`; TODO `Query.Server.Move`. It sends no position:
+//! invoke, and `ValidBounds.Test` → `OnInvalidPosition`. It sends no position:
 //! a sender with a `PositionTick` does (bodies, animals, shopkeepers). TODO(exact): an NPC with a brain sends
 //! once per move (`npc::brain`'s `sync_if`, sci2's `place`), without the six ticks after it.
 
@@ -78,7 +78,7 @@ pub fn install_ticks_since_stopped(world: &mut World, e: Entity, n: u8) {
 /// `ValidBounds` (not global), `OnInvalidPosition` instead.
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
 pub(crate) fn transform_changed(world: &mut World, e: Entity) {
-    super::entity_tree_port::move_entity(world, e);
+    super::player_grid::move_entity(world, e);
     crate::animal::brain::fire::move_entity(world, e);
     if world.get::<Networkable>(e).is_some() {
         super::net_cache::invalidate(world, e);

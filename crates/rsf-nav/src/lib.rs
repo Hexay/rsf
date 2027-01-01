@@ -98,6 +98,9 @@ impl NavMesh {
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePositionPoly
     /// Nearest navmesh point within `extents` (and its poly), `None` when none or at the origin.
     pub fn sample_position(&self, pos: [f32; 3], extents: [f32; 3], gated_doors: bool, npc_doors: bool) -> Option<([f32; 3], u64)> {
+        if !self.is_built() {
+            return None;
+        }
         let (p, e) = (V3::from(pos), V3::from(extents));
         let (mut out, mut poly) = (V3::default(), 0u64);
         // SAFETY: handle from LoadNavMesh; all pointers to locals.
@@ -116,6 +119,9 @@ impl NavMesh {
     pub fn raycast(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> RayHit {
         let (s, e) = (V3::from(start), V3::from(end));
         let (mut at, mut n) = (V3::default(), V3::default());
+        if !self.is_built() {
+            return RayHit { hit: false, position: at.into(), normal: n.into() };
+        }
         // SAFETY: as sample_position.
         let hit = unsafe { (self.native.api.raycast)(*self.handle(), start_ref, &s, &e, &mut at, &mut n, npc_doors.into()) };
         RayHit { hit: hit != 0, position: at.into(), normal: n.into() }
@@ -124,6 +130,9 @@ impl NavMesh {
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath(ulong,NavVector3,NavVector3,RustNavMeshPath,bool)
     pub fn calculate_path(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> Option<Path3> {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath");
+        if !self.is_built() {
+            return None;
+        }
         let (s, e) = (V3::from(start), V3::from(end));
         let mut corners = vec![V3::default(); MAX_PATH];
         let mut polys = vec![0u64; MAX_PATH];
@@ -156,6 +165,9 @@ impl NavMesh {
         count: usize,
         npc_doors: bool,
     ) -> Vec<[f32; 3]> {
+        if !self.is_built() {
+            return Vec::new();
+        }
         let count = count.min(MAX_DONUT);
         let c = V3::from(center);
         let mut pts = vec![V3::default(); MAX_DONUT];

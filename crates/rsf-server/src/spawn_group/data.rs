@@ -72,6 +72,8 @@ pub struct Group {
     pub los_blocking_layer: i32,
     /// An anchored NPCSpawner's `VirtualInfoZone` and `AStarGraph`.
     pub nav: Option<std::sync::Arc<crate::npc::brain::spawner_nav::SpawnerNav>>,
+    /// A map monument's NPCSpawner's `VirtualInfoZone` and `Path`.
+    pub refs: Option<crate::npc::brain::spawner_nav::MapRefs>,
 }
 
 impl Group {
@@ -227,6 +229,7 @@ pub fn group(v: &Value, pool: &StringPool) -> Group {
         attach_to_parent: v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| !a.is_empty()),
         los_blocking_layer: i(v, "AdditionalLOSBlockingLayer"),
         nav: None,
+        refs: crate::npc::brain::spawner_nav::map_refs(v),
     }
 }
 

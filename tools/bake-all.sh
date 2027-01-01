@@ -30,6 +30,7 @@ corpses=out/combat/$build/corpses.json
 climate=out/climate/$build/climate.json
 unsaved=$truth/unsaved.json
 npczones=$truth/npczones.json
+spawnerpaths=$truth/spawnerpaths.json
 grids=out/occlusion/$build
 
 # Taskfile physics:bake's list: runtime-spawned entity prefixes, baked as dynamic colliders.
@@ -104,6 +105,12 @@ if ! fresh "$npczones"; then
   made "$npczones"
 fi
 
+if ! fresh "$spawnerpaths"; then
+  step "$spawnerpaths"
+  "$bin/rsf-assets-scan" "$SERVER_DIR/Bundles" --spawner-paths "$spawnerpaths"
+  made "$spawnerpaths"
+fi
+
 if ! fresh "$climate"; then
   step "$climate"
   placebake --climate --out "$climate"
@@ -129,7 +136,7 @@ fi
 
 echo "--- artifacts"
 status=0
-for f in "$colliders" "$bv4" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$npczones" "$grid"; do
+for f in "$colliders" "$bv4" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$npczones" "$spawnerpaths" "$grid"; do
   if [ -s "$f" ]; then
     printf '%-64s %12s bytes\n' "$f" "$(stat -c %s "$f")"
   else

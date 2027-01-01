@@ -63,6 +63,24 @@ fn a_rider_let_off_inside_a_parent_trigger_is_told_its_place_under_the_parent() 
     assert_eq!((sent(FORCE_POSITION_TO), sent(FORCE_POSITION_TO_PARENT_OFFSET)), (0, 1));
 }
 
+/// SteeringWheel.CheckSeatClipping: a boat that drives its rider's head into something lets go of them.
+#[test]
+fn a_rider_whose_head_ends_up_in_a_wall_leaves_the_wheel() {
+    let Finished { mut b, wheel, .. } = finished();
+    rpc(&mut b, wheel, RPC_WANTS_MOUNT);
+    b.h.advance(Duration::from_secs(1));
+    let w = b.h.sim.world_mut();
+    assert_eq!(mounted_on(w, wheel), Some(b.player()));
+    let w = b.h.sim.world_mut();
+    let (at, rot) = crate::entity::bounds::world_frame(w, wheel);
+    let eye = ctx::prefab(w, wheel).and_then(|p| p.components.mount.as_ref()?.eye).unwrap().0;
+    let geom = rsf_physics::Geom::Sphere { center: at + rot.rotate(eye), radius: 0.1 };
+    let wall = rsf_physics::Collider { geom, layer: 0, owner: 0, px: None };
+    w.resource_mut::<crate::physics::Physics>().world.add_dynamic(wall);
+    b.h.advance(Duration::from_millis(200));
+    assert_eq!(mounted_on(b.h.sim.world(), wheel), None);
+}
+
 #[test]
 fn a_player_takes_and_leaves_the_wheel_of_a_finished_boat() {
     let Finished { mut b, boat, wheel, .. } = finished();

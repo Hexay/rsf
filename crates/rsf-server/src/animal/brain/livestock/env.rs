@@ -194,7 +194,7 @@ impl LivestockFsmEnv for Ls {
         fn try_set_target(id: u64) -> () = Ls::try_set_target(self, id);
         fn target_in_water_cached(_id: u64) -> bool = false;
         fn is_frolicking(_id: u64) -> bool = self.na("LivestockAnimalFSM frolic (mate)", false);
-        fn agent_navmesh_built() -> bool = self.h.nav.is_some() && self.nav_ready();
+        fn agent_navmesh_built() -> bool = self.h.nav.as_ref().is_some_and(rsf_nav::NavMesh::is_built) && self.nav_ready();
         fn agent_on_navmesh() -> bool = self.w_on_navmesh();
         fn agent_velocity_magnitude() -> f32 = self.h.parts.agent.as_ref().map_or(0.0, |a| rsf_ai::math::magnitude(a.velocity));
         fn agent_jog_speed() -> f32 = self.h.parts.agent.as_ref().map_or(0.0, |a| a.p.speeds[2]);

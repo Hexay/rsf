@@ -37,11 +37,38 @@ fn aboard() -> Finished {
 }
 
 fn wheel_rpc(b: &mut Builder, wheel: Entity) -> Vec<String> {
-    let key = "SteeringWheel.RequestDeployAndEditBoat";
+    commands(&wheel_sends(b, wheel, "SteeringWheel.RequestDeployAndEditBoat"))
+}
+
+fn wheel_sends(b: &mut Builder, wheel: Entity, key: &str) -> Vec<rsf_net::Packet> {
     let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
     let m = rsf_net::RpcMessage { entity: ctx::net_id(b.h.sim.world(), wheel), name_id, args: vec![] };
     let out = b.h.send(1, rsf_net::Payload::encode(&m).unwrap());
-    commands(&super::harness::packets(&out, 1))
+    super::harness::packets(&out, 1)
+}
+
+#[test]
+fn a_boat_finished_from_the_wheel_gives_the_station_back() {
+    let Finished { mut b, station, hull, wheel, .. } = aboard();
+    crate::entity::kill::kill(b.h.sim.world_mut(), station);
+    wheel_rpc(&mut b, wheel);
+    assert_eq!((b.spawned(STATION).len(), b.spawned(BOAT).len(), b.amount(ITEM)), (1, 0, 0), "in edit mode");
+    let new = b.spawned(STATION)[0].1;
+    super::boat_block::add_area(b.h.sim.world(), new);
+    b.h.advance(std::time::Duration::from_secs(6));
+
+    let sent = wheel_sends(&mut b, wheel, "SteeringWheel.RequestFinishBuildingFromWheel");
+    assert!(b.spawned(STATION).is_empty(), "the station is taken down");
+    let boat = b.spawned(BOAT)[0].1;
+    assert_eq!(crate::children::parent_of(b.h.sim.world(), hull), Some(boat));
+    assert_eq!(b.amount(ITEM), 1);
+    let told = commands(&sent);
+    assert!(told.contains(&format!("note.inv \"{ITEM}\" \"1\" \"\" \"2\"")), "{told:?}");
+    let me = b.player();
+    let w = b.h.sim.world();
+    let inv = w.get::<crate::entity::inventory::PlayerInventory>(me).unwrap();
+    let item = inv.containers.0.iter().flat_map(|c| &c.items).find(|i| i.itemid == ITEM).unwrap();
+    assert_eq!(item.ownership.as_ref().unwrap()[0].reason.as_deref(), Some("ownership.pick_up"));
 }
 
 #[test]

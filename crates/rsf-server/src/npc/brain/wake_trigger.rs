@@ -194,7 +194,7 @@ pub fn grid_changed(world: &mut World, cell: (i32, i32)) {
 }
 
 /// A BasePlayer's `Query.Server.AddPlayer` / `RemovePlayer` (ServerInit / DoServerDestroy) at its
-/// position, an NPC's too: [`grid_changed`]. TODO(exact): `Query.Server.Move` (NetworkPositionTick) of an NPC.
+/// position, an NPC's too: [`grid_changed`].
 pub fn player_added_or_removed(world: &mut World, e: Entity) {
     if !crate::entity::trigger_subclass_port::prefab_is(world, e, "BasePlayer") {
         return;

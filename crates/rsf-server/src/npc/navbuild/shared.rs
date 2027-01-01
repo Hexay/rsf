@@ -28,9 +28,15 @@ pub fn unbaked(cfg: &ServerConfig) -> bool {
 fn first(world: &World, lib: &Path, mesh: Option<&Path>) -> Result<NavMesh, String> {
     match (mesh, world.get_resource::<crate::world::WorldInfo>()) {
         (Some(mesh), _) => NavMesh::load(lib, mesh, 1),
-        (None, Some(w)) => NavMesh::empty(lib, super::bake::default_payload(w.size as f32)),
+        (None, Some(w)) => NavMesh::empty(lib, super::bake::default_payload(w.size as f32)).inspect(|n| n.set_built(false)),
         (None, None) => Err("no world".into()),
     }
+}
+
+/// `RustNavigation.IsDefaultNavmeshBuilt`: false while the map's navmesh is being baked; a world without one of its own
+/// waits for nothing.
+pub fn default_built(world: &World) -> bool {
+    DEFAULT.with_borrow(|d| d.as_ref().filter(|(id, _)| *id == world.id()).is_none_or(|(_, nav)| nav.is_built()))
 }
 
 /// The default navmesh for one more user: the world's shared copy, which the first loads from

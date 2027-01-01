@@ -90,18 +90,16 @@ impl SpatialGrid {
         self.lookup.contains_key(&e)
     }
 
-    /// `Grid.Move` — only a member changes cell.
-    pub fn move_to(&mut self, e: Entity, x: f32, z: f32) {
+    /// `Grid.Move` — only a member changes cell: the one it left and the one it entered.
+    pub fn move_to(&mut self, e: Entity, x: f32, z: f32) -> Option<[(i32, i32); 2]> {
         let n = Self::node(x, z);
-        let Some(&old) = self.lookup.get(&e) else { return };
-        if old == n {
-            return;
-        }
+        let old = *self.lookup.get(&e).filter(|&&old| old != n)?;
         if let Some(c) = self.nodes.get_mut(&old) {
             c.remove(e);
         }
         self.nodes.entry(n).or_default().add(e);
         self.lookup.insert(e, n);
+        Some([old, n])
     }
 
     pub fn remove(&mut self, e: Entity) -> bool {
@@ -193,11 +191,9 @@ pub fn add(world: &World, e: Entity) {
 }
 
 /// `Grid`'s part of `EntityTree.Move` (rsf-deploy vending/entity.rs).
-pub fn move_entity(world: &World, e: Entity) {
-    if let Some(mut t) = tree(world) {
-        let (x, z) = xz(world, e);
-        t.grid.move_to(e, x, z);
-    }
+pub fn move_entity(world: &World, e: Entity) -> Option<[(i32, i32); 2]> {
+    let (x, z) = xz(world, e);
+    tree(world)?.grid.move_to(e, x, z)
 }
 
 /// port: BaseEntity.Query.EntityTree.AddPlayer
