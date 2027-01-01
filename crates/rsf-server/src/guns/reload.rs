@@ -131,7 +131,9 @@ pub fn start_reload(world: &mut World, player: Entity, w: Entity) {
         s.started = true;
         s.fractional_inserts = 0;
     });
-    switch_ammo_types_if_needed(world, player, w);
+    if super::snowball_gun::can_refund_ammo(world, w) {
+        switch_ammo_types_if_needed(world, player, w);
+    }
     super::projectile_port::on_reload_started(world, w);
     let cooldown = reload_duration(world, player, w);
     let desync = desync_clamped(world, Some(player)).unwrap_or(0.1);
