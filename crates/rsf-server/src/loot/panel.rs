@@ -17,7 +17,6 @@ use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Networkable, kill};
 use crate::item::save::save_container;
 use crate::net::Outbox;
-use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 #[path = "panel_move.rs"]
@@ -251,12 +250,11 @@ pub fn clear(world: &mut World, player: Entity) {
     }
 }
 
-/// port: PlayerLoot.Check, plus the debounced `SendUpdate` (every frame): the source destroyed
+/// port: PlayerLoot.Check (every frame): the source destroyed
 /// (with `PlayerInventoryErrors.LootableDoesntExist`), unlootable or more than 3 m from the eyes
 /// ends the session.
 #[crate::probe::hit]
 pub fn loot_tick(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
     let mut looters: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Looting), (), _>(world, |q, world| {
         q.iter(world).map(|(e, n, _)| (n.id.0, e)).collect()
     });
@@ -281,13 +279,6 @@ pub fn loot_tick(world: &mut World) {
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }
-        }
-        if world
-            .get::<Looting>(p)
-            .and_then(|l| l.send_at)
-            .is_some_and(|t| t <= now)
-        {
-            send_update(world, p);
         }
     }
 }
