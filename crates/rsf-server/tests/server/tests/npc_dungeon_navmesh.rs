@@ -8,7 +8,7 @@ use rsf_physics::library::{ColliderLibrary, Part, PartShape};
 use rsf_physics::v3;
 
 use super::livestock_live::{FRAME, world_from};
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::npc::brain::NpcAi;
 use crate::npc::navbuild::indnav::Navs;
@@ -60,6 +60,7 @@ fn a_mine_dungeon_has_its_own_navmesh_fresh_and_loaded() {
     let Some(mut h) = world_from(live, floors) else { return };
     let w = h.sim.world_mut();
     let id = w.resource::<Prefabs>().id_of(DUNGEON).unwrap();
+    w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
     let before = w.resource::<NpcAi>().ind.len();
     let fresh = crate::entity::spawn::create_entity(w, id, FREE, Vec3::ZERO).unwrap();
     let dumped = crate::entity::spawn::create_entity(w, id, DUMPED, Vec3::ZERO).unwrap();
@@ -67,7 +68,13 @@ fn a_mine_dungeon_has_its_own_navmesh_fresh_and_loaded() {
     assert_eq!(w.resource::<NpcAi>().ind.len(), before + 1);
     let uid = w.get::<Networkable>(fresh).unwrap().id;
     walks(&mut h, fresh);
+    for _ in 0..45 {
+        h.advance(FRAME);
+    }
     let w = h.sim.world_mut();
+    let mut npcs = w.query_filtered::<&Transform, With<crate::npc::Npc>>();
+    let inside = npcs.iter(w).filter(|t| (t.position.y - FREE.y).abs() < 10.0 && (t.position.x - FREE.x).abs() < 40.0 && (t.position.z - FREE.z).abs() < 40.0).count();
+    assert!(inside > 0, "a dungeon made while the server runs fills its groups");
     let save = crate::world::sav::from_bytes(&crate::persist::write::to_bytes(w).0).unwrap();
     drop(h);
 

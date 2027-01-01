@@ -267,9 +267,15 @@ pub(super) fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &Dunge
     let mut s = world.resource_mut::<SpawnGroups>();
     let d = super::data::Dungeon { position: pos, entrance: entrance.map(|x| x.1), cells: record };
     let bits = |v: Vec3| [v.x, v.y, v.z].map(f32::to_bits);
-    match s.dungeons.iter_mut().find(|x| bits(x.position) == bits(pos)) {
+    let i = s.dungeons.iter().position(|x| bits(x.position) == bits(pos)).unwrap_or(s.dungeons.len());
+    match s.dungeons.get_mut(i) {
         Some(x) => *x = d,
         None => s.dungeons.push(d),
+    }
+    // at boot the start list holds it (`boot_invokes`)
+    if let Some(mut h) = world.get_resource_mut::<crate::entity::invoke_handler::InvokeHandler>() {
+        h.queue_add(super::action(e, super::invokes::INIT_SPAWN_GROUPS, 1.0, -1.0, 0.0));
+        world.entity_mut(e).insert(super::DungeonIndex(i));
     }
     entrance
 }

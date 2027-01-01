@@ -224,7 +224,7 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         let Some((e, id, place)) = entity_at(world, at) else { continue };
         world.entity_mut(e).insert(DungeonIndex(i));
         // ProceduralDynamicDungeon.ServerInit: Invoke(InitSpawnGroups, 1)
-        let method = "ProceduralDynamicDungeon.InitSpawnGroups";
+        let method = invokes::INIT_SPAWN_GROUPS;
         out.push(("ProceduralDynamicDungeon".into(), method, place, InvokeAction { id, ..action(e, method, 1.0, -1.0, 0.0) }));
     }
     out
