@@ -23,6 +23,7 @@ struct Raw {
 
 unsafe extern "C" {
     fn rsfpx_contacts(w: *mut c_void, out: *mut Raw, cap: u32) -> u32;
+    fn rsfpx_load(w: *mut c_void, out: *mut u32);
 }
 
 /// One reported pair of a step: actor ids (ours: dynamic index or −(static index + 1); vanilla:
@@ -40,6 +41,13 @@ pub struct PairReport {
 pub const TOUCH_FOUND: u32 = 1 << 2;
 
 impl World {
+    /// The last step's awake dynamic bodies, contact pairs, and those of them that touch.
+    pub fn load(&self) -> [u32; 3] {
+        let mut out = [0; 3];
+        unsafe { rsfpx_load(self.0, out.as_mut_ptr()) };
+        out
+    }
+
     /// The pairs PhysX reported in the last step(s), in report order.
     pub fn contacts(&self) -> Vec<PairReport> {
         let mut buf = vec![Raw::default(); 4096];
