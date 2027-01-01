@@ -82,7 +82,6 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   (1 ms collecting entities, the rest landing); the map's statics are the workers' to find (`cells.rs`). Tiles land in
   request order; one asked for again drops its pending build and lands last. Until every tile has landed once (`NavMesh::is_built`, vanilla's `IsBuilt`) nothing samples it: animals
   stay in `WaitForNavMesh`, and NPC spawners ask again every 5 s (`deep_sea_nav::waiting_for_nav_mesh`).
-  Without `shore.<size>.<seed>.bin` the far sea tiles are built too.
 - Overlap (`overlap.rs`): AABB, then a SAT of the collider's boxes/triangles against the tile box
   (an AABB-only hit widens the tile's y extent in the header).
 - Vehicles (`settle.rs`): moved > 1 m → `CheckNavmeshSettled` (1 s, 0.25 s) → old and new bounds.

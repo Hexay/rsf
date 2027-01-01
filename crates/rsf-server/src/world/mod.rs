@@ -19,6 +19,7 @@ pub mod safe_zone_trigger;
 pub mod safe_zones;
 pub mod sav;
 pub mod scene_files;
+pub mod shore_map;
 pub mod statics_port;
 pub mod spawn;
 pub mod terrain_maps_port;
