@@ -38,6 +38,7 @@ mod predator_hunt;
 mod predator_hurt;
 mod predator_invoke;
 mod predator_kinds;
+pub mod predator_prey;
 mod predator_swim;
 mod predator_tick;
 pub mod queue;

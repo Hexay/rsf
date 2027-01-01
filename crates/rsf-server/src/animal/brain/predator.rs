@@ -111,6 +111,8 @@ pub(crate) struct Predator {
     /// in an invoke, whose world writes land after it.
     pub world: Option<bevy_ecs::world::World>,
     pub ai: Option<super::Ai>,
+    /// What `State_CrocBreakFoundation.DoDamage` would break (looked up only in that state).
+    pub twig_foundation: Option<bevy_ecs::entity::Entity>,
 }
 
 /// Whether `p`'s FSM is a predator graph (`Wolf2FSM.InitShared`, `JellyfishFSM.InitShared` …).
@@ -129,7 +131,8 @@ pub(super) fn build(p: &Prefab) -> Option<Graph> {
     }
     if let Some(c) = &p.croc {
         let (fsm, h) = croc::build::<Predator>(c);
-        let bodies = bodies_of(&fsm, |n| p.states.get(n));
+        // InitShared copies bellyFlop's attack fields into it
+        let bodies = bodies_of(&fsm, |n| if n == "BreakFoundation" { p.states.get(&c.name("bellyFlop")) } else { p.states.get(n) });
         return Some(Graph { croc: Some(h), ..graph(fsm, bodies, h.death, h.dead, h.wait) });
     }
     let (fsm, h) = match p.sea? {
