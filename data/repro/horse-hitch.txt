@@ -1,0 +1,43 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 1 --probes horse-hitch.probes.toml`, rally -640,-206: a horse hitched to a
+# trough by its rider getting off and by its leader letting go, eating, freed by mounting, and a trough destroyed with one hitched.
+# The trough faces -z: its left spot is 0.44 m to -x and 1.49 m to -z of it.
+god
+strict
+teleport -642.4 -203.2
+wait 1500
+try clear 30
+console inventory.clearinventory
+wait 500
+give 1548091822 40
+give 1326180354 1
+give 1559915778 1
+console entity.spawn hitchtrough.deployed -640,2.3,-200 0,0,-1
+wait 1000
+console entity.spawn ridablehorse -640.45,2.6,-201.7 0,0,1
+wait 4000
+# a spawned horse is for sale: unhurt and not to be led until a saddle buys it, which also mounts
+rpci ridablehorse RidableHorse.SERVER_Claim 1559915778
+wait 2000
+try dismount
+wait 2000
+fill hitchtrough.deployed 1548091822 20
+wait 1000
+# hungry enough to eat: a horse at full stamina and health leaves the food
+try hurt 1326180354 ridablehorse 3 centre
+wait 1000
+mount ridablehorse
+wait 2000
+dismount
+wait 4000
+# the lead is a flag change with the hitch on: the meals start
+rpcx ridablehorse RidableHorse.SERVER_Lead 01
+wait 16000
+rpcx ridablehorse RidableHorse.SERVER_Lead 00
+wait 6000
+mount ridablehorse
+wait 4000
+dismount
+wait 3000
+# the end of the trough frees it
+kill hitchtrough.deployed
+wait 5000

@@ -1,4 +1,4 @@
-//! `ride <prefab> <x> <y> <z> <ms> [m/s]`: admin teleport to a point of the nearest one's own space (a ship's
+//! `ride <prefab> <x> <y> <z> <ms> [m/s] [yaw metres]` (with the last two: then jumps off that way): admin teleport to a point of the nearest one's own space (a ship's
 //! deck), then tick for `ms` under whatever parents us, as the real client does ([`Client::follow_parent`]):
 //! standing, or walking to and fro at `m/s`, 2 s each way.
 
@@ -9,9 +9,13 @@ use super::script_ent::{missing, nearest};
 use super::view::Near;
 use crate::client::Client;
 use crate::error::Result;
-use crate::movement::{TICK_INTERVAL, buttons};
+use crate::movement::{TICK_INTERVAL, WALK_SPEED, buttons};
 
 const LEG_MS: u64 = 2000;
+/// The step off: a player's jump (metres, up in so many ms), then down until the server stops us.
+const JUMP: f32 = 1.0;
+const JUMP_MS: u64 = 400;
+const FALL_SPEED: f32 = 3.0;
 
 /// [`nearest`], else the nearest unparented one the server sent us, however far.
 pub(super) fn nearest_sent(bot: &mut Bot, short: &str) -> Option<Near> {
@@ -30,7 +34,7 @@ pub(super) fn nearest_sent(bot: &mut Bot, short: &str) -> Option<Near> {
         .min_by(|a, b| a.dist.total_cmp(&b.dist))
 }
 
-pub async fn ride(bot: &mut Bot, short: &str, at: [f32; 3], ms: u64, speed: f32) -> Result<()> {
+pub async fn ride(bot: &mut Bot, short: &str, at: [f32; 3], ms: u64, speed: f32, off: Option<(f32, f32)>) -> Result<()> {
     let Some(n) = nearest_sent(bot, short) else { return missing(bot, "ride", short) };
     let Some(yaw) = bot.client()?.cache.get(n.id).map(|e| e.rot.y) else { return missing(bot, "ride", "rotation") };
     let (s, k) = yaw.to_radians().sin_cos();
@@ -45,7 +49,31 @@ pub async fn ride(bot: &mut Bot, short: &str, at: [f32; 3], ms: u64, speed: f32)
         c.follow_parent();
         now += tick;
         if now > ms {
-            return None;
+            let (corrections, m) = (c.corrections(), c.mover_mut()?);
+            let (yaw, metres) = off?;
+            let left = now - ms;
+            tracing::info!(left, m.parent, pos = ?m.pos, corrections, "script: ride off");
+            m.yaw = yaw;
+            let over = JUMP_MS + (metres / WALK_SPEED * 1000.0) as u64;
+            return match left {
+                _ if left <= JUMP_MS => {
+                    m.pos.y += JUMP * tick as f32 / JUMP_MS as f32;
+                    Some(buttons::JUMP)
+                }
+                _ if left <= over => {
+                    m.step(WALK_SPEED * TICK_INTERVAL.as_secs_f32());
+                    Some(buttons::FORWARD)
+                }
+                _ if left <= over + LEG_MS => {
+                    m.pos.y -= FALL_SPEED * TICK_INTERVAL.as_secs_f32();
+                    Some(0)
+                }
+                _ => None,
+            };
+        }
+        if now / LEG_MS != (now - tick) / LEG_MS {
+            let (corrections, m) = (c.corrections(), c.mover_mut()?);
+            tracing::info!(now, m.parent, pos = ?m.pos, corrections, "script: ride");
         }
         if step == 0.0 {
             return Some(0);

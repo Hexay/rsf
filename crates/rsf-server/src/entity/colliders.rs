@@ -128,6 +128,7 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
         .or_else(|| crate::vehicle::crane_colliders::parts(world, e, &phys.library))
         .or_else(|| crate::vehicle::catapult::arm::parts(world, e, &phys.library))
         .or_else(|| crate::deployable::electric::chandelier::parts(world, e, &phys.library))
+        .or_else(|| crate::base::lift::parts(world, e, &phys.library))
     {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         parts.extend(posed.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));

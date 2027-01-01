@@ -122,7 +122,7 @@ pub enum Step {
     Flag(String, i32, bool),
     Mount(String),
     Dismount,
-    Ride(String, [f32; 3], u64, f32),
+    Ride(String, [f32; 3], u64, f32, Option<(f32, f32)>),
     Kill(String),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
     Only(usize, Box<Step>),
@@ -251,7 +251,9 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "ride" => {
                 let prefab = word(w.next(), line)?;
                 let at = [num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?];
-                Step::Ride(prefab, at, num(w.next(), line)?, w.next().map_or(Ok(0.0), |s| num(Some(s), line))?)
+                let (ms, speed) = (num(w.next(), line)?, w.next().map_or(Ok(0.0), |s| num(Some(s), line))?);
+                let off = w.next().map(|yaw| Ok::<_, String>((num(Some(yaw), line)?, num(w.next(), line)?))).transpose()?;
+                Step::Ride(prefab, at, ms, speed, off)
             }
             "wield" => Step::Wield(num(w.next(), line)?),
             "heldrpc" => Step::HeldRpc(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
@@ -368,7 +370,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Press(buttons, ms, x, y) => super::script_hold::press(bot, *buttons, *ms, (*x, *y)).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
-        Step::Ride(prefab, at, ms, speed) => super::script_ride::ride(bot, prefab, *at, *ms, *speed).await,
+        Step::Ride(prefab, at, ms, speed, off) => super::script_ride::ride(bot, prefab, *at, *ms, *speed, *off).await,
         Step::Wield(item) => super::script_hold::wield(bot, *item).await,
         Step::HeldRpc(item, method, ms) => super::script_hold::held(bot, *item, method, *ms).await,
         Step::Meet(n, bots) => script_need::meet(bot, *n, *bots).await,

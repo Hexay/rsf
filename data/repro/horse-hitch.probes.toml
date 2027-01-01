@@ -1,0 +1,59 @@
+# Vector probes for a horse at a trough (docs/net/PROBES.md § Vectors), driven by horse-hitch.txt.
+
+[[probe]]
+fn = "RidableHorse.TryToHitch"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "health", "_health", "_maxHealth",
+  "currentStamina", "currentMaxStamina", "maxStamina", "nextEatTime", "lastEatTime", "nextDecayTime", "currentHitch",
+  "mountPoints.*.mountable", "mountPoints.*.isDriver", "_mounted", "caloriesToDecaySeconds", "hitchSpots.*.hitchableEntRef.uid", "hitchSpots.*.tr.position",
+  "hitchSpots.*.tr.rotation", "transform.position", "transform.rotation", "inventory.itemList.*.amount", "inventory.itemList.*.info.itemid"]
+graph = ["children", "parentEntity.uid", "currentHitch", "hitchSpots.*.hitchableEntRef.uid"]
+clock = true
+rng = true
+invokes = true
+save = true
+cap = 20
+
+[[probe]]
+fn = "RidableHorse.SetHitch"
+like = "RidableHorse.TryToHitch"
+cap = 20
+
+[[probe]]
+fn = "RidableHorse.TryLeaveHitch"
+like = "RidableHorse.TryToHitch"
+cap = 20
+
+[[probe]]
+fn = "RidableHorse.EatFromHitch"
+like = "RidableHorse.TryToHitch"
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.ReplenishFromFood"
+like = "RidableHorse.TryToHitch"
+cap = 20
+
+[[probe]]
+fn = "RidableHorse.AddDecayDelay"
+like = "RidableHorse.TryToHitch"
+cap = 20
+
+[[probe]]
+fn = "HitchTrough.AttemptToHitch"
+like = "RidableHorse.TryToHitch"
+cap = 20
+
+[[probe]]
+fn = "HitchTrough.GetClosestSpot"
+like = "RidableHorse.TryToHitch"
+cap = 30
+
+[[probe]]
+fn = "HitchTrough.UnHitch"
+like = "RidableHorse.TryToHitch"
+cap = 20
+
+[[probe]]
+fn = "HitchTrough.UnHitchAll"
+like = "RidableHorse.TryToHitch"
+cap = 10

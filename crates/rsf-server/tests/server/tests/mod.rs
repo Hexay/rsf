@@ -128,6 +128,8 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+#[cfg(feature = "physx")]
+mod horse_food;
 mod horse_hitch;
 mod horse_lead;
 mod horse_meal;
@@ -435,6 +437,7 @@ mod dropped_contents;
 mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
+mod scene_files;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;
