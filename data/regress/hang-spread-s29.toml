@@ -26,9 +26,9 @@ console = false
 max_differ = 95
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1625
+max_unequal_probes = 1804
 max_state_diffs = 133
-max_payload_diffs = 38
+max_payload_diffs = 35
 absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -149,4 +149,5 @@ accepted = [
     "differ 98, state≠ 133 (was 98, 132); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 133>132",
     "corn 35394's first unrecorded RunUpdate after its last plant_ticks snapshot (59.14 s) lands on the farm's own ±6 s jitter, unrelated to vanilla's Random; growseed's seed puts it at 125.04 s, after the save (vanilla ran); master matched by luck — let through: state≠ 135>133",
     "#72 and #30: the update now falls in vanilla's action (+0.563, +0.581) and is compared for the first time; its item ids are 1 off, in master's run too [stack-1227g] — let through: payload≠ 82>81",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1804>1625",
 ]

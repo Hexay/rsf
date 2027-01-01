@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 8
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1546
@@ -197,13 +197,13 @@ absent = [
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: MoveItem: no container #",
+    "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
 ]
 causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra spawn player @ -: -",
-    "ConsoleCommand missing destroy @ -: MoveItem: no container #",
-    "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
