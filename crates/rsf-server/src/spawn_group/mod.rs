@@ -40,6 +40,7 @@ pub mod puzzle_rad;
 pub mod puzzle_scenario;
 pub mod puzzle_tick;
 pub(crate) mod spawn;
+pub mod spawner_paths;
 pub mod tick;
 pub mod individual_port;
 pub mod spawn_point_port;

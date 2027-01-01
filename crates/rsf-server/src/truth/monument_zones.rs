@@ -74,6 +74,11 @@ impl ZonePrefab {
         out
     }
 
+    /// The names from below the root down to `node`.
+    pub fn place(&self, node: usize) -> String {
+        self.lineage(node)[1..].iter().map(|&n| self.nodes[n].name.as_str()).collect::<Vec<_>>().join("/")
+    }
+
     /// `activeInHierarchy` once placed: the spawn activates the root whatever the prefab stores.
     pub fn active(&self, node: usize) -> bool {
         self.lineage(node)[1..].iter().all(|&n| self.nodes[n].active_self)

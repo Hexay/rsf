@@ -11,7 +11,7 @@ use super::player_water::{OUT, boot_with};
 use crate::spawn_group::map_scene::build;
 
 /// Only one side has them: the dump's root-space pose and live count, the prefab data's own notes.
-const NOTES: [&str; 9] = ["$record", "$rootLocalPosition", "$rootLocalRotation", "$population", "$registered", "$enabled", "entity", "entityName", "entityPath"];
+const NOTES: [&str; 10] = ["$record", "$pathPlace","$rootLocalPosition", "$rootLocalRotation", "$population", "$registered", "$enabled", "entity", "entityName", "entityPath"];
 
 /// Numbers as f32 bits: a zero's sign counts.
 fn bits(v: &Value) -> Value {
@@ -154,15 +154,60 @@ fn a_monuments_spawner_names_its_own_zone_and_path() {
     let zone = |record, name: &str, virtual_, paths: &[&str]| Zone {
         source: Some((record, name.to_owned())),
         virtual_,
-        paths: paths.iter().map(|p| MovePath { name: (*p).to_owned(), ..Default::default() }).collect(),
+        paths: paths.iter().map(|p| MovePath { place: (*p).to_owned(), ..Default::default() }).collect(),
         ..Default::default()
     };
-    let zones = [zone(3, "L1", true, &["Patrol"]), zone(7, "L1", false, &[]), zone(7, "L1", true, &["Route", "Twice"]), zone(7, "L2", true, &["Twice"])];
+    let zones =
+        [zone(3, "L1", true, &["L1/Patrol"]), zone(7, "L1", false, &[]), zone(7, "L1", true, &["L1/Route", "L1/Twice"]), zone(7, "L2", true, &["L2/Twice", "L2/No Route"])];
     let given = |zone: Value, path: Value, record: Value| map_refs(&serde_json::json!({"VirtualInfoZone": zone, "Path": path, "$record": record})).map(|r| r.resolve(&zones));
     assert_eq!(given("AIInformationZone:L1".into(), "AIMovePointPath:Route".into(), 7.into()), Some(Given { zone: Some(2), path: Some(3 << 16) }));
     assert_eq!(given("AIInformationZone:L1".into(), "AIMovePointPath:Twice".into(), 3.into()), Some(Given { zone: Some(0), path: None }));
     assert_eq!(given("AIInformationZone:L2".into(), "AIMovePointPath:Twice".into(), 7.into()), Some(Given { zone: Some(3), path: None }));
     assert_eq!(given(Value::Null, Value::Null, 7.into()), None);
+    let placed = map_refs(&serde_json::json!({"Path": "AIMovePointPath:Twice", "$pathPlace": "L2/Twice", "$record": 7})).unwrap();
+    assert_eq!(placed.resolve(&zones), Given { zone: None, path: Some(4 << 16) });
+}
+
+/// Every monument's spawners with a `Path` get that very path, each on its own monument of two.
+#[test]
+#[ignore = "needs out/truth/26139947 with spawnerpaths.json"]
+fn every_monument_spawners_path_is_found() {
+    use crate::npc::brain::{spawner_nav::map_refs, world_zones};
+    use crate::spawn_group::spawner_paths::SpawnerPaths;
+    let truth = std::env::var("RSF_STAGED_TRUTH").map_or_else(|_| Path::new(OUT).join("truth/26139947"), Into::into);
+    let read = |f: &str| std::fs::read_to_string(truth.join(f)).unwrap();
+    let text = read("monumentzones.json");
+    let monuments = crate::truth::monument_zones::MonumentZones::from_json(&text).unwrap();
+    let ids: Value = serde_json::from_str(&text).unwrap();
+    let mut scene: Value = serde_json::from_str(&read("mapscene.json")).unwrap();
+    let paths = SpawnerPaths::read(&truth);
+    let (mut found, mut lost) = (0, Vec::new());
+    for m in ids["prefabs"].as_array().unwrap() {
+        let name = m["path"].as_str().unwrap().to_ascii_lowercase();
+        let Some(rec) = scene["prefabs"].get_mut(&name) else { continue };
+        paths.note(&name, rec);
+        let twin = rsf_proto::generated::protobuf::PrefabData { id: m["prefabID"].as_u64().unwrap() as u32, ..Default::default() };
+        let zones = world_zones::build(&[twin.clone(), twin], &monuments, false);
+        let mut taken = std::collections::HashSet::new();
+        for g in rec["groups"].as_array_mut().into_iter().flatten().filter(|g| g["$type"] == "NPCSpawner" && g["active"] == true && g["Path"].is_string()) {
+            g["$record"] = 1.into();
+            let Some(h) = map_refs(g).unwrap().resolve(&zones).path else {
+                lost.push(format!("{name}: {} {}", g["$path"], g["Path"]));
+                continue;
+            };
+            let zone = &zones[(h >> 16) as usize - 1];
+            let place = &zone.paths[(h & 0xffff) as usize].place;
+            assert_eq!(zone.source.as_ref().unwrap().0, 1);
+            assert_eq!(Some(place.rsplit('/').next().unwrap()), g["Path"].as_str().unwrap().split_once(':').map(|p| p.1));
+            taken.insert(h);
+            found += 1;
+        }
+        if !taken.is_empty() {
+            println!("{name}: {} paths in use", taken.len());
+        }
+    }
+    // the military tunnel's two stand on GameObjects that are switched off
+    assert_eq!((found, lost), (47, Vec::new()));
 }
 
 /// The silo's spawners stand inside the zone they hand out (`RSF_STAGED_TRUTH`: a truth dir with mapscene.json).

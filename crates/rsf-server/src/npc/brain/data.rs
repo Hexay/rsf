@@ -62,7 +62,8 @@ pub struct DwellingPoints {
 /// An `AIMovePointPath`: indices into its zone's move points.
 #[derive(Debug, Clone, Default)]
 pub struct MovePath {
-    pub name: String,
+    /// `ZonePrefab::place` of its GameObject.
+    pub place: String,
     /// `Mode.Loop` (else Reverse).
     pub looped: bool,
     pub points: Vec<usize>,

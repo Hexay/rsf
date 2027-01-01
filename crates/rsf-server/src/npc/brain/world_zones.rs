@@ -91,7 +91,7 @@ impl Placed<'_> {
 
     fn paths(&self, zone: &ZoneDef) -> Vec<MovePath> {
         let active = zone.paths.iter().filter(|p| self.prefab.active(p.node));
-        active.map(|p| MovePath { name: self.prefab.nodes[p.node].name.clone(), looped: p.looped, points: p.points.clone() }).collect()
+        active.map(|p| MovePath { place: self.prefab.place(p.node), looped: p.looped, points: p.points.clone() }).collect()
     }
 }
 
