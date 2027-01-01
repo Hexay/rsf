@@ -217,13 +217,18 @@ fn max_stamina_fraction(world: &World, horse: Entity) -> Option<f32> {
     Some(mathf::inverse_lerp(0.0, MAX_STAMINA, world.get::<Engine>(horse)?.0.horse.max_stamina))
 }
 
+/// `GetMaxStaminaFraction() >= 1f && healthFraction >= 1f`
+pub(super) fn sated(world: &World, horse: Entity) -> bool {
+    max_stamina_fraction(world, horse).is_none_or(|full| full >= 1.0) && crate::combat::health_port::health_fraction(world, horse) >= 1.0
+}
+
 /// port: RidableHorse.EatFromHitch
 #[crate::probe::hit]
 pub fn eat_from_hitch(world: &mut World, horse: Entity) {
     let Some(trough) = current(world, horse) else { return invoke_lockstep::cancel(world, horse, Invoke::HorseEat) };
     let now = crate::determinism::start::time(world);
-    let (Some(full), Some(next)) = (max_stamina_fraction(world, horse), world.get::<Vehicle>(horse).map(|v| v.hitch.next_eat)) else { return };
-    if now < next || (full >= 1.0 && crate::combat::health_port::health_fraction(world, horse) >= 1.0) {
+    let Some(next) = world.get::<Vehicle>(horse).map(|v| v.hitch.next_eat) else { return };
+    if now < next || sated(world, horse) {
         return;
     }
     let Some((uid, _, itemid)) = get_food_item(world, trough).filter(|f| f.1 > 0) else { return };
@@ -232,7 +237,12 @@ pub fn eat_from_hitch(world: &mut World, horse: Entity) {
     add_decay_delay(world, horse, now, if_type(&food, "Calories") * CALORIES_TO_DECAY_SECONDS);
     replenish_from_food(world, horse, now, &food, &modifiers);
     super::engine::torpedo::use_storage_item(world, trough, uid);
-    let wait = crate::rand::unpinned_range(world, "RidableHorse.EatFromHitch", 2.0, 3.0);
+    next_meal(world, horse, now, "RidableHorse.EatFromHitch");
+}
+
+/// `nextEatTime` after a meal.
+pub(super) fn next_meal(world: &mut World, horse: Entity, now: f32, site: &'static str) {
+    let wait = crate::rand::unpinned_range(world, site, 2.0, 3.0);
     let full = max_stamina_fraction(world, horse).unwrap_or_default();
     if let Some(mut v) = world.get_mut::<Vehicle>(horse) {
         v.hitch.next_eat = now + wait + mathf::inverse_lerp(0.5, 1.0, full) * 4.0;

@@ -1,5 +1,5 @@
 //! `CoalingTower` empties the wagon under it into its ore or fuel storage, a tenth every 4 s; those storages' fill level.
-//! TODO(exact): the ore levels' colliders (`SetVisualOreLevel` of the wagon and of `OreHopper`); a loot wagon's crates stay as they are.
+//! TODO(exact): the ore levels' colliders (`SetVisualOreLevel` of the wagon and of `OreHopper`).
 
 use bevy_ecs::prelude::*;
 use rsf_unity::mathf;
@@ -156,13 +156,19 @@ fn empty_a_tenth(world: &mut World, e: Entity) -> Option<Status> {
 
 /// `amount` of the item out of the wagon into `output`, or gone for good (`discard`); false when some of it came back.
 fn move_load(world: &mut World, storage: Entity, output: Entity, itemid: i32, amount: i32, discard: bool) -> bool {
-    let moved = with_inventory(world, storage, |world, from| {
-        with_inventory(world, output, |world, to| {
-            world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-                let mut ids = world.resource_mut::<NetIds>();
-                move_between(&defs, || ids.take().0, (from, to), Want { itemid, amount, take_broken: true, redirect: false }, discard)
-            })
+    let go = |world: &mut World, from: &mut ItemContainer, to: &mut ItemContainer| {
+        world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+            let mut ids = world.resource_mut::<NetIds>();
+            move_between(&defs, || ids.take().0, (from, to), Want { itemid, amount, take_broken: true, redirect: false }, discard)
         })
+    };
+    let moved = with_inventory(world, storage, |world, from| {
+        if discard {
+            // the output stays clean: no `OnInventoryDirty`
+            let mut nowhere = from.clone();
+            return Some(go(world, from, &mut nowhere));
+        }
+        with_inventory(world, output, |world, to| go(world, from, to))
     });
     moved.flatten().unwrap_or(true)
 }
@@ -211,6 +217,9 @@ fn wagon_end_empty_process(world: &mut World, wagon: Entity) {
         && let Some(b) = world.get_mut::<Restored>(wagon).and_then(|r| r.into_inner().0.base_train.as_deref_mut())
     {
         (b.loot_type_index, b.loot_percent) = (-1, 0.0);
+    }
+    if percent <= 0.0 {
+        super::wagon_crates::unlock(world, wagon);
     }
     ctx::rpc_group(world, wagon, "RPC_StopAnimateUnload", Args::new().f32(percent));
     if let Some(mut v) = world.get_mut::<crate::vehicle::Vehicle>(wagon) {

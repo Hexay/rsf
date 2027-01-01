@@ -235,6 +235,10 @@ impl ChildTemplates {
             if prefabs.get(p.prefab_id).is_some_and(|r| crate::deep_sea_markers::ROOTS.iter().any(|t| r.is(t))) {
                 defs.iter_mut().filter(|d| d.marker).for_each(|d| d.skip = true);
             }
+            // the dumped wagon's own draw: `engine::wagon_crates::spawn` makes the crates
+            if prefabs.get(p.prefab_id).is_some_and(|r| r.is(crate::vehicle::engine::wagon_crates::CLASS)) {
+                defs.iter_mut().filter(|d| !d.embedded).for_each(|d| d.skip = true);
+            }
             if defs.iter().any(|d| !d.skip) {
                 out.insert(p.prefab_id, Arc::new(defs));
             }

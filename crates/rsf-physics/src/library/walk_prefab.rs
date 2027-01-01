@@ -240,7 +240,7 @@ impl Sources<'_> {
                 // Solid Prevent_Building colliders also carry the tag: they go in both lists.
                 if layer == PREVENT_BUILDING {
                     let ignore_wire_check = go.get("m_Tag").and_then(Value::as_i64) == Some(IGNORE_WIRE_CHECK);
-                    let tag = PreventTag { monument: monument.clone(), flags: info.unwrap_or(0), ignore_wire_check };
+                    let tag = PreventTag { monument: monument.clone(), flags: info.unwrap_or(0), ignore_wire_check, placement: 0 };
                     out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(tag), comp)));
                 }
                 if is_trigger {

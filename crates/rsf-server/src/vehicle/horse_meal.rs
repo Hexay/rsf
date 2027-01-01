@@ -1,6 +1,5 @@
 //! What a meal or a medical tool does to a horse: stamina, health, `HorseModifiers` and dung. The modifiers and the
 //! dung counters are in `Vehicle.hitch`; the gallop bonus the model reads is `Horse::gallop_mod`.
-//! TODO(exact): `EatDroppedFood` (the food trigger) has no server side.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, v3};
@@ -30,12 +29,13 @@ const PROHIBITED_MEDICAL: &str = "bandage";
 const DUNG_ITEM: &str = "horsedung";
 const DO_DUNG: &str = "RidableHorse.DoDung";
 
-/// `modifiers`, `pendingDungCalories`, `dungProduction`.
+/// `modifiers`, `pendingDungCalories`, `dungProduction`, `foodTrigger.entityContents`'s food (`horse_food`).
 #[derive(Debug, Clone, Default)]
 pub struct HorseMeals {
     pub modifiers: PlayerModifiers,
     pub dung_calories: f32,
     pub dung: f32,
+    pub food: Vec<u64>,
 }
 
 pub(super) fn if_type(food: &[ConsumableEffect], kind: &str) -> f32 {

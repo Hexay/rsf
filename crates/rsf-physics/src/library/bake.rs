@@ -157,7 +157,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                     volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
                     continue;
                 }
-                RawKind::PreventBuilding(PreventTag { monument, flags, ignore_wire_check }) => {
+                RawKind::PreventBuilding(PreventTag { monument, flags, ignore_wire_check, .. }) => {
                     report.prevent_building += 1;
                     report.prevent_flagged += usize::from(flags != 0);
                     report.prevent_wires_ignored += usize::from(ignore_wire_check);

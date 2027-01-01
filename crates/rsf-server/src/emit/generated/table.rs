@@ -535,6 +535,7 @@ emit_table! {
     "ChristmasLights.Save" => emit_ChristmasLights__Save, this, (a0 "info": Save);
     "ClanChangeTracker.HandleEvents" => emit_ClanChangeTracker__HandleEvents, this, ();
     "Climate.CheckRainGracePeriod" => emit_Climate__CheckRainGracePeriod, this, ();
+    "CoalingTower.EndEmptyProcess" => emit_CoalingTower__EndEmptyProcess, this, (a0 "status": I32);
     "CoalingTower.OutputBinIsFull" => emit_CoalingTower__OutputBinIsFull, this, ();
     "CoalingTower.SetActiveTrainCar" => emit_CoalingTower__SetActiveTrainCar, this, (a0 "trainCar": Ref);
     "CoalingTower.ShuntEnded" => emit_CoalingTower__ShuntEnded, this, (a0 "status": I32);
@@ -1458,7 +1459,9 @@ emit_table! {
     "TrainCar.GetDecayMinutes" => emit_TrainCar__GetDecayMinutes, this, (a0 "hasPassengers": Bool);
     "TrainCar.GetTrackSpeed" => emit_TrainCar__GetTrackSpeed, this, ();
     "TrainCar.OnFlagsChanged" => emit_TrainCar__OnFlagsChanged, this, (a0 "old": I32, a1 "next": I32);
+    "TrainCar.OtherTrainCarTick" => emit_TrainCar__OtherTrainCarTick, this, (a0 "theirTrackSpline": Ref, a1 "prevSplineDist": F32, a2 "distanceOffset": F32);
     "TrainCar.SpaceIsClear" => emit_TrainCar__SpaceIsClear, this, ();
+    "TrainCarUnloadable.EndEmptyProcess" => emit_TrainCarUnloadable__EndEmptyProcess, this, ();
     "TrainCarUnloadable.IsEmpty" => emit_TrainCarUnloadable__IsEmpty, this, ();
     "TrainCarUnloadable.IsLinedUpToUnload" => emit_TrainCarUnloadable__IsLinedUpToUnload, this, (a0 "unloaderBounds": Ref);
     "TrainCarUnloadable.RPC_Open" => emit_TrainCarUnloadable__RPC_Open, this, (a0 "msg": Ref);

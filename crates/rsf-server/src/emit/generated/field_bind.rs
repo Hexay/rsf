@@ -3611,9 +3611,12 @@ impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
     fn set_TrainCar__spawnOrigin(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "TrainCar", "spawnOrigin", v) }
 }
 impl T_TrainCarUnloadable for crate::emit::bind::EcsCx<'_> {
+    fn TrainCarUnloadable__EndEmptyProcess(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "TrainCarUnloadable.EndEmptyProcess", Some(this), |cx| crate::emit::emitted::emit_TrainCarUnloadable__EndEmptyProcess(cx, this)) }
+    fn TrainCarUnloadable__lootContainers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCarUnloadable", "lootContainers") }
     fn TrainCarUnloadable__lootTypeIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "TrainCarUnloadable", "lootTypeIndex") }
     fn TrainCarUnloadable__unloadingAreas(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCarUnloadable", "unloadingAreas") }
     fn TrainCarUnloadable__wagonType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "TrainCarUnloadable", "wagonType") }
+    fn set_TrainCarUnloadable__lootContainers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TrainCarUnloadable", "lootContainers", v) }
     fn set_TrainCarUnloadable__lootTypeIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "TrainCarUnloadable", "lootTypeIndex", v) }
     fn set_TrainCarUnloadable__unloadingAreas(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TrainCarUnloadable", "unloadingAreas", v) }
     fn set_TrainCarUnloadable__wagonType(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "TrainCarUnloadable", "wagonType", v) }

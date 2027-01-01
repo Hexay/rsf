@@ -54,23 +54,22 @@ fn scale(a: PVec3, b: PVec3) -> PVec3 {
     v3(a.x * b.x, a.y * b.y, a.z * b.z)
 }
 
-/// Reads the world's `<rsf.truth>/radiation.<size>.<seed>.json` (`per_world::require`) and
-/// [`install`]s its volumes.
+/// The world's radiation (`world::scene_files`): its own file's volumes by [`install`], worked out ones where they stand.
 pub fn load(world: &mut World) {
-    let Some(path) = crate::truth::per_world::require(world, "radiation") else {
+    let dumped = crate::truth::per_world::require(world, "radiation").is_some();
+    let Some(v) = crate::world::scene_files::read(world, "radiation") else {
         return tracing::warn!("radiation: no truth dump — no radiation zones");
     };
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return tracing::warn!("radiation: {} unreadable — no radiation zones", path.display());
-    };
-    match serde_json::from_str(&text) {
-        Ok(v) => {
-            install(world, &crate::truth::radiation::parse(&v));
-            world.insert_resource(PrefabTriggers(crate::truth::radiation::parse_prefabs(&v)));
-            world.insert_resource(EntityTriggers(crate::truth::radiation::parse_entity_triggers(&v)));
-        }
-        Err(e) => tracing::warn!("radiation: {}: {e}", path.display()),
+    if dumped {
+        install(world, &crate::truth::radiation::parse(&v));
+    } else {
+        let placed = crate::truth::radiation::parse_placed(&v).into_iter();
+        let zones: Vec<Zone> = placed.map(|(p, [x, y, z, w], s, v)| Zone { v, position: vec(p), rotation: Quat { x, y, z, w }, lossy_scale: vec(s) }).collect();
+        tracing::info!("radiation: {} monument trigger(s) worked out", zones.len());
+        world.insert_resource(RadiationZones(zones));
     }
+    world.insert_resource(PrefabTriggers(crate::truth::radiation::parse_prefabs(&v)));
+    world.insert_resource(EntityTriggers(crate::truth::radiation::parse_entity_triggers(&v)));
 }
 
 /// Every map prefab record with triggers in `volumes` (by `StringPool` id) gets them at

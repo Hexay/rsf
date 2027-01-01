@@ -18,6 +18,8 @@ use crate::truth::trains::TrainTracks;
 #[derive(Debug, Clone, Default)]
 pub struct Set {
     pub cars: Vec<Entity>,
+    /// `PrimaryTrainCar`: the leading car at the last `MovementTick`, which may have left the train since.
+    pub primary: Option<Entity>,
     pub track_speed: f32,
     pub prev_track_speed: f32,
     /// `TotalForces` and `TotalMass`, as the last `ParamsTick` left them.
@@ -222,7 +224,8 @@ fn make(world: &mut World, cars: Vec<Entity>) {
             c.backwards = backwards[i];
         }
     }
-    live.sets.insert(id, Set { cars: cars.clone(), track_speed: speed, prev_track_speed: speed, last_moving_time: now, changed_at: now, ..Default::default() });
+    let primary = cars.first().copied();
+    live.sets.insert(id, Set { cars: cars.clone(), primary, track_speed: speed, prev_track_speed: speed, last_moving_time: now, changed_at: now, ..Default::default() });
     super::train_tick::params_tick(world, &cars);
 }
 

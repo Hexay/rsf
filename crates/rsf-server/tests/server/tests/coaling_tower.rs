@@ -18,7 +18,7 @@ const STEP: std::time::Duration = std::time::Duration::from_millis(50);
 const POINT: [f32; 3] = [-7.75, 0.0, -0.125];
 
 /// A powered tower whose unloading point is `ahead` of the wagon.
-fn tower_at(d: &mut Driver, wagon: Entity, ahead: f32) -> Entity {
+pub(super) fn tower_at(d: &mut Driver, wagon: Entity, ahead: f32) -> Entity {
     let w = d.h.sim.world_mut();
     let (pos, rot) = world_frame(w, wagon);
     let p = pos + u::rotate(rot, rsf_physics::v3(0.0, 0.0, ahead)) - u::rotate(rot, rsf_physics::v3(POINT[0], POINT[1], POINT[2]));
@@ -29,7 +29,7 @@ fn tower_at(d: &mut Driver, wagon: Entity, ahead: f32) -> Entity {
 }
 
 /// The player's RPC from beside the tower: between steps it goes back to where its client says it stands.
-fn press(d: &mut Driver, tower: Entity, rpc: &str) {
+pub(super) fn press(d: &mut Driver, tower: Entity, rpc: &str) {
     let (beside, player) = (at(d, tower), d.player);
     let w = d.h.sim.world_mut();
     w.get_mut::<Transform>(player).unwrap().position = beside;
@@ -39,7 +39,7 @@ fn press(d: &mut Driver, tower: Entity, rpc: &str) {
 }
 
 /// Steps until `done`; the steps it took.
-fn until(d: &mut Driver, most: u32, what: &str, done: impl Fn(&Driver) -> bool) -> u32 {
+pub(super) fn until(d: &mut Driver, most: u32, what: &str, done: impl Fn(&Driver) -> bool) -> u32 {
     for n in 0..most {
         if done(d) {
             return n;

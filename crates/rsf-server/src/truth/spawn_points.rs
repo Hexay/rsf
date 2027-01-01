@@ -61,8 +61,11 @@ impl SpawnPointRegistry {
     }
 
     pub fn from_json(text: &str) -> Result<Self, Error> {
+        Self::of(&serde_json::from_str(text).map_err(|e| format!("spawnpoints: {e}"))?)
+    }
+
+    pub fn of(v: &Value) -> Result<Self, Error> {
         let bad = |m: &str| format!("spawnpoints: {m}");
-        let v: Value = serde_json::from_str(text).map_err(|e| bad(&e.to_string()))?;
         Ok(SpawnPointRegistry { boot: lists(&v["boot"]).map_err(|m| bad(&m))?, now: lists(&v["now"]).map_err(|m| bad(&m))? })
     }
 }
