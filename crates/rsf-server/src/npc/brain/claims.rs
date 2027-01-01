@@ -30,11 +30,15 @@ impl Claims {
     }
 
     /// `point` once a `ClearUsed` that ran before `now` is applied.
-    fn at(&mut self, point: u64, now: f32) -> AiPoint {
+    pub(crate) fn at(&mut self, point: u64, now: f32) -> AiPoint {
         if self.dues.get(&point).is_some_and(|&due| due < now) {
             self.clear(point);
         }
         self.points.get(&point).copied().unwrap_or(AiPoint::new(point))
+    }
+
+    pub(crate) fn put(&mut self, p: AiPoint) {
+        self.points.insert(p.id, p);
     }
 }
 
@@ -69,7 +73,7 @@ impl Live<'_> {
         let now = self.now();
         let mut p = self.used.at(point, now);
         f(&mut p, self);
-        self.used.points.insert(point, p);
+        self.used.put(p);
     }
 
     pub(super) fn claim(&mut self, point: u64, duration: Option<f32>) {

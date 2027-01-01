@@ -172,6 +172,10 @@ mod npc_ship_navmesh;
 mod npc_dungeon_navmesh;
 #[cfg(feature = "physx")]
 mod npc_sci2_fight;
+#[cfg(feature = "physx")]
+mod npc_sci2_hide;
+#[cfg(feature = "physx")]
+mod npc_sci2_order;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npc_near;

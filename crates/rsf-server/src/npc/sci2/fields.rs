@@ -5,6 +5,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use rsf_ai::scientist::Voiceline;
+use rsf_ai::scientist::hide::Hide;
+use rsf_ai::scientist::peek::Peek;
 use rsf_ai::scientist::shooting::Shooting;
 use rsf_ai::scientist::surprised::Surprised;
 use rsf_ai::sense::detect::Detect;
@@ -22,6 +24,8 @@ pub struct Fields {
     pub detect: Detect,
     pub shooting: Shooting,
     pub surprised: Surprised,
+    pub hide: Hide,
+    pub peek: Peek,
 }
 
 /// An `NPCTeam:<name>` reference's name.
@@ -72,12 +76,33 @@ fn surprised(s: &Value) -> Option<Surprised> {
     })
 }
 
+/// See [`hide`] for the heavy.
+fn peek(s: Option<&Value>) -> Option<Peek> {
+    let Some(s) = s else { return Some(Peek::default()) };
+    Some(Peek { search_radius: num(s, "searchRadius")?, ..Peek::default() })
+}
+
+/// The heavy's graph has no such state (`None` in gen2.json); until it has its own, it runs the class's initial values.
+fn hide(s: Option<&Value>) -> Option<Hide> {
+    let Some(s) = s else { return Some(Hide::default()) };
+    let gaits = ["Sneak", "Walk", "Jog", "Run", "Sprint", "FullSprint"];
+    let speed = s.get("speed")?.as_str()?;
+    Some(Hide {
+        search_radius: num(s, "searchRadius")?,
+        walk_before_sprint: num(s, "walkDurationBeforeSprint")?,
+        speed: i32::try_from(gaits.iter().position(|g| *g == speed)?).ok()?,
+        ..Hide::default()
+    })
+}
+
 fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
     let s = p.get("senses")?;
     let (cone, long) = (s.get("ShortRangeVisionCone")?, s.get("LongRangeVisionRectangle")?);
     Some(Fields {
         shooting,
         surprised: surprised(p.get("fsm")?.get("surprised")?)?,
+        hide: hide(p.get("fsm")?.get("goHide"))?,
+        peek: peek(p.get("fsm")?.get("popOut"))?,
         senses: Senses {
             team: team(teams, team_name(s.get("team")?)?),
             forget_after: num(s.get("timeToForgetSightings")?, "defaultValue")?,

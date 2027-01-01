@@ -17,12 +17,12 @@ Part of docs/server/AI.md (oracles, server wiring, navmesh there).
 | Guards: IsHealthBelow, HasTarget, IsAfraidOfTarget, TargetIsInSafeZone, IsTargetInWater (non-players), TargetInRange (no player prediction), IsNavmeshReady | `life/script.rs` (oracle host), `rsf-server animal/brain/host.rs` | life oracle |
 | Senses: NPCTeam stances, CanTarget, FindTarget, ShouldRefreshFast, NoteAttacker, TrySetTarget, TickTargeting (score + `BaseEntity.Distance` = OBB closest point) | `senses.rs` | life oracle |
 | Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
-| Scientist2FSM graph (`InitShared`, `AddTickBranchingTrans`, shared guard instances), State_Patrol (`TrySetPatrolDestination`), State_PatrolIdle, State_ScientistSurprised, State_DogFight, the target guards' bodies, `overrideDirectionWS` and `isScientist` eye rotation; `NpcShootingComponent` | `scientist/`, `agent/tick.rs` | unit (`tests/scientist.rs`); server host AI.md § Scientist2, npcw1 poses |
+| Scientist2FSM graph (`InitShared`, `AddTickBranchingTrans`, shared guard instances), State_Patrol (`TrySetPatrolDestination`), State_PatrolIdle, State_ScientistSurprised, State_DogFight, State_MoveToCoverHiddenFromTarget (its cover-point fallback unproven: it never found one in the recording), State_StayInCover, State_MoveToPointWithLosOnTarget, the target guards' bodies, `overrideDirectionWS` and `isScientist` eye rotation; `NpcShootingComponent` | `scientist/`, `agent/tick.rs` | unit (`tests/scientist.rs`); server host AI.md § Scientist2, npcw1 poses |
 | Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
 | Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits, tile builds | `rsf-nav` | nav oracle, `+rsf.navtiles` |
 
-Not ported: Scientist2's other target states (Search, Rush, cover, PopOut, Flank,
+Not ported: Scientist2's other target states (Search, Rush, Flank,
 grenades); hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
 (≤ 2 ulps of clarity); FrogFSM's stopIdle, the critters' patrol branch and hearing
 (`Trans_LoudNoiseNearby` false), steering agents' `RotateTowardsFlat`.

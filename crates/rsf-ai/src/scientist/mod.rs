@@ -3,7 +3,10 @@
 
 pub mod dogfight;
 pub mod graph;
+pub mod hide;
 pub mod patrol;
+pub mod peek;
+pub mod stay;
 mod shoot_update;
 pub mod shooting;
 pub mod surprised;

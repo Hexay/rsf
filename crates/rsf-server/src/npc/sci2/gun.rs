@@ -18,7 +18,7 @@ use crate::npc::weapon::{NpcWeapon, set_lights_on};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// `CanShootFromAt`'s `IsLineOccluded` mask.
-const SHOT_MASK: i32 = 1_218_519_297;
+pub(super) const SHOT_MASK: i32 = 1_218_519_297;
 /// `BaseEntity.Signal.Reload`.
 const SIGNAL_RELOAD: i32 = 3;
 
