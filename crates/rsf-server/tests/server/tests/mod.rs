@@ -264,6 +264,7 @@ mod livestock_needs;
 mod navmesh_bake;
 mod animal_swim;
 mod animal_swim_track;
+mod water_factor;
 mod animal_croc;
 mod animal_croc_prey;
 mod livestock_timers;
