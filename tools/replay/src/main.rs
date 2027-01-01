@@ -125,6 +125,7 @@ mod probe_npc_shots;
 mod probe_relations;
 mod probe_report;
 mod probe_spawns;
+mod probe_stage_queue;
 mod probes;
 mod probes_gen;
 mod probes_vectors;
