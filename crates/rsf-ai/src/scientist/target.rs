@@ -48,6 +48,24 @@ pub trait TargetEnv: ScientistEnv {
     fn world_to_nav_dir(&mut self, d: V3) -> V3;
     /// `Agent.SetDestinationWithParams(dst, autoBraking, gait)` (nav space).
     fn set_destination(&mut self, dst: V3, auto_braking: bool, gait: Gait) -> bool;
+    /// `Agent.WorldToNavSpace`.
+    fn world_to_nav(&mut self, p: V3) -> V3;
+    fn set_gait(&mut self, gait: Gait);
+    /// `Agent.FindClosestEdge(positionNS, out hitNS)`'s `hitNS.position`.
+    fn closest_edge(&mut self, p: V3) -> Option<V3>;
+    /// `Senses.TrySetTarget(entity)`, then `Senses.ForgetAllNoises()`.
+    fn set_target(&mut self, id: u64);
+    /// `Senses.CanBeSeenAtFrom`.
+    fn can_be_seen_at_from(&mut self, potential: V3, target: V3) -> bool;
+    /// `Shooting.CanShootFromAt`.
+    fn can_shoot_from_at(&mut self, from: V3, target: V3) -> bool;
+    /// `ClientAnim.IsCrouching = crouching`.
+    fn set_crouching(&mut self, crouching: bool);
+    /// `InfoZone.GetBestCoverPoint(owner position, hideFrom, 0, maxRange, Owner)` and its position.
+    fn best_cover_point(&mut self, hide_from: V3, max_range: f32) -> Option<(u64, V3)>;
+    /// `AICoverPoint.SetUsedBy(Owner)` / `.ClearIfUsedBy(Owner)`.
+    fn hold_cover(&mut self, point: u64);
+    fn release_cover(&mut self, point: u64);
     /// `Senses.EyePosition`.
     fn eye_position(&mut self) -> V3;
     /// `Agent.Pause(this)` / `Agent.Unpause(this)`.

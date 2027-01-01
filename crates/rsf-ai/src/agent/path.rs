@@ -40,6 +40,13 @@ impl Agent {
         self.sample_poly(nav, p, max, false).map(|h| h.0)
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.FindClosestEdge(NavVector3,NavHit)
+    /// `hitNS.position`.
+    pub fn closest_edge(&self, nav: &NavMesh, p: V3) -> Option<V3> {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.FindClosestEdge");
+        nav.distance_to_wall(&mut 0, p, 10.0, self.npc_doors())
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid
     /// `defer`: the tick's call, whose rebind the host may resolve (bind.rs).
     pub(super) fn ensure_anchor_valid(&mut self, nav: &NavMesh, defer: bool) {

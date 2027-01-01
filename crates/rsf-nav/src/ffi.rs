@@ -34,6 +34,7 @@ pub type Raycast = unsafe extern "C" fn(Ptr, *mut u64, *const V3, *const V3, *mu
 pub type FindPath =
     unsafe extern "C" fn(Ptr, *mut u64, *const V3, *const V3, *mut V3, *mut i32, *mut u64, *mut i32, i32, i32) -> u32;
 pub type FindDonut = unsafe extern "C" fn(Ptr, *mut u64, *const V3, f32, f32, f32, i32, *mut V3, *mut i32, i32) -> u8;
+pub type FindWall = unsafe extern "C" fn(Ptr, *mut u64, *const V3, f32, *mut f32, *mut V3, *mut V3, i32) -> u8;
 pub type IsValidPolyRef = unsafe extern "C" fn(Ptr, u64) -> u8;
 pub type AddTile = unsafe extern "C" fn(Ptr, i32, i32, Ptr, i32) -> u8;
 pub type RemoveTile = unsafe extern "C" fn(Ptr, i32, i32) -> u8;
@@ -94,6 +95,7 @@ pub struct Api {
     pub raycast: Raycast,
     pub find_path: FindPath,
     pub donut: FindDonut,
+    pub wall: FindWall,
     pub valid_poly: IsValidPolyRef,
     pub add_tile: AddTile,
     pub remove_tile: RemoveTile,
@@ -125,6 +127,7 @@ impl Api {
             raycast: sym!(Raycast, b"Raycast\0"),
             find_path: sym!(FindPath, b"FindPath\0"),
             donut: sym!(FindDonut, b"FindDonutPointsInCircle\0"),
+            wall: sym!(FindWall, b"FindDistanceToWall\0"),
             valid_poly: sym!(IsValidPolyRef, b"IsValidPolyRef\0"),
             add_tile: sym!(AddTile, b"AddPrebuiltTileToNavMesh\0"),
             remove_tile: sym!(RemoveTile, b"RemoveTileFromNavMesh\0"),

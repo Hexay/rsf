@@ -18,6 +18,7 @@ pub mod ffi;
 pub mod save;
 pub mod save_stats;
 mod shared;
+mod wall;
 
 use std::ffi::CString;
 use std::path::Path;
