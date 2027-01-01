@@ -83,14 +83,15 @@ pub fn cl_project(
     if shoot.projectiles.len() > 64 {
         return Err(NetError::Rejected("CLProject: too many projectiles"));
     }
-    if mag.ammo_type != shoot.ammo_type {
+    let ammo_type = super::snowball_gun::primary_magazine_ammo(world, w);
+    if ammo_type != shoot.ammo_type {
         log("ProjectileHack", &format!("Ammo mismatch ({name})"));
         return Ok(());
     }
     if !infinite {
         modify_ammo_count(world, w, -1);
     }
-    let Some(ammo) = ammo_def(world, mag.ammo_type) else {
+    let Some(ammo) = ammo_def(world, ammo_type) else {
         log("ProjectileHack", &format!("Item mod not found ({name})"));
         return Ok(());
     };
@@ -133,7 +134,7 @@ pub fn cl_project(
             weapon: Some(w),
             velocity_scale,
             modifier,
-            ammo_itemid: mag.ammo_type,
+            ammo_itemid: ammo_type,
             ammo: &ammo,
             position_offset: PVec3::ZERO,
             pickup_item: None,
@@ -144,7 +145,7 @@ pub fn cl_project(
             projectile_effect(world, Some(w), &path, start, v(&p.start_vel), p.seed, source);
         }
     }
-    crate::plugins::combat_hooks::weapon_fired(world, w, player, mag.ammo_type, args);
+    crate::plugins::combat_hooks::weapon_fired(world, w, player, ammo_type, args);
     // Steam stats and EAC logging have no subject yet.
     if let Some(at) = world.get::<crate::entity::Transform>(player).map(|t| t.position.into()) {
         make_noise(world, player, at, ActionVolume::Loud);

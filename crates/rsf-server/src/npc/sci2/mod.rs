@@ -1,7 +1,8 @@
 //! Live `ScientistNPC2` (Scientist2FSM, rsf-ai `scientist`): the oil rigs' scientists on their
 //! rigs' independent navmeshes. With `+rsf.npc.live 1` each gets a brain at its first frame; per
-//! frame, at its turn in the animals' `defaultWorkQueue` (`animal::brain::queue`), tick.rs runs it:
-//! senses, FSM, agent, body, gun. See docs/server/AI.md § Scientist2.
+//! frame tick.rs runs it: senses and FSM at its turn in the animals' `defaultWorkQueue`
+//! (`animal::brain::queue`), its agent in the agent pass, its gun last. See docs/server/AI.md
+//! § Scientist2.
 
 pub mod doors;
 pub mod fields;
@@ -16,7 +17,8 @@ pub mod zones;
 
 pub use poses::Sci2Poses;
 pub(crate) use senses::on_hurt;
-pub(crate) use tick::run_job;
+pub use tick::guns;
+pub(crate) use tick::{run_job, step_agent};
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::{Agent, Params};
@@ -25,6 +27,7 @@ use rsf_ai::fsm::Fsm;
 use rsf_ai::scientist::dogfight::DogFight;
 use rsf_ai::scientist::graph::{self, Handles};
 use rsf_ai::scientist::patrol::Patrol;
+use rsf_ai::scientist::surprised::Surprised;
 use rsf_ai::sense::detect::Detect;
 use rsf_ai::senses::Senses;
 use rsf_ai::vision::Sight;
@@ -46,6 +49,7 @@ pub(crate) struct Parts {
     pub bound: Option<usize>,
     pub patrol: Patrol,
     pub dog_fight: DogFight,
+    pub surprised: Surprised,
     /// `SenseComponent`: targeting, sight and memory, hearing.
     pub senses: Senses,
     pub sight: Sight,
@@ -68,8 +72,8 @@ pub struct Sci2Brain {
 
 #[crate::probe::hit]
 /// port: Rust.Ai.Gen2.NpcSleepingComponent.SetSleeping — the flag and `limitNetworking` (asleep:
-/// into Limbo; awake: back to its grid group), the FSM off or back at its queue's tail.
-/// TODO: the agent's OnDisable/OnEnable, the FSM's `_lastTickTime` reset.
+/// into Limbo; awake: back to its grid group), the FSM and the agent off or back at their lists'
+/// tails. TODO: the rest of the agent's OnDisable/OnEnable, the FSM's `_lastTickTime` reset.
 fn set_sleeping(world: &mut World, e: Entity, brain: &mut Sci2Brain, on: bool) {
     use crate::entity::groups::switch_group;
     use crate::entity::network::send_network_group_change;
@@ -80,8 +84,10 @@ fn set_sleeping(world: &mut World, e: Entity, brain: &mut Sci2Brain, on: bool) {
     brain.sleeping = on;
     if on {
         queue::deactivate(world, e);
+        queue::disable_agent(world, e);
     } else {
         queue::activate(world, e, false);
+        queue::enable_agent(world, e);
     }
     let group = if on {
         world.entity_mut(e).insert(LimitNetworking);
@@ -167,6 +173,7 @@ fn attach(world: &mut World, ai: &Ai, npc: &mut NpcAi) {
         let zone = zones::Kept::init_shared(world, &npc.data.npc_zones, e);
         let mut brain = init_shared(world, e, agent, bound, zone, fields);
         queue::activate(world, e, false);
+        queue::enable_agent(world, e);
         if crate::npc::entity_zones::register(world, e, p) {
             set_sleeping(world, e, &mut brain, true);
         }
@@ -193,7 +200,7 @@ fn init_shared(world: &World, e: Entity, agent: Option<Agent>, bound: Option<usi
     let mut sight = Sight { params: f.sight, ..Sight::default() };
     sight.allies.init_shared(crate::clocks::vanilla::time(world));
     let gun = gun::Gun::new(world, e, f.shooting);
-    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
+    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
     Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false }
 }
 

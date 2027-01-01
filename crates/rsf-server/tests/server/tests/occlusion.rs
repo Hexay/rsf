@@ -11,7 +11,7 @@ use super::harness::*;
 use super::metabolism_fixture::give;
 use crate::entity::groups::{Subscriber, SubscriberIndex};
 use crate::entity::networkable_port::NetChildren;
-use crate::entity::{Networkable, PositionDirty, Transform};
+use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::occlusion::grid::Grid;
@@ -142,6 +142,27 @@ fn a_shown_players_unheld_children_are_sent_in_children_order() {
     let out = h.advance(NET);
     let sent = snapshots(&packets(&out, 2));
     assert!(sent.starts_with(&[A_ID, phone, bx, on_box]), "{sent:?}");
+}
+
+/// `BaseEntity.ShouldNetworkTo` asks the parent, up to the player: an update of what a hidden player carries stays from the viewer.
+#[test]
+fn updates_of_a_hidden_players_unheld_children_do_not_reach_the_viewer() {
+    let (mut h, [phone, bx, on_box]) = with_unheld_children();
+    let w = h.sim.world_mut();
+    let free = car_lift_car::spawn(w, car_lift_car::BOX, Vec3::new(1.0, 10.0, 0.0), None);
+    let ids = [phone, bx, on_box, car_lift_car::id(w, free)];
+    let updated = |h: &mut Harness| {
+        let w = h.sim.world_mut();
+        for id in ids {
+            let e = w.resource::<NetIndex>().0[&NetId(id)];
+            w.entity_mut(e).insert(NetworkDirty);
+        }
+        let out: Vec<_> = (0..4).flat_map(|_| h.advance(NET)).collect();
+        ids.map(|id| snapshots(&packets(&out, 2)).contains(&id))
+    };
+    assert_eq!(updated(&mut h), [true; 4]);
+    hide_a(&mut h);
+    assert_eq!(updated(&mut h), [false, false, false, true], "phone, box, generator on it, a box on its own");
 }
 
 /// metab-lifestory-s3 460425: what a player saw before a rejoin still counts as seen, though out of its groups on the join. Behind a

@@ -6,6 +6,7 @@ mod arcade_host;
 mod drone_rc;
 mod turret_rc;
 mod turret_trigger;
+mod turret_weapon_order;
 mod backpack_closed;
 mod bear_trap;
 mod ballista;
@@ -35,6 +36,7 @@ mod boat_netting;
 mod boat_parts;
 #[cfg(feature = "physx")]
 mod boat_push;
+#[cfg(feature = "physx")]
 mod boat_release;
 mod boat_wheel;
 mod building;
@@ -498,6 +500,7 @@ mod vending_refill;
 mod vending_refresh;
 mod sleeper;
 mod slot_machine;
+mod snowball_gun;
 mod blackjack;
 mod cancelled_invokes;
 mod card_seats;

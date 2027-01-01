@@ -4,6 +4,7 @@
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
 mod agent_side;
+pub mod agents;
 mod animal_env_to;
 mod bite;
 pub mod boot_pose;
@@ -412,6 +413,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
         None => _ = world.entity_mut(e).insert(brain),
     }
     queue::activate(world, e, critter);
+    queue::enable_agent(world, e);
 }
 
 /// Brain `e`'s parts lent to `f` with the world and `Ai` (the brain's own tick holds them
@@ -480,7 +482,8 @@ fn scientist_job(world: &mut World, ai: &mut Ai, grids: &sight::Grids, layers: &
     ran
 }
 
-/// The frame's brains: attach new animals, then tick each (`tick::tick`).
+/// The frame's brains: attach new animals, then tick each (`tick::tick`); their agents follow in
+/// [`agents::frame`].
 pub fn frame(world: &mut World) {
     let now = crate::clocks::vanilla::time(world);
     // one pass per vanilla instant: a frame ours splits, or the replay's held opening, repeats it
@@ -526,8 +529,11 @@ pub fn frame(world: &mut World) {
                 restore::Due::Run => None,
             };
             let queued = uid.is_none_or(|u| queue::runs(world, u, now));
-            crate::rand::with_scope(world, uid, |w| tick::tick(w, e, &mut ai, &grids, &mut layers, rec, queued));
-            trace::record(world, e);
+            if crate::rand::with_scope(world, uid, |w| tick::tick(w, e, &mut ai, &grids, &mut layers, rec, queued)) {
+                queue::agent_due(world, e);
+            } else {
+                trace::record(world, e);
+            }
             queued
         });
     }
@@ -535,7 +541,6 @@ pub fn frame(world: &mut World) {
     if start_pass {
         start_pass_pins(world, false);
     }
-    trace::flush(world);
     if let Some(l) = layers {
         world.insert_resource(l);
     }
