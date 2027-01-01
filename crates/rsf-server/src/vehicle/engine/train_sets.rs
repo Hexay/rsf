@@ -46,6 +46,8 @@ pub struct Car {
     pub set: u64,
     /// `coupledBackwards`
     pub backwards: bool,
+    /// `savedTrackSpeed`
+    pub saved_speed: f32,
     pub mass: f32,
     pub damping: f32,
     pub track: OnTrack,
@@ -143,7 +145,7 @@ pub fn coupling_flag(front: bool) -> i32 {
 }
 
 /// port: TrainCouplingController.GetAll
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 pub(super) fn get_all(world: &World, owner: Entity) -> Vec<Entity> {
     let mut all = vec![owner];
     for front in [false, true] {
@@ -207,12 +209,18 @@ pub fn update_complete_train(world: &mut World, e: Entity) {
 #[crate::probe::port(ent = None)]
 fn make(world: &mut World, cars: Vec<Entity>) {
     let now = crate::determinism::start::time(world);
-    let saved: Vec<f32> = cars.iter().map(|&c| track_speed(world, c)).collect();
+    for &c in &cars {
+        let speed = set_of(world, c).is_some().then(|| track_speed(world, c));
+        if let (Some(c), Some(speed)) = (car_mut(world, c), speed) {
+            c.saved_speed = speed;
+        }
+    }
     let backwards: Vec<bool> = (0..cars.len()).map(|i| is_coupled_backwards(world, &cars, i)).collect();
     let mut sum = 0.0f32;
     for (i, &c) in cars.iter().enumerate() {
-        remove_from_complete_train(world, c);
-        sum = if backwards[i] { sum - saved[i] } else { sum + saved[i] };
+        super::train_leave::remove_from_complete_train(world, c);
+        let saved = car(world, c).map_or(0.0, |c| c.saved_speed);
+        sum = if backwards[i] { sum - saved } else { sum + saved };
     }
     let speed = sum / cars.len() as f32;
     let live = live(world);
@@ -227,45 +235,6 @@ fn make(world: &mut World, cars: Vec<Entity>) {
     let primary = cars.first().copied();
     live.sets.insert(id, Set { cars: cars.clone(), primary, track_speed: speed, prev_track_speed: speed, last_moving_time: now, changed_at: now, ..Default::default() });
     super::train_tick::params_tick(world, &cars);
-}
-
-/// port: TrainCar.RemoveFromCompleteTrain
-/// port: CompleteTrain.RemoveTrainCar — the rest runs on, its speed turned round when its first car now faces the other way.
-#[crate::probe::hit]
-fn remove_from_complete_train(world: &mut World, e: Entity) {
-    let now = crate::determinism::start::time(world);
-    let live = live(world);
-    let Some(id) = live.cars.get(&e).map(|c| c.set) else { return };
-    let Some(set) = live.sets.get_mut(&id) else { return };
-    let Some(i) = set.cars.iter().position(|&c| c == e) else { return };
-    if set.cars.len() == 1 {
-        live.sets.remove(&id);
-        return;
-    }
-    // `coupledBackwards` of a car stays as it was when it joined
-    let back = |c: Entity| live.cars.get(&c).is_some_and(|c| c.backwards);
-    let was = back(set.cars[usize::from(i == 0)]);
-    set.cars.remove(i);
-    set.changed_at = now;
-    if back(set.cars[0]) != was {
-        set.track_speed *= -1.0;
-    }
-}
-
-/// `TrainCar.DoServerDestroy`: uncoupled at both ends, out of its train.
-pub fn on_destroy(world: &mut World, e: Entity) {
-    if car(world, e).is_none() {
-        return;
-    }
-    super::train_couple::uncouple(world, e, true);
-    super::train_couple::uncouple(world, e, false);
-    remove_from_complete_train(world, e);
-    let live = live(world);
-    live.cars.remove(&e);
-    // it leaves every trigger as it dies
-    for c in live.cars.values_mut() {
-        c.contents.iter_mut().for_each(|c| c.trains.retain(|&t| t != e));
-    }
 }
 
 /// What an engine's own model reads of its train.

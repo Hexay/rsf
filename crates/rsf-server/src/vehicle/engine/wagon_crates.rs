@@ -65,7 +65,7 @@ pub fn do_server_destroy(world: &mut World, car: Entity) {
             crate::loot::drop_items(world, c);
         }
     }
-    super::train_sets::on_destroy(world, car);
+    super::train_leave::on_destroy(world, car);
     if let Some(s) = crate::vehicle::loot::child_storage(world, &info, car, "itemStoragePrefab") {
         crate::loot::drop_items(world, s);
     }
