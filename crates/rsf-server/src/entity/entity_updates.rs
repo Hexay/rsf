@@ -150,8 +150,8 @@ fn gather_from(
 }
 
 /// port: BaseEntity.ShouldNetworkTo — `should_network_to`, and
-/// the viewer subscribes to the entity's group; a held entity inherits its player's (a player
-/// always reaches itself). A plugin's CanNetworkTo answers for both.
+/// the viewer subscribes to the group of the entity it inherits from (a player always reaches
+/// itself). A plugin's CanNetworkTo answers for both.
 #[crate::probe::hit]
 fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
     if let Some(answer) = crate::plugins::net_hooks::can_network_to(world, target, viewer) {
@@ -160,7 +160,7 @@ fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
     if !should_network_to_native(world, target, viewer) {
         return false;
     }
-    let root = super::held::owner_player(world, target).unwrap_or(target);
+    let root = super::held_children::network_root(world, target);
     if root == viewer {
         return true;
     }
