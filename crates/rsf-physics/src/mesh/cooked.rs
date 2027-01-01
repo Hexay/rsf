@@ -80,7 +80,7 @@ fn nearest_offset(d: Vec3, subdiv: usize) -> usize {
     };
     let inv = 1.0 / major.abs();
     let half = 0.5 * (subdiv - 1) as f32;
-    let cell = |c: f32| ((c * inv + 1.0) * half + 0.5) as usize;
+    let cell = |c: f32| ((c * inv + 1.0) * half + 0.5) as usize; // as-ok: 0..subdiv, as PhysX's own cast
     let face = usize::from(major.is_sign_negative()) | axis << 1;
     face * (subdiv * subdiv) + cell(u) * subdiv + cell(v)
 }
