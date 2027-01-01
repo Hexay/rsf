@@ -54,3 +54,13 @@ after = 1
 commit = "239bccb78"
 wave = "20270101-140803-stack-0102j"
 branches = ["stack-0102j"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 0
+after = 1
+commit = "0ea223275"
+wave = "20270101-141857-stack-0102i"
+branches = ["stack-0102i"]
