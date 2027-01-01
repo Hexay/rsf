@@ -49,7 +49,7 @@ impl StageRun {
             k.checked_sub(1).map_or(0, |k| r.frames[k].1)
         });
         let from = self.next;
-        self.next = end.clamp(from, self.jobs.len());
+        self.next = end.max(from).min(self.jobs.len());
         self.jobs[from..self.next].to_vec()
     }
 
