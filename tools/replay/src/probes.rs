@@ -50,6 +50,23 @@ pub struct Pre {
     /// `[Time.time, Time.realtimeSinceStartup, Time.frameCount]`, the floats as bits.
     #[serde(default)]
     pub clk: Vec<Value>,
+    #[serde(default)]
+    pub nodes: Vec<Node>,
+}
+
+/// A recorded object, of whose fields only a work queue's are kept (`probe_stage_queue`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct Node {
+    #[serde(default)]
+    pub v: Option<QueueAt>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct QueueAt {
+    #[serde(default, rename = "currentIndex")]
+    pub index: Value,
+    #[serde(default, rename = "powergridEntities.Count")]
+    pub grid_entities: Value,
 }
 
 impl Rec {

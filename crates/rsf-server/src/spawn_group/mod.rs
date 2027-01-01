@@ -53,7 +53,7 @@ pub use invokes::run;
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::{init_shared as npc_init_shared, position_tick_spawned, server_init_spawned as npc_server_init};
 pub use members::{Instance, retire};
-pub use npc::{DwellingGroups, awake, restored_dwelling, restored_server_init as npc_restored_server_init};
+pub use npc::{DwellingGroups, KEEPER_TAG, awake, restored_dwelling, restored_server_init as npc_restored_server_init};
 pub(crate) use create::create_in_as;
 pub use spawn::{fill, spawn_initial, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};

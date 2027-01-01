@@ -18,6 +18,7 @@ pub mod powergrid_port;
 pub mod grid_decay;
 pub mod grid_queue;
 pub mod grid_spawn;
+pub mod grid_stage_run;
 pub mod industrial;
 mod laser;
 mod life;
