@@ -12,6 +12,7 @@ pub mod doorflags;
 pub mod gates;
 pub mod hooks;
 pub mod indnav;
+pub mod indscene;
 pub mod matrix;
 pub mod memo;
 pub mod modvol;
@@ -157,7 +158,7 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     } else {
         hooks::restored_spawns(world);
     }
-    let navs = crate::truth::per_world::require(world, "indnav").map_or_else(indnav::IndNavs::default, |p| indnav::load(&p, &payload));
+    let navs = crate::truth::per_world::require(world, "indnav").map_or_else(|| indscene::of_world(world, &payload), |p| indnav::load(&p, &payload));
     let landings = text.as_deref().map(rsf_nav::replay::independent_landings).filter(|l| !l.is_empty());
     let pin = landings.zip(ai.navtiles_gate).map(|(l, g)| navs.boot_pinned(&l, g));
     tracing::info!("navbuild: {} independent navmeshes, {:?} pinned boot tiles", navs.0.len(), pin.as_ref().map(Vec::len));
