@@ -51,7 +51,8 @@ sits between UpdateSubscriptions and ConnectedPlayersUpdate's queue flush).
    a sleeper → traced (always, even when close; `disable_sleeper_los` skips); else traced.
 3. Found: frame cache (from, to) + `unoccludedSubscribers`; `lastPlayerVisibility = now`; never seen
    before → snapshot of the player then each child it `ShouldNetworkTo`. Lost and seen before
-   (expired) → forgotten, `EntityDestroy` of every held-entity child (seen or not), then the player.
+   (expired) → forgotten, `EntityDestroy` of every child (seen or not), then the player. Both go
+   through `children` in add order, held or not (a phone's mobile inventory, a parented entity).
 
 `ShouldNetworkTo` (`entity::save::should_network_to` → `occlusion::network_to`): a player, or a
 held entity through its owner, reaches another occlusion-supporting player only if the frame cache
@@ -77,5 +78,5 @@ already diverged (AntiHack, combat); the children a destroy lists follow our inv
 `rsf_server::occlusion::send` logs each hide at debug (`player X hidden from Y`).
 
 Tests: `occlusion::trace::tests`, `tests::occlusion` (wall → destroy children then player after the
-poll rate, hidden positions, re-sent when clear; close pairs never traced; disabled; vanilla file
+poll rate, hidden positions, re-sent when clear; children that aren't held, in order; close pairs never traced; disabled; vanilla file
 reads when present).
