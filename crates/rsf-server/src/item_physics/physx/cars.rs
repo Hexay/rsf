@@ -5,6 +5,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::rigid::closest::Pose;
+use rsf_physics::rigid::shared::Shared;
 use rsf_physx::vehicle::{Vehicle, WheelOut};
 
 use super::car_shapes::{ShapeChange, WheelRig, actor_shapes, shape_change, solid,vehicle_wheels, wheel_rigs};
@@ -28,9 +29,9 @@ pub struct CarPx {
     /// Each WheelCollider's `sprungMass`.
     pub sprung: Vec<f32>,
     /// `Car::body.shapes` the actor was built from: a change rebuilds it.
-    shapes: Vec<Vec<u32>>,
+    shapes: Shared<Vec<u32>>,
     /// The pose last written back: a Transform moved elsewhere teleports the actor.
-    pose: (rsf_physics::Vec3, rsf_physics::Vec3),
+    pub(crate) pose: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// Where it joined: a replay's static-car baseline (`vehicle::car_px::reference`).
     pub start: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// PxRigidDynamicLockFlags as last set (a bike's sleep constraint, `vehicle::bike_px`).
@@ -173,7 +174,7 @@ pub fn sync(world: &mut World) {
 
 /// Whether `e`'s actor was made with `shapes`.
 pub fn holds(world: &World, e: Entity, shapes: &[Vec<u32>]) -> bool {
-    world.get_non_send::<Scene>().is_some_and(|s| s.cars.iter().any(|c| c.e == e && c.shapes == shapes))
+    world.get_non_send::<Scene>().is_some_and(|s| s.cars.iter().any(|c| c.e == e && c.shapes.as_slice() == shapes))
 }
 
 /// `e`'s colliders `moved` (index in `Car::body.shapes`, pose as Unity hands it over) to their new local poses, no mass
@@ -184,7 +185,7 @@ pub fn move_shapes(world: &mut World, e: Entity, moved: &[(usize, Pose)]) {
 }
 
 /// As `move_shapes`, inside the vehicle's own step: the body's `shapes` are the running model's, not the stored one's.
-pub fn move_shapes_of(world: &mut World, e: Entity, shapes: Vec<Vec<u32>>, moved: &[(usize, Pose)]) {
+pub fn move_shapes_of(world: &mut World, e: Entity, shapes: Shared<Vec<u32>>, moved: &[(usize, Pose)]) {
     with_car(world, e, |px, c| {
         for &(i, pose) in moved {
             // the actor holds the solid shapes only (`car_shapes::solid`)
