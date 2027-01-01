@@ -7,7 +7,7 @@ use bevy_ecs::prelude::*;
 use rsf_deploy::traps;
 use rsf_physics::{QueryFilter, Volume};
 
-use super::{kind, with_trap};
+use super::{kind_of, with_trap};
 use crate::deployable::ctx;
 use crate::determinism::start::StartFrame;
 use crate::entity::net_cached::{net_cached, put_slot, take_slot};
@@ -31,10 +31,7 @@ enum Event {
 }
 
 fn all_traps(world: &mut World) -> Traps {
-    let all: Vec<_> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
-    let mut found: Vec<_> = all.into_iter().filter(|&(_, e)| kind(world, e).is_some()).collect();
-    found.sort_unstable();
-    Traps(found)
+    Traps(crate::entity::net_cached::of_prefabs(world, |p| kind_of(p).is_some()))
 }
 
 /// The trap's active triggers: their collider and `interestLayers`.

@@ -27,6 +27,8 @@ pub struct Loadout {
     pub give_base: Option<Box<Loadout>>,
     pub strip: [bool; 3],
     pub items: [Vec<LoadItem>; 3],
+    /// `DeathIconPrefab`, in scriptables.json only.
+    pub death_icon: Option<u32>,
 }
 
 /// An NPC prefab a group spawns: its loadouts and whether its spawn needs the navmesh.
@@ -77,14 +79,41 @@ fn parse(v: &Value) -> Loadout {
         give_base: v.get("giveBase").filter(|g| g.is_object()).map(|g| Box::new(parse(g))),
         strip: [b("stripMain"), b("stripBelt"), b("stripWear")],
         items: [list("main"), list("belt"), list("wear")],
+        death_icon: None,
+    }
+}
+
+/// A scriptables.json `PlayerInventoryProperties`. TODO: its `giveBase` (null on the jungle's).
+pub fn from_scriptable(o: &serde_json::Map<String, Value>, pool: &crate::truth::StringPool) -> Loadout {
+    let strip = |k: &str| o.get(k).and_then(Value::as_bool).unwrap_or(true);
+    let item = |i: &Value| {
+        Some(LoadItem {
+            shortname: i.get("itemDef")?.as_str()?.trim_start_matches("item:").to_owned(),
+            amount: i.get("amount")?.as_f64()? as f32,
+            skin: i.get("skinOverride")?.as_u64()?,
+            blueprint: i.get("blueprint")?.as_bool()?,
+        })
+    };
+    let list = |k: &str| o.get(k).and_then(Value::as_array).into_iter().flatten().filter_map(item).collect();
+    Loadout {
+        give_base: None,
+        strip: [strip("StripMain"), strip("StripBelt"), strip("StripWear")],
+        items: [list("main"), list("belt"), list("wear")],
+        death_icon: o.get("DeathIconPrefab").and_then(Value::as_str).map(|p| pool.get(p)),
     }
 }
 
 #[crate::probe::hit]
 /// port: PlayerInventoryProperties.GiveToPlayer — `giveBase` first, then belt, main and wear:
 /// a non-empty list strips its container first, then each item is created (a blueprint as
-/// `blueprintbase`, TODO: its `blueprintTarget`) and given. No `DeathIconOverride`.
+/// `blueprintbase`, TODO: its `blueprintTarget`) and given.
 pub fn give(world: &mut World, npc: Entity, l: &Loadout) {
+    if l.death_icon.is_some()
+        && crate::deployable::ctx::is(world, npc, "HumanNPC")
+        && let Some(mut n) = world.get_mut::<crate::npc::Npc>(npc)
+    {
+        n.death_icon = l.death_icon;
+    }
     if let Some(base) = &l.give_base {
         give(world, npc, base);
     }

@@ -66,14 +66,15 @@ fn space_checking_available(world: &World, p: &SpawnPoint, prefab: u32, handler_
 /// `GetBrainsInSphere<BaseNPC2>`: every `BaseNPC2` whose position is within `radius` of `pos`,
 /// with its `Spawnable.Population` (the brain grid's order doesn't matter to its callers).
 pub fn brains_in_sphere(world: &mut World, pos: Vec3, radius: f32) -> Vec<Option<u32>> {
-    let mut q = world.query::<(Entity, &Transform, Option<&Spawnable>)>();
+    let all = crate::animal::brain::scan::animals(world);
     let w = &*world;
-    q.iter(w)
-        .filter(|(e, t, _)| {
+    all.iter()
+        .filter(|&&e| {
+            let Some(t) = w.get::<Transform>(e) else { return false };
             let (dx, dy, dz) = (t.position.x - pos.x, t.position.y - pos.y, t.position.z - pos.z);
-            dx * dx + dy * dy + dz * dz <= radius * radius && crate::deployable::ctx::is(w, *e, "BaseNPC2")
+            dx * dx + dy * dy + dz * dz <= radius * radius
         })
-        .map(|(_, _, s)| s.map(|s| s.population))
+        .map(|&e| w.get::<Spawnable>(e).map(|s| s.population))
         .collect()
 }
 

@@ -86,12 +86,11 @@ fn held_by_anchor(world: &World, player: Entity, seat: Entity) -> Quat {
 }
 
 /// `transform.rotation` of a rider: a `Parent` seat's own, else the anchor's.
-/// TODO(exact): `None` for a seat on a bone (see [`face_anchor`])
+/// TODO(exact): a saddle's bone stands at rest; vanilla's `serverLegsAnimator` turns it (0.4° to 0.9° in three recorded
+/// poses). `rsf_vehicle::legs` has the port, nothing runs it per frame.
 pub fn world_rotation(world: &World, player: Entity) -> Option<Quat> {
     let seat = world.get::<Mounted>(player)?.seat;
-    if world.get_entity(seat).is_err() || on_bone(world, seat) {
-        return None;
-    }
+    world.get_entity(seat).ok()?;
     Some(match parent_seat(world, player) {
         Some(seat) => super::super::mount_anchor::seat_frame(world, seat).1,
         None => held_by_anchor(world, player, seat),

@@ -22,6 +22,7 @@ pub mod dungeon_path_port;
 pub mod dungeon_port;
 pub mod group_port;
 mod invokes;
+mod jungle;
 pub mod junk;
 pub mod junk_buoyancy;
 pub mod junk_misplaced;

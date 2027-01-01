@@ -109,9 +109,8 @@ pub fn is_overgrazed_read(world: &World, position: Vec3) -> bool {
     let Some(prefab) = world.resource::<Prefabs>().id_of(PREFAB) else { return false };
     let Some(ix) = world.get_resource::<NetIndex>() else { return false };
     let radius = crate::emit::live::getters::overgrazed_radius(world);
-    ix.0.values().any(|&e| {
-        world.get::<LimitNetworking>(e).is_some()
-            && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == prefab)
+    ix.1.limited.iter().any(|&e| {
+        world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == prefab && ix.0.get(&n.id) == Some(&e))
             && world.get::<Transform>(e).is_some_and(|t| distance(t.position, position) < radius)
     })
 }

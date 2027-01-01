@@ -7,8 +7,7 @@ use crate::base::flags::{self, IN_USE, RESERVED7};
 use crate::entity::Networkable;
 use rustc_hash::FxHashSet;
 
-use crate::entity::net_cached::{net_cached, with_query};
-use crate::truth::Prefabs;
+use crate::entity::net_cached::{net_cached, of_prefabs, with_query};
 use crate::vehicle::{Vehicle, mount, prefab, track};
 
 /// Own `net_cached` slot (see its gotcha).
@@ -42,9 +41,7 @@ pub(super) fn can_rotate(world: &World, e: Entity) -> bool {
 #[crate::probe::hit]
 pub(super) fn update_stationary(world: &mut World) {
     let set = net_cached(world, BallistasKey, |world| {
-        let mut q = world.query::<(Entity, &Networkable)>();
-        let Some(prefabs) = world.get_resource::<Prefabs>() else { return FxHashSet::default() };
-        q.iter(world).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|i| i.is("Ballista"))).map(|(e, _)| e).collect::<FxHashSet<Entity>>()
+        of_prefabs(world, |i| i.is("Ballista")).into_iter().map(|(_, e)| e).collect::<FxHashSet<Entity>>()
     });
     if set.is_empty() {
         return;

@@ -62,16 +62,9 @@ fn is_hull(path: &str) -> bool {
 
 fn all_hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
     net_cached(world, HostsKey, |world| {
-        let mut q = world.query::<(Entity, &Networkable)>();
-        let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
-        let carries = |id: u32| {
-            prefabs.get(id).is_some_and(|p| {
-                is_hull(&p.path) || (p.components.of_type(TYPE).any(|r| r.active) && !NOT_PORTED.iter().any(|t| p.is(t)))
-            })
-        };
-        let mut v: Vec<(u64, Entity)> = q.iter(world).filter(|(_, n)| carries(n.prefab_id)).map(|(e, n)| (n.id.0, e)).collect();
-        v.sort_unstable();
-        v
+        crate::entity::net_cached::of_prefabs(world, |p| {
+            is_hull(&p.path) || (p.components.of_type(TYPE).any(|r| r.active) && !NOT_PORTED.iter().any(|t| p.is(t)))
+        })
     })
 }
 

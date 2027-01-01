@@ -24,7 +24,11 @@ pub struct Slots(pub [Option<NetId>; COUNT]);
 
 /// A slot child: `parentEntity` and `parentBone` (`StringPool.Get(anchor)`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-#[component(on_insert = crate::children::links::on_link::<Child>, on_remove = crate::children::links::on_unlink::<Child>)]
+#[component(
+    on_insert = crate::children::kids::on_insert::<Child>,
+    on_discard = crate::children::kids::on_discard::<Child>,
+    on_remove = crate::children::links::on_unlink::<Child>
+)]
 pub struct Child {
     pub parent: NetId,
     pub bone: u32,
@@ -96,17 +100,15 @@ pub fn set_slot(world: &mut World, e: Entity, slot: i32, child: Option<NetId>) {
 
 /// The slot children of `parent` in add order (`BaseEntity.children` of slot deployables).
 pub fn children_of(world: &mut World, parent: NetId) -> Vec<Entity> {
-    let mut v: Vec<_> = world
-        .query::<(Entity, &Networkable, &Child)>()
-        .iter(world)
-        .filter(|(_, _, c)| c.parent == parent)
-        .map(|(e, n, _)| (n.id, e))
-        .collect();
+    let of = |&(_, e): &(NetId, Entity)| world.get::<Child>(e).is_some_and(|c| c.parent == parent);
+    let mut v: Vec<_> = crate::children::kids::candidates(world, None, Some(parent)).filter(of).collect();
     if let Some(p) = world.resource::<crate::entity::NetIndex>().0.get(&parent).copied() {
         crate::children::links::sort_in_add_order(world, p, &mut v);
     } else {
         v.sort_by_key(|(id, _)| *id);
     }
+    // a restored record under the same parent names the child a second time
+    v.dedup();
     v.into_iter().map(|(_, e)| e).collect()
 }
 

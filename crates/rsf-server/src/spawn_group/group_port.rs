@@ -162,10 +162,9 @@ pub fn monument_is_in_bounds(obb_bounds: &rsf_physics::vanilla::Obb, position: r
 
 /// port: SpawnGroup.PostSpawnProcess — whether a HumanNPC gets the handler's `JungleLoadouts`:
 /// a jungle biome (max type 16), outside train tunnels / labs / subs (EnvironmentManager.Check)
-/// and off topology 128.
+/// and off topology 128. The caller equips it (`jungle`).
 #[crate::probe::hit]
 pub fn post_spawn_wants_jungle_loadout(is_human_npc: bool, biome_max_type: i32, environment_check: bool, topology_128: bool, jungle_loadouts: usize) -> bool {
-    // TODO(exact): HumanNPC.EquipLoadout(JungleLoadouts) is the caller's; EnvironmentManager.Check has no volumes here
     is_human_npc && biome_max_type == 16 && !environment_check && !topology_128 && jungle_loadouts != 0
 }
 

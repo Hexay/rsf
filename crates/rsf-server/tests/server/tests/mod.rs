@@ -162,6 +162,7 @@ mod npc_dwelling_restart;
 mod npc_ship_navmesh;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
+mod npc_near;
 #[cfg(feature = "physx")]
 mod npc_targets;
 #[cfg(feature = "physx")]
@@ -377,6 +378,8 @@ mod player_world;
 mod event_world_cases;
 mod sentry_aim;
 mod sentry_live;
+mod jungle_loadout;
+mod seated_hits;
 mod vehicle_melee;
 mod vehicle_push;
 mod vehicle_updates;

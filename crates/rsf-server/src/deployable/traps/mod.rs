@@ -55,7 +55,10 @@ pub struct TrapState {
 }
 
 fn kind(world: &World, e: Entity) -> Option<Kind> {
-    let p = ctx::prefab(world, e)?;
+    kind_of(ctx::prefab(world, e)?)
+}
+
+fn kind_of(p: &crate::truth::PrefabInfo) -> Option<Kind> {
     if p.is("BearTrap") {
         Some(Kind::BearTrap)
     } else if p.is("Landmine") {

@@ -106,17 +106,9 @@ struct HostsKey;
 /// Hosts whose prefab has an active record of [`TYPES`], in net id order, with its reach.
 fn all_hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity, f32)>> {
     net_cached(world, HostsKey, |world| {
-        let mut q = world.query::<(Entity, &Networkable)>();
-        let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
-        let mut v: Vec<(u64, Entity, f32)> = q
-            .iter(world)
-            .filter_map(|(e, n)| {
-                let recs = prefabs.get(n.prefab_id)?.components.trigger_records.iter().filter(|r| r.active && TYPES.contains(&r.ty.as_str()));
-                recs.map(reach).reduce(f32::max).map(|r| (n.id.0, e, r))
-            })
-            .collect();
-        v.sort_unstable_by_key(|h| h.0);
-        v
+        let far = |p: &crate::truth::PrefabInfo| p.components.trigger_records.iter().filter(|r| r.active && TYPES.contains(&r.ty.as_str())).map(reach).reduce(f32::max);
+        let all = crate::entity::net_cached::of_prefabs(world, |p| far(p).is_some());
+        all.into_iter().filter_map(|(id, e)| Some((id, e, far(crate::deployable::ctx::prefab(world, e)?)?))).collect()
     })
 }
 

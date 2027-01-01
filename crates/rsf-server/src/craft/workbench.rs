@@ -9,7 +9,7 @@ use rsf_physics::{Obb, QueryFilter, Volume, quat, v3};
 
 use crate::deployable::farm::workbench_upgrades;
 use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
-use crate::entity::net_cached::{net_cached, with_query};
+use crate::entity::net_cached::{net_cached, of_prefabs, with_query};
 use rustc_hash::FxHashSet;
 use crate::entity::player::{Player, flags};
 use crate::entity::{Networkable, Transform, guards, rpc};
@@ -92,14 +92,7 @@ struct BenchesKey;
 /// Every workbench in the world with its trigger box.
 fn benches(world: &mut World) -> Vec<(Entity, Obb)> {
     let set = net_cached(world, BenchesKey, |world| {
-        with_query::<(Entity, &Networkable), (), _>(world, |q, world| {
-            let Some(prefabs) = world.get_resource::<Prefabs>() else { return FxHashSet::default() };
-            let mut bench = rustc_hash::FxHashMap::<u32, bool>::default();
-            q.iter(world)
-                .filter(|(_, n)| *bench.entry(n.prefab_id).or_insert_with(|| prefabs.get(n.prefab_id).is_some_and(|i| i.fields.workbench_level.is_some())))
-                .map(|(e, _)| e)
-                .collect::<FxHashSet<Entity>>()
-        })
+        of_prefabs(world, |i| i.fields.workbench_level.is_some()).into_iter().map(|(_, e)| e).collect::<FxHashSet<Entity>>()
     });
     query_order(world, &set)
         .into_iter()
