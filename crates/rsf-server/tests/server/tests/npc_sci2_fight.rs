@@ -10,10 +10,10 @@ use crate::entity::antihack::teleport;
 use crate::entity::{Networkable, Transform};
 
 const GUARDS: [&str; 3] = [PLAIN, "scientist/gen2/scientist2.shotgun.prefab", "scientist/gen2/scientist2.heavy.prefab"];
-const PLAIN: &str = "scientist/gen2/scientist2.prefab";
+pub(super) const PLAIN: &str = "scientist/gen2/scientist2.prefab";
 
 /// `RUST_LOG=rsf_server::npc=debug` shows the guards' states.
-fn arena() -> Arena {
+pub(super) fn arena() -> Arena {
     let log = std::env::var("RUST_LOG").unwrap_or_else(|_| "warn".into());
     let _ = tracing_subscriber::fmt().with_env_filter(log).with_ansi(false).with_test_writer().try_init();
     Arena::new()
