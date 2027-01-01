@@ -172,9 +172,9 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
             let deep_sea = sel.save_end.map(|(end, _)| crate::tree_pins::merge(world, (&g.merged, &g.span), &saved, end, cx.names));
             multi_pins::bound_by_later_uids(world);
-            let mut taken = crate::unseen_ids::taken(world, cx.spawns, g.origin(), base, cx.names);
-            taken.extend(crate::unseen_ids::scientist_mods(world, cx.spawns, rand, g.origin()));
-            pins["taken_ids"] = serde_json::json!(taken);
+            let unseen = crate::unseen_ids::npcs(world, cx.spawns, g.origin(), base, cx.names);
+            let taken = crate::unseen_ids::scientist_mods(world, cx.spawns, rand, g.origin());
+            (pins["unseen_npcs"], pins["taken_ids"]) = (serde_json::json!(unseen), serde_json::json!(taken));
             pins["deep_sea"] = serde_json::json!(deep_sea.unwrap_or_default());
         }
         // Without vanilla's frames a spawn can't be told to precede the sends made inside it.

@@ -28,7 +28,7 @@ pub struct IdPins {
     /// `(first uid, count)` runs vanilla gave spawns ours doesn't make (tools/replay unseen_ids.rs).
     #[serde(default)]
     taken_ids: Vec<(u64, u64)>,
-    /// `(uid, prefab)` of NPCs ours doesn't make: their loadout says how many ids each took.
+    /// `(uid, prefab)` of NPCs ours doesn't make and of their jungle kits' tools: the loadouts say how many ids each took.
     #[serde(default)]
     unseen_npcs: Vec<(u64, u32)>,
     /// Each id vanilla's stream snapshotted and its prefab ([`pinned_entity`]).
@@ -96,9 +96,16 @@ pub fn before_spawn(world: &mut World, args: &str) {
 /// away, and the pins keyed by them would find no entity (hunt-3 s13's lamb).
 pub fn reserve_spawns(world: &mut World) {
     world.resource_scope(|world, mut pins: Mut<SpawnPins>| {
-        let npcs: Vec<(u64, u64)> = pins.stream.ids.unseen_npcs.iter()
-            .filter_map(|&(uid, prefab)| Some((uid, crate::spawn_group::loadout::spawn_ids(world, prefab)?)))
-            .collect();
+        use crate::spawn_group::{jungle::kit_ids, loadout::spawn_ids};
+        let run = |&(uid, prefab): &(u64, u32)| {
+            let npc = spawn_ids(world, prefab).map(|n| (uid, n));
+            let run = npc.or_else(|| kit_ids(world, prefab).map(|n| (uid - 1, n)));
+            if run.is_none() {
+                tracing::warn!("pins: unseen npc {uid} of prefab {prefab}: no loadout says how many ids it took");
+            }
+            run
+        };
+        let npcs: Vec<(u64, u64)> = pins.stream.ids.unseen_npcs.iter().filter_map(run).collect();
         pins.stream.ids.taken_ids.extend(npcs);
         let mut ids = world.resource_mut::<NetIds>();
         let by_line = &mut pins.stream.ids;
@@ -164,5 +171,4 @@ pub fn reserve(world: &mut World, pins: &[WorldPin], placeable: impl Fn(&World, 
     let reserved: Vec<u64> = pins.iter().filter(|p| placeable(world, p) || unmade(p)).map(|p| p.uid).collect();
     let mut ids = world.resource_mut::<NetIds>();
     reserved.into_iter().for_each(|u| ids.reserve(NetId(u)));
-    reserve_spawns(world);
 }

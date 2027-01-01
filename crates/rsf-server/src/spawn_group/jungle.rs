@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use super::{group_port::post_spawn_wants_jungle_loadout, loadout};
 use crate::math::Vec3;
 use crate::populate::Spawner;
-use crate::truth::{Prefabs, StringPool};
+use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// `EnvironmentType.TrainTunnels | UnderwaterLab | Submarine`
 const INDOORS: u32 = 0x20 | 0x40 | 0x80;
@@ -19,6 +19,16 @@ pub fn post_spawn_process(world: &mut World, e: Entity, at: Vec3) {
     if !sets.is_empty() {
         super::npc::equip_loadout(world, e, &sets);
     }
+}
+
+/// The net ids the kit whose first item holds `tool` takes, from that item's own on: `tool` has the second.
+pub fn kit_ids(world: &World, tool: u32) -> Option<u64> {
+    let defs = world.resource::<ItemDefinitions>();
+    let holds = |l: &loadout::Loadout| {
+        let first = l.items[crate::item::moves::BELT].first().and_then(|i| defs.by_name(&i.shortname));
+        first.is_some_and(|d| d.held_entity == Some(tool) && d.container.is_none())
+    };
+    loadouts(world).iter().find(|l| holds(l)).and_then(|l| loadout::given_ids(defs, l))
 }
 
 fn wants(world: &World, e: Entity, at: Vec3) -> bool {

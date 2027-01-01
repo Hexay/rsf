@@ -72,8 +72,9 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     (`tap_spawns`), and trees known only from `CLIENT_TreeSpawned`, posed by the end save
     (`tree_pins`). Not an island's own: the deep sea's opening spawns them with their island, whose prefab,
     place and yaw are the end save's (`deep_sea`, also cities and ghost ships).
-    Unseen tunnel and underwater dwellers (`NPCSpawner.LateSpawn`, once the navmesh is built) are
-    not spawned, as no record has their pose or draws: only their ids are reserved (`unseen_ids`).
+    Unseen tunnel and underwater dwellers (`NPCSpawner.LateSpawn`, once the navmesh is built), junk pile and
+    roaming scientists are not spawned, as no record has their pose or draws: only their ids are reserved
+    (`unseen_ids`), as many as their loadouts take (`loadout::spawn_ids`, in the jungle `jungle::kit_ids` more).
     Pinned, not ported: each
     `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
     `NetIds::take_next_as`, which passes over ours' own takes when it steps back; reserved from

@@ -140,7 +140,7 @@ pub fn spawn_ids(world: &World, prefab: u32) -> Option<u64> {
 }
 
 /// The net ids [`give`] takes; `None` with an item the definitions lack.
-fn given_ids(defs: &ItemDefinitions, l: &Loadout) -> Option<u64> {
+pub(super) fn given_ids(defs: &ItemDefinitions, l: &Loadout) -> Option<u64> {
     let base = l.give_base.as_deref().map_or(Some(0), |b| given_ids(defs, b))?;
     l.items.iter().flatten().try_fold(base, |n, i| Some(n + crate::item_create::given_ids(defs.by_name(item_name(i))?)))
 }
