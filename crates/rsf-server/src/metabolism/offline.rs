@@ -8,7 +8,9 @@ use bevy_ecs::prelude::*;
 use super::Metabolism;
 use crate::combat::convars::METABOLISM_TICK;
 use crate::entity::invoke_handler::{self, InvokeHandler, Key};
+use crate::entity::net_cached::with_query;
 use crate::entity::player::{Player, flags};
+use crate::entity::{NetId, Networkable};
 
 pub const METHOD: &str = "BasePlayer.OfflineMetabolism";
 
@@ -37,10 +39,13 @@ pub fn handler_run(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    let players: Vec<(Entity, bool, Option<f32>)> = crate::entity::net_cached::with_query::<(Entity, &Player, &Metabolism), (), _>(world, |q, world| {
-        q.iter(world).map(|(e, p, m)| (e, p.has(flags::SLEEPING), m.offline_next)).collect()
-    });
-    for (e, sleeping, next) in players {
+    let mut players: Vec<(NetId, Entity, bool, Option<f32>)> =
+        with_query::<(Entity, &Networkable, &Player, &Metabolism), (), _>(world, |q, world| {
+            q.iter(world).map(|(e, n, p, m)| (n.id, e, p.has(flags::SLEEPING), m.offline_next)).collect()
+        });
+    // the sleepers draw their jitter from one stream
+    players.sort_unstable_by_key(|p| p.0);
+    for (_, e, sleeping, next) in players {
         if invoke_handler::is_invoking(world, e, METHOD) {
             continue;
         }
