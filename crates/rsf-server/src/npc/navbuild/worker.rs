@@ -11,12 +11,13 @@ use rsf_nav::build::tile::{Fail, Knobs, MeshData, Shape, Source};
 use rsf_physics::library::ColliderLibrary;
 
 use super::MapInputs;
+use super::around::{Around, tile_box};
 use super::collect::Collected;
 use super::statics::{Kind, Mesh};
 
 /// `RustNav.numThreads`.
 const NUM_THREADS: usize = 4;
-/// Collected tiles waiting for a worker; the collecting stops there (vanilla's queue has no bound).
+/// Tiles waiting for a worker; the handing out stops there (vanilla's queue has no bound).
 const WAITING: usize = 64;
 
 /// What a tile build reads besides its own sources; none of it changes while workers run.
@@ -31,8 +32,7 @@ pub struct Ctx {
 pub struct Job {
     pub seq: u64,
     pub tile: [i32; 2],
-    /// The entities' part; the map's is the worker's to find.
-    pub got: Collected,
+    pub around: Arc<Around>,
 }
 
 pub struct Done {
@@ -110,11 +110,10 @@ fn run(ctx: &Ctx, todo: &Mutex<Receiver<Job>>, tx: &Sender<Done>) {
     yield_to_the_sim();
     loop {
         let job = todo.lock().unwrap_or_else(PoisonError::into_inner).recv();
-        let Ok(Job { seq, tile, got }) = job else { return };
+        let Ok(Job { seq, tile, around }) = job else { return };
         let built = catch_unwind(AssertUnwindSafe(|| {
-            let b = ctx.grid.expand(ctx.grid.tile_bounds(tile[0], tile[1]));
-            let aabb = (b.min(), b.max());
-            let got = got.over(ctx.inputs.statics_touching(&ctx.lib, &aabb), &ctx.inputs, &aabb);
+            let aabb = tile_box(&ctx.grid, tile);
+            let got = around.tile(&ctx.lib, &aabb).over(ctx.inputs.statics_touching(&ctx.lib, &aabb), &ctx.inputs, &aabb);
             build(&ctx.nav, &ctx.grid, &ctx.inputs, &ctx.lib, &ctx.deep, Knobs::default(), tile, &got)
         }));
         let result = built.unwrap_or_else(|_| {
