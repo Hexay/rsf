@@ -197,6 +197,10 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   This is a pin, not a port: the stop follows `Stopwatch` wall time (probe overhead included),
   which no seed reproduces. Live, all run every frame (a server under budget); replays skip what
   tap FsmQueueTap recorded (`fsm_skip`). Locomotion and montages run every frame either way.
+  After both queues and the swimmers, one pass ticks every enabled agent (`brain/agents.rs`,
+  `RustNavMeshAgent.TickEnabledComponents`), from its own list's end: enable order, a removal
+  moves the last one into the hole. A sleeping animal keeps its agent there, a sleeping scientist
+  doesn't. So no FSM sees another's move of the same frame.
   Brains read vanilla's `Time.time` (`clocks::vanilla::time`, docs/net/replay/STATEDIFF.md § Watch) and make one
   pass per vanilla instant.
 - Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
@@ -214,19 +218,20 @@ Every `ScientistNPC2` (oil rig spawners; puzzle reset respawn) gets a `Sci2Brain
 Scientist2FSM graph, agent bound where it stands (`Navs::bind_at`: the rig's static independent
 navmesh), prefab agent values in `sci2::agent_params` (capture deepsea-npc32). Per frame, at its turn
 in the animals' `defaultWorkQueue` (`animal/brain/queue.rs`: spawn order, a kill swap-removes, a wake
-rejoins at the tail), before the Gen1 brains (`AIThinkManager`): FSM tick then agent tick (vanilla's
-`FSMComponent.BudgetedUpdate` then `RustNavMeshAgent.TickEnabledComponents`; DetClock runs every
-queued FSM), lockstep's clock.
+rejoins at the tail), before the Gen1 brains (`AIThinkManager`): senses, FSM, `NPCNetworking`; its
+agent in the agent pass (§ Work queues above); DetClock runs every queued FSM, lockstep's clock.
 The host owns the world for the tick (`std::mem::take`) and the bound navmesh (moved out of
 `NpcAi`). A patrol point must lie in the `NpcZone` that held the scientist at its spawn (`sci2/zones.rs`,
 truth npczones.json: the oil rigs' floors), and after each move it opens the NPC doors within 3 m
 (`sci2/doors.rs`). Not wired: an opened door's poly flags on a rig's independent navmesh
 (`navbuild/doorflags.rs` writes the default one only, so the path isn't replanned), Heavy's and Shotgun's own
 graphs (both run the plain one), ghost ships' own `NpcZone`s, moving nav spaces (ghost ships).
-Fight (`sci2/tick.rs`): at its turn the senses tick, then the FSM; after the agent, `NpcShootingComponent.Update`
-fires the gun (`sci2/gun.rs` → `guns/server_use.rs`). Serialized values: gen2.json `senses`, npcshooting.json
-(`sci2/fields.rs`). With a target a guard is in DogFight; the states not ported (`Host::not_ported`: Search, Rush,
-GoHide, PopOut, StayInCover, Surprised, Flank, grenades) fail on enter, which the graph answers with DogFight, so a
+Fight (`sci2/tick.rs`): after the whole `ServerMgr.Update`, `NpcShootingComponent.Update` of each guard
+(FSM list order) fires its gun (`sci2/gun.rs` → `guns/server_use.rs`). Serialized values: gen2.json `senses` and
+`fsm.surprised`, npcshooting.json (`sci2/fields.rs`). A new target first surprises a guard: it turns at its agent's
+120°/s (a heavy waits 0.5 s, then 45°/s), firing at the earliest after 0.6 s; then DogFight, where its body snaps to
+the eyes' direction. The states not ported (`Host::not_ported`: Search, Rush, GoHide, PopOut, StayInCover, Flank,
+grenades) fail on enter, which the graph answers with DogFight, so a
 guard out of sight of its target keeps strafing until it forgets it. Barks are silent.
 Tests: `npc_sci2_fight.rs` (`RUST_LOG=rsf_server::npc=debug` prints the states).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and

@@ -78,6 +78,14 @@ fn interested(r: Option<&Rec>) -> Interested {
     }
 }
 
+/// A critter not yet woken (unpaused or on a path) keeps its transform pose ([`Part::woke`]).
+pub(super) fn asleep_pose(parts: &mut super::Parts, tf: [f32; 3]) -> Option<[f32; 3]> {
+    let following = parts.agent.as_ref().is_some_and(|a| a.following);
+    let c = parts.critter.as_mut()?;
+    c.woke |= following;
+    (!c.woke).then_some(tf)
+}
+
 impl Host {
     fn critter(&mut self) -> &mut Part {
         self.parts.critter.get_or_insert_with(Part::default)
@@ -98,14 +106,6 @@ impl Host {
                 c.woke = true;
             }
         }
-    }
-
-    /// A critter not yet woken (unpaused or on a path) keeps its transform pose ([`Part::woke`]).
-    pub(super) fn asleep_pose(&mut self, tf: [f32; 3]) -> Option<[f32; 3]> {
-        let following = self.parts.agent.as_ref().is_some_and(|a| a.following);
-        let c = self.parts.critter.as_mut()?;
-        c.woke |= following;
-        (!c.woke).then_some(tf)
     }
 
     fn set_flag(&mut self, flag: i32, on: bool) {

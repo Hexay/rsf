@@ -13,6 +13,7 @@ mod path;
 pub mod props;
 pub mod rotation;
 mod sample;
+mod shift;
 pub mod space;
 pub mod tick;
 pub mod view;

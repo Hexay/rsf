@@ -60,8 +60,8 @@ impl TargetEnv for Host {
         let now = self.sense_now;
         self.parts.sight.memory.get_mut(id).map(|s| s.is_in_water_cached(&mut probe, now))
     }
-    fn target_lkp(&mut self, height_offset: bool, predict: bool) -> Option<V3> {
-        self.with_senses(|s, senses, w, now| s.find_target_lkp(senses, w, height_offset, predict, false, now))
+    fn target_lkp(&mut self, height_offset: bool, predict: bool, ignore_crouch: bool) -> Option<V3> {
+        self.with_senses(|s, senses, w, now| s.find_target_lkp(senses, w, height_offset, predict, ignore_crouch, now))
     }
     fn entity_position(&mut self, id: u64) -> Option<V3> {
         ServerSight::new(&self.w, &self.ai).body(id).map(|b| b.position)
@@ -103,5 +103,46 @@ impl TargetEnv for Host {
         let t = self.now as f32;
         let params = DestParams { gait: Some(gait), ..DestParams::default() };
         self.agent().is_some_and(|(a, nav): (&mut Agent, _)| a.set_destination_with(nav, dst, auto_braking, params, t))
+    }
+    fn eye_position(&mut self) -> V3 {
+        let at = self.owner_position();
+        super::eye_position(&self.w, self.e, at)
+    }
+    fn pause_agent(&mut self) {
+        if let Some(a) = &mut self.parts.agent {
+            a.pause();
+        }
+    }
+    fn unpause_agent(&mut self) {
+        if let Some((a, nav)) = self.agent() {
+            a.unpause(nav);
+        }
+    }
+    fn move_agent(&mut self, delta: V3) {
+        let Some((a, nav)) = self.agent() else { return };
+        if !a.shift(nav, delta) {
+            return;
+        }
+        let (p, q, can_open) = (a.position, a.rotation, a.p.can_open_doors);
+        super::host::place(&mut self.w, self.e, p, q);
+        super::doors::try_open_doors(&mut self.w, self.e, can_open);
+    }
+    fn angular_speed(&mut self) -> f32 {
+        self.parts.agent.as_ref().map_or(0.0, |a| a.p.angular_speed)
+    }
+    fn set_angular_speed(&mut self, v: f32) {
+        if let Some(a) = &mut self.parts.agent {
+            a.p.angular_speed = v;
+        }
+    }
+    fn shooting_allowed(&mut self) -> bool {
+        self.parts.gun.shooting.allow_shooting
+    }
+    fn allow_shooting(&mut self) {
+        self.parts.gun.shooting.allow_shooting = true;
+    }
+    fn set_shooting(&mut self, allow: bool, accurate: bool) {
+        self.parts.gun.shooting.allow_shooting = allow;
+        self.parts.gun.shooting.allow_being_accurate = accurate;
     }
 }

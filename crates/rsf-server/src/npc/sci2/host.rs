@@ -47,14 +47,6 @@ impl Host {
         (self.parts, self.nav)
     }
 
-    /// `RustNavMeshAgent.Tick` after the FSM's; whether it moved along a path.
-    pub(super) fn agent_tick(&mut self) -> bool {
-        let eye = super::senses::eye_rotation(&self.w, self.e, &self.ai, &mut self.parts, self.sense_now);
-        let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else { return false };
-        a.ext.eye_forward = eye.map(|q| rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]));
-        a.tick(nav, crate::npc::agent_frame(&self.w, self.now as f32))
-    }
-
     pub(super) fn agent(&mut self) -> Option<(&mut Agent, &NavMesh)> {
         Some((self.parts.agent.as_mut()?, self.nav.as_ref()?))
     }
@@ -72,7 +64,7 @@ impl Host {
         r
     }
 
-    // TODO(exact): Search, Rush, GoHide, PopOut, StayInCover, Surprised, Flank, ThrowGrenade, ScriptedNade, Dead.
+    // TODO(exact): Search, Rush, GoHide, PopOut, StayInCover, Flank, ThrowGrenade, ScriptedNade, Dead.
     // `Failure` is their own no-spot-found result, whose transitions lead back to DogFight
     fn not_ported(&self, k: Kind) -> Status {
         tracing::trace!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
@@ -81,7 +73,7 @@ impl Host {
 }
 
 /// The agent moved the body: transform, colliders, grid group, `SendNetworkUpdate_Position`.
-fn place(world: &mut World, e: Entity, p: V3, q: [f32; 4]) {
+pub(super) fn place(world: &mut World, e: Entity, p: V3, q: [f32; 4]) {
     let pos = crate::math::Vec3::new(p[0], p[1], p[2]);
     let r = crate::math::unity::euler_angles(rsf_physics::quat(q[0], q[1], q[2], q[3]));
     let rot = crate::math::Vec3::new(r.x, r.y, r.z);
@@ -132,15 +124,17 @@ impl fsm::Host for Host {
             Kind::PatrolIdle => patrol::idle_enter(self),
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.enter(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.enter(h)),
+            Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.enter(h)),
             k => self.not_ported(k),
         }
     }
 
-    fn update(&mut self, _: &str, s: &mut Kind, _: f32) -> Status {
+    fn update(&mut self, _: &str, s: &mut Kind, dt: f32) -> Status {
         match *s {
             Kind::Nothing | Kind::PatrolIdle => Status::NONE,
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.update(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.update(h)),
+            Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.update(h, dt)),
             k => self.not_ported(k),
         }
     }
@@ -150,6 +144,7 @@ impl fsm::Host for Host {
             Kind::PatrolIdle => patrol::idle_exit(self),
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.exit(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.exit(h)),
+            Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.exit(h)),
             _ => {}
         }
     }
