@@ -82,6 +82,7 @@ pub fn frame(world: &mut World) {
             }
         }
     });
+    npc_contacts(world, &found);
     let changed: Vec<Entity> = with_query::<(Entity, &mut Vehicle), (), _>(world, |q, world| {
         let mut changed = Vec::new();
         for (e, mut v) in q.iter_mut(world) {
@@ -97,13 +98,30 @@ pub fn frame(world: &mut World) {
     }
 }
 
+/// The NPC players' step; who is in no zone has no entry.
+fn npc_contacts(world: &mut World, found: &[(Entity, usize)]) {
+    let mut now: std::collections::BTreeMap<Entity, Vec<usize>> = world.get_resource::<SafeZones>().into_iter().flat_map(|z| z.1.keys()).map(|&e| (e, Vec::new())).collect();
+    for &(e, zone) in found.iter().filter(|f| crate::npc::is(world, f.0)) {
+        now.entry(e).or_default().push(zone);
+    }
+    if now.is_empty() {
+        return;
+    }
+    if let Some(mut z) = world.get_resource_mut::<SafeZones>() {
+        for (e, n) in now {
+            z.1.entry(e).or_default().advance(n);
+        }
+        z.1.retain(|_, c| !(c.inside.is_empty() && c.seen.is_empty()));
+    }
+}
+
 /// port: BaseEntity.InSafeZone (BasePlayer: server side) — a zone trigger holding `e` whose
 /// height checks pass at its position.
 #[crate::probe::hit]
 pub fn in_safe_zone(world: &World, e: Entity) -> bool {
-    let inside = world.get::<Player>(e).map(|p| &p.safe_zones.inside).or_else(|| world.get::<Vehicle>(e).map(|v| &v.safe_zones.inside));
-    let Some(inside) = inside.filter(|i| !i.is_empty()) else { return false };
     let Some(zones) = world.get_resource::<SafeZones>() else { return false };
+    let own = world.get::<Player>(e).map(|p| &p.safe_zones).or_else(|| world.get::<Vehicle>(e).map(|v| &v.safe_zones));
+    let Some(inside) = own.or_else(|| zones.1.get(&e)).map(|c| &c.inside).filter(|i| !i.is_empty()) else { return false };
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     inside.iter().filter_map(|&i| zones.0.get(i)).any(|z| z.passes_height_checks(pos))
 }
