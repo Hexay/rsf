@@ -94,6 +94,11 @@ pub fn start_empty(world: &World) {
     BOOT.set(Some(Boot { world: world.id(), kept: HashMap::new() }));
 }
 
+/// Caches off, every one dropped.
+pub(super) fn stop() {
+    BOOT.set(None);
+}
+
 crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "_SaveCache",
