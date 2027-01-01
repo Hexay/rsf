@@ -1,6 +1,6 @@
 //! `BaseBoat.CheckDriftToShore`: an unattended boat far from shore jumps up to
 //! `drift_speed × 120` m towards it every 120 s once its timer is past 7200 s. The direction and
-//! distance come from truth's coarse shore map (`rsf_vehicle::shore`, [`ShoreMap`]); the blocking
+//! distance come from the world's coarse shore map (`rsf_vehicle::shore`, [`ShoreMap`]); the blocking
 //! sweep is ours' physics. See docs/server/VEHICLES.md § Shore drift.
 
 use bevy_ecs::prelude::*;
@@ -13,7 +13,10 @@ use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
+use crate::math::distance_field::job_workers;
 use crate::truth::Prefabs;
+use crate::world::layers::TerrainLayers;
+use crate::world::shore_map;
 
 pub const CHECK: &str = "BaseBoat.CheckDriftToShore";
 const TRACE_MASK: i32 = 1_235_583_233;
@@ -60,7 +63,7 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// Truth's `shore.<size>.<seed>.bin` of the loaded world.
+/// The loaded world's shore map ([`load`]).
 #[derive(Resource, Debug)]
 pub struct ShoreMap(pub Shore);
 
@@ -71,12 +74,20 @@ fn set_zero(world: &mut World, e: Entity, zero: f32) {
     }
 }
 
-/// Loads the world's shore map from the truth dir; without one boats never drift.
-pub fn load(world: &mut World) {
+/// The world's shore map: truth's dump of it, else worked out from the map's `layers` (`world::shore_map`).
+pub fn load(world: &mut World, layers: Option<&TerrainLayers>) {
     let Some(w) = world.get_resource::<crate::world::WorldInfo>() else { return };
-    let (size, seed) = (w.size, w.seed);
-    let dir = world.resource::<crate::config::ServerConfig>().truth.clone();
-    match Shore::load_world(&dir, size, seed) {
+    let file = world.resource::<crate::config::ServerConfig>().truth.join(format!("shore.{}.{}.bin", w.size, w.seed));
+    let shore = match (file.exists(), layers) {
+        (false, Some(layers)) => {
+            let started = std::time::Instant::now();
+            let shore = shore_map::of_world(w.seed, &w.height, layers, job_workers());
+            tracing::info!("shore map worked out in {:.1} s", started.elapsed().as_secs_f32());
+            Ok(shore)
+        }
+        _ => Shore::load(&file),
+    };
+    match shore {
         Ok(s) => {
             world.insert_resource(ShoreMap(s));
         }
