@@ -52,20 +52,6 @@ impl Grids {
         Grids(v)
     }
 
-    /// `of` over a read-only world, every animal included.
-    pub fn of_read(world: &World) -> Grids {
-        let mut v: Vec<_> = world
-            .iter_entities()
-            .filter_map(|r| {
-                let (n, t) = (r.get::<Networkable>()?, r.get::<Transform>()?);
-                let brain = if r.contains::<Player>() { false } else { r.contains::<Npc>() || crate::animal::is(world, r.id()).then_some(true)? };
-                Some((brain, cell(t.position.x), cell(t.position.z), n.id.0))
-            })
-            .collect();
-        v.sort_unstable();
-        Grids(v)
-    }
-
     /// `GetPlayersAndBrainsInSphere(p, r, DistanceCheckType.None)`: every player, then every
     /// brain, in the grid cells the square around `p` touches, cell by cell (x outer, z inner).
     /// Within a cell vanilla's order is its HashSet's; ours goes by net id.
@@ -77,7 +63,7 @@ impl Grids {
 
 /// Before the FSM tick: the sense tick when its refresh interval has passed; true when its
 /// `onFireMelee` fired.
-pub fn perceive(world: &mut World, e: Entity, ai: &mut Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) -> bool {
+pub(super) fn perceive(world: &mut World, e: Entity, ai: &mut Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) -> bool {
     if now < parts.sight.next_refresh {
         return false;
     }
@@ -94,7 +80,7 @@ pub fn perceive(world: &mut World, e: Entity, ai: &mut Ai, grids: &Grids, parts:
 /// `perceive` without the OnNpcTarget asks (the answers given stand) or a navmesh (no food is on it).
 /// `observer(senses, player, deltaTime)` is the brain's `ISenseObserver`.
 #[allow(clippy::too_many_arguments)]
-pub fn sense_observed(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64, observer: impl FnMut(&mut Senses, u64, f32)) {
+pub(super) fn sense_observed(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64, observer: impl FnMut(&mut Senses, u64, f32)) {
     if now < parts.sight.next_refresh {
         return;
     }

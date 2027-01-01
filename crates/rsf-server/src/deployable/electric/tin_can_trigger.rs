@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::{Obb, QueryFilter, Vec3, Volume, v3};
 
-use super::tin_can::{is_tin_can, trigger_alarm};
+use super::tin_can::{TIN_CAN, trigger_alarm};
 use crate::deployable::ctx;
 use crate::deployable::small::entities_port::{TinCanTrigger, WireOutcome, WireTouch, tin_can_on_object_added};
 use crate::entity::bounds::{position, rotation_of};
@@ -37,10 +37,7 @@ struct Trips(BTreeMap<u64, Trip>);
 struct Cans(Vec<(u64, Entity)>);
 
 fn cans(world: &mut World) -> Cans {
-    let all: Vec<_> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
-    let mut cans: Vec<_> = all.into_iter().filter(|&(_, e)| is_tin_can(world, e)).collect();
-    cans.sort_unstable();
-    Cans(cans)
+    Cans(crate::entity::net_cached::of_prefabs(world, |p| p.is(TIN_CAN)))
 }
 
 /// `wireOrigin.position`

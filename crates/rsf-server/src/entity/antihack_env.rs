@@ -12,7 +12,7 @@ use rustc_hash::FxHashMap;
 
 use super::Networkable;
 use super::cast_noclip::Casting;
-use super::net_cached::{net_cached, with_query};
+use super::net_cached::net_cached;
 use crate::physics::Physics;
 
 pub struct ServerEnv {
@@ -34,9 +34,10 @@ struct Excluding {
 fn excluding(world: &mut World, library: &Arc<ColliderLibrary>) -> Arc<Excluding> {
     net_cached(world, Arc::as_ptr(library) as usize, |world| Excluding {
         _library: library.clone(),
-        owners: with_query::<&Networkable, (), _>(world, |q, w| {
-            q.iter(w).filter(|n| library.has_excludes(n.prefab_id)).map(|n| (super::colliders::owner(n.id), n.prefab_id)).collect()
-        }),
+        owners: super::net_cached::of_prefab_ids(world, |id| library.has_excludes(id))
+            .into_iter()
+            .filter_map(|(id, e)| Some((super::colliders::owner(super::NetId(id)), world.get::<Networkable>(e)?.prefab_id)))
+            .collect(),
     })
 }
 

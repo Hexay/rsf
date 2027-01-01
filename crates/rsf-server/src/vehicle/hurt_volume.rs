@@ -93,15 +93,7 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
 /// Vehicles whose prefab has hurt triggers, in net id order.
 pub(super) fn hosts(world: &mut World) -> Vec<(u64, Entity)> {
     let candidates = net_cached(world, HostsKey, |world| {
-        let mut q = world.query::<(Entity, &Networkable)>();
-        let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
-        let mut v: Vec<(u64, Entity)> = q
-            .iter(world)
-            .filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.hurt_triggers.is_empty()))
-            .map(|(e, n)| (n.id.0, e))
-            .collect();
-        v.sort_unstable();
-        v
+        crate::entity::net_cached::of_prefabs(world, |p| !p.components.hurt_triggers.is_empty())
     });
     // a balloon is no BaseVehicle
     let hurts = |e: Entity| world.get::<super::Vehicle>(e).is_some() || world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Balloon);

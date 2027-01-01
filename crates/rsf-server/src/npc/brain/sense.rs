@@ -8,8 +8,10 @@ use rsf_npc::senses::{Facts, SenseHost};
 
 use super::Live;
 use super::host::{pv, v};
+use crate::entity::net_cached::with_query;
 use crate::entity::player::{Player, model_flags};
 use crate::entity::{Networkable, Transform, bounds};
+use crate::npc::Npc;
 
 /// The server tree's grid (`Spatial.Grid`, 32 m cells over 8096 m).
 const CELL: f32 = 32.0;
@@ -19,6 +21,24 @@ fn cell(x: f32) -> i32 {
     crate::math::cast::f32_i32((x + GRID_WORLD * 0.5) / CELL).mono_clamp(0, (GRID_WORLD / CELL + 0.5) as i32 - 1) // as-ok: constants
 }
 
+/// The players or brains (NPCs are both) within `range` of `p` but `me`, in grid order (cell x, cell z; net id
+/// within a cell, vanilla's is HashSet order).
+pub fn in_sphere(world: &mut World, me: Entity, p: V3, range: f32, brains: bool) -> Vec<u64> {
+    let near = |(e, n, t): (Entity, &Networkable, &Transform)| {
+        (e != me && distance(v(t.position), p) <= range).then(|| (cell(t.position.x), cell(t.position.z), n.id.0))
+    };
+    let mut out: Vec<(i32, i32, u64)> = with_query::<(Entity, &Networkable, &Transform), With<Npc>, _>(world, |q, w| q.iter(w).filter_map(near).collect());
+    if brains {
+        let animals = crate::animal::brain::scan::animals(world);
+        let w = &*world;
+        out.extend(animals.iter().filter(|&&e| !crate::npc::is(w, e)).filter_map(|&e| near((e, w.get(e)?, w.get(e)?))));
+    } else {
+        with_query::<(Entity, &Networkable, &Transform), (With<Player>, Without<Npc>), _>(world, |q, w| out.extend(q.iter(w).filter_map(near)));
+    }
+    out.sort_unstable();
+    out.into_iter().map(|k| k.2).collect()
+}
+
 impl Live<'_> {
     pub(super) fn eyes(&self) -> V3 {
         pv(bounds::eyes_position(self.w, self.e))
@@ -26,23 +46,6 @@ impl Live<'_> {
 
     pub(super) fn body_forward(&self) -> V3 {
         pv(crate::combat::player::body_forward(self.w, self.e))
-    }
-
-    /// Players or brains within `range` of `p`, in grid order (cell x, cell z; net id within a
-    /// cell, vanilla's is HashSet order).
-    fn in_sphere(&mut self, p: V3, range: f32, brains: bool) -> Vec<u64> {
-        let mut q = self.w.query::<(Entity, &Networkable, &Transform)>();
-        let w = &*self.w;
-        let me = self.e;
-        let mut out: Vec<(i32, i32, u64)> = q
-            .iter(w)
-            .filter(|&(e, ..)| e != me)
-            .filter(|(e, ..)| crate::npc::is(w, *e) || if brains { crate::animal::is(w, *e) } else { w.get::<Player>(*e).is_some() })
-            .filter(|(_, _, t)| distance(v(t.position), p) <= range)
-            .map(|(_, n, t)| (cell(t.position.x), cell(t.position.z), n.id.0))
-            .collect();
-        out.sort_unstable();
-        out.into_iter().map(|k| k.2).collect()
     }
 
     /// `IAIAttack.CanSeeTarget`: ScarecrowNPC's centre-to-centre `IsVisible`, else
@@ -109,10 +112,10 @@ impl SenseHost for Live<'_> {
         })
     }
     fn players_in_sphere(&mut self, pos: V3, range: f32) -> Vec<u64> {
-        self.in_sphere(pos, range, false)
+        in_sphere(self.w, self.e, pos, range, false)
     }
     fn brains_in_sphere(&mut self, pos: V3, range: f32) -> Vec<u64> {
-        self.in_sphere(pos, range, true)
+        in_sphere(self.w, self.e, pos, range, true)
     }
     fn in_safe_zone(&mut self, id: u64) -> bool {
         rsf_npc::host::Host::in_safe_zone(self, id)

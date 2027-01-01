@@ -14,7 +14,7 @@ use crate::entity::saved::Restored;
 use crate::math::unity::{distance_v, normalized_v};
 use crate::physics::Physics;
 
-const TIN_CAN: &str = "TinCanAlarm";
+pub(super) const TIN_CAN: &str = "TinCanAlarm";
 /// `RPC_SetEndPoint`'s reach from the eyes.
 const ARM_REACH: f32 = 3.0;
 const MAX_WIRE_LENGTH: f64 = 6.0;
