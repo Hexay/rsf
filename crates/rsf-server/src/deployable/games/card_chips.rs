@@ -79,7 +79,7 @@ pub fn draw(world: &mut World, n: i32) -> i32 {
         return 0;
     }
     if crate::populate::pinned::active(world) || crate::determinism::det(world) {
-        return crate::rand::range_int(world, SHUFFLE, 0, n);
+        return crate::rand::shared::outside_range_int(world, "StackOfCards", SHUFFLE, 0, n);
     }
     os_below(n)
 }
