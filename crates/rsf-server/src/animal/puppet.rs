@@ -11,6 +11,7 @@ use bevy_ecs::prelude::*;
 
 use super::chicken::{EggPin, spawn_egg};
 use super::pins::{AnimalPin, BitePin, RpcPin, Step, hex};
+use super::shadow::Track;
 use crate::entity::groups::switch_group;
 use crate::entity::inventory::UPDATED_ITEM_CONTAINER;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
@@ -31,6 +32,8 @@ enum Event {
     Step(Step),
     Leave,
     Regroup(u32),
+    /// A switch nobody received, before its first sighting: its recorded states lie seconds apart.
+    Unseen(u32),
     Rpc(RpcPin),
     /// An NPC's later snapshot (`npc::apply_snapshot`); whether it sends itself (else its step does).
     Snap(String, bool),
@@ -49,6 +52,8 @@ struct Puppet {
     events: VecDeque<(f64, Event)>,
     /// Vanilla's frame (`Time.time`) of its first snapshot to anyone.
     first_tt: Option<f32>,
+    /// It was posed at the start, or an event of it ran.
+    begun: bool,
     /// `Time.time` its pinned death clip's wait ends (`super::death_clip`).
     death_due: Option<f64>,
 }
@@ -173,6 +178,8 @@ pub fn init(world: &mut World) {
         start: n.start,
         ..Default::default()
     });
+    // Only one born inside the window follows its unseen switches: the others wait hidden.
+    pins.pins.iter_mut().filter(|p| entity(world, p.uid).is_some()).for_each(|p| p.unseen.clear());
     for p in pins.pins.iter().cloned().chain(roots) {
         if let Some(e) = entity(world, p.uid) {
             match &p.start {
@@ -195,7 +202,7 @@ pub fn init(world: &mut World) {
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
         extra.extend(p.first.map(|t| (t, Event::Show(p.first_tt))));
         extra.extend(p.ahead.iter().skip(1).map(|&(t, a)| (t, Event::Ahead(a))));
-        let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
+        let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs, ..Default::default() };
         list.push(puppet(a, extra));
     }
     for t in throws {
@@ -266,9 +273,10 @@ fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
     events.extend(p.track.into_iter().map(|s| (s.t, Event::Step(s))));
     events.extend(p.leaves.into_iter().map(|t| (t, Event::Leave)));
     events.extend(p.regroups.into_iter().map(|r| (r.t, Event::Regroup(r.group))));
+    events.extend(p.unseen.into_iter().map(|r| (r.t, Event::Unseen(r.group))));
     events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
     events.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Puppet { uid: p.uid, events: events.into(), first_tt, death_due: None }
+    Puppet { uid: p.uid, events: events.into(), first_tt, begun: p.start.is_some(), death_due: None }
 }
 
 /// Puppet `uid`'s pinned death clip landed: its wait ends at `due`.
@@ -289,7 +297,7 @@ pub fn next_due(world: &World) -> Option<Duration> {
     let p = world.get_resource::<Puppets>()?;
     let start = p.start?;
     // Gotcha: a regroup deadline splits frames (ballista-r10 probes 972→1106: same-frame RPCs reordered).
-    let timed = |ev: &Event| !matches!(ev, Event::Regroup(_) | Event::Step(Step { group: None, .. }));
+    let timed = |ev: &Event| !matches!(ev, Event::Regroup(_) | Event::Unseen(_) | Event::Step(Step { group: None, .. }));
     let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
     let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
     Some(at(start, t))
@@ -346,7 +354,9 @@ pub fn frame(world: &mut World) {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
             while a.events.front().is_some_and(|(t, _)| due_at(*t)) {
-                due.extend(a.events.pop_front().map(|(t, ev)| (sent_at(t, &ev), a.uid, ev)));
+                let Some((t, ev)) = a.events.pop_front() else { break };
+                a.begun |= !matches!(ev, Event::Unseen(_));
+                due.push((sent_at(t, &ev), a.uid, ev));
             }
         }
         while p.bites.front().is_some_and(|b| due_at(b.t)) {
@@ -363,7 +373,7 @@ pub fn frame(world: &mut World) {
         match ev {
             Event::Step(s) => step(world, e, &s),
             Event::Leave => hide(world, e),
-            Event::Regroup(g) => regroup(world, e, g),
+            Event::Regroup(g) | Event::Unseen(g) => regroup(world, e, g),
             Event::Rpc(r) => {
                 rpc_to_group(world, e, r.name, hex(&r.args));
                 super::death_clip::pinned(world, e, uid, &r);
@@ -382,7 +392,7 @@ pub fn frame(world: &mut World) {
     for egg in eggs {
         spawn_egg(world, &egg);
     }
-    super::shadow::frame(world, tracked);
+    super::shadow::frame(world, track);
 }
 
 /// An event's recorded time: a snapshot step's own stamp, else its queue time `t`.
@@ -407,11 +417,17 @@ pub fn land_late_bites(world: &mut World) {
     }
 }
 
-/// Pinned steps still to come for `uid` (its track is not spent).
-fn tracked(world: &World, uid: u64) -> bool {
-    world.get_resource::<Puppets>().is_some_and(|p| {
-        p.list.iter().any(|a| a.uid == uid && a.events.iter().any(|(_, ev)| matches!(ev, Event::Step(_))))
-    })
+/// `uid`'s track: spent once no pinned step is to come.
+fn track(world: &World, uid: u64) -> Track {
+    let Some(p) = world.get_resource::<Puppets>() else { return Track::Spent };
+    let own = || p.list.iter().filter(|a| a.uid == uid);
+    if !own().any(|a| a.events.iter().any(|(_, ev)| matches!(ev, Event::Step(_)))) {
+        Track::Spent
+    } else if own().any(|a| a.begun) {
+        Track::Running
+    } else {
+        Track::Waiting
+    }
 }
 
 fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
@@ -508,7 +524,8 @@ const FLUSH_SPREAD: Duration = Duration::from_millis(4);
 fn spawn_step(world: &World, e: Entity, s: &Step) -> bool {
     let Some(net) = world.get::<Networkable>(e) else { return false };
     let first_tt = world.get_resource::<Puppets>().and_then(|p| p.list.iter().find(|a| a.uid == net.id.0)?.first_tt);
-    !s.cached && net.creation_frame != 0 && s.tt.is_some() && s.tt == first_tt
+    let born_before = || super::shadow::born(world, net.id.0).is_some_and(|b| s.tt.is_some_and(|tt| b.tt < tt));
+    !s.cached && net.creation_frame != 0 && s.tt.is_some() && s.tt == first_tt && !born_before()
 }
 
 /// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].

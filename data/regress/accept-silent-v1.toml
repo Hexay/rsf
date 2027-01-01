@@ -1,0 +1,49 @@
+note = "17 commands older recordings hold only refused or silent"
+source = "out/botfarm/accept-silent-v1/r1"
+area = "accept"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+]
+console = false
+
+[files]
+"probe.jsonl" = "aca5ae9f6a96e8c35986ba3ac918a546905f2d450ec43c4a124a3dc85bfcec4b"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "904949c5d8f479656985bbaeabcaea71e535de279f9fa41a838251499a3ea111"
+"tap.jsonl" = "ee4b23293bb35711db9830b6d9edfcde006563ed38b3fc9b611fe364f5e6532c"
+"vanilla.log" = "1e93cff52fe476df02b56c0e83ac9bf5d83e24e19c7b920a2efe34509b64fe0b"
+"window.blueprints.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.blueprints.db-wal" = "80902d226e2dd69f81086ea91d161589c69a7eaa4e2e62a4e79c1ae5ce14d1c9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "5081361b1277df8be18d111f6fb2ba9a56884a2a2950d38f6a9acb802b809a06"
+"window.emoji.readme.txt" = "b05acb67df6dd6c7cfd71b8b3664efc981d0aa5bdd76e9cccf00e079c695b2af"
+"window.emoji.smile.png" = "1b1cde7e7373f43460e8429463a0f2c04cdb2f44e68cfbbb738aa83c31bb063a"
+"window.emoji.toowide.png" = "9e6ceb74953da49ce484d36e61acd926ee4bd910f7f8931f49676521e44a9462"
+"window.emoji.wave.jpg" = "2b01b21d2cf7e50fa5214e68d49046489bb1f49ba4495531b1e3c8d32b95fc5b"
+"window.end.sav" = "3ddd90cccd5d72c53a9b5b9b8ae81317e43c1c95b593437354d30b5bbd33a0dd"
+"window.files.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.files.db-wal" = "eac9922da9e61cbe38d573b634694749cfeedad4af61742f22d8d58cedb193be"
+"window.navmesh" = "aabc1284df8ea8a14ae3bc029affded080f09434cfd73131588e8edfcaf4f58f"
+"window.sav" = "d2d58019fed47818d016c8d8454e2b415cd11ad1a7585d366858a25d661d9b7d"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 70
+max_payload_diffs = 5
+absent = []
+causes = [
+    "ConsoleCommand missing destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc cancelrotate extra rpc updateditemcontainer @ gearbox: -",
+]
