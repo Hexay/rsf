@@ -235,6 +235,33 @@ fn a_sleepers_next_tick_takes_its_recorded_jitter() {
     assert!((next - first - 1.0 - jitter).abs() < 1e-4, "{first} → {next}, jitter {jitter}");
 }
 
+/// Sleepers share one stream past the recording: who draws first is their net id's, not the ECS storage's.
+#[test]
+fn sleepers_draw_their_jitter_in_net_id_order() {
+    #[derive(bevy_ecs::prelude::Component)]
+    struct StoredLast;
+    let next = |last: usize| {
+        let mut f = fight();
+        let both = [1, 2].map(|c| player(&f.h, c));
+        let w = f.h.sim.world_mut();
+        for e in both {
+            let mut p = w.get_mut::<Player>(e).unwrap();
+            p.owner = None;
+            p.set(crate::entity::player::flags::SLEEPING, true);
+        }
+        // once both have a `Metabolism`, whose insert would put them back in order
+        f.h.advance(PERIOD);
+        f.h.sim.world_mut().entity_mut(both[last]).insert(StoredLast);
+        for _ in 0..18 {
+            f.h.advance(PERIOD);
+        }
+        both.map(|e| metabolism(&f.h, e).offline_next.unwrap())
+    };
+    let in_order = next(1);
+    assert_ne!(in_order[0], in_order[1], "two draws");
+    assert_eq!(in_order, next(0));
+}
+
 /// GetUnmountedWaterFactor against the ocean at rest: feet 1 m under the surface wet the
 /// standing capsule to InverseLerp(−1, 0.8, 0) (wetness jumps to it, nothing dries it while
 /// still in), and the wet core targets 34 × wetness colder; out of the water the player stays dry.

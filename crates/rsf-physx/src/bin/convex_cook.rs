@@ -37,27 +37,8 @@ fn vanilla(h: &Value) -> Hull {
         polygons: h["polygons"].as_array().map(|a| a.iter().map(words).collect()).unwrap_or_default(),
         index: h["index"].as_array().map(|a| a.iter().map(|b| b.as_u64().unwrap_or(0) as u8).collect()).unwrap_or_default(),
         mass_info: words(&h["massInfo"]),
+        tables: None,
     }
-}
-
-/// The fields of `a` and `b` that differ.
-fn diff(a: &Hull, b: &Hull) -> Vec<&'static str> {
-    let mut d = Vec::new();
-    for (name, same) in [
-        ("aabb", a.aabb == b.aabb),
-        ("com", a.com == b.com),
-        ("nbEdges", a.nb_edges == b.nb_edges),
-        ("internal", a.internal == b.internal),
-        ("vertices", a.vertices == b.vertices),
-        ("polygons", a.polygons == b.polygons),
-        ("index", a.index == b.index),
-        ("massInfo", a.mass_info == b.mass_info),
-    ] {
-        if !same {
-            d.push(name);
-        }
-    }
-    d
 }
 
 fn points(flat: &[u32]) -> Vec<[f32; 3]> {
@@ -181,7 +162,7 @@ fn main() {
         for src in &srcs {
             for cfg in &cfgs {
                 let Some(got) = world.cook_convex(src, cfg) else { continue };
-                let d = diff(&got, &want);
+                let d = got.diff(&want);
                 if d.is_empty() {
                     equal.push(format!("{:#x}/{}", cfg.convex_flags, cfg.build_gpu_data));
                 }

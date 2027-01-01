@@ -54,7 +54,7 @@ pub use destroy::on_destroy;
 const DROP_ITEMS: &str = "DropUtil.DropItems";
 use crate::truth::loot::LootTables;
 use crate::truth::{ItemDefinitions, Prefabs};
-pub(crate) use fill::{apply_npc_loot, fill_loot};
+pub(crate) use fill::{HUMAN_SITE, apply_npc_loot, fill_loot};
 pub use place::{move_or_remove, move_to, move_to_gated};
 pub(crate) use place::move_to_with;
 pub(crate) use spawn::spawn_items;

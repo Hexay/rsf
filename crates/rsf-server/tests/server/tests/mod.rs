@@ -35,6 +35,7 @@ mod boat_netting;
 mod boat_parts;
 #[cfg(feature = "physx")]
 mod boat_push;
+mod boat_release;
 mod boat_wheel;
 mod building;
 mod accessories;
@@ -131,6 +132,7 @@ mod car_modules_move;
 mod camper_loot;
 mod seat_choice;
 mod horse_claim;
+mod horse_corpse;
 #[cfg(feature = "physx")]
 mod horse_food;
 mod horse_hitch;
@@ -164,6 +166,8 @@ mod npc_points;
 mod npc_door_navmesh;
 mod npc_dwelling_restart;
 mod npc_ship_navmesh;
+#[cfg(feature = "physx")]
+mod npc_sci2_fight;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npc_near;
@@ -438,6 +442,7 @@ mod persist_background;
 mod persist_loaded;
 mod pings;
 mod pinned_point_effect;
+mod pinned_views;
 mod persist_vanilla;
 mod pins;
 mod plugin_moves;
@@ -463,6 +468,8 @@ mod worn_contents;
 mod fuse_box_message;
 mod fuse_box_real;
 mod scene_files;
+mod scientist2_corpse;
+mod heavy_loot;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;

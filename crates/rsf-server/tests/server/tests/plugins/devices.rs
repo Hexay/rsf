@@ -121,7 +121,7 @@ fn fired_and_drink(h: &mut Harness, p: Entity) {
 fn corpse_populate(h: &mut Harness, p: Entity) {
     let w = h.sim.world_mut();
     let mut box_of = |slots| ItemContainer::server_initialize(w.resource_mut::<NetIds>().take().0, slots, 0, 0, Accept::Any);
-    let containers = [box_of(24), box_of(8), box_of(6)];
+    let containers = vec![box_of(24), box_of(8), box_of(6)];
     let id = w.resource_mut::<NetIds>().take();
     let net = Networkable { id, prefab_id: CORPSE, group: None, creation_frame: 0 };
     let tf = Transform { position: crate::math::Vec3::new(5.0, 10.0, 0.0), rotation: crate::math::Vec3::ZERO };

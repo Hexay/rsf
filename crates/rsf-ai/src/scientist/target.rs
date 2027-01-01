@@ -1,0 +1,165 @@
+//! What the fight reads of the senses and the target ([`TargetEnv`]), and the guards over it
+//! (`Trans_*.EvaluateInternal`).
+
+use super::patrol::ScientistEnv;
+use super::{Leaf, Voiceline};
+use crate::animal::env::Gait;
+use crate::math::{self, V3};
+use crate::vision::Status;
+
+/// `FSMPayload` (its `hitInfo` has no reader in these graphs' ported states).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Payload {
+    pub position: Option<V3>,
+    pub entity: Option<u64>,
+}
+
+pub trait TargetEnv: ScientistEnv {
+    /// `Senses.FindTarget`.
+    fn find_target(&mut self) -> Option<u64>;
+    /// `Senses.GetVisibilityStatus`.
+    fn visibility_status(&mut self, id: u64) -> Option<Status>;
+    /// `status.TryConsumeSurprise()` on the kept status; `None` = no status.
+    fn consume_surprise(&mut self, id: u64) -> Option<bool>;
+    /// `status.isInWaterCached` on the kept status; `None` = no status.
+    fn in_water_cached(&mut self, id: u64) -> Option<bool>;
+    /// `Senses.FindTargetLKP(out lkp, applyHeightOffset, predict)`.
+    fn target_lkp(&mut self, height_offset: bool, predict: bool) -> Option<V3>;
+    /// `target.transform.position`.
+    fn entity_position(&mut self, id: u64) -> Option<V3>;
+    fn non_npc_player(&mut self, id: u64) -> bool;
+    /// `player.IsRunning()`.
+    fn is_running(&mut self, player: u64) -> bool;
+    /// `BaseCombatEntity.healthFraction`; `None` = not one.
+    fn health_fraction(&mut self, id: u64) -> Option<f32>;
+    /// `lastDealtDamageTo == target && SecondsSinceDealtDamage < seconds`.
+    fn dealt_damage_within(&mut self, target: u64, seconds: f32) -> bool;
+    /// A main or belt item whose gun takes `Trans_TargetIsUndergeared`'s ammo.
+    fn has_high_level_weapon(&mut self, player: u64) -> bool;
+    /// `Owner.transform.position`.
+    fn owner_position(&mut self) -> V3;
+    /// `Shooting.IsReloading()`.
+    fn is_reloading(&mut self) -> bool;
+    fn blackboard_has(&mut self, key: &str) -> bool;
+    /// `BarkComponent.PlayVoicelineFromCategory`.
+    fn bark(&mut self, line: Voiceline);
+    /// `Agent.WorldToNavDirection`.
+    fn world_to_nav_dir(&mut self, d: V3) -> V3;
+    /// `Agent.SetDestinationWithParams(dst, autoBraking, gait)` (nav space).
+    fn set_destination(&mut self, dst: V3, auto_braking: bool, gait: Gait) -> bool;
+}
+
+fn target_status(e: &mut impl TargetEnv) -> Option<Status> {
+    let t = e.find_target()?;
+    e.visibility_status(t)
+}
+
+/// port: Rust.Ai.Gen2.Trans_TargetIsLowHealth.EvaluateInternal
+/// (the graph's: `maxHealthFraction` 0.5, `requireDamagedByUs`, 5 s.)
+fn target_is_low_health(e: &mut impl TargetEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_TargetIsLowHealth.EvaluateInternal");
+    let Some(t) = e.find_target() else { return false };
+    e.health_fraction(t).is_some_and(|h| h <= 0.5) && e.dealt_damage_within(t, 5.0)
+}
+
+/// port: Rust.Ai.Gen2.Trans_IsFlankedByTarget.EvaluateInternal
+fn is_flanked(e: &mut impl TargetEnv, previous: &mut Option<V3>) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsFlankedByTarget.EvaluateInternal");
+    let Some(lkp) = e.target_lkp(true, false) else { return false };
+    let at = e.owner_position();
+    if let Some(p) = *previous
+        && math::distance(p, lkp) > 2.0
+        && rsf_unity::arr::angle(math::sub(lkp, at), math::sub(p, at)) > 75.0
+    {
+        return true;
+    }
+    *previous = Some(lkp);
+    false
+}
+
+/// port: Rust.Ai.Gen2.Trans_IsTargetLkpInOurZone.EvaluateInternal
+fn lkp_in_our_zone(e: &mut impl TargetEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsTargetLkpInOurZone.EvaluateInternal");
+    let Some(lkp) = e.target_lkp(false, false) else { return false };
+    if e.in_zone(lkp) {
+        return true;
+    }
+    e.bark(Voiceline::Hold);
+    false
+}
+
+/// port: Rust.Ai.Gen2.Trans_IsFlankedByTarget.OnStateEnter
+pub fn leaf_enter(e: &mut impl TargetEnv, leaf: &mut Leaf) {
+    if let Leaf::IsFlankedByTarget { previous } = leaf {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsFlankedByTarget.OnStateEnter");
+        *previous = e.target_lkp(true, false);
+    }
+}
+
+/// port: Rust.Ai.Gen2.Trans_Bark.OnTransitionTaken
+pub fn leaf_taken(e: &mut impl TargetEnv, leaf: &Leaf) {
+    if let Leaf::Bark(line) = leaf {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_Bark.OnTransitionTaken");
+        e.bark(*line);
+    }
+}
+
+/// The vector cover's name of a leaf whose body is one line of [`eval`].
+fn hit_name(leaf: &Leaf) -> Option<&'static str> {
+    Some(match leaf {
+        Leaf::CanSeeTarget => "Rust.Ai.Gen2.Trans_CanSeeTarget.EvaluateInternal",
+        Leaf::TargetLkpInRange { .. } => "Rust.Ai.Gen2.Trans_TargetLkpInRange.EvaluateInternal",
+        Leaf::TargetSurprised => "Rust.Ai.Gen2.Trans_TargetSurprised.EvaluateInternal",
+        Leaf::TargetIsUndergeared => "Rust.Ai.Gen2.Trans_TargetIsUndergeared.EvaluateInternal",
+        Leaf::TargetLost { .. } => "Rust.Ai.Gen2.Trans_TargetLost.EvaluateInternal",
+        Leaf::TargetCamping => "Rust.Ai.Gen2.Trans_TargetCamping.EvaluateInternal",
+        Leaf::TargetInRange { .. } => "Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal",
+        Leaf::IsTargetRunning => "Rust.Ai.Gen2.Trans_IsTargetRunning.EvaluateInternal",
+        Leaf::IsReloading => "Rust.Ai.Gen2.Trans_IsReloading.EvaluateInternal",
+        _ => return None,
+    })
+}
+
+/// port: Rust.Ai.Gen2.Trans_CanSeeTarget.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_TargetLkpInRange.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_TargetSurprised.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_TargetIsUndergeared.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_TargetLost.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_TargetCamping.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_IsTargetRunning.EvaluateInternal
+/// port: Rust.Ai.Gen2.Trans_IsReloading.EvaluateInternal
+/// The target leaves; `None` = the host's own (`IsNavmeshReady`, `HeardNoise`, `CanThrowGrenade`).
+pub fn eval(e: &mut impl TargetEnv, leaf: &mut Leaf) -> Option<bool> {
+    if let Some(name) = hit_name(leaf) {
+        rsf_vectors::cover::hit(name);
+    }
+    Some(match leaf {
+        Leaf::HasTarget => e.find_target().is_some(),
+        Leaf::IsReloading => e.is_reloading(),
+        Leaf::CanSeeTarget => target_status(e).is_some_and(|s| s.is_visible() && s.is_aware()),
+        Leaf::TargetLkpInRange { range } => {
+            let lkp = e.target_lkp(false, false);
+            lkp.is_some_and(|p| math::distance(e.owner_position(), p) <= *range)
+        }
+        Leaf::IsTargetLkpInOurZone => lkp_in_our_zone(e),
+        Leaf::TargetSurprised => match e.find_target() {
+            Some(t) => e.consume_surprise(t).unwrap_or(true),
+            None => true,
+        },
+        Leaf::TargetIsLowHealth => target_is_low_health(e),
+        Leaf::TargetIsUndergeared => e.find_target().is_some_and(|t| e.non_npc_player(t) && !e.has_high_level_weapon(t)),
+        Leaf::IsTargetInWater => e.find_target().is_some_and(|t| e.non_npc_player(t) && e.visibility_status(t).is_some() && e.in_water_cached(t) == Some(true)),
+        Leaf::HasBlackboardBool { key } => e.blackboard_has(key),
+        Leaf::TargetLost { min_lost } => target_status(e).is_some_and(|s| !s.is_visible() && s.time_not_visible >= *min_lost),
+        Leaf::TargetCamping => target_status(e).is_none_or(|s| s.is_camping),
+        Leaf::Bark(_) => true,
+        Leaf::TargetInRange { range } => {
+            let p = e.find_target().and_then(|t| e.entity_position(t));
+            p.is_some_and(|p| math::distance(p, e.owner_position()) <= *range)
+        }
+        Leaf::IsTargetRunning => e.find_target().is_some_and(|t| e.non_npc_player(t) && e.is_running(t)),
+        Leaf::IsFlankedByTarget { previous } => is_flanked(e, previous),
+        Leaf::IsNavmeshReady | Leaf::HeardNoise | Leaf::CanThrowGrenade => return None,
+    })
+}

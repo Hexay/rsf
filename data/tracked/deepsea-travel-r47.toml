@@ -64,3 +64,33 @@ after = 1
 commit = "0ea223275"
 wave = "20270101-141857-stack-0102i"
 branches = ["stack-0102i"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 0
+after = 1
+commit = "ac2b5758c"
+wave = "20270101-153101-stack-0102o"
+branches = ["stack-0102o"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 0
+after = 1
+commit = "4871b0740"
+wave = "20270101-155427-stack-0102p"
+branches = ["stack-0102p"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 0
+after = 1
+commit = "738ff0876"
+wave = "20270101-171453-stack-0102t"
+branches = ["stack-0102t"]

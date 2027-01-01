@@ -32,6 +32,8 @@ pub struct Boat {
     pub last_used_fuel: f32,
     /// A `Tugboat` (a MotorRowboat with its own fuel RPC, lights and horn).
     pub tug: bool,
+    /// RHIB: `centerOfMass` is lowered (`Server_Release`, for 3 s).
+    pub com_lowered: bool,
     /// `pidController`, made at its first use.
     pub pid: Option<crate::pid::PidQuat>,
 }

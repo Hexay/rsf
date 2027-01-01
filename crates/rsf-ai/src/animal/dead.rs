@@ -18,6 +18,8 @@ pub struct Dead {
     /// `peacefulNaturalDeath`, `peacefulDeathSettleTime`: an `INaturalDeathPose` owner's only.
     pub peaceful: bool,
     pub settle: f32,
+    /// `State_ScientistDead.DeathEffect`'s path.
+    pub effect: Option<String>,
     pub anim: Option<MontageId>,
 }
 

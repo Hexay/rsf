@@ -24,6 +24,8 @@ pub struct LoadItem {
 /// first and what it gives.
 #[derive(Debug, Clone, Default)]
 pub struct Loadout {
+    /// `niceName`.
+    pub name: std::sync::Arc<str>,
     pub give_base: Option<Box<Loadout>>,
     pub strip: [bool; 3],
     pub items: [Vec<LoadItem>; 3],
@@ -76,6 +78,7 @@ fn parse(v: &Value) -> Loadout {
             .collect()
     };
     Loadout {
+        name: v.get("name").and_then(Value::as_str).unwrap_or_default().into(),
         give_base: v.get("giveBase").filter(|g| g.is_object()).map(|g| Box::new(parse(g))),
         strip: [b("stripMain"), b("stripBelt"), b("stripWear")],
         items: [list("main"), list("belt"), list("wear")],
@@ -96,6 +99,7 @@ pub fn from_scriptable(o: &serde_json::Map<String, Value>, pool: &crate::truth::
     };
     let list = |k: &str| o.get(k).and_then(Value::as_array).into_iter().flatten().filter_map(item).collect();
     Loadout {
+        name: o.get("niceName").and_then(Value::as_str).unwrap_or_default().into(),
         give_base: None,
         strip: [strip("StripMain"), strip("StripBelt"), strip("StripWear")],
         items: [list("main"), list("belt"), list("wear")],

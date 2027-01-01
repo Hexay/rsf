@@ -214,24 +214,21 @@ pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
 }
 
 /// port: LootableCorpse.Load (fromDisk) + BaseCorpse.ServerInit's `ResetRemovalTime` — the
-/// saved containers (main, wear, belt), the dead player's name and id; the despawn clock
+/// saved containers (main, wear, belt; an animal's one), the dead player's name and id; the despawn clock
 /// restarts; the prefab's dispenser, full (gathering is not saved).
 #[crate::probe::hit]
 pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(lc) = rec.lootable_corpse.as_deref() else {
         return;
     };
-    let Some(p) = lc.private_data.as_deref().filter(|p| p.container.len() == 3) else {
+    let Some(p) = lc.private_data.as_deref() else {
         return;
     };
-    let cs: Vec<ItemContainer> = p
+    let containers: Vec<ItemContainer> = p
         .container
         .iter()
         .map(|c| container(world, c, Accept::Any))
         .collect();
-    let Ok(containers) = <[ItemContainer; 3]>::try_from(cs) else {
-        return;
-    };
     world.entity_mut(e).insert(PlayerCorpse {
         containers,
         player_name: lc.player_name.clone().unwrap_or_default(),
