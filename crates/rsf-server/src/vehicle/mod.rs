@@ -20,6 +20,7 @@ pub mod car_px;
 pub mod ram_px;
 #[cfg(feature = "physx")]
 pub mod snowmobile_px;
+mod sub_loot;
 #[cfg(feature = "physx")]
 pub mod horse_px;
 mod ride_server_init;

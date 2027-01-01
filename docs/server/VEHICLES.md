@@ -28,6 +28,10 @@ Parts:
 
 VEHICLES-BOUNDARY.md § Boundary.
 
+## Collisions
+
+`OnCollisionEnter` sees the speed left after the hit (`player_boat_collision`'s minimum velocity): Unity's rule, not proven by a recording.
+
 ## Siege guns
 
 VEHICLES-SIEGE.md § Siege guns (BallistaGun family).

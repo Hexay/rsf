@@ -77,10 +77,13 @@ fn process_collision(world: &mut World, e: Entity, r: &Report, normal: Vec3, now
     }
 }
 
-/// port: BaseVehicle.TryShowCollisionFX(Vector3) — `GetCollisionFX()` is `crash_effect`.
+/// port: BaseVehicle.TryShowCollisionFX(Vector3)
+/// port: BaseSubmarine.GetCollisionFX — below 2 m its own; every other vehicle's is `crash_effect`.
 #[crate::probe::hit]
 pub(super) fn collision_fx(world: &mut World, e: Entity, contact: Vec3, now: f32) {
-    let Some(path) = ctx::prefab(world, e).and_then(|i| i.fields.vehicle.as_ref()?.crash_effect.clone()) else { return };
+    let under = super::sub_drive::holds(world, e) && super::sub_drive::depth(world, e).is_some_and(|d| d > 2.0);
+    let effect = |v: &crate::truth::vehicle::VehicleFields| if under { v.underwater_crash_effect.clone() } else { v.crash_effect.clone() };
+    let Some(path) = ctx::prefab(world, e).and_then(|i| effect(i.fields.vehicle.as_ref()?)) else { return };
     let Some(mut engine) = world.get_mut::<Engine>(e) else { return };
     let next = &mut engine.0.heli.impact.next_collision_fx;
     if now < *next {

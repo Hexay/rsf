@@ -27,7 +27,7 @@ Index: VEHICLES.md.
   mounted ticks are dropped by AntiHack.
 - Loot RPCs (`loot.rs`): `RPC_OpenFuel` (bikes, snowmobile driver, cars, ram, submarines, DPV, crane,
   rowboat driver, balloon; a helicopter's driver or nobody, IsVisible 6), `RPC_OpenStorage` (attack
-  heli rockets, IsVisible 3; flares of the scrap/mini heli, off and unmounted),
+  heli rockets, IsVisible 3; flares of the scrap/mini heli, off and unmounted), a submarine's by `sub_loot.rs`,
   `RPC_OpenItemStorage` / `RPC_OpenTorpedoStorage` (MaxDistance 3; torpedoes mounted),
   `SERVER_OpenAmmo` (catapult, not `Reserved11`) → the child storage of the type's `*StoragePrefab`
   → `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`; fuel within 3 m of the
