@@ -8,7 +8,7 @@
 //!   DB, not captured) holds them from an earlier session's EnterGame; BasePlayer.Save sends the
 //!   cached ones to their owner from PlayerInit on.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use base64::Engine;
 use bevy_ecs::prelude::*;
@@ -21,9 +21,10 @@ use crate::math::Vec3;
 
 #[derive(Deserialize, Debug, Clone, Default)]
 pub struct PlayerStatePins {
-    /// Player uid → `baseEntity.rot` of its first snapshot in the capture.
+    /// Player uid → `baseEntity.rot` of its first snapshot in the capture. Sorted: [`apply_view_angles`]
+    /// moves the players to another archetype in this order, and every player query iterates in it.
     #[serde(default, rename = "player_view_angles", deserialize_with = "by_id")]
-    view_angles: HashMap<u64, [f32; 3]>,
+    view_angles: BTreeMap<u64, [f32; 3]>,
     /// userid → its first owner snapshot's `missions`, when that one, before EnterGame, had them.
     #[serde(default, rename = "player_missions", deserialize_with = "missions")]
     missions: HashMap<u64, Missions>,
@@ -60,7 +61,7 @@ pub fn clan_last_seen(world: &World) -> Vec<(i64, HashMap<u64, i64>)> {
 }
 
 // Gotcha: under Full's #[serde(flatten)] JSON keys stay strings (see entity::warm_cache).
-fn by_id<'de, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, [f32; 3]>, D::Error> {
+fn by_id<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<u64, [f32; 3]>, D::Error> {
     HashMap::<String, [f32; 3]>::deserialize(d)?
         .into_iter()
         .map(|(k, v)| Ok((k.parse::<u64>().map_err(serde::de::Error::custom)?, v)))
