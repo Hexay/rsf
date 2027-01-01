@@ -57,8 +57,8 @@ pub struct AiConvars {
     /// `rsf.wolf.live 0`: Wolf2 brains get no predator graph and stay pinned. On (the default) they
     /// run it (with `rsf.ai.live`, their pins dropped). Open inputs: research/ai/gen2fsm.md § Live switch.
     pub wolf_off: bool,
-    /// `rsf.croc.live 1`: crocodile brains run ours' CrocodileFSM graph, as `rsf.wolf.live` does
-    /// wolves. Off: crocodiles stay pinned. Open inputs: research/ai/gen2fsm.md § Croc.
+    /// `rsf.croc.live 1`: crocodiles run ours' CrocodileFSM graph where the map has a shore map (`brained`).
+    /// Off: they stay pinned. See research/ai/gen2fsm.md § Croc.
     pub croc_live: bool,
 }
 
