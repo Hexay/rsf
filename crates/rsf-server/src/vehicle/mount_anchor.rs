@@ -86,8 +86,11 @@ pub fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
     }
 }
 
-/// `mountAnchor.rotation` (components.json), else the seat's: a `RepositionPerFrame` rider's.
+/// `mountAnchor.rotation` (a gun's node chain, else components.json), else the seat's: a `RepositionPerFrame` rider's.
 pub fn anchor_rotation(world: &World, seat: Entity) -> rsf_physics::Quat {
+    if let Some(q) = super::ballista::pose::mount_anchor_rotation(world, seat) {
+        return q;
+    }
     let (_, q) = seat_frame(world, seat);
     match super::prefab(world, seat).and_then(|i| i.components.mount.as_ref()?.anchor) {
         Some((_, r)) => crate::math::unity::mul(q, r),

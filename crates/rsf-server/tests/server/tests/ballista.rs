@@ -149,6 +149,23 @@ fn the_snapshot_carries_the_ballista_gun() {
     assert!(snap(&off_vehicle).is_none());
 }
 
+/// clocks5-hunt-s2-tt: a stab at a mortar's gunner counts within the bounds as the gun's yaw turned them.
+#[test]
+fn a_gunner_turns_with_the_mount_anchor() {
+    let mut b = Bal::new();
+    let me = player(&b.h, 1);
+    b.mount();
+    assert!(b.mounted());
+    let w = b.h.sim.world_mut();
+    w.get_mut::<crate::vehicle::ballista::Gun>(b.gun).unwrap().pose.root = crate::math::unity::builtins::euler3(0.0, 45.0, 0.0);
+    let q = crate::entity::bounds::rotation_of(w, me);
+    let fwd = u::rotate(q, FORWARD);
+    close(fwd, v3(std::f32::consts::FRAC_1_SQRT_2, 0.0, std::f32::consts::FRAC_1_SQRT_2));
+    let at = crate::entity::bounds::position(w, me).unwrap();
+    let beside = crate::entity::bounds::distance(w, me, at + v3(0.69, 0.9, 0.0));
+    assert!(beside < 0.1, "the corner of the turned box reaches it: {beside}");
+}
+
 /// The tick decoder's `ValidateFiniteValue` rejects it before `UpdateManualAim` could see it.
 #[test]
 fn a_nan_mouse_delta_kicks_before_it_aims() {
