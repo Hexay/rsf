@@ -69,6 +69,12 @@ pub struct NavPath {
 }
 
 impl NavPath {
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.GetPathLength
+    pub fn length(&self) -> f32 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshPath.GetPathLength");
+        self.corners.windows(2).fold(0.0, |l, c| l + math::distance(c[0], c[1]))
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS
     pub fn destination(&self) -> V3 {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS");

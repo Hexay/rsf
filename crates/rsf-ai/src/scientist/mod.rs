@@ -3,6 +3,7 @@
 
 pub mod dogfight;
 pub mod graph;
+pub mod hide;
 pub mod patrol;
 mod shoot_update;
 pub mod shooting;

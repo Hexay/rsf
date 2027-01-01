@@ -6,6 +6,7 @@ use rsf_ai::animal::env::Gait;
 use rsf_ai::math::V3;
 use rsf_ai::scientist::Voiceline;
 use rsf_ai::scientist::target::TargetEnv;
+use rsf_ai::sense::allies::can_be_seen_at_from;
 use rsf_ai::senses::Senses;
 use rsf_ai::vision::{Sight, SightWorld, Status};
 
@@ -103,6 +104,35 @@ impl TargetEnv for Host {
         let t = self.now as f32;
         let params = DestParams { gait: Some(gait), ..DestParams::default() };
         self.agent().is_some_and(|(a, nav): (&mut Agent, _)| a.set_destination_with(nav, dst, auto_braking, params, t))
+    }
+    fn world_to_nav(&mut self, p: V3) -> V3 {
+        space::to_nav(self.parts.agent.as_ref().and_then(|a| a.space.as_ref()), p)
+    }
+    fn set_gait(&mut self, gait: Gait) {
+        if let Some(a) = &mut self.parts.agent {
+            a.set_gait(gait);
+        }
+    }
+    fn closest_edge(&mut self, p: V3) -> Option<V3> {
+        let (a, nav) = self.agent()?;
+        a.closest_edge(nav, p)
+    }
+    fn set_target(&mut self, id: u64) {
+        let facts = ServerSight::new(&self.w, &self.ai).facts(id);
+        self.parts.senses.try_set_target(facts.as_ref(), true, self.sense_now);
+        self.parts.detect.forget_all_noises();
+    }
+    fn can_be_seen_at_from(&mut self, potential: V3, target: V3) -> bool {
+        can_be_seen_at_from(&mut ServerSight::new(&self.w, &self.ai), potential, target)
+    }
+    fn best_cover_point(&mut self, hide_from: V3, max_range: f32) -> Option<(u64, V3)> {
+        self.cover_point(hide_from, max_range)
+    }
+    fn hold_cover(&mut self, point: u64) {
+        self.claim_cover(point, true);
+    }
+    fn release_cover(&mut self, point: u64) {
+        self.claim_cover(point, false);
     }
     fn eye_position(&mut self) -> V3 {
         let at = self.owner_position();

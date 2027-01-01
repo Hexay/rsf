@@ -18,6 +18,7 @@ use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
 use crate::entity::{Networkable, Transform, colliders};
+use crate::npc::brain::NpcAi;
 
 pub struct Host {
     pub(super) w: World,
@@ -25,26 +26,28 @@ pub struct Host {
     pub(super) e: Entity,
     pub(super) parts: Parts,
     pub(super) nav: Option<NavMesh>,
+    /// The Gen1 brains' zones and point claims, out of the world for the tick.
+    pub(super) npc: NpcAi,
     pub(super) now: f64,
     /// The senses' clock (`clocks::vanilla::time`).
     pub(super) sense_now: f64,
 }
 
 impl Host {
-    pub(super) fn new(world: &mut World, ai: &mut Ai, e: Entity, parts: Parts, nav: Option<NavMesh>, sense_now: f64) -> Self {
+    pub(super) fn new(world: &mut World, ai: &mut Ai, e: Entity, parts: Parts, nav: Option<NavMesh>, npc: NpcAi, sense_now: f64) -> Self {
         // lockstep's Time.time, as the Gen1 brains
         let now = f64::from(crate::determinism::start::time(world));
-        Self { w: std::mem::take(world), ai: std::mem::take(ai), e, parts, nav, now, sense_now }
+        Self { w: std::mem::take(world), ai: std::mem::take(ai), e, parts, nav, npc, now, sense_now }
     }
 
-    /// The world and `Ai` back, the agent's pose on the body; the parts and the navmesh.
-    pub(super) fn finish(mut self, world: &mut World, ai: &mut Ai) -> (Parts, Option<NavMesh>) {
+    /// The world and `Ai` back, the agent's pose on the body; the parts, the navmesh, the zones.
+    pub(super) fn finish(mut self, world: &mut World, ai: &mut Ai) -> (Parts, Option<NavMesh>, NpcAi) {
         *world = std::mem::take(&mut self.w);
         *ai = std::mem::take(&mut self.ai);
         if let Some(a) = &self.parts.agent {
             place(world, self.e, a.position, a.rotation);
         }
-        (self.parts, self.nav)
+        (self.parts, self.nav, self.npc)
     }
 
     pub(super) fn agent(&mut self) -> Option<(&mut Agent, &NavMesh)> {
@@ -64,7 +67,7 @@ impl Host {
         r
     }
 
-    // TODO(exact): Search, Rush, GoHide, PopOut, StayInCover, Flank, ThrowGrenade, ScriptedNade, Dead.
+    // TODO(exact): Search, Rush, PopOut, StayInCover, Flank, ThrowGrenade, ScriptedNade, Dead.
     // `Failure` is their own no-spot-found result, whose transitions lead back to DogFight
     fn not_ported(&self, k: Kind) -> Status {
         tracing::trace!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
@@ -118,13 +121,14 @@ impl fsm::Host for Host {
         })
     }
 
-    fn enter(&mut self, _: &str, s: &mut Kind, _: &Payload) -> Status {
+    fn enter(&mut self, _: &str, s: &mut Kind, payload: &Payload) -> Status {
         match *s {
             Kind::Nothing => Status::NONE,
             Kind::PatrolIdle => patrol::idle_enter(self),
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.enter(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.enter(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.enter(h)),
+            Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.enter(h, payload)),
             k => self.not_ported(k),
         }
     }
@@ -135,6 +139,7 @@ impl fsm::Host for Host {
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.update(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.update(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.update(h, dt)),
+            Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.update(h, dt)),
             k => self.not_ported(k),
         }
     }
@@ -145,6 +150,7 @@ impl fsm::Host for Host {
             Kind::Patrol => self.lent(|p| &mut p.patrol, |p, h| p.exit(h)),
             Kind::DogFight => self.lent(|p| &mut p.dog_fight, |p, h| p.exit(h)),
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.exit(h)),
+            Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.exit(h)),
             _ => {}
         }
     }
