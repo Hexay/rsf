@@ -42,6 +42,8 @@ pub struct VehicleFields {
     pub collision_force: Option<[f32; 3]>,
     /// `BaseMountable.allowSleeperMounting`.
     pub allow_sleeper_mounting: bool,
+    /// `BaseSubmarine.internalAccessStorage`.
+    pub internal_access_storage: bool,
     /// `BaseMountable.AllowForceMountWhenRestrained`.
     pub allow_force_mount_when_restrained: bool,
     /// `BaseMountable.mountSyncType`: riders parented to the seat — `Some(false)` Parent (all),
@@ -291,6 +293,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             Some([f("minCollisionDamageForce")?, f("maxCollisionDamageForce")?, f("collisionDamageMultiplier")?])
         })(),
         allow_sleeper_mounting: v.get("allowSleeperMounting").and_then(Value::as_bool).unwrap_or(false),
+        internal_access_storage: v.get("internalAccessStorage").and_then(Value::as_bool).unwrap_or(false),
         allow_force_mount_when_restrained: v.get("AllowForceMountWhenRestrained").and_then(Value::as_bool).unwrap_or(false),
         has_rigid_body: v.get("rigidBody").is_some_and(|r| !r.is_null()),
         can_drink_while_mounted: v.get("canDrinkWhileMounted").and_then(Value::as_bool).unwrap_or(true),
