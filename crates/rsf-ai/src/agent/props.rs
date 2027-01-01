@@ -22,6 +22,8 @@ pub struct Ext {
     /// `(object)independantNavmesh != null`.
     pub independant: bool,
     pub has_pending_transform: bool,
+    /// A scientist's `senses.GetEyeTransform().rotation * forward` for the coming tick, the host's.
+    pub eye_forward: Option<super::V3>,
 }
 
 impl Agent {

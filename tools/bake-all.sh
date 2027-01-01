@@ -31,6 +31,7 @@ corpses=out/combat/$build/corpses.json
 climate=out/climate/$build/climate.json
 unsaved=$truth/unsaved.json
 npczones=$truth/npczones.json
+npcshooting=$truth/npcshooting.json
 spawnerpaths=$truth/spawnerpaths.json
 grids=out/occlusion/$build
 
@@ -112,6 +113,12 @@ if ! fresh "$npczones"; then
   made "$npczones"
 fi
 
+if ! fresh "$npcshooting"; then
+  step "$npcshooting"
+  "$bin/rsf-assets-scan" "$SERVER_DIR/Bundles" --npc-shooting "$npcshooting"
+  made "$npcshooting"
+fi
+
 if ! fresh "$spawnerpaths"; then
   step "$spawnerpaths"
   "$bin/rsf-assets-scan" "$SERVER_DIR/Bundles" --spawner-paths "$spawnerpaths"
@@ -143,7 +150,7 @@ fi
 
 echo "--- artifacts"
 status=0
-for f in "$colliders" "$bv4" "$hull" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$npczones" "$spawnerpaths" "$grid"; do
+for f in "$colliders" "$bv4" "$hull" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$npczones" "$npcshooting" "$spawnerpaths" "$grid"; do
   if [ -s "$f" ]; then
     printf '%-64s %12s bytes\n' "$f" "$(stat -c %s "$f")"
   else

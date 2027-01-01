@@ -43,7 +43,11 @@ fn npc_damage_scale(world: &World, w: Entity) -> f32 {
 /// An NPC shooter's shot passes through NPCs: `IsNpc`, a `BaseCombatEntity`, not Horror, not a `BasePet`.
 fn npc_passes_through(world: &World, x: Entity) -> bool {
     // TODO(exact): faction from truth (Horror = the scarecrows here), BasePet
-    crate::entity::hierarchy_port::is_npc(world, x) && !crate::npc::is_scarecrow(world, x)
+    (crate::entity::hierarchy_port::is_npc(world, x) || is_gen2_npc(world, x)) && !crate::npc::is_scarecrow(world, x)
+}
+
+fn is_gen2_npc(world: &World, x: Entity) -> bool {
+    crate::entity::trigger_subclass_port::prefab_is(world, x, "BaseNPC2")
 }
 
 /// port: BaseProjectile.ServerUse(HeldEntityServerUseParams)
@@ -62,8 +66,10 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
         return;
     }
     modify_ammo_count(world, w, -1);
-    // BaseNPC2 owners (flag3) hold no guns here
     let npc_owner = owner.filter(|&o| crate::entity::hierarchy_port::is_npc(world, o));
+    let parent = crate::entity::held_port::parent(world, w);
+    let gen2_owner = crate::entity::held_port::try_get_owner(world, w).is_some_and(|o| is_gen2_npc(world, o));
+    let by_npc = npc_owner.is_some() || gen2_owner;
     start_cooldown_raw(world, w, f.repeat_delay);
     let eyes = owner.map(|o| pose.eyes.unwrap_or_else(|| (crate::entity::bounds::eyes_position(world, o), crate::combat::player::body_forward(world, o))));
     // TODO(exact): MuzzlePoint off a gun no mount poses (an owner's eyes stand in for its forward)
@@ -74,7 +80,7 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
     let attack_fx = ammo.attack_effect_override.clone().or(f.attack_fx.clone());
     signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, 0, attack_fx.as_deref(), f.max_attack_effect_distance);
     let velocity = ammo.projectile_velocity * p.speed_modifier;
-    let parent_is_player = crate::children::parent_of(world, w).is_some_and(|x| crate::entity::hierarchy_port::to_player(world, x).is_some());
+    let parent_is_player = parent.is_some_and(|x| crate::entity::hierarchy_port::to_player(world, x).is_some());
     // useOwnerForward. TODO(exact): false on a MountedWeapon's gun (not ported)
     if let Some((_, body_forward)) = eyes {
         fwd = body_forward;
@@ -84,10 +90,11 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
     let cone = ammo.projectile_spread + aim_cone + npc_owner.map_or(0.0, |o| ai_aim_cone(world, w, o));
     let radius = if p.use_bullet_thickness { f.projectile_thickness_override.unwrap_or(ammo.projectile.thickness) } else { 0.0 };
     let damage_scale = crate::guns::compound_bow::get_damage_scale(world, w, &f, false).unwrap_or(f.damage_scale);
-    let scale = damage_scale * p.damage_modifier * if npc_owner.is_some() { npc_damage_scale(world, w) } else { f.turret_damage_scale };
+    let scale = damage_scale * p.damage_modifier * if by_npc { npc_damage_scale(world, w) } else { f.turret_damage_scale };
     let mounted = owner.is_some_and(|o| crate::entity::player_flags::is_mounted(world, o));
     for _ in 0..ammo.num_projectiles {
-        let dir = crate::weapons::launcher::aim_cone_direction(world, cone, fwd);
+        // a BaseNPC2's spread is its shooting component's: no cone, no draw
+        let dir = if gen2_owner { fwd } else { crate::weapons::launcher::aim_cone_direction(world, cone, fwd) };
         let mut distance = 0.0;
         for (h, ent) in trace_all_r(world, from, dir, radius, RANGE, MASK) {
             if p.damage_modifier == 0.0 {
@@ -95,11 +102,11 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
             }
             // TraceAll ignores the owner
             let Some(x) = ent.filter(|&x| Some(x) != owner && world.get_entity(x).is_ok()) else { continue };
-            let own = if parent_is_player { x == w } else { crate::children::has_entity_in_parents(world, w, x) };
-            if own || (npc_owner.is_some() && npc_passes_through(world, x)) || !crate::entity::guards::visible_from(world, x, from, h.point, RANGE) {
+            let own = x == w || (!parent_is_player && parent.is_some_and(|o| crate::children::has_entity_in_parents(world, o, x)));
+            if own || (by_npc && npc_passes_through(world, x)) || !crate::entity::guards::visible_from(world, x, from, h.point, RANGE) {
                 continue;
             }
-            let initiator = owner.or_else(|| crate::children::parent_of(world, w));
+            let initiator = owner.or(parent);
             let mut info = HitInfo {
                 initiator,
                 weapon: Some(w),
