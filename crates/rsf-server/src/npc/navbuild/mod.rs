@@ -2,6 +2,8 @@
 //! the entities, built by vanilla's native Recast chain (rsf-nav `build`), docs/server/AI.md § Tile
 //! builds.
 
+pub mod bake;
+pub mod cells;
 pub mod check;
 pub mod collect;
 pub mod doorcheck;
@@ -17,8 +19,10 @@ pub mod prune_order;
 pub mod queue;
 pub mod runtime;
 pub mod settle;
+pub mod shared;
 pub mod space;
 pub mod statics;
+pub mod worker;
 
 use std::sync::Arc;
 
@@ -67,6 +71,20 @@ pub struct MapInputs {
     pub statics: statics::Index,
     pub doors: gates::DoorNav,
     pub memo: memo::Memo,
+    near: cells::Cells,
+}
+
+impl MapInputs {
+    pub fn new(terrain: TerrainLayers, statics: statics::Index, doors: gates::DoorNav) -> Self {
+        let near = cells::Cells::new(statics.items.iter().map(|i| Some(i.aabb)));
+        Self { terrain, statics, doors, memo: Default::default(), near }
+    }
+
+    /// The map's sources that touch `aabb`, in `statics.items`' order.
+    pub fn statics_touching(&self, lib: &rsf_physics::library::ColliderLibrary, aabb: &statics::Aabb) -> Vec<statics::Item> {
+        let near = self.near.near(aabb).into_iter().filter_map(|i| self.statics.items.get(i as usize));
+        near.filter(|i| statics::overlaps(&i.aabb, aabb) && overlap::touches(lib, i, aabb)).copied().collect()
+    }
 }
 
 /// The map's inputs (`None` without height/alpha layers); `modvol`/`doornav`: the world's truth
@@ -80,7 +98,7 @@ pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrar
     statics.items.retain(|i| !doors.is_world_door_part(i.centre(lib)));
     let ranked = tree.map_or(0, |t| prune_order::order(&mut statics.items, lib, t));
     tracing::info!("navbuild: {} static sources ({ranked} in pruner order), {} tunnel regions", statics.items.len(), statics.tunnels.len());
-    Some(MapInputs { terrain, statics, doors, memo: Default::default() })
+    Some(MapInputs::new(terrain, statics, doors))
 }
 
 /// Before the save's entities load: their rebuild requests queue for the builder.
@@ -128,8 +146,9 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
         tracing::info!("rsf.navtiles: checking ours against {} recorded tile landings", c.recorded());
     }
     settle::restored(world);
-    if ai.navtiles_gate.is_some() {
-        // a det-start navmesh was saved after the load's rebuilds landed
+    let unbaked = shared::unbaked(world.resource::<crate::config::ServerConfig>());
+    if ai.navtiles_gate.is_some() || unbaked {
+        // a det-start navmesh was saved after the load's rebuilds landed; an unbaked map's tiles all build after the load
         if let Some(mut r) = world.get_resource_mut::<queue::NavRequests>() {
             r.0.clear();
         }
@@ -141,7 +160,10 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     let pin = landings.zip(ai.navtiles_gate).map(|(l, g)| navs.boot_pinned(&l, g));
     tracing::info!("navbuild: {} independent navmeshes, {:?} pinned boot tiles", navs.0.len(), pin.as_ref().map(Vec::len));
     let sync = ai.navtiles_sync || crate::determinism::unbudgeted(world);
-    let b = queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, sync, check, pin);
+    let mut b = queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, sync, check, pin);
+    if let Some(nav) = nav.filter(|_| unbaked) {
+        b.bake(world, nav);
+    }
     let meshes = b.ind_meshes(ai.rustnative.as_deref());
     world.insert_resource(b);
     meshes

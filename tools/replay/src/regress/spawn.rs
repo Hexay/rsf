@@ -39,7 +39,7 @@ fn window_navmesh(map: &str, dir: &Path) -> String {
 pub(crate) fn ai_args(nav: Option<&str>, last: &Path) -> String {
     let nav = nav.map_or(String::new(), |n| format!("+rsf.navmesh {n} "));
     let trace = last.join("aitrace.jsonl");
-    format!("+rsf.ai data/ai/prefabs-26139947.jsonl {nav}+rsf.rustnative {} +rsf.ai.live 1 +rsf.ai.trace {} ", rustnative(), trace.display())
+    format!("+rsf.ai data/ai/prefabs-26139947.jsonl {nav}+rsf.navmesh.own 1 +rsf.rustnative {} +rsf.ai.live 1 +rsf.ai.trace {} ", rustnative(), trace.display())
 }
 
 /// The libRustNative the live AI loads: `RSF_RUSTNATIVE`, else the install's.

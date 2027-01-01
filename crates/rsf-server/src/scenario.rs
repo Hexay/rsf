@@ -201,7 +201,7 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
                 .or_else(|| crate::spawn_group::puzzle_scenario::set(world, e, field, value))
                 .or_else(|| crate::events::excavator_signal::scenario_set(world, e, field, value))
                 .or_else(|| crate::deployable::excavator::scenario::set(world, e, field, value))
-                .or_else(|| crate::autoturret::scenario::set(world, e, field, value));
+                .or_else(|| crate::autoturret::scenario::set(world, e, field, value)).or_else(|| crate::vehicle::engine::scenario::set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),

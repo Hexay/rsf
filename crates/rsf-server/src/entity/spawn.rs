@@ -157,6 +157,7 @@ pub fn finish_entity(world: &mut World, e: Entity) {
         super::network::send_network_update_immediate(w, e);
         crate::lifecycle::spawned(w, e);
     });
+    crate::vehicle::spawned::after_base_spawn(world, e, true);
     match pile {
         Some(_) => junk::spawned(world, e),
         None => crate::spawn_group::junk_misplaced::kill_misplaced(world, e),
