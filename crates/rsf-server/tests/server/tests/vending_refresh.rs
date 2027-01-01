@@ -11,6 +11,7 @@ use crate::deployable::display::vending::Vending;
 use crate::deployable::display::vending_defs::{NpcDef, VendingDefs};
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
+use crate::rand::{Draws, UnityRandom};
 
 fn entry(price: i32) -> Entry {
     Entry {
@@ -27,8 +28,15 @@ fn entry(price: i32) -> Entry {
     }
 }
 
-/// A shop with twelve orders to draw from.
+/// A shop with twelve orders to draw from, its first drawn.
 fn shop(can_refresh: bool) -> (Street, bevy_ecs::prelude::Entity) {
+    let (mut s, vm) = opened(can_refresh);
+    s.f.wait(1.5);
+    (s, vm)
+}
+
+/// [`shop`] as it opens, a second before its machine draws.
+fn opened(can_refresh: bool) -> (Street, bevy_ecs::prelude::Entity) {
     let mut m = Market::new();
     let prefab = m.s.w().get::<Networkable>(m.vm).unwrap().prefab_id;
     let mut s = Street::new(300);
@@ -39,8 +47,34 @@ fn shop(can_refresh: bool) -> (Street, bevy_ecs::prelude::Entity) {
     let shop = s.shop;
     s.call(shop, OPEN);
     let vm = s.machine();
-    s.f.wait(1.5);
     (s, vm)
+}
+
+/// The prices of the seven of twelve equal orders `GetRandomEntries` takes from `r` on.
+fn drawn(r: &mut UnityRandom) -> Vec<i32> {
+    let mut left: Vec<i32> = (1..=12).collect();
+    (0..7).map(|_| left.remove(r.range(0.0, left.len() as f32) as usize)).collect()
+}
+
+/// A replayed window: the recorded call of this machine, not the one of a machine ours lacks.
+#[test]
+fn a_new_shop_draws_from_its_own_recorded_install() {
+    let (mut s, vm) = opened(true);
+    let site = "NPCVendingMachine.InstallFromVendingOrders";
+    let id = s.w().get::<Networkable>(vm).unwrap().id.0;
+    let call = |seed: i32| {
+        let mut r = UnityRandom::init_state(seed);
+        let s0 = r.s;
+        let prices = drawn(&mut r);
+        let [[a, b, c, d], [e, f, g, h]] = [s0, r.s];
+        (prices, [a, b, c, d, e, f, g, h])
+    };
+    let ((others, other), (want, own)) = (call(5), call(6));
+    assert_ne!(others, want);
+    s.w().insert_resource(Draws::tagged([(site.to_owned(), vec![other, own])].into(), &[(site.to_owned(), vec![id + 1000, id])].into()));
+    s.f.wait(1.5);
+    let prices: Vec<i32> = s.w().get::<Vending>(vm).unwrap().m.orders.iter().map(|o| o.currency_amount_per_item).collect();
+    assert_eq!(prices, want);
 }
 
 fn seconds(s: &mut Street, n: usize) {
