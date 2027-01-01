@@ -16,10 +16,12 @@ mod eyes;
 pub use eyes::eye_position_for_player;
 use eyes::world_mounted_position;
 
-/// `transform.rotation`: a player's is what its parent made of it, or its yaw (view angles are not its rotation).
+/// `transform.rotation`: a player's is its seat's, what its parent made of it, or its yaw (view angles are not its rotation).
 pub fn rotation_of(world: &World, e: Entity) -> Quat {
     if let Some(p) = world.get::<Player>(e) {
-        return crate::parent::rotation::turned(world, p).unwrap_or_else(|| euler(0.0, p.transform_yaw, 0.0));
+        return crate::vehicle::mount::rider_pose::world_rotation(world, e)
+            .or_else(|| crate::parent::rotation::turned(world, p))
+            .unwrap_or_else(|| euler(0.0, p.transform_yaw, 0.0));
     }
     transform_rotation(world, e)
 }

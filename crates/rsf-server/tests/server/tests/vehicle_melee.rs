@@ -116,6 +116,40 @@ fn a_sword_reaches_every_vehicle_at_the_edge_of_its_bounds() {
     assert!(missed.is_empty(), "untouched: {missed:?}");
 }
 
+/// What a hit on a seated player is measured against turns with the seat.
+/// TODO(exact): not on a horse, whose saddle hangs on a bone ours doesn't animate (`rider_pose::world_rotation`).
+#[test]
+#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+fn a_seated_players_bounds_turn_with_the_seat() {
+    let paths = [
+        "assets/prefabs/deployable/chair/chair.deployed.prefab",
+        "assets/content/vehicles/boats/rowboat/rowboat.prefab",
+        "assets/content/vehicles/siegeweapons/ballista/ballista.entity.prefab",
+        "assets/content/vehicles/snowmobiles/snowmobile.prefab",
+        MINICOPTER,
+        HORSE,
+        MOTORBIKE,
+        "assets/content/vehicles/bikes/pedalbike.prefab",
+    ];
+    let (mut f, vehicles) = Fencer::new(&paths);
+    let (me, w) = (f.me, f.h.sim.world_mut());
+    let forward = |w: &World| world_bounds(w, me).unwrap().forward;
+    let mut stuck = Vec::new();
+    for (path, v) in paths.iter().zip(vehicles) {
+        let seat = crate::vehicle::seats_of(w, v).first().copied().unwrap_or(v);
+        let anchor = crate::vehicle::mount::anchor_position(w, seat);
+        crate::vehicle::mount::mount_player(w, me, seat, anchor.into());
+        let before = forward(w);
+        w.get_mut::<crate::entity::Transform>(v).unwrap().rotation.y += 90.0;
+        let after = forward(w);
+        if before.x * after.x + before.y * after.y + before.z * after.z > 0.5 {
+            stuck.push(*path);
+        }
+        crate::vehicle::dismount::dismount_player(w, me, seat, None);
+    }
+    assert_eq!(stuck, [HORSE]);
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947 and out/truth/26139947"]
 fn a_sword_takes_a_horses_health() {

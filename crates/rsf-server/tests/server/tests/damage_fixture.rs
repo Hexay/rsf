@@ -238,9 +238,14 @@ impl Fight {
 
     /// A's rock hits B on `bone`, `height` m above B's feet on its west side.
     pub fn swing(&mut self, bone: u32, height: f32) -> Vec<NetCommand> {
-        let v = |x: f32, y: f32, z: f32| rsf_proto::generated::unityengine::Vector3 { x, y, z };
+        self.swing_beside(bone, height, 0.3)
+    }
+
+    /// [`swing`](Self::swing), the hit `out` m west of B's axis.
+    pub fn swing_beside(&mut self, bone: u32, height: f32, out: f32) -> Vec<NetCommand> {
+        let v =|x: f32, y: f32, z: f32| rsf_proto::generated::unityengine::Vector3 { x, y, z };
         let (a, b) = (self.a_pos, self.b_pos);
-        let hit = v(b.x - 0.3, b.y + height, b.z);
+        let hit = v(b.x - out, b.y + height, b.z);
         let attack = PlayerAttack {
             attack: Some(Box::new(Attack {
                 point_start: v(a.x, a.y + 1.5, a.z),
@@ -248,7 +253,7 @@ impl Fight {
                 hit_id: NetworkableId(B_ID),
                 hit_bone: bone,
                 hit_position_world: hit.clone(),
-                hit_position_local: v(-0.3, height, 0.0),
+                hit_position_local: v(-out, height, 0.0),
                 hit_normal_world: v(-1.0, 0.0, 0.0),
                 hit_normal_local: v(-1.0, 0.0, 0.0),
                 ..Default::default()

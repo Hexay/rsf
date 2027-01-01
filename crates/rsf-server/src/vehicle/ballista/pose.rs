@@ -190,6 +190,12 @@ pub fn anchor_position(world: &World, seat: Entity) -> Option<Vec3> {
     Some(position(world, seat, gun, gun.def.mount_anchor))
 }
 
+/// The mount anchor's world rotation: it turns with the gun's yaw.
+pub fn mount_anchor_rotation(world: &World, seat: Entity) -> Option<Quat> {
+    let gun = world.get::<Gun>(seat)?;
+    Some(rotation(world, seat, gun, gun.def.mount_anchor))
+}
+
 /// Writes a changed `transform.localRotation` back to the entity: its networked angles (a
 /// spawned child's world pose too), its colliders, and `hasChanged`.
 pub fn apply_root(world: &mut World, e: Entity, root: Quat) {
