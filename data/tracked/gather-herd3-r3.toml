@@ -1,0 +1,16 @@
+entry = "gather-herd3-r3"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2027-01-01"
+
+[[seen]]
+when = "2027-01-01"
+kind = "internal"
+metric = "state≠"
+before = 49
+after = 52
+commit = "8ddbb344b"
+wave = "20270101-184834-stack-0102y"
+branches = ["stack-0102y"]

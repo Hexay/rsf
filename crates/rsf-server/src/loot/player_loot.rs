@@ -75,7 +75,7 @@ pub fn with_mut<R>(world: &mut World, c: LootRef, f: impl FnOnce(&mut ItemContai
 }
 
 /// Settles `c`'s pending `MarkDirty`s and takes its `onDirty`; only the entity's own `inventory`
-/// and `customerInventory` report one, and a world item's contents (which mark their item: `OnItemDirty`).
+/// and `customerInventory` and a horse's two report one, and a world item's contents (which mark their item: `OnItemDirty`).
 pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
     if let LootRef::World(e) = c {
         let dirty = super::source::get_mut(world, None, e).is_some_and(|mut i| super::nested::take_dirty(i.bypass_change_detection()));
@@ -92,9 +92,12 @@ pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
         inv.bypass_change_detection().0.unsent |= dirty;
         return dirty;
     }
-    let (LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Input(e)) = c else { return false };
+    let (LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Input(e) | LootRef::Horse(e, _)) = c else { return false };
     crate::entity::contents_dirty::apply(world, e);
     match c {
+        LootRef::Horse(_, storage) => world
+            .get_mut::<crate::vehicle::horse_inventory::HorseInventories>(e)
+            .is_some_and(|mut i| super::nested::take_dirty(crate::vehicle::horse_inventory::loot::held_mut(&mut i, storage))),
         LootRef::Customer(_) => world.get_mut::<super::CustomerInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0)),
         LootRef::Input(_) => world.get_mut::<MailboxInput>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0)),
         _ => world.get_mut::<super::LootInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0)),
@@ -103,7 +106,7 @@ pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
 
 /// ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
 /// an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
-/// TODO(exact): players', corpses' and horses' containers report no `onDirty` here.
+/// TODO(exact): players' and corpses' containers report no `onDirty` here.
 pub(super) fn mark_looters(world: &mut World, looters: &[(u64, Entity)]) {
     let mut looted: Vec<(LootRef, Entity)> = Vec::new();
     for &(_, p) in looters {

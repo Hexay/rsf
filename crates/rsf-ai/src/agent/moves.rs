@@ -63,7 +63,7 @@ impl Agent {
         let swimming = w.current_depth > self.ext.desired_swim_depth;
         self.set_is_swimming(swimming, env);
         if swimming {
-            v[1] = env.entity_position()[1];
+            v[1] = self.position[1];
             v[1] = rsf_unity::mathf::move_towards(v[1], w.surface_level - self.ext.desired_swim_depth, 1.0 * env.delta_time());
             v[1] = v[1].max(w.terrain_height);
         }

@@ -7,7 +7,7 @@ use rsf_net::{DestroyMode, EntityDestroy};
 use super::OcclusionState;
 use super::pairs::{Info, Pair, Seen};
 use crate::entity::save::{send_snapshot, should_network_to};
-use crate::entity::{Networkable, held};
+use crate::entity::{Networkable, held_children};
 use crate::net::{ConnId, Outbox, SendInfo};
 
 /// port: BasePlayer.OcclusionSendUpdates — found pairs refresh `lastPlayerVisibility` and,
@@ -39,14 +39,18 @@ pub(super) fn send_updates(world: &mut World, infos: &[Info], found: &[Pair], lo
 }
 
 /// port: BaseEntity.DestroyOnClient — every child first (whether the viewer saw it or not),
-/// then the entity, mode 0.
+/// then the entity, mode 0; never a player to its own connection.
 #[crate::probe::hit]
 pub(crate) fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
-    for child in held::children_of(world, id) {
+    for child in held_children::all(world, e) {
         destroy_on_client(world, child, conn);
+    }
+    if crate::deployable::ctx::conn(world, e) == Some(conn) {
+        tracing::error!("Attempted to send EntityDestroy to connection's local player, this would cause chaos on the client. Skipping message");
+        return;
     }
     let msg = EntityDestroy {
         id: id.0,
@@ -63,10 +67,7 @@ pub(crate) fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
 #[crate::probe::hit]
 fn send_snapshot_with_children(world: &mut World, e: Entity, viewer: Entity) {
     send_snapshot(world, viewer, e);
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
-        return;
-    };
-    for child in held::children_of(world, id) {
+    for child in held_children::all(world, e) {
         if should_network_to(world, child, viewer) {
             send_snapshot_with_children(world, child, viewer);
         }

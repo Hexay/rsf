@@ -36,14 +36,11 @@ console = false
 "window.sav" = "d2d58019fed47818d016c8d8454e2b415cd11ad1a7585d366858a25d661d9b7d"
 
 [expect]
-max_differ = 2
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 70
 max_payload_diffs = 5
-absent = []
-causes = [
-    "ConsoleCommand missing destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc cancelrotate extra rpc updateditemcontainer @ gearbox: -",
-]
+absent = ["ConsoleCommand missing destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]
+causes = ["rpc cancelrotate extra rpc updateditemcontainer @ gearbox: -"]

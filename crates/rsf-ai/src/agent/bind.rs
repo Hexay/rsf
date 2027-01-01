@@ -38,9 +38,12 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SyncWorldPosWithNavPos
+    /// A swimmer's height is the water's: its sync waits for [`Agent::settle`].
     pub(super) fn sync_world(&mut self) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SyncWorldPosWithNavPos");
-        if self.p.update_position {
+        if self.p.update_position && self.p.can_swim {
+            self.unsynced = true;
+        } else if self.p.update_position {
             self.position = space::to_world(self.space.as_ref(), math::add(self.next, [0.0, self.p.base_offset, 0.0]));
         }
     }
