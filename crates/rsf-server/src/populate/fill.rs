@@ -178,6 +178,7 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
     if children {
         crate::children::spawn_for(world, e);
     }
+    crate::vehicle::spawned::after_base_spawn(world, e, children);
     if pile.is_some() {
         junk::spawned(world, e);
     }
