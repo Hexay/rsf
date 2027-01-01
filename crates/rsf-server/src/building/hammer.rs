@@ -268,7 +268,7 @@ pub fn do_rotation(world: &mut World, player: Entity, block: Entity) {
     if let Some(mut tf) = world.get_mut::<Transform>(block) {
         tf.rotation = super::geom::euler_angles(turned).into();
     }
-    crate::stability::refresh_entity_links(world, block);
+    crate::stability::refresh_entity_links(world, block, None);
     if world.get::<crate::stability::Stability>(block).is_some() {
         crate::stability::update_surrounding_entities(world, block);
     }
