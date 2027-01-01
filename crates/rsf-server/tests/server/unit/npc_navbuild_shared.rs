@@ -57,6 +57,12 @@ fn a_replay_keeps_a_copy_per_user() {
     assert!(!sees_the_others_change(&w));
 }
 
+#[test]
+fn a_replay_can_say_so() {
+    let args = ["+rsf.map", "x.map", "+rsf.navmesh.own", "1"].map(String::from);
+    assert!(ServerConfig::from_args(args).unwrap().ai.navmesh_own);
+}
+
 /// A second world loads afresh: the first one's changes are not its.
 #[test]
 fn worlds_share_nothing() {

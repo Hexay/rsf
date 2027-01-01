@@ -68,6 +68,7 @@ impl AiConvars {
             name,
             "rsf.ai"
                 | "rsf.navmesh"
+                | "rsf.navmesh.own"
                 | "rsf.navtiles"
                 | "rsf.navtiles.replay"
                 | "rsf.navtiles.gate"
