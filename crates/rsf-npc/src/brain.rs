@@ -124,6 +124,9 @@ impl<B: Bodies> Brain<B> {
     /// sleeping brain's next delta stays one rate.
     // TODO: call brain_life::update_group after senses_update (needs a Life + LifeHost here).
     pub fn think(&mut self, delta: f32, h: &mut dyn Npc) {
+        if !h.ai_think() {
+            return;
+        }
         self.core.last_think_time = h.time();
         if self.core.sleeping || self.core.disabled {
             return;
