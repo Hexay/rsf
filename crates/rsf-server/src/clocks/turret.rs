@@ -56,10 +56,12 @@ pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32
 }
 
 /// The turret's idle state at its first recorded tick: vanilla's own when the tick carries it
-/// (the window's slice starts mid-sweep, and `targetAimDir` is not saved).
+/// (the window's slice starts mid-sweep, and `targetAimDir` is not saved). `lastSentAimDir` is not saved either, and nobody is
+/// connected before a window, so it is its initializer and whoever comes first gets the aim at the next send.
+/// TODO(exact): on a server that ran other sessions before the window it is the last aim those got.
 pub fn init(world: &World, e: Entity, tick: &Tick) -> Turret {
     let aim = tick.aim0.map_or_else(|| loaded_aim(world, e), vec3);
-    Turret { aim, target: tick.target0.map_or(unity::FORWARD, vec3), last_sent: aim }
+    Turret { aim, target: tick.target0.map_or(unity::FORWARD, vec3), last_sent: unity::FORWARD }
 }
 
 /// The recorded `SendAimDir` run of turret `id`.
@@ -71,8 +73,10 @@ pub(super) fn send(world: &mut World, c: &mut ClockPins, id: u64) {
     send_aim_dir(world, e, st.aim, &mut st.last_sent, targeting);
 }
 
-/// The frame's recorded `SendAimDir` runs, where InvokeHandler runs them: after the frame's `UpdateNetworkGroup`s, so who came into
-/// the turret's group in this frame gets the aim too.
+/// The frame's recorded `SendAimDir` runs, where InvokeHandler runs them: after Update, so who came into the turret's group in the
+/// frame's UpdateSubscriptions gets the aim too; before the players' own `UpdateNetworkGroup` invokes, which stand behind the turrets'
+/// in its curList (a turret's is added at its spawn, a player's at a move).
+/// TODO(exact): curList's swap-remove can put a player's invoke into an earlier gap; no record has the list.
 pub fn late_sends(world: &mut World) {
     let pins = world.get_resource_mut::<crate::gather::pins::SpawnPins>().filter(|p| !p.clocks.late_aims.is_empty());
     let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else { return };
