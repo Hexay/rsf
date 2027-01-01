@@ -86,6 +86,39 @@ fn a_restrained_player_never_drives() {
     assert!(!crate::vehicle::has_driver(s.h.sim.world_mut(), s.boat), "drives the rowboat");
 }
 
+/// Runs a solo submarine at full speed into a stone wall, after `down` ticks of diving: its health lost, and the
+/// effects above and under water its driver got.
+fn into_a_wall(down: u32) -> (f32, usize, usize) {
+    use super::harness::packets;
+    const WALL: &str = "assets/prefabs/building/wall.external.high.stone/wall.external.high.stone.prefab";
+    const EFFECTS: &str = "assets/content/vehicles/submarine/effects/submarine collision effect";
+    let mut s = aboard(SOLO);
+    s.hold(FORWARD | DUCK, down);
+    let (at, deep, full) = (s.at(), depth(&mut s), crate::combat::state::health(s.h.sim.world(), s.boat));
+    let w = s.h.sim.world_mut();
+    let wall = w.resource::<crate::truth::Prefabs>().id_of(WALL).expect(WALL);
+    crate::entity::spawn::create_entity(w, wall, Vec3::new(at.x, at.y - 3.0, at.z + 25.0), Vec3::ZERO).unwrap();
+    let out = s.hold_seeing(FORWARD, 192);
+    let played = |place: &str| {
+        let fx = s.h.sim.world().resource::<crate::truth::StringPool>().get(&format!("{EFFECTS} {place}.prefab"));
+        packets(&out, 1).iter().filter(|p| matches!(p, rsf_net::Packet::Effect(e) if fx != 0 && e.0.pooledstringid == fx)).count()
+    };
+    let (above, under) = (played("abovewater"), played("underwater"));
+    let lost = full - crate::combat::state::health(s.h.sim.world(), s.boat);
+    println!("measured submarine into a wall {deep} m deep: {} m ahead, lost {lost} of {full}, effects {above} above, {under} under", s.at().z - at.z);
+    (lost, above, under)
+}
+
+/// `BaseSubmarine.GetCollisionFX`
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_submarine_hitting_a_wall_plays_the_effect_of_its_depth() {
+    let (lost, above, under) = into_a_wall(0);
+    assert!(lost > 0.0 && above > 0 && under == 0, "afloat: lost {lost}, {above} above, {under} under");
+    let (lost, above, under) = into_a_wall(160);
+    assert!(lost > 0.0 && above == 0 && under > 0, "dived: lost {lost}, {above} above, {under} under");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_solo_submarine_dives_turns_and_surfaces() {

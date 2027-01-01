@@ -34,8 +34,10 @@ pub struct VehicleFields {
     /// `BaseHelicopter.explosionEffect` / `fireBall` (paths).
     pub explosion_effect: Option<String>,
     pub fireball: Option<String>,
-    /// `GetCollisionFX()` (path): `BaseHelicopter.crashEffect`, the others' `collisionEffect`.
+    /// `GetCollisionFX()` (path): `BaseHelicopter.crashEffect`, a submarine's `aboveWatercollisionEffect`, the others' `collisionEffect`.
     pub crash_effect: Option<String>,
+    /// `BaseSubmarine.underWatercollisionEffect` (path).
+    pub underwater_crash_effect: Option<String>,
     /// `GroundVehicle.minCollisionDamageForce`, `maxCollisionDamageForce`, `collisionDamageMultiplier`.
     pub collision_force: Option<[f32; 3]>,
     /// `BaseMountable.allowSleeperMounting`.
@@ -282,7 +284,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .collect(),
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
         fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
-        crash_effect: v.get("crashEffect").or_else(|| v.get("collisionEffect")).and_then(Value::as_str).map(str::to_owned),
+        crash_effect: ["crashEffect", "collisionEffect", "aboveWatercollisionEffect"].iter().find_map(|k| v.get(*k)).and_then(Value::as_str).map(str::to_owned),
+        underwater_crash_effect: v.get("underWatercollisionEffect").and_then(Value::as_str).map(str::to_owned),
         collision_force: (|| {
             let f = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| x as f32);
             Some([f("minCollisionDamageForce")?, f("maxCollisionDamageForce")?, f("collisionDamageMultiplier")?])

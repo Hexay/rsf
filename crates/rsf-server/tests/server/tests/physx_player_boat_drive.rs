@@ -14,16 +14,16 @@ pub(super) const ENGINE: u32 = 89_844_878;
 pub(super) const ANCHOR: u32 = 2_197_720_167;
 const LOW_GRADE: i32 = -946_369_541;
 
-/// Its boat keeps its power without players.
-fn built() -> Built {
-    let mut b = Built::new(2);
+/// A boat of `hulls` that keeps its power without players.
+pub(super) fn built(hulls: usize) -> Built {
+    let mut b = Built::new(hulls);
     b.sim.world_mut().resource_mut::<ConsoleVars>().set("playerboat.powerdownonnoplayers", "false");
     b
 }
 
 impl Built {
     /// Along z, the boat's first heading.
-    fn speed(&self) -> f32 {
+    pub(super) fn speed(&self) -> f32 {
         self.sim.world().non_send::<Scene>().world.state(self.body()).v[2]
     }
 
@@ -36,7 +36,7 @@ impl Built {
     }
 
     /// An engine amidships that runs, with `amount` fuel in its tank: both.
-    fn with_engine(&mut self, amount: i32) -> (Entity, Entity) {
+    pub(super) fn with_engine(&mut self, amount: i32) -> (Entity, Entity) {
         let at = self.position(self.boat);
         let w = self.sim.world_mut();
         let engine = crate::entity::spawn::create_entity(w, ENGINE, Vec3::new(at.x, at.y + 0.6, at.z), Vec3::ZERO).unwrap();
@@ -53,7 +53,7 @@ impl Built {
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_lowered_sail_drives_the_boat() {
-    let mut b = built();
+    let mut b = built(2);
     b.run(240);
     let from = b.position(b.boat);
     ctx::set(b.sim.world_mut(), b.sail, RESERVED3, true);
@@ -67,7 +67,7 @@ fn a_lowered_sail_drives_the_boat() {
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn an_engine_drives_the_boat_ahead_and_astern() {
-    let mut b = built();
+    let mut b = built(2);
     let (engine, tank) = b.with_engine(100);
     b.run(80);
     let ahead = b.speed();
@@ -84,7 +84,7 @@ fn an_engine_drives_the_boat_ahead_and_astern() {
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_lowered_anchor_holds_the_boat() {
     use crate::vehicle::player_boat_anchored::{ANCHORED_MASS, on_anchored_changed};
-    let mut b = built();
+    let mut b = built(2);
     let (_, tank) = b.with_engine(100);
     let at = b.position(b.boat);
     let w = b.sim.world_mut();
@@ -114,7 +114,7 @@ fn a_lowered_anchor_holds_the_boat() {
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_turned_wheel_turns_the_boat() {
-    let mut b = built();
+    let mut b = built(2);
     let still = b.steered(0.0).0;
     let (left, kept) = b.steered(1.0);
     assert!(left < still - 0.01 && kept == 1.0, "against the steering: {still} to {left}");
@@ -126,5 +126,5 @@ fn a_turned_wheel_turns_the_boat() {
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_wheel_hardly_turned_is_centred() {
-    assert_eq!(built().steered(0.019).1, 0.0);
+    assert_eq!(built(2).steered(0.019).1, 0.0);
 }
