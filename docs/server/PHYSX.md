@@ -77,8 +77,8 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   `physx-boat-rest` logs the rest against the unclaimed track nearest. Its direct children's library
   colliders are its shapes too. A booted save's boats join awake at the
   first step, afloat or not (`boat::adopt_loaded`), and drift with the shore's flow (`world::water_flow`) until
-  `Buoyancy.CheckSleepState`. Open (`physx/boat.rs`): a boat spawned in water, a running server's saved one or a
-  released one stays kinematic; the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
+  `Buoyancy.CheckSleepState`. Open (`physx/boat.rs`): a boat spawned in water or a running server's saved one
+  stays kinematic; a ship's escape boat joins when let go (`vehicle/engine/rhib_release.rs`); the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
   no player actors, so a boat spawned on players doesn't get pushed off them (thrown-rhib-s2's tumble).
 
 - a spawn group's hackable crate (`Kind::Crate`: components.json's Rigidbody, frozen rotation axes as above, over
@@ -192,6 +192,8 @@ one real 62.5 ms step runs, and the next record says what it had to be, so error
 `VehicleFixedUpdate` (`data/repro/rides-ground.probes.toml`), its map and `r1/window.sav`.
 
 `RSF_ONE_STEP=<run> RSF_ONE_STEP_UID=<net id> [RSF_ONE_STEP_OUT=<csv>] cargo test … --features physx --test server -- one_step_from --include-ignored --nocapture`
+(`RSF_PX_CONTACTS=1`: also each step's start and both ends, and our contact points). A horse's breed isn't in the record: a
+led one's throttle differs where the two breeds' 0.3 of the top speed do.
 
 A run `<name>-v<n>` played `data/repro/<name>.txt`: that script's `clear`s and foundations are the ground. The csv has a row
 per step; its note holds both sides' own state and the collider below. A vehicle type needs its reader in

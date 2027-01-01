@@ -20,6 +20,7 @@ pub mod car_px;
 pub mod ram_px;
 #[cfg(feature = "physx")]
 pub mod snowmobile_px;
+mod sub_loot;
 #[cfg(feature = "physx")]
 pub mod horse_px;
 mod ride_server_init;
@@ -409,6 +410,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
         || engine::train_couple::on_rpc(world, player, target, msg)?
+        || engine::rhib_release::on_rpc(world, player, target, msg.name_id)
         || balloon_equip::on_rpc(world, player, target, msg)?
         || mlrs::rpc::on_rpc(world, player, target, msg)?
         || module_use::on_rpc(world, player, target, msg)?

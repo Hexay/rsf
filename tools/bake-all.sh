@@ -15,6 +15,7 @@ done
 
 colliders=out/physics/$build/colliders5.bin
 bv4=out/physics/$build/colliders5.bv4
+hull=out/physics/$build/colliders5.hull
 toggled=out/physics/$build/colliders5.togl
 # `task physics:scene` (boots vanilla per world): the road meshes no bundle holds.
 scenes="out/m2-$build/proceduralmap.1000.12345.289.map=out/physics/$build/scene.1000.12345.txt
@@ -76,8 +77,14 @@ fi
 # PhysX's cooked BV4 trees: mesh sphere sweeps visit triangles in their order (docs/physics/PHYSICS.md).
 if ! fresh "$bv4" || [ "$colliders" -nt "$bv4" ]; then
   step "$bv4"
-  cargo run -q --release -j 4 -p rsf-physx --bin bv4-bake -- --library "$colliders" --out "$bv4" || die "bv4-bake failed"
+  cargo run -q --release -j 4 --manifest-path crates/rsf-physx/Cargo.toml --bin bv4-bake -- --library "$colliders" --out "$bv4" || die "bv4-bake failed"
   made "$bv4"
+fi
+
+if ! fresh "$hull" || [ "$colliders" -nt "$hull" ] || [ "$toggled" -nt "$hull" ]; then
+  step "$hull"
+  cargo run -q --release -j 4 --manifest-path crates/rsf-physx/Cargo.toml --bin hull-bake -- --install "$SERVER_DIR" --library "$colliders" --out "$hull" || die "hull-bake failed"
+  made "$hull"
 fi
 
 if ! fresh "$placement" "$combat"; then
@@ -136,7 +143,7 @@ fi
 
 echo "--- artifacts"
 status=0
-for f in "$colliders" "$bv4" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$npczones" "$spawnerpaths" "$grid"; do
+for f in "$colliders" "$bv4" "$hull" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$npczones" "$spawnerpaths" "$grid"; do
   if [ -s "$f" ]; then
     printf '%-64s %12s bytes\n' "$f" "$(stat -c %s "$f")"
   else

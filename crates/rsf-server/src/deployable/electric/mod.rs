@@ -155,16 +155,19 @@ pub enum Timer {
     /// `Chandelier.ServerTick` (repeating 0) for 2.5 s after a new length
     ChandelierTick,
     ChandelierStop,
+    /// `StringLights.ServerWireDeployingTick` (repeating 0) while a player deploys
+    WireDeploying,
 }
 
 impl Timer {
-    pub const ALL: [Self; 5] =
-        [Self::GatherStaticCameras, Self::ControlCheck, Self::TorchDurability, Self::ChandelierTick, Self::ChandelierStop];
+    pub const ALL: [Self; 6] =
+        [Self::GatherStaticCameras, Self::ControlCheck, Self::TorchDurability, Self::ChandelierTick, Self::ChandelierStop, Self::WireDeploying];
 
     pub fn method(self) -> Option<&'static str> {
         Some(match self {
             Self::ChandelierTick => "Chandelier.ServerTick",
             Self::ChandelierStop => "Chandelier.<StartServerTick>b__28_0",
+            Self::WireDeploying => "StringLights.ServerWireDeployingTick",
             Self::GatherStaticCameras => "ComputerStation.GatherStaticCameras",
             Self::ControlCheck => "ComputerStation.ControlCheck",
             Self::TorchDurability => "TorchDeployableLightSource.TickTorchDurability",
@@ -180,6 +183,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ControlCheck => computer::control_check(world, e),
         Timer::CandleBurn => candle::burn_timer(world, e),
         Timer::TorchDurability => torch_holder::durability_timer(world, e),
+        Timer::WireDeploying => string_lights::server_wire_deploying_tick(world, e),
         Timer::ChandelierTick => chandelier::server_tick(world, e),
         Timer::ChandelierStop => ctx::cancel(world, e, timer(Timer::ChandelierTick)),
     }

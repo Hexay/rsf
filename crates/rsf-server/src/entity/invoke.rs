@@ -126,6 +126,8 @@ pub enum Invoke {
     ForceUpdateTriggers,
     /// `TrainEngine.ResetEngineToNormal` (`vehicle::engine::train_damage`)
     ResetEngineToNormal,
+    /// `RHIB.Server_Release`'s delayed call (`vehicle::engine::rhib_release`)
+    RhibCentreBack,
     /// `HittableByTrains`' two (`vehicle::engine::train_barricade`)
     DestroyThisBarrier,
     PushForceTick,

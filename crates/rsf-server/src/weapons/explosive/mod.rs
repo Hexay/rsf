@@ -63,6 +63,13 @@ pub fn set_flag(world: &mut World, e: Entity, f: i32, on: bool) {
     world.entity_mut(e).insert((fl, NetworkDirty));
 }
 
+/// `SetFlagLocal(f, on)`: nothing is sent.
+pub fn set_flag_local(world: &mut World, e: Entity, f: i32, on: bool) {
+    let mut fl = world.get::<EntityFlags>(e).copied().unwrap_or_default();
+    fl.0 = if on { fl.0 | f } else { fl.0 & !f };
+    world.entity_mut(e).insert(fl);
+}
+
 impl Explosive {
     pub fn new(creator: Option<Entity>) -> Self {
         Self {

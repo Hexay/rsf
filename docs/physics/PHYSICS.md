@@ -110,6 +110,13 @@ keeps the variant for `TerrainMeta.BiomeMap.GetBiomeMaxType` at the component (o
 from the map's own biome layer (`rsf_map::biome_max_type`). Its meshes join the library's after
 `colliders5.bin`'s, so the `.bv4` cooked with a `.biom` covers them. No `.biom`: every placement
 keeps the asset's variant.
+`.hull` (`library/hulls.rs`, `task physics:hulls`, ORACLE.md § Convex cooking) holds the hull PhysX has for each convex
+mesh of the library and its sidecars, by mesh content; rays at a convex collider are clipped against its planes. A mesh
+without an entry, or no `.hull` at all: the planes `mesh/hull.rs` works out, which lie up to metres off on a few
+meshes. After the hulls it holds what PhysX's GJK reads beside them (`mesh/cooked.rs`: `mInternal`'s extents and the
+hill-climbing tables of hulls over 32 vertices): with it sphere, capsule and box sweeps and overlaps,
+closest points and trigger pairs run PhysX's own loops (`mesh/convex_query.rs`, NATIVE-ORACLE.md § Convex queries),
+without it, and between two hulls, our GJK over the mesh's own vertices. Rebake it with the colliders and after `.togl` and `.biom`.
 `.togl` (`library/toggled_parts.rs`, `rsf-physics toggles`, `tools/bake-all.sh`) lists, per GameObject a server-side
 `EntityFlag_Toggle` on the entity's root switches, the library parts under it, and holds the solids of one the
 prefab stores inactive; its meshes come last, a `.bv4` older than it lacks their trees. The server uses it for

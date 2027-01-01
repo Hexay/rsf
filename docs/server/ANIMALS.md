@@ -45,7 +45,11 @@ across action windows).
     it, `SendNetworkUpdate`) or an `EntityPosition` (`SendNetworkUpdate_Position`);
   - `leaves`: vanilla `EntityDestroy`s of it (its group switch away from the viewer) → it hides;
   - `rpcs`: its `CL_*` animation RPCs, re-sent to its group.
-  Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group.
+  Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group. One
+  spawned inside the window stands at its first `gen2_state` entry's pose and follows its entries, group included,
+  until its track begins (`animal::shadow`); between two entries, `unseen`: vanilla's `GroupChange`s of it nobody received,
+  in their own frame. They are input, like its position (the group is where it stood), and never judged: no check reads
+  a row without a recipient (`session::cut`, `sendcounts::count`, `det::sends`). One a viewer received is left to ours.
   A player's own `GroupLeave` of the animal's group only marks it unseen for `start`.
   Once the track is spent, a Gen2 puppet moves silently to each later `gen2_state` entry's pose
   (captures since fix-ai5; `animal::shadow`), so live brains still see e.g. a wolf out of view.

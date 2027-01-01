@@ -50,6 +50,28 @@ fn directional(x: f32, kind: i32, amount: i32) -> Vec<u8> {
     [x, 0.0, 0.0].iter().flat_map(|f| f.to_le_bytes()).chain(kind.to_le_bytes()).chain(amount.to_le_bytes()).collect()
 }
 
+/// train-drive-v1's boar 28920: switched 0.37 s before its first sighting, to nobody; 28923's went to a viewer, which ours has to send itself.
+#[test]
+fn switches_nobody_received_before_the_first_sighting_are_pinned() {
+    let switch = |t, id, group, unheard| Pkt { unheard, ..pkt(t, Packet::GroupChange(Box::new(rsf_net::GroupChange { id, group }))) };
+    let packets = vec![
+        switch(4.0, 10, 1, true),
+        switch(6.0, 10, 2, true),
+        switch(6.0, 11, 3, false),
+        switch(6.5, 99, 4, true),
+        ent(7.0, 10, BEAR, 0.0),
+        ent(7.0, 11, BEAR, 0.0),
+        switch(8.0, 10, 5, true),
+    ];
+    let session = Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() };
+    let plan = Plan { session, ready: 0.0, join: Vec::new(), lives: Vec::new() };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned())]);
+    let a = animals(&plan, &life, &names, &Evidence::default());
+    let of = |v: &[crate::regroups::Regroup]| v.iter().map(|r| (r.t, r.group)).collect::<Vec<_>>();
+    assert_eq!(a.pins.iter().map(|p| (p.uid, of(&p.unseen), of(&p.regroups))).collect::<Vec<_>>(), [(10, vec![(1.0, 2)], vec![(3.0, 5)]), (11, vec![], vec![])]);
+}
+
 #[test]
 fn animals_pin_start_track_leaves_montages_and_bites() {
     let packets = vec![

@@ -1,5 +1,6 @@
 //! Spike: PhysX 4.1.2 (Unity 6000.3's) from source behind a C shim (`cpp/shim.cpp`). See research/physx-spike.md.
 mod actor;
+pub mod answers;
 pub mod batch;
 pub mod bv4;
 mod ccd;
@@ -7,6 +8,7 @@ pub mod check;
 pub mod constraint_pool;
 pub mod contacts;
 pub mod convex;
+pub mod convex_query;
 pub mod core_probe;
 pub mod dropped;
 pub mod given_ids;
