@@ -82,12 +82,11 @@ pub fn explode(world: &mut World, e: Entity) {
     if wet(world, e) {
         return finish_up(world, e);
     }
-    if crate::base::flags::has(world, e, ON) {
+    if crate::weapons::explosive::has_flag(world, e, ON) {
         return;
     }
     invoke_lockstep::invoke(world, e, Invoke::Event(Timer::SmokeFinishUp), duration(world, e));
-    crate::weapons::explosive::set_flag(world, e, ON, true);
-    crate::weapons::explosive::set_flag(world, e, OPEN, true);
+    crate::weapons::explosive::set_flag_local(world, e, ON | OPEN, true);
     crate::entity::network::send_network_update_immediate(world, e);
 }
 

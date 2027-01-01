@@ -234,7 +234,7 @@ impl Prefabs {
                     || crate::vehicle::zipline::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::vehicle::player_boat_damage::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
                     || crate::deployable::market::RAW_FIELD_TYPES.contains(&r.type_name.as_str())
-                    || [crate::deployable::sail::CLASS, crate::deployable::rentable::CLASS, crate::deployable::display::shopfront::CLASS].contains(&r.type_name.as_str()))
+                    || [crate::deployable::sail::CLASS, crate::deployable::steering_wheel::CLASS, crate::deployable::rentable::CLASS, crate::deployable::display::shopfront::CLASS].contains(&r.type_name.as_str()))
                     .then(|| r.fields.as_object())
                     .flatten()
                     .map(|m| std::sync::Arc::new(m.clone())),

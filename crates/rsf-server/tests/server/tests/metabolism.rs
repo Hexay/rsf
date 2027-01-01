@@ -205,8 +205,34 @@ fn a_disconnected_sleeper_ticks_every_two_seconds_and_only_breathes() {
         }
     }
     assert_eq!(ticks.len(), 3, "a tick every 2 s after the first invoke: {ticks:?}");
-    assert!(ticks.windows(2).all(|w| w[1] - w[0] == 32), "{ticks:?}");
+    // two runs of 1 s, each ±0.1 s, in 1/16 s frames
+    assert!(ticks.windows(2).all(|w| (28..=36).contains(&(w[1] - w[0]))), "{ticks:?}");
     assert_eq!(metabolism(&f.h, a).calories.value, calories, "no burn while disconnected");
+}
+
+/// accept-silent-v1: `InvokeRandomized`'s draw moves each next run; a replay takes the recorded one of this sleeper.
+#[test]
+fn a_sleepers_next_tick_takes_its_recorded_jitter() {
+    const SITE: &str = "DoTick/BasePlayer.OfflineMetabolism";
+    let (call, _) = super::fishing::recorded_call(1);
+    let jitter = crate::rand::UnityRandom::from_state([call[0], call[1], call[2], call[3]]).range(-0.1, 0.1);
+    assert!(jitter.abs() > 0.01, "a draw that moves nothing proves nothing");
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let id = w.get::<crate::entity::Networkable>(a).unwrap().id.0;
+    w.insert_resource(crate::rand::Draws::tagged([(SITE.to_owned(), vec![call])].into(), &[(SITE.to_owned(), vec![id])].into()));
+    if let Some(mut p) = w.get_mut::<Player>(a) {
+        p.owner = None;
+        p.set(crate::entity::player::flags::SLEEPING, true);
+    }
+    f.h.advance(PERIOD);
+    let first = metabolism(&f.h, a).offline_next.unwrap();
+    for _ in 0..17 {
+        f.h.advance(PERIOD);
+    }
+    let next = metabolism(&f.h, a).offline_next.unwrap();
+    assert!((next - first - 1.0 - jitter).abs() < 1e-4, "{first} → {next}, jitter {jitter}");
 }
 
 /// GetUnmountedWaterFactor against the ocean at rest: feet 1 m under the surface wet the

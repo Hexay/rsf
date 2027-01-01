@@ -50,6 +50,8 @@ pub struct BoatState {
     pub killed_during_wheel_finish: bool,
     /// `BoatBuildingStation.autoClosePassCount`
     pub auto_close_passes: i32,
+    /// `BoatBuildingStation.KilledDuringWheelFinish`
+    pub killed_during_wheel_finish: bool,
     /// `PlayerBoatLock.wrongCodes` and `lastWrongTime`
     pub wrong_codes: i32,
     pub last_wrong_time: Option<f32>,

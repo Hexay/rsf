@@ -44,8 +44,8 @@ Part of `docs/server/METABOLISM.md` (sources, environment, dropped items).
   (`capped`), so the rest keep ours.
 - **Offline** (`metabolism::offline`, port of `OfflineMetabolism`): `InvokeRandomized(1, 1, 0.1)`
   from StartSleeping (respawn, load, disconnect) until EndSleeping; each call adds 1 s and runs
-  once past 1 s (so 2 s ticks; mixed deltas where it overlaps the online update). The jitter is
-  its mean; a replay runs `metabolism_ticks_by_user` instead. A disconnected player's
+  once past 1 s (so 2 s ticks; mixed deltas where it overlaps the online update). A replay
+  takes each run's recorded jitter, or runs `metabolism_ticks_by_user` instead. A disconnected player's
   RunMetabolism only refreshes calorie capacity and moves oxygen. Not ported: wear `OnCycle(1)`.
 - `estimatedVelocity` is zeroed by RespawnAt and a ServerFall landing (`entity::estimated::reset`):
   a stale speed after a respawn raised heartrate and so calories/hydration.

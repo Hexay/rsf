@@ -209,17 +209,22 @@ pub fn invoke_randomized(world: &mut World, e: Entity, kind: Invoke, delay: f32,
 }
 
 /// The next run of a kind only ours' clock runs (`method` has its own row on the handler), with vanilla's recorded jitter.
-pub fn rearm_jittered(world: &mut World, e: Entity, kind: Invoke, method: &str, (repeat, random): (f32, f32)) {
+pub fn rearm_jittered(world: &mut World, e: Entity, kind: Invoke, method: &str, every: (f32, f32)) {
+    let due = invoke::fired_at(world, e, kind).unwrap_or_else(|| world.resource::<crate::sim::SimTime>().seconds());
+    let next = next_jittered(world, e, method, due, every);
+    invoke::repeat_at(world, e, kind, next);
+}
+
+/// When `method`, due at `due` and run now, runs next: `repeat` on, moved by vanilla's recorded `Range(-random, random)`.
+pub fn next_jittered(world: &mut World, e: Entity, method: &str, due: f32, (repeat, random): (f32, f32)) -> f32 {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    let due = invoke::fired_at(world, e, kind).unwrap_or(now);
     let id = crate::deployable::ctx::net_id(world, e);
     let jitter = match crate::rand::jitter::pinned(world, method, id, random) {
         Some(j) => j,
         // TODO(exact): past the recorded draws ours' own stream stands in
         None => crate::rand::unpinned_range(world, method, -random, random),
     };
-    let next = super::invoke_tick::reschedule(now, due, repeat) + jitter;
-    invoke::repeat_at(world, e, kind, next);
+    super::invoke_tick::reschedule(now, due, repeat) + jitter
 }
 
 /// [`rearm`] for an [`invoke_randomized`] kind: `Range(-random, random)` on top, drawn at `site`.

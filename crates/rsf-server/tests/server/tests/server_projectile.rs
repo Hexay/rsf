@@ -9,14 +9,17 @@ use super::building::h;
 use super::building_harness::Builder;
 use super::explosives::{base, entity};
 use super::weapons_fixture::ROCKET;
+use crate::base::flags;
 use crate::combat::data::CombatData;
 use crate::combat::hurt::Combat;
 use crate::entity::Transform;
+use crate::entity::invoke::{Invoke, due_at};
 use crate::math::unity as u;
 use crate::sim::SimTime;
+use crate::truth::Prefabs;
 use crate::vehicle::fire_projectile::fire_projectile;
 use crate::weapons::data::{BodyDef, ServerProjectileDef};
-use crate::weapons::explosive::Explosive;
+use crate::weapons::explosive::{Explosive, explode_virtual, has_flag, set_flag_local};
 use crate::weapons::flight::{self, Body, FIXED_DT};
 use crate::weapons::server_projectile::{facing, start_lateral_curve};
 
@@ -96,9 +99,12 @@ fn a_wall_inside_the_launch_offset_pulls_the_spawn_back_short_of_it() {
 
 /// 5 mm off the wall's face, flying away from it: touching it, so the spawn check traces back
 /// into it and the projectile impacts where it stands.
-/// Whether it still exists, and the wall's health.
-fn fire_off_the_face(spawn_checks: bool) -> (bool, f32) {
+/// The fixture, the projectile, whether it still exists, and the wall's health.
+fn fire_off_the_face(spawn_checks: bool, smoke: bool) -> (Builder, Entity, bool, f32) {
     let (mut b, _, wall) = base();
+    if smoke {
+        b.h.sim.world_mut().resource_mut::<Prefabs>().get_mut(ROCKET).unwrap().chain.insert(0, "SmokeGrenade".to_owned());
+    }
     fly_as(&mut b, ServerProjectileDef { run_spawn_hit_checks: spawn_checks, ..ROCKET_LIKE });
     let y = h(2.5) + 2.5;
     let from = v3(wall_face(&b, y) - 0.005, y, 0.0);
@@ -106,17 +112,37 @@ fn fire_off_the_face(spawn_checks: bool) -> (bool, f32) {
     let w = b.h.sim.world_mut();
     let e = fire_projectile(w, p, ROCKET, from, v3(-1.0, 0.0, 0.0), Some(p), 0.0, 0.0).expect("created");
     let alive = w.get_entity(e).is_ok();
-    (alive, b.h.sim.world().get::<Combat>(entity(&b, wall).unwrap()).unwrap().health)
+    let health = b.h.sim.world().get::<Combat>(entity(&b, wall).unwrap()).unwrap().health;
+    (b, e, alive, health)
 }
 
 #[test]
 fn run_spawn_hit_checks_blows_up_a_projectile_spawned_against_a_wall() {
-    let (alive, health) = fire_off_the_face(true);
+    let (_, _, alive, health) = fire_off_the_face(true, false);
     assert!(!alive, "it exploded at spawn");
     assert!(health < 500.0, "the blast reached the wall: {health}");
-    let (alive, health) = fire_off_the_face(false);
+    let (_, _, alive, health) = fire_off_the_face(false, false);
     assert!(alive, "no spawn check, no impact");
     assert_eq!(health, 500.0);
+}
+
+/// accept-silent-v1, SV_Launch of a smoke round: `ProjectileImpact` calls its own `Explode`, which burns for 45 s;
+/// its fuse running out later changes nothing.
+#[test]
+fn a_smoke_round_burns_where_it_hits() {
+    let (mut b, e, alive, health) = fire_off_the_face(true, true);
+    assert_eq!((alive, health), (true, 500.0));
+    assert!(has_flag(b.h.sim.world(), e, flags::ON));
+    let out = |b: &Builder| due_at(b.h.sim.world(), e, Invoke::Event(crate::events::Timer::SmokeFinishUp));
+    let before = out(&b);
+    assert!(before.is_some());
+    b.h.advance(std::time::Duration::from_secs(2));
+    explode_virtual(b.h.sim.world_mut(), e);
+    assert_eq!(out(&b), before);
+    let w = b.h.sim.world_mut();
+    set_flag_local(w, e, flags::ON, false);
+    explode_virtual(w, e);
+    assert!(has_flag(w, e, flags::ON) && w.get::<crate::entity::NetworkDirty>(e).is_none(), "sent at once, nothing queued");
 }
 
 #[test]
