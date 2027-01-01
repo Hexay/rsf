@@ -1,5 +1,5 @@
 //! `rsf-server +rsf.map <path> [+server.port 28015] [+rsf.auth steam|dev] …` — see
-//! docs/server/SERVER.md. Runs until Ctrl+C.
+//! docs/server/SERVER.md. Runs until Ctrl+C or SIGTERM.
 
 use std::process::ExitCode;
 
@@ -30,7 +30,7 @@ fn main() -> ExitCode {
     };
     match RunningServer::spawn(cfg, auth)
         .map(RunningServer::with_stdin_console)
-        .and_then(RunningServer::run_until_ctrl_c)
+        .and_then(RunningServer::run_until_stopped)
     {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

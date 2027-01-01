@@ -25,6 +25,9 @@ pub mod sim_thread;
 pub use preload::preload;
 use preload::joined;
 
+/// Logged once the server is up and its stop signals are handled.
+pub const STOP_HINT: &str = "running; Ctrl+C or SIGTERM saves and stops";
+
 enum SimInput {
     Net(NetEvent),
     /// A server-console line (`console::stdin`).
@@ -164,15 +167,33 @@ impl RunningServer {
         Ok(())
     }
 
-    /// Blocks until Ctrl+C, then [`RunningServer::shutdown`].
-    pub fn run_until_ctrl_c(self) -> Result<(), Error> {
+    /// Blocks until Ctrl+C or SIGTERM, then [`RunningServer::shutdown`]. tokio's handlers stay for the
+    /// process's life, so a second signal can't cut the save.
+    pub fn run_until_stopped(self) -> Result<(), Error> {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
-        rt.block_on(tokio::signal::ctrl_c())?;
-        tracing::info!("Ctrl+C: shutting down");
+        let signal = rt.block_on(stop_signal())?;
+        tracing::info!("{signal}: shutting down");
         self.shutdown()
     }
+}
+
+#[cfg(unix)]
+async fn stop_signal() -> io::Result<&'static str> {
+    use tokio::signal::unix::{SignalKind, signal};
+    let (mut int, mut term) = (signal(SignalKind::interrupt())?, signal(SignalKind::terminate())?);
+    tracing::info!("{STOP_HINT}");
+    Ok(tokio::select! {
+        _ = int.recv() => "Ctrl+C",
+        _ = term.recv() => "SIGTERM",
+    })
+}
+
+#[cfg(not(unix))]
+async fn stop_signal() -> io::Result<&'static str> {
+    tracing::info!("{STOP_HINT}");
+    tokio::signal::ctrl_c().await.map(|()| "Ctrl+C")
 }
 
 /// After `Sim::new`: the combat data, then what needs it or the restored world (corpse boxes,

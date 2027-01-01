@@ -255,7 +255,8 @@ pub fn simulate(world: &mut World, now: f32) {
         laps.lap("idle");
         if let Some(mut s) = world.get_non_send_mut::<Scene>() {
             s.wheel_ids.step_done();
-            s.times.log(laps);
+            let load = s.world.load();
+        s.times.log(laps, load);
         }
         return;
     }
@@ -301,7 +302,8 @@ pub fn simulate(world: &mut World, now: f32) {
     horse_collision::on_reports(world, &reports, now);
     laps.lap("contacts");
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
-        s.times.log(laps);
+        let load = s.world.load();
+        s.times.log(laps, load);
     }
 }
 

@@ -208,6 +208,7 @@ fn step_fixed(world: &mut World) {
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {
         done += FIXED_DT;
+        crate::sim::frame_times::note_fixed_step();
         parented::carry(world);
         #[cfg(feature = "physx")]
         physx::fixed_step(world, done);
