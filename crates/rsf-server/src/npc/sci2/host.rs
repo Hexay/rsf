@@ -69,7 +69,7 @@ impl Host {
         r
     }
 
-    // TODO(exact): Search, Flank, ThrowGrenade, ScriptedNade, Dead.
+    // TODO(exact): Flank, ThrowGrenade, ScriptedNade, Dead.
     // `Failure` is their own no-spot-found result, whose transitions lead back to DogFight
     fn not_ported(&self, k: Kind) -> Status {
         tracing::trace!(target: "rsf_server::npc", "sci2 {:?}: state {k:?} not ported", self.e);
@@ -134,6 +134,7 @@ impl fsm::Host for Host {
             Kind::StayInCover => stay::enter(self),
             Kind::PopOut => self.lent(|p| &mut p.peek, |p, h| p.enter(h)),
             Kind::Rush => self.lent(|p| &mut p.rush, |p, h| p.enter(h, payload)),
+            Kind::Search { predict, .. } => self.lent(|p| &mut p.search, |p, h| p.enter(h, predict)),
             k => self.not_ported(k),
         }
     }
@@ -147,6 +148,7 @@ impl fsm::Host for Host {
             Kind::Surprised => self.lent(|p| &mut p.surprised, |p, h| p.update(h, dt)),
             Kind::GoHide => self.lent(|p| &mut p.hide, |p, h| p.update(h, dt)),
             Kind::Rush => self.lent(|p| &mut p.rush, |p, h| p.update(h)),
+            Kind::Search { predict, looping } => self.lent(|p| &mut p.search, |p, h| p.update(h, predict, looping)),
             k => self.not_ported(k),
         }
     }
@@ -161,11 +163,12 @@ impl fsm::Host for Host {
             Kind::StayInCover => stay::exit(self),
             Kind::PopOut => Peek::exit(self),
             Kind::Rush => Rush::exit(self),
+            Kind::Search { .. } => self.lent(|p| &mut p.search, |p, h| p.exit(h)),
             _ => {}
         }
     }
 
-    // TODO(exact): HeardNoise and CanThrowGrenade (only the unported Searching and ThrowGrenade follow them)
+    // TODO(exact): HeardNoise (ends a search) and CanThrowGrenade (only the unported ThrowGrenade follows it)
     fn eval(&mut self, leaf: &mut Leaf, _: &mut Payload) -> bool {
         if *leaf == Leaf::IsNavmeshReady {
             let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
