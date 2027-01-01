@@ -2,7 +2,7 @@
 //! row, built by the workers while the server runs; the sim thread only lists the entities for them
 //! (`around`). The tiles land in the order they were asked for, whatever order the workers finish in.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -85,6 +85,8 @@ pub struct Bake {
     again: VecDeque<Waiting>,
     /// The tiles asked for again or cancelled.
     asked: HashMap<[i32; 2], Asked>,
+    /// The map's tiles not built once yet (`wasBuiltOnce`): the last one's landing makes the navmesh built.
+    missing: HashSet<[i32; 2]>,
     held: Option<Job>,
     next: u64,
     landing: u64,
@@ -96,7 +98,9 @@ pub struct Bake {
 impl Bake {
     pub fn start(ctx: Ctx, tiles: Vec<[i32; 2]>) -> Self {
         tracing::info!("navbuild: building the map's navmesh in the background, {} tiles", tiles.len());
+        ctx.nav.set_built(tiles.is_empty());
         Self {
+            missing: tiles.iter().copied().collect(),
             workers: Workers::start(ctx),
             progress: Progress::new(tiles.len()),
             order: tiles.into_iter().map(|t| (t, 0)).collect(),
@@ -123,9 +127,17 @@ impl Bake {
         self.again.push_back((t, times));
     }
 
-    /// Cancels `t`'s pending build.
-    pub fn drop_tile(&mut self, t: [i32; 2]) {
+    /// Cancels `t`'s pending build: it has failed.
+    pub fn drop_tile(&mut self, nav: &NavMesh, t: [i32; 2]) {
         self.cancel(t);
+        self.mark_built(nav, t);
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.MarkTileAsBuilt
+    fn mark_built(&mut self, nav: &NavMesh, t: [i32; 2]) {
+        if self.missing.remove(&t) && self.missing.is_empty() {
+            nav.set_built(true);
+        }
     }
 
     fn cancel(&mut self, t: [i32; 2]) -> u32 {
@@ -176,6 +188,7 @@ impl Bake {
             if land(nav, tile, &result) {
                 added.push(tile);
             }
+            self.mark_built(nav, tile);
         }
         added
     }
