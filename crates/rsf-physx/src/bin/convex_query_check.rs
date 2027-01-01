@@ -240,6 +240,11 @@ fn main() {
                 tally("sweep", "PxScene's clip", want.is_some(), want.is_some() != got.is_some(), want.is_some() && got.is_some() && words(want) != words(got), gap);
                 // Unity normalises the direction it is given once more
                 let want = scene.sweep(&from, normalized_managed(dir), max);
+                let (narrow, meets) = (meets, scene.overlaps(&inside));
+                let lib = world_overlap(&worlds[1].2, &inside);
+                if narrow != meets || lib != meets {
+                    println!("{place}, {kind} overlap: the function {narrow}, PxScene {meets}, library {lib} at {name}, {inside:?}; the collider {b:?}");
+                }
                 for (by, _, w) in &worlds {
                     let (hit, t) = world_sweep(w, &from, dir, max);
                     let gap = want.zip(t).map_or(0.0, |(w, t)| (w.0 - t).abs());
@@ -258,8 +263,13 @@ fn main() {
                     t.add(&name, want.is_some(), want.is_some() != got.is_some(), want.is_some() && got.is_some() && bits(want) != bits(got), gap);
                 };
                 point("PhysX's loop", got);
+                // Unity hands back the point itself for one inside, so a closest point equal to it looks the same
+                if want == Some(p) {
+                    println!("{place}, closest point: outside {name}, yet PhysX's point is the query's own, {p:?}; library {:?}", worlds[1].1.closest_point(p));
+                }
                 for (by, g, _) in &worlds {
-                    point(by, Some(g.closest_point(p)).filter(|q| *q != p));
+                    let q = g.closest_point(p);
+                    point(by, if q == p && want == Some(p) { want } else { Some(q).filter(|q| *q != p) });
                 }
             }
         }
