@@ -36,6 +36,7 @@ impl Hide {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.State_MoveToCoverHiddenFromTarget.OnStateEnter");
         if let Some(t) = payload.entity {
             env.set_target(t);
+            env.forget_noises();
         }
         let Some(lkp) = env.target_lkp(true, false, true) else { return Status::FAILURE };
         if self.hide_in_sight_shadow(env, lkp) || self.hide_at_cover_point(env, lkp) {

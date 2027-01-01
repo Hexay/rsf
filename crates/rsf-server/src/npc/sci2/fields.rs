@@ -4,9 +4,11 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use rsf_ai::animal::env::Gait;
 use rsf_ai::scientist::Voiceline;
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::peek::Peek;
+use rsf_ai::scientist::rush::Rush;
 use rsf_ai::scientist::shooting::Shooting;
 use rsf_ai::scientist::surprised::Surprised;
 use rsf_ai::sense::detect::Detect;
@@ -26,6 +28,7 @@ pub struct Fields {
     pub surprised: Surprised,
     pub hide: Hide,
     pub peek: Peek,
+    pub rush: Rush,
 }
 
 /// An `NPCTeam:<name>` reference's name.
@@ -82,17 +85,26 @@ fn peek(s: Option<&Value>) -> Option<Peek> {
     Some(Peek { search_radius: num(s, "searchRadius")?, ..Peek::default() })
 }
 
+/// A state's `speed`.
+fn gait(s: &Value) -> Option<Gait> {
+    let speed = s.get("speed")?.as_str()?;
+    let gaits = ["Sneak", "Walk", "Jog", "Run", "Sprint", "FullSprint"];
+    Gait::try_from(gaits.iter().position(|g| *g == speed)?).ok()
+}
+
 /// The heavy's graph has no such state (`None` in gen2.json); until it has its own, it runs the class's initial values.
 fn hide(s: Option<&Value>) -> Option<Hide> {
     let Some(s) = s else { return Some(Hide::default()) };
-    let gaits = ["Sneak", "Walk", "Jog", "Run", "Sprint", "FullSprint"];
-    let speed = s.get("speed")?.as_str()?;
     Some(Hide {
         search_radius: num(s, "searchRadius")?,
         walk_before_sprint: num(s, "walkDurationBeforeSprint")?,
-        speed: i32::try_from(gaits.iter().position(|g| *g == speed)?).ok()?,
+        speed: gait(s)?,
         ..Hide::default()
     })
+}
+
+fn rush(s: &Value) -> Option<Rush> {
+    Some(Rush { speed: gait(s)?, suppressive: s.get("useSuppressiveFire")?.as_bool()? })
 }
 
 fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
@@ -103,6 +115,7 @@ fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
         surprised: surprised(p.get("fsm")?.get("surprised")?)?,
         hide: hide(p.get("fsm")?.get("goHide"))?,
         peek: peek(p.get("fsm")?.get("popOut"))?,
+        rush: rush(p.get("fsm")?.get("chase")?)?,
         senses: Senses {
             team: team(teams, team_name(s.get("team")?)?),
             forget_after: num(s.get("timeToForgetSightings")?, "defaultValue")?,
