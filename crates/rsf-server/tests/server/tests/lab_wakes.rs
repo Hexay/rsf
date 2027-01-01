@@ -19,12 +19,16 @@ fn tick_to(w: &mut World, e: Entity, to: Vec3) {
 }
 
 #[test]
-#[ignore = "needs out/m2-26139947 and out/truth/26139947"]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and the install's cfg/ai"]
 fn an_npc_entering_the_labs_cells_starts_its_wake_tick() {
-    let mut sim = super::player_water::boot_with(|c| c.determ.start_follows = true);
+    let mut sim = super::player_water::boot_with(|c| {
+        c.determ.start_follows = true;
+        c.ai.npc_live = true;
+        c.ai.npc_designs = Some("/srv/agents/work/rust-builds/26139947/cfg/ai".into());
+    });
     let w = sim.world_mut();
     crate::determinism::start::install_free(w);
-    let lab = w.resource::<InvokeHandler>().queued().iter().find(|a| a.key.method == TICK).and_then(|a| a.key.sender.entity()).expect("the map's lab");
+    let lab = w.resource::<InvokeHandler>().listed_senders(TICK).next().expect("the map's lab");
     let id = w.resource::<crate::truth::Prefabs>().id_of(NPC).expect(NPC);
     let npc = crate::entity::spawn::create_entity(w, id, OUTSIDE, Vec3::ZERO).unwrap();
     tick_to(w, npc, OUTSIDE);
