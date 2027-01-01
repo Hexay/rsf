@@ -22,7 +22,7 @@ pub fn of_world(seed: u32, heights: &HeightMap, layers: &TerrainLayers, workers:
     let size = (distance_field::closest_power_of_two(heights.res()) >> 1).max(4);
     let half = deep_sea::SIZE * 0.5;
     Shore {
-        world_size: heights.size() as i32,
+        world_size: crate::math::cast::f32_i32(heights.size()),
         seed,
         deep_center: deep_sea::MIN.map(|m| m + half),
         deep_extents: [half; 3],
