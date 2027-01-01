@@ -71,6 +71,8 @@ use crate::truth::ItemDefinitions;
 pub struct Npc {
     /// As `Player.fall`: a loaded one sleeps until `DelayedSleepEnd`.
     pub fall: Option<crate::entity::server_fall::Fall>,
+    /// `DeathIconOverride`'s prefab id.
+    pub death_icon: Option<u32>,
 }
 
 pub fn is(world: &World, e: Entity) -> bool {
