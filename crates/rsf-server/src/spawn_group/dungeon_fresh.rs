@@ -74,9 +74,10 @@ pub fn load(world: &mut World, json: &Value) {
         let exit_point = c.get("exitPoint").filter(|x| !x.is_null()).map(|x| (vec(x, "$position"), quat(x, "$rotation")));
         f.cells.insert(pool.get(path), CellPrefab { entities, exit_point });
     }
-    if !f.dungeons.is_empty() {
-        world.insert_resource(f);
+    if f.dungeons.is_empty() {
+        return tracing::warn!("spawngroups.json has no dungeon prefabs: a new portal leads nowhere");
     }
+    world.insert_resource(f);
 }
 
 fn add(a: Vec3, b: Vec3) -> Vec3 {
