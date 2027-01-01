@@ -47,7 +47,7 @@ impl FreeBody {
         if shapes.is_empty() {
             return None;
         }
-        let mut body = Body { shapes, ..Body::default() };
+        let mut body = Body { shapes: shapes.into(), ..Body::default() };
         body.set_global_pose(Pose { p, q });
         body.unity_set_mass(mass).ok()?;
         Some(FreeBody { body, linear: 0.0, angular: 0.0 })

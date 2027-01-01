@@ -130,7 +130,8 @@ impl CraneTickEnv for Tick<'_, '_> {
     fn car_physics_fixed_update(&mut self, _ent: u64) {
         #[cfg(feature = "physx")]
         if crate::item_physics::physx::cars::state(self.env.world, self.env.e).is_some() {
-            return crate::vehicle::car_px::fixed_update(self.env, self.v);
+            crate::vehicle::car_px::fixed_update(self.env, self.v);
+            return;
         }
         crane_unsimulated::fixed_update(self.env, self.v);
     }

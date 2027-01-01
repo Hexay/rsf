@@ -4,6 +4,7 @@
 
 use super::closest::Pose;
 pub use super::record::shape_list;
+use super::shared::Shared;
 use crate::math::physx::{quat_mul, rotate, rotate_inv};
 use crate::{Quat, Vec3, quat, v3};
 
@@ -11,7 +12,7 @@ use crate::{Quat, Vec3, quat, v3};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Body {
     /// The actor's shapes in getShapes order as tools/tap PxShapes.Record words (`shape_list` parses them).
-    pub shapes: Vec<Vec<u32>>,
+    pub shapes: Shared<Vec<u32>>,
     /// Unity's cached `Rigidbody.mass` (native Rigidbody +0xa0; get 0xda8df0), not derived from `inv_mass`.
     pub mass: f32,
     /// Sc::BodyCore inverse mass (core+0x8c) and mass-space inverse inertia (core+0x80).
@@ -30,9 +31,9 @@ pub struct Body {
     pub lin_vel: Vec3,
     pub ang_vel: Vec3,
     /// Each shape's collider as tools/tap PxShapes.Owners words, parallel to `shapes` (`shape_pose::owner`).
-    pub owners: Vec<Vec<u32>>,
+    pub owners: Shared<Vec<u32>>,
     /// Shapes a deactivated conditional took off the actor, `(shape words, owner words)` (`attach_conditional_shapes`).
-    pub detached: Vec<(Vec<u32>, Vec<u32>)>,
+    pub detached: Shared<(Vec<u32>, Vec<u32>)>,
     /// Unity's stored `centerOfMass` (native Rigidbody +0x88) once assigned; `None` while automatic (+0xba).
     pub unity_com: Option<Vec3>,
     /// `Rigidbody.isKinematic`: no mass update runs while set, whatever joins or leaves (a modular car's chassis
@@ -47,7 +48,7 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Vec::new(), detached: Vec::new(), unity_com: None, kinematic: false, explicit_tensor: false }
+        Body { shapes: Shared::default(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Shared::default(), detached: Shared::default(), unity_com: None, kinematic: false, explicit_tensor: false }
     }
 }
 
