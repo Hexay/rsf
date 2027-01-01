@@ -104,8 +104,12 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     for item in clothes {
         crate::loot::move_to(world, &mut wear_c, item);
     }
-    let site = if is_type(world, prefab, "ScarecrowNPC") { "ScarecrowNPC.ApplyLoot" } else { "HumanNPC.ApplyLoot" };
-    let soul = world.get::<super::damage::SoulReleased>(e).is_some();
+    let loot = Loot {
+        prefab,
+        site: if is_type(world, prefab, "ScarecrowNPC") { "ScarecrowNPC.ApplyLoot" } else { crate::loot::HUMAN_SITE },
+        soul: world.get::<super::damage::SoulReleased>(e).is_some(),
+        loadout: world.get::<super::Npc>(e).and_then(|n| n.loadout.clone()),
+    };
     kill_held(world, e, &[MAIN, WEAR, BELT], true);
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
@@ -123,9 +127,9 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     crate::combat::corpse_loot::set_lootable_in(world, c, LOOTABLE_IN);
     kill_held(world, e, &[MAIN, BELT], false);
     if !crate::plugins::combat_hooks::corpse_hooked() {
-        apply_loot(world, c, prefab, site, soul);
+        apply_loot(world, c, &loot);
     } else if !crate::plugins::combat_hooks::corpse_populate(world, e, c) {
-        populate(world, c, prefab, site, soul);
+        populate(world, c, &loot);
     }
     Some(c)
 }
@@ -148,7 +152,7 @@ fn kill_held(world: &mut World, e: Entity, ks: &[usize], player_only: bool) {
 
 /// With OnCorpsePopulate subscribed: the clear (all but the clothes) and `ApplyLoot` after the hook,
 /// on the spawned corpse. Main and belt hold only a plugin's items here: ours never takes the NPC's.
-fn populate(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool) {
+fn populate(world: &mut World, c: Entity, loot: &Loot) {
     let Some(mut corpse) = world.entity_mut(c).take::<PlayerCorpse>() else { return };
     for k in [0, 2] {
         for item in std::mem::take(&mut corpse.containers[k].items) {
@@ -156,13 +160,21 @@ fn populate(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool) {
         }
     }
     world.entity_mut(c).insert(corpse);
-    apply_loot(world, c, prefab, site, soul);
+    apply_loot(world, c, loot);
+}
+
+/// What `ApplyLoot` reads of the dead NPC.
+struct Loot {
+    prefab: u32,
+    site: &'static str,
+    soul: bool,
+    loadout: Option<std::sync::Arc<str>>,
 }
 
 /// `ApplyLoot` into the spawned corpse's main, after its `ServerInit` draws.
-fn apply_loot(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool) {
+fn apply_loot(world: &mut World, c: Entity, loot: &Loot) {
     let Some(mut corpse) = world.entity_mut(c).take::<PlayerCorpse>() else { return };
-    crate::loot::apply_npc_loot(world, prefab, &mut corpse.containers[0], site, soul);
+    crate::loot::apply_npc_loot(world, loot.prefab, &mut corpse.containers[0], loot.site, loot.soul, loot.loadout.as_deref());
     world.entity_mut(c).insert(corpse);
 }
 

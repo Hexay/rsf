@@ -461,6 +461,7 @@ mod fuse_box_message;
 mod fuse_box_real;
 mod scene_files;
 mod scientist2_corpse;
+mod heavy_loot;
 mod schedule;
 #[cfg(feature = "physx")]
 mod scooter_drive;
