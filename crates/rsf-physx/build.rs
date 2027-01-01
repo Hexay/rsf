@@ -36,6 +36,14 @@ const BP_PATCH: &[Patch] = &[
         &[
             ("#include \"BpBroadPhaseMBP.h\"", "#include \"BpBroadPhaseMBP.h\"\n#undef MBP_USE_WORDS\n#define MBP_Index PxU32"),
             ("PxU16\tmHandle;", "PxU32\tmHandle;"),
+            (
+                "regions[regionIndex].mBP->addObject(box, handle, isStatic!=0);\n\t\tnewHandles[nbNewHandles].mHandle = Ps::to16(BPHandle);",
+                "regions[regionIndex].mBP->addObject(box, handle, isStatic!=0);\n\t\tnewHandles[nbNewHandles].mHandle = BPHandle;",
+            ),
+            (
+                "addedRegion->addObject(box, handle, isStatic!=0);\n\t\tnewHandles[nbNewHandles].mHandle = Ps::to16(BPHandle);",
+                "addedRegion->addObject(box, handle, isStatic!=0);\n\t\tnewHandles[nbNewHandles].mHandle = BPHandle;",
+            ),
         ],
     ),
     (
