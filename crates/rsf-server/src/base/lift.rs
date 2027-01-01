@@ -1,9 +1,10 @@
 //! The mine shafts' `Lift` (`cave_lift`): sent up by its button, down again `resetDelay` after it arrived. Its
 //! animator is `DoorState::busy_until` over the measured clips (`truth::lift_clips`), which also move the bucket's
-//! bone, so the cabin's trigger child and whoever rides it.
-//! TODO(exact): the bucket's own colliders stay at rest; the bone between two recorded frames is linear.
+//! bone: its colliders ([`Bucket`]), the cabin's trigger child and whoever rides it.
+//! TODO(exact): the bone between two recorded frames is linear.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::library::{ColliderLibrary, Part, Trs};
 use rsf_physics::{Quat, Vec3, v3};
 use rsf_unity::unity::transform::{Local, world_position, world_rotation};
 
@@ -14,9 +15,11 @@ use crate::deployable::Handler;
 use crate::deployable::ctx::{self, Rpc};
 use crate::entity::invoke::Invoke;
 use crate::entity::rpc_server::RpcError;
-use crate::entity::{invoke_lockstep, network, player_eyes};
+use crate::entity::{Networkable, invoke_lockstep, network, player_eyes};
+use crate::physics::Physics;
 use crate::sim::SimTime;
 use crate::truth::lift_clips::{Clip, LiftFields};
+use crate::vehicle::mlrs::colliders::{Turn, place_turned};
 
 /// `PlayerIsAtCabin`'s reach, squared.
 const AT_CABIN: f32 = 9.0;
@@ -93,6 +96,7 @@ pub fn animate(world: &mut World, e: Entity, done: bool) -> bool {
         rest(world, e);
     }
     crate::children::parenting::refresh_bone_poses(world, e);
+    place_bucket(world, e);
     true
 }
 
@@ -106,6 +110,55 @@ fn rest(world: &mut World, e: Entity) {
 /// `AnimatedBuildingBlock.PostServerLoad` of a lift saved up there (`Busy` is already off: `persist::reload`).
 pub fn server_init(world: &mut World, e: Entity) {
     rest(world, e);
+    place_bucket(world, e);
+}
+
+/// The bucket's bone among its colliders' chains, and where the animator has it; at rest the bake's pose holds.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Bucket {
+    level: usize,
+    bone: Trs,
+    pose: Option<(Vec3, Quat)>,
+}
+
+impl Bucket {
+    /// `part` where the bucket is; `None` for one of the shaft's.
+    pub fn posed(&self, part: &Part) -> Option<Part> {
+        if part.chain.get(self.level) != Some(&self.bone) {
+            return None;
+        }
+        let Some((position, rotation)) = self.pose else { return Some(part.clone()) };
+        let bone = Trs { position, rotation, scale: self.bone.scale };
+        let chain = std::iter::once(bone).chain(part.chain[self.level + 1..].iter().copied()).collect();
+        Some(Part { chain, ..part.clone() })
+    }
+}
+
+fn bucket_in(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Bucket> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    // Gotcha: every entity's colliders come by here, a replay's before the prefabs are loaded.
+    let bone = world.get_resource::<crate::truth::Prefabs>()?.get(id)?.fields.base.lift.as_ref()?.bone;
+    let part = lib.bones(id)?.parts.iter().find(|p| p.1 == bone)?.0;
+    let chain = &lib.prefab(id)?.get(usize::try_from(part).ok()?)?.chain;
+    let moved = flags::has(world, e, OPEN) || flags::has(world, e, BUSY);
+    Some(Bucket { level: chain.len().checked_sub(1)?, bone: *chain.last()?, pose: moved.then(|| bone_pose(world, e, bone)).flatten() })
+}
+
+pub fn bucket(world: &World, e: Entity) -> Option<Bucket> {
+    bucket_in(world, e, &world.get_resource::<Physics>()?.library)
+}
+
+/// The prefab's parts with the bucket's where it is; `None` for anything but a lift.
+pub fn parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<Part>> {
+    let bucket = bucket_in(world, e, lib)?;
+    let all = lib.prefab(world.get::<Networkable>(e)?.prefab_id)?;
+    Some(all.iter().map(|p| bucket.posed(p).unwrap_or_else(|| p.clone())).collect())
+}
+
+fn place_bucket(world: &World, e: Entity) {
+    if let Some(b) = bucket(world, e) {
+        place_turned(world, e, Turn::Lift(b));
+    }
 }
 
 /// `bone`'s pose under the lift now; `None` for another bone or entity.

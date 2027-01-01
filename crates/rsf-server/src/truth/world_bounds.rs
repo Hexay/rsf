@@ -51,9 +51,12 @@ impl ValidBoundsData {
     }
 }
 
-/// `dir`'s validbounds file for the world; `None` when absent (older dumps, unextracted seeds).
+/// Any map's: `ValidBounds` sits in shared.prefab, whatever the world.
+pub const ANY_VALID_BOUNDS: &str = "validbounds.json";
+
+/// `dir`'s validbounds file for the world, else [`ANY_VALID_BOUNDS`]; `None` when both are absent.
 pub fn load_valid_bounds(dir: &std::path::Path, size: u32, seed: u32) -> Result<Option<ValidBoundsData>, Error> {
-    match std::fs::read_to_string(dir.join(valid_bounds_file(size, seed))) {
+    match std::fs::read_to_string(dir.join(valid_bounds_file(size, seed))).or_else(|_| std::fs::read_to_string(dir.join(ANY_VALID_BOUNDS))) {
         Ok(text) => ValidBoundsData::from_json(&text).map(Some),
         Err(_) => Ok(None),
     }
