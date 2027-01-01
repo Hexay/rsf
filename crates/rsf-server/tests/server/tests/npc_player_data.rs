@@ -225,6 +225,21 @@ fn a_spawned_keeper_waves_at_a_player() {
     assert!(waved);
 }
 
+/// `KillSelf` is `entity.Kill()`, no death: nothing is left of it.
+#[test]
+fn an_npc_its_own_brain_kills_leaves_no_corpse() {
+    let mut h = harness();
+    let w = h.sim.world_mut();
+    let others = |w: &World| w.resource::<crate::entity::NetIndex>().0.len();
+    let before = others(w);
+    let e = spawn_npc(w, KEEPER);
+    crate::npc::brain::events_api::kill(w, e);
+    assert!(w.get_entity(e).is_ok(), "gone with the brain frame, not inside it");
+    crate::npc::brain::events_api::flush(w);
+    assert!(w.get_entity(e).is_err());
+    assert_eq!(others(w), before);
+}
+
 #[test]
 fn a_killed_npcs_bot_id_goes_to_the_next_one() {
     let mut h = harness();
