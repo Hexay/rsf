@@ -31,9 +31,8 @@ pub fn handler_run(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.OfflineMetabolism — every frame (the invoke, `Metabolism::offline_next`): a
-/// sleeper gets its invoke the frame it is first seen asleep, a woken one loses it. The ±0.1 s
-/// jitter is left out (its mean). A replay runs vanilla's pinned ticks instead, at their time
-/// (`super::pins::due_ticks`). Not ported: `containerWear.OnCycle(1)` (cooking in the wear container).
+/// sleeper gets its invoke the frame it is first seen asleep, a woken one loses it. A replay runs
+/// vanilla's pinned ticks instead, at their time (`super::pins::due_ticks`). Not ported: `containerWear.OnCycle(1)` (cooking in the wear container).
 /// TODO(exact): under lockstep only a sleeper from the save still runs here (no start-list row).
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
@@ -64,8 +63,9 @@ fn tick(world: &mut World, e: Entity, next: f32, now: f32) {
             ticks.into_iter().map(|(_, delta)| delta).collect()
         }
         None if now >= next => {
+            let next = crate::entity::invoke_lockstep::next_jittered(world, e, METHOD, next, (METABOLISM_TICK, METABOLISM_TICK / 10.0));
             let mut m = super::get_mut(world, e);
-            m.offline_next = Some(next + METABOLISM_TICK);
+            m.offline_next = Some(next);
             m.since_tick += METABOLISM_TICK;
             if m.since_tick > METABOLISM_TICK { vec![m.since_tick] } else { Vec::new() }
         }
