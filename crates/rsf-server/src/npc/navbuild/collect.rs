@@ -90,7 +90,12 @@ pub struct Live {
 }
 
 impl Live {
-    pub(super) fn bounds(&self) -> Option<Aabb> {
+    /// The box round all its parts, measured where [`prefab_reach`]'s doesn't hold; `None`: it has none.
+    pub(super) fn measure(&mut self, world: &World, lib: &ColliderLibrary) -> Option<Aabb> {
+        if self.within.is_none() {
+            let parts = entity_parts_at(world, lib, self.e, self.prefab, &self.root);
+            self.within = parts.into_iter().map(|(i, _)| i.aabb).reduce(statics::union);
+        }
         self.within
     }
 }

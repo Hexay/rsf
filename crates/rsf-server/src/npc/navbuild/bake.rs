@@ -69,9 +69,10 @@ impl Around {
 
     /// Lists some more; whether the list is complete.
     fn go_on(&mut self, world: &World, parts: &Parts<'_>) -> bool {
-        for id in self.todo.by_ref().take(16) {
-            if let Some(l) = collect::live_one(world, parts.inputs, parts.lib, id) {
-                self.cells.push(l.bounds());
+        for id in self.todo.by_ref().take(4) {
+            let Some(mut l) = collect::live_one(world, parts.inputs, parts.lib, id) else { continue };
+            if let Some(b) = l.measure(world, parts.lib) {
+                self.cells.push(Some(b));
                 self.live.push(l);
             }
         }
