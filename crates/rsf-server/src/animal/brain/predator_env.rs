@@ -62,6 +62,8 @@ pub(crate) enum Effect {
     Push { player: u64, force: V3 },
     /// `Owner.ClientRPC(RpcTarget.NetworkGroup(name))`, after the `OnAttacked` before it.
     Rpc { name: &'static str },
+    /// `buildingBlock.Kill(DestroyMode.Gib)`.
+    KillGib { entity: bevy_ecs::entity::Entity },
 }
 
 impl Predator {

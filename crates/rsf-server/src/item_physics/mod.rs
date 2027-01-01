@@ -5,6 +5,7 @@
 //! Deviation and tuning: docs/server/METABOLISM.md § Dropped items.
 
 pub mod buoyant;
+pub mod dragged;
 pub mod dropped_item;
 pub mod dropped_item_pose;
 pub mod effects;
@@ -210,6 +211,7 @@ fn step_fixed(world: &mut World) {
     while done + FIXED_DT <= now && steps < MAX_STEPS {
         done += FIXED_DT;
         crate::sim::frame_times::note_fixed_step();
+        crate::animal::brain::predator_prey::drag_corpses(world);
         parented::carry(world);
         #[cfg(feature = "physx")]
         physx::fixed_step(world, done);

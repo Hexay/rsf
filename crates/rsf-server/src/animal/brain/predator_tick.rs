@@ -47,6 +47,8 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
     let gone_allies = host.parts.sight.allies.seen.keys().into_iter().filter(|&id| sw.facts(id).is_none_or(|f| f.dead)).collect();
     let now = host.now;
     let known = known_ids(g, &host).into_iter().filter_map(|id| known_of(world, ai, e, id, now)).collect();
+    let breaking = g.fsm.current.is_some_and(|s| g.fsm.states[usize::from(s.0)].data == rsf_ai::predator::Kind::CrocBreakFoundation);
+    let twig_foundation = host.parts.senses.target.filter(|_| breaking).and_then(|t| super::predator_prey::nearest_twig_foundation(world, e, entity(world, t)?));
     Predator {
         host,
         invokes: Vec::new(),
@@ -65,6 +67,7 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
         net_id: world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0),
         world: None,
         ai: None,
+        twig_foundation,
     }
 }
 
@@ -268,6 +271,7 @@ pub(super) fn land_effect(world: &mut World, e: Entity, x: Effect) {
                 crate::entity::player_misc::do_push(world, p, crate::math::Vec3 { x: force[0], y: force[1], z: force[2] }, false);
             }
         }
+        Effect::KillGib { entity } => crate::entity::kill::kill_mode(world, entity, rsf_net::DestroyMode::GIB),
         Effect::Rpc { name } => {
             let id = world.resource::<StringPool>().get(name);
             rpc_to_group(world, e, id, Vec::new());
