@@ -64,7 +64,23 @@ pub fn saved_state(world: &World, e: Entity) -> Option<(Arms, Treads)> {
 pub fn vehicle_fixed_update(world: &mut World, e: Entity) {
     crate::vehicle::clipping::vehicle_fixed_update(world, e);
     crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
-    super::with_engine(world, e, fixed_update);
+    super::with_engine(world, e, base_fixed_update);
+    if crate::vehicle::ground_damage::deal(world, e) {
+        super::with_engine(world, e, fixed_update);
+    }
+}
+
+/// GroundVehicle's part, whose damage falls before the crane heals itself in the same tick.
+fn base_fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
+    rsf_vehicle::base::stationary_scope(env, v, false);
+    v.crane.prev_sleeping = crane_unsimulated::asleep(env.world, env.e, &v.crane).unwrap_or(false);
+    let velocity = arr(crane_unsimulated::velocity(env.world, env.e));
+    let (mut cached, mut next) = (v.crane.velocity, v.crane.next_collision_damage_time);
+    v.ground.due = rsf_vehicle::ground_tick::ground_vehicle_fixed_update(env, v, velocity, &mut cached, &mut next);
+    (v.crane.velocity, v.crane.next_collision_damage_time) = (cached, next);
+    if v.ground.due {
+        v.crane.damage_queued = 0;
+    }
 }
 
 /// The tick on `v`'s crane; its `FlagsUpdateScope` closes at the end.
@@ -97,19 +113,8 @@ impl Tick<'_, '_> {
 }
 
 impl CraneTickEnv for Tick<'_, '_> {
-    fn base_vehicle_fixed_update(&mut self, _ent: u64, c: &mut Crane) {
-        rsf_vehicle::base::stationary_scope(self.env, self.v, false);
-        let (world, e) = (&*self.env.world, self.env.e);
-        c.prev_sleeping = crane_unsimulated::asleep(world, e, c).unwrap_or(false);
-        let velocity = arr(crane_unsimulated::velocity(world, e));
-        if rsf_vehicle::ground_tick::ground_vehicle_fixed_update(self.env, self.v, velocity, &mut c.velocity, &mut c.next_collision_damage_time) {
-            c.damage_queued = 0;
-        }
-        // CarPhysics' GetSpeed reads the world's model, not this tick's copy
-        if let Some(mut en) = self.env.world.get_mut::<Engine>(e) {
-            en.0.crane.velocity = c.velocity;
-        }
-    }
+    /// [`base_fixed_update`] ran it.
+    fn base_vehicle_fixed_update(&mut self, _ent: u64, _c: &mut Crane) {}
 
     #[cfg(feature = "physx")]
     fn blend_inertia_tensor(&mut self, _ent: u64, custom: V3) {

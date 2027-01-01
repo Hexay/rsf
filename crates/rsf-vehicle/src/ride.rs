@@ -112,20 +112,14 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
     if engine::state(v) == EngineState::On { v.ride.throttle } else { 0.0 }
 }
 
-/// port: Bike.VehicleFixedUpdate — BaseVehicle's `Reserved7`, a
+/// port: Bike.VehicleFixedUpdate — past `base.VehicleFixedUpdate()` (rsf-server vehicle/ground_damage.rs): a
 /// snowmobile's terrain drag, the terrain check, the fuel burn while `On`, a pedal bike's sprint,
 /// `CheckEngineState`, the sprint's regen and `IsSprinting`; physics is the engine's.
 /// port: Snowmobile.VehicleFixedUpdate
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
-    fixed_update_head(env, v);
     crate::terrain::snowmobile_drag(env, v);
     fixed_update_tail(env, v);
     crate::hop::end_bunny_hop(env, v);
-}
-
-/// `base.VehicleFixedUpdate()`: what runs before `carPhysics.FixedUpdate` (a PhysX bike's, between the halves).
-pub fn fixed_update_head(env: &mut dyn Env, v: &mut Vehicle) {
-    crate::base::stationary_scope(env, v, false);
 }
 
 /// `carPhysics.IsGrounded()` once CarPhysics runs (physx mode), else the env's answer.

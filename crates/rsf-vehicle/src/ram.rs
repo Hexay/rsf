@@ -57,11 +57,10 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
     v.ride.throttle.clamp(-1.0, 1.0)
 }
 
-/// port: BatteringRam.VehicleFixedUpdate — BaseVehicle's `Reserved7`, BaseSiegeWeapon's terrain
+/// port: BatteringRam.VehicleFixedUpdate — past GroundVehicle's part (rsf-server vehicle/ground_damage.rs): BaseSiegeWeapon's terrain
 /// check, `CheckEngineState`, inputs cleared without a driver or engine, the fuel burn while on.
 /// A ram in the PhysX scene runs the parts with its physics between them (rsf-server vehicle/ram_px.rs).
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
-    crate::base::stationary_scope(env, v, false);
     crate::terrain::fixed_update(env, v);
     engine_check(env, v);
     burn_fuel(env, v);

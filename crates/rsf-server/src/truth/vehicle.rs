@@ -36,6 +36,8 @@ pub struct VehicleFields {
     pub fireball: Option<String>,
     /// `GetCollisionFX()` (path): `BaseHelicopter.crashEffect`, the others' `collisionEffect`.
     pub crash_effect: Option<String>,
+    /// `GroundVehicle.minCollisionDamageForce`, `maxCollisionDamageForce`, `collisionDamageMultiplier`.
+    pub collision_force: Option<[f32; 3]>,
     /// `BaseMountable.allowSleeperMounting`.
     pub allow_sleeper_mounting: bool,
     /// `BaseMountable.AllowForceMountWhenRestrained`.
@@ -281,6 +283,10 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
         fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
         crash_effect: v.get("crashEffect").or_else(|| v.get("collisionEffect")).and_then(Value::as_str).map(str::to_owned),
+        collision_force: (|| {
+            let f = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| x as f32);
+            Some([f("minCollisionDamageForce")?, f("maxCollisionDamageForce")?, f("collisionDamageMultiplier")?])
+        })(),
         allow_sleeper_mounting: v.get("allowSleeperMounting").and_then(Value::as_bool).unwrap_or(false),
         allow_force_mount_when_restrained: v.get("AllowForceMountWhenRestrained").and_then(Value::as_bool).unwrap_or(false),
         has_rigid_body: v.get("rigidBody").is_some_and(|r| !r.is_null()),

@@ -71,6 +71,7 @@ use rsf_vehicle::{Kind, Vehicle};
 use crate::base::flags;
 use crate::entity::Networkable;
 use crate::entity::net_cached::with_query;
+use crate::vehicle::ground_damage;
 use env::WorldEnv;
 
 pub use boat::{boat_ai_gas, boat_ai_heartbeat, boat_ai_input, boat_ai_start_engine, boat_ai_stop_engine, boat_engine_toggle, on_rpc};
@@ -242,6 +243,9 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
         crate::vehicle::modular_car::lift_hold::fixed_update(world, e);
         crate::vehicle::sliding_windows::fixed_update(world, e);
     }
+    if !ground_damage::base_fixed_update(world, e, kind) {
+        return;
+    }
     with_engine(world, e, |env, v| {
         match v.kind {
             Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
@@ -260,7 +264,7 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, kind: Kind) {
                 rsf_vehicle::train::fixed_update(env, v);
                 return rsf_vehicle::complete_train::reset_update_tick(v);
             }
-            Kind::ModularCar => rsf_vehicle::base::car_stationary_scope(env, v),
+            Kind::ModularCar => {}
             #[cfg(feature = "physx")]
             Kind::Bike if crate::vehicle::bike_px::simulated(env.world, env.e) => return crate::vehicle::bike_px::fixed_update(env, v),
             #[cfg(feature = "physx")]

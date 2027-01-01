@@ -34,6 +34,8 @@ pub struct Inputs {
     pub since_last_push: f32,
     pub mass: f32,
     pub center_of_mass: [f32; 3],
+    /// `GroundVehicle.GetModifiedDrag`
+    pub temp_drag: f32,
     /// A bike's own ICar answers (`Bike`, not `IHandbrakeCar`).
     pub bike: Option<BikeIcar>,
     /// `MagnetCrane.GetMaxDriveForce` for its own `GetAdjustedDriveForce` (no `IHandbrakeCar` either).
@@ -143,6 +145,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) -> Option<f32> {
     let mid = cars::with_car(env.world, e, |_, c| if f.crane_kw.is_some() { 0.0 } else { mid_wheel_pos(c, rear) })?;
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
     let dt = crate::item_physics::FIXED_DT;
+    let temp_drag = rsf_vehicle::ground_tick::ground_modified_drag(crate::determinism::start::time(env.world), &v.ground, v.ground.drag_mod_duration, v.ground.drag_mod);
     let inputs = match (f.crane_kw, f.ram) {
         (Some(kw), _) => crane_inputs(env, v, kw),
         (None, Some(ram)) => super::ram_px::inputs(env, v, ram),
@@ -158,7 +161,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) -> Option<f32> {
     let wheels: Vec<CarWheel> = f.wheels.iter().map(|(w, _)| *w).collect();
     // CarPhysics' ctor stamps lastMovingTime with realtime; the sleep check reads Time.time
     let now = crate::sim::realtime(env.world);
-    let mut cenv = CarEnv::new(env.world, e, inputs);
+    let mut cenv = CarEnv::new(env.world, e, Inputs { temp_drag, ..inputs });
     let mut st = match v.car.physics.take() {
         Some(st) => st,
         None => rsf_vehicle::car_physics_update::new(&mut cenv, wheels.len(), mid, now),

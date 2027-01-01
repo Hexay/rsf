@@ -171,12 +171,35 @@ pub struct GroundCollision {
     pub damage_since_last_tick: Vec<(u64, f32)>,
     /// `timeSinceDragModSet`'s origin.
     pub drag_mod_set: f32,
+    pub drag_mod: f32,
+    pub drag_mod_duration: f32,
+    pub next_damage_time: f32,
+    /// `Velocity`, VehicleFixedUpdate's.
+    pub velocity: V3,
+    /// This tick deals `damage_since_last_tick`.
+    pub due: bool,
 }
 
 impl Default for GroundCollision {
     fn default() -> Self {
-        Self { min_force: 20000.0, max_force: 2_500_000.0, multiplier: 1.0, damage_since_last_tick: Vec::new(), drag_mod_set: 0.0 }
+        Self {
+            min_force: 20000.0,
+            max_force: 2_500_000.0,
+            multiplier: 1.0,
+            damage_since_last_tick: Vec::new(),
+            drag_mod_set: 0.0,
+            drag_mod: 0.0,
+            drag_mod_duration: 0.0,
+            next_damage_time: 0.0,
+            velocity: [0.0; 3],
+            due: false,
+        }
     }
+}
+
+/// port: GroundVehicle.SetTempDrag
+pub fn set_temp_drag(g: &mut GroundCollision, now: f32, drag: f32, duration: f32) {
+    (g.drag_mod, g.drag_mod_set, g.drag_mod_duration) = (drag.clamp(0.0, 1000.0), now, duration);
 }
 
 /// port: GroundVehicle.ServerInit() — past `base.ServerInit`: `timeSinceDragModSet = float.MaxValue`.

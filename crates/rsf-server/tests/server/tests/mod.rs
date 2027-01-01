@@ -264,6 +264,8 @@ mod train_sync;
 mod train_space;
 mod train_drive;
 mod train_hurt;
+#[cfg(feature = "physx")]
+mod train_crash;
 mod train_yard;
 mod loot_container_io;
 mod items;
@@ -295,6 +297,10 @@ mod player_water;
 mod physx_arrow;
 #[cfg(feature = "physx")]
 mod physx_bike_rest;
+#[cfg(feature = "physx")]
+mod physx_crash;
+#[cfg(feature = "physx")]
+mod physx_crash_others;
 #[cfg(feature = "physx")]
 mod boat_afloat;
 #[cfg(feature = "physx")]
