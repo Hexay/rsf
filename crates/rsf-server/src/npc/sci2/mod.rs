@@ -11,6 +11,7 @@ mod gun;
 mod host;
 mod patrol_env;
 mod poses;
+mod push;
 mod senses;
 mod target;
 mod tick;
@@ -30,6 +31,7 @@ use rsf_ai::scientist::graph::{self, Handles};
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::patrol::Patrol;
 use rsf_ai::scientist::peek::Peek;
+use rsf_ai::scientist::rush::Rush;
 use rsf_ai::scientist::surprised::Surprised;
 use rsf_ai::sense::detect::Detect;
 use rsf_ai::senses::Senses;
@@ -55,6 +57,7 @@ pub(crate) struct Parts {
     pub surprised: Surprised,
     pub hide: Hide,
     pub peek: Peek,
+    pub rush: Rush,
     /// `_infoZone` (`NpcAi::data`'s index), once asked for.
     pub info_zone: Option<usize>,
     /// `SenseComponent`: targeting, sight and memory, hearing.
@@ -207,7 +210,7 @@ fn init_shared(world: &World, e: Entity, agent: Option<Agent>, bound: Option<usi
     let mut sight = Sight { params: f.sight, ..Sight::default() };
     sight.allies.init_shared(crate::clocks::vanilla::time(world));
     let gun = gun::Gun::new(world, e, f.shooting);
-    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, hide: f.hide, peek: f.peek, info_zone: None, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
+    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, hide: f.hide, peek: f.peek, rush: f.rush, info_zone: None, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
     Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false }
 }
 
