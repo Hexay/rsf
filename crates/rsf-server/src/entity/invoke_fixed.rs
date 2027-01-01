@@ -1,5 +1,6 @@
-//! Vanilla's `InvokeHandlerFixedTime` under `+rsf.lockstep`: `InvokeHandlerBase` again, its own
-//! list on `Time.fixedTime`, run in `LateUpdate` after `InvokeHandler`'s (`super::invoke_tick`).
+//! Vanilla's `InvokeHandlerFixedTime`: `InvokeHandlerBase` again, its own list on `Time.fixedTime`,
+//! run in `LateUpdate` after `InvokeHandler`'s (`super::invoke_tick`). Without `+rsf.lockstep` it starts
+//! with its first add and never holds a `NetworkPositionTick` (`item_physics::net_position`'s clock).
 //! Its senders: `ToggleNetworkPositionTick` of a `PositionTickFixedTime` prefab (BaseVehicle,
 //! Drone, PlayerCorpse, TimedExplosive, …) queues `InvokeRepeatingFixedTime(NetworkPositionTick)`.
 //! Cadence only: no jitter, and the tick's sends stay ours' own (vehicle tracks, item physics).
@@ -82,13 +83,13 @@ fn ticks_fixed(world: &World, e: Entity) -> bool {
 }
 
 #[crate::probe::hit]
-/// port: FacepunchBehaviour.InvokeRepeatingFixedTime — queued under lockstep; nothing otherwise.
+/// port: FacepunchBehaviour.InvokeRepeatingFixedTime
 pub fn invoke_repeating_fixed_time(world: &mut World, sender: Entity, method: &'static str) {
     let Some(a) = action(world, sender, method) else { return };
-    if let Some(mut h) = world.get_resource_mut::<InvokeHandlerFixedTime>() {
-        h.created = true;
-        h.list.queue_add(a);
-    }
+    // `normalized`: only a recorded list was
+    let mut h = world.get_resource_or_insert_with(|| InvokeHandlerFixedTime { normalized: true, ..Default::default() });
+    h.created = true;
+    h.list.queue_add(a);
 }
 
 #[crate::probe::hit]
@@ -103,7 +104,8 @@ pub fn cancel_invoke_fixed_time(world: &mut World, sender: Entity, method: &'sta
 /// BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a fixed-time prefab spawned after the
 /// start list exists (the boot's own are [`install_start`]'s).
 pub fn server_init(world: &mut World, e: Entity) {
-    if ticks_fixed(world, e) {
+    // lockstep's list exists from its start frame on
+    if world.contains_resource::<InvokeHandlerFixedTime>() && crate::determinism::lockstep_on(world) && ticks_fixed(world, e) {
         invoke_repeating_fixed_time(world, e, crate::npc::poses::NPT);
     }
 }
