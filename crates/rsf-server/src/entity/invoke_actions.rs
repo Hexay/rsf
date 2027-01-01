@@ -82,6 +82,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::vehicle::engine::train_barricade::DESTROY_THIS_BARRIER => crate::vehicle::engine::train_barricade::destroy_this_barrier(world, e),
         crate::vehicle::engine::train_barricade::PUSH_FORCE_TICK => crate::vehicle::engine::train_barricade::push_force_tick(world, e),
         crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
+        crate::vehicle::engine::rhib_release::CENTRE_BACK => crate::vehicle::engine::rhib_release::centre_back(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE | crate::vehicle::engine::train_car::UPDATE_CLIENTS => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::dpv::UPDATE => crate::vehicle::dpv::send_client_update(world, e),

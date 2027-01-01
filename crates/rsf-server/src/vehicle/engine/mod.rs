@@ -32,6 +32,7 @@ mod inputs;
 pub mod kayak;
 mod net;
 pub mod pinned_wake;
+pub mod rhib_release;
 pub mod rockets;
 pub mod scenario;
 #[cfg(feature = "physx")]
