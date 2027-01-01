@@ -4,6 +4,7 @@
 mod box_cull;
 pub mod bv4;
 pub mod bv4_map;
+pub mod convex_query;
 pub mod cooked;
 mod frame;
 pub mod hull;

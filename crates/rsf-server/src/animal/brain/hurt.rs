@@ -17,6 +17,8 @@ use crate::entity::{Networkable, Transform};
 pub fn components_hurt(world: &mut World, e: Entity, info: &HitInfo) {
     if world.get::<Brain>(e).is_some() {
         on_hurt(world, e, info);
+    } else if crate::npc::sci2::is_brained(world, e) {
+        crate::npc::sci2::on_hurt(world, e, info);
     } else {
         super::livestock::hurt::on_hurt(world, e, info);
     }

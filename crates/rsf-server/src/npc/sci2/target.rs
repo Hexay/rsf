@@ -1,0 +1,107 @@
+//! [`TargetEnv`] for the scientist's host: the senses' target and the world's facts about it.
+
+use bevy_ecs::prelude::*;
+use rsf_ai::agent::{Agent, DestParams, space};
+use rsf_ai::animal::env::Gait;
+use rsf_ai::math::V3;
+use rsf_ai::scientist::Voiceline;
+use rsf_ai::scientist::target::TargetEnv;
+use rsf_ai::senses::Senses;
+use rsf_ai::vision::{Sight, SightWorld, Status};
+
+use super::host::Host;
+use crate::animal::brain::guard_env::TargetWater;
+use crate::animal::brain::sight::ServerSight;
+use crate::combat::state::CombatState;
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetId, NetIndex};
+use crate::item::moves::{BELT, MAIN};
+use crate::truth::projectile::ammo_types;
+use crate::truth::{ItemDefinitions, Prefabs};
+use crate::world::layers::TerrainLayers;
+
+/// `Trans_TargetIsUndergeared.IsItemHighLevelWeapon`'s ammo, any bit of it.
+const HIGH_LEVEL_AMMO: &str = "PISTOL_9MM, SHOTGUN_12GUAGE, RIFLE_556MM, ROCKET, MISSILE_SEEKING";
+
+impl Host {
+    pub(super) fn with_senses<R>(&mut self, f: impl FnOnce(&mut Sight, &mut Senses, &ServerSight, f64) -> R) -> R {
+        let sw = ServerSight { me: Some(self.e), ..ServerSight::new(&self.w, &self.ai) };
+        f(&mut self.parts.sight, &mut self.parts.senses, &sw, self.sense_now)
+    }
+
+    fn entity(&self, id: u64) -> Option<Entity> {
+        self.w.resource::<NetIndex>().0.get(&NetId(id)).copied()
+    }
+}
+
+/// port: Rust.Ai.Gen2.Trans_TargetIsUndergeared.IsItemHighLevelWeapon
+#[crate::probe::hit]
+fn is_high_level_weapon(world: &World, itemid: i32) -> bool {
+    let gun = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.held_entity);
+    let fields = gun.and_then(|p| world.resource::<Prefabs>().get(p)).and_then(|p| p.fields.projectile.as_ref());
+    fields.is_some_and(|f| f.magazine.ammo_types & ammo_types(HIGH_LEVEL_AMMO) != 0)
+}
+
+impl TargetEnv for Host {
+    fn find_target(&mut self) -> Option<u64> {
+        self.with_senses(|s, senses, w, now| s.find_target(senses, w, now))
+    }
+    fn visibility_status(&mut self, id: u64) -> Option<Status> {
+        self.with_senses(|s, senses, w, now| s.visibility_status(senses, w, id, now).cloned())
+    }
+    fn consume_surprise(&mut self, id: u64) -> Option<bool> {
+        self.visibility_status(id)?;
+        self.parts.sight.memory.get_mut(id).map(Status::try_consume_surprise)
+    }
+    fn in_water_cached(&mut self, id: u64) -> Option<bool> {
+        let facts = ServerSight::new(&self.w, &self.ai).facts(id)?;
+        let mounted = self.entity(id).is_some_and(|e| self.w.get::<crate::vehicle::Mounted>(e).is_some());
+        let mut probe = TargetWater { facts: &facts, mounted, layers: self.w.get_resource::<TerrainLayers>() };
+        let now = self.sense_now;
+        self.parts.sight.memory.get_mut(id).map(|s| s.is_in_water_cached(&mut probe, now))
+    }
+    fn target_lkp(&mut self, height_offset: bool, predict: bool) -> Option<V3> {
+        self.with_senses(|s, senses, w, now| s.find_target_lkp(senses, w, height_offset, predict, false, now))
+    }
+    fn entity_position(&mut self, id: u64) -> Option<V3> {
+        ServerSight::new(&self.w, &self.ai).body(id).map(|b| b.position)
+    }
+    fn non_npc_player(&mut self, id: u64) -> bool {
+        ServerSight::new(&self.w, &self.ai).facts(id).is_some_and(|f| f.non_npc_player())
+    }
+    fn is_running(&mut self, player: u64) -> bool {
+        self.entity(player).is_some_and(|e| crate::entity::player_move::is_running(&self.w, e))
+    }
+    fn health_fraction(&mut self, id: u64) -> Option<f32> {
+        let e = self.entity(id).filter(|&e| crate::combat::skeleton::is_combat_entity(&self.w, e))?;
+        Some(crate::combat::health_port::health_fraction(&self.w, e))
+    }
+    fn dealt_damage_within(&mut self, target: u64, seconds: f32) -> bool {
+        let Some(s) = self.w.get::<CombatState>(self.e) else { return false };
+        let now = crate::determinism::start::time(&self.w);
+        s.last_dealt_damage_to.is_some() && s.last_dealt_damage_to == self.entity(target) && s.last_dealt_damage.is_some_and(|t| now - t < seconds)
+    }
+    fn has_high_level_weapon(&mut self, player: u64) -> bool {
+        let Some(inv) = self.entity(player).and_then(|e| self.w.get::<PlayerInventory>(e)) else { return false };
+        [BELT, MAIN].iter().flat_map(|&c| &inv.containers.0[c].items).any(|i| is_high_level_weapon(&self.w, i.itemid))
+    }
+    fn owner_position(&mut self) -> V3 {
+        self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position)
+    }
+    fn is_reloading(&mut self) -> bool {
+        super::gun::server_is_reloading(&self.w, self.e, &self.parts.gun)
+    }
+    fn blackboard_has(&mut self, key: &str) -> bool {
+        self.parts.blackboard.has(key)
+    }
+    // TODO(exact): NpcBarkComponent's voicelines (and their draws)
+    fn bark(&mut self, _: Voiceline) {}
+    fn world_to_nav_dir(&mut self, d: V3) -> V3 {
+        space::dir_to_nav(self.parts.agent.as_ref().and_then(|a| a.space.as_ref()), d)
+    }
+    fn set_destination(&mut self, dst: V3, auto_braking: bool, gait: Gait) -> bool {
+        let t = self.now as f32;
+        let params = DestParams { gait: Some(gait), ..DestParams::default() };
+        self.agent().is_some_and(|(a, nav): (&mut Agent, _)| a.set_destination_with(nav, dst, auto_braking, params, t))
+    }
+}

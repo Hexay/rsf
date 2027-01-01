@@ -25,7 +25,7 @@ pub fn pptr(v: &Value<'_>, field: &str) -> Res<AssetRef> {
     }
 }
 
-fn vec3(v: Option<&Value<'_>>) -> Res<[f32; 3]> {
+pub fn vec3(v: Option<&Value<'_>>) -> Res<[f32; 3]> {
     let c = |k: &str| v.and_then(|v| v.get(k)).and_then(Value::as_f64).map(|f| f as f32).ok_or_else(|| format!("no {k}"));
     Ok([c("x")?, c("y")?, c("z")?])
 }

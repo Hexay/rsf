@@ -27,7 +27,7 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 }
 
 /// `GetParentEntity()`: ours parents a held entity through `Held.owner`.
-fn parent(world: &World, e: Entity) -> Option<Entity> {
+pub(crate) fn parent(world: &World, e: Entity) -> Option<Entity> {
     super::hierarchy_port::get_parent_entity(world, e).or_else(|| super::held::owner_player(world, e))
 }
 
