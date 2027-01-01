@@ -42,6 +42,9 @@ pub(crate) fn sender_where(world: &World, e: Entity, method: &str) -> Option<Str
         Some(_) => world_position(&chain(world, e, 0)),
         None => t.position.into(),
     };
+    if method == crate::io::no_players_reset::CHECK {
+        return Some(place_bits(&format!("{up}/{}", crate::io::no_players_reset::OBJECT), pos));
+    }
     Some(place_bits(&up, pos))
 }
 
@@ -122,7 +125,7 @@ pub(crate) fn bone_nodes(world: &World, parent: Entity, bone: u32) -> Vec<(&str,
 
 /// Components whose invokes ours files under their entity; their GameObject is the entity's or, for
 /// a child Buoyancy, below it (`census::log_lines` keys vanilla's by that entity).
-pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory", "RootMotionPlayer", "BlackboardComponent", "PersistentTimer", "DestroyOutsideMonument"];
+pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory", "RootMotionPlayer", "BlackboardComponent", "PersistentTimer", "DestroyOutsideMonument", "NoPlayersIOReset"];
 
 /// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`,
 /// `PlayerInventory.UpdatedVisibleHolsteredItems`) is the component's, not its entity's `type_name`.

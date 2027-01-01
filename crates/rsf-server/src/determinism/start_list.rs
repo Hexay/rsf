@@ -226,9 +226,10 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         };
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
         let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
+        let switches_off = crate::io::no_players_reset::timing(world, net.prefab_id).map(|(i, r, v)| (crate::io::no_players_reset::CHECK, i, r, v));
         let (i, r, v) = crate::item_physics::buoyant::CHECK_SLEEP_TIMING;
         let sleep = crate::item_physics::buoyant::placed_buoyancy(world, e).then_some((crate::item_physics::buoyant::CHECK_SLEEP, i, r, v));
-        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(crate::deployable::display::order_refresh(world, net.prefab_id)).chain(signal).chain(sleep) {
+        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(crate::deployable::display::order_refresh(world, net.prefab_id)).chain(signal).chain(switches_off).chain(sleep) {
             let Some(place) = super::place::entity_place(world, e, method) else { continue };
             let site = format!("{}/{method}/{place}", super::place::sender_type(&info.type_name, method));
             let key = format!("{site}/{:020}", net.id.0);
