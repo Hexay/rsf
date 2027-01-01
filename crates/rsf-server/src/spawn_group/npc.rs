@@ -99,9 +99,8 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     super::chatter::server_init(world, e);
 }
 
-/// port: NPCPlayer.EquipLoadout — one of `sets` (not empty).
+/// NPCPlayer.EquipLoadout's pick: one of `sets` (not empty). No port tag yet: no vectors, and
 /// TODO(exact): `loadoutname`, which only a heavy scientist's loot slots read (`loot::fill`).
-#[crate::probe::hit]
 pub fn equip_loadout(world: &mut World, e: Entity, sets: &[loadout::Loadout]) {
     let draw = |w: &mut World| rand::range_int(w, "NPCPlayer.EquipLoadout", 0, sets.len() as i32) as usize;
     let keeper = crate::deployable::ctx::is(world, e, "NPCShopKeeper");
