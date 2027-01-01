@@ -34,6 +34,6 @@ pub fn explode(world: &mut World, e: Entity) {
         }
     }
     invoke_lockstep::invoke(world, e, Invoke::Event(Timer::SignalFinishUp), SMOKE_FOR);
-    crate::weapons::explosive::set_flag(world, e, ON, true);
+    crate::weapons::explosive::set_flag_local(world, e, ON, true);
     crate::entity::network::send_network_update_immediate(world, e);
 }

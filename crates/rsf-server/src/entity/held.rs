@@ -88,6 +88,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
     super::shield::server_init(world, e);
+    crate::deployable::media::phone::ensure(world, e);
     super::network::send_network_update_immediate(world, e);
 }
 
@@ -143,6 +144,7 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
 pub(crate) fn end_set_parent(world: &mut World, e: Entity) {
     let owner = world.get::<Held>(e).and_then(|h| h.owner).and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
     crate::determinism::spawnlog::parented(world, e, owner);
+    crate::deployable::media::phone_book::on_parent_changed(world, e, owner);
     super::held_children::send_children_network_update(world, e);
 }
 

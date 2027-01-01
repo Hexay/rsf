@@ -21,7 +21,7 @@ const ON_COOLDOWN: (&str, &str) = ("playerboat_cooldown_phrase", "Deploy & Edit 
 const INVALID_LOCATION: (&str, &str) = ("playerboat_invalid_deploy_location_phrase", "Unable to deploy & edit in this location.");
 
 /// The station item and its deployable's prefab.
-fn station(world: &World) -> Option<(i32, u32)> {
+pub fn station(world: &World) -> Option<(i32, u32)> {
     let item = world.resource::<crate::truth::items::ItemDefinitions>().by_name(STATION_ITEM)?.itemid;
     let prefab = world.get_resource::<crate::building::BuildingDefs>()?.item_deployables.get(&item)?;
     Some((item, *prefab))

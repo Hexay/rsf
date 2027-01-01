@@ -7,7 +7,7 @@ use bevy_ecs::prelude::Entity;
 use rsf_net::{Packet, Payload, RpcMessage};
 use rsf_physics::v3 as pv3;
 
-use super::boat_block::{CLIENT_ON_DEPLOYED, HULL, PRIVILEGE, SAIL, SPOT, WHEEL, call, lab, place};
+use super::boat_block::{BOAT, CLIENT_ON_DEPLOYED, FINISH_EFFECT, HULL, PRIVILEGE, SAIL, SPOT, STATION, WHEEL, call, deploy, lab, place};
 use super::building::aim;
 use super::building_harness::*;
 use super::harness::packets;
@@ -19,6 +19,7 @@ use crate::entity::saved::Restored;
 /// The fixture player's SteamID.
 const ME: u64 = 7;
 const STRANGER: u64 = 8;
+const STATION_ITEM: i32 = 7003;
 /// On the netting, within the 3 m of the wheel's RPCs and beside the hull at `SPOT`.
 const WHEEL_AT: rsf_physics::Vec3 = pv3(SPOT.x + 2.0, SPOT.y, SPOT.z + 2.0);
 
@@ -128,6 +129,22 @@ fn a_sail_on_the_wheel_is_blocked_by_it() {
     let ps = b.place(held, &m);
     assert!(b.spawned(SAIL).is_empty());
     assert!(commands(&ps).iter().any(|c| c.contains("Blocked by steeringwheel.boat")), "{:?}", commands(&ps));
+}
+
+/// SteeringWheel.cs:680: the boat is finished, the station goes back into the builder's inventory, its netting leaves the boat alone.
+#[test]
+fn a_finish_from_the_wheel_gives_the_station_back() {
+    let (mut b, _) = lab(true);
+    place(&mut b, SPOT);
+    let wheel = deploy(&mut b, WHEEL, -0.5, 90.0);
+    deploy(&mut b, SAIL, 0.5, 0.0);
+    b.h.advance(Duration::from_secs(6));
+    super::boat_edit::stand(&mut b, wheel, pv3(0.0, 0.8, 1.0));
+    let ps = send(&mut b, wheel, "SteeringWheel.RequestFinishBuildingFromWheel", vec![]);
+    assert_eq!((b.spawned(BOAT).len(), b.spawned(HULL).len(), b.spawned(STATION).len()), (1, 1, 0));
+    assert_eq!(b.amount(STATION_ITEM), 1);
+    let id = ctx::net_id(b.h.sim.world(), wheel);
+    assert!(ps.iter().any(|p| matches!(p, Packet::Effect(e) if e.0.pooledstringid == FINISH_EFFECT && e.0.entity.0 == id)));
 }
 
 #[test]

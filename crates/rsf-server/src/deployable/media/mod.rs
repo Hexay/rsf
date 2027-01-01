@@ -3,7 +3,7 @@
 pub mod cassette;
 pub mod cassette_player;
 pub mod phone;
-mod phone_book;
+pub mod phone_book;
 pub mod phone_rpc;
 pub mod recorder;
 pub mod sound;

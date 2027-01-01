@@ -119,6 +119,7 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let info = world.resource::<Prefabs>().get(prefab(world, e)).cloned().unwrap_or_default();
     let flags = rec.base_entity.as_ref().map_or(0, |b| b.flags);
     crate::deployable::media::stations::load_held(world, e, rec);
+    crate::deployable::media::phone::ensure(world, e);
     // an unparented one keeps its record: the disk save writes what ours doesn't model (ioEntity)
     if parent.is_some() {
         world.entity_mut(e).remove::<Restored>();

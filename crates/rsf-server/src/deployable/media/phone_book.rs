@@ -39,6 +39,24 @@ pub fn register(world: &mut World, e: Entity, number: i32) {
     }
 }
 
+/// port: PhoneController.OnParentChanged — of a mobile phone: a player's can be called, under a new number when
+/// another phone has its own; any other parent, or none, takes it off the list.
+#[crate::probe::hit]
+pub fn on_parent_changed(world: &mut World, e: Entity, parent: Option<Entity>) {
+    let Some(mut number) = world.get::<Phone>(e).filter(|p| p.mobile).map(|p| p.number) else { return };
+    if parent.is_none_or(|p| world.get::<crate::entity::player::Player>(p).is_none()) {
+        world.get_resource_or_init::<Telephones>().0.retain(|(k, _)| *k != number);
+        return;
+    }
+    if world.get_resource_or_init::<Telephones>().0.iter().any(|&(k, o)| k == number && o != e) {
+        number = unused_number(world);
+        if let Some(mut p) = world.get_mut::<Phone>(e) {
+            p.number = number;
+        }
+    }
+    register(world, e, number);
+}
+
 /// port: TelephoneManager.GetTelephone — a destroyed phone is dropped from the list here (no
 /// `DoServerDestroy` hook).
 #[crate::probe::hit]
