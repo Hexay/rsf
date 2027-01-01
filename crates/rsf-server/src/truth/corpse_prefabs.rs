@@ -45,6 +45,9 @@ struct DeadFields {
     ragdoll_when_anim_remaining_time_is_below: f32,
     peaceful_natural_death: bool,
     peaceful_death_settle_time: f32,
+    /// `State_ScientistDead` only.
+    #[serde(rename = "DeathEffect", default)]
+    death_effect: Option<String>,
 }
 
 /// The `State_Dead` of one record; `root_motion`: gen2.json's `rootMotion` by name.
@@ -66,6 +69,7 @@ fn dead(state: &Value, root_motion: &Value) -> Result<Dead, String> {
         interp: INTERP,
         peaceful: d.peaceful_natural_death,
         settle: d.peaceful_death_settle_time,
+        effect: d.death_effect,
         anim: None,
     })
 }

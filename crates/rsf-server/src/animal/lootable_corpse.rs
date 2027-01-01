@@ -85,6 +85,6 @@ pub fn server_init(world: &mut World, corpse: Entity) {
 /// `StartRagdoll`'s `LootSpawnSlots` of animal prefab `animal`, into the spawned corpse.
 pub fn spawn_loot(world: &mut World, corpse: Entity, animal: u32) {
     let Some(mut c) = world.entity_mut(corpse).take::<PlayerCorpse>() else { return };
-    crate::loot::apply_npc_loot(world, animal, &mut c.containers[0], SITE, false);
+    crate::loot::apply_npc_loot(world, animal, &mut c.containers[0], SITE, false, None);
     world.entity_mut(corpse).insert(c);
 }

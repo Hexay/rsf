@@ -29,6 +29,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let (Some(dead), Some(uid)) = (of(world, e), world.get::<Networkable>(e).map(|n| n.id.0)) else {
         return super::brain::start_ragdoll(world, e);
     };
+    death_effect(world, e, &dead);
     if let Some(due) = puppet::death_due(world, uid) {
         let left = (due - crate::clocks::vanilla::time(world)).max(0.0);
         return invokes::invoke(world, e, Invoke::StartRagdoll, left as f32);
@@ -44,6 +45,14 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
         crate::entity::rpc::rpc_to_group(world, e, rpc, anim_hash(&clip.name).to_le_bytes().to_vec());
     }
     invokes::invoke(world, e, Invoke::StartRagdoll, dead.wait(clip));
+}
+
+/// port: Rust.Ai.Gen2.State_ScientistDead.OnStateEnter — its `DeathEffect`, before `State_Dead`'s own.
+#[crate::probe::hit]
+fn death_effect(world: &mut World, e: Entity, dead: &Dead) {
+    let (Some(path), Some(tf)) = (&dead.effect, world.get::<Transform>(e)) else { return };
+    let at = tf.position.into();
+    crate::combat::effects::run_at(world, path, at, rsf_physics::v3(0.0, 1.0, 0.0), 0);
 }
 
 /// A puppet's pinned RPC: a death clip of its species starts the wait there, before or after ours
