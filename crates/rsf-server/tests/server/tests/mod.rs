@@ -35,6 +35,7 @@ mod boat_netting;
 mod boat_parts;
 #[cfg(feature = "physx")]
 mod boat_push;
+#[cfg(feature = "physx")]
 mod boat_release;
 mod boat_wheel;
 mod building;
