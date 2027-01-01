@@ -1,0 +1,99 @@
+//! Whom live oil rig scientists (`ScientistNPC2`) fight, driven from outside as `npc_targets` does: a guard, a victim and
+//! the damage done.
+
+use bevy_ecs::prelude::*;
+
+use super::npc_targets::{Arena, FRAME, Victim};
+use super::npc_throw::ground;
+use crate::combat::state::CombatState;
+use crate::entity::antihack::teleport;
+use crate::entity::{Networkable, Transform};
+
+const GUARDS: [&str; 3] = [PLAIN, "scientist/gen2/scientist2.shotgun.prefab", "scientist/gen2/scientist2.heavy.prefab"];
+const PLAIN: &str = "scientist/gen2/scientist2.prefab";
+
+/// `RUST_LOG=rsf_server::npc=debug` shows the guards' states.
+fn arena() -> Arena {
+    let log = std::env::var("RUST_LOG").unwrap_or_else(|_| "warn".into());
+    let _ = tracing_subscriber::fmt().with_env_filter(log).with_ansi(false).with_test_writer().try_init();
+    Arena::new()
+}
+
+fn guard(w: &mut World) -> Entity {
+    let prefabs = w.resource::<crate::truth::Prefabs>();
+    let id = prefabs.id_of(&format!("assets/rust.ai/agents/npcplayer/humannpc/{PLAIN}")).unwrap();
+    w.query::<(Entity, &Networkable)>().iter(w).find(|(_, n)| n.prefab_id == id).unwrap().0
+}
+
+/// The angle between where `npc` faces and where `to` stands, in degrees.
+fn off(w: &World, npc: Entity, to: Entity) -> f32 {
+    let (n, t) = (w.get::<Transform>(npc).unwrap(), w.get::<Transform>(to).unwrap().position);
+    let bearing = (t.x - n.position.x).atan2(t.z - n.position.z).to_degrees();
+    ((n.rotation.y - bearing + 540.0).rem_euclid(360.0) - 180.0).abs()
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn every_oil_rig_guard_shoots_a_player_who_steps_into_view() {
+    let mut a = arena();
+    let done = GUARDS.map(|path| {
+        let npc = a.put(path, 0.0);
+        // State_Patrol's enter forgets whom the guard saw before it
+        for _ in 0..30 {
+            a.h.advance(FRAME);
+        }
+        let w = a.h.sim.world_mut();
+        let t = w.get::<Transform>(npc).unwrap();
+        let (sin, cos) = t.rotation.y.to_radians().sin_cos();
+        let ahead = ground(w, t.position.x + 6.0 * sin, t.position.z + 6.0 * cos);
+        teleport(w, a.awake, ahead);
+        let mut done = 0.0;
+        for _ in 0..240 {
+            a.heal_players();
+            a.h.advance(FRAME);
+            let w = a.h.sim.world();
+            if w.get::<CombatState>(a.awake).and_then(|s| s.last_attacker) == Some(npc) {
+                done += 100.0 - crate::combat::state::health(w, a.awake);
+            }
+        }
+        let w = a.h.sim.world_mut();
+        crate::entity::kill::kill(w, npc);
+        teleport(w, a.awake, a.far);
+        done
+    });
+    println!("damage by guard: {done:?}");
+    assert!(done.iter().all(|&d| d > 0.0), "plain, shotgun, heavy: {done:?}");
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn guards_leave_each_other_alone() {
+    let fought = arena().wrong(&GUARDS, &[Victim::Npc(PLAIN)], false);
+    assert!(fought.is_empty(), "attacked: {fought:?}");
+}
+
+/// Hit once from 20 m behind, by a player it hasn't noticed.
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn a_guard_turns_and_returns_a_hit_from_behind() {
+    let mut a = arena();
+    let mut angles = Vec::new();
+    let done = a.damage(PLAIN, Victim::Awake, -20.0, 10.0, |w, e| {
+        let npc = guard(w);
+        angles.push(off(w, npc, e));
+        if angles.len() == 5 {
+            crate::combat::hurt_call::hurt_amount(w, npc, 1.0, crate::combat::damage::BULLET, Some(e), false);
+        }
+    });
+    println!("degrees off, every second: {:?}", angles.iter().step_by(30).collect::<Vec<_>>());
+    assert!(angles[4] > 90.0, "it looks elsewhere when hit");
+    assert!(angles[90..].iter().any(|&d| d < 5.0), "never turned");
+    assert!(done > 0.0, "never hit back");
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn a_guard_sees_no_further_than_its_long_range_rectangle() {
+    // gen2.json LongRangeVisionRectangle.z is 60
+    assert_eq!(arena().damage(PLAIN, Victim::Awake, 80.0, 6.0, |_, _| {}), 0.0);
+}

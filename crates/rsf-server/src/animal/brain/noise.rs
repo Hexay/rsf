@@ -1,6 +1,6 @@
 //! `NpcNoiseManager`'s server call points: shots, throws, melee and projectile hits, explosions,
-//! voice. The manager lives with the others (hazards.rs). TODO(exact): NpcShootingComponent.Update's
-//! OnNpcWeaponShot (the update is unported) and BaseMelee.CLEntityThrow's OnWeaponThrown (no throw).
+//! voice. The manager lives with the others (hazards.rs). TODO(exact): BaseMelee.CLEntityThrow's
+//! OnWeaponThrown (no throw).
 
 use bevy_ecs::prelude::*;
 use rsf_ai::noise::HitWeapon;
@@ -38,6 +38,11 @@ pub fn weapon_shot(world: &mut World, player: Entity, weapon: Option<Entity>) {
         _ => (false, false),
     };
     hazards::with(world, |m, w| m.noise.on_weapon_shot(&mut WorldHazards(w), id, bow, silenced));
+}
+
+/// NpcShootingComponent.Update's `NpcNoiseManager.OnNpcWeaponShot(baseEntity, target, aim)`.
+pub(crate) fn npc_weapon_shot(world: &mut World, target: u64, aim: [f32; 3]) {
+    hazards::with(world, |m, w| m.noise.on_npc_weapon_shot(&mut WorldHazards(w), target, aim));
 }
 
 /// BaseMelee.CLEntityThrow's / CLProject's `NpcNoiseManager.OnWeaponThrown(player, this, canAiHearIt)`.
