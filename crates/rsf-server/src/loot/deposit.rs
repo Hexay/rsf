@@ -60,6 +60,7 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// TODO(exact): the ItemFilter overrides [`item_filter`] lacks.
 #[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
+    crate::vehicle::horse_inventory::loot::refresh_filter(world, src);
     let named = container != 0;
     let root = source::get(world, player, src).map(|c| c.uid);
     let container = if named { container } else { super::player_loot::opened_contents(world, player).unwrap_or(0) };

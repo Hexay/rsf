@@ -4,6 +4,8 @@ use bevy_ecs::prelude::*;
 
 use super::{DungeonIndex, GroupSender, SpawnGroups, boat, boat_ai, chatter, puzzle, puzzle_tick, spawn};
 
+pub(super) const INIT_SPAWN_GROUPS: &str = "ProceduralDynamicDungeon.InitSpawnGroups";
+
 /// Runs the invoke's action when it is a spawn group's or puzzle reset's.
 pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
     match method {
@@ -35,7 +37,7 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
         crate::npc::brain::SERVER_THINK => crate::npc::brain::server_think(world, sender),
         "NPCPlayer.EquipTest" => crate::npc::equip::equip_weapon(world, sender),
         "HumanNPC.LightCheck" => crate::npc::equip::light_check(world, sender),
-        "ProceduralDynamicDungeon.InitSpawnGroups" => {
+        INIT_SPAWN_GROUPS => {
             if let Some(DungeonIndex(i)) = world.get::<DungeonIndex>(sender).copied() {
                 init_spawn_groups(world, i);
             }

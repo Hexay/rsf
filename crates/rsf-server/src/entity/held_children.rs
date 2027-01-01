@@ -75,6 +75,7 @@ pub(super) fn on_network_limit_end(world: &mut World, e: Entity) {
     }
 }
 
-fn all(world: &World, e: Entity) -> Vec<Entity> {
+/// `children` of `e`, in add order.
+pub(crate) fn all(world: &World, e: Entity) -> Vec<Entity> {
     world.get::<NetChildren>(e).map_or_else(Vec::new, |c| c.0.clone())
 }

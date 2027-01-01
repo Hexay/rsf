@@ -44,6 +44,8 @@ pub enum Accept {
     Research { scrap: i32 },
     /// `MixingTable.CanAcceptItem`: an item of `whitelist`, or a bottle of one.
     Mixing,
+    /// `RidableHorse.EquipmentItemFilter`; `saddle`: it is not for sale and has none (`horse_loot::refresh_filter`).
+    AnimalEquipment { saddle: bool },
     /// `ItemModBackpack.CanAcceptItem` of a backpack no one wears: nothing. Only while a move runs
     /// (`loot::nested::closed_backpack`).
     Closed,
@@ -229,6 +231,11 @@ impl ItemContainer {
             },
             Accept::Workbench { .. } => crate::deployable::farm::workbench_upgrades::item_filter(self, defs, item, target),
             Accept::Closed => false,
+            // port: RidableHorse.EquipmentItemFilter — animal gear, one of each slot but `Basic`.
+            Accept::AnimalEquipment { saddle } => def.animal_equipment.as_ref().is_some_and(|g| {
+                let worn = |i: &Item| defs.get(i.itemid).and_then(|d| d.animal_equipment.as_ref()).is_some_and(|w| w.slot == g.slot);
+                (saddle || g.saddle_seats == 0) && (g.slot.is_none() || !self.items.iter().any(worn))
+            }),
             Accept::Research { scrap } => target != 1 || item.itemid == scrap,
             Accept::Mixing => self.whitelist.contains(&crate::deployable::farm::mixing_slots::water(item).map_or(item.itemid, |w| w.0)),
         });

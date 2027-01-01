@@ -1,5 +1,5 @@
-//! Taking an item out of a looted entity whose containers live on a component (a corpse, a
-//! horse): `PlayerInventory.MoveItem`'s loot path. A `LootInventory` source is `panel_move`.
+//! Taking an item out of a looted entity whose containers live on a component (a corpse):
+//! `PlayerInventory.MoveItem`'s loot path. A `LootInventory` source or a horse is `panel_move`.
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;

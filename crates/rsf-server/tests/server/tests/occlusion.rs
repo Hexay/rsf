@@ -6,8 +6,11 @@ use std::time::Duration;
 
 use rsf_net::Packet;
 
+use super::car_lift_car;
 use super::harness::*;
+use super::metabolism_fixture::give;
 use crate::entity::groups::{Subscriber, SubscriberIndex};
+use crate::entity::networkable_port::NetChildren;
 use crate::entity::{Networkable, PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
@@ -58,7 +61,10 @@ fn snapshots(ps: &[Packet]) -> Vec<u64> {
 
 /// A at x 0 and B at x 60 (30 cells apart), both joined and seen by each other.
 fn apart() -> Harness {
-    let mut h = Harness::new();
+    settled_apart(Harness::new())
+}
+
+fn settled_apart(mut h: Harness) -> Harness {
     h.join(1, UA);
     h.join(2, UB);
     h.advance(NET);
@@ -93,6 +99,49 @@ fn a_blocked_pair_is_destroyed_after_the_poll_rate_and_resent_when_clear() {
     h.sim.world_mut().resource_mut::<Occlusion>().set_grid(Grid::empty(SIZE));
     let out = h.advance(NET);
     assert_eq!(snapshots(&packets(&out, 2)).first(), Some(&A_ID), "A is sent again");
+}
+
+/// [`apart`], A with two children it doesn't hold: a phone's mobile inventory, then a box made before it with a generator
+/// on it. Their ids in `children` order.
+fn with_unheld_children() -> (Harness, [u64; 3]) {
+    let mut h = settled_apart(Harness::with_content(|_| {}, car_lift_car::content()));
+    let (a, at) = (entity(&h, 1), Vec3::new(0.0, 10.0, 0.0));
+    let w = h.sim.world_mut();
+    let bx = car_lift_car::spawn(w, car_lift_car::BOX, at, None);
+    let on_box = car_lift_car::spawn(w, car_lift_car::GEN, at, Some(bx));
+    give(&mut h, 1, car_lift_car::PHONE, 1);
+    let w = h.sim.world_mut();
+    let phone = *w.get::<NetChildren>(a).unwrap().0.last().unwrap();
+    crate::children::parenting::set_parent(w, bx, Some(a), 0, true, false);
+    let ids = [phone, bx, on_box].map(|e| car_lift_car::id(w, e));
+    assert!(ids[1] < ids[0], "children order isn't id order: {ids:?}");
+    h.advance(NET);
+    (h, ids)
+}
+
+fn hide_a(h: &mut Harness) -> Vec<Packet> {
+    h.sim.world_mut().resource_mut::<Occlusion>().set_grid(wall());
+    let out: Vec<_> = (0..25).flat_map(|_| h.advance(NET)).collect();
+    packets(&out, 2)
+}
+
+/// `BaseEntity.DestroyOnClient` goes through all `children`, each one's own first.
+#[test]
+fn a_hidden_players_unheld_children_are_destroyed_in_children_order() {
+    let (mut h, [phone, bx, on_box]) = with_unheld_children();
+    let gone = destroyed(&hide_a(&mut h));
+    assert!(gone.ends_with(&[phone, on_box, bx, A_ID]), "{gone:?}");
+}
+
+/// `BasePlayer.NeedsSerializationWithChildren`: the player, then all `children`, each ahead of its own.
+#[test]
+fn a_shown_players_unheld_children_are_sent_in_children_order() {
+    let (mut h, [phone, bx, on_box]) = with_unheld_children();
+    hide_a(&mut h);
+    h.sim.world_mut().resource_mut::<Occlusion>().set_grid(Grid::empty(SIZE));
+    let out = h.advance(NET);
+    let sent = snapshots(&packets(&out, 2));
+    assert!(sent.starts_with(&[A_ID, phone, bx, on_box]), "{sent:?}");
 }
 
 /// metab-lifestory-s3 460425: what a player saw before a rejoin still counts as seen, though out of its groups on the join. Behind a

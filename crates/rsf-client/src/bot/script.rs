@@ -75,7 +75,7 @@ pub enum Step {
     /// `script_self`'s
     OnSelf(String, Vec<String>),
     HeldArgs(i32, String, Vec<String>),
-    Shoot(i32, (i32, f32), String),
+    Shoot(i32, (i32, f32), String, u32),
     RpcArgs(String, String, Vec<String>),
     Say(String),
     Facing(String),
@@ -172,7 +172,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "self" => Step::OnSelf(word(w.next(), line)?, w.map(str::to_owned).collect()),
             "heldargs" => Step::HeldArgs(num(w.next(), line)?, word(w.next(), line)?, w.map(str::to_owned).collect()),
-            "shoot" => Step::Shoot(num(w.next(), line)?, (num(w.next(), line)?, num(w.next(), line)?), word(w.next(), line)?),
+            "shoot" => Step::Shoot(num(w.next(), line)?, (num(w.next(), line)?, num(w.next(), line)?), word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpca" => Step::RpcArgs(word(w.next(), line)?, word(w.next(), line)?, w.map(str::to_owned).collect()),
             "say" if !rest.trim().is_empty() => Step::Say(rest.trim().to_owned()),
             "facing" => Step::Facing(word(w.next(), line)?),
@@ -339,7 +339,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Wake => bot.wake().await,
         Step::OnSelf(method, args) => super::script_self::rpc(bot, method, args).await,
         Step::HeldArgs(item, method, args) => super::script_self::held(bot, *item, method, args).await,
-        Step::Shoot(weapon, ammo, prefab) => super::script_self::shoot(bot, *weapon, *ammo, prefab).await,
+        Step::Shoot(weapon, ammo, prefab, bone) => super::script_self::shoot(bot, *weapon, *ammo, prefab, *bone).await,
         Step::RpcArgs(prefab, method, args) => super::script_self::on_prefab(bot, prefab, method, args).await,
         Step::Say(line) => super::script_self::say(bot, line).await,
         Step::Facing(prefab) => super::script_self::facing(bot, prefab).await,

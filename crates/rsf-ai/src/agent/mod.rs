@@ -15,6 +15,7 @@ pub mod rotation;
 mod sample;
 mod shift;
 pub mod space;
+mod swim;
 pub mod tick;
 pub mod view;
 
@@ -146,6 +147,8 @@ pub struct Agent {
     /// `lastValidPath` (SetPath's corners).
     pub last_valid_path: Vec<V3>,
     pub ext: props::Ext,
+    /// A swimmer's world sync is due ([`Agent::settle`]).
+    unsynced: bool,
 }
 
 impl Agent {
@@ -203,6 +206,7 @@ impl Agent {
             rebind_pending: false,
             last_valid_path: Vec::new(),
             ext: props::Ext { desired_swim_depth: p.desired_swim_depth, ..Default::default() },
+            unsynced: false,
             p,
         };
         a.try_bind(nav);
@@ -276,7 +280,7 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Unpause
-    /// Re-projects onto the navmesh at the transform (`Warp`; swimming is not ported).
+    /// Re-projects onto the navmesh at the transform (`Warp`); a swimmer's is [`Agent::unpause_swimmer`].
     pub fn unpause(&mut self, nav: &NavMesh) {
         if self.paused {
             self.paused = false;

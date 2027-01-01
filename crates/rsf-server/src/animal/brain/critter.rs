@@ -84,7 +84,7 @@ pub(super) fn keep_asleep_pose(parts: &mut super::Parts, tf: [f32; 3]) {
     let (Some(a), Some(c)) = (&mut parts.agent, &mut parts.critter) else { return };
     c.woke |= a.following;
     if !c.woke {
-        a.position = tf;
+        a.hold_at(tf);
     }
 }
 
@@ -100,10 +100,10 @@ impl Host {
         if !montage
             && !deact
             && !self.state_pause
-            && let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav)
+            && self.nav.is_some()
         {
-            let was = a.paused;
-            a.unpause(nav);
+            let was = self.parts.agent.as_ref().is_some_and(|a| a.paused);
+            self.agent_unpause();
             if was && let Some(c) = &mut self.parts.critter {
                 c.woke = true;
             }
