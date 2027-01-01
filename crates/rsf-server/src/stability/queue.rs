@@ -116,7 +116,7 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
         return;
     }
     let radius = b.extents.length() + 1.0;
-    let near = super::links::socketed_in_sphere(world, b.center, radius);
+    let near = super::links::socketed_in_sphere(world, b.center, radius, None);
     for e in near {
         if world.get::<Stability>(e).is_some() {
             stability_check(world, e);

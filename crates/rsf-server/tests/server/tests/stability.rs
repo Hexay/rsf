@@ -146,6 +146,40 @@ impl Base {
 
 const WALL_ON_FOUNDATION: f32 = 0.7;
 
+/// Links found among those within reach, and a save's through the cells (`stability::near`), are those of a look at
+/// every socketed entity, in the same order: 24 rooms side by side across the cells' edges and both signs.
+#[test]
+fn near_links_are_the_full_searchs() {
+    let mut b = Base::new();
+    for n in 0..24 {
+        b.origin = Vec3::new(-20.0 + 3.0 * (n % 12) as f32, 5.0, -5.0 + 3.0 * (n / 12) as f32);
+        b.foundation();
+        b.south(0);
+        b.west(0);
+        b.floor();
+    }
+    let w = b.h.sim.world_mut();
+    let links = |w: &mut bevy_ecs::world::World| {
+        let mut all: Vec<_> = w.query::<(Entity, &Networkable, &Links)>().iter(w).map(|(e, n, l)| (n.id.0, e, l.links.clone())).collect();
+        all.sort_unstable_by_key(|l| l.0);
+        all
+    };
+    let refresh = |w: &mut bevy_ecs::world::World| {
+        for (_, e, _) in links(w) {
+            crate::stability::refresh_entity_links(w, e, None);
+        }
+        links(w)
+    };
+    let within_reach = refresh(w);
+    let reaches: Vec<f32> = w.query::<&mut Links>().iter_mut(w).map(|mut l| std::mem::replace(&mut l.reach, f32::INFINITY)).collect();
+    assert!(reaches.iter().all(|&r| r > 0.0 && r < 10.0), "{reaches:?}");
+    let full = refresh(w);
+    assert_eq!(within_reach, full);
+    assert!(full.iter().flat_map(|l| &l.2).map(|l| l.connections.len()).sum::<usize>() > 200);
+    crate::stability::init_restored(w, None);
+    assert_eq!(links(w), full);
+}
+
 #[test]
 fn a_foundation_is_grounded_full_stability_distance_one() {
     let mut b = Base::new();
