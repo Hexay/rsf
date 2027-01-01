@@ -13,13 +13,16 @@ use rsf_vehicle::shore::Shore;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
+/// A tile, its collecting and building ms, whether it is fine, its data.
+type Built = ([i32; 2], f64, f64, bool, Option<Vec<u8>>);
+
 /// The dumped navmeshes' own (`out/nav`), `CurrentNavmeshBounds` for the map's size.
 fn payload(size: u32) -> Payload {
     let e = size as f32 * 0.5;
     let lo = f32::from_bits;
     let params = BuildParams {
         cell_size: lo(0x3eaa_aaab),
-        cell_height: 0.333_333_313_465_118_4,
+        cell_height: lo(0x3eaa_aaaa),
         agent_height: 2.0,
         agent_radius: 0.5,
         agent_max_climb: 0.75,
@@ -34,8 +37,8 @@ fn payload(size: u32) -> Payload {
         build_detail_mesh: 1,
     };
     let params_hi = BuildParams {
-        cell_size: 0.083_333_335_816_860_2,
-        cell_height: 0.083_333_343_267_440_8,
+        cell_size: lo(0x3daa_aaab),
+        cell_height: lo(0x3daa_aaac),
         agent_height: 1.7,
         agent_radius: 0.25,
         agent_max_climb: 0.505,
@@ -87,7 +90,7 @@ fn navbuild_world() {
     let before = rss_mb();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let wall = Instant::now();
-    let done: Vec<([i32; 2], f64, f64, bool, Option<Vec<u8>>)> = std::thread::scope(|s| {
+    let done: Vec<Built> =std::thread::scope(|s| {
         let hands: Vec<_> = (0..threads)
             .map(|_| {
                 s.spawn(|| {
