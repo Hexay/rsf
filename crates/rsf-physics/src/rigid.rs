@@ -118,6 +118,7 @@ pub mod mass;
 pub mod mass_aabb;
 pub mod record;
 pub mod shape_pose;
+pub mod shared;
 pub mod unity_mass;
 
 #[cfg(test)]

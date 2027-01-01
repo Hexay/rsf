@@ -54,8 +54,8 @@ fn motors(world: &World, e: Entity) -> Option<Motors> {
 /// The drones, by net id.
 /// TODO(exact): Unity's order of their Update and FixedUpdate.
 fn drones(world: &mut World) -> Vec<Entity> {
-    let mut q = world.query_filtered::<(Entity, &crate::entity::Networkable), With<DeliveryFlight>>();
-    let mut all: Vec<(u64, Entity)> = q.iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    let mut all: Vec<(u64, Entity)> =
+        crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), With<DeliveryFlight>, _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e)).collect());
     all.sort_unstable_by_key(|d| d.0);
     all.into_iter().map(|d| d.1).collect()
 }
