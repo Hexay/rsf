@@ -311,6 +311,15 @@ impl Env for WorldEnv<'_> {
         Some((grounded, crate::vehicle::balloon_equip::can_modify_equipment(self.world, self.e)))
     }
 
+    fn balloon_motion(&mut self, _ent: u64) -> (f32, bool) {
+        #[cfg(feature = "physx")]
+        if let Some((v, asleep)) = crate::item_physics::physx::push::motion(self.world, self.e) {
+            return (v.y, !asleep);
+        }
+        let v = self.world.get::<crate::vehicle::track::Track>(self.e).and_then(crate::vehicle::track::Track::velocity);
+        v.map_or((0.0, false), |v| (v.y, v != rsf_physics::Vec3::ZERO))
+    }
+
     fn any_mounted(&mut self, _ent: u64) -> bool {
         crate::vehicle::mountable_port::is_mounted(self.world, self.e)
     }

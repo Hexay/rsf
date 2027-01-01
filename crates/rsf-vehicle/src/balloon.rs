@@ -20,6 +20,10 @@ pub struct Balloon {
     pub buoyancy: f32,
     pub avg_terrain: f32,
     pub wind: [f32; 3],
+    /// `crushTriggers` are active.
+    pub crushing: bool,
+    /// `balloonColliders` are inactive.
+    pub folded: bool,
 }
 
 impl Balloon {

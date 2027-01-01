@@ -17,6 +17,7 @@ use crate::entity::Networkable;
 use crate::item_physics::net_position;
 use crate::truth::Prefabs;
 use crate::vehicle::attached_modules::live_save;
+use crate::vehicle::switched_colliders::Switched;
 
 /// Floats as the boats do: one Rigidbody, one Buoyancy.
 const BOBBER: &str = "FishingBobber";
@@ -45,6 +46,8 @@ pub struct BoatRb {
     pub prefab_mass: Option<f32>,
     /// Its `OnCollisionEnter` hears hits: a `BaseSubmarine` (`sub_collision`).
     pub reports: bool,
+    /// Colliders its script switches, and whether they are on.
+    pub switched: Option<(Switched, bool)>,
 }
 
 /// port: BaseEntity.OnParentSpawning — an entity nested in the boat's prefab (rhib.deepsea's storage drybox) spawns
@@ -113,7 +116,17 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         com,
         tensor: com_field.is_none().then_some(rb.mass_frame).flatten().map(|m| m.1),
         reports: info.is("BaseSubmarine"),
+        switched: crate::vehicle::switched_colliders::state(world, e),
     })
+}
+
+/// `e`'s switched colliders on its body as its script has them now; a body yet to join is built so.
+pub fn switch(world: &mut World, e: Entity) {
+    let (Some(rb), Some(&PhysxBody::Live { id, .. })) = (held(world, e), world.get::<PhysxBody>(e)) else { return };
+    let (Some((what, on)), Some(prefab)) = (rb.switched, world.get::<Networkable>(e).map(|n| n.prefab_id)) else { return };
+    let Some(mut s) = world.get_non_send_mut::<super::Scene>() else { return };
+    let index = super::kinds::switched(&super::kinds::own_colliders(s.cells.library(), prefab), what);
+    s.world.switch_shapes(id, &index, on, rb.com, rb.tensor.is_some());
 }
 
 /// [`rigidbody`] for a boat PhysX holds (`kinds::kind`).
