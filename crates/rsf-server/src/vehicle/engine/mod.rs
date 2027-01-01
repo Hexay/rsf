@@ -214,7 +214,7 @@ fn fixed_step(world: &mut World) {
         if kind == Kind::Crane {
             crane::vehicle_fixed_update(world, e);
         } else {
-            vehicle_fixed_update(world, e, kind);
+            crate::vehicle::switched_colliders::around_step(world, e, kind, |world| vehicle_fixed_update(world, e, kind));
         }
         #[cfg(feature = "physx")]
         crate::item_physics::physx::wheel_ids::after_update(world, e);

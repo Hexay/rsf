@@ -295,7 +295,10 @@ pub fn balloon_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if let Some((grounded, modify)) = state {
             want.extend([(RESERVED7, grounded), (RESERVED8, modify)]);
         }
+        let (rise, awake) = env.balloon_motion(v.id);
+        v.balloon.crushing = (v.balloon.fully_inflated() && rise < 0.0) || (rise > 0.0 && rise < 0.75);
         let inflated = crate::balloon::inflate(env, v, on, state.map(|s| s.0), &mut want);
+        v.balloon.folded = !awake && v.balloon.inflation <= 0.0;
         apply(env, v, &want);
         if inflated {
             env.send_network_update(v.id);
