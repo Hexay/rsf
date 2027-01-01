@@ -146,10 +146,7 @@ pub fn load(world: &mut World) {
 pub fn init(world: &mut World) {
     let Some(mut npc) = world.remove_resource::<NpcAi>() else { return };
     let ai = world.resource::<crate::config::ServerConfig>().ai.clone();
-    let nav = match (ai.rustnative.clone(), ai.navmesh.clone()) {
-        (Some(lib), Some(mesh)) => crate::npc::navbuild::shared::open(world, &lib, &mesh).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
-        _ => None,
-    };
+    let nav = crate::npc::navbuild::shared::of(world, None, None);
     npc.ind = crate::npc::navbuild::start(world, nav.as_ref(), &ai);
     let data = &npc.data;
     tracing::info!("npc ai: {} brain prefabs, {} zones, {} npc zones, navmesh {}", data.classes.len(), data.zones.len(), data.npc_zones.len(), nav.is_some());

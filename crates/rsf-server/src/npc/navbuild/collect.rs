@@ -89,20 +89,32 @@ pub struct Live {
     within: Option<Aabb>,
 }
 
+impl Live {
+    pub(super) fn bounds(&self) -> Option<Aabb> {
+        self.within
+    }
+}
+
 /// Every such entity, by net id: one list serves all tiles collected while the world stands still.
 pub fn live(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary) -> Vec<Live> {
+    ids(world).into_iter().filter_map(|id| live_one(world, inputs, lib, id)).collect()
+}
+
+/// The entities [`live_one`] may find, by net id (net id, entity, prefab).
+pub(super) fn ids(world: &mut World) -> Vec<(u64, Entity, u32)> {
     let mut q = world.query_filtered::<(Entity, &Networkable), (With<EntityColliders>, With<Transform>)>();
     let mut ids: Vec<(u64, Entity, u32)> = q.iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
-    let prefabs = world.get_resource::<Prefabs>();
     ids.sort_unstable_by_key(|x| x.0);
-    ids.into_iter()
-        .filter(|x| !skipped(prefabs, x.2))
-        .filter_map(|(_, e, prefab)| {
-            let root = root_of(world, e)?;
-            let within = within(world, e, &root, || inputs.memo.reach(prefab, || prefab_reach(lib, prefab)));
-            Some(Live { e, prefab, root, within })
-        })
-        .collect()
+    ids
+}
+
+pub(super) fn live_one(world: &World, inputs: &MapInputs, lib: &ColliderLibrary, (_, e, prefab): (u64, Entity, u32)) -> Option<Live> {
+    if skipped(world.get_resource::<Prefabs>(), prefab) {
+        return None;
+    }
+    let root = root_of(world, e)?;
+    let within = within(world, e, &root, || inputs.memo.reach(prefab, || prefab_reach(lib, prefab)));
+    Some(Live { e, prefab, root, within })
 }
 
 fn within(world: &World, e: Entity, root: &Trs, reach: impl FnOnce() -> f32) -> Option<Aabb> {
@@ -158,10 +170,10 @@ fn pose(world: &World, e: Entity) -> rsf_nav::build::tile::Mat4 {
 
 /// Every collider of `live` overlapping `aabb` (door rules applied, gate doors into `gates`),
 /// and whether one is a building block's.
-fn entities(world: &World, live: &[Live], inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, out: &mut Vec<Item>, gates: &mut Vec<GateDoor>) -> bool {
+fn entities<'a>(world: &World, live: impl Iterator<Item = &'a Live>, inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, out: &mut Vec<Item>, gates: &mut Vec<GateDoor>) -> bool {
     let prefabs = world.get_resource::<Prefabs>();
     let (dn, mut hi) = (&inputs.doors, false);
-    for &Live { e, prefab, ref root, .. } in live.iter().filter(|l| l.within.is_none_or(|b| statics::overlaps(&b, aabb))) {
+    for &Live { e, prefab, ref root, .. } in live.filter(|l| l.within.is_none_or(|b| statics::overlaps(&b, aabb))) {
         let before = out.len();
         let openable = npc_openable(world, e);
         for (mut i, local) in entity_parts_at(world, lib, e, prefab, root) {
@@ -182,17 +194,22 @@ fn entities(world: &World, live: &[Live], inputs: &MapInputs, lib: &ColliderLibr
 }
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.DoInitialWorkOnMainThread
-/// The sources of tile `aabb` (its expanded bounds) among the map's and `live`'s (the world's now); `force_hi` =
-/// `RustNavmesh.ForceHiRes`.
+/// The entities' part of tile `aabb` (its expanded bounds): what `live` holds there now; [`Collected::over`] adds the
+/// map's. `force_hi` = `RustNavmesh.ForceHiRes`.
 #[crate::probe::hit]
-pub fn collect(world: &mut World, live: &[Live], inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
-    let idx = &inputs.statics;
-    let touches = |i: &Item| statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, i, aabb);
-    let mut items = inputs.memo.statics(aabb, || idx.items.iter().filter(|i| touches(i)).copied().collect()).to_vec();
-    let mut hi_res = force_hi || idx.in_tunnel(aabb) || items.iter().any(|i| i.hi_res);
-    let mut gates = Vec::new();
-    hi_res |= entities(world, live, inputs, lib, aabb, &mut items, &mut gates);
-    items.retain(|i| !i.hi_res);
+pub fn collect<'a>(world: &mut World, live: impl Iterator<Item = &'a Live>, inputs: &MapInputs, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
+    let (mut items, mut gates) = (Vec::new(), Vec::new());
+    let hi_res = entities(world, live, inputs, lib, aabb, &mut items, &mut gates) || force_hi;
     gates::collect_reaching(&inputs.doors, world, aabb, pose, &mut gates);
     Collected { items, hi_res, gates }
+}
+
+impl Collected {
+    /// With the map's sources of tile `aabb` (`MapInputs::statics_touching`) before the entities'; any thread's work.
+    pub fn over(self, mut statics: Vec<Item>, inputs: &MapInputs, aabb: &Aabb) -> Self {
+        let hi_res = self.hi_res || inputs.statics.in_tunnel(aabb) || statics.iter().any(|i| i.hi_res);
+        statics.retain(|i| !i.hi_res);
+        statics.extend(self.items);
+        Self { items: statics, hi_res, gates: self.gates }
+    }
 }

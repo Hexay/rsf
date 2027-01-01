@@ -238,10 +238,7 @@ pub fn init(world: &mut World) {
     };
     let curves = motion_curves(world);
     let prefabs: HashMap<String, Arc<Prefab>> = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(Prefab { curves: curves.clone(), ..p }))).collect();
-    let nav = match (cfg.rustnative, cfg.navmesh) {
-        (Some(lib), Some(mesh)) => crate::npc::navbuild::shared::open(world, &lib, &mesh).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
-        _ => None,
-    };
+    let nav = crate::npc::navbuild::shared::of(world, None, None);
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
     let (teams, corpse_teams) = (rsf_ai::prefab::teams(&text), rsf_ai::prefab::corpse_source_teams(&text));
     let gen2 = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);

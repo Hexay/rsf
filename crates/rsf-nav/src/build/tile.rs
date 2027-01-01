@@ -45,6 +45,8 @@ pub enum Fail {
     CreateDetailPolymeshError = 6,
     CreateAndAddNavDataError = 7,
     SpanHeightError = 9,
+    /// Ours: the build panicked.
+    Panicked = -1,
 }
 
 /// The terrain layers `ExtractTerrainGeometry` samples.

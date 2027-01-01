@@ -36,11 +36,7 @@ pub(super) fn open(world: &World, fresh: bool) -> Option<(Shadow, Option<Vec<u64
     let prefabs = prefab::load(&text);
     let opened = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time);
     let recs = save.as_deref().map_or_else(Records::default, |s| records::read(s, opened));
-    let native = cfg.ai.livestock_native.as_ref().or(cfg.ai.rustnative.as_ref());
-    let mut nav = match (native, cfg.ai.livestock_navmesh.as_ref().or(cfg.ai.navmesh.as_ref())) {
-        (Some(lib), Some(mesh)) => shared::open(world, lib, mesh).map_err(|e| tracing::warn!("rsf.livestock.navmesh: {e}")).ok(),
-        _ => None,
-    };
+    let mut nav = shared::of(world, cfg.ai.livestock_native.as_deref(), cfg.ai.livestock_navmesh.as_deref());
     let own = std::fs::read_to_string(cfg.truth.join(rsf_ai::motion_curves::FILE)).map_or_else(|_| HashMap::new(), |t| prefab::own(&t));
     let live = cfg.ai.livestock_live;
     let mut animals = Vec::new();
