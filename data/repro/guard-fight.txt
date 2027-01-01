@@ -1,0 +1,205 @@
+# Det bot script (tools/det-record.sh BOTS, SCENARIO data/scenarios/guard-fight.txt, PROBES data/vector-probes/guard-fight.toml), big map,
+# the flat beach round -610,-190 (y 2.0 to 2.2): a player, unarmed, before two Scientist2: 13 m off in the open, strafing, hidden in a
+# box of walls, out again at 22 m; kills and loots both. Then a Scientist2 Heavy the same without the hiding, two ScientistNPC_Heavy
+# killed and looted, and a horse that eats at a trough and is killed with a filled saddle bag. A shot too many costs no time.
+joined
+teleport -613 -190
+wait 1000
+try clear 45
+console inventory.clearinventory
+wait 300
+give 1545779598 1
+give -1211166256 200
+give 1326180354 1
+give 1559915778 1
+give 1400460850 1
+give 1548091822 40
+give -151838493 1000
+console entity.spawn wall.external.high.stone -613,2,-198.1 0,0,1
+console entity.spawn wall.external.high.stone -613,2,-203.9 0,0,1
+console entity.spawn wall.external.high.stone -610.1,2,-201 1,0,0
+console entity.spawn wall.external.high.stone -615.9,2,-201 1,0,0
+console entity.spawn hitchtrough.deployed -640,2.3,-200 0,0,-1
+console entity.spawn ridablehorse -640.45,2.6,-201.7 0,0,1
+need hitchtrough.deployed 60
+# two guards, 13 m off in the open
+console entity.spawn scientist2 -600,2.3,-190 -1,0,0
+console entity.spawn scientist2 -596,2.3,-180 -1,0,0
+wait 10000
+walk -613 -185
+walk -613 -190
+# behind the box on foot, then into it
+walk -618 -198
+walk -618 -201
+console global.teleportpos -613,2.3,-201
+wait 30000
+console global.teleportpos -622,2.3,-190
+wait 5000
+# armed from here: a given gun is empty
+heldrpc 1545779598 BaseProjectile.StartReload 4600
+heldrpc 1545779598 BaseProjectile.Reload 300
+try beside scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try rpc scientist2.corpse LootableCorpse.RPC_LootCorpse
+wait 800
+console inventory.endloot
+try beside scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try shoot 1545779598 -1211166256 375 scientist2
+try rpc scientist2.corpse LootableCorpse.RPC_LootCorpse
+wait 800
+console inventory.endloot
+# the Heavy, 13 m off
+heldrpc 1545779598 BaseProjectile.StartReload 4600
+heldrpc 1545779598 BaseProjectile.Reload 300
+hold 1548091822 300
+console global.teleportpos -613,2.3,-190
+console entity.spawn scientist2.heavy -600,2.3,-190 -1,0,0
+wait 10000
+walk -613 -185
+walk -613 -190
+try beside scientist2.heavy
+# its backpack (110 health, then it blows up) by the bone's own hash (backpack_col), then by none: whichever vanilla takes;
+# else 45 hits for its 2250 health
+try shoot 1545779598 -1211166256 375 scientist2.heavy 319437478
+try shoot 1545779598 -1211166256 375 scientist2.heavy 319437478
+try shoot 1545779598 -1211166256 375 scientist2.heavy 319437478
+try shoot 1545779598 -1211166256 375 scientist2.heavy 319437478
+try shoot 1545779598 -1211166256 375 scientist2.heavy 319437478
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+heldrpc 1545779598 BaseProjectile.StartReload 4600
+heldrpc 1545779598 BaseProjectile.Reload 300
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try shoot 1545779598 -1211166256 375 scientist2.heavy
+try rpc scientist2.heavy.corpse LootableCorpse.RPC_LootCorpse
+wait 800
+console inventory.endloot
+# two of the older Heavy, whose gun loot depends on the gun drawn
+heldrpc 1545779598 BaseProjectile.StartReload 4600
+heldrpc 1545779598 BaseProjectile.Reload 300
+console entity.spawn scientistnpc_heavy -600,2.3,-176 -1,0,0
+try beside scientistnpc_heavy
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try rpc scientist_corpse LootableCorpse.RPC_LootCorpse
+wait 800
+console inventory.endloot
+console entity.spawn scientistnpc_heavy -588,2.3,-176 -1,0,0
+try beside scientistnpc_heavy
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try shoot 1545779598 -1211166256 375 scientistnpc_heavy 1031402764
+try rpc scientist_corpse LootableCorpse.RPC_LootCorpse
+wait 800
+console inventory.endloot
+# the horse: bought with the saddle, which also mounts, the bag put on and filled, hurt so that it eats
+console global.teleportpos -642.4,2.3,-203.2
+wait 800
+try facing ridablehorse
+wait 200
+console ridablehorse.setforsale
+try flag ridablehorse 256 1
+try rpci ridablehorse RidableHorse.SERVER_Claim 1559915778
+wait 1500
+try dismount
+wait 1000
+try rpca ridablehorse RidableHorse.SERVER_OpenLoot str:animal
+wait 500
+try move 1400460850 loot
+console inventory.endloot
+wait 300
+try rpca ridablehorse RidableHorse.SERVER_OpenLoot str:storage
+wait 500
+try move -151838493 loot
+console inventory.endloot
+try fill hitchtrough.deployed 1548091822 20
+try hurt 1326180354 ridablehorse 3 centre
+try rpcx ridablehorse RidableHorse.SERVER_Lead 01
+wait 14000
+heldrpc 1545779598 BaseProjectile.StartReload 4600
+heldrpc 1545779598 BaseProjectile.Reload 300
+try beside ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try shoot 1545779598 -1211166256 375 ridablehorse
+try rpc horse.corpse LootableCorpse.RPC_LootCorpse
+wait 1000
+console inventory.endloot
+wait 1500
