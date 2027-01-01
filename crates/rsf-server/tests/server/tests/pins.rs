@@ -317,6 +317,33 @@ fn pins_file_carries_world_and_gone() {
 }
 
 #[test]
+fn a_recorded_stage_run_stops_where_vanillas_frames_did() {
+    use crate::clocks::due::Now;
+    use crate::io::grid_stage_run::StageRun;
+    let mut world = World::new();
+    world.insert_resource(SimTime::default());
+    let at = |t: f32| t.to_bits();
+    let json = serde_json::json!({"stage_runs": [
+        {"count": 3, "frames": [[at(10.0), 1], [at(10.5), 2], [at(11.0), 3]]},
+        {"count": 9, "frames": [[at(20.0), 9]]},
+    ]});
+    world.insert_resource(load(&json.to_string()));
+    let jobs: Vec<Entity> = (0..3).map(|_| world.spawn_empty().id()).collect();
+    let now = |game| Now { loaded: 0.0, game };
+    let mut run = StageRun::start(&mut world, jobs.clone());
+    assert!(run.take_due(now(9.9)).is_empty());
+    assert_eq!(run.take_due(now(10.0)), jobs[..1]);
+    assert!(run.take_due(now(10.4)).is_empty());
+    assert!(!run.finished());
+    assert_eq!(run.take_due(now(11.2)), jobs[1..], "ours' frame can span two of vanilla's");
+    assert!(run.finished());
+    let mut other = StageRun::start(&mut world, jobs.clone());
+    assert_eq!(other.take_due(now(12.0)), jobs, "a run over another count of entities is not this one");
+    let mut live = StageRun::start(&mut world, jobs.clone());
+    assert_eq!(live.take_due(now(12.0)), jobs);
+}
+
+#[test]
 fn conveyor_stops_are_looked_up_by_run_ordinal() {
     use crate::io::industrial::conveyor_frames::pinned_stops;
     let mut world = bevy_ecs::world::World::new();

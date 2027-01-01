@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 771
 max_state_diffs = 107
-max_payload_diffs = 98
+max_payload_diffs = 99
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -104,4 +104,5 @@ accepted = [
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 771>556",
     "exact-uic-3's accept (a56a34fbe), lost: both entries were capped out of its gate sample; 3/3 fresh runs on 67cac27b6 — let through: payload≠ 104>103",
     "state +1, our end save now holds the wolf.corpse that vanilla's holds, unpaired; no action changed [stack-1223f] — let through: state≠ 112>111",
+    "SetHostileLength was missing and is now sent (differ 16 to 14); same unrecorded TimeEx.currentTimestamp (payload 98 to 99) [stack-0101f] — let through: payload≠ 99>98",
 ]

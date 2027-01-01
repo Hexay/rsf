@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
 
 use super::grid::Grid;
+use super::grid_stage_run::StageRun;
 use super::{IoState, with_io};
 use crate::base::flags::{RESERVED11, RESERVED12};
 use crate::deployable::ctx;
@@ -44,24 +45,43 @@ fn target(world: &World, e: Entity) -> Option<Target> {
 }
 
 /// port: PowergridStageChangeWorkQueue.RunList — every grid entity by distance to the power
-/// plant (`FindSortedInsertIndex`: ties in spawn order), each told the stage, all in one frame
-/// (vanilla's budget is wall time; `stageChangeWorkQueueDelayBetweenJobs` 0).
+/// plant (`FindSortedInsertIndex`: ties in spawn order), each told the stage, this frame's part of
+/// them (`grid_stage_run`; `stageChangeWorkQueueDelayBetweenJobs` 0).
 #[crate::probe::hit]
 pub fn run_stage_queue(world: &mut World, stage: i32) {
+    let held = world.get_resource_mut::<Grid>().and_then(|mut g| g.stage_run.take());
+    let mut run = match held {
+        Some(r) => r,
+        None => {
+            let jobs = sorted_entities(world);
+            StageRun::start(world, jobs)
+        }
+    };
+    for e in run.take_due(crate::clocks::now(world)) {
+        if let Some(t) = target(world, e) {
+            stage_changed(world, t, stage);
+        }
+    }
+    if let Some(mut g) = world.get_resource_mut::<Grid>() {
+        g.queue_running = !run.finished();
+        g.stage_run = (!run.finished()).then_some(run);
+    }
+}
+
+fn sorted_entities(world: &mut World) -> Vec<Entity> {
     let plant = power_plant_position(world);
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
     let all: Vec<(Entity, u64, [f32; 3])> = q.iter(world).map(|(e, n, t)| (e, n.id.0, [t.position.x, t.position.y, t.position.z])).collect();
-    let mut ents: Vec<(f32, u64, Target)> = all
+    let mut ents: Vec<(f32, u64, Entity)> = all
         .into_iter()
-        .filter_map(|(e, id, p)| {
+        .filter(|&(e, ..)| target(world, e).is_some())
+        .map(|(e, id, p)| {
             let d = [p[0] - plant[0], p[1] - plant[1], p[2] - plant[2]];
-            target(world, e).map(|t| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2], id, t))
+            (d[0] * d[0] + d[1] * d[1] + d[2] * d[2], id, e)
         })
         .collect();
     ents.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    for (_, _, t) in ents {
-        stage_changed(world, t, stage);
-    }
+    ents.into_iter().map(|(_, _, e)| e).collect()
 }
 
 fn stage_changed(world: &mut World, t: Target, stage: i32) {
