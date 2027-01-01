@@ -236,13 +236,7 @@ impl Geom {
                 normal,
                 feature: u32::MAX,
             }),
-            Geom::Mesh {
-                mesh,
-                position,
-                rotation,
-                scale,
-                convex: true,
-            } => {
+            Geom::Mesh { mesh, position, rotation, scale, convex: true } => {
                 if let Some(hull) = self.cooked_hull() {
                     return hull.sweep_hit(&Moved::sphere(origin, radius), dir, max);
                 }
@@ -267,6 +261,9 @@ impl Geom {
     pub fn overlaps(&self, volume: &Volume) -> bool {
         if let (Volume::Box(query), Geom::Box(own)) = (volume, self) {
             return intersect(query, own);
+        }
+        if let Some(hull) = self.cooked_hull() {
+            return hull.overlaps(&Moved::of(volume));
         }
         if let Volume::Sphere { center, radius } = volume {
             if let Geom::Mesh { mesh, position, rotation, scale, convex: false } = self {

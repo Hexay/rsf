@@ -55,6 +55,26 @@ fn a_shape_already_in_the_hull_counts_for_a_capsule_alone() -> Result<(), &'stat
 }
 
 #[test]
+fn overlaps_points_and_trigger_pairs_answer_alike_with_and_without_a_cooked_hull() -> Result<(), &'static str> {
+    for geom in [block(true)?, block(false)?] {
+        for (x, meets) in [(2.3, true), (2.7, false)] {
+            let c = v3(x, 5.0, 0.0);
+            let (a, b) = (c + v3(0.0, 0.5, 0.0), c - v3(0.0, 0.5, 0.0));
+            let o = Obb { center: c, rotation: Quat::IDENTITY, half: v3(0.5, 0.5, 0.5) };
+            assert_eq!(geom.overlaps(&Volume::Sphere { center: c, radius: 0.5 }), meets);
+            assert_eq!(geom.overlaps(&Volume::Capsule { a, b, radius: 0.5 }), meets);
+            assert_eq!(geom.overlaps(&Volume::Box(o)), meets);
+            for other in [Geom::Sphere { center: c, radius: 0.5 }, Geom::Capsule { a, b, radius: 0.5, physx: None }, Geom::Box(o)] {
+                assert!(geom.touches(&other) == meets && other.touches(&geom) == meets, "{other:?}");
+            }
+        }
+        assert!(close(geom.closest_point(v3(4.0, 5.5, 0.0)).x, 2.0));
+        assert_eq!(geom.closest_point(v3(1.0, 5.0, 0.0)), v3(1.0, 5.0, 0.0));
+    }
+    Ok(())
+}
+
+#[test]
 fn a_far_start_answers_as_a_near_one() {
     let hull = Cooked { vertices: cube(), extents: Vec3::ONE, tables: None };
     let hull = PlacedHull::new(&hull, v3(0.0, 5.0, 0.0), Quat::IDENTITY, Vec3::ONE);
