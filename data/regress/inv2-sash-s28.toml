@@ -26,7 +26,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 497
-max_payload_diffs = 89
+max_payload_diffs = 92
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -200,4 +200,5 @@ accepted = [
     "state≠ up from pairing: missing/extra 24/19→17/13, paired 8994→9001; new pair 37576/37530 shows the corpse-contents gap 37567 already shows on master [fix-subs6] — let through: state≠ 739>637",
     "differ 54 (was 53), unmapped 0 (was 6); pool seats map, exposing vanilla's 2 chicken-corpse destroys ours doesn't do; owner fix-snapqueue [fix-prewin-ents] — let through: differ 54>53",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 734>733",
+    "SetHostileLength was missing and is now sent (differ 16 to 10); its value is unHostileTimestamp - TimeEx.currentTimestamp, a clock the recording lacks (payload 89 to 92) [stack-0101f] — let through: payload≠ 92>89",
 ]
