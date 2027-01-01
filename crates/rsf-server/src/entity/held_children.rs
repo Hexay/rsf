@@ -6,8 +6,9 @@ use bevy_ecs::prelude::*;
 use super::{NetIndex, NetworkDirty};
 use super::groups::{SubscriberIndex, on_network_subscribers_enter, on_network_subscribers_leave, switch_group_then};
 use super::held::Held;
-use super::networkable_port::NetChildren;
+use super::networkable_port::{NetChildren, get_parent_entity, should_children_inherit_network_group};
 use super::player::Player;
+use super::regroup::inherits_network_group;
 use super::save::should_network_to;
 use super::transfer_port::get_subscribers;
 use crate::base::slots::Child;
@@ -27,6 +28,18 @@ pub fn holder(world: &World, e: Entity) -> Option<Entity> {
     };
     let p = world.resource::<NetIndex>().0.get(&owner).copied()?;
     (p != e && world.get::<Player>(p).is_none()).then_some(p)
+}
+
+/// The parent `BaseEntity.ShouldNetworkTo` asks instead of `e`: one whose network group `e` inherits.
+pub fn network_parent(world: &World, e: Entity) -> Option<Entity> {
+    let p = super::held::owner_player(world, e).or_else(|| holder(world, e)).or_else(|| get_parent_entity(world, e)).filter(|&p| p != e)?;
+    (inherits_network_group(world, e) && should_children_inherit_network_group(world, p)).then_some(p)
+}
+
+/// The entity at the top of `e`'s [`network_parent`]s, `e` itself without one.
+pub fn network_root(world: &World, e: Entity) -> Entity {
+    // gotcha: bounded, so a parent cycle can't hang
+    std::iter::successors(Some(e), |&e| network_parent(world, e)).take(64).last().unwrap_or(e)
 }
 
 /// `net.SwitchGroup` with `OnNetworkGroupChange`'s children: they inherit the group, no `GroupChange`.

@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::ammo::{self, find_ammo, find_items_by_itemid, give_to_inventory, give_to_player};
 use super::magazine::{Magazine, ammo_def, modify_ammo_count, set_ammo_count, weapon_fields};
 use super::reload::has_reload_cooldown;
+use super::snowball_gun;
 use crate::entity::held::owner_player;
 use crate::entity::inventory;
 use crate::entity::network::send_network_update_immediate;
@@ -14,11 +15,14 @@ use crate::entity::network::send_network_update_immediate;
 /// removals and `inventory.ServerUpdate(0)`; the shield back up unless a fractional reload goes on.
 #[crate::probe::hit]
 pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
+    if snowball_gun::is_snowball_gun(world, w) {
+        return snowball_gun::try_reload_magazine(world, player, w);
+    }
     let owner = owner_player(world, w).unwrap_or(player);
     if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnMagazineReload, w, owner) {
         return false;
     }
-    if !try_reload(world, player, w, desired) {
+    if !try_reload(world, player, w, desired, true) {
         return false;
     }
     send_network_update_immediate(world, w);
@@ -34,10 +38,12 @@ pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired
     true
 }
 
-/// The magazine's contents back to the inventory (no toast) before a type change.
-fn refund_and_switch(world: &mut World, player: Entity, w: Entity, m: Magazine, to: i32) {
+/// The magazine emptied before a type change, its contents back to the inventory (no toast) if `refund`.
+fn empty_and_switch(world: &mut World, player: Entity, w: Entity, m: Magazine, to: i32, refund: bool) {
     if m.contents > 0 {
-        give_to_inventory(world, player, m.ammo_type, m.contents);
+        if refund {
+            give_to_inventory(world, player, m.ammo_type, m.contents);
+        }
         set_ammo_count(world, w, 0);
     }
     if let Some(mut mag) = world.get_mut::<Magazine>(w) {
@@ -46,9 +52,9 @@ fn refund_and_switch(world: &mut World, player: Entity, w: Entity, m: Magazine, 
 }
 
 /// port: BaseProjectile.TryReload — the magazine's ammo type, else (ammo switching allowed) the
-/// first ammo of its types with the current contents refunded; then up to `desired` (−1: fill).
+/// first ammo of its types with the current contents refunded (or lost); then up to `desired` (−1: fill).
 #[crate::probe::hit]
-fn try_reload(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
+pub(super) fn try_reload(world: &mut World, player: Entity, w: Entity, desired: i32, can_refund_ammo: bool) -> bool {
     let Some(m) = world.get::<Magazine>(w).copied() else {
         return false;
     };
@@ -65,7 +71,7 @@ fn try_reload(world: &mut World, player: Entity, w: Entity, desired: i32) -> boo
         if stacks.is_empty() {
             return false;
         }
-        refund_and_switch(world, player, w, m, other);
+        empty_and_switch(world, player, w, m, other, can_refund_ammo);
     }
     let m = world.get::<Magazine>(w).copied().unwrap_or(m);
     let mut need = if desired == -1 {
@@ -95,7 +101,7 @@ pub fn switch_ammo_types_if_needed(world: &mut World, player: Entity, w: Entity)
         return;
     }
     if let Some(other) = find_ammo(world, player, m.ammo_types) {
-        refund_and_switch(world, player, w, m, other);
+        empty_and_switch(world, player, w, m, other, true);
     }
 }
 

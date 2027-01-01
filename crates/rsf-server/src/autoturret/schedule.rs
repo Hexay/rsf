@@ -26,7 +26,8 @@ pub struct Queues {
     ammo: VecDeque<Entity>,
     tick: VecDeque<Entity>,
     own: HashMap<Entity, [f64; 3]>,
-    weapon_due: HashMap<Entity, f64>,
+    /// In scheduling order, in which `InvokeHandlerBase.DoTick` runs what is due.
+    weapon_due: Vec<(Entity, f64)>,
     /// `GunTrap.updateGunTrapWorkQueue` (a ListHashSet: insertion order, swap-remove), net ids.
     pub(crate) gun_traps: Vec<u64>,
     /// `FlameTurret.updateFlameTurretQueueServer`, as `gun_traps`.
@@ -37,7 +38,7 @@ impl Queues {
     pub(super) fn forget(&mut self, e: Entity) {
         self.scan.retain(|&x| x != e);
         self.own.remove(&e);
-        self.weapon_due.remove(&e);
+        self.weapon_due.retain(|w| w.0 != e);
     }
 }
 
@@ -122,7 +123,10 @@ pub(super) fn invoke_update_attached_weapon(world: &mut World, e: Entity) {
         invoke_randomized(world, e, UPDATE_ATTACHED_WEAPON, 0.5, -1.0, 0.0);
     } else {
         let at = f64::from(time(world)) + 0.5;
-        world.get_resource_or_init::<Queues>().weapon_due.insert(e, at);
+        let mut q = world.get_resource_or_init::<Queues>();
+        // scheduled again while pending, it goes last
+        q.weapon_due.retain(|w| w.0 != e);
+        q.weapon_due.push((e, at));
     }
 }
 
@@ -130,7 +134,7 @@ pub(super) fn invoke_update_attached_weapon(world: &mut World, e: Entity) {
 pub(super) fn update_attached_weapon_pending(world: &World, e: Entity) -> bool {
     match world.get_resource::<InvokeHandler>() {
         Some(h) => h.is_invoking(e, UPDATE_ATTACHED_WEAPON),
-        None => world.get_resource::<Queues>().is_some_and(|q| q.weapon_due.contains_key(&e)),
+        None => world.get_resource::<Queues>().is_some_and(|q| q.weapon_due.iter().any(|w| w.0 == e)),
     }
 }
 
@@ -266,8 +270,8 @@ pub fn run_own_invokes(world: &mut World) {
     }
     let now = f64::from(time(world));
     let mut q = world.resource_mut::<Queues>();
-    let weapons: Vec<Entity> = q.weapon_due.iter().filter(|&(_, &t)| t <= now).map(|(&e, _)| e).collect();
-    q.weapon_due.retain(|_, t| *t > now);
+    let weapons: Vec<Entity> = q.weapon_due.iter().filter(|w| w.1 <= now).map(|w| w.0).collect();
+    q.weapon_due.retain(|w| w.1 > now);
     let mut own: Vec<(Entity, [f64; 3])> = q.own.iter().map(|(&e, &d)| (e, d)).collect();
     own.sort_by_key(|(e, _)| *e);
     for e in weapons {
