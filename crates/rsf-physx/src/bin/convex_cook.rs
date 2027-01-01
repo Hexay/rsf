@@ -128,7 +128,7 @@ fn check_car(car: &Value, cooked: &[(Vec<u32>, Hull)]) -> Result<Vec<&'static st
     }
     let inv = words(&car["inv"]);
     let rec = Body {
-        shapes,
+        shapes: shapes.into(),
         mass: f32::from_bits(hex(&car["mass"])),
         inv_mass: f32::from_bits(inv[3]),
         inv_inertia: v3(f32::from_bits(inv[0]), f32::from_bits(inv[1]), f32::from_bits(inv[2])),
