@@ -67,6 +67,8 @@ pub struct AnimalEquipment {
     pub speed_modifier: f32,
     /// `slot`: Saddle 1, SaddleDouble 2, anything else 0 (`RidableHorse.GetSaddleItemSeatCount`).
     pub saddle_seats: i32,
+    /// `slot`; None: `Basic`, of which an animal wears any number.
+    pub slot: Option<String>,
     pub animal_protection: Option<String>,
     pub rider_protection: Option<String>,
 }
@@ -86,5 +88,6 @@ pub fn parse_equipment(components: &[serde_json::Map<String, Value>]) -> Option<
             Some("SaddleDouble") => 2,
             _ => 0,
         },
+        slot: c.get("slot").and_then(Value::as_str).filter(|s| *s != "Basic").map(str::to_owned),
     })
 }

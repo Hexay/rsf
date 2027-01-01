@@ -110,8 +110,7 @@ impl Host {
         c.m.elapsed = s.elapsed;
         c.m.playing = playing;
         let constrain = s.constrain_to_navmesh;
-        let mut env = super::predator_ground::GroundEnv { physics: None, dt: self.dt };
-        let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else {
+        let Some((a, nav, mut env)) = self.agent_side() else {
             // TODO(exact): an owner without an agent or navmesh (vanilla's `Agent.Move` throws without one)
             self.pose = (loc, rot);
             return;

@@ -1,16 +1,17 @@
 //! Looting a horse: `RidableHorse.SERVER_OpenLoot` puts its equipment (or, asked for
-//! "storage", its storage) in the loot panel; items come out through MoveItem. Moving items in
-//! (and the `OnInventoryDirty` → `EquipmentUpdate` it runs) is not ported.
+//! "storage", its storage) in the loot panel; items go in and out through MoveItem as with a box
+//! (`loot::source` finds the open one of the two).
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
 
 use super::{HorseInventories, equipment_update};
+use crate::base::flags;
 use crate::vehicle::base_vehicle::{any_mounted, player_is_mounted};
 use crate::entity::NetworkDirty;
 use crate::item::ItemContainer;
-use crate::loot::component_take::{settle_in, take_out};
-use crate::loot::panel::{clear, open_panel, send_update, start_looting};
+use crate::item::container::Accept;
+use crate::loot::panel::{Looting, clear, open_panel, send_update, start_looting};
 use crate::loot::player_loot::{LootRef, add_container};
 use crate::loot::pickup::can_interact;
 use crate::vector::RpcRead;
@@ -21,22 +22,33 @@ pub const SERVER_OPEN_LOOT: u32 = 3_442_949_235;
 pub(super) const LOOT_PANEL: &str = "animal";
 pub(super) const STORAGE_PANEL: &str = "animal-storage";
 
-/// The horse container `AddContainer` put in a looter's panel: storage, else equipment.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct HorseLoot {
-    pub storage: bool,
-}
-
-fn held(inv: &HorseInventories, storage: bool) -> &ItemContainer {
+pub fn held(inv: &HorseInventories, storage: bool) -> &ItemContainer {
     if storage { &inv.0 } else { &inv.1 }
 }
 
-fn container(inv: &mut HorseInventories, storage: bool) -> &mut ItemContainer {
+pub fn held_mut(inv: &mut HorseInventories, storage: bool) -> &mut ItemContainer {
     if storage { &mut inv.0 } else { &mut inv.1 }
+}
+
+/// Which of `horse`'s containers `looter` has open: its storage, else its equipment.
+pub fn opened(world: &World, looter: Entity, horse: Entity) -> Option<bool> {
+    let l = world.get::<Looting>(looter)?;
+    l.containers.iter().find_map(|c| if let LootRef::Horse(e, storage) = *c { (e == horse).then_some(storage) } else { None })
 }
 
 pub fn is_horse(world: &World, e: Entity) -> bool {
     world.get::<HorseInventories>(e).is_some()
+}
+
+/// What `EquipmentItemFilter` reads of a horse's flags (`IsForSale`, `HasSaddle`), before a move.
+pub fn refresh_filter(world: &mut World, horse: Entity) {
+    if !is_horse(world, horse) {
+        return;
+    }
+    let taken = [flags::RESERVED2, flags::RESERVED9, flags::RESERVED10].iter().any(|&f| flags::has(world, horse, f));
+    if let Some(mut inv) = world.get_mut::<HorseInventories>(horse) {
+        inv.bypass_change_detection().1.accept = Accept::AnimalEquipment { saddle: !taken };
+    }
 }
 
 /// port: RidableHorse.CanOpenStorage — nobody rides it, or the looter does.
@@ -62,34 +74,11 @@ pub fn server_open_loot(world: &mut World, player: Entity, horse: Entity, rpc: R
     }
     clear(world, player);
     start_looting(world, player, horse);
-    world.entity_mut(player).insert(HorseLoot { storage });
     add_container(world, player, LootRef::Horse(horse, storage));
     send_update(world, player);
     open_panel(world, player, if storage { STORAGE_PANEL } else { LOOT_PANEL });
     world.entity_mut(horse).insert(NetworkDirty);
     Ok(true)
-}
-
-/// Item `uid` in the horse container open in `looter`'s panel.
-pub fn find_item(world: &World, looter: Entity, horse: Entity, uid: u64) -> Option<crate::item::Item> {
-    let storage = world.get::<HorseLoot>(looter)?.storage;
-    let inv = world.get::<HorseInventories>(horse)?;
-    held(inv, storage).items.iter().find(|i| i.uid == uid).cloned()
-}
-
-/// port: PlayerInventory.MoveItem of an item in a looted horse's open container. `false` when
-/// `uid` is not in it.
-#[crate::probe::hit]
-pub fn move_from(world: &mut World, looter: Entity, horse: Entity, uid: u64, to: u64, slot: i32, amount: i32) -> bool {
-    let (Some(storage), Some(item)) = (world.get::<HorseLoot>(looter).map(|l| l.storage), find_item(world, looter, horse, uid)) else {
-        return false;
-    };
-    take_out(world, looter, horse, item, to, slot, amount, |world, left| {
-        if let Some(mut inv) = world.get_mut::<HorseInventories>(horse) {
-            settle_in(container(&mut inv, storage), uid, left);
-        }
-        on_inventory_dirty(world, horse);
-    })
 }
 
 /// port: RidableHorse.OnInventoryDirty (either container's `onDirty`) — `EquipmentUpdate`, whose

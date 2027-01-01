@@ -25,6 +25,8 @@ use crate::vision;
 pub struct Prefab {
     pub basic: BasicParams,
     pub agent: Option<Params>,
+    /// The agent's `swimSpeed` and `swimSprintSpeed`.
+    pub swim_speeds: (f32, f32),
     /// By state name: the record the state bodies read their fields from.
     pub states: HashMap<String, Rec>,
     /// `RustNavMeshAgent.preferedTopology` / `preferedBiome` (favored terrain masks).
@@ -247,6 +249,8 @@ impl Prefab {
         if let Some((r, s)) = sea_init {
             state_fields(r, s.states(), &mut states);
         }
+        // a record without them: the C# initializers
+        let swim = |k: &str, d: f32| agent_rec.and_then(|r| r.pre_f32(k)).unwrap_or(d);
         Prefab {
             critter,
             wolf,
@@ -254,6 +258,7 @@ impl Prefab {
             sea: sea_init.map(|(_, s)| s),
             basic,
             agent: agent_rec.and_then(loco::params),
+            swim_speeds: (swim("swimSpeed", 0.6), swim("swimSprintSpeed", 0.89)),
             states,
             topology: i("preferedTopology"),
             biome: i("preferedBiome"),

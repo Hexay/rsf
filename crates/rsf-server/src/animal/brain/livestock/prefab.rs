@@ -52,6 +52,7 @@ impl LsPrefab {
         let gen2 = Prefab {
             basic: Default::default(),
             agent: rsf_ai::life::loco::params(&agent),
+            swim_speeds: Default::default(),
             states: HashMap::new(),
             topology: i("preferedTopology"),
             biome: i("preferedBiome"),

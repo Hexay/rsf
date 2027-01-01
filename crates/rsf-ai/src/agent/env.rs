@@ -83,6 +83,8 @@ pub trait AgentEnv {
     fn has_parent(&self) -> bool;
     fn entity_position(&self) -> V3;
     fn entity_forward(&self) -> V3;
+    /// The agent turned its owner mid-tick: what `entity_forward` answers from here on.
+    fn owner_turned(&mut self, _forward: V3) {}
     /// `independantNavmesh.Navmesh != null && .IsBuilt()` (the host's `IndependantNavmesh`).
     fn independant_built(&self) -> bool;
     /// `TerrainMeta.TopologyMap.GetTopology`, `BiomeMap.GetBiomeMaxType`, `SplatMap.GetSplatMaxType`;
