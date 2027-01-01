@@ -120,6 +120,9 @@ pub(super) fn time_in(h: &Ch47, s: State) -> f32 {
 #[crate::probe::hit]
 pub fn think(world: &mut World, e: Entity, h: &mut Ch47, delta: f32) {
     let _host = crate::probe::host_scope(crate::probe::ent(world, e));
+    if !crate::npc::ai_think(world) {
+        return;
+    }
     h.brain.age += delta;
     if let Some(s) = h.brain.current {
         states::think(world, e, h, s, delta);
