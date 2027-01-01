@@ -82,9 +82,13 @@ impl Fresh {
 const VEHICLE: [&str; 2] = ["BaseVehicle", "BaseMountable"];
 
 fn vehicle(class: &str, fields: Value) -> Fresh {
+    fuelled(&[&[class, "GroundVehicle"][..], &VEHICLE].concat(), fields)
+}
+
+fn fuelled(chain: &[&str], fields: Value) -> Fresh {
     let mut all = json!({"startHealth": 300.0, "fuelStoragePrefab": "assets/test/fuel.prefab", "rigidBody": "Rigidbody:body"});
     all.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
-    Fresh::new(&[&[class, "GroundVehicle"][..], &VEHICLE].concat(), all)
+    Fresh::new(chain, all)
 }
 
 #[test]
@@ -97,7 +101,7 @@ fn a_bike_names_its_tank_and_how_full_it_is() {
 
 #[test]
 fn a_dpv_names_its_tank_with_its_fuel_in_twelfths() {
-    let mut f = vehicle("DiverPropulsionVehicle", json!({}));
+    let mut f = fuelled(&["DiverPropulsionVehicle", "BaseMountable"], json!({}));
     let tank = f.tank(250);
     let d = f.message().diver_propulsion_vehicle.unwrap();
     assert_eq!((d.fuel_storage_id.0, d.fuel_amount, d.fuel_ticks), (tank, 250, 6));
