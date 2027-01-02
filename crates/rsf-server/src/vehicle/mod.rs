@@ -123,6 +123,7 @@ mod push_shadow;
 pub mod push_trigger;
 mod push_trigger_volume;
 pub mod ram_attack;
+pub mod ram_door;
 mod seats;
 pub mod shore_drift;
 pub mod siege;

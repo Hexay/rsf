@@ -35,16 +35,14 @@ fn mul_affine(a: &Mat4, b: &Mat4) -> Mat4 {
 /// The leaf's `localToWorldMatrix` under `root` (root rotation normalised on store), composed leaf
 /// upward.
 pub fn chain(root: &Trs, chain: &[Trs]) -> Mat4 {
-    let root = Trs { rotation: normalize_on_store(root.rotation), ..*root };
-    let mut m = None;
-    for t in chain.iter().rev().chain(std::iter::once(&root)) {
-        let l = trs(t);
-        m = Some(match m {
-            None => l,
-            Some(child) => mul_affine(&l, &child),
-        });
-    }
-    m.unwrap_or_else(|| trs(&root))
+    stored_chain(&Trs { rotation: normalize_on_store(root.rotation), ..*root }, chain)
+}
+
+/// [`chain`] under a root whose rotation is the one its Transform holds (storing it again is not idempotent).
+pub fn stored_chain(root: &Trs, chain: &[Trs]) -> Mat4 {
+    let mut levels = chain.iter().rev().chain(std::iter::once(root)).map(trs);
+    let leaf = levels.next().unwrap_or_else(|| trs(root));
+    levels.fold(leaf, |child, l| mul_affine(&l, &child))
 }
 
 /// A primitive collider on a GameObject at `m` as `DoInitialWorkOnMainThread`'s box source: (size,

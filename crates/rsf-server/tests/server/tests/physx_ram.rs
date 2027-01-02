@@ -107,6 +107,72 @@ fn a_rams_door_has_vanillas_mass_and_hinge() {
     assert_eq!(c2b, vanilla, "{c2b:08x?}");
 }
 
+/// The door's rounds of out/botfarm/accept-silent-v2: on the ground 0.65 to 0.81 s after the command, at 314.8°, and back
+/// after 1.08 to 1.19 s. This ram stands on other ground, so its angle and times are only near those.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_rams_door_falls_open_and_is_drawn_shut_again_and_again() {
+    use crate::vehicle::ram_door;
+    let mut sim = super::player_water::boot_with(|c| {
+        c.physx = true;
+        c.determ.lockstep = 0.031_25;
+    });
+    let e = ram_at_spawn(sim.world_mut());
+    let mut steps = 0;
+    let mut run = |sim: &mut crate::sim::Sim, done: &dyn Fn(&World) -> bool| {
+        // 4 s as in the recording: a ram left for 10 s sleeps, and its door is done after 3 s still instead
+        (1..=64).find(|_| {
+            steps += 1;
+            sim.step(Duration::from_micros(62_500) * steps, Vec::new());
+            done(sim.world())
+        })
+    };
+    run(&mut sim, &|_| false);
+    let angle = |w: &World| crate::vehicle::ram_px::wheel_and_door(w, e).expect("the scene has not moved it").1;
+    for round in 0..3 {
+        ram_door::open(sim.world_mut(), e);
+        let fell = run(&mut sim, &|w| !ram_door::busy(w, e)).expect("never on the ground");
+        assert!((8..=16).contains(&fell), "round {round}: open after {fell} steps");
+        run(&mut sim, &|_| false);
+        let lies = angle(sim.world());
+        assert!((305.0..330.0).contains(&lies), "round {round}: lies at {lies}");
+        ram_door::close(sim.world_mut(), e);
+        let shut = run(&mut sim, &|w| !ram_door::busy(w, e)).expect("never back in its frame");
+        assert!((14..=22).contains(&shut), "round {round}: shut after {shut} steps");
+        assert!((angle(sim.world()) - 90.0).abs() <= 1.0);
+    }
+}
+
+/// A joint broken by a step: no door to open any more, and its gib lies there (`SpawnDoorGib`).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_door_torn_off_its_hinge_becomes_a_gib() {
+    use crate::base::flags::{RESERVED14, RESERVED15, has};
+    use crate::vehicle::ram_door;
+    let mut sim = super::player_water::boot_with(|c| {
+        c.physx = true;
+        c.determ.lockstep = 0.031_25;
+    });
+    let e = ram_at_spawn(sim.world_mut());
+    let gibs = |w: &mut World| {
+        let all: Vec<Entity> = w.query::<(Entity, &crate::entity::Networkable)>().iter(w).map(|(e, _)| e).collect();
+        all.into_iter().filter(|&g| crate::deployable::ctx::is(w, g, "ServerGib")).count()
+    };
+    for i in 1..=80 {
+        if i == 64 {
+            ram_door::open(sim.world_mut(), e);
+            crate::item_physics::physx::cars::with_car(sim.world_mut(), e, |_, c| {
+                c.door.as_mut().expect("no door").joint.set_break(1.0, 1.0);
+            });
+        }
+        assert_eq!(gibs(sim.world_mut()), usize::from(has(sim.world(), e, RESERVED15)), "step {i}");
+        sim.step(Duration::from_micros(62_500) * i, Vec::new());
+    }
+    let w = sim.world();
+    assert!(has(w, e, RESERVED15) && !has(w, e, RESERVED14));
+    assert!(!ram_door::can_open(w, e) && !ram_door::can_close(w, e));
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_ram_falls_with_its_door_as_vanillas() {

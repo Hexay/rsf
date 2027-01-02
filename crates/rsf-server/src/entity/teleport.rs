@@ -30,10 +30,9 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
     if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
         ah.state.teleport(local.unwrap_or(to.into()));
     }
-    if let Some(l) = local {
-        crate::parent::set_local(world, e, l);
-    }
-    place(world, e, to.into());
+    // Gotcha: a parented Transform keeps `localPosition` only, so its `position` reads back an ulp or more off `to`
+    let at = local.and_then(|l| crate::parent::set_local(world, e, l)).unwrap_or(to.into());
+    place(world, e, at);
     super::player_grid::move_player(world, e);
     if !super::valid_bounds::test(world, e) {
         // TODO(exact): `OnInvalidPosition` kills here; ours at the next broadcast.
