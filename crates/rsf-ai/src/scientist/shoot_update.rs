@@ -92,15 +92,14 @@ pub fn update(s: &mut Shooting, env: &mut impl ShootEnv) {
         s.reload(env);
     }
     if now >= s.next_burst_begin_time {
-        let d = weapon.repeat_delay;
-        let (burst, gap) = if ratio < 0.5 {
-            (env.range_int(SITE, 3, 10) as f32 * d, (0.3, 0.4))
+        let (shots, gap) = if ratio < 0.5 {
+            (env.range_int(SITE, 3, 10), (0.3, 0.4))
         } else if ratio < 1.0 {
-            (env.range_int(SITE, 3, 6) as f32 * d, (0.5, 1.2))
+            (env.range_int(SITE, 3, 6), (0.5, 1.2))
         } else {
-            (d, (0.5, 1.5))
+            (1, (0.5, 1.5))
         };
-        s.burst_end_time = now + f64::from(burst);
+        s.burst_end_time = now + f64::from(shots) * f64::from(weapon.repeat_delay);
         s.next_burst_begin_time = s.burst_end_time + f64::from(env.range(SITE, gap.0, gap.1));
     }
 }

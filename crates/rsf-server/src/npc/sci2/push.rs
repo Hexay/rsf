@@ -58,7 +58,7 @@ impl Host {
         }
     }
 
-    // TODO(exact): within a grid cell vanilla's order is its HashSet's; ours goes by net id
+    // TODO(exact): within a grid cell vanilla's order is its HashSet's, ours net ids'; a GetBrainsInSphere probe with 3+ guards in a cell settles it
     pub(super) fn others_heading(&mut self, centre: V3, radius: f32) -> Vec<V3> {
         let mut near = Vec::new();
         for &(id, e) in super::scientists(&mut self.w).iter() {

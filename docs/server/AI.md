@@ -242,7 +242,8 @@ other scientists head; its allies after the same target join in. The states not 
 (`Host::not_ported`: Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
 Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`
 (`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai `scientist_hide.rs`, `scientist_rush.rs`,
-`scientist_search.rs`: the spots, their order, the draws, the facing in cover and the ally sent along against a vanilla fight (data/vectors/server/sci2-hide).
+`scientist_search.rs`, `scientist_gun.rs`: the spots, their order, the draws, the facing in cover, the ally sent along
+and each shot's miss, spread, ray and burst against a vanilla fight (data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's
