@@ -260,7 +260,9 @@ Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene'
 - The anchors come through the world position when the joint is made, so they keep its rounding (0.01 → 0.0100002).
 - Frame 1's rotation is `PxQuat(PxMat33)` of the hinge's axis, its −Y and their cross as unit vectors seen from the
   connected body. Unity's joint holds it as given; stock normalizes it (joints.cpp writes it back).
-- Assumed: the roundings of a turned ram's frames, and the words with `useSpring` off (`BatteringRam.OpenDoor`). Neither is in a capture.
+- `useSpring` off (`BatteringRam.OpenDoor`) keeps the D6 joint: 0xd64110 sets a twist drive of zeroes and wakes both
+  bodies (joint handler 0x15b2790). A revolute joint given a spring is made anew. Read from the code, in no capture.
+- Assumed: the roundings of a turned ram's frames, in no capture.
 - `BatteringRam.DoorAngle` is the door Transform's `localEulerAngles.x`, not `HingeJoint.angle`.
 
 ## Ram server plan (data/tracked/ram-physics.toml)

@@ -152,6 +152,7 @@ Known divergences:
   in its `rsf_server::dismount` debug line.
 - Replays: catapult boulders live under `assets/content/vehicles/…/ammo/`; tools/replay's
   `vehicle_deaths` skips them (they were killed as vehicle deaths before their impact).
-- No data in batch-2/3 captures for `CLIENT_Fire` or `CLIENT_Attack`. The ram door's fall (0.55 s
-  to `openBounceEffect`, from one recording) and its local effect position are constants, not
-  physics; `CloseDoor` never clears `Reserved14`.
+- No data in batch-2/3 captures for `CLIENT_Fire` or `CLIENT_Attack`.
+- The ram's door (`vehicle/ram_door.rs`, its hinge: `item_physics/physx/ram_hinge.rs`) opens, shuts and breaks off by
+  physics. In a replay (`rsf.physx 0`) it has no Rigidbody: open after a constant 0.55 s (vanilla's 0.27 to 16.5 s), and
+  busy for good once it closes: `DoorBusyTick` waits for the hinge's angle, which no recording has. Its effects' local position is a constant either way.
