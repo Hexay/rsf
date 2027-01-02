@@ -32,6 +32,15 @@ impl Host {
         f(&mut self.parts.sight, &mut self.parts.senses, &sw, self.sense_now)
     }
 
+    /// port: Rust.Ai.Gen2.Trans_HeardNoise.EvaluateInternal
+    #[crate::probe::hit]
+    pub(super) fn heard_noise(&self, payload: &mut Payload) -> bool {
+        let sw = ServerSight { me: Some(self.e), ..ServerSight::new(&self.w, &self.ai) };
+        let Some(n) = self.parts.detect.find_most_relevant_noise(&self.parts.senses, &sw, self.sense_now) else { return false };
+        *payload = Payload { position: Some(n.guessed_initiator_position), entity: n.initiator };
+        true
+    }
+
     fn entity(&self, id: u64) -> Option<Entity> {
         self.w.resource::<NetIndex>().0.get(&NetId(id)).copied()
     }

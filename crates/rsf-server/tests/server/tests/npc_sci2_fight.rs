@@ -29,7 +29,7 @@ fn guard(w: &mut World) -> Entity {
 const VANILLA_LEFT: f32 = 92.6875;
 
 /// The angle between where `npc` faces and where `to` stands, in degrees.
-fn off(w: &World, npc: Entity, to: Entity) -> f32 {
+pub(super) fn off(w: &World, npc: Entity, to: Entity) -> f32 {
     let (n, t) = (w.get::<Transform>(npc).unwrap(), w.get::<Transform>(to).unwrap().position);
     let bearing = (t.x - n.position.x).atan2(t.z - n.position.z).to_degrees();
     ((n.rotation.y - bearing + 540.0).rem_euclid(360.0) - 180.0).abs()

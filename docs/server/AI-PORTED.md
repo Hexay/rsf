@@ -22,8 +22,7 @@ Part of docs/server/AI.md (oracles, server wiring, navmesh there).
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
 | Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits, tile builds | `rsf-nav` | nav oracle, `+rsf.navtiles` |
 
-Not ported: Scientist2's grenades and the noise that
-ends its search; food/fire detection; the eye transform's matrix → quaternion step
+Not ported: Scientist2's grenades; food/fire detection; the eye transform's matrix → quaternion step
 (≤ 2 ulps of clarity); FrogFSM's stopIdle, the critters' patrol branch and hearing
 (`Trans_LoudNoiseNearby` false), steering agents' `RotateTowardsFlat`.
 

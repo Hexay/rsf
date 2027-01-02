@@ -241,8 +241,11 @@ standing in water it doesn't. Heavies walk there and shoot on. Where the target 
 other scientists head; its allies after the same target join in. Back out of cover with nobody to see, it sneaks to a
 spot 15 m beside the target, by another way than the straight one (Flank, `scientist/flank.rs`), and waits there: as in
 vanilla its speed is 0 from then on, so until grenades are ported only seeing or forgetting the target ends that.
+A noise (`sense/detect.rs`) tells a guard where its maker is thought to be: a guard without a target turns there, one that
+searches runs there (Chase), or hides when that place is over 50 m off or outside its zone.
 The states not ported (`Host::not_ported`: grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
-Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`, `npc_sci2_flank.rs`
+Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`, `npc_sci2_flank.rs`,
+`npc_sci2_hearing.rs`
 (`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai `scientist_hide.rs`, `scientist_rush.rs`,
 `scientist_search.rs`, `scientist_flank.rs`, `scientist_gun.rs`: the spots, their order, the draws, the facing in cover,
 the ally sent along, the ways round and each shot's miss, spread, ray and burst against a vanilla fight

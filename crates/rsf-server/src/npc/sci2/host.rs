@@ -172,8 +172,11 @@ impl fsm::Host for Host {
         }
     }
 
-    // TODO(exact): HeardNoise (ends a search) and CanThrowGrenade (only the unported ThrowGrenade follows it)
-    fn eval(&mut self, leaf: &mut Leaf, _: &mut Payload) -> bool {
+    // TODO(exact): CanThrowGrenade (only the unported ThrowGrenade follows it)
+    fn eval(&mut self, leaf: &mut Leaf, payload: &mut Payload) -> bool {
+        if *leaf == Leaf::HeardNoise {
+            return self.heard_noise(payload);
+        }
         if *leaf == Leaf::IsNavmeshReady {
             let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
             let ai_move = crate::npc::ai_move(&self.w);
