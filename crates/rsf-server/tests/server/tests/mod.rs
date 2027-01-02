@@ -157,6 +157,8 @@ mod map_prefabs;
 mod map_scene;
 mod shore_map;
 mod cargo_map;
+mod siding_fill;
+mod siding_vanilla;
 mod train_map;
 mod fill_cost;
 mod npc_scene_navmesh;

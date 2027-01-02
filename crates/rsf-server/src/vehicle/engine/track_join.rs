@@ -21,6 +21,8 @@ pub struct Joint {
 pub struct Track {
     pub spline: Spline,
     pub hierarchy: i32,
+    /// Its place in `SidingSplines`; a piece cut off it has none.
+    pub siding: Option<usize>,
     pub lut_interval: f32,
     pub points: Vec<Vec3>,
     pub tangents: Vec<Vec3>,
@@ -78,7 +80,7 @@ pub fn split(tracks: &mut Vec<Track>) {
             let here = End { at: track.points[node], tangent: track.tangents[node] };
             let meets = |e: &End| connect(here, *e) || connect(here, turned(*e));
             if ends.iter().enumerate().any(|(theirs, e)| theirs != ours && e.iter().any(meets)) {
-                let rest = Track { points: track.points[node..].to_vec(), tangents: track.tangents[node..].to_vec(), ..track.clone() };
+                let rest = Track { points: track.points[node..].to_vec(), tangents: track.tangents[node..].to_vec(), siding: None, ..track.clone() };
                 track.points.truncate(node + 1);
                 track.tangents.truncate(node + 1);
                 pieces.push(rest);

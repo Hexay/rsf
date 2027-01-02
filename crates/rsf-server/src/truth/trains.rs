@@ -57,6 +57,8 @@ pub struct CarDef {
 pub struct TrainTracks {
     pub splines: Vec<Spline>,
     pub datas: Vec<SplineData>,
+    /// `SidingSplines`, in the order the map's rails come. A dump doesn't tell them; the dumped maps have none.
+    pub sidings: Vec<usize>,
     /// By prefab id.
     pub cars: std::collections::HashMap<u32, CarDef>,
     /// `HittableByTrains` by prefab id.

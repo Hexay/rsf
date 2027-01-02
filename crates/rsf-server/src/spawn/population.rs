@@ -31,6 +31,8 @@ pub struct Population {
     pub distribution: SpawnDistribution,
     /// `ConvarControlledSpawnPointPopulation.spawnPoints` (`Initialize`'s `TryGetSpawnPoints`).
     pub spawn_points: Vec<Option<SpawnPoint>>,
+    /// The rail population's: each of `prefabs`' `TrainCar`.
+    pub cars: Vec<Option<super::siding_pop::Car>>,
     num_to_spawn: Vec<i32>,
     sum_to_spawn: i32,
     pub failed_fills_in_a_row: i32,
@@ -58,6 +60,7 @@ impl Population {
             prefabs,
             distribution,
             spawn_points: Vec::new(),
+            cars: Vec::new(),
             sum_to_spawn: 0,
             failed_fills_in_a_row: 0,
             spawn_counts: [0; 10],
@@ -193,7 +196,11 @@ impl Population {
             return Vec::new();
         }
         let before = self.distribution.count;
-        let spawned = self.sub_fill(ctx, num_to_fill, initial, try_spawn);
+        let spawned = if self.def.is_rail() {
+            self.rail_sub_fill(ctx, num_to_fill, initial, try_spawn)
+        } else {
+            self.sub_fill(ctx, num_to_fill, initial, try_spawn)
+        };
         if initial {
             return spawned;
         }
@@ -246,7 +253,7 @@ impl Population {
                 let Some(i) = self.try_take_random_prefab(ctx) else {
                     continue;
                 };
-                let Some((pos, rot)) = super::spawn_point_pop::spawn_pos_override(ctx, &self.def, &self.spawn_points, &self.prefabs, pos, rot) else {
+                let Some((pos, rot)) = super::spawn_point_pop::spawn_pos_override(ctx, self, i, (pos, rot)) else {
                     self.return_prefab(i);
                     continue;
                 };

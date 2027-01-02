@@ -44,7 +44,7 @@ fn placed(path: &str, chain: Vec<Local>, points: Vec<Vec3>, tangents: Vec<Vec3>)
         is_station: false,
         above_ground_spawn: false,
     };
-    Track { spline, hierarchy: 0, lut_interval: 0.25, points, tangents, next: Vec::new(), prev: Vec::new() }
+    Track { spline, hierarchy: 0, siding: None, lut_interval: 0.25, points, tangents, next: Vec::new(), prev: Vec::new() }
 }
 
 fn vectors(v: &Value, k: &str) -> Vec<Vec3> {
@@ -87,6 +87,7 @@ fn shown(v: &Value, root: Local, layers: Option<&TerrainLayers>) -> Option<bool>
 /// port: GenerateRailMeshes.AddTrackSpline
 #[crate::probe::hit]
 fn rails(map: &WorldInfo) -> Vec<Track> {
+    let mut sidings = 0..;
     let rail = |p: &rsf_proto::generated::protobuf::PathData| {
         let name = p.name.as_deref().filter(|n| n.contains("Rail") && p.nodes.len() >= 2)?;
         let nodes: Vec<Vec3> = p.nodes.iter().map(|n| v3(n.x, n.y, n.z)).collect();
@@ -94,6 +95,7 @@ fn rails(map: &WorldInfo) -> Vec<Track> {
         let mut t = placed(name, vec![local(Vec3::ZERO, Quat::IDENTITY)], raised, tangents(&nodes));
         t.hierarchy = p.hierarchy;
         t.spline.above_ground_spawn = p.hierarchy == 2;
+        t.siding = if p.hierarchy == 2 { sidings.next() } else { None };
         Some(t)
     };
     map.paths.iter().filter_map(rail).collect()
@@ -133,6 +135,8 @@ pub fn joined(truth: &Path, map: &WorldInfo, layers: Option<&TerrainLayers>, poo
 pub fn build(truth: &Path, map: &WorldInfo, layers: Option<&TerrainLayers>, pool: &StringPool, prefab_id: impl Fn(&str) -> Option<u32>) -> Result<TrainTracks, String> {
     let (tracks, datas, cars) = joined(truth, map, layers, pool)?;
     let links = |l: &[super::track_join::Joint]| l.iter().map(|j| trains::Link { track: j.track, reverse: j.reverse }).collect();
+    let mut sidings: Vec<(usize, usize)> = tracks.iter().enumerate().filter_map(|(i, t)| Some((t.siding?, i))).collect();
+    sidings.sort_unstable();
     let splines = tracks.into_iter().map(|t| Spline { next: links(&t.next), prev: links(&t.prev), ..t.spline });
-    Ok(TrainTracks { splines: splines.collect(), datas, cars: trains::cars(&cars, prefab_id), ..Default::default() })
+    Ok(TrainTracks { splines: splines.collect(), sidings: sidings.into_iter().map(|(_, i)| i).collect(), datas,cars: trains::cars(&cars, prefab_id), ..Default::default() })
 }

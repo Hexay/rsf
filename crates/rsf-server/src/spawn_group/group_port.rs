@@ -121,8 +121,8 @@ pub fn density_prefab_weight(parameters: Option<i32>) -> f32 {
 /// port: ConvarControlledSpawnPopulationRail.GetPrefabWeight — a wagon counts
 /// `TrainCar.wagons_per_engine` times; `is_wagon` None = no TrainCar (vanilla logs an error).
 #[crate::probe::hit]
-pub fn rail_prefab_weight(parameters: Option<i32>, is_wagon: Option<bool>, wagons_per_engine: i32) -> f32 {
-    let mut num = parameters.map_or(1.0, |c| c as f32);
+pub fn rail_prefab_weight(parameters: Option<f32>, is_wagon: Option<bool>, wagons_per_engine: i32) -> f32 {
+    let mut num = parameters.unwrap_or(1.0);
     if is_wagon == Some(true) {
         num *= wagons_per_engine as f32;
     }

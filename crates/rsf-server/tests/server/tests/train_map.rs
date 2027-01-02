@@ -93,7 +93,7 @@ fn the_largest_maps_tracks_and_rails_are_vanillas() {
 fn track(data_index: i32, hierarchy: i32, points: &[Vec3], along: Vec3) -> Track {
     let chain = vec![local(Vec3::ZERO, Quat::IDENTITY)];
     let spline = Spline { path: String::new(), data: 0, data_index, chain, rotation: Quat::IDENTITY, local_scale: Vec3::ONE, next: vec![], prev: vec![], straightest_next: 0, straightest_prev: 0, is_station: false, above_ground_spawn: false };
-    Track { spline, hierarchy, lut_interval: 0.25, points: points.to_vec(), tangents: vec![along; points.len()], next: vec![], prev: vec![] }
+    Track { spline, hierarchy, siding: None, lut_interval: 0.25, points: points.to_vec(), tangents: vec![along; points.len()], next: vec![], prev: vec![] }
 }
 
 #[test]

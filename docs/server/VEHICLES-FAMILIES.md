@@ -179,8 +179,12 @@ every spline. A fresh car whose `WorldSpaceBounds` hold a Vehicle World collider
 (`SpaceIsClear`, `space_is_clear`; the snap moves the car's colliders first; tests/train_space.rs
 checks its 14 baked Vehicle World parts and a second car on the spot); a car with no track within
 15 m dies too (`killofftracktrains`, loading included). A fresh `TrainCarUnloadable` is filled from
-traincars.json (`wagon_loot.rs`); its crates' locks aren't. Not ported:
-`ConvarControlledSpawnPopulationRail`: no trains spawn on overground sidings (maps from 4250 on have them).
+traincars.json (`wagon_loot.rs`); its crates' locks aren't.
+
+Overground sidings (rails of hierarchy 2, `TrainTracks::sidings`; maps from 4250 on have them) are filled by
+`ConvarControlledSpawnPopulationRail` (`spawn/siding_pop.rs`, its world side `populate/sidings.rs`): the density fill puts
+an engine on the first siding without one and wagons on random ones, 75 m off both ends, then every siding still without an
+engine gets one. Wagons weigh `traincar.wagons_per_engine` times.
 
 Tracks without that dump (`engine/tracks_of_map.rs`): each map prefab's from trainprefabs.json at the map's records,
 and the map's "Rail" paths raised 0.41 m, each with its own curve (`track_curve.rs`, `dataIndex` -1). `track_join.rs`

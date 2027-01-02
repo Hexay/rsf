@@ -83,8 +83,8 @@ crate::by_value!(PopulationDef, Self::default(), { type_name => crate::vector::b
 
 #[crate::probe::methods]
 impl PopulationDef {
-    /// Uses `DensitySpawnPopulation.SubFill` (the spawn-point and rail subclasses change only
-    /// `GetSpawnPosOverride` here).
+    /// Uses `DensitySpawnPopulation.SubFill` (the spawn-point subclass changes only `GetSpawnPosOverride` here, the
+    /// rail one adds its engines after it).
     pub fn is_density(&self) -> bool {
         matches!(
             self.type_name.as_str(),
@@ -106,12 +106,9 @@ impl PopulationDef {
         brains.iter().flatten().any(|p| self.npc_radius_check_populations.contains(p))
     }
 
-    /// port: DensitySpawnPopulation.GetSpawnPosOverride — the sample's own pose stands. False = vanilla's rail
-    /// override with no `TrainTrackSpline.SidingSplines` (spawn-point populations: [`super::spawn_point_pop`]).
-    /// TODO: the sidings (and the rail SubFill's per-siding engine pass).
-    #[crate::probe::hit]
-    pub fn keeps_sampled_pos(&self) -> bool {
-        self.type_name != "ConvarControlledSpawnPopulationRail"
+    /// Spawns on the overground sidings ([`super::siding_pop`]).
+    pub fn is_rail(&self) -> bool {
+        self.type_name == "ConvarControlledSpawnPopulationRail"
     }
 
     pub fn is_spawn_point(&self) -> bool {
