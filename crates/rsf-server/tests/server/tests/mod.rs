@@ -156,6 +156,7 @@ mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
 mod shore_map;
+mod cargo_map;
 mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;
@@ -179,6 +180,8 @@ mod npc_sci2_hide;
 mod npc_sci2_order;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
+#[cfg(feature = "physx")]
+mod npc_sci2_rush;
 mod npc_near;
 #[cfg(feature = "physx")]
 mod npc_targets;

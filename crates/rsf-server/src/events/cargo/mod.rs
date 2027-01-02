@@ -12,6 +12,8 @@ pub mod harbor_proximity_port;
 pub mod sub_entities_port;
 mod loot;
 mod movement;
+pub mod of_map;
+pub mod patrol;
 mod save;
 mod timers;
 mod vector;
@@ -84,7 +86,6 @@ impl CargoShip {
 }
 
 pub fn install(world: &mut World) {
-    data::install(world);
     crane::install(world);
     world.init_resource::<Convars>();
 }

@@ -165,14 +165,26 @@ pub fn calculate_harbor_approach_nodes(world: &mut World) {
     }
     world.resource_mut::<CargoData>().approaches_calculated = true;
     let Some(physics) = world.get_resource::<crate::physics::Physics>() else { return };
-    let game = physics.game();
     let d = world.resource::<CargoData>();
+    let picks = approach_nodes(physics, &d.patrol, &d.harbors);
+    let mut d = world.resource_mut::<CargoData>();
+    for (h, j) in d.harbors.iter_mut().zip(picks) {
+        if h.approach_node != j {
+            tracing::warn!("cargo: harbor approach node {j}, at start {}", h.approach_node);
+        }
+        h.approach_node = j;
+    }
+}
+
+/// Each harbor's approach node; the list ends at the first harbor without one.
+pub fn approach_nodes(physics: &crate::physics::Physics, patrol: &[rsf_physics::Vec3], harbors: &[super::data::Harbor]) -> Vec<usize> {
+    let game = physics.game();
     let up = rsf_physics::v3(0.0, 3.0, 0.0);
-    let mut picks = Vec::with_capacity(d.harbors.len());
-    for h in &d.harbors {
+    let mut picks = Vec::with_capacity(harbors.len());
+    for h in harbors {
         let position = h.nodes[0].0;
         let mut best = (f32::MAX, None);
-        for (j, &v) in d.patrol.iter().enumerate() {
+        for (j, &v) in patrol.iter().enumerate() {
             let mut cost = crate::stability::socket::distance(v, position);
             if !game.line_of_sight_radius(v + up, position + up, APPROACH_MASK, 3.0, 0.0, 0.0, None) {
                 cost *= 20.0;
@@ -187,13 +199,7 @@ pub fn calculate_harbor_approach_nodes(world: &mut World) {
         };
         picks.push(j);
     }
-    let mut d = world.resource_mut::<CargoData>();
-    for (h, j) in d.harbors.iter_mut().zip(picks) {
-        if h.approach_node != j {
-            tracing::warn!("cargo: harbor approach node {j}, dumped {}", h.approach_node);
-        }
-        h.approach_node = j;
-    }
+    picks
 }
 
 /// `BasePlayer.SendCargoPatrolPath`'s `cachedOceanPaths`: the patrol path and each harbor's

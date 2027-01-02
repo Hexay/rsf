@@ -1,7 +1,7 @@
 //! The cargo ship's data: truth cargo.<size>.<seed>.json (tools/truth CargoDump): the prefab's pose chains
 //! (crate spawns, water line), `TerrainMeta.Path.OceanPatrolFar`, the registered harbors with
 //! their dumped approach node (`harbor::calculate_harbor_approach_nodes` recomputes it when the
-//! physics scene is loaded) and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs.
+//! physics scene is loaded) and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs, or `of_map`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
@@ -114,11 +114,32 @@ fn avoid(c: &Value) -> Option<Avoid> {
     Some(Avoid { center, radius: bits(c.get("radius")?)? * scale })
 }
 
-/// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (`truth::per_world::require`;
-/// patrol path and harbors are per world). Without it: no patrol path, the ship stays put.
-pub fn install(world: &mut World) {
-    let data = crate::truth::per_world::require(world, "cargo").map_or_else(CargoData::default, |path| {
-        CargoData::load(&path).unwrap_or_else(|e| panic!("cargo: {e} (tools/truth CargoDump on this world)"))
-    });
+/// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (`truth::per_world::require`), else worked out
+/// (`of_map`) over `physics`, which has the map's placements and no entity yet. Without either: no patrol path, the
+/// ship stays put.
+pub fn install(world: &mut World, physics: &crate::physics::Physics, pool: &crate::truth::StringPool) {
+    let data = match crate::truth::per_world::require(world, "cargo") {
+        Some(path) => CargoData::load(&path).unwrap_or_else(|e| panic!("cargo: {e} (tools/truth CargoDump on this world)")),
+        None => worked_out(world, physics, pool),
+    };
     world.insert_resource(data);
+}
+
+fn worked_out(world: &World, physics: &crate::physics::Physics, pool: &crate::truth::StringPool) -> CargoData {
+    let truth = &world.resource::<crate::config::ServerConfig>().truth;
+    let Some(map) = world.get_resource::<crate::world::WorldInfo>() else { return CargoData::default() };
+    if physics.world.terrain().is_none() || !truth.join(super::of_map::PREFABS).exists() {
+        return CargoData::default();
+    }
+    let started = std::time::Instant::now();
+    match super::of_map::build(truth, map, physics, pool) {
+        Ok(d) => {
+            tracing::info!("cargo ship's path worked out in {:.1} s: {} points, {} harbors", started.elapsed().as_secs_f64(), d.patrol.len(), d.harbors.len());
+            d
+        }
+        Err(e) => {
+            tracing::warn!("the cargo ship stays put: {e}");
+            CargoData::default()
+        }
+    }
 }

@@ -29,7 +29,9 @@ Parts:
 ## Cargo ship
 
 `events/cargo/`. Data = truth `cargo.<size>.<seed>.json`, per world (tools/truth `CargoDump.cs`,
-`RSF_TRUTH_ONLY=cargo` with the world's `SEED`/`SIZE`; a real dump missing it panics): `OceanPatrolFar`, each
+`RSF_TRUTH_ONLY=cargo` with the world's `SEED`/`SIZE`), else worked out at start from the map (`of_map.rs`:
+`cargoship.json`, `cargoprefabs.json` and mapscene.json's oil rigs; the path in `patrol.rs`, on all cores, before
+any entity stands in the sea; equal by bits to three dumps, `tests/cargo_map.rs`): `OceanPatrolFar`, each
 harbor's approach node and path nodes (`maxVelocityOnApproach`), the FerryAvoid triggers, crate
 spawn chains, the hull's water line, layouts and crate prefabs. The first ServerInit recomputes the
 approach nodes over the physics scene (`CalculateHarborApproachNodes`; a mismatch with the dump
