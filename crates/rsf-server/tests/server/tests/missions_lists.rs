@@ -193,7 +193,7 @@ fn the_labs_boomboxes_play_the_fishing_village() {
         t.think();
         t.rpc_on(e, rpc_id("DeployableBoomBox.Server_UpdateRadioIP"), &url);
         t.think();
-        assert_eq!(t.done()[2], false, "another station");
+        assert!(!t.done()[2], "another station");
         t.rpc_on(e, rpc_id("DeployableBoomBox.ServerTogglePlay"), &[1]);
         t.think();
         assert_eq!(t.done(), [true, true, bonus, false]);
