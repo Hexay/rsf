@@ -15,6 +15,7 @@ use serde_json::Value;
 
 use crate::building::vis::entity_of;
 use crate::entity::Networkable;
+use crate::entity::net_cached::{net_cached, of_prefabs};
 use crate::entity::player::Player;
 use crate::physics::Physics;
 use crate::truth::Prefabs;
@@ -27,7 +28,12 @@ const WORLD: f32 = 8096.0;
 /// `TestBurst`'s default `queryRadius`.
 const QUERY_RADIUS: f32 = 100.0;
 
+/// The [`net_cached`] slot of the entities with a volume.
+#[derive(PartialEq)]
+struct Hosts;
+
 /// One grid entry (`WaterVolumeBurstData`).
+#[derive(Debug)]
 pub struct Volume {
     cell: (i32, i32),
     uid: u64,
@@ -62,10 +68,17 @@ fn f3(v: &Value) -> Option<Vec3> {
 /// The grid's entries: every live entity whose prefab carries a `WaterVolume`, posed at its
 /// current (= spawn) pose, in grid order.
 pub fn collect(world: &mut World) -> Vec<Volume> {
-    let mut q = world.query::<(Entity, &Networkable)>();
-    let ents: Vec<Entity> = q.iter(world).map(|(e, _)| e).collect();
+    let hosts = net_cached(world, Hosts, |w| {
+        let all = of_prefabs(w, |p| p.components.trigger("WaterVolume").is_some());
+        all.into_iter().map(|(_, e)| e).collect::<Vec<Entity>>()
+    });
+    posed(world, &hosts)
+}
+
+/// `ents`' volumes in grid order.
+pub fn posed(world: &mut World, ents: &[Entity]) -> Vec<Volume> {
     crate::truth::bones::tree(world);
-    let mut out: Vec<Volume> = ents.into_iter().filter_map(|e| volume(world, e, None)).collect();
+    let mut out: Vec<Volume> = ents.iter().filter_map(|&e| volume(world, e, None)).collect();
     out.sort_by_key(|v| (v.cell, v.uid));
     out
 }

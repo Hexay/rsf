@@ -553,6 +553,7 @@ mod visibility;
 mod voice;
 #[cfg(feature = "physx")]
 mod water_above_sea;
+mod water_volumes_kept;
 mod weapons;
 mod weapons_fixture;
 mod wound_pins;
