@@ -1,7 +1,8 @@
 # rsf-physics — server physics queries
 
 Our own query engine: terrain heightfield, static prefab colliders in a BVH, dynamic entity colliders in a
-hash grid, Unity layer masks; rigid bodies in `rigid.rs` and rsf-physx (docs/server/PHYSX.md).
+hash grid, Unity layer masks; every tree node knows the layers below it, so a query passes over what it can't see
+(`bvh/masks.rs`, `pruner_b2`; what a fill costs: rsf-server `tests/fill_cost.rs`); rigid bodies in `rigid.rs` and rsf-physx (docs/server/PHYSX.md).
 
 | Section | Where |
 |---|---|

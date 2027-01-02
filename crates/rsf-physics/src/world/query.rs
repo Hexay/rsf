@@ -220,7 +220,7 @@ impl PhysicsWorld {
         // order decides (PHYSICS.md § Native oracle); without a tree the terrain goes first.
         let tree = dynamic.static_tree();
         if let Some(tree) = tree {
-            tree.walk(origin, dir, radius, sink.reach, |leaf| match leaf {
+            tree.walk(filter.mask, origin, dir, radius, sink.reach, |leaf| match leaf {
                 Leaf::Terrain => self.cast_terrain(filter, radius, origin, dir, sink),
                 Leaf::Static(i) if statics => self.cast_static(i, filter, radius, origin, dir, sink),
                 Leaf::Entity(i) => dynamic.live(i).and_then(|collider| {
@@ -234,7 +234,8 @@ impl PhysicsWorld {
         }
         let outside = tree.map(|t| &t.outside);
         if statics {
-            self.static_bvh.ray(origin, dir, sink.reach, radius, |i, _| {
+            let masks = if outside.is_some() { &self.outside_masks } else { &self.static_masks };
+            masks.ray(&self.static_bvh, filter.mask, origin, dir, sink.reach, radius, |i, _| {
                 if outside.is_some_and(|o| !o[i as usize]) {
                     return None;
                 }

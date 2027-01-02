@@ -2,6 +2,9 @@
 //! `BaseEntity.SetParent` onto a bone. Rest poses: the server animates no skeleton here.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::thread::JoinHandle;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, v3};
@@ -124,12 +127,31 @@ pub fn tree(world: &mut World) -> &BoneTree {
     world.get_resource_or_init::<BoneTree>().into_inner()
 }
 
+type Read = Result<(Bones, BoneTree), String>;
+
+/// A [`read_ahead`] no world has taken yet.
+static AHEAD: Mutex<Option<(PathBuf, JoinHandle<Read>)>> = Mutex::new(None);
+
+/// Starts reading `truth`'s bones on a thread for the first [`get`] of a world on it.
+pub fn read_ahead(truth: &Path) {
+    let path = truth.join("bones.json");
+    let from = path.clone();
+    *AHEAD.lock().unwrap_or_else(|e| e.into_inner()) = Some((path, std::thread::spawn(move || read(&from))));
+}
+
+fn read(path: &Path) -> Read {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let v = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    Ok((parse(&v), parse_tree(&v)))
+}
+
 /// `<rsf.truth>/bones.json`, read once on first use (absent: no bones, a bone is the root).
 pub fn get(world: &mut World) -> &Bones {
     if world.get_resource::<Bones>().is_none() {
         let path = world.resource::<crate::config::ServerConfig>().truth.join("bones.json");
-        let (bones, tree) = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
-            Ok(v) => (parse(&v), parse_tree(&v)),
+        let ahead = AHEAD.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(p, _)| *p == path);
+        let (bones, tree) = match ahead.map_or_else(|| read(&path), |(_, r)| crate::runtime::joined(r.join())) {
+            Ok(read) => read,
             Err(e) => {
                 tracing::warn!("bones: {}: {e} — SetParent onto a bone uses the parent's root", path.display());
                 (Bones::default(), BoneTree::default())
