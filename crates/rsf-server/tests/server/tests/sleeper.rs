@@ -271,6 +271,20 @@ fn every_other_saved_player_loads_asleep() {
     }
 }
 
+/// netvis-reconnect 33109: hit again and again, its containers sent long before the save. A real load marks them dirty.
+#[test]
+fn a_hit_on_a_running_servers_body_shows_nobody_its_containers_again() {
+    for (live, sent) in [(true, vec![]), (false, vec![1, 2])] {
+        let mut h = load_body(DISPLAY_SASH, live);
+        let body = player(&h, BODY_ID).unwrap();
+        // OnAttacked's `inventory.ServerUpdate(0f)`
+        crate::entity::inventory::server_update(h.sim.world_mut(), body);
+        let out = h.advance(NET);
+        let types: Vec<i32> = super::inventory::updates(&out, 1).iter().map(|u| u.r#type).collect();
+        assert_eq!(types, sent, "live {live}");
+    }
+}
+
 /// `FindSleeping` misses it: a new player, and the body stays.
 #[test]
 fn the_user_of_an_awake_body_joins_as_a_new_player() {

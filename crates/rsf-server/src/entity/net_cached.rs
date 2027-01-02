@@ -98,6 +98,11 @@ pub fn of_prefab_ids(world: &World, mut is: impl FnMut(u32) -> bool) -> Vec<(u64
     all
 }
 
+/// The networkables of one prefab, in no order.
+pub fn of_prefab(world: &World, prefab: u32) -> impl Iterator<Item = Entity> + '_ {
+    world.get_resource::<NetIndex>().and_then(|i| i.1.by_prefab.get(&prefab)).into_iter().flatten().copied()
+}
+
 /// [`of_prefab_ids`] by the prefab's truth.
 pub fn of_prefabs(world: &World, mut is: impl FnMut(&PrefabInfo) -> bool) -> Vec<(u64, Entity)> {
     let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };

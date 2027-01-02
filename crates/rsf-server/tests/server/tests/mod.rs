@@ -23,6 +23,8 @@ mod balloon_colliders;
 #[cfg(feature = "physx")]
 mod balloon_flight;
 #[cfg(feature = "physx")]
+mod balloon_rest;
+#[cfg(feature = "physx")]
 mod boarding_rules;
 mod boat_aboard;
 mod boat_block;
@@ -559,6 +561,7 @@ mod visibility;
 mod voice;
 #[cfg(feature = "physx")]
 mod water_above_sea;
+mod water_volumes_kept;
 mod weapons;
 mod weapons_fixture;
 mod wound_pins;
