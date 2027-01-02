@@ -18,7 +18,7 @@ const DETAIL: i32 = 1 << 13;
 const WORLD: i32 = 1 << 15;
 
 /// A balloon `up` over flat ground and a player at `beside` from below it.
-fn balloon(up: f32, beside: Vec3) -> Skipper {
+pub(super) fn balloon(up: f32, beside: Vec3) -> Skipper {
     balloon_in(true, up, beside)
 }
 
