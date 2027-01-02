@@ -1,9 +1,10 @@
-//! `Scientist2FSM` (`ScientistNPC2`, gen2 scientist2.prefab): the state and guard kinds its graph
-//! uses. Like the animals, behaviour that reads the world is the host's ([`patrol::ScientistEnv`]).
+//! `Scientist2FSM`, `_Shotgun` and `_Heavy` (`ScientistNPC2`): the state and guard kinds their graphs
+//! use. Like the animals, behaviour that reads the world is the host's ([`patrol::ScientistEnv`]).
 
 pub mod dogfight;
 pub mod flank;
 pub mod graph;
+pub mod grenade;
 pub mod hide;
 pub mod patrol;
 pub mod peek;
@@ -64,6 +65,10 @@ pub enum Leaf {
     IsReloading,
     CanSeeTarget,
     TargetLkpInRange { range: f32 },
+    /// `Trans_TargetLkpInRange` with `Predict`.
+    TargetPredictedLkpInRange { range: f32 },
+    /// `Trans_IsMuzzleClear_Slow` (slow).
+    IsMuzzleClear,
     IsTargetLkpInOurZone,
     TargetSurprised,
     TargetIsLowHealth,
@@ -91,7 +96,8 @@ impl Leaf {
             Self::HasTarget => "Rust.Ai.Gen2.Trans_HasTarget",
             Self::IsReloading => "Rust.Ai.Gen2.Trans_IsReloading",
             Self::CanSeeTarget => "Rust.Ai.Gen2.Trans_CanSeeTarget",
-            Self::TargetLkpInRange { .. } => "Rust.Ai.Gen2.Trans_TargetLkpInRange",
+            Self::TargetLkpInRange { .. } | Self::TargetPredictedLkpInRange { .. } => "Rust.Ai.Gen2.Trans_TargetLkpInRange",
+            Self::IsMuzzleClear => "Rust.Ai.Gen2.Trans_IsMuzzleClear_Slow",
             Self::IsTargetLkpInOurZone => "Rust.Ai.Gen2.Trans_IsTargetLkpInOurZone",
             Self::TargetSurprised => "Rust.Ai.Gen2.Trans_TargetSurprised",
             Self::TargetIsLowHealth => "Rust.Ai.Gen2.Trans_TargetIsLowHealth",

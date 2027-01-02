@@ -14,6 +14,7 @@ use crate::vision::Status;
 pub struct Payload {
     pub position: Option<V3>,
     pub entity: Option<u64>,
+    pub velocity: Option<V3>,
 }
 
 pub trait TargetEnv: ScientistEnv {
@@ -99,9 +100,15 @@ pub trait TargetEnv: ScientistEnv {
     /// `Agent.angularSpeed`.
     fn angular_speed(&mut self) -> f32;
     fn set_angular_speed(&mut self, v: f32);
+    /// `GamePhysics.Trace(ray, radius, out hit, length, 1218519297, UseGlobal, Owner)`'s `hit.point`.
+    fn trace_grenade(&mut self, from: V3, direction: V3, radius: f32, length: f32) -> Option<V3>;
+    /// `CreateEntity(prefab, at, LookRotation(velocity))`, its creator and velocity, `Spawn`.
+    fn spawn_grenade(&mut self, prefab: &str, at: V3, velocity: V3) -> bool;
+    /// `Blackboard.Add("ThrownGrenadeRecently", cooldown)` of `ally`, `None` = the owner.
+    fn note_grenade(&mut self, ally: Option<u64>, cooldown: f32);
     /// `Shooting.AllowShooting`.
     fn shooting_allowed(&mut self) -> bool;
-    fn allow_shooting(&mut self);
+    fn allow_shooting(&mut self, allow: bool);
     /// `Shooting.AllowShooting = allow; Shooting.AllowBeingAccurate = accurate`.
     fn set_shooting(&mut self, allow: bool, accurate: bool);
     /// `Shooting.OnlyShootIfTargetIsVisible`.
@@ -163,11 +170,16 @@ pub fn leaf_taken(e: &mut impl TargetEnv, leaf: &Leaf) {
     }
 }
 
+fn lkp_in_range(e: &mut impl TargetEnv, range: f32, predict: bool) -> bool {
+    let lkp = e.target_lkp(false, predict, true);
+    lkp.is_some_and(|p| math::distance(e.owner_position(), p) <= range)
+}
+
 /// The vector cover's name of a leaf whose body is one line of [`eval`].
 fn hit_name(leaf: &Leaf) -> Option<&'static str> {
     Some(match leaf {
         Leaf::CanSeeTarget => "Rust.Ai.Gen2.Trans_CanSeeTarget.EvaluateInternal",
-        Leaf::TargetLkpInRange { .. } => "Rust.Ai.Gen2.Trans_TargetLkpInRange.EvaluateInternal",
+        Leaf::TargetLkpInRange { .. } | Leaf::TargetPredictedLkpInRange { .. } => "Rust.Ai.Gen2.Trans_TargetLkpInRange.EvaluateInternal",
         Leaf::TargetSurprised => "Rust.Ai.Gen2.Trans_TargetSurprised.EvaluateInternal",
         Leaf::TargetIsUndergeared => "Rust.Ai.Gen2.Trans_TargetIsUndergeared.EvaluateInternal",
         Leaf::TargetLost { .. } => "Rust.Ai.Gen2.Trans_TargetLost.EvaluateInternal",
@@ -188,7 +200,7 @@ fn hit_name(leaf: &Leaf) -> Option<&'static str> {
 /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
 /// port: Rust.Ai.Gen2.Trans_IsTargetRunning.EvaluateInternal
 /// port: Rust.Ai.Gen2.Trans_IsReloading.EvaluateInternal
-/// The target leaves; `None` = the host's own (`IsNavmeshReady`, `HeardNoise`, `CanThrowGrenade`).
+/// The target leaves; `None` = the host's own.
 pub fn eval(e: &mut impl TargetEnv, leaf: &mut Leaf) -> Option<bool> {
     if let Some(name) = hit_name(leaf) {
         rsf_vectors::cover::hit(name);
@@ -197,10 +209,8 @@ pub fn eval(e: &mut impl TargetEnv, leaf: &mut Leaf) -> Option<bool> {
         Leaf::HasTarget => e.find_target().is_some(),
         Leaf::IsReloading => e.is_reloading(),
         Leaf::CanSeeTarget => target_status(e).is_some_and(|s| s.is_visible() && s.is_aware()),
-        Leaf::TargetLkpInRange { range } => {
-            let lkp = e.target_lkp(false, false, true);
-            lkp.is_some_and(|p| math::distance(e.owner_position(), p) <= *range)
-        }
+        Leaf::TargetLkpInRange { range } => lkp_in_range(e, *range, false),
+        Leaf::TargetPredictedLkpInRange { range } => lkp_in_range(e, *range, true),
         Leaf::IsTargetLkpInOurZone => lkp_in_our_zone(e),
         Leaf::TargetSurprised => match e.find_target() {
             Some(t) => e.consume_surprise(t).unwrap_or(true),
@@ -219,6 +229,6 @@ pub fn eval(e: &mut impl TargetEnv, leaf: &mut Leaf) -> Option<bool> {
         }
         Leaf::IsTargetRunning => e.find_target().is_some_and(|t| e.non_npc_player(t) && e.is_running(t)),
         Leaf::IsFlankedByTarget { previous } => is_flanked(e, previous),
-        Leaf::IsNavmeshReady | Leaf::HeardNoise | Leaf::CanThrowGrenade => return None,
+        Leaf::IsNavmeshReady | Leaf::HeardNoise | Leaf::CanThrowGrenade | Leaf::IsMuzzleClear => return None,
     })
 }

@@ -1,8 +1,24 @@
-//! `Scientist2FSM.InitShared`: guards in vanilla's add order; shared guard instances are one
-//! `TransId` (their cooldowns and caches are shared, as vanilla's objects are).
+//! `Scientist2FSM.InitShared` (the shotgun's and the heavy's in their own modules): guards in vanilla's
+//! add order; shared guard instances are one `TransId` (their cooldowns and caches are shared, as
+//! vanilla's objects are).
+
+mod heavy;
+mod shotgun;
 
 use super::{Kind, Leaf, Voiceline};
 use crate::fsm::{Fsm, Host, StateId, TransId, TransKind};
+
+/// The FSM component of a `ScientistNPC2` prefab.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Class {
+    /// `Scientist2FSM`.
+    #[default]
+    Plain,
+    /// `Scientist2FSM_Shotgun`.
+    Shotgun,
+    /// `Scientist2FSM_Heavy`.
+    Heavy,
+}
 
 /// The guards the host fires from outside the tick.
 #[derive(Debug, Clone, Copy)]
@@ -11,16 +27,16 @@ pub struct Handles {
     pub hurt: TransId,
     /// `DeathTrans` (`OnDied`).
     pub death: TransId,
-    /// `RushPositionTrans` (`NpcRushManager`).
-    pub rush: TransId,
-    /// `SearchTrans`.
-    pub search: TransId,
+    /// `RushPositionTrans` (`NpcPushHelper`) and `SearchTrans` (`State_Search`): both look for a
+    /// `Scientist2FSM`, so nothing fires the shotgun's or the heavy's.
+    pub rush: Option<TransId>,
+    pub search: Option<TransId>,
     pub dead: StateId,
 }
 
 struct B<'a, H: Host<Leaf = Leaf>>(&'a mut Fsm<H>);
 
-impl<H: Host<Leaf = Leaf>> B<'_, H> {
+impl<H: Host<State = Kind, Leaf = Leaf>> B<'_, H> {
     fn leaf(&mut self, l: Leaf) -> TransId {
         self.0.guard(TransKind::Leaf(l))
     }
@@ -47,11 +63,37 @@ impl<H: Host<Leaf = Leaf>> B<'_, H> {
     fn triggerable(&mut self) -> TransId {
         self.0.guard(TransKind::Triggerable { triggered: false, param: None })
     }
+    fn slow(&mut self, leaf: Leaf) -> TransId {
+        self.0.guard(TransKind::Slow { leaf, cached: false, last: None })
+    }
+    /// The walk between Patrol and Idle every graph has.
+    fn roam(&mut self, patrol: StateId, idle: StateId, dead: StateId) {
+        let t = self.0.guard(TransKind::Dead);
+        self.0.fail_to(patrol, dead, Some(t));
+        self.0.end_to(patrol, idle, None);
+        let t = self.elapsed(1.0, 10.0);
+        self.0.tick_to(idle, patrol, t);
+    }
+    /// `RegisterDebugMoveTo(alive)`.
+    fn debug_move(&mut self, alive: StateId) {
+        let debug = self.0.state("DebugMoveTo", Kind::Nothing);
+        self.0.children(alive, &[debug]);
+        let t = self.triggerable();
+        self.0.tick_to(alive, debug, t);
+    }
+}
+
+/// `InitShared` of `class`; [`start`] then enters `WaitForNavMesh` and activates it.
+pub fn build<H: Host<State = Kind, Leaf = Leaf>>(class: Class) -> (Fsm<H>, Handles) {
+    match class {
+        Class::Plain => plain(),
+        Class::Shotgun => shotgun::build(),
+        Class::Heavy => heavy::build(),
+    }
 }
 
 /// port: Rust.Ai.Gen2.Scientist2FSM.InitShared
-/// Builds the graph; [`start`] then enters `WaitForNavMesh` and activates it.
-pub fn build<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, Handles) {
+fn plain<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, Handles) {
     let mut f = Fsm::<H>::default();
     // names as scientist2.prefab serializes them (deepsea-npc32 state enters)
     let idle = f.state("Idle", Kind::PatrolIdle);
@@ -105,12 +147,12 @@ pub fn build<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, Handles) {
     let weak = b.or(&[low, under_near]);
     let dry = b.not_leaf(Leaf::IsTargetInWater);
     let to_rush = b.and(&[cd, not_see, weak, dry]);
-    let fresh = b.not_leaf(Leaf::HasBlackboardBool { key: "ThrownGrenadeRecently" });
+    let fresh = b.not_leaf(Leaf::HasBlackboardBool { key: super::grenade::THROWN_RECENTLY });
     let lost2 = b.leaf(Leaf::TargetLost { min_lost: 2.0 });
     let camping = b.leaf(Leaf::TargetCamping);
     let not_close = b.not_leaf(Leaf::TargetLkpInRange { range: 6.0 });
     let lkp50b = b.leaf(Leaf::TargetLkpInRange { range: 50.0 });
-    let can_throw = b.0.guard(TransKind::Slow { leaf: Leaf::CanThrowGrenade, cached: false, last: None });
+    let can_throw = b.slow(Leaf::CanThrowGrenade);
     let to_nade = b.and(&[fresh, not_reload, lost2, camping, not_close, lkp50b, can_throw]);
 
     b.0.tick_to(alive, dead, death);
@@ -124,11 +166,7 @@ pub fn build<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, Handles) {
     b.0.tick_to(no_target, dog, t);
     let has = b.leaf(Leaf::HasTarget);
     b.0.tick_to(no_target, hide, has);
-    let t = b.0.guard(TransKind::Dead);
-    b.0.fail_to(patrol, dead, Some(t));
-    b.0.end_to(patrol, idle, None);
-    let t = b.elapsed(1.0, 10.0);
-    b.0.tick_to(idle, patrol, t);
+    b.roam(patrol, idle, dead);
 
     let none = b.not_leaf(Leaf::HasTarget);
     b.0.tick_to(has_target, patrol, none);
@@ -209,19 +247,16 @@ pub fn build<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, Handles) {
     b.0.fail_to(chase, hide, None);
     b.0.end_to(chase, past_lkp, None);
 
-    f.children(searching, &[past_lkp, search]);
-    f.children(grenade, &[dog, hide, cover, pop, flank]);
-    f.children(ready, &[grenade, surprised, searching]);
-    f.children(has_target, &[ready, nade, scripted, chase]);
-    f.children(no_target, &[patrol, idle]);
-    f.children(on_nav, &[no_target, has_target]);
-    f.children(alive, &[wait, on_nav]);
-    f.children(root, &[alive, dead]);
-    let debug = f.state("DebugMoveTo", Kind::Nothing);
-    f.children(alive, &[debug]);
-    let t = f.guard(TransKind::Triggerable { triggered: false, param: None });
-    f.tick_to(alive, debug, t);
-    (f, Handles { hurt, death, rush, search: search_t, dead })
+    b.0.children(searching, &[past_lkp, search]);
+    b.0.children(grenade, &[dog, hide, cover, pop, flank]);
+    b.0.children(ready, &[grenade, surprised, searching]);
+    b.0.children(has_target, &[ready, nade, scripted, chase]);
+    b.0.children(no_target, &[patrol, idle]);
+    b.0.children(on_nav, &[no_target, has_target]);
+    b.0.children(alive, &[wait, on_nav]);
+    b.0.children(root, &[alive, dead]);
+    b.debug_move(alive);
+    (f, Handles { hurt, death, rush: Some(rush), search: Some(search_t), dead })
 }
 
 /// `SetState(WaitForNavMesh)` + `SetFsmActive(true)`, the end of `InitShared`.

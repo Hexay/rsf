@@ -78,6 +78,18 @@ pub(super) fn update(world: &mut World, ai: &mut Ai, e: Entity, parts: &mut Part
     parts.gun.shooting = shooting;
 }
 
+/// port: Rust.Ai.Gen2.Trans_IsMuzzleClear_Slow.EvaluateAtInterval
+#[crate::probe::hit]
+pub(super) fn is_muzzle_clear(world: &mut World, ai: &mut Ai, e: Entity, parts: &mut Parts, now: f64) -> bool {
+    let shooting = parts.gun.shooting.clone();
+    let mut env = Trigger { w: world, ai, e, parts, now };
+    let Some(target) = env.find_target() else { return false };
+    let Some(lkp) = env.find_lkp(target, false, false, true) else { return false };
+    let muzzle = shooting.get_muzzle_estimated_position_on_server(&env, lkp, false);
+    let point = shooting::get_entity_point_to_shoot_at(env.bounds_extents(target), lkp);
+    shooting.can_shoot_from_at(&mut env, muzzle, point)
+}
+
 struct Trigger<'a> {
     w: &'a mut World,
     ai: &'a mut Ai,

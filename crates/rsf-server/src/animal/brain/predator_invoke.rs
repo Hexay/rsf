@@ -48,11 +48,13 @@ fn named(e: Entity, id: u64, action: &str, state: usize, delay: f32) -> Option<I
 pub const CLEAN_EXPIRED_FACTS: &str = "BlackboardComponent.CleanExpiredFacts";
 
 /// port: Rust.Ai.Gen2.BlackboardComponent.CleanExpiredFacts — on brain `e`'s blackboard at `Time.time`.
-// TODO(exact): only the predator host holds a blackboard; the livestock and critter hosts' facts aren't cleaned here
+// TODO(exact): only the predator and scientist hosts hold a blackboard; the livestock and critter hosts' facts aren't cleaned here
 #[crate::probe::hit]
 pub fn clean_expired_facts(world: &mut World, e: Entity) {
     let now = crate::clocks::vanilla::time(world) as f32;
-    if let Some(mut b) = world.get_mut::<Brain>(e)
+    if let Some(b) = crate::npc::sci2::blackboard(world, e) {
+        b.clean_expired(now);
+    } else if let Some(mut b) = world.get_mut::<Brain>(e)
         && let Graph::Predator(g) = &mut b.fsm
     {
         g.blackboard.clean_expired(now);

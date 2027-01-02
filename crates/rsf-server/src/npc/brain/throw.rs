@@ -4,8 +4,8 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::{V3, normalized, sub};
+use rsf_ai::scientist::grenade::throw_velocity;
 use rsf_npc::thrown::ThrowHost;
-use rsf_physics::Vec3 as PVec3;
 
 use super::Live;
 use super::host::pv;
@@ -25,7 +25,6 @@ pub struct NextBeanCan(pub f32);
 
 /// `BaseEntity.Signal.Throw`.
 const SIGNAL_THROW: i32 = 10;
-const GRAVITY: f32 = -9.81;
 /// `IsVisible(from, to)`'s mask.
 const VISIBLE_MASK: i32 = 1_218_519_041;
 
@@ -96,15 +95,6 @@ pub(super) fn due(h: &mut Live) {
     crate::entity::invoke_handler::invoke_randomized(h.w, h.e, "NPCPlayer.EquipTest", 0.5, -1.0, 0.0);
 }
 
-/// port: ThrownWeapon.GetThrowVelocity
-#[crate::probe::hit]
-fn throw_velocity(from: V3, to: V3, aim: PVec3) -> f32 {
-    let v = sub(to, from);
-    let flat = (v[0] * v[0] + v[2] * v[2]).sqrt();
-    let aim_flat = (aim.x * aim.x + aim.z * aim.z).sqrt();
-    (0.5 * GRAVITY * flat * flat / (aim_flat * (aim_flat * v[1] - aim.y * flat))).sqrt()
-}
-
 /// port: ThrownWeapon.ServerThrow
 /// From the eyes along the body's forward lifted 10° (20° when that has no solution, else 5 m/s).
 #[crate::probe::hit]
@@ -121,16 +111,16 @@ fn server_throw(h: &mut Live, weapon: Entity, target: V3) {
         fwd + rotate(angle_axis(deg, rsf_physics::v3(1.0, 0.0, 0.0)), rsf_physics::Vec3::UP)
     };
     let mut aim = lift(10.0);
-    let mut speed = throw_velocity(pv(eye), target, aim);
+    let mut speed = throw_velocity(pv(eye), target, pv(aim));
     if speed.is_nan() {
         aim = lift(20.0);
-        speed = throw_velocity(pv(eye), target, aim);
+        speed = throw_velocity(pv(eye), target, pv(aim));
         if speed.is_nan() {
             speed = 5.0;
         }
     }
     let facing = crate::weapons::world_object::look_euler(fwd * -1.0);
-    let Some(e) = create(h.w, &f, eye, facing, aim * speed, h.e) else { return };
+    let Some(e) = f.prefab_to_throw.as_deref().and_then(|p| create(h.w, p, eye, facing, aim * speed, Some(h.e))) else { return };
     // unpinned: nothing in a recording ties a call of this site to this NPC's throw
     let spin = tumble(h.w, e, &f, aim * speed, |w| rand::unpinned_range(w, "ThrownWeapon.ServerThrow", -1.0, 1.0));
     spawn_thrown(h.w, e, h.e, 0, spin);

@@ -5,6 +5,7 @@ use rsf_ai::agent::{Agent, DestParams, NavPath, space};
 use rsf_ai::animal::env::Gait;
 use rsf_ai::math::V3;
 use rsf_ai::scientist::Voiceline;
+use rsf_ai::scientist::grenade::THROWN_RECENTLY;
 use rsf_ai::scientist::rush::Ally;
 use rsf_ai::scientist::target::{Payload, TargetEnv};
 use rsf_ai::sense::allies::can_be_seen_at_from;
@@ -17,14 +18,24 @@ use crate::animal::brain::sight::{ServerSight, occluded};
 use crate::base::flags;
 use crate::combat::state::CombatState;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::{NetId, NetIndex};
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::item::moves::{BELT, MAIN};
+use crate::physics::game_port::trace_realm;
 use crate::truth::projectile::ammo_types;
 use crate::truth::{ItemDefinitions, Prefabs};
+use crate::weapons::thrown;
+use crate::weapons::world_object::look_euler;
 use crate::world::layers::TerrainLayers;
 
 /// `Trans_TargetIsUndergeared.IsItemHighLevelWeapon`'s ammo, any bit of it.
 const HIGH_LEVEL_AMMO: &str = "PISTOL_9MM, SHOTGUN_12GUAGE, RIFLE_556MM, ROCKET, MISSILE_SEEKING";
+
+/// `State_ThrowGrenade.ValidateLandingPoint`'s.
+const GRENADE_MASK: i32 = 1_218_519_297;
+
+fn vec3(v: V3) -> rsf_physics::Vec3 {
+    rsf_physics::v3(v[0], v[1], v[2])
+}
 
 impl Host {
     pub(super) fn with_senses<R>(&mut self, f: impl FnOnce(&mut Sight, &mut Senses, &ServerSight, f64) -> R) -> R {
@@ -37,7 +48,7 @@ impl Host {
     pub(super) fn heard_noise(&self, payload: &mut Payload) -> bool {
         let sw = ServerSight { me: Some(self.e), ..ServerSight::new(&self.w, &self.ai) };
         let Some(n) = self.parts.detect.find_most_relevant_noise(&self.parts.senses, &sw, self.sense_now) else { return false };
-        *payload = Payload { position: Some(n.guessed_initiator_position), entity: n.initiator };
+        (payload.position, payload.entity) = (Some(n.guessed_initiator_position), n.initiator);
         true
     }
 
@@ -106,7 +117,7 @@ impl TargetEnv for Host {
     fn blackboard_has(&mut self, key: &str) -> bool {
         self.parts.blackboard.has(key)
     }
-    // TODO(exact): NpcBarkComponent's voicelines (and their draws)
+    // TODO: NpcBarkComponent's voicelines; vanilla's are off too until an admin sets ai.npcbarksenabled
     fn bark(&mut self, _: Voiceline) {}
     fn world_to_nav_dir(&mut self, d: V3) -> V3 {
         space::dir_to_nav(self.parts.agent.as_ref().and_then(|a| a.space.as_ref()), d)
@@ -217,8 +228,28 @@ impl TargetEnv for Host {
     fn shooting_allowed(&mut self) -> bool {
         self.parts.gun.shooting.allow_shooting
     }
-    fn allow_shooting(&mut self) {
-        self.parts.gun.shooting.allow_shooting = true;
+    fn allow_shooting(&mut self, allow: bool) {
+        self.parts.gun.shooting.allow_shooting = allow;
+    }
+    fn trace_grenade(&mut self, from: V3, direction: V3, radius: f32, length: f32) -> Option<V3> {
+        let me = self.w.get::<Networkable>(self.e).map(|n| n.id.0);
+        let hit = trace_realm(&self.w, vec3(from), vec3(direction), radius, length, GRENADE_MASK, me)?;
+        Some([hit.point.x, hit.point.y, hit.point.z])
+    }
+    fn spawn_grenade(&mut self, prefab: &str, at: V3, velocity: V3) -> bool {
+        let velocity = vec3(velocity);
+        let Some(e) = thrown::create(&mut self.w, prefab, vec3(at), look_euler(velocity), velocity, Some(self.e)) else { return false };
+        thrown::spawn_thrown(&mut self.w, e, self.e, 0, rsf_physics::Vec3::ZERO);
+        true
+    }
+    fn note_grenade(&mut self, ally: Option<u64>, cooldown: f32) {
+        let now = self.sense_now as f32;
+        let Some(id) = ally else { return self.parts.blackboard.add(now, THROWN_RECENTLY, cooldown) };
+        if let Some(e) = self.entity(id)
+            && let Some(b) = super::blackboard(&mut self.w, e)
+        {
+            b.add(now, THROWN_RECENTLY, cooldown);
+        }
     }
     fn set_shooting(&mut self, allow: bool, accurate: bool) {
         self.parts.gun.shooting.allow_shooting = allow;
