@@ -70,7 +70,8 @@ mod tests {
             });
             assert_eq!(seen, all, "ray, mask {mask}");
             let near = Aabb::from_center_half(v3(50.0, 50.0, 50.0), v3(30.0, 30.0, 30.0));
-            (all.clear(), seen.clear());
+            all.clear();
+            seen.clear();
             bvh.query(&near, |i| all.extend(on(i).then_some(i)));
             masks.query(&bvh, mask, &near, |i| seen.extend(on(i).then_some(i)));
             assert_eq!(seen, all, "query, mask {mask}");
