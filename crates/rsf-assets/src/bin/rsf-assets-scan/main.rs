@@ -6,10 +6,12 @@
 //! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
 //! --terrain <scene> | --lift <prefab> --lift-out <file> | --unsaved <prefabs.json> --unsaved-out <file> |
 //! --npc-zones <file> | --npc-shooting <file> | --spawner-paths <file> |
-//! --cargo-prefabs <file> | --animators <prefab> --animators-out <file>]
+//! --cargo-prefabs <file> | --animators <prefab> --animators-out <file> |
+//! --conversations <conversations.json> --conversations-out <file>]
 
 mod animators;
 mod cargo_prefabs;
+mod conversations;
 mod dump;
 mod items;
 mod lift;
@@ -77,6 +79,8 @@ const TAKES_VALUE: &[&str] = &[
     "--cargo-prefabs",
     "--animators",
     "--animators-out",
+    "--conversations",
+    "--conversations-out",
 ];
 
 fn value_of<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
@@ -150,6 +154,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     if let Some(prefab) = value_of(&args, "--animators") {
         let out = value_of(&args, "--animators-out").ok_or("--animators needs --animators-out <file>")?;
         return animators::run(&dir, &prefab.to_ascii_lowercase(), out);
+    }
+    if let Some(dump) = value_of(&args, "--conversations") {
+        let out = value_of(&args, "--conversations-out").ok_or("--conversations needs --conversations-out <file>")?;
+        return conversations::run(&dir, dump, out);
     }
     if let Some(list) = value_of(&args, "--scripts") {
         return scripts::run(&dir, &list.split(',').collect::<Vec<_>>());

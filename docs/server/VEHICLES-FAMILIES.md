@@ -199,7 +199,8 @@ probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`).
 
 boat_shopkeeper on 1000/12345; no airwolf on our map. Data: truth
 `conversations.json` (tools/truth ConversationDump; SerializeReference arrays tagged `$type`, Guid read
-from `<Guid>k__BackingField`) and `vehiclespawners.json`; without them `provider::conversation_for` is None.
+from `<Guid>k__BackingField`; `rsf-assets-scan --conversations` adds the mission-list, mission-completed and
+sell-animals nodes' targets) and `vehiclespawners.json`; without them `provider::conversation_for` is None.
 Checks: vehicles-vendor/-vendor2 vectors (tap `rsf.talk`), `task vendor:world`.
 
 - RPCs (MaxDistance 3): `Server_BeginTalking` 2112414875 and `Server_EndTalking` 1597539152 (1/s),

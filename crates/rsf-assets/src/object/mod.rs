@@ -1,19 +1,20 @@
 //! Reads an object's bytes into a [`Value`] tree, driven by its type tree. Alignment is
 //! relative to the serialized file start, so `data` must be the whole file.
 
+mod managed;
 mod value;
 
 pub use value::{AssetRef, Value};
 
 use crate::reader::{Reader, bad};
-use crate::serialized::{Object, SerializedFile};
+use crate::serialized::{Object, RefType, SerializedFile};
 use crate::typetree::Node;
 use std::collections::BTreeMap;
 use std::io;
 
 /// Reads `o` out of `data`, the serialized file `sf` was parsed from.
 pub fn read<'a>(data: &'a [u8], sf: &SerializedFile, o: &Object) -> io::Result<Value<'a>> {
-    read_with(data, sf.nodes(o), o.start, o.size)
+    read_pruned(data, sf, o, &[])
 }
 
 /// Like [`read`], but fields named in `prune` (at any depth) are stepped over without building
@@ -24,7 +25,7 @@ pub fn read_pruned<'a>(
     o: &Object,
     prune: &[&str],
 ) -> io::Result<Value<'a>> {
-    walk(data, sf.nodes(o), o.start, o.size, prune)
+    walk(data, (sf.nodes(o), &sf.ref_types), o.start, o.size, prune)
 }
 
 pub fn read_with<'a>(
@@ -33,12 +34,12 @@ pub fn read_with<'a>(
     start: usize,
     size: u32,
 ) -> io::Result<Value<'a>> {
-    walk(data, nodes, start, size, &[])
+    walk(data, (nodes, &[]), start, size, &[])
 }
 
 fn walk<'a>(
     data: &'a [u8],
-    nodes: &[Node],
+    (nodes, refs): (&[Node], &[RefType]),
     start: usize,
     size: u32,
     prune: &[&str],
@@ -50,6 +51,7 @@ fn walk<'a>(
         nodes,
         kids: children_table(nodes),
         prune,
+        refs,
     };
     let mut r = Reader::window(data, start, start + size as usize)?;
     w.read_node(&mut r, 0)
@@ -94,6 +96,7 @@ struct Walker<'n, 'p> {
     nodes: &'n [Node],
     kids: Vec<Vec<usize>>,
     prune: &'p [&'p str],
+    refs: &'n [RefType],
 }
 
 impl Walker<'_, '_> {
@@ -145,6 +148,7 @@ impl Walker<'_, '_> {
                 }
                 Value::Map(out)
             }
+            managed::ENTRY => self.read_referenced(r, at)?,
             _ if self.is_array(at) => self.read_array_or_bytes(r, kids[0])?,
             _ if node.type_name.starts_with("PPtr<") => Value::Pptr(r.i32_le()?, r.i64_le()?),
             _ => {
@@ -218,6 +222,8 @@ impl Walker<'_, '_> {
                 .first()
                 .ok_or_else(|| bad("map without an array child"))?;
             self.skip_array(r, array)?;
+        } else if node.type_name == managed::ENTRY {
+            self.read_referenced(r, at)?;
         } else if node.type_name.starts_with("PPtr<") {
             r.skip(12)?;
         } else {
@@ -263,28 +269,4 @@ impl Walker<'_, '_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::children_table;
-    use crate::typetree::Node;
-
-    fn node(level: u8) -> Node {
-        Node {
-            type_name: String::new(),
-            name: String::new(),
-            level,
-            byte_size: 0,
-            meta_flag: 0,
-        }
-    }
-
-    #[test]
-    fn children_follow_levels() {
-        let nodes: Vec<Node> = [0, 1, 2, 2, 1, 2, 3, 1].into_iter().map(node).collect();
-        let k = children_table(&nodes);
-        assert_eq!(k[0], vec![1, 4, 7]);
-        assert_eq!(k[1], vec![2, 3]);
-        assert_eq!(k[4], vec![5]);
-        assert_eq!(k[5], vec![6]);
-        assert!(k[7].is_empty());
-    }
-}
+mod tests;

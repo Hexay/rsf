@@ -34,6 +34,7 @@ npczones=$truth/npczones.json
 npcshooting=$truth/npcshooting.json
 spawnerpaths=$truth/spawnerpaths.json
 cargoprefabs=$truth/cargoprefabs.json
+conversations=$truth/conversations.json
 grids=out/occlusion/$build
 
 # Taskfile physics:bake's list: runtime-spawned entity prefixes, baked as dynamic colliders.
@@ -130,6 +131,14 @@ if ! fresh "$cargoprefabs"; then
   step "$cargoprefabs"
   "$bin/rsf-assets-scan" "$SERVER_DIR/Bundles" --cargo-prefabs "$cargoprefabs"
   made "$cargoprefabs"
+fi
+
+# the mod's own file: completed in place
+if [ -n "$FORCE" ] || ! grep -q '"resultingNodeOptions"' "$conversations"; then
+  step "$conversations.new"
+  "$bin/rsf-assets-scan" "$SERVER_DIR/Bundles" --conversations "$conversations" --conversations-out "$conversations.new"
+  made "$conversations.new"
+  mv "$conversations.new" "$conversations"
 fi
 
 if ! fresh "$climate"; then
