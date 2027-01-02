@@ -238,11 +238,13 @@ walls first, the first one its target can't see; else a free cover point of its 
 facing its target's way (StayInCover, `scientist/stay.rs`), and walks out to a spot it can shoot from after 5-10 s,
 another one than last time (PopOut, `scientist/peek.rs`). A target out of sight that it has just shot down to half health, or that carries no real
 weapon, it rushes (`scientist/rush.rs`), sending the nearest ally that has a target along (`sci2/push.rs`); a target
-standing in water it doesn't. Heavies walk there and shoot on. The states not ported
-(`Host::not_ported`: Search, Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
-Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs` (`RUST_LOG=rsf_server::npc=debug` prints the states);
-rsf-ai `scientist_hide.rs`, `scientist_rush.rs`: the spots, their order, the facing in cover and the ally sent along
-against a vanilla fight (data/vectors/server/sci2-hide).
+standing in water it doesn't. Heavies walk there and shoot on. Where the target isn't there either it searches
+(`scientist/search.rs`), crouched: once on past that place the way it faces, then from spot to spot away from where the
+other scientists head; its allies after the same target join in. The states not ported
+(`Host::not_ported`: Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
+Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`
+(`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai `scientist_hide.rs`, `scientist_rush.rs`,
+`scientist_search.rs`: the spots, their order, the draws, the facing in cover and the ally sent along against a vanilla fight (data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's
