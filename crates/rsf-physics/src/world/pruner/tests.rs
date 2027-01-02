@@ -69,10 +69,11 @@ fn a_sync_moves_each_entity_collider_once_in_creation_order() {
 
 #[test]
 fn a_sphere_past_a_boxs_corner_misses_the_node_its_aabb_meets() {
-    let t = tree();
+    let mut t = tree();
+    t.tree.set_layers(1, 1 << 16);
     let reached = |test: &super::NodeTest| {
         let mut out = Vec::new();
-        t.walk_overlap(test, |l| {
+        t.walk_overlap(1 << 16, test, |l| {
             out.push(l);
             false
         });
@@ -159,11 +160,18 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     assert_eq!(by_key, preorder);
     let mut walked = Vec::new();
     let all = crate::math::Aabb::new(crate::math::v3(-50.0, -50.0, -50.0), crate::math::v3(50.0, 50.0, 50.0));
-    t.walk_overlap(&super::NodeTest::Bounds(all), |l| {
+    t.walk_overlap(-1, &super::NodeTest::Bounds(all), |l| {
         walked.push(l);
         false
     });
     assert_eq!(walked, preorder.iter().map(|&i| t.leaves[i as usize]).collect::<Vec<_>>());
+    walked.clear();
+    t.walk_overlap(1 << 16, &super::NodeTest::Bounds(all), |l| {
+        walked.push(l);
+        false
+    });
+    let on_mask: Vec<_> = preorder.iter().map(|&i| t.leaves[i as usize]).filter(|&l| l != Leaf::Terrain).collect();
+    assert_eq!((walked.len(), &walked), (2, &on_mask), "the terrain is not on the mask");
     t.remove_entity(1);
     t.move_entity(p, &ball(20.0), &ball(20.0).geom.aabb());
     seen.clear();

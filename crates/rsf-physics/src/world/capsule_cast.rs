@@ -19,7 +19,7 @@ impl PhysicsWorld {
         let query = sweep.bounds();
         let mut met = false;
         if filter.mask & self.static_layers != 0 {
-            self.static_bvh.query(&query, |i| {
+            self.static_masks.query(&self.static_bvh, filter.mask, &query, |i| {
                 let c = &self.statics[i as usize];
                 met = met || filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.meets_capsule_sweep(&sweep);
             });
@@ -46,7 +46,7 @@ impl PhysicsWorld {
             out.push((ColliderRef::Terrain, 0));
         }
         if filter.mask & self.static_layers != 0 {
-            self.static_bvh.query(&query, |i| {
+            self.static_masks.query(&self.static_bvh, filter.mask, &query, |i| {
                 let c = &self.statics[i as usize];
                 if filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.meets_capsule_sweep(&sweep) {
                     out.push((ColliderRef::Static(i), c.owner));

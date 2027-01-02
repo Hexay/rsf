@@ -157,7 +157,16 @@ static LOADED: Mutex<Vec<(PathBuf, Option<&'static Ocean>)>> = Mutex::new(Vec::n
 
 /// The truth dir's ocean, if dumped.
 pub(super) fn of(world: &World) -> Option<&'static Ocean> {
-    let truth = &world.get_resource::<crate::config::ServerConfig>()?.truth;
+    loaded(&world.get_resource::<crate::config::ServerConfig>()?.truth)
+}
+
+/// Starts reading `truth`'s ocean on a thread; a reader meanwhile waits for it.
+pub(crate) fn read_ahead(truth: &Path) {
+    let truth = truth.to_path_buf();
+    std::thread::spawn(move || loaded(&truth));
+}
+
+fn loaded(truth: &Path) -> Option<&'static Ocean> {
     let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((_, o)) = loaded.iter().find(|(p, _)| p == truth) {
         return *o;
@@ -169,7 +178,7 @@ pub(super) fn of(world: &World) -> Option<&'static Ocean> {
             None
         }
     };
-    loaded.push((truth.clone(), o));
+    loaded.push((truth.to_path_buf(), o));
     o
 }
 
