@@ -33,9 +33,10 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 69
-max_payload_diffs = 6
+max_payload_diffs = 7
 absent = []
 causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
+accepted = ["global.teleportpos out of a hot air balloon goes through the parent's transform as vanilla's does (MovePosition, snapshot, OnParentChanging: three values on the wire; before, the snapshot was always the target); the last bits depend on the balloon's rotation, which the recording has only as Euler angles (payload 6 to 7; with a rotation that shows those angles all three match by bits, tests/parenting.rs) [stack-0103p] — let through: payload≠ 7>6"]
