@@ -15,9 +15,11 @@ pub const ALLOCATED: u16 = 1;
 pub const ENLARGED: u16 = 2;
 pub const LEAF: u16 = 4;
 
-/// The native 40-byte node. A free node's `parent` links the free list; a leaf's `c1` is its user data.
+/// The native 40-byte node, and ours: `layers`. A free node's `parent` links the free list; a leaf's `c1` is its user data.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct B2Node {
+    /// The layer bits of every leaf under it, at least (`B2Tree::set_layers`).
+    pub layers: i32,
     pub min: [f32; 3],
     pub max: [f32; 3],
     pub c1: i32,
@@ -148,7 +150,7 @@ impl B2Tree {
 
     pub fn create_proxy(&mut self, b: Bounds, user: i32) -> i32 {
         let p = self.allocate();
-        *self.node_mut(p) = B2Node { min: b.0, max: b.1, c1: user, c2: 0, parent: NULL, height: 0, flags: ALLOCATED | LEAF };
+        *self.node_mut(p) = B2Node { layers: 0, min: b.0, max: b.1, c1: user, c2: 0, parent: NULL, height: 0, flags: ALLOCATED | LEAF };
         self.insert_leaf(p, true);
         self.proxies += 1;
         p
@@ -165,6 +167,17 @@ impl B2Tree {
         self.remove_leaf(p);
         self.set_bounds(p, b);
         self.insert_leaf(p, false);
+    }
+
+    /// Puts leaf `p` on `layers` (a new proxy is on none).
+    pub fn set_layers(&mut self, p: i32, layers: i32) {
+        self.node_mut(p).layers = layers;
+        let mut i = self.node(p).parent;
+        while i != NULL {
+            let n = self.node_mut(i);
+            n.layers |= layers;
+            i = n.parent;
+        }
     }
 
     pub fn user(&self, p: i32) -> i32 {
@@ -205,6 +218,7 @@ impl B2Tree {
             let m = self.node_mut(i);
             (m.min, m.max) = union(a.bounds(), b.bounds());
             m.height = up(a.height, b.height);
+            m.layers = a.layers | b.layers;
             m.flags |= (a.flags | b.flags) & ENLARGED;
             if rotate {
                 self.rotate(i);
@@ -247,6 +261,7 @@ impl B2Tree {
             let m = self.node_mut(i);
             (m.min, m.max) = bounds;
             m.height = height;
+            m.layers = a.layers | b.layers;
             i = m.parent;
         }
     }

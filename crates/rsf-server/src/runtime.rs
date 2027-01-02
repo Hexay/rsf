@@ -22,8 +22,8 @@ use crate::{Error, ServerConfig, Sim, world};
 mod preload;
 pub mod sim_thread;
 
-pub use preload::preload;
-use preload::joined;
+pub(crate) use preload::joined;
+pub use preload::{preload, read_ahead};
 
 /// Logged once the server is up and its stop signals are handled.
 pub const STOP_HINT: &str = "running; Ctrl+C or SIGTERM saves and stops";
@@ -52,6 +52,7 @@ impl RunningServer {
         let lockstep = crate::determinism::lockstep_defaults(&mut cfg);
         cfg.determ.start_follows = true;
         let determ = cfg.determ.clone();
+        read_ahead(&cfg);
         let (map, content, combat) = load_world(&cfg)?;
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();

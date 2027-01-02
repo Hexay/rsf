@@ -41,7 +41,7 @@ impl PhysicsWorld {
             }
         };
         if self.owned_statics && filter.mask & self.static_layers != 0 {
-            self.static_bvh.query(&query, |i| visit(&self.statics[i as usize]));
+            self.static_masks.query(&self.static_bvh, filter.mask, &query, |i| visit(&self.statics[i as usize]));
         }
         self.read_dynamic().for_each_near(&query, filter.mask, visit);
         out

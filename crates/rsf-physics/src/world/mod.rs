@@ -25,7 +25,7 @@ pub use query::Visit;
 
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
-use crate::bvh::Bvh;
+use crate::bvh::{Bvh, LayerMasks};
 use crate::layers::{self, Layer};
 use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Vec3};
@@ -73,6 +73,9 @@ pub struct PhysicsWorld {
     /// The layers any static is on: a query masking all of them out skips the static BVH.
     static_layers: i32,
     static_bvh: Bvh,
+    static_masks: LayerMasks,
+    /// `static_masks` of the statics outside `static_tree` alone.
+    outside_masks: LayerMasks,
     /// Vanilla's static pruner tree as dumped; queries walk the `DynamicSet`'s copy, which holds our entity colliders.
     static_tree: Option<StaticTree>,
     /// `Collider.excludeLayers` of the statics that have any, by index.
@@ -116,6 +119,8 @@ impl PhysicsWorld {
             terrain,
             owned_statics: statics.iter().any(|c| c.owner != 0),
             static_layers: statics.iter().fold(0, |m, c| m | layers::bit(c.layer)),
+            static_masks: LayerMasks::new(&static_bvh, |i| layers::bit(statics[i as usize].layer)),
+            outside_masks: LayerMasks::default(),
             statics,
             static_bvh,
             static_tree: None,
@@ -141,6 +146,8 @@ impl PhysicsWorld {
     /// visit the terrain first.
     pub fn set_static_tree(&mut self, dump: &str) -> Result<TreeStats, String> {
         let (tree, stats) = StaticTree::parse(dump, &self.statics)?;
+        let outside = |i: u32| if tree.outside[i as usize] { layers::bit(self.statics[i as usize].layer) } else { 0 };
+        self.outside_masks = LayerMasks::new(&self.static_bvh, outside);
         self.static_tree = Some(tree);
         self.write_dynamic(|set| set.set_static_tree(self.static_tree.clone()));
         Ok(stats)

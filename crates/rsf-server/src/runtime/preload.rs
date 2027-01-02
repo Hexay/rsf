@@ -38,6 +38,12 @@ pub fn preload(cfg: &ServerConfig) {
     *PRELOADED.lock().unwrap_or_else(|e| e.into_inner()) = Some(start(cfg));
 }
 
+/// Starts reading what a running server reads on first use, in whatever frame that falls: the bones and the ocean's waves.
+pub fn read_ahead(cfg: &ServerConfig) {
+    truth::bones::read_ahead(&cfg.truth);
+    world::ocean_waves::read_ahead(&cfg.truth);
+}
+
 /// The preloaded reads when they are `cfg`'s, else fresh ones.
 pub(super) fn take_or_start(cfg: &ServerConfig) -> Started {
     match PRELOADED.lock().unwrap_or_else(|e| e.into_inner()).take() {
@@ -68,6 +74,6 @@ fn start(cfg: &ServerConfig) -> Started {
 }
 
 /// A thread's result; its panic goes on here.
-pub(super) fn joined<T>(r: thread::Result<T>) -> T {
+pub(crate) fn joined<T>(r: thread::Result<T>) -> T {
     r.unwrap_or_else(|e| std::panic::resume_unwind(e))
 }

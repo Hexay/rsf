@@ -6,7 +6,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{Cell, Leaf, StaticTree, cell, fit, kind_of, near, node_box};
-use crate::layers::Layer;
+use crate::layers::{Layer, bit};
 use crate::math::physx::quat_normalized_seq;
 use crate::math::{Aabb, px_bounds};
 use crate::pruner_aabb::Box3;
@@ -72,6 +72,7 @@ impl StaticTree {
             }
         };
         self.leaves[node as usize] = Leaf::Entity(slot);
+        self.tree.set_layers(node, bit(c.layer));
         node
     }
 
