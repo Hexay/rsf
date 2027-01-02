@@ -101,8 +101,15 @@ fn rails(map: &WorldInfo) -> Vec<Track> {
     map.paths.iter().filter_map(rail).collect()
 }
 
-/// The map's tracks joined, in TrainDump's order, their curves, and the train cars.
-pub fn joined(truth: &Path, map: &WorldInfo, layers: Option<&TerrainLayers>, pool: &StringPool) -> Result<(Vec<Track>, Vec<SplineData>, Vec<Value>), String> {
+/// The map's tracks joined, in TrainDump's order, with what the file carries beside them.
+pub struct Joined {
+    pub tracks: Vec<Track>,
+    /// By `Spline::data`.
+    pub curves: Vec<SplineData>,
+    pub cars: Vec<Value>,
+}
+
+pub fn joined(truth: &Path, map: &WorldInfo, layers: Option<&TerrainLayers>, pool: &StringPool) -> Result<Joined, String> {
     let path = truth.join(PREFABS);
     let read = std::fs::read_to_string(&path).map_err(|e| e.to_string());
     let file: Carried = read.and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -129,14 +136,14 @@ pub fn joined(truth: &Path, map: &WorldInfo, layers: Option<&TerrainLayers>, poo
             curves.len() - 1
         });
     }
-    Ok((tracks, curves, file.cars))
+    Ok(Joined { tracks, curves, cars: file.cars })
 }
 
 pub fn build(truth: &Path, map: &WorldInfo, layers: Option<&TerrainLayers>, pool: &StringPool, prefab_id: impl Fn(&str) -> Option<u32>) -> Result<TrainTracks, String> {
-    let (tracks, datas, cars) = joined(truth, map, layers, pool)?;
+    let Joined { tracks, curves: datas, cars } = joined(truth, map, layers, pool)?;
     let links = |l: &[super::track_join::Joint]| l.iter().map(|j| trains::Link { track: j.track, reverse: j.reverse }).collect();
     let mut sidings: Vec<(usize, usize)> = tracks.iter().enumerate().filter_map(|(i, t)| Some((t.siding?, i))).collect();
     sidings.sort_unstable();
     let splines = tracks.into_iter().map(|t| Spline { next: links(&t.next), prev: links(&t.prev), ..t.spline });
-    Ok(TrainTracks { splines: splines.collect(), sidings: sidings.into_iter().map(|(_, i)| i).collect(), datas,cars: trains::cars(&cars, prefab_id), ..Default::default() })
+    Ok(TrainTracks { splines: splines.collect(), sidings: sidings.into_iter().map(|(_, i)| i).collect(), datas, cars:trains::cars(&cars, prefab_id), ..Default::default() })
 }

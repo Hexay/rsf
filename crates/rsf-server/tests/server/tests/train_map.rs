@@ -34,7 +34,7 @@ fn same_as_vanilla(map: &str, dump: &str) {
     let pool = std::fs::read_to_string(truth.join("stringpool.json")).unwrap();
     let pool = StringPool::new(crate::truth::string_pool(&pool).unwrap());
     let started = std::time::Instant::now();
-    let (ours, curves, cars) = tracks_of_map::joined(&truth, &info, Some(&layers), &pool).unwrap();
+    let tracks_of_map::Joined { tracks: ours, curves, cars } = tracks_of_map::joined(&truth, &info, Some(&layers), &pool).unwrap();
     println!("{} worked out in {:?}: {} tracks", info.size, started.elapsed(), ours.len());
 
     let raw: Value = serde_json::from_str(&std::fs::read_to_string(out.join(dump)).unwrap()).unwrap();
