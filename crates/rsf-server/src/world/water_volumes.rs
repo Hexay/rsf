@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use crate::building::vis::entity_of;
 use crate::entity::Networkable;
-use crate::entity::net_cached::{net_cached, of_prefabs};
+use crate::entity::net_cached::{key_cached, of_prefab};
 use crate::entity::player::Player;
 use crate::physics::Physics;
 use crate::truth::Prefabs;
@@ -28,9 +28,9 @@ const WORLD: f32 = 8096.0;
 /// `TestBurst`'s default `queryRadius`.
 const QUERY_RADIUS: f32 = 100.0;
 
-/// The [`net_cached`] slot of the entities with a volume.
+/// The [`key_cached`] slot of the prefabs with a volume.
 #[derive(PartialEq)]
-struct Hosts;
+struct VolumePrefabs;
 
 /// One grid entry (`WaterVolumeBurstData`).
 #[derive(Debug)]
@@ -68,10 +68,11 @@ fn f3(v: &Value) -> Option<Vec3> {
 /// The grid's entries: every live entity whose prefab carries a `WaterVolume`, posed at its
 /// current (= spawn) pose, in grid order.
 pub fn collect(world: &mut World) -> Vec<Volume> {
-    let hosts = net_cached(world, Hosts, |w| {
-        let all = of_prefabs(w, |p| p.components.trigger("WaterVolume").is_some());
-        all.into_iter().map(|(_, e)| e).collect::<Vec<Entity>>()
+    let prefabs = key_cached(world, VolumePrefabs, |w| {
+        let all = w.get_resource::<Prefabs>().into_iter().flat_map(Prefabs::iter);
+        all.filter(|p| p.components.trigger("WaterVolume").is_some()).map(|p| p.id).collect::<Vec<u32>>()
     });
+    let hosts: Vec<Entity> = prefabs.iter().flat_map(|&id| of_prefab(world, id)).collect();
     posed(world, &hosts)
 }
 
