@@ -32,8 +32,8 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 102
-max_payload_diffs = 9
+max_state_diffs = 101
+max_payload_diffs = 8
 absent = []
 causes = [
     "ConsoleCommand missing effect player-boat-sink @ -: -",
