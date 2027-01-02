@@ -2,12 +2,16 @@
 //! An instance is `(player, index in acceptedMissions)`; its objectives are `objective`'s.
 
 pub mod acquire;
+pub mod boombox;
 pub mod load;
 pub mod objective;
 mod reward;
 pub mod save;
 mod speak_with;
+pub mod tasks;
 pub mod whitelist;
+
+pub use reward::reward_choice_selected;
 
 use std::sync::Arc;
 

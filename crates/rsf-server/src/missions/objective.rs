@@ -9,11 +9,11 @@ use crate::notify::mission_instance_port::ObjectiveStatus;
 use crate::truth::ItemDefinitions;
 use crate::truth::mission_objectives::ObjectiveKind;
 
-fn status(world: &World, player: Entity, i: usize, o: usize) -> ObjectiveStatus {
+pub(super) fn status(world: &World, player: Entity, i: usize, o: usize) -> ObjectiveStatus {
     instance(world, player, i).and_then(|m| m.objective_statuses.get(o)).copied().unwrap_or_default()
 }
 
-fn update(world: &mut World, player: Entity, i: usize, o: usize, change: impl FnOnce(&mut ObjectiveStatus)) {
+pub(super) fn update(world: &mut World, player: Entity, i: usize, o: usize, change: impl FnOnce(&mut ObjectiveStatus)) {
     if let Some(s) = instance_mut(world, player, i).and_then(|m| m.objective_statuses.get_mut(o)) {
         change(s);
     }
@@ -44,9 +44,16 @@ fn are_prerequisites_met(world: &World, player: Entity, i: usize, o: usize, def:
     if entry.after_prior { (0..o).all(done) } else { entry.after.iter().copied().all(done) }
 }
 
-/// port: MissionObjective.MissionStarted — AcquireItem's override.
+/// port: MissionObjective.MissionStarted — AcquireItem's override, the counted kinds' and the boombox bonus'.
 #[crate::probe::hit]
 pub(super) fn mission_started(world: &mut World, player: Entity, i: usize, o: usize, def: &MissionDef) {
+    match &def.objectives[o].kind {
+        ObjectiveKind::Count { amount, .. } => {
+            return update(world, player, i, o, |s| (s.progress_current, s.progress_target) = (0.0, *amount as f32));
+        }
+        ObjectiveKind::BoomboxBonus { .. } => return super::boombox::bonus_started(world, player, i, o, def),
+        _ => {}
+    }
     let ObjectiveKind::AcquireItem { item, amount, accept_existing, position, .. } = &def.objectives[o].kind else { return };
     let at = instance(world, player, i).and_then(|m| m.point(position)).filter(|_| !position.trim().is_empty());
     update(world, player, i, o, |s| {
@@ -65,8 +72,7 @@ pub(super) fn mission_started(world: &mut World, player: Entity, i: usize, o: us
     }
 }
 
-/// port: MissionObjective.ServerObjectiveStarted — Move's and SpeakWith's overrides set the location;
-/// TODO(exact): their tutorial pings.
+/// port: MissionObjective.ServerObjectiveStarted — the overrides that set the location; TODO(exact): their tutorial pings.
 #[crate::probe::hit]
 fn server_objective_started(world: &mut World, player: Entity, i: usize, o: usize, def: &MissionDef) {
     update(world, player, i, o, |s| s.started = true);
@@ -75,7 +81,11 @@ fn server_objective_started(world: &mut World, player: Entity, i: usize, o: usiz
     }
     let inst = instance(world, player, i);
     let at = match &def.objectives[o].kind {
-        ObjectiveKind::Move { position, .. } => Some(inst.and_then(|m| m.point(position)).unwrap_or_default()),
+        ObjectiveKind::Move { position, .. }
+        | ObjectiveKind::GoToLab { position, .. }
+        | ObjectiveKind::PlayStation { near: position, .. }
+        | ObjectiveKind::BoomboxBonus { near: position, .. } => Some(inst.and_then(|m| m.point(position)).unwrap_or_default()),
+        ObjectiveKind::OpenStorage { location, .. } if !location.trim().is_empty() => inst.and_then(|m| m.point(location)),
         ObjectiveKind::SpeakWith { .. } => inst.and_then(|m| crate::notify::mission_positions::provider_position(world, m.provider_id)),
         _ => None,
     };
@@ -93,6 +103,7 @@ pub(super) fn server_think(world: &mut World, player: Entity, i: usize, o: usize
     }
     match &def.objectives[o].kind {
         ObjectiveKind::Move { .. } => move_think(world, player, i, o, def),
+        ObjectiveKind::GoToLab { .. } => super::boombox::go_to_lab_think(world, player, i, o, def),
         ObjectiveKind::AcquireItem { item, amount, can_reset: true, .. } => {
             let s = status(world, player, i, o);
             if !can_progress(world, player, i, o, def) || (is_completed(world, player, i, o) && s.block_reset) {
@@ -135,7 +146,7 @@ fn move_think(world: &mut World, player: Entity, i: usize, o: usize, def: &Missi
 
 /// port: MissionObjective.ResetObjective — `newProgressCurrent` 0, the started status kept.
 #[crate::probe::hit]
-fn reset_objective(world: &mut World, player: Entity, i: usize, o: usize, reset_soft: bool) {
+pub(super) fn reset_objective(world: &mut World, player: Entity, i: usize, o: usize, reset_soft: bool) {
     update(world, player, i, o, |s| {
         s.soft_completed &= !reset_soft;
         s.completed = false;
@@ -162,7 +173,7 @@ pub(super) fn complete_objective(world: &mut World, player: Entity, i: usize, o:
     pm::missions_dirty(world, player, true);
 }
 
-/// port: MissionObjective.ProcessMissionEvent — AcquireItem's and SpeakWith's.
+/// port: MissionObjective.ProcessMissionEvent — AcquireItem's, the others in their own modules.
 #[allow(clippy::too_many_arguments)]
 #[crate::probe::hit]
 pub(super) fn process_mission_event(
@@ -176,6 +187,10 @@ pub(super) fn process_mission_event(
     amount: f32,
 ) {
     super::speak_with::process_mission_event(world, player, i, o, def, kind, payload, amount);
+    super::tasks::process_mission_event(world, player, i, o, def, kind, payload, amount);
+    if kind == pm::event::PLAY_BOOMBOX {
+        super::boombox::process_mission_event(world, player, i, o, def, payload, amount);
+    }
     let ObjectiveKind::AcquireItem { item, amount: target, allow_stack, can_reset, .. } = &def.objectives[o].kind else { return };
     let heard = kind == pm::event::ACQUIRE_ITEM || (kind == pm::event::ACQUIRE_ITEM_STACK && *allow_stack);
     if !heard || is_completed(world, player, i, o) || !can_progress(world, player, i, o, def) || itemid(world, item) != Some(payload.int_identifier) {

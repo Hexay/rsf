@@ -510,6 +510,7 @@ mod schedule;
 mod scooter_drive;
 #[cfg(feature = "physx")]
 mod scooter_mount;
+mod scope_zoom;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;
@@ -521,6 +522,7 @@ mod missions_acquire;
 mod missions_box;
 mod missions_fisherman;
 mod missions_fixture;
+mod missions_lists;
 mod player_states_path;
 mod shopkeeper_wave;
 mod vending_refill;

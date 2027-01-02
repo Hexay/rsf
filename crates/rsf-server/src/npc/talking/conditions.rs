@@ -1,4 +1,4 @@
-//! port: ConversationData.ConversationCondition — the condition types ours' providers reach.
+//! port: ConversationData.ConversationCondition — the condition types our providers reach.
 //! TODO the apartment, livestock and food-toll types: their providers are not `provider::ported`,
 //! so they read false here.
 

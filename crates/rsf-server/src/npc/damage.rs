@@ -80,6 +80,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
         let net = |x: Option<Entity>| x.and_then(|x| world.get::<Networkable>(x)).map_or(0, |n| n.id.0);
         let (npc, by, with) = (net(Some(e)), net(info.initiator), net(info.weapon));
         tracing::debug!(target: "rsf_server::validate", "npc died: type {} initiator {by} weapon {with} [npc {npc}]", info.damage_types.majority());
+        crate::missions::tasks::on_killed(world, e, info.initiator);
         killer_stats(world, e, info);
         super::corpse::on_killed(world, e);
     } else if is_type(world, e, "HumanNPC") {

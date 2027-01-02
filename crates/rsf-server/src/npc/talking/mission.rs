@@ -1,4 +1,4 @@
-//! `NPCMissionProvider`: the NPC that offers its conversation's missions.
+//! The NPCs that offer missions: `NPCMissionProvider` its conversation's, `NPCSimpleMissionProvider` a list.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
@@ -9,18 +9,42 @@ use crate::deployable::ctx::{self, Args};
 use crate::entity::Networkable;
 use crate::entity::player_missions::{self as pm, event};
 use crate::missions::{assign_mission, server_can_accept_mission};
+use crate::truth::conversations::MissionTargets;
 use crate::truth::missions::MissionData;
 
-const TYPE: &str = "NPCMissionProvider";
+const SIMPLE: &str = "NPCSimpleMissionProvider";
+
+/// `IMissionProvider`, the tutorial's left out.
+fn is_provider(world: &World, npc: Entity) -> bool {
+    ctx::is(world, npc, "NPCMissionProvider") || ctx::is(world, npc, SIMPLE)
+}
 
 /// `IMissionProvider.GetAllMissions` with its `ProviderID()`; `None` for another kind of NPC.
 fn all_missions(world: &World, npc: Entity) -> Option<(u64, Vec<u32>)> {
-    if !ctx::is(world, npc, TYPE) {
+    if !is_provider(world, npc) {
         return None;
     }
     let prefab = world.get::<Networkable>(npc)?.prefab_id;
     let missions = world.get_resource::<MissionData>()?.providers.get(&prefab).cloned().unwrap_or_default();
     Some((ctx::net_id(world, npc), missions))
+}
+
+/// The node a mission picked from `list` leads to: none for a mission this NPC doesn't offer. `None`: not a provider with a list.
+pub(super) fn picked(world: &World, npc: Entity, list: &MissionTargets, mission: u32) -> Option<String> {
+    let (_, missions) = all_missions(world, npc).filter(|_| ctx::is(world, npc, SIMPLE))?;
+    Some(if missions.contains(&mission) { list.of(mission).to_owned() } else { String::new() })
+}
+
+/// port: NPCSimpleMissionProvider.TryAssignMissionToPlayer — the previewed mission's first response.
+#[crate::probe::hit]
+pub(super) fn try_assign_mission_to_player(world: &mut World, npc: Entity, player: Entity, mission: u32) {
+    if let Some((id, missions)) = all_missions(world, npc)
+        && ctx::is(world, npc, SIMPLE)
+        && missions.contains(&mission)
+        && server_can_accept_mission(world, player, id, mission)
+    {
+        assign_mission(world, player, id, mission);
+    }
 }
 
 /// The player's mission in status Active.
@@ -30,9 +54,11 @@ pub(super) fn active(world: &World, player: Entity) -> Option<u32> {
 }
 
 /// port: NPCMissionProvider.Server_OnConversationStarted — amount 1; Server_OnConversationEnded's is 0.
+/// port: NPCSimpleMissionProvider.Server_OnConversationStarted
+/// port: NPCSimpleMissionProvider.Server_OnConversationEnded
 #[crate::probe::hit]
 pub(super) fn on_conversation_event(world: &mut World, npc: Entity, player: Entity, amount: f32) {
-    if ctx::is(world, npc, TYPE) {
+    if is_provider(world, npc) {
         let id = ctx::net_id(world, npc);
         pm::process_mission_event_net(world, player, event::CONVERSATION, id, amount);
     }
@@ -48,6 +74,7 @@ pub(super) fn send_can_accept_missions(world: &mut World, npc: Entity, player: E
 }
 
 /// port: NPCMissionProvider.OnConversationAction — `assignmission <shortname>` of a mission it offers.
+/// port: NPCSimpleMissionProvider.OnConversationAction
 #[crate::probe::hit]
 pub(super) fn on_conversation_action(world: &mut World, npc: Entity, player: Entity, action: &str) {
     let Some((id, missions)) = all_missions(world, npc) else { return };
@@ -58,6 +85,7 @@ pub(super) fn on_conversation_action(world: &mut World, npc: Entity, player: Ent
 }
 
 /// port: NPCMissionProvider.Server_HasMissionAvailable
+/// port: NPCSimpleMissionProvider.Server_HasMissionAvailable
 #[crate::probe::hit]
 pub(super) fn has_mission_available(world: &mut World, npc: Entity, player: Entity) -> bool {
     all_missions(world, npc).is_some_and(|(id, all)| all.into_iter().any(|m| server_can_accept_mission(world, player, id, m)))
@@ -71,5 +99,5 @@ pub(super) fn can_accept(world: &mut World, npc: Entity, player: Entity, mission
 
 /// `PlayerHasRecentlyCompletedMission`
 pub(super) fn recently_completed(world: &World, npc: Entity, player: Entity) -> bool {
-    ctx::is(world, npc, TYPE) && pm::has_recently_completed_mission(world, player, ctx::net_id(world, npc))
+    is_provider(world, npc) && pm::has_recently_completed_mission(world, player, ctx::net_id(world, npc))
 }

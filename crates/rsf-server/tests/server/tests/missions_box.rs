@@ -1,50 +1,32 @@
 //! The fisherman's tackle box: its loot, its whitelist, both on the wire and in the disk save.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Whitelist;
-use serde_json::json;
 
 use super::missions_fixture::*;
 use crate::entity::player::Player;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::saved::Restored;
-use crate::entity::{Networkable, Transform};
+use crate::entity::Networkable;
 use crate::loot::panel::{Looting, RPC_OPEN_LOOT};
 
 struct Found {
     t: Talk,
     e: Entity,
-    dir: PathBuf,
-}
-
-impl Drop for Found {
-    fn drop(&mut self) {
-        _ = std::fs::remove_dir_all(&self.dir);
-    }
+    _dir: TruthDir,
 }
 
 /// The mission accepted, its box one metre from the player.
 fn found(name: &str) -> Option<Found> {
-    let t = Talk::new(None)?;
-    let at = t.h.sim.world().get::<Transform>(t.me).unwrap().position;
-    drop(t);
-    let dir = std::env::temp_dir().join(format!("rsf-mission-points-{name}-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let bits = [at.x, at.y, at.z - 1.0].map(|v| format!("{:08x}", v.to_bits()));
-    let points = json!({"missionPoints": [{"flags": 1, "owner": "", "position": bits}]});
-    std::fs::write(dir.join(format!("missionpoints.{}.{}.json", super::harness::SIZE, super::harness::SEED)), points.to_string()).unwrap();
-    let content = content_with(|m| {
-        m["positionGenerators"] = json!([{"identifier": "movepos1", "positionType": "MissionPoint", "Flags": "EasyMonument", "ExclusionFlags": "0",
-            "relativeTo": "Provider", "minDistForMovePoint": 0.0, "maxDistForMovePoint": 150.0}]);
-    })?;
-    let mut t = Talk::on(content, |c| c.truth = dir.clone());
+    let dir = truth_dir(name)?;
+    let content = content_with(|m| m["positionGenerators"] = at_the_point("movepos1"))?;
+    let mut t = Talk::on(content, |c| c.truth = dir.0.clone());
     t.accept();
     let w = t.h.sim.world_mut();
     let e = w.query::<(Entity, &Networkable)>().iter(w).find(|(_, n)| n.prefab_id == BOX).unwrap().0;
-    Some(Found { t, e, dir })
+    Some(Found { t, e, _dir: dir })
 }
 
 #[test]

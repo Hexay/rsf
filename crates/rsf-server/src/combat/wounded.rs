@@ -142,6 +142,7 @@ pub(crate) fn base_die_unrouted(world: &mut World, e: Entity, info: Option<&HitI
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.lifestate = life::DEAD;
     }
+    crate::missions::tasks::on_killed(world, e, info.and_then(|i| i.initiator));
     super::death::on_died(world, e, info);
 }
 

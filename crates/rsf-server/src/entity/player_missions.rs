@@ -10,9 +10,14 @@ use crate::truth::missions::{MissionData, MissionDef};
 
 /// `BaseMission.MissionEventType`, those with a caller or a listener in ours.
 pub mod event {
+    pub const HARVEST: i32 = 1;
     pub const CONVERSATION: i32 = 2;
+    pub const KILL_ENTITY: i32 = 3;
     pub const ACQUIRE_ITEM: i32 = 4;
+    pub const FREE_CRATE: i32 = 5;
     pub const ACQUIRE_ITEM_STACK: i32 = 15;
+    pub const OPEN_STORAGE: i32 = 16;
+    pub const PLAY_BOOMBOX: i32 = 23;
 }
 
 /// `BaseMission.MissionEventPayload`.

@@ -151,7 +151,7 @@ impl MissionWorld {
         let mut left = self.labs.len();
         while left > 0 {
             let lab = self.labs[unpinned_range_int(world, SITE, 0, left as i32) as usize];
-            let near = |b: &&PVec3| unity::sqr_magnitude(lab - **b) <= sqr_min_distance && crate::world::env_volumes::check(world, **b, UNDERWATER_LAB, 0.01);
+            let near = |b: &&PVec3| unity::sqr_magnitude(lab - **b) <= sqr_min_distance && in_underwater_lab(world, **b);
             if boxes.iter().filter(near).nth(1).is_some() {
                 return Some(lab);
             }
@@ -186,8 +186,13 @@ fn placed<K: PartialEq + Send + Sync + 'static>(world: &mut World, key: K, is: i
     all.iter().filter_map(|&(id, e)| Some((id, world.get::<Transform>(e)?.position.into()))).collect()
 }
 
+/// `EnvironmentManager.Check(at, EnvironmentType.UnderwaterLab)`.
+pub(crate) fn in_underwater_lab(world: &World, at: PVec3) -> bool {
+    crate::world::env_volumes::check(world, at, UNDERWATER_LAB, 0.01)
+}
+
 /// `DeployableBoomBox.ServerStaticInstances`' positions (only counted, so in no order).
-fn static_boomboxes(world: &mut World) -> Vec<PVec3> {
+pub(crate) fn static_boomboxes(world: &mut World) -> Vec<PVec3> {
     let is_static = |p: &crate::truth::PrefabInfo| p.path.to_ascii_lowercase().ends_with(BOOMBOX_STATIC);
     placed(world, StaticBoomboxes,is_static).into_iter().map(|p| p.1).collect()
 }

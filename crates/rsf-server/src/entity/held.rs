@@ -275,7 +275,7 @@ pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// port: ProjectileWeaponMod.Save — a weapon mod's item entity is no HeldEntity: no
-/// `heldEntity`; `serverZoomLevel` is the loaded one or 0 (`SetZoomLevel` is not ported).
+/// `heldEntity`; `serverZoomLevel` is in its record (`guns::scope_zoom`), 0 without one.
 #[crate::probe::hit]
 pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {

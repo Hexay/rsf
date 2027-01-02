@@ -208,13 +208,14 @@ probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`).
 
 boat_shopkeeper on 1000/12345; no airwolf on our map. Data: truth
 `conversations.json` (tools/truth ConversationDump; SerializeReference arrays tagged `$type`, Guid read
-from `<Guid>k__BackingField`) and `vehiclespawners.json`; without them `provider::conversation_for` is None.
+from `<Guid>k__BackingField`; `rsf-assets-scan --conversations` adds the mission-list, mission-completed and
+sell-animals nodes' targets) and `vehiclespawners.json`; without them `provider::conversation_for` is None.
 Checks: vehicles-vendor/-vendor2 vectors (tap `rsf.talk`), `task vendor:world`.
 
 - RPCs (MaxDistance 3): `Server_BeginTalking` 2112414875 and `Server_EndTalking` 1597539152 (1/s),
-  `Server_ResponsePressed` 2713250658 (5/s; body Int32 node, Int32 response, UInt32, UInt32, EntityID).
-  `Server_RewardChoiceSelected` and the mission branches (NPCTalking.cs:331–359, :384, :442–490) are
-  missions only, not ported.
+  `Server_ResponsePressed` 2713250658 (5/s; body Int32 node, Int32 response, UInt32 previewed mission,
+  UInt32 mission picked from a list, EntityID of an animal to sell: not ported).
+  `Server_RewardChoiceSelected` 458746537 (1/s; body UInt32 mission, Int32 choice).
 - BeginTalking: CanTalkTo → CleanupConversingPlayers → conversation (vendor: conversations[0]) →
   `SetActiveTalkingToNpc` → `UpdateFlags` (Reserved1 = IsPadOccupied) → first speech node + per-response
   PassesConditions → `Client_StartConversation`. ResponsePressed: conditions re-run `UpdateFlags` first;

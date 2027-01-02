@@ -60,6 +60,11 @@ pub fn other_player_invoked(conv: &ConversationData) -> i32 {
     conv.control_target(|k| if let ControlKind::OtherPlayerInvoked(g) = k { Some(g) } else { None })
 }
 
+/// The node for a mission this conversation completed: `ActionEventMissionCompletedNodeData`'s, else none.
+pub fn mission_completed(conv: &ConversationData, mission: u32) -> &str {
+    conv.control.iter().find_map(|n| if let ControlKind::MissionCompleted(t) = &n.kind { Some(t.of(mission)) } else { None }).unwrap_or_default()
+}
+
 /// The speech node index `ActionEventPlayerTooPoorNodeData` leads to.
 pub fn player_too_poor(conv: &ConversationData) -> i32 {
     conv.control_target(|k| if let ControlKind::PlayerTooPoor(g) = k { Some(g) } else { None })
