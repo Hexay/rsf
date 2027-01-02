@@ -31,6 +31,9 @@ pub fn animal(world: &World, e: Entity) -> Option<Amounts> {
 /// port: RidableHorse.ScaleDamageForPlayer
 /// port: Bike.ScaleDamageForPlayer — only with `UseProtection`.
 /// port: Snowmobile.ScaleDamageForPlayer
+/// port: TrainEngine.ScaleDamageForPlayer
+/// port: ModularCar.ScaleDamageForPlayer
+/// port: VehicleModuleSeating.ScaleDamageForPlayer — of the module the seat belongs to (`IsOnThisModule`).
 /// `seat` is the mountable (BaseVehicleSeat passes it to its vehicle).
 #[crate::probe::hit]
 pub fn scale_rider_damage(world: &World, seat: Entity, info: &mut HitInfo) {

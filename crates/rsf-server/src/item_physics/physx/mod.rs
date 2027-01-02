@@ -50,6 +50,7 @@ pub mod player_boat_step;
 pub mod push;
 pub mod prepared;
 mod put_back;
+pub mod ram_hinge;
 mod rb_flags;
 mod reference;
 mod resting;

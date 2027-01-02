@@ -10,6 +10,8 @@ unsafe extern "C" {
     fn rsfpx_revolute_joint(w: *mut c_void, a: u32, b: u32, local: *const f32, v: *const f32, flags: u32, break_force: f32, break_torque: f32) -> *mut c_void;
     fn rsfpx_joint_free(j: *mut c_void);
     fn rsfpx_joint_break_force(j: *mut c_void, force: f32);
+    fn rsfpx_joint_break(j: *mut c_void, force: f32, torque: f32);
+    fn rsfpx_d6_twist_drive(j: *mut c_void, stiffness: f32, damping: f32, limit: f32, acceleration: u32);
     fn rsfpx_joint_broken(j: *mut c_void) -> u32;
     fn rsfpx_joint_raw(j: *mut c_void, which: u32, out: *mut u32, n: u32) -> u32;
     fn rsfpx_joint_set_id(j: *mut c_void, id: u32) -> u32;
@@ -51,6 +53,18 @@ impl Joint {
 
     pub fn set_break_force(&mut self, force: f32) {
         unsafe { rsfpx_joint_break_force(self.raw, force) };
+    }
+
+    pub fn set_break(&mut self, force: f32, torque: f32) {
+        unsafe { rsfpx_joint_break(self.raw, force, torque) };
+    }
+
+    /// `HingeJoint.useSpring` of a hinge made with a spring (`Hinge::join`'s D6): its spring and damper, None without.
+    /// Gotcha: only for a D6 joint; PhysX is handed the pointer as one.
+    pub fn set_twist_drive(&mut self, spring: Option<(f32, f32)>) {
+        let (stiffness, damping) = spring.unwrap_or_default();
+        let on = spring.is_some();
+        unsafe { rsfpx_d6_twist_drive(self.raw, stiffness, damping, if on { f32::MAX } else { 0.0 }, u32::from(on)) };
     }
 
     /// Whether a step's force broke it.

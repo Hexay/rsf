@@ -161,6 +161,7 @@ pub fn sync(world: &mut World) {
         if let Err(why) = add(world, e, vel, asleep) {
             tracing::debug!("physx car: {why}");
         }
+        crate::vehicle::ram_door::joined(world, e);
         if let Some((enabled, controls, settling, configured)) = wheels_kept.pop() {
             with_car(world, e, |px, c| {
                 c.keep_enabled(enabled);
