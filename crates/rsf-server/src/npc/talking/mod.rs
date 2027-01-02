@@ -25,6 +25,7 @@ use crate::vector::RpcRead;
 pub const SERVER_BEGIN_TALKING: u32 = 2_112_414_875;
 pub const SERVER_END_TALKING: u32 = 1_597_539_152;
 pub const SERVER_RESPONSE_PRESSED: u32 = 2_713_250_658;
+pub const SERVER_REWARD_CHOICE_SELECTED: u32 = 458_746_537;
 
 /// `NPCTalking.conversingPlayers`, in list order.
 #[derive(Component, Debug, Clone, Default)]
@@ -36,7 +37,8 @@ pub struct TalkingTo(pub Entity);
 
 /// The NPCTalking RPCs on a provider whose type `provider::ported` covers (others stay unported).
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
-    if ![SERVER_BEGIN_TALKING, SERVER_END_TALKING, SERVER_RESPONSE_PRESSED].contains(&msg.name_id) || !provider::ported(world, target) {
+    let known = [SERVER_BEGIN_TALKING, SERVER_END_TALKING, SERVER_RESPONSE_PRESSED, SERVER_REWARD_CHOICE_SELECTED];
+    if !known.contains(&msg.name_id) || !provider::ported(world, target) {
         return Ok(false);
     }
     let Some(decl) = crate::rpc_surface::dispatch::decl_for(world, target, msg.name_id) else { return Ok(false) };
@@ -46,6 +48,11 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     match msg.name_id {
         SERVER_BEGIN_TALKING => server_begin_talking(world, target, player, RpcRead(msg.args.clone())),
         SERVER_END_TALKING => on_conversation_ended(world, target, player),
+        SERVER_REWARD_CHOICE_SELECTED => {
+            let mut r = NetReader::new(&msg.args);
+            let (Ok(mission), Ok(choice)) = (r.u32(), r.i32()) else { return Err(RpcError::InHandler("Server_RewardChoiceSelected")) };
+            crate::missions::reward_choice_selected(world, player, mission, choice);
+        }
         _ => response_pressed(world, target, player, RpcRead(msg.args.clone())).map_err(|_| RpcError::InHandler("Server_ResponsePressed"))?,
     }
     Ok(true)

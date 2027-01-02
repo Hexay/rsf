@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use crate::config::ServerConfig;
 use crate::entity::player::Player;
-use crate::npc::talking::SERVER_BEGIN_TALKING;
+use crate::npc::talking::{SERVER_BEGIN_TALKING, SERVER_REWARD_CHOICE_SELECTED};
+use serde_json::json;
 
 use super::missions_fixture::*;
 
@@ -82,6 +83,26 @@ fn an_undumped_reward_keeps_the_tackle_and_the_mission() {
     let out = t.rpc(SERVER_BEGIN_TALKING, &[]);
     assert!(lines(&out).iter().any(|l| l.contains("failed_check_rewards_space")), "{:?}", lines(&out));
     assert_eq!((t.amount(TACKLE_ITEM), t.saved().missions[0].mission_status), (1, 1));
+}
+
+#[test]
+fn the_reward_chosen_is_given_once() {
+    let prize = |n: f32| json!({"rewards": [{"RewardType": "Item", "Item": {"itemDef": "item:test.prize", "amount": n, "isBP": false}}]});
+    let Some(content) = content_with(|m| m["defaultRewardChoices"] = json!([prize(3.0), prize(7.0)])) else { return };
+    let mut t = Talk::on(content, |_| {});
+    t.accept();
+    let choose = |t: &mut Talk, mission: u32, choice: i32| {
+        t.think();
+        t.rpc(SERVER_REWARD_CHOICE_SELECTED, &[mission.to_le_bytes(), choice.to_le_bytes()].concat());
+        t.amount(PRIZE)
+    };
+    assert_eq!(choose(&mut t, TACKLE, 1), 0, "not done yet");
+    t.find_the_tackle();
+    t.rpc(SERVER_BEGIN_TALKING, &[]);
+    assert_eq!(t.amount(PRIZE), 0, "two choices: none given by itself");
+    assert_eq!(choose(&mut t, 1, 1), 0, "no such mission");
+    assert_eq!(choose(&mut t, TACKLE, 1), 7);
+    assert_eq!(choose(&mut t, TACKLE, 0), 7);
 }
 
 #[test]

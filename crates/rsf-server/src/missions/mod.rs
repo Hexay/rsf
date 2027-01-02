@@ -11,6 +11,8 @@ mod speak_with;
 pub mod tasks;
 pub mod whitelist;
 
+pub use reward::reward_choice_selected;
+
 use std::sync::Arc;
 
 use bevy_ecs::prelude::*;

@@ -117,6 +117,20 @@ fn mission_complete(world: &mut World, player: Entity, i: usize, def: &MissionDe
     }
 }
 
+/// port: NPCTalking.Server_RewardChoiceSelected — the first instance of the mission that still owes its reward.
+#[crate::probe::hit]
+pub fn reward_choice_selected(world: &mut World, player: Entity, mission: u32, choice: i32) {
+    let Some(def) = super::def(world, mission) else {
+        return tracing::error!("failed to retrieve a mission from ID {mission}");
+    };
+    let owes = |m: &super::MissionInstance| {
+        m.mission_id == mission && matches!(m.status, MissionStatus::Accomplished | MissionStatus::Completed) && !m.has_dispensed_rewards
+    };
+    if let Some(i) = pm::of(world, player).and_then(|m| m.accepted.iter().position(owes)) {
+        dispense_rewards(world, player, i, &def, usize::try_from(choice).unwrap_or(usize::MAX));
+    }
+}
+
 /// port: BaseMission.DispenseRewards
 #[crate::probe::hit]
 fn dispense_rewards(world: &mut World, player: Entity, i: usize, def: &MissionDef, choice: usize) {
