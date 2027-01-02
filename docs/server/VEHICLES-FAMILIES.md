@@ -180,7 +180,12 @@ every spline. A fresh car whose `WorldSpaceBounds` hold a Vehicle World collider
 checks its 14 baked Vehicle World parts and a second car on the spot); a car with no track within
 15 m dies too (`killofftracktrains`, loading included). A fresh `TrainCarUnloadable` is filled from
 traincars.json (`wagon_loot.rs`); its crates' locks aren't. Not ported:
-`ConvarControlledSpawnPopulationRail` (no sidings on the 1000/12345 map: `sidings` is empty).
+`ConvarControlledSpawnPopulationRail`: no trains spawn on overground sidings (maps from 4250 on have them).
+
+Tracks without that dump (`engine/tracks_of_map.rs`): each map prefab's from trainprefabs.json at the map's records,
+and the map's "Rail" paths raised 0.41 m, each with its own curve (`track_curve.rs`, `dataIndex` -1). `track_join.rs`
+then cuts a rail where another track leaves it and links ends within 0.1 m and 10° (`CollateTrainTracks`).
+tests/train_map.rs compares whole maps with vanilla's dumps by bits.
 
 ## Module conditionals (car modules' colliders; `entity/child_colliders.rs`, `vehicle/conditionals/`)
 

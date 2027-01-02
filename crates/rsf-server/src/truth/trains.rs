@@ -8,6 +8,8 @@ use rsf_physics::{Quat, Vec3, quat, v3};
 use serde_json::Value;
 
 use crate::math::unity::transform::Local;
+use crate::vehicle::engine::tracks_of_map;
+use crate::world::layers::TerrainLayers;
 
 /// `WorldSplineData`: `LUTValues[i]` holds the points with `FloorToInt(distance) == i`.
 #[derive(Debug, Clone, Default)]
@@ -31,8 +33,8 @@ pub struct Link {
 pub struct Spline {
     pub path: String,
     pub data: usize,
-    /// Vanilla's `dataIndex`, one for each `data`.
-    pub data_index: usize,
+    /// Vanilla's `dataIndex`, one for each `data`; -1: a rail's own curve.
+    pub data_index: i32,
     /// Local poses, root first.
     pub chain: Vec<Local>,
     pub rotation: Quat,
@@ -65,11 +67,11 @@ pub struct TrainTracks {
     pub live: crate::vehicle::engine::train_sets::CompleteTrains,
 }
 
-pub(super) fn bits(v: &Value) -> f32 {
+pub(crate) fn bits(v: &Value) -> f32 {
     v.as_str().and_then(|s| u32::from_str_radix(s, 16).ok()).map_or(f32::NAN, f32::from_bits)
 }
 
-pub(super) fn floats(v: Option<&Value>) -> Vec<f32> {
+pub(crate) fn floats(v: Option<&Value>) -> Vec<f32> {
     v.and_then(Value::as_array).map_or_else(Vec::new, |a| a.iter().map(bits).collect())
 }
 
@@ -83,9 +85,15 @@ fn links(v: Option<&Value>) -> Vec<Link> {
     list.filter_map(|l| Some(Link { track: l.get(0)?.as_u64()? as usize, reverse: l.get(1)?.as_i64()? == 1 })).collect()
 }
 
-pub(super) fn data(d: &Value) -> SplineData {
-    let raw = d.get("lut").and_then(Value::as_str).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).unwrap_or_default();
-    let f: Vec<f32> = raw.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect();
+/// A dump's LUT is base64, trainprefabs.json's a list of hex bits.
+pub(crate) fn data(d: &Value) -> SplineData {
+    let f: Vec<f32> = match d.get("lut").and_then(Value::as_str) {
+        Some(s) => {
+            let raw = base64::engine::general_purpose::STANDARD.decode(s).unwrap_or_default();
+            raw.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect()
+        }
+        None => floats(d.get("lut")),
+    };
     let entries = d.get("lutEntries").and_then(Value::as_u64).unwrap_or(0) as usize;
     let mut lut = vec![Vec::new(); entries];
     for p in f.as_chunks::<4>().0 {
@@ -121,7 +129,7 @@ fn spline(s: &Value) -> Spline {
     Spline {
         path: s.get("path").and_then(Value::as_str).unwrap_or_default().to_owned(),
         data: u("data"),
-        data_index: u("dataIndex"),
+        data_index: s.get("dataIndex").and_then(Value::as_i64).and_then(|i| i.try_into().ok()).unwrap_or(-1),
         chain,
         rotation: if r.len() == 4 { quat(r[0], r[1], r[2], r[3]) } else { Quat::IDENTITY },
         local_scale: vec(s.get("localScale")),
@@ -134,43 +142,57 @@ fn spline(s: &Value) -> Spline {
     }
 }
 
+/// The train cars of a dump or of trainprefabs.json, by prefab id.
+pub(crate) fn cars(list: &[Value], prefab_id: impl Fn(&str) -> Option<u32>) -> std::collections::HashMap<u32, CarDef> {
+    let car = |c: &Value| {
+        let id = prefab_id(c.get("prefab")?.as_str()?)?;
+        Some((id, CarDef { front_bogie: vec(c.get("frontBogieLocalOffset")), rear_bogie: vec(c.get("rearBogieLocalOffset")) }))
+    };
+    list.iter().filter_map(car).collect()
+}
+
 impl TrainTracks {
     pub fn from_json(j: &Value, prefab_id: impl Fn(&str) -> Option<u32>) -> Self {
-        let arr = |k: &str| j.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
-        let cars = arr("cars").iter().filter_map(|c| {
-            let id = prefab_id(c.get("prefab")?.as_str()?)?;
-            Some((id, CarDef { front_bogie: vec(c.get("frontBogieLocalOffset")), rear_bogie: vec(c.get("rearBogieLocalOffset")) }))
-        }).collect();
+        let arr = |k: &str| j.get(k).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
         TrainTracks {
             splines: arr("splines").iter().map(spline).collect(),
             datas: arr("datas").iter().map(data).collect(),
-            cars,
-            hittable: Default::default(),
-            wagon_loot: None,
-            live: Default::default(),
+            cars: cars(arr("cars"), prefab_id),
+            ..Default::default()
         }
     }
 }
 
-/// Startup: the loaded world's `<truth>/trains.<size>.<seed>.json` (`RSF_TRAINS_JSON` overrides: a
-/// staged dump); none: no tracks (train cars keep their spawn pose).
-pub fn load(world: &mut World) {
-    let Some((size, seed)) = world.get_resource::<crate::world::WorldInfo>().map(|w| (w.size, w.seed)) else { return };
-    let truth = world.resource::<crate::config::ServerConfig>().truth.join(format!("trains.{size}.{seed}.json"));
-    let path = std::env::var_os("RSF_TRAINS_JSON").map_or(truth, Into::into);
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        tracing::debug!("train tracks: no {}", path.display());
-        return;
-    };
-    match serde_json::from_str::<Value>(&text) {
-        Ok(j) => {
-            let mut t = TrainTracks::from_json(&j, |p| world.resource::<super::Prefabs>().id_of(p));
-            let cars = super::train_hits::json(&world.resource::<crate::config::ServerConfig>().truth);
-            t.hittable = super::train_hits::hittables(&cars);
-            t.wagon_loot = super::wagon_loot::WagonLoot::from_json(&cars);
-            tracing::info!("train tracks: {} splines, {} cars", t.splines.len(), t.cars.len());
-            world.insert_resource(t);
-        }
-        Err(e) => tracing::warn!("{}: {e}", path.display()),
+/// The loaded world's tracks: its dump's (`RSF_TRAINS_JSON` overrides: a staged one), else worked out from the map.
+fn tracks(world: &World, layers: Option<&TerrainLayers>) -> Result<Option<TrainTracks>, String> {
+    let Some(map) = world.get_resource::<crate::world::WorldInfo>() else { return Ok(None) };
+    let truth = &world.resource::<crate::config::ServerConfig>().truth;
+    let prefab_id = |p: &str| world.resource::<super::Prefabs>().id_of(p);
+    let dump = std::env::var_os("RSF_TRAINS_JSON").map_or_else(|| truth.join(format!("trains.{}.{}.json", map.size, map.seed)), Into::into);
+    if let Ok(text) = std::fs::read_to_string(&dump) {
+        let j = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", dump.display()))?;
+        return Ok(Some(TrainTracks::from_json(&j, prefab_id)));
     }
+    if !truth.join(tracks_of_map::PREFABS).exists() {
+        tracing::debug!("train tracks: no {}", dump.display());
+        return Ok(None);
+    }
+    let started = std::time::Instant::now();
+    let t = tracks_of_map::build(truth, map, layers, world.resource::<super::StringPool>(), prefab_id)?;
+    tracing::info!("train tracks worked out in {:.2} s", started.elapsed().as_secs_f64());
+    Ok(Some(t))
+}
+
+/// Startup. A world without tracks leaves its train cars at their spawn pose.
+pub fn load(world: &mut World, layers: Option<&TerrainLayers>) {
+    let mut t = match tracks(world, layers) {
+        Ok(Some(t)) => t,
+        Ok(None) => return,
+        Err(e) => return tracing::warn!("no train tracks: {e}"),
+    };
+    let cars = super::train_hits::json(&world.resource::<crate::config::ServerConfig>().truth);
+    t.hittable = super::train_hits::hittables(&cars);
+    t.wagon_loot = super::wagon_loot::WagonLoot::from_json(&cars);
+    tracing::info!("train tracks: {} splines, {} cars", t.splines.len(), t.cars.len());
+    world.insert_resource(t);
 }

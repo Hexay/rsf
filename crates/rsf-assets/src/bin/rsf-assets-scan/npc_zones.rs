@@ -15,6 +15,8 @@ pub type Res<T> = Result<T, Box<dyn Error>>;
 pub struct Link {
     pub sibling: usize,
     pub name: String,
+    /// The GameObject's path id.
+    pub object: i64,
     row: Json,
 }
 
@@ -61,13 +63,13 @@ pub fn chain<'r>(res: &'r Resolver<'_>, go: Located<'r>) -> Res<(i64, Vec<Link>)
         let row = json!({"pos": t.local_position, "rot": t.local_rotation, "scale": t.local_scale, "active": g.is_active});
         let father = if t.father.path_id == 0 { None } else { res.resolve(at.section, t.father)? };
         let Some(father) = father else {
-            out.push(Link { sibling: 0, name: g.name.to_string(), row });
+            out.push(Link { sibling: 0, name: g.name.to_string(), object: go.object.path_id, row });
             out.reverse();
             return Ok((go.object.path_id, out));
         };
         let up: Transform = res.typed(father)?;
         let sibling = up.children.iter().position(|c| c.path_id == at.object.path_id).ok_or("not among its father's children")?;
-        out.push(Link { sibling, name: g.name.to_string(), row });
+        out.push(Link { sibling, name: g.name.to_string(), object: go.object.path_id, row });
         go = res.resolve(father.section, up.game_object)?.ok_or("no GameObject")?;
         at = father;
     }

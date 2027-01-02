@@ -204,17 +204,17 @@ fn set_dist(w: &mut World, e: Entity, v: &Value) -> Result<(), String> {
 field!("FrontWheelSplineDist", |w, e| w.get::<TrackUser>(e).map(|t| V::F32(t.dist)), Some(set_dist));
 fn data_index(w: &World, spline: usize) -> Option<V> {
     let s = w.get_resource::<TrainTracks>()?.splines.get(spline)?;
-    i64::try_from(s.data_index).ok().map(V::Int)
+    Some(V::Int(s.data_index.into()))
 }
 
 /// The spline of vanilla's `dataIndex` under a wheel (several share one): an error when none runs there.
 fn section(w: &World, e: Entity, v: &Value, bogie: fn(&CarDef) -> Vec3) -> Result<usize, String> {
-    let index = v.as_u64().ok_or_else(|| format!("not a dataIndex: {v}"))?;
+    let index = v.as_i64().ok_or_else(|| format!("not a dataIndex: {v}"))?;
     let t = w.resource::<TrainTracks>();
     let prefab = w.get::<Networkable>(e).ok_or("no networkable")?.prefab_id;
     let (pos, rot) = world_frame(w, e);
     let at = pos + crate::math::unity::rotate(rot, bogie(t.cars.get(&prefab).ok_or("no car def")?));
-    let of = (0..t.splines.len()).filter(|&s| t.splines[s].data_index as u64 == index);
+    let of = (0..t.splines.len()).filter(|&s| i64::from(t.splines[s].data_index) == index);
     let near = of.map(|s| (train_track::distance_to(t, s, at, 0.1).0, s)).min_by(|a, b| a.0.total_cmp(&b.0));
     near.filter(|n| n.0 < 1.0).map(|n| n.1).ok_or_else(|| format!("no track of dataIndex {index} under the wheel"))
 }
