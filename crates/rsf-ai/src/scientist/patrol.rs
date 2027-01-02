@@ -35,7 +35,7 @@ pub trait ScientistEnv: EqsEnv {
     /// `Agent.CalculatePath(dst, path)` (nav space).
     fn calculate_path(&mut self, dst: V3) -> Option<NavPath>;
     /// `Agent.SetPath(path)`.
-    fn set_path(&mut self, path: NavPath);
+    fn set_path(&mut self, path: NavPath) -> bool;
     /// `Agent.speed = v`.
     fn set_agent_speed(&mut self, v: f32);
     /// `Agent.lastValidPath`.

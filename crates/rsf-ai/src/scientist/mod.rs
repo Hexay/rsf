@@ -2,6 +2,7 @@
 //! uses. Like the animals, behaviour that reads the world is the host's ([`patrol::ScientistEnv`]).
 
 pub mod dogfight;
+pub mod flank;
 pub mod graph;
 pub mod hide;
 pub mod patrol;
@@ -47,6 +48,7 @@ pub enum Kind {
 pub enum Voiceline {
     Surprise = 1,
     Push = 2,
+    Flank = 3,
     Hold = 4,
     Lost = 5,
     Search = 6,

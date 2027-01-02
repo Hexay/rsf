@@ -1,7 +1,7 @@
 //! [`TargetEnv`] for the scientist's host: the senses' target and the world's facts about it.
 
 use bevy_ecs::prelude::*;
-use rsf_ai::agent::{Agent, DestParams, space};
+use rsf_ai::agent::{Agent, DestParams, NavPath, space};
 use rsf_ai::animal::env::Gait;
 use rsf_ai::math::V3;
 use rsf_ai::scientist::Voiceline;
@@ -118,6 +118,13 @@ impl TargetEnv for Host {
     fn closest_edge(&mut self, p: V3) -> Option<V3> {
         let (a, nav) = self.agent()?;
         a.closest_edge(nav, p)
+    }
+    fn calculate_path_between(&mut self, from: V3, to: V3) -> Option<NavPath> {
+        let (a, nav) = self.agent()?;
+        a.calculate_path_between(nav, from, to)
+    }
+    fn nav_ray_blocked(&mut self, from: V3, to: V3) -> bool {
+        self.agent().is_some_and(|(a, nav)| a.raycast_between(nav, from, to).is_some())
     }
     fn set_target(&mut self, id: u64) {
         let facts = ServerSight::new(&self.w, &self.ai).facts(id);

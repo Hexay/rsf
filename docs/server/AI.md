@@ -238,12 +238,15 @@ another one than last time (PopOut, `scientist/peek.rs`). A target out of sight 
 weapon, it rushes (`scientist/rush.rs`), sending the nearest ally that has a target along (`sci2/push.rs`); a target
 standing in water it doesn't. Heavies walk there and shoot on. Where the target isn't there either it searches
 (`scientist/search.rs`), crouched: once on past that place the way it faces, then from spot to spot away from where the
-other scientists head; its allies after the same target join in. The states not ported
-(`Host::not_ported`: Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
-Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`
+other scientists head; its allies after the same target join in. Back out of cover with nobody to see, it sneaks to a
+spot 15 m beside the target, by another way than the straight one (Flank, `scientist/flank.rs`), and waits there: as in
+vanilla its speed is 0 from then on, so until grenades are ported only seeing or forgetting the target ends that.
+The states not ported (`Host::not_ported`: grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
+Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`, `npc_sci2_flank.rs`
 (`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai `scientist_hide.rs`, `scientist_rush.rs`,
-`scientist_search.rs`, `scientist_gun.rs`: the spots, their order, the draws, the facing in cover, the ally sent along
-and each shot's miss, spread, ray and burst against a vanilla fight (data/vectors/server/sci2-hide).
+`scientist_search.rs`, `scientist_flank.rs`, `scientist_gun.rs`: the spots, their order, the draws, the facing in cover,
+the ally sent along, the ways round and each shot's miss, spread, ray and burst against a vanilla fight
+(data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

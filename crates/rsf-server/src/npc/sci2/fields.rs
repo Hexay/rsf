@@ -6,6 +6,7 @@ use std::path::Path;
 
 use rsf_ai::animal::env::Gait;
 use rsf_ai::scientist::Voiceline;
+use rsf_ai::scientist::flank::Flank;
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::peek::Peek;
 use rsf_ai::scientist::rush::Rush;
@@ -31,6 +32,7 @@ pub struct Fields {
     pub peek: Peek,
     pub rush: Rush,
     pub search: Search,
+    pub flank: Flank,
 }
 
 /// An `NPCTeam:<name>` reference's name.
@@ -109,6 +111,12 @@ fn rush(s: &Value) -> Option<Rush> {
     Some(Rush { speed: gait(s)?, suppressive: s.get("useSuppressiveFire")?.as_bool()? })
 }
 
+/// See [`hide`] for the heavy.
+fn flank(s: Option<&Value>) -> Option<Flank> {
+    let Some(s) = s else { return Some(Flank::default()) };
+    Some(Flank { speed: gait(s)?, ..Flank::default() })
+}
+
 fn search(s: &Value) -> Option<Search> {
     Some(Search {
         radius: num(s, "searchRadius")?,
@@ -128,6 +136,7 @@ fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
         peek: peek(p.get("fsm")?.get("popOut"))?,
         rush: rush(p.get("fsm")?.get("chase")?)?,
         search: search(p.get("fsm")?.get("search")?)?,
+        flank: flank(p.get("fsm")?.get("flank"))?,
         senses: Senses {
             team: team(teams, team_name(s.get("team")?)?),
             forget_after: num(s.get("timeToForgetSightings")?, "defaultValue")?,

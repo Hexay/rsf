@@ -4,6 +4,7 @@
 use super::patrol::ScientistEnv;
 use super::rush::Ally;
 use super::{Leaf, Voiceline};
+use crate::agent::NavPath;
 use crate::animal::env::Gait;
 use crate::math::{self, V3};
 use crate::vision::Status;
@@ -54,6 +55,10 @@ pub trait TargetEnv: ScientistEnv {
     fn set_gait(&mut self, gait: Gait);
     /// `Agent.FindClosestEdge(positionNS, out hitNS)`'s `hitNS.position`.
     fn closest_edge(&mut self, p: V3) -> Option<V3>;
+    /// `Agent.CalculatePath(from, to, path)` (nav space).
+    fn calculate_path_between(&mut self, from: V3, to: V3) -> Option<NavPath>;
+    /// `Agent.Raycast(from, to, out _)` (nav space).
+    fn nav_ray_blocked(&mut self, from: V3, to: V3) -> bool;
     /// `Senses.TrySetTarget(entity)`.
     fn set_target(&mut self, id: u64);
     /// `Senses.ForgetAllNoises()`.

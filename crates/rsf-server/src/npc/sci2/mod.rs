@@ -27,6 +27,7 @@ use rsf_ai::agent::{Agent, Params};
 use rsf_ai::blackboard::Blackboard;
 use rsf_ai::fsm::Fsm;
 use rsf_ai::scientist::dogfight::DogFight;
+use rsf_ai::scientist::flank::Flank;
 use rsf_ai::scientist::graph::{self, Handles};
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::patrol::Patrol;
@@ -61,6 +62,7 @@ pub(crate) struct Parts {
     pub rush: Rush,
     /// Search's and SearchPastLKP's: both forget it on exit.
     pub search: Search,
+    pub flank: Flank,
     /// `_infoZone` (`NpcAi::data`'s index), once asked for.
     pub info_zone: Option<usize>,
     /// `SenseComponent`: targeting, sight and memory, hearing.
@@ -213,7 +215,7 @@ fn init_shared(world: &World, e: Entity, agent: Option<Agent>, bound: Option<usi
     let mut sight = Sight { params: f.sight, ..Sight::default() };
     sight.allies.init_shared(crate::clocks::vanilla::time(world));
     let gun = gun::Gun::new(world, e, f.shooting);
-    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, hide: f.hide, peek: f.peek, rush: f.rush, search: f.search, info_zone: None, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
+    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, hide: f.hide, peek: f.peek, rush: f.rush, search: f.search, flank: f.flank, info_zone: None, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
     Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false }
 }
 

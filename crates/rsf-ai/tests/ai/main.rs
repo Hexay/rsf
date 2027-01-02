@@ -18,6 +18,7 @@ mod predator;
 mod restored_agent;
 mod rotation_cal;
 mod scientist;
+mod scientist_flank;
 mod scientist_gun;
 mod scientist_hide;
 mod scientist_rush;

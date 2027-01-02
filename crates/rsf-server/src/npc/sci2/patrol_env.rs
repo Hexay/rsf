@@ -108,11 +108,9 @@ impl ScientistEnv for Host {
         let (a, nav) = self.agent()?;
         a.calculate_path(nav, dst)
     }
-    fn set_path(&mut self, path: NavPath) {
+    fn set_path(&mut self, path: NavPath) -> bool {
         let t = self.now as f32;
-        if let Some((a, nav)) = self.agent() {
-            a.set_path(nav, path, t);
-        }
+        self.agent().is_some_and(|(a, nav)| a.set_path(nav, path, t))
     }
     fn set_agent_speed(&mut self, v: f32) {
         if let Some(a) = &mut self.parts.agent {
