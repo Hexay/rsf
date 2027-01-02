@@ -138,6 +138,61 @@ fn a_balloon_that_barely_rises_kills_at_its_wall() {
     assert_eq!((at_rest, rising), (true, false));
 }
 
+/// Whether the player at the wall lives while the balloon, `inflated`, takes the poses of one recorded popping out of
+/// the ground (clocks4-playerclocks-s2 29194, its neighbour unhurt), and how far up it went.
+fn recorded_rise(inflated: &str) -> (bool, f32) {
+    let mut s = balloon_in(false, 0.4, Vec3::new(3.0, 0.0, 0.0));
+    let (at, balloon) = (s.at(), s.boat);
+    s.goes(Vec3::new(at.x - 1.7, at.y - 0.25, at.z - 0.75));
+    let w = s.h.sim.world_mut();
+    assert_eq!(crate::vehicle::engine::scenario::set(w, balloon, "inflationLevel", inflated), Some(true));
+    let net = w.get::<crate::entity::Networkable>(balloon).unwrap();
+    let steps = [(0.1007, 0.124), (0.1466, 0.1474), (0.1924, 0.1498), (0.2826, 0.1476), (0.3811, 0.1389)];
+    let steps = steps.map(|(t, up): (f64, f32)| serde_json::json!({ "t": t, "pos": [at.x, at.y + up, at.z], "rot": [0.0, 0.0, 0.0] }));
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    let track = serde_json::json!([{ "uid": net.id.0, "prefab": net.prefab_id, "spawn": [at.x, at.y, at.z], "steps": steps }]);
+    pins.vehicles.vehicle_tracks = serde_json::from_value(track).unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    lives(&mut s, 16);
+    (is_alive(s.h.sim.world(), s.player), s.at().y - at.y)
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
+fn an_empty_balloons_recorded_rise_kills_nobody() {
+    let (empty, full) = (recorded_rise("0"), recorded_rise("1"));
+    println!("measured recorded rise (alive, metres up): empty {empty:?}, full {full:?}");
+    assert!(empty.1 > 0.1 && full.1 > 0.1, "no rise");
+    assert_eq!((empty.0, full.0), (true, false));
+}
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947, out/building/26139947 and out/physics/26139947"]
+fn a_contact_pushes_a_balloon_out_of_the_ground_without_a_speed_upwards() {
+    // as deep as clocks4-playerclocks-s2's 29194
+    const DEEP: f32 = 0.15;
+    let mut s = balloon(0.4, Vec3::new(3.0, 0.0, 0.0));
+    s.hold(0, 20 * 16);
+    let (rest, first) = (s.at(), s.boat);
+    s.goes(Vec3::new(rest.x - 1.7, rest.y - 0.25, rest.z - 0.75));
+    let w = s.h.sim.world_mut();
+    let prefab = w.get::<crate::entity::Networkable>(first).unwrap().prefab_id;
+    crate::entity::kill::kill(w, first);
+    s.boat = crate::entity::spawn::create_entity(w, prefab, Vec3::new(rest.x, rest.y - DEEP, rest.z), Vec3::ZERO).unwrap();
+    let mut steps = Vec::new();
+    for _ in 0..8 {
+        lives(&mut s, 1);
+        let v = crate::item_physics::physx::push::motion(s.h.sim.world(), s.boat).expect("no body").0.y;
+        steps.push((s.at().y - rest.y + DEEP, v));
+    }
+    println!("measured push out of the ground (metres risen, linearVelocity.y): {steps:?}");
+    assert!(steps.iter().any(|s| s.0 > 0.1), "never pushed out");
+    assert!(steps.iter().all(|s| s.1 <= 0.0), "a speed upwards");
+    assert!(is_alive(s.h.sim.world(), s.player), "killed by a balloon pushed out of the ground");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn a_scooter_has_its_riders_box_only_under_a_rider() {
