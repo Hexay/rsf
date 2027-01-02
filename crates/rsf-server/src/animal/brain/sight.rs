@@ -31,7 +31,7 @@ fn v(p: PVec3) -> [f32; 3] {
     [p.x, p.y, p.z]
 }
 
-fn cell(x: f32) -> i32 {
+pub(crate) fn cell(x: f32) -> i32 {
     let n = (GRID_WORLD / CELL + 0.5) as i32; // as-ok: constants
     crate::math::cast::f32_i32((x + GRID_WORLD * 0.5) / CELL).mono_clamp(0, n - 1)
 }

@@ -1,6 +1,8 @@
 //! What the bake's tiles take from the entities: listed on the sim thread over as many ticks as it takes, then
 //! read by the workers. An entity that changes meanwhile asks for its tiles again, and those wait for the next list.
 
+use std::sync::Arc;
+
 use bevy_ecs::prelude::*;
 use rsf_nav::build::params::Grid;
 
@@ -8,6 +10,7 @@ use super::bake::Parts;
 use super::cells::Cells;
 use super::collect::{self, Collected, Seen};
 use super::gates::{self, GridDoor};
+use super::indnav::NavTile;
 use super::statics::Aabb;
 
 /// What tile `t` of `grid` is built from: its box and the border round it.
@@ -24,14 +27,17 @@ pub struct Around {
     seen: Vec<Seen>,
     cells: Cells,
     doors: Vec<GridDoor>,
+    /// The deep sea's terrain, which changes as its islands come and go.
+    pub(super) deep: Arc<Vec<i16>>,
 }
 
 impl Around {
-    pub(super) fn begin(world: &mut World, parts: &Parts<'_>, tiles: Option<&[[i32; 2]]>) -> Self {
+    pub(super) fn begin(world: &mut World, parts: &Parts<'_>, tiles: Option<&[NavTile]>) -> Self {
         Self {
             todo: collect::ids(world).into_iter(),
-            tiles: tiles.map(|t| Cells::new(t.iter().map(|&t| Some(tile_box(parts.grid, t))))),
+            tiles: tiles.map(|t| Cells::new(t.iter().map(|&(n, t)| Some(tile_box(parts.grid_of(n), t))))),
             doors: gates::grid_doors(&parts.inputs.doors, world, collect::pose, |_| true),
+            deep: crate::deep_sea_terrain::layer_at(world, parts.inputs.terrain.height_res),
             ..Default::default()
         }
     }

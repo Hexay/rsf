@@ -72,14 +72,16 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   triangles (boxes for primitives), then the native chain `ComputeTriangleYExtent` →
   `CreateHeightFieldRaw` → `CreateCompactHeightField` → `CreatePolymesh` → `CreateDetailPolymesh`
   → `CreateNavData` from the install's libRustNative.
-- Queue (`queue.rs`): requests from the spawn/kill hooks (`hooks.rs`) collect and land in the same
-  end-of-frame tick; a re-request supersedes. Vanilla's workers and ms budgets are wall-clock.
+- Queue (`queue.rs`): requests from the spawn/kill hooks (`hooks.rs`); a re-request supersedes. With a gate, a
+  check or lockstep they collect and land in the same end-of-frame tick. A live server (`queue/background.rs`,
+  `bake.rs`, `worker.rs`) has them built by vanilla's `numThreads` 4 low-priority threads, independents' tiles too;
+  a tick lands for 2 ms (`addTileBudgetMs`) and collects for 1 ms (`collectBudgetMs`) at most, and agents see a tile
+  once it has landed. Only moving navmeshes (`synchronous`) build in place.
   `IsTileFarFromShore` fails a tile at enqueue (truth shore map, not in a tunnel region).
   `+rsf.navtiles.sync 1`: each request builds and lands at once (after the requesting
   `ServerInit`), as det captures run: tools/tap `DetMode` forces `synchronous`.
-- No `rsf.navmesh` given, NPCs live, no lockstep (`bake.rs`, `worker.rs`): the navmesh starts empty and every tile is built
-  by 4 low-priority threads while the server runs, as `RebuildDefaultNavmesh`. A tick spends at most about 2 ms on it
-  (1 ms collecting entities, the rest landing); the map's statics are the workers' to find (`cells.rs`). Tiles land in
+- No `rsf.navmesh` given, NPCs live, no lockstep: the navmesh starts empty and the same threads build every tile
+  while the server runs, as `RebuildDefaultNavmesh`, the independents' first; the map's statics are the workers' to find (`cells.rs`). Tiles land in
   request order; one asked for again drops its pending build and lands last. Until every tile has landed once (`NavMesh::is_built`, vanilla's `IsBuilt`) nothing samples it: animals
   stay in `WaitForNavMesh`, and NPC spawners ask again every 5 s (`deep_sea_nav::waiting_for_nav_mesh`).
 - Overlap (`overlap.rs`): AABB, then a SAT of the collider's boxes/triangles against the tile box
@@ -139,7 +141,7 @@ Boot timing pin: vanilla lands its still-pending boot tiles over det ticks 1–1
 `addTileBudgetMs`/`collectBudgetMs` and worker latency, unseedable). The `navtiles` bin keeps the
 independents' AddTile/FailTile frames (no data) in navtiles.jsonl; with a gate, `boot_pinned`
 queues only the tiles landed before it, each due at vanilla's frame (others landed before the
-save). Without the records, every tile queues and lands on the first tick.
+save). Without the records, every tile queues and lands on the first tick; a live server's workers build them.
 Native independent navmeshes: `NavMesh::empty` (`CreateEmptyNavMesh`, lo-res params,
 world-space for static ones) in `NpcAi.ind`; helper queries route by
 `IndependantNavmesh.FindNavmeshAtPosition`, NPC agents bind at spawn (`agent::bind_at`,
@@ -236,11 +238,13 @@ walls first, the first one its target can't see; else a free cover point of its 
 facing its target's way (StayInCover, `scientist/stay.rs`), and walks out to a spot it can shoot from after 5-10 s,
 another one than last time (PopOut, `scientist/peek.rs`). A target out of sight that it has just shot down to half health, or that carries no real
 weapon, it rushes (`scientist/rush.rs`), sending the nearest ally that has a target along (`sci2/push.rs`); a target
-standing in water it doesn't. Heavies walk there and shoot on. The states not ported
-(`Host::not_ported`: Search, Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
-Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs` (`RUST_LOG=rsf_server::npc=debug` prints the states);
-rsf-ai `scientist_hide.rs`, `scientist_rush.rs`: the spots, their order, the facing in cover and the ally sent along
-against a vanilla fight (data/vectors/server/sci2-hide).
+standing in water it doesn't. Heavies walk there and shoot on. Where the target isn't there either it searches
+(`scientist/search.rs`), crouched: once on past that place the way it faces, then from spot to spot away from where the
+other scientists head; its allies after the same target join in. The states not ported
+(`Host::not_ported`: Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
+Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`
+(`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai `scientist_hide.rs`, `scientist_rush.rs`,
+`scientist_search.rs`: the spots, their order, the draws, the facing in cover and the ally sent along against a vanilla fight (data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

@@ -1,11 +1,14 @@
-//! A scientist and its allies: whom its senses know, and the rush one sends another on.
+//! A scientist and its allies: whom its senses know, the rush or search one sends another on, and where the
+//! others around are heading.
 
-use rsf_ai::math::V3;
+use rsf_ai::agent::space;
+use rsf_ai::math::{self, V3};
 use rsf_ai::scientist::rush::Ally;
 use rsf_ai::scientist::target::Payload;
 
 use super::Sci2Brain;
 use super::host::Host;
+use crate::animal::brain::sight::{ServerSight, cell};
 use crate::combat::health_port::is_dead;
 use crate::entity::bounds::center_point;
 use crate::entity::{NetId, NetIndex, Transform};
@@ -37,6 +40,41 @@ impl Host {
         let rush = brain.handles.rush;
         brain.fsm.trigger(now, rush, Some(payload));
         true
+    }
+
+    /// `ally` searches too, when it is after `target` itself.
+    pub(super) fn search_along(&mut self, ally: u64, target: u64) {
+        let (now, sense_now) = (self.now, self.sense_now);
+        let Some(e) = self.w.resource::<NetIndex>().0.get(&NetId(ally)).copied() else { return };
+        let Some(mut parts) = self.w.get_mut::<Sci2Brain>(e).and_then(|mut b| b.parts.take()) else { return };
+        let p = parts.get_mut();
+        let sw = ServerSight { me: Some(e), ..ServerSight::new(&self.w, &self.ai) };
+        let after = p.sight.find_target(&mut p.senses, &sw, sense_now);
+        let Some(mut brain) = self.w.get_mut::<Sci2Brain>(e) else { return };
+        brain.parts = Some(parts);
+        if after == Some(target) {
+            let search = brain.handles.search;
+            brain.fsm.trigger(now, search, None);
+        }
+    }
+
+    // TODO(exact): within a grid cell vanilla's order is its HashSet's; ours goes by net id
+    pub(super) fn others_heading(&mut self, centre: V3, radius: f32) -> Vec<V3> {
+        let mut near = Vec::new();
+        for &(id, e) in super::scientists(&mut self.w).iter() {
+            let Some(p) = self.w.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]) else { continue };
+            let d = math::sub(p, centre);
+            if e == self.e || math::dot(d, d) > radius * radius || is_dead(&self.w, e) {
+                continue;
+            }
+            let heading = self.w.get_mut::<Sci2Brain>(e).and_then(|mut b| {
+                let a = b.parts.as_mut()?.get_mut().agent.as_ref().filter(|a| a.following)?;
+                Some(space::to_world(a.space.as_ref(), *a.last_valid_path.last()?))
+            });
+            near.push(((cell(p[0]), cell(p[2]), id), heading.unwrap_or(p)));
+        }
+        near.sort_unstable_by_key(|n| n.0);
+        near.into_iter().map(|n| n.1).collect()
     }
 
     pub(super) fn sighted(&mut self, id: u64, at: V3) {

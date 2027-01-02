@@ -22,15 +22,18 @@ fn flat_distance(w: &World, npc: Entity, to: Vec3) -> f32 {
     (p.x - to.x).hypot(p.z - to.z)
 }
 
-/// A guard shoots a player, who vanishes into the ground (a guard knows for a second more where a lost target is): how near the guard and an ally behind it, hit once by the player but
-/// without a shot of its own, come to where the player was within 12 s.
-fn nearest(a: &mut Arena, health: f32) -> [f32; 2] {
+/// A guard shoots a player of that health, who vanishes into the ground (a guard knows for a second more where a lost
+/// target is). Allies stand `behind` the guard, each hit once by the player but without a shot of its own. The guard
+/// and its allies, and where the player was.
+pub(super) fn lose<const N: usize>(a: &mut Arena, health: f32, behind: [f32; N]) -> (Entity, [Entity; N], Vec3) {
     give(&mut a.h, 1, AK47, 1);
     let guard = a.put(PLAIN, 0.0);
     let w = a.h.sim.world_mut();
     let id = w.resource::<crate::truth::Prefabs>().id_of(&format!("assets/rust.ai/agents/npcplayer/humannpc/{PLAIN}")).unwrap();
-    let back = ground(w, AT.0, AT.1 - 12.0);
-    let ally = crate::entity::spawn::create_entity(w, id, back, Vec3 { x: 0.0, y: 180.0, z: 0.0 }).unwrap();
+    let allies = behind.map(|d| {
+        let at = ground(w, AT.0, AT.1 - d);
+        crate::entity::spawn::create_entity(w, id, at, Vec3 { x: 0.0, y: 180.0, z: 0.0 }).unwrap()
+    });
     for _ in 0..30 {
         a.h.advance(FRAME);
     }
@@ -42,12 +45,20 @@ fn nearest(a: &mut Arena, health: f32) -> [f32; 2] {
         a.h.sim.world().get::<CombatState>(a.awake).and_then(|s| s.last_attacker) == Some(guard)
     });
     assert!(hit.is_some(), "the guard never hit the player");
-    hurt_amount(a.h.sim.world_mut(), ally, 1.0, BULLET, Some(a.awake), false);
+    for ally in allies {
+        hurt_amount(a.h.sim.world_mut(), ally, 1.0, BULLET, Some(a.awake), false);
+    }
     for _ in 0..10 {
         set_health(&mut a.h, a.awake, health);
         a.h.advance(FRAME);
     }
     teleport(a.h.sim.world_mut(), a.awake, Vec3 { y: seen.y - 3.0, ..seen });
+    (guard, allies, seen)
+}
+
+/// How near the guard and its ally come to where the player was within 12 s.
+fn nearest(a: &mut Arena, health: f32) -> [f32; 2] {
+    let (guard, [ally], seen) = lose(a, health, [12.0]);
     let mut near = [f32::MAX; 2];
     for _ in 0..360 {
         a.h.advance(FRAME);

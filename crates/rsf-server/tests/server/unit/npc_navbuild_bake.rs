@@ -12,6 +12,7 @@ use rsf_nav::build::tile::Knobs;
 use rsf_physics::library::ColliderLibrary;
 use rsf_server::npc::navbuild::bake::{Bake, Parts, default_payload};
 use rsf_server::npc::navbuild::cells::Cells;
+use rsf_server::npc::navbuild::indnav::{IndNav, IndNavs};
 use rsf_server::npc::navbuild::statics::{Aabb, Index, overlaps};
 use rsf_server::npc::navbuild::{MapInputs, TerrainLayers, collect, worker};
 
@@ -45,17 +46,22 @@ fn bench() -> Option<Bench> {
 
 impl Bench {
     fn start(&self, nav: &NavMesh, tiles: Vec<[i32; 2]>) -> Bake {
-        let ctx = worker::Ctx { nav: nav.share(), grid: Grid::new(self.grid.p), inputs: self.inputs.clone(), lib: self.lib.clone(), deep: self.deep.clone() };
-        Bake::start(ctx, tiles)
+        let ctx = worker::Ctx { nav: nav.share(), inputs: self.inputs.clone(), lib: self.lib.clone() };
+        Bake::start(ctx, tiles.into_iter().map(|t| (None, t)).collect())
+    }
+
+    /// A tick's landed tiles of the map's navmesh.
+    fn tick(&self, w: &mut World, nav: &mut NavMesh, bake: &mut Bake) -> Vec<[i32; 2]> {
+        let parts = Parts { grid: &self.grid, ind: &IndNavs::default(), inputs: &self.inputs, lib: &self.lib };
+        bake.tick(w, nav, &mut [], &parts).into_iter().map(|t| t.1).collect()
     }
 
     /// Ticks until the bake is done: what landed, in order.
     fn finish(&self, w: &mut World, nav: &mut NavMesh, bake: &mut Bake) -> Vec<[i32; 2]> {
-        let parts = Parts { grid: &self.grid, inputs: &self.inputs, lib: &self.lib };
         let (began, mut landed) = (Instant::now(), Vec::new());
         while !bake.is_built() {
             assert!(began.elapsed() < Duration::from_secs(60), "stuck after {} tiles", landed.len());
-            landed.extend(bake.tick(w, nav, &parts));
+            landed.extend(self.tick(w, nav, bake));
             std::thread::sleep(Duration::from_millis(1));
         }
         landed
@@ -101,14 +107,13 @@ fn a_tile_asked_for_again_lands_once_and_last() {
     let all = rows(b.grid.p.tile_num);
     let tiles: Vec<[i32; 2]> = all.into_iter().filter(|&t| b.alone(&mut w, &nav, t)).take(300).collect();
     let mut bake = b.start(&nav,tiles.clone());
-    let parts = Parts { grid: &b.grid, inputs: &b.inputs, lib: &b.lib };
     // some are with the workers now: their results no longer count
-    let mut landed = bake.tick(&mut w, &mut nav, &parts);
+    let mut landed = b.tick(&mut w, &mut nav, &mut bake);
     assert!(landed.is_empty());
-    bake.request(tiles[0]);
-    bake.request(tiles[200]);
-    bake.request(tiles[0]);
-    bake.drop_tile(&nav, tiles[1]);
+    bake.request((None, tiles[0]));
+    bake.request((None, tiles[200]));
+    bake.request((None, tiles[0]));
+    bake.drop_tile(&nav, (None, tiles[1]));
     landed.extend(b.finish(&mut w, &mut nav, &mut bake));
     let mut want: Vec<[i32; 2]> = tiles.iter().enumerate().filter(|(i, _)| ![0, 1, 200].contains(i)).map(|(_, t)| *t).collect();
     want.extend([tiles[200], tiles[0]]);
@@ -124,23 +129,53 @@ fn an_unfinished_navmesh_is_not_used() {
     let mut tiles: Vec<[i32; 2]> = rows(b.grid.p.tile_num).into_iter().filter(|&t| b.alone(&mut w, &nav, t)).take(301).collect();
     let last = tiles.pop().unwrap();
     let mut bake = b.start(&nav, tiles.iter().copied().chain([last]).collect());
-    let parts = Parts { grid: &b.grid, inputs: &b.inputs, lib: &b.lib };
-    bake.tick(&mut w, &mut nav, &parts);
+    b.tick(&mut w, &mut nav, &mut bake);
     // the last one is asked for again each time before it can land
     let (began, mut landed) = (Instant::now(), 0);
     while landed < tiles.len() {
         assert!(began.elapsed() < Duration::from_secs(60), "stuck after {landed} tiles");
-        bake.request(last);
-        landed += bake.tick(&mut w, &mut nav, &parts).iter().filter(|&&t| t != last).count();
+        bake.request((None, last));
+        landed += b.tick(&mut w, &mut nav, &mut bake).iter().filter(|&&t| t != last).count();
         std::thread::sleep(Duration::from_millis(1));
     }
     let c = b.grid.tile_bounds(tiles[150][0], tiles[150][1]).center;
     let found = |nav: &NavMesh| nav.sample_position(c, [3.0, 500.0, 3.0], false, false).is_some();
     assert!(!nav.is_built() && !found(&nav), "one tile is missing");
-    bake.drop_tile(&nav, last);
+    bake.drop_tile(&nav, (None, last));
     assert!(nav.is_built() && found(&nav), "the last one failed: it is built");
-    bake.request(tiles[150]);
+    bake.request((None, tiles[150]));
     assert!(nav.is_built(), "built once is built");
+}
+
+/// An oil rig's or an island's tiles go through the same workers, onto its own navmesh and in its own grid.
+#[test]
+fn a_separate_navmesh_is_built_beside_a_loaded_one() {
+    let Some(b) = bench() else { return };
+    let mut w = World::new();
+    let mut nav = NavMesh::empty(&b.native, b.grid.p).unwrap();
+    let turned = [0.0, 0.0, 0.0, 1.0];
+    let at = |x: f32| IndNav::new("rig".into(), rsf_physics::v3(x, 10.0, 50.0), turned, [60.0, 80.0, 40.0], false, x > 0.0, &b.grid.p);
+    let mut ind = IndNavs(vec![at(-100.0), at(100.0), at(300.0)], Default::default());
+    let mut meshes = ind.meshes(Some(&b.native));
+    let mut bake = b.start(&nav, vec![]);
+    assert!(nav.is_built(), "a loaded navmesh stays in use");
+    ind.rebuild_all().into_iter().for_each(|t| bake.request(t));
+    ind.0[2].removed = true;
+    let parts = Parts { grid: &b.grid, ind: &ind, inputs: &b.inputs, lib: &b.lib };
+    let (began, mut landed) = (Instant::now(), Vec::new());
+    while !bake.is_built() {
+        assert!(began.elapsed() < Duration::from_secs(60), "stuck after {} tiles", landed.len());
+        landed.extend(bake.tick(&mut w, &mut nav, &mut meshes, &parts));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let want: Vec<_> = ind.rebuild_all().into_iter().filter(|t| t.0 != Some(2)).collect();
+    assert!(landed == want, "{landed:?}, expected {want:?}");
+    assert_eq!(nav.change_version(), 0, "the map's navmesh got a tile");
+    assert_eq!(meshes.iter().map(|m| m.is_built()).collect::<Vec<_>>(), [true, true, false]);
+    for (i, x) in [(0, -100.0), (1, 100.0)] {
+        let m = meshes[i].nav.as_mut().unwrap().get_mut();
+        assert!(m.sample_position([x, 10.0, 50.0], [3.0, 50.0, 3.0], false, false).is_some(), "nothing to stand on at {x}");
+    }
 }
 
 /// box.wooden.large.
@@ -188,7 +223,7 @@ fn a_listed_entity_is_built_round_as_on_a_baked_map() {
     // one goes: its tiles, asked for again, are built from a list of their own
     let gone = w.query::<(Entity, &Networkable)>().iter(&w).find(|(_, n)| n.id.0 == 1).unwrap().0;
     w.despawn(gone);
-    tiles.iter().for_each(|&t| bake.request(t));
+    tiles.iter().for_each(|&t| bake.request((None, t)));
     b.finish(&mut w, &mut baked, &mut bake);
     let left = differ(&baked, &without);
     assert!(left > 0 && left < moved, "{left} of {moved}");
