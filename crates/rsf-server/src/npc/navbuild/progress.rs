@@ -41,7 +41,8 @@ impl Progress {
         if built && !self.done {
             self.done = true;
             let [land, list] = ms(self.worst);
-            tracing::info!("navbuild: the map's navmesh is built: {} tiles in {s:.1} s, worst tick {land:.2} ms landing, {list:.2} ms listing", self.added);
+            let what = if self.wanted > 0 { "the map's navmesh is built" } else { "the tiles asked for at the start are built" };
+            tracing::info!("navbuild: {what}: {} tiles in {s:.1} s, worst tick {land:.2} ms landing, {list:.2} ms listing", self.added);
         }
         if self.done || self.told.elapsed() < EVERY {
             return;
