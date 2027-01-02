@@ -23,6 +23,7 @@ pub mod mods_changed;
 pub mod paintball;
 pub mod projectile_port;
 pub mod reload;
+mod scope_zoom;
 pub mod server_use;
 pub mod snowball_gun;
 pub mod update;
@@ -58,6 +59,9 @@ pub fn on_weapon_rpc(
     w: Entity,
     msg: &RpcMessage,
 ) -> Result<bool, RpcError> {
+    if scope_zoom::on_rpc(world, player, w, msg)? {
+        return Ok(true);
+    }
     if msg.name_id == SET_SPIN_BUTTON && crate::autoturret::spin::is_spin_up(world, w) {
         return set_spin_button(world, player, w, msg).map(|()| true);
     }

@@ -499,6 +499,7 @@ mod schedule;
 mod scooter_drive;
 #[cfg(feature = "physx")]
 mod scooter_mount;
+mod scope_zoom;
 mod sculpture;
 mod sculpture_carved;
 mod sculpture_commands;
