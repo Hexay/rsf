@@ -15,6 +15,7 @@ pub mod checks_port;
 pub mod nav_ready_port;
 pub mod quadtree;
 pub mod quat;
+pub mod siding_pop;
 pub mod spawn_point_pop;
 
 pub use def::PopulationDef;
@@ -86,6 +87,18 @@ pub trait SpawnWorld {
     }
     /// `BaseSpawnPoint.DropToGround` on the live world.
     fn drop_to_ground(&self, _pos: &mut Vec3, _rot: &mut Quat) {}
+    /// `TrainTrackSpline.SidingSplines`
+    fn sidings(&self) -> Vec<siding_pop::Siding> {
+        Vec::new()
+    }
+    /// `GetPointAndTangentCubicHermiteWorld` on one of [`SpawnWorld::sidings`].
+    fn siding_point(&self, _siding: usize, _distance: f32) -> (Vec3, Vec3) {
+        (Vec3::default(), Vec3::default())
+    }
+    /// `GamePhysics.OverlapSphere` over Vehicle_World finds anything (no triggers).
+    fn vehicle_in_sphere(&self, _pos: Vec3, _radius: f32) -> bool {
+        false
+    }
 }
 
 /// `ConVar.Spawn` values the populations read, plus `server.maxplayers`. Defaults are vanilla's

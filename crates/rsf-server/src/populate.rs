@@ -6,7 +6,7 @@
 
 pub mod claim;
 pub mod collider_pins;
-mod env;
+pub mod env;
 mod fill;
 pub mod fillcheck;
 pub mod junkpile;
@@ -17,6 +17,7 @@ pub mod player_spawn;
 pub mod plugin;
 pub mod rejoin;
 mod rng;
+pub mod sidings;
 mod spawn_points;
 pub mod tick;
 mod validate;
@@ -154,6 +155,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
         tracing::debug!("spawn: skipped {name} ({t})");
     }
     spawn_points::initialize(world, &mut handler);
+    sidings::initialize(world, &mut handler);
     let seed = world.resource::<WorldInfo>().seed;
     let slots = names.iter().map(|n| handler.populations.iter().position(|p| &p.def.name == n)).collect();
     let mut spawner = Spawner {

@@ -1,21 +1,25 @@
 //! `ConvarControlledSpawnPointPopulation` (ConvarControlledSpawnPointPopulation.cs): density
 //! samples moved onto the population's typed spawn points.
 
-use super::SpawnContext;
-use super::def::PopulationDef;
+use super::population::Population;
 use super::prefabs::PrefabEntry;
+use super::{SpawnContext, siding_pop};
 use super::quat::Quat;
 use crate::math::Vec3;
 use crate::truth::spawn_points::SpawnPoint;
 
 const SITE: &str = "ConvarControlledSpawnPointPopulation.GetSpawnPosOverride";
 
-/// `SubFill`'s `GetSpawnPosOverride` call: the spawn's pose, `None` = `InvalidSpawnPosOverride`.
-pub fn spawn_pos_override(ctx: &mut SpawnContext, def: &PopulationDef, points: &[Option<SpawnPoint>], prefabs: &[PrefabEntry], pos: Vec3, rot: Quat) -> Option<(Vec3, Quat)> {
-    if def.is_spawn_point() {
-        get_spawn_pos_override(ctx, points, prefabs)
+/// port: DensitySpawnPopulation.GetSpawnPosOverride — `SubFill`'s call for `pop`'s prefab `i`: the spawn's pose,
+/// the sample's own but for the two subclasses; `None` = `InvalidSpawnPosOverride`.
+#[crate::probe::hit]
+pub fn spawn_pos_override(ctx: &mut SpawnContext, pop: &Population, i: usize, sampled: (Vec3, Quat)) -> Option<(Vec3, Quat)> {
+    if pop.def.is_spawn_point() {
+        get_spawn_pos_override(ctx, &pop.spawn_points, &pop.prefabs)
+    } else if pop.def.is_rail() {
+        siding_pop::get_spawn_pos_override(ctx, pop.cars.get(i).copied().flatten())
     } else {
-        def.keeps_sampled_pos().then_some((pos, rot))
+        Some(sampled)
     }
 }
 

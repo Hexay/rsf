@@ -259,6 +259,7 @@ pub(super) fn apply(world: &mut World, name: &str, value: &str) {
         || crate::spawn_group::puzzle_tick::Convars::set(world, name, value)
         || crate::loot::hackable::set_convar(world, name, value)
         || crate::populate::plugin::set_population_convar(world, name, value)
+        || crate::populate::sidings::set_wagons_per_engine(world, name, value)
         || crate::io::treatment_cmd::set_convar(world, name, value)
         || crate::clans::set_convar(world, name, value)
     {

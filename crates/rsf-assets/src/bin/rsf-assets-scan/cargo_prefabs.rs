@@ -19,15 +19,15 @@ const CLASS_CAPSULE_COLLIDER: i32 = 136;
 
 type Rows<'c> = BTreeMap<&'c str, Vec<Json>>;
 
-fn hex(f: f32) -> String {
+pub fn hex(f: f32) -> String {
     format!("{:08x}", f.to_bits())
 }
 
-fn hex_chain(links: &[Link]) -> Vec<Vec<String>> {
+pub fn hex_chain(links: &[Link]) -> Vec<Vec<String>> {
     links.iter().map(|l| l.floats().into_iter().map(hex).collect()).collect()
 }
 
-fn owner<'r>(res: &'r Resolver<'_>, at: Located<'r>) -> Res<Located<'r>> {
+pub fn owner<'r>(res: &'r Resolver<'_>, at: Located<'r>) -> Res<Located<'r>> {
     Ok(res.resolve(at.section, pptr(&behaviour::fields(res, at)?, "m_GameObject")?)?.ok_or("no GameObject")?)
 }
 
