@@ -19,11 +19,10 @@ const BLOCK_MASK: i32 = 1_236_994_833;
 /// `Rust.AmmoTypes.CATAPULT_BOULDER`.
 const CATAPULT_BOULDER: i32 = 1 << 13;
 
-/// port: Catapult.CanFire — armed (`reloadProgress >= 0.4`), not reloading; waterlogging is not
-/// modelled.
+/// port: Catapult.CanFire — armed (`reloadProgress >= 0.4`), not reloading, not waterlogged.
 #[crate::probe::hit]
 fn can_fire(world: &World, e: Entity) -> bool {
-    reload_progress(world, e) >= 0.4 && !flags::has(world, e, RESERVED4)
+    reload_progress(world, e) >= 0.4 && !flags::has(world, e, RESERVED4) && !crate::vehicle::siege::is_waterlogged(world, e)
 }
 
 /// port: Catapult.SERVER_WantsFire — anyone within 3 m: `Fire` with the progress as force, then

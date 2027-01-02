@@ -91,7 +91,7 @@ Known divergences:
   Live: not ported (no rigidbody sleep).
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a
   `PlayerBoat` needs boat building, out of scope). Ballista hit redirect never seen live.
-- Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, waterlogging, `DoRepair` (with the
+- Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, `DoRepair` (with the
   hammer's), `OnDied`'s owner `Die()` (unreachable, see `damage.rs`); on impact
   `ItemModProjectileRagdoll`, water explosion effects, vehicle deaths from hits.
 - `Transform.InverseTransformPoint` and the `position` setter (`MoveMountAnchor`): Linux oracle

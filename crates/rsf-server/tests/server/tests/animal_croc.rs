@@ -113,6 +113,24 @@ pub(super) fn has(states: &[String], name: &str) -> bool {
 }
 
 #[test]
+fn a_crocodile_has_a_brain_only_when_switched_on_and_with_shore_data() {
+    let Some(at) = beach() else { return };
+    let state = |config: fn(&mut crate::ServerConfig), shore: bool| {
+        let mut h = world_with(config).unwrap();
+        let w = h.sim.world_mut();
+        if !shore {
+            w.remove_resource::<ShoreMap>();
+        }
+        let croc = spawn(w, CROCODILE, at);
+        let mut s = Scene { h, croc, player: croc };
+        s.states(1.0)
+    };
+    assert!(has(&state(live, true), "roam"));
+    assert_eq!(state(|_| (), true), ["-"], "off by default");
+    assert_eq!(state(live, false), ["-"], "no shore map");
+}
+
+#[test]
 fn a_crocodile_turns_back_from_a_player_far_from_water() {
     let Some(at) = inland() else { return };
     let mut s = scene(at, 9.0).unwrap();

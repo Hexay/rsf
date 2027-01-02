@@ -5,7 +5,8 @@ use rsf_ai::agent::{Agent, DestParams, space};
 use rsf_ai::animal::env::Gait;
 use rsf_ai::math::V3;
 use rsf_ai::scientist::Voiceline;
-use rsf_ai::scientist::target::TargetEnv;
+use rsf_ai::scientist::rush::Ally;
+use rsf_ai::scientist::target::{Payload, TargetEnv};
 use rsf_ai::sense::allies::can_be_seen_at_from;
 use rsf_ai::senses::Senses;
 use rsf_ai::vision::{Sight, SightWorld, Status};
@@ -121,7 +122,24 @@ impl TargetEnv for Host {
     fn set_target(&mut self, id: u64) {
         let facts = ServerSight::new(&self.w, &self.ai).facts(id);
         self.parts.senses.try_set_target(facts.as_ref(), true, self.sense_now);
+    }
+    fn forget_noises(&mut self) {
         self.parts.detect.forget_all_noises();
+    }
+    fn simulate_sighting(&mut self, id: u64, at: V3) {
+        self.sighted(id, at);
+    }
+    fn perceived_allies(&mut self) -> Vec<Ally> {
+        self.allies()
+    }
+    fn trigger_rush(&mut self, ally: u64, payload: Payload) -> bool {
+        self.push(ally, payload)
+    }
+    fn line_occluded(&mut self, a: V3, b: V3) -> bool {
+        ServerSight::new(&self.w, &self.ai).line_occluded(a, b)
+    }
+    fn abandon_zone(&mut self) {
+        self.parts.zone.component.abandon_zone();
     }
     fn can_be_seen_at_from(&mut self, potential: V3, target: V3) -> bool {
         can_be_seen_at_from(&mut ServerSight::new(&self.w, &self.ai), potential, target)
@@ -183,5 +201,8 @@ impl TargetEnv for Host {
     fn set_shooting(&mut self, allow: bool, accurate: bool) {
         self.parts.gun.shooting.allow_shooting = allow;
         self.parts.gun.shooting.allow_being_accurate = accurate;
+    }
+    fn set_only_shoot_if_visible(&mut self, only: bool) {
+        self.parts.gun.shooting.only_shoot_if_target_is_visible = only;
     }
 }

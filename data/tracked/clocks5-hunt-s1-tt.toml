@@ -2044,3 +2044,43 @@ after = 155
 commit = "c4d002095"
 wave = "20270101-220853-stack-0103h"
 branches = ["stack-0103h"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "ad8f12276"
+wave = "20270101-225825-stack-0103i"
+branches = ["stack-0103i"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "ad8f12276"
+wave = "20270101-225825-stack-0103i"
+branches = ["stack-0103i"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "state≠"
+before = 45
+after = 50
+commit = "a89f9d4ba"
+wave = "20270101-232114-stack-0103j"
+branches = ["stack-0103j"]
+
+[[seen]]
+when = "2027-01-01"
+kind = "quarantine"
+metric = "payload≠"
+before = 102
+after = 155
+commit = "a89f9d4ba"
+wave = "20270101-232114-stack-0103j"
+branches = ["stack-0103j"]

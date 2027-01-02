@@ -6,6 +6,7 @@ pub mod graph;
 pub mod hide;
 pub mod patrol;
 pub mod peek;
+pub mod rush;
 pub mod stay;
 mod shoot_update;
 pub mod shooting;
@@ -44,6 +45,7 @@ pub enum Kind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Voiceline {
     Surprise = 1,
+    Push = 2,
     Hold = 4,
     Search = 6,
     Reload = 7,

@@ -104,6 +104,8 @@ pub struct DudFields {
     pub dud_chance: f32,
     pub fizzle_effect: Option<String>,
     pub item_to_give: Option<String>,
+    /// `becomeDudInWater`
+    pub in_water: bool,
 }
 
 /// What a weapon-related prefab declares; every block `None` for other prefabs.
@@ -222,6 +224,7 @@ impl WeaponPrefab {
             dud_chance: f(v, "dudChance", 0.4),
             fizzle_effect: s(v, "fizzleEffect"),
             item_to_give: s(v, "itemToGive").map(|r| ref_name(&r).to_owned()),
+            in_water: b(v, "becomeDudInWater", false),
         });
         let explosive = is("TimedExplosive").then(|| ExplosiveFields {
             timer_min: f(v, "timerAmountMin", 10.0),

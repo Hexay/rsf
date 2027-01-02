@@ -26,6 +26,8 @@ use crate::vehicle::ballista::mortar::calculate_desired_launch_velocity;
 use crate::vehicle::ballista::{Gun, ammo, pose};
 use crate::weapons::data::{BodyDef, ServerProjectileDef};
 use crate::weapons::flight::Body;
+use crate::world::height::{HeightMap, TERRAIN_HEIGHT, TERRAIN_Y};
+use crate::world::layers::{BiomeMap, SplatMap, TerrainLayers, TopologyMap};
 
 const MUZZLE: &str = "Yaw/siege_weapon_ballista_weapon_mount_rig/motion/Muzzle";
 const SHELL: u32 = 3_093_831_259;
@@ -188,6 +190,33 @@ fn a_cannon_fires_its_ammo_prefab_when_the_fuse_burns_down() {
     assert!((u::dot_v(v, fwd) - 100.0).abs() < 1e-3, "raised to minSpeed 100: {v:?}");
     assert!(!has(&b, RESERVED6) && !has(&b, RESERVED5));
     assert_eq!(b.state().magazine.contents, 0);
+}
+
+/// The whole synthetic map's water at `level`.
+fn flood(b: &mut Bal, level: f32) {
+    let data = vec![((level - TERRAIN_Y) / TERRAIN_HEIGHT * 32766.0) as i16; 4];
+    let layers = TerrainLayers {
+        size: 1000.0,
+        topology: TopologyMap::new(1, vec![0]).unwrap(),
+        biome: BiomeMap::new(1, vec![0; 5]).unwrap(),
+        splat: SplatMap::new(1, vec![0; 8]).unwrap(),
+        water: HeightMap::new(1000, 2, data),
+    };
+    b.h.sim.world_mut().insert_resource(layers);
+}
+
+#[test]
+fn a_cannon_wholly_under_water_cannot_be_lit() {
+    // its bounds reach from 0.136 m below its origin to 1.864 m above
+    for (above, lights) in [(1.5, true), (2.5, false)] {
+        let mut b = armed(Some("Cannon"), json!({"fuseLightTime": 1.0}), CANNONBALL);
+        b.mount();
+        ammo::admin_reload(b.h.sim.world_mut(), b.gun, 0);
+        let level = b.at.y + above;
+        flood(&mut b, level);
+        rpc(&mut b, REQUEST_LIGHT_FUSE, vec![]);
+        assert_eq!(has(&b, RESERVED6), lights, "water {above} m over its origin");
+    }
 }
 
 /// `site` pinned to one recorded call drawing `n` times from `seed`'s state; the draws it makes.

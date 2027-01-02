@@ -105,6 +105,8 @@ pub enum Invoke {
     BalloonScheduleOff,
     /// `DeployableSiegeExplosive.ActuallyExplode` (`vehicle::siege_explosive`)
     SiegeExplode,
+    /// `TimedExplosive.WaterCheck` (`weapons::explosive::water`)
+    ExplosiveWaterCheck,
     /// `AttackHelicopterTurret.RefreshGunState` outside lockstep (`vehicle::engine::turret`)
     HeliTurretRefresh,
     /// `DroppedItemContainer.RemoveMe` (`combat::drop_loot`)

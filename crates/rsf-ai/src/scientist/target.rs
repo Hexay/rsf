@@ -2,6 +2,7 @@
 //! (`Trans_*.EvaluateInternal`).
 
 use super::patrol::ScientistEnv;
+use super::rush::Ally;
 use super::{Leaf, Voiceline};
 use crate::animal::env::Gait;
 use crate::math::{self, V3};
@@ -53,8 +54,20 @@ pub trait TargetEnv: ScientistEnv {
     fn set_gait(&mut self, gait: Gait);
     /// `Agent.FindClosestEdge(positionNS, out hitNS)`'s `hitNS.position`.
     fn closest_edge(&mut self, p: V3) -> Option<V3>;
-    /// `Senses.TrySetTarget(entity)`, then `Senses.ForgetAllNoises()`.
+    /// `Senses.TrySetTarget(entity)`.
     fn set_target(&mut self, id: u64);
+    /// `Senses.ForgetAllNoises()`.
+    fn forget_noises(&mut self);
+    /// `Senses.SimulateSighting(entity, at)`.
+    fn simulate_sighting(&mut self, id: u64, at: V3);
+    /// `Senses.GetPerceivedAllies`, in its order.
+    fn perceived_allies(&mut self) -> Vec<Ally>;
+    /// `RushPositionTrans.Trigger(payload)` of `ally`; false when it has no `Scientist2FSM`.
+    fn trigger_rush(&mut self, ally: u64, payload: Payload) -> bool;
+    /// `Senses.IsLineOccluded(a, b, 1218519041)`.
+    fn line_occluded(&mut self, a: V3, b: V3) -> bool;
+    /// `NpcZoneComponent.AbandonZone`.
+    fn abandon_zone(&mut self);
     /// `Senses.CanBeSeenAtFrom`.
     fn can_be_seen_at_from(&mut self, potential: V3, target: V3) -> bool;
     /// `Shooting.CanShootFromAt`.
@@ -81,6 +94,8 @@ pub trait TargetEnv: ScientistEnv {
     fn allow_shooting(&mut self);
     /// `Shooting.AllowShooting = allow; Shooting.AllowBeingAccurate = accurate`.
     fn set_shooting(&mut self, allow: bool, accurate: bool);
+    /// `Shooting.OnlyShootIfTargetIsVisible`.
+    fn set_only_shoot_if_visible(&mut self, only: bool);
 }
 
 fn target_status(e: &mut impl TargetEnv) -> Option<Status> {

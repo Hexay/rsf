@@ -234,10 +234,13 @@ the eyes' direction. From DogFight it runs for cover (GoHide, `scientist/hide.rs
 walls first, the first one its target can't see; else a free cover point of its `AIInformationZone`
 (`sci2/cover.rs`, claims shared with the Gen1 brains); in the open it fails and fights on. In cover it crouches
 facing its target's way (StayInCover, `scientist/stay.rs`), and walks out to a spot it can shoot from after 5-10 s,
-another one than last time (PopOut, `scientist/peek.rs`). The states not ported
-(`Host::not_ported`: Search, Rush, Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
-Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs` (`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai
-`scientist_hide.rs`: the spots, their order and the facing in cover against a vanilla fight (data/vectors/server/sci2-hide).
+another one than last time (PopOut, `scientist/peek.rs`). A target out of sight that it has just shot down to half health, or that carries no real
+weapon, it rushes (`scientist/rush.rs`), sending the nearest ally that has a target along (`sci2/push.rs`); a target
+standing in water it doesn't. Heavies walk there and shoot on. The states not ported
+(`Host::not_ported`: Search, Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
+Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs` (`RUST_LOG=rsf_server::npc=debug` prints the states);
+rsf-ai `scientist_hide.rs`, `scientist_rush.rs`: the spots, their order, the facing in cover and the ally sent along
+against a vanilla fight (data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

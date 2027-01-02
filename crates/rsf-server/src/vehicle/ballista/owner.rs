@@ -8,6 +8,7 @@ use crate::entity::Networkable;
 use rustc_hash::FxHashSet;
 
 use crate::entity::net_cached::{net_cached, of_prefabs, with_query};
+use crate::truth::ballista_fields::GunKind;
 use crate::vehicle::{Vehicle, mount, prefab, track};
 
 /// Own `net_cached` slot (see its gotcha).
@@ -21,6 +22,16 @@ pub(super) fn owner(world: &World, e: Entity) -> Option<Entity> {
 /// `HasOwner()`: the gun is a `Ballista`'s.
 pub fn has_owner(world: &World, e: Entity) -> bool {
     owner(world, e).is_some()
+}
+
+/// port: BallistaGun.OwnerIsWaterlogged — its Ballista is; a Cannon or Mortar: itself wholly under water.
+/// port: Cannon.OwnerIsWaterlogged
+#[crate::probe::hit]
+pub(super) fn is_waterlogged(world: &World, e: Entity, kind: Option<GunKind>) -> bool {
+    if matches!(kind, Some(GunKind::Cannon | GunKind::Mortar)) {
+        return crate::vehicle::shore_drift::water_factor(world, e) >= 1.0;
+    }
+    owner(world, e).is_some_and(|o| crate::vehicle::siege::is_waterlogged(world, o))
 }
 
 /// port: BallistaGun.CanRotate — an owned gun while its Ballista is not stationary (`Reserved7`),
