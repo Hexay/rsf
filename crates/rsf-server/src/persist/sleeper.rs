@@ -159,9 +159,12 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     if let Some(m) = bp.modifiers.as_deref() {
         crate::modifiers::load(world, e, m, true);
     }
-    // A live window's sleepers had their modifiers sent before it, unless vanilla rebooted since.
+    // A live window's sleepers had their modifiers and containers sent before it, unless vanilla rebooted since.
     if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save && !p.notify.modifiers_unsent(bp.userid)) {
         crate::modifiers::get_mut(world, e).mark_sent();
+        if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
+            inv.containers.0.iter_mut().for_each(|c| drop(crate::loot::nested::take_dirty(c)));
+        }
     }
     if let Some(prev) = bp.previous_life.as_deref() {
         state(world, e).previous_life = Some(prev.clone());
