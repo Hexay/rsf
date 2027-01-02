@@ -2,15 +2,14 @@
 //! or reordered at one site moves only that site's later draws, never another's (the
 //! shared-generator shift that made unrelated regress entries move by 1–3).
 
-use std::collections::HashMap;
-
 use bevy_ecs::prelude::*;
+use rustc_hash::FxHashMap;
 
 use crate::sim::SimRng;
 
 /// `.1`: the world's stand-in while its draws are lent (`rand::lend::lend_detached`); a draw panics.
 #[derive(Resource, Debug, Default, Clone)]
-pub struct SimStreams(HashMap<String, SimRng>, bool);
+pub struct SimStreams(FxHashMap<String, SimRng>, bool);
 
 /// FNV-1a over the site name: stable across runs, builds and platforms (std's hasher is not).
 fn seed(site: &str) -> u64 {
@@ -21,7 +20,10 @@ impl SimStreams {
     /// `site`'s stream, created on its first draw.
     pub fn get(&mut self, site: &str) -> &mut SimRng {
         self.check(site);
-        self.0.entry(site.to_owned()).or_insert_with(|| SimRng::seeded(seed(site)))
+        if !self.0.contains_key(site) {
+            self.0.insert(site.to_owned(), SimRng::seeded(seed(site)));
+        }
+        self.0.get_mut(site).unwrap_or_else(|| unreachable!("inserted above"))
     }
 
     /// A copy of `site`'s stream as it stands (its first draws if it has none yet).

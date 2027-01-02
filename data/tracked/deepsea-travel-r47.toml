@@ -164,3 +164,23 @@ after = 1
 commit = "ad8f12276"
 wave = "20270101-225825-stack-0103i"
 branches = ["stack-0103i"]
+
+[[seen]]
+when = "2027-01-02"
+kind = "quarantine"
+metric = "payload≠"
+before = 0
+after = 1
+commit = "a0c18666d"
+wave = "20270102-013122-stack-0103o"
+branches = ["stack-0103o"]
+
+[[seen]]
+when = "2027-01-02"
+kind = "quarantine"
+metric = "payload≠"
+before = 0
+after = 1
+commit = "91884413e"
+wave = "nightly-20270102-023011"
+branches = []

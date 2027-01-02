@@ -22,7 +22,12 @@ pub struct Door {
     pub joint: Joint,
     /// Its GameObject's local poses below the ram, the last one the physics'.
     pub levels: Vec<Local>,
-    kinematic: bool,
+    pub(super) kinematic: bool,
+    pub(super) hinge: rsf_physx::hinge::Hinge,
+    /// The joint's breakForce and breakTorque, which a ram sets alike.
+    pub(super) break_force: f32,
+    /// `BatteringRam.lastDoorMovingTime`'s zero (`ram_hinge`).
+    pub(super) moving_at: f32,
     /// Whether a step has moved it since it joined.
     pub moved: bool,
     /// Whether its vehicle has CarPhysics' substeps.
@@ -41,6 +46,12 @@ impl Door {
     pub(super) fn configure_substeps(&mut self) {
         self.veh.set_substeps(1000.0, 1, 1);
         self.configured = true;
+    }
+
+    /// `doorJoint.breakForce` and `breakTorque`
+    pub(super) fn set_break(&mut self, force: f32) {
+        self.break_force = force;
+        self.joint.set_break(force, force);
     }
 
     pub(super) fn forget_wheel_ids(&mut self) {
@@ -101,8 +112,7 @@ fn body(world: &World, ram: Entity, hinge: &ChildHinge, chain: &[Local]) -> Resu
 }
 
 /// The door (`collisionDetectionMode` Discrete) of `ram`, whose actor is `ram_id`; `rigs`: its wheels', levels from the ram's root.
-/// TODO(exact): a loaded ram's door starts at the prefab's closed pose, OpenDoor (`useSpring` off, the impulse) and the
-/// break forces are not simulated.
+/// TODO(exact): a door that joins open (a replay's start, a rebuilt ram) starts at the prefab's closed pose and falls again.
 pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHinge, rigs: &[WheelRig], asleep: bool) -> Result<(Door, Vec<f32>), String> {
     let ram_chain = crate::vehicle::ballista::pose::entity_chain(world, ram);
     let levels: Vec<Local> = hinge.levels.iter().map(local).collect();
@@ -136,7 +146,9 @@ pub(super) fn add(world: &mut World, ram: Entity, ram_id: u32, hinge: &ChildHing
         return Err("door joint setup failed".into());
     };
     let sprung = wheels.iter().map(|w| w.sprung_mass).collect();
-    Ok((Door { id, veh, joint, levels, kinematic: false, moved: false, configured: false, ids: Default::default() }, sprung))
+    let (hinge, break_force) = (hinge.joint, hinge.joint.break_force);
+    let door = Door { id, veh, joint, levels, kinematic: false, hinge, break_force, moving_at: 0.0, moved: false, configured: false, ids: Default::default() };
+    Ok((door, sprung))
 }
 
 /// The door's local pose from its actor's, after the ram's own Transform was written.

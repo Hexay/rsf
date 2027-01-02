@@ -85,6 +85,48 @@ fn a_reparented_entity_gets_vanillas_local_scale() {
     assert_eq!(x(w), [0x3f80_0001; 2], "freed: the old lossyScale");
 }
 
+/// out/botfarm/accept-silent-v2, a player teleported while on a tugboat: told the target, then put where the boat's Transform reads it back.
+#[test]
+fn a_teleport_off_a_parent_lands_where_the_parents_space_reads_it_back() {
+    let (mut h, _, a, host, _) = setup();
+    let to = Vec3::new(440.0, 9.750_955, 362.0);
+    let w = h.sim.world_mut();
+    *w.get_mut::<Transform>(host).unwrap() = Transform { position: Vec3::new(-523.7, 1.37, -611.3), rotation: Vec3::new(1.3, 77.7, -0.6) };
+    let local = crate::parent::to_local(w, host, to.into());
+    let back: Vec3 = crate::parent::to_world(w, host, local).into();
+    assert_ne!(back, to, "this pose rounds");
+    crate::entity::antihack::teleport(w, a, to);
+    assert_eq!(position_of(&h, a), back);
+    crate::parent::set_parent(h.sim.world_mut(), a, None);
+    assert_eq!(position_of(&h, a), back);
+    let path = h.sim.world().get::<AntiHack>(a).unwrap().state.path.points().to_vec();
+    assert!(path.iter().all(|&p| (p - rsf_physics::Vec3::from(to)).length() < 1e-3), "{path:?}");
+    assert!(path.iter().any(|&p| Vec3::from(p) != back), "the path leaves through the matrix: {path:?}");
+}
+
+/// out/botfarm/accept-everyday-v6e #50, a player teleported out of a balloon's basket: vanilla's position under the balloon,
+/// in the snapshot once out, and forced from the tick path. The wire has the balloon's rotation as angles only; every
+/// quaternion that shows them and gives the first position gives the second too, this one all three.
+#[test]
+fn a_teleport_out_of_a_balloon_gives_vanillas_three_positions() {
+    use crate::entity::bounds::StoredRotation;
+    let vec = |v: [u32; 3]| Vec3::new(f32::from_bits(v[0]), f32::from_bits(v[1]), f32::from_bits(v[2]));
+    let of = |v: Vec3| [v.x, v.y, v.z].map(f32::to_bits);
+    let [x, y, z, r] = [0x3a84_234c, 0x3f7f_5b27, 0xbd90_73cf, 0xbbe3_fe03].map(f32::from_bits);
+    let q = rsf_physics::quat(x, y, z, r);
+    let stored = StoredRotation { q, euler: crate::math::unity::euler_angles(q).into() };
+    assert_eq!(of(stored.euler), [0x4101_6969, 0x4334_cfc1, 0x3e31_5955]);
+    let (mut h, _, a, host, _) = setup();
+    let w = h.sim.world_mut();
+    w.entity_mut(host).insert((Transform { position: vec([0xc383_009f, 0x40a5_174a, 0x43e5_7e6e]), rotation: stored.euler }, stored));
+    crate::entity::antihack::teleport(w, a, vec([0xc36c_0000, 0x406c_07b1, 0x43c8_0000]));
+    assert_eq!(of(crate::parent::of(w, a).unwrap().local.into()), [0xc1d6_895d, 0x40db_e27f, 0x4268_f31d]);
+    crate::parent::set_parent(w, a, None);
+    assert_eq!(of(position_of(&h, a)), [0xc36c_0001, 0x406c_07ae, 0x43c8_0000]);
+    let path = h.sim.world().get::<AntiHack>(a).unwrap().state.path.points().to_vec();
+    assert_eq!(of((*path.last().unwrap()).into()), [0xc36c_0000, 0x406c_07b0, 0x43c8_0000]);
+}
+
 #[test]
 fn a_parented_player_moves_in_its_parents_space_and_follows_it() {
     let (mut h, mut s, a, host, spawn) = setup();

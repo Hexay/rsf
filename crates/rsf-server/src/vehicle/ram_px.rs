@@ -16,7 +16,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     rsf_vehicle::terrain::fixed_update(env, v);
     super::car_px::fixed_update(env, v);
     rsf_vehicle::ram::engine_check(env, v);
-    // TODO(exact): a broken door joint's gib (`Reserved15`, SpawnDoorGib)
+    super::ram_door::check_joint(env.world, env.e);
     car_door::follow_state(env.world, env.e);
     rsf_vehicle::ram::burn_fuel(env, v);
 }

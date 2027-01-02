@@ -156,6 +156,8 @@ mod dive_buoys;
 mod map_prefabs;
 mod map_scene;
 mod shore_map;
+mod cargo_map;
+mod fill_cost;
 mod npc_scene_navmesh;
 mod mugshots;
 mod server_emoji;

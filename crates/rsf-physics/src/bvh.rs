@@ -1,6 +1,10 @@
 //! A static bounding-volume hierarchy over item boxes: median split on the longest centroid axis,
 //! flat node array, front-to-back ray traversal with a shrinking reach.
 
+mod masks;
+
+pub use masks::LayerMasks;
+
 use crate::math::{Aabb, Vec3, inverse_dir};
 
 const LEAF_SIZE: usize = 4;
@@ -113,6 +117,19 @@ impl Bvh {
         dir: Vec3,
         t_max: f32,
         inflate: f32,
+        visit: impl FnMut(u32, f32) -> Option<f32>,
+    ) {
+        self.ray_in(|_| true, origin, dir, t_max, inflate, visit);
+    }
+
+    /// [`Self::ray`] past the nodes `open` refuses.
+    fn ray_in(
+        &self,
+        open: impl Fn(u32) -> bool,
+        origin: Vec3,
+        dir: Vec3,
+        t_max: f32,
+        inflate: f32,
         mut visit: impl FnMut(u32, f32) -> Option<f32>,
     ) {
         if self.nodes.is_empty() {
@@ -120,8 +137,11 @@ impl Bvh {
         }
         let inv = inverse_dir(dir);
         let mut reach = t_max;
-        let entry = |n: &Node, reach: f32| n.bounds.expand(inflate).ray_entry(origin, inv, reach);
-        if entry(&self.nodes[0], reach).is_none() {
+        let entry = |i: u32, reach: f32| {
+            let at = self.nodes[i as usize].bounds.expand(inflate).ray_entry(origin, inv, reach)?;
+            open(i).then_some(at)
+        };
+        if entry(0, reach).is_none() {
             return;
         }
         let mut stack = [(0u32, 0.0f32); STACK];
@@ -142,8 +162,7 @@ impl Bvh {
                 continue;
             }
             let (l, r) = (node.first, node.first + 1);
-            let tl = entry(&self.nodes[l as usize], reach);
-            let tr = entry(&self.nodes[r as usize], reach);
+            let (tl, tr) = (entry(l, reach), entry(r, reach));
             // Push the farther child first so the nearer one is popped next.
             let mut push = |i: u32, t: f32| {
                 if top < STACK {
@@ -168,7 +187,12 @@ impl Bvh {
     }
 
     /// Visits every item of every leaf whose box intersects `query` (a superset of the items that do).
-    pub fn query(&self, query: &Aabb, mut visit: impl FnMut(u32)) {
+    pub fn query(&self, query: &Aabb, visit: impl FnMut(u32)) {
+        self.query_in(|_| true, query, visit);
+    }
+
+    /// [`Self::query`] past the nodes `open` refuses.
+    fn query_in(&self, open: impl Fn(u32) -> bool, query: &Aabb, mut visit: impl FnMut(u32)) {
         if self.nodes.is_empty() {
             return;
         }
@@ -177,7 +201,7 @@ impl Bvh {
         while top > 0 {
             top -= 1;
             let node = self.nodes[stack[top] as usize];
-            if !node.bounds.intersects(query) {
+            if !node.bounds.intersects(query) || !open(stack[top]) {
                 continue;
             }
             if node.count > 0 {

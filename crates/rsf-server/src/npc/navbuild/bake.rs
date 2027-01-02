@@ -1,6 +1,6 @@
-//! The default navmesh of a map nobody baked (`RustNavigation.RebuildDefaultNavmesh`): every tile, row by
-//! row, built by the workers while the server runs; the sim thread only lists the entities for them
-//! (`around`). The tiles land in the order they were asked for, whatever order the workers finish in.
+//! Tiles built by the workers while the server runs: those asked for on a live server, and on a map nobody baked
+//! the whole default navmesh, row by row (`RustNavigation.RebuildDefaultNavmesh`). The sim thread only lists the
+//! entities for them (`around`) and lands them in the order they were asked for, whatever order the workers finish in.
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
@@ -12,6 +12,7 @@ use rsf_nav::build::params::{Bounds, BuildParams, Grid, Payload};
 use rsf_nav::build::tile::Fail;
 
 use super::around::Around;
+use super::indnav::{IndMesh, IndNavs, NavTile};
 use super::progress::Progress;
 use super::worker::{Ctx, Done, Job, Workers};
 
@@ -59,13 +60,21 @@ pub fn default_payload(size: f32) -> Payload {
 /// What the queue lends the bake for a tick.
 pub struct Parts<'a> {
     pub grid: &'a Grid,
+    pub ind: &'a IndNavs,
     pub inputs: &'a super::MapInputs,
     pub lib: &'a rsf_physics::library::ColliderLibrary,
 }
 
+impl Parts<'_> {
+    /// The default navmesh's grid (`None`) or independent `nav`'s.
+    pub fn grid_of(&self, nav: Option<usize>) -> &Grid {
+        nav.map_or(self.grid, |i| &self.ind.0[i].grid)
+    }
+}
+
 /// A tile in line, and how often it had been asked for again or cancelled by then: its place counts while that
 /// still holds. Taking an old place out of the line would cost a walk of the whole line for each tile.
-type Waiting = ([i32; 2], u32);
+type Waiting = (NavTile, u32);
 
 #[derive(Default)]
 struct Asked {
@@ -84,9 +93,9 @@ pub struct Bake {
     /// Tiles asked for again since.
     again: VecDeque<Waiting>,
     /// The tiles asked for again or cancelled.
-    asked: HashMap<[i32; 2], Asked>,
+    asked: HashMap<NavTile, Asked>,
     /// The map's tiles not built once yet (`wasBuiltOnce`): the last one's landing makes the navmesh built.
-    missing: HashSet<[i32; 2]>,
+    missing: HashSet<NavTile>,
     held: Option<Job>,
     next: u64,
     landing: u64,
@@ -96,11 +105,16 @@ pub struct Bake {
 }
 
 impl Bake {
-    pub fn start(ctx: Ctx, tiles: Vec<[i32; 2]>) -> Self {
-        tracing::info!("navbuild: building the map's navmesh in the background, {} tiles", tiles.len());
-        ctx.nav.set_built(tiles.is_empty());
+    /// Without `tiles` the navmesh is a loaded one, and only what is asked for later gets built.
+    pub fn start(ctx: Ctx, tiles: Vec<NavTile>) -> Self {
+        if !tiles.is_empty() {
+            tracing::info!("navbuild: building the map's navmesh in the background, {} tiles", tiles.len());
+        }
+        let missing: HashSet<NavTile> = tiles.iter().copied().filter(|t| t.0.is_none()).collect();
+        ctx.nav.set_built(missing.is_empty());
         Self {
-            missing: tiles.iter().copied().collect(),
+            awake: tiles.is_empty(),
+            missing,
             workers: Workers::start(ctx),
             progress: Progress::new(tiles.len()),
             order: tiles.into_iter().map(|t| (t, 0)).collect(),
@@ -112,7 +126,6 @@ impl Bake {
             next: 0,
             landing: 0,
             parked: BTreeMap::new(),
-            awake: false,
         }
     }
 
@@ -122,25 +135,25 @@ impl Bake {
     }
 
     /// Cancels `t`'s pending build and queues it last.
-    pub fn request(&mut self, t: [i32; 2]) {
+    pub fn request(&mut self, t: NavTile) {
         let times = self.cancel(t);
         self.again.push_back((t, times));
     }
 
     /// Cancels `t`'s pending build: it has failed.
-    pub fn drop_tile(&mut self, nav: &NavMesh, t: [i32; 2]) {
+    pub fn drop_tile(&mut self, nav: &NavMesh, t: NavTile) {
         self.cancel(t);
         self.mark_built(nav, t);
     }
 
     /// `RustNavmesh.MarkTileAsBuilt`'s `numBuiltTiles` (the versions are `NavMesh::bump`'s).
-    fn mark_built(&mut self, nav: &NavMesh, t: [i32; 2]) {
+    fn mark_built(&mut self, nav: &NavMesh, t: NavTile) {
         if self.missing.remove(&t) && self.missing.is_empty() {
             nav.set_built(true);
         }
     }
 
-    fn cancel(&mut self, t: [i32; 2]) -> u32 {
+    fn cancel(&mut self, t: NavTile) -> u32 {
         let a = self.asked.entry(t).or_default();
         *a = Asked { times: a.times + 1, job: None };
         a.times
@@ -151,7 +164,7 @@ impl Bake {
     }
 
     /// Lands what is finished, then lists and hands out more, both within the tick's budget. The tiles added.
-    pub fn tick(&mut self, world: &mut World, nav: &mut NavMesh, parts: &Parts<'_>) -> Vec<[i32; 2]> {
+    pub fn tick(&mut self, world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], parts: &Parts<'_>) -> Vec<NavTile> {
         // BootstrapBuildNavMesh's WaitUntil
         self.awake |= crate::npc::ai_move(world);
         if !self.awake {
@@ -159,7 +172,7 @@ impl Bake {
         }
         let t = Instant::now();
         let more = !(self.order.is_empty() && self.again.is_empty());
-        let added = self.land(nav, if more { ADD_TILE_BUDGET - COLLECT_BUDGET } else { ADD_TILE_BUDGET });
+        let added = self.land(nav, ind, if more { ADD_TILE_BUDGET - COLLECT_BUDGET } else { ADD_TILE_BUDGET });
         let landing = t.elapsed();
         self.hand_out(world, parts);
         self.progress.tick([landing, t.elapsed() - landing], added.len());
@@ -169,7 +182,7 @@ impl Bake {
 
     /// Lands results in order until the next one, at the cost per byte of those before it, would pass
     /// `budget` (vanilla looks only after each).
-    fn land(&mut self, nav: &mut NavMesh, budget: Duration) -> Vec<[i32; 2]> {
+    fn land(&mut self, nav: &mut NavMesh, ind: &mut [IndMesh], budget: Duration) -> Vec<NavTile> {
         while let Some(d) = self.workers.take() {
             self.parked.insert(d.seq, d);
         }
@@ -185,7 +198,7 @@ impl Bake {
                 continue;
             }
             bytes += len;
-            if land(nav, tile, &result) {
+            if land(nav, ind, tile, &result) {
                 added.push(tile);
             }
             self.mark_built(nav, tile);
@@ -203,13 +216,14 @@ impl Bake {
                     return;
                 }
             } else if let Some(&first) = self.order.front() {
-                if !self.counts(&first) {
+                let tile = first.0;
+                let removed = tile.0.is_some_and(|i| parts.ind.0[i].removed);
+                if removed || !self.counts(&first) {
                     self.order.pop_front();
                     continue;
                 }
-                let tile = first.0;
                 if self.around.is_none() {
-                    let tiles: Option<Vec<[i32; 2]>> = (!self.whole_map).then(|| self.order.iter().filter(|w| self.counts(w)).map(|w| w.0).collect());
+                    let tiles: Option<Vec<NavTile>> = (!self.whole_map).then(|| self.order.iter().filter(|w| self.counts(w)).map(|w| w.0).collect());
                     self.around = Some(Arc::new(Around::begin(world, parts, tiles.as_deref())));
                 }
                 let Some(around) = &mut self.around else { return };
@@ -217,7 +231,7 @@ impl Bake {
                 if Arc::get_mut(around).is_none_or(|a| a.go_on(world, parts)) {
                     let around = around.clone();
                     self.order.pop_front();
-                    self.held = Some(self.job(tile, around));
+                    self.held = Some(self.job(tile, parts, around));
                 }
             } else if self.again.is_empty() {
                 self.around = None;
@@ -229,18 +243,22 @@ impl Bake {
         }
     }
 
-    fn job(&mut self, tile: [i32; 2], around: Arc<Around>) -> Job {
+    fn job(&mut self, tile: NavTile, parts: &Parts<'_>, around: Arc<Around>) -> Job {
         let seq = self.next;
         self.next += 1;
         if let Some(a) = self.asked.get_mut(&tile) {
             a.job = Some(seq);
         }
-        Job { seq, tile, around }
+        let force_hi = tile.0.is_some_and(|i| parts.ind.0[i].force_hi_res);
+        Job { seq, tile, grid: *parts.grid_of(tile.0), force_hi, around }
     }
 }
 
 /// `AddTile`, or `FailTile` for a failed build. Whether the tile is there now.
-fn land(nav: &mut NavMesh, [tx, ty]: [i32; 2], result: &Result<Vec<u8>, Fail>) -> bool {
+fn land(nav: &mut NavMesh, ind: &mut [IndMesh], (n, [tx, ty]): NavTile, result: &Result<Vec<u8>, Fail>) -> bool {
+    if let Some(i) = n {
+        return ind.get_mut(i).is_some_and(|m| m.land([tx, ty], result.as_deref().ok())) && result.is_ok();
+    }
     match result {
         Ok(data) => nav.add_tile(tx, ty, data),
         Err(_) => {

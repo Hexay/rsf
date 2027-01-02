@@ -113,6 +113,7 @@ impl Sim {
         crate::occlusion::install(&mut world);
         let mut physics = content.physics.take().unwrap_or_else(Physics::empty);
         physics.server_preprocess(&content.truth.prefabs);
+        crate::events::cargo::data::install(&mut world, &physics, &content.truth.pool);
         world.insert_resource(physics);
         if let Some(sav) = &content.save {
             if crate::determinism::start::holds_load(&world.resource::<ServerConfig>().determ, &content.pins) {

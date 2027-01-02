@@ -13,6 +13,7 @@ use rsf_physics::library::ColliderLibrary;
 use super::MapInputs;
 use super::around::{Around, tile_box};
 use super::collect::Collected;
+use super::indnav::NavTile;
 use super::statics::{Kind, Mesh};
 
 /// `RustNav.numThreads`.
@@ -22,22 +23,24 @@ const WAITING: usize = 64;
 
 /// What a tile build reads besides its own sources; none of it changes while workers run.
 pub struct Ctx {
+    /// Any navmesh: a build asks it for the library alone.
     pub nav: NavMesh,
-    pub grid: Grid,
     pub inputs: Arc<MapInputs>,
     pub lib: Arc<ColliderLibrary>,
-    pub deep: Arc<Vec<i16>>,
 }
 
 pub struct Job {
     pub seq: u64,
-    pub tile: [i32; 2],
+    pub tile: NavTile,
+    /// Its navmesh's grid and `ForceHiRes`.
+    pub grid: Grid,
+    pub force_hi: bool,
     pub around: Arc<Around>,
 }
 
 pub struct Done {
     pub seq: u64,
-    pub tile: [i32; 2],
+    pub tile: NavTile,
     pub result: Result<Vec<u8>, Fail>,
 }
 
@@ -110,11 +113,12 @@ fn run(ctx: &Ctx, todo: &Mutex<Receiver<Job>>, tx: &Sender<Done>) {
     yield_to_the_sim();
     loop {
         let job = todo.lock().unwrap_or_else(PoisonError::into_inner).recv();
-        let Ok(Job { seq, tile, around }) = job else { return };
+        let Ok(Job { seq, tile, grid, force_hi, around }) = job else { return };
         let built = catch_unwind(AssertUnwindSafe(|| {
-            let aabb = tile_box(&ctx.grid, tile);
-            let got = around.tile(&ctx.lib, &aabb).over(ctx.inputs.statics_touching(&ctx.lib, &aabb), &ctx.inputs, &aabb);
-            build(&ctx.nav, &ctx.grid, &ctx.inputs, &ctx.lib, &ctx.deep, Knobs::default(), tile, &got)
+            let aabb = tile_box(&grid, tile.1);
+            let mut got = around.tile(&ctx.lib, &aabb).over(ctx.inputs.statics_touching(&ctx.lib, &aabb), &ctx.inputs, &aabb);
+            got.hi_res |= force_hi;
+            build(&ctx.nav, &grid, &ctx.inputs, &ctx.lib, &around.deep, Knobs::default(), tile.1, &got)
         }));
         let result = built.unwrap_or_else(|_| {
             tracing::error!("navbuild: tile {tile:?} panicked");

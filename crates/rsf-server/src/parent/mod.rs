@@ -12,7 +12,10 @@ pub mod disk;
 pub(crate) mod host_gone;
 mod moved;
 pub mod rotation;
+mod space;
 pub mod trigger;
+
+pub use space::{to_local, to_world};
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3};
@@ -38,16 +41,6 @@ pub struct Parent {
 /// The parent's `localToWorldMatrix` as a pose (scale is not modelled).
 pub fn frame(world: &World, parent: Entity) -> (PVec3, Quat) {
     world_frame(world, parent)
-}
-
-pub fn to_world(world: &World, parent: Entity, local: PVec3) -> PVec3 {
-    let (p, q) = frame(world, parent);
-    p + q.rotate(local)
-}
-
-pub fn to_local(world: &World, parent: Entity, pos: PVec3) -> PVec3 {
-    let (p, q) = frame(world, parent);
-    q.rotate_inv(pos - p)
 }
 
 pub fn of(world: &World, player: Entity) -> Option<Parent> {
@@ -152,12 +145,8 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
 /// space (world when none) in the new one's.
 #[crate::probe::hit]
 fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: Option<Entity>) {
-    let Some(path) = world.get::<AntiHack>(player).map(|a| a.state.path.points().to_vec()) else { return };
-    let moved: Vec<PVec3> = path
-        .into_iter()
-        .map(|p| old.map_or(p, |o| to_world(world, o, p)))
-        .map(|p| new.map_or(p, |n| to_local(world, n, p)))
-        .collect();
+    let Some(mut moved) = world.get::<AntiHack>(player).map(|a| a.state.path.points().to_vec()) else { return };
+    space::rebase(world, &mut moved, old, new);
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
         ah.state.path = rsf_antihack::path::TickPath::from_points(&moved);
     }

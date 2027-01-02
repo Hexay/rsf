@@ -144,7 +144,7 @@ impl StaticTree {
                     if nodes.len() <= i {
                         nodes.resize(i + 1, B2Node::default());
                     }
-                    nodes[i] = B2Node { min: [b[0], b[1], b[2]], max: [b[3], b[4], b[5]], c1, c2, parent, height, flags };
+                    nodes[i] = B2Node { layers: 0, min: [b[0], b[1], b[2]], max: [b[3], b[4], b[5]], c1, c2, parent, height, flags };
                 }
                 Some("leaf") => {
                     let node: u32 = num(f.next())?;
@@ -164,7 +164,7 @@ impl StaticTree {
             }
         }
         let root = root.ok_or("no pruner line")?;
-        let tree = B2Tree::from_nodes(nodes, root);
+        let mut tree = B2Tree::from_nodes(nodes, root);
         let mut marks: Vec<Leaf> = tree.nodes.iter().map(|n| if n.is_leaf() { Leaf::Skip } else { Leaf::Inner }).collect();
         let mut stats = TreeStats { leaves: leaves.len(), ..Default::default() };
         let mut grid: HashMap<Cell, Vec<u32>> = HashMap::new();
@@ -194,6 +194,9 @@ impl StaticTree {
                 stats.unmatched += 1;
                 Leaf::Skip
             };
+            if marks[l.node as usize] != Leaf::Skip {
+                tree.set_layers(l.node as i32, crate::layers::bit(l.layer));
+            }
         }
         let outside: Vec<bool> = used.iter().map(|u| !u).collect();
         stats.statics_outside = outside.iter().filter(|o| **o).count();

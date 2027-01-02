@@ -21,6 +21,8 @@ fn per_world_missing_names_each_absent_file() {
     assert_eq!(names(3000, 8).len(), all.len() - 8, "so are its spawn groups, radiation, monuments, safe zones, power access points and spawn points");
     std::fs::write(dir.join("validbounds.json"), "").unwrap();
     assert_eq!(names(3000, 8).len(), all.len() - 9, "any map's bounds do");
+    std::fs::write(dir.join("cargoprefabs.json"), "").unwrap();
+    assert_eq!(names(3000, 7), [""; 0], "the cargo ship's path is worked out");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

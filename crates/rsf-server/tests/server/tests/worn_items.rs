@@ -6,11 +6,14 @@ use std::time::Duration;
 use bevy_ecs::prelude::*;
 use rsf_net::Packet;
 
-use super::car_lift_car::{LOCKER, content, id, spawn};
+use super::car_lift_car::{LOCKER, METAL, content, id, spawn};
 use super::damage_fixture::{Fight, HELMET, JACKET, player};
 use super::harness::packets;
+use super::inventory::updates;
 use crate::console_args::Args;
 use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
+use crate::item::ItemContainer;
+use crate::item::container::Accept;
 use crate::item::moves::{MAIN, WEAR};
 use crate::loot::LootInventory;
 use crate::math::Vec3;
@@ -116,6 +119,38 @@ fn a_worn_item_moved_into_a_machine_is_gone_for_the_other_player() {
     let (a, machine) = (s.a, s.locker());
     let sent = s.seen(|w| crate::deployable::display::vending_items::move_items_into_container(w, a, JACKET, 1, machine));
     assert_eq!((sent, s.worn()), (1, vec![]));
+}
+
+/// `SendUpdatedInventory`: the main inventory is its owner's alone, the belt is everyone's (`antihack.hotbar_network_mode` 0),
+/// the worn items go out without what is in them. A sleeper has no owner to send to.
+#[test]
+fn the_others_get_neither_the_main_inventory_nor_what_is_in_a_worn_item() {
+    for asleep in [false, true] {
+        let mut s = Scene::new();
+        let (a, jacket) = (s.a, s.jacket);
+        let inside = crate::item_create::create(s.w(), METAL, 3).unwrap();
+        let mut inv = s.w().get_mut::<PlayerInventory>(a).unwrap();
+        let i = inv.containers.0[WEAR].find(jacket).unwrap();
+        let mut pocket = ItemContainer::server_initialize(0, 4, 0, 0, Accept::Any);
+        pocket.insert(inside).unwrap();
+        inv.containers.0[WEAR].items[i].contents = Some(Box::new(pocket));
+        if asleep {
+            s.f.h.disconnect(1);
+            s.stop_updates();
+        }
+        s.f.h.advance(Duration::from_millis(5));
+        for c in &mut s.w().get_mut::<PlayerInventory>(a).unwrap().containers.0 {
+            c.dirty = true;
+        }
+        crate::entity::player_inv_events::on_clothing_changed(s.w(), a);
+        let out = s.f.h.advance(Duration::from_millis(40));
+        let pockets = |conn| -> Vec<(i32, bool)> {
+            let full = |c: &rsf_proto::generated::protobuf::ItemContainer| c.contents.iter().any(|i| i.contents.is_some());
+            updates(&out, conn).iter().map(|u| (u.r#type, u.container.iter().any(full))).collect()
+        };
+        assert_eq!(pockets(2), [(1, false), (2, false)], "asleep {asleep}");
+        assert_eq!(pockets(1), if asleep { vec![] } else { vec![(0, false), (1, false), (2, true)] });
+    }
 }
 
 /// A sleeps, looted by B: what B is sent of A's containers after `act` on the jacket.
