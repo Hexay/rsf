@@ -78,6 +78,25 @@ fn guards_leave_each_other_alone() {
     assert!(fought.is_empty(), "attacked: {fought:?}");
 }
 
+/// NPCTeam_Scientist attacks players and its `attackers`, no other team. Its bullets go through an animal
+/// (`BaseProjectile.ServerUse`).
+#[test]
+#[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]
+fn a_guard_leaves_a_bear_alone_until_it_hurts_it() {
+    const BEAR: Victim = Victim::Npc("assets/rust.ai/agents/bear/bear.prefab");
+    let mut combat = Vec::new();
+    let done = arena().damage(PLAIN, BEAR, 12.0, 8.0, |w, bear| {
+        let npc = guard(w);
+        combat.push(crate::base::flags::has(w, npc, crate::base::flags::RESERVED3));
+        if combat.len() == 120 {
+            crate::combat::hurt_call::hurt_amount(w, npc, 1.0, crate::combat::damage::BITE, Some(bear), false);
+        }
+    });
+    assert!(!combat[..120].contains(&true), "left alone");
+    assert!(combat[120..].contains(&true), "fights back");
+    assert_eq!(done, 0.0);
+}
+
 /// Hit once from 20 m behind, by a player it hasn't noticed.
 #[test]
 #[ignore = "needs out/m2-26139947-2000, out/truth/26139947, out/physics/26139947 and libRustNative.so"]

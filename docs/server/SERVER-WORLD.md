@@ -35,8 +35,10 @@ a step late like `parent::trigger`, stored on `Player::safe_zones` / `Vehicle::s
 `in_safe_zone` = `BaseEntity.InSafeZone` (plus `PassesHeightChecks`). BaseNPC2's bounds form:
 `safe_zones::is_bounds_inside`. Wired: patrol heli new targets, Bradley targets, the sub's
 torpedo (driver), the attack heli's gunner view and `Reserved10` (re-evaluated on a safe zone
-enter/leave only), `BaseHelicopter.OnDied` fireballs, a sleeper's `ScheduledDeath` (`entity/scheduled_death.rs`). Not ported:
-`TriggerSafeZoneOverride` combat zones, the player-side effects (hostile timers, weapon rules). The truth fields `position`,
+enter/leave only), `BaseHelicopter.OnDied` fireballs, a sleeper's `ScheduledDeath` (`entity/scheduled_death.rs`),
+damage and hostility (`combat/safe_zone.rs`), weapons (none drawn in a zone; 8 s with one in hand: `entity/hostility.rs`),
+looting other players' things (`combat/safe_zone_loot.rs`).
+Not ported: `TriggerSafeZoneOverride` combat zones, hostile warning zones. The truth fields `position`,
 `rotation`, `lossyScale`, `maxDepth`, `maxAltitude`, `sphereRadius`/`boxCenter`+`boxSize`
 default (bounds centre, identity, 1, 20, −1, world radius) on an older dump.
 

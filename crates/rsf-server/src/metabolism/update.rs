@@ -124,6 +124,8 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let env = late_temperature(world, e);
     let mut comfort_target = current_comfort(world, e);
     crate::emit::live::player::update_workbench_flags(world, e);
+    let in_zone = crate::entity::player_flags::in_safe_zone(world, e);
+    crate::entity::sash::set_player_flag(world, e, crate::entity::player_flags::pf::SAFE_ZONE, in_zone);
     let (cold, waterproof) = clothing(world, e);
     let since_attacked = seconds_since_attacked(world, e);
     let (speed, speed_2d) = speeds(world, e);

@@ -7,6 +7,7 @@
 use bevy_ecs::prelude::*;
 
 use super::drop_container::{is_drop, reset_removal_time};
+use super::safe_zone_loot::{self, CANT_LOOT_SAFE_ZONE};
 use crate::base::flags::{self, RESERVED1, RESERVED2};
 use crate::entity::player::Player;
 use crate::entity::Networkable;
@@ -14,13 +15,10 @@ use crate::loot::LootInventory;
 use crate::loot::panel::{RPC_OPEN_LOOT, clear, open_panel, send_update, set_open, start_looting};
 use crate::loot::pickup::can_interact;
 use crate::truth::Prefabs;
+use crate::world::safe_zone_trigger::entity_in_safe_zone;
 
 /// `BaseEntity.Flags.Open`.
 const OPEN: i32 = 8;
-/// `PlayerCorpse.CantLootSafeZoneError`.
-const CANT_LOOT_SAFE_ZONE: crate::building::errors::Phrase = ("error_cantlootsafezone", "Cannot loot other players in safe zones");
-/// `player.adminsafezonelooting` (default).
-const ADMIN_SAFE_ZONE_LOOTING: bool = false;
 /// `ItemOwnershipPhrases.LootedPhrase`.
 const LOOTED: &str = "ownership.looted";
 
@@ -85,13 +83,11 @@ pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) {
 fn on_start_being_looted(world: &mut World, drop: Entity, player: Entity) -> bool {
     let owner = world.get::<super::drop_container::DroppedItemContainer>(drop).map_or(0, |d| d.player_steam_id);
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let admin = ADMIN_SAFE_ZONE_LOOTING && crate::deployable::signs::access::is_admin(world, player);
-    let in_zone = crate::world::safe_zone_trigger::in_safe_zone(world, player) || crate::world::safe_zone_trigger::entity_in_safe_zone(world, drop);
-    if owner != 0 && !admin && in_zone && userid != owner {
+    if owner != 0 && safe_zone_loot::refuses_looter(world, player, owner, entity_in_safe_zone(world, drop)) {
         crate::building::errors::show_toast(world, player, CANT_LOOT_SAFE_ZONE, &[]);
         return false;
     }
-    if !admin && fields(world, drop).is_some_and(|f| f.only_owner_loot) && userid != owner {
+    if !safe_zone_loot::admin_loots(world, player) && fields(world, drop).is_some_and(|f| f.only_owner_loot) && userid != owner {
         return false;
     }
     if world.get::<FirstLooted>(drop).is_none() {

@@ -157,7 +157,7 @@ pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
 /// port: BasePlayer.UpdateActiveItem — the old item's held entity holstered, the new one held,
 /// `SendNetworkUpdate` (`antihack.hotbar_network_mode` 0), then `UpdatedVisibleHolsteredItems`.
 /// The id is kept even when the belt has no such item (vanilla does: GetActiveItem then returns
-/// null).
+/// null), but 0 for a weapon drawn in a safe zone.
 #[crate::probe::hit]
 pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
@@ -166,6 +166,9 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     if inv.active_item == item_uid {
         return;
     }
+    let belt = &inv.containers.0[moves::BELT];
+    let itemid = belt.find(item_uid).map(|i| belt.items[i].itemid);
+    let item_uid = if super::player_misc::is_item_hold_restricted(world, player, itemid) { 0 } else { item_uid };
     let old_uid = inv.active().map_or(0, |i| i.uid);
     let old = inv.active().map(|i| i.held_entity);
     tracing::debug!("{player:?}: active item {} -> {item_uid}", inv.active_item);

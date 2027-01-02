@@ -55,6 +55,7 @@ pub mod nested_move;
 pub mod on_broken;
 pub mod held_port;
 pub mod holster;
+pub mod hostility;
 pub mod id_pins;
 pub mod init_flags;
 pub mod inventory;

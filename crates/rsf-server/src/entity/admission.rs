@@ -228,6 +228,7 @@ pub fn connected_players_update(world: &mut World) {
     crate::metabolism::pins::run_deferred(world);
     crate::metabolism::update::update_metabolism(world, &alive);
     crate::modifiers::update_modifiers(world, &alive);
+    super::hostility::update_hostility(world, &alive);
     super::player_stall::count_protection_down(world, &in_game);
     for &e in &in_game {
         if super::colliders::refresh_due(world, e, false) {

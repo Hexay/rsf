@@ -14,7 +14,7 @@ use crate::loot::player_loot::{LootRef, add_container};
 use crate::loot::pickup::can_interact;
 use crate::net::Outbox;
 use crate::sim::SimTime;
-use crate::truth::StringPool;
+use crate::truth::{Prefabs, StringPool};
 
 /// `StringPool.Get("RPC_LootCorpse")` (LootableCorpse.OnRpcMessage).
 pub const RPC_LOOT_CORPSE: u32 = 2_278_459_738;
@@ -71,6 +71,12 @@ pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> boo
         return true;
     }
     clear(world, looter);
+    let prefabs = world.resource::<Prefabs>();
+    let players = world.get::<Networkable>(corpse).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.is("PlayerCorpse"));
+    let owner = world.get::<PlayerCorpse>(corpse).map_or(0, |c| c.player_steam_id);
+    if players && !super::safe_zone_loot::corpse_on_start_being_looted(world, looter, corpse, owner) {
+        return true;
+    }
     crate::loot::panel::start_looting(world, looter, corpse);
     crate::base::flags::set(world, corpse, OPEN, true);
     for i in lootable(world, corpse) {

@@ -10,7 +10,7 @@ use crate::combat::data::CombatData;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::{Combat, base_hurt, combat_fields, die, do_hit_notify};
 use crate::combat::skeleton::{area, bone_area, is_headshot};
-use crate::combat::{damage, protection};
+use crate::combat::{damage, protection, safe_zone};
 use crate::entity::player::Player;
 use crate::entity::rpc::signal_broadcast;
 use crate::entity::Networkable;
@@ -46,10 +46,11 @@ fn dead(world: &World, e: Entity) -> bool {
     world.get::<Combat>(e).is_none_or(|c| c.dead)
 }
 
-/// port: BasePlayer.OnAttacked (an NPC) — no safe zones, no worn-item condition (its items are
+/// port: BasePlayer.OnAttacked (an NPC) — the safe zone, no worn-item condition (its items are
 /// the recording's snapshot), `DoHitNotify`, `Hurt`, then the flinch and headshot effect.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
+    safe_zone::spare_victim(world, e, info);
     if !dead(world, e) {
         do_hit_notify(world, e, info);
     }
@@ -76,7 +77,8 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
         scarecrow_hurt(world, e, info);
     }
     info.damage_types.scale(damage::FUN_WATER, 0.0);
-    if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
+    let refused = safe_zone::refuse_attacker(world, e, info);
+    if !refused && base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
         let net = |x: Option<Entity>| x.and_then(|x| world.get::<Networkable>(x)).map_or(0, |n| n.id.0);
         let (npc, by, with) = (net(Some(e)), net(info.initiator), net(info.weapon));
         tracing::debug!(target: "rsf_server::validate", "npc died: type {} initiator {by} weapon {with} [npc {npc}]", info.damage_types.majority());

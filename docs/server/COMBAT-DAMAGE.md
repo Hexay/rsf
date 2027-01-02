@@ -25,6 +25,9 @@ Part of docs/server/COMBAT.md (vanilla citations, damage data, hit bones there).
   Hurt with `BasePlayer.ScaleDamage` (the hit area's armor `Σ protection × (broken ? 0.25 : 1)`,
   else the clothing base protection: a sixth, AntiVehicle 1; then `DamageProperties` by area),
   `UpdateMetabolism`, `DirectionalDamage(pointStart, majority, ceil(total))`.
+- Safe zones (`safe_zone`; players and NPC players): nobody else's attack hurts who stands in one and isn't hostile, a
+  player standing in one hurts nobody (an NPC does), and a player or NPC player attacking from or into one is hostile for
+  300 s. Animals and `ScientistNPC2` are no `BasePlayer`s: zones don't protect them.
 - `BasePlayer.Die`: the active item drops at the eyes, then `EligibleForWounding` (melee always,
   a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not mounted,
   in no hurt trigger's contents (a scrap heli's Fall kill trigger kills outright), not within
@@ -116,7 +119,7 @@ collapses.
 ## Not ported
 
 Backpack looting (`RPC_OpenLoot`), the persistence database file (life stories are in memory),
-the broken-headgear drop, armor slots, safe zones, PvE, god mode, game modes, modifiers, water
+the broken-headgear drop, armor slots, PvE, god mode, game modes, modifiers, water
 guns, bee stings, wallpaper, the large medkit's auto-revive, sleeping-bag respawn options, the
 combat convars are constants (`combat::convars`), vanilla's cached clothing base protection
 (computed per hit here).
