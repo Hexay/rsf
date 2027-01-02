@@ -12,6 +12,8 @@ fn check(t: &B2Tree, i: i32, parent: i32) -> (u16, i32) {
     let (a, b) = (t.node(n.c1).bounds(), t.node(n.c2).bounds());
     let u = union(a, b);
     assert!((0..3).all(|k| n.min[k] <= u.0[k] && n.max[k] >= u.1[k]), "node {i} must hold its children");
+    let below = t.node(n.c1).layers | t.node(n.c2).layers;
+    assert_eq!(n.layers & below, below, "node {i} must know its leaves' layers");
     (n.height, l1 + l2)
 }
 
@@ -32,7 +34,11 @@ fn proxies_stay_reachable_through_creates_moves_destroys_and_growth() {
     };
     for k in 0..2000 {
         match k % 5 {
-            0..=2 => live.push(t.create_proxy(b(&mut r), k)),
+            0..=2 => {
+                let p = t.create_proxy(b(&mut r), k);
+                t.set_layers(p, 1 << (k % 31));
+                live.push(p);
+            }
             3 if !live.is_empty() => {
                 let p = live.swap_remove(r() as usize % live.len());
                 t.destroy_proxy(p);

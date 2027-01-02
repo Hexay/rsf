@@ -76,6 +76,7 @@ impl B2Tree {
         let inner = self.node_mut(s.inner);
         (inner.min, inner.max) = union(out.bounds(), stay.bounds());
         inner.height = up(out.height, stay.height);
+        inner.layers = out.layers | stay.layers;
         inner.flags |= (out.flags | stay.flags) & ENLARGED;
         let (ih, if_) = (inner.height, inner.flags);
         let a = self.node_mut(ia);

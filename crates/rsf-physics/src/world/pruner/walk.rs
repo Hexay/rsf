@@ -49,21 +49,23 @@ impl Query {
         self.hi = lanes(|i| self.c[i].max(p1[i]));
     }
 
-    /// The node box grown by the query extents: (min, max), and whether the segment passes it.
-    fn test(&self, n: &B2Node) -> (V, V, bool) {
+    /// The node box grown by the query extents, (min, max), if the segment passes it.
+    #[inline]
+    fn test(&self, n: &B2Node) -> Option<(V, V)> {
         let m = lanes(|i| n.min[i] - self.e[i]);
         let mx = lanes(|i| n.max[i] + self.e[i]);
+        // one branch for the three axes: which one a node misses on is no pattern to predict
+        if !(0..3).fold(true, |met, i| met & (self.lo[i] <= mx[i]) & (m[i] <= self.hi[i])) {
+            return None;
+        }
         let ext = lanes(|i| (mx[i] - m[i]) * 0.5 + self.e[i]);
-        let cb = lanes(|i| (m[i] + mx[i]) * 0.5);
-        let dd = lanes(|i| self.c[i] - cb[i]);
-        let mut pass = true;
-        for i in 0..3 {
+        let dd = lanes(|i| self.c[i] - (m[i] + mx[i]) * 0.5);
+        let crosses = |i: usize| {
             let j = (i + 1) % 3;
             let cross = dd[j] * self.d[i] - self.d[j] * dd[i];
-            let r = ext[j] * self.ad[i] + self.ad[j] * ext[i];
-            pass &= self.lo[i] <= mx[i] && m[i] <= self.hi[i] && cross.abs() <= r;
-        }
-        (m, mx, pass)
+            cross.abs() <= ext[j] * self.ad[i] + self.ad[j] * ext[i]
+        };
+        (0..3).fold(true, |met, i| met & crosses(i)).then_some((m, mx))
     }
 }
 
@@ -75,43 +77,59 @@ fn child1_first(q: &Query, b1: (V, V), b2: (V, V)) -> bool {
     (p[0] + p[2]) + p[1] > 0.0
 }
 
+/// The query bounds' centre and extents.
+fn center_extents(lo: V, hi: V) -> (V, V) {
+    (lanes(|i| (lo[i] + hi[i]) * 0.5), lanes(|i| (hi[i] - lo[i]) * 0.5))
+}
+
+/// Passes over no node, not even a capture leaf we hold nothing for.
+const EVERY_LEAF: fn(&B2Node) -> bool = |_| true;
+
 impl StaticTree {
-    /// Visits the leaves a sphere of `radius` swept from `origin` along unit `dir` may touch, in
+    /// Visits the leaves on `mask`'s layers a sphere of `radius` swept from `origin` along unit `dir` may touch, in
     /// vanilla's order. `leaf` gets each leaf and returns the shrunk distance (or `None`).
     /// `radius` 0 is a raycast. The sweep's box is the sphere's `computeBounds` × 1.01 (ShapeData).
-    pub(crate) fn walk(&self, origin: Vec3, dir: Vec3, radius: f32, dist: f32, mut leaf: impl FnMut(Leaf) -> Option<f32>) {
-        if radius == 0.0 {
-            self.walk_ray(a(origin), a(dir), dist, |_, l| leaf(l));
+    pub(crate) fn walk(&self, mask: i32, origin: Vec3, dir: Vec3, radius: f32, dist: f32, mut leaf: impl FnMut(Leaf) -> Option<f32>) {
+        let origin = a(origin);
+        let (c, e) = if radius == 0.0 {
+            (origin, [0.0; 3])
         } else {
             let r = radius * 1.01;
-            self.walk_box(lanes(|i| a(origin)[i] - r), lanes(|i| a(origin)[i] + r), a(dir), dist, |_, l| leaf(l));
-        }
+            center_extents(lanes(|i| origin[i] - r), lanes(|i| origin[i] + r))
+        };
+        self.walk_query(Query::new(c, e, a(dir), dist), dist, |n| n.layers & mask != 0, |_, l| leaf(l));
     }
 
     /// `BVHPruner::sweep` of the query bounds `lo`..`hi`; `leaf` also gets the node index.
     pub fn walk_box(&self, lo: V, hi: V, dir: V, dist: f32, leaf: impl FnMut(u32, Leaf) -> Option<f32>) {
-        let (c, e) = (lanes(|i| (lo[i] + hi[i]) * 0.5), lanes(|i| (hi[i] - lo[i]) * 0.5));
-        self.walk_query(Query::new(c, e, dir, dist), dist, leaf);
+        let (c, e) = center_extents(lo, hi);
+        self.walk_query(Query::new(c, e, dir, dist), dist, EVERY_LEAF, leaf);
     }
 
     /// `BVHPruner::raycast`.
     pub fn walk_ray(&self, origin: V, dir: V, dist: f32, leaf: impl FnMut(u32, Leaf) -> Option<f32>) {
-        self.walk_query(Query::new(origin, [0.0; 3], dir, dist), dist, leaf);
+        self.walk_query(Query::new(origin, [0.0; 3], dir, dist), dist, EVERY_LEAF, leaf);
+    }
+
+    /// A walk's pending nodes: at most one a level.
+    fn stack<T>(&self) -> Vec<T> {
+        Vec::with_capacity(usize::from(self.tree.nodes[self.tree.root as usize].height) + 1)
     }
 
     /// Sq::BVHPruner::overlap (UnityPlayer.so 0x1f90f10): stack DFS: a passing node descends into child1 with
     /// child2 pushed (tested when popped), a passing leaf reports and the walk pops; `leaf` returns
-    /// `true` to stop.
-    pub(crate) fn walk_overlap(&self, test: &super::NodeTest, mut leaf: impl FnMut(Leaf) -> bool) {
+    /// `true` to stop. Only the leaves on `mask`'s layers.
+    pub(crate) fn walk_overlap(&self, mask: i32, test: &super::NodeTest, mut leaf: impl FnMut(Leaf) -> bool) {
         if self.tree.root == NULL {
             return;
         }
         let nodes = &self.tree.nodes;
-        let mut stack = vec![self.tree.root];
+        let mut stack: Vec<i32> = self.stack();
+        stack.push(self.tree.root);
         while let Some(mut i) = stack.pop() {
             loop {
                 let n = &nodes[i as usize];
-                if !test.meets(&super::node_box(n)) {
+                if n.layers & mask == 0 || !test.meets(&super::node_box(n)) {
                     break;
                 }
                 if n.is_leaf() {
@@ -142,14 +160,16 @@ impl StaticTree {
         key
     }
 
-    fn walk_query(&self, mut q: Query, mut dist: f32, mut leaf: impl FnMut(u32, Leaf) -> Option<f32>) {
+    /// Passing over the nodes `open` refuses: a leaf that can't shorten the query leaves no trace in the others' order.
+    fn walk_query(&self, mut q: Query, mut dist: f32, open: impl Fn(&B2Node) -> bool, mut leaf: impl FnMut(u32, Leaf) -> Option<f32>) {
         if self.tree.root == NULL {
             return;
         }
         let nodes = &self.tree.nodes;
-        let mut stack = vec![self.tree.root as u32];
+        let mut stack: Vec<u32> = self.stack();
+        stack.push(self.tree.root as u32);
         while let Some(mut i) = stack.pop() {
-            if !q.test(&nodes[i as usize]).2 {
+            if !open(&nodes[i as usize]) || q.test(&nodes[i as usize]).is_none() {
                 continue;
             }
             loop {
@@ -164,17 +184,17 @@ impl StaticTree {
                     break;
                 }
                 let (c1, c2) = (n.c1 as u32, n.c2 as u32);
-                let (m1, x1, p1) = q.test(&nodes[c1 as usize]);
-                let (m2, x2, p2) = q.test(&nodes[c2 as usize]);
-                i = match (p1, p2) {
-                    (true, true) => {
-                        let first = child1_first(&q, (m1, x1), (m2, x2));
+                let (n1, n2) = (&nodes[c1 as usize], &nodes[c2 as usize]);
+                let met = |n: &B2Node| q.test(n).filter(|_| open(n));
+                i = match (met(n1), met(n2)) {
+                    (Some(b1), Some(b2)) => {
+                        let first = child1_first(&q, b1, b2);
                         stack.push(if first { c2 } else { c1 });
                         if first { c1 } else { c2 }
                     }
-                    (true, false) => c1,
-                    (false, true) => c2,
-                    (false, false) => break,
+                    (Some(_), None) => c1,
+                    (None, Some(_)) => c2,
+                    (None, None) => break,
                 };
             }
         }

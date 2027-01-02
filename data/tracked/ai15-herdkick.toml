@@ -1,0 +1,16 @@
+entry = "ai15-herdkick"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2027-01-02"
+
+[[seen]]
+when = "2027-01-02"
+kind = "internal"
+metric = "state≠"
+before = 4
+after = 5
+commit = "91884413e"
+wave = "nightly-20270102-023011"
+branches = []

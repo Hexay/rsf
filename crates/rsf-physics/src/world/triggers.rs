@@ -6,14 +6,14 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 use super::dynamic::{DynamicHandle, DynamicSet};
 use super::pruner::NodeTest;
 use super::{ColliderRef, PhysicsWorld, QueryFilter, TriggerRef};
-use crate::bvh::Bvh;
+use crate::bvh::{Bvh, LayerMasks};
 use crate::math::{Aabb, Vec3};
 use crate::shape::{Collider, Geom, Owner, ShapeHit, Volume};
 
 #[derive(Default)]
 pub(super) struct Triggers {
     statics: Vec<Collider>,
-    bvh: Option<Bvh>,
+    bvh: Option<(Bvh, LayerMasks)>,
     dynamic: RwLock<DynamicSet>,
 }
 
@@ -31,7 +31,11 @@ impl PhysicsWorld {
     /// Sets the map placements' trigger colliders (owner 0).
     pub fn set_static_triggers(&mut self, statics: Vec<Collider>) {
         let boxes: Vec<Aabb> = statics.iter().map(|c| c.geom.aabb()).collect();
-        self.triggers.bvh = (!boxes.is_empty()).then(|| Bvh::build(&boxes, 0.0));
+        self.triggers.bvh = (!boxes.is_empty()).then(|| {
+            let bvh = Bvh::build(&boxes, 0.0);
+            let masks = LayerMasks::new(&bvh, |i| crate::layers::bit(statics[i as usize].layer));
+            (bvh, masks)
+        });
         self.triggers.statics = statics;
     }
 
@@ -76,8 +80,8 @@ impl PhysicsWorld {
         if !filter.hit_triggers {
             return out;
         }
-        if let Some(bvh) = &self.triggers.bvh {
-            bvh.ray(origin, dir, reach, radius, |i, _| {
+        if let Some((bvh, masks)) = &self.triggers.bvh {
+            masks.ray(bvh, filter.mask, origin, dir, reach, radius, |i, _| {
                 let c = &self.triggers.statics[i as usize];
                 if filter.accepts(c.layer, c.owner)
                     && let Some(hit) = narrow(c)
@@ -104,8 +108,8 @@ impl PhysicsWorld {
         if !filter.hit_triggers {
             return out;
         }
-        if let Some(bvh) = &self.triggers.bvh {
-            bvh.query(query, |i| {
+        if let Some((bvh, masks)) = &self.triggers.bvh {
+            masks.query(bvh, filter.mask, query, |i| {
                 let c = &self.triggers.statics[i as usize];
                 if filter.accepts(c.layer, c.owner)
                     && let Some(hit) = narrow(c)
@@ -131,8 +135,8 @@ impl PhysicsWorld {
         }
         let query = test.lookup(volume);
         let mut stop = false;
-        if let Some(bvh) = &self.triggers.bvh {
-            bvh.query(&query, |i| {
+        if let Some((bvh, masks)) = &self.triggers.bvh {
+            masks.query(bvh, filter.mask, &query, |i| {
                 let c = &self.triggers.statics[i as usize];
                 if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && test.admits(c) {
                     stop = found(ColliderRef::Trigger(TriggerRef::Static(i)));
