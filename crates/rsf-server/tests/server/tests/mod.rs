@@ -296,6 +296,7 @@ mod junk_pile_misplaced;
 mod vehicle_decay_effects;
 mod scheduled_death_effects;
 mod safe_zone_harm;
+mod safe_zone_rules;
 mod train_couple;
 mod train_platform;
 mod train_sync;
