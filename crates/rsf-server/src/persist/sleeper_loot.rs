@@ -4,6 +4,8 @@
 
 use bevy_ecs::prelude::*;
 
+use crate::combat::safe_zone::manually_check_safezone;
+use crate::combat::safe_zone_loot::refuses_looter;
 use crate::entity::flags_port::is_transferring;
 use crate::entity::move_guards;
 use crate::entity::inventory::PlayerInventory;
@@ -15,6 +17,7 @@ use crate::loot::component_take::{settle_in, take_out};
 use crate::loot::panel::clear;
 use crate::loot::player_loot::{LootRef, add_container};
 use crate::loot::pickup::can_interact;
+use crate::world::safe_zone_trigger::in_safe_zone;
 
 /// `StringPool.Get("RPC_LootPlayer")` (BasePlayer.OnRpcMessage).
 pub const RPC_LOOT_PLAYER: u32 = 3_692_395_068;
@@ -55,6 +58,11 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
         return true;
     }
     clear(world, looter);
+    let owner = world.get::<Player>(target).map_or(0, |p| p.userid);
+    let there = in_safe_zone(world, target) || manually_check_safezone(world, target);
+    if refuses_looter(world, looter, owner, there) {
+        return true;
+    }
     crate::notify::contacts_rpc::on_start_being_looted(world, looter, target);
     if crate::combat::wounded::is_crawling(world, target) {
         crate::combat::wounded::go_to_incapacitated(world, target);
