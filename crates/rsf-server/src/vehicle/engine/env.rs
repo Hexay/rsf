@@ -326,7 +326,9 @@ impl Env for WorldEnv<'_> {
             return (v.y, !asleep);
         }
         let v = self.world.get::<crate::vehicle::track::Track>(self.e).and_then(crate::vehicle::track::Track::velocity);
-        v.map_or((0.0, false), |v| (v.y, v != rsf_physics::Vec3::ZERO))
+        // Gotcha: nothing lifts an empty balloon: a recorded rise is a contact pushing it out, never in `linearVelocity`
+        let lifts = self.world.get::<super::Engine>(self.e).is_some_and(|en| en.0.balloon.inflation > 0.0);
+        v.map_or((0.0, false), |v| (if lifts { v.y } else { v.y.min(0.0) }, v != rsf_physics::Vec3::ZERO))
     }
 
     fn any_mounted(&mut self, _ent: u64) -> bool {
