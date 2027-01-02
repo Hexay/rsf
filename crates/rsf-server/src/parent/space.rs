@@ -34,7 +34,7 @@ pub(super) fn rebase(world: &World, points: &mut [Vec3], old: Option<Entity>, ne
 
 fn local_to_world_matrix(chain: &[Local]) -> Mat4 {
     let trs: Vec<Trs> = chain.iter().map(|l| Trs { position: l.position, rotation: l.rotation, scale: l.scale }).collect();
-    matrix::chain(&trs[0], &trs[1..])
+    matrix::stored_chain(&trs[0], &trs[1..])
 }
 
 /// TODO(exact): below a root the levels' product is inferred, no capture has one.
