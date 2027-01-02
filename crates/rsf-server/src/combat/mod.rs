@@ -45,6 +45,7 @@ pub mod player;
 pub mod projectile;
 pub mod protection;
 pub mod respawn;
+pub mod safe_zone;
 pub mod skeleton;
 pub mod shield_port;
 pub mod state;

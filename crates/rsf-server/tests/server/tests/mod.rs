@@ -195,6 +195,8 @@ mod npc_sci2_rush;
 mod npc_sci2_search;
 mod npc_near;
 #[cfg(feature = "physx")]
+mod npc_safe_zone;
+#[cfg(feature = "physx")]
 mod npc_targets;
 #[cfg(feature = "physx")]
 mod npc_targets_mixed;
@@ -293,6 +295,7 @@ mod junk_pile_effects;
 mod junk_pile_misplaced;
 mod vehicle_decay_effects;
 mod scheduled_death_effects;
+mod safe_zone_harm;
 mod train_couple;
 mod train_platform;
 mod train_sync;

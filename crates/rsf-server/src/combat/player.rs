@@ -46,9 +46,10 @@ fn owner_rpc(world: &mut World, e: Entity, name: &str, args: Vec<u8>) {
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BasePlayer.OnAttacked — no safe zones; `info` ends scaled as Hurt left it.
+/// port: BasePlayer.OnAttacked — `info` ends scaled as Hurt left it.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
+    super::safe_zone::spare_victim(world, e, info);
     let a = bone_area(world, info);
     if a != area::NONE {
         protection::wear_on_attacked(world, e, a, info);
@@ -125,7 +126,7 @@ fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
 const SCARECROW_BEANCAN_VS_PLAYER: f32 = 0.1;
 
 /// port: BasePlayer.Hurt — `Died` handling is `BasePlayer.Die` (wounding). No PvE,
-/// water guns, bee stings, modifiers, safe zones, restraints or spectators.
+/// water guns, bee stings, modifiers, restraints or spectators.
 #[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     if crate::plugins::hooks::take_damage(world, e, info) {
@@ -137,6 +138,9 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     }
     info.damage_types.scale(damage::FUN_WATER, 0.0);
     metabolism::subtract_pending_health(world, e, info.damage_types.total() * 10.0);
+    if super::safe_zone::refuse_attacker(world, e, info) {
+        return;
+    }
     if info.damage_types.has(damage::EXPLOSION) && info.initiator.is_some_and(|i| crate::npc::is_scarecrow(world, i)) {
         info.damage_types.scale_all(SCARECROW_BEANCAN_VS_PLAYER);
     }
