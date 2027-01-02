@@ -23,6 +23,8 @@ mod balloon_colliders;
 #[cfg(feature = "physx")]
 mod balloon_flight;
 #[cfg(feature = "physx")]
+mod balloon_rest;
+#[cfg(feature = "physx")]
 mod boarding_rules;
 mod boat_aboard;
 mod boat_block;
