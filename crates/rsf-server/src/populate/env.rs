@@ -9,6 +9,7 @@ use crate::entity::spawn::Spawnable;
 use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::spawn::population::Population;
+use crate::spawn::siding_pop::Siding;
 use crate::spawn::{FillAt, HandlerSettings, Quat, SpawnWorld};
 use crate::truth::spawn_points::SpawnPoint;
 use crate::vehicle::shore_drift::ShoreMap;
@@ -28,6 +29,8 @@ pub trait Live {
     fn drop_to_ground(&self, pos: &mut Vec3, rot: &mut Quat);
     fn coarse_distance_to_shore(&self, pos: Vec3) -> Option<f32>;
     fn fill_check(&self, w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings, at: FillAt);
+    fn sidings(&self) -> Vec<Siding>;
+    fn siding_point(&self, siding: usize, distance: f32) -> (Vec3, Vec3);
 }
 
 impl Live for RefCell<&mut World> {
@@ -50,6 +53,14 @@ impl Live for RefCell<&mut World> {
 
     fn fill_check(&self, w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings, at: FillAt) {
         super::fillcheck::hook(self, w, pop, handler, at);
+    }
+
+    fn sidings(&self) -> Vec<Siding> {
+        super::sidings::sidings(&mut self.borrow_mut())
+    }
+
+    fn siding_point(&self, siding: usize, distance: f32) -> (Vec3, Vec3) {
+        super::sidings::point(&self.borrow(), siding, distance)
     }
 }
 
@@ -101,6 +112,19 @@ impl SpawnWorld for Env<'_> {
         if let Some(l) = self.live {
             l.fill_check(self, pop, handler, at);
         }
+    }
+
+    fn sidings(&self) -> Vec<Siding> {
+        self.live.map_or_else(Vec::new, |l| l.sidings())
+    }
+
+    fn siding_point(&self, siding: usize, distance: f32) -> (Vec3, Vec3) {
+        self.live.map_or_else(Default::default, |l| l.siding_point(siding, distance))
+    }
+
+    fn vehicle_in_sphere(&self, pos: Vec3, radius: f32) -> bool {
+        let filter = rsf_physics::QueryFilter::mask(1 << rsf_physics::layers::layer::VEHICLE_WORLD);
+        self.phys.world.check_sphere(pos.into(), radius, &filter)
     }
 
     fn layers(&self) -> &TerrainLayers {

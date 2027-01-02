@@ -12,7 +12,7 @@ fn tier_mask_and_era() {
 fn weights_and_player_count() {
     assert_eq!(density_prefab_weight(None), 1.0);
     assert_eq!(density_prefab_weight(Some(3)), 3.0);
-    assert_eq!(rail_prefab_weight(Some(2), Some(true), 3), 6.0);
+    assert_eq!(rail_prefab_weight(Some(2.0),Some(true), 3), 6.0);
     assert_eq!(rail_prefab_weight(None, None, 3), 1.0);
     assert_eq!((player_count(0, 7), player_count(40, 7)), (7, 40));
 }

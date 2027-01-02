@@ -6,9 +6,10 @@
 //! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
 //! --terrain <scene> | --lift <prefab> --lift-out <file> | --unsaved <prefabs.json> --unsaved-out <file> |
 //! --npc-zones <file> | --npc-shooting <file> | --spawner-paths <file> |
-//! --cargo-prefabs <file> | --animators <prefab> --animators-out <file>]
+//! --cargo-prefabs <file> | --train-prefabs <file> | --animators <prefab> --animators-out <file>]
 
 mod animators;
+mod biome_choice;
 mod cargo_prefabs;
 mod dump;
 mod items;
@@ -19,11 +20,13 @@ mod prefab_dump;
 mod report;
 mod scripts;
 mod shaders;
+mod shared_curves;
 mod sky_dump;
 mod spawner_paths;
 mod stats;
 mod terrain_dump;
 mod textures;
+mod train_prefabs;
 mod unsaved;
 mod verify;
 
@@ -75,6 +78,7 @@ const TAKES_VALUE: &[&str] = &[
     "--npc-shooting",
     "--spawner-paths",
     "--cargo-prefabs",
+    "--train-prefabs",
     "--animators",
     "--animators-out",
 ];
@@ -146,6 +150,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     if let Some(out) = value_of(&args, "--cargo-prefabs") {
         return cargo_prefabs::run(&dir, out);
+    }
+    if let Some(out) = value_of(&args, "--train-prefabs") {
+        return train_prefabs::run(&dir, out);
     }
     if let Some(prefab) = value_of(&args, "--animators") {
         let out = value_of(&args, "--animators-out").ok_or("--animators needs --animators-out <file>")?;
