@@ -64,6 +64,11 @@ pub trait TargetEnv: ScientistEnv {
     fn perceived_allies(&mut self) -> Vec<Ally>;
     /// `RushPositionTrans.Trigger(payload)` of `ally`; false when it has no `Scientist2FSM`.
     fn trigger_rush(&mut self, ally: u64, payload: Payload) -> bool;
+    /// `SearchTrans.Trigger()` of `ally`, when it has a `Scientist2FSM` and its senses' `FindTarget` is `target`.
+    fn trigger_search(&mut self, ally: u64, target: u64);
+    /// The other `ScientistNPC2`s of `GetBrainsInSphere(centre, radius)` in its order: the end of each
+    /// one's `lastValidPath` while it has a path, else its position (world space).
+    fn other_scientists(&mut self, centre: V3, radius: f32) -> Vec<V3>;
     /// `Senses.IsLineOccluded(a, b, 1218519041)`.
     fn line_occluded(&mut self, a: V3, b: V3) -> bool;
     /// `NpcZoneComponent.AbandonZone`.

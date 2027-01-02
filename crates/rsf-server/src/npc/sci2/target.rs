@@ -135,6 +135,12 @@ impl TargetEnv for Host {
     fn trigger_rush(&mut self, ally: u64, payload: Payload) -> bool {
         self.push(ally, payload)
     }
+    fn trigger_search(&mut self, ally: u64, target: u64) {
+        self.search_along(ally, target);
+    }
+    fn other_scientists(&mut self, centre: V3, radius: f32) -> Vec<V3> {
+        self.others_heading(centre, radius)
+    }
     fn line_occluded(&mut self, a: V3, b: V3) -> bool {
         ServerSight::new(&self.w, &self.ai).line_occluded(a, b)
     }

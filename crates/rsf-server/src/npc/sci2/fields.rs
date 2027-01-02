@@ -9,6 +9,7 @@ use rsf_ai::scientist::Voiceline;
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::peek::Peek;
 use rsf_ai::scientist::rush::Rush;
+use rsf_ai::scientist::search::Search;
 use rsf_ai::scientist::shooting::Shooting;
 use rsf_ai::scientist::surprised::Surprised;
 use rsf_ai::sense::detect::Detect;
@@ -29,6 +30,7 @@ pub struct Fields {
     pub hide: Hide,
     pub peek: Peek,
     pub rush: Rush,
+    pub search: Search,
 }
 
 /// An `NPCTeam:<name>` reference's name.
@@ -107,6 +109,15 @@ fn rush(s: &Value) -> Option<Rush> {
     Some(Rush { speed: gait(s)?, suppressive: s.get("useSuppressiveFire")?.as_bool()? })
 }
 
+fn search(s: &Value) -> Option<Search> {
+    Some(Search {
+        radius: num(s, "searchRadius")?,
+        speed: gait(s)?,
+        close_searches: u32::try_from(s.get("numCloseSearchesBeforeExpanding")?.as_u64()?).ok()?,
+        ..Search::default()
+    })
+}
+
 fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
     let s = p.get("senses")?;
     let (cone, long) = (s.get("ShortRangeVisionCone")?, s.get("LongRangeVisionRectangle")?);
@@ -116,6 +127,7 @@ fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
         hide: hide(p.get("fsm")?.get("goHide"))?,
         peek: peek(p.get("fsm")?.get("popOut"))?,
         rush: rush(p.get("fsm")?.get("chase")?)?,
+        search: search(p.get("fsm")?.get("search")?)?,
         senses: Senses {
             team: team(teams, team_name(s.get("team")?)?),
             forget_after: num(s.get("timeToForgetSightings")?, "defaultValue")?,

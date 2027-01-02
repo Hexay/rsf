@@ -7,6 +7,7 @@ pub mod hide;
 pub mod patrol;
 pub mod peek;
 pub mod rush;
+pub mod search;
 pub mod stay;
 mod shoot_update;
 pub mod shooting;
@@ -47,6 +48,7 @@ pub enum Voiceline {
     Surprise = 1,
     Push = 2,
     Hold = 4,
+    Lost = 5,
     Search = 6,
     Reload = 7,
     SurprisedHeavy = 10,
