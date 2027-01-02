@@ -166,6 +166,8 @@ pub enum Invoke {
     /// `RidableHorse.EatFromHitch`, repeating (`vehicle::horse_hitch`)
     HorseEat,
     HorseFood(crate::vehicle::horse_food::FoodTimer),
+    /// `BlackboardComponent.CleanExpiredFacts`, repeating off lockstep's handler (`animal::brain`)
+    CleanExpiredFacts,
     /// `RidableHorse.towingTrigger.SetActive` (`vehicle::horse_tow`)
     #[cfg(feature = "physx")]
     TowTrigger(bool),

@@ -3,7 +3,7 @@
 
 use rsf_nav::NavMesh;
 
-use super::Agent;
+use super::{Agent, NavPath};
 use super::burst::V3;
 use super::env::{AgentEnv, GroundHit};
 
@@ -11,6 +11,12 @@ use super::env::{AgentEnv, GroundHit};
 pub const GROUND_LAYER_MASK: i32 = 1_503_731_969;
 
 impl Agent {
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePath(NavVector3,NavVector3,RustNavMeshPath)
+    pub fn calculate_path_between(&self, nav: &NavMesh, from: V3, to: V3) -> Option<NavPath> {
+        let p = nav.calculate_path(&mut 0, from, to, self.npc_doors())?;
+        Some(NavPath { corners: p.corners, polys: p.polys, complete: !p.partial })
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SamplePositionInternal
     /// (position, nearestPolyRef); `nav` = `boundNavmesh`. The Unity branch has no poly (0).
     pub fn sample_position_internal(&self, nav: Option<&NavMesh>, p: V3, max: f32, gated: bool, env: &mut impl AgentEnv) -> Option<(V3, u64)> {

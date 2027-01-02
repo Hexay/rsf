@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::spawn::spawn_initial;
 use super::{Group, GroupSender, Live, SpawnGroups, action, loadout, tick};
+use crate::entity::invoke::Invoke;
 use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, Key, invoke_randomized};
 use crate::math::Vec3;
 use crate::rand;
@@ -52,6 +53,8 @@ pub fn init_shared(world: &mut World, e: Entity) {
         if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
             let key = Key::named(e, crate::animal::brain::CLEAN_EXPIRED_FACTS);
             h.queue_add(InvokeAction { key, id: 0, initial, repeat: 1.0, random: 0.0 });
+        } else if !crate::entity::invoke_lockstep::on_handler(world) {
+            crate::entity::invoke::schedule_repeating(world, e, Invoke::CleanExpiredFacts, initial);
         }
     }
 }

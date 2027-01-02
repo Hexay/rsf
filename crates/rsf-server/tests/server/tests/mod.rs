@@ -184,6 +184,14 @@ mod npc_sci2_order;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 #[cfg(feature = "physx")]
+mod npc_sci2_flank;
+#[cfg(feature = "physx")]
+mod npc_sci2_grenade;
+#[cfg(feature = "physx")]
+mod npc_sci2_hearing;
+#[cfg(feature = "physx")]
+mod npc_sci2_heavy;
+#[cfg(feature = "physx")]
 mod npc_sci2_rush;
 #[cfg(feature = "physx")]
 mod npc_sci2_search;

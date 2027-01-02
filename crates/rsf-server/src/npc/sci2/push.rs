@@ -37,7 +37,7 @@ impl Host {
         let now = self.now;
         let Some(e) = self.w.resource::<NetIndex>().0.get(&NetId(ally)).copied() else { return false };
         let Some(mut brain) = self.w.get_mut::<Sci2Brain>(e) else { return false };
-        let rush = brain.handles.rush;
+        let Some(rush) = brain.handles.rush else { return false };
         brain.fsm.trigger(now, rush, Some(payload));
         true
     }
@@ -52,13 +52,14 @@ impl Host {
         let after = p.sight.find_target(&mut p.senses, &sw, sense_now);
         let Some(mut brain) = self.w.get_mut::<Sci2Brain>(e) else { return };
         brain.parts = Some(parts);
-        if after == Some(target) {
-            let search = brain.handles.search;
+        if after == Some(target)
+            && let Some(search) = brain.handles.search
+        {
             brain.fsm.trigger(now, search, None);
         }
     }
 
-    // TODO(exact): within a grid cell vanilla's order is its HashSet's; ours goes by net id
+    // TODO(exact): within a grid cell vanilla's order is its HashSet's, ours net ids'; a GetBrainsInSphere probe with 3+ guards in a cell settles it
     pub(super) fn others_heading(&mut self, centre: V3, radius: f32) -> Vec<V3> {
         let mut near = Vec::new();
         for &(id, e) in super::scientists(&mut self.w).iter() {

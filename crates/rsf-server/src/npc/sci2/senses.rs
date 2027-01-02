@@ -6,7 +6,7 @@ use rsf_ai::scientist::target::Payload;
 use rsf_ai::vision::sight::eye_transform;
 use rsf_ai::vision::{Me, SightWorld};
 
-use super::{Parts, Sci2Brain, pose};
+use super::{Parts, Sci2Brain, backpack, pose};
 use crate::animal::brain::detect::{self, ServerDetect};
 use crate::animal::brain::sight::{Grids, ServerSight, me};
 use crate::animal::brain::{Ai, Excl, npc_target};
@@ -62,10 +62,11 @@ pub(super) fn networking_inputs(world: &World, e: Entity, ai: &Ai, parts: &mut P
 }
 
 /// port: Rust.Ai.Gen2.Scientist2FSM.Hurt
+/// port: Rust.Ai.Gen2.Scientist2FSM_Shotgun.Hurt
 /// `BaseNPC2.Hurt`'s `NoteAttacker`, then the components': `SenseComponent.Hurt`, the FSM's.
 // TODO(exact): NoteAttacker belongs before BaseCombatEntity.Hurt (and its OnEntityTakeDamage hook)
 #[crate::probe::hit]
-pub(crate) fn on_hurt(world: &mut World, e: Entity, info: &HitInfo) {
+pub(crate) fn on_hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     let Some(mut brain) = world.get_entity_mut(e).ok().and_then(|mut m| m.take::<Sci2Brain>()) else { return };
     let now = crate::clocks::vanilla::time(world);
     let attacker = info.initiator.and_then(|a| world.get::<Networkable>(a)).map(|n| n.id.0);
@@ -77,7 +78,12 @@ pub(crate) fn on_hurt(world: &mut World, e: Entity, info: &HitInfo) {
     }
     let hurt = brain.handles.hurt;
     brain.fsm.trigger(now, hurt, Some(Payload::default()));
+    let pack = brain.parts.as_mut().and_then(|p| p.get_mut().backpack.as_mut());
+    let blown = pack.and_then(|p| backpack::hurt(world, p, info).then(|| p.explosion.clone()));
     world.entity_mut(e).insert(brain);
+    if let Some(explosion) = blown {
+        backpack::blow_up(world, e, &explosion, info);
+    }
 }
 
 fn senses_hurt(world: &mut World, e: Entity, ai: &Ai, parts: &mut Parts, attacker: u64, now: f64) {

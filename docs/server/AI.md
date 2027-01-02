@@ -226,8 +226,7 @@ The host owns the world for the tick (`std::mem::take`) and the bound navmesh (m
 `NpcAi`). A patrol point must lie in the `NpcZone` that held the scientist at its spawn (`sci2/zones.rs`,
 truth npczones.json: the oil rigs' floors), and after each move it opens the NPC doors within 3 m
 (`sci2/doors.rs`). Not wired: an opened door's poly flags on a rig's independent navmesh
-(`navbuild/doorflags.rs` writes the default one only, so the path isn't replanned), Heavy's and Shotgun's own
-graphs (both run the plain one), ghost ships' own `NpcZone`s, moving nav spaces (ghost ships).
+(`navbuild/doorflags.rs` writes the default one only, so the path isn't replanned), ghost ships' own `NpcZone`s, moving nav spaces (ghost ships).
 Fight (`sci2/tick.rs`): after the whole `ServerMgr.Update`, `NpcShootingComponent.Update` of each guard
 (FSM list order) fires its gun (`sci2/gun.rs` → `guns/server_use.rs`). Serialized values: gen2.json `senses` and
 `fsm.surprised`, npcshooting.json (`sci2/fields.rs`). A new target first surprises a guard: it turns at its agent's
@@ -238,13 +237,26 @@ walls first, the first one its target can't see; else a free cover point of its 
 facing its target's way (StayInCover, `scientist/stay.rs`), and walks out to a spot it can shoot from after 5-10 s,
 another one than last time (PopOut, `scientist/peek.rs`). A target out of sight that it has just shot down to half health, or that carries no real
 weapon, it rushes (`scientist/rush.rs`), sending the nearest ally that has a target along (`sci2/push.rs`); a target
-standing in water it doesn't. Heavies walk there and shoot on. Where the target isn't there either it searches
+standing in water it doesn't. Where the target isn't there either it searches
 (`scientist/search.rs`), crouched: once on past that place the way it faces, then from spot to spot away from where the
-other scientists head; its allies after the same target join in. The states not ported
-(`Host::not_ported`: Flank, grenades) fail on enter, which the graph answers with GoHide. Barks are silent.
-Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`
+other scientists head; its allies after the same target join in. Back out of cover with nobody to see, it sneaks to a
+spot 15 m beside the target, by another way than the straight one (Flank, `scientist/flank.rs`), and waits there: as in
+vanilla its speed is 0 from then on, so seeing or forgetting the target or a grenade ends that. At a target that stays
+out of sight where it was (2 s, 6 to 50 m off) it throws smoke and rushes in, once a minute for it and the allies it
+knows (ThrowGrenade, `scientist/grenade.rs`). Within 4 m of lit smoke nobody's sight line passes (`brain/sight.rs`).
+A noise (`sense/detect.rs`) tells a guard where its maker is thought to be: a guard without a target turns there, one that
+searches runs there (Chase), or hides when that place is over 50 m off or outside its zone.
+All that is the plain scientist's graph. The shotgun's (`scientist/graph/shotgun.rs`) comes out of cover at its target,
+fights within 7 m, and throws nothing. The heavy's (`graph/heavy.rs`) knows no cover: it walks at its target shooting,
+also at where it should be by now, and stands and shoots within 8 m. Its backpack (`sci2/backpack.rs`) takes 110 damage
+of the hits on it, then kills it with an F1. Nobody sends those two along on a rush or a search. Barks are
+silent, as vanilla's with `ai.npcbarksenabled` at its default; switching that on does nothing here.
+Tests: `npc_sci2_fight.rs`, `npc_sci2_hide.rs`, `npc_sci2_rush.rs`, `npc_sci2_search.rs`, `npc_sci2_flank.rs`,
+`npc_sci2_hearing.rs`, `npc_sci2_grenade.rs`, `npc_sci2_heavy.rs`
 (`RUST_LOG=rsf_server::npc=debug` prints the states); rsf-ai `scientist_hide.rs`, `scientist_rush.rs`,
-`scientist_search.rs`: the spots, their order, the draws, the facing in cover and the ally sent along against a vanilla fight (data/vectors/server/sci2-hide).
+`scientist_search.rs`, `scientist_flank.rs`, `scientist_grenade.rs`, `scientist_gun.rs`: the spots, their order, the draws,
+the facing in cover, the ally sent along, the ways round, the throws and each shot's miss, spread, ray and burst against a vanilla fight
+(data/vectors/server/sci2-hide).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

@@ -4,6 +4,7 @@
 //! (`animal::brain::queue`), its agent in the agent pass, its gun last. See docs/server/AI.md
 //! § Scientist2.
 
+mod backpack;
 mod cover;
 pub mod doors;
 pub mod fields;
@@ -27,7 +28,9 @@ use rsf_ai::agent::{Agent, Params};
 use rsf_ai::blackboard::Blackboard;
 use rsf_ai::fsm::Fsm;
 use rsf_ai::scientist::dogfight::DogFight;
+use rsf_ai::scientist::flank::Flank;
 use rsf_ai::scientist::graph::{self, Handles};
+use rsf_ai::scientist::grenade::Grenade;
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::patrol::Patrol;
 use rsf_ai::scientist::peek::Peek;
@@ -61,6 +64,7 @@ pub(crate) struct Parts {
     pub rush: Rush,
     /// Search's and SearchPastLKP's: both forget it on exit.
     pub search: Search,
+    pub flank: Flank,
     /// `_infoZone` (`NpcAi::data`'s index), once asked for.
     pub info_zone: Option<usize>,
     /// `SenseComponent`: targeting, sight and memory, hearing.
@@ -68,8 +72,10 @@ pub(crate) struct Parts {
     pub sight: Sight,
     pub detect: Detect,
     pub zone: zones::Kept,
-    /// `BlackboardComponent`. TODO: its `CleanExpiredFacts` repeat (nothing adds a fact yet).
     pub blackboard: Blackboard,
+    pub grenade: Grenade,
+    /// The heavy's.
+    pub backpack: Option<backpack::Backpack>,
     /// `NpcShootingComponent`.
     pub gun: gun::Gun,
 }
@@ -161,7 +167,7 @@ fn attachable(world: &World, e: Entity) -> bool {
 }
 
 /// port: Rust.Ai.Gen2.Scientist2FSM.InitShared
-/// The graph, and the agent bound where the body stands (`BindNavmeshAt`).
+/// The graph (the shotgun's and the heavy's own), and the agent bound where the body stands (`BindNavmeshAt`).
 #[crate::probe::hit]
 fn attach(world: &mut World, ai: &Ai, npc: &mut NpcAi) {
     let all = scientists(world);
@@ -208,12 +214,12 @@ pub(crate) fn eye_position(world: &World, e: Entity, at: [f32; 3]) -> [f32; 3] {
 
 /// The brain as InitShared leaves it: the graph, patrol speed, `SenseComponent.InitShared`, its zone.
 fn init_shared(world: &World, e: Entity, agent: Option<Agent>, bound: Option<usize>, zone: zones::Kept, f: Fields) -> Sci2Brain {
-    let (fsm, handles) = graph::build::<Host>();
+    let (fsm, handles) = graph::build::<Host>(f.class);
     let patrol = Patrol { speed: 1, ..Patrol::default() };
     let mut sight = Sight { params: f.sight, ..Sight::default() };
     sight.allies.init_shared(crate::clocks::vanilla::time(world));
     let gun = gun::Gun::new(world, e, f.shooting);
-    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, hide: f.hide, peek: f.peek, rush: f.rush, search: f.search, info_zone: None, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), gun };
+    let parts = Parts { agent, bound, patrol, dog_fight: DogFight::default(), surprised: f.surprised, hide: f.hide, peek: f.peek, rush: f.rush, search: f.search, flank: f.flank, info_zone: None, senses: f.senses, sight, detect: f.detect, zone, blackboard: Blackboard::default(), grenade: f.grenade, backpack: f.backpack, gun };
     Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false }
 }
 
@@ -230,6 +236,12 @@ pub(crate) fn bench_attach(world: &mut World, e: Entity, nav: Option<&NavMesh>, 
 
 pub fn is_brained(world: &World, e: Entity) -> bool {
     world.get::<Sci2Brain>(e).is_some()
+}
+
+/// Scientist `e`'s `BlackboardComponent`.
+pub(crate) fn blackboard(world: &mut World, e: Entity) -> Option<&mut Blackboard> {
+    let parts = world.get_mut::<Sci2Brain>(e)?.into_inner().parts.as_mut()?;
+    Some(&mut parts.get_mut().blackboard)
 }
 
 /// Scientist `e`'s Gen2 components lent to `f` (see `animal::brain::gen2`).
