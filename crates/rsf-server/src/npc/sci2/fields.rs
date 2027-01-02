@@ -6,6 +6,9 @@ use std::path::Path;
 
 use rsf_ai::animal::env::Gait;
 use rsf_ai::scientist::Voiceline;
+use rsf_ai::scientist::flank::Flank;
+use rsf_ai::scientist::graph::Class;
+use rsf_ai::scientist::grenade::Grenade;
 use rsf_ai::scientist::hide::Hide;
 use rsf_ai::scientist::peek::Peek;
 use rsf_ai::scientist::rush::Rush;
@@ -16,6 +19,8 @@ use rsf_ai::sense::detect::Detect;
 use rsf_ai::senses::{Senses, Stance, Team};
 use rsf_ai::vision::Params;
 use serde_json::Value;
+
+use super::backpack::Backpack;
 
 const SHOOTING_FILE: &str = "npcshooting.json";
 
@@ -31,6 +36,23 @@ pub struct Fields {
     pub peek: Peek,
     pub rush: Rush,
     pub search: Search,
+    pub flank: Flank,
+    pub grenade: Grenade,
+    pub class: Class,
+    pub backpack: Option<Backpack>,
+}
+
+fn class(p: &Value) -> Option<Class> {
+    Some(match p.get("fsmType")?.as_str()? {
+        "Scientist2FSM" => Class::Plain,
+        "Scientist2FSM_Shotgun" => Class::Shotgun,
+        "Scientist2FSM_Heavy" => Class::Heavy,
+        _ => return None,
+    })
+}
+
+fn backpack(fsm: &Value) -> Option<Backpack> {
+    Some(Backpack { health: num(fsm, "backPackHealth")?, explosion: fsm.get("explosionPrefab")?.as_str()?.to_owned() })
 }
 
 /// An `NPCTeam:<name>` reference's name.
@@ -81,7 +103,7 @@ fn surprised(s: &Value) -> Option<Surprised> {
     })
 }
 
-/// See [`hide`] for the heavy.
+/// See [`hide`] for `None`.
 fn peek(s: Option<&Value>) -> Option<Peek> {
     let Some(s) = s else { return Some(Peek::default()) };
     Some(Peek { search_radius: num(s, "searchRadius")?, ..Peek::default() })
@@ -94,7 +116,7 @@ fn gait(s: &Value) -> Option<Gait> {
     Gait::try_from(gaits.iter().position(|g| *g == speed)?).ok()
 }
 
-/// The heavy's graph has no such state (`None` in gen2.json); until it has its own, it runs the class's initial values.
+/// `None`: the prefab's graph has no such state.
 fn hide(s: Option<&Value>) -> Option<Hide> {
     let Some(s) = s else { return Some(Hide::default()) };
     Some(Hide {
@@ -107,6 +129,18 @@ fn hide(s: Option<&Value>) -> Option<Hide> {
 
 fn rush(s: &Value) -> Option<Rush> {
     Some(Rush { speed: gait(s)?, suppressive: s.get("useSuppressiveFire")?.as_bool()? })
+}
+
+/// See [`hide`] for `None`.
+fn flank(s: Option<&Value>) -> Option<Flank> {
+    let Some(s) = s else { return Some(Flank::default()) };
+    Some(Flank { speed: gait(s)?, ..Flank::default() })
+}
+
+/// See [`hide`] for `None`.
+fn grenade(s: Option<&Value>) -> Option<Grenade> {
+    let Some(s) = s else { return Some(Grenade::default()) };
+    Some(Grenade { prefab: s.get("deployedGrenadePrefab")?.as_str()?.to_owned(), cooldown: num(s, "cooldown")?, ..Grenade::default() })
 }
 
 fn search(s: &Value) -> Option<Search> {
@@ -122,12 +156,16 @@ fn fields(p: &Value, teams: &Value, shooting: Shooting) -> Option<Fields> {
     let s = p.get("senses")?;
     let (cone, long) = (s.get("ShortRangeVisionCone")?, s.get("LongRangeVisionRectangle")?);
     Some(Fields {
+        class: class(p)?,
+        backpack: backpack(p.get("fsm")?),
         shooting,
         surprised: surprised(p.get("fsm")?.get("surprised")?)?,
         hide: hide(p.get("fsm")?.get("goHide"))?,
         peek: peek(p.get("fsm")?.get("popOut"))?,
         rush: rush(p.get("fsm")?.get("chase")?)?,
         search: search(p.get("fsm")?.get("search")?)?,
+        flank: flank(p.get("fsm")?.get("flank"))?,
+        grenade: grenade(p.get("fsm")?.get("throwGrenade"))?,
         senses: Senses {
             team: team(teams, team_name(s.get("team")?)?),
             forget_after: num(s.get("timeToForgetSightings")?, "defaultValue")?,

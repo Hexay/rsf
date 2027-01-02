@@ -11,14 +11,27 @@ use rsf_ai::noise::{NoiseEnv, NoiseManager};
 use super::{Ai, Pass};
 use crate::base::flags::{self, ON, ON_FIRE};
 use crate::entity::world_item::WorldItem;
+use crate::entity::net_cached::with_query;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::events::smoke_grenade::is_smoke_grenade;
 use crate::truth::{ItemDefinitions, Prefabs};
+use crate::weapons::explosive::{Explosive, has_flag};
 
 #[derive(Default)]
 pub struct Managers {
     pub food: FoodManager,
     pub fire: FireManager,
     pub noise: NoiseManager,
+    /// `SmokeGrenadeManager`'s lit smoke grenades, where they are at the frame's start: one lights and goes out in
+    /// LateUpdate and moves in FixedUpdate.
+    pub smoke: Vec<rsf_ai::math::V3>,
+}
+
+fn lit_smoke(world: &mut World) -> Vec<rsf_ai::math::V3> {
+    let lit = with_query::<(Entity, &Transform), With<Explosive>, _>(world, |q, w| {
+        q.iter(w).filter(|&(e, _)| has_flag(w, e, ON)).map(|(e, t)| (e, [t.position.x, t.position.y, t.position.z])).collect::<Vec<_>>()
+    });
+    lit.into_iter().filter(|&(e, _)| is_smoke_grenade(world, e)).map(|(_, p)| p).collect()
 }
 
 /// What the managers read of an entity.
@@ -227,6 +240,7 @@ pub(super) fn tick(world: &mut World) {
     with(world, |m, w| {
         m.fire.tick(&mut Ticking(w));
         m.noise.tick(&mut Ticking(w));
+        m.smoke = lit_smoke(w);
     });
 }
 

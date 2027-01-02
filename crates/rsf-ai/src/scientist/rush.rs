@@ -106,7 +106,7 @@ fn coordinate_push(env: &mut impl TargetEnv) {
     let at = env.owner_position();
     let allies = env.perceived_allies();
     if let Some(partner) = best_partner(at, &allies, PARTNER_RANGE)
-        && env.trigger_rush(partner, Payload { position: Some(lkp), entity: Some(target) })
+        && env.trigger_rush(partner, Payload { position: Some(lkp), entity: Some(target), ..Payload::default() })
     {
         env.bark(Voiceline::Push);
     }

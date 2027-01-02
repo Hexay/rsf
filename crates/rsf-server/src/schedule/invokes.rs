@@ -106,6 +106,10 @@ fn run(world: &mut World) {
             Invoke::BoomerangLateRpc => crate::weapons::boomerang_flight::late_rpc(world, e),
             Invoke::ShopkeeperGreeting => crate::npc::shopkeeper::greeting_invoke(world, e),
             Invoke::MachineRefill => crate::deployable::display::refill_invoke(world, e),
+            Invoke::CleanExpiredFacts => {
+                rearm(world, e, kind, 1.0);
+                crate::animal::brain::clean_expired_facts(world, e);
+            }
             Invoke::ShieldBlockTick =>crate::entity::shield::run_block_tick(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),

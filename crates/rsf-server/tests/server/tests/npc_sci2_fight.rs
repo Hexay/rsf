@@ -25,8 +25,11 @@ fn guard(w: &mut World) -> Entity {
     w.query::<(Entity, &Networkable)>().iter(w).find(|(_, n)| n.prefab_id == id).unwrap().0
 }
 
+/// What a guard's hit left a player of 100 health in a vanilla fight.
+const VANILLA_LEFT: f32 = 92.6875;
+
 /// The angle between where `npc` faces and where `to` stands, in degrees.
-fn off(w: &World, npc: Entity, to: Entity) -> f32 {
+pub(super) fn off(w: &World, npc: Entity, to: Entity) -> f32 {
     let (n, t) = (w.get::<Transform>(npc).unwrap(), w.get::<Transform>(to).unwrap().position);
     let bearing = (t.x - n.position.x).atan2(t.z - n.position.z).to_degrees();
     ((n.rotation.y - bearing + 540.0).rem_euclid(360.0) - 180.0).abs()
@@ -47,15 +50,18 @@ fn every_oil_rig_guard_shoots_a_player_who_steps_into_view() {
         let (sin, cos) = t.rotation.y.to_radians().sin_cos();
         let ahead = ground(w, t.position.x + 6.0 * sin, t.position.z + 6.0 * cos);
         teleport(w, a.awake, ahead);
-        let mut done = 0.0;
+        let (mut done, mut first) = (0.0, None);
         for _ in 0..240 {
             a.heal_players();
             a.h.advance(FRAME);
             let w = a.h.sim.world();
             if w.get::<CombatState>(a.awake).and_then(|s| s.last_attacker) == Some(npc) {
-                done += 100.0 - crate::combat::state::health(w, a.awake);
+                let left = crate::combat::state::health(w, a.awake);
+                done += 100.0 - left;
+                first.get_or_insert(left);
             }
         }
+        assert_eq!(first, Some(VANILLA_LEFT), "{path}: a player's health after the first hit");
         let w = a.h.sim.world_mut();
         crate::entity::kill::kill(w, npc);
         teleport(w, a.awake, a.far);

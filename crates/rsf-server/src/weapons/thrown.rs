@@ -132,7 +132,7 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
     } else {
         look_euler(rsf_physics::v3(ax, ay, az))
     };
-    let e = create(world, f, eye, facing, velocity, player)?;
+    let e = create(world, f.prefab_to_throw.as_deref()?, eye, facing, velocity, Some(player))?;
     let spin = rand::with_scope(world, Some(throw.1), |world| {
         tumble(world, e, f, velocity, |w| rand::range(w, DO_THROW_IMPL, -1.0, 1.0))
     });
@@ -142,20 +142,19 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
     Some(e)
 }
 
-/// `GameManager.CreateEntity(prefabToThrow, pos, rot)` with `creatorEntity` and the velocity;
+/// `GameManager.CreateEntity(path, pos, rot)` of a deployed grenade with `creatorEntity` and the velocity;
 /// not yet spawned. A prefab without `PositionTickFixedTime` (a cassette recorder; not a
 /// `TimedExplosive`) gets `ServerInit`'s `InvokeRandomized` position tick, stamped `Time.time`;
 /// its body's steps only mark it changed (`flight::moved`); its first contact sticks it
 /// (`deployable::media::recorder`).
-pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Entity) -> Option<Entity> {
-    let path = f.prefab_to_throw.as_deref()?;
+pub(crate) fn create(world: &mut World, path: &str, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Option<Entity>) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let e = spawn::create_prefab(world, prefab, pos.into(), rot.into(), crate::math::Vec3::new(1.0, 1.0, 1.0))?;
     let info = world.resource::<Prefabs>().get(prefab);
     let explosive = info.is_some_and(|p| p.is("TimedExplosive"));
     let invoked = info.and_then(|p| p.position_tick).is_some_and(|(_, fixed)| !fixed);
     if explosive {
-        world.entity_mut(e).insert(Explosive::new(Some(creator)));
+        world.entity_mut(e).insert(Explosive::new(creator));
     }
     let body = Body::new(world, e, velocity);
     world.entity_mut(e).insert(body);
@@ -236,7 +235,7 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
         send_throw_result(world, player, id, None);
         return Ok(());
     };
-    let Some(e) = create(world, &f, eye, look_euler(PVec3::UP), dir, player) else {
+    let Some(e) = f.prefab_to_throw.as_deref().and_then(|p| create(world, p, eye, look_euler(PVec3::UP), dir, Some(player))) else {
         send_throw_result(world, player, id, None);
         return Ok(());
     };

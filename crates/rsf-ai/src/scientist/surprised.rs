@@ -79,7 +79,7 @@ impl Surprised {
             env.move_agent(math::scale(back, -dt * BACK_OFF));
         }
         if self.elapsed >= self.min_time_before_shooting && off_target(env, lkp) <= 5.0 {
-            env.allow_shooting();
+            env.allow_shooting(true);
         }
         if env.shooting_allowed() {
             self.elapsed_shooting += dt;

@@ -1,10 +1,10 @@
 //! The sense tick on the server (rsf-ai `vision`): the entities near a brain as vanilla's player and
 //! brain grids return them, their facts and bodies, line of sight through the game physics.
-//! Gaps: no smoke, mounted players count as on
-//! foot, a player's head forward is its body rotation.
+//! Gaps: mounted players count as on foot, a player's head forward is its body rotation.
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
+use rsf_ai::sense::allies::sight_line_broken_by_smoke;
 use rsf_ai::senses::{Facts, Senses};
 use rsf_ai::vision::{Body, Me, PlayerBody, SightWorld};
 use rsf_nav::NavMesh;
@@ -23,6 +23,9 @@ const SIGHT_MASK: i32 = 1_218_519_041;
 /// `Spatial.Grid`'s cell and the server tree's world size (`EntityTree(8096)`).
 const CELL: f32 = 32.0;
 const GRID_WORLD: f32 = 8096.0;
+/// `IsSightLineBrokenBySmoke`'s `GetSmokeAround` range; `AI.smokeGrenadeNpcRadius`.
+const SMOKE_RANGE: f32 = 50.0;
+const SMOKE_RADIUS: f32 = 4.0;
 /// `ModelState.Flag.Sprinting`, `Aiming`.
 const SPRINTING: i32 = 0x10;
 const AIMING: i32 = 0x80;
@@ -34,6 +37,11 @@ fn v(p: PVec3) -> [f32; 3] {
 pub(crate) fn cell(x: f32) -> i32 {
     let n = (GRID_WORLD / CELL + 0.5) as i32; // as-ok: constants
     crate::math::cast::f32_i32((x + GRID_WORLD * 0.5) / CELL).mono_clamp(0, n - 1)
+}
+
+/// `Grid.Query(p, r)` returns something at `q`: its cell is one the square around `p` touches.
+fn cells_touch(p: [f32; 3], r: f32, q: [f32; 3]) -> bool {
+    [0, 2].into_iter().all(|i| (cell(p[i] - r)..=cell(p[i] + r)).contains(&cell(q[i])))
 }
 
 /// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted. Brain-grid
@@ -188,8 +196,12 @@ impl SightWorld for ServerSight<'_> {
         occluded(self.world, a, b, SIGHT_MASK)
     }
 
-    fn smoke_between(&self, _: [f32; 3], _: [f32; 3]) -> bool {
-        false
+    fn smoke_between(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        super::hazards::with_read(self.world, |m| {
+            let around: Vec<_> = m.smoke.iter().copied().filter(|&s| cells_touch(a, SMOKE_RANGE, s)).collect();
+            sight_line_broken_by_smoke(a, b, &around, SMOKE_RADIUS)
+        })
+        .unwrap_or(false)
     }
 }
 
