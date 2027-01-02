@@ -287,6 +287,7 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
 /// its contents, a decay entity its debris (`DecayEntity.OnDied`); then `Kill(Gib)`, whose
 /// removal hooks re-check stability and the building split.
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    crate::missions::tasks::on_killed(world, e, info.initiator);
     if world.get::<crate::events::bradley::Bradley>(e).is_some() {
         return crate::events::bradley::on_died(world, e, info);
     }

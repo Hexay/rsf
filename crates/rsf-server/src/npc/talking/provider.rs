@@ -9,9 +9,8 @@ use crate::deployable::ctx;
 use crate::truth::conversations::{ConversationData, Conversations};
 use crate::truth::talking_fields::{ResultAction, TalkingFields};
 
-/// Types whose overrides ours ports (NPCSimpleMissionProvider, livestock and apartment vendors, the
-/// tutorial NPC, the farm guard: TODO).
-const PORTED: [&str; 2] = ["VehicleVendor", "NPCMissionProvider"];
+/// Types whose overrides ours ports (livestock and apartment vendors, the tutorial NPC, the farm guard: TODO).
+const PORTED: [&str; 3] = ["VehicleVendor", "NPCMissionProvider", "NPCSimpleMissionProvider"];
 
 pub fn ported(world: &World, npc: Entity) -> bool {
     ctx::prefab(world, npc).is_some_and(|i| PORTED.contains(&i.type_name.as_str()))

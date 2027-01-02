@@ -6,12 +6,9 @@ use super::panel::Looting;
 use crate::base::mailbox::MailboxInput;
 use crate::entity::Networkable;
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
-use crate::entity::player_missions::{MissionEventPayload, process_mission_event};
+use crate::entity::player_missions::{MissionEventPayload, event, process_mission_event};
 use crate::item::ItemContainer;
 use crate::sim::SimTime;
-
-/// `BaseMission.MissionEventType.OPEN_STORAGE`.
-const OPEN_STORAGE: i32 = 16;
 
 /// An entry of `PlayerLoot.containers`: where that `ItemContainer` lives here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -180,7 +177,7 @@ pub fn add_container(world: &mut World, player: Entity, c: LootRef) {
         world_position: crate::entity::bounds::position(world, owner).unwrap_or_default(),
         ..Default::default()
     };
-    process_mission_event(world, player, OPEN_STORAGE, &payload, 0.0);
+    process_mission_event(world, player, event::OPEN_STORAGE, &payload, 0.0);
 }
 
 /// port: PlayerLoot.IsLooting() — `containers.Count > 0`.

@@ -19,6 +19,7 @@ use rsf_net::{NetReader, RpcMessage};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::player::Player;
 use crate::entity::rpc_server::RpcError;
+use crate::truth::conversations::{ConversationData, SpeechKind};
 use crate::vector::RpcRead;
 
 pub const SERVER_BEGIN_TALKING: u32 = 2_112_414_875;
@@ -64,8 +65,7 @@ fn can_talk_to(world: &World, player: Entity) -> bool {
     crate::entity::standing::is_on_ground(world, player) || crate::entity::standing::is_flying(world, player)
 }
 
-/// port: NPCTalking.Server_BeginTalking(BasePlayer) — a mission this very conversation completed opens no
-/// speech node; TODO(exact): `ActionEventMissionCompletedNodeData.resultingNodeOptions` aren't dumped.
+/// port: NPCTalking.Server_BeginTalking(BasePlayer) — a mission this very conversation completed opens its own node, or none.
 #[crate::probe::port(this = npc, vector = vector::begin_talking)]
 pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
     let player = ply;
@@ -87,7 +87,7 @@ pub fn begin_talking(world: &mut World, npc: Entity, ply: Entity) {
     set_conversing(world, npc, list);
     set_active_talking_to_npc(world, player, npc);
     provider::update_flags(world, npc);
-    let entry = if completed { "" } else { conv.entry_resulting.as_str() };
+    let entry = if completed { graph::mission_completed(&conv, active.unwrap_or_default()) } else { conv.entry_resulting.as_str() };
     if entry.trim().is_empty() && !completed {
         return on_conversation_ended(world, npc, player);
     }
@@ -169,21 +169,29 @@ pub fn end_active_conversation(world: &mut World, player: Entity) {
     }
 }
 
-/// port: NPCTalking.Server_ResponsePressed — TODO the mission-list, mission-preview and
-/// sell-animals nodes (their providers are not `provider::ported`). `Err`: a read past the
-/// body's end or a node index out of range, which throw in C# (the RPC error kick).
+/// port: NPCTalking.Server_ResponsePressed — TODO the sell-animals node (its provider is not `provider::ported`).
+/// `Err`: a read past the body's end or a node index out of range, which throw in C# (the RPC error kick).
 #[crate::probe::port(this = npc)]
 pub fn response_pressed(world: &mut World, npc: Entity, player: Entity, msg: RpcRead) -> Result<(), ()> {
     let mut r = NetReader::new(&msg.0);
     let node = r.i32().map_err(drop)?;
     let response = r.i32().map_err(drop)?;
-    let _missions = (r.u32().map_err(drop)?, r.u32().map_err(drop)?);
+    let (previewed, picked) = (r.u32().map_err(drop)?, r.u32().map_err(drop)?);
     let _animal = r.u64().map_err(drop)?;
     let Some(conv) = provider::conversation_for(world, npc) else { return Ok(()) };
     let speech = usize::try_from(node).ok().and_then(|i| conv.speech.get(i)).ok_or(())?;
+    if let SpeechKind::MissionList(list) = &speech.kind {
+        if let Some(guid) = mission::picked(world, npc, list, picked) {
+            go_to(world, npc, player, &conv, &guid);
+        }
+        return Ok(());
+    }
     let Some(resp) = usize::try_from(response).ok().and_then(|i| speech.responses.get(i)) else {
         return Ok(());
     };
+    if speech.kind == SpeechKind::MissionPreview && response == 0 {
+        mission::try_assign_mission_to_player(world, npc, player, previewed);
+    }
     if !resp.conditions.is_empty() {
         provider::update_flags(world, npc);
     }
@@ -192,9 +200,14 @@ pub fn response_pressed(world: &mut World, npc: Entity, player: Entity, msg: Rpc
         action::on_conversation_action(world, npc, player, &a);
     }
     let guid = if passed { resp.resulting.clone() } else { conditions::failed_speech_node(world, player, npc, &resp.conditions) };
-    match graph::first_speech_node_from(world, player, npc, &conv, &guid) {
-        -1 => force_end_conversation(world, npc, player),
-        index => graph::force_speech_node(world, npc, player, &conv, index),
-    }
+    go_to(world, npc, player, &conv, &guid);
     Ok(())
+}
+
+/// The speech node `guid` leads to, else the conversation's end.
+fn go_to(world: &mut World, npc: Entity, player: Entity, conv: &ConversationData, guid: &str) {
+    match graph::first_speech_node_from(world, player, npc, conv, guid) {
+        -1 => force_end_conversation(world, npc, player),
+        index => graph::force_speech_node(world, npc, player, conv, index),
+    }
 }

@@ -6,6 +6,7 @@ use rsf_plugins::HookItem;
 
 use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::player_missions as pm;
 use crate::entity::rpc::command;
 use crate::entity::{NetId, NetIndex, kill, world_item};
 use crate::item::Item;
@@ -57,7 +58,7 @@ pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: Giv
 /// port: BasePlayer.GiveItem(Item,GiveItemReason,GiveItemOptions) — `note.inv itemid amount name
 /// reason` on success (no custom item names: name ""), its held entity to the player
 /// (ItemModEntity.OnParentChanged), else `Item.Drop` at the eyes. A harvest counts
-/// `harvest.<shortname>` (life stat; no Steam/server stats or missions yet).
+/// `harvest.<shortname>` (life stat; no Steam/server stats yet), and with a catch towards the missions.
 #[crate::probe::hit]
 pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReason) {
     give(world, player, item, reason, GiveOptions::None, false);
@@ -81,6 +82,9 @@ fn give(world: &mut World, player: Entity, item: Item, reason: GiveReason, optio
         if let Some(short) = short {
             crate::entity::life_story::add_life_stat(world, player, &format!("harvest.{short}"), amount);
         }
+    }
+    if matches!(reason, GiveReason::ResourceHarvested | GiveReason::Crafted) {
+        pm::process_mission_event_int(world, player, pm::event::HARVEST, itemid, amount as f32); // as-ok: C# (float)int
     }
     match inventory_give(world, player, item, options, dropped) {
         Ok(()) => command(

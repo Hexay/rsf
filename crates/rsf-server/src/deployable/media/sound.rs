@@ -85,6 +85,10 @@ pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     // Stream.ReadByte: -1 past the end, never a throw.
     let play = rpc.read().u8().ok() == Some(1);
+    if play && ctx::is(world, e, "DeployableBoomBox") {
+        let ip = boom_box(world, e).unwrap_or_default().radio_ip;
+        crate::missions::boombox::played(world, rpc.player, e, ip, is_static_box(world, e));
+    }
     set_playing(world, e, play);
     Ok(())
 }

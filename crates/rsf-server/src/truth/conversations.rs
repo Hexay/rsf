@@ -1,6 +1,5 @@
-//! conversations.json (tools/truth `ConversationDump`): every `ConversationData` an `NPCTalking`
-//! prefab lists, by asset name, as the server walks it. Speech node index = the client's node
-//! index. No text: phrases are the client's.
+//! conversations.json (tools/truth `ConversationDump`): every `ConversationData` an `NPCTalking` prefab lists, by asset
+//! name, as the server walks it. Speech node index = the client's node index. No text: phrases are the client's.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -24,10 +23,24 @@ pub struct ConversationData {
     pub control: Vec<ControlNode>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// `MissionListNodeOptionData`s by mission id, and the node for any other mission.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MissionTargets {
+    pub options: Vec<(Option<u32>, String)>,
+    pub other: String,
+}
+
+impl MissionTargets {
+    /// `ActionEventMissionCompletedNodeData.GetResultingNodeForMission`, and the mission list's loop.
+    pub fn of(&self, mission: u32) -> &str {
+        self.options.iter().find(|(m, _)| *m == Some(mission)).map_or(&self.other, |(_, node)| node)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum SpeechKind {
     Speech,
-    MissionList,
+    MissionList(MissionTargets),
     MissionPreview,
     SellAnimals,
     Other,
@@ -71,6 +84,7 @@ pub enum ControlKind {
     Branch { condition: Condition, on_true: String, on_false: String },
     OtherPlayerInvoked(String),
     PlayerTooPoor(String),
+    MissionCompleted(MissionTargets),
     Other,
 }
 
@@ -159,12 +173,27 @@ struct RawEntry {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawOption {
+    selected_mission: Option<u32>,
+    resulting_node: String,
+}
+
+fn targets(options: Vec<RawOption>, other: Option<String>) -> MissionTargets {
+    MissionTargets { options: options.into_iter().map(|o| (o.selected_mission, o.resulting_node)).collect(), other: other.unwrap_or_default() }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct RawSpeech {
     #[serde(rename = "$type")]
     ty: String,
     guid: Option<String>,
     #[serde(default)]
     responses: Vec<Option<RawResponse>>,
+    #[serde(default)]
+    resulting_node_options: Vec<RawOption>,
+    default_resulting_node: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -199,6 +228,8 @@ struct RawControl {
     true_resulting_node: Option<String>,
     false_resulting_node: Option<String>,
     resulting_node: Option<String>,
+    #[serde(default)]
+    resulting_node_options: Vec<RawOption>,
 }
 
 impl From<RawCondition> for Condition {
@@ -229,7 +260,7 @@ impl From<RawSpeech> for SpeechNode {
     fn from(s: RawSpeech) -> Self {
         let kind = match s.ty.as_str() {
             "SpeechNodeData" => SpeechKind::Speech,
-            "MissionListSpeechNodeData" => SpeechKind::MissionList,
+            "MissionListSpeechNodeData" => SpeechKind::MissionList(targets(s.resulting_node_options, s.default_resulting_node)),
             "MissionPreviewSpeechNodeData" => SpeechKind::MissionPreview,
             "SellAnimalsSpeechNodeData" => SpeechKind::SellAnimals,
             _ => SpeechKind::Other,
@@ -248,6 +279,7 @@ impl From<RawControl> for ControlNode {
             },
             ("ActionEventOtherPlayerInvokedData", _) => ControlKind::OtherPlayerInvoked(c.resulting_node.unwrap_or_default()),
             ("ActionEventPlayerTooPoorNodeData", _) => ControlKind::PlayerTooPoor(c.resulting_node.unwrap_or_default()),
+            ("ActionEventMissionCompletedNodeData", _) => ControlKind::MissionCompleted(targets(c.resulting_node_options, c.resulting_node)),
             _ => ControlKind::Other,
         };
         Self { guid: c.guid.unwrap_or_default(), kind }

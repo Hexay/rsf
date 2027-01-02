@@ -8,14 +8,13 @@ use crate::combat::hit::HitInfo;
 use crate::combat::{hurt, max_health::max_health};
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::small::entities_port::{freeable_get_rb, freeable_server_init};
+use crate::entity::player_missions as pm;
 use crate::entity::rpc_server::RpcError;
 
 /// `untieTime`.
 const UNTIE_TIME: f32 = 6.0;
 /// `antihack.rpc_timer_forgiveness` (default; not a convar here yet).
 const RPC_TIMER_FORGIVENESS: f32 = 1.0;
-/// `BaseMission.MissionEventType.FREE_CRATE`.
-const FREE_CRATE: i32 = 5;
 
 /// `FreeableLootContainer`'s own fields, inserted at ServerInit only.
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -92,7 +91,7 @@ fn release(world: &mut World, e: Entity, player: Option<Entity>) {
         && !crate::entity::hierarchy_port::is_npc(world, p)
         && crate::clans::tracker::is_connected(world, p)
     {
-        crate::entity::player_missions::process_mission_event_net(world, p, FREE_CRATE, id, 1.0);
+        pm::process_mission_event_net(world, p, pm::event::FREE_CRATE, id, 1.0);
     }
 }
 
