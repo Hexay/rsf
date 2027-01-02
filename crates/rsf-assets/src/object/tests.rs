@@ -26,7 +26,7 @@ fn ref_type(class: &str, field: (&str, &str)) -> RefType {
 }
 
 fn string(out: &mut Vec<u8>, s: &str) {
-    out.extend(i32::try_from(s.len()).unwrap().to_le_bytes());
+    out.extend(i32::try_from(s.len()).unwrap_or(i32::MAX).to_le_bytes());
     out.extend(s.as_bytes());
     out.resize(out.len().next_multiple_of(4), 0);
 }
@@ -60,7 +60,7 @@ fn registry(refs: &[RefType]) -> io::Result<(Vec<Option<String>>, Option<i64>)> 
         }
     }
     data.extend(9i32.to_le_bytes());
-    let size = u32::try_from(data.len()).unwrap();
+    let size = u32::try_from(data.len()).map_err(io::Error::other)?;
     let v = walk(&data, (&nodes, refs), 0, size, &[])?;
     let skipped = walk(&data, (&nodes, refs), 0, size, &["RefIds"])?;
     let after = v.get("after").and_then(Value::as_i64);
@@ -75,14 +75,15 @@ fn registry(refs: &[RefType]) -> io::Result<(Vec<Option<String>>, Option<i64>)> 
 }
 
 #[test]
-fn referenced_data_is_read_through_its_own_type() {
+fn referenced_data_is_read_through_its_own_type() -> io::Result<()> {
     let refs = [ref_type("B", ("int", "number")), ref_type("A", ("string", "text"))];
-    let (entries, after) = registry(&refs).unwrap();
+    let (entries, after) = registry(&refs)?;
     assert_eq!(entries, [Some("first".to_owned()), Some("7".to_owned()), None]);
     assert_eq!(after, Some(9));
+    Ok(())
 }
 
 #[test]
 fn a_referenced_type_without_a_tree_is_an_error() {
-    assert!(registry(&[ref_type("A", ("string", "text"))]).unwrap_err().to_string().contains('B'));
+    assert!(registry(&[ref_type("A", ("string", "text"))]).is_err_and(|e| e.to_string().contains('B')));
 }
